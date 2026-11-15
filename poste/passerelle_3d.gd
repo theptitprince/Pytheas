@@ -59,6 +59,8 @@
 # (la tête tourne, chaque écran garde son décalage), point de vue commun, jumelles et molette liées (grossissement
 # appliqué à tous les écrans, image continue). Incrustations (mire, masque des jumelles, plan des points de vue) sur
 # la fenêtre principale seulement. Sans panorama, caméra en perspective de champ vertical `champ`, comme avant.
+# 0.29.0 : balisage du monde au contrat (vue3d/decor_balisage.gd) : bouées, balises et voyants de balisage.json aux modèles de la
+# banque livrée ; ses feux sont animés ici avec ceux du message « zone » (séquence jouée telle quelle, secteurs en relèvements grille).
 # 0.21.0 (J11c, décor 3D réel) : décor en tuiles du paquet de la zone (vue3d/decor_tuiles.gd : terrain du MNT texturé
 # par l'orthophoto, bâtiments, amers, lointain ; niveaux selon la distance au navire joué, chargement hors de
 # l'image) sous `_decor3d`, placé à −marée ; index et fichiers par le client réseau (brancher_decor3d) ou lus dans un
@@ -89,6 +91,7 @@ const Rendu := preload("res://socle/rendu.gd")
 const Geometrie := preload("res://poste/vue3d/geometrie.gd")
 const DecorZone := preload("res://poste/vue3d/decor_zone.gd")
 const DecorTuiles := preload("res://poste/vue3d/decor_tuiles.gd")
+const DecorBalisage := preload("res://poste/vue3d/decor_balisage.gd")
 const DecorObjets := preload("res://poste/vue3d/decor_objets.gd")
 const Sillages := preload("res://poste/vue3d/sillages.gd")
 const Timonerie := preload("res://poste/vue3d/timonerie.gd")
@@ -181,8 +184,10 @@ var _mer: MeshInstance3D
 var _materiau_mer: ShaderMaterial
 var _sillages: Sillages
 var _decor_zone: DecorZone
+var _fichiers_monde := {}              # 0.28.0 : monde.json et tuiles/index.json reçus du client (rôle → contenu)
 var _decor3d: Node3D                   # 0.21.0 : décor en tuiles (vue3d/decor_tuiles.gd), hors du décor simple
 var _decor_tuiles: DecorTuiles = null
+var _decor_balisage: DecorBalisage = null   # 0.29.0 : balisage du monde au contrat (vue3d/decor_balisage.gd)
 var _decor_objets: DecorObjets = null  # 0.25.0 : constructions posées sur le terrain (vue3d/decor_objets.gd)
 var _clair_de_lune_decor := 0.0        # 0.25.0 : dernier clair de lune donné au décor
 var _zone: Protocole.Zone = null
@@ -406,6 +411,8 @@ func _construire_zone(zone: Protocole.Zone) -> void:
 	_materiau_mer.set_shader_parameter("avec_fonds", 0.0)
 	_abri = null
 	_signature_mer = PackedFloat64Array()
+	if _decor_balisage != null and (zone == null or (_zone != null and _zone.nom != zone.nom)):
+		_decor_balisage.vider()                    # 0.29.0 : autre zone, autre balisage
 	if zone == null:
 		_zone = null
 		if _decor_tuiles != null:
@@ -432,7 +439,8 @@ func _construire_zone(zone: Protocole.Zone) -> void:
 		_decor_zone.emprises_scene = _decor_tuiles.emprises_scene()
 	if _attend_carte_complete(zone):
 		_decor_zone.remplace.append("terres")
-	_decor_zone.construire(zone)
+	if zone.plan_proj.is_empty():              # 0.28.0 : zone du monde : tout le décor est dans les tuiles
+		_decor_zone.construire(zone)
 	_materiaux_vagues = [_materiau_mer, _sillages.materiau]
 	_materiaux_vagues.append_array(_decor_zone.materiaux_ecume)
 	# 0.15.1 : masque des terres pour l'abri des vagues (fetch).
@@ -492,6 +500,10 @@ func brancher_decor3d(client: Object) -> void:
 	if "index_objets3d" in client and typeof(client.index_objets3d) == TYPE_DICTIONARY \
 			and not (client.index_objets3d as Dictionary).is_empty():
 		recevoir_index_paquet("objets3d", client.index_objets3d)
+	if "index_paquet" in client:               # 0.28.0 : monde.json et index des tuiles reçus avant le branchement
+		for role: String in ["monde", "tuiles", "balisage", "banque"]:
+			if (client.index_paquet as Dictionary).has(role):
+				recevoir_index_paquet(role, client.index_paquet[role])
 
 
 ## Index du paquet reçu : rôle « decor3d » (decor3d/index.json) : décor en tuiles (re)chargé, décor simple reconstruit ;
@@ -501,14 +513,24 @@ func recevoir_index_paquet(role: String, donnees: Dictionary) -> void:
 		_charger_index_decor(donnees, "")
 	elif role == "objets3d":
 		_charger_index_objets(donnees, "")
+	elif role in ["monde", "tuiles", "balisage", "banque"]:   # 0.28.0 : monde au contrat ; 0.29.0 : son balisage et sa banque
+		_fichiers_monde[role] = donnees
+		if _fichiers_monde.has("monde") and _fichiers_monde.has("tuiles"):
+			charger_monde(_fichiers_monde["monde"], _fichiers_monde["tuiles"])
+			_fichiers_monde.erase("tuiles")
+		if _fichiers_monde.has("monde") and _fichiers_monde.has("balisage") and _fichiers_monde.has("banque"):
+			charger_balisage(_fichiers_monde["monde"], _fichiers_monde["balisage"], _fichiers_monde["banque"])
+			_fichiers_monde.erase("balisage")
 
 
 ## Fichier du paquet reçu ou lu sur ce PC (chemin du paquet, chemin local intact).
 func recevoir_fichier_paquet(chemin: String, local: String) -> void:
-	if _decor_tuiles != null and chemin.begins_with("decor3d/"):
+	if _decor_tuiles != null and (chemin.begins_with("decor3d/") or chemin.begins_with("tuiles/") or chemin.begins_with("remarquables/")):
 		_decor_tuiles.recevoir_fichier(chemin, local)
 	elif _decor_objets != null and chemin.begins_with("objets3d/"):
 		_decor_objets.recevoir_fichier(chemin, local)
+	elif _decor_balisage != null and chemin.begins_with("banque/"):
+		_decor_balisage.recevoir_fichier(chemin, local)
 
 
 ## Décor en tuiles lu dans un dossier de paquet de ce PC (essais, captures, mesures), avec ses constructions s'il en a ; faux si
@@ -552,6 +574,49 @@ func _charger_index_decor(donnees: Dictionary, dossier: String) -> bool:
 	if _zone != null:
 		_construire_zone(_zone)                    # décor simple sans ce que les tuiles remplacent
 	return true
+
+
+## 0.28.0 : monde au contrat (docs/30_monde.md § 7.12.1) : monde.json et tuiles/index.json déjà lus ; `dossier` : dossier
+## local du monde, sinon ses fichiers sont demandés au client réseau. La position du navire est alors celle du plan du
+## monde (Lambert Manche), la marée reste comptée au-dessus du ZH (les tuiles, cotées au niveau moyen, sont posées à
+## −(marée + zh) par decor_tuiles.gd).
+func charger_monde(donnees_monde: Dictionary, index_tuiles: Dictionary, dossier := "") -> bool:
+	if _decor_tuiles == null:
+		_decor_tuiles = DecorTuiles.new(_decor3d)
+	_decor_tuiles.demandeur = _demandeur_paquet
+	_decor_tuiles.maree = maree_affichee()
+	return _decor_tuiles.charger_monde(donnees_monde, index_tuiles, dossier)
+
+
+## Monde au contrat lu dans un dossier de ce PC ; faux s'il est illisible.
+func charger_monde_local(dossier: String) -> bool:
+	var donnees: Variant = JSON.parse_string(FileAccess.get_file_as_string(dossier.path_join("monde.json")))
+	if typeof(donnees) != TYPE_DICTIONARY:
+		return false
+	var chemin_index := str((donnees as Dictionary).get("tuiles", {}).get("index", "tuiles/index.json"))
+	var tuiles: Variant = JSON.parse_string(FileAccess.get_file_as_string(dossier.path_join(chemin_index)))
+	var balisage: Variant = JSON.parse_string(FileAccess.get_file_as_string(dossier.path_join("balisage.json")))
+	var banque: Variant = JSON.parse_string(FileAccess.get_file_as_string(dossier.path_join("banque/catalogue.json")))
+	if typeof(balisage) == TYPE_DICTIONARY and typeof(banque) == TYPE_DICTIONARY:
+		charger_balisage(donnees, balisage, banque, dossier)
+	return typeof(tuiles) == TYPE_DICTIONARY and charger_monde(donnees, tuiles, dossier)
+
+
+## 0.29.0 : balisage du monde au contrat (balisage.json et banque/catalogue.json déjà lus) : modèles de la banque et feux, ceux-ci
+## animés avec ceux du message « zone » (_animer_feux). `dossier` : dossier local du monde, sinon les modèles sont demandés au client.
+func charger_balisage(donnees_monde: Dictionary, balisage: Dictionary, catalogue: Dictionary, dossier := "") -> bool:
+	if _decor_balisage == null:
+		_decor_balisage = DecorBalisage.new(_decor3d)
+		_decor_balisage.creer_feu = _point_lumineux
+	_decor_balisage.demandeur = _demandeur_paquet
+	_decor_balisage.maree = maree_affichee()
+	_decor_balisage.zh = float(donnees_monde.get("niveaux", {}).get("zh", 0.0))
+	return _decor_balisage.charger(balisage, catalogue, dossier)
+
+
+## Balisage du monde (essais) : null tant qu'aucun n'est chargé.
+func decor_balisage() -> DecorBalisage:
+	return _decor_balisage
 
 
 ## Décor en tuiles (essais) : null tant qu'aucun index n'est chargé.
@@ -1248,6 +1313,8 @@ func _process(delta: float) -> void:
 		_decor_tuiles.mettre_a_jour(_n, _e, horloge.call())
 	if _decor_objets != null:
 		_decor_objets.mettre_a_jour(_n, _e, horloge.call())
+	if _decor_balisage != null:
+		_decor_balisage.mettre_a_jour(_n, _e)
 	_navire.basis = Repere.basis_godot(_cap_grille, 0.0, _gite)
 	var decalage := Vector2(fposmod(_e, 1000.0), fposmod(-_n, 1000.0))
 	# Sillages : trace du navire joué (pose interpolée) et des autres (états publiés), rubans reconstruits.
@@ -1281,19 +1348,26 @@ func _animer_feux() -> void:
 	var oeil := _tete.global_position     # repère de la scène (origine au navire joué)
 	var n_oeil := _n - oeil.z
 	var e_oeil := _e + oeil.x
-	for entree in _feux:
+	for entree in (_feux if _decor_balisage == null else _feux + _decor_balisage.feux):
 		var feu: Protocole.Feu = entree["feu"]
 		var noeud: MeshInstance3D = entree["noeud"]
+		# 0.29.0 : feu de balisage.json : séquence jouée telle quelle, secteur en relèvements grille, distance prise à son nœud.
+		var du_monde: bool = entree.has("sequence")
+		if du_monde and not noeud.is_inside_tree():
+			continue                           # le modèle de son support n'est pas encore lu
 		var dn := feu.n - n_oeil
 		var de := feu.e - e_oeil
 		# 0.22.0 : un feu fixe est coté au ZH (à −marée dans la scène) ; un feu de bouée flotte.
 		var hauteur := feu.hauteur - (0.0 if not feu.balise.is_empty() or is_nan(_maree_affichee) else _maree_affichee)
 		var distance := sqrt(dn * dn + de * de + (hauteur - oeil.y) * (hauteur - oeil.y))
 		var allume := Feux.allume(feu.phases, _heure)
+		if du_monde:
+			distance = (noeud.global_position - oeil).length()
+			allume = Feux.allume_sequence(entree["sequence"], _heure)
 		var couleur := ""
 		if allume:
 			# Relèvement vrai du feu depuis l'œil : relèvement grille + convergence (ψ = ψ_g + γ, § 4.7).
-			couleur = Feux.couleur_vue(feu.couleur, feu.secteurs, atan2(de, dn) + _convergence)
+			couleur = Feux.couleur_vue(feu.couleur, feu.secteurs, atan2(de, dn) + (0.0 if du_monde else _convergence))
 		var eclat := 0.0
 		if not couleur.is_empty():
 			eclat = Feux.eclat(Feux.eclairement(float(entree["intensite"]), distance, _visibilite), seuil)
@@ -1344,12 +1418,15 @@ func _animer_lampes() -> void:
 			(lampe["materiau"] as ShaderMaterial).set_shader_parameter("eclat", eclat)
 
 
-## 0.21.0 : option « --decor3d=DOSSIER_DU_PAQUET » (essais, mesures) : décor en tuiles lu sur ce PC.
+## 0.21.0 : option « --decor3d=DOSSIER_DU_PAQUET » (essais, mesures) : décor en tuiles lu sur ce PC ; « --monde=DOSSIER » :
+## monde au contrat.
 func _lire_decor_essai() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--decor3d="):
 			var dossier := a.substr(10)
 			print("PHILEAS décor 3D lu dans %s : %s" % [dossier, "oui" if charger_decor3d_local(dossier) else "non"])
+		elif a.begins_with("--monde="):            # 0.28.0 : monde au contrat lu sur ce PC
+			print("PHILEAS monde lu dans %s : %s" % [a.substr(8), "oui" if charger_monde_local(a.substr(8)) else "non"])
 
 
 ## 0.15.1 : option d'essai « --meteo-essai=NUAGES,PLUIE » (captures : remplace la météo publiée).
@@ -1638,6 +1715,8 @@ func _appliquer_maree(forcer := false) -> void:
 		_decor_tuiles.regler_maree(hauteur)
 	if _decor_objets != null:
 		_decor_objets.regler_maree(hauteur)
+	if _decor_balisage != null:
+		_decor_balisage.regler_maree(hauteur)
 	for m in _materiaux_vagues:
 		m.set_shader_parameter("maree_fonds", hauteur)
 
@@ -1761,6 +1840,16 @@ static func point_scene(n: float, e: float, h: float) -> Vector3:
 
 ## Feu (point lumineux animé par _animer_feux) ; son support (phare, tourelle, mât) est construit par le décor.
 func _ajouter_feu(feu: Protocole.Feu) -> void:
+	var noeud := _point_lumineux()
+	var materiau_feu: ShaderMaterial = noeud.material_override
+	noeud.position = point_scene(feu.n, feu.e, feu.hauteur)
+	# 0.22.0 : feu d'une bouée à la surface (flotte avec la marée), feu fixe coté au ZH avec le décor.
+	(_decor if feu.balise.is_empty() else _decor_flottant).add_child(noeud)
+	_feux.append({"feu": feu, "noeud": noeud, "materiau": materiau_feu, "intensite": Feux.intensite(feu.portee)})
+
+
+## Point lumineux d'un feu, éteint : celui des feux du message « zone » et du balisage du monde (vue3d/decor_balisage.gd).
+static func _point_lumineux() -> MeshInstance3D:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1.0, 1.0)
 	var noeud := MeshInstance3D.new()
@@ -1770,11 +1859,9 @@ func _ajouter_feu(feu: Protocole.Feu) -> void:
 	materiau_feu.set_shader_parameter("taille_px", TAILLE_FEU_PX)
 	noeud.material_override = materiau_feu
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	noeud.position = point_scene(feu.n, feu.e, feu.hauteur)
 	noeud.extra_cull_margin = 16384.0
-	# 0.22.0 : feu d'une bouée à la surface (flotte avec la marée), feu fixe coté au ZH avec le décor.
-	(_decor if feu.balise.is_empty() else _decor_flottant).add_child(noeud)
-	_feux.append({"feu": feu, "noeud": noeud, "materiau": materiau_feu, "intensite": Feux.intensite(feu.portee)})
+	noeud.visible = false
+	return noeud
 
 
 func _poser_autre(etat: Protocole.EtatNavire) -> void:

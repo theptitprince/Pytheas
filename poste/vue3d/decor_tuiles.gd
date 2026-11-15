@@ -19,6 +19,13 @@
 # sommets ou atlas (« couleurs_* », « atlas* ») : leur lumière est dans le fichier, aucun éclairage ajouté (tuiles_cuites.gdshader) ;
 # objets de modèle : lumière fixe du visualiseur, textures répétées, deux faces (tuiles_modele.gdshader). Aucune ombre portée : la scène n'est pas
 # dessinée deux fois. Une scène à un seul niveau reste entière jusqu'à son distance_max.
+# 0.28.0 : monde au contrat (docs/30_monde.md § 7.12.1, charger_monde) : tuiles de 1 km en Lambert Manche, (n, e) du navire = (y, x) du
+# monde. Par tuile, tous ses .glb (terrain, ouvrages) depuis son coin sud-ouest, sous un même nœud posé à (coin − navire), soustraction
+# en double à chaque image (la racine ne suit pas l'origine flottante du parent) ; nœuds « -colonly » retirés (aucune physique ici).
+# Cotes au niveau moyen : racine à −(marée + zh), marée au-dessus du ZH et zh = cote du ZH (monde.json, niveaux.zh).
+# 0.29.0 : remarquables (amers ; § 7.8.4, format de mobilier.json en tête de outils/monde_3d/generer.py de Monde) : chaque placement
+# de la tuile (tuiles[cle]["mobilier"]) est une instance de son modèle (`fichier`, lu une fois quel que soit le nombre de placements),
+# enfant de la tuile et retirée avec elle, ses images gardées (remarquable.gdshader).
 extends RefCounted
 
 const Rendu := preload("res://socle/rendu.gd")
@@ -27,6 +34,7 @@ const SHADER_CUITES := preload("res://poste/vue3d/tuiles_cuites.gdshader")
 const SHADER_MODELE := preload("res://poste/vue3d/tuiles_modele.gdshader")
 const SHADER_DECOR := preload("res://poste/vue3d/decor.gdshader")
 const SHADER_FEU := preload("res://poste/vue3d/feu.gdshader")
+const SHADER_REMARQUABLE := preload("res://poste/vue3d/remarquable.gdshader")
 
 ## Tuiles chargées en même temps au plus (fils de travail).
 const SIMULTANES := 2
@@ -45,6 +53,10 @@ const TAILLE_OBSTACLE_PX := 5.0
 const TEXTURE_MAX_COMPATIBILITE := 1024
 ## 0.25.0 : textures d'une tuile de scène : côté maximal (px) au niveau compatibilité.
 const TEXTURE_MAX_SCENE := 8192
+## m : monde au contrat : tuiles affichées jusqu'à l'horizon (anneau lointain, docs/30_monde.md § 7.5.3).
+# shortcut: seul le niveau le plus fin de l'index est chargé, jusqu'à l'horizon ; anneaux de 3, 10 et 40 km quand Monde
+# livrera les niveaux de 2, 4 et 8 km.
+const HORIZON_MONDE := 40000.0
 
 var parent: Node3D
 var racine: Node3D
@@ -52,6 +64,9 @@ var index := {}
 var dossier_local := ""                 # dossier contenant decor3d/ (essais ou paquet lu sur place) ; "" : réseau
 var demandeur := Callable()             # func(chemin: String, sha256: String, taille: int)
 var maree := 0.0
+var monde := {}                         # 0.28.0 : monde.json du monde au contrat ; vide : décor du paquet
+var simultanes := SIMULTANES            # 1 au contrôle sans affichage : le rendu factice de --headless ne supporte pas deux fils
+var zh := 0.0                           # m : cote du ZH par rapport au zéro des tuiles (0 : décor du paquet, coté au ZH)
 var niveau_rendu := Rendu.DEFAUT
 ## Matériaux à fenêtres et de scène (paramètre « nuit », réglé par la passerelle).
 var materiaux_fenetres: Array[ShaderMaterial] = []
@@ -77,6 +92,7 @@ var _materiau_lointain: ShaderMaterial
 var _masque_image: Image
 var _masque: ImageTexture
 var _materiaux_partages := {}           # nom → ShaderMaterial (murs, amers)
+var _gabarits := {}                     # monde : chemin du .glb d'un remarquable → Node3D lu, caché sous la racine (null : illisible)
 var _prochain_choix := 0.0
 var _attente := 0                       # tuiles à charger non lancées au dernier choix (fils occupés, fichier attendu)
 var _n := NAN
@@ -89,34 +105,65 @@ func _init(noeud: Node3D) -> void:
 
 
 ## Nouvel index (dictionnaire de decor3d/index.json) ; `dossier` : dossier local qui contient decor3d/ (sinon les
-## fichiers sont demandés par `demandeur`). Rend faux si l'index est illisible.
-func charger_index(donnees: Dictionary, dossier := "") -> bool:
+## fichiers sont demandés par `demandeur`). Rend faux si l'index est illisible. `donnees_monde` : voir charger_monde.
+func charger_index(donnees: Dictionary, dossier := "", donnees_monde := {}) -> bool:
 	vider()
 	if int(donnees.get("format", 0)) != 1 or not donnees.has("tuiles"):
 		return false
 	index = donnees
+	monde = donnees_monde
+	zh = float(monde.get("niveaux", {}).get("zh", 0.0))
 	dossier_local = dossier
 	_taille = float(donnees.get("taille_tuile", 2000.0))
 	_n_min = float(donnees.get("n_min", 0.0))
 	_e_min = float(donnees.get("e_min", 0.0))
 	racine = Node3D.new()
 	racine.name = "DecorTuiles"
-	racine.position.y = -maree
+	racine.top_level = not monde.is_empty()     # monde : tuiles posées par rapport au navire (mettre_a_jour)
+	racine.position.y = -(maree + zh)
 	parent.add_child(racine)
 	for entree: Dictionary in donnees["tuiles"]:
 		var cle := "%d_%d_%s" % [int(entree["i"]), int(entree["j"]), str(entree.get("source", "ouvert"))]
 		tuiles[cle] = {"entree": entree, "voulu": -1, "affiche": -1, "noeud": null, "en_cours": -1}
 		_colonnes = maxi(_colonnes, int(entree["j"]) + 1)
 		_lignes = maxi(_lignes, int(entree["i"]) + 1)
-	_masque_image = Image.create(maxi(_colonnes, 1), maxi(_lignes, 1), false, Image.FORMAT_R8)
-	_masque_image.fill(Color(0, 0, 0))
-	_masque = ImageTexture.create_from_image(_masque_image)
+	if monde.is_empty():                        # monde : ni lointain ni masque (i, j comptés en kilomètres du plan)
+		_masque_image = Image.create(maxi(_colonnes, 1), maxi(_lignes, 1), false, Image.FORMAT_R8)
+		_masque_image.fill(Color(0, 0, 0))
+		_masque = ImageTexture.create_from_image(_masque_image)
 	_creer_materiaux()
 	var lointain: Variant = donnees.get("lointain")
 	if typeof(lointain) == TYPE_DICTIONARY:
 		_obtenir(str(lointain["chemin"]), str(lointain.get("sha256", "")), int(lointain.get("taille", 0)))
 	_n = NAN
 	return true
+
+
+## 0.28.0 : monde au contrat : `donnees_monde` = monde.json, `index_tuiles` = tuiles/index.json ; `dossier` : dossier local
+## du monde (sinon les fichiers, chemins relatifs à ce dossier, sont demandés par `demandeur`). Rend faux si illisible.
+func charger_monde(donnees_monde: Dictionary, index_tuiles: Dictionary, dossier := "") -> bool:
+	var niveaux: Variant = index_tuiles.get("niveaux")
+	if int(donnees_monde.get("format", 0)) != 1 or int(index_tuiles.get("format", 0)) != 1 \
+			or typeof(niveaux) != TYPE_DICTIONARY or (niveaux as Dictionary).is_empty():
+		return false
+	var taille := 0
+	for nom: String in niveaux:
+		taille = nom.to_int() if taille == 0 else mini(taille, nom.to_int())
+	var entrees := []
+	for t: Dictionary in niveaux[str(taille)]:
+		var chemins: Array = []
+		for fichier: String in t.get("fichiers", []):
+			if fichier.ends_with(".glb") or fichier == "mobilier.json":
+				chemins.append("tuiles/%s/%s" % [t["dossier"], fichier])
+		chemins.sort_custom(func(a: String, b: String) -> bool: return a.ends_with(".glb") and not b.ends_with(".glb"))
+		if chemins.is_empty() or not str(chemins[0]).ends_with(".glb"):
+			continue
+		# Coin sud-ouest (e_0, n_0) et centre (e_c, n_c) en double ; i vers l'Est, j vers le Nord (§ 7.5.2).
+		entrees.append({"i": int(t["i"]), "j": int(t["j"]), "source": str(t.get("source", "base")),
+				"e_0": float(t["i"]) * taille, "n_0": float(t["j"]) * taille,
+				"e_c": (float(t["i"]) + 0.5) * taille, "n_c": (float(t["j"]) + 0.5) * taille,
+				"niveaux": [{"chemin": chemins[0], "autres": chemins.slice(1), "distance_max": HORIZON_MONDE}]})
+	return charger_index({"format": 1, "tuiles": entrees, "taille_tuile": taille}, dossier, donnees_monde)
 
 
 ## Tout retirer (nouvelle zone, nouvel index).
@@ -138,9 +185,14 @@ func vider() -> void:
 	lampes.clear()
 	materiaux_fenetres.clear()
 	_materiaux_partages.clear()
+	_gabarits.clear()
 	_locaux.clear()
 	_demandes.clear()
 	index = {}
+	monde = {}
+	zh = 0.0
+	_masque_image = null
+	_masque = null
 	_colonnes = 0
 	_lignes = 0
 
@@ -148,7 +200,7 @@ func vider() -> void:
 func regler_maree(hauteur: float) -> void:
 	maree = hauteur
 	if racine != null:
-		racine.position.y = -maree
+		racine.position.y = -(maree + zh)
 
 
 ## 0.25.0 : clair de lune (0 à 1) sur les matériaux de scène, dont la lumière n'est pas celle du moteur.
@@ -192,6 +244,10 @@ func recevoir_fichier(chemin: String, local: String) -> void:
 	_demandes.erase(chemin)
 	if chemin == _chemin_lointain() and _lointain == null:
 		_lancer("", -1, local)
+	if chemin.begins_with("remarquables/"):     # monde : modèle attendu par les tuiles déjà affichées
+		for t: Dictionary in tuiles.values():
+			if t["noeud"] != null:
+				_poser(t)
 	_n = NAN                            # nouveau choix des niveaux à la prochaine image
 
 
@@ -201,6 +257,10 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 	if index.is_empty():
 		return
 	_recolter()
+	if not monde.is_empty():
+		for t: Dictionary in tuiles.values():
+			if t["noeud"] != null:
+				_placer(t["noeud"], t["entree"], n, e)
 	if maintenant < _prochain_choix and not is_nan(_n):
 		return
 	_prochain_choix = maintenant + PERIODE_CHOIX
@@ -222,14 +282,22 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 	candidats.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	_attente = candidats.size()
 	for c: Array in candidats:
-		if _taches.size() >= SIMULTANES:
+		if _taches.size() >= simultanes:
 			break
 		var t: Dictionary = tuiles[c[1]]
 		var niveau: Dictionary = t["entree"]["niveaux"][c[2]]
 		var local := _obtenir(str(niveau["chemin"]), str(niveau.get("sha256", "")), int(niveau.get("taille", 0)))
-		if not local.is_empty():
-			_lancer(c[1], c[2], local)
+		var autres := PackedStringArray()           # monde : autres fichiers de la tuile (ouvrages, mobilier)
+		for chemin: String in niveau.get("autres", []):
+			autres.append(_obtenir(chemin, "", 0))
+		if not local.is_empty() and not autres.has(""):
+			_lancer(c[1], c[2], local, autres)
 			_attente -= 1
+
+
+## Monde : tuile posée par son coin sud-ouest par rapport au navire ; soustraction en double avant le Vector3.
+static func _placer(noeud: Node3D, entree: Dictionary, n: float, e: float) -> void:
+	noeud.position = Vector3(float(entree["e_0"]) - e, 0.0, -(float(entree["n_0"]) - n))
 
 
 ## Niveau voulu d'une tuile à la distance `d` (m) : le plus fin dont distance_max couvre d (hystérésis de HYSTERESIS
@@ -270,13 +338,13 @@ func _obtenir(chemin: String, sha256: String, taille: int) -> String:
 	return ""
 
 
-func _lancer(cle: String, niveau: int, local: String) -> void:
+func _lancer(cle: String, niveau: int, local: String, autres := PackedStringArray()) -> void:
 	for id: int in _taches:
 		if _taches[id]["cle"] == cle and _taches[id]["niveau"] == niveau:
 			return
 	if not cle.is_empty():
 		tuiles[cle]["en_cours"] = niveau
-	var tache := {"cle": cle, "niveau": niveau, "local": local}
+	var tache := {"cle": cle, "niveau": niveau, "local": local, "autres": autres}
 	var id := WorkerThreadPool.add_task(_charger.bind(tache))
 	_taches[id] = tache
 
@@ -286,15 +354,13 @@ func _lancer(cle: String, niveau: int, local: String) -> void:
 ## Compatibility) : les images sont lues ici (JPEG ou PNG du morceau binaire), réduites au besoin, leurs mipmaps
 ## calculées, et les textures ne sont créées que dans le fil principal (_recolter).
 func _charger(tache: Dictionary) -> void:
-	var document := GLTFDocument.new()
-	var etat := GLTFState.new()
-	etat.handle_binary_image = GLTFState.HANDLE_BINARY_DISCARD_TEXTURES
-	var noeud: Node3D = null
+	var noeud := _scene_glb(str(tache["local"]))
 	var a_texturer := {}
-	if document.append_from_file(str(tache["local"]), etat) == OK:
-		noeud = document.generate_scene(etat) as Node3D
+	if noeud != null and not monde.is_empty():
+		noeud = _assembler_monde(noeud, tache)
 	if noeud != null:
-		var ouvert := str(tache["cle"]).ends_with("_ouvert")
+		# Monde : maquette éclairée par le moteur, comme le décor ouvert.
+		var ouvert := str(tache["cle"]).ends_with("_ouvert") or not monde.is_empty()
 		var materiaux := _preparer(noeud, str(tache["cle"]).is_empty(), ouvert)
 		if not materiaux.is_empty():
 			var images := images_glb(str(tache["local"]))
@@ -313,6 +379,105 @@ func _charger(tache: Dictionary) -> void:
 	_verrou.lock()
 	_resultats.append({"tache": tache, "noeud": noeud, "a_texturer": a_texturer})
 	_verrou.unlock()
+
+
+static func _scene_glb(chemin: String) -> Node3D:
+	var document := GLTFDocument.new()
+	var etat := GLTFState.new()
+	etat.handle_binary_image = GLTFState.HANDLE_BINARY_DISCARD_TEXTURES
+	if document.append_from_file(chemin, etat) != OK:
+		return null
+	return document.generate_scene(etat) as Node3D
+
+
+## Modèle d'une banque (balisage, remarquables) : son .glb sans le nœud « -colonly » (aucune physique ici) ; null : illisible.
+static func modele_glb(chemin: String) -> Node3D:
+	var modele := _scene_glb(chemin)
+	if modele != null:
+		for collision in modele.find_children("*-colonly", "", true, false):
+			collision.get_parent().remove_child(collision)
+			collision.free()
+	return modele
+
+
+## Fil principal, monde : remarquables de la tuile affichée, une instance par placement de son mobilier.json, nommée par son id_monde,
+## enfant de la tuile (même origine flottante, même marée, retirée avec elle) : pied du modèle au point et à la cote, façade (−Z) au
+## cap grille `rotation_deg`. Un modèle qui n'est pas encore là est demandé : ses placements sont posés à sa réception.
+func _poser(t: Dictionary) -> void:
+	var tuile: Node3D = t["noeud"]
+	for p: Dictionary in t.get("mobilier", []):
+		var chemin := str(p.get("fichier", ""))     # sans `fichier` (monde d'avant les remarquables) : aucun modèle livré, rien à poser
+		if chemin.is_empty() or tuile.has_node(str(p["id_monde"])):
+			continue
+		if not _gabarits.has(chemin):
+			var local := _obtenir(chemin, "", 0)
+			if local.is_empty():
+				continue
+			_gabarits[chemin] = _remarquable(local)
+			if _gabarits[chemin] == null:
+				push_warning("décor 3D : modèle illisible (%s)" % local)
+			else:
+				racine.add_child(_gabarits[chemin])
+		if _gabarits[chemin] != null:
+			var instance := (_gabarits[chemin] as Node3D).duplicate() as Node3D
+			instance.name = str(p["id_monde"])
+			instance.transform = Repere.transform_godot(float(p["position"][1]), float(p["position"][0]), -float(p["cote"]),
+					deg_to_rad(float(p["rotation_deg"])), 0.0, 0.0)
+			instance.visible = true
+			tuile.add_child(instance)
+
+
+## Modèle d'un remarquable, caché, à dupliquer : matériaux du .glb remplacés par remarquable.gdshader, à leur couleur, leur rugosité,
+## leur métal et leur image (une texture par image du fichier).
+# shortcut: lu dans le fil principal, comme les modèles du balisage (ici 10 à 160 ko) ; à passer dans le fil de la tuile si la mesure
+# de cadence montre un à-coup.
+static func _remarquable(local: String) -> Node3D:
+	var modele := modele_glb(local)
+	if modele == null:
+		return null
+	var images := images_glb(local)
+	var textures := {}
+	for instance: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		for s in instance.mesh.get_surface_count():
+			var ancien := instance.mesh.surface_get_material(s) as BaseMaterial3D
+			var m := ShaderMaterial.new()
+			m.shader = SHADER_REMARQUABLE
+			if ancien != null:
+				m.set_shader_parameter("couleur", ancien.albedo_color)
+				m.set_shader_parameter("rugosite", ancien.roughness)
+				m.set_shader_parameter("metal", ancien.metallic)
+				var image: Image = images.get(ancien.resource_name)
+				if image != null:
+					if not textures.has(image):
+						image.generate_mipmaps()
+						textures[image] = ImageTexture.create_from_image(image)
+					m.set_shader_parameter("texture_sol", textures[image])
+					m.set_shader_parameter("avec_texture", 1.0)
+			instance.mesh.surface_set_material(s, m)
+	modele.visible = false
+	return modele
+
+
+## Fil de travail, monde : les .glb de la tuile sous un même nœud, sans leurs « -colonly » (collisions simplifiées que
+## GLTFDocument rend en maillages ordinaires) ; placements de mobilier.json rangés dans la tâche.
+static func _assembler_monde(premier: Node3D, tache: Dictionary) -> Node3D:
+	var tuile := Node3D.new()
+	tuile.add_child(premier)
+	for autre: String in tache["autres"]:
+		if autre.ends_with(".glb"):
+			var scene := _scene_glb(autre)
+			if scene == null:
+				push_warning("décor 3D : fichier illisible (%s)" % autre)
+			else:
+				tuile.add_child(scene)
+		else:
+			var mobilier: Variant = JSON.parse_string(FileAccess.get_file_as_string(autre))
+			if typeof(mobilier) == TYPE_DICTIONARY and int(mobilier.get("format", 0)) == 1:
+				tache["mobilier"] = mobilier.get("placements", [])
+	for collision in tuile.find_children("*-colonly", "", true, false):
+		collision.get_parent().remove_child(collision)
+		collision.free()
+	return tuile
 
 
 ## Images de couleur des matériaux d'un .glb (morceaux JSON et BIN, spécification glTF 2.0) : nom du matériau → Image
@@ -400,10 +565,16 @@ func _recolter() -> void:
 		if t["noeud"] != null:
 			_retirer(cle)
 		var entree: Dictionary = t["entree"]
-		noeud.position = Vector3(float(entree["e_c"]), 0.0, -float(entree["n_c"]))
+		if monde.is_empty():
+			noeud.position = Vector3(float(entree["e_c"]), 0.0, -float(entree["n_c"]))
+		else:
+			noeud.name = "%d_%d" % [int(entree["i"]), int(entree["j"])]
+			t["mobilier"] = tache.get("mobilier", [])
+			_placer(noeud, entree, _n, _e)
 		racine.add_child(noeud)
 		t["noeud"] = noeud
 		t["affiche"] = int(tache["niveau"])
+		_poser(t)
 		_inscrire_nuit(noeud, cle)
 		_ajouter_feux(noeud, cle)
 		_marquer(entree, true)                  # 0.25.0 : scène comprise, le lointain ne passe plus au-dessus
