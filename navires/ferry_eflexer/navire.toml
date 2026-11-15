@@ -267,10 +267,14 @@ combinateur_pas = [-0.62, -0.62, 0.0, 0.6713, 0.7679, 0.8531, 0.8919, 0.9137, 0.
 programme_pas_fractions = [0.0, 0.5, 0.8, 0.95, 1.0]
 programme_pas_temps_s = [0.0, 8.0, 16.0, 25.0, 40.0]
 duree_decharge_min_s = 15.0
-seuil_urgence_levier = 0.5     # ESTIME : urgence sur un grand déplacement du levier de l'avant vers l'arrière (W46F)
-# Programme de charge (ESTIME, MAN 48/60CR, fig. 16, lecture, note § 4.4) : 10 → 60 % en 45 s, puis 60 → 100 % en
-# 7,5 min (5 à 10 min) ; urgence : 10 → 100 % en 1 min. Enveloppe de la puissance admise au-dessus de la charge réelle :
-# marge de 10 % (charge de départ du programme), retour vers la charge réelle en 10 s (ESTIME).
+# ESTIME : urgence sur un grand déplacement du levier de l'avant vers l'arrière (W46F), de ≥ +0,5 à ≤ −0,5 en 5 s au
+# plus, en un ordre ou levier glissé (machine.FENETRE_URGENCE_S, méthode dans machine.py).
+seuil_urgence_levier = 0.5
+# Programme de charge, mode combiné seulement (ESTIME, MAN 48/60CR, fig. 16, lecture, note § 4.4) : 10 → 60 % en 45 s,
+# puis 60 → 100 % en 7,5 min (5 à 10 min) ; urgence : 10 → 100 % en 1 min. Enveloppe de la puissance admise au-dessus
+# de la charge réelle : marge de 10 % (charge de départ du programme), retour vers la charge réelle en 10 s (ESTIME).
+# Mode manœuvre (décision ETDEL du 15/11/2026) : ni programme ni pente d'urgence, la régulation de charge seule
+# (machine.py) ; régime constant, poussée plus prompte qu'en combiné (note J4 § 5.1).
 programme_charge_fractions = [0.10, 0.60, 1.0]
 programme_charge_durees_s = [45.0, 450.0]
 pente_charge_urgence_s = 0.015
@@ -340,7 +344,8 @@ positions = [
 # - Sens de rotation inconnu (fiche § 3.5) : sans effet sur ce modèle en marche avant (eau profonde).
 # J4 (note J4 § 2.8, § 5.4 et § 6.3, pytheas/serveur/physique/helices.py) :
 # - vitesse_pas_P_D_s, ESTIME : 0,08 P/D par seconde (1,8 °/s mesuré sur Coastal Inspiration, TSB M11W0211 : 0,069 à
-#   0,088 P/D/s selon le pas) ; remplace 0,10 (Hawdon 1976, tableau III) ; butée avant → butée arrière en 23 s.
+#   0,088 P/D/s selon le pas) ; remplace 0,10 (Hawdon 1976, tableau III) ; butée avant → butée arrière (pas
+#   +1,0 → −1,0 × P_D_max) en 28,5 s (0,07 × P_D_max par seconde).
 # - pas_arriere_max (0.13.1) : −1,0 × P_D_max, observation ETDEL (pas de 0 à 100 % dans les deux sens en manœuvre) ;
 #   remplace −0,62 (ESTIME de J4 : 0,65 × l'angle avant maximal, sources de 0,51 à 0,78, question 8). Navire culant :
 #   4e quadrant de la B4-70.

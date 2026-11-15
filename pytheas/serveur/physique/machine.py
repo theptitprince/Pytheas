@@ -55,7 +55,8 @@ Actionneurs (tous intégrés par le RK4, § 4.5) et états discrets (EtatNavire.
     pas_<nom>            pas réel (fraction de P_D_max, de pas_arriere_max à 1)        — pas variable
     charge_admise_<i>    enveloppe du programme de charge (fraction de la puissance)  — pas variable
     horloge_machine      horloge des temporisations (s) : avance seulement pendant un délai, un lancement, une
-                         stabilisation, une pause entre deux lancements ou une mise en drapeau ; arrêtée sinon (les
+                         stabilisation, une pause entre deux lancements, une mise en drapeau ou la fenêtre
+                         d'urgence du pas variable ; arrêtée sinon (les
                          actionneurs s'établissent : `etablir_actionneurs` converge)
 ctx["n_P"] = régimes réels ; ctx["machine"] (dict, publié par `efforts`) : type, lignes (par ligne : regime,
 regime_consigne, regime_vise, et selon le type phase, sens, couple_moteur (N·m), charge, regime_ordonne,
@@ -94,12 +95,17 @@ Pas variable dynamique (type = "pas_variable_dynamique", E-Flexer) — ordres :
     « drapeau_<nom> »    1 : mise en drapeau (pas à 0, ligne débrayée, duree_drapeau_s) ; 0 : sortie du drapeau
                          (duree_drapeau_s, puis embrayage)
   Pas, en mode combiné : programme normal de montée en avant (programme_pas_*), décharge en duree_decharge_min_s au
-  moins, vitesse hydraulique seule en arrière et en urgence (levier passé de ≥ seuil_urgence_levier à ≤ −seuil en un
-  ordre ; levée quand il revient en avant). En mode manœuvre : vitesse hydraulique seule dans les deux sens. Le mode
-  lu à chaque pas règle la vitesse du pas : un changement de mode pendant une course change la pente, jamais le pas. Charge : enveloppe charge_admise qui monte selon le programme (urgence : pente
-  d'urgence) et redescend vers la charge réelle + marge ; la puissance admise (ctx["puissance_max"]) en découle,
-  bornée par la régulation de charge ci-dessous ; le module hélices borne le pas en conséquence (en arrière :
-  fraction_puissance_arriere). Publie aussi ctx["pas_consigne"].
+  moins, vitesse hydraulique seule en arrière et en urgence (levier passé de ≥ seuil_urgence_levier à ≤ −seuil en
+  FENETRE_URGENCE_S au plus, en un ordre ou levier glissé ; levée quand il revient en avant ; instant du dernier
+  levier ≥ seuil dans discrets « t_avant », l'horloge tourne pendant la fenêtre). En mode manœuvre : vitesse
+  hydraulique seule dans les deux sens. Le mode lu à chaque pas règle la vitesse du pas : un changement de mode
+  pendant une course change la pente, jamais le pas.
+  Charge, en mode combiné : enveloppe charge_admise qui monte selon le programme (urgence : pente d'urgence) et
+  redescend vers la charge réelle + marge ; la puissance admise (ctx["puissance_max"]) en découle, bornée par la
+  régulation de charge ci-dessous. En mode manœuvre (décision ETDEL du 15/11/2026) : ni programme ni pente
+  d'urgence, la régulation de charge seule borne la puissance ; l'enveloppe suit la charge réelle + marge (constante
+  de temps TAU_SUIVI_ENVELOPPE) pour qu'un passage en mode combiné reparte de la charge du moment. Le module hélices
+  borne le pas à la puissance admise (en arrière : fraction_puissance_arriere). Publie aussi ctx["pas_consigne"].
 
   Régulation de charge (ESTIME, méthode ; note J4 § 5.1 : Berg, W46F, MAN 48/60CR réduisent le pas quand la charge
   dépasse la limite fonction du régime) : l'hélice ne peut absorber que le couple que le moteur peut donner,
@@ -322,6 +328,17 @@ TAU_ANTI_EMBALLEMENT = 1.0
 REGIME_LISSAGE_FROTTEMENT = 0.01            # tr/s (0,6 tr/min) : tanh(n/0,01), frottement de Coulomb lissé
 TAU_REMONTEE_RALENTI = 2.0                  # s : consigne ramenée au régime minimal juste après le lancement
 INSTANT_LOINTAIN = -1.0e9                   # t0 d'une temporisation échue
+# ESTIME : fenêtre de reconnaissance de l'urgence du pas variable en mode combiné (s), levier de ≥ +seuil à ≤ −seuil.
+# Aucune valeur publiée (W46F, note J4 § 5 : « grand déplacement du levier » sans durée). Méthode : jeté à la main
+# (levier de Gnomon, curseur du conning), le levier couvre cette demi-course en 1 à 2 s ; 5 s gardent une marge pour
+# un geste en deux temps et restent courts devant une réduction ordinaire, qui marque le Stop et attend l'erre.
+FENETRE_URGENCE_S = 5.0
+# ESTIME : constante de temps du suivi de la charge réelle + marge par l'enveloppe charge_admise en mode manœuvre (s).
+# Méthode : le retard de l'enveloppe vaut (vitesse de montée de la charge) × τ et doit rester sous la marge de charge
+# (10 %) pour qu'un passage en mode combiné ne rogne pas la charge du moment ; la charge monte au plus de 15,4 % de la
+# puissance par seconde (E-Flexer, point fixe, levier 0 → +100 %, pas à la vitesse hydraulique) : τ = 0,2 s donne 3 %,
+# et reste 10 fois le pas de 20 ms (RK4 loin de sa limite de stabilité).
+TAU_SUIVI_ENVELOPPE = 0.2
 
 
 def _sens(x: float) -> int:
@@ -780,7 +797,7 @@ class ParametresPasVariableDynamique:
     pente_charge_urgence: float
     marge_charge: float
     tau_charge: float
-    seuil_urgence: float          # levier : ≥ seuil puis ≤ −seuil d'un ordre à l'autre
+    seuil_urgence: float          # levier : ≥ seuil puis ≤ −seuil en FENETRE_URGENCE_S au plus
 
     @classmethod
     def depuis_toml(cls, s: dict) -> ParametresPasVariableDynamique:
@@ -895,7 +912,7 @@ class MachinePasVariableDynamique(ModuleBase):
         d = etat.discrets.get(CLE_DISCRETS)
         if d is None:
             d = {"lignes": [{"embrayage": DRAPEAU if en_drapeau(cmd, ligne) else EMBRAYE, "t0": INSTANT_LOINTAIN,
-                             "urgence": False, "levier": ordre_pas(cmd, ligne.nom)} for ligne in self.lignes]}
+                             "urgence": False, "t_avant": INSTANT_LOINTAIN} for ligne in self.lignes]}
         return d
 
     def _ligne(self, i: int, ligne_d: dict, actionneurs: dict, cmd: Commandes) -> dict:
@@ -922,13 +939,16 @@ class MachinePasVariableDynamique(ModuleBase):
         ctx["drapeaux"] = [ligne_d["embrayage"] in (DRAPEAU, SORTIE_DRAPEAU) for ligne_d in d["lignes"]]
         ctx["pas"] = [actionneurs[ligne.variable] for ligne in self.lignes]
         ctx["pas_consigne"] = [v["pas_consigne"] for v in valeurs]
-        # Puissance admise : enveloppe du programme de charge, bornée par la régulation de charge (couple disponible).
+        # Puissance admise : régulation de charge (couple disponible), bornée en mode combiné par l'enveloppe du
+        # programme de charge.
         puissance_max = []
-        for i in range(self.nombre):
+        for i, v in enumerate(valeurs):
             n = max(actionneurs[f"{PREFIXE_REGIME_REEL}{i}"], 0.0)
-            programme = min(max(actionneurs[f"{PREFIXE_CHARGE_ADMISE}{i}"], 0.0), 1.0) * self.p.puissance_max
             regulation = 2.0 * math.pi * n * self.p.couple_disponible(n, actionneurs[f"{PREFIXE_CONSIGNE}{i}"])
-            puissance_max.append(min(programme, regulation))
+            if v["mode"] == MODE_COMBINE:
+                programme = min(max(actionneurs[f"{PREFIXE_CHARGE_ADMISE}{i}"], 0.0), 1.0) * self.p.puissance_max
+                regulation = min(programme, regulation)
+            puissance_max.append(regulation)
         ctx["puissance_max"] = puissance_max
         ctx["machine"] = {"type": TYPE_PAS_VARIABLE_DYNAMIQUE, "lignes": [{
             "regime": ctx["n_P"][i], "regime_consigne": actionneurs[f"{PREFIXE_CONSIGNE}{i}"],
@@ -980,10 +1000,17 @@ class MachinePasVariableDynamique(ModuleBase):
                 else:
                     montee, descente = decharge, hydraulique          # en arrière : « montée » = retour vers 0
             dpas.append(min(max((consigne - pas) / ligne.tau, -descente), montee))
-            # Programme de charge : enveloppe de la puissance admise (fraction de puissance_max).
+            # Programme de charge (mode combiné) : enveloppe de la puissance admise (fraction de puissance_max). En mode
+            # manœuvre, l'enveloppe suit la charge réelle + marge, sans borner la puissance.
             L_a = actionneurs[f"{PREFIXE_CHARGE_ADMISE}{i}"]
             charge = abs(h.get("puissance", 0.0)) / p.puissance_max
-            dL.append(p.pente_charge(L_a, urgence) - max(L_a - charge - p.marge_charge, 0.0) / p.tau_charge)
+            if v["mode"] == MODE_MANOEUVRE:
+                dL.append((min(charge + p.marge_charge, 1.0) - L_a) / TAU_SUIVI_ENVELOPPE)
+            else:
+                dL.append(p.pente_charge(L_a, urgence) - max(L_a - charge - p.marge_charge, 0.0) / p.tau_charge)
+            # Fenêtre de reconnaissance de l'urgence : l'horloge tourne après le dernier levier ≥ seuil.
+            horloge_en_marche |= (ordre_pas(cmd, ligne.nom) < p.seuil_urgence
+                                  and horloge - ligne_d.get("t_avant", INSTANT_LOINTAIN) < FENETRE_URGENCE_S)
         return np.array(dn + dc + dx + dpas + dL + [1.0 if horloge_en_marche else 0.0])
 
     def maj_discrete(self, etat: EtatNavire, cmd: Commandes, ctx: Contexte) -> dict:
@@ -995,11 +1022,12 @@ class MachinePasVariableDynamique(ModuleBase):
         for ligne, ancienne in zip(self.lignes, ancien["lignes"]):
             d = dict(ancienne)
             levier = ordre_pas(cmd, ligne.nom)
-            if d["levier"] >= p.seuil_urgence and levier <= -p.seuil_urgence:
+            if levier >= p.seuil_urgence:
+                d["t_avant"] = horloge
+            if levier <= -p.seuil_urgence and horloge - d.get("t_avant", INSTANT_LOINTAIN) < FENETRE_URGENCE_S:
                 d["urgence"] = True          # grand déplacement du levier de l'avant vers l'arrière (W46F)
             elif levier >= 0.0:
                 d["urgence"] = False
-            d["levier"] = levier
             drapeau = en_drapeau(cmd, ligne)
             phase = d["embrayage"]
             ecoule = horloge - d["t0"]
@@ -1032,8 +1060,9 @@ class MachinePasVariableDynamique(ModuleBase):
                 n = pas = 0.0
             valeurs.update({f"{PREFIXE_REGIME_REEL}{i}": n, f"{PREFIXE_CONSIGNE}{i}": n, f"{PREFIXE_CHARGE}{i}": 0.0,
                             ligne.variable: pas, f"{PREFIXE_CHARGE_ADMISE}{i}": 1.0})
+            avant = ordre_pas(cmd, ligne.nom) >= self.p.seuil_urgence     # levier tenu en avant à l'instant 0
             lignes.append({"embrayage": DRAPEAU if drapeau else EMBRAYE, "t0": INSTANT_LOINTAIN, "urgence": False,
-                           "levier": ordre_pas(cmd, ligne.nom)})
+                           "t_avant": 0.0 if avant else INSTANT_LOINTAIN})
         return valeurs, {CLE_DISCRETS: {"lignes": lignes}}
 
 
