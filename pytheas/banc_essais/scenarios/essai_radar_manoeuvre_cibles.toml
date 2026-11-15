@@ -1,0 +1,126 @@
+# ETDEL © 2026 — scénario d'essai J20 : ARPA de Phileas Radar en manœuvre, cibles qui manœuvrent
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux. Manœuvres des
+# cibles par les points de leur route (pytheas/serveur/trafic/cinematique.py) ; rayons ESTIME, au-dessus du rayon
+# minimal de chaque modèle (1,5·Lpp). Manœuvres du navire propre données par le client de contrôle de l'essai.
+
+[identite]
+nom = "Essai radar — manœuvres, cibles qui manœuvrent"
+format = 1
+description = "Ferry classe E-Flexer (estimé) au 000 à 12 nœuds en route droite ; quatre cibles qui manœuvrent à 240 s : route de collision puis 30° sur tribord, 90° sur bâbord, giration complète sur tribord, vitesse 12 → 4 → 12 nœuds. Lancer le serveur avec --radar ferry_eflexer."
+
+[simulation]
+zone = "essai"
+graine = 20261120
+acceleration = 1.0
+pause = false
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+lat = 45.9054978
+lon = -6.0902119
+cap_vrai_deg = 0.000
+vitesse_noeuds = 12.0
+barre_deg = 0.0
+regime = "autopropulsion"
+
+[[navires]]
+nom = "collision30"
+modele = "roulier_coraggio"
+joue = false
+lat = 45.9627489
+lon = -6.0314821
+cap_vrai_deg = 260.000
+vitesse_noeuds = 10.0
+barre_deg = 0.0
+regime = "autopropulsion"
+[navires.route]
+vitesse_noeuds = 10.0
+fin = "continuer"
+[[navires.route.points]]
+lat = 45.9606046
+lon = -6.0488683
+rayon_m = 500.0
+[[navires.route.points]]
+lat = 46.2021987
+lon = -7.0231032
+
+[[navires]]
+nom = "route90"
+modele = "ferry_barfleur"
+joue = false
+lat = 45.9711957
+lon = -6.1478256
+cap_vrai_deg = 100.000
+vitesse_noeuds = 10.0
+barre_deg = 0.0
+regime = "autopropulsion"
+[navires.route]
+vitesse_noeuds = 10.0
+fin = "continuer"
+[[navires.route.points]]
+lat = 45.9686669
+lon = -6.1270487
+rayon_m = 400.0
+[[navires.route.points]]
+lat = 46.6774902
+lon = -5.9471369
+
+[[navires]]
+nom = "giration"
+modele = "transporteur_voitures_k"
+joue = false
+lat = 45.9305232
+lon = -6.0282103
+cap_vrai_deg = 0.000
+vitesse_noeuds = 12.0
+barre_deg = 0.0
+regime = "autopropulsion"
+[navires.route]
+vitesse_noeuds = 12.0
+fin = "continuer"
+[[navires.route.points]]
+lat = 45.9465520
+lon = -6.0282185
+rayon_m = 300.0
+[[navires.route.points]]
+lat = 45.9465537
+lon = -6.0204803
+rayon_m = 300.0
+[[navires.route.points]]
+lat = 45.9411556
+lon = -6.0204783
+rayon_m = 300.0
+[[navires.route.points]]
+lat = 45.9411539
+lon = -6.0282157
+rayon_m = 300.0
+[[navires.route.points]]
+lat = 46.6635540
+lon = -6.0285893
+
+[[navires]]
+nom = "vitesse"
+modele = "ferry_cote_d_opale"
+joue = false
+lat = 45.9908958
+lon = -6.0441298
+cap_vrai_deg = 200.000
+vitesse_noeuds = 12.0
+barre_deg = 0.0
+regime = "autopropulsion"
+[navires.route]
+vitesse_noeuds = 12.0
+fin = "continuer"
+[[navires.route.points]]
+lat = 45.9742750
+lon = -6.0527909
+vitesse_noeuds = 4.0
+[[navires.route.points]]
+lat = 45.9721869
+lon = -6.0538787
+vitesse_noeuds = 12.0
+[[navires.route.points]]
+lat = 45.2951145
+lon = -6.4020514
