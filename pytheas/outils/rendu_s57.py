@@ -57,7 +57,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pytheas.commun.geo import PlanCalcul
+from pytheas.commun.geo import PlanMonde
 from pytheas.outils.lecteur_s57 import CelluleS57, ObjetS57, chercher_cellules, lire
 from pytheas.outils.triangulation import trianguler
 
@@ -147,7 +147,7 @@ def symbole(objet: ObjetS57) -> str:
             }.get(objet.classe, "point")
 
 
-def rendre(cellule: CelluleS57, plan: PlanCalcul, nom_zone: str = "") -> dict:
+def rendre(cellule: CelluleS57, plan: PlanMonde, nom_zone: str = "") -> dict:
     """Données de rendu d'une cellule dans le plan de calcul `plan` (voir l'en-tête)."""
 
     def projeter(points) -> np.ndarray:
@@ -310,7 +310,7 @@ def empreinte_fichier(chemin: Path) -> str:
     return h.hexdigest()
 
 
-def convertir(chemin_cellule: Path, plan: PlanCalcul, sortie: Path, nom_zone: str = "",
+def convertir(chemin_cellule: Path, plan: PlanMonde, sortie: Path, nom_zone: str = "",
               emprise: dict | None = None) -> dict | None:
     """Lit une cellule, la convertit et écrit son rendu en JSON (compact, UTF-8, clés triées) ; rend un résumé (nom,
     titre, échelle, objets) ou None si la cellule ne recoupe pas `emprise` (plan de la zone)."""

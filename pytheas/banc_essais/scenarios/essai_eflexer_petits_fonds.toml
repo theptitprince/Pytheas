@@ -16,10 +16,10 @@ pause = false
 nom = "propre"
 modele = "ferry_eflexer"
 joue = true
-# n = 2 500 m, e = 4 000 m dans le plan de calcul de la zone d'essai ; Basse de la Rade centrée en (2 500, 6 300).
+# n = 2 500 m, e = 4 000 m du plan local du générateur de la zone d'essai (pytheas/outils/zone_essai.py) ; Basse de la Rade centrée en (2 500, 6 300).
 lat = 46.0224801
 lon = -5.9483417
-# Cap grille 090,0 : cap vrai = cap grille + γ, γ = +0,037° en ce point.
+# Au 090,0 du plan local du générateur (γ local +0,037° en ce point) ; en Lambert Manche, γ = −3,522° : cap grille 093,56.
 cap_vrai_deg = 90.04
 vitesse_noeuds = 12.0
 barre_deg = 0.0

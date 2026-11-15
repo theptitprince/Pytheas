@@ -11,12 +11,12 @@ synthetique = true
 description = "Zone fictive au large, dans le golfe de Gascogne, pour l'entraînement à la manœuvre d'un VLCC : passe balisée de 800 m, rade, îles, plateau rocheux marqué par des cardinales, danger isolé ; port à bassin dragué pour les ferries, alignement lumineux, phare et amers. Aucune donnée réelle."
 
 [centre]
-# Origine du plan de calcul de la zone (transverse de Mercator locale, § 4.7).
+# Centre de la zone (le plan de calcul est le Lambert Manche, § 4.7).
 lat = 46.0000000
 lon = -6.0000000
 
 [emprise]
-# Rectangle du plan de calcul couvert par la zone (m).
+# Rectangle du plan de calcul couvert par la zone (m), compté depuis la projection du centre.
 n_min = -12000.0
 n_max = 12000.0
 e_min = -12000.0

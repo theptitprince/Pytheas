@@ -10,7 +10,7 @@ Deux temps, deux threads (§ 4.8) :
    du dernier instantané, sans rien lire de ce qui évolue dans le monde.
 
 Grandeurs publiées (conventions du § 4.7) :
-- position : (n, e) du plan de calcul, et (lat, lon) WGS84 par `PlanCalcul.vers_wgs84` ;
+- position : (n, e) du plan de calcul, et (lat, lon) WGS84 par `PlanMonde.vers_wgs84` ;
 - cap grille ψ_g = η[5], intégré sans bornes et ramené dans [0, 2π[ ; cap vrai ψ = ψ_g + γ, γ convergence des
   méridiens à la position du navire ;
 - vitesses fond (u, v, r) dans le repère navire ; vitesse fond √(u² + v²) ; route fond vraie

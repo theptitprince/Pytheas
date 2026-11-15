@@ -1969,9 +1969,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         # dossier local, fichiers publiés : carte complète des postes, cartes S-57 du poste instructeur) ou null.
         "maree": (_nombre, 0.0),
         "paquet": (_ou_null(_PAQUET_ZONE), None),
-        # 0.28.0 : plan de calcul d'une zone livrée par le monde (nom et définition PROJ : Lambert Manche, § 7.3.1) ;
-        # null : transverse de Mercator locale centrée sur « centre ».
-        "plan": (_ou_null(_objet({"nom": (_chaine, ""), "proj": (_chaine_non_vide, _OBLIGATOIRE)})), None),
+        # 0.28.0 : plan de calcul de la zone (nom et définition PROJ : Lambert Manche, § 7.3.1), le même pour toutes
+        # les zones, toujours envoyé.
+        "plan": (_objet({"nom": (_chaine, ""), "proj": (_chaine_non_vide, _OBLIGATOIRE)}), _OBLIGATOIRE),
     }, None),
     # 0.19.0 (J11) : demande d'un fichier publié du paquet de la zone ; morceau de ce fichier (base64).
     FICHIER: ({"id": _ID, "chemin": (_chaine_non_vide, _OBLIGATOIRE)}, None),

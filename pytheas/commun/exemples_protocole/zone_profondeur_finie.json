@@ -1,6 +1,6 @@
 {
   "description": "zone de profondeur finie, sans titre ni attributions (défauts), terre sans nom",
-  "trame": "{\"type\":\"zone\",\"nom\":\"bassin\",\"synthetique\":true,\"centre\":{\"lat\":46,\"lon\":-6},\"emprise\":{\"n_min\":-500,\"n_max\":500,\"e_min\":-800.5,\"e_max\":800.5},\"profondeur\":25,\"terres\":[{\"points\":[[100,100],[100,200],[200,150]]}],\"balises\":[]}",
+  "trame": "{\"type\":\"zone\",\"nom\":\"bassin\",\"synthetique\":true,\"centre\":{\"lat\":46,\"lon\":-6},\"emprise\":{\"n_min\":-500,\"n_max\":500,\"e_min\":-800.5,\"e_max\":800.5},\"profondeur\":25,\"terres\":[{\"points\":[[100,100],[100,200],[200,150]]}],\"balises\":[],\"plan\":{\"nom\":\"Lambert Manche\",\"proj\":\"+proj=lcc +lat_0=49.75 +lon_0=-1.3333333333 +lat_1=48.8333333333 +lat_2=50.6666666667 +x_0=500000 +y_0=500000 +datum=WGS84 +units=m +no_defs\"}}",
   "lu": {
     "attributions": [],
     "balises": [],
@@ -19,7 +19,10 @@
     "maree": 0.0,
     "nom": "bassin",
     "paquet": null,
-    "plan": null,
+    "plan": {
+      "nom": "Lambert Manche",
+      "proj": "+proj=lcc +lat_0=49.75 +lon_0=-1.3333333333 +lat_1=48.8333333333 +lat_2=50.6666666667 +x_0=500000 +y_0=500000 +datum=WGS84 +units=m +no_defs"
+    },
     "profondeur": 25.0,
     "synthetique": true,
     "terres": [

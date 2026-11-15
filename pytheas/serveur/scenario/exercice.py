@@ -159,7 +159,7 @@ from pytheas.commun.types import (
     BORDURE_ZONE_DEFAUT, FACTEUR_RAFALE_NUL, NUAGES_DEFAUT, PLUIE_DEFAUT, VISIBILITE_DEFAUT, Commandes,
     EnvironnementLocal, EtatNavire, ReglagesEnvironnement, ZoneEnvironnement,
 )
-from pytheas.commun.geo import PlanCalcul
+from pytheas.commun.geo import PlanMonde
 from pytheas.commun.zone import Zone, charger_zone
 from pytheas.serveur import commandes as commandes_serveur
 from pytheas.serveur.boucle import ACCELERATION_MAX
@@ -317,7 +317,7 @@ class ConvergenceZone:
     """0.15.1 : convergence des méridiens γ (rad) au point (n, e) du plan de calcul de la zone : cap vrai = cap grille
     + γ (§ 4.7), mesure du compas du pilote automatique. Objet figé et picklable, fonction pure."""
 
-    plan: PlanCalcul
+    plan: PlanMonde
 
     def __call__(self, n: float, e: float) -> float:
         lat, lon = self.plan.vers_wgs84(n, e)

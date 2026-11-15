@@ -15,7 +15,7 @@ forme de mesures et de séries pour le rapport complet (`rapport_complet`, group
   la formule de Barrass recalculée ici (K·C_b·V²/100, K = 5,74·S^0,76 borné à [1, 2], S = T/(8·h)) à 10⁻¹² m près ;
   extrémité (avant si C_b > 0,7) ; ordre de grandeur comparé à la formule d'ICORELS (relevé, note § 3.3) ;
 - E5-4, passage en chenal dans la zone d'essai : scénario `essai_chenal_petits_fonds` (KVLCC2 à 8 nœuds dans le chenal
-  dragué à 30 m, h/T = 1,44), 10 min barre à zéro : le navire reste dans le chenal (|n| < demi-largeur au plafond),
+  dragué à 30 m, h/T = 1,44), 10 min barre à zéro : le navire reste dans le chenal (écart à l'axe < demi-largeur au plafond),
   sonde de 30 m, squat publié égal à Barrass, hauteur sous quille positive, aucune alerte ; scénario
   `essai_eflexer_petits_fonds` (E-Flexer à 12 nœuds vers la Basse de la Rade, 7,7 m) : plus petite hauteur sous quille
   et squat relevés, alerte d'échouage relevée ;
@@ -274,7 +274,9 @@ def essai_E5_4():
     exercice, releves = _derouler("essai_chenal_petits_fonds", DUREE_CHENAL)
     chenal = exercice.zone.bathymetrie.chenaux[0]
     demi_largeur = 0.5 * chenal.largeur
-    n_max = max(abs(r["n"]) for r in releves)
+    # Écart à l'axe du chenal, mesuré perpendiculairement à l'axe (plan de calcul Lambert Manche : axe hors du Nord grille).
+    un, ue = (chenal.n_fin - chenal.n_debut) / chenal.longueur, (chenal.e_fin - chenal.e_debut) / chenal.longueur
+    n_max = max(abs((r["n"] - chenal.n_debut) * ue - (r["e"] - chenal.e_debut) * un) for r in releves)
     sondes = [r["sonde"] for r in releves]
     hsq_min = min(r["hsq"] for r in releves)
     alertes = sorted({a for r in releves for a in r["alertes"]})

@@ -496,8 +496,9 @@ frozen at exactly zero.
 
 - **Units:** SI internally; nautical display (knots, degrees, nautical miles and decimals of a mile; metres for draught, depth and distance to the quay; no cables).
 - **Positions:** WGS84 for every position displayed, entered or exchanged (degrees and decimal minutes).
-- **Computation plane:** local transverse Mercator for each area (area centre, scale factor 1, GRS80),
-  6th-order Krüger series. The meridian convergence γ is applied: grid heading ψ_g = ψ − γ, γ > 0 when
+- **Computation plane:** Lambert Manche, a single plane for the whole Channel (Lambert conformal conic with two
+  standard parallels on WGS84, 48°50' N and 50°40' N, origin 49°45' N 1°20' W). The meridian convergence γ is
+  applied: grid heading ψ_g = ψ − γ, γ > 0 when
   grid north is east of true north.
 - **Frames:** origin O at mid-Lpp, on the centreline, at the waterline at rest; ship frame x forward,
   y starboard, z down; computation frame grid North–East–Down; zyx Euler angles.
@@ -556,6 +557,7 @@ the code remains protected by copyright (ETDEL, all rights reserved).
 - Yasukawa H., Yoshimura Y. (2015). *Introduction of MMG standard method for ship maneuvering predictions.* J Mar Sci Technol 20:37–52.
 - Fossen T. I. (2011). *Handbook of Marine Craft Hydrodynamics and Motion Control.* Wiley.
 - Karney C. F. F. (2011). *Transverse Mercator with an accuracy of a few nanometers.* Journal of Geodesy 85.
+- Snyder J. P. (1987). *Map Projections — A Working Manual.* USGS Professional Paper 1395.
 - Moritz H. (1980). *Geodetic Reference System 1980.* Bulletin Géodésique 54.
 - Fujiwara T., Ueno M., Ikeda Y. (2005). *A new estimation method of wind forces and moments acting on ships on the basis of physical component models.* J. JASNAOE 2:243–255.
 - Smogeli Ø. N. (2006). *Control of Marine Propellers: From Normal to Extreme Conditions.* PhD thesis, NTNU (four-quadrant propeller).

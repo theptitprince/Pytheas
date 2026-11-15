@@ -114,8 +114,9 @@ en dépendent (roulis, tangage, pilonnement). `noms_helices`, `noms_helices_pas_
 Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `monde/<nom>/zone.toml` :
 
     [identite]     nom (titre lisible), format = 1, synthetique (booléen), description (facultative)
-    [centre]       lat, lon : origine du plan de calcul de la zone (transverse de Mercator locale, § 4.7)
-    [emprise]      n_min, n_max, e_min, e_max (m) : rectangle du plan de calcul couvert par la zone
+    [centre]       lat, lon : centre de la zone (le plan de calcul est le Lambert Manche, § 4.7)
+    [emprise]      n_min, n_max, e_min, e_max (m) : rectangle du plan de calcul couvert par la zone, compté depuis
+                   la projection de [centre]
     [eau]          profondeur = "infinie" (eau profonde partout), nombre > 0 (m, la même partout) ou
                    "bathymetrie" (J5 : cotes de la section [bathymetrie], alors exigée) ;
                    masse_volumique (kg/m³, avec sa source ou ESTIME)
@@ -124,7 +125,7 @@ Format `zone.toml` (version 1) — zone de navigation (§ 7), dans `monde/<nom>/
                    vers les terres), pas_grille_message (m, > 0, défaut 300 : grille publiée aux postes), isobathes
                    (liste de cotes > 0 croissantes, défaut []) ;
                    [[bathymetrie.plateaux]] nom, lat, lon (centre), demi_axe, demi_largeur (m, > 0), orientation_deg
-                   ([0, 360[, cap grille de l'axe), cote (m, ≥ 0, au sommet, au plus fond), talus (m, > 0) ;
+                   ([0, 360[, cap vrai de l'axe), cote (m, ≥ 0, au sommet, au plus fond), talus (m, > 0) ;
                    [[bathymetrie.chenaux]] nom, debut = [lat, lon], fin = [lat, lon] (axe), largeur (m, > 0, au
                    plafond), cote (m, > 0, de dragage), pente_talus (m/m, > 0)
     [[terres]]     nom, points = [[lat, lon], ...] : polygone simple d'au moins 3 points, fermé implicitement

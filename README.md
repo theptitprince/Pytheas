@@ -505,8 +505,8 @@ sont gelés exactement à zéro.
 
 - **Unités :** SI en interne ; affichage marin (nœuds, degrés, milles et décimales de mille ; mètres pour le tirant d'eau, la sonde et la distance au quai ; pas d'encablures).
 - **Positions :** WGS84 pour toute position visible, saisie ou échangée (degrés et minutes décimales).
-- **Plan de calcul :** transverse de Mercator locale propre à chaque zone (centre de la zone, facteur
-  d'échelle 1, GRS80), série de Krüger d'ordre 6. La convergence des méridiens γ est appliquée :
+- **Plan de calcul :** Lambert Manche, un seul plan pour toute la Manche (conique conforme de Lambert à deux
+  parallèles sur WGS84, 48°50' N et 50°40' N, origine 49°45' N 1°20' O). La convergence des méridiens γ est appliquée :
   cap grille ψ_g = ψ − γ, γ > 0 quand le Nord grille est à l'Est du Nord vrai.
 - **Repères :** origine O au milieu de Lpp, dans le plan diamétral, à la flottaison au repos ; repère
   navire x avant, y tribord, z bas ; repère de calcul Nord grille–Est–Bas ; angles d'Euler zyx.
@@ -566,6 +566,7 @@ La licence de Pytheas n'est pas encore choisie. En attendant, le dépôt ne cont
 - Yasukawa H., Yoshimura Y. (2015). *Introduction of MMG standard method for ship maneuvering predictions.* J Mar Sci Technol 20:37–52.
 - Fossen T. I. (2011). *Handbook of Marine Craft Hydrodynamics and Motion Control.* Wiley.
 - Karney C. F. F. (2011). *Transverse Mercator with an accuracy of a few nanometers.* Journal of Geodesy 85.
+- Snyder J. P. (1987). *Map Projections — A Working Manual.* USGS Professional Paper 1395.
 - Moritz H. (1980). *Geodetic Reference System 1980.* Bulletin Géodésique 54.
 - Fujiwara T., Ueno M., Ikeda Y. (2005). *A new estimation method of wind forces and moments acting on ships on the basis of physical component models.* J. JASNAOE 2:243–255.
 - Smogeli Ø. N. (2006). *Control of Marine Propellers: From Normal to Extreme Conditions.* Thèse, NTNU (hélice en quatre quadrants).

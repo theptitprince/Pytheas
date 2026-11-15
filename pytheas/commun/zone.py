@@ -1,9 +1,11 @@
 # ETDEL © 2026 — zone de navigation : plan de calcul, emprise, terres, balises ; test « à terre » ; message zone
 """Zone de navigation chargée depuis son zone.toml (§ 7 ; format dans `pytheas.commun.bibliotheque`).
 
-Le fichier donne les positions en WGS84 (degrés décimaux) ; la zone les projette une fois pour toutes dans son
-plan de calcul (`PlanCalcul` centré sur [centre], § 4.7) : n vers le Nord grille, e vers l'Est (m). Le serveur
-calcule dans ce plan ; les clients reçoivent les deux (message « zone » du protocole).
+Le fichier donne les positions en WGS84 (degrés décimaux) ; la zone les projette une fois pour toutes dans le
+plan de calcul, le Lambert Manche (`geo.PlanMonde`, § 4.7) : n vers le Nord grille, e vers l'Est (m). [emprise] y
+est comptée depuis la projection de [centre] ; l'orientation des plateaux ([bathymetrie], cap vrai de l'axe) y
+devient un cap grille (ψ_g = ψ − γ au plateau) ; largeurs, rayons et demi-axes sont lus en mètres du plan (facteur
+d'échelle non appliqué). Le serveur calcule dans ce plan ; les clients reçoivent les deux (message « zone »).
 
 Terres : polygones simples, fermés implicitement, de sens quelconque. Un point est à terre s'il est dans l'un
 d'eux, selon la règle pair-impair (nombre de côtés coupés par une demi-droite issue du point vers l'Est), calculée
@@ -32,7 +34,7 @@ pas du message) pour tenir dans une ligne : un poste qui n'a pas le paquet a qua
 sont gardées en mémoire (une zone réelle met plusieurs secondes à se lire), tant que leurs fichiers ne changent pas.
 
 Zone livrée par le projet Monde (0.28.0, contrat du § 7.12.1), repérée par son `monde.json`, à côté du format zone.toml
-(`_charger_monde`) : plan de calcul = Lambert Manche (`geo.PlanMonde`, (n, e) = (y, x)), sans projection locale ; fonds
+(`_charger_monde`) : plan de calcul = Lambert Manche (`geo.PlanMonde`, (n, e) = (y, x)) ; fonds
 par la grille `bathy/` (altitudes au niveau moyen ramenées en cotes au ZH de `niveaux.zh`) ; marée fixe du scénario
 comptée depuis ce ZH ; à terre : cote de la grille au-dessus de la PM du coefficient 95 (`niveaux.pm95`) ; balises
 tirées de `balisage.json` ; obstacles de `obstacles.json` gardés tels quels (`obstacles_monde`) ; `monde.json`,
@@ -69,7 +71,7 @@ from pytheas.commun.bibliotheque import (
     lire_json_monde,
     lire_zone,
 )
-from pytheas.commun.geo import NOM_LAMBERT_MANCHE, PROJ_LAMBERT_MANCHE, PlanCalcul, PlanMonde, monde_vers_geo
+from pytheas.commun.geo import NOM_LAMBERT_MANCHE, PROJ_LAMBERT_MANCHE, PlanMonde, monde_vers_geo
 from pytheas.commun.protocole import (
     ALTITUDE_TERRE_DEFAUT, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_BANQUE, ROLE_FICHIER_MONDE, ROLE_FICHIER_TUILES, ZONE, ErreurProtocole,
     angle_0_2pi, encoder_ligne,
@@ -230,7 +232,7 @@ class Zone:
     nom: str                      # nom de dossier dans zones (« essai »)
     titre: str
     synthetique: bool
-    plan: PlanCalcul
+    plan: PlanMonde
     n_min: float                  # emprise : rectangle du plan de calcul couvert par la zone (m)
     n_max: float
     e_min: float
@@ -412,9 +414,7 @@ class Zone:
         }
 
     def _message_plan(self) -> dict:
-        """Champ « plan » du message (0.28.0) : absent pour le plan local centré sur « centre »."""
-        if not isinstance(self.plan, PlanMonde):
-            return {}
+        """Champ « plan » du message (0.28.0) : le Lambert Manche, toujours envoyé."""
         return {"plan": {"nom": NOM_LAMBERT_MANCHE, "proj": PROJ_LAMBERT_MANCHE}}
 
 
@@ -541,7 +541,11 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
 
 def _charger(chemin: Path) -> Zone:
     donnees = lire_zone(chemin)
-    plan = PlanCalcul(float(donnees["centre"]["lat"]), float(donnees["centre"]["lon"]))
+    plan = PlanMonde(float(donnees["centre"]["lat"]), float(donnees["centre"]["lon"]))
+    # [emprise] est comptée depuis le centre : rectangle du plan centré sur sa projection.
+    n_centre, e_centre = plan.vers_plan(plan.lat0, plan.lon0)
+    emprise = {cle: float(donnees["emprise"][cle]) + (n_centre if cle[0] == "n" else e_centre)
+               for cle in ("n_min", "n_max", "e_min", "e_max")}
 
     terres = []
     for terre in donnees["terres"]:
@@ -566,7 +570,7 @@ def _charger(chemin: Path) -> Zone:
                                              support="balise"))
     decor = _decor(donnees, plan, feux_balises)
 
-    emprise, eau = donnees["emprise"], donnees["eau"]
+    eau = donnees["eau"]
     profondeur = (None if eau["profondeur"] in (PROFONDEUR_INFINIE, PROFONDEUR_BATHYMETRIE, PROFONDEUR_GRILLE)
                   else float(eau["profondeur"]))
     bathymetrie = None
@@ -578,9 +582,7 @@ def _charger(chemin: Path) -> Zone:
         nom=chemin.absolute().parent.name,     # absolu : « zone.toml » relatif a pour dossier « . », sans nom
         titre=donnees["identite"]["nom"],
         synthetique=donnees["identite"]["synthetique"],
-        plan=plan,
-        n_min=float(emprise["n_min"]), n_max=float(emprise["n_max"]),
-        e_min=float(emprise["e_min"]), e_max=float(emprise["e_max"]),
+        plan=plan, **emprise,
         profondeur=profondeur,
         masse_volumique_eau=float(eau["masse_volumique"]),
         terres=tuple(terres),
@@ -822,7 +824,11 @@ def _paquet(chemin: Path, declare: bool) -> dict | None:
 
 
 def _bathymetrie_grille(chemin: Path, paquet: dict, emprise: dict) -> BathymetrieGrille:
-    """J11 : grille de cotes du paquet (fichier .npz : cotes (lignes, colonnes), n0, e0, pas)."""
+    """J11 : grille de cotes du paquet (fichier .npz : cotes (lignes, colonnes), n0, e0, pas).
+
+    shortcut: n0, e0 et pas sont lus dans le plan de calcul (Lambert Manche) ; aucune zone de ce format n'existe
+    plus (les zones réelles viennent du monde, `_charger_monde`) ; à porter si une telle grille revient.
+    """
     fichier = dossier_paquet(chemin) / paquet["bathymetrie"]
     try:
         with np.load(fichier) as tableaux:
@@ -841,7 +847,7 @@ def _bathymetrie_grille(chemin: Path, paquet: dict, emprise: dict) -> Bathymetri
                              tuple(paquet["isobathes"]), secteurs=secteurs, ecarts_zh=ecarts)
 
 
-def _ouvrage(ouvrage: dict, plan: PlanCalcul) -> Ouvrage:
+def _ouvrage(ouvrage: dict, plan: PlanMonde) -> Ouvrage:
     """Ouvrage physique (J6a) d'une table [[ouvrages]] lue par lire_zone : points projetés sans arrondi."""
     latitudes, longitudes = np.array(ouvrage["points"], dtype=float).T
     n, e = plan.vers_plan(latitudes, longitudes)
@@ -853,13 +859,13 @@ def _ouvrage(ouvrage: dict, plan: PlanCalcul) -> Ouvrage:
                    None if ouvrage.get("frottement") is None else float(ouvrage["frottement"]))
 
 
-def _points_plan(plan: PlanCalcul, points: list) -> list[list[float]]:
+def _points_plan(plan: PlanMonde, points: list) -> list[list[float]]:
     latitudes, longitudes = np.array(points, dtype=float).T
     n, e = plan.vers_plan(latitudes, longitudes)
     return np.round(np.column_stack((n, e)), DECIMALES_MESSAGE).tolist()
 
 
-def _decor(donnees: dict, plan: PlanCalcul, feux_balises: list[dict]) -> dict | None:
+def _decor(donnees: dict, plan: PlanMonde, feux_balises: list[dict]) -> dict | None:
     """Partie « decor » du message zone (J12a) ; None si la zone n'a ni feu, ni amer, ni bâtiment, ni ouvrage."""
     feux = list(feux_balises)
     positions: dict[str, tuple[float, float]] = {}
@@ -893,13 +899,15 @@ def _decor(donnees: dict, plan: PlanCalcul, feux_balises: list[dict]) -> dict | 
     return {"feux": feux, "amers": amers, "batiments": batiments, "ouvrages": ouvrages, "alignements": alignements}
 
 
-def _bathymetrie(section: dict, plan: PlanCalcul, terres: list[Terre], emprise: dict) -> Bathymetrie:
+def _bathymetrie(section: dict, plan: PlanMonde, terres: list[Terre], emprise: dict) -> Bathymetrie:
     """Bathymétrie de la section [bathymetrie] lue par lire_zone : positions WGS84 projetées dans le plan."""
     plateaux = []
     for plateau in section["plateaux"]:
-        n, e = plan.vers_plan(float(plateau["lat"]), float(plateau["lon"]))
+        lat, lon = float(plateau["lat"]), float(plateau["lon"])
+        n, e = plan.vers_plan(lat, lon)
+        orientation = float(plan.cap_grille(float(plateau["orientation_deg"]), lat, lon))   # cap vrai → grille
         plateaux.append(Plateau(plateau["nom"], float(n), float(e), float(plateau["demi_axe"]),
-                                float(plateau["demi_largeur"]), math.radians(float(plateau["orientation_deg"])),
+                                float(plateau["demi_largeur"]), math.radians(orientation),
                                 float(plateau["cote"]), float(plateau["talus"])))
     chenaux = []
     for chenal in section["chenaux"]:

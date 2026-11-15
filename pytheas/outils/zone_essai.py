@@ -3,8 +3,9 @@
 
     python -m pytheas.outils.zone_essai [--sortie CHEMIN]
 
-La géographie est décrite ici en mètres dans le plan de calcul de la zone (n vers le Nord grille, e vers l'Est,
-origine au centre, § 4.7), convertie en WGS84 par `PlanCalcul.vers_wgs84` et écrite dans zone.toml (format de
+La géographie est décrite ici en mètres dans un plan local propre au générateur (transverse de Mercator centrée
+sur la zone, `PlanLocal` : n vers le Nord grille local, e vers l'Est, origine au centre ; le moteur, lui, calcule en
+Lambert Manche, § 4.7), convertie en WGS84 par `PlanLocal.vers_wgs84` et écrite dans zone.toml (format de
 `pytheas.commun.bibliotheque`), positions arrondies à 1e-7 degré (≈ 1 cm). Le générateur et le fichier produit
 sont versionnés tous les deux : on ne retouche pas le fichier, on modifie le générateur et on le relance.
 Le résultat ne dépend que de ce fichier (aucun aléa, aucune date) : deux exécutions donnent le même texte.
@@ -76,16 +77,131 @@ import argparse
 import math
 import sys
 import tomllib
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 import tomli_w
 
 from pytheas.commun.bibliotheque import FORMAT_ZONE, PROFONDEUR_BATHYMETRIE, chemin_zone
-from pytheas.commun.geo import PlanCalcul
+from pytheas.commun.geo import _forme, _normaliser_longitude
+
+# --- Plan local du générateur : transverse de Mercator (ancien `geo.PlanCalcul`, gardé ici seulement pour que
+# zone.toml reste le même octet pour octet ; série de Krüger à l'ordre 6, Karney 2011) ---------------------
+# GRS80 (Moritz 1980, Geodetic Reference System 1980).
+DEMI_GRAND_AXE_GRS80 = 6378137.0
+APLATISSEMENT_GRS80 = 1.0 / 298.257222101
+
+
+def _coefficients(f: float) -> tuple[float, np.ndarray, np.ndarray]:
+    """Rayon rectifiant A, coefficients α (direct) et β (inverse) de la série de Krüger à l'ordre 6.
+
+    Karney C. F. F. (2011), Transverse Mercator with an accuracy of a few nanometers,
+    J. Geodesy 85 (série de Krüger étendue à l'ordre 6).
+    """
+    n = f / (2.0 - f)
+    n2, n3, n4, n5, n6 = n**2, n**3, n**4, n**5, n**6
+    A_sur_a = (1.0 + n2 / 4.0 + n4 / 64.0 + n6 / 256.0) / (1.0 + n)
+    alpha = np.array([
+        n / 2 - 2 * n2 / 3 + 5 * n3 / 16 + 41 * n4 / 180 - 127 * n5 / 288 + 7891 * n6 / 37800,
+        13 * n2 / 48 - 3 * n3 / 5 + 557 * n4 / 1440 + 281 * n5 / 630 - 1983433 * n6 / 1935360,
+        61 * n3 / 240 - 103 * n4 / 140 + 15061 * n5 / 26880 + 167603 * n6 / 181440,
+        49561 * n4 / 161280 - 179 * n5 / 168 + 6601661 * n6 / 7257600,
+        34729 * n5 / 80640 - 3418889 * n6 / 1995840,
+        212378941 * n6 / 319334400,
+    ])
+    beta = np.array([
+        n / 2 - 2 * n2 / 3 + 37 * n3 / 96 - n4 / 360 - 81 * n5 / 512 + 96199 * n6 / 604800,
+        n2 / 48 + n3 / 15 - 437 * n4 / 1440 + 46 * n5 / 105 - 1118711 * n6 / 3870720,
+        17 * n3 / 480 - 37 * n4 / 840 - 209 * n5 / 4480 + 5569 * n6 / 90720,
+        4397 * n4 / 161280 - 11 * n5 / 504 - 830251 * n6 / 7257600,
+        4583 * n5 / 161280 - 108847 * n6 / 3991680,
+        20648693 * n6 / 638668800,
+    ])
+    return A_sur_a, alpha, beta
+
+
+_J = np.arange(1, 7)[:, None]   # j = 1…6, en colonne pour la diffusion sur des tableaux de points
+
+
+@dataclass(frozen=True)
+class PlanLocal:
+    """Transverse de Mercator locale centrée en (lat0, lon0) degrés WGS84, plan de dessin de ce générateur seul
+    (retirée du moteur : `pytheas.commun.geo`, Lambert Manche) ; facteur d'échelle 1, ellipsoïde GRS80, sans fausse
+    origine."""
+
+    lat0: float
+    lon0: float
+    a: float = DEMI_GRAND_AXE_GRS80
+    f: float = APLATISSEMENT_GRS80
+    _A: float = field(init=False, repr=False)
+    _alpha: np.ndarray = field(init=False, repr=False)
+    _beta: np.ndarray = field(init=False, repr=False)
+    _e: float = field(init=False, repr=False)
+    _ordonnee0: float = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        A_sur_a, alpha, beta = _coefficients(self.f)
+        object.__setattr__(self, "_A", self.a * A_sur_a)
+        object.__setattr__(self, "_alpha", alpha)
+        object.__setattr__(self, "_beta", beta)
+        object.__setattr__(self, "_e", math.sqrt(self.f * (2.0 - self.f)))
+        ordonnee0, _, _ = self._direct(np.atleast_1d(math.radians(self.lat0)), np.zeros(1))
+        object.__setattr__(self, "_ordonnee0", float(ordonnee0[0]))
+
+    # --- Latitude conforme ------------------------------------------------------------------
+    def _tau_conforme(self, tau: np.ndarray) -> np.ndarray:
+        """τ′ = tan de la latitude conforme, à partir de τ = tan φ (Karney 2011)."""
+        e = self._e
+        sigma = np.sinh(e * np.arctanh(e * tau / np.hypot(1.0, tau)))
+        return tau * np.hypot(1.0, sigma) - sigma * np.hypot(1.0, tau)
+
+    def _tau_geodesique(self, tau_p: np.ndarray) -> np.ndarray:
+        """Inverse de `_tau_conforme` par la méthode de Newton (Karney 2011)."""
+        e2 = self._e ** 2
+        tau = tau_p / (1.0 - e2)
+        for _ in range(6):
+            tau_p_i = self._tau_conforme(tau)
+            d_tau = ((tau_p - tau_p_i) / np.hypot(1.0, tau_p_i)
+                     * (1.0 + (1.0 - e2) * tau**2) / ((1.0 - e2) * np.hypot(1.0, tau)))
+            tau = tau + d_tau
+        return tau
+
+    # --- Projection -------------------------------------------------------------------------
+    def _direct(self, phi: np.ndarray, dlambda: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """(ordonnée y depuis l'équateur, abscisse x, convergence γ) en m, m, rad (Karney 2011)."""
+        tau_p = self._tau_conforme(np.tan(phi))
+        xi_p = np.arctan2(tau_p, np.cos(dlambda))
+        eta_p = np.arcsinh(np.sin(dlambda) / np.hypot(tau_p, np.cos(dlambda)))
+        deux_j = 2.0 * _J
+        a = self._alpha[:, None]
+        xi = xi_p + np.sum(a * np.sin(deux_j * xi_p) * np.cosh(deux_j * eta_p), axis=0)
+        eta = eta_p + np.sum(a * np.cos(deux_j * xi_p) * np.sinh(deux_j * eta_p), axis=0)
+        # Convergence : γ′ de la sphère conforme, puis l'argument de la dérivée de la série.
+        p = 1.0 + np.sum(deux_j * a * np.cos(deux_j * xi_p) * np.cosh(deux_j * eta_p), axis=0)
+        q = np.sum(deux_j * a * np.sin(deux_j * xi_p) * np.sinh(deux_j * eta_p), axis=0)
+        gamma = np.arctan2(tau_p * np.tan(dlambda), np.hypot(1.0, tau_p)) + np.arctan2(q, p)
+        return self._A * xi, self._A * eta, gamma
+
+    def vers_wgs84(self, n, e) -> tuple[np.ndarray, np.ndarray]:
+        """(n, e) du plan de calcul (m) → latitude, longitude WGS84 (degrés)."""
+        n = np.asarray(n, dtype=float)
+        xi = np.atleast_1d((n + self._ordonnee0) / self._A)
+        eta = np.atleast_1d(np.asarray(e, dtype=float) / self._A)
+        deux_j = 2.0 * _J
+        b = self._beta[:, None]
+        xi_p = xi - np.sum(b * np.sin(deux_j * xi) * np.cosh(deux_j * eta), axis=0)
+        eta_p = eta - np.sum(b * np.cos(deux_j * xi) * np.sinh(deux_j * eta), axis=0)
+        tau_p = np.sin(xi_p) / np.hypot(np.sinh(eta_p), np.cos(xi_p))
+        dlambda = np.arctan2(np.sinh(eta_p), np.cos(xi_p))
+        phi = np.arctan(self._tau_geodesique(tau_p))
+        lat = np.degrees(phi)
+        lon = _normaliser_longitude(np.degrees(dlambda) + self.lon0)
+        return _forme(lat, n), _forme(lon, n)
+
 
 NOM_ZONE = "essai"
-CENTRE_LAT = 46.0                 # degrés WGS84 : origine du plan de calcul
+CENTRE_LAT = 46.0                 # degrés WGS84 : origine du plan local du générateur ([centre])
 CENTRE_LON = -6.0
 EMPRISE = {"n_min": -12000.0, "n_max": 12000.0, "e_min": -12000.0, "e_max": 12000.0}   # m
 # ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), même valeur que [masse] du KVLCC2.
@@ -225,7 +341,8 @@ FOND_LARGE = 100.0
 PENTE_COTIERE = 0.03              # m/m
 PAS_GRILLE_MESSAGE = 300.0        # m, grille publiée aux postes
 ISOBATHES = (5.0, 10.0, 20.0, 30.0, 50.0)
-# (nom, (n, e) du centre, demi-axe, demi-largeur, orientation en degrés (cap grille de l'axe), cote, talus)
+# (nom, (n, e) du centre, demi-axe, demi-largeur, orientation en degrés (cap grille local de l'axe, écrit tel quel
+# comme cap vrai : écart d'au plus la convergence du plan local, 0,1° à 12 km), cote, talus)
 PLATEAUX = (
     ("Seuil de la Passe", (0.0, -500.0), 4000.0, 1500.0, 90.0, 18.0, 1500.0),
     ("Fond de la Rade", (-500.0, 6500.0), 6000.0, 3000.0, 0.0, 32.0, 2000.0),
@@ -373,20 +490,20 @@ def geographie() -> tuple[list[tuple[str, np.ndarray]], list[tuple[str, str, flo
 
 
 # --- Données et texte du fichier ----------------------------------------------------------------------
-def plan_calcul() -> PlanCalcul:
-    return PlanCalcul(CENTRE_LAT, CENTRE_LON)
+def plan_local() -> PlanLocal:
+    return PlanLocal(CENTRE_LAT, CENTRE_LON)
 
 
 def _degres(valeur: float) -> float:
     return round(float(valeur), DECIMALES_DEGRES)
 
 
-def _point(plan: PlanCalcul, n: float, e: float) -> list[float]:
+def _point(plan: PlanLocal, n: float, e: float) -> list[float]:
     lat, lon = plan.vers_wgs84(n, e)
     return [_degres(lat), _degres(lon)]
 
 
-def donnees_bathymetrie(plan: PlanCalcul) -> dict:
+def donnees_bathymetrie(plan: PlanLocal) -> dict:
     """Section [bathymetrie] (positions WGS84 arrondies)."""
     plateaux = []
     for nom, (n, e), demi_axe, demi_largeur, orientation, cote, talus in PLATEAUX:
@@ -401,7 +518,7 @@ def donnees_bathymetrie(plan: PlanCalcul) -> dict:
 
 def donnees_zone() -> dict:
     """Contenu du zone.toml (positions WGS84 arrondies), tel que tomllib le relira."""
-    plan = plan_calcul()
+    plan = plan_local()
     terres, balises = geographie()
     donnees_terres = []
     for nom, points in terres:
@@ -462,7 +579,7 @@ def ouvrages_port() -> list[tuple[str, str, float, float, float, tuple[tuple[flo
     return ouvrages
 
 
-def donnees_decor(plan: PlanCalcul) -> dict:
+def donnees_decor(plan: PlanLocal) -> dict:
     """Sections du décor (J12a) : [[feux]], [[amers]], [[batiments]], [[ouvrages]], [[alignements]]."""
     feux = []
     for nom, (n, e), support, caractere, couleur, phases, hauteur, portee, secteurs in FEUX:
@@ -520,12 +637,12 @@ def texte_zone() -> str:
     morceaux.append("\n[identite]\n" + "".join(_valeur(cle, identite[cle]) for cle in identite))
     morceaux.append(
         "\n[centre]\n"
-        "# Origine du plan de calcul de la zone (transverse de Mercator locale, § 4.7).\n"
+        "# Centre de la zone (le plan de calcul est le Lambert Manche, § 4.7).\n"
         f"lat = {_degres_texte(donnees['centre']['lat'])}\n"
         f"lon = {_degres_texte(donnees['centre']['lon'])}\n")
     morceaux.append(
         "\n[emprise]\n"
-        "# Rectangle du plan de calcul couvert par la zone (m).\n"
+        "# Rectangle du plan de calcul couvert par la zone (m), compté depuis la projection du centre.\n"
         + "".join(_valeur(cle, valeur) for cle, valeur in donnees["emprise"].items()))
     morceaux.append(
         "\n[eau]\n"

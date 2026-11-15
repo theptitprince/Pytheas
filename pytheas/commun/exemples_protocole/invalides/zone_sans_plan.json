@@ -1,0 +1,5 @@
+{
+  "description": "0.28.0 : zone sans plan de calcul (plan obligatoire : Lambert Manche, plus de transverse de Mercator locale)",
+  "trame": "{\"type\":\"zone\",\"nom\":\"bassin\",\"synthetique\":true,\"centre\":{\"lat\":46,\"lon\":-6},\"emprise\":{\"n_min\":-500,\"n_max\":500,\"e_min\":-800.5,\"e_max\":800.5},\"profondeur\":25,\"terres\":[{\"points\":[[100,100],[100,200],[200,150]]}],\"balises\":[]}",
+  "motif": "plan : champ absent"
+}

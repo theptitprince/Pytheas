@@ -16,10 +16,11 @@ pause = false
 nom = "propre"
 modele = "kvlcc2"
 joue = true
-# n = 0 m, e = −4 000 m : dans le chenal dragué, sur son axe, 1 500 m avant la porte d'entrée de la passe (e = −2 500 m).
+# n = 0 m, e = −4 000 m du plan local du générateur (pytheas/outils/zone_essai.py) : dans le chenal dragué, sur son axe, 1 500 m avant la porte d'entrée de la passe (e = −2 500 m).
 lat = 45.9999883
 lon = -6.0516373
-# Cap grille 090,0 (axe du chenal) : cap vrai = cap grille + γ, γ = −0,037° en ce point.
+# Axe du chenal au 090,0 du plan local du générateur (γ local −0,037° en ce point) ; en Lambert Manche, γ = −3,601° :
+# cap grille 093,56.
 cap_vrai_deg = 89.96
 vitesse_noeuds = 8.0
 barre_deg = 0.0

@@ -23,7 +23,16 @@ Travail vers 0.28.0, 0.29.0 et 0.31.0, livré à la clôture de son jalon :
 - **Module géo Lambert Manche** (0.28.0) : plan de calcul conique conforme sur WGS84 commun à toute la Manche
   (§ 4.7), convergence du méridien comprise ; une zone du monde est calculée dans ce plan, n = y et e = x. Champ
   facultatif `zone.plan` du protocole (`{nom, proj}`) ; Phileas convertit WGS84 et plan dans les deux sens, en
-  doubles. Les zones au format `zone.toml` gardent la transverse de Mercator locale.
+  doubles.
+- **Lambert Manche seul** (0.28.0, décision d'ETDEL du 15/11/2026) : la transverse de Mercator locale est retirée
+  du moteur et des postes ; toutes les zones calculent dans le Lambert Manche. La zone d'essai garde ses positions
+  WGS84 (cellule S-57 et scénarios inchangés) et se charge dans ce plan : emprise comptée depuis la projection de
+  son centre, orientation des plateaux (`zone.toml` : cap vrai de l'axe) ramenée au cap grille, convergence de
+  −3,56° au centre (46° N, hors de l'emprise de la région) ; le facteur d'échelle du plan n'est pas appliqué à la
+  vitesse (−0,196 % de distance vraie sur la zone d'essai, ±0,013 % dans la Manche). `zone.plan` toujours envoyé,
+  poste et serveur vont ensemble. Les latitudes et longitudes de la carte du poste instructeur sont justes sur une
+  zone du monde ; le curseur du radar donne LAT et LON par navigation plane depuis le GPS. Les sessions archivées
+  sur la zone d'essai ne se rejouent plus au bit près.
 - **Zone livrée par le projet Monde** (0.28.0) : `monde\<zone>\monde.json` se charge à côté du format `zone.toml`
   (bathymétrie de la grille du monde, niveaux ZH et PM 95, emprise) ; l'empreinte de la session couvre tous les
   fichiers de la zone et le rejeu la contrôle. Les fichiers d'une zone du monde ne sont jamais versionnés.

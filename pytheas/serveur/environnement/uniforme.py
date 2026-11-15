@@ -46,7 +46,7 @@ from typing import Any
 import numpy as np
 
 from pytheas.commun import geo
-from pytheas.commun.geo import PlanCalcul
+from pytheas.commun.geo import PlanMonde
 from pytheas.commun.types import (
     POINTS_CARENE, POINTS_COURANT, EnvironnementLocal, EtatNavire, ReglagesEnvironnement,
 )
@@ -65,41 +65,17 @@ def points_carene(n: float, e: float, cap_grille: float, Lpp: float, B: float) -
     return n + x * c - y * s, e + x * s + y * c
 
 
-def convergence_navire(plan: PlanCalcul, n: float, e: float) -> float:
+def convergence_navire(plan: PlanMonde, n: float, e: float) -> float:
     """Convergence des méridiens γ (rad) au point (n, e) du plan de calcul ; γ > 0 : Nord grille à l'Est du Nord vrai.
 
-    Calcul direct depuis les coordonnées du plan (Karney 2011, transverse de Mercator inverse) : ξ = (n + y₀)/A,
-    η = e/A ; ξ′ = ξ − Σ β_j sin 2jξ cosh 2jη, η′ = η − Σ β_j cos 2jξ sinh 2jη (comme `PlanCalcul.vers_wgs84`) ;
-    γ = atan(tan ξ′ · tanh η′) + atan2(q, p), p = 1 − Σ 2jβ_j cos 2jξ cosh 2jη, q = Σ 2jβ_j sin 2jξ sinh 2jη
-    (convergence de la sphère conforme, plus l'argument de la dérivée de la série). Même résultat que
-    `plan.convergence(*plan.vers_wgs84(n, e))` à 10⁻¹⁵ rad près (essai), en 1,5 µs au lieu de 80 µs : le fournisseur
-    est appelé à chaque pas du monde et du prédicteur. Lit les coefficients du plan (A, β_j, y₀), que `geo.py` ne rend
-    pas publics.
-
-    Point non fini ou démesuré (calcul divergent : math.sin d'un infini lève ValueError, math.cosh(2jη) dépasse les
-    flottants dès |e| ≈ 3,8·10⁸ m et lève OverflowError) : NaN, sans exception. Le courant et le vent qui en découlent
-    sont NaN, comme l'état du navire, qui est publié null (protocole) ; une exception arrêterait au contraire la boucle
-    physique et toute publication.
+    Lambert Manche (§ 7.12.2) : `geo.convergence` en (x, y) = (e, n), le même plan pour toutes les zones (`plan`
+    n'est gardé que pour les appelants). Point non fini : NaN, sans exception. Le courant et le vent qui en découlent
+    sont NaN, comme l'état du navire, qui est publié null (protocole) ; une exception arrêterait au contraire la
+    boucle physique et toute publication.
     """
     if not (math.isfinite(n) and math.isfinite(e)):
         return math.nan
-    if isinstance(plan, geo.PlanMonde):       # zone livrée par le monde : convergence du Lambert Manche (§ 7.12.2)
-        return math.radians(geo.convergence(e, n))
-    A, y0 = plan._A, plan._ordonnee0
-    xi, eta = (n + y0) / A, e / A
-    xi_p, eta_p, p, q = xi, eta, 1.0, 0.0
-    try:
-        for j, beta in enumerate(plan._beta.tolist(), start=1):
-            k = 2.0 * j
-            s, c = math.sin(k * xi), math.cos(k * xi)
-            sh, ch = math.sinh(k * eta), math.cosh(k * eta)
-            xi_p -= beta * s * ch
-            eta_p -= beta * c * sh
-            p -= k * beta * c * ch
-            q += k * beta * s * sh
-        return math.atan(math.tan(xi_p) * math.tanh(eta_p)) + math.atan2(q, p)
-    except (ValueError, OverflowError):
-        return math.nan
+    return math.radians(geo.convergence(e, n))
 
 
 def vecteur_vent(reglages: ReglagesEnvironnement, gamma: float) -> np.ndarray:
@@ -124,7 +100,7 @@ def vecteur_courant(reglages: ReglagesEnvironnement, gamma: float) -> np.ndarray
 class EnvironnementUniforme:
     """Fournisseur d'environnement uniforme d'une zone : son plan de calcul (convergence) et l'eau de la zone."""
 
-    plan: PlanCalcul
+    plan: PlanMonde
     masse_volumique_eau: float
     # J5 : la zone (hauteurs d'eau) et les dimensions (Lpp, B) de chaque navire, par nom.
     zone: Any = None

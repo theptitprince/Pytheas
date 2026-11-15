@@ -110,7 +110,7 @@ DELAI_ARRET = 20.0             # s pour l'arrêt propre du serveur
 DELAI_TCP = 30.0               # s, présentation d'une fenêtre
 VITESSE_NOEUDS = 10.0
 ECART_NAVIRES = 800.0          # m, entre deux navires (Est)
-DEPART_N, DEPART_E = -6000.0, -7500.0   # m, plan de la zone d'essai : départ de essai_libre (eau libre)
+DEPART_N, DEPART_E = -6000.0, -7500.0   # m depuis le centre de la zone d'essai : eau libre du quart Sud-Ouest
 MODELES = ("ferry_eflexer", "ferry_hiroshima")
 EN_TETE_NMEA = b"UdPbC\0"
 MOTIF_TYPE = re.compile(rb'^\{"type":"(\w+)"')
@@ -418,11 +418,11 @@ def ecrire_scenario(dossier: Path, navires: int) -> Path:
     """Scénario temporaire : `navires` navires joués, E-Flexer et ferry de 100 m en alternance, à VITESSE_NOEUDS au
     000 grille, en eau libre du quart Sud-Ouest de la zone d'essai (départ de essai_libre, ECART_NAVIRES m vers l'Est
     de l'un à l'autre : positions d'essai), le k-ième attribué à la « Cabine k »."""
-    from pytheas.commun.bibliotheque import lire_zone
-    from pytheas.commun.geo import PlanCalcul
+    from pytheas.commun.zone import charger_zone
 
-    centre = lire_zone("essai")["centre"]
-    plan = PlanCalcul(float(centre["lat"]), float(centre["lon"]))
+    zone = charger_zone("essai")
+    plan = zone.plan
+    n0, e0 = 0.5 * (zone.n_min + zone.n_max), 0.5 * (zone.e_min + zone.e_max)   # centre de la zone dans le plan
     lignes = ["# ETDEL © 2026 — scénario temporaire de la mesure de charge (pytheas.outils.mesure_charge)",
               "[identite]", 'nom = "Mesure de charge"', "format = 1",
               f'description = "{navires} navires joués à {VITESSE_NOEUDS:g} nœuds en eau libre (mesure de charge)."',
@@ -430,9 +430,9 @@ def ecrire_scenario(dossier: Path, navires: int) -> Path:
               "[environnement]", "vent_noeuds = 0.0", "vent_direction_deg = 0.0", "courant_noeuds = 0.0",
               "courant_direction_deg = 0.0"]
     for k in range(navires):
-        lat, lon = plan.vers_wgs84(DEPART_N, DEPART_E + k * ECART_NAVIRES)
+        lat, lon = plan.vers_wgs84(n0 + DEPART_N, e0 + DEPART_E + k * ECART_NAVIRES)
         lat, lon = float(lat), float(lon)
-        cap_vrai = float(math.degrees(plan.cap_vrai(0.0, lat, lon))) % 360.0
+        cap_vrai = float(plan.cap_vrai(0.0, lat, lon)) % 360.0      # degrés
         lignes += ["", "[[navires]]", f'nom = "navire{k + 1}"', f'modele = "{MODELES[k % len(MODELES)]}"',
                    "joue = true", f'cabine = "Cabine {k + 1}"', f"lat = {lat:.7f}", f"lon = {lon:.7f}",
                    f"cap_vrai_deg = {cap_vrai:.3f}", f"vitesse_noeuds = {VITESSE_NOEUDS:g}",
