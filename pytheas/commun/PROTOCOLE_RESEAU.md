@@ -144,7 +144,7 @@ salle, zone ou navires envoyé par le serveur entre deux peut précéder l'accus
   dernier reçu l'emportant commande par commande ; `vue3d`, `ecdis`, `radar`, `sondeur` (et tout autre rôle)
   affichent seulement : leurs ordres sont refusés (« ordres refusés : la fenêtre « vue3d » affiche seulement
   (fenêtres de conduite : tout_en_un, conning, vue_conning, conduite) »). **Une fenêtre `tout_en_un` est exclusive** :
-  elle suit seule son navire. Une tout-en-un qui demande un navire déjà suivi par une autre fenêtre, ou toute fenêtre
+  elle suit seule son navire, hors les fenêtres `ecdis` et `radar` (appareils à part, admis à côté d'elle). Une tout-en-un qui demande un navire déjà suivi par une autre fenêtre, ou toute fenêtre
   qui demande un navire suivi par une tout-en-un, est refusée : `refus` au bonjour (puis fermeture), `erreur` au
   message `cabine` (la session garde son navire) ; le motif le dit en clair (« fenêtre tout-en-un refusée : le navire
   « eflexer » est déjà suivi par 1 autre(s) fenêtre(s) (conning) ; une fenêtre tout-en-un doit être seule sur son

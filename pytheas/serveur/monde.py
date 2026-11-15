@@ -121,7 +121,8 @@ l'acquittement est une nouvelle alarme, à acquitter).
 - Réglages des cabines sans effet sur la physique, notés aussitôt et journalisés avec le pas en cours, comme les
   acquittements (l'exercice peut être en pause ; le rejeu les redépose avant ce pas) : afficheurs allumés de chaque
   navire (`regler_afficheur`, interrupteur de chaque copie d'un afficheur, tous éteints au départ : un afficheur éteint
-  ne coupe pas le capteur, ni la source du pilote) et transpondeur AIS (`regler_ais` : en service, statut de
+  ne coupe pas le capteur, ni la source du pilote ; l'unité principale éteinte coupe ses phrases NMEA, § 6.5,
+  `flux.capteurs_eteints`, d'après « unites_principales », unités présentes dans la cabine) et transpondeur AIS (`regler_ais` : en service, statut de
   navigation), dans `reglages_cabines` (navire → {"afficheurs_allumes": ["instrument/copie", ...], "ais": {...}}) et
   `journal_reglages` (pas, navire, clé, valeur).
 - Heure d'éclairage (deux horloges, ETDEL du 29/10/2026) : `eclairage` = décalage (s) de l'heure d'éclairage sur

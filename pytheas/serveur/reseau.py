@@ -219,7 +219,8 @@ from pytheas.serveur.commandes import (
 from pytheas.commun.soleil import lire_date
 from pytheas.serveur.feux_navire import sifflet_navire
 from pytheas.serveur.flux import (
-    FLUX_ETAT, FLUX_INSTRUMENTS, FLUX_MONDE, FLUX_NMEA, ConfigNmea, Flux, SortieNmea, instantane_mesure,
+    FLUX_ETAT, FLUX_INSTRUMENTS, FLUX_MONDE, FLUX_NMEA, ConfigNmea, Flux, SortieNmea, declarer_unites_principales,
+    instantane_mesure,
 )
 from pytheas.serveur.monde import Monde
 from pytheas.serveur.publication_champs import message_champs, message_efforts, message_marees
@@ -245,7 +246,8 @@ TAMPON_UDP_MAX = 65536      # octets en attente d'émission UDP au-delà desquel
 LONGUEUR_MAX_MESSAGE = 300  # caractères d'un texte d'erreur ou de refus (il peut citer ce que le client a envoyé)
 LONGUEUR_MAX_NOM = 40       # caractères d'un nom de client, de rôle ou de version recopié dans le journal
 ERREURS_JOURNALISEES = 10   # erreurs journalisées par session : un client déréglé ne noie pas le journal
-ID_MAX = 2**53 - 1          # « id » : entier que Godot relit exactement (il lit tous les nombres JSON en flottant)
+APPAREILS_HORS_EXCLUSIVITE = {"ecdis", "radar"}   # fenêtres admises à côté d'une tout-en-un (ETDEL, 15/11/2026)
+ID_MAX = 2**53 - 1         # « id » : entier que Godot relit exactement (il lit tous les nombres JSON en flottant)
 # Connexions TCP servies en même temps ; les suivantes sont coupées aussitôt. La boucle Selector ne suit pas plus de
 # 512 sockets sous Windows (select) : au-delà, elle s'arrêterait sur une erreur, et le serveur avec elle.
 CONNEXIONS_MAX = 64
@@ -753,8 +755,12 @@ class ServeurReseau:
     def _motif_exclusivite(self, navire: str, fenetre: str, sauf: _Session | None) -> str:
         """0.13.2 : motif du refus d'une fenêtre `fenetre` sur `navire` (fenêtre tout-en-un exclusive), "" si elle
         peut le suivre ; les sessions de cabine liées à ce navire comptent, sauf `sauf`."""
+        # ECDIS et radar, appareils à part, s'ajoutent à une tout-en-un (décision d'ETDEL, 15/11/2026)
+        if set(roles_fenetre(fenetre)) <= APPAREILS_HORS_EXCLUSIVITE:
+            return ""
         autres = [autre for autre in self._sessions.values() if autre is not sauf and autre.role == ROLE_CABINE
-                  and not autre.terminee and autre.navire == navire]
+                  and not autre.terminee and autre.navire == navire
+                  and not set(roles_fenetre(autre.fenetre)) <= APPAREILS_HORS_EXCLUSIVITE]
         if not autres:
             return ""
         if FENETRE_TOUT_EN_UN in roles_fenetre(fenetre):
@@ -1971,6 +1977,12 @@ class ServeurReseau:
             numero_exercice = self.numero_exercice   # avant l'instantané (voir installer)
             instantane = self._instantane            # lecture atomique de la référence
             boucle = self.boucle
+            if cabines and self.salle.etat == EXERCICE_EN_COURS:   # § 6.5 : unités principales des cabines
+                fenetres: dict[str, list[str]] = {}
+                for session in self._sessions.values():
+                    if session.role == ROLE_CABINE and session.navire and not session.terminee:
+                        fenetres.setdefault(session.navire, []).append(session.fenetre)
+                declarer_unites_principales(self.exercice.monde, fenetres)
             publication = self.flux.publication(self.exercice, instantane, boucle.en_pause, boucle.acceleration,
                                                 boucle.stats.retard, numero_exercice,
                                                 bool(getattr(self.salle, "declenche", True)),
