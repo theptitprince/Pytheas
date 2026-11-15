@@ -6,7 +6,7 @@
 [identite]
 nom = "Essai radar — manœuvres, navire propre qui manœuvre"
 format = 1
-description = "Ferry classe E-Flexer (estimé) au 000 à 12 nœuds, qui manœuvre sur ordres du client d'essai (giration barre 35°, 60° au pilote, stop) ; balise Atterrissage, pétrolier stoppé, croiseur venant de tribord au 250 à 10 nœuds, ferry rattrapé au 000 à 6 nœuds. Lancer le serveur avec --radar ferry_eflexer."
+description = "Ferry classe E-Flexer (estimé) au 000 à 12 nœuds, qui manœuvre sur ordres du client d'essai (giration barre 35°, 60° au pilote, stop) ; balise Atterrissage, pétrolier stoppé, croiseur venant de tribord au 250 à 10 nœuds, ferry rattrapé au 000 à 6 nœuds. Radar : ouvrir une fenêtre Phileas Radar sur « propre »."
 
 [simulation]
 zone = "essai"

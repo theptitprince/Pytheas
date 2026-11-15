@@ -55,10 +55,8 @@ bibliothèque (scénario, zone, navire, configuration locale, port indisponible)
 ont DELAI_FERMETURE s (`pytheas.serveur.journaux`) pour finir d'écrire ; au-delà (sortie bloquée), ils sont
 abandonnés et le serveur s'arrête quand même.
 
-Radar (--radar <navire>, J20) : processus radar séparé (`pytheas.serveur.capteurs.radar`) pour le navire désigné
-(nom dans l'exercice ou modèle de la bibliothèque) ; vidéo brute en UDP vers --radar-video (127.0.0.1:47302 par
-défaut) ; réglages de l'émetteur (émission, portée, impulsion) lus dans --radar-reglages et relus quand le fichier
-change. Sans --radar : aucun processus radar, serveur inchangé.
+Radar (J20) : aucune option ; un processus radar séparé (`pytheas.serveur.capteurs.radar`) par fenêtre radar de
+Phileas, lancé quand elle passe en émission et arrêté à sa fermeture (`pytheas.serveur.reseau`, message `radar`).
 
 Sans --scenario : comportement du jalon J0 conservé (boucle temps réel sur un corps libre, compte rendu de la
 tenue du pas ; --duree 5 s par défaut).
@@ -102,8 +100,7 @@ LIGNES_JOURNAL_MAX = 1000    # lignes en attente d'écriture ; au-delà (sortie 
 
 # Options propres au service d'un scénario (refusées par l'essai J0).
 _OPTIONS_SCENARIO = ("zone", "ecoute", "port_tcp", "port_udp", "pause", "periode_etats", "enregistrements",
-                     "sans_journaux", "cle_fichier", "godot", "rendu", "sans_module", "radar", "radar_video",
-                     "radar_reglages")
+                     "sans_journaux", "cle_fichier", "godot", "rendu", "sans_module")
 
 
 def _nom_programme() -> str:
@@ -161,13 +158,6 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
                                 "berge, petits_fonds… ; noté dans la session et repris par le rejeu)")
     analyseur.add_argument("--sans-nmea", action="store_true",
                            help="sans sortie NMEA des cabines vers leur adresse ([nmea] de config_locale.toml)")
-    analyseur.add_argument("--radar", metavar="NAVIRE",
-                           help="J20 : radar du navire désigné (nom dans l'exercice ou modèle), processus séparé")
-    analyseur.add_argument("--radar-video", metavar="ADRESSE:PORT",
-                           help="J20 : destination UDP de la vidéo brute du radar (127.0.0.1:47302 par défaut)")
-    analyseur.add_argument("--radar-reglages", metavar="FICHIER",
-                           help="J20 : réglages de l'émetteur du radar (TOML : emission, portee_milles, impulsion_us), "
-                                "relus quand le fichier change")
     analyseur.add_argument("--supervision", action="store_true", help="console de supervision (à partir de J6)")
     analyseur.add_argument("--version", action="version", version=f"Pytheas {pytheas.__version__}")
     return analyseur.parse_args(argv)
@@ -276,12 +266,6 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
         print(f"préparation impossible : {panne}", file=sys.stderr)
         return 2
     try:
-        radar = _demarrer_radar(args, salle)
-    except ValueError as panne:
-        print(f"radar : {panne}", file=sys.stderr)
-        salle.fermer()
-        return 2
-    try:
         # Boucle Selector, aussi sous Windows : la boucle Proactor y ferme pour toujours la socket d'écoute TCP dès
         # qu'une connexion est remise à zéro avant d'être acceptée.
         return asyncio.run(_executer(salle, args, ecoute=ecoute, port_tcp=port_tcp, port_udp=port_udp,
@@ -291,40 +275,6 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
     finally:
         salle.terminer("arrêt avant le service", 1)      # sans effet si _executer a déjà tout fermé
         salle.fermer()
-        if radar is not None:
-            _sortie(radar.arreter(), None)
-
-
-def _demarrer_radar(args: argparse.Namespace, salle: Salle) -> Any:
-    """J20 : processus radar du navire de --radar, branché sur la salle (rappel du thread physique, installation de
-    chaque exercice) ; None sans --radar. ValueError si une option du radar est fausse."""
-    if args.radar is None:
-        if args.radar_video is not None or args.radar_reglages is not None:
-            raise ValueError("--radar-video et --radar-reglages vont avec --radar")
-        return None
-    from pytheas.serveur.capteurs.radar import PORT_VIDEO_DEFAUT, Reglages, ServeurRadar
-    from pytheas.serveur.capteurs.radar.processus import lire_reglages
-
-    adresse, port = "127.0.0.1", PORT_VIDEO_DEFAUT
-    if args.radar_video is not None:
-        adresse, _, texte = args.radar_video.rpartition(":")
-        if not adresse or not texte.isdigit() or not 0 < int(texte) <= PORT_MAX:
-            raise ValueError(f"--radar-video {args.radar_video!r} : adresse:port attendu")
-        port = int(texte)
-    reglages, fichier = Reglages(), None
-    if args.radar_reglages is not None:
-        fichier = Path(args.radar_reglages).resolve()
-        try:
-            reglages = lire_reglages(fichier, reglages)
-        except Exception as panne:           # OSError, ValueError, TOMLDecodeError
-            raise ValueError(f"--radar-reglages {fichier} : {panne}") from panne
-    radar = ServeurRadar(args.radar, (adresse, port), reglages, fichier, journal=lambda texte: salle.journal(texte))
-    radar.demarrer()
-    salle.installations.append(radar.installer)
-    salle.rappels_apres_pas.append(radar.rappel)
-    salle.radar = radar
-    radar.installer(salle.exercice)
-    return radar
 
 
 def _dossier_cabines() -> Path | None:

@@ -4,7 +4,7 @@
 [identite]
 nom = "Essai radar — deux cibles"
 format = 1
-description = "Ferry classe E-Flexer (estimé) à 12 nœuds au 000 en eau libre de la zone d'essai, deux navires de trafic à acquérir au radar : un ferry venant de tribord au 270 à 10 nœuds, en route de collision, et un chalutier rattrapé droit devant, au 000 à 5 nœuds. Lancer le serveur avec --radar ferry_eflexer."
+description = "Ferry classe E-Flexer (estimé) à 12 nœuds au 000 en eau libre de la zone d'essai, deux navires de trafic à acquérir au radar : un ferry venant de tribord au 270 à 10 nœuds, en route de collision, et un chalutier rattrapé droit devant, au 000 à 5 nœuds. Radar : ouvrir une fenêtre Phileas Radar sur « propre »."
 
 [simulation]
 zone = "essai"
