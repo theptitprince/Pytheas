@@ -1,0 +1,41 @@
+# ETDEL © 2026 — scénario de la maquette grise de Port 2000 : ferry classe E-Flexer dans le chenal, 650 m avant l'entrée de la darse
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+# Zone : monde\port_2000 (livrable de Monde, hors git : copie de son build\godot, contrat du § 7.12.1 ; maquette grise,
+# docs/30_monde.md § 7.8.1 étape 5, maître au gel 2). Port 2000 se charge seul : le pilote (Le Havre) n'y est pas.
+
+[identite]
+nom = "Port 2000, maquette grise — ferry classe E-Flexer dans le chenal"
+format = 1
+description = "Ferry classe E-Flexer (estimé) à 8 nœuds dans le chenal de Port 2000, sur son axe, 650 m avant l'entrée de la darse, cap sur l'entrée ; mer plate, sans vent ni courant, niveau à mi-marée (niveau moyen). Monde en maquette grise : squelette et fonds, sans balisage."
+
+[simulation]
+zone = "port_2000"
+graine = 20261115
+acceleration = 1.0
+pause = false
+
+[environnement]
+# Marée fixe comptée depuis le zéro hydrographique de monde.json (niveaux.zh = −4,79 m) : 4,79 m = niveau moyen,
+# soit 15,1 + 4,79 = 19,89 m d'eau dans le chenal dragué (PDM-DRGARE-0001, 15,1 m sous le ZH).
+maree_m = 4.79
+vent_noeuds = 0.0
+vent_direction_deg = 0.0
+# Demande d'ETDEL du 15/11/2026 pour les scénarios d'essai : ciel dégagé et visibilité maximale (bornes du protocole).
+visibilite_milles = 50.0
+nuages = 0.0
+pluie = 0.0
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+# Calculé depuis la fiche de Port 2000 (gel 2) : milieu du profil « chenal, en travers, 400 m avant la darse »,
+# x = 603 900 m, y = 469 875 m en Lambert Manche (n = y, e = x), dans le fond dragué PDM-DRGARE-0001 ; à 648 m du milieu
+# du profil « entrée de la darse, d'une tête de digue à l'autre » (x = 604 385 m, y = 469 445 m).
+lat = 49.4701882
+lon = 0.1004075
+# Cap grille 131,560 vers le milieu de l'entrée : cap vrai = cap grille + γ, γ = +1,094° en ce point.
+cap_vrai_deg = 132.654
+vitesse_noeuds = 8.0
+barre_deg = 0.0
+regime = "autopropulsion"

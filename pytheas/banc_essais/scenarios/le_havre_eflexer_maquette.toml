@@ -1,0 +1,41 @@
+# ETDEL © 2026 — scénario de la maquette grise du Havre : ferry classe E-Flexer dans le chenal d'accès, 1 km avant les musoirs
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+# Zone : monde\le_havre (livrable de Monde, hors git : copie de son build\godot, contrat du § 7.12.1 ; maquette grise,
+# docs/30_monde.md § 7.8.1 étape 5, maître au gel 2).
+
+[identite]
+nom = "Le Havre, maquette grise — ferry classe E-Flexer dans le chenal d'accès"
+format = 1
+description = "Ferry classe E-Flexer (estimé) à 8 nœuds dans le chenal d'accès du Havre, sur son axe, 1 km avant les musoirs, cap sur la passe ; mer plate, sans vent ni courant, niveau à mi-marée (niveau moyen). Monde en maquette grise : squelette et fonds, sans balisage."
+
+[simulation]
+zone = "le_havre"
+graine = 20261110
+acceleration = 1.0
+pause = false
+
+[environnement]
+# Marée fixe comptée depuis le zéro hydrographique de monde.json (niveaux.zh = −4,79 m) : 4,79 m = niveau moyen,
+# soit 15,1 + 4,79 = 19,89 m d'eau dans le chenal dragué (LHV-DRGARE-0001, 15,1 m sous le ZH).
+maree_m = 4.79
+vent_noeuds = 0.0
+vent_direction_deg = 0.0
+# Demande d'ETDEL du 15/11/2026 pour les scénarios d'essai : ciel dégagé et visibilité maximale (bornes du protocole).
+visibilite_milles = 50.0
+nuages = 0.0
+pluie = 0.0
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+# Calculé depuis le maître du Havre (gel 2) : milieu de la section du fond dragué LHV-DRGARE-0001 (branche
+# Ouest-Nord-Ouest, large de 278 m) à 1 000 m du milieu de la passe (milieu des musoirs de LHV-SLCONS-0031 et 0032 :
+# x = 603 127,31 m, y = 471 560,62 m). Point : x = 602 157,03 m, y = 471 802,59 m en Lambert Manche (n = y, e = x).
+lat = 49.4878154
+lon = 0.0768611
+# Cap grille 104,003 vers le milieu de la passe : cap vrai = cap grille + γ, γ = +1,076° en ce point.
+cap_vrai_deg = 105.079
+vitesse_noeuds = 8.0
+barre_deg = 0.0
+regime = "autopropulsion"

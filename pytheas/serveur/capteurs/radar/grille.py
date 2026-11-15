@@ -7,7 +7,9 @@ de la zone, en tableaux légers : terres (polygones, trous, altitude), bâtiment
 `construire_grille` (processus radar) en fait une grille régulière du plan de calcul : hauteur du sommet au-dessus de
 l'eau (m, float16 : 6 cm près à 100 m) et classe (0 eau, 1 terre, 2 bâti). Une case est remplie quand son centre est
 dans l'objet (règle pair-impair, comme `Terre.contient`). Hauteurs : cotes de zone.toml au-dessus du zéro
-hydrographique moins la marée de la zone (§ 4.7 : hauteur au-dessus de l'eau).
+hydrographique moins la marée de la zone (§ 4.7 : hauteur au-dessus de l'eau). Zone du monde (0.28.0) : relief posé
+d'abord depuis la grille des fonds (`relief`, cotes au ZH positives vers le bas : terre où −cote − marée > 0, à cette
+hauteur), puis bâti et amers des cellules par-dessus (le plus haut du sol et du sommet).
 
 Pas de la grille : 5 m, agrandi pour tenir dans CASES_MAX cases (zone d'essai, 24 km : 5 m). La grille du monde
 (Monde, § 7.9.4, tuiles avec classe radar de la banque) la remplacera.
@@ -23,6 +25,7 @@ import numpy as np
 PAS_MIN = 5.0                 # m
 CASES_MAX = 24_000_000        # ≈ 72 Mo (float16 + uint8)
 CLASSE_EAU, CLASSE_TERRE, CLASSE_BATI = 0, 1, 2
+LIGNES_BLOC = 256             # lignes de la grille calculées ensemble (relief d'une zone du monde)
 RAYON_AMER = 5.0              # m, ESTIME : emprise d'un amer ponctuel (tour, château d'eau, clocher)
 
 
@@ -43,6 +46,8 @@ def monde_radar(zone) -> dict:
         "ouvrages": [(np.asarray(o.points, float), float(o.base) + float(o.hauteur), float(o.largeur))
                      for o in zone.ouvrages],
         "balises": [(b.nom, b.genre, float(b.n), float(b.e)) for b in zone.balises],
+        # 0.28.0 : zone du monde : relief terre-mer par la grille des fonds (cotes au ZH, MNT des tuiles)
+        "relief": zone.bathymetrie if zone.cote_terre is not None else None,
     }
 
 
@@ -119,6 +124,13 @@ def construire_grille(monde: dict) -> Grille:
     classe = np.zeros((ni, nj), dtype=np.uint8)
     maree = monde["maree"]
     masque = np.zeros((ni, nj), dtype=bool)
+    if monde.get("relief") is not None:      # terre : −cote − marée > 0 au centre de la case, par blocs de lignes
+        axe_e = e_min + (np.arange(nj) + 0.5) * pas
+        for i0 in range(0, ni, LIGNES_BLOC):
+            axe_n = n_min + (np.arange(i0, min(ni, i0 + LIGNES_BLOC)) + 0.5) * pas
+            h = -monde["relief"].cotes(axe_n[:, None], axe_e[None, :]) - maree
+            hauteur[i0:i0 + len(axe_n)] = np.maximum(h, 0.0)
+            classe[i0:i0 + len(axe_n)] = np.where(h > 0.0, CLASSE_TERRE, CLASSE_EAU)
 
     def poser(fenetre: tuple | None, sommet: float, genre: int) -> None:
         if fenetre is None:

@@ -4,40 +4,45 @@
 Le serveur Pytheas fait l'antenne et l'émetteur-récepteur d'un radar de navire : il calcule les échos depuis
 l'antenne, sur le monde de l'exercice (côtes, quais, bâtiments, amers, navires, balises), rayon après rayon, au fil de
 la rotation de l'antenne, et émet la **vidéo brute** en UDP. L'affichage (gain, mer, pluie, rémanence, échelles,
-VRM, EBL, ARPA) sera fait par **Phileas Radar**, le client radar de Phileas, qui n'est pas encore écrit : à ce stade,
-la vidéo part sur le réseau sans écran pour la montrer.
+VRM, EBL, ARPA) est fait par **Phileas Radar**, la fenêtre radar de Phileas.
 
 La zone d'essai est fictive : **ne pas utiliser pour la navigation**.
 
-## 1. Lancer le serveur avec le radar
+## 1. Ouvrir une fenêtre radar
 
-Depuis le dossier `Pytheas` :
+Rien à demander au serveur : il n'a pas d'option radar. On ouvre la fenêtre radar comme les autres fenêtres de la
+cabine (Vue, Instruments), sur le navire de la cabine, par exemple :
 
 ```
-python -m pytheas.serveur --scenario <scénario> --radar <navire> [--radar-video adresse:port] [--radar-reglages fichier.toml]
+godot --path ..\Phileas -- --serveur 127.0.0.1 --port-tcp 47300 --role radar --navire propre [--port-radar 47302]
 ```
 
-- `--radar <navire>` : navire qui porte l'antenne, par son nom dans l'exercice (`propre`) ou par son modèle
-  (`ferry_eflexer`). Un seul radar par serveur à ce stade. Sans cette option, le serveur ne lance aucun radar.
-- `--radar-video adresse:port` : où envoyer la vidéo ; par défaut `127.0.0.1:47302` (ce PC). Pour un client radar sur
-  un autre PC, donner son adresse sur le réseau local (par exemple `192.168.1.20:47302`) ; le pare-feu de Windows de ce
-  PC doit laisser entrer l'UDP sur ce port (réseau privé).
-- `--radar-reglages fichier.toml` : réglages de l'émetteur-récepteur, relus dès que le fichier est enregistré ; ils
-  s'appliquent au rayon suivant :
+- La fenêtre démarre en veille (STBY) : le serveur ne calcule rien.
+- Au premier passage en émission (TRANSMIT), le serveur lance le radar de cette fenêtre, dans un processus à part, et
+  lui envoie la vidéo. Elle arrive au tour d'antenne suivant le démarrage du processus (quelques secondes la première
+  fois).
+- Retour en veille : plus aucun rayon calculé ni envoyé ; le processus reste ouvert, et le retour en émission est
+  immédiat.
+- Fermeture de la fenêtre, ou passage de la cabine sur un autre navire : le radar de la fenêtre est arrêté.
+- **Un radar par fenêtre**, comme deux radars sur une passerelle : chaque fenêtre a son émetteur (TX A ou TX B), son
+  échelle et son impulsion. Deux fenêtres sur un même PC prennent deux ports vidéo différents (`--port-radar 47302`
+  et `--port-radar 47303`).
 
-```toml
-emission = true           # false : veille (aucune émission, aucun rayon)
-portee_milles = 6.0       # 0.25, 0.5, 0.75, 1.5, 3, 6, 12 ou 24
-impulsion_us = "auto"     # « auto » (selon la portée) ou 0.07, 0.15, 0.3, 0.5, 0.7, 1.2
-```
+Dans la console du serveur :
+- au démarrage d'un radar, et à chaque nouvel exercice : « radar de « propre » : TX A (X, …) à … m, x = … m, TX B
+  (S, …) … ; vidéo vers adresse:port » ;
+- à son arrêt : une ligne « Radar de « propre » vers adresse:port : … » donne son bilan (instantanés, rayons envoyés,
+  temps de calcul par lot).
 
-Sans fichier : émission, 6 milles, impulsion selon la portée. Une valeur refusée est signalée dans la console du
-serveur et ne change rien.
+## 2. Réglages par le réseau
 
-Au chargement de chaque exercice, la console du serveur indique « radar de « propre » : antenne à … m, x = … m, vidéo
-vers … ». À l'arrêt, une ligne « Radar : … » donne le bilan (instantanés, rayons envoyés, temps de calcul).
+Les commandes de la fenêtre radar (TX A / TX B, TRANSMIT / STBY, échelle, impulsion, TUNE et AFC) partent au serveur
+dans le message `radar` du protocole (`pytheas/commun/PROTOCOLE_RESEAU.md`), avec le port où la fenêtre attend la
+vidéo. Elles s'appliquent au rayon suivant. Les réglages reçus en veille, avant le premier passage en émission, sont
+gardés et appliqués au démarrage. Une valeur refusée (échelle ou impulsion inconnue) est rendue à la fenêtre en
+erreur et ne change rien.
 
-## 2. Ce que le radar calcule
+## 3. Ce que le radar calcule
 
 - **Deux émetteurs-récepteurs par navire**, dont seul celui choisi par l'écran radar est calculé :
   - TX A, bande X : 9 410 MHz, 25 kW, antenne de 8 pieds (ouverture 0,95° × 20°), 24 tr/min ;
@@ -48,7 +53,8 @@ vers … ». À l'arrêt, une ligne « Radar : … » donne le bilan (instantan�
 - **Accord du récepteur** : automatique (AFC) ou manuel ; un désaccord affaiblit les échos et le fouillis, pas le
   bruit ; l'écran en reçoit l'indicateur pour sa barre TUNE.
 - **Rayons** : 2 048 par tour, 1 024 cases de la position de l'antenne jusqu'à la portée ; le gisement suit l'heure
-  de la simulation : en pause, plus aucun rayon ; en accéléré, l'antenne tourne plus vite avec le reste du monde.
+  de la simulation : en pause, ou tant que l'exercice est en préparation (pas encore lancé par le poste
+  instructeur), plus aucun rayon, même en émission ; en accéléré, l'antenne tourne plus vite avec le reste du monde.
 - **Échos** : côtes et terres avec leurs faces vues et leur ombre (horizon radar à 4/3 du rayon terrestre),
   bâtiments, quais et amers plus réfléchissants, navires selon leur déplacement, balises comme de petites cibles ;
   propagation sur mer calme (lobes du trajet réfléchi) ; étalement par l'ouverture d'antenne et la durée d'impulsion ;
@@ -58,7 +64,7 @@ vers … ». À l'arrêt, une ligne « Radar : … » donne le bilan (instantan�
 - **Pas encore** : RACON et SART, échos indirects, secteurs d'ombre des mâts et
   superstructures du navire porteur.
 
-## 3. Vidéo émise
+## 4. Vidéo émise
 
 Un datagramme UDP par rayon, 1 072 octets : un en-tête de 48 octets (numéro du tour, numéro du pas et heure de la
 simulation, gisement depuis l'avant en 1/2048 de tour, cap vrai, portée, durée d'impulsion, échelle des niveaux) et
@@ -67,19 +73,38 @@ seconde, soit 0,9 Mo/s (7 Mbit/s) : sans difficulté sur ce PC ou un réseau loc
 chargé. Un datagramme perdu ne coûte qu'un rayon, que le client garde du tour précédent. Format détaillé :
 `pytheas/serveur/capteurs/radar/video.py` (repris dans le protocole réseau).
 
-## 4. Sur un PC ou en réseau
+## 5. Sur un PC ou en réseau
 
-- **Un PC** : serveur, Phileas, OpenCPN et client radar ensemble ; la vidéo va à `127.0.0.1:47302`.
-- **En réseau** : le serveur sur le PC puissant, le client radar sur le PC de l'écran radar ; `--radar-video` donne
-  l'adresse de ce PC. Une seule destination à ce stade.
-- Cap et position du navire pour le client radar : par la sortie NMEA de la cabine (`[nmea]` de
-  `config_locale.toml`, voir `NOTICE_OPENCPN.md`), comme pour OpenCPN ; le cap vrai est aussi dans chaque rayon.
+- **Un PC** : serveur et fenêtres radar ensemble ; la vidéo va à l'adresse de la fenêtre (`127.0.0.1`), sur son port.
+- **En réseau** : le serveur sur le PC puissant, la fenêtre radar sur le PC de l'écran radar. Le serveur envoie la
+  vidéo à l'adresse d'où la fenêtre s'est connectée, sur son port (`--port-radar`, 47302 par défaut) : rien à régler
+  sur le serveur. Sur le PC de la fenêtre radar, le pare-feu de Windows doit laisser **entrer l'UDP** sur ce port
+  (réseau privé) : accepter la demande du pare-feu à la première ouverture de la fenêtre radar, ou ouvrir le port à la
+  main (règle entrante UDP 47302, et 47303 pour une deuxième fenêtre sur ce PC). Sans cela, la fenêtre reste vide en
+  TRANSMIT, alors que le serveur compte ses rayons envoyés.
+- Cap, position et vitesses du navire pour la fenêtre radar : par les instruments que le serveur envoie aux fenêtres
+  de la cabine (gyro, GPS, loch), comme aux autres fenêtres ; le cap vrai est aussi dans chaque rayon.
 
-## 5. Limites
+## 6. Coût par radar en émission
 
-- Un seul radar, un seul navire porteur, une seule destination de la vidéo.
-- Réglages par fichier seulement (le client radar les enverra par le réseau) ; ils ne sont pas journalisés : le rejeu
-  d'une session ne refait pas la vidéo.
+Chaque fenêtre radar en émission a son processus sur le PC du serveur. Mesuré sur le PC de développement (zone
+d'essai, 6 et 12 milles, deux radars en émission sur le même navire) :
+- processeur : environ 13 à 16 % d'un cœur par radar ; calcul de 13 à 16 ms par lot de 0,1 s simulée ;
+- réseau : 0,9 Mo/s par radar vers sa fenêtre ;
+- thread physique : 3 à 6 µs par radar tous les 5 pas pour déposer un instantané ; le retard maximal du pas (pire
+  cas d'un essai de 140 s, PC chargé par d'autres travaux) est passé de 5,5 à 6,3 ms sans radar à 11,5 à 19,2 ms avec
+  deux radars, sous le pas de 20 ms ; le pas moyen ne change pas ;
+- en veille : aucun calcul, presque rien (le processus attend).
+
+Un radar coûte donc à peu près un sixième de cœur : deux à quatre radars en émission tiennent sur un PC de quatre
+cœurs ou plus ; au-delà, ou en forte accélération, chaque radar saute des instantanés (l'image reste continue, la
+physique n'est jamais ralentie).
+
+## 7. Limites
+
+- Navire porteur : celui de la cabine de la fenêtre radar ; port vidéo lu au premier passage en émission (le changer
+  demande de fermer et rouvrir la fenêtre).
+- Réglages non journalisés : le rejeu d'une session ne refait pas la vidéo.
 - Le monde vu par le radar est fabriqué depuis la description de la zone (`zone.toml`) au pas de 5 m ; les zones
   réelles livrées par Monde auront leur propre grille.
 - Si le PC ne suit pas (forte accélération), le radar saute des instantanés : l'image reste continue, la physique
@@ -105,3 +130,4 @@ chargé. Un datagramme perdu ne coûte qu'un rayon, que le client garde du tour 
 - Sperry Marine — *BridgeMaster E Radar User Guide*, 65800010A-6 (2003) : TX A / TX B, TUNE et AFC (UG 3.16).
 - Nathanson F. E. — *Radar Design Principles*, 2e éd. (1991) : réflectivité de la terre et du bâti.
 - `installation/NOTICE_OPENCPN.md` : sortie NMEA des cabines.
+- `pytheas/commun/PROTOCOLE_RESEAU.md` : message `radar` (réglages, `port_video`) et vidéo radar.

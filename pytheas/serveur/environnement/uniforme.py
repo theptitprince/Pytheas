@@ -45,6 +45,7 @@ from typing import Any
 
 import numpy as np
 
+from pytheas.commun import geo
 from pytheas.commun.geo import PlanCalcul
 from pytheas.commun.types import (
     POINTS_CARENE, POINTS_COURANT, EnvironnementLocal, EtatNavire, ReglagesEnvironnement,
@@ -82,6 +83,8 @@ def convergence_navire(plan: PlanCalcul, n: float, e: float) -> float:
     """
     if not (math.isfinite(n) and math.isfinite(e)):
         return math.nan
+    if isinstance(plan, geo.PlanMonde):       # zone livrée par le monde : convergence du Lambert Manche (§ 7.12.2)
+        return math.radians(geo.convergence(e, n))
     A, y0 = plan._A, plan._ordonnee0
     xi, eta = (n + y0) / A, e / A
     xi_p, eta_p, p, q = xi, eta, 1.0, 0.0

@@ -53,6 +53,7 @@ Fils d'exécution : les méthodes sont appelées une à la fois (le serveur rés
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import shutil
@@ -66,7 +67,7 @@ from typing import Any, Callable, Collection, Mapping, Sequence
 
 from pytheas.commun import chemins
 from pytheas.commun.bibliotheque import (
-    DEBUT_DEFAUT, NOEUD, REGIME_AUTOPROPULSION, ErreurBibliotheque, chemin_navire, chemin_scenario, chemin_zone,
+    DEBUT_DEFAUT, FICHIER_MONDE, NOEUD, REGIME_AUTOPROPULSION, ErreurBibliotheque, chemin_navire, chemin_scenario, chemin_zone,
     dossier_paquet, dossier_scenarios_enregistres, lire_scenario, lister_navires, lister_scenarios,
     lister_scenarios_bibliotheque, lister_zones, navire_joue,
 )
@@ -140,6 +141,8 @@ def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
     salle)."""
     def titre(chemin: Path, *section: str) -> str:
         try:
+            if chemin.name == FICHIER_MONDE:              # zone livrée par le monde : « nom » de monde.json
+                return str(json.loads(chemin.read_text(encoding="utf-8"))["nom"])
             donnees = tomllib.loads(chemin.read_text(encoding="utf-8"))
             for cle in section:
                 donnees = donnees[cle]
@@ -285,7 +288,8 @@ def zone_installee(nom: str) -> bool:
     """Le nom comme `charger_zone` le résout : le chemin d'un zone.toml, ou un nom de dossier."""
     if not nom:
         return False
-    return Path(nom).is_file() if Path(nom).suffix == ".toml" else chemin_zone(nom).is_file()
+    direct = Path(nom).suffix == ".toml" or Path(nom).name == FICHIER_MONDE
+    return Path(nom).is_file() if direct else chemin_zone(nom).is_file()
 
 
 def zones_de_depart() -> list[str]:
@@ -554,9 +558,11 @@ class Salle:
     zone_option: str | None = None
     _apercu_en_secours: bool = False                  # 0.24.0 : aperçu sans navires, à relire au prochain changement
     # Rappels après chaque pas (serveur réseau) et messages (journal du serveur, sorties).
+    # J20 : rappels et installations des radars ajoutés et retirés en direct par copie à l'écriture (une nouvelle liste
+    # remplace l'ancienne, jamais modifiée en place) : le thread physique parcourt sans verrou la liste qu'il a lue.
     rappels_apres_pas: list[Callable[[Monde], None]] = field(default_factory=list)
-    radar: Any = None                                 # J20 : ServeurRadar de --radar, ou None
-    # Appelés avec (exercice, boucle) quand l'exercice servi change (serveur réseau : `ServeurReseau.installer`).
+    # Appelés avec (exercice, boucle) quand l'exercice servi change (serveur réseau : `ServeurReseau.installer` ; J20 :
+    # `ServeurRadar.installer` de chaque radar en service).
     installations: list[Callable[[Any, Any], None]] = field(default_factory=list)
     journal: Callable[[str], None] = print
     sortie: Callable[[str], None] = print

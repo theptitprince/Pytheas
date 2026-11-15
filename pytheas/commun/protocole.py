@@ -245,7 +245,16 @@ ROLE_FICHIER_DECOR3D = "decor3d"
 ROLE_FICHIER_CARTE_TUILES = "carte_tuiles"
 # 0.25.0 : index des constructions posées sur le terrain (objets3d/index.json), dont les modèles sont des fichiers secondaires.
 ROLE_FICHIER_OBJETS3D = "objets3d"
-PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/")
+# 0.28.0 : zone livrée par le projet Monde (contrat du § 7.12.1) : monde.json (projection, emprise, niveaux),
+# balisage.json (balisage et feux) et index des tuiles (tuiles/index.json), dont les fichiers sont secondaires.
+ROLE_FICHIER_MONDE = "monde"
+ROLE_FICHIER_BALISAGE = "balisage"
+ROLE_FICHIER_TUILES = "tuiles"
+# 0.29.0 : catalogue de la banque 3D livrée avec le monde (banque/catalogue.json : modèles du balisage), dont les
+# modèles (banque/<chemin de l'entrée>) sont secondaires.
+ROLE_FICHIER_BANQUE = "banque"
+# 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
+PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/")
 ROUTE_POINTS_MAX = 50
 FIN_CONTINUER, FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = (
     "continuer", "stopper", "boucler", "disparaitre", "mouiller")
@@ -1791,10 +1800,11 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
           _au_moins_un("en_service", "statut", "destination", "tirant", "eta", "personnes")),
     # J20 : portée en m (une des échelles du radar), impulsion en s (0 : choisie selon l'échelle) ; émetteur choisi
     # (0 : TX A, 1 : TX B), accord automatique (afc) ou position de la commande manuelle (accord, 0 à 1) ; null : inchangé.
+    # Port UDP où la fenêtre attend la vidéo (null : PORT_VIDEO_DEFAUT de capteurs/radar/video.py, 47302).
     REGLAGES_RADAR: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "emission": (_ou_null(_booleen), None),
                       "portee": (_NOMBRE_OU_NULL, None), "impulsion": (_NOMBRE_OU_NULL, None),
                       "emetteur": (_ou_null(_entier), None), "afc": (_ou_null(_booleen), None),
-                      "accord": (_ou_null(_fraction), None)},
+                      "accord": (_ou_null(_fraction), None), "port_video": (_ou_null(_port), None)},
                      _au_moins_un("emission", "portee", "impulsion", "emetteur", "afc", "accord")),
     ECLAIRAGE: ({"id": _ID, "heure": (_CHAINE_OU_NULL, None),
                  "transition": (_nombre_non_negatif, TRANSITION_ECLAIRAGE_DEFAUT)}, None),
@@ -1959,6 +1969,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         # dossier local, fichiers publiés : carte complète des postes, cartes S-57 du poste instructeur) ou null.
         "maree": (_nombre, 0.0),
         "paquet": (_ou_null(_PAQUET_ZONE), None),
+        # 0.28.0 : plan de calcul d'une zone livrée par le monde (nom et définition PROJ : Lambert Manche, § 7.3.1) ;
+        # null : transverse de Mercator locale centrée sur « centre ».
+        "plan": (_ou_null(_objet({"nom": (_chaine, ""), "proj": (_chaine_non_vide, _OBLIGATOIRE)})), None),
     }, None),
     # 0.19.0 (J11) : demande d'un fichier publié du paquet de la zone ; morceau de ce fichier (base64).
     FICHIER: ({"id": _ID, "chemin": (_chaine_non_vide, _OBLIGATOIRE)}, None),

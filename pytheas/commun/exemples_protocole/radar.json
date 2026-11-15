@@ -1,0 +1,16 @@
+{
+  "description": "J20 : réglages du radar de la fenêtre (TX B, 6 NM, MAN), vidéo attendue sur le port 47303",
+  "lu": {
+    "accord": 0.48,
+    "afc": false,
+    "emetteur": 1.0,
+    "emission": true,
+    "id": 70.0,
+    "impulsion": 0.0,
+    "navire": "propre",
+    "port_video": 47303.0,
+    "portee": 11112.0,
+    "type": "radar"
+  },
+  "trame": "{\"type\":\"radar\",\"id\":70,\"navire\":\"propre\",\"emission\":true,\"portee\":11112.0,\"impulsion\":0,\"emetteur\":1,\"afc\":false,\"accord\":0.48,\"port_video\":47303}"
+}
