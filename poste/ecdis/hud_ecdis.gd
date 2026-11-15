@@ -1,14 +1,18 @@
-# ETDEL © 2026 — Phileas ECDIS : HUD widgets (True Wind, Relative Wind, Rudder), objets semi-transparents sur la carte
+# ETDEL © 2026 — Phileas ECDIS : HUD widgets (vents, safrans, propulseurs latéraux), objets semi-transparents sur la carte
 #
-# VisionMaster FT ECDIS-E, UG 12-4 et 12-5 (figure True Wind vue) : objet semi-transparent sur la carte, barre de titre
+# VisionMaster FT ECDIS-E, UG 12-1 (liste du bouton CID : Azipod, Bow Thruster, Port Rudder, Relative Wind, Starboard
+# Rudder, True Wind), UG 12-4 et 12-5 (figure True Wind vue) : objet semi-transparent sur la carte, barre de titre
 # visible au survol seulement (déplacement en la tirant, fermeture X), opacité au clic droit de 20 à 80 % (60 % par
-# défaut) ; la carte reste cliquable dessous (clics non pris rendus à l'écran ECDIS). Valeurs posées par l'écran ECDIS,
-# mesures seules : vent de l'anémomètre, angle de barre mesuré (RSA). Capteur absent : petits tirets rouges (UG 12-6).
-# Bow Thrusters : aucune mesure des propulseurs ne parvient à la fenêtre ECDIS (pas de phrase NMEA) : absent ; Azipod :
-# aucun navire n'en a.
+# défaut) ; la carte reste cliquable dessous (clics non pris rendus à l'écran ECDIS). Valeurs posées par l'écran ECDIS :
+# vent de l'anémomètre, angle de chaque safran mesuré (RSA), poussée réelle de chaque propulseur latéral (état publié du
+# propulseur, comme le conning). Capteur absent : petits tirets rouges (UG 12-6). Azipod : aucun navire n'en a.
 extends Control
 
-const TITRES := {"true_wind": "True Wind", "relative_wind": "Relative Wind", "rudder": "Rudder"}
+## Genres dans l'ordre de la liste du bouton CID (alphabétique, figure UG 12-1) ; Rudder seul : navire à un safran ;
+## Stern Thruster : navire à propulseur arrière (élément du CID Designer, absent de la liste par défaut).
+const TITRES := {"azipod": "Azipod", "bow_thruster": "Bow Thruster", "port_rudder": "Port Rudder",
+		"relative_wind": "Relative Wind", "rudder": "Rudder", "starboard_rudder": "Starboard Rudder",
+		"stern_thruster": "Stern Thruster", "true_wind": "True Wind"}
 const OPACITES: Array[float] = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
 const H_TITRE := 18.0
 ## Teintes (ESTIME, à l'œil sur la figure UG 12-4) : fond bleu-gris translucide, cadran bleu, valeurs vertes.
@@ -26,8 +30,11 @@ var opacite := 0.6
 var police: Font
 var theme_menu: Theme                        # thème des listes de l'ECDIS (atténué en Dusk et Night)
 ## Posées par l'écran : angle (rad ; vrai : direction d'où vient le vent ; relatif : depuis l'avant), vitesse (m/s), cap
-## (rad vrai, cadran du vent vrai), barres (Array de rad), absent (capteur hors service).
+## (rad vrai, cadran du vent vrai), barre (rad, > 0 tribord), poussees (Array de fractions de −1 à 1, > 0 vers tribord),
+## absent (capteur hors service).
 var valeurs := {}
+var borner := Callable()                     # posée par l'écran : position ramenée dans la zone utile
+var lignes := 1                              # propulseurs montrés (hauteur du HUD), posé avant l'ajout à l'arbre
 var _survol := false
 var _prise = null                            # point pris dans la barre de titre (Vector2), null : pas tiré
 var _menu: PopupMenu
@@ -35,7 +42,8 @@ var _menu: PopupMenu
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	size = Vector2(170.0, 190.0) if genre != "rudder" else Vector2(190.0, 140.0)
+	size = Vector2(170.0, 190.0) if genre.ends_with("wind") else Vector2(190.0, 140.0)
+	regler_lignes(lignes)
 	mouse_entered.connect(func() -> void:
 		_survol = true
 		queue_redraw())
@@ -50,6 +58,13 @@ func _ready() -> void:
 		opacite = OPACITES[i]
 		queue_redraw())
 	add_child(_menu)
+
+
+## Propulseurs montrés : une ligne chacun (hauteur du HUD).
+func regler_lignes(n: int) -> void:
+	lignes = n
+	if genre.ends_with("thruster") or genre == "azipod":
+		size = Vector2(190.0, H_TITRE + 42.0 + 34.0 * maxi(n, 1))
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -75,9 +90,9 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	var m := event as InputEventMouseMotion
 	if m != null and _prise != null and (m.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-		var parent := get_parent() as Control
-		var p: Vector2 = position + m.position - _prise
-		position = p.clamp(Vector2.ZERO, parent.size - size) if parent != null else p
+		position += m.position - _prise
+		if borner.is_valid():
+			borner.call(self)                       # gardé dans la zone utile de la carte (écran ECDIS)
 		accept_event()
 
 
@@ -94,8 +109,11 @@ func _draw() -> void:
 	var a := opacite + 0.2
 	_texte(Vector2(size.x * 0.5, H_TITRE + 14.0), TITRES[genre], Color(TRAIT, a * 0.7), 13, HORIZONTAL_ALIGNMENT_CENTER)
 	var absent := bool(valeurs.get("absent", false))
-	if genre == "rudder":
+	if genre.ends_with("rudder"):
 		_dessiner_barre(a, absent)
+		return
+	if genre.ends_with("thruster") or genre == "azipod":
+		_dessiner_propulseurs(a, absent)
 		return
 	var c := Vector2(size.x * 0.5, H_TITRE + 82.0)
 	var vrai := genre == "true_wind"
@@ -114,7 +132,8 @@ func _draw() -> void:
 		_texte(Vector2(size.x * 0.73, y), "%.1f kn" % (vitesse * 3600.0 / 1852.0), VERT, 15, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-## Angle de barre : échelle de 35° à bâbord à 35° à tribord, aiguille par safran, valeur et sens (P, S).
+## Angle de barre d'un safran (Port Rudder, Starboard Rudder, Rudder) : échelle de 35° à bâbord à 35° à tribord, aiguille,
+## valeur et sens (P, S). Sans mesure : tirets rouges (safran absent) ou orange.
 func _dessiner_barre(a: float, absent: bool) -> void:
 	var c := Vector2(size.x * 0.5, H_TITRE + 26.0)
 	var r := 64.0
@@ -123,20 +142,41 @@ func _dessiner_barre(a: float, absent: bool) -> void:
 	for d in range(-35, 36, 5):
 		var dir := Vector2(sin(deg_to_rad(-d)), cos(deg_to_rad(-d)))
 		draw_line(c + dir * r, c + dir * (r - (8.0 if d % 10 == 0 else 4.0)), teinte_trait, 1.0, true)
-	var barres: Array = valeurs.get("barres", [])
+	var barre := float(valeurs.get("barre", NAN))
 	var y := size.y - 8.0
-	if absent or barres.is_empty():
-		_texte(Vector2(size.x * 0.5, y), "- - -", ROUGE, 14, HORIZONTAL_ALIGNMENT_CENTER)
+	if absent or not is_finite(barre):
+		_texte(Vector2(size.x * 0.5, y), "- - -", ROUGE if absent else Color(1.0, 0.55, 0.2), 14,
+				HORIZONTAL_ALIGNMENT_CENTER)
 		return
-	var moyenne := 0.0
-	for barre: Variant in barres:
-		var d := clampf(float(barre), deg_to_rad(-35.0), deg_to_rad(35.0))
-		var dir := Vector2(sin(d), cos(d))                    # barre à tribord (> 0) : aiguille vers la droite, en bas
-		draw_line(c, c + dir * (r - 2.0), Color(VERT, minf(a + 0.2, 1.0)), 2.0, true)
-		moyenne += float(barre) / barres.size()
-	var deg := rad_to_deg(moyenne)
+	var b := clampf(barre, deg_to_rad(-35.0), deg_to_rad(35.0))
+	draw_line(c, c + Vector2(sin(b), cos(b)) * (r - 2.0), Color(VERT, minf(a + 0.2, 1.0)), 2.0, true)  # tribord : à droite
+	var deg := rad_to_deg(barre)
 	_texte(Vector2(size.x * 0.5, y), "%.1f° %s" % [absf(deg), "S" if deg > 0.05 else ("P" if deg < -0.05 else "")],
 			VERT, 15, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Propulseurs latéraux (UG 12-4 : « percentage of thrust and the port/starboard direction ») : une ligne par propulseur,
+## jauge de 100 % à bâbord à 100 % à tribord remplie depuis le milieu, valeur et sens (P, S). Azipod : tirets.
+func _dessiner_propulseurs(a: float, absent: bool) -> void:
+	var poussees: Array = valeurs.get("poussees", [])
+	var teinte_trait := Color(TRAIT, a)
+	_texte(Vector2(14.0, H_TITRE + 34.0), "P", Color(TRAIT, a * 0.7), 11, HORIZONTAL_ALIGNMENT_LEFT)
+	_texte(Vector2(size.x - 22.0, H_TITRE + 34.0), "S", Color(TRAIT, a * 0.7), 11, HORIZONTAL_ALIGNMENT_LEFT)
+	for i in maxi(lignes, 1):
+		var y := H_TITRE + 40.0 + 34.0 * i
+		var j := Rect2(14.0, y, size.x - 28.0, 10.0)
+		draw_rect(j, teinte_trait, false, 1.0)
+		draw_line(Vector2(j.get_center().x, y - 3.0), Vector2(j.get_center().x, j.end.y + 3.0), teinte_trait, 1.0)
+		var f := float(poussees[i]) if i < poussees.size() else NAN
+		if absent or not is_finite(f):
+			_texte(Vector2(size.x * 0.5, y + 26.0), "- - -", ROUGE if absent else Color(1.0, 0.55, 0.2), 14,
+					HORIZONTAL_ALIGNMENT_CENTER)
+			continue
+		var l := clampf(f, -1.0, 1.0) * j.size.x * 0.5
+		draw_rect(Rect2(j.get_center().x + minf(l, 0.0), y + 1.0, absf(l), 8.0), Color(VERT, minf(a + 0.2, 1.0)))
+		var pc := roundi(f * 100.0)
+		_texte(Vector2(size.x * 0.5, y + 26.0), "%d %% %s" % [absi(pc), "S" if pc > 0 else ("P" if pc < 0 else "")],
+				VERT, 15, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _texte(p: Vector2, t: String, couleur: Color, taille: int, alignement: HorizontalAlignment) -> void:

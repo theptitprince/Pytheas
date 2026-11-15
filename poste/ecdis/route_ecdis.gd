@@ -189,16 +189,53 @@ static func geometrie(route: Dictionary, avance_wol: float) -> Dictionary:
 			duree += lox.y / v
 		if lox.y < 1.0:
 			erreurs.append("Leg %s - %s: waypoints coincide" % [nom_point(route, k), nom_point(route, k + 1)])
+	# Tangente demandée de chaque virage (rayon saisi), puis contrôle de la place sur chaque branche : fin du virage de
+	# départ + ligne de barre et début du virage d'arrivée.
+	var demandee := {}
 	for k in range(1, n - 1):
+		var delta := wrapf(float(branches[k]["route"]) - float(branches[k - 1]["route"]), -PI, PI)
+		if not is_finite(delta):
+			continue
+		if absf(delta) > VIRAGE_MAX:
+			erreurs.append("Turn at %s: course change too large" % nom_point(route, k))
+			continue
+		demandee[k] = float(points[k]["rayon"]) * tan(absf(delta) * 0.5)
+	var permise := demandee.duplicate()
+	for k in n - 1:
+		var depart: float = demandee.get(k, 0.0)
+		var wol := avance_wol if demandee.has(k + 1) else 0.0
+		var arrivee: float = demandee.get(k + 1, 0.0)
+		var longueur := float(branches[k]["dist"])
+		if depart + arrivee + wol > longueur + 0.01:
+			erreurs.append("Leg %s - %s: turns overlap (reduce turn radius)" % [nom_point(route, k), nom_point(route, k + 1)])
+			# Virage tracé au rayon qui tient dans la branche : jamais d'arc qui dépasse sa branche ni ne chevauche le virage
+			# voisin ; la route reste en erreur (pas de surveillance). Seul le virage qui ne tient pas seul dans la place
+			# (longueur − ligne de barre) est réduit, à la place que lui laisse le voisin tel qu'il est demandé : ce maximum,
+			# saisi, fait sortir la branche d'erreur. Aucun ou les deux ne tenant seuls : parts au prorata.
+			var dispo := maxf(longueur - wol, 0.0)
+			var trop_depart := depart > dispo
+			var trop_arrivee := arrivee > dispo
+			if trop_depart != trop_arrivee:
+				if trop_depart:
+					permise[k] = minf(permise[k], dispo - arrivee)
+				else:
+					permise[k + 1] = minf(permise[k + 1], dispo - depart)
+			else:
+				var f := dispo / (depart + arrivee) if depart + arrivee > 0.0 else 0.0
+				if permise.has(k):
+					permise[k] = minf(permise[k], depart * f)
+				if permise.has(k + 1):
+					permise[k + 1] = minf(permise[k + 1], arrivee * f)
+	for k: int in permise:
 		var p: Dictionary = points[k]
 		var r1: float = branches[k - 1]["route"]
 		var r2: float = branches[k]["route"]
 		var delta := wrapf(r2 - r1, -PI, PI)
-		var rayon := float(p["rayon"])
-		if absf(delta) > VIRAGE_MAX:
-			erreurs.append("Turn at %s: course change too large" % nom_point(route, k))
-			continue
-		var lt := rayon * tan(absf(delta) * 0.5)
+		var lt: float = permise[k]
+		var rayon := float(p["rayon"]) if lt >= float(demandee[k]) else lt / maxf(tan(absf(delta) * 0.5), 1e-9)
+		if lt < float(demandee[k]):
+			erreurs.append("Turn at %s: turn radius too large for its legs (max %.2f NM)" % [nom_point(route, k),
+					floorf(rayon / MILLE * 100.0) / 100.0])
 		var u1 := direction(r1)
 		var u2 := direction(r2)
 		var s := signf(delta) if delta != 0.0 else 1.0
@@ -208,15 +245,11 @@ static func geometrie(route: Dictionary, avance_wol: float) -> Dictionary:
 		var milieu := centre + (-centre).normalized() * rayon if centre.length() > 1e-6 else Vector2.ZERO
 		var lat0: float = p["lat"]
 		var lon0: float = p["lon"]
+		# Ligne de barre tracée dans sa branche, même plus courte que l'avance (route alors en erreur).
+		var wol := clampf(float(branches[k - 1]["dist"]) - lt, 0.0, avance_wol)
 		virages[k] = {"delta": delta, "rayon": rayon, "lt": lt, "t1": depuis_local(t1, lat0, lon0),
 				"t2": depuis_local(t2, lat0, lon0), "centre": depuis_local(centre, lat0, lon0),
-				"milieu": depuis_local(milieu, lat0, lon0), "wol": depuis_local(t1 - u1 * avance_wol, lat0, lon0)}
-	# Place des virages sur chaque branche : fin du virage de départ + ligne de barre et début du virage d'arrivée.
-	for k in n - 1:
-		var depart: float = virages[k]["lt"] if virages.has(k) else 0.0
-		var arrivee: float = virages[k + 1]["lt"] + avance_wol if virages.has(k + 1) else 0.0
-		if depart + arrivee > float(branches[k]["dist"]) + 0.01:
-			erreurs.append("Leg %s - %s: turns overlap (reduce turn radius)" % [nom_point(route, k), nom_point(route, k + 1)])
+				"milieu": depuis_local(milieu, lat0, lon0), "wol": depuis_local(t1 - u1 * wol, lat0, lon0)}
 	# Chemin prévu (droites entre virages, arcs) : longueur de la droite de chaque branche, et depuis le début T1 du virage
 	# de chaque point (le point lui-même sans virage) jusqu'au bout de la route, distance et durée aux vitesses prévues
 	# (virage à la vitesse de la branche d'arrivée).
@@ -741,3 +774,38 @@ static func _controler_virages() -> void:
 	assert(r["etat"] == "Turning", "virage serré : Turning dès la ligne de barre")
 	r = suivre(route, geo, r, 46.0, est.call(2000.0 - lt), 5.0, PI * 0.5, 0.0)
 	assert(r["etat"] == "Turning" and absf(float(r["xtd"])) < 0.05, "virage serré : à T1, toujours Turning")
+	# Branches courtes et grands rayons (essai d'ETDEL, 15/11/2026 : 7 points, branches de 0,5 à 1,5 km, rayon 1 NM) : erreur de
+	# validation, et chaque virage tracé tient dans ses branches sans chevaucher son voisin (ligne de barre comprise).
+	var zigzag: Array = [[0.0, 0.0], [800.0, 300.0], [1300.0, -400.0], [-200.0, -250.0], [-600.0, -1200.0], [-900.0, -700.0],
+			[-1300.0, -1500.0]]
+	var pts: Array = []
+	for q: Array in zigzag:
+		pts.append(point(nord.call(q[1]), est.call(q[0])))
+	route = faire.call(pts, MILLE)
+	geo = geometrie(route, 100.0)
+	assert(not (geo["erreurs"] as PackedStringArray).is_empty(), "rayons trop grands : route en erreur")
+	for k in pts.size() - 1:
+		var depart := float(geo["virages"][k]["lt"]) if (geo["virages"] as Dictionary).has(k) else 0.0
+		var arrivee := float(geo["virages"][k + 1]["lt"]) + 100.0 if (geo["virages"] as Dictionary).has(k + 1) else 0.0
+		assert(depart + arrivee <= float(geo["branches"][k]["dist"]) + 0.02, "virages dans leur branche %d" % k)
+	for k: int in geo["virages"]:
+		var vk: Dictionary = geo["virages"][k]
+		assert(float(vk["rayon"]) <= MILLE + 1e-6 and is_equal_approx(float(vk["lt"]),
+				float(vk["rayon"]) * tan(absf(float(vk["delta"])) * 0.5)), "rayon tracé cohérent %d" % k)
+	# Un seul virage trop grand (branche de 600 m, ligne de barre 100 m, tangentes 1 000 et 100 m, virages de 90°) : lui
+	# seul est signalé et réduit ; son maximum annoncé, saisi, fait sortir la route d'erreur.
+	route = faire.call([point(nord.call(-3000.0), -6.0), point(46.0, -6.0), point(46.0, est.call(600.0)),
+			point(nord.call(-3000.0), est.call(600.0))], 100.0)
+	route["points"][1]["rayon"] = 1000.0
+	geo = geometrie(route, 100.0)
+	var annonces := Array(geo["erreurs"]).filter(func(m: String) -> bool: return m.begins_with("Turn at"))
+	assert(annonces.size() == 1 and str(annonces[0]).begins_with("Turn at WPT2"), "seul le virage trop grand signalé")
+	assert(is_equal_approx(float(geo["virages"][2]["rayon"]), 100.0), "virage voisin non réduit")
+	route["points"][1]["rayon"] = str(annonces[0]).get_slice("max ", 1).to_float() * MILLE
+	assert((geometrie(route, 100.0)["erreurs"] as PackedStringArray).is_empty(), "maximum annoncé saisi : sans erreur")
+	# Branche plus courte que la ligne de barre (60 m, avance 100 m) : ligne de barre tracée dans la branche.
+	route = faire.call([point(46.0, -6.0), point(46.0, est.call(60.0)), point(nord.call(2000.0), est.call(60.0))], 50.0)
+	geo = geometrie(route, 100.0)
+	var v1: Dictionary = geo["virages"][1]
+	assert(not (geo["erreurs"] as PackedStringArray).is_empty() and local(v1["wol"][0], v1["wol"][1], 46.0,
+			est.call(60.0)).length() <= 60.0 + 0.01, "ligne de barre dans une branche courte")

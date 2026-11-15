@@ -59,6 +59,7 @@ const LignesEcdis := preload("res://poste/ecdis/lignes_ecdis.gd")
 const HistoriqueEcdis := preload("res://poste/ecdis/historique_ecdis.gd")
 const ThemeEcdis := preload("res://poste/ecdis/theme_ecdis.gd")
 const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
+const ClientPytheas := preload("res://reseau/client_pytheas.gd")
 
 static var fichier_reglages := "user://ecdis.cfg"
 
@@ -67,6 +68,7 @@ const MILLE := 1852.0
 ## Upper Toolbar : deux lignes fines ; Lower Toolbar : deux rangées de petits boutons (px ; ESTIME, figure UG 2-7).
 const H_HAUT := 36.0
 const H_BAS := 40.0
+const H_TITRE_FENETRE := 24.0                    # barre de titre d'une fenêtre flottante (prise du glisser)
 const LIMITE_TM := 0.9
 const REPLACEMENT_TM := 0.95
 const ECHELLES: Array[float] = [500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0, 50000.0, 100000.0, 200000.0,
@@ -119,15 +121,21 @@ const H_ONGLETS := 18.0
 ## peut prendre en plus quand le panneau est haut), intervalle minimal entre deux groupes.
 const H_LIGNE_GRANDE := 28.0
 const H_CAP := 66.0
-const SOUPLESSE_CAP := 24.0
+const SOUPLESSE_CAP := 30.0
 const H_DEUX_LIGNES := 44.0
+const H_TROIS_LIGNES := 66.0
 const H_COG_ROT := 74.0
 const H_SOG := 110.0
-const H_VENT := 66.0
 const H_CADRANS := 140.0
+const SOUPLESSE_CADRANS := 120.0
 const H_PROFONDEUR := 54.0                    # sans le graphe
-const SOUPLESSE_GRAPHE := 120.0
+const SOUPLESSE_GRAPHE := 160.0
 const H_ASSIETTE := 100.0
+## Docking (demande d'ETDEL, 15/11/2026 : silhouette vue de dessus, étrave en pointe, arrière carré, trois cases de vitesse
+## dans la coque, valeurs grandes, « kn » petit) : hauteur minimale et souplesse du dessin, taille des valeurs (ESTIME).
+const H_SILHOUETTE := 230.0
+const SOUPLESSE_SILHOUETTE := 260.0
+const TAILLE_DOCKING := 24
 ## Silhouettes Pitch et Roll (figure UG 12-9, relevées à l'œil, ESTIME), unités : longueur 100 (Pitch) ou largeur 100
 ## (Roll), origine sur la flottaison au milieu, y vers le bas. Pitch : coque (tableau, pont arrière, pont avant relevé,
 ## étrave inclinée, quille) et superstructure ; Roll : coque vue de l'arrière (murailles droites, bouchains, quille en
@@ -275,6 +283,7 @@ var _fonction := ""
 var _contexte: PopupMenu
 var _liste_presentation: PopupMenu
 var _liste_cid: PopupMenu
+var _liste_routes: PopupMenu                     # routes à surveiller, sous la case route de l'Upper Toolbar
 var _confirmation: ConfirmationDialog
 var _theme := Theme.new()
 var _theme_popups := Theme.new()
@@ -377,6 +386,7 @@ var _essai_activer := PackedStringArray()
 var _essai_choisir := ""
 var _essai_journal := false
 var _essai_clino := Vector2(NAN, NAN)
+var _essai_vitesses := Vector3(NAN, NAN, NAN)   # --ecdis-essai vitesses=<avant>:<longitudinale>:<arrière> (kn, Docking)
 var _essai_points := ""
 var _journal_ms := 0
 
@@ -487,6 +497,13 @@ func _placer() -> void:
 	_zone_carte.position = Vector2(_l_panneau, 0.0)
 	_zone_carte.size = Vector2(maxf(size.x - _l_panneau, 1.0), maxf(size.y, 1.0))
 	_placer_fenetres()
+	# Écran redimensionné : fenêtres et HUD montrés gardés dans la zone utile (une fenêtre jamais ouverte garde sa place
+	# nulle, qui lui vaut sa place de départ à l'ouverture).
+	for c: Control in _fenetres:
+		if c.visible:
+			_borner(c)
+	for c: Control in _huds.values():
+		_borner(c)
 	_vue_changee()
 
 
@@ -815,10 +832,8 @@ func _process(_delta: float) -> void:
 		_maj_entrees_menu()
 	_suivre_menu()
 	for f in _fenetres:
-		if f.visible and (f.position.x + f.size.x > size.x or f.position.y + f.size.y > size.y):
-			# Fenêtre agrandie (contenu refait) : gardée dans l'écran, calée à droite ou en bas.
-			f.position = Vector2(clampf(f.position.x, 0.0, maxf(size.x - f.size.x - 2.0, 0.0)),
-					clampf(f.position.y, 0.0, maxf(size.y - f.size.y - 2.0, 0.0)))
+		if f.visible:
+			_borner(f)                             # fenêtre agrandie (contenu refait) : gardée dans la zone utile
 	if _f_curseur.visible:
 		var lignes := _textes_curseur()
 		for i in lignes.size():
@@ -1004,6 +1019,8 @@ func _gui_input(event: InputEvent) -> void:
 				_ouvrir_fonction("chart")
 			"alerte":
 				_alertes.ouvrir()                 # clic droit sur l'indicateur : fenêtre Alerts (UG 7-3)
+			"route":
+				_ouvrir_liste_routes()            # routes à charger pour la surveillance
 			"":
 				if _sur_carte(b.position):
 					_ouvrir_contexte(b.position)
@@ -1087,7 +1104,7 @@ func _cliquer(zone: String) -> void:
 		"ais":
 			_ouvrir_fonction("ais")
 		"route":
-			_routes.cliquer_bandeau()
+			_routes.basculer("monitor")
 		"alerte":
 			_alertes.acquitter_indicateur()
 		"sourdine":
@@ -1171,7 +1188,11 @@ func _ouvrir_liste(liste: PopupMenu, position_locale: Vector2) -> void:
 	liste.popup()
 
 
-## Bouton CID (UG 12-1) : Side Panel, fenêtres Bearing to Wheelover, Docking, Steering Mode & Route Info, HUD widgets.
+## Bouton CID (figure UG 12-1) : Bearing to Wheelover, Docking, Steering Mode & Route Info ; HUD widgets « (HUD) » dans
+## l'ordre alphabétique de la figure ; Close Menu. Side Panel en tête (panneau latéral montré ou non, hors figure). HUD
+## d'après le navire : un HUD par safran (Port Rudder et Starboard Rudder, côtés lus comme la phrase RSA ; Rudder s'il n'y
+## en a qu'un), Stern Thruster s'il a un propulseur arrière ; Bow Thruster grisé sans propulseur d'étrave, Azipod grisé
+## (aucun navire n'en a), comme une case présente sans source.
 func _ouvrir_liste_cid() -> void:
 	_liste_cid.clear()
 	_liste_cid.add_check_item("Side Panel", 0)
@@ -1180,15 +1201,79 @@ func _ouvrir_liste_cid() -> void:
 	_liste_cid.add_item("Bearing to Wheelover", 2)
 	_liste_cid.add_item("Docking", 1)
 	_liste_cid.add_item("Steering Mode & Route Info", 3)
-	_liste_cid.add_separator("HUD Widgets")
-	var i := 4
+	_liste_cid.add_separator()
+	var genres := _genres_hud()
+	var i := 0
 	for genre: String in HudEcdis.TITRES:
-		_liste_cid.add_check_item(HudEcdis.TITRES[genre], i)
-		_liste_cid.set_item_checked(_liste_cid.get_item_index(i), _huds.has(genre) and (_huds[genre] as Control).visible)
+		if genres.has(genre):
+			_liste_cid.add_check_item(HudEcdis.TITRES[genre] + " (HUD)", 4 + i)
+			var k := _liste_cid.get_item_index(4 + i)
+			_liste_cid.set_item_checked(k, _huds.has(genre) and (_huds[genre] as Control).visible)
+			_liste_cid.set_item_disabled(k, not genres[genre])
 		i += 1
+	_liste_cid.add_separator()
+	_liste_cid.add_item("Close Menu", 99)
 	_liste_cid.reset_size()
 	var r: Rect2 = _zones.get("bas_cid", Rect2(_souris, Vector2.ZERO))
-	_ouvrir_liste(_liste_cid, r.position - Vector2(0.0, 150.0))
+	_ouvrir_liste(_liste_cid, r.position - Vector2(0.0, _liste_cid.size.y))
+
+
+## HUD proposés pour ce navire : genre → vrai s'il a une source (faux : case grisée).
+func _genres_hud() -> Dictionary:
+	var genres := {"azipod": false, "relative_wind": true, "true_wind": true, "bow_thruster": false}
+	# Deux safrans ou plus : Port et Starboard Rudder, les deux angles de la phrase RSA (UG 12-1 n'en prévoit pas d'autre).
+	if _cotes_safrans().size() >= 2:
+		genres["port_rudder"] = true
+		genres["starboard_rudder"] = true
+	else:
+		genres["rudder"] = true
+	for p in (_description.propulseurs if _description != null else []):
+		genres["bow_thruster" if p.x >= 0.0 else "stern_thruster"] = true
+	return genres
+
+
+## Côté de chaque safran (« babord », « tribord » ; vide s'il est seul), lecture de la phrase RSA.
+func _cotes_safrans() -> PackedStringArray:
+	return ClientPytheas.cotes_safrans(_description)
+
+
+## Propulseurs latéraux de l'avant (x ≥ 0) ou de l'arrière, dans l'ordre du navire.
+func _propulseurs(avant: bool) -> Array:
+	return (_description.propulseurs if _description != null else []).filter(func(p) -> bool: return (p.x >= 0.0) == avant)
+
+
+## Case route de l'Upper Toolbar (« No Route Loaded », « Route MON: <nom> »), clic droit : liste des routes enregistrées
+## sans erreur, le choix la charge pour la surveillance (Load Route), « Unload » décharge la route surveillée ; le clic
+## gauche ouvre ou ferme Monitor Route (_cliquer). Notice 65900012 p. 2-13 (« Route (for Routes) », clic gauche ou droit) et
+## règle UG 2-14 (clic droit : liste de la fonction) ; détail d'après la mémoire d'ETDEL (docs/20_instruments.md, questions).
+func _ouvrir_liste_routes() -> void:
+	if _liste_routes == null:
+		_liste_routes = _liste([], func(i: int) -> void:
+			var chemins: PackedStringArray = _liste_routes.get_meta("chemins", PackedStringArray())
+			if i < chemins.size():
+				_routes.surveiller_route(chemins[i])
+			else:
+				_routes._effacer_surveillee()
+			_redessiner_barres())
+	_liste_routes.clear()
+	var chemins := PackedStringArray()
+	for route: Dictionary in _routes.routes_valides():
+		_liste_routes.add_check_item(str(route["nom"]), chemins.size())
+		# Route surveillée : cochée et inactive (la choisir relancerait le suivi sans confirmation).
+		var surveillee := not _routes.surveillee.is_empty() and str(route["chemin"]) == _routes._chemin_s
+		_liste_routes.set_item_checked(chemins.size(), surveillee)
+		_liste_routes.set_item_disabled(chemins.size(), surveillee)
+		chemins.append(str(route["chemin"]))
+	_liste_routes.set_meta("chemins", chemins)
+	if _liste_routes.item_count == 0:
+		_liste_routes.add_item("No Routes", 0)
+		_liste_routes.set_item_disabled(0, true)
+	if not _routes.surveillee.is_empty():
+		_liste_routes.add_separator()
+		_liste_routes.add_item("Unload", chemins.size())
+	_liste_routes.reset_size()
+	var r: Rect2 = _zones.get("route", Rect2(_souris, Vector2.ZERO))
+	_ouvrir_liste(_liste_routes, Vector2(r.position.x, r.end.y))
 
 
 func _choisir_cid(id: int) -> void:
@@ -1202,6 +1287,8 @@ func _choisir_cid(id: int) -> void:
 			_routes.basculer("btw")
 		3:
 			_routes.basculer("steering")
+		99:
+			pass                                     # Close Menu
 		_:
 			_basculer_hud(HudEcdis.TITRES.keys()[id - 4])
 	_redessiner_barres()
@@ -2054,7 +2141,8 @@ func _enregistrer() -> void:
 ## indicateur écrits dans la sortie ; étape 5 : menu_fonction=<fonction> (ouverte comme depuis le Main Menu),
 ## clés de capteurs_ecdis.gd (perte, source_*, place_*), lignes_ecdis.gd (pi, degagement), historique_ecdis.gd (mob,
 ## evenement, trace_capteur) ; souris=<parcours> et souris_dossier=<dossier des captures> (événements d'entrée simulés,
-## poste/ecdis/souris_essai_ecdis.gd) ; clino=<pitch>:<roll> (degrés, dessin de la page Sea).
+## poste/ecdis/souris_essai_ecdis.gd) ; clino=<pitch>:<roll> (degrés, dessin de la page Sea) ; vitesses=<avant>:
+## <longitudinale>:<arrière> (nœuds, dessin de la silhouette Docking).
 func appliquer_essai(spec: String) -> void:
 	for morceau in spec.split(",", false):
 		var cle := morceau.get_slice("=", 0).strip_edges()
@@ -2100,6 +2188,9 @@ func appliquer_essai(spec: String) -> void:
 				_essai_journal = true
 			"clino":
 				_essai_clino = Vector2(valeur.get_slice(":", 0).to_float(), valeur.get_slice(":", 1).to_float())
+			"vitesses":
+				_essai_vitesses = Vector3(valeur.get_slice(":", 0).to_float(), valeur.get_slice(":", 1).to_float(),
+						valeur.get_slice(":", 2).to_float()) * NOEUD
 			"ais":
 				ais_entree = valeur != "0"
 			"erbl", "distance":
@@ -2921,24 +3012,33 @@ func _groupes_page() -> Array:
 	var cog := _bloc_cap.bind("COG", _mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN else NAN,
 			_nom_source("cog", "GPS"), "cog")
 	var heure := [H_DEUX_LIGNES, 0.0, _bloc_heure]
-	var position := [H_DEUX_LIGNES, 0.0, _bloc_position]
+	var position := [H_DEUX_LIGNES, 0.0, _bloc_position.bind("POS")]
+	# Pages Route et Sea : « Position » et heure en lignes titrées (System Date, System Time ; Sea : Time Zone Offset),
+	# comme leurs figures (UG 12-8, 12-9).
+	var position_titree := [H_DEUX_LIGNES, 0.0, _bloc_position.bind("Position")]
 	match _page:
 		"docking":
-			return [[H_CAP, SOUPLESSE_CAP, hdg], [H_COG_ROT, 0.0, _bloc_cog_rot], [H_SOG, 0.0, _bloc_sog.bind("SOG Data",
-					true)], position, heure]
+			# Figure UG 12-2 et demande d'ETDEL : HDG et sa règle, COG, ROT et son échelle, silhouette et ses vitesses.
+			return [[H_CAP, SOUPLESSE_CAP * 0.5, hdg], [H_COG_ROT, 0.0, _bloc_cog_rot.bind(true)],
+					[H_SILHOUETTE, SOUPLESSE_SILHOUETTE, _bloc_docking], position, heure]
 		"environment":
-			return [[H_VENT, 0.0, _bloc_vent], [H_DEUX_LIGNES, 0.0, _bloc_set_drift], [H_PROFONDEUR + 80.0,
-					SOUPLESSE_GRAPHE, _bloc_profondeur], [H_ASSIETTE, 0.0, _bloc_assiette], position, heure]
+			# Pas de figure : la notice renvoie à Environment pour le vent relatif et vrai et la profondeur sous la quille
+			# (« see Environment », UG 12-9) ; ils y sont en grand.
+			return [[H_CADRANS, SOUPLESSE_CADRANS * 0.5, _bloc_rose.bind(false)],
+					[H_CADRANS, SOUPLESSE_CADRANS * 0.5, _bloc_rose.bind(true)],
+					[H_PROFONDEUR + 80.0, SOUPLESSE_GRAPHE, _bloc_profondeur], position, heure]
 		"route":
 			var cap_route := _bloc_cap.bind("Heading", _mesure.cap_vrai if _mesure != null else NAN,
 					_nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO)
-			return [[_routes.hauteur_page(), 0.0, _routes.dessiner_page], [H_CAP, 0.0, cap_route],
-					[H_COG_ROT, 0.0, _bloc_cog_rot], position, heure]
+			return [[_routes.hauteur_page(), 0.0, _routes.dessiner_page], [H_CAP, SOUPLESSE_CAP, cap_route],
+					[H_COG_ROT - H_LIGNE, 0.0, _bloc_cog_rot.bind(false)], position_titree,
+					[H_DEUX_LIGNES, 0.0, _bloc_heure_titree.bind(false)]]
 		"sea":
-			return [[H_CADRANS, 0.0, _bloc_cadrans], [H_DEUX_LIGNES, 0.0, _bloc_set_drift], [H_PROFONDEUR + 60.0,
-					SOUPLESSE_GRAPHE, _bloc_profondeur], [H_ASSIETTE, 0.0, _bloc_assiette], position, heure]
+			return [[H_CADRANS, 0.0, _bloc_cadrans], [H_DEUX_LIGNES, 0.0, _bloc_set_drift],
+					[H_PROFONDEUR + 60.0, SOUPLESSE_GRAPHE, _bloc_profondeur], [H_ASSIETTE, 0.0, _bloc_assiette],
+					position_titree, [H_TROIS_LIGNES, 0.0, _bloc_heure_titree.bind(true)]]
 	return [[H_CAP, SOUPLESSE_CAP, hdg], [H_DEUX_LIGNES, 0.0, _bloc_stw], position, [H_CAP, SOUPLESSE_CAP, cog],
-			[H_SOG, 0.0, _bloc_sog.bind("SOG", false)], heure]
+			[H_SOG, 0.0, _bloc_sog.bind("SOG")], heure]
 
 
 ## Groupes posés de y0 à y1 : la hauteur libre va d'abord aux parties souples (règles de cap, graphe de profondeur),
@@ -3044,10 +3144,15 @@ func _bloc_stw(y: float, h: float) -> float:
 	return y + h
 
 
-func _bloc_cog_rot(y: float, h: float) -> float:
-	var sog := _mesure.vitesse_fond if _mesure != null else NAN
-	_ligne(y, "COG (CCRP)", _angle(_mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN
-			else NAN), "cog", _nom_source("cog", "GPS"), TAILLE, false)
+## COG (CCRP) (sauf `cog` faux : page Route, figure UG 12-8), ROT et son échelle.
+func _bloc_cog_rot(y: float, h: float, cog := true) -> float:
+	var y_fin := y + h
+	if cog:
+		var sog := _mesure.vitesse_fond if _mesure != null else NAN
+		_ligne(y, "COG (CCRP)", _angle(_mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN
+				else NAN), "cog", _nom_source("cog", "GPS"), TAILLE, false)
+	else:
+		y -= H_LIGNE
 	var rot := rad_to_deg(_mesure.r) * 60.0 if _mesure != null and is_finite(_mesure.r) else NAN
 	var sens := ""
 	if is_finite(rot):
@@ -3068,15 +3173,79 @@ func _bloc_cog_rot(y: float, h: float) -> float:
 		var xr := r.get_center().x + clampf(rot, -30.0, 30.0) / 30.0 * r.size.x * 0.5
 		_triangle(PackedVector2Array([Vector2(xr - 5.0, r.position.y), Vector2(xr + 5.0, r.position.y),
 				Vector2(xr, r.position.y + 8.0)]), VERT)
+	return y_fin
+
+
+## Docking (demande d'ETDEL, 15/11/2026, page et fenêtre ; vitesses de la figure UG 12-2) : silhouette du navire vue de
+## dessus (étrave en pointe en haut, arrière carré), trois cases dans la coque : vitesse transversale à l'avant (Bow P/S),
+## longitudinale au CCRP (CCRP F/A), transversale à l'arrière (Stern P/S) ; valeurs signées comme la figure (< 0 : vers
+## bâbord ou l'arrière), grandes, « kn » petit ; flèche de sens ◄ ► à côté des transversales, ▲ ▼ au-dessus de la
+## longitudinale, absente à vitesse affichée nulle. Libellés à gauche de la coque ; SOG Source et sa source en bas.
+## Mesures du loch Doppler (vitesses fond de ses deux transducteurs ; longitudinale : u_fond) : reseau/client_pytheas.gd.
+func _bloc_docking(y: float, h: float) -> float:
+	var loch := Protocole.INSTRUMENT_LOCH
+	var bas := y + h - H_LIGNE                                     # ligne SOG Source
+	var largeur := clampf(_lp * 0.5, 120.0, 190.0)
+	var cx := _lp * 0.5 + minf(_lp * 0.08, 24.0)                   # coque un peu à droite : libellés à gauche
+	var haut := y + 4.0
+	var hauteur := bas - 6.0 - haut
+	var epaule := minf(hauteur * 0.28, largeur * 0.9)              # longueur de l'avant effilé
+	var coque := PackedVector2Array()
+	for i in 13:
+		var s := i / 12.0
+		coque.append(Vector2(cx + largeur * 0.5 * (1.0 - (1.0 - s) * (1.0 - s)), haut + s * epaule))
+	coque.append(Vector2(cx + largeur * 0.5, haut + hauteur))
+	coque.append(Vector2(cx - largeur * 0.5, haut + hauteur))
+	for i in range(12, 0, -1):                                     # l'étrave (s = 0) n'est pas répétée
+		var s := i / 12.0
+		coque.append(Vector2(cx - largeur * 0.5 * (1.0 - (1.0 - s) * (1.0 - s)), haut + s * epaule))
+	_cv.draw_colored_polygon(coque, ThemeEcdis.ONGLET_ACTIF)
+	coque.append(coque[0])
+	_cv.draw_polyline(coque, BLANC, 1.2, true)
+	var cases := [["Bow P/S", _mesure.v_avant if _mesure != null else NAN, false, haut + epaule],
+			["CCRP F/A", _mesure.u if _mesure != null else NAN, true, haut + epaule + (hauteur - epaule) * 0.5],
+			["Stern P/S", _mesure.v_arriere if _mesure != null else NAN, false, haut + hauteur - 26.0]]
+	if is_finite(_essai_vitesses.x):
+		for k in 3:
+			cases[k][1] = _essai_vitesses[k]                       # captures du dessin des flèches
+	for c: Array in cases:
+		var v: float = c[1]
+		var r := Rect2(cx - largeur * 0.36, float(c[3]) - 17.0, largeur * 0.72, 34.0)
+		ThemeEcdis.creux(_cv, r)
+		_texte_dans(Rect2(MARGE - 2.0, r.position.y, cx - largeur * 0.5 - MARGE, r.size.y), c[0], LIBELLE, TAILLE_PETITE)
+		var texte := "%.1f" % (snappedf(v / NOEUD, 0.1) + 0.0) if is_finite(v) else ""
+		if texte.is_empty():
+			_valeur_dans(r, "", loch, TAILLE_DOCKING)
+		else:
+			var l_v := _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_DOCKING).x
+			var l_u := _police.get_string_size(" kn", HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_PETITE).x
+			var x0 := r.get_center().x - (l_v + l_u) * 0.5
+			_texte_dans(Rect2(x0 - 2.0, r.position.y, l_v + 4.0, r.size.y), texte, VERT, TAILLE_DOCKING)
+			_texte_dans(Rect2(x0 + l_v - 2.0, r.position.y + 3.0, l_u + 4.0, r.size.y), " kn", VERT, TAILLE_PETITE)
+		if not is_finite(v) or absf(snappedf(v / NOEUD, 0.1)) < 0.05:
+			continue                                               # vitesse affichée nulle : pas de sens
+		if bool(c[2]):
+			var s := -1.0 if v > 0.0 else 1.0                      # > 0 : vers l'avant, pointe en haut
+			var py := r.position.y - 9.0
+			_triangle(PackedVector2Array([Vector2(cx - 8.0, py - s * 5.0), Vector2(cx + 8.0, py - s * 5.0),
+					Vector2(cx, py + s * 5.0)]), BLANC)
+		else:
+			var s := 1.0 if v > 0.0 else -1.0                      # > 0 : vers tribord, pointe à droite
+			var px := cx + s * (largeur * 0.36 + 9.0)
+			var m := r.get_center().y
+			_triangle(PackedVector2Array([Vector2(px - s * 5.0, m - 8.0), Vector2(px - s * 5.0, m + 8.0),
+					Vector2(px + s * 5.0, m)]), BLANC)
+	var col := _colonnes()
+	_texte_dans(Rect2(col[0], bas, col[2] - col[0], H_LIGNE), "SOG Source", LIBELLE, TAILLE_PETITE)
+	_texte_dans(Rect2(col[3], bas, col[4] - col[3], H_LIGNE), "Log", VERT if not _absent(loch) else ROUGE, TAILLE_PETITE)
 	return y + h
 
 
-## SOG Data : transversales avant, au milieu (CCRP), longitudinale, arrière, valeurs signées (< 0 : vers bâbord ou
-## l'arrière) et flèche de sens : ◄ ► devant la valeur, ▲ ▼ au-dessus (figures UG 2-7 et 12-2). Source : « Source » et
-## son nom en face des deux premières lignes (page Default, UG 2-7) ; « SOG Source » et son nom en colonne à droite
-## (Docking, page et fenêtre, UG 12-2). Mesures du loch Doppler (vitesses fond de ses deux transducteurs ; CCRP : leur
-## moyenne) : reseau/client_pytheas.gd.
-func _bloc_sog(y: float, h: float, titre: String, docking: bool) -> float:
+## SOG (page Default, UG 2-7 et 12-7) : transversales avant, au milieu (CCRP), longitudinale, arrière, valeurs signées
+## (< 0 : vers bâbord ou l'arrière) et flèche de sens : ◄ ► devant la valeur, ▲ ▼ au-dessus ; « Source » et son nom en face
+## des deux premières lignes. Mesures du loch Doppler (vitesses fond de ses deux transducteurs ; CCRP : leur moyenne) :
+## reseau/client_pytheas.gd.
+func _bloc_sog(y: float, h: float, titre: String) -> float:
 	_titre_dans(Rect2(MARGE, y, 120.0, H_LIGNE), titre)
 	var loch := Protocole.INSTRUMENT_LOCH
 	var source := "Log"
@@ -3092,14 +3261,7 @@ func _bloc_sog(y: float, h: float, titre: String, docking: bool) -> float:
 		var texte := "%.1f kn" % (snappedf(v / NOEUD, 0.1) + 0.0) if is_finite(v) else ""
 		_ligne(yy, l[0], texte, loch, "", TAILLE, false)
 		_fleche(yy, v, texte, bool(l[2]))
-		if docking:
-			if k == 1:
-				# Un point plus petit dans le panneau étroit, comme « Positive is Starboard Up ».
-				_texte_dans(Rect2(c[3], yy, c[4] - c[3], H_LIGNE), "SOG Source", LIBELLE, TAILLE_PETITE - (1 if c[4] - c[3] < 80.0
-						else 0))
-			elif k == 2:
-				_texte_dans(Rect2(c[3], yy, c[4] - c[3], H_LIGNE), source, VERT if not _absent(loch) else ROUGE, TAILLE_PETITE)
-		elif k == 0:
+		if k == 0:
 			_texte_dans(Rect2(c[3], yy, c[4] - c[3], H_LIGNE), "Source", LIBELLE, TAILLE_PETITE)
 		elif k == 1:
 			_texte_dans(Rect2(c[3], yy, c[4] - c[3], H_LIGNE), source, VERT if not _absent(loch) else ROUGE, TAILLE_PETITE)
@@ -3109,8 +3271,8 @@ func _bloc_sog(y: float, h: float, titre: String, docking: bool) -> float:
 ## Sens d'une vitesse (`texte` : sa valeur, alignée à droite) : transversale, ◄ ou ► juste devant la valeur ;
 ## longitudinale (`fa`), ▲ ou ▼ au-dessus de la valeur, entre deux lignes (figures UG 2-7 et 12-2).
 func _fleche(y: float, v: float, texte: String, fa: bool) -> void:
-	if not is_finite(v) or absf(v) < 0.005 * NOEUD:
-		return
+	if not is_finite(v) or absf(snappedf(v / NOEUD, 0.1)) < 0.05:
+		return                                        # vitesse affichée nulle : pas de sens
 	var largeur := _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE).x
 	var m := y + H_LIGNE * 0.5
 	if fa:
@@ -3125,26 +3287,14 @@ func _fleche(y: float, v: float, texte: String, fa: bool) -> void:
 				Vector2(x + s * 4.0, m)]), BLANC)
 
 
-func _bloc_vent(y: float, h: float) -> float:
-	var a := _instrument(Protocole.INSTRUMENT_ANEMOMETRE)
-	var anemo := Protocole.INSTRUMENT_ANEMOMETRE
-	_titre_dans(Rect2(MARGE, y, 120.0, H_LIGNE), "Wind")
-	var vv := float(a.get("vrai_vitesse", NAN))
-	var vr := float(a.get("apparent_vitesse", NAN))
-	_ligne(y + H_LIGNE, "True", _angle(float(a.get("vrai_direction", NAN))), anemo,
-			_vitesse(vv) if is_finite(vv) else "--.-", TAILLE, false)
-	_ligne(y + 2.0 * H_LIGNE, "Relative", _angle(float(a.get("apparent_angle", NAN))), anemo,
-			_vitesse(vr) if is_finite(vr) else "--.-", TAILLE, false)
-	return y + h
-
-
-## Page Sea (UG 12-9) : cadrans du vent relatif (avant en haut) et vrai (Nord en haut, navire au cap gyro), valeurs
-## dessous.
+## Pages Environment et Sea (figure UG 12-9) : cadrans du vent relatif (avant en haut) et vrai (Nord en haut, navire au
+## cap gyro), valeurs juste dessous.
 func _bloc_cadrans(y: float, h: float) -> float:
 	var a := _instrument(Protocole.INSTRUMENT_ANEMOMETRE)
 	var anemo := Protocole.INSTRUMENT_ANEMOMETRE
 	var demi := (_lp - 2.0 * MARGE) * 0.5
-	var r := minf(demi * 0.5 - 8.0, 46.0)
+	var r := minf(demi * 0.5 - 4.0, (h - 20.0 - H_LIGNE - 6.0) * 0.5)
+	var y_valeurs := y + 20.0 + 2.0 * r + 6.0
 	var cap := _mesure.cap_vrai if _cap_valide() else NAN
 	for k in 2:
 		var x := MARGE + k * demi
@@ -3154,10 +3304,32 @@ func _bloc_cadrans(y: float, h: float) -> float:
 		HudEcdis.cadran_vent(_cv, Vector2(x + demi * 0.5, y + 20.0 + r), r, 0.0 if k == 0 else cap, angle,
 				Color8(60, 90, 190), BLANC, VERT)
 		var vitesse := float(a.get("apparent_vitesse" if k == 0 else "vrai_vitesse", NAN))
-		_valeur_dans(Rect2(x, h + y - H_LIGNE, demi * 0.5 - 2.0, H_LIGNE), _angle(angle), anemo, TAILLE,
+		_valeur_dans(Rect2(x, y_valeurs, demi * 0.5 - 2.0, H_LIGNE), _angle(angle), anemo, TAILLE,
 				HORIZONTAL_ALIGNMENT_CENTER)
-		_valeur_dans(Rect2(x + demi * 0.5, h + y - H_LIGNE, demi * 0.5 - 2.0, H_LIGNE), _vitesse(vitesse), anemo, TAILLE,
+		_valeur_dans(Rect2(x + demi * 0.5, y_valeurs, demi * 0.5 - 2.0, H_LIGNE), _vitesse(vitesse), anemo, TAILLE,
 				HORIZONTAL_ALIGNMENT_CENTER)
+	return y + h
+
+
+## Page Environment : une rangée par vent (relatif, avant en haut ; vrai, Nord en haut et navire au cap gyro), grand
+## cadran à gauche (rayon selon la hauteur), à droite le titre, l'angle et la vitesse en grand, la source (« Wind »).
+func _bloc_rose(y: float, h: float, vrai: bool) -> float:
+	var a := _instrument(Protocole.INSTRUMENT_ANEMOMETRE)
+	var anemo := Protocole.INSTRUMENT_ANEMOMETRE
+	var r := minf((h - 8.0) * 0.5, (_lp - 2.0 * MARGE) * 0.26)
+	var c := Vector2(MARGE + r + 2.0, y + h * 0.5)
+	var angle := float(a.get("vrai_direction" if vrai else "apparent_angle", NAN))
+	HudEcdis.cadran_vent(_cv, c, r, (_mesure.cap_vrai if _cap_valide() else NAN) if vrai else 0.0, angle,
+			Color8(60, 90, 190), BLANC, VERT)
+	var x := c.x + r + 10.0
+	var l := _lp - MARGE - x
+	var yy := y + h * 0.5 - 2.0 * H_LIGNE
+	_titre_dans(Rect2(x, yy, l, H_LIGNE), "True Wind" if vrai else "Relative Wind")
+	_valeur_dans(Rect2(x, yy + H_LIGNE, l, H_LIGNE_GRANDE), _angle(angle), anemo, TAILLE_GRANDE)
+	_valeur_dans(Rect2(x, yy + H_LIGNE + H_LIGNE_GRANDE, l, H_LIGNE_GRANDE),
+			_vitesse(float(a.get("vrai_vitesse" if vrai else "apparent_vitesse", NAN))), anemo, TAILLE_GRANDE)
+	_texte_dans(Rect2(x, yy + H_LIGNE + 2.0 * H_LIGNE_GRANDE, l, H_LIGNE), "Wind", VERT if not _absent(anemo) else ROUGE,
+			TAILLE_PETITE)
 	return y + h
 
 
@@ -3255,11 +3427,12 @@ func _bloc_assiette(y: float, h: float) -> float:
 	return y + h
 
 
-func _bloc_position(y: float, h: float) -> float:
+## Position (« POS » : Default, Docking, Environment ; « Position » : Route et Sea, comme leurs figures).
+func _bloc_position(y: float, h: float, libelle := "POS") -> float:
 	var lat := _mesure.lat if _mesure != null else NAN
 	var lon := _mesure.lon if _mesure != null else NAN
 	var gps := Protocole.INSTRUMENT_GPS
-	_ligne(y, "POS", _latitude(lat) if is_finite(lat) else "", gps, _nom_source(gps, "GPS"))
+	_ligne(y, libelle, _latitude(lat) if is_finite(lat) else "", gps, _nom_source(gps, "GPS"))
 	_ligne(y + H_LIGNE, "", _longitude(lon) if is_finite(lon) else "", gps, _qualite(_instrument(gps), is_finite(lat)))
 	return y + h
 
@@ -3276,6 +3449,24 @@ func _bloc_heure(y: float, h: float) -> float:
 			t["second"]] if is_finite(utc) else "- - -", BLANC if is_finite(utc) else ROUGE, TAILLE,
 			HORIZONTAL_ALIGNMENT_RIGHT)
 	_texte_dans(Rect2(c[3], y + H_LIGNE, c[4] - c[3], H_LIGNE), "+0", LIBELLE, TAILLE_PETITE)
+	return y + h
+
+
+## Date et heure titrées (figures UG 12-8 et 12-9) : System Date, System Time UTC ; Time Zone Offset (`decalage`, page Sea).
+func _bloc_heure_titree(y: float, h: float, decalage: bool) -> float:
+	var utc := float(_instrument("heure").get("utc", NAN))
+	var t := Time.get_datetime_dict_from_unix_time(int(floorf(utc))) if is_finite(utc) else {}
+	var c := _colonnes()
+	var lignes := [["System Date", "%02d %s %04d" % [t["day"], MOIS[int(t["month"]) - 1], t["year"]] if not t.is_empty()
+			else ""], ["System Time", "%02d:%02d:%02d UTC" % [t["hour"], t["minute"], t["second"]] if not t.is_empty() else ""]]
+	if decalage:
+		lignes.append(["Time Zone Offset", "+0:0"])
+	for k in lignes.size():
+		var yy := y + k * H_LIGNE
+		_texte_dans(Rect2(c[0], yy, c[1] - c[0] + 30.0, H_LIGNE), lignes[k][0], LIBELLE, TAILLE_PETITE)
+		var texte: String = lignes[k][1]
+		_texte_dans(Rect2(c[1] + 20.0, yy, c[4] - c[1] - 20.0, H_LIGNE), texte if not texte.is_empty() else "- - -",
+				BLANC if not texte.is_empty() else ROUGE, TAILLE, HORIZONTAL_ALIGNMENT_CENTER)
 	return y + h
 
 
@@ -3649,9 +3840,24 @@ func _creer_fenetre(nom: String, position_depart: Vector2) -> Array:
 		var m := e as InputEventMouseMotion
 		if m != null and tete.get_meta("prise", null) != null and (m.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 			cadre.set_meta("deplacee", true)          # déplacée : gardée à l'ouverture d'une autre fonction (UG 2-11)
-			cadre.position = (cadre.position + m.position - (tete.get_meta("prise") as Vector2)).clamp(Vector2.ZERO,
-					size - Vector2(60.0, 24.0)))
+			cadre.position += m.position - (tete.get_meta("prise") as Vector2)
+			_borner(cadre))
 	return [cadre, titre, corps]
+
+
+## Fenêtre ou HUD gardé dans la zone utile (ETDEL, 15/11/2026 : un HUD posé sous l'Upper Toolbar ne se reprenait plus) :
+## entier dans la largeur, sous l'Upper Toolbar ; HUD entier au-dessus de la Lower Toolbar ; fenêtre entière dans l'écran
+## si elle y tient (contenu agrandi : remontée), barre de titre au-dessus de la Lower Toolbar toujours ; plus haute que
+## l'écran : barre de titre sous l'Upper Toolbar.
+func _borner(c: Control) -> void:
+	var dans_carte := c.get_parent() == _zone_carte
+	var conteneur := _zone_carte.size if dans_carte else size
+	if conteneur.y < H_HAUT + H_BAS + H_TITRE_FENETRE:
+		return                                        # écran pas encore dimensionné
+	var bas := conteneur.y - H_BAS - c.size.y if dans_carte else minf(conteneur.y - c.size.y - 2.0,
+			conteneur.y - H_BAS - H_TITRE_FENETRE)
+	c.position = Vector2(clampf(c.position.x, 0.0, maxf(conteneur.x - c.size.x, 0.0)), clampf(c.position.y, H_HAUT,
+			maxf(bas, H_HAUT)))
 
 
 ## Fermer la Distance Line efface la ligne (UG 5-34) ; fermer le Chart Query efface sa sélection.
@@ -3828,7 +4034,7 @@ func _construire_fenetres() -> void:
 	var k := _creer_fenetre("Docking", Vector2.ZERO)
 	_f_docking = k[0]
 	var dessin := Control.new()
-	dessin.custom_minimum_size = Vector2(280.0, 300.0)
+	dessin.custom_minimum_size = Vector2(280.0, H_CAP + H_COG_ROT + H_SILHOUETTE + 40.0 + 2.0 * ECART_MIN)
 	dessin.draw.connect(func() -> void: _dessiner_docking(dessin))
 	(k[2] as VBoxContainer).add_child(dessin)
 	# Pavé numérique (UG 3-19) : valeur tapée, chiffres, point, Back, OK.
@@ -3892,7 +4098,7 @@ func _dessiner_docking(dessin: Control) -> void:
 	var y := _bloc_cap(0.0, H_CAP, "HDG", _mesure.cap_vrai if _mesure != null else NAN,
 			_nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO)
 	y = _bloc_cog_rot(_filet_sous(y), H_COG_ROT)
-	_bloc_sog(_filet_sous(y), H_SOG, "SOG Data", true)
+	_bloc_docking(_filet_sous(y), H_SILHOUETTE + 40.0)
 	_zones = zones
 	_cv = cv
 	_lp = lp
@@ -4279,8 +4485,11 @@ func _basculer_hud(genre: String) -> void:
 		hud.genre = genre
 		hud.police = _police
 		hud.theme_menu = _theme_popups
-		hud.position = Vector2(60.0 + 190.0 * _huds.size(), H_HAUT + 60.0)
+		hud.borner = _borner
+		hud.lignes = _propulseurs(genre == "bow_thruster").size()
+		hud.position = Vector2(60.0 + 190.0 * (_huds.size() % 5), H_HAUT + 60.0 + 200.0 * floorf(_huds.size() / 5.0))
 		_zone_carte.add_child(hud)
+		_borner(hud)
 		_huds[genre] = hud
 		hud.visible = false
 		_appliquer_carte()
@@ -4292,8 +4501,11 @@ func _basculer_hud(genre: String) -> void:
 func _maj_huds() -> void:
 	var a := _instrument(Protocole.INSTRUMENT_ANEMOMETRE)
 	var barre: Dictionary = _mesure.mesures.get("barre", {}) if _mesure != null else {}
+	var genres := _genres_hud()
 	for genre: String in _huds:
 		var hud: HudEcdis = _huds[genre]
+		if hud.visible and _description != null and not genres.get(genre, false):
+			hud.visible = false                       # autre navire : HUD sans objet (safran, propulseur) refermé
 		if not hud.visible:
 			continue
 		match genre:
@@ -4304,6 +4516,25 @@ func _maj_huds() -> void:
 			"relative_wind":
 				hud.valeurs = {"angle": float(a.get("apparent_angle", NAN)),
 						"vitesse": float(a.get("apparent_vitesse", NAN)), "absent": _absent(Protocole.INSTRUMENT_ANEMOMETRE)}
+			"port_rudder", "starboard_rudder", "rudder":
+				# Barres de la phrase RSA, rangées comme reseau/nmea.gd : dans l'ordre des deux safrans du navire, sinon
+				# [bâbord, tribord] (trois safrans ou plus : RSA ne porte que ces deux angles).
+				var barres: Array = barre.get("barres", [])
+				var cotes := _cotes_safrans()
+				if cotes.size() != 2:
+					cotes = PackedStringArray(["babord", "tribord"])
+				var k := 0 if genre == "rudder" else cotes.find("babord" if genre == "port_rudder" else "tribord")
+				hud.valeurs = {"barre": float(barres[k]) if k >= 0 and k < barres.size() else NAN, "absent": _mesure == null}
+			"bow_thruster", "stern_thruster":
+				# Poussée réelle publiée de chaque propulseur (instruments.navire.propulseurs[].reel), lue comme le conning.
+				var poussees := []
+				for p in _propulseurs(genre == "bow_thruster"):
+					var publie: Protocole.EtatPropulseur = _mesure.propulseur(p.nom) if _mesure != null else null
+					poussees.append(publie.reel if publie != null else NAN)
+				hud.valeurs = {"poussees": poussees, "absent": _mesure == null}
+				if hud.lignes != poussees.size():
+					hud.regler_lignes(poussees.size())    # description du navire reçue après l'ouverture du HUD
+					_borner(hud)
 			_:
-				hud.valeurs = {"barres": barre.get("barres", []), "absent": _mesure == null}
+				hud.valeurs = {"absent": true}
 		hud.queue_redraw()

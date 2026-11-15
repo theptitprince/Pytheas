@@ -9,6 +9,7 @@
 #   b:<texte>[:droit]      clic au centre du contrôle visible le plus haut qui porte ce texte (bouton, étiquette ;
 #                          « texte* » : texte qui commence ainsi)
 #   bm:<texte>             comme b, dans le Main Menu seulement
+#   l:<texte>              entrée d'une liste ouverte (menu contextuel, CID…) choisie au clavier (mise en avant, Entrée)
 #   t:<texte>              texte tapé (touches)
 #   k:<touche>             touche (nom Godot : Enter, Escape…)
 #   s:<nom>                capture <dossier>/<nom>.png (souris_dossier=<dossier>)
@@ -66,6 +67,27 @@ func _jouer() -> void:
 				await _bouger(p)
 				await _bouton(bouton, true)
 				await _bouton(bouton, false)
+			"l":
+				# Entrée d'une liste ouverte (PopupMenu) : mise en avant puis touche Entrée, comme au clavier.
+				var trouve := false
+				for m: PopupMenu in get_tree().root.find_children("*", "PopupMenu", true, false):
+					if not m.visible:
+						continue
+					for i in m.item_count:
+						if m.get_item_text(i) == a[1]:
+							m.set_focused_item(i)
+							await _image()
+							for appui in [true, false]:
+								var k := InputEventKey.new()
+								k.keycode = KEY_ENTER
+								k.pressed = appui
+								Input.parse_input_event(k)
+								await _image()
+							trouve = true
+							break
+					if trouve:
+						break
+				print("PHILEAS ECDIS souris : entrée « %s » %s" % [a[1], "choisie" if trouve else "introuvable"])
 			"t":
 				for car in a[1]:
 					var k := InputEventKey.new()

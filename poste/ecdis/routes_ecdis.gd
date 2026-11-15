@@ -843,11 +843,6 @@ func texte_bandeau() -> String:
 	return "Route MON: %s" % _nom_route(surveillee) if not surveillee.is_empty() else "No Route Loaded"
 
 
-## Bouton route de l'Upper Toolbar : Monitor Route si une route est surveillée, sinon Edit Route (UG 8-2, 8-5).
-func cliquer_bandeau() -> void:
-	ouvrir("monitor" if not surveillee.is_empty() else "edit")
-
-
 ## Nouvelle géométrie après la description du navire (étrave) ou une autre zone (dessin).
 func recalculer() -> void:
 	if not edition.is_empty():
@@ -1366,8 +1361,17 @@ func _ajouter(lat: float, lon: float, rang: int) -> void:
 ## New (WPT, UG 8-16) et Insert (Editor Table) : point au milieu de la branche qui part du point choisi ; Add : au
 ## bout. Après le dernier point : 1 NM plus loin dans la route de la dernière branche (ESTIME), au Nord s'il est seul.
 func _nouveau_point() -> void:
-	if not _point_choisi():
+	if _nombre_points() == 0:
+		# Route vide : New ne restait sans effet ; premier point au CCRP du navire (option Ownship des positions, UG 8-17 ;
+		# la notice ne dit rien de New sur une route vide, ESTIME).
+		var m = e._mesure
+		if m != null and is_finite(m.lat) and is_finite(m.lon):
+			_ajouter(m.lat, m.lon, 0)
+		else:
+			_informer("No ownship position: right-click on the chart to add a waypoint.")
 		return
+	if not _point_choisi():
+		choisi = _nombre_points() - 1                  # aucun point choisi : New après le dernier
 	var points: Array = edition["points"]
 	var p: Dictionary = points[choisi]
 	var q := Vector2(0.0, MILLE)
@@ -1452,8 +1456,10 @@ func _enregistrer() -> void:
 func _ouvrir_nom() -> void:
 	if edition.is_empty():
 		return
-	(_ui["nom_saisi"] as LineEdit).text = str(edition["nom"])
+	var saisie: LineEdit = _ui["nom_saisi"]
+	saisie.text = str(edition["nom"])
 	ouvrir_fenetre("nom")
+	saisie.grab_focus.call_deferred()               # nom tapé aussitôt, sans clic dans le champ
 
 
 func _valider_nom() -> void:
@@ -1570,6 +1576,13 @@ func ouvrir_route(chemin: String) -> void:
 	_dessin_e = {}
 	_maj_edition()
 	e._couche_routes.queue_redraw()
+
+
+## Routes enregistrées sans erreur de validation (liste de la case route de l'Upper Toolbar), {nom, chemin, modifie}.
+func routes_valides() -> Array:
+	return Route.lister().filter(func(r: Dictionary) -> bool:
+		var route := Route.charger(str(r["chemin"]))
+		return not route.is_empty() and (_geometrie(route)["erreurs"] as PackedStringArray).is_empty())
 
 
 ## Load Route (UG 8-35) : route enregistrée et validée seulement (UG 8-30).
@@ -2000,6 +2013,13 @@ func appuyer(p: Vector2) -> bool:
 		_choisir_cp("e", c)
 		return true
 	var k := _pastille_sous(p)
+	var kp := _point_sous(p)
+	if k >= 0 and kp >= 0:
+		# Pastille d'un virage réduit presque sur son point : la plus proche du curseur est prise.
+		var vue: Transform2D = e.vue_ecran()
+		var d := _dessin(true)
+		if (vue * (d["wp"][kp] as Vector2)).distance_to(p) <= (vue * (d["pastilles"][k] as Vector2)).distance_to(p):
+			k = -1
 	if k >= 0:
 		_glisse = "rayon"
 		_glisse_k = k
@@ -2037,7 +2057,8 @@ func glisser(p: Vector2) -> bool:
 		var d := Route.local(ll[0], ll[1], q["lat"], q["lon"]).length()
 		var f := 1.0 / cos(delta * 0.5) - 1.0
 		if f > 1e-6:
-			q["rayon"] = clampf(snappedf(d / f / MILLE, 0.01) * MILLE, 0.0, Route.RAYON_MAX)
+			# Arrondi par défaut (jamais au-dessus du maximum tracé), 0,01 NM au moins : la pastille ne disparaît pas.
+			q["rayon"] = clampf(floorf(d / f / MILLE * 100.0) / 100.0 * MILLE, 0.01 * MILLE, Route.RAYON_MAX)
 	_modifier()
 	return true
 
