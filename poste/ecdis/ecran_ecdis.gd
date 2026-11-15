@@ -101,7 +101,7 @@ const CORPS_FENETRE := Color8(0x32, 0x26, 0x3A)
 const BOUTON := Color8(64, 44, 70)
 const BOUTON_ENCLENCHE := Color8(88, 68, 98)               # à l'œil : un ton plus clair
 const FOND_MENU := Color8(36, 25, 38)
-const CASE_MENU := Color8(53, 45, 67)
+const CASE_MENU := Color8(60, 48, 76)                     # figure UG 2-7 à ×12 : moyenne d'une case
 const CHOISI_MENU := Color8(157, 130, 178)
 const BOUTON_FENETRE := Color8(0x6A, 0x60, 0x72)           # à l'œil : gris-mauve des cases, sans violet saturé
 const BOUTON_FENETRE_ACTIF := Color8(0x8C, 0x82, 0x96)
@@ -116,7 +116,7 @@ const JAUNE := Color8(255, 255, 60)
 const BLANC := Color(1, 1, 1)
 const TAILLE := 13
 const TAILLE_PETITE := 11
-const LARGEUR_MENU := 96.0
+const LARGEUR_MENU := 103.0                 # Show Menu : une colonne du Main Menu (LARGEUR_MAIN_MENU / 2)
 ## Panneau CID : environ 20 % de la largeur (figure UG 2-7), borné (px). ESTIME.
 const PART_CID := 0.2
 const CID_MIN := 250.0
@@ -131,14 +131,26 @@ const PAS_PROFONDEUR := 5.0
 const PROFONDEUR_GRAPHE := 50.0
 const MOIS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 ## Main Menu : entrée, [sous-entrée, fonction] (UG 9-1, 4-67, 5-33, 8-1 ; Temp Route et File Import/Export absents).
-const SOUS_MENUS := [["Routes", [["Monitor Route", "monitor"], ["ETA Calculator", "eta"], ["Route ETA", "route_eta"],
+## Ordre de la grille de la figure UG 2-7 (Targets, Alerts, Routes, Sensors, NAV Tools, Charts, System, Brilliance, Help),
+## sans les rubriques vides ici : Sensors, System, Help.
+const SOUS_MENUS := [["Targets", [["Selected Target", "cible"], ["Multiple Targets", "liste"], ["AIS Display", "ais"],
+		["Limits and Settings", "limites"]]], ["Alerts", [["Alerts", "alertes"], ["Mute Settings", "sourdine"]]],
+		["Routes", [["Monitor Route", "monitor"], ["ETA Calculator", "eta"], ["Route ETA", "route_eta"],
 		["Required Speed", "vitesse_requise"], ["Edit Route", "edit"], ["Route Status", "statut"],
-		["Route Display Settings", "affichage_route"]]], ["Targets", [["Selected Target", "cible"], ["Multiple Targets", "liste"], ["AIS Display", "ais"],
-		["Limits and Settings", "limites"]]], ["Charts", [["Settings", "chart"], ["Chart Query", "requete"],
-		["Chart Dangers", "dangers"]]],
+		["Route Display Settings", "affichage_route"]]],
 		["NAV Tools", [["Distance Line", "distance"], ["Display Settings", "display"]]],
-		["Alerts", [["Alerts", "alertes"], ["Mute Settings", "sourdine"]]],
+		["Charts", [["Settings", "chart"], ["Chart Query", "requete"], ["Chart Dangers", "dangers"]]],
 		["Brilliance", [["Day Night Modes", "brilliance"]]]]
+## Main Menu (figure UG 2-7, rendue à ×12) : largeur, hauteur d'une case (px), délai de fermeture après le départ du
+## curseur (ms). ESTIME : mesures sur la figure ramenée à un écran de 1 920 px ; délai choisi.
+const LARGEUR_MAIN_MENU := 208.0
+const H_CASE_MENU := 21.0
+const DELAI_MENU := 600
+## Couleurs relevées sur la figure (moyennes ; texte flou à cette résolution, gris clair ESTIME) : bandes des titres,
+## texte des rubriques, filet clair du relief.
+const BANDE_MENU := Color8(32, 26, 33)
+const TEXTE_MENU := Color8(205, 204, 212)
+const RELIEF_MENU := Color8(92, 78, 108)
 const PAS_TRAME := 12.0
 const TIRET_TRAME := 2.0
 const VIDE_TRAME := 4.0
@@ -276,6 +288,9 @@ var _zones := {}
 var _rect_haut := Rect2()
 var _bas_visible := true  # Lower Toolbar toujours affichée (ETDEL, 15/11/2026), et non surgissante (UG 2-12)
 var _menu_ms := 0
+var _menu_tenu := false                     # Main Menu ouvert d'un clic sur Show Menu (tactile)
+var _rubrique := ""                         # rubrique choisie du Main Menu
+var _fonction_menu := ""                    # dernière fonction ouverte depuis le menu
 var _reglage := ""                           # duree, ebl0, vrm0, ebl1, vrm1 : valeur réglée à la souris
 var _reglage_avant := 0.0
 var _reglage_base := 0.0
@@ -342,6 +357,7 @@ func _ready() -> void:
 	carte.garder_reglages = false
 	carte.canevas = false
 	carte.mention_discrete = true
+	carte.marge_mention_bas = H_BAS           # Lower Toolbar toujours affichée : la mention passe au-dessus
 	carte.avant_mentions = _dessiner_trame
 	carte.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_zone_carte.add_child(carte)
@@ -685,8 +701,10 @@ func _process(_delta: float) -> void:
 		_survol = survol
 		_redessiner_barres()
 		_dessus.queue_redraw()
-	if _survol == "menu":
-		_menu.visible = true
+	if _survol == "menu" and not _menu.visible:
+		_menu.visible = true                   # survol de Show Menu (UG 2-7)
+		_menu_ms = Time.get_ticks_msec()
+		_maj_entrees_menu()
 	_suivre_menu()
 	if _f_curseur.visible:
 		var lignes := _textes_curseur()
@@ -945,8 +963,7 @@ func _cliquer(zone: String) -> void:
 				couches = CarteS57.STANDARD
 				_appliquer_carte()
 		"menu":
-			_menu.visible = true
-			_menu_ms = Time.get_ticks_msec()
+			_basculer_menu()
 		"curs":
 			_basculer(_f_curseur)
 		"query":
@@ -1137,12 +1154,18 @@ func _poser_valeur(valeur: float) -> void:
 func _suivre_menu() -> void:
 	if not _menu.visible:
 		return
-	_menu.position = size - _menu.size - Vector2(2.0, H_BAS + 2.0)
-	var dedans := Rect2(_menu.global_position - global_position, _menu.size).grow(4.0).has_point(_souris) \
-			or _survol == "menu"
+	_maj_entrees_menu()                       # fenêtre fermée par son X : entrée éteinte
+	# Calé à droite, juste au-dessus de la Lower Toolbar (toujours affichée) : il ne la recouvre pas.
+	_menu.position = Vector2(size.x - _menu.size.x - 2.0, size.y - H_BAS - _menu.size.y - 1.0)
+	if _menu_tenu:
+		return
+	var dedans := Rect2(_menu.position, _menu.size).grow(6.0).has_point(_souris) or _survol == "menu"
+	var f := _fenetre_de(_fonction_menu)
+	if not dedans and f != null and f.visible:
+		dedans = Rect2(f.global_position - global_position, f.size).grow(6.0).has_point(_souris)
 	if dedans:
 		_menu_ms = Time.get_ticks_msec()
-	elif Time.get_ticks_msec() - _menu_ms > 400:
+	elif Time.get_ticks_msec() - _menu_ms > DELAI_MENU:
 		_menu.visible = false
 
 
@@ -1603,10 +1626,14 @@ func appliquer_essai(spec: String) -> void:
 				else:
 					_veille.avance_nm = valeur.trim_suffix("nm").to_float()
 			"menu":
-				if valeur == "charts" or valeur == "targets":
-					_menu.visible = true
-					_choisir_sous_menu(valeur.capitalize())
-					_menu_ms = Time.get_ticks_msec() + 3600000
+				# Rubrique du Main Menu (« main » : menu seul), menu tenu ouvert ; sinon une fonction.
+				var rubrique := ""
+				for entree: Array in SOUS_MENUS:
+					if str(entree[0]).to_lower().replace(" ", "_") == valeur:
+						rubrique = entree[0]
+				if not rubrique.is_empty() or valeur == "main":
+					_basculer_menu()
+					_choisir_sous_menu(rubrique)
 				else:
 					_ouvrir_fonction(valeur)
 			_:
@@ -2280,7 +2307,8 @@ func _dessiner_bas() -> void:
 	_bouton_bas(Rect2(x, y + h + 1.0, w[4], h - 2.0), "stnd", "STD", couches == CarteS57.STANDARD)
 	x += w[4] + 2.0
 	_bouton_bas(Rect2(x, y + 1.0, w[5], H_BAS - 2.0), "cid", "CID", _cid)
-	_bouton_bas(Rect2(size.x - LARGEUR_MENU - 2.0, y + 1.0, LARGEUR_MENU, H_BAS - 2.0), "menu", "Show Menu", _menu.visible)
+	# Show Menu : bouton de la rangée haute, de la largeur d'une colonne du Main Menu, sous lui (UG 2-7).
+	_bouton_bas(Rect2(size.x - LARGEUR_MENU - 2.0, y + 1.0, LARGEUR_MENU, h - 2.0), "menu", "Show Menu", _menu.visible)
 
 
 ## ERBL n : bouton, puis relèvement (T, ou R en C UP) et distance du VRM, « Off » éteint (UG 10-2).
@@ -2854,15 +2882,21 @@ func _remplir_theme(theme: Theme, k: float) -> void:
 		theme.set_color("font_focus_color", type, f.call(BLANC))
 	theme.add_type("BoutonMenu")
 	theme.set_type_variation("BoutonMenu", "Button")
-	var case_menu := _boite(f.call(CASE_MENU), f.call(FOND_MENU), 2.0)
-	var choisie := _boite(f.call(CHOISI_MENU), f.call(FOND_MENU), 2.0)
+	# Cases en léger relief : filet clair en haut, le fond du menu fait le filet sombre entre deux cases.
+	var case_menu := _boite(f.call(CASE_MENU), f.call(RELIEF_MENU), 2.0)
+	var choisie := _boite(f.call(CHOISI_MENU), f.call(RELIEF_MENU), 2.0)
+	for b: StyleBoxFlat in [case_menu, choisie]:
+		b.set_border_width_all(0)
+		b.border_width_top = 1
 	for etat: String in ["normal", "hover", "disabled"]:
 		theme.set_stylebox(etat, "BoutonMenu", case_menu)
 	theme.set_stylebox("pressed", "BoutonMenu", choisie)
 	theme.set_stylebox("hover_pressed", "BoutonMenu", choisie)
-	theme.set_color("font_color", "BoutonMenu", f.call(LIBELLE))
+	theme.set_color("font_color", "BoutonMenu", f.call(TEXTE_MENU))
 	theme.set_color("font_pressed_color", "BoutonMenu", f.call(BLANC))
-	theme.set_font_size("font_size", "BoutonMenu", TAILLE_PETITE)
+	theme.set_color("font_hover_color", "BoutonMenu", f.call(JAUNE))
+	theme.set_color("font_hover_pressed_color", "BoutonMenu", f.call(JAUNE))
+	theme.set_font_size("font_size", "BoutonMenu", TAILLE_PETITE + 1)
 	var vide := StyleBoxEmpty.new()
 	vide.set_content_margin_all(2.0)
 	for etat: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
@@ -2886,25 +2920,28 @@ func _remplir_theme(theme: Theme, k: float) -> void:
 	theme.set_color("font_selected_color", "ItemList", f.call(BLANC))
 
 
-## Main Menu (UG 2-7) collé en bas à droite au-dessus de Show Menu : fond très sombre, titres blancs en gras, rubriques
-## en grille de deux colonnes sur cases plates ; le sous-menu choisi au-dessus avec son titre.
+## Main Menu (UG 2-7, 2-11) collé en bas à droite, au-dessus de la Lower Toolbar et de Show Menu : sous-menu choisi en
+## haut (titre blanc sur sa bande, entrées en cases pleine largeur), puis « Main Menu » blanc et grand sur sa bande, puis
+## les rubriques en grille de deux colonnes (cases mauves en léger relief, rubrique choisie en mauve clair). Une rubrique
+## se choisit au clic (pas au survol : le curseur passe d'une rubrique à l'autre sans rien changer) ; une entrée ouvre sa
+## fenêtre, qui y reste en surbrillance tant qu'elle est ouverte, et la referme au second clic (UG 2-11).
 func _construire_menu() -> void:
 	_menu = PanelContainer.new()
 	_menu.name = "Menu"
 	_menu.theme = _theme
 	_menu.visible = false
-	_menu.add_theme_stylebox_override("panel", _boite(FOND_MENU, FILET_SOMBRE, 3.0))
+	_menu.add_theme_stylebox_override("panel", _boite(FOND_MENU, FILET_SOMBRE, 1.0))
 	add_child(_menu)
 	var colonne := VBoxContainer.new()
 	colonne.add_theme_constant_override("separation", 1)
-	colonne.custom_minimum_size = Vector2(200.0, 0.0)
+	colonne.custom_minimum_size = Vector2(LARGEUR_MAIN_MENU, 0.0)
 	_menu.add_child(colonne)
-	_titre_sous_menu = _titre_menu("")
+	_titre_sous_menu = _titre_menu("", TAILLE)
 	colonne.add_child(_titre_sous_menu)
 	_liste_sous_menu = VBoxContainer.new()
 	_liste_sous_menu.add_theme_constant_override("separation", 1)
 	colonne.add_child(_liste_sous_menu)
-	colonne.add_child(_titre_menu("Main Menu"))
+	colonne.add_child(_titre_menu("Main Menu", TAILLE + 2))
 	var grille := GridContainer.new()
 	grille.columns = 2
 	grille.add_theme_constant_override("h_separation", 1)
@@ -2916,26 +2953,31 @@ func _construire_menu() -> void:
 		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var nom: String = entree[0]
 		bouton.pressed.connect(func() -> void: _choisir_sous_menu(nom))
-		bouton.mouse_entered.connect(func() -> void: _choisir_sous_menu(nom))
 		grille.add_child(bouton)
 		_boutons_menu[nom] = bouton
 	_choisir_sous_menu("")
 
 
-func _titre_menu(texte: String) -> Label:
+## Titre du menu : texte blanc gras centré sur sa bande sombre.
+func _titre_menu(texte: String, taille: int) -> Label:
 	var titre := Label.new()
 	titre.text = texte
 	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	titre.custom_minimum_size = Vector2(0.0, H_CASE_MENU + 2.0)
+	titre.add_theme_stylebox_override("normal", _boite(BANDE_MENU, BANDE_MENU, 1.0))
 	titre.add_theme_color_override("font_color", BLANC)
 	titre.add_theme_font_override("font", _police_grasse)
-	titre.add_theme_font_size_override("font_size", TAILLE)
+	titre.add_theme_font_size_override("font_size", taille)
 	return titre
 
 
 func _choisir_sous_menu(nom: String) -> void:
+	_rubrique = nom
 	_titre_sous_menu.text = nom
 	_titre_sous_menu.visible = not nom.is_empty()
 	for enfant in _liste_sous_menu.get_children():
+		_liste_sous_menu.remove_child(enfant)
 		enfant.queue_free()
 	for cle: String in _boutons_menu:
 		(_boutons_menu[cle] as Button).set_pressed_no_signal(cle == nom)
@@ -2944,10 +2986,64 @@ func _choisir_sous_menu(nom: String) -> void:
 			continue
 		for element: Array in entree[1]:
 			var bouton := _bouton_menu(element[0], true)
+			bouton.toggle_mode = true
 			var fonction: String = element[1]
-			bouton.pressed.connect(func() -> void: _ouvrir_fonction(fonction))
+			bouton.set_meta("fonction", fonction)
+			bouton.pressed.connect(func() -> void: _choisir_fonction_menu(fonction))
 			_liste_sous_menu.add_child(bouton)
-	_menu.size = Vector2.ZERO
+	_maj_entrees_menu()
+	_menu.reset_size()
+
+
+## Entrée du sous-menu : ouvre la fonction, ou ferme sa fenêtre si elle est déjà ouverte (UG 2-11).
+func _choisir_fonction_menu(fonction: String) -> void:
+	var f := _fenetre_de(fonction)
+	if f != null and f.visible:
+		f.visible = false
+		_fenetre_fermee(f)
+	else:
+		_ouvrir_fonction(fonction)
+		_fonction_menu = fonction
+	_maj_entrees_menu()
+
+
+## Entrées du sous-menu en surbrillance quand leur fenêtre est ouverte (UG 2-11).
+func _maj_entrees_menu() -> void:
+	for bouton: Button in _liste_sous_menu.get_children():
+		var f := _fenetre_de(str(bouton.get_meta("fonction", "")))
+		bouton.set_pressed_no_signal(f != null and f.visible)
+
+
+## Fenêtre d'une fonction du Main Menu (null : aucune connue).
+func _fenetre_de(fonction: String) -> Control:
+	match fonction:
+		"cible":
+			return _f_cible
+		"liste":
+			return _f_liste
+		"distance":
+			return _f_distance
+		"requete":
+			return _f_requete
+		"dangers":
+			return _veille._f
+		"alertes":
+			return _alertes._f
+		"sourdine":
+			return _alertes._f_sourdine
+		"chart", "display", "ais", "limites", "brilliance":
+			return _fenetre if _fonction == fonction else null
+	return _routes._f.get(fonction)
+
+
+## Show Menu (UG 2-7) : le survol ouvre le Main Menu ; il reste ouvert tant que le curseur est sur Show Menu, dans le
+## menu ou dans la fenêtre qu'il vient d'ouvrir, et se ferme DELAI_MENU ms après son départ. Un clic sur Show Menu
+## l'ouvre et le tient ouvert (écran tactile, sans survol ; la notice ne parle que du survol), un second clic le ferme.
+func _basculer_menu() -> void:
+	_menu_tenu = not (_menu.visible and _menu_tenu)
+	_menu.visible = _menu_tenu
+	_menu_ms = Time.get_ticks_msec()
+	_maj_entrees_menu()
 
 
 func _bouton_menu(texte: String, rubrique := false) -> Button:
@@ -2956,6 +3052,7 @@ func _bouton_menu(texte: String, rubrique := false) -> Button:
 	bouton.focus_mode = Control.FOCUS_NONE
 	if rubrique:
 		bouton.theme_type_variation = &"BoutonMenu"
+		bouton.custom_minimum_size = Vector2(0.0, H_CASE_MENU)
 	return bouton
 
 

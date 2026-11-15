@@ -236,6 +236,8 @@ var canevas := true:
 var garder_reglages := true
 ## J18 (ECDIS) : mention « Ne pas utiliser pour la navigation » petite, sans fond, en bas au milieu (hors des menus).
 var mention_discrete := false
+## J18 (ECDIS) : px réservés en bas de la carte (Lower Toolbar toujours affichée) : la mention discrète passe au-dessus.
+var marge_mention_bas := 0.0
 ## J18 (ECDIS) : appelée avec la couche du dessus avant les mentions (trame d'Overscale, sous la mention de la carte).
 var avant_mentions := Callable()
 
@@ -1686,7 +1688,7 @@ func _dessiner_mentions() -> void:
 	if mention_discrete:
 		var taille := TAILLE_TEXTE - 2
 		var l := police.get_string_size(lignes[0], HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
-		_cible.draw_string(police, Vector2((size.x - l) * 0.5, size.y - 6.0), lignes[0], HORIZONTAL_ALIGNMENT_LEFT, -1,
+		_cible.draw_string(police, Vector2((size.x - l) * 0.5, size.y - 6.0 - marge_mention_bas), lignes[0], HORIZONTAL_ALIGNMENT_LEFT, -1,
 				taille, Color(c("CHGRD"), 0.8))
 		return
 	var hauteur := TAILLE_TEXTE + 3.0
