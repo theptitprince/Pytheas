@@ -282,6 +282,17 @@ class BathymetrieGrille:
         object.__setattr__(self, "plateaux", tuple(self.plateaux))
         object.__setattr__(self, "isobathes", tuple(float(x) for x in self.isobathes))
 
+    @classmethod
+    def depuis_monde(cls, altitudes: np.ndarray, x0: float, y0: float, pas: float, zh: float,
+                     **reste) -> BathymetrieGrille:
+        """Grille livrée par le projet Monde (§ 7.12.1) : altitudes en m au-dessus du niveau moyen, positives vers le
+        haut, lignes du Sud au Nord, colonnes d'Ouest en Est, valeur au centre de maille, coin sud-ouest en (x0, y0) du
+        Lambert Manche. Cote au ZH, positive vers le bas = zh − altitude (`zh` : cote du zéro hydrographique au-dessus
+        du niveau moyen, négative) ; les nœuds de l'interpolation sont les centres de maille. `reste` : emprise, pas
+        du message et isobathes."""
+        return cls(np.float32(zh) - np.asarray(altitudes, dtype=np.float32), y0 + 0.5 * pas, x0 + 0.5 * pas, pas,
+                   **reste)
+
     @property
     def fond(self) -> float:
         """Cote la plus profonde de la grille (borne de la dernière tranche de profondeur de la carte)."""

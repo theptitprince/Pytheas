@@ -1,0 +1,37 @@
+# ETDEL © 2026 — scénario de la maquette grise de Port 2000 : ferry classe E-Flexer arrêté dans le bassin de l'Eure
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+# Zone : monde\port_2000 (livrable de Monde, hors git : copie de son build\godot, contrat du § 7.12.1 ; maquette grise,
+# docs/30_monde.md § 7.8.1 étape 5, maître au gel 2). Port 2000 se charge seul : le pilote (Le Havre) n'y est pas.
+
+[identite]
+nom = "Port 2000, maquette grise — ferry classe E-Flexer dans le bassin de l'Eure"
+format = 1
+description = "Ferry classe E-Flexer (estimé) arrêté au milieu du chenal de 4,0 m du bassin de l'Eure, dans son axe, étrave vers le fond du bassin ; mer plate, sans vent ni courant, niveau à mi-marée (niveau moyen). Monde en maquette grise : squelette et fonds, sans balisage."
+
+[simulation]
+zone = "port_2000"
+graine = 20261115
+acceleration = 1.0
+pause = false
+
+[environnement]
+# Marée fixe comptée depuis le zéro hydrographique de monde.json (niveaux.zh = −4,79 m) : 4,79 m = niveau moyen,
+# soit 4,1 + 4,79 = 8,89 m d'eau dans le chenal du bassin (PDM-DRGARE-0015, 4,1 m sous le ZH), 2,5 m sous la quille
+# au tirant d'eau de 6,4 m. Le bassin à flot est ici au niveau de la mer : son plan d'eau propre n'existe pas encore.
+maree_m = 4.79
+vent_noeuds = 0.0
+vent_direction_deg = 0.0
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+# Calculé depuis le maître de Port 2000 (gel 2) : centre du rectangle d'encombrement du fond dragué PDM-DRGARE-0015
+# (bassin de l'Eure, chenal de 4,0 m ; 416 m sur 161 m), x = 605 424,6 m, y = 471 583,4 m en Lambert Manche.
+lat = 49.4852840
+lon = 0.1218968
+# Cap grille 18,11 (grand axe du rectangle, vers le Nord) : cap vrai = cap grille + γ, γ = +1,111° en ce point.
+cap_vrai_deg = 19.223
+vitesse_noeuds = 0.0
+barre_deg = 0.0
+regime = "autopropulsion"

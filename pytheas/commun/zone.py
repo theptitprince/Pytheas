@@ -30,11 +30,24 @@ complet, trop long pour une ligne du protocole) et les cartes S-57 du poste inst
 Le message « zone » d'une telle zone est allégé (terres simplifiées sans trous, sans bâtiments ni ouvrages, grille au
 pas du message) pour tenir dans une ligne : un poste qui n'a pas le paquet a quand même une carte. Les zones chargées
 sont gardées en mémoire (une zone réelle met plusieurs secondes à se lire), tant que leurs fichiers ne changent pas.
+
+Zone livrée par le projet Monde (0.27.0, contrat du § 7.12.1), repérée par son `monde.json`, à côté du format zone.toml
+(`_charger_monde`) : plan de calcul = Lambert Manche (`geo.PlanMonde`, (n, e) = (y, x)), sans projection locale ; fonds
+par la grille `bathy/` (altitudes au niveau moyen ramenées en cotes au ZH de `niveaux.zh`) ; marée fixe du scénario
+comptée depuis ce ZH ; à terre : cote de la grille au-dessus de la PM du coefficient 95 (`niveaux.pm95`) ; balises
+tirées de `balisage.json` ; obstacles de `obstacles.json` gardés tels quels (`obstacles_monde`) ; `monde.json`,
+`balisage.json`, l'index des tuiles et le catalogue de la banque (`banque/catalogue.json`) publiés aux postes, les
+fichiers des tuiles, les modèles de la banque et ceux des remarquables (`remarquables/*.glb`) demandables (fichiers
+secondaires).
+Pas d'ouvrages de contact (faces de quais et défenses non livrées, § 7.12.5) : échouage par la grille seulement.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import functools
+import hashlib
+import json
 import math
 import tempfile
 import tomllib
@@ -46,13 +59,17 @@ import numpy as np
 
 from pytheas.commun.bathymetrie import Bathymetrie, BathymetrieGrille, Chenal, Plateau
 from pytheas.commun.bibliotheque import (
-    FICHIER_OUVRAGES_SCENE, PROFONDEUR_BATHYMETRIE, PROFONDEUR_GRILLE, PROFONDEUR_INFINIE, ErreurBibliotheque, chemin_zone,
+    FICHIER_MONDE, FICHIER_OUVRAGES_SCENE, PROFONDEUR_BATHYMETRIE, PROFONDEUR_GRILLE, PROFONDEUR_INFINIE, ErreurBibliotheque, chemin_zone,
     dossier_paquet,
     empreinte_dossier,
+    lire_json_monde,
     lire_zone,
 )
-from pytheas.commun.geo import PlanCalcul
-from pytheas.commun.protocole import ALTITUDE_TERRE_DEFAUT, ZONE, ErreurProtocole, angle_0_2pi, encoder_ligne
+from pytheas.commun.geo import NOM_LAMBERT_MANCHE, PROJ_LAMBERT_MANCHE, PlanCalcul, PlanMonde, monde_vers_geo
+from pytheas.commun.protocole import (
+    ALTITUDE_TERRE_DEFAUT, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_BANQUE, ROLE_FICHIER_MONDE, ROLE_FICHIER_TUILES, ZONE, ErreurProtocole,
+    angle_0_2pi, encoder_ligne,
+)
 
 # Positions n, e du message « zone » arrondies au centimètre : la donnée source (1e-7 degré) n'est pas plus fine,
 # et le message tient dans une ligne TCP (TAILLE_MAX_LIGNE du protocole).
@@ -70,9 +87,18 @@ ROLE_DECOR3D = "decor3d"               # J11c : decor3d/index.json : décor 3D e
 ROLE_CARTE_TUILES = "carte_tuiles"     # J11c : carte/tuiles/index.json : carte des cabines en tuiles
 ROLE_OBJETS3D = "objets3d"             # 0.25.0 : objets3d/index.json : constructions posées sur le terrain
 ROLES_PUBLIES = (ROLE_AFFICHAGE, ROLE_CARTE_S57, ROLE_DECOR3D, ROLE_CARTE_TUILES, ROLE_OBJETS3D)
+# 0.27.0 : fichiers d'une zone livrée par le projet Monde (§ 7.12.1) : monde.json, balisage.json, index des tuiles.
+ROLE_MONDE, ROLE_BALISAGE, ROLE_TUILES = ROLE_FICHIER_MONDE, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_TUILES
+FICHIER_BANQUE = "banque/catalogue.json"   # 0.28.0 : catalogue des modèles de la banque livrés avec le monde (§ 7.9.4)
+# ESTIME : masse volumique usuelle de l'eau de mer (~35 g/kg, ~15 °C), comme la zone d'essai ; le monde ne la livre pas
+# encore (§ 7.12.5).
+MASSE_VOLUMIQUE_MONDE = 1025.0
+# ESTIME (choix de conception) : grille de fonds du message « zone » d'une zone du monde : pas doublé jusqu'à ce nombre
+# de cotes au plus (au décimètre, environ 30 Ko : la moitié d'une ligne du protocole).
+COTES_MESSAGE_MAX = 4000
 # J11c : fichiers du paquet qui se demandent sans être publiés (tuiles listées par les index) : chemins sous ces
 # dossiers listés dans [[fichiers]] de l'empreinte (taille, SHA-256). 0.25.0 : modèles des constructions.
-PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/")
+PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/")
 
 
 @dataclass(frozen=True, eq=False)
@@ -228,6 +254,11 @@ class Zone:
     maree_modele: dict = field(default_factory=dict, repr=False)
     maree_forcee: bool = False
     masses_volumiques: tuple = field(default=(), repr=False)
+    # 0.27.0, zone livrée par le monde : cote (m, ZH, positive vers le bas) au-dessus de laquelle le fond de la grille
+    # est la terre (PM du coefficient 95), None pour une zone à polygones de terre ; obstacles de obstacles.json
+    # (épaves, roches, obstructions : id, classe, x, y, lat, lon, rayon, cote au niveau moyen, decouvrant, attributs).
+    cote_terre: float | None = None
+    obstacles_monde: tuple = field(default=(), repr=False)
 
     def avec_maree(self, hauteur: float) -> Zone:
         """J11 : la même zone avec une autre hauteur de marée fixe (scénario : [environnement] maree_m) ; J12 : marée
@@ -250,7 +281,10 @@ class Zone:
         return self.n_min <= n <= self.n_max and self.e_min <= e <= self.e_max
 
     def a_terre(self, n: float, e: float) -> bool:
-        """Point (n, e) dans l'un des polygones de terre."""
+        """Point (n, e) dans l'un des polygones de terre ; zone du monde : fond de la grille au-dessus de la PM du
+        coefficient 95."""
+        if self.cote_terre is not None and self.bathymetrie.cote(n, e) < self.cote_terre:
+            return True
         return any(terre.contient(n, e) for terre in self.terres)
 
     @property
@@ -348,6 +382,7 @@ class Zone:
             "emprise": {"n_min": self.n_min, "n_max": self.n_max, "e_min": self.e_min, "e_max": self.e_max},
             "profondeur": self.profondeur,
             **({} if self.bathymetrie is None else {"bathymetrie": self.bathymetrie.message()}),
+            **self._message_plan(),
         }
         if self.maree != 0.0:
             message["maree"] = self.maree
@@ -368,7 +403,14 @@ class Zone:
             "attributions": list(self.attributions),
             **({} if self.decor is None else {"decor": self.decor}),
             **({} if self.maree == 0.0 else {"maree": self.maree}),
+            **self._message_plan(),
         }
+
+    def _message_plan(self) -> dict:
+        """Champ « plan » du message (0.27.0) : absent pour le plan local centré sur « centre »."""
+        if not isinstance(self.plan, PlanMonde):
+            return {}
+        return {"plan": {"nom": NOM_LAMBERT_MANCHE, "proj": PROJ_LAMBERT_MANCHE}}
 
 
 def _taille_ligne(message: dict) -> float:
@@ -480,14 +522,14 @@ def charger_zone(nom_ou_chemin: str | Path) -> Zone:
     gardée en mémoire tant que ses fichiers ne changent pas (objet immuable, partagé).
     """
     chemin = Path(nom_ou_chemin)
-    if chemin.suffix != ".toml":
+    if chemin.suffix != ".toml" and chemin.name != FICHIER_MONDE:
         chemin = chemin_zone(str(nom_ou_chemin))
     cle = str(chemin.absolute())
     signature = _signature(chemin)
     deja = _CACHE_ZONES.get(cle)
     if deja is not None and deja[0] == signature:
         return deja[1]
-    zone = _charger(chemin)
+    zone = _charger_monde(chemin) if chemin.name == FICHIER_MONDE else _charger(chemin)
     _CACHE_ZONES[cle] = (signature, zone)
     return zone
 
@@ -549,12 +591,159 @@ def _charger(chemin: Path) -> Zone:
         masses_volumiques=tuple(dict(p) for p in eau.get("masses_volumiques", [])),
         paquet=_paquet(chemin, "paquet" in donnees),
     )
+    return _message_controle(zone, chemin)
+
+
+def _message_controle(zone: Zone, chemin: Path) -> Zone:
+    """La zone, si son message « zone » tient dans une ligne du protocole ; ErreurBibliotheque sinon."""
     try:
         encoder_ligne(zone.message_zone())
     except ErreurProtocole as erreur:
         raise ErreurBibliotheque(f"{chemin} : zone trop détaillée pour le message « zone » du protocole ({erreur})"
                                  ) from erreur
     return zone
+
+
+# --- Zone livrée par le projet Monde (contrat du § 7.12.1) --------------------------------------------------------
+# Classe et attributs S-57 → genre de balise (OHI S-57 éd. 3.1, annexe A, catalogue des objets) : CATLAM 1 bâbord,
+# 2 tribord, 3 chenal préféré à tribord (marque de bâbord modifiée en région A), 4 chenal préféré à bâbord (marque de
+# tribord modifiée) ; CATCAM 1 à 4 : Nord, Est, Sud, Ouest ; BOY/BCN ISD, SAW, SPP : danger isolé, eaux saines, spéciale.
+_GENRES_LATERALES = {1: "laterale_babord", 2: "laterale_tribord", 3: "laterale_babord", 4: "laterale_tribord"}
+_GENRES_CARDINALES = {1: "cardinale_nord", 2: "cardinale_est", 3: "cardinale_sud", 4: "cardinale_ouest"}
+_GENRES_CLASSES = {"ISD": "danger_isole", "SAW": "eaux_saines", "SPP": "speciale"}
+
+
+def _genre_balise(objet: dict) -> str | None:
+    """Genre (protocole.GENRES_BALISES) d'un objet de balisage.json ; None : ni bouée ni balise (feu, voyant : les
+    postes les lisent dans balisage.json), ou catégorie sans genre."""
+    classe, attributs = str(objet["classe"]), objet["attributs"]
+    if classe[:3] not in ("BOY", "BCN"):
+        return None
+    if classe[3:] == "LAT":
+        return _GENRES_LATERALES.get(attributs.get("CATLAM"))
+    if classe[3:] == "CAR":
+        return _GENRES_CARDINALES.get(attributs.get("CATCAM"))
+    return _GENRES_CLASSES.get(classe[3:])
+
+
+@functools.lru_cache(maxsize=4)
+def _manifeste_monde(dossier: Path) -> dict:
+    """{chemin: {taille, sha256}} du manifeste du monde, vide s'il n'en livre pas ou s'il est illisible."""
+    try:
+        return dict(json.loads((dossier / "manifeste.json").read_text(encoding="utf-8"))["fichiers"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def _fichier_monde(dossier: Path, chemin: str, role: str = "") -> dict:
+    """Chemin, taille et SHA-256 d'un fichier de la zone (avec son rôle s'il est publié aux postes) : ceux du
+    manifeste du monde (`manifeste.json`, § 7.12.5) quand il le porte, sinon calculés sur le fichier lu en entier
+    (monde livré sans manifeste, et le manifeste lui-même)."""
+    connu = _manifeste_monde(dossier).get(chemin)
+    if connu is not None and (dossier / chemin).is_file():
+        return {"chemin": chemin, **({"role": role} if role else {}), "taille": int(connu["taille"]),
+                "sha256": str(connu["sha256"])}
+    try:
+        octets = (dossier / chemin).read_bytes()
+    except OSError as panne:
+        raise ErreurBibliotheque(f"{dossier / chemin} : illisible ({panne}) : la zone est à relivrer (projet Monde)"
+                                 ) from panne
+    return {"chemin": chemin, **({"role": role} if role else {}), "taille": len(octets),
+            "sha256": hashlib.sha256(octets).hexdigest()}
+
+
+def _bathymetrie_monde(fichier: Path, zh: float, emprise: dict) -> BathymetrieGrille:
+    """Grille de fonds d'une zone du monde : en-tête JSON `fichier` et son binaire, float32 petit-boutiste."""
+    entete = lire_json_monde(fichier, {"fichier": (), "type": (), "boutisme": (), "colonnes": (), "lignes": (),
+                                       "pas_m": (), "origine": ("x", "y"), "calage": (), "ordre_lignes": (),
+                                       "reference": ()})
+    for cle, attendu in (("type", "float32"), ("boutisme", "petit"), ("calage", "centre_de_maille"),
+                         ("ordre_lignes", "sud_vers_nord"), ("reference", "niveau moyen")):
+        if entete[cle] != attendu:
+            raise ErreurBibliotheque(f"{fichier} : « {cle} » = {entete[cle]!r} : seul {attendu!r} est lu")
+    try:
+        lignes, colonnes, pas = int(entete["lignes"]), int(entete["colonnes"]), float(entete["pas_m"])
+        altitudes = np.fromfile(fichier.with_name(str(entete["fichier"])), dtype="<f4")
+        if altitudes.size != lignes * colonnes:
+            raise ValueError(f"{altitudes.size} valeurs pour {lignes} lignes de {colonnes} colonnes")
+        pas_message = pas
+        while ((math.ceil((emprise["n_max"] - emprise["n_min"]) / pas_message) + 1)
+               * (math.ceil((emprise["e_max"] - emprise["e_min"]) / pas_message) + 1)) > COTES_MESSAGE_MAX:
+            pas_message *= 2.0
+        return BathymetrieGrille.depuis_monde(altitudes.reshape(lignes, colonnes), float(entete["origine"]["x"]),
+                                              float(entete["origine"]["y"]), pas, zh, **emprise,
+                                              pas_grille_message=pas_message, isobathes=())
+    except (OSError, ValueError, TypeError) as panne:
+        raise ErreurBibliotheque(f"{fichier} : grille de fonds illisible ({panne})") from panne
+
+
+def _charger_monde(chemin: Path) -> Zone:
+    """Zone livrée par le projet Monde, depuis son monde.json (formats : § 7.12.1 ; x, y en m Lambert Manche, cotes en
+    m au-dessus du niveau moyen)."""
+    dossier = chemin.absolute().parent
+    monde = lire_json_monde(chemin, {"zone": (), "nom": (), "projection": ("nom", "proj"),
+                                     "emprise": ("x_min", "x_max", "y_min", "y_max"), "niveaux": ("zh", "pm95"),
+                                     "tuiles": ("index",)})
+    try:
+        emprise = {"n_min": float(monde["emprise"]["y_min"]), "n_max": float(monde["emprise"]["y_max"]),
+                   "e_min": float(monde["emprise"]["x_min"]), "e_max": float(monde["emprise"]["x_max"])}
+        zh, pm95 = float(monde["niveaux"]["zh"]), float(monde["niveaux"]["pm95"])
+    except (TypeError, ValueError) as panne:
+        raise ErreurBibliotheque(f"{chemin} : « emprise » et « niveaux » : nombres attendus ({panne})") from panne
+    lat0, lon0 = monde_vers_geo(0.5 * (emprise["e_min"] + emprise["e_max"]),
+                                0.5 * (emprise["n_min"] + emprise["n_max"]))
+    # shortcut: une seule grille de fonds par zone, l'index des grilles (large à 50 m, patchs à 5 m) n'étant pas encore
+    # livré (§ 7.12.5) ; à reprendre quand le monde le livre. Noms triés : jamais l'ordre d'un listage.
+    entetes = sorted(fichier.name for fichier in (dossier / "bathy").glob("*.json"))
+    if len(entetes) != 1:
+        raise ErreurBibliotheque(f"{dossier / 'bathy'} : une grille de fonds et une seule attendue (lu : {entetes})")
+    bathymetrie = _bathymetrie_monde(dossier / "bathy" / entetes[0], zh, emprise)
+    position = ("classe", "x", "y", "lat", "lon")
+    balisage = lire_json_monde(dossier / "balisage.json", {"objets": ()}, (*position, "attributs"))["objets"]
+    obstacles = lire_json_monde(dossier / "obstacles.json", {"objets": ()}, position)["objets"]
+    # Nom d'une balise : son identifiant du monde, unique, clé de balisage.json où les postes lisent le reste (OBJNAM,
+    # forme, couleurs, feu).
+    balises = tuple(Balise(identifiant, genre, float(objet["y"]), float(objet["x"]), float(objet["lat"]),
+                           float(objet["lon"]))
+                    for identifiant, objet in sorted(balisage.items()) if (genre := _genre_balise(objet)) is not None)
+    index = str(monde["tuiles"]["index"])
+    tuiles = lire_json_monde(dossier / index, {"niveaux": ()})["niveaux"]
+    racine = index.rpartition("/")[0]
+    try:
+        chemins_tuiles = [f"{racine}/{tuile['dossier']}/{fichier}" for niveau in sorted(tuiles)
+                          for tuile in tuiles[niveau] for fichier in tuile["fichiers"]]
+    except (KeyError, TypeError) as panne:
+        raise ErreurBibliotheque(f"{dossier / index} : tuile sans « dossier » ou « fichiers » ({panne})") from panne
+    # 0.28.0 : modèles de la banque employés par balisage.json, chemins relatifs au dossier du catalogue.
+    banque = lire_json_monde(dossier / FICHIER_BANQUE, {"modeles": ()})["modeles"]
+    try:
+        chemins_banque = [f"banque/{banque[modele]['chemin']}" for modele in sorted(banque)]
+    except (KeyError, TypeError) as panne:
+        raise ErreurBibliotheque(f"{dossier / FICHIER_BANQUE} : modèle sans « chemin » ({panne})") from panne
+    # Tailles et SHA-256 : ceux du manifeste du monde quand il en livre un (§ 7.12.5), sinon calculés ici, chaque
+    # fichier lu en entier à chaque chargement.
+    publies = [_fichier_monde(dossier, FICHIER_MONDE, ROLE_MONDE),
+               _fichier_monde(dossier, "balisage.json", ROLE_BALISAGE), _fichier_monde(dossier, index, ROLE_TUILES),
+               _fichier_monde(dossier, FICHIER_BANQUE, ROLE_FICHIER_BANQUE)]
+    # 0.28.0 : modèles des remarquables, posés par les placements de mobilier.json des tuiles (§ 7.12.1) ; tous ceux
+    # que le monde livre, le dossier pouvant manquer.
+    chemins_remarquables = sorted(f"remarquables/{f.name}" for f in (dossier / "remarquables").glob("*.glb"))
+    secondaires = {c: _fichier_monde(dossier, c) for c in (*chemins_tuiles, *chemins_banque, *chemins_remarquables)
+                   if c.startswith(PREFIXES_SECONDAIRES) and ".." not in c.split("/")}
+    employes = [_fichier_monde(dossier, c) for c in ("obstacles.json", f"bathy/{entetes[0]}",
+                                                     f"bathy/{Path(entetes[0]).with_suffix('.bin').name}")]
+    empreinte = hashlib.sha256(json.dumps([[f["chemin"], f["sha256"]] for f in
+                                           (*publies, *employes, *secondaires.values())]).encode()).hexdigest()
+    zone = Zone(
+        nom=dossier.name, titre=str(monde["nom"]),
+        synthetique=False,                     # le contrat ne le dit pas : une zone du monde est tenue pour réelle
+        plan=PlanMonde(lat0, lon0), **emprise, profondeur=None, masse_volumique_eau=MASSE_VOLUMIQUE_MONDE,
+        terres=(), balises=balises, attributions=(), bathymetrie=bathymetrie, verticale=dict(monde["niveaux"]),
+        paquet={"dossier": dossier, "empreinte": empreinte, "fichiers": publies, "allege": False,
+                "secondaires": secondaires},
+        cote_terre=zh - pm95, obstacles_monde=tuple({"id": identifiant, **objet}
+                                                    for identifiant, objet in sorted(obstacles.items())))
+    return _message_controle(zone, chemin)
 
 
 def _paquet(chemin: Path, declare: bool) -> dict | None:
