@@ -398,8 +398,12 @@ def empreinte_code() -> str:
     """SHA-256 du code qui fait un rendu (ce module, le lecteur et le catalogue S-57) : un rendu d'un autre code est
     périmé."""
     h = hashlib.sha256()
-    for nom in ("rendu_s57.py", "lecteur_s57.py", "catalogue_s57.py"):
-        h.update((Path(__file__).parent / nom).read_bytes())
+    try:
+        for nom in ("rendu_s57.py", "lecteur_s57.py", "catalogue_s57.py"):
+            h.update((Path(__file__).parent / nom).read_bytes())
+    except OSError:      # exe construit, sans sources : un rendu d'une autre construction est périmé
+        etat = Path(sys.executable).stat()
+        h.update(f"{etat.st_size}:{etat.st_mtime_ns}".encode())
     return h.hexdigest()
 
 
