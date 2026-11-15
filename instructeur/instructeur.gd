@@ -120,8 +120,10 @@ const PanneauEnvironnement := preload("res://instructeur/environnement/panneau_e
 const RegardsVues := preload("res://instructeur/regards_vues.gd")
 
 ## 0.16.0 : libellés courts des instruments (cases de la préparation) et des rôles de fenêtre (liste des fenêtres).
-const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
-		"sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino", "ais": "AIS"}
+## 0.31.0 : deux GPS et deux gyros (§ 6.5).
+const LIBELLES_INSTRUMENTS := {"gps1": "GPS 1", "gps2": "GPS 2", "gyro1": "Gyro 1", "gyro2": "Gyro 2",
+		"magnetique": "Compas", "loch": "Loch", "sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino",
+		"ais": "AIS"}
 const LIBELLES_FENETRES := {"tout_en_un": "Tout-en-un", "ecdis": "ECDIS", "conning": "Conning", "vue3d": "Vue 3D",
 		"radar": "Radar", "sondeur": "Sondeur", "feux": "Feux", "signaux": "Signaux", "vue": "Vue", "pilote": "Pilote",
 		"vue_conning": "Vue et conning", "gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",

@@ -8,20 +8,25 @@
 # \s:<source>,n:<ligne>*hh\) ou forme 0183 brute (phrases seules). Fins de ligne CR LF ou LF seul. Une ligne dont le
 # bloc d'étiquette ou la phrase a une somme de contrôle fausse est écartée ; un autre en-tête 450 (binaire…) est
 # ignoré. Les deux transducteurs du sondeur se distinguent par la source : SD0002 = arrière, toute autre (ou pas
-# d'étiquette) = avant.
+# d'étiquette) = avant. 0.31.0 (§ 6.5) : de même GP0002 = GPS 2 et HE0002 = GYRO 2, toute autre source (ou pas
+# d'étiquette, forme brute) = GPS 1 et GYRO 1 ; date tenue par chaque récepteur GPS (RMC, ZDA).
 #
 # Usage : const Nmea := preload("res://reseau/nmea.gd") ; var lecteur := Nmea.MesuresNmea.new() ;
-# lecteur.recevoir(octets) ; lecteur.dictionnaire() ; lecteur.heures["gps"] (heure de simulation à la réception, ms) ;
+# lecteur.recevoir(octets) ; lecteur.dictionnaire() ; lecteur.heures["gps1"] (heure de simulation à la réception, ms) ;
 # lecteur.cibles_ais[mmsi] (messages 1, 2, 3 et 5 des autres navires, VDM) ; lecteur.ais_propre (VDO).
 extends RefCounted
 
 const NOEUD := 1852.0 / 3600.0          # m/s (mille marin international)
 const SOURCE_SONDEUR_ARRIERE := "SD0002"
+const SOURCE_GPS2 := "GP0002"
+const SOURCE_GYRO2 := "HE0002"
 const LONGUEUR_ENTETE_450 := 6           # « UdPbC » + octet nul
-## Clés de chaque instrument (contrat J9a, § 2).
+## Clés de chaque instrument (contrat J9a, § 2 ; 0.31.0 : noms des capteurs de Protocole.INSTRUMENTS).
 const CLES := {
-	"gps": ["lat", "lon", "sog", "cog", "utc", "qualite"],
-	"gyro": ["cap", "rot"],
+	"gps1": ["lat", "lon", "sog", "cog", "utc", "qualite"],
+	"gps2": ["lat", "lon", "sog", "cog", "utc", "qualite"],
+	"gyro1": ["cap", "rot"],
+	"gyro2": ["cap", "rot"],
 	"magnetique": ["cap", "deviation", "declinaison"],
 	"loch": ["u_eau", "v_eau_avant", "v_eau_arriere", "u_fond", "v_fond_avant", "v_fond_arriere"],
 	"sondeur": ["avant", "arriere", "tirant_avant", "tirant_arriere"],
@@ -268,7 +273,7 @@ class MesuresNmea:
 	var cotes_safrans := PackedStringArray()
 	var phrases_lues := 0
 	var phrases_ecartees := 0
-	var _date: Array = []
+	var _dates := {}                     # 0.31.0 : capteur GPS → date [année, mois, jour] (RMC, ZDA)
 	var _fragments := {}
 
 	## Lit un datagramme ; rend le nombre de phrases acceptées.
@@ -306,27 +311,30 @@ class MesuresNmea:
 		var f: PackedStringArray = lue["champs"]
 		var type_phrase := adresse.substr(2)
 		var source: String = etiquette.get("s", "")
+		var nom_gps := "gps2" if source == Nmea.SOURCE_GPS2 else "gps1"
+		var nom_gyro := "gyro2" if source == Nmea.SOURCE_GYRO2 else "gyro1"
 		match type_phrase:
 			"GGA":
 				if f.size() < 6:
 					return false
-				var gps := _instrument("gps")
+				var gps := _instrument(nom_gps)
 				var qualite := f[5].to_int() if f[5].is_valid_int() else 0
 				gps["qualite"] = float(qualite) if qualite > 0 else NAN
 				if qualite > 0:
 					gps["lat"] = Nmea._coordonnee(f[1], f[2], "S")
 					gps["lon"] = Nmea._coordonnee(f[3], f[4], "W")
-				var utc := Nmea._utc(_date, f[0])
+				var utc := Nmea._utc(_dates.get(nom_gps, []), f[0])
 				if not is_nan(utc):
 					gps["utc"] = utc
 			"RMC":
 				if f.size() < 9:
 					return false
-				var gps := _instrument("gps")
+				var gps := _instrument(nom_gps)
 				if f[8].length() == 6 and f[8].is_valid_int():
 					var aa := f[8].substr(4, 2).to_int()
-					_date = [2000 + aa if aa < 80 else 1900 + aa, f[8].substr(2, 2).to_int(), f[8].substr(0, 2).to_int()]
-				gps["utc"] = Nmea._utc(_date, f[0])
+					_dates[nom_gps] = [2000 + aa if aa < 80 else 1900 + aa, f[8].substr(2, 2).to_int(),
+							f[8].substr(0, 2).to_int()]
+				gps["utc"] = Nmea._utc(_dates.get(nom_gps, []), f[0])
 				if f[1] == "A":
 					gps["lat"] = Nmea._coordonnee(f[2], f[3], "S")
 					gps["lon"] = Nmea._coordonnee(f[4], f[5], "W")
@@ -335,23 +343,23 @@ class MesuresNmea:
 			"VTG":
 				if f.size() < 5:
 					return false
-				var gps := _instrument("gps")
+				var gps := _instrument(nom_gps)
 				gps["cog"] = Nmea._rad(f[0])
 				gps["sog"] = Nmea._ms(f[4])
 			"ZDA":
 				if f.size() < 4:
 					return false
-				var gps := _instrument("gps")
+				var gps := _instrument(nom_gps)
 				if f[1].is_valid_int() and f[2].is_valid_int() and f[3].is_valid_int():
-					_date = [f[3].to_int(), f[2].to_int(), f[1].to_int()]
-				gps["utc"] = Nmea._utc(_date, f[0])
+					_dates[nom_gps] = [f[3].to_int(), f[2].to_int(), f[1].to_int()]
+				gps["utc"] = Nmea._utc(_dates.get(nom_gps, []), f[0])
 			"HDT":
-				_instrument("gyro")["cap"] = Nmea._rad(f[0])
+				_instrument(nom_gyro)["cap"] = Nmea._rad(f[0])
 			"ROT":
 				if f.size() < 2:
 					return false
 				var x := Nmea.flottant(f[0]) if f[1] == "A" else NAN
-				_instrument("gyro")["rot"] = NAN if is_nan(x) else deg_to_rad(x) / 60.0
+				_instrument(nom_gyro)["rot"] = NAN if is_nan(x) else deg_to_rad(x) / 60.0
 			"HDG":
 				if f.size() < 5:
 					return false

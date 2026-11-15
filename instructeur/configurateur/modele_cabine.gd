@@ -2,7 +2,8 @@
 # raccord des vues, avertissements ; fonctions pures, sans interface
 #
 # Forme d'une disposition : celle du message configurateur (PROTOCOLE_RESEAU.md § 5) : {oeil {x, y, hauteur}, places,
-# instruments, type_navire, nom} ; place {nom, ident, roles, x, y, orientation, largeur, hauteur, bas, pose}. Repère de
+# instruments, type_navire, nom} ; place {nom, ident, roles, x, y, orientation, largeur, hauteur, bas, pose, ecrans,
+# son, portrait, gps, gyro}. Repère de
 # la cabine vue de dessus : x vers tribord, y vers l'avant, m ; orientation : direction du regard de l'officier qui
 # fait face à l'écran (rad, > 0 vers tribord) ; normale n = (sin θ, cos θ), axe horizontal de l'écran vu de face
 # r = (cos θ, −sin θ). 0.18.0 (décision 3 d'ETDEL) : pose debout (image verticale, un trait sur le plan) ou à plat sur
@@ -59,8 +60,15 @@ const LIBELLES_ONGLETS := {"conduite": "Conduite", "pilote": "Pilote", "sondeur"
 		"fe700": "Sondeur FE-700", "ds80": "Loch DS-80", "gp170": "GPS GP-170", "fa170": "AIS FA-170",
 		"rd33": "Anémo RD-33", "indicateurs": "Indicateurs barre et giration",
 		"zoellner": "Automate de signaux", "mosaique": "Côte à côte (pupitre)"}
-const LIBELLES_INSTRUMENTS := {"gps": "GPS", "gyro": "Gyro", "magnetique": "Compas", "loch": "Loch",
-		"sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino", "ais": "AIS"}
+const LIBELLES_INSTRUMENTS := {"gps1": "GPS 1", "gps2": "GPS 2", "gyro1": "Gyro 1", "gyro2": "Gyro 2",
+		"magnetique": "Compas", "loch": "Loch", "sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino",
+		"ais": "AIS"}
+## 0.31.0 : rôles qui montrent un GPS (position, route et vitesse fond, heure) ou un cap (gyro : cap vrai, giration) :
+## la place choisit son GPS et son gyro (1 ou 2). Relevé dans poste/ : conning (vue et conning compris), ECDIS,
+## radar ; onglets conduite (cap), pilote, GPS, gyro, NAVIPILOT, RD-50, sondeur et FE-700 (position et heure du GPS), GP-170,
+## indicateurs (giration du gyro). AIS et anémomètre prennent le premier GPS et le premier gyro en service (§ 6.5).
+const ROLES_CAPTEURS: Array[String] = ["conning", "vue_conning", "ecdis", "radar", "conduite", "pilote", "gps", "gyro",
+		"navipilot", "rd50", "sondeur", "fe700", "gp170", "indicateurs"]
 
 
 # --- Géométrie (plan vu de dessus) ---------------------------------------------------------------------------
@@ -177,6 +185,12 @@ static func regler_pose(place: Dictionary, pose: String) -> bool:
 		return false
 	place["pose"] = pose
 	return true
+
+
+## 0.31.0 : vrai si les rôles d'une place montrent un GPS ou un cap (ROLES_CAPTEURS).
+static func montre_capteurs(roles: String) -> bool:
+	return not roles.is_empty() and Array(Protocole.roles_fenetre(roles)).any(func(r: String) -> bool:
+		return ROLES_CAPTEURS.has(r))
 
 
 ## Vrai si les rôles d'une place donnent des ordres (écran de conduite).
@@ -374,11 +388,17 @@ static func pour_envoi(disposition: Dictionary, type_navire := "") -> Dictionary
 	var oeil: Dictionary = disposition["oeil"]
 	var places := []
 	for place: Dictionary in disposition.get("places", []):
-		places.append({"nom": str(place.get("nom", "")), "ident": str(place.get("ident", "")),
+		var ident := str(place.get("ident", ""))
+		# 0.31.0 : écrans joints, son, sens et capteurs gardés ; écrans joints seulement à une place qui a son écran.
+		places.append({"nom": str(place.get("nom", "")), "ident": ident,
 				"roles": str(place.get("roles", "")), "x": float(place["x"]), "y": float(place["y"]),
 				"orientation": float(place.get("orientation", 0.0)), "largeur": float(place["largeur"]),
 				"hauteur": float(place["hauteur"]), "bas": float(place.get("bas", Protocole.BAS_ECRAN_DEFAUT)),
-				"pose": str(place.get("pose", Protocole.POSE_DEBOUT))})
+				"pose": str(place.get("pose", Protocole.POSE_DEBOUT)),
+				"ecrans": (place.get("ecrans", []) as Array).duplicate() if not ident.is_empty() else [],
+				"son": bool(place.get("son", false)),
+				"portrait": bool(place.get("portrait", false)), "gps": float(place.get("gps", 1.0)),
+				"gyro": float(place.get("gyro", 1.0))})
 	var instruments := []
 	for instrument: String in Protocole.INSTRUMENTS:
 		if instrument in disposition.get("instruments", Protocole.INSTRUMENTS):

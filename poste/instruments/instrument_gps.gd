@@ -3,8 +3,8 @@
 # Ce que montre un récepteur de passerelle (référence docs/references_visuelles/gps_dgps_navigateur.webp,
 # inspiration seulement) : position WGS 84 en degrés et minutes décimales au millième de minute (N/S, E/W), vitesse et
 # route fond (SOG au dixième de nœud, COG au dixième de degré ; route sans objet à l'arrêt), heure et date UTC, mode
-# de la position (GPS, DGPS) en titre. Mesures etat.mesures["gps"] (lat, lon en degrés ; sog m/s ; cog rad ; utc s
-# depuis 1970 ; qualite 1 GPS, 2 DGPS) ; aucune donnée ou qualité nulle : tirets.
+# de la position (GPS, DGPS) en titre. Mesures du GPS de la fenêtre (0.31.0 : etat.capteur("gps")) : lat, lon en
+# degrés ; sog m/s ; cog rad ; utc s depuis 1970 ; qualite 1 GPS, 2 DGPS ; aucune donnée ou qualité nulle : tirets.
 extends "res://poste/instruments/instrument_openbridge.gd"
 
 const INSTRUMENT := "gps"

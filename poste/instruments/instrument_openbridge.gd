@@ -91,9 +91,10 @@ func en_marche() -> bool:
 	return etat == null or etat.afficheur_allume(nom_instrument(), copie)
 
 
-## Instrument installé et en service sur le navire (sans état reçu : supposé en service).
+## Instrument installé et en service sur le navire (sans état reçu : supposé en service) ; 0.31.0 : GPS et gyro, ceux
+## de la fenêtre (EtatNavire.capteur).
 func en_service() -> bool:
-	return etat == null or etat.instruments.has(nom_instrument())
+	return etat == null or etat.instruments.has(etat.capteur(nom_instrument()))
 
 
 func alarme_active() -> bool:
@@ -114,7 +115,7 @@ func acquitter_alarmes() -> void:
 func mesure(cle: String) -> float:
 	if etat == null or not en_service():
 		return NAN
-	var grandeurs: Variant = etat.mesures.get(nom_instrument())
+	var grandeurs: Variant = etat.mesures.get(etat.capteur(nom_instrument()))
 	if typeof(grandeurs) != TYPE_DICTIONARY:
 		return NAN
 	var valeur: Variant = (grandeurs as Dictionary).get(cle)
