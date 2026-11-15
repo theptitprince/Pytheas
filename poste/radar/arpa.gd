@@ -6,8 +6,11 @@
 #
 # À chaque passage de l'antenne sur une cible : relevé extrait de la vidéo brute dans une fenêtre autour de la position
 # prédite (seuil propre au poursuiteur, indépendant du gain, de la mer et de la pluie de l'écran, UG 7.8), écho le plus
-# proche de la prédiction et ses cases contiguës au-dessus du seuil, centre pondéré ; un écho qui déborde la fenêtre
-# (terre) ne fait pas de relevé. Relevé rapporté au vrai par le cap du gyro à la réception du rayon, et à la terre par
+# proche de la prédiction et ses cases contiguës au-dessus du seuil, centre pondéré. Comme l'appareil, qui ne distingue
+# pas une terre d'un navire, un écho plus grand que la fenêtre (terre, jetée, fouillis étendu) donne un relevé : le
+# centre de sa partie comprise dans la porte, qui recale la position de la piste sans changer sa vitesse (une pointe se
+# suit ; sur une côte rectiligne, la piste peut glisser le long de la côte ; un navire accolé à un quai y garde sa
+# vitesse). Relevé rapporté au vrai par le cap du gyro à la réception du rayon, et à la terre par
 # l'estime du navire tirée de la vitesse du mode choisi à l'écran, fond (NAV) ou eau (LOG-W, MANUAL, avec ou sans dérive
 # saisie) (MSC.192(79) § 5.25.1.1 : position relative de la cible et mouvement du navire ; UG 4.5–4.8) ; filtre de
 # poursuite à vitesse constante dans ce repère (Est, Nord). Relevé hors de la porte ou
@@ -34,7 +37,11 @@ const TOURS_ABANDON := 60               # UG 8.11 : abandon d'office après 60 t
 const DELAI_SANS_GYRO := 60.0           # UG 7.10 : toutes les cibles abandonnées 1 min après la perte du compas
 ## Mémoire du filtre (relevés). ESTIME : 40 tours (100 s à 24 tr/min), vitesse lissée à 0,1 nœud près (1 σ) pour un
 ## relevé à 25 m près, sous les 0,5 nœud de MSC.192(79) tableau 3 à 3 min ; mémoire ramenée à 6 relevés après deux
-## résidus de plus d'une demi-porte de suite (manœuvre de la cible, § 5.25.4.4).
+## résidus de plus d'une demi-porte de suite (manœuvre de la cible, § 5.25.4.4). Un relevé tronqué à la porte (écho qui
+## déborde à tous les paliers) recale la position seule, ni vitesse ni manœuvre : choix de conception, son centre est
+## celui de la partie de l'écho que découpe la porte posée sur la prédiction, il suit la porte et non la cible, et son
+## écart ne mesure pas le mouvement (essai : vitesse reprise sur ces écarts, des terres acquises partaient à plus de
+## 40 nœuds et un navire longeant une jetée prenait la vitesse du glissement le long de la côte).
 const MEMOIRE_MAX := 40
 const MEMOIRE_MANOEUVRE := 6
 ## Seuil d'extraction (dB au-dessus du bruit). ESTIME : 12 dB fixes, une case de bruit seul (puissance exponentielle) le
@@ -43,7 +50,8 @@ const MEMOIRE_MANOEUVRE := 6
 const SEUIL_DB := 12.0
 const MARGE_MEDIANE_DB := 13.6
 ## Paliers du seuil (dB au-dessus du seuil de base) quand l'écho déborde de la fenêtre. ESTIME : un navire reste un pic
-## de plus de 6 dB au-dessus d'un fouillis étendu ; une terre déborde à tous les paliers.
+## de plus de 6 dB au-dessus d'un fouillis étendu, isolé à l'un des paliers ; un écho qui déborde à tous (terre, navire
+## accolé à un quai) est relevé sur sa partie comprise dans la porte, au palier le plus haut qui en laisse une.
 const PALIERS_DB := [0.0, 6.0, 12.0, 18.0]
 ## Porte d'association (rayon autour de la prédiction, m). ESTIME : 500 m pendant l'acquisition (clic de l'opérateur,
 ## vitesse inconnue : 150 nœuds relatifs, UG 7.8, font 193 m par tour) ; ensuite 150 m, plus 0,5° en gisement (centre
@@ -54,7 +62,8 @@ const PORTE_BASE := 150.0
 const PORTE_ANGLE := 0.5 * PI / 180.0
 const PORTE_MANQUE := 100.0
 ## Fenêtre d'extraction : porte plus une demi-longueur d'écho (m). ESTIME : 250 m, demi-navire de 300 m et impulsion
-## longue (1,2 µs : 180 m) ; un écho plus grand que la fenêtre est une terre.
+## longue (1,2 µs : 180 m), pour qu'un navire centré dans la porte y tienne entier ; un écho plus grand que la fenêtre
+## n'est relevé que sur sa partie comprise dans la porte.
 const DEMI_ECHO := 250.0
 const DEMI_OUVERTURE := 3               # rayons : ouverture de 0,95° (NOTICE_RADAR.md § 2) = 5,4 rayons de 1/2048 tour
 const GISEMENTS_MAX := 128              # demi-largeur de la fenêtre (rayons, 22,5°), près du navire
@@ -259,10 +268,11 @@ func _poursuivre(c: Cible, video: VideoRadar, t: float) -> void:
 				print("ARPA perdue;%.2f;%d" % [t, c.numero])
 		return
 	c.manques = 0
-	_filtrer(c, Vector2(releve.x, releve.y), releve.z, porte)
+	_filtrer(c, Vector2(releve.x, releve.y), releve.z, porte, releve.w > 0.0)
 
 
-## Relevé (Est, Nord vrais dans le repère de l'estime, heure) de l'écho le plus proche de la prédiction, ou null.
+## Relevé (Est, Nord vrais dans le repère de l'estime, heure, 1 s'il est tronqué à la porte, sinon 0) de l'écho le
+## plus proche de la prédiction, ou null.
 ## Fenêtre lue sur une grille d'au plus GRILLE_DISTANCE × GRILLE_GISEMENT cases ; survol à pas double (fond et cases
 ## candidates : un écho de navire couvre toujours plus de deux cases et deux rayons, ouverture de 5,4 rayons), puis
 ## écho complet par proximité à pleine grille.
@@ -303,19 +313,32 @@ func _extraire(c: Cible, video: VideoRadar, g0: int, g1: int, gisement: float, d
 			mediane = code
 			break
 	var seuil := maxi(seuil_fixe, mediane + ceili(MARGE_MEDIANE_DB / video.pas_db))
-	# Écho le plus proche de la prédiction ; s'il déborde de la fenêtre (terre, ou écho noyé dans un fouillis plus
-	# étendu), seuil relevé par paliers.
+	# Écho le plus proche de la prédiction ; s'il déborde de la fenêtre (écho noyé dans un fouillis plus étendu, ou
+	# terre), seuil relevé par paliers ; débordant à tous les paliers, sa partie comprise dans la porte, au palier le
+	# plus haut qui en laisse une (le pic qui ressort, s'il y en a un).
 	var kp := (gisement - g0) / pas_g
 	var jp := (distance / case - 0.5 - c0) / pas_c
+	var metre_k := pas_g * TAU / N * distance
+	var metre_j := pas_c * case
 	var centre := Vector2(NAN, NAN)
+	var tronque := false
+	var seuils := PackedInt32Array()
 	for palier in PALIERS_DB:
-		var echo := _echo(rangs, candidats, nc, ng, c0, pas_c, seuil + ceili(palier / video.pas_db), kp, jp,
-				pas_g * TAU / N * distance, pas_c * case)
+		var seuil_palier := seuil + ceili(palier / video.pas_db)
+		var echo := _echo(rangs, candidats, nc, ng, c0, pas_c, seuil_palier, kp, jp, metre_k, metre_j)
 		if echo.is_empty():
-			return null                 # plus aucune case candidate
+			break                       # plus aucune case candidate
 		if echo.size() == 2:
 			centre = Vector2(echo[0], echo[1])
 			break
+		seuils.append(seuil_palier)
+	if is_nan(centre.x):
+		for i in range(seuils.size() - 1, -1, -1):
+			var echo := _echo(rangs, candidats, nc, ng, c0, pas_c, seuils[i], kp, jp, metre_k, metre_j, porte)
+			if echo.size() == 2:
+				centre = Vector2(echo[0], echo[1])
+				tronque = true
+				break
 	if is_nan(centre.x):
 		return null
 	var g := g0 + centre.x * pas_g
@@ -328,13 +351,17 @@ func _extraire(c: Cible, video: VideoRadar, g0: int, g1: int, gisement: float, d
 	var prediction := c.position + c.vitesse * (heure - c.heure_maj)
 	if z.distance_to(prediction) > porte:
 		return null
-	return Vector3(z.x, z.y, heure)
+	return Vector4(z.x, z.y, heure, 1.0 if tronque else 0.0)
 
 
 ## Centre (k, j) de l'écho au-dessus du seuil né de la case candidate la plus proche de (kp, jp) (cases contiguës,
 ## 8 voisines, pondérées par l'excès sur le seuil) ; [false] s'il touche le bord de la fenêtre ; [] sans candidate.
+## Avec une porte (m) : centre de la seule partie de l'écho comprise dans la porte autour de (kp, jp), jamais [false] ;
+## [] si la candidate la plus proche est hors de la porte.
 func _echo(rangs: Array[PackedByteArray], candidats: PackedInt32Array, nc: int, ng: int, c0: int, pas_c: int,
-		seuil: int, kp: float, jp: float, metre_k: float, metre_j: float) -> Array:
+		seuil: int, kp: float, jp: float, metre_k: float, metre_j: float, porte := INF) -> Array:
+	var tronque := is_finite(porte)
+	var porte2 := porte * porte
 	var graine := -1
 	var meilleure := INF
 	for i in candidats:
@@ -345,7 +372,7 @@ func _echo(rangs: Array[PackedByteArray], candidats: PackedInt32Array, nc: int, 
 			if d < meilleure:
 				meilleure = d
 				graine = i
-	if graine < 0:
+	if graine < 0 or (tronque and meilleure > porte2):
 		return []
 	var vues := PackedByteArray()
 	vues.resize(nc * ng)
@@ -359,25 +386,28 @@ func _echo(rangs: Array[PackedByteArray], candidats: PackedInt32Array, nc: int, 
 		pile.remove_at(pile.size() - 1)
 		var k := i / nc
 		var j := i % nc
-		if k == 0 or j == 0 or k == ng - 1 or j == nc - 1:
-			return [false]
 		var w := float(rangs[k][c0 + j * pas_c] - seuil + 1)
 		poids += w
 		somme_k += w * k
 		somme_j += w * j
+		if k == 0 or j == 0 or k == ng - 1 or j == nc - 1:
+			if not tronque:
+				return [false]
+			continue                        # porte qui touche le bord de la fenêtre : case comptée, sans voisines
 		for dk in 3:
 			var rang := rangs[k + dk - 1]
 			if rang.size() < VideoRadar.CASES:
 				continue
 			for dj in 3:
 				var v := i + (dk - 1) * nc + dj - 1
-				if vues[v] == 0 and rang[c0 + (j + dj - 1) * pas_c] >= seuil:
+				if vues[v] == 0 and rang[c0 + (j + dj - 1) * pas_c] >= seuil and (not tronque
+						or pow((k + dk - 1 - kp) * metre_k, 2) + pow((j + dj - 1 - jp) * metre_j, 2) <= porte2):
 					vues[v] = 1
 					pile.append(v)
 	return [somme_k / poids, somme_j / poids]
 
 
-func _filtrer(c: Cible, z: Vector2, t: float, porte: float) -> void:
+func _filtrer(c: Cible, z: Vector2, t: float, porte: float, tronque: bool) -> void:
 	if c.releves == 0:
 		c.position = z
 		c.vitesse = Vector2.ZERO
@@ -390,7 +420,7 @@ func _filtrer(c: Cible, z: Vector2, t: float, porte: float) -> void:
 			return
 		var prediction := c.position + c.vitesse * dt
 		var residu := z - prediction
-		if c.releves >= RELEVES_VECTEUR and residu.length() > 0.5 * porte:
+		if c.releves >= RELEVES_VECTEUR and residu.length() > 0.5 * porte and not tronque:
 			c.forts += 1
 			if c.forts >= 2:
 				c.memoire = mini(c.memoire, MEMOIRE_MANOEUVRE)
@@ -400,7 +430,8 @@ func _filtrer(c: Cible, z: Vector2, t: float, porte: float) -> void:
 		var alpha := 2.0 * (2.0 * n + 1.0) / ((n + 2.0) * (n + 1.0))
 		var beta := 6.0 / ((n + 2.0) * (n + 1.0))
 		c.position = prediction + residu * alpha
-		c.vitesse += residu * (beta / dt)
+		if not tronque:
+			c.vitesse += residu * (beta / dt)
 		c.heure_maj = t
 		c.releves += 1
 		c.memoire = mini(c.memoire + 1, MEMOIRE_MAX)
