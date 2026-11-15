@@ -22,6 +22,8 @@
    - l'échelle, pour une variante : quand la hauteur du modèle s'écarte de plus de generer.ECART_ECHELLE de celle de
      l'amer au maître (sommet − cote du pied posé), l'amer reçoit une variante à l'échelle uniforme, nommée
      <nom>_<hauteur>m, jupe et origine comprises (generer.variante).
+   Un modèle générique de la bibliothèque que nomme la fiche de zone pour le décor ([[habillage.portiques]]) est remis
+   à la charte de même, catégorie « mobilier » (fin de `produire`).
 2. Catalogue (§ 7.9.4) : une entrée par modèle dans banque/catalogue.json, catégorie « remarquables » ; les autres
    entrées sont gardées. `charte` : ce que la remise à la charte a fait (cap défait, jupe, origine déplacée, échelle ;
    `origine_ign69_m` quand la fiche du modèle met son origine ailleurs qu'au sol : generer.py la pose à cette
@@ -65,6 +67,7 @@ S57 = ("OBJNAM", "CATLMK", "FUNCTN", "COLOUR", "COLPAT", "CATSIL")   # attributs
 # vigie est gardée, son image de 1020 × 2044 (11,1 Mo en mémoire vidéo) est réduite à 128 × 256 (0,17 Mo) ; aucune
 # autre image n'est touchée. ESTIME (choix de rendu, sans source) : filtre de Lanczos, JPEG de qualité 90.
 REDUCTIONS = {"vigie_le_havre": {"fut.jpg": (128, 256)}}
+PIED = 1.0   # m : ESTIME, sommets d'un modèle de décor générique comptés à son pied (bas des jambes d'un portique)
 
 
 def famille(nom: str, fiche: dict) -> str:
@@ -282,6 +285,43 @@ def produire(zone: str) -> tuple[dict, dict]:
         catalogue[nom]["variantes"] = sorted(modele for modele, _ in a_poser if modele != nom)
         print(f"    hauteur de l'amer au maître (sommet − pied posé) et écart du modèle, haut de "
               f"{base[1]['boite'][4]:g} m : " + " ; ".join(hauteurs))
+    # Décor de l'habillage tiré de la bibliothèque (§ 7.9.1, mobilier ; étape 10) : modèles génériques, sans position,
+    # que nomme la fiche de zone ([[habillage.portiques]] ; outils/monde_3d/decor.py). Mêmes règles, sauf : façade (le
+    # côté de l'eau, +Z de la bibliothèque, où porte la flèche) tournée vers −Z, et origine au centre de l'emprise de
+    # ses pieds, ses sommets à moins de PIED m du sol (§ 7.9.3 : centre de l'emprise pour le mobilier).
+    for nom in sorted({p["modele"] for p in fiche_zone.get("habillage", {}).get("portiques", [])}):
+        source = bibliotheque / nom / f"{nom}.glb"
+        fiche = json.loads(source.with_suffix(".json").read_text(encoding="utf-8"))
+        g, (binaire,) = lire_gltf(source)
+        sommets = np.concatenate([tableau(g, binaire, p["attributes"]["POSITION"]) for p in g["meshes"][0]["primitives"]])
+        pieds = sommets[sommets[:, 1] < PIED]
+        centre = (pieds.min(0) + pieds.max(0)) / 2   # (Est, haut, Sud) de la bibliothèque
+        decalage = np.array([-centre[0], centre[2]])
+        octets, mesure = remettre(source, 180.0, decalage)
+        (DOSSIER / f"{nom}.glb").write_bytes(octets)
+        x0, y0, z0, x1, y1, z1 = mesure["boite"]
+        catalogue[nom] = {
+            "famille": "portique", "categorie": "mobilier",
+            "dimensions": {"largeur": round(x1 - x0, 3), "longueur": round(z1 - z0, 3), "hauteur": y1,
+                           "enfoncement": round(-y0, 3) + 0.0, "boite": mesure["boite"]},
+            "variantes": [], "collision": "collision-colonly", "noeuds": {}, "classe_radar": "metal",
+            "s57": {"classe": None, "attributs": {}},
+            "placement": "décor de l'habillage ([[habillage.portiques]] de la fiche de zone) : origine au centre de "
+                         "l'emprise de ses pieds, façade (côté de l'eau) au cap grille de la fiche, pied au sol du "
+                         "monde, sans collision",
+            "provenance": f"bibliothèque 3D d'ETDEL, {nom}.glb du {fiche['date']} (« {fiche['nom']} », "
+                          f"{fiche['triangles']} triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+            "source": " | ".join(fiche["sources"]),
+            "licence": "modèle tiers adapté par ETDEL, bibliothèque jamais diffusée ; licence que cite sa source : "
+                       + (" ; ".join(sorted(set(re.findall(LICENCES, " ".join(fiche["sources"]))))) or "aucune"),
+            "chemin": f"remarquables/{nom}.glb", "triangles": mesure["triangles"],
+            "charte": {"cap_deg": 180.0, "jupe_m": mesure["jupe"], "origine_m": [round(float(d), 3) for d in decalage]},
+            "images": []}
+        mesures[nom] = mesure | {"fiche": fiche, "octets": len(octets)}
+        print(f"  {nom} : décor générique, façade (côté de l'eau) vers −Z, origine au centre de ses pieds, déplacée de "
+              f"{np.hypot(*decalage):.2f} m ; {mesure['triangles']} triangles, {source.stat().st_size} → {len(octets)} "
+              f"octets ; emprise des pieds {pieds.max(0)[0] - pieds.min(0)[0]:.2f} × {pieds.max(0)[2] - pieds.min(0)[2]:.2f} "
+              f"m ; corps de {y0:g} à {y1:g} m")
     banque_balisage.CATALOGUE.write_text(json.dumps(dict(sorted(catalogue.items())), ensure_ascii=False, indent=1)
                                          + "\n", encoding="utf-8")
     planche = {"sortie": str(BUILD / "apercus" / zone / "amers_planche.png"),   # groupes d'immeubles : deux par rang
@@ -293,7 +333,7 @@ def controler(mesures: dict) -> None:
     """Relit les .glb de la banque qui viennent d'être écrits et arrête à la première anomalie."""
     catalogue = json.loads(banque_balisage.CATALOGUE.read_text(encoding="utf-8"))
     for nom, e in sorted(catalogue.items()):
-        if e["categorie"] != "remarquables" or nom not in mesures:
+        if e["categorie"] not in ("remarquables", "mobilier") or nom not in mesures:
             continue
 
         def ok(condition, libelle: str) -> None:

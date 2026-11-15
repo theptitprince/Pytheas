@@ -17,7 +17,12 @@ remarquables/mobilier_<i>_<j>.glb (placement « mobilier_<i>_<j> », modèle « 
               (deux points d'une même ligne de quai du maître : le front est la ligne du maître entre eux), plaquée
               au parement, dessus à la cote du quai ; ou une par duc-d'Albe de
               `ducs`, sur sa face au cap grille `face` (côté du navire), dessus à la cote de sa tête.
-Rien n'est posé ailleurs : là où ni la carte ni la fiche ne disent qu'un navire accoste, pas de mobilier.
+Rien n'est posé ailleurs : là où ni la carte ni la fiche ne disent qu'un navire accoste, pas de mobilier. Clés de
+[habillage] (Port 2000) : `accostage_m`, un quai de CATSLC 6 n'est d'accostage qu'à cette distance au plus d'un poste
+(BERTHS) du maître ; `defenses_m`, une défense tous les tant de mètres le long de chaque quai d'accostage.
+Portiques à conteneurs, [[habillage.portiques]] de la fiche (`portiques`) : modèle générique de la bibliothèque d'ETDEL
+remis à la charte dans la banque (banque_remarquables.py), un placement par portique, `id_monde` « portique_<nom> »,
+à `position`, façade (côté de l'eau) au cap grille `cap`, pied au sol du monde, sans collision ; rien au maître.
 """
 
 import numpy as np
@@ -82,8 +87,17 @@ def mobilier(fiche: dict, maitre: dict, sol, ducs: dict, rayon: float) -> list[t
     def au_sol(x: float, y: float) -> float:
         return float(sol(np.array([x]), np.array([y]))[0])
 
-    poses, fronts = [], [o["geometry"] for o in maitre["SLCONS_L"] if o["CATSLC"] == 6]
-    for poste in fiche["habillage"].get("ferry", []):
+    habillage, postes = fiche["habillage"], shapely.multipoints([o["geometry"] for o in maitre["BERTHS_P"]])
+    poses, fronts = [], [o["geometry"] for o in maitre["SLCONS_L"] if o["CATSLC"] == 6 and (
+        "accostage_m" not in habillage or shapely.distance(o["geometry"], postes) <= habillage["accostage_m"])]
+    if "defenses_m" in habillage:   # défenses le long de tout quai d'accostage du maître
+        epaisseur = banque_portuaire.MODELES["defense"]["boites"][0][3]
+        for front in fronts:
+            for p, n, cap in le_long(front, habillage["defenses_m"]):
+                # en angle, au bout d'un quai, la normale peut tomber sur la terre : pas de défense tournée vers elle
+                if not shapely.contains_xy(terres, *(p + epaisseur / 2 * n)):
+                    poses.append(("defense", *p, au_sol(*(p - 0.5 * n)) - haut, cap))
+    for poste in habillage.get("ferry", []):
         if "front" in poste:
             bouts = shapely.points(poste["front"])
             quai = min((o["geometry"] for o in maitre["SLCONS_L"]), key=lambda g: shapely.distance(bouts, g).max())
@@ -102,6 +116,20 @@ def mobilier(fiche: dict, maitre: dict, sol, ducs: dict, rayon: float) -> list[t
         for p, n, cap in le_long(front, ESPACEMENT_BOLLARDS):
             x, y = p - RETRAIT_BOLLARD * n
             poses.append(("bollard", x, y, au_sol(x, y), cap))
+    return poses
+
+
+def portiques(fiche: dict, sol, cote: int) -> list[tuple]:
+    """(i, j de la tuile, placement) des portiques de [[habillage.portiques]]. `sol` : fonction (x, y) → cote du sol."""
+    poses = []
+    for p in fiche["habillage"].get("portiques", []):
+        x, y = p["position"]
+        i, j = int(x // cote), int(y // cote)
+        poses.append((i, j, {"id_monde": f"portique_{p['nom']}", "modele": p["modele"],
+                             "fichier": f"remarquables/{p['modele']}.glb", "position": [x - i * cote, y - j * cote],
+                             "rotation_deg": float(p["cap"]), "reference_cote": "sol",
+                             "cote": float(sol(np.array([x]), np.array([y]))[0]),
+                             "collision": False, "radar": True, "epouse_terrain": False}))
     return poses
 
 

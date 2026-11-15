@@ -66,7 +66,9 @@ la couleur unie mesurée de leur classe. Phileas ne lit que les images du premie
 matériaux de même nom de toute la tuile : l'index liste donc terrain.glb en premier. Décor non cartographié et
 mobilier des quais (outils/monde_3d/decor.py) : placements de plus dans mobilier.json, sans collision, modèle « decor »
 (remarquables/decor_<nom>.glb, posé à son origine) ou « mobilier » (remarquables/mobilier_<i>_<j>.glb, collé par tuile
-et posé à son coin), cap 0 et cote 0 comme le bâti collé ; aucun n'est un objet du maître.
+et posé à son coin), cap 0 et cote 0 comme le bâti collé ; aucun n'est un objet du maître. Portiques à conteneurs
+([[habillage.portiques]] de la fiche) : un placement par portique, modèle générique de la banque (catégorie
+« mobilier », remarquables/<modèle>.glb livré tel quel), à sa position et à son cap grille, pied au sol du monde.
 Vues de contrôle en plus du dessus et de l'oblique : table [vues_3d] de la fiche, nom = [œil x, y, cote, cible x, y,
 cote] en mètres Lambert Manche et au-dessus du niveau moyen.
 """
@@ -226,7 +228,8 @@ def non_construits(maitre, pm95: float) -> dict[str, str]:
               "LNDMRK": "ni modèle ni sommet au maître (HEIGHT)", "CRANES": "sans sommet au maître (HEIGHT)",
               "BRIDGE": "pont sans cote (x3d_hauteur), d'un type que l'outil ne sait pas dessiner ouvert (seul le "
                         "tournant, CATBRG 3), ou sans pivot relevé (generer.OUVERTURES)"}
-    return {o["id_monde"]: motifs[couche[:6]]
+    return {o["id_monde"]: motifs[couche[:6]] + "".join(   # état d'un pont que le maître dit (« pont fermé (ETDEL…) »)
+                f" ; {etat}" for etat in re.findall(r"pont (?:fermé|ouvert) \([^)]*\)", o.get("SORIND") or "")[:1])
             for couche in ("SLCONS_L", "SLCONS_A", "MORFAC_P", "LNDMRK_P", "CRANES_P", "BRIDGE_A") for o in maitre[couche]
             if o["id_monde"] not in faits and o.get("x3d_modele") is None and o.get("x3d_dans") is None
             and (couche != "CRANES_P" or o["HEIGHT"] is None)}
@@ -575,6 +578,9 @@ def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0
         for i, j, pose, octets in sorties:
             (BUILD / "godot" / pose["fichier"]).write_bytes(octets)
             ajouts.setdefault((i, j), []).append(pose)
+        for i, j, pose in decor.portiques(fiche, sol_monde, COTE):   # modèle de la banque, livré tel quel
+            shutil.copyfile(BANQUE / pose["fichier"], BUILD / "godot" / pose["fichier"])
+            ajouts.setdefault((i, j), []).append(pose)
 
     def en_pente(morceau, id_monde, haut, i, j):
         """Morceau d'une cale : chaque sommet reçoit sa cote sur le plan incliné (coordonnées à trois composantes)."""
@@ -802,7 +808,10 @@ def controler(zone: str, fiche: dict, maitre: dict) -> None:
     grues = {i: pose for i, pose in poses.items()   # modèles de la banque portuaire : contrôlés à part
              if catalogue.get(pose[0]["modele"], {}).get("categorie") == "portuaire"}
     habilles = {i: p for i, (p, _) in poses.items() if p["modele"] in ("decor", "mobilier")}   # contrôlés à part
-    poses = {i: pose for i, pose in poses.items() if i not in colles and i not in grues and i not in habilles}
+    portiques = {i: pose for i, pose in poses.items()   # décor de l'habillage tiré de la banque : contrôlé à part
+                 if catalogue.get(pose[0]["modele"], {}).get("categorie") == "mobilier"}
+    poses = {i: pose for i, pose in poses.items()
+             if i not in colles and i not in grues and i not in habilles and i not in portiques}
     nombre = Counter(p["modele"] for p, _ in poses.values())
     sources = Counter(catalogue[p["modele"]].get("variante_de", p["modele"]) for p, _ in poses.values())
     contenus = {o["id_monde"]: o["x3d_dans"] for o in objets.values() if o.get("x3d_dans") is not None}
@@ -975,7 +984,8 @@ def controler(zone: str, fiche: dict, maitre: dict) -> None:
        + "".join("\n    " + l for l in lignes))
     if "habillage" in fiche:
         controler_sol(zone, dossiers, ok)
-        controler_decor(zone, fiche, habilles, sol, ok)
+        controler_decor(zone, fiche, maitre, habilles, sol, ok)
+        controler_portiques(fiche, maitre, portiques, sol, catalogue, ok)
     controler_bati(zone, fiche, maitre, sol, colles, ok)
 
     # Bilan : chaque objet du maître est construit, livré par donnees_moteur.py, ou listé avec son motif.
@@ -1029,11 +1039,12 @@ def controler_sol(zone: str, dossiers: dict, ok) -> None:
        f"tuile, celle de terrain.glb) : {total} octets pour {len(lignes)} tuiles" + "".join("\n    " + l for l in lignes))
 
 
-def controler_decor(zone: str, fiche: dict, poses: dict, sol, ok) -> None:
+def controler_decor(zone: str, fiche: dict, maitre: dict, poses: dict, sol, ok) -> None:
     """Décor et mobilier (decor.py), relus dans leurs .glb et comparés à la fiche, au registre de leur construction
     (build/monde_3d/<zone>/decor.json) et au sol du monde. `poses` : leurs placements lus dans les mobilier.json."""
     racine, catalogue = BUILD / "godot", json.loads((BANQUE / "catalogue.json").read_text(encoding="utf-8"))
     registre = json.loads((BUILD / "monde_3d" / zone / "decor.json").read_text(encoding="utf-8"))
+    terres = shapely.union_all([o["geometry"] for couche in ("LNDARE_A", "SLCONS_A") for o in maitre[couche]])
     ok(set(poses) == set(registre) and all(
         p["fichier"] == f"remarquables/{i}.glb" and (racine / p["fichier"]).is_file() and not p["collision"]
         and (p["rotation_deg"], p["cote"], p["reference_cote"]) == (0.0, 0.0, "absolue") for i, p in poses.items()),
@@ -1069,12 +1080,43 @@ def controler_decor(zone: str, fiche: dict, poses: dict, sol, ok) -> None:
                 else:                # défense : sa face avant devant le parement, hors du dessus de l'ouvrage
                     avant = catalogue[m]["dimensions"]["longueur"] * np.array([np.sin(np.radians(cap)), np.cos(np.radians(cap))])
                     juste &= float(sol(*((x, y) + avant)[:, None])[0]) < cote + catalogue[m]["dimensions"]["hauteur"] - 1e-3
+                    juste &= not shapely.contains_xy(terres, *((x, y) + avant / 2))   # son milieu hors des terres
             lignes.append(f"{nom} : {dict(Counter(m for m, *_ in e['poses']))}, {triangles} triangles, "
                           f"{(racine / poses[nom]['fichier']).stat().st_size} octets")
     ok(juste and ecart < 1e-3,
        f"mobilier des quais : {dict(nombre)}, collés par tuile ; triangles de chaque fichier = ceux des modèles de la "
        f"banque portuaire ; pied de chaque bollard au sol du monde (écart max {ecart * 1000:.2f} mm), à terre ; chaque "
-       "défense devant son parement" + "".join("\n    " + l for l in lignes))
+       "défense devant son parement, son milieu hors des terres du maître" + "".join("\n    " + l for l in lignes))
+
+
+def controler_portiques(fiche: dict, maitre: dict, poses: dict, sol, catalogue: dict, ok) -> None:
+    """Portiques de [[habillage.portiques]] (decor.py), relus dans les mobilier.json : chacun à la position et au cap
+    de la fiche, pied au sol du monde, sans collision, modèle livré identique à la banque, pieds à terre. `poses` :
+    {id_monde: (placement, position Lambert Manche)} ; `ok` : celui de controler."""
+    racine, terres = BUILD / "godot", shapely.union_all([o["geometry"] for o in maitre["LNDARE_A"]])
+    fiche_poses = {f"portique_{p['nom']}": p for p in fiche["habillage"].get("portiques", [])}
+    juste, ecart, mouilles, triangles = set(poses) == set(fiche_poses), 0.0, [], Counter()
+    for i, (p, xy) in sorted(poses.items()):
+        f = fiche_poses.get(i)
+        if f is None:
+            continue
+        ecart = max(ecart, float(np.hypot(*(xy - f["position"]))))
+        noeuds, n = lire_glb(racine / p["fichier"])
+        triangles[p["modele"]] += n
+        a = np.radians(p["rotation_deg"])   # façade (−Nord à cap nul) tournée au cap grille
+        corps = noeuds["corps"]
+        pieds = corps[corps[:, 2] < 1.0]
+        x = xy[0] + pieds[:, 0] * np.cos(a) + pieds[:, 1] * np.sin(a)
+        y = xy[1] - pieds[:, 0] * np.sin(a) + pieds[:, 1] * np.cos(a)
+        mouilles += [i] if not shapely.contains_xy(terres, x, y).all() else []
+        juste &= (p["modele"] == f["modele"] and abs(p["rotation_deg"] - f["cap"]) < 1e-9 and not p["collision"]
+                  and abs(p["cote"] - float(sol(xy[:1], xy[1:])[0])) < 1e-3 and p["reference_cote"] == "sol"
+                  and (racine / p["fichier"]).read_bytes() == (BANQUE / catalogue[p["modele"]]["chemin"]).read_bytes())
+    ok(juste and ecart < 1e-6 and not mouilles,
+       f"portiques : {len(poses)} placements, ceux de la fiche, chacun à sa position (écart max {ecart * 1000:.3f} mm), "
+       f"à son cap, pied au sol du monde, sans collision, modèle identique à la banque ; pieds à terre"
+       + (f" (dans l'eau : {mouilles})" if mouilles else "") + " ; triangles : "
+       + ", ".join(f"{m} {n} ({n // catalogue[m]['triangles']} poses)" for m, n in sorted(triangles.items())))
 
 
 def controler_bati(zone: str, fiche: dict, maitre: dict, sol, colles: dict, ok) -> None:

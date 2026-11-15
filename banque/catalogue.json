@@ -526,6 +526,137 @@
    }
   ]
  },
+ "centrale_edf_le_havre": {
+  "famille": "industrie",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 536.342,
+   "longueur": 251.138,
+   "hauteur": 102.3,
+   "enfoncement": 0.0,
+   "boite": [
+    -313.52,
+    0.0,
+    -215.78,
+    222.822,
+    102.3,
+    35.358
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "BUISGL",
+   "attributs": {
+    "OBJNAM": "Centrale thermique EDF",
+    "FUNCTN": "17"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, centrale_edf_le_havre.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 186 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "IGN BD TOPO, Licence Ouverte 2.0 : emprises | MNS IGN à 2 m : hauteurs | NGA Pub. 191 § 5.12 : photographie Port Control tower and power station | BD ORTHO : plan | vue Google Earth photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/centrale_edf_le_havre.glb",
+  "triangles": 186,
+  "charte": {
+   "cap_deg": 326.5,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.004,
+    0.004
+   ]
+  },
+  "images": [
+   {
+    "nom": "b.jpg",
+    "pixels": [
+     256,
+     256
+    ],
+    "octets_video": 349525
+   },
+   {
+    "nom": "c.jpg",
+    "pixels": [
+     512,
+     512
+    ],
+    "octets_video": 1398101
+   },
+   {
+    "nom": "t.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "cheminee_edf_le_havre": {
+  "famille": "industrie",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 25.0,
+   "longueur": 25.0,
+   "hauteur": 241.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -12.5,
+    0.0,
+    -12.5,
+    12.5,
+    241.0,
+    12.5
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "CATLMK": "3",
+    "COLOUR": "1,7",
+    "COLPAT": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, cheminee_edf_le_havre.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 118 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : deux cheminées, 250 m, hauteur 240 m, blanc et gris, feux rouges | EDF, centrale du Havre : 240 m, 25 m au pied, 12 m au sommet | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : cheminée nord, sommet 246,8 m ; la cheminée sud n'est pas dans le MNS | BD ORTHO : les deux cheminées et leurs ombres | photographies Wikimedia Commons 2019 photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/cheminee_edf_le_havre.glb",
+  "triangles": 118,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ]
+  },
+  "images": [
+   {
+    "nom": "f.jpg",
+    "pixels": [
+     256,
+     2048
+    ],
+    "octets_video": 2796202
+   },
+   {
+    "nom": "n.jpg",
+    "pixels": [
+     32,
+     32
+    ],
+    "octets_video": 5461
+   }
+  ]
+ },
  "colonne_champignon_port": {
   "famille": "tour_mat",
   "categorie": "remarquables",
@@ -1826,6 +1957,158 @@
   "licence": "production ETDEL, aucun élément tiers",
   "chemin": "balisage/pieu_lateral_tribord_bandes.glb",
   "triangles": 144
+ },
+ "portique_conteneurs_a": {
+  "famille": "portique",
+  "categorie": "mobilier",
+  "dimensions": {
+   "largeur": 38.243,
+   "longueur": 121.329,
+   "hauteur": 79.409,
+   "enfoncement": 0.0,
+   "boite": [
+    -16.502,
+    0.0,
+    -75.86,
+    21.741,
+    79.409,
+    45.469
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": null,
+   "attributs": {}
+  },
+  "placement": "décor de l'habillage ([[habillage.portiques]] de la fiche de zone) : origine au centre de l'emprise de ses pieds, façade (côté de l'eau) au cap grille de la fiche, pied au sol du monde, sans collision",
+  "provenance": "bibliothèque 3D d'ETDEL, portique_conteneurs_a.glb du 2026-11-07 (« Portique à conteneurs, flèche basse », 1527 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "3D Warehouse, portique du Havre, déposé par ETDEL (licence générale 3D Warehouse) ; plaque de sol Google Earth retirée",
+  "licence": "modèle tiers adapté par ETDEL, bibliothèque jamais diffusée ; licence que cite sa source : licence générale 3D Warehouse",
+  "chemin": "remarquables/portique_conteneurs_a.glb",
+  "triangles": 1527,
+  "charte": {
+   "cap_deg": 180.0,
+   "jupe_m": 0.0,
+   "origine_m": [
+    -2.619,
+    -15.196
+   ]
+  },
+  "images": []
+ },
+ "portique_conteneurs_b": {
+  "famille": "portique",
+  "categorie": "mobilier",
+  "dimensions": {
+   "largeur": 33.004,
+   "longueur": 92.565,
+   "hauteur": 101.685,
+   "enfoncement": 0.0,
+   "boite": [
+    -16.502,
+    0.0,
+    -47.096,
+    16.502,
+    101.685,
+    45.469
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": null,
+   "attributs": {}
+  },
+  "placement": "décor de l'habillage ([[habillage.portiques]] de la fiche de zone) : origine au centre de l'emprise de ses pieds, façade (côté de l'eau) au cap grille de la fiche, pied au sol du monde, sans collision",
+  "provenance": "bibliothèque 3D d'ETDEL, portique_conteneurs_b.glb du 2026-11-07 (« Portique à conteneurs, flèche relevée », 1453 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "3D Warehouse, portique du Havre, déposé par ETDEL (licence générale 3D Warehouse) ; plaque de sol Google Earth retirée",
+  "licence": "modèle tiers adapté par ETDEL, bibliothèque jamais diffusée ; licence que cite sa source : licence générale 3D Warehouse",
+  "chemin": "remarquables/portique_conteneurs_b.glb",
+  "triangles": 1453,
+  "charte": {
+   "cap_deg": 180.0,
+   "jupe_m": 0.0,
+   "origine_m": [
+    -0.0,
+    -0.814
+   ]
+  },
+  "images": []
+ },
+ "poste_central_le_havre": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 30.0,
+   "longueur": 20.0,
+   "hauteur": 27.5,
+   "enfoncement": 0.0,
+   "boite": [
+    -11.975,
+    0.0,
+    -12.014,
+    18.025,
+    27.5,
+    7.986
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "CATLMK": "17",
+    "FUNCTN": "32",
+    "COLOUR": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, poste_central_le_havre.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 46 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : poste central de commande, blanc | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 5,4 m, socle 11,3 m, tour 27 m, sommet 33 m | IGN BD TOPO, Licence Ouverte 2.0 : 24 × 16 m, axe 68°",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/poste_central_le_havre.glb",
+  "triangles": 46,
+  "charte": {
+   "cap_deg": 338.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.017,
+    0.022
+   ]
+  },
+  "images": [
+   {
+    "nom": "m.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "d.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "baie.jpg",
+    "pixels": [
+     64,
+     32
+    ],
+    "octets_video": 10922
+   }
+  ]
  },
  "residence_de_france": {
   "famille": "bati",

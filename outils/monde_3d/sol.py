@@ -22,7 +22,8 @@ hors des plans d'eau d'OSM, que la photo montre en eau. L'estran bas était sous
 est celle de l'eau qui le couvrait, faute de mieux. Une classe sans pixel dans la zone n'est pas tracée. La BD ORTHO
 ne sert qu'à cette mesure : aucune image n'en est tirée. Classes de HORS_IMAGE : mesurées de même, pour la couleur
 unie d'objets que l'image ne porte pas (tabliers en l'air, pontons, ducs-d'Albe).
-Image d'une tuile : PNG de PIXELS de côté, Nord en haut, qui couvre exactement la tuile ; tracée FIN fois plus fin puis
+Image d'une tuile : PNG de PIXELS de côté ([habillage].unie_px pour une tuile d'une seule classe), Nord en haut, qui
+couvre exactement la tuile ; tracée FIN fois plus fin puis
 réduite par moyenne, pour des bords sans marches. Chaque ouvrage y déborde de DEBORD sur ce qui n'est pas un ouvrage :
 le bord de sa dalle ne prend pas la couleur du voisin. Dans les .glb de la tuile, le matériau « terrain_emerge » la porte,
 coordonnées de 0 à 1 d'après la position (construire_blender.py) : terrain émergé et dessus des ouvrages. Le flanc
@@ -201,8 +202,12 @@ def preparer(fiche: dict, maitre: dict, tabliers: list, noeuds: np.ndarray, pas:
 
     def image(boite) -> bytes:
         maille = (boite[2] - boite[0]) / (PIXELS * FIN)
-        fine = Image.fromarray(table[grille(formes, traces, cotes(boite, maille), seuils, boite, maille, False)], "RGB")
+        rangs = grille(formes, traces, cotes(boite, maille), seuils, boite, maille, False)
+        fine = Image.fromarray(table[rangs], "RGB")
+        # [habillage].unie_px : une tuile d'une seule classe a une image de ce côté, de la même couleur
+        cote = fiche["habillage"]["unie_px"] if "unie_px" in fiche["habillage"] and (rangs == rangs.flat[0]).all() \
+            else PIXELS
         octets = io.BytesIO()
-        fine.resize((PIXELS, PIXELS), Image.BOX).save(octets, "PNG", optimize=True)
+        fine.resize((cote, cote), Image.BOX).save(octets, "PNG", optimize=True)
         return octets.getvalue()
     return palette, image

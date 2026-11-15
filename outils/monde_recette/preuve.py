@@ -69,11 +69,21 @@ def defauts(zone: str):
                                     (godot / "tuiles" / t["dossier"] / "mobilier.json").read_text(encoding="utf-8"))[
                                         "placements"]) if p["id_monde"] in objets)
     bati = min((godot / "remarquables").glob("bati_*.glb"), key=lambda f: f.stat().st_size, default=None)
+    # un fichier du bâti a une partie par matériau : la retouche ne vise que celle d'un toit (le premier), sinon la
+    # première (un fichier de réservoirs n'a que « mur_reservoir »)
+    octets = bati.read_bytes() if bati else b""
+    noms = [m["name"] for m in json.loads(octets[20:20 + int.from_bytes(octets[12:16], "little")])["materials"]
+            ] if bati else []
+    toit = next((n for n in noms if n.startswith("toit_")), noms[0] if noms else None)
     quais = max((godot / "remarquables").glob("mobilier_*.glb"), key=lambda f: f.stat().st_size, default=None)
     decor, rang_decor, pose_decor = next(
         ((f"tuiles/{t['dossier']}/mobilier.json", k, p) for t in index if "mobilier.json" in t["fichiers"]
          for k, p in enumerate(json.loads((godot / "tuiles" / t["dossier"] / "mobilier.json").read_text(
              encoding="utf-8"))["placements"]) if p["modele"] == "decor"), (None, None, None))
+    portique, rang_portique, pose_portique = next(
+        ((f"tuiles/{t['dossier']}/mobilier.json", k, p) for t in index if "mobilier.json" in t["fichiers"]
+         for k, p in enumerate(json.loads((godot / "tuiles" / t["dossier"] / "mobilier.json").read_text(
+             encoding="utf-8"))["placements"]) if p["id_monde"].startswith("portique_")), (None, None, None))
     quai = next(o["geom"].representative_point() for o in objets.values()
                 if o["couche"] == "LNDARE_A" and o["x3d_hauteur"] is not None)
     grille = json.loads((godot / "bathy" / f"{zone}.json").read_text(encoding="utf-8"))
@@ -158,9 +168,16 @@ def defauts(zone: str):
         ("décor de la fiche déplacé de 10 cm dans mobilier.json", "Habillage", decor and pose_decor["id_monde"],
          lambda c, m: retoucher(c / decor, lambda p: p["placements"][rang_decor]["position"].__setitem__(
              0, p["placements"][rang_decor]["position"][0] + DECALAGE))),
+        ("portique de la fiche déplacé de 10 cm dans mobilier.json", "Habillage",
+         portique and pose_portique["id_monde"], lambda c, m: retoucher(c / portique, lambda p: p["placements"][
+             rang_portique]["position"].__setitem__(0, p["placements"][rang_portique]["position"][0] + DECALAGE))),
+        ("portique que ni le maître ni la fiche n'annoncent", "Concordance maître ↔ mobilier.json",
+         portique and "portique_intrus", lambda c, m: retoucher(c / portique, lambda p: p["placements"].append(
+             pose_portique | {"id_monde": "portique_intrus"}))),
         ("mobilier d'une tuile poussé de 2 m vers l'Est, bollards à l'eau", "Habillage", quais and quais.stem,
          quais and colle(quais, 0, 2.0, "mobilier_bollard")),
-        ("bâti d'une tuile relevé de 10 cm", "Bâti collé", bati and bati.stem, bati and colle(bati, 1, DECALAGE)),
+        ("un matériau du bâti d'une tuile relevé de 10 cm", "Bâti collé", bati and bati.stem,
+         bati and colle(bati, 1, DECALAGE, toit)),
         ("FIDN d'une bouée changé dans la table ids du maître", "Concordance maître ↔ cellule", bouee,
          lambda c, m: sql(m, "UPDATE ids SET fidn = fidn + 100000 WHERE id_monde = ?", bouee)),
         ("hauteur d'un feu relevée de 1 m au maître", "Concordance maître ↔ cellule", foyer,

@@ -35,6 +35,7 @@ import rasterio.transform
 import shapely
 
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES
+from outils.monde_3d.generer import lire_maitre, non_construits   # ce que le générateur ne construit pas, avec son motif
 
 REGION = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
 COTE = REGION["tuiles"]["pas_m"]   # m : côté d'une tuile (§ 7.5.2)
@@ -52,6 +53,10 @@ PRECISION = 1e-3
 # ESTIME : écart de cap admis, en degrés : 5 cm (TOL) au bout du plus grand modèle posé au Havre (groupe d'immeubles
 # de 822 m sur 557 m : 497 m de son origine).
 TOL_CAP = 0.005
+# m : une unité de coordonnée de la cellule (COMF 1e7 : 1e-7 degré, 11,1 mm en latitude, 7,2 mm en longitude par
+# 49,5° N ; OHI S-57 éd. 3.1, App. B.1, § 4.4), à laquelle l'exporteur arrondit les sommets : un centre de maille plus
+# près d'une limite de la cellule n'est d'aucun côté (même règle que le contrôle des fonds de l'exporteur).
+UNITE_S57 = 60 * 1852.0 / 1e7
 ECART_SOMMET = 1.0  # m : au-delà, le sommet d'un modèle posé est listé, non refusé (§ 7.8.4, ETDEL, 12/11/2026)
 SEUIL_BATI = 5.0    # m² : en deçà un bâtiment n'est pas construit (§ 7.8.4)
 PAS_FEU = 0.1       # s : pas de la séquence d'un feu (§ 7.8.5)
@@ -255,14 +260,17 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         corps = lire_glb((godot / fichier).read_bytes(), triangles, matiere).get("corps", np.empty((0, 3, 3)))
         return corps[..., [0, 2, 1]].astype(float) * (1, -1, 1)
 
+    portiques = {"portique_" + q["nom"]: q for q in fiche.get("habillage", {}).get("portiques", ())}
+
     @functools.cache
     def habilles() -> dict[str, tuple]:
         """{id: (placement, tuile, x, y)} des placements que la fiche déclare ([habillage], § 7.8.1, étape 10), qui
         ne viennent pas du maître : un décor par entrée de [[habillage.decor]], et le mobilier des quais, collé par
-        tuile. Un placement « decor » ou « mobilier » que la fiche ne déclare pas n'en est pas."""
+        tuile ; un portique par entrée de [habillage].portiques, « portique_<nom> ». Un placement « decor » ou
+        « mobilier » que la fiche ne déclare pas n'en est pas."""
         decors = {"decor_" + d["nom"] for d in fiche.get("habillage", {}).get("decor", ())}
         return {p["id_monde"]: (p, t, x, y) for p, t, x, y in placements()
-                if p["modele"] == "decor" and p["id_monde"] in decors or "habillage" in fiche
+                if p["modele"] == "decor" and p["id_monde"] in decors or p["id_monde"] in portiques or "habillage" in fiche
                 and (p["modele"], p["id_monde"]) == ("mobilier", f"mobilier_{t['i']}_{t['j']}")}
 
     def poses_maitre() -> list[tuple]:
@@ -470,7 +478,11 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 o["couche"] == "LNDARE_A" and o["geom"].covered_by(dalles))
             or o["classe"] == "LNDMRK" and o.get("x3d_dans") is None and o["HEIGHT"] is not None)}
         livres = {**ouvrages, **flottants}
-        anomalies = [f"{i} : manquant" for i in sorted(set(attendus) - set(livres))]
+        # Un pont que generer.py liste comme non construit, avec son motif, est admis (décision d'ETDEL du 15/11/2026 :
+        # ponts du sas Quinette) ; tout autre objet manquant est un écart.
+        listes = non_construits(lire_maitre(chemin), pm95)
+        admis = {i: listes[i] for i in set(attendus) - set(livres) if attendus[i]["classe"] == "BRIDGE" and i in listes}
+        anomalies = [f"{i} : manquant" for i in sorted(set(attendus) - set(livres) - set(admis))]
         anomalies += [f"{i} : en trop" for i in sorted(set(livres) - set(attendus))]
         anomalies += [f"{i} : pas dans le bon fichier (un ponton flotte : flottants.glb, § 7.6.6)"
                       for i in livres
@@ -511,12 +523,18 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         return (f"{len(livres)} ouvrages 3D pour {len(attendus)} attendus, dont {len(flottants)} flottants ; écart "
                 f"maximal en plan {pire * 1000:.2f} mm ; " + " ; ".join(
                     [f"{len(ids)} ligne(s) en volume de {largeur:g} m de large"
-                     for largeur, ids in sorted(largeurs.items())] + ponts)), anomalies
+                     for largeur, ids in sorted(largeurs.items())] + ponts
+                    + [f"{i} non construit, admis, listé par generer.py : {motif}" for i, motif in sorted(admis.items())]
+                )), anomalies
 
     def bati():
         batiments = [o for o in objets if o["couche"] in BATI]
         arbre = shapely.STRtree([o["geom"] for o in batiments])
         faites, anomalies = np.full(len(batiments), -np.inf), []
+        rang, par_tuile = {o["id_monde"]: k for k, o in enumerate(batiments)}, {}
+        for id_monde, r in json.loads((BUILD / "monde_3d" / zone / "bati.json").read_text(encoding="utf-8")).items():
+            if "plages" in r and id_monde in rang:   # registre du bâti construit (generer.py)
+                par_tuile.setdefault(tuple(r["tuile"]), []).append((id_monde, r))
         colles = {p["id_monde"]: (p, t) for p, t, *_ in placements() if p["modele"] == "bati"}
         anomalies += [f"{i} : fichier sans placement, ou placement sans fichier" for i in sorted(
             set(colles) ^ {f.stem for f in (godot / "remarquables").glob("bati_*.glb")})]
@@ -534,21 +552,20 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             if hors.any():
                 anomalies.append(f"{i} : {int(hors.sum())} sommets hors de toute emprise du maître, vers "
                                  f"({plan[hors][0][0]:.1f} ; {plan[hors][0][1]:.1f})")
-            # Toits : les triangles qui ont une aire vus de dessus (plus de 1 cm²). Un toit est au bâtiment dont
-            # l'emprise porte ses trois sommets ; entre deux emprises mitoyennes, à celle qui contient son centre.
-            a, b, c = (s[:, k, :2] for k in range(3))
-            toits = s[np.abs((b - a)[:, 0] * (c - a)[:, 1] - (b - a)[:, 1] * (c - a)[:, 0]) > 2e-4]
-            point, k = arbre.query(shapely.points(toits[..., :2].reshape(-1, 2)), predicate="dwithin", distance=TOL)
-            paires, n = np.unique(np.stack([point // 3, k]), axis=1, return_counts=True)
-            paires = paires[:, n == 3]
-            seul = np.bincount(paires[0], minlength=len(toits))[paires[0]] == 1
-            paires = paires[:, seul | shapely.covers(arbre.geometries[paires[1]],
-                                                     shapely.points(toits[paires[0], :, :2].mean(axis=1)))]
-            np.maximum.at(faites, paires[1], toits[paires[0], :, 2].max(axis=1))
-            for k in np.unique(paires[1]):   # faîtage : HEIGHT, au-dessus de la PM du coefficient 95 (§ 7.3.4)
-                if not abs(faites[k] - batiments[k]["HEIGHT"] - pm95) < TOL:
-                    anomalies.append(f"{batiments[k]['id_monde']} : faîtage à {faites[k]:.2f} m dans {i}, "
-                                     f"{batiments[k]['HEIGHT'] + pm95:.2f} m au maître")
+            # Chaque bâtiment : ses sommets, que le registre de generer.py situe dans le fichier (plages par matériau),
+            # tous dans sa propre emprise ; faîtage au plus haut d'eux. L'attribution par les toits d'avant donnait,
+            # entre deux emprises mitoyennes, le haut du mur du voisin (PDM-BUISGL-8282 sous PDM-BUISGL-8749).
+            for id_monde, r in par_tuile.get((t["i"], t["j"]), ()):
+                k, o = rang[id_monde], batiments[rang[id_monde]]
+                propres = np.concatenate([modele_pose(p["fichier"], False, nom)[v:v + n] for nom, (v, n, *_)
+                                          in r["plages"].items()]) + (t["i"] * COTE, t["j"] * COTE, 0.0)
+                if not len(propres) or shapely.distance(shapely.points(propres[:, :2]), o["geom"]).max() >= TOL:
+                    anomalies.append(f"{id_monde} : sommets du registre hors de son emprise, ou aucun, dans {i}")
+                    continue
+                faites[k] = propres[:, 2].max()
+                if not abs(faites[k] - o["HEIGHT"] - pm95) < TOL:   # HEIGHT : sur la PM du coefficient 95 (§ 7.3.4)
+                    anomalies.append(f"{id_monde} : faîtage à {faites[k]:.2f} m dans {i}, {o['HEIGHT'] + pm95:.2f} m "
+                                     "au maître")
         # Emprise au sol de chaque remarquable posé : ses triangles vus de dessus, réunis (§ 7.8.4).
         emprises = []
         for p, _, x, y in poses_maitre():
@@ -586,8 +603,23 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         banque = json.loads((BANQUE / "catalogue.json").read_text(encoding="utf-8"))
         decors = {"decor_" + d["nom"]: d for d in fiche.get("habillage", {}).get("decor", ())}
         anomalies = [f"{i} : déclaré par la fiche, non posé" for i in sorted(set(decors) - set(habilles()))]
+        anomalies += [f"{i} : déclaré par la fiche, non posé" for i in sorted(set(portiques) - set(habilles()))]
+        anomalies += [f"{i} : posé {n} fois" for i, n in Counter(p["id_monde"] for p, *_ in placements()).items()
+                      if n > 1 and i in portiques]
         nombre = Counter()
         for i, (p, t, x, y) in habilles().items():
+            if i in portiques:   # modèle de la banque à la place, au cap et au modèle de la fiche, pied au sol du monde
+                q, l, c = portiques[i], int((y - y0) // pas), int((x - x0) // pas)
+                autour = mnt[max(l - 1, 0):l + 2, max(c - 1, 0):c + 2]   # sol : entre les cotes des neuf mailles
+                nombre["portiques"] += 1
+                if (i in par_id or not math.dist((x, y), q["position"]) < TOL
+                        or not abs((p["rotation_deg"] - q["cap"] + 180.0) % 360.0 - 180.0) < TOL_CAP
+                        or (p["modele"], p["fichier"], p["reference_cote"], p["collision"])
+                        != (q["modele"], f"remarquables/{q['modele']}.glb", "sol", False)
+                        or not autour.min() - TOL <= p["cote"] <= autour.max() + TOL):
+                    anomalies.append(f"{i} : objet du maître, ou pas à la place, au cap ou au modèle que la fiche lui "
+                                     "donne, hors du sol ou à collision")
+                continue
             # posé comme le bâti collé : un décor à l'origine que dit la fiche, le mobilier au coin de sa tuile ;
             # cap 0, cote 0, sans collision (§ 7.8.4) ; jamais un objet du maître
             origine = decors[i]["origine"] if i in decors else (t["i"] * COTE, t["j"] * COTE)
@@ -625,7 +657,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             if a_l_eau or a_terre:
                 anomalies.append(f"{i} : {a_l_eau} bollard(s) hors des terres, {a_terre} défense(s) à terre")
         return (f"{len(habilles())} placements que la fiche déclare, aucun n'est un objet du maître : {len(decors)} "
-                f"décor(s), {len(habilles()) - len(set(decors) & set(habilles()))} fichier(s) de mobilier des quais ; "
+                f"décor(s), {len(habilles()) - len((set(decors) | set(portiques)) & set(habilles()))} fichier(s) de "
+                "mobilier des quais ; "
                 + ", ".join(f"{n} {quoi}" for quoi, n in nombre.items())
                 + " ; bollards à terre, défenses hors des terres"), anomalies
 
@@ -661,10 +694,14 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         surfaces = [(o["geom"], 1) for c in GROUPE_1 for o in cellule().get(c, ()) if "Polygon" in o["geom"].geom_type]
         couvert = graver(e, surfaces, dtype="uint8", merge_alg=rasterio.features.MergeAlg.add)
         dedans = graver(e, [(contour, 1)], dtype="uint8") == 1
-        if (couvert[dedans] != 1).any() or couvert[~dedans].any():
-            anomalies.append(f"groupe 1 : {int((couvert[dedans] == 0).sum())} mailles non couvertes, "
-                             f"{int((couvert[dedans] > 1).sum())} couvertes plusieurs fois, "
-                             f"{int((couvert[~dedans] > 0).sum())} couvertes hors de la zone à données")
+        # Un centre de maille à moins de TOL du contour n'est jugé ni dedans ni dehors : la zone à données de la
+        # cellule (M_COVR, couverte par le groupe 1) peut s'en écarter de TOL (contrôle suivant), et le contour passe
+        # par des centres de mailles (à Port 2000, 8 mailles à moins de 6 mm de M_COVR, de part et d'autre).
+        sur_bord = graver(e, [(contour.boundary.buffer(TOL), 1)], dtype="uint8") == 1
+        if (couvert > 1).any() or (couvert[dedans & ~sur_bord] == 0).any() or couvert[~dedans & ~sur_bord].any():
+            anomalies.append(f"groupe 1 : {int((couvert[dedans & ~sur_bord] == 0).sum())} mailles non couvertes, "
+                             f"{int((couvert > 1).sum())} couvertes plusieurs fois, "
+                             f"{int((couvert[~dedans & ~sur_bord] > 0).sum())} couvertes hors de la zone à données")
         donnees = shapely.union_all([o["geom"] for o in cellule().get("M_COVR", ()) if o["CATCOV"] == 1])
         bord = ecart_formes(donnees, contour) if not donnees.is_empty else math.inf
         if not bord < TOL:
@@ -687,7 +724,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         return (f"{cellules[0].name} relue par GDAL : {sum(map(len, cellule().values()))} objets, dont {len(trouves)} "
                 f"du maître pour {len(attendus)} attendus ({len(par_id) - len(attendus)} hors cellule : bâti hors de "
                 f"la zone à données, réflecteurs) ; écart maximal {pire * 1000:.2f} mm ; {relus} attributs relus ; "
-                f"groupe 1 sur {int(dedans.sum())} mailles ; M_COVR à {bord * 1000:.0f} mm du contour ; zones de "
+                f"groupe 1 sur {int(dedans.sum())} mailles ({int(sur_bord.sum())} à moins de {TOL * 100:.0f} cm du "
+                f"contour, non jugées) ; M_COVR à {bord * 1000:.0f} mm du contour ; zones de "
                 "profondeur, isobathes et sondes : celles des dérivés"), anomalies
 
     def fonds():
@@ -727,10 +765,15 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                          for l in range(3) for c in range(3)], axis=0)
         anomalies, mesures = [], []
 
-        def controle(nom, zones, sondes, isobathes):
-            """zones [(surface, DRVAL1)] ; sondes et points d'isobathe (n, 3) : x, y, profondeur portée."""
+        def controle(nom, zones, sondes, isobathes, limite=0.0):
+            """zones [(surface, DRVAL1)] ; sondes et points d'isobathe (n, 3) : x, y, profondeur portée ; un centre de
+            maille à moins de `limite` d'une limite de zone n'est pas jugé."""
             # la plus profonde gravée en dernier : c'est elle que garde une maille couverte deux fois
             carte = graver(e, sorted(zones, key=lambda z: z[1]), fill=np.nan, dtype="float64")
+            pres = np.zeros(carte.shape, bool)
+            if limite:
+                pres = graver(e, [(z.boundary.buffer(limite), 1) for z, _ in zones], dtype="uint8") == 1
+                carte[pres] = np.nan
             if (n := int((carte > profondeur + PRECISION).sum())):
                 anomalies.append(f"{nom} : DRVAL1 plus profond que le fond sur {n} mailles, jusqu'à "
                                  f"{np.nanmax(carte - profondeur):.2f} m")
@@ -741,7 +784,9 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                     anomalies.append(f"{nom} : {n} {quoi} plus profonds que le fond, jusqu'à {exces[k]:.2f} m en "
                                      f"x = {points[k, 0]:.1f}, y = {points[k, 1]:.1f}")
             au_pied = int((isobathes[:, 2] - profondeur[maille(e, isobathes[:, 0], isobathes[:, 1])] > PRECISION).sum())
-            mesures.append(f"{nom} : {int(np.isfinite(carte).sum())} mailles de {len(zones)} zones, {len(sondes)} "
+            mesures.append(f"{nom} : {int(np.isfinite(carte).sum())} mailles de {len(zones)} zones" + (
+                f" ({int(np.sum(pres))} à moins de {limite * 1000:.1f} mm d'une limite, non jugées)" if limite else "")
+                + f", {len(sondes)} "
                            f"sondes, {len(isobathes)} points d'isobathe dont {au_pied} jugés sur une maille voisine")
 
         def semer(lignes):
@@ -761,7 +806,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                       for c in [shapely.get_coordinates(o["geom"], include_z=True)]]
             controle("cellule", [(o["geom"], o["DRVAL1"]) for c in ("DEPARE", "DRGARE") for o in cellule().get(c, ())
                                  if o["DRVAL1"] is not None],
-                     np.vstack(sondes + [np.empty((0, 3))]), semer(cellule().get("DEPCNT", ())))
+                     np.vstack(sondes + [np.empty((0, 3))]), semer(cellule().get("DEPCNT", ())), UNITE_S57)
         if not mesures:
             return "ni dérivés cartographiques ni cellule", None
         return " ; ".join(mesures) + " ; aucune violation tolérée", anomalies
@@ -790,7 +835,13 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
     def cotes():
         dessus = {i: float(s[:, 2].max()) for i, s in sommets("ouvrages.glb").items()}
         banque, balisage = json_livre("banque/catalogue.json")["modeles"], json_livre("balisage.json")["objets"]
-        anomalies, nombre = [], Counter()
+        anomalies, nombre, sous = [], Counter(), []
+        # Un modèle n'a qu'un nœud « feu » (§ 7.12.1) : sur un support à plusieurs feux, il est au plus haut foyer,
+        # comme le pose donnees_moteur.py ; les autres feux sont listés.
+        plus_haut = {}
+        for b in balisage.values():
+            if "feu" in b and b["feu"]["cote_foyer"] is not None:
+                plus_haut[b["support"]] = max(b["feu"]["cote_foyer"], plus_haut.get(b["support"], -math.inf))
 
         def comparer_cote(quoi, texte, cote, attendue):
             nombre[quoi] += 1
@@ -816,6 +867,9 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             foyer = balisage.get(b["support"], {})
             if "feu" in b and b["feu"]["cote_foyer"] is not None and foyer.get("cote") is not None \
                     and foyer["modele"] in banque:
+                if b["feu"]["cote_foyer"] < plus_haut[b["support"]]:   # autre feu du support : listé, admis
+                    sous.append(f"{i} {b['feu']['cote_foyer'] - plus_haut[b['support']]:+.2f} m ({b['support']})")
+                    continue
                 comparer_cote("nœuds « feu » des balises", f"{i} : foyer", b["feu"]["cote_foyer"],
                               foyer["cote"] + banque[foyer["modele"]]["noeuds"]["feu"])
         modeles = json.loads((BANQUE / "catalogue.json").read_text(encoding="utf-8"))
@@ -853,7 +907,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         cimes = [f"{i} {o['HEIGHT'] + pm95 - dessus[o['id_support']] - o['VERLEN']:+.1f} m" for i, o in balises.items()
                  if o.get("HEIGHT") is not None and o.get("VERLEN") is not None and o["id_support"] in dessus]
         return (", ".join(f"{n} {quoi}" for quoi, n in nombre.items()) + f" ; tolérance {TOL * 100:.0f} cm ; HEIGHT "
-                f"d'une marque fixe face au dessus de son support + VERLEN, listé : {', '.join(cimes) or 'aucune'}"
+                f"d'une marque fixe face au dessus de son support + VERLEN, listé : {', '.join(cimes) or 'aucune'} ; "
+                f"feu sous le plus haut de son support (nœud « feu » au plus haut), admis : {', '.join(sous) or 'aucun'}"
                 ), anomalies
 
     def journal():

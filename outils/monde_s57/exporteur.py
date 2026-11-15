@@ -751,9 +751,10 @@ def controler(zone: str, chemin: Path, zh: float, donnees, echelle: int = 0, ban
         testes = 0
         for o in relus.values():
             if o.classe in ("DEPARE", "DRGARE"):
-                # Surface relue, rentrée de la tolérance de position : un centre de maille posé sur la limite n'est
-                # d'aucun côté.
-                dedans = shapely.contains_xy(_surface(o).buffer(-TOLERANCE_POSITION), x, y)
+                # Surface relue, rentrée d'une unité de coordonnée (1e-7 degré, 11 mm en latitude), à laquelle les
+                # sommets sont arrondis : un centre de maille plus près de la limite n'est d'aucun côté. Rentrée de
+                # 5 cm, elle laissait hors contrôle tout centre à moins de 5 cm d'une limite.
+                dedans = shapely.contains_xy(_surface(o).buffer(-60 * 1852.0 / COMF), x, y)
                 testes += dedans.sum()
                 if dedans.any() and profondeur[dedans].min() < o.nombre("DRVAL1") - PRECISION_MNT:
                     raise AssertionError(f"{o.classe} {o.identifiant} : DRVAL1 {o.nombre('DRVAL1')} m plus profond "

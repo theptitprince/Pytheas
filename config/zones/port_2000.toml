@@ -181,7 +181,36 @@ cellule = "P2000"
 cellule_u4 = "P2APP"   # XX4P2APP.000
 # Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
 edition = 1
-date = 2026-11-13
+date = 2026-11-15   # édition 1 de Port 2000, paquet de zone (§ 7.8.1, étape 12)
+
+[mentions]
+# Mentions de source du paquet de zone (outils/monde_s57/paquet.py ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) dont une donnée est entrée au maître, au MNT maître ou au monde 3D, ou
+# l'a contrôlée ; attribution et licence sont celles du registre. Relevé le 15/11/2026 sur [sources], [niveaux],
+# [habillage], [navigation], [terre] et les SORIND du maître (comme au pilote).
+registre = [
+    "osm_extrait_baie_de_seine",       # [sources].osm : trait de côte, plans d'eau, digues, ouvrages
+    "osm_geofabrik_haute_normandie",   # [habillage].osm : sol dessiné du monde 3D
+    "ign_lidar_hd_port_2000",          # [sources].relief : relief, cotes des quais, sommets des amers à 1 m
+    "ign_lidar_hd_amers",              # [sources].amers : sommet et sol des amers à 0,5 m
+    "ign_decor_baie_de_seine",         # [sources].ortho, .relief_large, .bati : BD ORTHO, RGE ALTI, BD TOPO (bâti)
+    "ign_bd_ortho_port_2000",          # [sources].ortho_20cm : relevés de la fiche (ducs-d'Albe, postes, portiques)
+    "shom_litto3d_nhdf",               # [sources].fonds : estran et petits fonds du MNT maître (fonds.py)
+    "shom_homonim_atlantique",         # [sources].large : fonds du large du MNT maître (fonds.py)
+    "shom_balisage",                   # SORIND « SHOM Balisage maritime » : balisage, feux, amers
+    "shom_epaves",                     # SORIND « SHOM Épaves et obstructions » : PDM-OBSTRN-0001, -0002
+    "shom_ram",                        # [niveaux] : rattachement des sources au niveau moyen
+    "copernicus_maree",                # [niveaux].zh, .pm95 : surfaces des scénarios de marée (comme au pilote)
+    "msi_nga_pub114",                  # [navigation], SORIND : contrôle des feux
+    "msi_nga_pub191",                  # [terre] : lectures des amers (§ 5.10 et 5.12)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : nommées ici, jamais diffusées.
+autres = [
+    "SHOM, plan du port du Havre à 1 m par pixel (service RasterMarine d'Esri France, niveau 10), vues des 13 et 14/11/2026 : fonds, étendues draguées, balisage et amers contrôlés ; non diffusé",
+    "ETDEL, bibliothèque 3D : modèles et positions de fiche des amers ; non diffusée",
+    "3D Warehouse, portique du Havre, déposé et adapté par ETDEL (licence générale 3D Warehouse, telle que la cite sa source) : portiques à conteneurs de l'habillage ; non diffusé",
+    "Ville du Havre (lehavre.fr, page du 03/11/2016), citée par Wikipédia, consulté le 12/11/2026 : hauteur de l'église Saint-Vincent-de-Paul",
+]
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6) : 1 400 × 1 400 mailles
@@ -953,6 +982,108 @@ maquette_sommet_5_est = [604503.0, 470996.0, 25.0, 604241.0, 471064.5, 3.0]
 # Bassin Bellot : de son centre (PDM-DRGARE-0014) vers la tête Est du sas Quinette, puis vers le bassin de l'Eure.
 maquette_sas_quinette = [605548.0, 471179.0, 25.0, 604790.0, 471300.0, 3.0]
 maquette_eure = [605400.0, 471300.0, 25.0, 605547.0, 471865.0, 0.0]
+# Étape 8, amers et bâti vus de l'eau. ESTIME (cadrage) : œil au milieu d'un [profils] ou au centre d'un fond dragué du
+# maître ; cible au point d'un amer du maître, ou entre deux pour les tenir dans le champ (39,6° de large).
+# Centrale et ses deux cheminées (PDM-BUISGL-0001, PDM-LNDMRK-0001 et -0010), du milieu du profil « bassin René Coty » ;
+# cible relevée pour que les sommets des cheminées (245 m NM, à 950 m) restent dans l'image.
+production_centrale = [608200.0, 470150.0, 25.0, 607400.0, 470540.0, 115.0]
+# Silos (PDM-SILTNK-0001) et ville jusqu'à l'hôtel de ville (PDM-LNDMRK-0007), du centre de la zone d'évitage du bassin
+# Théophile Ducrocq (PDM-DRGARE-0018), visée au 357° grille, entre les deux.
+production_silos_ville = [605214.0, 470311.0, 25.0, 605109.0, 472308.0, 60.0]
+# Poste central de commande (PDM-LNDMRK-0009), du centre du bassin du Pacifique (PDM-DRGARE-0013).
+production_poste_central = [608862.0, 470152.0, 25.0, 609216.7, 470715.0, 15.0]
+# Quai du Havre, postes 4 à 6, des deux tiers du profil « darse, en travers au poste 4 » vers le poste 5 (PDM-BERTHS-0005).
+production_quai_du_havre = [606500.0, 468540.0, 25.0, 606954.0, 468950.0, 10.0]
+# Étape 10, habillage. ESTIME (cadrage). Portiques du quai du Havre (havre_12 à -18) depuis la darse, au Sud-Ouest.
+habillage_portiques = [607300.0, 468560.0, 25.0, 607850.0, 468760.0, 40.0]
+# Zone d'évitage : de son centre (aperçu « cercle ») vers les portiques havre_04 à -11 et le quai du Havre, au Nord-Est.
+habillage_evitage = [607700.0, 468320.0, 25.0, 608300.0, 468620.0, 30.0]
+# Quai de l'Atlantique et ses portiques, du bassin René Coty (milieu de son profil).
+habillage_atlantique = [608200.0, 470150.0, 25.0, 607700.0, 470250.0, 20.0]
+
+[habillage]
+# Habillage 3D (§ 7.8.1 étape 10 ; outils/monde_3d/sol.py, decor.py et generer.py), comme au pilote le_havre : couleurs
+# du sol et décor que la carte ne porte pas. Rien ici n'entre au maître ni ne déplace un objet cartographié.
+# Sol dessiné : chaussées, voies ferrées, parcs, pelouses, plages et bassins d'OpenStreetMap, extrait Geofabrik de la
+# Haute-Normandie, état du 02/11/2026 21:21 UTC, ODbL 1.0 (celui dont est tiré [sources].osm, qui ne les a pas gardés).
+osm = "telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf"
+# Niveau de l'eau sur la BD ORTHO ([sources].ortho) de Port 2000, en mètres au-dessus du niveau moyen. Lu le 15/11/2026
+# comme au pilote, à la marche de la couleur médiane du sol par tranche de 0,5 m du MNT maître, hors des terres du
+# maître, des plages et des plans d'eau d'OSM, sur le rectangle de la zone : (62, 87, 81) de −1,5 à −1 m, (68, 91, 85)
+# de −0,5 à 0 m, (72, 93, 87) de 0 à 0,5 m, (77, 97, 91) de 0,5 à 1 m, puis (90, 103, 97) de 1 à 1,5 m, (102, 110, 101)
+# de 1,5 à 2 m, (117, 121, 115) de 2 à 2,5 m, (134, 134, 127) de 2,5 à 3 m. Couleur d'eau jusqu'à 1 m : autre prise de
+# vue que celle du pilote (0,5 m).
+niveau_ortho = 1.0
+# Image du sol d'une tuile d'une seule classe (12 tuiles de mer sur 48 au premier tirage, 5,6 Mo de mémoire vidéo
+# chacune pour une couleur unie) : 4 pixels de côté, même couleur, rendu identique. ESTIME (petite image carrée, assez
+# pour ses niveaux de réduction ; non essayée à l'écran).
+unie_px = 4
+
+# Mobilier des quais (outils/monde_3d/decor.py) : bollards (espacement ESTIME de l'outil) et défenses le long des quais
+# d'accostage. Quai d'accostage : ligne SLCONS de CATSLC 6 du maître à 20 m au plus d'un de ses 56 postes (BERTHS), posés
+# à 19 m de l'arête dans l'eau à l'étape 6 ([[navigation.postes]]) ; mesuré le 15/11/2026 : toutes ces lignes sont à 13,1
+# à 19,0 m d'un poste, les autres à 70 m au moins (sas Quinette, quai de l'Asie, bassin de l'Eure, formes de radoub).
+accostage_m = 20.0
+# Défenses : une tous les 26,9 m, médiane des 18 intervalles entre les défenses rouges du quai de l'Atlantique (quartiles
+# 26,6 et 27,3 m), lues sur la BD ORTHO à 20 cm ([sources].ortho_20cm) le 15/11/2026 (quai Pierre Callet : 25,3 m) ;
+# ESTIME ailleurs (quai du Havre : défenses non vues, sombres ou cachées par les navires).
+defenses_m = 26.9
+
+# Portiques à conteneurs (décision d'ETDEL du 13/11/2026 : décor de l'étape 10, tirés de sa bibliothèque ; § 7.9.3, le
+# décor non cartographié se place librement ; rien au maître). Modèles génériques de la bibliothèque d'ETDEL
+# ([sources].bibliotheque), « portique du Havre » de 3D Warehouse adapté par ETDEL (licence générale 3D Warehouse),
+# remis à la charte par banque_remarquables.py : portique_conteneurs_a (flèche basse, au-dessus de l'eau) et
+# portique_conteneurs_b (flèche relevée), selon ce que montre la BD ORTHO pour chacun. Emprise des pieds 33,0 m le long
+# du quai sur 38,1 m en travers, la même pour les deux (banque_remarquables.py).
+# Relevé du 15/11/2026, ESTIME (méthode) : les 36 portiques comptés à l'étape 7 sur la BD ORTHO à 20 cm
+# ([sources].ortho_20cm), lus dans des bandes de l'image tirées le long de l'arête du maître (PDM-SLCONS-0082 puis -0081
+# depuis le bout Est du quai du Havre ; -0074 depuis le Nord ; -0075 depuis l'Est) : abscisse du milieu du bas des
+# jambes côté eau, à ± 2 m (la BD ORTHO couche vers le Nord ce qui est haut, pas le pied ; le LiDAR HD, d'une autre
+# date, montre les portiques ailleurs le long des rails). En travers : bas des jambes côté eau à 1,5 m de l'arête (lu de
+# même, à ± 1 m), origine au centre de l'emprise des pieds, 20,5 m en retrait de l'arête. `cap` : cap grille de la façade (côté
+# de l'eau), perpendiculaire à l'arête du maître. Hauteurs (aucune mise à l'échelle) : sommet du LiDAR HD à 1 m
+# ([sources].relief) 79,9 m NM pour les flèches basses (modèle : 83,9 à 84,7 m, pied au sol du monde de 4,5 à 5,3 m)
+# et 103,6 m NM pour les relevées (modèle : 106,2 à 107,0 m) ; écart de 3 à 6 %, sous le seuil de variante de
+# generer.ECART_ECHELLE.
+# En commentaire : abscisse le long de l'arête, flèche.
+portiques = [
+    { nom = "havre_01", modele = "portique_conteneurs_b", position = [609519.51, 468428.20], cap = 190.92 },   # 80 m, flèche relevée
+    { nom = "havre_02", modele = "portique_conteneurs_b", position = [609383.03, 468454.52], cap = 190.92 },   # 219 m, flèche relevée
+    { nom = "havre_03", modele = "portique_conteneurs_b", position = [609349.64, 468460.96], cap = 190.92 },   # 253 m, flèche relevée
+    { nom = "havre_04", modele = "portique_conteneurs_a", position = [609290.73, 468472.33], cap = 190.92 },   # 313 m, flèche basse
+    { nom = "havre_05", modele = "portique_conteneurs_a", position = [609193.52, 468491.07], cap = 190.92 },   # 412 m, flèche basse
+    { nom = "havre_06", modele = "portique_conteneurs_a", position = [609092.38, 468510.58], cap = 190.92 },   # 515 m, flèche basse
+    { nom = "havre_07", modele = "portique_conteneurs_a", position = [609023.65, 468523.83], cap = 190.92 },   # 585 m, flèche basse
+    { nom = "havre_08", modele = "portique_conteneurs_a", position = [608718.27, 468582.72], cap = 190.92 },   # 896 m, flèche basse
+    { nom = "havre_09", modele = "portique_conteneurs_b", position = [608517.96, 468621.35], cap = 190.92 },   # 1100 m, flèche relevée
+    { nom = "havre_10", modele = "portique_conteneurs_b", position = [608365.77, 468650.70], cap = 190.92 },   # 1255 m, flèche relevée
+    { nom = "havre_11", modele = "portique_conteneurs_b", position = [608173.32, 468687.82], cap = 190.92 },   # 1451 m, flèche relevée
+    { nom = "havre_12", modele = "portique_conteneurs_a", position = [607994.61, 468722.29], cap = 190.92 },   # 1633 m, flèche basse
+    { nom = "havre_13", modele = "portique_conteneurs_a", position = [607928.82, 468734.97], cap = 190.92 },   # 1700 m, flèche basse
+    { nom = "havre_14", modele = "portique_conteneurs_a", position = [607824.74, 468755.05], cap = 190.92 },   # 1806 m, flèche basse
+    { nom = "havre_15", modele = "portique_conteneurs_a", position = [607764.84, 468766.60], cap = 190.92 },   # 1867 m, flèche basse
+    { nom = "havre_16", modele = "portique_conteneurs_a", position = [607691.20, 468780.81], cap = 190.92 },   # 1942 m, flèche basse
+    { nom = "havre_17", modele = "portique_conteneurs_a", position = [607652.91, 468788.19], cap = 190.92 },   # 1981 m, flèche basse
+    { nom = "havre_18", modele = "portique_conteneurs_b", position = [607616.58, 468795.20], cap = 190.92 },   # 2018 m, flèche relevée
+    { nom = "havre_19", modele = "portique_conteneurs_b", position = [607383.86, 468840.08], cap = 190.92 },   # 2255 m, flèche relevée
+    { nom = "havre_20", modele = "portique_conteneurs_b", position = [607326.91, 468851.06], cap = 190.92 },   # 2313 m, flèche relevée
+    { nom = "havre_21", modele = "portique_conteneurs_a", position = [607049.03, 468904.65], cap = 190.92 },   # 2596 m, flèche basse
+    { nom = "havre_22", modele = "portique_conteneurs_b", position = [606789.81, 468954.64], cap = 190.92 },   # 2860 m, flèche relevée
+    { nom = "havre_23", modele = "portique_conteneurs_a", position = [606577.72, 468995.55], cap = 190.92 },   # 3076 m, flèche basse
+    { nom = "havre_24", modele = "portique_conteneurs_a", position = [606474.62, 469015.43], cap = 190.92 },   # 3181 m, flèche basse
+    { nom = "havre_25", modele = "portique_conteneurs_b", position = [606272.35, 469054.44], cap = 190.92 },   # 3387 m, flèche relevée
+    { nom = "havre_26", modele = "portique_conteneurs_b", position = [606156.48, 469076.78], cap = 190.92 },   # 3505 m, flèche relevée
+    { nom = "havre_27", modele = "portique_conteneurs_b", position = [606123.10, 469083.22], cap = 190.92 },   # 3539 m, flèche relevée
+    { nom = "atlantique_01", modele = "portique_conteneurs_a", position = [607830.85, 470372.53], cap = 143.33 },   # 241 m, flèche basse
+    { nom = "atlantique_02", modele = "portique_conteneurs_a", position = [607715.34, 470286.54], cap = 143.33 },   # 385 m, flèche basse
+    { nom = "atlantique_03", modele = "portique_conteneurs_b", position = [607462.67, 470098.43], cap = 143.33 },   # 700 m, flèche relevée
+    { nom = "atlantique_04", modele = "portique_conteneurs_b", position = [607434.60, 470077.53], cap = 143.33 },   # 735 m, flèche relevée
+    { nom = "ameriques_01", modele = "portique_conteneurs_b", position = [608807.90, 470643.18], cap = 172.86 },   # 19 m, flèche relevée
+    { nom = "ameriques_02", modele = "portique_conteneurs_a", position = [608637.23, 470621.79], cap = 172.86 },   # 191 m, flèche basse
+    { nom = "ameriques_03", modele = "portique_conteneurs_a", position = [608578.69, 470614.45], cap = 172.86 },   # 250 m, flèche basse
+    { nom = "ameriques_04", modele = "portique_conteneurs_a", position = [608534.04, 470608.86], cap = 172.86 },   # 295 m, flèche basse
+    { nom = "ameriques_05", modele = "portique_conteneurs_b", position = [608371.31, 470588.46], cap = 172.86 },   # 459 m, flèche relevée
+]
 
 # Étape 3, squelette terre/mer (outils/monde_s57/squelette.py ; § 7.6.3, § 7.8.1) : premier jet d'OSM (extrait du
 # 02/11/2026), corrigé par les tables qui suivent ; tout ce qui s'écarte d'OSM est marqué `ecart` au maître, avec son
@@ -2366,7 +2497,9 @@ lu = "plan : « Silo (71) », rond de position au point du SHOM ; deux gros poin
 [terre.amers."FR000002585800001"]   # pylône postérieur de l'alignement (PDM-LNDMRK-0003, étape 6) : modèle seulement
 modele = "feu_arriere_munier"
 lu = "plan : « Dir F.78m24M », étoile ; Pub 114 n° 8636 : « Grey tower, green top », 253 ft"
-[terre.amers."FR000002577300001"]   # cheminée Sud (PDM-LNDMRK-0001, étape 6) : sans modèle (cheminee_edf_le_havre non repris)
+[terre.amers."FR000002577300001"]   # cheminée Sud (PDM-LNDMRK-0001, étape 6) : modèle seulement
+# Décision d'ETDEL du 15/11/2026 : modèle de la cheminée posé sur les deux (« Oui, les deux »).
+modele = "cheminee_edf_le_havre"   # une cheminée ; de révolution : cap nul
 lu = "plan : « (250) CHY », symbole de cheminée ; Pub 191 § 5.10 : « Two conspicuous chimneys, 250m high »"
 [terre.amers."FR000014321700001"]   # tour radar de Port 2000 (PDM-LNDMRK-0002, étape 6) : sans modèle positionné
 lu = "plan : « Dir WRG », « Tr radar », étoile ; liste d'ETDEL : générique tour_radar_port, non posé"
@@ -2543,3 +2676,4 @@ darse = [604500, 467800, 610000, 469800, 1.2]     # CIM, Port 2000
 "PDM-LNDMRK-0001 | SORIND" = "décision d'ETDEL du 15/11/2026 : cheminée Sud, sommet estimé (sol + structure)"
 "PDM-LNDMRK-0001 | ecart" = "décision d'ETDEL du 15/11/2026 : cheminée Sud, sommet estimé (sol + structure)"
 "PDM-LNDMRK-0001 | ecart_motif" = "décision d'ETDEL du 15/11/2026 : cheminée Sud, sommet estimé (sol + structure)"
+"PDM-LNDMRK-0001 | x3d_modele" = "décision d'ETDEL du 15/11/2026 : modèle de la cheminée posé sur les deux"
