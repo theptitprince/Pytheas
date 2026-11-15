@@ -3,8 +3,8 @@
 #   --serveur ADRESSE      adresse du serveur de simulation (127.0.0.1)
 #   --port-tcp N           port TCP du serveur (47300)
 #   --port-udp N           port UDP attendu (47301) ; le port_udp du message bienvenue fait foi
-#   --plein-ecran          démarre en plein écran (0.16.0 : Phileas Vue y démarre d'office)
-#   --fenetre              (0.16.0) Phileas Vue en fenêtre, pas en plein écran (essais, captures)
+#   --plein-ecran          démarre en plein écran (0.31.0 : sinon en fenêtre ; un écran de cabine suit sa place)
+#   --fenetre              (0.16.0) jamais en plein écran, même si la place de cabine le demande (essais, captures)
 #   --poste NOM            (0.16.0) nom du PC annoncé au serveur (défaut : nom de l'ordinateur) : le poste instructeur
 #                          liste les fenêtres par cabine et par PC
 #   --numero N             (0.16.0) numéro de la fenêtre sur ce PC (défaut 1 ; plusieurs fenêtres sur un PC : 1, 2…)
@@ -57,8 +57,9 @@
 #   --arc-panorama SPEC    (0.17.0) écrans de vue de toute la cabine (même forme) : arc de l'onglet Vue
 #   --vue-liee             (0.17.0) vue liée aux autres vues du navire (panoramique sur plusieurs PC : point de vue,
 #                          regard et jumelles changent ensemble)
-#   --configuration        (0.17.0) écran de cabine piloté par le serveur : la fenêtre se met en plein écran sur son écran
-#                          (--ecran, sinon celui où elle s'ouvre), s'annonce, affiche son grand numéro en mode
+#   --configuration        (0.17.0) écran de cabine piloté par le serveur : la fenêtre s'ouvre sur son écran (--ecran,
+#                          sinon celui où elle s'ouvre ; 0.31.0 : plein écran ou fenêtre selon sa place, à l'affectation),
+#                          s'annonce, affiche son grand numéro en mode
 #                          configuration et prend la place, les rôles, le navire et la vue que l'instructeur lui donne
 #                          au configurateur (mode simulation) ; sans --role ni autre option, un exécutable exporté qui
 #                          a déjà été écran de cabine le redevient de lui-même (serveur gardé)

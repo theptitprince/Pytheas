@@ -2395,6 +2395,8 @@ static func _canonique_place(o: Dictionary, ch: String, l: Lecteur) -> Dictionar
 	# 0.31.0 : GPS et gyro dont la fenêtre de la place montre les mesures (GPS 1 ou 2, GYRO 1 ou 2).
 	c["gps"] = _numero_capteur(o, "gps", ch, l)
 	c["gyro"] = _numero_capteur(o, "gyro", ch, l)
+	# 0.31.0 (ETDEL, 15/11/2026) : fenêtre de la place en plein écran (faux : en fenêtre).
+	c["plein_ecran"] = _booleen_facultatif(o, "plein_ecran", false, ch, l)
 	return c
 
 
@@ -2445,6 +2447,7 @@ static func _canonique_affectation(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["portrait"] = _booleen_facultatif(m, "portrait", false, "", l)
 	c["gps"] = _numero_capteur(m, "gps", "", l)
 	c["gyro"] = _numero_capteur(m, "gyro", "", l)
+	c["plein_ecran"] = _booleen_facultatif(m, "plein_ecran", false, "", l)
 	return c
 
 

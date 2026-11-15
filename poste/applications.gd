@@ -2,7 +2,7 @@
 #
 # Deux applications exportées du même projet (décision d'ETDEL, consigne J9a § 1), chacune par un préréglage d'export
 # à fonction personnalisée (installation/export_presets.modele.cfg), comme « instructeur » :
-#   vue          Phileas-Vue.exe : la vue 3D (rôles vue3d et vue_conning), plein écran d'office, sans clavier ni souris
+#   vue          Phileas-Vue.exe : la vue 3D (rôles vue3d et vue_conning), plein écran selon sa place, sans clavier ni souris
 #                nécessaires, lançable plusieurs fois sur plusieurs PC ; la tout-en-un (vérité du serveur) y reste comme
 #                outil d'essai, signalée « OUTIL D'ESSAI » ;
 #   instruments  Phileas-Instruments.exe : conning et onglets, instruments, feux, signaux, vue (onglet), ECDIS
