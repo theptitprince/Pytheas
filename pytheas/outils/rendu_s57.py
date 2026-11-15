@@ -39,6 +39,10 @@ Commande (§ 7.16 : la carte marine de l'instructeur se refait depuis les cellul
 rend chaque cellule de `paquet/ecdis/ENC_ROOT` qui recoupe la zone en `paquet/carte/rendu_s57/<cellule>.json` (rôle
 publié `carte_s57`, les anciens rendus retirés) et tient à jour `paquet/empreinte.toml` (fichiers publiés, taille et
 SHA-256 de chaque fichier, empreinte globale), que le serveur publie aux postes au chargement de la zone.
+
+Zone livrée par le projet Monde (0.28.0, § 7.12.1 ; pas d'empreinte.toml) : le chargement de la zone rend les cellules
+de `ecdis/ENC_ROOT` dans le plan de la zone (Lambert Manche), en `carte/rendu_s57/<cellule>.json`, refaits quand la
+cellule ou le code du rendu change (`rendre_monde`) ; la commande ci-dessus ne fait alors que charger la zone.
 """
 
 from __future__ import annotations
@@ -46,6 +50,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 import tomllib
 from pathlib import Path
@@ -335,10 +340,12 @@ def rendre_paquet(nom_zone: str, journal=print) -> list[dict]:
     import tomli_w
 
     import pytheas
-    from pytheas.commun.bibliotheque import chemin_zone, dossier_paquet
+    from pytheas.commun.bibliotheque import FICHIER_MONDE, chemin_zone, dossier_paquet
     from pytheas.commun.zone import charger_zone
 
     zone = charger_zone(nom_zone)
+    if chemin_zone(nom_zone).name == FICHIER_MONDE:   # zone du monde : rendus faits au chargement (rendre_monde)
+        return [f for f in zone.paquet["fichiers"] if f["role"] == ROLE_CARTE_S57]
     paquet = dossier_paquet(chemin_zone(nom_zone))
     fichier_empreinte = paquet / "empreinte.toml"
     try:
@@ -380,6 +387,65 @@ def rendre_paquet(nom_zone: str, journal=print) -> list[dict]:
     entete = (f"# ETDEL © 2026 — empreinte du paquet de la zone « {zone.nom} » ; rendus S-57 et empreinte tenus par\n"
               "# python -m pytheas.outils.rendu_s57 : ne pas retoucher.\n")
     fichier_empreinte.write_text(entete + tomli_w.dumps(empreinte), encoding="utf-8", newline="\n")
+    return publies
+
+
+# --- Zone livrée par le projet Monde (§ 7.12.1) : cellules dans ecdis/ENC_ROOT, pas d'empreinte.toml ---------------
+FICHIER_CLES = "carte/cles_rendu_s57.json"   # clés des rendus d'une zone du monde (dérivé de Pytheas, jamais publié)
+
+
+def empreinte_code() -> str:
+    """SHA-256 du code qui fait un rendu (ce module, le lecteur et le catalogue S-57) : un rendu d'un autre code est
+    périmé."""
+    h = hashlib.sha256()
+    for nom in ("rendu_s57.py", "lecteur_s57.py", "catalogue_s57.py"):
+        h.update((Path(__file__).parent / nom).read_bytes())
+    return h.hexdigest()
+
+
+def rendre_monde(dossier: Path, plan, nom_zone: str, emprise: dict, journal=print) -> list[dict]:
+    """Rendus des cellules de `ecdis/ENC_ROOT` d'une zone du monde, dans le plan de la zone, écrits dans
+    `carte/rendu_s57/` et refaits quand ils manquent ou sont périmés (clé : SHA-256 de la cellule et `empreinte_code`,
+    notées dans FICHIER_CLES) ; les rendus de cellules retirées sont effacés, les fichiers livrés jamais touchés. Rend
+    les fichiers publiés de rôle carte_s57 (chemin, rôle, titre, échelle, taille, SHA-256), cellules triées."""
+    dossier = Path(dossier)
+    code = empreinte_code()
+    try:
+        cles = json.loads((dossier / FICHIER_CLES).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cles = {}
+    anciennes = cles.get("cellules", {}) if cles.get("code") == code else {}
+    cellules, publies = {}, []
+    for chemin_cellule in chercher_cellules(dossier / DOSSIER_CELLULES):
+        relatif = f"{DOSSIER_RENDUS}/{chemin_cellule.stem}.json"
+        sha = empreinte_fichier(chemin_cellule)
+        cle = anciennes.get(chemin_cellule.name)
+        if cle is None or cle.get("sha256") != sha or (cle.get("titre") is not None and not (dossier / relatif).is_file()):
+            temporaire = dossier / f"{relatif}.tmp"
+            try:
+                resume = convertir(chemin_cellule, plan, temporaire, nom_zone, emprise)
+                if resume is not None:
+                    os.replace(temporaire, dossier / relatif)
+            except (ValueError, OSError) as panne:
+                journal(f"{chemin_cellule.name} : illisible ({panne}), ignorée")
+                continue
+            cle = ({"sha256": sha, "titre": None, "echelle": 0} if resume is None else
+                   {"sha256": sha, "titre": resume["titre"] or resume["nom"], "echelle": int(resume["echelle"])})
+            journal(f"Rendu S-57 : {chemin_cellule.name} " + ("hors de la zone, ignorée" if resume is None else
+                                                               f"→ {relatif} ({resume['objets']} objets)"))
+        cellules[chemin_cellule.name] = cle
+        if cle["titre"] is not None:
+            chemin = dossier / relatif
+            publies.append({"chemin": relatif, "role": ROLE_CARTE_S57, "titre": cle["titre"], "echelle": cle["echelle"],
+                            "taille": chemin.stat().st_size, "sha256": empreinte_fichier(chemin)})
+    gardes = {p["chemin"] for p in publies}
+    for ancien in (dossier / DOSSIER_RENDUS).glob("*.json"):
+        if f"{DOSSIER_RENDUS}/{ancien.name}" not in gardes:
+            ancien.unlink()
+    if cellules != anciennes or cles.get("code") != code:
+        (dossier / FICHIER_CLES).parent.mkdir(parents=True, exist_ok=True)
+        (dossier / FICHIER_CLES).write_text(json.dumps({"code": code, "cellules": cellules}, indent=1, sort_keys=True),
+                                            encoding="utf-8", newline="\n")
     return publies
 
 

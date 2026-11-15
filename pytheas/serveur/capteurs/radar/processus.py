@@ -475,7 +475,8 @@ def ecart_accord(exercice: _Exercice, reglages: Reglages, heure: float) -> float
 def preparer_exercice(numero: int, donnees: dict) -> _Exercice:
     """Exercice du processus radar : grille fabriquée depuis la zone vue par le radar."""
     monde = donnees["monde"]
-    vide = not (monde["terres"] or monde["batiments"] or monde["amers"] or monde["ouvrages"])
+    vide = not (monde["terres"] or monde["batiments"] or monde["amers"] or monde["ouvrages"]
+                or monde.get("relief") is not None)
     grille = None if vide else construire_grille(monde)
     return _Exercice(numero, donnees, grille, donnees["antennes"], dict(donnees["navires"]))
 
