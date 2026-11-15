@@ -25,14 +25,17 @@ Méthode, tout depuis OSM, source principale du thème (§ 7.4.1) :
   point au tronçon le plus proche (limite sur la bissectrice entre deux tronçons qui se suivent) ; le reste des terres n'a pas de cote, son relief viendra du MNT maître (étape 4).
 CATSLC n'est donné que là où OSM le dit : digues, et quai (CATSLC 6, avec son nom) pour un tronçon d'ouvrage qui suit
 une voie man_made=quay ; noms, catégories des autres quais et perrés se saisissent à la main.
-Une cale se saisit à la main en surface SLCONS_A de CATSLC 12 ou 13, en eau, accolée au contour terre par sa tête.
+Une cale se saisit à la main, ou par [[squelette.ouvrages]] (contour sans terre), en surface SLCONS_A de CATSLC 12
+ou 13, en eau, accolée au contour terre par sa tête.
 Appontements sur pieux et pontons (man_made=pier) ne sont pas du squelette terre/mer : ils viennent avec les postes.
 Corrections du premier jet par la fiche ([[squelette.corrections]], détail en tête de la table dans la fiche de
 port_2000), dans une zone chacune : contour terre donné par une ligne (quai redressé, pied d'un talus d'enrochement
 relevé là où OSM s'en écarte, terre à gauche ; ses sommets bornent les tronçons de cote), ou par la courbe de la PM du
 coefficient 95 du MNT (côte naturelle seulement : une digue ou une rive en talus d'enrochement a son trait au pied de
 l'enrochement, § 7.6.3) ; classe, CATSLC et nom du contour de la zone ; cote donnée (ouvrage ni mesuré ni coupé) ;
-objets marqués `ecart` avec le motif.
+objets marqués `ecart` avec le motif. Avec `digue = true`, la terre de la zone, après les corrections, est une digue
+(SLCONS_A et sa terre, cotées comme une digue d'OSM ; CATSLC et nom de la correction) : digue qu'OSM ne porte que dans
+le trait de côte (Antifer).
 Plans d'eau à régime propre de la fiche ([[plans_eau]] : nom, voie OSM ou zone, régime, niveau ; § 7.6.6) : couche
 plans_eau, l'eau du squelette dans le plan d'eau OSM, ou dans la zone (contour) que la fiche lui donne.
 Ouvrages qu'OSM ne donne pas et que la fiche ajoute ([[squelette.ouvrages]] : passerelles d'un terminal) : écrits au
@@ -264,6 +267,11 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
     zones = [zone_de(c, voies) for c in corrections]
     if corrections:
         terres, digues = corriger(fiche, zones, terres, digues, emprise)
+    for k, zone in enumerate(zones):   # digue que la fiche déclare dans la terre d'OSM (rang -1 - k au lieu d'une voie)
+        if corrections[k].get("digue"):
+            terre = shapely.union_all(terres)
+            digues += [(-1 - k, g) for g in morceaux(shapely.intersection(terre, zone, grid_size=PRECISION), 2)]
+            terres = [g for g in morceaux(shapely.difference(terre, zone, grid_size=PRECISION), 2) if g.area >= AIRE_MIN]
 
     # --- Simplification d'une seule couverture : terres, digues et eau, la limite du patch gardée telle quelle.
     eau = morceaux(shapely.difference(emprise, shapely.union_all([*terres, *(g for _, g in digues)]),
@@ -357,14 +365,16 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
     domaine = shapely.intersection(shapely.union_all(terres), ruban)
     limites = [shapely.intersection(shapely.boundary(shapely.coverage_union_all(cellules[rangs == k])), domaine)
                for k in np.unique(rangs)]
-    bouts = shapely.multipoints(np.concatenate([shapely.get_coordinates(shapely.boundary(c)) for c in cotes]))
+    bouts = shapely.multipoints(np.concatenate([np.empty((0, 2)), *(shapely.get_coordinates(shapely.boundary(c))
+                                                                     for c in cotes)]))   # garde : aucun ouvrage coté
     aretes, milieux, faces, dedans = nouer([*shapely.boundary([*terres, *formes_digues, ruban]),
                                             *shapely.snap(limites, bouts, 2 * PRECISION),
                                             *(ligne for _, ligne in jetees)])
     libre = shapely.contains(shapely.union_all(terres), dedans)
     proche = rangs[shapely.STRtree(graines).nearest(dedans)]
     sans = proche < 0
-    proche[sans] = np.nanargmin([shapely.distance(ligne, dedans[sans]) for ligne in cotes], axis=0)
+    if any(not c.is_empty for c in cotes):   # garde : sans ouvrage coté, pas de bande
+        proche[sans] = np.nanargmin([shapely.distance(ligne, dedans[sans]) for ligne in cotes], axis=0)
     en_bande = libre & shapely.contains(ruban, dedans)
     parties = [(rang, g) for rang in np.unique(proche[en_bande])
                for g in morceaux(shapely.coverage_union_all(faces[en_bande & (proche == rang)]), 2)]
@@ -426,10 +436,11 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
             objet("LNDARE_A", bandes[rang], f"{source} ; bande de quai de {BANDE:.0f} m", x3d_hauteur=hauteur,
                   **{c: v for c, v in (nom | champs).items() if c != "CATSLC"})
     for (voie, _), forme, (hauteur, genre) in zip(digues, formes_digues, cretes):
-        etiquettes = voies[voie][0]
-        trace, champs = corrige(max((k for k, c in enumerate(corrections) if c.get("voie") == voie), default=-1))
+        etiquettes = voies[voie][0] if voie > 0 else {"man_made": "breakwater"}   # digue de la fiche : CATSLC à elle
+        trace, champs = corrige(-1 - voie if voie < 0 else max(
+            (k for k, c in enumerate(corrections) if c.get("voie") == voie), default=-1))
         commun = {"OBJNAM": etiquettes.get("name"), "x3d_hauteur": hauteur} | champs
-        source = f"OSM way/{voie}" + (f" ; emprise {trace}" if trace else "") + (
+        source = (f"OSM way/{voie}" + (f" ; emprise {trace}" if trace else "") if voie > 0 else trace) + (
             f" ; cote {relief.name}/{genre}" if hauteur is not None else "")
         objet("LNDARE_A", forme, source, **{c: v for c, v in commun.items() if c != "CATSLC"})
         objet("SLCONS_A", forme, source, **({"CATSLC": CATSLC[etiquettes["man_made"]]} | commun))
@@ -489,25 +500,25 @@ def controler(chemin: Path, fiche: dict, emprise) -> None:
                         for i in sorted(cotes)))
     ok(cotes == fiche["terre_pleins"],
        f"{len(cotes)} terre-pleins et digues : cotes du maître et de la fiche concordantes, de "
-       f"{min(cotes.values()):.2f} à {max(cotes.values()):.2f} m NM")
+       f"{min(cotes.values(), default=np.nan):.2f} à {max(cotes.values(), default=np.nan):.2f} m NM")
 
 
 def ajouter(chemin: Path, fiche: dict) -> None:
     """Ouvrages que la fiche ajoute au squelette ([[squelette.ouvrages]]), écrits au maître sous leur identifiant à la
     place de ce qu'il y portait : une ligne (SLCONS_L : `ligne`, `cote`), ou une surface (SLCONS_A : `contour`) et sa
-    terre de même emprise (LNDARE_A : `terre`), toutes deux à la cote de [terre_pleins]. Rien n'est écrit quand le
-    maître les porte déjà tels quels."""
+    terre de même emprise (LNDARE_A : `terre`), toutes deux à la cote de [terre_pleins], ou une cale (surface sans
+    `terre`, en eau, à la `cote` de sa tête). Rien n'est écrit quand le maître les porte déjà tels quels."""
     from outils.monde_s57.fonds import lire   # imports tardifs : fonds et navigation importent ce module
     from outils.monde_s57.navigation import ecrire, lire_ids
     voulus = {"SLCONS_L": [], "SLCONS_A": [], "LNDARE_A": []}
     for o in fiche.get("squelette", {}).get("ouvrages", []):
         surface = "contour" in o
         commun = {"geometry": shapely.Polygon(o["contour"]) if surface else shapely.LineString(o["ligne"]),
-                  "x3d_hauteur": fiche["terre_pleins"][o["terre"]] if surface else o["cote"], "SORIND": o["source"],
+                  "x3d_hauteur": fiche["terre_pleins"][o["terre"]] if "terre" in o else o["cote"], "SORIND": o["source"],
                   "SORDAT": o["date"], "ecart": True, "ecart_motif": o["motif"]}
         voulus["SLCONS_A" if surface else "SLCONS_L"].append(
             commun | {"id_monde": o["id"], "CATSLC": o["catslc"], "INFORM": o["quoi"]})
-        if surface:
+        if "terre" in o:
             voulus["LNDARE_A"].append(commun | {"id_monde": o["terre"]})
     au_maitre = {table: {o["id_monde"]: o for o in lire(chemin, table)} for table in voulus}
     if all(o["id_monde"] in au_maitre[table] and all(

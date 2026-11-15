@@ -1,0 +1,557 @@
+# ETDEL © 2026 — fiche de la zone Antifer (docs/30_monde.md, § 7.8.1, étapes 1 et 2)
+# Zone à part, ses propres tuiles ; les zones le_havre et port_2000 et la base ne sont pas touchées (décision d'ETDEL du
+# 15/11/2026). Port pétrolier d'Antifer : digue (Pub 114 n° 8708 « Maurice Thieullent »), plan d'eau ouvert au
+# Sud-Ouest, appontement sur pieux, terminal au pied de la falaise, port de service au Sud, plage d'Antifer ; à terre,
+# la falaise et le plateau jusqu'à la limite, la valleuse au-dessus de la racine de la digue. Chenal d'accès coupé en
+# travers à 3 km du bout de la route recommandée du SHOM, le reste à la base (§ 7.5.1). Tables des étapes 1 et 2 ;
+# celles des étapes suivantes viendront avec elles.
+
+[zone]
+# Identifiants ANT-<classe>-<numéro> (§ 7.3.7). Trois majuscules sans chiffre (la recette cherche [A-Z]{3}-,
+# outils/monde_recette/recette.py), distinct de LHV, PDM, SES, ESS et BASE.
+code = "ANT"
+nom = "Antifer"
+
+[emprise]
+# Mètres Lambert Manche. Rectangle englobant, calé sur la grille de tuiles de 1 km (§ 7.5.2) : tuiles i = 601 à 608,
+# j = 489 à 493 (40 tuiles) ; il porte les grilles (MNT maître). Coins en WGS84 (module géo) : 49,64263° N 0,06532° E
+# au Sud-Ouest, 49,68618° N 0,17746° E au Nord-Est. Aucune tuile commune avec le_havre ni port_2000.
+x_min = 601000
+x_max = 609000
+y_min = 489000
+y_max = 494000
+# Limite du patch (§ 7.5.1), dans le sens des aiguilles d'une montre depuis le Nord-Ouest : contour B de la préparation,
+# validé par ETDEL le 15/11/2026, repris tel quel (aucun sommet ne contrevient au § 7.5.1 : pleine eau, plateau, estran ;
+# aucun quai longé, aucun bâtiment ni réservoir de la BD TOPO coupé, 24 m au plus près). Chenal coupé en travers à
+# d = 3 000 m du bout Est de la route recommandée du SHOM (RECTRC FR000003327900003, 604 808,55 / 490 476,44 ;
+# d compté vers le large, à 127,5°), bande de −1 500 m (Sud-Ouest) à +1 100 m (Nord-Est) de l'axe (ESTIME, zone de garde
+# du SHOM comprise au Sud-Ouest). La limite passe deux fois la falaise, sans autre choix : au Nord en travers, au Sud en
+# descendant sur la plage ; là, le relief du patch (LiDAR HD) touche le RGE ALTI de l'extérieur.
+# Motif de chaque sommet : OSM (extrait du 02/11/2026 : trait de côte, plage), BD ORTHO, relief (RGE ALTI du décor à
+# 2 m, altitudes NGF-IGN69) ; vue de chaque sommet à terre sur la BD ORTHO à 20 cm ; bâti : bâtiments et réservoirs de la BD TOPO.
+# Surface 1 940 ha : eau et estran 1 679 ha, terre 261 ha dont la digue 14,4 ha (trait de côte OSM). Limite à terre
+# 4 568 m, de 607 802 / 492 550 (passage Nord) à 607 320 / 489 382 (passage Sud). 16,3 km du patch le_havre, 17,2 km
+# de port_2000.
+contour = [
+    [603048.40, 493143.20],   # pleine eau ; axe du chenal d = 3 000 m, écart +1 100 m ; 2 293 m de la côte
+    [603851.90, 492550.00],   # pleine eau ; d = 2 001 m, écart +1 100 m ; 1 304 m de la côte. Le côté suivant passe à 354 m
+                              # au Nord de la digue, puis traverse la falaise au passage Nord (côte à 607 802 / 492 550)
+    [608060.00, 492550.00],   # plateau, champ (BD ORTHO 20 cm), 108,8 m, 246 m derrière le trait de côte ; bâti à 103 m
+    [608060.00, 492300.00],   # plateau, prairie, ruines de blockhaus à 30 à 60 m (BD ORTHO), 110,3 m ; bâti à 52 m (côté qui y mène : 49 m)
+    [608650.00, 491900.00],   # plateau au Nord de la valleuse, derrière son hameau, champ, 104,1 m ; bâti à 387 m (côté qui y
+                              # mène : 52 m)
+    [608650.00, 490850.00],   # plateau au Sud de la valleuse, lisière d'un bois, 96,6 m ; bâti à 54 m. Le côté qui y mène traverse la valleuse
+                              # en travers, à 0,9 km de la côte (fond à 55,7 m), à 40 m du bâti au plus près
+    [607900.00, 490550.00],   # plateau, champ, 103,4 m ; bâti à 340 m (côté qui y mène : 24 m, plus près point de toute la limite)
+    [607900.00, 490300.00],   # plateau, à l'Ouest de la route de la valleuse d'accès au port, champ, 107,5 m ; bâti à 230 m
+    [607870.00, 489700.00],   # plateau au Nord de Saint-Jouin-Bruneval, champ, 110,5 m ; bâti à 136 m (côté qui y mène : 95 m)
+    [607560.00, 489560.00],   # bord de la falaise, prairie, 96,4 m, 212 m du trait de côte ; bâti à 64 m. Le côté suivant descend la
+                              # falaise (passage Sud, côte à 607 320 / 489 382), à 31 m du bâti au plus près
+    [607250.00, 489330.00],   # estran au pied de la falaise, au Sud-Ouest de la plage d'Antifer (galets, OSM way/173045886),
+                              # 62 m au large du trait de côte, galets mouillés (BD ORTHO), −0,50 m (−0,96 m au-dessus du NM)
+    [606600.00, 489200.00],   # pleine eau, 639 m au large de la plage
+    [603917.60, 489269.70],   # pleine eau ; axe du chenal d = 0 m, écart −1 500 m ; 2 136 m de la côte
+    [601504.10, 491051.50],   # pleine eau ; d = 3 000 m, écart −1 500 m ; 3 242 m de la côte
+]
+
+[echelles]
+# Bandes d'usage produites pour la zone et échelle de compilation (§ 7.3.5 ; config/region_manche.toml), comme au pilote.
+u5 = 12000   # port
+u4 = 45000   # approche
+
+[s57]
+# Cellule de port (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX5ANTIF.000. Règle du pilote : les
+# 5 caractères nomment le port (LEHAV), ceux de l'approche portent l'abréviation de la zone suivie de APP (LHAPP ; Port
+# 2000 : P2000, P2APP). Noms ESTIME (choix) : « ANTIF » et « ANAPP », distincts de ceux des autres zones.
+cellule = "ANTIF"
+cellule_u4 = "ANAPP"   # XX4ANAPP.000
+# Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
+edition = 1
+date = 2026-11-15
+
+[mnt]
+pas_m = 5   # grille d'altitude d'un port (§ 7.3.6) : 1 600 × 1 000 mailles
+
+[niveaux]
+# Mètres par rapport au niveau moyen, zéro du monde 3D (§ 7.3.4). ZH et PM du coefficient 95 : surfaces du monde simulé
+# tirées des scénarios de marée (maree/ZH.f32, maree/PM95.f32, maille de 1,5 km, interpolation bilinéaire de
+# maree/evaluation.py), lues au site ; outils/monde_s57/fonds.py contrôle que la fiche et les surfaces concordent.
+# Zéro propre au port (décision d'ETDEL du 15/11/2026) : site « Le Havre-Antifer (Terminal pétrolier) » des Références
+# Altimétriques Maritimes, dans le contour (607 098 / 489 937, port de service). Une seule valeur pour tout le patch.
+# Surfaces lues sur une grille de 25 m dans le contour :
+#   ZH   de −4,559 (plage, 607 292 / 489 362) à −4,514 (large, Nord-Ouest, 603 042 / 493 112), médiane −4,543 ;
+#   PM95 de +3,198 (large, Sud-Ouest, 601 517 / 491 062) à +3,279 (plateau, 608 042 / 492 538), médiane +3,235 ;
+#   eau seule : ZH −4,559 à −4,514, PM95 +3,198 à +3,278.
+# Écart maximal de la surface à la valeur de la fiche : ZH 4,6 cm, PM95 4,2 cm.
+site = [49.65, 0.15]   # latitude, longitude du site RAM (RAM.csv, au 0,01°) : ZH −4,556, PM95 +3,237
+zh = -4.56        # zéro hydrographique : BM du coefficient 120
+pm95 = 3.24       # PM du coefficient 95 : trait de côte et référence des hauteurs
+# Rattachement des sources au niveau moyen, par ce même site. SHOM, Références Altimétriques Maritimes, édition 2025
+# (sources/telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv), ligne « Le Havre-Antifer (Terminal pétrolier) » :
+# au-dessus du zéro hydrographique réel, PMVE 8,10 m, NM 4,87 m, PBMA 0,44 m ; ZH réel à −4,41 m NGF-IGN69 (repère du
+# Grouin, SHOM, 1990). Le ZH du monde (−4,56) est 0,31 m au-dessus du ZH réel (−4,87), sa PM du coefficient 95 0,01 m
+# au-dessus de la PMVE réelle (3,23) ; il est 0,23 m sous celui du Havre (−4,79). Pub 191 : MSL 4,87 m.
+# Raccord au reste du monde (condition d'ETDEL) : la base ramène le relief au niveau moyen par un niveau en IGN69
+# interpolé entre les sites rattachés des RAM, à l'inverse du carré de la distance (outils/monde_socle/base_fonds.py,
+# copie de travail de la base au 15/11/2026, fonctions sites_ram et niveau_moyen) ; sur le rectangle d'Antifer elle
+# emploie de 0,450 à 0,479 m (médiane 0,462), 0,459 à 0,461 m le long de la limite à terre, 0,460 m au site : écart à
+# nm_ign69 de 2 mm au plus à la limite à terre, 1,9 cm au plus dans le rectangle.
+nm_ign69 = 0.46   # altitude NGF-IGN69 du niveau moyen : −4,41 + 4,87 ; cote NM = altitude IGN69 − 0,46
+pbma_nm = -4.43   # cote des PBMA réelles : 0,44 − 4,87 ; cote NM = altitude au-dessus des PBMA − 4,43
+zh_carte = -4.87  # zéro hydrographique réel, celui des cartes SHOM : cote NM = −4,87 − profondeur lue sur la carte
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait de la baie de Seine tiré de l'extrait Geofabrik haute-normandie-261102, état du 02/11/2026
+# 21:21 UTC, ODbL 1.0 : trait de côte, plans d'eau, plage, appontement (source principale du thème, § 7.4.1). La digue
+# n'y a pas d'étiquette d'ouvrage : elle est dans le trait de côte (way/223580024).
+osm = "telechargements/osm_overpass/baie_de_seine_overpass.json"
+# IGN, LiDAR HD, MNT et MNS à 1 m (altitudes NGF-IGN69), Licence Ouverte 2.0 : extrait de la Géoplateforme du
+# 15/11/2026 sur la boîte [relief], par python -m outils.monde_s57.telecharger_lidar antifer (accord permanent
+# d'ETDEL), une bande.
+relief = "telechargements/ign_lidar_hd_antifer"
+# IGN, BD ORTHO, extrait de la Géoplateforme du 03/11/2026, Licence Ouverte 2.0, dalles de 2 km, maille d'environ
+# 1 m : fond des aperçus et contrôle à l'œil du squelette (§ 7.4.1).
+ortho = "telechargements/ign_decor_baie_de_seine"
+# IGN, BD ORTHO à 20 cm (ORTHOIMAGERY.ORTHOPHOTOS), Lambert-93, dalles de 400 m, Licence Ouverte 2.0, téléchargée le
+# 15/11/2026 (accord d'ETDEL du 15/11/2026) par python -m outils.monde_socle.telecharger ign_bd_ortho_antifer :
+# relevés à la fiche (squelette, appontement, ducs-d'Albe, port de service). Seulement sur les terres du contour,
+# digue comprise, et l'appontement, 100 m autour ; pas sur la pleine eau, où la carte du SHOM prime.
+ortho_20cm = "telechargements/ign_bd_ortho/antifer"
+# Coin Sud-Ouest (m Lambert-93) de chaque dalle de 400 m retenue : celles qui touchent les terres du contour (trait de
+# côte OSM, digue comprise) et l'appontement (OSM man_made=pier, way/156976526 et way/750782400 et les petits appontements
+# du port de service) élargis de 100 m ; 56 dalles, dont 2 pour l'appontement seul. Lu par outils/monde_socle/telecharger.py.
+ortho_20cm_dalles = [
+    [491600, 6954800], [491600, 6955200], [491600, 6955600], [492000, 6955200], [492000, 6955600], [492000, 6956000],
+    [492400, 6955200], [492400, 6955600], [492400, 6956000], [492800, 6955200], [492800, 6955600], [492800, 6956000],
+    [493200, 6955600], [493200, 6956000], [493600, 6953600], [493600, 6954000], [493600, 6955200], [493600, 6955600],
+    [493600, 6956000], [494000, 6952800], [494000, 6953200], [494000, 6953600], [494000, 6954000], [494000, 6954400],
+    [494000, 6954800], [494000, 6955200], [494000, 6955600], [494400, 6952800], [494400, 6953200], [494400, 6953600],
+    [494400, 6954000], [494400, 6954400], [494400, 6954800], [494400, 6955200], [494400, 6955600], [494400, 6956000],
+    [494800, 6953200], [494800, 6953600], [494800, 6954000], [494800, 6954400], [494800, 6954800], [494800, 6955200],
+    [494800, 6955600], [494800, 6956000], [494800, 6956400], [495200, 6954000], [495200, 6954400], [495200, 6954800],
+    [495200, 6955200], [495200, 6955600], [495200, 6956000], [495200, 6956400], [495600, 6954400], [495600, 6954800],
+    [495600, 6955200], [495600, 6955600],
+]
+# IGN, RGE ALTI de ce même dossier (mnt/, altitudes NGF-IGN69, extrait du 03/11/2026) : relief hors du contour du
+# patch, dans le rectangle, là où le LiDAR HD n'est pas employé.
+# Mesuré le 15/11/2026 : au pied des falaises il est faux (aplat à +93,5 m au Nord, rampe lissée au Sud), LiDAR HD
+# − ce RGE ALTI de −23 m en médiane sur les 100 m de limite du passage Sud ; le RGE ALTI à 5 m de la base
+# (telechargements/ign_rge_alti/baie_de_seine) suit le LiDAR HD (+0,11 m en médiane le long de la limite à terre).
+relief_large = "telechargements/ign_decor_baie_de_seine"
+# Pas de Litto3D (décision d'ETDEL du 15/11/2026 : la carte du SHOM prime sur l'estran ; ses dalles s'arrêtent d'ailleurs
+# au Sud de y L93 = 6 940 km). Clé « fonds » absente : outils/monde_s57/fonds.py la lit (sources(), l. 211) et appelle
+# rasterio.merge.merge sur ses dalles qui touchent l'emprise (l. 214), ce qui exige la clé et au moins une dalle.
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, altitudes au-dessus des PBMA, Licence
+# Ouverte 2.0 : le large et le relief entre les isobathes de la carte (20 à 28 m sous le ZH sur l'axe du chenal).
+large = "telechargements/shom_homonim_atlantique"
+# IGN, LiDAR HD, MNS et MNT à 0,5 m dans des fenêtres autour des amers (index.json du dossier), Licence Ouverte 2.0,
+# téléchargé les 07 et 08/11/2026 (registre : ign_lidar_hd_amers) : sommet et sol des amers (étape 7) ; 11 fenêtres
+# sur Antifer, aucune sur les quatre réservoirs-amers du terminal.
+amers = "telechargements/ign_lidar_hd_amers"
+# Bibliothèque 3D d'ETDEL (§ 7.9.3, § 7.11.1) : modèle et cap des amers (étape 7). Lecture seule, jamais diffusée.
+bibliotheque = "bibliotheque_3d_ancienne"
+# IGN, BD TOPO, thèmes bâtiment et réservoir (bdtopo/ de ce dossier : dalles GeoJSON, extrait de la Géoplateforme du
+# 03/11/2026, Licence Ouverte 2.0) ; MNS et MNT à 2 m du même dossier (étape 7, [terre.bati]).
+bati = "telechargements/ign_decor_baie_de_seine"
+# Sources de l'étape 2 sans clé ici, déjà là : SHOM Balisage maritime (édition du 17/06/2026), Épaves et obstructions,
+# Informations portuaires (2021), Réglementation de la navigation (2021 : chenaux, route recommandée, alignement),
+# Références Altimétriques Maritimes (2025) ; NGA Pub 114 (capture du 14/09/2026) et Pub 191 (capture du 07/12/2024).
+# Carte marine : le service RasterMarine n'a pas de plan d'Antifer (relevé du 15/11/2026 : aucune dalle au niveau 10,
+# carte trouée sur la digue aux niveaux 9 et 8). Décision d'ETDEL du 15/11/2026 : la carte vient de sa collection
+# (etdel/cartes_shom, fichier 03-LaHeve-StValery, niveau 14, 6,2 m par pixel au sol), recalée par
+# python -m outils.monde_s57.carte_mbtiles etdel/carte_shom_antifer (carte.tif à 5 m, recalage contrôlé sur le
+# balisage vectoriel du SHOM) : contrôle d'ensemble du squelette, puis image de [fonds.carte] à l'étape 4.
+
+[relief]
+# Boîte du relief téléchargé, en mètres Lambert Manche : les terres du contour (trait de côte OSM, digue comprise)
+# élargies de 100 m ; pas en mètres. 4 117 × 3 369 mailles : une bande (le service rend 5 010 pixels au plus de côté).
+boite = [604633, 489281, 608750, 492650]
+pas_m = 1.0
+
+[apercus]
+# Vues pour la relecture (build/apercus/antifer/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas
+# de l'image en mètres. Choix ESTIME, cadrés sur le trait de côte OSM, la plage et les appontements OSM, les réservoirs
+# de la BD TOPO. La BD ORTHO employée ([sources].ortho) a une maille d'environ 1 m.
+ensemble = [600900, 488900, 609100, 494100, 4.0]
+digue_tete = [604350, 490950, 605350, 491750, 1.0]     # musoir, feu Q.R (604 759 / 491 263)
+digue_coude = [604750, 491750, 605750, 492400, 1.0]    # coude Nord-Ouest (605 130 / 492 115)
+digue_racine = [606250, 491050, 607550, 492300, 1.0]   # coude Nord-Est et racine au pied de la falaise
+appontement = [605350, 491300, 606150, 492300, 1.0]    # appontement sur pieux (OSM way/156976526 et way/750782400)
+terminal = [607000, 490300, 607900, 491350, 1.0]       # terre-plein et réservoirs au pied de la falaise
+port_service = [606650, 489700, 607500, 490500, 1.0]   # jetée, appontements et pontons du port de service
+plage = [607050, 489150, 607650, 490050, 1.0]          # plage d'Antifer (OSM way/173045886)
+passage_nord = [607450, 492250, 608350, 492850, 1.0]   # limite sur la falaise, côte à 607 802 / 492 550
+passage_sud = [607000, 489000, 607850, 489800, 1.0]    # limite sur la falaise, côte à 607 320 / 489 382
+
+# Étape 3, squelette terre/mer (outils/monde_s57/squelette.py ; § 7.6.3, § 7.8.1) : premier jet d'OSM (extrait du
+# 02/11/2026), corrigé par les tables qui suivent ; tout ce qui s'écarte d'OSM est marqué `ecart` au maître, avec son
+# motif. Mesures : BD ORTHO à 20 cm ([sources].ortho_20cm), LiDAR HD à 1 m ([sources].relief), Lambert Manche.
+# Corrections du premier jet, dans l'ordre (clés : en tête de la même table dans config/zones/port_2000.toml). Clé de
+# plus : `digue = true`, la terre de la zone, après toutes les autres corrections, est une digue (SLCONS_A et sa terre,
+# cote au quantile 90 % du MNT sur son emprise, § 7.6.3), avec la CATSLC et le nom de la correction ; une digue en
+# tronçons de cote homogène est une correction par tronçon. OSM ne porte la digue et les deux jetées du port de service
+# que dans le trait de côte (way/223580024, cadastre de 2013), sans man_made=breakwater.
+# Pied des talus d'enrochement (consigne permanente d'ETDEL du 13/11/2026, § 7.6.3) : méthode de Port 2000, relevé tous
+# les 5 m sur la BD ORTHO à 20 cm, en travers, de 4 m côté terre vers l'eau, premier passage de 1,6 m sombre (seuil à
+# 40 % entre les blocs secs, 2 à 6 m côté terre, et l'eau, 15 à 25 m côté eau) ; écart = pied − OSM, positif vers l'eau.
+# Digue : OSM au pied (médiane +0,0 m sur 548 stations à 10 m), sauf la face intérieure de la branche Nord-Est (+2,8 m,
+# 49 % au-delà de 3 m, toujours vers l'eau : 10 % à +0,6 m) et la face extérieure de la racine (+2,6 m, 48 %) : relevées.
+# Jetée Ouest du port de service, face extérieure : +5,3 m (62 %) ; jetée Sud, faces Nord et musoir : +3,0 m (57 %) ;
+# rive Est du bassin : +1,7 m (45 %, jusqu'à 8 à 11 m dans sa moitié Sud, vu sur la BD ORTHO) : relevées. Ligne relevée :
+# pied lissé par médiane glissante sur 50 m, ramené aux sommets OSM des deux bouts, simplifié à 1,5 m.
+# Ailleurs OSM est gardé : face intérieure de la jetée Ouest (−1,6 m), rive du terminal (OSM au bord des blocs secs et
+# clairs ; la mesure, de +8 à +14 m, y franchit une bande de blocs sombres couverts d'algues jusqu'à l'eau du jour).
+# Côte naturelle (§ 7.6.3) : galets au pied de la falaise et dans l'anse au Nord de la racine, plage de galets au pied
+# intérieur de la racine, plage d'Antifer : courbe de la PM du coefficient 95 du MNT LiDAR HD ; bande de 50 m côté mer
+# et 25 m côté terre autour du trait de côte OSM, bouts francs.
+
+[[squelette.corrections]]
+quoi = "Côte Nord : anse et pied de la falaise, galets"
+# OSM (way/223580024 et way/223142470) suit l'eau du jour de la photo sur les galets ; la courbe de la PM du coefficient
+# 95 est au pied de la falaise ou sur la plage (écart à OSM : voir le compte rendu de l'étape 3).
+zone = [[607825.7, 492570.2], [607837.1, 492440.1], [607830.9, 492400.8], [607818.4, 492377.3], [607810.4, 492348.5],
+        [607796.5, 492310.3], [607786.2, 492290.0], [607768.2, 492265.4], [607774.8, 492242.1], [607780.1, 492197.7],
+        [607780.2, 492175.2], [607778.7, 492168.7], [607784.2, 492058.9], [607800.6, 491941.9], [607799.8, 491931.1],
+        [607751.7, 491773.4], [607628.2, 491348.9], [607591.3, 491291.3], [607586.4, 491285.7], [607503.4, 491228.8],
+        [607442.2, 491199.9], [607410.2, 491267.7], [607466.0, 491294.0], [607533.7, 491340.4], [607559.9, 491381.1],
+        [607679.8, 491794.7], [607724.8, 491942.4], [607709.3, 492054.0], [607703.5, 492170.1], [607705.3, 492191.9],
+        [607701.1, 492227.3], [607691.5, 492261.4], [607690.8, 492271.6], [607693.5, 492286.5], [607697.7, 492295.8],
+        [607722.2, 492329.4], [607728.2, 492341.2], [607739.1, 492372.0], [607748.2, 492404.4], [607758.9, 492424.3],
+        [607761.6, 492440.7], [607750.4, 492571.3], [607752.3, 492589.3], [607780.5, 492646.9], [607847.4, 492613.1]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : galets au pied de la falaise"
+motif = "côte naturelle de galets : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+[[squelette.corrections]]
+quoi = "Anse au Nord de la racine, rive Sud : enrochement"
+# Enrochement entre la racine de la digue et la plage de l'anse (BD ORTHO à 20 cm) ; OSM gardé (sommets 9 à 12 de
+# way/223580024). Pas de mesure du pied : bande trop courte (110 m).
+ligne = [[607431.5, 491222.5], [607403.3, 491226.0], [607376.2, 491228.9], [607320.2, 491236.2]]   # premier jet (OSM)
+largeur = 4.0
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée sur le terre-plein derrière la crête, comme à Port 2000
+source = "IGN BD ORTHO 20 cm : talus d'enrochement ; OSM natural=coastline"
+motif = "rive en talus d'enrochement (ouvrage, pas côte naturelle), trait OSM au pied (consigne d'ETDEL du 13/11/2026)"
+[[squelette.corrections]]
+quoi = "Racine de la digue, face extérieure : talus de cubes"
+# De la fin du talus intérieur (coupe de la digue) au carrefour de la racine : OSM en haut du talus, au bord de la route,
+# dans sa moitié Sud ; pied relevé (+2,6 m en médiane, 10 et 90 % : −1,2 et +7,6 m ; 48 % au-delà de 3 m), 10 sommets
+# (deux sommets d'un crochet de lissage de 8 m ôtés à la relecture des vues).
+ligne = [[607320.2, 491236.2], [607321.0, 491242.6], [607314.9, 491256.4], [607296.5, 491286.1],
+         [607286.4, 491297.6], [607275.7, 491320.3], [607230.3, 491392.1], [607213.2, 491422.7],
+         [607207.9, 491442.7], [607162.2, 491510.4]]
+largeur = 10.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée derrière la crête, comme à Port 2000
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=coastline"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm"
+[[squelette.corrections]]
+quoi = "Racine de la digue, face intérieure : plage de galets"
+# Plage de galets (OSM natural=beach way/595381280) devant les cubes de la racine, de la fin du talus intérieur de la
+# digue au début de l'enrochement du terminal (sommet 43 de way/223580024).
+zone = [[607205.4, 491148.9], [607166.5, 491296.6], [607143.9, 491355.1], [607201.7, 491390.3], [607209.6, 491393.3],
+        [607238.3, 491318.4], [607277.9, 491168.3], [607304.0, 491077.3], [607231.9, 491056.6]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm et OSM way/595381280 : plage de galets"
+motif = "côte naturelle (plage de galets) : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+[[squelette.corrections]]
+quoi = "Rive du terre-plein du terminal : enrochement"
+# Talus d'enrochement de la plage de la racine à la jetée Ouest du port de service (BD ORTHO à 20 cm) ; OSM au bord des
+# blocs secs : gardé (sommets 43 à 51 de way/223580024).
+ligne = [[607279.9, 491070.4], [607283.1, 491059.3], [607271.7, 490937.8], [607267.1, 490829.2], [607229.4, 490593.8],
+         [607226.7, 490531.1], [607215.8, 490490.5], [607200.1, 490457.0], [607122.4, 490373.9]]   # premier jet (OSM)
+largeur = 4.0
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée derrière la crête, comme à Port 2000
+source = "IGN BD ORTHO 20 cm : talus d'enrochement ; OSM natural=coastline"
+motif = "rive en talus d'enrochement (ouvrage, pas côte naturelle), trait OSM au pied (consigne d'ETDEL du 13/11/2026)"
+[[squelette.corrections]]
+quoi = "Port de service, rive Est du bassin : enrochement"
+# Pied relevé (+1,7 m en médiane, 10 et 90 % : −1,7 et +6,8 m ; OSM en haut du talus dans la moitié Sud), 17 sommets.
+# Pontons et appontements de la rive : pas du squelette (étape 6). La cale (ANT-SLCONS-0106, [[squelette.ouvrages]]) est
+# en eau : le contour en fait le tour par six sommets (du coin Sud-Ouest du terre-plein des pontons au pied de
+# l'enrochement Sud), relevés là où le MNT LiDAR HD quitte le plan de la cale de plus de 0,3 m (bords Nord et Sud, au
+# pied du mur et des blocs) et à sa rupture de pente sur la chaussée (tête) ; recoupés sur la BD ORTHO à 20 cm (à 1 m).
+ligne = [[607148.3, 490347.4], [607157.6, 490335.6], [607176.8, 490295.3], [607194.9, 490265.3],
+         [607212.3, 490223.6], [607222.7, 490206.5], [607230.4, 490199.2], [607245.8, 490167.9],
+         [607243.6, 490148.0], [607232.2, 490119.7], [607221.8, 490070.8], [607220.0, 490061.0],
+         [607223.9, 490055.1], [607216.9, 490020.8], [607211.3, 489996.4],
+         [607206.43, 489982.05], [607267.16, 489972.19], [607265.28, 489958.06], [607238.98, 489961.32],
+         [607209.64, 489968.26], [607195.86, 489970.85],   # tour de la cale
+         [607199.8, 489963.0], [607202.1, 489949.0]]
+largeur = 8.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée derrière la crête, comme à Port 2000
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=coastline"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm"
+[[squelette.corrections]]
+quoi = "Port de service, jetée Ouest, face extérieure : pied de l'enrochement"
+# OSM au milieu des cubes ; pied relevé (+5,3 m en médiane, 10 et 90 % : −1,1 et +9,2 m ; 62 % au-delà de 3 m), 16 sommets.
+ligne = [[606998.7, 490305.4], [606993.2, 490304.4], [606957.3, 490275.5], [606948.3, 490263.2],
+         [606939.2, 490239.8], [606929.8, 490226.8], [606898.3, 490137.2], [606890.2, 490102.9],
+         [606866.9, 490047.5], [606862.6, 490027.8], [606856.7, 490014.0], [606856.8, 490003.4],
+         [606841.6, 489976.9], [606835.4, 489952.6], [606836.6, 489941.6], [606827.0, 489913.2]]
+largeur = 11.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8   # tronçons hors de la digue (bouts de la zone) : enrochement
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=coastline"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm"
+[[squelette.corrections]]
+quoi = "Port de service, jetée Sud : pied de l'enrochement"
+# Face Nord et musoir : OSM dans les blocs ; pied relevé (+3,0 m en médiane, 10 et 90 % : −2,5 et +7,0 m ; 57 % au-delà de
+# 3 m), 16 sommets (deux sommets d'un crochet de lissage ôtés à la relecture des vues) ; la face Sud y est reprise droite.
+ligne = [[607202.1, 489949.0], [607198.1, 489955.2], [607187.9, 489954.7], [607168.2, 489958.4],
+         [607148.6, 489962.2], [607069.9, 489976.6],
+         [607045.7, 489986.0], [607035.0, 489982.4], [607025.5, 489968.0], [607024.9, 489962.8],
+         [607024.7, 489957.3], [607028.3, 489952.2], [607036.0, 489945.6], [607046.5, 489942.2],
+         [607198.7, 489913.0], [607207.1, 489915.1]]
+largeur = 8.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8   # tronçons hors de la digue (bouts de la zone) : enrochement
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=coastline"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm"
+[[squelette.corrections]]
+quoi = "Plage d'Antifer, au Sud de la jetée Sud : perré d'enrochement"
+# Perré de blocs entre la racine de la jetée Sud et la plage (BD ORTHO à 20 cm) : pied lu sur la BD ORTHO à 20 cm (vue à
+# 0,3 m par pixel, à 2 m près), de la racine de la jetée (sommet 79 de way/223580024) au sommet 80, où la plage monte
+# au-dessus de la PM du coefficient 95 ; OSM y passe 10 à 20 m plus bas, sur la plage.
+ligne = [[607207.1, 489915.1], [607240.0, 489905.0], [607270.0, 489890.0], [607318.0, 489863.0], [607323.1, 489849.4]]
+largeur = 15.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+retrait = [12.0, 20.0]   # ESTIME : cote relevée derrière la crête, comme à Port 2000
+source = "IGN BD ORTHO 20 cm : pied du perré ; premier jet OSM natural=coastline"
+motif = "perré d'enrochement : trait au pied (consigne d'ETDEL du 13/11/2026), lu sur la BD ORTHO à 20 cm"
+[[squelette.corrections]]
+quoi = "Plage d'Antifer : galets"
+zone = [[607378.7, 489615.0], [607334.4, 489309.7], [607200.4, 488902.2], [606853.5, 488183.1], [606663.1, 487721.5],
+        [606593.7, 487750.1], [606785.6, 488215.1], [607131.4, 488931.8], [607261.8, 489329.0], [607303.2, 489616.6],
+        [607273.5, 489842.9], [607347.8, 489852.6]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm et OSM way/173045886 : plage de galets"
+motif = "côte naturelle (plage de galets) : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+[[squelette.corrections]]
+quoi = "Digue, branche Nord-Est, face intérieure : pied de l'enrochement"
+# OSM sur les cubes ; pied relevé (+2,8 m en médiane, 10 et 90 % : +0,6 et +6,4 m ; 49 % au-delà de 3 m), 14 sommets.
+ligne = [[606443.2, 492045.5], [606445.6, 492040.5], [606605.6, 491912.4], [606705.7, 491829.4],
+         [606731.2, 491805.2], [606837.2, 491721.7], [606892.5, 491670.8], [606912.8, 491656.1],
+         [606918.7, 491655.4], [606934.3, 491642.9], [606982.5, 491599.2], [607034.6, 491560.2],
+         [607094.9, 491507.5], [607102.9, 491508.2]]
+largeur = 10.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8   # tronçons hors de la digue (bouts de la zone) : enrochement
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement (bord des blocs secs) ; premier jet OSM natural=coastline"
+motif = "talus d'enrochement : trait au pied de l'enrochement (consigne d'ETDEL du 13/11/2026), relevé sur la BD ORTHO à 20 cm"
+
+# Digue Maurice Thieullent (NGA Pub 114 n° 8708 ; nom lu sur la carte du SHOM d'ETDEL) : six tronçons de cote homogène,
+# coupés en travers de l'axe (tête 604 757 / 491 240, coudes 605 100 / 492 110 et 606 090 / 492 175, racine 607 200 /
+# 491 420), là où le quantile 90 % du MNT par 25 m change de plus de 0,3 m : 700 m depuis la tête (fin de la branche
+# Ouest), 1 200 m (coude Nord-Ouest), 1 500 et 1 625 m (bosse de la route à l'enracinement de l'appontement, MNT à 12,8 à
+# 12,9 m), 2 550 m (branche Nord-Est). Racine : la digue s'arrête où son talus intérieur quitte l'eau (607 185 / 491 385,
+# coupe en travers jusqu'à la face extérieure) ; au-delà, terre-plein de la racine : plage de galets côté port, talus
+# de cubes côté anse. Maquette d'ETDEL (Digue d'Antifer) : +11,05 m IGN69, soit 10,59 m NM.
+[[squelette.corrections]]
+quoi = "Digue Maurice Thieullent, tronçon 1 : musoir et branche Ouest"
+zone = [[605074.6, 491848.1], [604850.0, 491420.0], [604850.0, 491170.0], [604680.0, 491170.0], [604680.0, 491440.0],
+        [604915.3, 491924.3]]
+digue = true
+catslc = 1
+objnam = "Digue Maurice Thieullent"   # lu sur la carte du SHOM d'ETDEL ; NGA Pub 114 n° 8708
+source = "OSM way/223580024 (natural=coastline) : emprise ; nom : carte du SHOM d'ETDEL, NGA Pub 114"
+motif = "digue qu'OSM ne porte que dans le trait de côte : déclarée par la fiche, en tronçons de cote homogène"
+[[squelette.corrections]]
+quoi = "Digue Maurice Thieullent, tronçon 2 : coude Nord-Ouest"
+zone = [[604915.3, 491924.3], [605020.0, 492140.0], [605120.0, 492230.0], [605344.6, 492236.7], [605353.2, 492042.1],
+        [605170.0, 492030.0], [605074.6, 491848.1]]
+digue = true
+catslc = 1
+objnam = "Digue Maurice Thieullent"
+source = "OSM way/223580024 (natural=coastline) : emprise ; nom : carte du SHOM d'ETDEL, NGA Pub 114"
+motif = "digue qu'OSM ne porte que dans le trait de côte : déclarée par la fiche, en tronçons de cote homogène"
+[[squelette.corrections]]
+quoi = "Digue Maurice Thieullent, tronçon 3 : branche Nord, partie Ouest"
+zone = [[605344.6, 492236.7], [605644.5, 492245.7], [605652.6, 492061.8], [605353.2, 492042.1]]
+digue = true
+catslc = 1
+objnam = "Digue Maurice Thieullent"
+source = "OSM way/223580024 (natural=coastline) : emprise ; nom : carte du SHOM d'ETDEL, NGA Pub 114"
+motif = "digue qu'OSM ne porte que dans le trait de côte : déclarée par la fiche, en tronçons de cote homogène"
+[[squelette.corrections]]
+quoi = "Digue Maurice Thieullent, tronçon 4 : enracinement de l'appontement"
+zone = [[605644.5, 492245.7], [605769.5, 492249.5], [605777.4, 492070.0], [605652.6, 492061.8]]
+digue = true
+catslc = 1
+objnam = "Digue Maurice Thieullent"
+source = "OSM way/223580024 (natural=coastline) : emprise ; nom : carte du SHOM d'ETDEL, NGA Pub 114"
+motif = "digue qu'OSM ne porte que dans le trait de côte : déclarée par la fiche, en tronçons de cote homogène"
+[[squelette.corrections]]
+quoi = "Digue Maurice Thieullent, tronçon 5 : branche Nord, partie Est, et coude Nord-Est"
+zone = [[605769.5, 492249.5], [606120.0, 492260.0], [606500.0, 492150.0], [606684.1, 491981.9], [606572.6, 491853.0],
+        [606420.0, 491990.0], [606080.0, 492090.0], [605777.4, 492070.0]]
+digue = true
+catslc = 1
+objnam = "Digue Maurice Thieullent"
+source = "OSM way/223580024 (natural=coastline) : emprise ; nom : carte du SHOM d'ETDEL, NGA Pub 114"
+motif = "digue qu'OSM ne porte que dans le trait de côte : déclarée par la fiche, en tronçons de cote homogène"
+[[squelette.corrections]]
+quoi = "Digue Maurice Thieullent, tronçon 6 : branche Nord-Est jusqu'à la racine"
+zone = [[606684.1, 491981.9], [607280.0, 491438.0], [607134.0, 491349.0], [606572.6, 491853.0]]
+digue = true
+catslc = 1
+objnam = "Digue Maurice Thieullent"
+source = "OSM way/223580024 (natural=coastline) : emprise ; nom : carte du SHOM d'ETDEL, NGA Pub 114"
+motif = "digue qu'OSM ne porte que dans le trait de côte : déclarée par la fiche, en tronçons de cote homogène"
+[[squelette.corrections]]
+quoi = "Port de service, jetée Ouest"
+# Racine : du coin Nord-Est du bassin (sommet 66 de way/223580024) au sommet 51, où la rive du terminal tourne. Sans nom
+# aux sources ouvertes. Maquette d'ETDEL : +7,10 m IGN69, soit 6,64 m NM.
+zone = [[607148.3, 490347.4], [607122.4, 490373.9], [607080.0, 490400.0], [606950.0, 490330.0], [606900.0, 490250.0],
+        [606780.0, 489900.0], [606800.0, 489830.0], [606880.0, 489840.0], [606930.0, 489930.0], [607020.0, 490200.0],
+        [607060.0, 490250.0], [607130.0, 490320.0]]
+digue = true
+catslc = 1
+source = "OSM way/223580024 (natural=coastline) : emprise"
+motif = "jetée qu'OSM ne porte que dans le trait de côte : déclarée par la fiche"
+[[squelette.corrections]]
+quoi = "Port de service, jetée Sud"
+# Racine : du coin Sud-Est du bassin (sommet 72) au sommet 79, où commence le perré de la plage. Sans nom aux sources ouvertes.
+zone = [[607202.1, 489949.0], [607207.1, 489915.1], [607000.0, 489890.0], [606990.0, 490010.0]]
+digue = true
+catslc = 1
+source = "OSM way/223580024 (natural=coastline) : emprise"
+motif = "jetée qu'OSM ne porte que dans le trait de côte : déclarée par la fiche"
+
+
+# Appontement pétrolier (poste du port, sur pieux, en eau profonde), entré par la fiche : OSM le porte en man_made=pier
+# (way/156976526, surface ; way/750782400, ligne), que le squelette ne lit pas. Classe : SLCONS, CATSLC 4 (« pier
+# (jetty) », catalogue S-57 éd. 3.1), comme les passerelles du Havre. Emprise : celle d'OSM, recoupée à vue sur le MNS
+# LiDAR HD à 1 m et sur la BD ORTHO à 20 cm (bords à 1 m près ; la BD ORTHO couche peu ce tablier à 13 m) ; coupée en
+# quatre surfaces aux sommets d'OSM : passerelle d'accès (arrêtée à 0,5 m de la digue, pour ne pas toucher au squelette),
+# carrefour et ses deux bras, plates-formes Ouest et Est ; chacune a sa terre de même emprise (`terre`), cotée dans
+# [terre_pleins]. Passerelle Sud (way/750782400, vers les points d'amarrage du Sud) en ligne. Ducs-d'Albe, leurs
+# passerelles (way/750782397 à 750782399), postes et pontons : étape 6.
+# Cotes (x3d_hauteur) : MNS LiDAR HD à 1 m ([sources].relief), médiane des mailles de chaque surface à plus de 1 m de son
+# bord : accès 13,32 m (coupes tous les 25 m : 13,14 à 13,37, 12,96 à la digue), carrefour 13,24, plate-forme Ouest
+# 12,59, plate-forme Est 12,52 (équipements compris : q90 13,25 et 13,17) ; écart de 0,8 m au plus : pas de tronçon. Passerelle
+# Sud : médiane des stations à 10 m où le MNS voit le tablier (15 sur 24), 13,20 m ; ailleurs il voit l'eau.
+[[squelette.ouvrages]]
+id = "ANT-SLCONS-0101"
+terre = "ANT-LNDARE-0101"
+catslc = 4
+quoi = "Appontement pétrolier : passerelle d'accès"
+source = "OSM way/156976526 (man_made=pier) : emprise, recoupée au MNS LiDAR HD et à la BD ORTHO 20 cm ; x3d_hauteur IGN LiDAR HD (MNS à 1 m)"
+date = "20261102"   # extrait OSM
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, cote au MNS LiDAR HD à 1 m"
+contour = [[605740.74, 491743.79], [605733.06, 491741.52], [605714.30, 492134.71], [605715.70, 492134.74],
+           [605721.76, 492135.05]]   # OSM, arrêté à 0,5 m de la digue
+[[squelette.ouvrages]]
+id = "ANT-SLCONS-0102"
+terre = "ANT-LNDARE-0102"
+catslc = 4
+quoi = "Appontement pétrolier : carrefour et bras des plates-formes"
+source = "OSM way/156976526 (man_made=pier) : emprise, recoupée au MNS LiDAR HD et à la BD ORTHO 20 cm ; x3d_hauteur IGN LiDAR HD (MNS à 1 m)"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, cote au MNS LiDAR HD à 1 m"
+contour = [[605749.11, 491711.15], [605746.93, 491744.09], [605740.74, 491743.79], [605733.06, 491741.52],
+           [605725.21, 491741.04], [605726.23, 491710.05], [605706.04, 491680.38], [605703.91, 491679.54],
+           [605713.10, 491677.07], [605734.22, 491707.94], [605742.03, 491708.17], [605765.46, 491679.53],
+           [605772.15, 491683.08]]   # OSM
+[[squelette.ouvrages]]
+id = "ANT-SLCONS-0103"
+terre = "ANT-LNDARE-0103"
+catslc = 4
+quoi = "Appontement pétrolier : plate-forme Ouest"
+source = "OSM way/156976526 (man_made=pier) : emprise, recoupée au MNS LiDAR HD et à la BD ORTHO 20 cm ; x3d_hauteur IGN LiDAR HD (MNS à 1 m)"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, cote au MNS LiDAR HD à 1 m"
+contour = [[605703.91, 491679.54], [605703.87, 491681.27], [605694.02, 491680.73], [605686.52, 491680.69],
+           [605688.64, 491638.20], [605708.76, 491639.05], [605715.11, 491639.39], [605713.10, 491677.07]]   # OSM
+[[squelette.ouvrages]]
+id = "ANT-SLCONS-0104"
+terre = "ANT-LNDARE-0104"
+catslc = 4
+quoi = "Appontement pétrolier : plate-forme Est"
+source = "OSM way/156976526 (man_made=pier) : emprise, recoupée au MNS LiDAR HD et à la BD ORTHO 20 cm ; x3d_hauteur IGN LiDAR HD (MNS à 1 m)"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, cote au MNS LiDAR HD à 1 m"
+contour = [[605765.46, 491679.53], [605767.33, 491642.80], [605787.03, 491643.44], [605795.29, 491643.69],
+           [605793.04, 491683.70], [605788.78, 491686.43], [605783.63, 491686.17], [605773.29, 491685.03],
+           [605773.31, 491683.08], [605772.15, 491683.08]]   # OSM
+[[squelette.ouvrages]]
+id = "ANT-SLCONS-0105"
+catslc = 4
+quoi = "Appontement pétrolier : passerelle Sud"
+cote = 13.20
+source = "OSM way/750782400 (man_made=pier) : tracé ; x3d_hauteur IGN LiDAR HD (MNS à 1 m)"
+date = "20261102"
+motif = "passerelle sur pieux (man_made=pier), que le squelette ne lit pas : entrée par la fiche, cote au MNS LiDAR HD à 1 m"
+ligne = [[605708.76, 491639.05], [605745.96, 491530.53], [605750.21, 491488.71], [605750.47, 491449.84],
+         [605756.92, 491409.87]]   # OSM ; premier sommet : celui de la plate-forme Ouest
+
+# Cale du port de service (§ 7.6.3 ; gel 1 validé par ETDEL le 15/11/2026 avec la cale à entrer), rive Est du bassin.
+# CATSLC 12 (« ramp », catalogue S-57 éd. 3.1), comme les cinq cales du Havre : plan de béton de 13 à 14,5 m de large qui
+# descend de la chaussée dans le bassin, traces de roues, ni rails ni ber sur la BD ORTHO à 20 cm ; le MNT LiDAR HD à 1 m
+# y est un plan (pente 13,2 %, montée au 100° ; écart au plan ajusté : médiane 0,7 cm, au plus 4,5 cm sur le cœur).
+# Emprise, en abscisse le long de l'axe (97,6°, origine 607 240 / 489 969) : bords Nord et Sud là où le MNT quitte le
+# plan de plus de 0,3 m (pied du mur du terre-plein des pontons, pied des blocs), relevés tous les 2 m et posés en
+# quatre sommets ; tête à la rupture de pente sur la chaussée (+26,5 m) ; recoupés sur la BD ORTHO à 20 cm (bord Nord sur
+# le mur à 1 m près, tête au bord de l'enrobé). Le bord Sud passe au pied des blocs secs : la bande sombre d'algues est au
+# niveau du plan (LiDAR), donc sur la cale. Pied (−51 m) : où le plan rejoint le fond du bassin (MNT −3,1 à −3,3 m NM,
+# plat au-delà) ; le LiDAR a vu la cale à sec jusque-là (bords francs à −0,45 m NM, sous l'eau du jour de la photo).
+# Les bords sont prolongés droits du coin du terre-plein (−35 m, Nord) et du pied des blocs (−44 m, Sud) jusqu'au pied
+# (ESTIME : le MNT n'y sépare plus la cale du fond).
+# Cotes (MNT LiDAR HD à 1 m rééchantillonné à 0,25 m, ramené au NM par nm_ign69) : tête, médiane le long de la tête
+# (+26,5 m, de −7 à +6 m en travers) 7,02 m, arrondie à 5 cm ; pied, médiane le long du pied (−51 m) −3,22 m.
+# Tête et bords accolés au contour terre (correction « Port de service, rive Est du bassin », six mêmes sommets).
+[[squelette.ouvrages]]
+id = "ANT-SLCONS-0106"
+catslc = 12
+cote = 7.00   # tête
+quoi = "Cale (port de service) : haut +7.00 m, bas -3.20 m, niveau moyen ; bas = pied sur le fond du bassin, MNT LiDAR HD"
+source = "IGN LiDAR HD (MNT à 1 m) : plan, bords, tête et pied ; IGN BD ORTHO 20 cm : emprise recoupée"
+date = "20261115"   # extraits LiDAR HD et BD ORTHO 20 cm
+motif = "cale (§ 7.6.3), entrée par la fiche sur décision d'ETDEL du 15/11/2026 (gel 1) : relevée au LiDAR HD et à la BD ORTHO 20 cm"
+contour = [[607206.43, 489982.05], [607267.16, 489972.19], [607265.28, 489958.06], [607238.98, 489961.32],
+           [607209.64, 489968.26], [607195.86, 489970.85], [607188.92, 489971.78], [607190.57, 489984.17]]
+
+[terre_pleins]
+# Cote du dessus de chaque terre-plein (bande de quai) et de chaque digue, en mètres par rapport au niveau moyen ; clé :
+# id_monde de la LNDARE. Mesurées par outils/monde_s57/squelette.py sur le LiDAR HD ([sources].relief), ramenées au
+# niveau moyen par nm_ign69 (§ 7.6.3) : rive en talus d'enrochement, médiane du MNT de 12 à 20 m derrière le pied
+# (`retrait` de la correction) ; digue, quantile 90 % du MNT sur son emprise ; appontement, MNS (ci-dessus). Recopiées de
+# la sortie de l'outil ; la cote qui fait foi est x3d_hauteur dans le maître, et l'outil contrôle que les deux concordent.
+"ANT-LNDARE-0002" = 7.40    # anse au Nord de la racine, rive Sud : enrochement
+"ANT-LNDARE-0003" = 6.30    # anse au Nord de la racine, rive Sud : enrochement
+"ANT-LNDARE-0004" = 10.35   # racine de la digue, face extérieure (route de la digue)
+"ANT-LNDARE-0005" = 6.35    # rive du terre-plein du terminal : enrochement
+"ANT-LNDARE-0006" = 6.35    # port de service, rive Est du bassin : blocs au Sud de la cale (bord Sud aval)
+"ANT-LNDARE-0007" = 6.85    # port de service, rive Est du bassin : tête de la cale et bord Sud amont
+"ANT-LNDARE-0008" = 6.40    # port de service, rive Est du bassin (bord Nord de la cale compris)
+"ANT-LNDARE-0009" = 5.80    # port de service, coin Sud-Est du bassin (racine de la jetée Sud ; 5,50 tant que la cale était en terre)
+"ANT-LNDARE-0010" = 7.55    # perré de la plage d'Antifer
+"ANT-LNDARE-0011" = 6.80    # perré de la plage d'Antifer
+"ANT-LNDARE-0012" = 10.35   # Digue Maurice Thieullent, tronçon 1 : musoir et branche Ouest
+"ANT-LNDARE-0013" = 10.90   # Digue Maurice Thieullent, tronçon 2 : coude Nord-Ouest
+"ANT-LNDARE-0014" = 10.70   # Digue Maurice Thieullent, tronçon 3 : branche Nord, partie Ouest
+"ANT-LNDARE-0015" = 12.80   # Digue Maurice Thieullent, tronçon 4 : enracinement de l'appontement (bosse de la route)
+"ANT-LNDARE-0016" = 10.75   # Digue Maurice Thieullent, tronçon 5 : branche Nord, partie Est, et coude Nord-Est
+"ANT-LNDARE-0017" = 10.25   # Digue Maurice Thieullent, tronçon 6 : branche Nord-Est jusqu'à la racine
+"ANT-LNDARE-0018" = 8.35    # port de service, jetée Ouest (crête des cubes côté mer ; route à 6,3 m)
+"ANT-LNDARE-0019" = 6.55    # port de service, jetée Sud
+"ANT-LNDARE-0101" = 13.30   # appontement : passerelle d'accès
+"ANT-LNDARE-0102" = 13.25   # appontement : carrefour et bras
+"ANT-LNDARE-0103" = 12.60   # appontement : plate-forme Ouest
+"ANT-LNDARE-0104" = 12.50   # appontement : plate-forme Est
