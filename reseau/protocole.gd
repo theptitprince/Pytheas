@@ -91,7 +91,7 @@ extends RefCounted
 const PROTOCOLE := 1
 const PORT_TCP_DEFAUT := 47300
 const PORT_UDP_DEFAUT := 47301
-const TAILLE_MAX_LIGNE := 65536         # octets, ligne TCP avec son "\n"
+const TAILLE_MAX_LIGNE := 524288        # octets, ligne TCP avec son "\n" (65536 jusqu'à la 0.27.0)
 const TAILLE_MAX_DATAGRAMME := 8192     # octets
 const PERIODE_ETATS := 0.1              # s d'horloge entre deux états publiés (10 Hz)
 const PERIODE_ABONNEMENT := 1.0         # s, renouvellement de l'abonnement UDP par le client
