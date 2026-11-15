@@ -37,13 +37,15 @@ par la grille `bathy/` (altitudes au niveau moyen ramenées en cotes au ZH de `n
 comptée depuis ce ZH ; à terre : cote de la grille au-dessus de la PM du coefficient 95 (`niveaux.pm95`) ; balises
 tirées de `balisage.json` ; obstacles de `obstacles.json` gardés tels quels (`obstacles_monde`) ; `monde.json`,
 `balisage.json`, l'index des tuiles et le catalogue de la banque (`banque/catalogue.json`) publiés aux postes, les
-fichiers des tuiles et les modèles de la banque demandables (fichiers secondaires).
+fichiers des tuiles, les modèles de la banque et ceux des remarquables (`remarquables/*.glb`) demandables (fichiers
+secondaires).
 Pas d'ouvrages de contact (faces de quais et défenses non livrées, § 7.12.5) : échouage par la grille seulement.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import functools
 import hashlib
 import json
 import math
@@ -96,7 +98,7 @@ MASSE_VOLUMIQUE_MONDE = 1025.0
 COTES_MESSAGE_MAX = 4000
 # J11c : fichiers du paquet qui se demandent sans être publiés (tuiles listées par les index) : chemins sous ces
 # dossiers listés dans [[fichiers]] de l'empreinte (taille, SHA-256). 0.25.0 : modèles des constructions.
-PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/")
+PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/")
 
 
 @dataclass(frozen=True, eq=False)
@@ -624,8 +626,23 @@ def _genre_balise(objet: dict) -> str | None:
     return _GENRES_CLASSES.get(classe[3:])
 
 
+@functools.lru_cache(maxsize=4)
+def _manifeste_monde(dossier: Path) -> dict:
+    """{chemin: {taille, sha256}} du manifeste du monde, vide s'il n'en livre pas ou s'il est illisible."""
+    try:
+        return dict(json.loads((dossier / "manifeste.json").read_text(encoding="utf-8"))["fichiers"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
 def _fichier_monde(dossier: Path, chemin: str, role: str = "") -> dict:
-    """Chemin, taille et SHA-256 d'un fichier de la zone (avec son rôle s'il est publié aux postes)."""
+    """Chemin, taille et SHA-256 d'un fichier de la zone (avec son rôle s'il est publié aux postes) : ceux du
+    manifeste du monde (`manifeste.json`, § 7.12.5) quand il le porte, sinon calculés sur le fichier lu en entier
+    (monde livré sans manifeste, et le manifeste lui-même)."""
+    connu = _manifeste_monde(dossier).get(chemin)
+    if connu is not None and (dossier / chemin).is_file():
+        return {"chemin": chemin, **({"role": role} if role else {}), "taille": int(connu["taille"]),
+                "sha256": str(connu["sha256"])}
     try:
         octets = (dossier / chemin).read_bytes()
     except OSError as panne:
@@ -703,12 +720,15 @@ def _charger_monde(chemin: Path) -> Zone:
         chemins_banque = [f"banque/{banque[modele]['chemin']}" for modele in sorted(banque)]
     except (KeyError, TypeError) as panne:
         raise ErreurBibliotheque(f"{dossier / FICHIER_BANQUE} : modèle sans « chemin » ({panne})") from panne
-    # shortcut: pas de manifeste dans le contrat (§ 7.12.5) : tailles et SHA-256 calculés ici, chaque fichier lu en
-    # entier à chaque chargement ; à remplacer par la lecture du manifeste quand le monde le livre (zones de plusieurs Go).
+    # Tailles et SHA-256 : ceux du manifeste du monde quand il en livre un (§ 7.12.5), sinon calculés ici, chaque
+    # fichier lu en entier à chaque chargement.
     publies = [_fichier_monde(dossier, FICHIER_MONDE, ROLE_MONDE),
                _fichier_monde(dossier, "balisage.json", ROLE_BALISAGE), _fichier_monde(dossier, index, ROLE_TUILES),
                _fichier_monde(dossier, FICHIER_BANQUE, ROLE_FICHIER_BANQUE)]
-    secondaires = {c: _fichier_monde(dossier, c) for c in (*chemins_tuiles, *chemins_banque)
+    # 0.28.0 : modèles des remarquables, posés par les placements de mobilier.json des tuiles (§ 7.12.1) ; tous ceux
+    # que le monde livre, le dossier pouvant manquer.
+    chemins_remarquables = sorted(f"remarquables/{f.name}" for f in (dossier / "remarquables").glob("*.glb"))
+    secondaires = {c: _fichier_monde(dossier, c) for c in (*chemins_tuiles, *chemins_banque, *chemins_remarquables)
                    if c.startswith(PREFIXES_SECONDAIRES) and ".." not in c.split("/")}
     employes = [_fichier_monde(dossier, c) for c in ("obstacles.json", f"bathy/{entetes[0]}",
                                                      f"bathy/{Path(entetes[0]).with_suffix('.bin').name}")]
