@@ -180,8 +180,12 @@ u4 = 45000   # approche
 cellule = "P2000"
 cellule_u4 = "P2APP"   # XX4P2APP.000
 # Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
-edition = 2
-date = 2026-11-15   # édition 2 de Port 2000 : bâtiments élancés écartés (décision d'ETDEL du 15/11/2026)
+edition = 3
+date = 2026-11-15   # édition 3 de Port 2000 : portée des feux, feux d'obstacle, tour radar, titres (décision d'ETDEL du 15/11/2026)
+# Titre de chaque cellule (COMT du DSID, ASCII), suivi de l'échelle et de « NOT FOR NAVIGATION - simulation » ;
+# facultatif (le pilote n'en a pas : ses cellules portent la mention seule). Décision d'ETDEL du 15/11/2026.
+titre = "Port 2000"
+titre_u4 = "Port 2000, approche"
 
 [mentions]
 # Mentions de source du paquet de zone (outils/monde_s57/paquet.py ; écran « À propos ») : jeux du registre des
@@ -1980,6 +1984,12 @@ motif = "hauteur du SHOM (250 m) remplacée par le sommet mesuré au MNS LiDAR H
 cote = 245.03
 source = "ESTIME : sol IGN LiDAR HD (MNT), 5,03 m NM, + structure de 240 m (VERLEN du SHOM)"
 motif = "confirmée debout par ETDEL le 15/11/2026 (BD ORTHO à 20 cm) ; le LiDAR HD ne la voit pas : hauteur du SHOM (250 m) remplacée par le sommet estimé, sol 5,03 m NM + structure de 240 m = 245,03 m NM"
+# Tour radar de Port 2000 (PDM-LNDMRK-0002), sans hauteur au SHOM, structure non vue au LiDAR HD : édition 3, décision
+# d'ETDEL du 15/11/2026, sommet un mètre au-dessus du foyer de ses cinq feux (HEIGHT 30,89 + PM95 = 34,04 m NM).
+[navigation.sommets."FR000014321700001"]
+cote = 35.0
+source = "ESTIME : analogie, décision d'ETDEL du 15/11/2026 : sommet à 35,0 m au-dessus du NM, un mètre au-dessus du foyer de ses feux (34,04 m NM)"
+motif = "décision d'ETDEL du 15/11/2026 : hauteur absente au SHOM, structure non vue au LiDAR HD ; sommet estimé à 35,0 m NM, un mètre au-dessus du foyer de ses feux"
 
 # Attributs obligatoires (App. B.1, § 3.5.2) que les sources ne donnent pas : propositions du 15/11/2026, à soumettre à
 # ETDEL. L'outil les écrit au maître et marque l'objet `ecart` avec ce motif (QGIS : filtre ecart = vrai). Clé : id_monde.
@@ -2011,12 +2021,96 @@ motif = "proposition du 15/11/2026, à valider par ETDEL : BCNSHP 1 (perche, pot
 [navigation.propositions."PDM-BCNSPP-0022"]
 BCNSHP = 1
 motif = "proposition du 15/11/2026, à valider par ETDEL : BCNSHP 1 (perche, poteau), la source ne donne pas la forme ; ESTIME : celle que le SHOM donne au feu antérieur du même alignement (PDM-BCNSPP-0009)"
+# Édition 3 (décision d'ETDEL du 15/11/2026, gel 3 rouvert) : portée des feux qui n'en ont pas au SHOM (sans elle, le
+# poste ne les montre pas de nuit) ; bouées de la série LH 3 M comme LH17 et LH18 du pilote, autres bouées et tout autre
+# feu 2 M comme LH13 à LH16 du pilote (maître de le_havre, VALNMR du SHOM).
+[navigation.propositions."PDM-LIGHTS-0001"]   # AW
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0002"]   # LH25
+VALNMR = 3.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 3 M, portée absente au SHOM ; ESTIME : analogie, portée de LH17 et LH18 du pilote (bouées de la même série)"
+[navigation.propositions."PDM-LIGHTS-0003"]   # bouée sans nom
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0004"]   # PA2
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0005"]   # LH23
+VALNMR = 3.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 3 M, portée absente au SHOM ; ESTIME : analogie, portée de LH17 et LH18 du pilote (bouées de la même série)"
+[navigation.propositions."PDM-LIGHTS-0006"]   # PA4
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0007"]   # LH19
+VALNMR = 3.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 3 M, portée absente au SHOM ; ESTIME : analogie, portée de LH17 et LH18 du pilote (bouées de la même série)"
+[navigation.propositions."PDM-LIGHTS-0008"]   # MCS
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0009"]   # LH20
+VALNMR = 3.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 3 M, portée absente au SHOM ; ESTIME : analogie, portée de LH17 et LH18 du pilote (bouées de la même série)"
+[navigation.propositions."PDM-LIGHTS-0010"]   # MCO
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0011"]   # MCN
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0015"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0017"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0020"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0022"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0025"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0026"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0028"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0029"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0034"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0035"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0036"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0038"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0039"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0051"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+# Édition 3 : portée et cote du foyer des deux feux d'obstacle (décision d'ETDEL du 15/11/2026) ; HEIGHT au-dessus de la
+# PM du coefficient 95, un mètre sous le sommet de la cheminée au maître (HEIGHT 241,88 au Sud, 242,85 au Nord).
 [navigation.propositions."PDM-LIGHTS-0052"]
 LITCHR = 1
-motif = "proposition du 15/11/2026, à valider par ETDEL : LITCHR 1 (fixe) ; SHOM : feu d'obstacle aérien rouge de faible intensité (CATLIT 6, LITVIS 2) sans rythme, plan « (R Lts) » ; ESTIME : OACI, Annexe 14, feux de faible intensité de types A et B fixes rouges (le type E, rouge à éclats, existe aussi)"
+VALNMR = 2.0
+HEIGHT = 240.88
+motif = "proposition du 15/11/2026, à valider par ETDEL : LITCHR 1 (fixe) ; SHOM : feu d'obstacle aérien rouge de faible intensité (CATLIT 6, LITVIS 2) sans rythme, plan « (R Lts) » ; ESTIME : OACI, Annexe 14, feux de faible intensité de types A et B fixes rouges (le type E, rouge à éclats, existe aussi). Décision d'ETDEL du 15/11/2026 : VALNMR 2 M et HEIGHT 240,88 m, portée et hauteur absentes au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, foyer un mètre sous le sommet de la cheminée (241,88 m)"
 [navigation.propositions."PDM-LIGHTS-0062"]   # feu d'obstacle de la cheminée Nord, admise le 15/11/2026
 LITCHR = 1
-motif = "proposition du 15/11/2026, à valider par ETDEL : LITCHR 1 (fixe) ; SHOM : feu d'obstacle aérien rouge sans rythme, plan « (R Lts) » ; ESTIME : comme PDM-LIGHTS-0052, OACI, Annexe 14, feux de faible intensité de types A et B fixes rouges"
+VALNMR = 2.0
+HEIGHT = 241.85
+motif = "proposition du 15/11/2026, à valider par ETDEL : LITCHR 1 (fixe) ; SHOM : feu d'obstacle aérien rouge sans rythme, plan « (R Lts) » ; ESTIME : comme PDM-LIGHTS-0052, OACI, Annexe 14, feux de faible intensité de types A et B fixes rouges. Décision d'ETDEL du 15/11/2026 : VALNMR 2 M et HEIGHT 241,85 m, portée et hauteur absentes au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, foyer un mètre sous le sommet de la cheminée (242,85 m)"
 [navigation.propositions."PDM-LIGHTS-0056"]
 SIGPER = 4.0
 motif = "proposition du 15/11/2026, à valider par ETDEL : SIGPER 4 s, aucune source (SHOM sans période, plan « Dir WRG », Pub 114 muette) ; ESTIME : période des deux autres feux directionnels du port au SHOM (Dir Oc.WRG.4s) ; valeur à prendre au Livre des feux du SHOM"
@@ -2689,3 +2783,90 @@ seuil = 3.0
 "PDM-LNDMRK-0001 | ecart" = "décision d'ETDEL du 15/11/2026 : cheminée Sud, sommet estimé (sol + structure)"
 "PDM-LNDMRK-0001 | ecart_motif" = "décision d'ETDEL du 15/11/2026 : cheminée Sud, sommet estimé (sol + structure)"
 "PDM-LNDMRK-0001 | x3d_modele" = "décision d'ETDEL du 15/11/2026 : modèle de la cheminée posé sur les deux"
+# Édition 3 (décision d'ETDEL du 15/11/2026, gels 3 et 4 rouverts) : portée des feux, feux d'obstacle des cheminées,
+# sommet de la tour radar ; un champ par clé, les 85 écarts que cela fait aux deux repères.
+"PDM-LIGHTS-0001 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0001 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0001 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0002 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0002 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0002 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0003 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0003 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0003 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0004 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0004 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0004 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0005 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0005 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0005 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0006 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0006 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0006 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0007 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0007 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0007 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0008 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0008 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0008 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0009 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0009 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0009 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0010 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0010 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0010 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0011 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0011 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0011 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0015 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0015 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0015 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0017 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0017 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0017 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0020 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0020 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0020 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0022 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0022 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0022 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0025 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0025 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0025 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0026 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0026 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0026 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0028 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0028 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0028 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0029 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0029 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0029 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0034 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0034 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0034 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0035 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0035 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0035 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0036 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0036 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0036 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0038 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0038 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0038 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0039 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0039 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0039 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0051 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0051 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0051 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0052 | HEIGHT" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LIGHTS-0052 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LIGHTS-0052 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LIGHTS-0062 | HEIGHT" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LIGHTS-0062 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LIGHTS-0062 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LNDMRK-0002 | HEIGHT" = "décision d'ETDEL du 15/11/2026, édition 3 : sommet de la tour radar de Port 2000 à 35,0 m NM ([navigation.sommets])"
+"PDM-LNDMRK-0002 | SORIND" = "décision d'ETDEL du 15/11/2026, édition 3 : sommet de la tour radar de Port 2000 à 35,0 m NM ([navigation.sommets])"
+"PDM-LNDMRK-0002 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : sommet de la tour radar de Port 2000 à 35,0 m NM ([navigation.sommets])"
+"PDM-LNDMRK-0002 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : sommet de la tour radar de Port 2000 à 35,0 m NM ([navigation.sommets])"

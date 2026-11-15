@@ -7,7 +7,8 @@
 Sortie : build/enc/ENC_ROOT/<producteur><bande><nom>.000, une cellule par bande d'usage de la fiche ([echelles] :
 port, bande 5 ; approche, bande 4, § 7.8.1, étape 11), et CATALOG.031, catalogue de toutes les cellules du dossier.
 Une zone sans table [s57] (zone d'essai, hors du monde) a son dossier, build/enc/<zone>/ENC_ROOT. Nom, édition et
-date d'édition : table [s57] de la fiche (cellule, cellule_u4, edition, date ; § 7.11.3) ; à contenu égal, deux
+date d'édition : table [s57] de la fiche (cellule, cellule_u4, edition, date ; § 7.11.3) ; titre (COMT du DSID),
+facultatif : titre, titre_u4, suivis de l'échelle puis de COMMENTAIRE, sinon COMMENTAIRE seul ; à contenu égal, deux
 éditions ne diffèrent que par EDTN, UADT et ISDT de l'en-tête (DSID). On ne retouche pas une cellule : on corrige le
 maître et on relance les deux commandes.
 Approche : même zone à données que le port (la bande 4 couvre les patchs, § 7.3.5 ; la base, qui portera le reste,
@@ -543,7 +544,7 @@ def topologie(objets: list[dict]) -> tuple[list[np.ndarray], np.ndarray, list[tu
 
 
 def ecrire(dsnm: str, edition: int, jour: str, bande: int, echelle: int, objets: list[dict], isoles, connectes,
-           aretes) -> bytes:
+           aretes, commentaire: str = COMMENTAIRE) -> bytes:
     """Cellule de base : DDR, DSID et DSSI, DSPM, nœuds isolés (sondes d'abord), nœuds connectés, arêtes, objets
     (App. B.1, § 6.1.1 ; valeurs des champs : § 6.3.2). `jour` : date d'édition, AAAAMMJJ.
     shortcut: l'identifiant 0001 (b12) s'arrête à 65 535 enregistrements et un enregistrement à 99 999 octets (une
@@ -556,7 +557,7 @@ def ecrire(dsnm: str, edition: int, jour: str, bande: int, echelle: int, objets:
     # DUNI, HUNI et PUNI 1 : mètres ; COUN 1 : latitude et longitude.
     sortie = [iso8211.ecrire_ddr(CHAMPS, ARBRE),
               _dr(CHAMPS, rang, ("DSID", [10, 1, 1, bande, dsnm, str(edition), "0", jour, jour, "03.1", 1, "", "2.0",
-                                          1, AGENCE, COMMENTAIRE]),
+                                          1, AGENCE, commentaire]),
                   ("DSSI", [2, 1, 0, meta, 0, len(objets) - meta - collections_, collections_, len(isoles),
                             len(connectes), len(aretes), 0])),
               _dr(CHAMPS, rang, ("DSPM", [20, 1, HDAT, VDAT, SDAT, echelle, 1, 1, 1, 1, COMF, SOMF, ""]))]
@@ -843,7 +844,12 @@ def exporter(zone: str) -> list[Path]:
         (racine / dsnm).unlink(missing_ok=True)    # un export qui s'arrête ne laisse pas la cellule d'avant
         objets = rassembler(zone, donnees, echelle, bande)
         isoles, connectes, aretes = topologie(objets)
-        cellule = ecrire(dsnm, s57.get("edition", 1), jour, bande, echelle, objets, isoles, connectes, aretes)
+        titre = s57.get(f"titre_u{bande}", s57.get("titre"))   # sans titre (pilote) : la mention seule
+        echelle_lue = f"{echelle:_}".replace("_", " ")
+        commentaire = f"{titre}, 1:{echelle_lue} - {COMMENTAIRE}" if titre else COMMENTAIRE
+        assert commentaire.isascii(), f"{dsnm} : titre hors du niveau lexical 0 (ASCII) de DSID, {commentaire!r}"
+        cellule = ecrire(dsnm, s57.get("edition", 1), jour, bande, echelle, objets, isoles, connectes, aretes,
+                         commentaire)
         (racine / dsnm).write_bytes(cellule)
         print(f"Cellule {dsnm} de la zone {zone} écrite dans {racine} ({len(cellule)} octets, 1:{echelle}, édition "
               f"{s57.get('edition', 1)} du {jour})")
