@@ -56,7 +56,8 @@ PROTOCOLE = 1      # J6a (0.13.0) ; 0 jusqu'à la 0.12.0
 PORT_TCP_DEFAUT = 47300
 PORT_UDP_DEFAUT = 47301
 
-TAILLE_MAX_LIGNE = 65536         # octets, ligne TCP avec son "\n"
+TAILLE_MAX_LIGNE = 524288        # octets, ligne TCP avec son "\n" ; 0.27.x : message navires d'une centaine de navires
+                                 # (4,6 ko par E-Flexer, le plus lourd) ; 65 536 jusque-là
 TAILLE_MAX_DATAGRAMME = 8192     # octets
 PERIODE_ETATS = 0.1              # s d'horloge entre deux états publiés (10 Hz)
 PERIODE_ABONNEMENT = 1.0         # s, renouvellement de l'abonnement UDP par le client

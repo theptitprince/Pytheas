@@ -1855,7 +1855,7 @@ par le poste à partir de `u`, `v`, `r` et du cap de l'état.
 | TRANSITION_ECLAIRAGE_DEFAUT, TRANSITION_ECLAIRAGE_MAX | 5.0 ; 60.0 | (0.16.0) s : fondu de l'heure d'éclairage dans les vues (ESTIME, choix d'affichage), borne |
 | VITESSE_DEPLACEMENT_MAX | 15.433333333333334 | (0.15.2) m/s, vitesse fond au plus d'un navire déplacé par l'instructeur (30 nœuds, comme les vitesses de départ de la préparation) |
 | PORT_TCP_DEFAUT, PORT_UDP_DEFAUT | 47300, 47301 | ports par défaut du serveur |
-| TAILLE_MAX_LIGNE | 65536 | octets d'une ligne TCP, `"\n"` compris |
+| TAILLE_MAX_LIGNE | 524288 | octets d'une ligne TCP, `"\n"` compris (65536 jusqu'à la 0.27.0) |
 | TAILLE_MAX_DATAGRAMME | 8192 | octets d'un datagramme |
 | PERIODE_ETATS | 0.1 | s d'horloge entre deux états (10 Hz) |
 | PERIODE_ABONNEMENT, DUREE_ABONNEMENT | 1.0, 5.0 | s : renouvellement, expiration de l'abonnement UDP |

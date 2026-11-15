@@ -20,6 +20,9 @@ dans `Phileas/project.godot` (dépôt voisin), dans les deux README et ici.
 ## En cours
 
 Travail vers 0.28.0 et 0.31.0, livré à la clôture de son jalon :
+- **Trafic nombreux** : une ligne TCP du protocole passe de 64 à 512 Kio ; le message `navires` tient une centaine
+  de navires (18 au plus jusque-là : au-delà, le serveur refusait de s'ouvrir). Pytheas et Phileas à mettre à jour
+  ensemble.
 - **Feu de manœuvre retiré** (RIPAM r. 34 b, facultatif) : plus de lanterne au-dessus du feu de mât avant ni d'éclat
   avec le sifflet ; les feux suivants de la description publiée remontent d'un rang (éclairage des ponts : bit 11).
   Une session antérieure ne se rejoue plus au bit près si l'éclairage des ponts y était allumé.
