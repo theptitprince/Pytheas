@@ -757,6 +757,10 @@ func _max_view() -> void:
 
 ## ARPA : poursuite sur les rayons reçus, cibles abandonnées en veille (UG 7.8), alarmes ; essais (--radar-essai).
 func _poursuivre() -> void:
+	var bras := _bras_antenne()
+	if bras != arpa.bras:
+		print("PHILEAS radar : antenne %s à x %.2f m, y %.2f m du CCRP" % [EMETTEURS[emetteur][0], bras.x, bras.y])
+		arpa.bras = bras
 	var vitesse := _vitesse_propre()
 	arpa.mesures(hdg, vitesse if is_finite(vitesse.x) else Vector2.ZERO, "%d %s %s %s %s" % [mode_vitesse,
 			is_finite(vitesse.x), vitesse_manuelle, set_courant, derive])
@@ -942,6 +946,17 @@ func _regler_emetteur() -> void:
 		if not navire.is_empty():
 			_envoyer(emission, null, impulsion_choisie, emetteur, afc, accord)
 			_portee_demandee = NAN          # portée envoyée par _suivre_mouvement
+
+
+## Bras de levier (x avant, y tribord, m depuis O) de l'antenne de l'émetteur choisi (navires[].radars : TX A, TX B) ;
+## nul sans le champ (serveur ancien) : l'ARPA ne compense rien.
+func _bras_antenne() -> Vector2:
+	if _navire().is_empty() or client.navires == null:
+		return Vector2.ZERO
+	var description: Protocole.DescriptionNavire = client.navires.navire(_navire())
+	if description == null or emetteur >= description.radars.size():
+		return Vector2.ZERO
+	return Vector2(description.radars[emetteur]["x"], description.radars[emetteur]["y"])
 
 
 func _navire() -> String:
@@ -1645,7 +1660,7 @@ func _cible_proche(point: Vector2) -> int:
 	var meilleure := PRISE_CIBLE
 	var numero := 0
 	for c in arpa.cibles:
-		var d := _vers_ecran(arpa.relative(c, video.heure)).distance_to(point)
+		var d := _vers_ecran(arpa.relative_antenne(c, video.heure)).distance_to(point)
 		if d <= meilleure:
 			meilleure = d
 			numero = c.numero
@@ -1923,7 +1938,7 @@ func appliquer_essai(spec: String) -> void:
 				var c := arpa.cible(cible_fiche)
 				if c != null:
 					vrm_actif[0] = true
-					vrm_distance[0] = arpa.relative(c, video.heure).length()
+					vrm_distance[0] = arpa.relative_antenne(c, video.heure).length()
 			"reglage":
 				_reglage_essai.append([valeur.get_slice("/", 0).to_float(), valeur.get_slice("/", 1)])
 			"maxview":
@@ -2141,7 +2156,7 @@ func _dessiner_cibles() -> void:
 	if fiche_multi > 0:
 		marquees = _cibles_multi().map(func(c: Arpa.Cible) -> int: return c.numero)
 	for c in arpa.cibles:
-		var rel := arpa.relative(c, t)
+		var rel := arpa.relative_antenne(c, t)   # symbole sur l'écho : la vidéo a pour origine l'antenne
 		var centre := _vers_ecran(rel)
 		if centre.distance_to(CENTRE) > R_VIDEO:
 			continue

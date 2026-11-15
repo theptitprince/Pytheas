@@ -82,6 +82,8 @@
 # 0.26.0 (ajouts compatibles) : statut de navigation du trafic (STATUTS_TRAFIC) : preparation.navires[].statut,
 # pnj.navire.statut, statut d'un point de route (absent quand il est null), etat.navires[].statut (vérité) ; action
 # livree du message pnj (champ livree : livrée changée en place).
+# J20 (0.39.0, ajout compatible) : antennes radar de chaque navire (navires[].radars, défaut []), point de référence
+# commun de l'ARPA (MSC.192(79) § 5.9).
 # Un type de message inconnu reçu par le client est ignoré (ajout compatible d'un serveur plus récent).
 # Unités : SI, radians, tr/s ; positions (n, e) du plan de calcul en m, WGS84 en degrés.
 class_name Protocole
@@ -772,6 +774,9 @@ class DescriptionNavire:
 	## (0.18.0) livrée nommée appliquée à ce navire (table apparence.livrees[livree]), résolue par le serveur (jamais
 	## LIVREE_HASARD) ; "" : livrée par défaut du modèle ([apparence]).
 	var livree := ""
+	## (J20, 0.39.0) antennes radar TX A puis TX B : {"bande", "x", "y", "hauteur"} (m, repère navire depuis O,
+	## hauteur au-dessus de la flottaison au repos) ; vide : non publiées (serveur ancien).
+	var radars: Array[Dictionary] = []
 
 	## (0.15.1) Tirant d'eau mesuré à l'avant (0) ou à l'arrière (1), m ; `d` s'il n'est pas publié.
 	func tirant_eau_mesure(indice: int) -> float:
@@ -3278,6 +3283,13 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 			l.echouer(chemin + "tirants", "nombres attendus")
 		nv["safrans"] = _objets_facultatifs(o, "safrans", chemin, l, func(s: Dictionary, ch: String) -> Dictionary:
 				return {"nom": l.texte(s, "nom", ch), "y": l.nombre(s, "y", ch)})
+		# J20 (0.39.0) : antennes radar TX A, TX B (bande « X » ou « S », x, y depuis O, hauteur > 0 ; défaut []).
+		nv["radars"] = _objets_facultatifs(o, "radars", chemin, l, func(r: Dictionary, ch: String) -> Dictionary:
+				var bande := l.texte(r, "bande", ch)
+				if l.valide() and bande != "X" and bande != "S":
+					l.echouer(ch + "bande", "bande \"X\" ou \"S\" attendue")
+				return {"bande": bande, "x": l.nombre(r, "x", ch), "y": l.nombre(r, "y", ch),
+						"hauteur": l.nombre_positif(r, "hauteur", ch)})
 		# J4 : air de lancement, facultatif (défaut null : non modélisé).
 		nv["air_lancement"] = null
 		if l.valide() and o.get("air_lancement") != null:
@@ -3948,6 +3960,7 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 		nv.puissance_max = NAN if o["puissance_max"] == null else float(o["puissance_max"])
 		nv.apparence = (o["apparence"] as Dictionary).duplicate(true)
 		nv.livree = o["livree"]
+		nv.radars.assign(o["radars"])
 		if o["sifflet"] != null:
 			nv.sifflet_frequence = o["sifflet"]["frequence"]
 			nv.sifflet_portee = o["sifflet"]["portee"]

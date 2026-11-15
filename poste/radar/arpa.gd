@@ -13,7 +13,12 @@
 # vitesse). Relevé rapporté au vrai par le cap du gyro à la réception du rayon, et à la terre par
 # l'estime du navire tirée de la vitesse du mode choisi à l'écran, fond (NAV) ou eau (LOG-W, MANUAL, avec ou sans dérive
 # saisie) (MSC.192(79) § 5.25.1.1 : position relative de la cible et mouvement du navire ; UG 4.5–4.8) ; filtre de
-# poursuite à vitesse constante dans ce repère (Est, Nord). Relevé hors de la porte ou
+# poursuite à vitesse constante dans ce repère (Est, Nord). Point de référence commun (CCRP, MSC.192(79) § 5.9) : le
+# point dont le poste reçoit la position et la vitesse (GPS en O) ; l'écart de l'antenne de l'émetteur choisi
+# (navires[].radars, TX A puis TX B) y est compensé à chaque relevé, tourné par le cap du gyro du rayon : l'estime de
+# l'antenne est celle de O plus ce bras de levier, sa vitesse (v_O + r × bras) est prise en compte par le cap de chaque
+# relevé, sans dériver r. Sans le champ (serveur ancien) : aucune compensation. Distance, relevé, CPA, TCPA et BCR sont
+# rapportés au CCRP ; symboles du PPI à l'antenne, origine de la vidéo (relative_antenne). Relevé hors de la porte ou
 # absent : un tour manqué ; 6 de suite : cible perdue pour de bon (UG 7.11). Deux échos proches peuvent permuter.
 #
 # Filtre α-β à mémoire croissante (moindres carrés d'une droite sur les n + 1 relevés : α = 2(2n+1)/((n+2)(n+1)),
@@ -96,6 +101,9 @@ var propre := Vector2.ZERO
 var heure_propre := NAN
 var vitesse_propre := Vector2.ZERO
 var hdg := NAN                          # cap du gyro (rad ; NAN : absent)
+## Bras de levier de l'antenne de l'émetteur choisi (m depuis O, x avant, y tribord : navires[].radars) ; nul : aucune
+## compensation.
+var bras := Vector2.ZERO
 var journal := false                    # essais : une ligne par relevé
 var cout_us := 0                        # temps d'extraction cumulé (µs)
 var extractions := 0
@@ -124,10 +132,22 @@ func propre_a(t: float) -> Vector2:
 	return propre + vitesse_propre * (t - heure_propre)
 
 
-## Position relative à l'antenne (m, Est, Nord vrais) à l'heure t, prédite à vitesse constante (cible perdue comprise,
+## Écart de l'antenne au CCRP (m, Est, Nord vrais) au cap donné ; nul sans cap.
+func levier(cap: float) -> Vector2:
+	if not is_finite(cap):
+		return Vector2.ZERO
+	return Vector2(bras.x * sin(cap) + bras.y * cos(cap), bras.x * cos(cap) - bras.y * sin(cap))
+
+
+## Position relative au CCRP (m, Est, Nord vrais) à l'heure t, prédite à vitesse constante (cible perdue comprise,
 ## jusqu'à l'acquittement de LOST TARGET : décision d'ETDEL).
 func relative(c: Cible, t: float) -> Vector2:
 	return c.position + c.vitesse * (t - c.heure_maj) - propre_a(t)
+
+
+## Position relative à l'antenne, origine de la vidéo (PPI, fenêtre d'extraction), au cap du gyro.
+func relative_antenne(c: Cible, t: float) -> Vector2:
+	return relative(c, t) - levier(hdg)
 
 
 func vitesse_relative(c: Cible) -> Vector2:
@@ -171,8 +191,8 @@ func cible(numero: int) -> Cible:
 	return null
 
 
-## Acquisition sur un point relatif (m, Est, Nord vrais) à l'heure t ; rend le numéro, 0 si toutes les places sont
-## prises (TRACKS FULL, UG 7.8).
+## Acquisition sur un point relatif à l'antenne (m, Est, Nord vrais) à l'heure t ; rend le numéro, 0 si toutes les
+## places sont prises (TRACKS FULL, UG 7.8).
 func acquerir(point: Vector2, t: float) -> int:
 	if cibles.size() >= NUMERO_MAX or not is_finite(t):
 		return 0
@@ -186,7 +206,7 @@ func acquerir(point: Vector2, t: float) -> int:
 	dernier_numero = numero
 	var c := Cible.new()
 	c.numero = numero
-	c.position = propre_a(t) + point
+	c.position = propre_a(t) + levier(hdg) + point
 	c.heure_maj = t
 	cibles.append(c)
 	return numero
@@ -238,7 +258,7 @@ func _porte(c: Cible, distance: float) -> float:
 
 
 func _poursuivre(c: Cible, video: VideoRadar, t: float) -> void:
-	var prevue := relative(c, t)
+	var prevue := relative_antenne(c, t)
 	var distance := prevue.length()
 	var porte := _porte(c, distance)
 	c.g_fin = -1
@@ -347,7 +367,7 @@ func _extraire(c: Cible, video: VideoRadar, g0: int, g1: int, gisement: float, d
 	var cap := video.caps_lignes[rayon] if is_finite(video.caps_lignes[rayon]) else hdg
 	var releve_distance := (c0 + centre.y * pas_c + 0.5) * case
 	var releve_vrai := (g + 0.5) / N * TAU + cap
-	var z := propre_a(heure) + Vector2(sin(releve_vrai), cos(releve_vrai)) * releve_distance
+	var z := propre_a(heure) + levier(cap) + Vector2(sin(releve_vrai), cos(releve_vrai)) * releve_distance
 	var prediction := c.position + c.vitesse * (heure - c.heure_maj)
 	if z.distance_to(prediction) > porte:
 		return null
