@@ -37,7 +37,7 @@ const LOIN_ROUTE := 1.3962634015954636          # rad, 80°
 ## états sans seuil, UG 12-8 ; seuil de l'avis de changement de route, réglable à bord, pris à 1 min).
 const APPROCHE := 60.0
 const VIRAGE_MAX := 3.1066860685499065        # rad, 178° ; ESTIME : demi-tour refusé par la validation (tangente infinie)
-const DOSSIER := "user://routes"
+static var dossier := "user://routes"              # essais : --ecdis-essai routes=<dossier>, routes de l'utilisateur intactes
 const SOG_MIN := 0.1 * NOEUD                  # en deçà, ni temps ni ETA
 
 
@@ -558,7 +558,7 @@ static func texte_hms(s: float) -> String:
 # --- Garde ------------------------------------------------------------------------------------------------------------
 
 static func chemin(nom: String) -> String:
-	return "%s/%s.json" % [DOSSIER, nom]
+	return "%s/%s.json" % [dossier, nom]
 
 
 ## Nom de route utilisable comme nom de fichier, tel quel (« .. », « a/b », « x:y », espaces de bord : refusés, jamais
@@ -569,7 +569,7 @@ static func nom_valide(nom: String) -> bool:
 
 ## Enregistre la route dans le fichier `chemin_fichier` (date de modification : horloge du poste).
 static func enregistrer(route: Dictionary, chemin_fichier: String) -> Error:
-	DirAccess.make_dir_recursive_absolute(DOSSIER)
+	DirAccess.make_dir_recursive_absolute(dossier)
 	route["modifie"] = Time.get_unix_time_from_system()
 	var f := FileAccess.open(chemin_fichier, FileAccess.WRITE)
 	if f == null:
@@ -622,14 +622,14 @@ static func charger(chemin_fichier: String) -> Dictionary:
 ## Routes gardées : [{nom, modifie, description, chemin}], par nom.
 static func lister() -> Array:
 	var liste := []
-	for fichier in DirAccess.get_files_at(DOSSIER):
+	for fichier in DirAccess.get_files_at(dossier):
 		if not fichier.ends_with(".json"):
 			continue
-		var route := charger(DOSSIER + "/" + fichier)
+		var route := charger(dossier + "/" + fichier)
 		if route.is_empty():
 			continue
 		liste.append({"nom": route["nom"], "modifie": route["modifie"], "description": route["description"],
-				"chemin": DOSSIER + "/" + fichier})
+				"chemin": dossier + "/" + fichier})
 	liste.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["nom"]).naturalnocasecmp_to(b["nom"]) < 0)
 	return liste
 

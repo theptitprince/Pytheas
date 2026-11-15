@@ -17,7 +17,10 @@
 # orange quand l'échelle dépasse celle de la cellule sous le navire, trame de pointillés verticaux au-delà du double
 # (UG 4-5 à 4-7) ; « No Chart » ; barre d'échelle en bas à gauche (UG 3-48) ; flèche du nord (UG 3-19). La carte
 # remplit toute la fenêtre à droite du CID, sous l'Upper Toolbar compacte calée à droite (UG 2-7).
-# Présentation : TM, limites à 90 % (UG 3-20) ; N UP et C UP (cap du moment, figé ; N UP après 30 s de cap invalide,
+# Présentation (UG 3-16, 3-30 à 3-36, 3-42) : TM, boîte TM limits (90 %, cachée ; Show, Set, Reset TM Limits au clic droit du
+# bouton Motion Mode, TM au clic gauche) ; Off-centre Own Ship, Pan, Goto (poste/ecdis/goto_ecdis.gd), Zoom Here (cadre aux
+# proportions de la carte, échelle quelconque : remarque 14 d'ETDEL), carte glissée à la souris (remarque 2) ; « TM Limits
+# Off » en Pan, Goto, Zoom Here ou glisser ; Centre et MAX ; N UP et C UP (cap du moment, figé ; N UP après 30 s de cap invalide,
 # UG 3-18, 6-5) ; échelle A ou manuelle, 1:500 à 1:20 000 000 (UG 3-26).
 # Navire propre (règle 4 : mesures seules, etat_carte_mesure du poste ; sans GPS : ni navire ni prédicteur) : contour à
 # l'échelle, double cercle sous 3 mm de largeur (UG 3-3), ligne de travers ; ligne de foi, vecteur gradué depuis O, prédicteur (§ 6.4), trace. Sans cap
@@ -59,6 +62,8 @@ const LignesEcdis := preload("res://poste/ecdis/lignes_ecdis.gd")
 const HistoriqueEcdis := preload("res://poste/ecdis/historique_ecdis.gd")
 const ThemeEcdis := preload("res://poste/ecdis/theme_ecdis.gd")
 const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
+const GotoEcdis := preload("res://poste/ecdis/goto_ecdis.gd")
+const RechercheEcdis := preload("res://poste/ecdis/recherche_ecdis.gd")
 const ClientPytheas := preload("res://reseau/client_pytheas.gd")
 
 static var fichier_reglages := "user://ecdis.cfg"
@@ -70,8 +75,13 @@ const H_HAUT := 36.0
 const H_BAS := 40.0
 const LARGEURS_HAUT: Array[float] = [136.0, 136.0, 124.0, 150.0, 176.0, 176.0, 46.0, 32.0]   # colonnes de l'Upper Toolbar
 const H_TITRE_FENETRE := 24.0                    # barre de titre d'une fenêtre flottante (prise du glisser)
-const LIMITE_TM := 0.9
-const REPLACEMENT_TM := 0.95
+const TM_DEFAUT := Rect2(0.05, 0.05, 0.9, 0.9)   # boîte TM limits : 90 % de la fenêtre de carte, centrée, et maximum (UG 3-16, 3-35)
+const REPLACEMENT_TM := 0.95                  # ESTIME : navire replacé juste en dedans du bord opposé de la boîte TM
+const TM_MIN := 0.25                          # ESTIME : côté du carré minimal de Set TM Limits, part de la hauteur (figure UG 3-36)
+const MONTRER_TM_MS := 3000                   # Show TM Limits : « about three seconds » (UG 3-35)
+const ZOOM_MS := 5000                         # Zoom Here : cadre retiré sans mouvement du curseur (« about five seconds », UG 3-42)
+const ZOOM_MIN := 0.02                        # ESTIME : cadre de Zoom Here d'au moins 2 % de la fenêtre de carte
+const SEUIL_GLISSER := 4.0                    # px, ESTIME : appui gauche devenu glisser de la carte
 const ECHELLES: Array[float] = [500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0, 50000.0, 100000.0, 200000.0,
 		500000.0, 1e6, 2e6, 5e6, 1e7, 2e7]
 const ECHELLE_DEFAUT := 20000.0
@@ -241,7 +251,8 @@ const STATUTS := ["Under way using engine", "At anchor", "Not under command", "R
 		"Constrained by draught", "Moored", "Aground", "Engaged in fishing", "Under way sailing", "Reserved", "Reserved",
 		"Towing astern", "Pushing ahead / towing alongside", "Reserved", "AIS-SART active", "Not defined"]
 ## Menu contextuel de la carte (UG 2-12).
-enum {CTX_DORMIR, CTX_ERBL, CTX_DECENTRER, CTX_PAN, CTX_ZOOM, CTX_CENTRE, CTX_REQUETE, CTX_DEBUT_LIGNE, CTX_FIN_LIGNE}
+enum {CTX_DORMIR, CTX_ERBL, CTX_DECENTRER, CTX_PAN, CTX_ZOOM, CTX_CENTRE, CTX_REQUETE, CTX_DEBUT_LIGNE, CTX_FIN_LIGNE,
+		CTX_GOTO, CTX_FERMER}
 
 ## Posé par le poste avant l'ajout à l'arbre.
 var essai := ""                        # --ecdis-essai
@@ -357,9 +368,19 @@ var _exercice := ""
 var _trace := PackedVector3Array()
 var _centre := Vector2.ZERO
 var _rotation := 0.0
-var _libre := false
+var _libre := false                          # TM limits coupées (Pan, Goto, Zoom Here, carte glissée) : « TM Limits Off »
 var _cadre := false
-var _mode := ""
+var _tm := TM_DEFAUT                         # boîte TM limits, fractions de la fenêtre de carte (non gardée, UG 3-35)
+var _tm_montre_ms := -MONTRER_TM_MS          # Show TM Limits
+var _reglage_tm := ""                        # Set TM Limits : « centre » (carré minimal au curseur), « taille »
+var _tm_centre := Vector2.ZERO               # Set TM Limits : centre choisi (px de la carte)
+var _zoom := Vector2(NAN, NAN)               # Zoom Here : point cliqué, centre du cadre (px de la carte)
+var _zoom_ms := 0
+var _glisse := Vector2(NAN, NAN)             # appui gauche sur un vide de la carte : dernier point (px de l'écran)
+var _glisse_actif := false
+var _liste_mouvement: PopupMenu              # Motion Mode, clic droit (figure UG 3-35)
+var _goto := GotoEcdis.new()                 # Goto (lieux nommés)
+var _recherche := RechercheEcdis.new()       # schémas de recherche IAMSAR (fenêtre Man Overboard)
 var _souris := Vector2(-1, -1)
 var _survol := ""
 var _zones := {}
@@ -435,6 +456,7 @@ func _ready() -> void:
 		RouteEcdis.controler()
 		DangersEcdis.controler()
 		AlertesEcdis.controler()
+		RechercheEcdis.controler()
 	# ESTIME : police sans empattement, comme les écritures du VisionMaster.
 	_police.font_names = PackedStringArray(["Arial", "Segoe UI", "Liberation Sans", "sans-serif"])
 	_police_grasse.font_names = _police.font_names
@@ -492,9 +514,14 @@ func _ready() -> void:
 	_lignes.construire()
 	_historique.e = self
 	_historique.construire()
+	_goto.e = self
+	_goto.construire()
+	_recherche.e = self
+	_recherche.construire()
 	_contexte = _liste([], _choisir_contexte)
 	_liste_presentation = _liste(["N UP", "C UP"], func(i: int) -> void: _presenter(i == 0))
 	_liste_cid = _liste([], _choisir_cid)
+	_liste_mouvement = _liste([], _choisir_mouvement)
 	_confirmation = ConfirmationDialog.new()
 	_confirmation.theme = _theme_popups
 	_confirmation.title = "Day Night Modes"
@@ -508,6 +535,10 @@ func _ready() -> void:
 	for morceau in essai.split(",", false):
 		if morceau.begins_with("reglages="):
 			fichier_reglages = morceau.trim_prefix("reglages=")   # essais : fichier à part, celui de l'utilisateur intact
+		elif morceau.begins_with("routes="):
+			RouteEcdis.dossier = morceau.trim_prefix("routes=")   # essais : routes à part, celles de l'utilisateur intactes
+	if not essai.is_empty() and not "routes=" in essai:
+		RouteEcdis.dossier = "user://essais_routes_ecdis"   # essai sans routes= : jamais dans les routes de l'utilisateur
 	charger_reglages()
 	_appliquer_carte()
 	_placer()
@@ -855,6 +886,9 @@ func _process(_delta: float) -> void:
 	if not nord_en_haut and Time.get_ticks_msec() - _cap_vu_ms > CAP_PERDU_MS:
 		_presenter(true)
 	_suivre_tm()
+	if is_finite(_zoom.x) and Time.get_ticks_msec() - _zoom_ms > ZOOM_MS:
+		_zoom = Vector2(NAN, NAN)                 # cadre de Zoom Here sans mouvement du curseur : retiré (UG 3-42)
+		_dessus.queue_redraw()
 	if _requete_on and Time.get_ticks_msec() - _requete_ms > REQUETE_MS:
 		_requete_on = false                    # Query On repasse à Off (UG 4-69)
 		_maj_bouton_requete()
@@ -886,22 +920,55 @@ func _process(_delta: float) -> void:
 		_etiquette_securite.text = "Safety contour shown: %s" % ("%.1f m" % valeur if is_finite(valeur) else "none")
 
 
+## True Motion (UG 3-16, 3-35) : CCRP au bord de la boîte TM, TM limits en service : navire replacé au bord opposé, la
+## route du moment passant par le centre de la boîte.
 func _suivre_tm() -> void:
 	if _pose == null or _libre or _zone_carte.size.x <= 0.0:
 		return
-	var vue := vue_ecran()
-	var o := vue * Repere.point_carte(_pose.n, _pose.e)
-	var demi := _zone_carte.size * 0.5
-	var ecart := o - demi
-	if absf(ecart.x) <= demi.x * LIMITE_TM and absf(ecart.y) <= demi.y * LIMITE_TM:
+	var boite := _rect_tm()
+	var ecart := vue_ecran() * Repere.point_carte(_pose.n, _pose.e) - boite.get_center()
+	if absf(ecart.x) <= boite.size.x * 0.5 and absf(ecart.y) <= boite.size.y * 0.5:
 		return
+	_poser_navire_ecran(_bord_tm())
+	if not essai.is_empty():
+		print("PHILEAS ECDIS TM : navire replacé h=%.1f" % _heure)
+
+
+## TM limits coupées (Pan, Goto, Zoom Here, carte glissée, point de route centré) : « TM Limits Off » ; échelle passée en
+## manuel (UG 3-20 : « AUTO scale cannot be applied if True Motion limits are off » ; UG 3-21 : « switched from AUTO to
+## Manual » en Pan). AUTO se choisit de nouveau, au clic sur l'échelle, une fois TM rétabli ; il n'est pas rétabli seul.
+func couper_tm() -> void:
+	_libre = true
+	auto = false
+	_redessiner_barres()
+
+
+## TM limits rétablies sans déplacer le navire, sauf s'il est hors de la boîte : il est alors centré (UG 3-31 : « The
+## system will automatically centre own ship if panning mode is switched off and own ship is currently outside the
+## offset limits »).
+func _reprendre_tm() -> void:
+	_libre = false
+	if _pose != null and not _rect_tm().has_point(vue_ecran() * Repere.point_carte(_pose.n, _pose.e)):
+		_centrer()
+
+
+## Boîte TM limits (px de la carte).
+func _rect_tm() -> Rect2:
+	return Rect2(_tm.position * _zone_carte.size, _tm.size * _zone_carte.size)
+
+
+## Point du bord de la boîte TM d'où une ligne dans la direction de la route du moment passe par son centre (UG 3-16,
+## 3-34), un peu en dedans (REPLACEMENT_TM).
+func _bord_tm() -> Vector2:
+	var boite := _rect_tm()
 	var route := _route_vraie()
 	var gamma := _convergence()
-	var direction := vue.basis_xform(Repere.point_carte(cos(route - gamma), sin(route - gamma))).normalized()
+	var direction := vue_ecran().basis_xform(Repere.point_carte(cos(route - gamma), sin(route - gamma))).normalized()
 	if direction == Vector2.ZERO:
 		direction = Vector2(0.0, -1.0)
-	var t := minf(demi.x * LIMITE_TM / maxf(absf(direction.x), 1e-6), demi.y * LIMITE_TM / maxf(absf(direction.y), 1e-6))
-	_poser_navire_ecran(demi - direction * t * REPLACEMENT_TM)
+	var demi := boite.size * 0.5
+	var t := minf(demi.x / maxf(absf(direction.x), 1e-6), demi.y / maxf(absf(direction.y), 1e-6))
+	return boite.get_center() - direction * t * REPLACEMENT_TM
 
 
 func _route_vraie() -> float:
@@ -938,12 +1005,137 @@ func _poser_navire_ecran(ecran: Vector2) -> void:
 	_vue_changee()
 
 
+## Centre (UG 3-34), TM du bouton Motion Mode (UG 3-35) : TM limits en service, CCRP au centre de la boîte TM.
 func _centrer() -> void:
 	_libre = false
-	_mode = ""
 	if _pose != null:
-		_centre = Repere.point_carte(_pose.n, _pose.e)
+		_poser_navire_ecran(_rect_tm().get_center())
 	_vue_changee()
+	_redessiner_barres()
+
+
+## MAX (UG 3-34) : CCRP au bord de la boîte TM, la route du moment passant par son centre.
+func _maximum() -> void:
+	_libre = false
+	if _pose != null:
+		_poser_navire_ecran(_bord_tm())
+	_redessiner_barres()
+
+
+## Off-centre Own Ship (UG 3-30) : CCRP au point choisi, ramené au bord le plus proche de la boîte TM s'il en sort.
+func _decentrer(p: Vector2) -> void:
+	var boite := _rect_tm().grow(-1.0)            # un pixel en dedans : pas de replacement TM à l'image suivante
+	_libre = false
+	_poser_navire_ecran(p.clamp(boite.position, boite.end))
+	_redessiner_barres()
+
+
+## Motion Mode, clic droit (figure UG 3-35) : RM (grisé : TM seul sur l'ECDIS-E, UG 3-16), TM, Show TM Limits, Reset TM
+## Limits, Set TM Limits, Close Menu.
+func _ouvrir_liste_mouvement(p: Vector2) -> void:
+	var l := _liste_mouvement
+	l.clear()
+	l.add_radio_check_item("RM", 0)
+	l.set_item_disabled(0, true)
+	l.add_radio_check_item("TM", 1)
+	l.set_item_checked(1, true)
+	l.add_separator()
+	l.add_item("Show TM Limits", 2)
+	l.add_item("Reset TM Limits", 3)
+	l.add_item("Set TM Limits", 4)
+	l.add_separator()
+	l.add_item("Close Menu", 5)
+	l.reset_size()
+	_ouvrir_liste(l, p)
+
+
+func _choisir_mouvement(id: int) -> void:
+	match id:
+		1:
+			_centrer()
+		2:
+			_tm_montre_ms = Time.get_ticks_msec()
+			get_tree().create_timer(MONTRER_TM_MS / 1000.0).timeout.connect(_dessus.queue_redraw)   # sans pose : effacée quand même
+		3:
+			# Reset TM Limits : boîte par défaut, TM limits réactivées (UG 3-31, 3-35, même après Pan ou Goto) ; navire laissé
+			# où il est (UG 3-36), centré seulement s'il est hors de la boîte (UG 3-31).
+			_tm = TM_DEFAUT
+			_reprendre_tm()
+		4:
+			_reglage_tm = "centre"
+			_zoom = Vector2(NAN, NAN)
+	_vue_changee()
+	_redessiner_barres()
+
+
+## Set TM Limits (UG 3-35) : boîte de centre `_tm_centre` réglée au curseur (demi-côtés : écarts du curseur au centre),
+## au moins le carré minimal, au plus la boîte par défaut (« 90% being the maximum size of the box »).
+func _boite_tm_reglee(souris: Vector2) -> Rect2:
+	var maxi := Rect2(TM_DEFAUT.position * _zone_carte.size, TM_DEFAUT.size * _zone_carte.size)
+	var demi_min := TM_MIN * _zone_carte.size.y * 0.5
+	var c := _tm_centre if _reglage_tm == "taille" else souris
+	c = c.clamp(maxi.position + Vector2(demi_min, demi_min), maxi.end - Vector2(demi_min, demi_min))
+	var demi := Vector2(demi_min, demi_min)
+	if _reglage_tm == "taille":
+		demi = Vector2(maxf(absf(souris.x - c.x), demi_min), maxf(absf(souris.y - c.y), demi_min))
+	demi = demi.min(Vector2(minf(c.x - maxi.position.x, maxi.end.x - c.x), minf(c.y - maxi.position.y, maxi.end.y - c.y)))
+	return Rect2(c - demi, demi * 2.0)
+
+
+## Clic gauche de Set TM Limits : centre choisi, puis boîte posée et navire mis en son centre (UG 3-35).
+func _cliquer_tm(p: Vector2) -> void:
+	if _reglage_tm == "centre":
+		_tm_centre = _boite_tm_reglee(p).get_center()
+		_reglage_tm = "taille"
+		return
+	var r := _boite_tm_reglee(p)
+	_tm = Rect2(r.position / _zone_carte.size, r.size / _zone_carte.size)
+	_reglage_tm = ""
+	_centrer()
+
+
+## Cadre de Zoom Here (UG 3-42 ; ETDEL, remarque 14) : centré sur le point cliqué, aux proportions de la fenêtre de carte,
+## le curseur sur son bord.
+func _cadre_zoom(souris: Vector2) -> Rect2:
+	var demi := _zone_carte.size * 0.5
+	var d := (souris - _zoom).abs()
+	var f := maxf(maxf(d.x / demi.x, d.y / demi.y), ZOOM_MIN)
+	return Rect2(_zoom - demi * f, demi * 2.0 * f)
+
+
+## Clic gauche de Zoom Here : la carte montre exactement le cadre, à l'échelle qui en découle, non arrondie aux échelles
+## prédéfinies (ETDEL, remarque 14) ; échelle manuelle, TM limits coupées (UG 3-42).
+func _appliquer_zoom(souris: Vector2) -> void:
+	var r := _cadre_zoom(souris)
+	var point := vue_ecran().affine_inverse() * _zoom
+	_zoom = Vector2(NAN, NAN)
+	couper_tm()
+	denominateur = clampf(denominateur * r.size.x / _zone_carte.size.x, ECHELLES[0], ECHELLES[-1])
+	_garder_point(point, _zone_carte.size * 0.5)
+	_effacer_requete()
+	_redessiner_barres()
+	_enregistrer()
+	if not essai.is_empty():
+		print("PHILEAS ECDIS Zoom Here : 1:%s" % _milliers(denominateur))
+
+
+## Cadres de la carte : Zoom Here (pointillés), boîte TM (montrée 3 s, ou pendant Set TM Limits avec la boîte réglée en
+## tirets ; couleur du curseur, ESTIME).
+func _dessiner_cadres() -> void:
+	var teinte := _c("CURSR")
+	var souris := _souris - _zone_carte.position
+	if is_finite(_zoom.x):
+		_rect_tirets(_cadre_zoom(souris), teinte, 2.0, 3.0)
+	if not _reglage_tm.is_empty() or Time.get_ticks_msec() - _tm_montre_ms < MONTRER_TM_MS:
+		_dessus.draw_rect(_rect_tm(), teinte, false, 1.5)
+	if not _reglage_tm.is_empty():
+		_rect_tirets(_boite_tm_reglee(souris), teinte, 6.0, 4.0)
+
+
+func _rect_tirets(r: Rect2, teinte: Color, tiret: float, vide: float) -> void:
+	var coins := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y),
+			r.position])
+	_dessus.draw_multiline(HistoriqueEcdis.tirets(coins, tiret, vide), teinte, 1.5)
 
 
 func _presenter(nord: bool) -> void:
@@ -1008,13 +1200,27 @@ func _gui_input(event: InputEvent) -> void:
 		if _routes.glisser(m.position - _zone_carte.position):
 			accept_event()
 			return
+		if is_finite(_zoom.x) or not _reglage_tm.is_empty():
+			_zoom_ms = Time.get_ticks_msec()        # cadre qui suit le curseur
+			_dessus.queue_redraw()
+		# Carte glissée (ETDEL, remarque 2) : appui gauche sur un vide de la carte, au-delà de SEUIL_GLISSER px, comme Pan
+		# (TM Limits Off) ; le point pris reste sous le curseur.
+		if (m.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+			_glisse = Vector2(NAN, NAN)             # relâchement perdu (hors de la fenêtre) : plus de glisser
+			_glisse_actif = false
+		if is_finite(_glisse.x):
+			if not _glisse_actif and m.position.distance_to(_glisse) > SEUIL_GLISSER:
+				_glisse_actif = true
+				couper_tm()
+			if _glisse_actif:
+				_centre -= vue_ecran().basis_xform_inv(m.position - _glisse) / (echelle_px_par_m() * echelle_px_par_m())
+				_glisse = m.position
+				_vue_changee()
 		var prise_erbl := _erbl_sous(m.position - _zone_carte.position) if sur_carte else ""
-		mouse_default_cursor_shape = Control.CURSOR_ARROW if not sur_carte else (Control.CURSOR_HELP if _requete_on else
-				(Control.CURSOR_MOVE if _routes.prise(m.position - _zone_carte.position) else (CURSEURS_ERBL[prise_erbl[0]]
-				if not prise_erbl.is_empty() else Control.CURSOR_CROSS)))
-		if _mode == "pan":
-			_centre -= vue_ecran().basis_xform_inv(m.relative) / (echelle_px_par_m() * echelle_px_par_m())
-			_vue_changee()
+		mouse_default_cursor_shape = Control.CURSOR_DRAG if _glisse_actif else (Control.CURSOR_ARROW if not sur_carte
+				else (Control.CURSOR_HELP if _requete_on else (Control.CURSOR_MOVE if _routes.prise(m.position
+				- _zone_carte.position) else (CURSEURS_ERBL[prise_erbl[0]] if not prise_erbl.is_empty() else
+				Control.CURSOR_CROSS))))
 		accept_event()
 		return
 	if not event is InputEventMouseButton:
@@ -1032,6 +1238,8 @@ func _gui_input(event: InputEvent) -> void:
 	if b.button_index == MOUSE_BUTTON_LEFT and not b.pressed:
 		_routes.relacher()
 		_tire_erbl = ""
+		_glisse = Vector2(NAN, NAN)
+		_glisse_actif = false
 		_carte_tenue = false
 		if _base_tenue:
 			_base_tenue = false
@@ -1047,7 +1255,14 @@ func _gui_input(event: InputEvent) -> void:
 	if _menu_tenu and _menu.visible:
 		_basculer_menu()                        # menu tenu (Show Menu recouvert) : un clic hors du menu le ferme et agit
 	if b.button_index == MOUSE_BUTTON_RIGHT:
+		if is_finite(_zoom.x) or not _reglage_tm.is_empty():
+			_zoom = Vector2(NAN, NAN)                # Zoom Here (UG 3-42) ou Set TM Limits (ESTIME) annulé
+			_reglage_tm = ""
+			_dessus.queue_redraw()
+			return
 		match zone:
+			"mouvement":
+				_ouvrir_liste_mouvement(b.position)
 			"duree":
 				_ouvrir_pave_pour("duree")             # pavé numérique (UG 3-19)
 			"presentation":
@@ -1082,15 +1297,14 @@ func _gui_input(event: InputEvent) -> void:
 	if not _sur_carte(b.position):
 		return
 	var dans_carte := b.position - _zone_carte.position
-	if _mode == "pan":
-		_mode = ""
+	if is_finite(_zoom.x):
+		_appliquer_zoom(dans_carte)
 		return
-	if _mode == "decentrer":
-		_mode = ""
-		_libre = false
-		_poser_navire_ecran(dans_carte)
+	if not _reglage_tm.is_empty():
+		_cliquer_tm(dans_carte)
 		return
-	if _historique.appuyer(dans_carte) or _lignes.appuyer(dans_carte) or _routes.appuyer(dans_carte):
+	if _historique.appuyer(dans_carte) or _recherche.appuyer(dans_carte) or _lignes.appuyer(dans_carte) \
+			or _routes.appuyer(dans_carte):
 		return
 	var mmsi := _cible_sous(dans_carte)
 	if mmsi != 0:
@@ -1101,6 +1315,9 @@ func _gui_input(event: InputEvent) -> void:
 		_ajouter_point_distance(dans_carte)
 	else:
 		_tire_erbl = _erbl_sous(dans_carte)      # ligne, cercle ou intersection d'un ERBL tirés (UG 10-3, 10-4, 10-7)
+		if _tire_erbl.is_empty():
+			_glisse = b.position                  # vide de la carte : glisser possible (ETDEL, remarque 2)
+			_glisse_actif = false
 
 
 func _cliquer(zone: String) -> void:
@@ -1122,8 +1339,13 @@ func _cliquer(zone: String) -> void:
 			_presenter(not nord_en_haut)
 		"mouvement", "centre":
 			_centrer()
+		"max":
+			_maximum()
+		"goto":
+			var ll := _routes._lat_lon(_zone_carte.size * 0.5) if _zone != null else PackedFloat64Array([NAN, NAN])
+			_goto.ouvrir(ll[0], ll[1])
 		"echelle":
-			auto = not auto
+			auto = not auto and not _libre        # pas d'AUTO tant que les TM limits sont coupées (UG 3-20)
 		"plus":
 			_echelle_suivante(1)
 		"moins":
@@ -1189,12 +1411,14 @@ func _ouvrir_contexte(p: Vector2) -> void:
 	_contexte.add_item("Adjust EBL/VRM1", CTX_ERBL)
 	_contexte.add_item("Off-centre Own Ship", CTX_DECENTRER)
 	_contexte.add_item("Pan", CTX_PAN)
+	_contexte.add_item("Goto..", CTX_GOTO)
 	_contexte.add_item("Zoom Here", CTX_ZOOM)
 	_contexte.add_item("Centre", CTX_CENTRE)
 	_contexte.add_item("Query Chart", CTX_REQUETE)
 	if _f_distance.visible:
 		_contexte.add_item("Place Distance Line Start", CTX_DEBUT_LIGNE)
 		_contexte.add_item("Place Distance Line End", CTX_FIN_LIGNE)
+	_contexte.add_item("Close Menu", CTX_FERMER)
 	_contexte.reset_size()
 	_ouvrir_liste(_contexte, p)
 
@@ -1207,14 +1431,19 @@ func _choisir_contexte(id: int) -> void:
 		CTX_ERBL:
 			_regler_erbl_au_point(point)
 		CTX_DECENTRER:
-			_mode = "decentrer"
+			_decentrer(point)
 		CTX_PAN:
-			_mode = "pan"
-			_libre = true
+			couper_tm()                            # point choisi au centre, TM limits coupées (UG 3-31)
+			_garder_point(vue_ecran().affine_inverse() * point, _zone_carte.size * 0.5)
+		CTX_GOTO:
+			var ll := _routes._lat_lon(point) if _zone != null else PackedFloat64Array([NAN, NAN])
+			_goto.ouvrir(ll[0], ll[1])
 		CTX_ZOOM:
-			_libre = true
-			_centre = vue_ecran().affine_inverse() * point
-			_echelle_suivante(-1)
+			_zoom = point
+			_zoom_ms = Time.get_ticks_msec()
+			_reglage_tm = ""
+		CTX_FERMER:
+			pass
 		CTX_CENTRE:
 			_centrer()
 		CTX_REQUETE:
@@ -1443,6 +1672,9 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_MOUSE_EXIT:
 		_souris = Vector2(-1, -1)                 # curseur sorti de la fenêtre : plus de survol
+	elif what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_glisse = Vector2(NAN, NAN)               # focus perdu : plus de glisser
+		_glisse_actif = false
 
 
 ## Fenêtre flottante sous le point (la plus haute) mise au-dessus des autres ; à défaut, HUD sous le point au-dessus des
@@ -2175,6 +2407,7 @@ func charger_reglages() -> void:
 	_veille.lire_reglages(f)
 	_lignes.lire_reglages(f)
 	_historique.lire_reglages(f)
+	_goto.lire_reglages(f)
 
 
 static func _lire(f: ConfigFile, cle: String, defaut: Variant) -> Variant:
@@ -2202,6 +2435,7 @@ func _enregistrer() -> void:
 	valeurs.merge(_veille.reglages())
 	valeurs.merge(_lignes.reglages())
 	valeurs.merge(_historique.reglages())
+	valeurs.merge(_goto.reglages())
 	for cle: String in valeurs:
 		f.set_value("ecdis", cle, valeurs[cle])
 	var erreur := f.save(fichier_reglages)
@@ -2211,7 +2445,8 @@ func _enregistrer() -> void:
 
 ## --ecdis-essai : « cle=valeur » séparés par « , » : palette=day|dusk|night, presentation=cup, echelle=N (0 : A),
 ## couches=base|standard|all, quatre=0|1, securite=M, sondes=M, texte=X, bas, menu=<fonction>|charts|targets, garder,
-## reglages=<fichier> (réglages lus et, avec garder, écrits dans ce fichier : lu dans _ready),
+## reglages=<fichier> (réglages lus et, avec garder, écrits dans ce fichier : lu dans _ready), routes=<dossier> (routes
+## lues et écrites dans ce dossier, schémas de recherche compris : lu dans _ready),
 ## page=default|docking|environment|route|sea, curseur, cid=0, activer=<nom ou MMSI> (répétable), choisir=<nom ou MMSI>,
 ## journal (cibles et calculs dans la sortie), ais=0 (Enable Input décoché), erbl (ERBL 1 et 2 allumés), distance (trois points posés autour du
 ## navire), requete=x:y (Chart Query au point, fractions de la carte), hud=<genre> (répétable), docking ; route_* :
@@ -2347,7 +2582,9 @@ func etat_essai() -> String:
 			_tire_erbl, ", ".join(ouvertes), ", ".join(huds)] + " menu=%s requete=%d duree=%.1f valeur=%.2f pave=%s route=%s modifiee=%s" % [
 			_menu.visible, _requete.size(), duree_vecteur, _valeur_reglee(), _pave_texte.text if _f_pave.visible else "-", _resume_route(),
 			_routes.modifiee] + " page=%s blocs=%s vecteurs=%s" % [_page, ",".join(PackedStringArray(pages_cid.get(_page, []))),
-			"R" if vecteurs_relatifs else "T"]
+			"R" if vecteurs_relatifs else "T"] + " mouvement=%s tm=%s/%s/%d echelle=%.1f auto=%s navire_ecran=%s lieux=%s surveillee=%s" % [
+			"TM Limits Off" if _libre else "TM", _tm, _reglage_tm, Time.get_ticks_msec() - _tm_montre_ms, denominateur, auto, (vue_ecran() * Repere.point_carte(_pose.n, _pose.e)).round()
+			if _pose != null else Vector2(NAN, NAN), ",".join(PackedStringArray(_goto.lieux.keys())), _routes.surveillee.get("nom", "")]
 
 
 ## Route en préparation résumée pour les essais : XTD bâbord, tribord et vitesse (nœuds) de chaque branche.
@@ -2416,12 +2653,14 @@ func _dessiner_dessus() -> void:
 	_veille.dessiner(_dessus, vue, _intensite())
 	_lignes.dessiner(_dessus, vue)
 	_historique.dessiner(_dessus, vue)
+	_recherche.dessiner(_dessus, vue)
 	_dessiner_trace(vue)
 	_dessiner_distance(vue)
 	if _pose != null and _propre != null:
 		_dessiner_navire(vue)
 		_dessiner_erbl(vue)
 	_dessiner_cibles(vue)
+	_dessiner_cadres()
 
 
 func _dessiner_trame(cible: CanvasItem) -> void:
@@ -2926,7 +3165,9 @@ func _dessiner_haut() -> void:
 	x += largeurs[3]
 	var demi: float = largeurs[4] * 0.5
 	_bouton_dessine(Rect2(x + 1.0, 1.0, demi - 2.0, h - 2.0), "presentation", "N UP" if nord_en_haut else "C UP", false)
-	_bouton_dessine(Rect2(x + demi + 1.0, 1.0, demi - 2.0, h - 2.0), "mouvement", "TM", false)
+	# Motion Mode (UG 3-16, 3-35) : « TM Limits Off » en Pan, Goto, Zoom Here ou carte glissée.
+	_bouton_dessine(Rect2(x + demi + 1.0, 1.0, demi - 2.0, h - 2.0), "mouvement", "TM Limits Off" if _libre else "TM",
+			false)
 	_bouton_dessine(Rect2(x + 1.0, h + 1.0, 18.0, h - 2.0), "moins", "◄", false)
 	_bouton_dessine(Rect2(x + 21.0, h + 1.0, largeurs[4] - 42.0, h - 2.0), "echelle", "1:%s%s" % [_milliers(denominateur),
 			" A" if auto else ""], false)
@@ -3024,7 +3265,7 @@ func _triangle(points: PackedVector2Array, teinte: Color) -> void:
 
 ## Lower Toolbar (UG 2-7, 2-10), sur le fond du CID : position verte, GPS et qualité ; boutons en deux rangées jusqu'à
 ## Show Menu (Curs et Query, date-heure dessous ; Display Base et Display Chart ; ERBL 1 et 2 et leurs valeurs, en creux :
-## elles se règlent ; Centre et STD ; CID) ; un bouton enclenché en violet.
+## elles se règlent ; Centre et MAX ; Goto et STD ; CID) ; un bouton enclenché en violet.
 func _dessiner_bas() -> void:
 	var x0 := _l_panneau
 	var y := size.y - H_BAS
@@ -3042,7 +3283,7 @@ func _dessiner_bas() -> void:
 			HORIZONTAL_ALIGNMENT_CENTER)
 	_texte_dans(Rect2(x0 + 152.0, y + h, 62.0, h), _qualite(gps, is_finite(lat)), LIBELLE, TAILLE_PETITE,
 			HORIZONTAL_ALIGNMENT_CENTER)
-	var bases: Array[float] = [60.0, 60.0, 100.0, 70.0, 60.0, 50.0]
+	var bases: Array[float] = [60.0, 60.0, 100.0, 70.0, 60.0, 60.0, 50.0]
 	var somme := 0.0
 	for b: float in bases:
 		somme += b
@@ -3066,9 +3307,12 @@ func _dessiner_bas() -> void:
 		_erbl_bas(Rect2(x, y + i * h + 1.0, w[3], h - 2.0), i)
 	x += w[3] + 2.0
 	_bouton_dessine(Rect2(x, y + 1.0, w[4], h - 2.0), "bas_centre", "Centre", false)
-	_bouton_dessine(Rect2(x, y + h + 1.0, w[4], h - 2.0), "bas_stnd", "STD", couches == CarteS57.STANDARD)
+	_bouton_dessine(Rect2(x, y + h + 1.0, w[4], h - 2.0), "bas_max", "MAX", false)
 	x += w[4] + 2.0
-	_bouton_dessine(Rect2(x, y + 1.0, w[5], H_BAS - 2.0), "bas_cid", "CID", _cid)
+	_bouton_dessine(Rect2(x, y + 1.0, w[5], h - 2.0), "bas_goto", "Goto", _goto._f.visible)
+	_bouton_dessine(Rect2(x, y + h + 1.0, w[5], h - 2.0), "bas_stnd", "STD", couches == CarteS57.STANDARD)
+	x += w[5] + 2.0
+	_bouton_dessine(Rect2(x, y + 1.0, w[6], H_BAS - 2.0), "bas_cid", "CID", _cid)
 	# Show Menu : bouton de la rangée haute, de la largeur d'une colonne du Main Menu, sous lui (UG 2-7).
 	_bouton_dessine(Rect2(size.x - LARGEUR_MENU - 2.0, y + 1.0, LARGEUR_MENU, h - 2.0), "bas_menu", "Show Menu",
 			_menu.visible)
@@ -4148,6 +4392,8 @@ func _fenetre_fermee(cadre: PanelContainer) -> void:
 		_effacer_requete()
 	elif cadre == _historique._f_mob:
 		_historique.fermee()
+	elif cadre == _recherche._f:
+		_recherche.fermee()
 	_vue_changee()
 	_redessiner_barres()
 

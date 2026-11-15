@@ -1620,7 +1620,7 @@ func surveiller_route(chemin: String) -> void:
 func _centrer_sur(p: Dictionary) -> void:
 	if e._zone == null:
 		return
-	e._libre = true
+	e.couper_tm()
 	e._centre = _carte(float(p["lat"]), float(p["lon"]))
 	e._vue_changee()
 
