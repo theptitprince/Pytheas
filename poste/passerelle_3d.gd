@@ -59,7 +59,7 @@
 # (la tête tourne, chaque écran garde son décalage), point de vue commun, jumelles et molette liées (grossissement
 # appliqué à tous les écrans, image continue). Incrustations (mire, masque des jumelles, plan des points de vue) sur
 # la fenêtre principale seulement. Sans panorama, caméra en perspective de champ vertical `champ`, comme avant.
-# 0.28.0 : balisage du monde au contrat (vue3d/decor_balisage.gd) : bouées, balises et voyants de balisage.json aux modèles de la
+# 0.29.0 : balisage du monde au contrat (vue3d/decor_balisage.gd) : bouées, balises et voyants de balisage.json aux modèles de la
 # banque livrée ; ses feux sont animés ici avec ceux du message « zone » (séquence jouée telle quelle, secteurs en relèvements grille).
 # 0.21.0 (J11c, décor 3D réel) : décor en tuiles du paquet de la zone (vue3d/decor_tuiles.gd : terrain du MNT texturé
 # par l'orthophoto, bâtiments, amers, lointain ; niveaux selon la distance au navire joué, chargement hors de
@@ -184,10 +184,10 @@ var _mer: MeshInstance3D
 var _materiau_mer: ShaderMaterial
 var _sillages: Sillages
 var _decor_zone: DecorZone
-var _fichiers_monde := {}              # 0.27.0 : monde.json et tuiles/index.json reçus du client (rôle → contenu)
+var _fichiers_monde := {}              # 0.28.0 : monde.json et tuiles/index.json reçus du client (rôle → contenu)
 var _decor3d: Node3D                   # 0.21.0 : décor en tuiles (vue3d/decor_tuiles.gd), hors du décor simple
 var _decor_tuiles: DecorTuiles = null
-var _decor_balisage: DecorBalisage = null   # 0.28.0 : balisage du monde au contrat (vue3d/decor_balisage.gd)
+var _decor_balisage: DecorBalisage = null   # 0.29.0 : balisage du monde au contrat (vue3d/decor_balisage.gd)
 var _decor_objets: DecorObjets = null  # 0.25.0 : constructions posées sur le terrain (vue3d/decor_objets.gd)
 var _clair_de_lune_decor := 0.0        # 0.25.0 : dernier clair de lune donné au décor
 var _zone: Protocole.Zone = null
@@ -412,7 +412,7 @@ func _construire_zone(zone: Protocole.Zone) -> void:
 	_abri = null
 	_signature_mer = PackedFloat64Array()
 	if _decor_balisage != null and (zone == null or (_zone != null and _zone.nom != zone.nom)):
-		_decor_balisage.vider()                    # 0.28.0 : autre zone, autre balisage
+		_decor_balisage.vider()                    # 0.29.0 : autre zone, autre balisage
 	if zone == null:
 		_zone = null
 		if _decor_tuiles != null:
@@ -439,7 +439,7 @@ func _construire_zone(zone: Protocole.Zone) -> void:
 		_decor_zone.emprises_scene = _decor_tuiles.emprises_scene()
 	if _attend_carte_complete(zone):
 		_decor_zone.remplace.append("terres")
-	if zone.plan_proj.is_empty():              # 0.27.0 : zone du monde : tout le décor est dans les tuiles
+	if zone.plan_proj.is_empty():              # 0.28.0 : zone du monde : tout le décor est dans les tuiles
 		_decor_zone.construire(zone)
 	_materiaux_vagues = [_materiau_mer, _sillages.materiau]
 	_materiaux_vagues.append_array(_decor_zone.materiaux_ecume)
@@ -500,7 +500,7 @@ func brancher_decor3d(client: Object) -> void:
 	if "index_objets3d" in client and typeof(client.index_objets3d) == TYPE_DICTIONARY \
 			and not (client.index_objets3d as Dictionary).is_empty():
 		recevoir_index_paquet("objets3d", client.index_objets3d)
-	if "index_paquet" in client:               # 0.27.0 : monde.json et index des tuiles reçus avant le branchement
+	if "index_paquet" in client:               # 0.28.0 : monde.json et index des tuiles reçus avant le branchement
 		for role: String in ["monde", "tuiles", "balisage", "banque"]:
 			if (client.index_paquet as Dictionary).has(role):
 				recevoir_index_paquet(role, client.index_paquet[role])
@@ -513,7 +513,7 @@ func recevoir_index_paquet(role: String, donnees: Dictionary) -> void:
 		_charger_index_decor(donnees, "")
 	elif role == "objets3d":
 		_charger_index_objets(donnees, "")
-	elif role in ["monde", "tuiles", "balisage", "banque"]:   # 0.27.0 : monde au contrat ; 0.28.0 : son balisage et sa banque
+	elif role in ["monde", "tuiles", "balisage", "banque"]:   # 0.28.0 : monde au contrat ; 0.29.0 : son balisage et sa banque
 		_fichiers_monde[role] = donnees
 		if _fichiers_monde.has("monde") and _fichiers_monde.has("tuiles"):
 			charger_monde(_fichiers_monde["monde"], _fichiers_monde["tuiles"])
@@ -576,7 +576,7 @@ func _charger_index_decor(donnees: Dictionary, dossier: String) -> bool:
 	return true
 
 
-## 0.27.0 : monde au contrat (docs/30_monde.md § 7.12.1) : monde.json et tuiles/index.json déjà lus ; `dossier` : dossier
+## 0.28.0 : monde au contrat (docs/30_monde.md § 7.12.1) : monde.json et tuiles/index.json déjà lus ; `dossier` : dossier
 ## local du monde, sinon ses fichiers sont demandés au client réseau. La position du navire est alors celle du plan du
 ## monde (Lambert Manche), la marée reste comptée au-dessus du ZH (les tuiles, cotées au niveau moyen, sont posées à
 ## −(marée + zh) par decor_tuiles.gd).
@@ -602,7 +602,7 @@ func charger_monde_local(dossier: String) -> bool:
 	return typeof(tuiles) == TYPE_DICTIONARY and charger_monde(donnees, tuiles, dossier)
 
 
-## 0.28.0 : balisage du monde au contrat (balisage.json et banque/catalogue.json déjà lus) : modèles de la banque et feux, ceux-ci
+## 0.29.0 : balisage du monde au contrat (balisage.json et banque/catalogue.json déjà lus) : modèles de la banque et feux, ceux-ci
 ## animés avec ceux du message « zone » (_animer_feux). `dossier` : dossier local du monde, sinon les modèles sont demandés au client.
 func charger_balisage(donnees_monde: Dictionary, balisage: Dictionary, catalogue: Dictionary, dossier := "") -> bool:
 	if _decor_balisage == null:
@@ -1351,7 +1351,7 @@ func _animer_feux() -> void:
 	for entree in (_feux if _decor_balisage == null else _feux + _decor_balisage.feux):
 		var feu: Protocole.Feu = entree["feu"]
 		var noeud: MeshInstance3D = entree["noeud"]
-		# 0.28.0 : feu de balisage.json : séquence jouée telle quelle, secteur en relèvements grille, distance prise à son nœud.
+		# 0.29.0 : feu de balisage.json : séquence jouée telle quelle, secteur en relèvements grille, distance prise à son nœud.
 		var du_monde: bool = entree.has("sequence")
 		if du_monde and not noeud.is_inside_tree():
 			continue                           # le modèle de son support n'est pas encore lu
@@ -1425,7 +1425,7 @@ func _lire_decor_essai() -> void:
 		if a.begins_with("--decor3d="):
 			var dossier := a.substr(10)
 			print("PHILEAS décor 3D lu dans %s : %s" % [dossier, "oui" if charger_decor3d_local(dossier) else "non"])
-		elif a.begins_with("--monde="):            # 0.27.0 : monde au contrat lu sur ce PC
+		elif a.begins_with("--monde="):            # 0.28.0 : monde au contrat lu sur ce PC
 			print("PHILEAS monde lu dans %s : %s" % [a.substr(8), "oui" if charger_monde_local(a.substr(8)) else "non"])
 
 

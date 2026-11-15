@@ -19,11 +19,11 @@
 # sommets ou atlas (« couleurs_* », « atlas* ») : leur lumière est dans le fichier, aucun éclairage ajouté (tuiles_cuites.gdshader) ;
 # objets de modèle : lumière fixe du visualiseur, textures répétées, deux faces (tuiles_modele.gdshader). Aucune ombre portée : la scène n'est pas
 # dessinée deux fois. Une scène à un seul niveau reste entière jusqu'à son distance_max.
-# 0.27.0 : monde au contrat (docs/30_monde.md § 7.12.1, charger_monde) : tuiles de 1 km en Lambert Manche, (n, e) du navire = (y, x) du
+# 0.28.0 : monde au contrat (docs/30_monde.md § 7.12.1, charger_monde) : tuiles de 1 km en Lambert Manche, (n, e) du navire = (y, x) du
 # monde. Par tuile, tous ses .glb (terrain, ouvrages) depuis son coin sud-ouest, sous un même nœud posé à (coin − navire), soustraction
 # en double à chaque image (la racine ne suit pas l'origine flottante du parent) ; nœuds « -colonly » retirés (aucune physique ici).
 # Cotes au niveau moyen : racine à −(marée + zh), marée au-dessus du ZH et zh = cote du ZH (monde.json, niveaux.zh).
-# 0.28.0 : remarquables (amers ; § 7.8.4, format de mobilier.json en tête de outils/monde_3d/generer.py de Monde) : chaque placement
+# 0.29.0 : remarquables (amers ; § 7.8.4, format de mobilier.json en tête de outils/monde_3d/generer.py de Monde) : chaque placement
 # de la tuile (tuiles[cle]["mobilier"]) est une instance de son modèle (`fichier`, lu une fois quel que soit le nombre de placements),
 # enfant de la tuile et retirée avec elle, ses images gardées (remarquable.gdshader).
 extends RefCounted
@@ -64,7 +64,7 @@ var index := {}
 var dossier_local := ""                 # dossier contenant decor3d/ (essais ou paquet lu sur place) ; "" : réseau
 var demandeur := Callable()             # func(chemin: String, sha256: String, taille: int)
 var maree := 0.0
-var monde := {}                         # 0.27.0 : monde.json du monde au contrat ; vide : décor du paquet
+var monde := {}                         # 0.28.0 : monde.json du monde au contrat ; vide : décor du paquet
 var simultanes := SIMULTANES            # 1 au contrôle sans affichage : le rendu factice de --headless ne supporte pas deux fils
 var zh := 0.0                           # m : cote du ZH par rapport au zéro des tuiles (0 : décor du paquet, coté au ZH)
 var niveau_rendu := Rendu.DEFAUT
@@ -139,7 +139,7 @@ func charger_index(donnees: Dictionary, dossier := "", donnees_monde := {}) -> b
 	return true
 
 
-## 0.27.0 : monde au contrat : `donnees_monde` = monde.json, `index_tuiles` = tuiles/index.json ; `dossier` : dossier local
+## 0.28.0 : monde au contrat : `donnees_monde` = monde.json, `index_tuiles` = tuiles/index.json ; `dossier` : dossier local
 ## du monde (sinon les fichiers, chemins relatifs à ce dossier, sont demandés par `demandeur`). Rend faux si illisible.
 func charger_monde(donnees_monde: Dictionary, index_tuiles: Dictionary, dossier := "") -> bool:
 	var niveaux: Variant = index_tuiles.get("niveaux")

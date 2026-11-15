@@ -761,7 +761,7 @@ func assembler_mesures(en: Protocole.EtatNavire) -> void:
 		en.vitesse_fond = _mesure(gps, "sog")
 		en.route_fond = _mesure(gps, "cog")
 		if is_finite(en.lat) and is_finite(en.lon) and zone != null:
-			var ne := zone.plan_depuis_wgs84(en.lat, en.lon)   # 0.27.0 : Lambert Manche si la zone a un plan
+			var ne := zone.plan_depuis_wgs84(en.lat, en.lon)   # 0.28.0 : Lambert Manche si la zone a un plan
 			en.n = ne[0]
 			en.e = ne[1]
 	var gyro: Dictionary = mesures.get(en.capteur(Protocole.INSTRUMENT_GYRO), {})
@@ -1178,7 +1178,7 @@ func demander_fichier_paquet(chemin: String, sha256: String, taille: int) -> voi
 	fichier.sha256 = sha256
 	fichier.taille = taille
 	var local := PaquetZone.chemin_local(zone.nom, zone.paquet, fichier)
-	# 0.27.0 : l'index des tuiles du monde ne donne ni taille ni SHA-256 : le fichier se lit tel quel dans le dossier du
+	# 0.28.0 : l'index des tuiles du monde ne donne ni taille ni SHA-256 : le fichier se lit tel quel dans le dossier du
 	# serveur sur ce PC ; sinon le serveur l'envoie avec la taille et le SHA-256 de son paquet (fichier_morceau), vérifiés.
 	if sha256.is_empty() and not zone.paquet.chemin.is_empty() and FileAccess.file_exists(zone.paquet.chemin.path_join(chemin)):
 		local = zone.paquet.chemin.path_join(chemin)
@@ -1222,8 +1222,8 @@ func _livrer_fichier(nom_zone: String, empreinte: String, fichier: Protocole.Fic
 		_journal("carte S-57 %s lue" % fichier.chemin)
 		carte_s57_recue.emit(fichier, donnees as Dictionary)
 	elif fichier.role in [Protocole.ROLE_FICHIER_DECOR3D, Protocole.ROLE_FICHIER_CARTE_TUILES, Protocole.ROLE_FICHIER_OBJETS3D,
-			Protocole.ROLE_FICHIER_MONDE, Protocole.ROLE_FICHIER_TUILES,    # 0.27.0 : monde.json et index des tuiles du monde
-			Protocole.ROLE_FICHIER_BALISAGE, Protocole.ROLE_FICHIER_BANQUE]: # 0.28.0 : balisage.json et catalogue de la banque
+			Protocole.ROLE_FICHIER_MONDE, Protocole.ROLE_FICHIER_TUILES,    # 0.28.0 : monde.json et index des tuiles du monde
+			Protocole.ROLE_FICHIER_BALISAGE, Protocole.ROLE_FICHIER_BANQUE]: # 0.29.0 : balisage.json et catalogue de la banque
 		var index: Variant = JSON.parse_string(texte)
 		if typeof(index) != TYPE_DICTIONARY:
 			_defaut("index %s illisible" % fichier.chemin)

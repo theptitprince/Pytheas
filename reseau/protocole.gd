@@ -291,14 +291,14 @@ const ROLE_FICHIER_DECOR3D := "decor3d"
 const ROLE_FICHIER_CARTE_TUILES := "carte_tuiles"
 ## 0.25.0 : index des constructions posées sur le terrain, dont les modèles sont des fichiers secondaires.
 const ROLE_FICHIER_OBJETS3D := "objets3d"
-## 0.27.0 : zone livrée par le projet Monde : monde.json (projection, emprise, niveaux), balisage.json et index des
+## 0.28.0 : zone livrée par le projet Monde : monde.json (projection, emprise, niveaux), balisage.json et index des
 ## tuiles (tuiles/index.json), dont les fichiers sont secondaires.
 const ROLE_FICHIER_MONDE := "monde"
 const ROLE_FICHIER_BALISAGE := "balisage"
 const ROLE_FICHIER_TUILES := "tuiles"
-## 0.28.0 : catalogue de la banque 3D livrée avec le monde (banque/catalogue.json), dont les modèles sont secondaires.
+## 0.29.0 : catalogue de la banque 3D livrée avec le monde (banque/catalogue.json), dont les modèles sont secondaires.
 const ROLE_FICHIER_BANQUE := "banque"
-## 0.28.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
+## 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
 const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/"]
 ## 0.26.0 : livrée d'un navire changée en place (message pnj, action livree) ; statuts de navigation d'un navire de
 ## trafic (au départ et au passage d'un point de route ; "" : par défaut, en pêche pour un navire de pêche, en route
@@ -689,11 +689,11 @@ class Zone:
 	var decor: Decor = null        # (J12a) null : aucun décor
 	var maree := 0.0               # (0.19.0) m au-dessus du zéro hydrographique : marée fixe de l'exercice
 	var paquet: PaquetZone = null  # (0.19.0) null : pas de paquet publié
-	var plan_nom := ""             # (0.27.0) nom du plan de calcul d'une zone du monde (« Lambert Manche »)
-	var plan_proj := ""            # (0.27.0) sa définition PROJ ; "" : plan local centré sur le centre
+	var plan_nom := ""             # (0.28.0) nom du plan de calcul d'une zone du monde (« Lambert Manche »)
+	var plan_proj := ""            # (0.28.0) sa définition PROJ ; "" : plan local centré sur le centre
 	var complete := false          # (0.19.0) vrai : carte complète lue dans le paquet (sinon message allégé)
 
-	## (0.27.0) Conversions du plan de calcul de la zone, en doubles : Lambert Manche (n = y, e = x) si elle a un plan,
+	## (0.28.0) Conversions du plan de calcul de la zone, en doubles : Lambert Manche (n = y, e = x) si elle a un plan,
 	## transverse de Mercator locale centrée sur le centre sinon. Latitude, longitude WGS84 (degrés) → [n, e] (m).
 	func plan_depuis_wgs84(lat: float, lon: float) -> PackedFloat64Array:
 		if plan_proj.is_empty():
@@ -3153,7 +3153,7 @@ static func _canonique_zone(m: Dictionary, l: Lecteur) -> Dictionary:
 		c["paquet"] = _canonique_paquet(l.objet(m, "paquet"), l)
 		if not l.valide():
 			return {}
-	# 0.27.0 : plan de calcul d'une zone livrée par le monde (défaut null : plan local centré sur « centre »).
+	# 0.28.0 : plan de calcul d'une zone livrée par le monde (défaut null : plan local centré sur « centre »).
 	c["plan"] = null
 	if m.get("plan") != null:
 		var plan := l.objet(m, "plan")

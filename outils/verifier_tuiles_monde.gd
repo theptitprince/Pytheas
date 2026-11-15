@@ -6,7 +6,7 @@
 # au centre de l'emprise, et contrôle : toutes les tuiles de l'index affichées ; boîte englobante de chacune, ramenée au plan du
 # monde, dans son carré (i, j) et dans l'emprise ; chaque nœud des .glb (lus ici dans leur morceau JSON, sans GLTFDocument)
 # retrouvé par son nom, donc chaque ouvrage par son id_monde ; aucun « -colonly » visible ; placements de mobilier.json gardés ;
-# racine à −(marée + zh) ; remarquables (0.28.0, `remarquables`) : chaque placement posé, une instance chacun, à sa place, à sa cote,
+# racine à −(marée + zh) ; remarquables (0.29.0, `remarquables`) : chaque placement posé, une instance chacun, à sa place, à sa cote,
 # à son cap, images du modèle gardées ; navire éloigné au-delà de l'horizon : rien ne reste affiché (`restes`).
 # Code de sortie : 0 si tout passe, 1 sinon.
 extends SceneTree

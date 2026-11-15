@@ -6,12 +6,12 @@
 # Ouvre le poste réel (poste/poste.tscn, options ci-dessus) et contrôle : zone reçue avec son plan ; navire joué dans
 # l'emprise de la zone et sur un fond de la grille d'au moins FOND_MIN ; position WGS84 rendue par le poste depuis (n, e)
 # égale à celle du serveur, et l'inverse ; convergence du poste égale à cap vrai − cap grille ; fenêtre à vue 3D : toutes
-# les tuiles de l'index affichées ; balisage (0.28.0, balisage.json et banque/catalogue.json relus dans le dossier du serveur) : chaque
+# les tuiles de l'index affichées ; balisage (0.29.0, balisage.json et banque/catalogue.json relus dans le dossier du serveur) : chaque
 # objet posé, avec le modèle de la banque que nomme `modele` (triangles du catalogue, sans nœud de collision), à sa place à
 # ECART_BALISAGE près (x, y moins la position du navire ; flottant au niveau de l'eau, fixe à sa cote, voyant et feu aux nœuds du
 # modèle de leur support, à la hauteur qu'en donne le catalogue), chaque feu vu allumé ou éteint comme le dit sa `sequence` à
 # l'heure de simulation, sur un cycle du plus long. Les feux ne se voient que de nuit : serveur lancé avec --debut de nuit.
-# Remarquables (0.28.0) : contrôle de verifier_tuiles_monde.gd (`remarquables`) sur les mobilier.json du dossier du serveur, puis
+# Remarquables (0.29.0) : contrôle de verifier_tuiles_monde.gd (`remarquables`) sur les mobilier.json du dossier du serveur, puis
 # tuiles retirées : rien ne reste affiché.
 # Rôle tout_en_un : (n, e) et WGS84 sont ceux du serveur ; rôle conning : (n, e) vient
 # du GPS par le plan de la zone (chemin de la cabine), le contrôle WGS84 se réduit alors à un aller et retour.

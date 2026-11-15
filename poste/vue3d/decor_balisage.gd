@@ -1,4 +1,4 @@
-# ETDEL © 2026 — balisage du monde au contrat (0.28.0) : bouées, balises, voyants et feux de balisage.json, modèles de la banque livrée
+# ETDEL © 2026 — balisage du monde au contrat (0.29.0) : bouées, balises, voyants et feux de balisage.json, modèles de la banque livrée
 #
 # balisage.json et banque/catalogue.json (docs/30_monde.md § 7.8.5, § 7.9.4, § 7.12.1 ; formats en tête de
 # outils/monde_3d/donnees_moteur.py de Monde) : chaque bouée, balise ou voyant porte `modele`, identifiant du catalogue, dont le
