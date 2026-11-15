@@ -1,0 +1,234 @@
+# ETDEL © 2026 — base de la baie de Seine, terre et mer : maître terre/mer de la fenêtre depuis le trait de côte OSM
+"""Base de la fenêtre de démarrage (docs/30_monde.md, § 7.5.1), étape terre/mer, d'après config/zones/base.toml :
+
+    python -m outils.monde_socle.base_terre
+
+Écrit maitres/base/maitre.gpkg au gabarit (outils/monde_s57/gabarit.py), puis les aperçus build/apercus/base/, puis
+contrôle le maître. On ne retouche pas le maître : on corrige la fiche ou cet outil et on relance. Deux exécutions
+donnent les mêmes octets (date du GeoPackage fixée à celle des données, empreinte SHA-256 affichée).
+
+La base ignore les ports (§ 7.5.1) : tout vient du trait de côte OSM (natural=coastline), pris tel quel, sans
+simplification, aux coordonnées de la grille du maître (squelette.PRECISION, 0,01 m).
+- limite : la fenêtre [fenetre_demarrage] de config/region_manche.toml, que la fiche porte ([emprise].contour) pour
+  les outils de patch qui la lisent ; l'outil la recalcule et s'arrête si la fiche en diffère, en donnant le tableau ;
+- mer : à droite du trait de côte (convention OSM : terre à gauche), par squelette.terre_mer, à qui ne sont passées que
+  les voies du trait de côte : aucun plan d'eau rouvert, aucune digue. Une voie fermée, que le pilote OSM de GDAL rend
+  en surface, est une île : son anneau est orienté terre à gauche ;
+- terres (LNDARE_A) : la fenêtre moins la mer ; une terre de moins de squelette.AIRE_MIN (100 m²) est rendue à la mer
+  (règle de terre_mer, gardée telle quelle) ; numérotées de la plus grande à la plus petite ;
+- côte (COALNE_L) : le bord des terres hors des côtés de la fenêtre, sommets partagés avec les terres (§ 7.6.3), un
+  objet par voie OSM et par morceau continu ; numérotées par voie, puis par premier sommet.
+SORIND : « OSM natural=coastline » pour une terre, « OSM way/<voie> » pour une côte ; SORDAT : date des extraits.
+"""
+
+import hashlib
+import tomllib
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pyogrio
+import pyogrio.raw
+import shapely
+
+from outils.chemins import BUILD, CONFIG, MAITRES, SOURCES
+from outils.monde_s57 import gabarit, squelette
+from outils.monde_s57.maitre_essai import TOLERANCE_LIMITE, controler_maitre, ok
+from pytheas.commun import geo
+
+ZONE = "base"
+PAS_PARALLELE = 1 / 120   # degré (0,5') : pas de longitude des parallèles du contour, flèche contrôlée sous FLECHE
+FLECHE = 0.01             # m : écart maximal entre un parallèle et le contour (tâche monde_base_terre_mer)
+SONDE = 0.05              # m : ESTIME, sous la largeur de toute terre d'OSM ; contrôle de la mer à droite du trait
+# Aperçus : (ouest, sud, est, nord) en degrés WGS84, pas du graticule en minutes. Fenêtre entière, puis agrandissements
+# pour la relecture, cadrages ESTIME (choix, tâche monde_base_terre_mer).
+APERCUS = {"estuaire": ((0.05, 49.36, 0.50, 49.50), 5), "le_havre_antifer": ((0.05, 49.44, 0.26, 49.70), 5),
+           "ouistreham_orne": ((-0.32, 49.25, -0.18, 49.31), 2)}
+COULEURS = {"mer": "#cfe3f1", "terre": "#efe6cc", "cote": "#1f3b73", "graticule": "#9a9a9a"}   # ESTIME, lisibilité
+
+
+def fenetre_lambert(f: dict) -> tuple[list[list[float]], float]:
+    """Contour de la fenêtre en Lambert Manche, sens horaire depuis le Nord-Ouest, sommets à 0,01 m (parallèle Nord
+    d'Ouest en Est, méridien Est, parallèle Sud d'Est en Ouest, le méridien Ouest le ferme), et sa flèche en m : plus
+    grand écart, au milieu de chaque côté, entre le méridien ou le parallèle et le côté droit."""
+    n = round((f["est"] - f["ouest"]) / PAS_PARALLELE)
+    lon = np.linspace(f["ouest"], f["est"], n + 1)
+    lat, lon = np.r_[np.full(n + 1, f["nord"]), np.full(n + 1, f["sud"])], np.r_[lon, lon[::-1]]
+    sommets, suivant = np.column_stack(geo.geo_vers_monde(lat, lon)), np.r_[1:len(lat), 0]
+    milieux = np.column_stack(geo.geo_vers_monde((lat + lat[suivant]) / 2, (lon + lon[suivant]) / 2))
+    cotes = shapely.linestrings(np.stack([sommets, sommets[suivant]], axis=1))
+    return sommets.round(2).tolist(), float(shapely.distance(shapely.points(milieux), cotes).max())
+
+
+def emprise_de(fiche: dict) -> shapely.Polygon:
+    """Limite de la base, contrôlée sur la fenêtre de config/region_manche.toml, et rectangle de la fiche."""
+    region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
+    contour, fleche = fenetre_lambert(region["fenetre_demarrage"])
+    e, pas = fiche["emprise"], region["tuiles"]["pas_m"]
+    if e["contour"] != contour:
+        print("[emprise].contour, à reporter dans la fiche :\ncontour = [\n" + "\n".join(
+            "    " + ", ".join(f"[{x:.2f}, {y:.2f}]" for x, y in contour[k:k + 4]) + ","
+            for k in range(0, len(contour), 4)) + "\n]")
+    ok(e["contour"] == contour and fleche < FLECHE,
+       f"limite de la fiche : la fenêtre de region_manche.toml, {len(contour)} sommets, flèche {fleche * 1000:.1f} mm")
+    x0, y0, x1, y1 = shapely.Polygon(contour).bounds
+    ok([e["x_min"], e["y_min"], e["x_max"], e["y_max"]] == [np.floor(x0 / pas) * pas, np.floor(y0 / pas) * pas,
+                                                             np.ceil(x1 / pas) * pas, np.ceil(y1 / pas) * pas],
+       f"rectangle de la fiche calé sur la grille de {pas} m autour de la fenêtre")
+    return shapely.Polygon(contour)
+
+
+def lire(fiche: dict, emprise, couche: str, filtre: str):
+    """[(champs, géométrie WGS84)] d'une couche des extraits OSM de la fiche, pour ce qui touche l'emprise élargie de
+    squelette.VOISINAGE (terre_mer y cherche la mer)."""
+    x0, y0, x1, y1 = emprise.buffer(squelette.VOISINAGE).bounds
+    lat, lon = geo.monde_vers_geo(np.array([x0, x0, x1, x1]), np.array([y0, y1, y0, y1]))
+    lus = []
+    for nom in fiche["sources"]["osm"]:
+        meta, _, wkb, valeurs = pyogrio.raw.read(SOURCES / nom, layer=couche, where=filtre,
+                                                 bbox=(lon.min(), lat.min(), lon.max(), lat.max()))
+        lus += [(dict(zip(meta["fields"], ligne)), g) for *ligne, g in zip(*valeurs, shapely.from_wkb(wkb))]
+    return lus
+
+
+def en_lambert(g):
+    return shapely.transform(g, lambda p: np.column_stack(geo.geo_vers_monde(p[:, 1], p[:, 0])).round(2))
+
+
+def lire_cote(fiche: dict, emprise) -> dict[int, shapely.Geometry]:
+    """{voie OSM: trait de côte en Lambert Manche, terre à gauche}. Une voie présente dans les deux extraits n'est
+    gardée qu'une fois."""
+    voies = {int(champs["osm_id"]): en_lambert(g) for champs, g in lire(
+        fiche, emprise, "lines", "other_tags LIKE '%\"natural\"=>\"coastline\"%'")}
+    for champs, g in lire(fiche, emprise, "multipolygons", "natural = 'coastline'"):   # voie fermée : une île
+        (ile,) = shapely.get_parts(g)   # un multipolygone de relation (sans osm_way_id) arrêterait l'outil ici
+        voies[int(champs["osm_way_id"])] = en_lambert(shapely.orient_polygons(ile).exterior)
+    return voies
+
+
+def dessiner(fiche: dict, emprise, voies: dict) -> dict[str, list[dict]]:
+    """Objets du maître par table, pour gabarit.creer."""
+    code, date = fiche["zone"]["code"], fiche["sources"]["date_osm"]
+    terres, *_ = squelette.terre_mer({v: ({"natural": "coastline"}, g) for v, g in voies.items()}, [], emprise)
+    terres = sorted(terres, key=lambda g: -g.area)
+    bord = squelette.segments(shapely.get_rings(terres))
+    milieux = shapely.line_interpolate_point(bord, 0.5, normalized=True)
+    cote = ~shapely.dwithin(milieux, emprise.boundary, TOLERANCE_LIMITE)
+    bord, voie = bord[cote], np.array(list(voies))[shapely.STRtree(list(voies.values())).nearest(milieux[cote])]
+    cotes = sorted(((int(v), g) for v in np.unique(voie)
+                    for g in squelette.morceaux(shapely.line_merge(shapely.multilinestrings(bord[voie == v])), 1)),
+                   key=lambda c: (c[0], *shapely.get_coordinates(c[1])[0]))
+    objets: dict[str, list[dict]] = {"ids": []}
+
+    def objet(couche: str, geometrie, source: str) -> None:
+        id_monde = f"{code}-{couche[:6]}-{len(objets.get(couche, [])) + 1:04d}"
+        objets.setdefault(couche, []).append({"geometry": geometrie, "id_monde": id_monde, "SORIND": source,
+                                              "SORDAT": date, "ecart": False})
+        objets["ids"].append({"id_monde": id_monde, "fidn": len(objets["ids"]) + 1})
+
+    for g in terres:
+        objet("LNDARE_A", g, "OSM natural=coastline")
+    for v, g in cotes:
+        objet("COALNE_L", g, f"OSM way/{v}")
+    return objets
+
+
+def dm(valeur: float, positif: str, negatif: str) -> str:
+    minutes = round(abs(valeur) * 60)
+    return f"{minutes // 60}°{minutes % 60:02d}' {positif if valeur >= 0 else negatif}"
+
+
+def apercus(dossier, fiche: dict, emprise, objets: dict) -> None:
+    """Terre, mer et côte de la fenêtre entière (terre_mer.png) et des agrandissements (terre_mer_<vue>.png), Nord
+    grille en haut, graticule en degrés et minutes, villes d'OSM (place=city ou town)."""
+    dossier.mkdir(parents=True, exist_ok=True)
+    lieux = {champs["name"]: shapely.Point(geo.geo_vers_monde(g.y, g.x)) for champs, g in lire(
+        fiche, emprise, "points", "place IN ('city', 'town') AND name IS NOT NULL")}
+    lat, lon = geo.monde_vers_geo(*np.array(emprise.exterior.coords).T)
+    vues = {"terre_mer": ((lon.min(), lat.min(), lon.max(), lat.max()), 10)} | {
+        f"terre_mer_{nom}": vue for nom, vue in APERCUS.items()}
+    for nom, ((ouest, sud, est, nord), minutes) in vues.items():
+        figure, axe = plt.subplots(figsize=(12, 10))
+        axe.fill(*emprise.exterior.xy, color=COULEURS["mer"], lw=0)
+        for o in objets["LNDARE_A"]:
+            axe.fill(*o["geometry"].exterior.xy, color=COULEURS["terre"], lw=0)
+            for anneau in o["geometry"].interiors:
+                axe.fill(*anneau.xy, color=COULEURS["mer"], lw=0)
+        for o in objets["COALNE_L"]:
+            axe.plot(*o["geometry"].xy, color=COULEURS["cote"], lw=0.7)
+        axe.plot(*emprise.exterior.xy, color="black", lw=0.8, ls="--")
+        x, y = geo.geo_vers_monde(np.array([sud, sud, nord, nord]), np.array([ouest, est, ouest, est]))
+        axe.set_xlim(x.min(), x.max())
+        axe.set_ylim(y.min(), y.max())
+        pas = minutes / 60
+        for valeur in np.arange(np.ceil(ouest / pas), np.floor(est / pas) + 1) * pas:   # méridiens, droits
+            mx, my = geo.geo_vers_monde(np.array([sud - 1, nord + 1]), np.array([valeur, valeur]))
+            axe.plot(mx, my, color=COULEURS["graticule"], lw=0.5)
+            bx, _ = geo.geo_vers_monde(np.array([sud]), np.array([valeur]))
+            axe.text(bx[0], y.min(), dm(valeur, "E", "O"), fontsize=7, ha="center", va="bottom")
+        for valeur in np.arange(np.ceil(sud / pas), np.floor(nord / pas) + 1) * pas:   # parallèles, des arcs
+            px, py = geo.geo_vers_monde(np.full(200, valeur), np.linspace(ouest - 1, est + 1, 200))
+            axe.plot(px, py, color=COULEURS["graticule"], lw=0.5)
+            _, by = geo.geo_vers_monde(np.array([valeur]), np.array([ouest]))
+            axe.text(x.min(), by[0], dm(valeur, "N", "S"), fontsize=7, ha="left", va="center")
+        for lieu, p in lieux.items():
+            if x.min() < p.x < x.max() and y.min() < p.y < y.max():
+                axe.plot(p.x, p.y, "k.", ms=3)
+                axe.text(p.x, p.y, f" {lieu}", fontsize=7)
+        axe.set_aspect("equal")
+        axe.set_axis_off()
+        axe.set_title(f"{fiche['zone']['nom']} : terre et mer ({nom}) — Ne pas utiliser pour la navigation", fontsize=9)
+        figure.savefig(dossier / f"{nom}.png", dpi=150, bbox_inches="tight")
+        plt.close(figure)
+    print(f"  aperçus : {dossier}")
+
+
+def controler(chemin, fiche: dict, emprise, voies: dict) -> None:
+    """Contrôles communs à tout maître (controler_maitre), puis couverture et côté de la mer."""
+    maitre = controler_maitre(chemin, fiche["zone"]["code"], emprise)
+    terres = [o["geometry"] for o in maitre["LNDARE_A"]]
+    terre = shapely.union_all(terres)
+    # Mer : la fenêtre moins les terres. Un sommet né de la coupe par la limite est sur la grille du maître, à quelques
+    # millimètres de la limite (TOLERANCE_LIMITE, contrôlé par controler_maitre) : la terre déborde de la fenêtre d'un
+    # liseré (5 mm sur 55 km de méridien font 130 m²), mesuré à part et exclu du trou.
+    mer = shapely.difference(emprise, terre)
+    trou = shapely.difference(emprise, shapely.union_all([terre, mer])).area
+    recouvrement, lisere = shapely.intersection(terre, mer).area, shapely.difference(terre, emprise).area
+    ok(trou < 1e-3 and recouvrement < 1e-3,
+       f"{len(terres)} terres et la mer ({len(squelette.morceaux(mer, 2))} morceau) couvrent la fenêtre sans trou ni "
+       f"chevauchement ({trou:.1e} et {recouvrement:.1e} m² ; liseré de terre hors de la fenêtre : {lisere:.0f} m²)")
+    # Sondes à SONDE m de part et d'autre du milieu de chaque segment du trait de côte, loin des côtés de la fenêtre :
+    # terre à gauche, mer à droite (convention OSM).
+    a, b = (np.concatenate([shapely.get_coordinates(g)[t] for g in voies.values()])
+            for t in (slice(None, -1), slice(1, None)))
+    milieu, normale = (a + b) / 2, (b - a)[:, ::-1] * (-1.0, 1.0) / np.hypot(*(b - a).T)[:, None]
+    loin = shapely.contains_xy(emprise.buffer(-1.0), *milieu.T)
+    gauche, droite = (shapely.contains_xy(terre, *(milieu[loin] + s * SONDE * normale[loin]).T) for s in (1, -1))
+    ok(gauche.all() and not droite.any(),
+       f"{loin.sum()} segments du trait de côte dans la fenêtre : terre à gauche, mer à droite")
+
+
+def main() -> None:
+    fiche = tomllib.loads((CONFIG / "zones" / f"{ZONE}.toml").read_text(encoding="utf-8"))
+    emprise = emprise_de(fiche)
+    voies = lire_cote(fiche, emprise)
+    chemin = MAITRES / ZONE / "maitre.gpkg"
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    date = fiche["sources"]["date_osm"]
+    pyogrio.set_gdal_config_options({"OGR_CURRENT_DATE": f"{date[:4]}-{date[4:6]}-{date[6:]}T00:00:00.000Z"})
+    objets = dessiner(fiche, emprise, voies)
+    gabarit.creer(chemin, objets)
+    terres, cotes = ([o["geometry"] for o in objets[t]] for t in ("LNDARE_A", "COALNE_L"))
+    print(f"Maître écrit : {chemin}\n  {len(voies)} voies OSM du trait de côte lues ; {len(terres)} terres "
+          f"({shapely.get_num_coordinates(terres).sum()} sommets, {shapely.area(terres).sum() / 1e6:.2f} km²), "
+          f"{len(cotes)} côtes ({shapely.get_num_coordinates(cotes).sum()} sommets, "
+          f"{shapely.length(cotes).sum() / 1000:.3f} km)")
+    apercus(BUILD / "apercus" / ZONE, fiche, emprise, objets)   # avant les contrôles : on voit ce qui cloche
+    controler(chemin, fiche, emprise, voies)
+    print(f"  maitre.gpkg : sha256 {hashlib.sha256(chemin.read_bytes()).hexdigest()}")
+
+
+if __name__ == "__main__":
+    main()

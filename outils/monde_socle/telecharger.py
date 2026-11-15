@@ -61,6 +61,8 @@ TABLE = [
     ("shom_balisage", "fichier", SHOM.format("BALISAGE_PACK_DL", "BALISAGE"), "", None, "shom_balisage/BALISAGE.7z"),
     ("shom_epaves", "fichier", SHOM.format("EPAVES-PACK_DL", "EPAVES_PACK"), "", None, "shom_epaves/EPAVES_PACK.7z"),
     ("shom_homonim_atlantique", "fichier", SHOM.format("MNT_ATL100m_HOMONIM_PBMA_4326_PACK_DL", "MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA"), "", None, "shom_homonim_atlantique/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA.7z"),
+    # Même MNT rapporté au niveau moyen, le zéro du monde (§ 7.3.4) : fonds de la base, sans conversion. Adresse lue sur data.gouv.fr le 15/11/2026.
+    ("shom_homonim_atlantique_nm", "fichier", SHOM.format("MNT_ATL100m_HOMONIM_PBMA_4326_PACK_DL", "MNT_FACADE_ATLANTIQUE_HOMONIM_NM"), "", None, "shom_homonim_atlantique/MNT_FACADE_ATLANTIQUE_HOMONIM_NM.7z"),
     *LITTO3D,
     ("shom_bathyelli", "fichier", SHOM.format("BATHYELLI_2_1_PACK_DL", "BATHYELLI_NM_ell_V2_1"), "", None, "shom_bathyelli/BATHYELLI_NM_ell_V2_1.7z"),
     ("shom_bathyelli", "fichier", SHOM.format("BATHYELLI_2_1_PACK_DL", "BATHYELLI_ZH_ell_V2_1"), "", None, "shom_bathyelli/BATHYELLI_ZH_ell_V2_1.7z"),
