@@ -29,7 +29,7 @@ var theme_menu: Theme                        # thème des listes de l'ECDIS (att
 ## (rad vrai, cadran du vent vrai), barres (Array de rad), absent (capteur hors service).
 var valeurs := {}
 var _survol := false
-var _tire := false
+var _prise = null                            # point pris dans la barre de titre (Vector2), null : pas tiré
 var _menu: PopupMenu
 
 
@@ -40,8 +40,7 @@ func _ready() -> void:
 		_survol = true
 		queue_redraw())
 	mouse_exited.connect(func() -> void:
-		_survol = false
-		_tire = false
+		_survol = false                         # le glisser continue : le widget garde la souris jusqu'au relâchement
 		queue_redraw())
 	_menu = PopupMenu.new()
 	_menu.theme = theme_menu
@@ -62,18 +61,23 @@ func _gui_input(event: InputEvent) -> void:
 		_menu.popup()
 		accept_event()
 		return
+	if b != null and b.button_index == MOUSE_BUTTON_LEFT and not b.pressed and _prise != null:
+		_prise = null                           # relâché où que soit le curseur
+		accept_event()
+		return
 	if b != null and b.button_index == MOUSE_BUTTON_LEFT and b.position.y <= H_TITRE:
 		if b.pressed and b.position.x >= size.x - H_TITRE:
 			visible = false
 			ferme.emit()
-		else:
-			_tire = b.pressed
+		elif b.pressed:
+			_prise = b.position
 		accept_event()
 		return
 	var m := event as InputEventMouseMotion
-	if m != null and _tire:
+	if m != null and _prise != null and (m.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 		var parent := get_parent() as Control
-		position = (position + m.relative).clamp(Vector2.ZERO, parent.size - size) if parent != null else position + m.relative
+		var p: Vector2 = position + m.position - _prise
+		position = p.clamp(Vector2.ZERO, parent.size - size) if parent != null else p
 		accept_event()
 
 

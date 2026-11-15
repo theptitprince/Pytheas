@@ -24,6 +24,7 @@ extends RefCounted
 
 const Protocole := preload("res://reseau/protocole.gd")
 const Sons := preload("res://poste/conning/sons.gd")
+const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
 
 const GENRE := "ecdis"
 const ALARM := 0
@@ -500,18 +501,24 @@ func ouvrir_sourdine() -> void:
 	titre.text = "Mute Length:"
 	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ligne.add_child(titre)
-	var champ := SpinBox.new()
+	var champ := ChampBoule.new()                # réglé à la boule (UG 7-9) ou au pavé ; enregistré à la fin du réglage
+	champ.ecran = e
 	champ.min_value = 1.0
 	champ.max_value = SOURDINE_MAX
 	champ.step = 1.0
 	champ.suffix = "min"
-	champ.value = duree_sourdine
+	champ.set_value_no_signal(duree_sourdine)
 	champ.editable = not sourdine_illimitee
-	champ.custom_minimum_size = Vector2(96.0, 0.0)
-	champ.value_changed.connect(func(v: float) -> void:
-		duree_sourdine = v
-		e._enregistrer())
+	champ.custom_minimum_size.x = 96.0
+	champ.value_changed.connect(func(v: float) -> void: duree_sourdine = v)
 	ligne.add_child(champ)
+	var illimitee := Label.new()                 # « Unlimited » en lecture seule à la place du champ (UG 7-9)
+	illimitee.text = "Unlimited"
+	illimitee.theme_type_variation = &"Valeur"
+	illimitee.custom_minimum_size = champ.custom_minimum_size
+	ligne.add_child(illimitee)
+	champ.visible = not sourdine_illimitee
+	illimitee.visible = sourdine_illimitee
 	var case := CheckBox.new()
 	case.text = "Mute length unlimited"
 	case.focus_mode = Control.FOCUS_NONE
@@ -519,6 +526,8 @@ func ouvrir_sourdine() -> void:
 	case.toggled.connect(func(oui: bool) -> void:
 		sourdine_illimitee = oui
 		champ.editable = not oui
+		champ.visible = not oui
+		illimitee.visible = oui
 		e._enregistrer())
 	corps.add_child(case)
 	_f_sourdine.visible = true

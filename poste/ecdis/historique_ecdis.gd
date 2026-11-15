@@ -21,6 +21,7 @@ const CalculsEcdis := preload("res://poste/ecdis/calculs_ecdis.gd")
 const Route := preload("res://poste/ecdis/route_ecdis.gd")
 const CapteursEcdis := preload("res://poste/ecdis/capteurs_ecdis.gd")
 const ThemeEcdis := preload("res://poste/ecdis/theme_ecdis.gd")
+const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
 
 const MILLE := 1852.0
 const ESPACEMENT_MIN := 1.0                    # min (UG 5-29)
@@ -454,7 +455,7 @@ func _remplir() -> void:
 	r._etiquette(corps, "Spacing of Positions")
 	h = r._rangee(corps)
 	r._etiquette(h, "Desired").size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var s: SpinBox = r._nombre(h, ESPACEMENT_MIN, ESPACEMENT_MAX, 1.0, func(v: float) -> void:
+	var s: ChampBoule = r._nombre(h, ESPACEMENT_MIN, ESPACEMENT_MAX, 1.0, func(v: float) -> void:
 		espacement = v
 		e._enregistrer()
 		e._dessus.queue_redraw())

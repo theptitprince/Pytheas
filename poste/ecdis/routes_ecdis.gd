@@ -23,6 +23,7 @@ const Protocole := preload("res://reseau/protocole.gd")
 const Repere := preload("res://socle/repere.gd")
 const Geo := preload("res://socle/geo.gd")
 const ThemeEcdis := preload("res://poste/ecdis/theme_ecdis.gd")
+const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
 
 const NOEUD := Route.NOEUD
 const MILLE := Route.MILLE
@@ -62,6 +63,7 @@ var wol_parallele := false
 ## Route en préparation ({} : aucune), sa géométrie, modifiée depuis l'enregistrement, point choisi, ETD.
 var edition := {}
 var modifiee := false
+var _avant_reglage := []                       # [edition, modifiee] au début d'un réglage à la boule
 var choisi := -1
 var _geo_e := {}
 var _etd := NAN
@@ -171,13 +173,25 @@ func _rangee(parent: Control) -> HBoxContainer:
 	return r
 
 
-func _nombre(parent: Control, mini: float, maxi: float, pas: float, changer: Callable) -> SpinBox:
-	var s := SpinBox.new()
+## Champ numérique réglé à la boule (champ_boule_ecdis.gd, UG 8-14, 8-18) ; `suffixe` : unité affichée dans le champ.
+func _nombre(parent: Control, mini: float, maxi: float, pas: float, changer: Callable, suffixe := "") -> ChampBoule:
+	var s := ChampBoule.new()
+	s.ecran = e
 	s.min_value = mini
 	s.max_value = maxi
 	s.step = pas
-	s.custom_minimum_size = Vector2(84.0, 0.0)
+	s.suffix = suffixe
 	s.value_changed.connect(changer)
+	# Réglage annulé (clic droit) : la route revient telle qu'elle était au début du réglage, point par point (une valeur
+	# de l'onglet Route a pu écraser toutes les branches, le taux recalcule le rayon), et « modifiée » aussi.
+	s.reglage_commence.connect(func() -> void: _avant_reglage = [edition.duplicate(true), modifiee])
+	s.reglage_fini.connect(func(annule: bool) -> void:
+		if annule and not _avant_reglage.is_empty() and edition != _avant_reglage[0]:
+			edition = _avant_reglage[0]
+			_modifier()
+			modifiee = _avant_reglage[1]
+			_maj_noms()
+		_avant_reglage = [])
 	parent.add_child(s)
 	return s
 
@@ -241,15 +255,14 @@ func _construire_edition() -> void:
 	(_ui["Time Zone"] as Label).text = "UTC"
 	_etiquette(r, "XTD Limits", true)
 	l = _rangee(r)
-	_ui["xtd_b_r"] = _nombre(l, 0.0, Route.XTD_MAX, 1.0, func(v: float) -> void: _toutes_branches("xtd_babord", v))
+	_ui["xtd_b_r"] = _nombre(l, 0.0, Route.XTD_MAX, 1.0, func(v: float) -> void: _toutes_branches("xtd_babord", v), "m")
 	_etiquette(l, "PORT")
-	_ui["xtd_t_r"] = _nombre(l, 0.0, Route.XTD_MAX, 1.0, func(v: float) -> void: _toutes_branches("xtd_tribord", v))
+	_ui["xtd_t_r"] = _nombre(l, 0.0, Route.XTD_MAX, 1.0, func(v: float) -> void: _toutes_branches("xtd_tribord", v), "m")
 	_etiquette(l, "STBD")
 	l = _rangee(r)
 	_etiquette(l, "Planned Speed")
 	_ui["v_r"] = _nombre(l, 0.1, Route.VITESSE_MAX / NOEUD, 0.1, func(v: float) -> void:
-		_toutes_branches("vitesse", v * NOEUD))
-	_etiquette(l, "kn")
+		_toutes_branches("vitesse", v * NOEUD), "kn")
 	for cle: String in ["description", "notes"]:
 		_etiquette(r, cle.capitalize(), true)
 		var champ := LineEdit.new()
@@ -301,33 +314,32 @@ func _construire_edition() -> void:
 		_champ(l, 110.0).text = "Rhumb Line"
 		var c := cote
 		_ui[cote + "_v"] = _nombre(l, 0.1, Route.VITESSE_MAX / NOEUD, 0.1, func(v: float) -> void:
-			_regler_branche(c, "vitesse", v * NOEUD))
-		_etiquette(l, "kn")
+			_regler_branche(c, "vitesse", v * NOEUD), "kn")
 		l = _rangee(w)
 		_etiquette(l, "XTD Limits").custom_minimum_size = Vector2(80.0, 0.0)
 		var limites := VBoxContainer.new()
 		l.add_child(limites)
 		var lb := _rangee(limites)
-		_ui[cote + "_xb"] = _nombre(lb, 0.0, Route.XTD_MAX, 1.0, func(v: float) -> void: _regler_branche(c, "xtd_babord", v))
-		_etiquette(lb, "m PORT")
+		_ui[cote + "_xb"] = _nombre(lb, 0.0, Route.XTD_MAX, 1.0, func(v: float) -> void: _regler_branche(c, "xtd_babord", v),
+				"m")
+		_etiquette(lb, "PORT")
 		var lt := _rangee(limites)
-		_ui[cote + "_xt"] = _nombre(lt, 0.0, Route.XTD_MAX, 1.0, func(v: float) -> void: _regler_branche(c, "xtd_tribord", v))
-		_etiquette(lt, "m STBD")
+		_ui[cote + "_xt"] = _nombre(lt, 0.0, Route.XTD_MAX, 1.0, func(v: float) -> void: _regler_branche(c, "xtd_tribord", v),
+				"m")
+		_etiquette(lt, "STBD")
 		if cote == "a":
 			_etiquette(w, "Turn", true)
 			l = _rangee(w)
 			_ui["rayon"] = _nombre(l, 0.0, Route.RAYON_MAX / MILLE, 0.01, func(v: float) -> void:
 				if _point_choisi():
 					edition["points"][choisi]["rayon"] = v * MILLE
-					_modifier())
-			_etiquette(l, "NM")
+					_modifier(), "NM")
 			# Taux de giration prévu = vitesse de la branche d'arrivée / rayon ; le régler change le rayon (UG 8-18).
 			_ui["rot"] = _nombre(l, 1.0, 1200.0, 1.0, func(v: float) -> void:
 				if _point_choisi():
 					var p: Dictionary = edition["points"][choisi]
 					p["rayon"] = clampf(float(p["vitesse"]) / deg_to_rad(v / 60.0), 0.0, Route.RAYON_MAX)
-					_modifier())
-			_etiquette(l, "°/min")
+					_modifier(), "°/min")
 			l = _rangee(w)
 			_etiquette(l, "Speed")
 			_ui["v_virage"] = _champ(l, 80.0)
@@ -493,6 +505,15 @@ func _construire_table() -> void:
 	var corps := _fenetre("table", "Route Editor Table")
 	var l := _rangee(corps)
 	_ui["nom_t"] = _champ(l, 200.0)
+	# Waypoint Data, Leg Data (UG 8-26) : seules les colonnes du point, ou de la branche ; les deux : toutes.
+	for cle: String in ["Waypoint Data", "Leg Data"]:
+		var case := CheckBox.new()
+		case.text = cle
+		case.button_pressed = true
+		case.focus_mode = Control.FOCUS_NONE
+		case.toggled.connect(func(_oui: bool) -> void: _maj_table())
+		l.add_child(case)
+		_ui[cle] = case
 	_bouton(l, "Save", _enregistrer)
 	_ui["err_t"] = _bouton(l, "No Errors", _montrer_erreurs)
 	_bouton(l, "Add", func() -> void:
@@ -599,9 +620,8 @@ func _construire_suivi() -> void:
 	l = _rangee(reglages)
 	_etiquette(l, "Course Difference Limit").custom_minimum_size = Vector2(150.0, 0.0)
 	_ui["limite_ecart"] = _nombre(l, 1.0, 90.0, 0.1, func(v: float) -> void:
-		limite_ecart_cap = v
-		e._enregistrer())
-	(_ui["limite_ecart"] as SpinBox).set_value_no_signal(limite_ecart_cap)
+		limite_ecart_cap = v)                      # enregistré à la fin du réglage (ecran_ecdis.gd, _finir_reglage)
+	(_ui["limite_ecart"] as ChampBoule).set_value_no_signal(limite_ecart_cap)
 	_etiquette(l, "°")
 	_construire_dangers(tabs, "s")
 	_construire_cps(tabs, "s")
@@ -866,7 +886,7 @@ func lire_reglages(f: ConfigFile) -> void:
 ## Cases des réglages remises aux valeurs lues (fenêtres construites avant la lecture des réglages).
 func _synchroniser() -> void:
 	(_ui["avis_virage"] as CheckBox).set_pressed_no_signal(avis_virage)
-	(_ui["limite_ecart"] as SpinBox).set_value_no_signal(limite_ecart_cap)
+	(_ui["limite_ecart"] as ChampBoule).set_value_no_signal(limite_ecart_cap)
 	for q: String in ["e", "s"]:
 		(_ui["dn_montrer_regions_" + q] as CheckBox).set_pressed_no_signal(montrer_regions[q])
 		(_ui["dn_lister_prudence_" + q] as CheckBox).set_pressed_no_signal(lister_prudence[q])
@@ -1226,7 +1246,7 @@ func _maj_cps(q: String) -> void:
 			if not champ.has_focus():
 				champ.text = "" if not ok else (e._latitude(float(cp["lat"])) if cle == "cp_lat" else e._longitude(float(cp["lon"])))
 		(_ui["cp_declencheur"] as OptionButton).select(1 if temps else 0)
-		var s: SpinBox = _ui["cp_proximite"]
+		var s: ChampBoule = _ui["cp_proximite"]
 		s.suffix = "min" if temps else "m"
 		s.set_value_no_signal(proximite / (60.0 if temps else 1.0))
 		(_ui["cp_alarme0"] as CheckBox).set_pressed_no_signal(ok and bool(cp["alarme"]))
@@ -1634,10 +1654,13 @@ func _maj_edition() -> void:
 	(_ui["ETD"] as Label).text = _texte_date(_etd)
 	(_ui["ETA"] as Label).text = _texte_date(_etd + duree)
 	(_ui["Average Speed"] as Label).text = "%.1f kn" % (total / duree / NOEUD) if duree > 0.0 else "---"
+	for cle: String in ["xtd_b_r", "xtd_t_r", "v_r"]:
+		(_ui[cle] as ChampBoule).editable = n >= 2
+		(_ui[cle] as ChampBoule).vide = n < 2         # aucune branche : champs vides, pas de valeur fictive
 	if n >= 2:
-		(_ui["xtd_b_r"] as SpinBox).set_value_no_signal(float(points[1]["xtd_babord"]))
-		(_ui["xtd_t_r"] as SpinBox).set_value_no_signal(float(points[1]["xtd_tribord"]))
-		(_ui["v_r"] as SpinBox).set_value_no_signal(float(points[1]["vitesse"]) / NOEUD)
+		(_ui["xtd_b_r"] as ChampBoule).set_value_no_signal(float(points[1]["xtd_babord"]))
+		(_ui["xtd_t_r"] as ChampBoule).set_value_no_signal(float(points[1]["xtd_tribord"]))
+		(_ui["v_r"] as ChampBoule).set_value_no_signal(float(points[1]["vitesse"]) / NOEUD)
 	for cle: String in ["description", "notes"]:
 		var champ: LineEdit = _ui[cle]
 		if not champ.has_focus():
@@ -1660,17 +1683,19 @@ func _maj_edition() -> void:
 		(_ui[cote + "_dist"] as Label).text = "%.2f NM" % (float(b["dist"]) / MILLE) if branche else "---"
 		(_ui[cote + "_brg"] as Label).text = "%05.1f°" % rad_to_deg(float(b["route"])) if branche else "---"
 		for champ: Array in [["_v", "vitesse", NOEUD], ["_xb", "xtd_babord", 1.0], ["_xt", "xtd_tribord", 1.0]]:
-			var s: SpinBox = _ui[cote + champ[0]]
+			var s: ChampBoule = _ui[cote + champ[0]]
 			s.editable = branche
+			s.vide = not branche
 			if branche:
 				s.set_value_no_signal(float(points[k][champ[1]]) / float(champ[2]))
 	var virage: bool = ok and geo.get("virages", {}).has(choisi)
-	(_ui["rayon"] as SpinBox).editable = virage
-	(_ui["rot"] as SpinBox).editable = virage
+	for cle: String in ["rayon", "rot"]:
+		(_ui[cle] as ChampBoule).editable = virage
+		(_ui[cle] as ChampBoule).vide = not virage
 	if virage:
-		(_ui["rayon"] as SpinBox).set_value_no_signal(float(p["rayon"]) / MILLE)
+		(_ui["rayon"] as ChampBoule).set_value_no_signal(float(p["rayon"]) / MILLE)
 		if float(p["rayon"]) > 0.0:
-			(_ui["rot"] as SpinBox).set_value_no_signal(rad_to_deg(float(p["vitesse"]) / float(p["rayon"])) * 60.0)
+			(_ui["rot"] as ChampBoule).set_value_no_signal(rad_to_deg(float(p["vitesse"]) / float(p["rayon"])) * 60.0)
 	(_ui["v_virage"] as Label).text = "%.1f kn" % (float(p["vitesse"]) / NOEUD) if virage else "---"
 	_maj_cps("e")
 	_maj_table()
@@ -1706,6 +1731,10 @@ func _maj_table() -> void:
 				g.add_child(cellule)
 				ligne.append(cellule)
 			_cellules.append(ligne)
+	var montrees := _colonnes_montrees()
+	g.columns = montrees.count(true)
+	for c in 12:
+		(g.get_child(c) as Control).visible = montrees[c]
 	var t := _etd
 	for k in n:
 		var p: Dictionary = points[k]
@@ -1725,10 +1754,25 @@ func _maj_table() -> void:
 				_texte_date(t)]
 		for c in 12:
 			var cellule: LineEdit = _cellules[k][c]
+			cellule.visible = montrees[c]
 			cellule.editable = c in [1, 2] or (c == 3 and virage) or (c in [5, 6, 7] and k >= 1)
 			if not cellule.has_focus():
 				cellule.text = textes[c]
 			cellule.add_theme_color_override("font_color", e.BLANC if k == choisi else e.VERT)
+
+
+## Colonnes de la Route Editor Table montrées : point (nom, position, virage, ETA) si Waypoint Data, branche (vitesse,
+## XTD, distance, route, durée) si Leg Data ; le nom du point toujours.
+func _colonnes_montrees() -> Array[bool]:
+	var point: bool = (_ui["Waypoint Data"] as CheckBox).button_pressed
+	var branche: bool = (_ui["Leg Data"] as CheckBox).button_pressed
+	if not point and not branche:
+		point = true
+		branche = true
+	var montrees: Array[bool] = []
+	for c in 12:
+		montrees.append(c == 0 or (point if c in [1, 2, 3, 4, 11] else branche))
+	return montrees
 
 
 func _saisir_cellule(k: int, c: int, texte: String) -> void:
@@ -1838,8 +1882,8 @@ func _remplir_choix() -> void:
 func _maj_calculs(reprendre: bool) -> void:
 	var utc := _utc()
 	var sog: float = e._mesure.vitesse_fond if e._mesure != null else NAN
-	var d_eta: SpinBox = _ui["eta_Distance"]
-	var v_eta: SpinBox = _ui["eta_Speed"]
+	var d_eta: ChampBoule = _ui["eta_Distance"]
+	var v_eta: ChampBoule = _ui["eta_Speed"]
 	if reprendre:
 		var j := (_ui["eta_wpt"] as OptionButton).get_selected_id()
 		var trajet := Route.trajet_jusqua(surveillee, _geo_s, suivi, j, sog, 0.0) if not surveillee.is_empty() \
@@ -1856,9 +1900,9 @@ func _maj_calculs(reprendre: bool) -> void:
 	var j_re := (_ui["re_wpt"] as OptionButton).get_selected_id()
 	var mode_p := (_ui["re_mode_Present Leg"] as OptionButton).selected
 	var v_p: float = [sog, float(surveillee["points"][maxi(int(suivi.get("vers", 1)), 1)]["vitesse"]),
-			(_ui["re_v_Present Leg"] as SpinBox).value * NOEUD][mode_p]
+			(_ui["re_v_Present Leg"] as ChampBoule).value * NOEUD][mode_p]
 	var v_f: float = 0.0 if (_ui["re_mode_Future Legs"] as OptionButton).selected == 0 \
-			else (_ui["re_v_Future Legs"] as SpinBox).value * NOEUD
+			else (_ui["re_v_Future Legs"] as ChampBoule).value * NOEUD
 	var trajet := Route.trajet_jusqua(surveillee, _geo_s, suivi, j_re, v_p, v_f)
 	(_ui["re_dist"] as Label).text = _txt(_nm(trajet.x))
 	(_ui["re_eta"] as Label).text = _txt(_texte_date(utc + trajet.y))

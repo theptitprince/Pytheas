@@ -58,6 +58,7 @@ const CapteursEcdis := preload("res://poste/ecdis/capteurs_ecdis.gd")
 const LignesEcdis := preload("res://poste/ecdis/lignes_ecdis.gd")
 const HistoriqueEcdis := preload("res://poste/ecdis/historique_ecdis.gd")
 const ThemeEcdis := preload("res://poste/ecdis/theme_ecdis.gd")
+const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
 
 static var fichier_reglages := "user://ecdis.cfg"
 
@@ -83,6 +84,7 @@ const DEMI_GRADUATION := 4.0
 const FLECHE := 10.0
 ## Réglage au déplacement de la souris (boule) : px par minute de vecteur, px par degré d'EBL. ESTIME.
 const PX_PAR_MINUTE := 10.0
+const VITESSE_ACCEL := 400.0                  # px/s : au-delà, le pas d'un réglage à la boule grandit (ESTIME)
 const PX_PAR_DEGRE := 2.0
 const DUREES_TRACE: Array[float] = [6.0, 12.0, 30.0, 60.0, 120.0, 180.0, 360.0, 720.0, 1440.0]
 const DUREE_TRACE_DEFAUT := 60.0
@@ -125,7 +127,23 @@ const H_VENT := 66.0
 const H_CADRANS := 140.0
 const H_PROFONDEUR := 54.0                    # sans le graphe
 const SOUPLESSE_GRAPHE := 120.0
-const H_ASSIETTE := 80.0
+const H_ASSIETTE := 100.0
+## Silhouettes Pitch et Roll (figure UG 12-9, relevées à l'œil, ESTIME), unités : longueur 100 (Pitch) ou largeur 100
+## (Roll), origine sur la flottaison au milieu, y vers le bas. Pitch : coque (tableau, pont arrière, pont avant relevé,
+## étrave inclinée, quille) et superstructure ; Roll : coque vue de l'arrière (murailles droites, bouchains, quille en
+## V) et ailerons stabilisateurs.
+const SILHOUETTE_PITCH = [
+	[Vector2(-50, -6), Vector2(-24, -6), Vector2(-22, -10), Vector2(50, -14), Vector2(40, 15),
+			Vector2(-40, 10), Vector2(-48, 4)],
+	[Vector2(-34, -6), Vector2(-34, -16), Vector2(-8, -17), Vector2(-2, -11.6), Vector2(-22, -10), Vector2(-24, -6)]]
+const SILHOUETTE_ROLL = [
+	[Vector2(-50, -18), Vector2(-47, -20), Vector2(47, -20), Vector2(50, -18), Vector2(50, 9),
+			Vector2(46, 20), Vector2(32, 26), Vector2(4, 28), Vector2(0, 33), Vector2(-4, 28), Vector2(-32, 26),
+			Vector2(-46, 20), Vector2(-50, 9)]]
+const AILERONS_ROLL = [[Vector2(-49, 14), Vector2(-70, 25)],
+		[Vector2(49, 14), Vector2(70, 25)]]
+const COQUE := Color8(206, 206, 216)          # gris très clair de la figure UG 12-9 (à l'œil, ESTIME), sans dégradé
+const HORIZON := Color8(140, 120, 190)        # horizon violet de la figure UG 12-9 (à l'œil, ESTIME)
 const ECART_MIN := 12.0
 ## Pages du CID (UG 12-6 à 12-9 ; Route : étape 3).
 const PAGES := [["default", "Default"], ["docking", "Docking"], ["environment", "Environment"], ["route", "Route"],
@@ -180,6 +198,9 @@ const EBL_DEFAUT: Array[float] = [5.0, -5.0]
 const TIRETS_EBL := [[10.0, 5.0], [4.0, 4.0]]
 const TIRETS_VRM := [[16.0, 6.0], [8.0, 6.0]]
 const VRM_MAX := 96.0                         # NM, ESTIME
+const PRISE_ERBL := 6.0                       # px, ESTIME : prise de la ligne, du cercle et de l'intersection
+## Curseurs au survol (UG 10-3, 10-4, 10-7 : flèche double sur l'intersection et le cercle) ; ligne : main de déplacement.
+const CURSEURS_ERBL := {"e": Control.CURSOR_MOVE, "v": Control.CURSOR_BDIAGSIZE, "b": Control.CURSOR_HSIZE}
 ## Chart Query : rayon de recherche (px, ESTIME : « Small », UG 4-70) ; Query On repasse à Off après 15 s (UG 4-69).
 const RAYON_REQUETE := 10.0
 const REQUETE_MS := 15000
@@ -262,6 +283,7 @@ var _police := SystemFont.new()
 var _police_grasse := SystemFont.new()
 var _etiquette_securite: Label
 var _huds := {}                              # genre → HudEcdis
+var _souris_essai                            # --ecdis-essai souris=… (parcours simulé, outil d'essai chargé à la demande)
 var _routes := RoutesEcdis.new()             # routes : préparation, suivi, dessin, page CID Route
 var _alertes := AlertesEcdis.new()           # étape 4 : alertes, indicateur, fenêtre Alerts, buzzer
 var _veille := VeilleEcdis.new()             # étape 4 : Chart Dangers (Safety Checking), Crossing Safety Contour
@@ -307,8 +329,13 @@ var _rubrique := ""                         # rubrique choisie du Main Menu
 var _fonction_menu := ""                    # dernière fonction ouverte depuis le menu
 var _reglage := ""                           # duree, ebl0, vrm0, ebl1, vrm1 : valeur réglée à la souris
 var _reglage_avant := 0.0
-var _reglage_base := 0.0
+var _brut := 0.0                             # valeur réglée avant arrondi (fractions de pas gardées)
 var _x_reglage := 0.0
+var _t_reglage := 0                          # µs du dernier mouvement (vitesse du geste)
+var _arme := false                           # appui gauche pendant un réglage : glisser règle, relâcher accepte
+var _f_pave: PanelContainer                  # pavé numérique (UG 3-19)
+var _pave_texte: Label
+var _pave_cible := {}
 var _base_tenue := false
 var _carte_tenue := false
 var _cap_vu_ms := 0
@@ -325,10 +352,20 @@ var _numeros := {}
 var _numero_suivant := 1
 var _liste_ms := 0
 var _liste_mmsi := PackedInt64Array([-1])     # suite des MMSI des lignes de Multiple Targets
-## ERBL : allumé, relèvement vrai (rad), VRM (NM).
-var _erbl_on: Array[bool] = [false, false]
+## ERBL (UG 10-1 à 10-7) : EBL et VRM allumés chacun, relèvement (rad ; vrai, ou depuis le cap en R), relatif (R), VRM
+## (NM) ; fenêtres ERBL 1 et 2 et leurs contrôles ; prise sur la carte (« ebl0 », « vrm0 », « bout0 » : ligne, cercle,
+## intersection tirés) ; relâchement à avaler après un clic qui a fini un réglage.
+var _ebl_on: Array[bool] = [false, false]
+var _vrm_on: Array[bool] = [false, false]
 var _ebl: Array[float] = [NAN, NAN]
+var _ebl_relatif: Array[bool] = [false, false]
 var _vrm: Array[float] = [2.5, 4.5]
+var _f_erbl: Array[PanelContainer] = []
+var _erbl_ctrl: Array[Dictionary] = []
+var _tire_erbl := ""
+var _avaler_relache := false
+var _reglage_avant_erbl := []
+var _champ_regle: Button                      # champ réglé à la boule (champ_boule_ecdis.gd)
 ## Distance Line : points (n, e du plan).
 var _distance := PackedVector2Array()
 ## Chart Query : résultats, objet choisi, mode Query On.
@@ -339,6 +376,7 @@ var _requete_ms := 0
 var _essai_activer := PackedStringArray()
 var _essai_choisir := ""
 var _essai_journal := false
+var _essai_clino := Vector2(NAN, NAN)
 var _essai_points := ""
 var _journal_ms := 0
 
@@ -766,8 +804,7 @@ func _process(_delta: float) -> void:
 	if _requete_on and Time.get_ticks_msec() - _requete_ms > REQUETE_MS:
 		_requete_on = false                    # Query On repasse à Off (UG 4-69)
 		_maj_bouton_requete()
-	_souris = get_local_mouse_position()
-	var survol := _zone_sous(_souris) if Rect2(Vector2.ZERO, size).has_point(_souris) else ""
+	var survol := _zone_sous(_souris) if Rect2(Vector2.ZERO, size).has_point(_souris) and _reglage.is_empty() else ""
 	if survol != _survol:
 		_survol = survol
 		_redessiner_barres()
@@ -919,13 +956,13 @@ func _gui_input(event: InputEvent) -> void:
 		if _routes.glisser(m.position - _zone_carte.position):
 			accept_event()
 			return
+		var prise_erbl := _erbl_sous(m.position - _zone_carte.position) if sur_carte else ""
 		mouse_default_cursor_shape = Control.CURSOR_ARROW if not sur_carte else (Control.CURSOR_HELP if _requete_on else
-				(Control.CURSOR_MOVE if _routes.prise(m.position - _zone_carte.position) else Control.CURSOR_CROSS))
+				(Control.CURSOR_MOVE if _routes.prise(m.position - _zone_carte.position) else (CURSEURS_ERBL[prise_erbl[0]]
+				if not prise_erbl.is_empty() else Control.CURSOR_CROSS)))
 		if _mode == "pan":
 			_centre -= vue_ecran().basis_xform_inv(m.relative) / (echelle_px_par_m() * echelle_px_par_m())
 			_vue_changee()
-		elif not _reglage.is_empty():
-			_regler(_reglage_base, m.position.x - _x_reglage)
 		accept_event()
 		return
 	if not event is InputEventMouseButton:
@@ -936,16 +973,13 @@ func _gui_input(event: InputEvent) -> void:
 	if b.button_index == MOUSE_BUTTON_WHEEL_UP or b.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		if b.pressed:
 			var sens := 1 if b.button_index == MOUSE_BUTTON_WHEEL_UP else -1
-			if not _reglage.is_empty():
-				_regler(_valeur_reglee(), sens * _pas_molette())
-				_reglage_base = _valeur_reglee()
-				_x_reglage = b.position.x
-			elif zone == "echelle" or zone == "plus" or zone == "moins" or (zone.is_empty() and _sur_carte(b.position)):
+			if zone == "echelle" or zone == "plus" or zone == "moins" or (zone.is_empty() and _sur_carte(b.position)):
 				_echelle_suivante(-sens)
 		accept_event()
 		return
 	if b.button_index == MOUSE_BUTTON_LEFT and not b.pressed:
 		_routes.relacher()
+		_tire_erbl = ""
 		_carte_tenue = false
 		if _base_tenue:
 			_base_tenue = false
@@ -959,16 +993,11 @@ func _gui_input(event: InputEvent) -> void:
 	accept_event()
 	_redessiner_barres()
 	if _menu_tenu and _menu.visible:
-		_basculer_menu()                        # menu tenu (Show Menu recouvert) : un clic hors du menu le ferme
-		return
-	if not _reglage.is_empty():
-		if b.button_index == MOUSE_BUTTON_RIGHT:
-			_poser_valeur(_reglage_avant)        # annulé
-		_reglage = ""
-		_enregistrer()
-		return
+		_basculer_menu()                        # menu tenu (Show Menu recouvert) : un clic hors du menu le ferme et agit
 	if b.button_index == MOUSE_BUTTON_RIGHT:
 		match zone:
+			"duree":
+				_ouvrir_pave_pour("duree")             # pavé numérique (UG 3-19)
 			"presentation":
 				_ouvrir_liste(_liste_presentation, b.position)
 			"stnd":
@@ -1004,6 +1033,8 @@ func _gui_input(event: InputEvent) -> void:
 		_interroger(dans_carte)
 	elif _f_distance.visible:
 		_ajouter_point_distance(dans_carte)
+	else:
+		_tire_erbl = _erbl_sous(dans_carte)      # ligne, cercle ou intersection d'un ERBL tirés (UG 10-3, 10-4, 10-7)
 
 
 func _cliquer(zone: String) -> void:
@@ -1014,15 +1045,10 @@ func _cliquer(zone: String) -> void:
 		"cog":
 			vecteur_fond = true
 			_vecteur_force = false
-		"duree", "ebl0", "vrm0", "ebl1", "vrm1":
-			if zone != "duree" and not _erbl_on[int(zone.right(1))]:
-				return
-			_reglage = zone
-			_reglage_avant = _valeur_reglee()
-			_reglage_base = _reglage_avant
-			_x_reglage = _souris.x
+		"duree":
+			_commencer_reglage(zone)
 		"erbl0", "erbl1":
-			_basculer_erbl(int(zone.right(1)))
+			_ouvrir_erbl(int(zone.right(1)))
 		"presentation":
 			_presenter(not nord_en_haut)
 		"mouvement", "centre":
@@ -1195,6 +1221,153 @@ func _zone_sous(p: Vector2) -> String:
 	return ""
 
 
+## Toute la souris passe ici d'abord, quel que soit ce qu'elle survole : position (survol des barres, Show Menu) ; fenêtre
+## flottante ou HUD cliqué mis au premier plan ; ligne, cercle ou intersection d'un ERBL tirés jusqu'au relâchement ;
+## réglage à la boule en cours (relevé de la durée du vecteur, d'un ERBL, champ d'une fenêtre ; UG 3-19, 8-14, 10-3) :
+## - la boule à gauche ou à droite règle (sans bouton tenu), le pas grandit avec la vitesse du geste ; molette : un pas ;
+## - un appui gauche arme : glisser en le tenant règle aussi (tactile, sans survol), le relâchement accepte ;
+## - un appui droit annule ; un chiffre tapé au clavier ouvre le pavé numérique du champ ;
+## - Adjust EBL/VRM1 : l'ERBL suit le curseur jusqu'au relâchement.
+## Pavé numérique ouvert : chiffres, point, Retour arrière, Entrée et Échap du clavier du PC.
+func _input(event: InputEvent) -> void:
+	var touche := event as InputEventKey
+	if touche != null and touche.pressed:
+		if _f_pave.visible:
+			_touche_pave(touche)
+			get_viewport().set_input_as_handled()
+		elif not _reglage.is_empty() and not _reglage.begins_with("point") and _chiffre(touche) != "":
+			var nom := _reglage
+			var champ := _champ_regle
+			_finir_reglage(true)
+			_ouvrir_pave_pour(nom, champ)
+			_touche_pave(touche)
+			get_viewport().set_input_as_handled()
+		return
+	var souris := event as InputEventMouse
+	if souris == null or not is_visible_in_tree():
+		return
+	var p := get_global_transform_with_canvas().affine_inverse() * souris.position
+	_souris = p
+	var b := event as InputEventMouseButton
+	if b != null and not b.pressed and _avaler_relache and b.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		_avaler_relache = false
+		get_viewport().set_input_as_handled()
+		return
+	if b != null and b.pressed:
+		_au_premier_plan(p)
+	if not _tire_erbl.is_empty() and event is InputEventMouseMotion:
+		_suivre_point_erbl(int(_tire_erbl.right(1)), p - _zone_carte.position, _tire_erbl.left(3).replace("bou", "bout"))
+		return
+	if _reglage.is_empty():
+		return
+	get_viewport().set_input_as_handled()
+	var m := event as InputEventMouseMotion
+	if m != null:
+		if _reglage.begins_with("point"):
+			_suivre_point_erbl(0, p - _zone_carte.position)
+		elif _arme or (m.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+			_regler_de(p.x - _x_reglage)
+		_x_reglage = p.x
+		return
+	if b == null:
+		return
+	if b.pressed and (b.button_index == MOUSE_BUTTON_WHEEL_UP or b.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		if not _reglage.begins_with("point"):
+			_regler_de((1.0 if b.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0) * _pas_molette(), true)
+	elif b.pressed and b.button_index == MOUSE_BUTTON_RIGHT:
+		_finir_reglage(true)
+		_avaler_relache = true
+	elif b.button_index == MOUSE_BUTTON_LEFT:
+		if b.pressed:
+			_arme = true                          # appui armé : glisser règle, le relâchement accepte
+			_x_reglage = p.x
+		elif _arme:
+			_finir_reglage(false)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_MOUSE_EXIT:
+		_souris = Vector2(-1, -1)                 # curseur sorti de la fenêtre : plus de survol
+
+
+## Fenêtre flottante sous le point (la plus haute) mise au-dessus des autres ; à défaut, HUD sous le point au-dessus des
+## autres HUD.
+func _au_premier_plan(p: Vector2) -> void:
+	for i in range(get_child_count() - 1, -1, -1):
+		var f := get_child(i) as Control
+		if f != null and f.visible and f.mouse_filter != Control.MOUSE_FILTER_IGNORE and f.get_rect().has_point(p):
+			if f is PanelContainer and f in _fenetres:
+				_monter(f)
+			return                                # contrôle le plus haut sous le point (fenêtre, Main Menu)
+	for i in range(_zone_carte.get_child_count() - 1, -1, -1):
+		var h := _zone_carte.get_child(i) as Control
+		if h is HudEcdis and h.visible and h.get_rect().has_point(p - _zone_carte.position):
+			_zone_carte.move_child(h, -1)
+			return
+
+
+## Fenêtre flottante (ou Main Menu) mise au-dessus des fenêtres flottantes (et du Main Menu pour lui-même), sous les
+## listes déroulantes : une liste ouverte ne se ferme pas.
+func _monter(c: Control) -> void:
+	var haut := c.get_index()
+	for f: Control in _fenetres:
+		haut = maxi(haut, f.get_index())
+	if c == _menu or not _menu.visible:
+		haut = maxi(haut, _menu.get_index())
+	if c.get_index() < haut:
+		move_child(c, haut)
+
+
+## Champ numérique d'une fenêtre (champ_boule_ecdis.gd) réglé à la boule (UG 8-14, 8-18).
+func _commencer_champ(champ: Button) -> void:
+	if not _reglage.is_empty():
+		_finir_reglage(false)
+	_champ_regle = champ
+	_commencer_reglage("champ")
+
+
+## Réglage à la boule d'un relevé (« duree », « ebl<n> », « vrm<n> », « champ ») : le relevé passe en vert (UG 10-3).
+func _commencer_reglage(nom: String) -> void:
+	if nom.begins_with("ebl") or nom.begins_with("vrm"):
+		if not (_ebl_on[int(nom.right(1))] or (nom.begins_with("vrm") and _vrm_on[int(nom.right(1))])):
+			return
+	if _reglage == nom:
+		_finir_reglage(false)                     # second clic sur le relevé : accepté
+		return
+	if not _reglage.is_empty():
+		_finir_reglage(false)
+	_reglage = nom
+	_reglage_avant = _valeur_reglee()
+	_brut = _reglage_avant
+	_x_reglage = _souris.x
+	_t_reglage = Time.get_ticks_usec()
+	_arme = false
+	if _champ_regle != null and nom == "champ":
+		_champ_regle.set_pressed_no_signal(true)
+		_champ_regle.call("commencer")
+	_maj_erbl()
+
+
+func _finir_reglage(annule: bool) -> void:
+	if annule:
+		if _reglage.begins_with("point"):
+			_ebl[0] = _reglage_avant_erbl[0]
+			_vrm[0] = _reglage_avant_erbl[1]
+			_ebl_on[0] = _reglage_avant_erbl[2]
+			_vrm_on[0] = _reglage_avant_erbl[3]
+		else:
+			_poser_valeur(_reglage_avant)
+	if _reglage == "champ" and is_instance_valid(_champ_regle):
+		_champ_regle.set_pressed_no_signal(false)
+		_champ_regle.call("finir", annule)        # annulé : l'objet réglé revient à son état d'avant (routes)
+	_champ_regle = null
+	_reglage = ""
+	_arme = false
+	_maj_erbl()
+	_dessus.queue_redraw()
+	_enregistrer()
+
+
 func _valeur_reglee() -> float:
 	match _reglage:
 		"duree":
@@ -1203,29 +1376,58 @@ func _valeur_reglee() -> float:
 			return _ebl[int(_reglage.right(1))]
 		"vrm0", "vrm1":
 			return _vrm[int(_reglage.right(1))]
+		"champ":
+			return float(_champ_regle.get("value")) if is_instance_valid(_champ_regle) else 0.0
 	return 0.0
 
 
+## px de boule pour un cran de molette.
 func _pas_molette() -> float:
 	if _reglage.begins_with("ebl"):
 		return 1.0 * PX_PAR_DEGRE
 	if _reglage.begins_with("vrm"):
 		return 10.0
-	return PX_PAR_MINUTE
+	if _reglage == "champ":
+		return ChampBoule.PX_PAR_PAS
+	return PX_PAR_MINUTE * 0.5
 
 
-## Valeur réglée depuis `base` après `dx` px de déplacement (boule) : durée du vecteur (½ min), EBL (½°), VRM (au pixel
-## de la carte).
-func _regler(base: float, dx: float) -> void:
+## Valeur réglée de `dpx` px de boule : durée du vecteur (½ min), EBL (½°), VRM (au pixel de la carte), champ (son pas) ;
+## au-delà de VITESSE_ACCEL px/s le geste compte plus (gain au carré de la vitesse, borné par la plage du champ : ESTIME,
+## pour parcourir 0 à 99 999 m en un geste). La valeur brute garde les fractions de pas entre deux mouvements.
+func _regler_de(dpx: float, sans_gain := false) -> void:
+	var maintenant := Time.get_ticks_usec()
+	var dt := maxf((maintenant - _t_reglage) / 1e6, 0.001)
+	_t_reglage = maintenant
+	var gain := 1.0
+	var vitesse := absf(dpx) / dt
+	if not sans_gain and vitesse > VITESSE_ACCEL:
+		gain = minf(pow(vitesse / VITESSE_ACCEL, 2.0), _gain_max())
 	match _reglage:
 		"duree":
-			_poser_valeur(base + dx / PX_PAR_MINUTE)
+			_brut = clampf(_brut + dpx * gain / PX_PAR_MINUTE, DUREE_VECTEUR_MIN, DUREE_VECTEUR_MAX)
 		"ebl0", "ebl1":
-			_poser_valeur(base + deg_to_rad(dx / PX_PAR_DEGRE))
+			_brut += dpx * gain * deg_to_rad(1.0 / PX_PAR_DEGRE)
 		"vrm0", "vrm1":
-			_poser_valeur(base + dx / (echelle_px_par_m() * MILLE))
+			_brut = clampf(_brut + dpx * gain / (echelle_px_par_m() * MILLE), 0.0, VRM_MAX)
+		"champ":
+			if not is_instance_valid(_champ_regle):
+				return
+			var unite := float(_champ_regle.get("step")) / ChampBoule.PX_PAR_PAS
+			_brut = clampf(_brut + dpx * gain * unite, float(_champ_regle.get("min_value")),
+					float(_champ_regle.get("max_value")))
+	_poser_valeur(_brut)
+	_maj_erbl()                                   # relevé de l'ERBL suivi pendant le réglage (UG 10-3)
 	_redessiner_barres()
 	_dessus.queue_redraw()
+
+
+## Gain maximal du geste rapide : la plage du champ en environ 300 pas (au moins 1), 10 pour les relevés de la barre.
+func _gain_max() -> float:
+	if _reglage == "champ" and is_instance_valid(_champ_regle):
+		var pas := maxf(float(_champ_regle.get("step")), 1e-6)
+		return maxf(1.0, (float(_champ_regle.get("max_value")) - float(_champ_regle.get("min_value"))) / pas / 300.0)
+	return 10.0
 
 
 func _poser_valeur(valeur: float) -> void:
@@ -1236,12 +1438,90 @@ func _poser_valeur(valeur: float) -> void:
 			_ebl[int(_reglage.right(1))] = fposmod(deg_to_rad(roundf(rad_to_deg(valeur) * 2.0) / 2.0), TAU)
 		"vrm0", "vrm1":
 			_vrm[int(_reglage.right(1))] = clampf(snappedf(valeur, 0.01), 0.0, VRM_MAX)
+		"champ":
+			if is_instance_valid(_champ_regle):
+				_champ_regle.set("value", valeur)        # value_changed : la route suit le réglage
+
+
+# --- Pavé numérique (UG 3-19 : clic droit sur le champ, chiffres, Back, OK) -------------------------------------------
+
+## Pavé du relevé ou du champ `nom` (« duree », « ebl<n> », « vrm<n> », « champ » avec `champ`), posé près du curseur.
+func _ouvrir_pave_pour(nom: String, champ: Button = null) -> void:
+	match nom:
+		"duree":
+			_pave_cible = {"mini": DUREE_VECTEUR_MIN, "maxi": DUREE_VECTEUR_MAX, "poser": func(v: float) -> void:
+				duree_vecteur = clampf(roundf(v * 2.0) / 2.0, DUREE_VECTEUR_MIN, DUREE_VECTEUR_MAX)}
+		"ebl0", "ebl1":
+			var i := int(nom.right(1))
+			if not _ebl_on[i]:
+				return
+			_pave_cible = {"mini": 0.0, "maxi": 359.9, "poser": func(v: float) -> void:
+				_ebl[i] = fposmod(deg_to_rad(snappedf(v, 0.1)), TAU)}
+		"vrm0", "vrm1":
+			var i := int(nom.right(1))
+			if not (_ebl_on[i] or _vrm_on[i]):
+				return
+			_pave_cible = {"mini": 0.0, "maxi": VRM_MAX, "poser": func(v: float) -> void:
+				_vrm[i] = snappedf(v, 0.01)}
+		"champ":
+			if champ == null or not bool(champ.get("editable")) or bool(champ.get("vide")):
+				return
+			_pave_cible = {"mini": float(champ.get("min_value")), "maxi": float(champ.get("max_value")),
+					"poser": func(v: float) -> void:
+						if is_instance_valid(champ):
+							champ.set("value", v)}
+		_:
+			return
+	_pave_texte.text = ""
+	_f_pave.visible = true
+	_f_pave.reset_size()
+	_f_pave.position = (_souris + Vector2(-20.0, 16.0)).clamp(Vector2.ZERO, size - _f_pave.size)
+
+
+## Chiffre ou point d'une touche du clavier (pavé du clavier compris), "" sinon.
+static func _chiffre(t: InputEventKey) -> String:
+	var c := char(t.unicode) if t.unicode > 0 else ""
+	return c if c in ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."] else ""
+
+
+func _touche_pave(t: InputEventKey) -> void:
+	var c := _chiffre(t)
+	if not c.is_empty():
+		_appuyer_pave(c)
+	elif t.keycode == KEY_BACKSPACE:
+		_appuyer_pave("Back")
+	elif t.keycode == KEY_ENTER or t.keycode == KEY_KP_ENTER:
+		_appuyer_pave("OK")
+	elif t.keycode == KEY_ESCAPE:
+		_f_pave.visible = false
+
+
+func _appuyer_pave(touche: String) -> void:
+	match touche:
+		"Back":
+			_pave_texte.text = _pave_texte.text.left(-1)
+		"OK":
+			var texte := _pave_texte.text
+			_f_pave.visible = false
+			if texte.is_valid_float() and not _pave_cible.is_empty():
+				(_pave_cible["poser"] as Callable).call(clampf(texte.to_float(), _pave_cible["mini"], _pave_cible["maxi"]))
+				_maj_erbl()
+				_redessiner_barres()
+				_dessus.queue_redraw()
+				_enregistrer()
+		".":
+			if not "." in _pave_texte.text:
+				_pave_texte.text += "."
+		_:
+			if _pave_texte.text.length() < 9:
+				_pave_texte.text += touche
 
 
 func _suivre_menu() -> void:
 	if not _menu.visible:
 		return
 	_maj_entrees_menu()                       # fenêtre fermée par son X : entrée éteinte
+	_monter(_menu)                            # Main Menu ouvert : au-dessus des fenêtres flottantes
 	# Calé à droite, jusqu'au bas de l'écran, à la place de Show Menu (figure UG 2-7).
 	_menu.position = Vector2(size.x - _menu.size.x - 2.0, size.y - _menu.size.y)
 	if _menu_tenu:
@@ -1407,23 +1687,143 @@ func _choisir(mmsi: int) -> void:
 
 # --- Outils : ERBL, Distance Line, Chart Query ----------------------------------------------------------------------
 
-func _basculer_erbl(i: int) -> void:
-	_erbl_on[i] = not _erbl_on[i]
-	if _erbl_on[i] and not is_finite(_ebl[i]):
-		var cap := _mesure.cap_vrai if _cap_valide() else 0.0
-		_ebl[i] = fposmod(cap + deg_to_rad(EBL_DEFAUT[i]), TAU)
+## Bouton ERBL n de la Lower Toolbar : fenêtre ERBL n ouverte ou fermée (UG 10-2), posée au-dessus du bouton, l'autre
+## fenêtre ERBL au-dessus d'elle si elle est ouverte (figure UG 10-2).
+func _ouvrir_erbl(i: int) -> void:
+	var f := _f_erbl[i]
+	_basculer(f)
+	if not f.visible or f.has_meta("deplacee"):
+		return
+	f.reset_size()
+	var bouton: Rect2 = _zones.get("bas_erbl%d" % i, Rect2(size.x * 0.5, size.y - H_BAS, 60.0, 20.0))
+	var y := size.y - H_BAS - f.size.y - 2.0
+	var autre := _f_erbl[1 - i]
+	if autre.visible and not autre.has_meta("deplacee") and absf(autre.position.y - y) < f.size.y:
+		y = autre.position.y - f.size.y - 2.0
+	f.position = Vector2(clampf(bouton.position.x, 0.0, maxf(size.x - f.size.x, 0.0)), maxf(y, H_HAUT))
+	_maj_erbl()
+
+
+## Bouton EBLn ou VRMn de la fenêtre : allumé ou éteint ; EBL allumé la première fois à 5° sur tribord du cap (EBL 1) ou
+## sur bâbord (EBL 2), UG 10-2 ; réglages gardés une fois éteint.
+func _basculer_ebl_vrm(i: int, vrm: bool) -> void:
+	if _reglage.ends_with(str(i)):
+		_finir_reglage(false)
+	if vrm:
+		_vrm_on[i] = not _vrm_on[i]
+	else:
+		_ebl_on[i] = not _ebl_on[i]
+		if _ebl_on[i] and not is_finite(_ebl[i]):
+			_ebl_relatif[i] = false
+			_ebl[i] = fposmod((_mesure.cap_vrai if _cap_valide() else 0.0) + deg_to_rad(EBL_DEFAUT[i]), TAU)
+	_maj_erbl()
 	_dessus.queue_redraw()
 
 
-## Adjust EBL/VRM1 (menu contextuel, UG 10-7) : ERBL 1 allumé, passant par le point (relèvement et distance depuis O).
+## T/R de la fenêtre (UG 10-3) : relèvement vrai ou relatif au cap ; la ligne reste où elle est au basculement.
+func _basculer_relatif(i: int) -> void:
+	if not _cap_valide() or not is_finite(_ebl[i]):
+		return
+	var vrai := _ebl_vrai(i)
+	_ebl_relatif[i] = not _ebl_relatif[i]
+	_poser_ebl_vrai(i, vrai)
+	_maj_erbl()
+
+
+## Relèvement vrai de l'EBL n (rad) ; NAN en R sans cap.
+func _ebl_vrai(i: int) -> float:
+	if not _ebl_relatif[i]:
+		return _ebl[i]
+	return fposmod(_ebl[i] + _mesure.cap_vrai, TAU) if _cap_valide() else NAN
+
+
+func _poser_ebl_vrai(i: int, vrai: float) -> void:
+	var r := vrai - (_mesure.cap_vrai if _ebl_relatif[i] and _cap_valide() else 0.0)
+	_ebl[i] = fposmod(deg_to_rad(roundf(rad_to_deg(r) * 10.0) / 10.0), TAU)
+
+
+## Relèvement vrai (rad) et distance (NM) depuis O d'un point de la carte (px de la zone de la carte).
+func _depuis_o(point: Vector2) -> Vector2:
+	var q := Repere.plan_depuis_carte(vue_ecran().affine_inverse() * point)
+	var d := q - Vector2(_pose.n, _pose.e)
+	return Vector2(fposmod(atan2(d.y, d.x) + _convergence(), TAU), d.length() / MILLE)
+
+
+## Adjust EBL/VRM1 (menu contextuel, UG 10-7) : EBL 1 et VRM 1 allumés, passant par le point ; ils suivent ensuite la
+## boule jusqu'au clic gauche (clic droit : réglages d'avant).
 func _regler_erbl_au_point(point: Vector2) -> void:
 	if _pose == null:
 		return
-	var q := Repere.plan_depuis_carte(vue_ecran().affine_inverse() * point)
-	var d := q - Vector2(_pose.n, _pose.e)
-	_ebl[0] = fposmod(atan2(d.y, d.x) + _convergence(), TAU)
-	_vrm[0] = clampf(snappedf(d.length() / MILLE, 0.01), 0.0, VRM_MAX)
-	_erbl_on[0] = true
+	_reglage_avant_erbl = [_ebl[0], _vrm[0], _ebl_on[0], _vrm_on[0]]
+	_ebl_on[0] = true
+	_vrm_on[0] = true
+	_suivre_point_erbl(0, point)
+	_reglage = "point0"
+	_maj_erbl()
+
+
+## ERBL n passant par le point (px de la zone de la carte) : relèvement seul (ligne tirée), distance seule (cercle), ou
+## les deux (intersection, Adjust EBL/VRM).
+func _suivre_point_erbl(i: int, point: Vector2, quoi := "bout") -> void:
+	if _pose == null:
+		return
+	var rd := _depuis_o(point)
+	if quoi != "vrm":
+		_poser_ebl_vrai(i, rd.x)
+	if quoi != "ebl":
+		_vrm[i] = clampf(snappedf(rd.y, 0.01), 0.0, VRM_MAX)
+	_maj_erbl()
+	_dessus.queue_redraw()
+
+
+## Partie d'un ERBL sous le point (px de la zone de la carte), à PRISE_ERBL px : « bout<n> » (intersection), « vrm<n> »
+## (cercle), « ebl<n> » (ligne) ; "" : rien.
+func _erbl_sous(p: Vector2) -> String:
+	if _pose == null or _carte_tenue:
+		return ""
+	var vue := vue_ecran()
+	var o := vue * Repere.point_carte(_pose.n, _pose.e)
+	for i in 2:
+		var r := _vrm[i] * MILLE * echelle_px_par_m()
+		var vrai := _ebl_vrai(i)
+		if _ebl_on[i] and is_finite(vrai):
+			var dir := _direction_ecran(vue, vrai)
+			if p.distance_to(o + dir * r) <= PRISE_ERBL:
+				return "bout%d" % i
+			var t := (p - o).dot(dir)
+			if t > PRISE_ERBL and absf((p - o).cross(dir)) <= PRISE_ERBL:
+				return "ebl%d" % i
+		if _vrm_on[i] and r > 2.0 and absf(p.distance_to(o) - r) <= PRISE_ERBL:
+			return "vrm%d" % i
+	return ""
+
+
+func _direction_ecran(vue: Transform2D, vrai: float) -> Vector2:
+	var gamma := _convergence()
+	return vue.basis_xform(Repere.point_carte(cos(vrai - gamma), sin(vrai - gamma))).normalized()
+
+
+## Fenêtres ERBL 1 et 2 : boutons EBLn et VRMn (gras et violets allumés), relevés en creux (relèvement et réciproque,
+## distance ; « Off » éteint ; verts pendant le réglage), T/R.
+func _maj_erbl() -> void:
+	for i in _erbl_ctrl.size():
+		if not _f_erbl[i].visible:
+			continue
+		var c: Dictionary = _erbl_ctrl[i]
+		(c["ebl"] as Button).set_pressed_no_signal(_ebl_on[i])
+		(c["vrm"] as Button).set_pressed_no_signal(_vrm_on[i])
+		var lecture_ebl: Button = c["lecture_ebl"]
+		var lecture_vrm: Button = c["lecture_vrm"]
+		lecture_ebl.disabled = not _ebl_on[i]
+		lecture_vrm.disabled = not (_ebl_on[i] or _vrm_on[i])
+		var r := rad_to_deg(_ebl[i]) if is_finite(_ebl[i]) else NAN
+		var allume := _ebl_on[i] and is_finite(r)
+		lecture_ebl.text = "%05.1f°  (%05.1f°)" % [fposmod(r, 360.0), fposmod(r + 180.0, 360.0)] if allume else "Off"
+		lecture_vrm.text = "%.2f NM" % _vrm[i] if not lecture_vrm.disabled else "Off"
+		lecture_ebl.set_pressed_no_signal(_reglage in ["ebl%d" % i, "point%d" % i])
+		lecture_vrm.set_pressed_no_signal(_reglage in ["vrm%d" % i, "point%d" % i])
+		(c["tr"] as Button).text = "R" if _ebl_relatif[i] else "T"
+	_redessiner_barres()
 
 
 func _ajouter_point_distance(point: Vector2) -> void:
@@ -1653,7 +2053,8 @@ func _enregistrer() -> void:
 ## acquittées dans cette fenêtre), lookahead=<N>nm|<N>min, menu=dangers|alertes|sourdine ; avec un essai, alertes et
 ## indicateur écrits dans la sortie ; étape 5 : menu_fonction=<fonction> (ouverte comme depuis le Main Menu),
 ## clés de capteurs_ecdis.gd (perte, source_*, place_*), lignes_ecdis.gd (pi, degagement), historique_ecdis.gd (mob,
-## evenement, trace_capteur).
+## evenement, trace_capteur) ; souris=<parcours> et souris_dossier=<dossier des captures> (événements d'entrée simulés,
+## poste/ecdis/souris_essai_ecdis.gd) ; clino=<pitch>:<roll> (degrés, dessin de la page Sea).
 func appliquer_essai(spec: String) -> void:
 	for morceau in spec.split(",", false):
 		var cle := morceau.get_slice("=", 0).strip_edges()
@@ -1697,6 +2098,8 @@ func appliquer_essai(spec: String) -> void:
 				_essai_choisir = valeur.to_lower()
 			"journal":
 				_essai_journal = true
+			"clino":
+				_essai_clino = Vector2(valeur.get_slice(":", 0).to_float(), valeur.get_slice(":", 1).to_float())
 			"ais":
 				ais_entree = valeur != "0"
 			"erbl", "distance":
@@ -1733,6 +2136,16 @@ func appliquer_essai(spec: String) -> void:
 					_choisir_sous_menu(rubrique)
 				else:
 					_ouvrir_fonction(valeur)
+			"souris", "souris_dossier":
+				# Parcours à la souris par événements d'entrée simulés (poste/ecdis/souris_essai_ecdis.gd).
+				if _souris_essai == null:
+					_souris_essai = load("res://poste/ecdis/souris_essai_ecdis.gd").new()
+					_souris_essai.ecran = self
+					add_child.call_deferred(_souris_essai)
+				if cle == "souris":
+					_souris_essai.actions = valeur.split(";", false)
+				else:
+					_souris_essai.dossier = valeur
 			"menu_fonction":
 				# Fonction ouverte comme depuis le Main Menu (place UG 2-11), sa rubrique choisie, menu tenu ouvert.
 				for entree: Array in SOUS_MENUS:
@@ -1747,13 +2160,42 @@ func appliquer_essai(spec: String) -> void:
 	_appliquer_carte()
 
 
+## État relevé par le parcours simulé (souris_essai_ecdis.gd, action e:) : ERBL, réglage en cours, fenêtres de dessus en
+## dessous, HUD.
+func etat_essai() -> String:
+	var ouvertes := PackedStringArray()
+	for i in range(get_child_count() - 1, -1, -1):
+		var f := get_child(i) as PanelContainer
+		if f != null and f in _fenetres and f.visible:
+			ouvertes.append("%s@%d,%d" % [f.name, f.position.x, f.position.y])
+	var huds := PackedStringArray()
+	for genre: String in _huds:
+		var h: Control = _huds[genre]
+		huds.append("%s@%d,%d" % [genre, h.position.x, h.position.y])
+	return "ebl=%s vrm=%s brg=%.1f/%.1f%s rng=%.2f/%.2f reglage=%s tire=%s fenetres=[%s] huds=[%s]" % [_ebl_on, _vrm_on,
+			rad_to_deg(_ebl[0]), rad_to_deg(_ebl[1]), "R" if _ebl_relatif[0] else "T", _vrm[0], _vrm[1], _reglage,
+			_tire_erbl, ", ".join(ouvertes), ", ".join(huds)] + " menu=%s requete=%d duree=%.1f valeur=%.2f pave=%s route=%s modifiee=%s" % [
+			_menu.visible, _requete.size(), duree_vecteur, _valeur_reglee(), _pave_texte.text if _f_pave.visible else "-", _resume_route(),
+			_routes.modifiee]
+
+
+## Route en préparation résumée pour les essais : XTD bâbord, tribord et vitesse (nœuds) de chaque branche.
+func _resume_route() -> String:
+	var t := PackedStringArray()
+	for p: Dictionary in _routes.edition.get("points", []).slice(1):
+		t.append("%d/%d/%.1f" % [p["xtd_babord"], p["xtd_tribord"], float(p["vitesse"]) / NOEUD])
+	return " ".join(t)
+
+
 ## Essais qui attendent le navire : ERBL allumés, points de la Distance Line, Chart Query.
 func _poser_essai_points() -> void:
 	var o := Vector2(_pose.n, _pose.e)
 	for morceau in _essai_points.split(";", false):
 		if morceau == "erbl":
-			_basculer_erbl(0)
-			_basculer_erbl(1)
+			_basculer_ebl_vrm(0, false)
+			_basculer_ebl_vrm(0, true)
+			_basculer_ebl_vrm(1, false)
+			_basculer_ebl_vrm(1, true)
 		elif morceau == "distance":
 			_f_distance.visible = true
 			for d: Vector2 in [Vector2(0.0, 0.0), Vector2(900.0, 1300.0), Vector2(300.0, 2600.0)]:
@@ -2083,24 +2525,24 @@ func _dessiner_contour_cible(vue: Transform2D, q: Vector2, cap: float, d: Dictio
 	_dessus.draw_polyline(points, teinte, 1.0, true)
 
 
-## ERBL (UG 10-1 à 10-7) : EBL en tirets orange depuis O jusqu'au bord, VRM en cercle à tirets longs, trait à leur
-## croisement ; motifs différents pour 1 et 2.
+## ERBL (UG 10-1, 10-2, 10-7) : EBL en tirets orange depuis O ; VRM éteint : petit trait en travers de l'EBL à sa distance ;
+## VRM allumé : cercle en tirets longs ; rapports de tirets propres à chaque ERBL.
 func _dessiner_erbl(vue: Transform2D) -> void:
 	var o := vue * Repere.point_carte(_pose.n, _pose.e)
-	var gamma := _convergence()
 	var orange := _c("CURSR")
 	for i in 2:
-		if not _erbl_on[i] or not is_finite(_ebl[i]):
-			continue
-		var dir := vue.basis_xform(Repere.point_carte(cos(_ebl[i] - gamma), sin(_ebl[i] - gamma))).normalized()
-		_tirets(_dessus, o, o + dir * (_zone_carte.size.length() + o.length()), TIRETS_EBL[i][0], TIRETS_EBL[i][1], orange, 1.5,
-				_visible())
 		var r := _vrm[i] * MILLE * echelle_px_par_m()
-		if r > 2.0:
+		var vrai := _ebl_vrai(i)
+		if _ebl_on[i] and is_finite(vrai):
+			var dir := _direction_ecran(vue, vrai)
+			_tirets(_dessus, o, o + dir * (_zone_carte.size.length() + o.length()), TIRETS_EBL[i][0], TIRETS_EBL[i][1], orange,
+					1.5, _visible())
+			if not _vrm_on[i] and r > 2.0:
+				var x := o + dir * r
+				var t := Vector2(-dir.y, dir.x) * 6.0
+				_dessus.draw_line(x - t, x + t, orange, 2.0, true)
+		if _vrm_on[i] and r > 2.0:
 			_cercle_tirets(_dessus, o, r, TIRETS_VRM[i][0], TIRETS_VRM[i][1], orange, 1.5, _visible())
-			var x := o + dir * r
-			var t := Vector2(-dir.y, dir.x) * 6.0
-			_dessus.draw_line(x - t, x + t, orange, 2.0, true)
 
 
 func _dessiner_distance(vue: Transform2D) -> void:
@@ -2400,7 +2842,7 @@ func _dessiner_bas() -> void:
 			HORIZONTAL_ALIGNMENT_CENTER)
 	_texte_dans(Rect2(x0 + 152.0, y + h, 62.0, h), _qualite(gps, is_finite(lat)), LIBELLE, TAILLE_PETITE,
 			HORIZONTAL_ALIGNMENT_CENTER)
-	var bases: Array[float] = [60.0, 60.0, 100.0, 200.0, 60.0, 50.0]
+	var bases: Array[float] = [60.0, 60.0, 100.0, 70.0, 60.0, 50.0]
 	var somme := 0.0
 	for b: float in bases:
 		somme += b
@@ -2432,29 +2874,9 @@ func _dessiner_bas() -> void:
 			_menu.visible)
 
 
-## ERBL n : bouton, puis relèvement (T, ou R en C UP) et distance du VRM en creux (réglés à la souris), « Off » éteint
-## (UG 10-2).
+## Bouton ERBL n : ouvre la fenêtre ERBL n (UG 10-2), enclenché tant qu'elle est ouverte.
 func _erbl_bas(r: Rect2, i: int) -> void:
-	_bouton_dessine(Rect2(r.position, Vector2(54.0, r.size.y)), "bas_erbl%d" % i, "ERBL %d" % (i + 1), _erbl_on[i])
-	var l := (r.size.x - 58.0) * 0.5
-	var champs := [Rect2(r.position.x + 56.0, r.position.y, l, r.size.y), Rect2(r.position.x + 58.0 + l, r.position.y,
-			l - 2.0, r.size.y)]
-	var noms_zones := ["ebl%d" % i, "vrm%d" % i]
-	for k in 2:
-		var c: Rect2 = champs[k]
-		ThemeEcdis.creux(_cv, c)
-		_zones["bas_" + noms_zones[k]] = c
-		var texte := "Off"
-		if _erbl_on[i]:
-			if k == 0:
-				var relatif := not nord_en_haut and _cap_valide()
-				var brg := _ebl[i] - (_mesure.cap_vrai if relatif else 0.0)
-				texte = "%05.1f°%s" % [fposmod(rad_to_deg(brg), 360.0), "R" if relatif else "T"]
-			else:
-				texte = "%.2f NM" % _vrm[i]
-		var teinte := LIBELLE if not _erbl_on[i] else (JAUNE if _reglage == noms_zones[k] or _survol == noms_zones[k]
-				else VERT)
-		_texte_dans(c, texte, teinte, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_bouton_dessine(r, "bas_erbl%d" % i, "ERBL %d" % (i + 1), _f_erbl[i].visible)
 
 
 ## Panneau CID (UG 12-6 à 12-9) : bande d'onglets et flèches ◄ ►, puis les groupes de la page, sans cadre, séparés d'un
@@ -2503,7 +2925,7 @@ func _groupes_page() -> Array:
 	match _page:
 		"docking":
 			return [[H_CAP, SOUPLESSE_CAP, hdg], [H_COG_ROT, 0.0, _bloc_cog_rot], [H_SOG, 0.0, _bloc_sog.bind("SOG Data",
-					false)], position, heure]
+					true)], position, heure]
 		"environment":
 			return [[H_VENT, 0.0, _bloc_vent], [H_DEUX_LIGNES, 0.0, _bloc_set_drift], [H_PROFONDEUR + 80.0,
 					SOUPLESSE_GRAPHE, _bloc_profondeur], [H_ASSIETTE, 0.0, _bloc_assiette], position, heure]
@@ -2630,7 +3052,7 @@ func _bloc_cog_rot(y: float, h: float) -> float:
 	var sens := ""
 	if is_finite(rot):
 		sens = "Steady" if absf(rot) < ROT_STABLE else ("Stbd" if rot > 0.0 else "Port")
-	_ligne(y + H_LIGNE, "ROT", "%05.1f °/min" % absf(rot) if is_finite(rot) else "", "rot", "", TAILLE, false)
+	_ligne(y + H_LIGNE, "ROT", "%04.1f °/min" % absf(rot) if is_finite(rot) else "", "rot", "", TAILLE, false)  # « 00.0 », UG 12-2
 	var c := _colonnes()
 	_valeur_dans(Rect2(c[3], y + H_LIGNE, c[4] - c[3], H_LIGNE), sens, "rot", TAILLE_PETITE)
 	# Échelle 30-0-30 : trait, graduations, chiffres, index vert.
@@ -2649,40 +3071,55 @@ func _bloc_cog_rot(y: float, h: float) -> float:
 	return y + h
 
 
-## SOG : transversales avant, au milieu, longitudinale, arrière ; libellés du CID (CCRP) ou de la fenêtre Docking (Ship,
-## UG 12-2).
-func _bloc_sog(y: float, h: float, titre: String, fenetre: bool) -> float:
+## SOG Data : transversales avant, au milieu (CCRP), longitudinale, arrière, valeurs signées (< 0 : vers bâbord ou
+## l'arrière) et flèche de sens : ◄ ► devant la valeur, ▲ ▼ au-dessus (figures UG 2-7 et 12-2). Source : « Source » et
+## son nom en face des deux premières lignes (page Default, UG 2-7) ; « SOG Source » et son nom en colonne à droite
+## (Docking, page et fenêtre, UG 12-2). Mesures du loch Doppler (vitesses fond de ses deux transducteurs ; CCRP : leur
+## moyenne) : reseau/client_pytheas.gd.
+func _bloc_sog(y: float, h: float, titre: String, docking: bool) -> float:
 	_titre_dans(Rect2(MARGE, y, 120.0, H_LIGNE), titre)
 	var loch := Protocole.INSTRUMENT_LOCH
-	var v_avant := _mesure.v_avant if _mesure != null else NAN
-	var v_milieu := _mesure.v if _mesure != null else NAN
-	var u := _mesure.u if _mesure != null else NAN
-	var v_arriere := _mesure.v_arriere if _mesure != null else NAN
-	var milieu := "Ship" if fenetre else "CCRP"
-	var lignes := [["Bow P/S", v_avant, "", false], [milieu + " P/S", v_milieu, "Log", false], [milieu + " F/A", u, "", true],
-			["Stern P/S", v_arriere, "", false]]
+	var source := "Log"
+	var lignes := [["Bow P/S", _mesure.v_avant if _mesure != null else NAN, false],
+			["CCRP P/S", _mesure.v if _mesure != null else NAN, false],
+			["CCRP F/A", _mesure.u if _mesure != null else NAN, true],
+			["Stern P/S", _mesure.v_arriere if _mesure != null else NAN, false]]
+	var c := _colonnes()
 	for k in lignes.size():
 		var l: Array = lignes[k]
 		var yy := y + (k + 1) * H_LIGNE
 		var v: float = l[1]
-		var texte := _vitesse(absf(v)) if is_finite(v) else ""
-		_ligne(yy, l[0], texte, loch, l[2], TAILLE, false)
-		_fleche(yy, v, texte, bool(l[3]))
+		var texte := "%.1f kn" % (snappedf(v / NOEUD, 0.1) + 0.0) if is_finite(v) else ""
+		_ligne(yy, l[0], texte, loch, "", TAILLE, false)
+		_fleche(yy, v, texte, bool(l[2]))
+		if docking:
+			if k == 1:
+				# Un point plus petit dans le panneau étroit, comme « Positive is Starboard Up ».
+				_texte_dans(Rect2(c[3], yy, c[4] - c[3], H_LIGNE), "SOG Source", LIBELLE, TAILLE_PETITE - (1 if c[4] - c[3] < 80.0
+						else 0))
+			elif k == 2:
+				_texte_dans(Rect2(c[3], yy, c[4] - c[3], H_LIGNE), source, VERT if not _absent(loch) else ROUGE, TAILLE_PETITE)
+		elif k == 0:
+			_texte_dans(Rect2(c[3], yy, c[4] - c[3], H_LIGNE), "Source", LIBELLE, TAILLE_PETITE)
+		elif k == 1:
+			_texte_dans(Rect2(c[3], yy, c[4] - c[3], H_LIGNE), source, VERT if not _absent(loch) else ROUGE, TAILLE_PETITE)
 	return y + h
 
 
-## Sens d'une vitesse, juste avant sa valeur (`texte`, alignée à droite) : longitudinale (`fa`) vers l'avant (haut) ou
-## l'arrière, transversale vers bâbord ou tribord.
+## Sens d'une vitesse (`texte` : sa valeur, alignée à droite) : transversale, ◄ ou ► juste devant la valeur ;
+## longitudinale (`fa`), ▲ ou ▼ au-dessus de la valeur, entre deux lignes (figures UG 2-7 et 12-2).
 func _fleche(y: float, v: float, texte: String, fa: bool) -> void:
 	if not is_finite(v) or absf(v) < 0.005 * NOEUD:
 		return
-	var x := _colonnes()[2] - _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE).x - 12.0
+	var largeur := _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE).x
 	var m := y + H_LIGNE * 0.5
 	if fa:
+		var x := _colonnes()[2] - largeur * 0.5
 		var s := -1.0 if v > 0.0 else 1.0
-		_triangle(PackedVector2Array([Vector2(x - 5.0, m - s * 4.0), Vector2(x + 5.0, m - s * 4.0),
-				Vector2(x, m + s * 4.0)]), BLANC)
+		_triangle(PackedVector2Array([Vector2(x - 6.0, y + 1.0 - s * 2.5), Vector2(x + 6.0, y + 1.0 - s * 2.5),
+				Vector2(x, y + 1.0 + s * 2.5)]), BLANC)
 	else:
+		var x := _colonnes()[2] - largeur - 12.0
 		var s := 1.0 if v > 0.0 else -1.0
 		_triangle(PackedVector2Array([Vector2(x - s * 4.0, m - 5.0), Vector2(x - s * 4.0, m + 5.0),
 				Vector2(x + s * 4.0, m)]), BLANC)
@@ -2779,12 +3216,19 @@ func _bloc_profondeur(y: float, h: float) -> float:
 	return y + h
 
 
+## Pitch et Roll (page Sea, UG 12-9 et sa figure) : valeur du clinomètre, mention du sens, silhouette inclinée de l'angle
+## mesuré (Pitch : profil, l'avant à droite, positif l'avant plongeant ; Roll : coupe vue de l'arrière, positif tribord
+## levé) sur un horizon fixe qui la traverse ; sans mesure, silhouette droite.
 func _bloc_assiette(y: float, h: float) -> float:
 	var cl := _instrument(Protocole.INSTRUMENT_CLINOMETRE)
-	var tangage := -float(cl.get("assiette", NAN))
-	var roulis := -float(cl.get("gite", NAN))
+	var tangage := -float(cl.get("assiette", NAN))   # assiette > 0 : l'avant se lève
+	var roulis := -float(cl.get("gite", NAN))        # gîte > 0 : sur tribord
+	if is_finite(_essai_clino.x):
+		tangage = deg_to_rad(_essai_clino.x)         # --ecdis-essai clino=<pitch>:<roll> (captures du dessin)
+		roulis = deg_to_rad(_essai_clino.y)
 	var clino := Protocole.INSTRUMENT_CLINOMETRE
 	var demi := (_lp - 2.0 * MARGE) * 0.5
+	var haut := y + H_LIGNE + 16.0                   # sous la mention
 	for k in 2:
 		var x := MARGE + k * demi
 		var valeur := tangage if k == 0 else roulis
@@ -2794,13 +3238,20 @@ func _bloc_assiette(y: float, h: float) -> float:
 		# Mention longue de la photo : un point plus petit pour tenir dans la demi-largeur du panneau.
 		_texte_dans(Rect2(x, y + H_LIGNE, demi, 14.0), "Positive is Bow Down" if k == 0 else "Positive is Starboard Up",
 				LIBELLE, TAILLE_PETITE - 1, HORIZONTAL_ALIGNMENT_CENTER)
-		var centre := Vector2(x + demi * 0.5, y + H_LIGNE + 40.0)
+		var reste := y + h - haut
+		var echelle := minf(demi * 0.84 / 100.0, reste / 36.0) if k == 0 else minf(demi * 0.8 / 140.0, reste / 56.0)
+		var centre := Vector2(x + demi * 0.5, haut + reste * (0.45 if k == 0 else 0.4))
 		var angle := valeur if is_finite(valeur) else 0.0
-		var forme := PackedVector2Array([Vector2(-34, -6), Vector2(30, -6), Vector2(38, -12), Vector2(36, 2),
-				Vector2(-30, 8), Vector2(-36, 2)]) if k == 0 else PackedVector2Array([Vector2(-22, -10), Vector2(22, -10),
-				Vector2(20, 4), Vector2(0, 14), Vector2(-20, 4)])
-		_triangle(Transform2D(angle if k == 0 else -angle, centre) * forme, LIBELLE)
-		_cv.draw_line(centre - Vector2(demi * 0.42, 0.0), centre + Vector2(demi * 0.42, 0.0), FILET_CLAIR, 1.0, true)
+		var xf := Transform2D(angle if k == 0 else -angle, Vector2(echelle, echelle), 0.0, centre)
+		for forme: Array in (SILHOUETTE_PITCH if k == 0 else SILHOUETTE_ROLL):
+			var contour := xf * PackedVector2Array(forme)
+			_cv.draw_colored_polygon(contour, COQUE)
+			contour.append(contour[0])
+			_cv.draw_polyline(contour, BLANC, 1.0, true)
+		if k == 1:
+			for aileron: Array in AILERONS_ROLL:
+				_cv.draw_polyline(xf * PackedVector2Array(aileron), COQUE, 1.5, true)
+		_cv.draw_line(centre - Vector2(demi * 0.46, 0.0), centre + Vector2(demi * 0.46, 0.0), HORIZON, 1.0, true)
 	return y + h
 
 
@@ -3153,6 +3604,9 @@ func _creer_fenetre(nom: String, position_depart: Vector2) -> Array:
 	add_child(cadre)
 	cadre.position = position_depart
 	_fenetres.append(cadre)
+	cadre.visibility_changed.connect(func() -> void:
+		if cadre.visible:
+			_monter.call_deferred(cadre))          # fenêtre ouverte : au-dessus des autres
 	var colonne := VBoxContainer.new()
 	colonne.add_theme_constant_override("separation", 0)    # barre de titre collée au corps
 	cadre.add_child(colonne)
@@ -3185,11 +3639,18 @@ func _creer_fenetre(nom: String, position_depart: Vector2) -> Array:
 		_fenetre_fermee(cadre))
 	ligne.add_child(fermer)
 	colonne.add_child(marge)
+	# Tirée par la barre : le point pris reste sous le curseur jusqu'au relâchement, quoi que le curseur survole (la barre
+	# garde la souris tant que le bouton est tenu).
 	tete.gui_input.connect(func(e: InputEvent) -> void:
+		var b := e as InputEventMouseButton
+		if b != null and b.button_index == MOUSE_BUTTON_LEFT:
+			tete.set_meta("prise", b.position if b.pressed else null)
+			return
 		var m := e as InputEventMouseMotion
-		if m != null and (m.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		if m != null and tete.get_meta("prise", null) != null and (m.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 			cadre.set_meta("deplacee", true)          # déplacée : gardée à l'ouverture d'une autre fonction (UG 2-11)
-			cadre.position = (cadre.position + m.relative).clamp(Vector2.ZERO, size - Vector2(60.0, 24.0)))
+			cadre.position = (cadre.position + m.position - (tete.get_meta("prise") as Vector2)).clamp(Vector2.ZERO,
+					size - Vector2(60.0, 24.0)))
 	return [cadre, titre, corps]
 
 
@@ -3370,6 +3831,55 @@ func _construire_fenetres() -> void:
 	dessin.custom_minimum_size = Vector2(280.0, 300.0)
 	dessin.draw.connect(func() -> void: _dessiner_docking(dessin))
 	(k[2] as VBoxContainer).add_child(dessin)
+	# Pavé numérique (UG 3-19) : valeur tapée, chiffres, point, Back, OK.
+	var pv := _creer_fenetre("Keypad", Vector2.ZERO)
+	_f_pave = pv[0]
+	_pave_texte = _zone_texte(Vector2(150.0, 0.0))
+	(pv[2] as VBoxContainer).add_child(_pave_texte)
+	var touches := GridContainer.new()
+	touches.columns = 3
+	(pv[2] as VBoxContainer).add_child(touches)
+	for touche_pave: String in ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "Back", "", "", "OK"]:
+		if touche_pave.is_empty():
+			touches.add_child(Control.new())
+			continue
+		var bt := _bouton_menu(touche_pave)
+		bt.custom_minimum_size = Vector2(46.0, 30.0)
+		bt.pressed.connect(func() -> void: _appuyer_pave(touche_pave))
+		touches.add_child(bt)
+	# ERBL 1 et 2 (UG 10-2, 10-7) : EBLn et VRMn (allumer, éteindre), relevés réglés à la boule, T/R.
+	_f_erbl.clear()
+	_erbl_ctrl.clear()
+	for i in 2:
+		var e := _creer_fenetre("ERBL %d" % (i + 1), Vector2.ZERO)
+		_f_erbl.append(e[0])
+		var g := GridContainer.new()
+		g.columns = 3
+		(e[2] as VBoxContainer).add_child(g)
+		var ctrl := {}
+		for cle: String in ["ebl", "lecture_ebl", "tr", "vrm", "lecture_vrm"]:
+			var b := _bouton_menu("%s%d" % [cle.to_upper(), i + 1] if cle in ["ebl", "vrm"] else "T")
+			b.toggle_mode = cle != "tr"
+			b.custom_minimum_size = Vector2({"ebl": 60.0, "vrm": 60.0, "tr": 24.0}.get(cle, 150.0), 0.0)
+			if cle.begins_with("lecture"):
+				b.theme_type_variation = &"Releve"
+				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			var j := i
+			match cle:
+				"ebl", "vrm":
+					b.pressed.connect(func() -> void: _basculer_ebl_vrm(j, cle == "vrm"))
+				"tr":
+					b.pressed.connect(func() -> void: _basculer_relatif(j))
+				_:
+					b.pressed.connect(func() -> void: _commencer_reglage(cle.trim_prefix("lecture_") + str(j)))
+					b.gui_input.connect(func(ev: InputEvent) -> void:
+						var bd := ev as InputEventMouseButton
+						if bd != null and bd.pressed and bd.button_index == MOUSE_BUTTON_RIGHT and _reglage.is_empty():
+							_ouvrir_pave_pour(cle.trim_prefix("lecture_") + str(j))
+							b.accept_event())
+			g.add_child(b)
+			ctrl[cle] = b
+		_erbl_ctrl.append(ctrl)
 	_placer_fenetres()
 
 
@@ -3382,7 +3892,7 @@ func _dessiner_docking(dessin: Control) -> void:
 	var y := _bloc_cap(0.0, H_CAP, "HDG", _mesure.cap_vrai if _mesure != null else NAN,
 			_nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO)
 	y = _bloc_cog_rot(_filet_sous(y), H_COG_ROT)
-	_bloc_sog(_filet_sous(y), H_SOG, "SOG", true)
+	_bloc_sog(_filet_sous(y), H_SOG, "SOG Data", true)
 	_zones = zones
 	_cv = cv
 	_lp = lp
@@ -3499,24 +4009,18 @@ func _case_cochee(texte: String, valeur: bool, changer: Callable) -> void:
 	_corps_fenetre.add_child(case)
 
 
-func _nombre_regle(texte: String, valeur: float, mini: float, maxi: float, pas: float, changer: Callable) -> SpinBox:
+func _nombre_regle(texte: String, valeur: float, mini: float, maxi: float, pas: float, changer: Callable) -> ChampBoule:
 	var ligne := HBoxContainer.new()
 	_corps_fenetre.add_child(ligne)
 	var titre := Label.new()
 	titre.text = texte
 	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ligne.add_child(titre)
-	var champ := SpinBox.new()
-	champ.min_value = mini
-	champ.max_value = maxi
-	champ.step = pas
-	champ.value = valeur
-	champ.custom_minimum_size = Vector2(96.0, 0.0)
-	champ.value_changed.connect(func(v: float) -> void:
+	var champ: ChampBoule = _routes._nombre(ligne, mini, maxi, pas, func(v: float) -> void:
 		changer.call(v)
-		_appliquer_carte()
-		_enregistrer())
-	ligne.add_child(champ)
+		_appliquer_carte())                       # enregistré à la fin du réglage (_finir_reglage) ou au pavé
+	champ.custom_minimum_size.x = 96.0
+	champ.set_value_no_signal(valeur)
 	return champ
 
 
@@ -3574,12 +4078,12 @@ func _remplir_chart() -> void:
 		champs.append(_nombre_regle(entree[0], profondeurs[cle], 0.0, PROFONDEUR_MAX, 0.1,
 				func(v: float) -> void: profondeurs[cle] = v))
 	var borner := func() -> void:
-		(champs[0] as SpinBox).max_value = (champs[1] as SpinBox).value
-		(champs[1] as SpinBox).min_value = (champs[0] as SpinBox).value
-		(champs[1] as SpinBox).max_value = (champs[2] as SpinBox).value
-		(champs[2] as SpinBox).min_value = (champs[1] as SpinBox).value
+		(champs[0] as ChampBoule).max_value = (champs[1] as ChampBoule).value
+		(champs[1] as ChampBoule).min_value = (champs[0] as ChampBoule).value
+		(champs[1] as ChampBoule).max_value = (champs[2] as ChampBoule).value
+		(champs[2] as ChampBoule).min_value = (champs[1] as ChampBoule).value
 	borner.call()
-	for champ: SpinBox in champs:
+	for champ: ChampBoule in champs:
 		champ.value_changed.connect(func(_v: float) -> void: borner.call())
 	_etiquette_securite = Label.new()
 	_corps_fenetre.add_child(_etiquette_securite)

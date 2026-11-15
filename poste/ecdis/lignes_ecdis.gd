@@ -29,6 +29,7 @@ const CalculsEcdis := preload("res://poste/ecdis/calculs_ecdis.gd")
 const Route := preload("res://poste/ecdis/route_ecdis.gd")
 const Dangers := preload("res://poste/ecdis/dangers_ecdis.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
 
 const CTX_PREMIER := 200
 enum {CTX_PI_ALIGNER = 200, CTX_PI_TRONQUER, CTX_CL_RELEVEMENT, CTX_CL_DISTANCE, CTX_CL_DEPLACER, CTX_CL_BOUT,
@@ -731,7 +732,7 @@ func _remplir_pi() -> void:
 			c.focus_mode = Control.FOCUS_NONE
 			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			c.button_pressed = float(l[cle]) >= 0.0
-			var s: SpinBox = r._nombre(rangee, 0.0, DISTANCE_MAX, 0.01, func(v: float) -> void:
+			var s: ChampBoule = r._nombre(rangee, 0.0, DISTANCE_MAX, 0.01, func(v: float) -> void:
 				if float(l[cle]) >= 0.0:
 					l[cle] = v * MILLE
 					_garder_pi()
@@ -800,7 +801,7 @@ func _ligne_pi(parent: Control, lignes: Array, k: int) -> void:
 		choisie = k
 		_pi_modifie())
 	h.add_child(n)
-	var d: SpinBox = r._nombre(h, 0.0, DISTANCE_MAX, 0.01, func(v: float) -> void:
+	var d: ChampBoule = r._nombre(h, 0.0, DISTANCE_MAX, 0.01, func(v: float) -> void:
 		l["distance"] = v * MILLE
 		_garder_pi()
 		e._dessus.queue_redraw())
@@ -815,7 +816,7 @@ func _ligne_pi(parent: Control, lignes: Array, k: int) -> void:
 	h.add_child(Control.new())
 	(h.get_child(0) as Control).custom_minimum_size = Vector2(56.0, 0.0)
 	var reciproque: Label = e._champ(64.0)
-	var brg: SpinBox = r._nombre(h, 0.0, 359.9, 0.1, func(v: float) -> void:
+	var brg: ChampBoule = r._nombre(h, 0.0, 359.9, 0.1, func(v: float) -> void:
 		l["releve"] = deg_to_rad(v)
 		reciproque.text = "(%05.1f°)" % fposmod(v + 180.0, 360.0)
 		_garder_pi()
@@ -971,7 +972,7 @@ func _donnees_cl(parent: Control, l: Dictionary) -> void:
 	h = r._rangee(parent)
 	var distance := bool(l["distance"])
 	r._etiquette(h, "Rad" if distance else "Brg")
-	var s: SpinBox = r._nombre(h, 0.01 if distance else 0.0, DISTANCE_MAX if distance else 359.9, 0.01 if distance else 0.1,
+	var s: ChampBoule = r._nombre(h, 0.01 if distance else 0.0, DISTANCE_MAX if distance else 359.9, 0.01 if distance else 0.1,
 			func(v: float) -> void:
 				if distance:
 					l["rayon"] = v * MILLE

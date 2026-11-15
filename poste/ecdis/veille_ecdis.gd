@@ -25,6 +25,7 @@ const Dangers := preload("res://poste/ecdis/dangers_ecdis.gd")
 const RequeteS57 := preload("res://poste/ecdis/requete_s57.gd")
 const Repere := preload("res://socle/repere.gd")
 const Geo := preload("res://socle/geo.gd")
+const ChampBoule := preload("res://poste/ecdis/champ_boule_ecdis.gd")
 
 const PERIODE := 30.0                         # s de simulation entre deux recherches (UG 3-46)
 const OUBLI := 120.0                          # s sans recouvrement : objet retiré de la liste (UG 4-73)
@@ -317,12 +318,13 @@ func construire() -> void:
 		b.pressed.connect(func() -> void: _regler("en_temps", temps))
 		l.add_child(b)
 		_ui["mode%d" % k] = b
-		var s := SpinBox.new()
+		var s := ChampBoule.new()                # réglé à la boule ou au pavé (UG 4-74)
+		s.ecran = e
 		s.min_value = 0.0
 		s.max_value = TEMPS_MAX if k == 0 else DISTANCE_MAX
 		s.step = 1.0 if k == 0 else 0.1
 		s.suffix = "min" if k == 0 else "NM"
-		s.custom_minimum_size = Vector2(96.0, 0.0)
+		s.custom_minimum_size.x = 96.0
 		var cle := "avance_min" if k == 0 else "avance_nm"
 		s.value_changed.connect(func(v: float) -> void: _regler(cle, v))
 		l.add_child(s)
@@ -333,10 +335,11 @@ func construire() -> void:
 	t.text = "Added Breadth"
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_child(t)
-	var s_ajout := SpinBox.new()
+	var s_ajout := ChampBoule.new()
+	s_ajout.ecran = e
 	s_ajout.max_value = AJOUT_MAX
 	s_ajout.suffix = "m"
-	s_ajout.custom_minimum_size = Vector2(96.0, 0.0)
+	s_ajout.custom_minimum_size.x = 96.0
 	s_ajout.value_changed.connect(func(v: float) -> void: _regler("ajout", v))
 	l.add_child(s_ajout)
 	_ui["ajout"] = s_ajout
@@ -379,7 +382,7 @@ func ouvrir() -> void:
 	(_ui["mode0"] as CheckBox).set_pressed_no_signal(en_temps)
 	(_ui["mode1"] as CheckBox).set_pressed_no_signal(not en_temps)
 	for cle: String in ["avance_min", "avance_nm", "ajout"]:
-		(_ui[cle] as SpinBox).set_value_no_signal(get(cle))
+		(_ui[cle] as ChampBoule).set_value_no_signal(get(cle))
 	for cle: String in ["alarme_prudence", "montrer_region", "surligner_contour", "surligner_dangers"]:
 		(_ui[cle] as CheckBox).set_pressed_no_signal(get(cle))
 	_f.visible = true

@@ -90,7 +90,8 @@ static func _vide(marge := Vector2(6.0, 3.0)) -> StyleBoxEmpty:
 
 ## Thème des contrôles de l'écran, couleurs multipliées par `k` (1 pour les contrôles, atténués par leur modulate ; Dusk
 ## et Night pour les listes et dialogues, fenêtres à part). Variations : Titre (libellé blanc gras), Valeur (verte, sans
-## creux), Zone (texte de plusieurs lignes en creux), TitreFenetre (barre grise), BoutonTitre (^ et X, plats).
+## creux), Zone (texte de plusieurs lignes en creux), TitreFenetre (barre grise), BoutonTitre (^ et X, plats), Releve
+## (relevé réglé à la boule).
 static func construire(theme: Theme, k: float, police: Font, grasse: Font) -> void:
 	var f := func(c: Color) -> Color: return Color(c.r * k, c.g * k, c.b * k, c.a)
 	theme.default_font = police
@@ -142,6 +143,18 @@ static func construire(theme: Theme, k: float, police: Font, grasse: Font) -> vo
 	theme.set_color("font_hover_color", "CheckBox", f.call(JAUNE))
 	theme.set_color("font_hover_pressed_color", "CheckBox", f.call(JAUNE))
 	theme.set_color("font_disabled_color", "CheckBox", f.call(LIBELLE * Color(1, 1, 1, 0.6)))
+	# Relevé réglé à la boule (ERBL, UG 10-3) : creux plat au texte blanc ; survol jaune ; en réglage, vert au bord jaune ;
+	# éteint (« Off ») : gris.
+	theme.set_type_variation("Releve", "Button")
+	for etat: String in ["normal", "hover", "disabled"]:
+		theme.set_stylebox(etat, "Releve", boite(f.call(CHAMP), Vector2(6.0, 3.0)))
+	for etat: String in ["pressed", "hover_pressed"]:
+		theme.set_stylebox(etat, "Releve", boite(f.call(CHAMP), Vector2(6.0, 3.0), f.call(JAUNE)))
+	theme.set_color("font_color", "Releve", f.call(BLANC))
+	theme.set_color("font_hover_color", "Releve", f.call(JAUNE))
+	theme.set_color("font_pressed_color", "Releve", f.call(VERT))
+	theme.set_color("font_hover_pressed_color", "Releve", f.call(VERT))
+	theme.set_color("font_disabled_color", "Releve", f.call(LIBELLE))
 	# Saisie : creux plat, bord jaune quand le champ a la main.
 	var creux := boite(f.call(CHAMP), Vector2(4.0, 2.0))
 	theme.set_stylebox("normal", "LineEdit", creux)
