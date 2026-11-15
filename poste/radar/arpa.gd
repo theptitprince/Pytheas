@@ -423,6 +423,8 @@ func _filtrer(c: Cible, z: Vector2, t: float, porte: float, tronque: bool) -> vo
 		if c.releves >= RELEVES_VECTEUR and residu.length() > 0.5 * porte and not tronque:
 			c.forts += 1
 			if c.forts >= 2:
+				if journal:
+					print("ARPA manoeuvre;%.2f;%d;%d;%.1f" % [t, c.numero, c.memoire, residu.length()])
 				c.memoire = mini(c.memoire, MEMOIRE_MANOEUVRE)
 		else:
 			c.forts = 0
