@@ -2,11 +2,13 @@
 #
 # À la manière du VisionMaster FT ECDIS-E (notice 65934012 rév. B, « UG c-p ») ; calculs : poste/ecdis/dangers_ecdis.gd.
 # - Recherche périodique (UG 3-46 : « as much as 30 seconds between searches ») sur l'heure de la simulation, aux
-#   multiples de PERIODE : toutes les fenêtres ECDIS du navire cherchent au même instant (UG 3-47) ; région du dernier
-#   instant dessinée jusqu'au suivant (« redrawn every 30 seconds », UG 4-76). Navire connu par ses seules mesures (GPS :
+#   multiples de PERIODE : toutes les fenêtres ECDIS du navire cherchent au même instant (UG 3-47) ; région dessinée sur
+#   le navire à chaque image (ETDEL, 15/11/2026 : écart à « redrawn every 30 seconds », UG 4-76, où elle restait derrière
+#   lui ; Show Safety Region et les deux surlignages de Local Display la masquent sans toucher aux alertes). Navire
+#   connu par ses seules mesures (GPS :
 #   position, COG, SOG ; gyro : cap), carte reçue (rendu S-57).
 # - Liste (UG 4-72, 4-73) : Dangers (fond rouge) et Cautions (fond jaune), du plus récent au plus ancien ; objet retiré
-#   120 s après son dernier recouvrement avec la région ; clic : objet vu, encadré blanc sur la carte, détails dessous
+#   120 s après son dernier recouvrement avec la région ; clic : objet vu, seul encadré (blanc) sur la carte, détails dessous
 #   (Object Type, Latitude, Longitude, Database, Chart, Depth range value 1 et 2) ; Mark All As Viewed ; flèches.
 # - Danger Settings (UG 4-74 à 4-76) : Look-Ahead en temps (0 à 60 min) ou en distance (0 à 10 NM), Added Breadth,
 #   Alarm On Cautions (décochée par défaut), Local Display : Show Safety Region (trait blanc), Highlight Safety Contour
@@ -101,15 +103,21 @@ func minimale() -> bool:
 	return avance_min < MINIMAL_TEMPS if en_temps else avance_nm < MINIMAL_DISTANCE
 
 
-## Région de sécurité du moment (vide sans position mesurée).
-func region_du_moment() -> PackedVector2Array:
+## Région de sécurité du moment (vide sans position mesurée) ; `pose` (Interpolateur.Pose, facultative) : posée sur le
+## navire tel qu'il est dessiné.
+func region_du_moment(pose = null) -> PackedVector2Array:
 	var m = e._mesure
 	if m == null or not (is_finite(m.n) and is_finite(m.e)) or e._zone == null:
 		return PackedVector2Array()
 	var gamma: float = e._convergence()
 	var cog: float = m.route_fond - gamma if e._cog_valide() else NAN
 	var cap: float = m.cap_vrai - gamma if is_finite(m.cap_vrai) else (cog if is_finite(cog) else 0.0)
-	return Dangers.region_navire(Vector2(m.n, m.e), cap, cog, _lpp(), _largeur(), ajout, longueur())
+	var o := Vector2(m.n, m.e)
+	if pose != null:
+		o = Vector2(pose.n, pose.e)
+		if is_finite(m.cap_vrai):
+			cap = pose.cap_grille
+	return Dangers.region_navire(o, cap, cog, _lpp(), _largeur(), ajout, longueur())
 
 
 func _lpp() -> float:
@@ -447,11 +455,14 @@ func _suivant(sens: int) -> void:
 
 # --- Dessin ------------------------------------------------------------------------------------------------------------
 
-## Région de sécurité et objets listés (cadre rouge ou jaune ; choisi : fond clair et cadre blanc, UG 4-73).
+## Région de sécurité et objet choisi dans la liste (fond clair et cadre blanc, UG 4-73).
+## Région dessinée sur le navire à chaque image (ETDEL, 15/11/2026, remarque 13 : la région, redessinée toutes les 30 s
+## comme le dit UG 4-76, restait derrière le navire) ; la recherche des dangers garde sa période (PERIODE).
 func dessiner(cv: CanvasItem, vue: Transform2D, k: float) -> void:
-	if region.size() >= 3:
+	var montree := region_du_moment(e._pose) if not region.is_empty() else region
+	if montree.size() >= 3:
 		var pts := PackedVector2Array()
-		for p in region:
+		for p in montree:
 			pts.append(vue * Repere.point_carte(p.x, p.y))
 		pts.append(pts[0])
 		if surligner_contour:
@@ -463,11 +474,11 @@ func dessiner(cv: CanvasItem, vue: Transform2D, k: float) -> void:
 				cv.draw_polyline(pts, Color(0.9 * k, 0.1 * k, 0.1 * k), 2.0, true)
 		if montrer_region:
 			cv.draw_polyline(pts, Color(k, k, k), 1.0, true)
-	for cle: String in liste:
-		var d: Dictionary = liste[cle]
-		var teinte := Color(0.86 * k, 0.16 * k, 0.12 * k) if str(d["genre"]) == Dangers.DANGER \
-				else Color(0.95 * k, 0.9 * k, 0.15 * k)
-		_cadre(cv, vue, d["trouve"], teinte, cle == choix)
+	# Objet choisi dans la liste seulement (UG 4-73 : « the danger object is highlighted » quand on le choisit) : plus de
+	# cadre rouge ou jaune permanent autour de chaque objet listé, resté à la place de la dernière recherche jusqu'à
+	# 120 s (remarque 13 d'ETDEL : rectangle laissé derrière le navire).
+	if liste.has(choix):
+		_cadre(cv, vue, liste[choix]["trouve"], Color(k, k, k), true)
 	if not choix_route.is_empty():
 		_cadre(cv, vue, choix_route, Color(k, k, k), true)
 

@@ -788,7 +788,8 @@ func ouvrir(fonction: String) -> bool:
 	if not fonction in FONCTIONS:
 		return false
 	var f: PanelContainer = _f[fonction]
-	if f.position == Vector2.ZERO:
+	if not f.has_meta("placee"):                  # première ouverture : place de départ (le coin (0, 0) est atteignable)
+		f.set_meta("placee", true)
 		var i := FONCTIONS.find(fonction)
 		f.position = Vector2(e._l_panneau + 40.0 + 40.0 * i, e.H_HAUT + 40.0 + 24.0 * i)
 	f.visible = true
@@ -818,12 +819,10 @@ func ouvrir(fonction: String) -> bool:
 	return true
 
 
-## Fenêtre recalée dans l'écran après son dimensionnement.
+## Fenêtre recalée dans l'écran après son dimensionnement, par le bornage commun des fenêtres (ecran_ecdis.gd, _borner).
 func _garder_dans_ecran(f: PanelContainer) -> void:
 	f.reset_size()
-	var haut_gauche := Vector2(e._l_panneau, e.H_HAUT)
-	var taille: Vector2 = e.size
-	f.position = f.position.clamp(haut_gauche, (taille - f.get_combined_minimum_size()).max(haut_gauche))
+	e._borner(f)
 
 
 func basculer(fonction: String) -> void:
@@ -1535,7 +1534,8 @@ func _ouvrir_liste(mode: String) -> void:
 
 func ouvrir_fenetre(nom: String) -> void:
 	var f: PanelContainer = _f[nom]
-	if f.position == Vector2.ZERO:
+	if not f.has_meta("placee"):
+		f.set_meta("placee", true)
 		f.position = Vector2(e._l_panneau + 300.0, e.H_HAUT + 80.0)
 	f.visible = true
 	_garder_dans_ecran(f)
@@ -1844,8 +1844,31 @@ func _maj_suivi() -> void:
 	var i := vers.get_item_index(int(s.get("vers", -1)))
 	if i >= 0 and vers.selected != i:
 		vers.select(i)
+	var valeurs := valeurs_branche()
+	valeurs.merge({
+		"Distance To Go": _nm(float(s.get("reste", NAN))),
+		"Time To Go": Route.texte_hms(float(s.get("duree_reste", NAN))),
+		"Overall ETA": _texte_date(utc + float(s.get("duree_reste", NAN))),
+		"Overall Time Zone": "UTC" if not vide else "",
+		"Route Distance": _nm(float(_geo_s.get("total", NAN))) if not vide else "",
+		"Duration": Route.texte_jours(float(_geo_s.get("duree", NAN))) if not vide else "",
+		"Avg Speed": _kn(float(_geo_s["total"]) / float(_geo_s["duree"])) if not vide and float(_geo_s["duree"]) > 0.0
+				else "",
+		"Modified": _texte_date(float(route.get("modifie", NAN))) if not vide else "",
+		"Description": str(route.get("description", "")),
+	})
+	for cle: String in valeurs:
+		(_ui["m:" + cle] as Label).text = _txt(valeurs[cle])
+
+
+## Onglet Leg & Turn de Monitor Route (UG 8-31) : textes des grandeurs du suivi de la route surveillée ("" sans valeur),
+## aussi au bloc Leg and Turn du CID (remarque 19 d'ETDEL) : calculées une fois, par le suivi.
+func valeurs_branche() -> Dictionary:
+	var s := suivi
+	var vide := s.is_empty()
+	var utc := _utc()
 	var sog: float = e._mesure.vitesse_fond if e._mesure != null else NAN
-	var valeurs := {
+	return {
 		"Leg Bearing": _angle(float(s.get("route_branche", NAN))),
 		"Leg DWOL": _nm(float(s.get("dwol", NAN))),
 		"Leg TWOL": Route.texte_hms(float(s.get("twol", NAN))),
@@ -1858,19 +1881,7 @@ func _maj_suivi() -> void:
 		"Time Zone": "UTC" if not vide else "",
 		"Next Leg BRG": _angle(float(s.get("route_suivante", NAN))),
 		"Next Leg DIST": _nm(float(s.get("dist_suivante", NAN))),
-		"Distance To Go": _nm(float(s.get("reste", NAN))),
-		"Time To Go": Route.texte_hms(float(s.get("duree_reste", NAN))),
-		"Overall ETA": _texte_date(utc + float(s.get("duree_reste", NAN))),
-		"Overall Time Zone": "UTC" if not vide else "",
-		"Route Distance": _nm(float(_geo_s.get("total", NAN))) if not vide else "",
-		"Duration": Route.texte_jours(float(_geo_s.get("duree", NAN))) if not vide else "",
-		"Avg Speed": _kn(float(_geo_s["total"]) / float(_geo_s["duree"])) if not vide and float(_geo_s["duree"]) > 0.0
-				else "",
-		"Modified": _texte_date(float(route.get("modifie", NAN))) if not vide else "",
-		"Description": str(route.get("description", "")),
 	}
-	for cle: String in valeurs:
-		(_ui["m:" + cle] as Label).text = _txt(valeurs[cle])
 
 
 func _remplir_choix() -> void:
@@ -2339,8 +2350,10 @@ func _tirets(cv: CanvasItem, vue: Transform2D, poly: PackedVector2Array, motif: 
 ## Page CID Route (UG 12-8), groupe des données de la route : nom, état, Leg Bearing, To, Cross Track Distance (valeur
 ## et barre), DWOL, TWOL, WPT ETA, BTW, Next WPT, Overall TWOL, Final ETA ; tirets sans valeur valide (UG 8-31).
 ## Hauteur du groupe de la page Route (px) : nom et état, 3 lignes, barre de l'écart, 7 lignes.
+## To WPT DIST (ETDEL, 15/11/2026, remarque 19 : cap et distance du point visé depuis la position ; BTW de la figure donne
+## le cap, la notice ne nomme pas la distance) : loxodromie depuis la position de l'ECDIS, calculée par le suivi.
 func hauteur_page() -> float:
-	return 12.0 * e.H_LIGNE + 34.0
+	return 13.0 * e.H_LIGNE + 34.0
 
 
 func dessiner_page(y: float, h: float) -> float:
@@ -2363,10 +2376,31 @@ func dessiner_page(y: float, h: float) -> float:
 	var utc := _utc()
 	for ligne: Array in [["DWOL", _nm(float(s.get("dwol", NAN)))], ["TWOL", Route.texte_hms(float(s.get("twol", NAN)))],
 			["WPT ETA", _texte_date(utc + float(s.get("dist_wpt", NAN)) / _sog())], ["BTW", _angle(float(s.get("btw", NAN)))],
+			["To WPT DIST", _nm(float(s.get("dist_directe", NAN)))],
 			["Next WPT", Route.nom_point(surveillee, int(s.get("suivant", -1))) if int(s.get("suivant", -1)) >= 0 else ""],
 			["Overall TWOL", Route.texte_hms(float(s.get("duree_reste", NAN)))],
 			["Final ETA", _texte_date(utc + float(s.get("duree_reste", NAN)))]]:
 		_ligne(yy, ligne[0], ligne[1])
+		yy += e.H_LIGNE
+	return y + h
+
+
+## Bloc Leg and Turn du CID (remarque 19 d'ETDEL) : grandeurs de l'onglet Leg & Turn de Monitor Route que le bloc Route
+## Data ne montre pas déjà (Leg Bearing, DWOL et TWOL y sont) ; tirets sans route surveillée.
+const LIGNES_BRANCHE := ["Turn Radius", "Plan ROT", "Planned SPD", "Present SPD", "Required ROT", "ETA", "Time Zone",
+		"Next Leg BRG", "Next Leg DIST"]
+
+
+func hauteur_branche() -> float:
+	return (LIGNES_BRANCHE.size() + 1) * e.H_LIGNE
+
+
+func dessiner_branche(y: float, h: float) -> float:
+	e._titre_dans(Rect2(e.MARGE, y, e._lp - 2.0 * e.MARGE, e.H_LIGNE), "Leg & Turn")
+	var valeurs := valeurs_branche()
+	var yy: float = y + e.H_LIGNE
+	for cle: String in LIGNES_BRANCHE:
+		_ligne(yy, cle, valeurs[cle])
 		yy += e.H_LIGNE
 	return y + h
 

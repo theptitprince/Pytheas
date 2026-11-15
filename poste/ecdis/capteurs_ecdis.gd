@@ -104,6 +104,8 @@ func assembler(navire: Protocole.EtatNavire, heure: float) -> Protocole.EtatNavi
 			m.mesures.erase(capteur)
 			if m.instruments.has(capteur):
 				m.instruments.remove_at(m.instruments.find(capteur))
+	if not m.instruments.has(Protocole.INSTRUMENT_SONDEUR):
+		m.sondes = PackedFloat64Array()            # sondeur perdu : plus de sonde (valeur et historique, remarque 5)
 	for capteur in m.instruments:
 		vus[capteur] = true
 	_essai_sources(heure)

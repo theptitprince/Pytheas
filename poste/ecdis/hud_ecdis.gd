@@ -1,18 +1,19 @@
 # ETDEL © 2026 — Phileas ECDIS : HUD widgets (vents, safrans, propulseurs latéraux), objets semi-transparents sur la carte
 #
 # VisionMaster FT ECDIS-E, UG 12-1 (liste du bouton CID : Azipod, Bow Thruster, Port Rudder, Relative Wind, Starboard
-# Rudder, True Wind), UG 12-4 et 12-5 (figure True Wind vue) : objet semi-transparent sur la carte, barre de titre
+# Rudder, True Wind ; Rudder unique à la demande d'ETDEL), UG 12-4 et 12-5 (figure True Wind vue) : objet semi-transparent sur la carte, barre de titre
 # visible au survol seulement (déplacement en la tirant, fermeture X), opacité au clic droit de 20 à 80 % (60 % par
 # défaut) ; la carte reste cliquable dessous (clics non pris rendus à l'écran ECDIS). Valeurs posées par l'écran ECDIS :
 # vent de l'anémomètre, angle de chaque safran mesuré (RSA), poussée réelle de chaque propulseur latéral (état publié du
 # propulseur, comme le conning). Capteur absent : petits tirets rouges (UG 12-6). Azipod : aucun navire n'en a.
 extends Control
 
-## Genres dans l'ordre de la liste du bouton CID (alphabétique, figure UG 12-1) ; Rudder seul : navire à un safran ;
+## Genres dans l'ordre de la liste du bouton CID (alphabétique, figure UG 12-1) ; Rudder : un indicateur par safran du
+## navire (ETDEL, 15/11/2026, remarque 11 : plus de Port et Starboard Rudder séparés ; UG 12-4 ne nomme que « Rudder ») ;
 ## Stern Thruster : navire à propulseur arrière (élément du CID Designer, absent de la liste par défaut).
-const TITRES := {"azipod": "Azipod", "bow_thruster": "Bow Thruster", "port_rudder": "Port Rudder",
-		"relative_wind": "Relative Wind", "rudder": "Rudder", "starboard_rudder": "Starboard Rudder",
-		"stern_thruster": "Stern Thruster", "true_wind": "True Wind"}
+const TITRES := {"azipod": "Azipod", "bow_thruster": "Bow Thruster", "relative_wind": "Relative Wind",
+		"rudder": "Rudder", "stern_thruster": "Stern Thruster", "true_wind": "True Wind"}
+const LARGEUR_SAFRAN := 150.0                  # px d'un indicateur de safran (ESTIME)
 const OPACITES: Array[float] = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
 const H_TITRE := 18.0
 ## Teintes (ESTIME, à l'œil sur la figure UG 12-4) : fond bleu-gris translucide, cadran bleu, valeurs vertes.
@@ -60,11 +61,13 @@ func _ready() -> void:
 	add_child(_menu)
 
 
-## Propulseurs montrés : une ligne chacun (hauteur du HUD).
+## Propulseurs montrés : une ligne chacun (hauteur du HUD) ; safrans : un indicateur chacun, côte à côte.
 func regler_lignes(n: int) -> void:
 	lignes = n
 	if genre.ends_with("thruster") or genre == "azipod":
 		size = Vector2(190.0, H_TITRE + 42.0 + 34.0 * maxi(n, 1))
+	elif genre == "rudder":
+		size = Vector2(maxf(190.0, LARGEUR_SAFRAN * n), 140.0)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -109,8 +112,13 @@ func _draw() -> void:
 	var a := opacite + 0.2
 	_texte(Vector2(size.x * 0.5, H_TITRE + 14.0), TITRES[genre], Color(TRAIT, a * 0.7), 13, HORIZONTAL_ALIGNMENT_CENTER)
 	var absent := bool(valeurs.get("absent", false))
-	if genre.ends_with("rudder"):
-		_dessiner_barre(a, absent)
+	if genre == "rudder":
+		var barres: Array = valeurs.get("barres", [])
+		var cotes: Array = valeurs.get("cotes", [])
+		var n := maxi(lignes, 1)
+		for i in n:
+			_dessiner_barre(a, absent, Rect2(i * size.x / n, 0.0, size.x / n, size.y),
+					float(barres[i]) if i < barres.size() else NAN, str(cotes[i]) if i < cotes.size() and n > 1 else "")
 		return
 	if genre.ends_with("thruster") or genre == "azipod":
 		_dessiner_propulseurs(a, absent)
@@ -132,26 +140,27 @@ func _draw() -> void:
 		_texte(Vector2(size.x * 0.73, y), "%.1f kn" % (vitesse * 3600.0 / 1852.0), VERT, 15, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-## Angle de barre d'un safran (Port Rudder, Starboard Rudder, Rudder) : échelle de 35° à bâbord à 35° à tribord, aiguille,
-## valeur et sens (P, S). Sans mesure : tirets rouges (safran absent) ou orange.
-func _dessiner_barre(a: float, absent: bool) -> void:
-	var c := Vector2(size.x * 0.5, H_TITRE + 26.0)
-	var r := 64.0
+## Angle de barre d'un safran dans `zone` : échelle de 35° à bâbord à 35° à tribord, aiguille, valeur et sens (P, S) ;
+## `nom` (« Port », « Stbd ») au-dessus de l'échelle quand le navire en a plusieurs. Sans mesure : tirets rouges (safran
+## absent) ou orange.
+func _dessiner_barre(a: float, absent: bool, zone: Rect2, barre: float, nom: String) -> void:
+	var c := Vector2(zone.get_center().x, H_TITRE + 26.0)
+	var r := minf(64.0, zone.size.x * 0.5 - 8.0)
 	var teinte_trait := Color(TRAIT, a)
+	if not nom.is_empty():
+		_texte(Vector2(c.x, H_TITRE + 14.0), nom, Color(TRAIT, a * 0.7), 11, HORIZONTAL_ALIGNMENT_CENTER)
 	draw_arc(c, r, deg_to_rad(90.0 - 35.0), deg_to_rad(90.0 + 35.0), 24, teinte_trait, 1.5, true)
 	for d in range(-35, 36, 5):
 		var dir := Vector2(sin(deg_to_rad(-d)), cos(deg_to_rad(-d)))
 		draw_line(c + dir * r, c + dir * (r - (8.0 if d % 10 == 0 else 4.0)), teinte_trait, 1.0, true)
-	var barre := float(valeurs.get("barre", NAN))
 	var y := size.y - 8.0
 	if absent or not is_finite(barre):
-		_texte(Vector2(size.x * 0.5, y), "- - -", ROUGE if absent else Color(1.0, 0.55, 0.2), 14,
-				HORIZONTAL_ALIGNMENT_CENTER)
+		_texte(Vector2(c.x, y), "- - -", ROUGE if absent else Color(1.0, 0.55, 0.2), 14, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	var b := clampf(barre, deg_to_rad(-35.0), deg_to_rad(35.0))
 	draw_line(c, c + Vector2(sin(b), cos(b)) * (r - 2.0), Color(VERT, minf(a + 0.2, 1.0)), 2.0, true)  # tribord : à droite
 	var deg := rad_to_deg(barre)
-	_texte(Vector2(size.x * 0.5, y), "%.1f° %s" % [absf(deg), "S" if deg > 0.05 else ("P" if deg < -0.05 else "")],
+	_texte(Vector2(c.x, y), "%.1f° %s" % [absf(deg), "S" if deg > 0.05 else ("P" if deg < -0.05 else "")],
 			VERT, 15, HORIZONTAL_ALIGNMENT_CENTER)
 
 

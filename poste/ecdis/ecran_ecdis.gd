@@ -20,7 +20,7 @@
 # Présentation : TM, limites à 90 % (UG 3-20) ; N UP et C UP (cap du moment, figé ; N UP après 30 s de cap invalide,
 # UG 3-18, 6-5) ; échelle A ou manuelle, 1:500 à 1:20 000 000 (UG 3-26).
 # Navire propre (règle 4 : mesures seules, etat_carte_mesure du poste ; sans GPS : ni navire ni prédicteur) : contour à
-# l'échelle, double cercle sous 6 mm ; ligne de foi, vecteur gradué depuis O, prédicteur (§ 6.4), trace. Sans cap
+# l'échelle, double cercle sous 3 mm de largeur (UG 3-3), ligne de travers ; ligne de foi, vecteur gradué depuis O, prédicteur (§ 6.4), trace. Sans cap
 # mesuré : ni ligne de foi ni prédicteur, contour orange orienté au COG (UG 3-8), cercles seuls sans COG. Connexion
 # perdue : navire gardé à sa dernière place, orange, sans vecteur.
 # Cibles AIS (UG 9-1 à 9-40) : messages reçus par le transpondeur du navire (rien sans AIS en service), position estimée
@@ -68,6 +68,7 @@ const MILLE := 1852.0
 ## Upper Toolbar : deux lignes fines ; Lower Toolbar : deux rangées de petits boutons (px ; ESTIME, figure UG 2-7).
 const H_HAUT := 36.0
 const H_BAS := 40.0
+const LARGEURS_HAUT: Array[float] = [136.0, 136.0, 124.0, 150.0, 176.0, 176.0, 46.0, 32.0]   # colonnes de l'Upper Toolbar
 const H_TITRE_FENETRE := 24.0                    # barre de titre d'une fenêtre flottante (prise du glisser)
 const LIMITE_TM := 0.9
 const REPLACEMENT_TM := 0.95
@@ -76,7 +77,8 @@ const ECHELLES: Array[float] = [500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0,
 const ECHELLE_DEFAUT := 20000.0
 const CAP_PERDU_MS := 30000
 const COG_MIN := 0.5 * NOEUD
-const NAVIRE_MIN_MM := 6.0
+const LIGNE_TRAVERS_MM := 10.0                # ligne de travers du navire propre (UG 3-2 : 10 mm par défaut, minimum)
+const LARGEUR_MIN_MM := 3.0                  # largeur du navire à l'écran sous laquelle il passe en double cercle (UG 3-3)
 const LARGEUR_COQUE := 1.2                   # px, ESTIME : contour du navire propre au trait fin, antialiasé
 const CERCLES_MM: Array[float] = [6.0, 3.0]
 const DUREE_VECTEUR_DEFAUT := 6.0
@@ -156,6 +158,28 @@ const ECART_MIN := 12.0
 ## Pages du CID (UG 12-6 à 12-9 ; Route : étape 3).
 const PAGES := [["default", "Default"], ["docking", "Docking"], ["environment", "Environment"], ["route", "Route"],
 		["sea", "Sea"]]
+## Blocs du CID (ETDEL, 15/11/2026, remarques 6 et 16 : chaque groupe écrit une fois, réutilisé d'une page à l'autre ;
+## pages composées par l'utilisateur, CID Page Settings) : identifiant → titre (anglais, menu). Le VisionMaster compose ses
+## pages au CID Designer de l'outil de configuration (UG 12-1) ; ici l'opérateur les compose, écart voulu par ETDEL.
+const BLOCS := {"hdg": "Heading", "stw": "Speed Through Water", "position": "Position", "cog": "Course Over Ground",
+		"sog": "Speed Over Ground", "cog_rot": "COG and ROT", "rot": "Rate of Turn", "docking": "Docking",
+		"propulsion": "Propulsion", "wind_relative": "Relative Wind", "wind_true": "True Wind", "wind": "Wind (Both)",
+		"set_drift": "Set and Drift", "depth": "Depth", "pitch_roll": "Pitch and Roll", "route": "Route Data",
+		"leg_turn": "Leg and Turn", "date_time": "Date and Time"}
+## Contenu par défaut des pages, dans l'ordre de leurs figures (UG 12-2, 12-6 à 12-9) ; Docking : demande d'ETDEL
+## (remarque 8 : propulsion après la silhouette) ; Route : Leg and Turn ajouté (remarque 19).
+const PAGES_DEFAUT := {"default": ["hdg", "stw", "position", "cog", "sog", "date_time"],
+		"docking": ["hdg", "cog_rot", "docking", "propulsion", "position", "date_time"],
+		"environment": ["wind_relative", "wind_true", "depth", "position", "date_time"],
+		"route": ["route", "leg_turn", "hdg", "rot", "position", "date_time"],
+		"sea": ["wind", "set_drift", "depth", "pitch_roll", "position", "date_time"]}
+## Échelle des blocs (remarque 6 : « ça fait vraiment tout petit ») : dessinés à l'échelle k = largeur / LARGEUR_REFERENCE,
+## ramenée à ce que permet la hauteur (aucun vide : la page remplit le panneau), bornée à [K_MIN, K_MAX] (ESTIME :
+## LARGEUR_REFERENCE est le panneau le plus étroit, CID_MIN, pour lequel les groupes ont été dessinés).
+const LARGEUR_REFERENCE := 250.0
+const K_MIN := 0.8
+const K_MAX := 2.0
+const ETIREMENT_MAX := 1.6                    # ESTIME : blocs de lignes étirés au plus de 60 % en hauteur
 const ROT_STABLE := 0.5
 const HISTORIQUE_PROFONDEUR := 600.0
 const PAS_PROFONDEUR := 5.0
@@ -227,6 +251,8 @@ var nord_en_haut := true
 var auto := true
 var denominateur := ECHELLE_DEFAUT
 var vecteur_fond := true
+var vecteurs_relatifs := false                  # Vector Mode R (UG 3-17) ; T par défaut
+var pages_cid := PAGES_DEFAUT.duplicate(true)   # page → identifiants des blocs (CID Page Settings)
 var duree_vecteur := DUREE_VECTEUR_DEFAUT
 var graduations := true
 var trace_active := true
@@ -256,7 +282,12 @@ var _dessus: Control
 var _couche_routes: Control
 var _barres: Control
 var _cv: CanvasItem                          # toile des aides au dessin des barres et du CID
-var _lp := 0.0                               # largeur du panneau en cours de dessin
+var _lp := 0.0                               # largeur du panneau en cours de dessin (unités des blocs)
+var _k := 1.0                                # échelle des blocs en cours de dessin (_echelle)
+var _s := 1.0                                # étirement vertical du bloc en cours de dessin (_echelle)
+var _origine := Vector2.ZERO                 # origine des blocs en cours de dessin, px de la toile
+var _f_pages: PanelContainer                 # CID Page Settings
+var _ui_pages := {}
 var _menu: PanelContainer
 var _fenetre: PanelContainer                 # fenêtre des réglages (chart, display, brilliance, ais, limites)
 var _f_curseur: PanelContainer
@@ -284,6 +315,8 @@ var _contexte: PopupMenu
 var _liste_presentation: PopupMenu
 var _liste_cid: PopupMenu
 var _liste_routes: PopupMenu                     # routes à surveiller, sous la case route de l'Upper Toolbar
+var _menu_route: PopupMenu                       # menu de la case route (Monitor Route, Route ETA, Select Route, Edit Route)
+var _liste_vecteurs: PopupMenu                   # Vector Mode : True, Relative (clic droit)
 var _confirmation: ConfirmationDialog
 var _theme := Theme.new()
 var _theme_popups := Theme.new()
@@ -472,6 +505,9 @@ func _ready() -> void:
 			_ouvrir_fonction("brilliance"))
 	add_child(_confirmation)
 	resized.connect(_placer)
+	for morceau in essai.split(",", false):
+		if morceau.begins_with("reglages="):
+			fichier_reglages = morceau.trim_prefix("reglages=")   # essais : fichier à part, celui de l'utilisateur intact
 	charger_reglages()
 	_appliquer_carte()
 	_placer()
@@ -587,7 +623,8 @@ func recevoir_etat(etat_carte: Protocole.Etat, navire: Protocole.EtatNavire) -> 
 	if _cap_valide():
 		_cap_vu_ms = Time.get_ticks_msec()
 	_heure_etat = etat_carte.heure
-	var d := navire.sondes[0] if navire != null and navire.sondes.size() > 0 else NAN
+	# Historique sur la même source que la valeur (remarque 5 d'ETDEL) : sans sonde reçue, plus de point.
+	var d := _mesure.sondes[0] if _mesure != null and _mesure.sondes.size() > 0 else NAN
 	var h := etat_carte.heure
 	if not _profondeurs_hist.is_empty() and h < _profondeurs_hist[-1].x:
 		_profondeurs_hist.clear()
@@ -1020,7 +1057,19 @@ func _gui_input(event: InputEvent) -> void:
 			"alerte":
 				_alertes.ouvrir()                 # clic droit sur l'indicateur : fenêtre Alerts (UG 7-3)
 			"route":
-				_ouvrir_liste_routes()            # routes à charger pour la surveillance
+				_ouvrir_menu_route()              # même menu qu'au clic gauche (remarque 9 d'ETDEL)
+			"mode_vecteur":
+				if _liste_vecteurs == null:
+					_liste_vecteurs = _liste(["True", "Relative"], func(i: int) -> void:
+						vecteurs_relatifs = i == 1
+						_vue_changee()
+						_redessiner_barres()
+						_enregistrer())
+				_liste_vecteurs.set_item_as_radio_checkable(0, true)
+				_liste_vecteurs.set_item_as_radio_checkable(1, true)
+				_liste_vecteurs.set_item_checked(0, not vecteurs_relatifs)
+				_liste_vecteurs.set_item_checked(1, vecteurs_relatifs)
+				_ouvrir_liste(_liste_vecteurs, b.position)
 			"":
 				if _sur_carte(b.position):
 					_ouvrir_contexte(b.position)
@@ -1064,6 +1113,9 @@ func _cliquer(zone: String) -> void:
 			_vecteur_force = false
 		"duree":
 			_commencer_reglage(zone)
+		"mode_vecteur":
+			vecteurs_relatifs = not vecteurs_relatifs
+			_vue_changee()
 		"erbl0", "erbl1":
 			_ouvrir_erbl(int(zone.right(1)))
 		"presentation":
@@ -1104,7 +1156,7 @@ func _cliquer(zone: String) -> void:
 		"ais":
 			_ouvrir_fonction("ais")
 		"route":
-			_routes.basculer("monitor")
+			_ouvrir_menu_route()
 		"alerte":
 			_alertes.acquitter_indicateur()
 		"sourdine":
@@ -1190,9 +1242,9 @@ func _ouvrir_liste(liste: PopupMenu, position_locale: Vector2) -> void:
 
 ## Bouton CID (figure UG 12-1) : Bearing to Wheelover, Docking, Steering Mode & Route Info ; HUD widgets « (HUD) » dans
 ## l'ordre alphabétique de la figure ; Close Menu. Side Panel en tête (panneau latéral montré ou non, hors figure). HUD
-## d'après le navire : un HUD par safran (Port Rudder et Starboard Rudder, côtés lus comme la phrase RSA ; Rudder s'il n'y
-## en a qu'un), Stern Thruster s'il a un propulseur arrière ; Bow Thruster grisé sans propulseur d'étrave, Azipod grisé
-## (aucun navire n'en a), comme une case présente sans source.
+## d'après le navire : Rudder (un indicateur par safran, remarque 11 d'ETDEL), Stern Thruster s'il a un propulseur arrière ;
+## Bow Thruster grisé sans propulseur d'étrave, Azipod grisé (aucun navire n'en a), comme une case présente sans source.
+## CID Page Settings en fin de liste (composition des pages, remarque 16 d'ETDEL).
 func _ouvrir_liste_cid() -> void:
 	_liste_cid.clear()
 	_liste_cid.add_check_item("Side Panel", 0)
@@ -1212,6 +1264,7 @@ func _ouvrir_liste_cid() -> void:
 			_liste_cid.set_item_disabled(k, not genres[genre])
 		i += 1
 	_liste_cid.add_separator()
+	_liste_cid.add_item("CID Page Settings", 98)
 	_liste_cid.add_item("Close Menu", 99)
 	_liste_cid.reset_size()
 	var r: Rect2 = _zones.get("bas_cid", Rect2(_souris, Vector2.ZERO))
@@ -1220,13 +1273,7 @@ func _ouvrir_liste_cid() -> void:
 
 ## HUD proposés pour ce navire : genre → vrai s'il a une source (faux : case grisée).
 func _genres_hud() -> Dictionary:
-	var genres := {"azipod": false, "relative_wind": true, "true_wind": true, "bow_thruster": false}
-	# Deux safrans ou plus : Port et Starboard Rudder, les deux angles de la phrase RSA (UG 12-1 n'en prévoit pas d'autre).
-	if _cotes_safrans().size() >= 2:
-		genres["port_rudder"] = true
-		genres["starboard_rudder"] = true
-	else:
-		genres["rudder"] = true
+	var genres := {"azipod": false, "relative_wind": true, "true_wind": true, "bow_thruster": false, "rudder": true}
 	for p in (_description.propulseurs if _description != null else []):
 		genres["bow_thruster" if p.x >= 0.0 else "stern_thruster"] = true
 	return genres
@@ -1242,10 +1289,29 @@ func _propulseurs(avant: bool) -> Array:
 	return (_description.propulseurs if _description != null else []).filter(func(p) -> bool: return (p.x >= 0.0) == avant)
 
 
-## Case route de l'Upper Toolbar (« No Route Loaded », « Route MON: <nom> »), clic droit : liste des routes enregistrées
-## sans erreur, le choix la charge pour la surveillance (Load Route), « Unload » décharge la route surveillée ; le clic
-## gauche ouvre ou ferme Monitor Route (_cliquer). Notice 65900012 p. 2-13 (« Route (for Routes) », clic gauche ou droit) et
-## règle UG 2-14 (clic droit : liste de la fonction) ; détail d'après la mémoire d'ETDEL (docs/20_instruments.md, questions).
+## Case route de l'Upper Toolbar (« No Route Loaded », « Route MON: <nom> ») : un clic, gauche ou droit, avec ou sans route
+## chargée, ouvre le menu Monitor Route, Route ETA, Select Route, Edit Route (ETDEL, 15/11/2026, remarque 9 : prime sur la
+## question ouverte 55).
+func _ouvrir_menu_route() -> void:
+	if _menu_route == null:
+		_menu_route = _liste(["Monitor Route", "Route ETA", "Select Route", "Edit Route"], func(i: int) -> void:
+			match i:
+				0:
+					_routes.ouvrir("monitor")
+				1:
+					_routes.ouvrir("route_eta")
+				2:
+					_ouvrir_liste_routes.call_deferred()   # après la fermeture de ce menu
+				3:
+					_routes.ouvrir("edit")
+			_redessiner_barres())
+	_menu_route.reset_size()
+	var r: Rect2 = _zones.get("route", Rect2(_souris, Vector2.ZERO))
+	_ouvrir_liste(_menu_route, Vector2(r.position.x, r.end.y))
+
+
+## Select Route (menu de la case route) : liste des routes enregistrées sans erreur, le choix la charge pour la
+## surveillance (Load Route), « Unload » décharge la route surveillée.
 func _ouvrir_liste_routes() -> void:
 	if _liste_routes == null:
 		_liste_routes = _liste([], func(i: int) -> void:
@@ -1287,6 +1353,8 @@ func _choisir_cid(id: int) -> void:
 			_routes.basculer("btw")
 		3:
 			_routes.basculer("steering")
+		98:
+			_ouvrir_pages_cid()
 		99:
 			pass                                     # Close Menu
 		_:
@@ -2079,6 +2147,16 @@ func charger_reglages() -> void:
 	_cid = _lire(f, "cid", _cid)
 	var page: String = _lire(f, "page", _page)
 	_page = page if PAGES.any(func(e: Array) -> bool: return e[0] == page) else "default"
+	vecteurs_relatifs = _lire(f, "vecteurs_relatifs", vecteurs_relatifs)
+	# Pages du CID : blocs connus seulement, une fois chacun ; page absente ou illisible : contenu par défaut.
+	var pages: Dictionary = _lire(f, "cid_pages", {})
+	for p: String in PAGES_DEFAUT:
+		if pages.get(p) is Array:
+			var blocs := []
+			for id: Variant in pages[p]:
+				if BLOCS.has(str(id)) and not str(id) in blocs:
+					blocs.append(str(id))
+			pages_cid[p] = blocs
 	for cle: String in profondeurs:
 		profondeurs[cle] = clampf(_lire(f, "profondeur_" + cle, profondeurs[cle]), 0.0, PROFONDEUR_MAX)
 	profondeurs["faible"] = minf(profondeurs["faible"], profondeurs["securite"])
@@ -2116,7 +2194,7 @@ func _enregistrer() -> void:
 			"palette": palette, "couches": couches, "scamin": scamin, "quatre_teintes": quatre_teintes, "noms": noms,
 			"feux": feux, "echelle_texte": echelle_texte, "cid": _cid, "page": _page, "limite_cpa": limite_cpa,
 			"limite_tcpa": limite_tcpa, "ais_entree": ais_entree, "dormantes": dormantes, "activer_auto": activer_auto,
-			"tri": tri, "vrm1": _vrm[0], "vrm2": _vrm[1]}
+			"tri": tri, "vrm1": _vrm[0], "vrm2": _vrm[1], "vecteurs_relatifs": vecteurs_relatifs, "cid_pages": pages_cid}
 	for cle: String in profondeurs:
 		valeurs["profondeur_" + cle] = profondeurs[cle]
 	valeurs.merge(_routes.reglages())
@@ -2133,6 +2211,7 @@ func _enregistrer() -> void:
 
 ## --ecdis-essai : « cle=valeur » séparés par « , » : palette=day|dusk|night, presentation=cup, echelle=N (0 : A),
 ## couches=base|standard|all, quatre=0|1, securite=M, sondes=M, texte=X, bas, menu=<fonction>|charts|targets, garder,
+## reglages=<fichier> (réglages lus et, avec garder, écrits dans ce fichier : lu dans _ready),
 ## page=default|docking|environment|route|sea, curseur, cid=0, activer=<nom ou MMSI> (répétable), choisir=<nom ou MMSI>,
 ## journal (cibles et calculs dans la sortie), ais=0 (Enable Input décoché), erbl (ERBL 1 et 2 allumés), distance (trois points posés autour du
 ## navire), requete=x:y (Chart Query au point, fractions de la carte), hud=<genre> (répétable), docking ; route_* :
@@ -2267,7 +2346,8 @@ func etat_essai() -> String:
 			rad_to_deg(_ebl[0]), rad_to_deg(_ebl[1]), "R" if _ebl_relatif[0] else "T", _vrm[0], _vrm[1], _reglage,
 			_tire_erbl, ", ".join(ouvertes), ", ".join(huds)] + " menu=%s requete=%d duree=%.1f valeur=%.2f pave=%s route=%s modifiee=%s" % [
 			_menu.visible, _requete.size(), duree_vecteur, _valeur_reglee(), _pave_texte.text if _f_pave.visible else "-", _resume_route(),
-			_routes.modifiee]
+			_routes.modifiee] + " page=%s blocs=%s vecteurs=%s" % [_page, ",".join(PackedStringArray(pages_cid.get(_page, []))),
+			"R" if vecteurs_relatifs else "T"]
 
 
 ## Route en préparation résumée pour les essais : XTD bâbord, tribord et vitesse (nœuds) de chaque branche.
@@ -2457,7 +2537,7 @@ func _dessiner_navire(vue: Transform2D) -> void:
 		if silhouettes:
 			for p in PredicteurEcdis.silhouettes(_pose.n, _pose.e, _pose.cap_grille, _propre.u, _propre.v, _propre.r,
 					intervalle, duree_prediction, Carte2D.SILHOUETTES_MAX):
-				_dessiner_coque(vue, p.x, p.y, p.z, orange, 1.0)
+				_dessiner_coque(vue, p.x, p.y, p.z, orange, 1.0, false)
 		if vecteur_courbe:
 			var trace := PredicteurEcdis.trace(_pose.n, _pose.e, _pose.cap_grille, _propre.u, _propre.v, _propre.r,
 					duree_prediction, 5.0)
@@ -2474,6 +2554,8 @@ func _dessiner_navire(vue: Transform2D) -> void:
 
 
 func _vecteur_navire(vue: Transform2D, o: Vector2, gamma: float, teinte: Color) -> void:
+	if vecteurs_relatifs:
+		return                                  # Relative : pas de vecteur du navire propre (UG 3-18)
 	var vecteur := _vecteur_vrai()
 	if vecteur.length() > 0.0:
 		var grille := (vecteur * duree_vecteur * 60.0).rotated(-gamma)
@@ -2532,13 +2614,25 @@ func _dessiner_vecteur(o: Vector2, v: Vector2, teinte: Color) -> void:
 				pointe - dir * FLECHE - travers * FLECHE * 0.45]), teinte, 1.5, true)
 
 
-func _dessiner_coque(vue: Transform2D, n: float, e: float, cap_grille: float, teinte: Color, largeur: float) -> void:
+## Contour à l'échelle (UG 3-3 : quand la largeur du navire dépasse 3 mm à l'écran), sinon double cercle de 6 et 3 mm ;
+## `propre` : navire propre, avec sa ligne de travers (minimised symbol, UG 3-3) ; silhouette du prédicteur (`propre` faux)
+## trop petite pour son contour : rien (écart voulu par ETDEL, 15/11/2026, remarque 4 : la notice la dessine à l'échelle
+## à toute échelle, UG 5-39).
+func _dessiner_coque(vue: Transform2D, n: float, e: float, cap_grille: float, teinte: Color, largeur: float,
+		propre := true) -> void:
 	var lpp := _description.Lpp if _description != null and _description.Lpp > 0.0 else 100.0
 	var b := _description.B if _description != null and _description.B > 0.0 else 20.0
 	var o := vue * Repere.point_carte(n, e)
-	if lpp * echelle_px_par_m() < _px_mm(NAVIRE_MIN_MM):
-		for diametre: float in CERCLES_MM:
-			_dessus.draw_arc(o, _px_mm(diametre) * 0.5, 0.0, TAU, 48, teinte, largeur, true)
+	var contour := b * echelle_px_par_m() > _px_mm(LARGEUR_MIN_MM)
+	if propre:
+		# Ligne de travers au CCRP (O), longueur par défaut et minimale de 10 mm (UG 3-2 ; réglage pour l'allonger non fait).
+		var travers := vue.basis_xform(Repere.point_carte(-sin(cap_grille), cos(cap_grille))).normalized()
+		var demi := _px_mm(LIGNE_TRAVERS_MM) * 0.5
+		_dessus.draw_line(o - travers * demi, o + travers * demi, teinte, largeur, true)
+	if not contour:
+		if propre:
+			for diametre: float in CERCLES_MM:
+				_dessus.draw_arc(o, _px_mm(diametre) * 0.5, 0.0, TAU, 48, teinte, largeur, true)
 		return
 	var t := vue * Repere.transform_carte(n, e, cap_grille)
 	var points := PackedVector2Array()
@@ -2558,6 +2652,10 @@ func _dessiner_cibles(vue: Transform2D) -> void:
 	var eteinte := not AlertesEcdis.clignote()
 	var cpa_clignote := eteinte and _alertes.active("cpa_tcpa_limit") and not _alertes.acquittee("cpa_tcpa_limit")
 	var perte_clignote := eteinte and _alertes.active("lost_target") and not _alertes.acquittee("lost_target")
+	# Vitesse fond du navire propre (grille) pour les vecteurs relatifs ; inconnue : nulle.
+	var propre_g := Vector2.ZERO
+	if _mesure != null and is_finite(_mesure.vitesse_fond) and is_finite(_mesure.route_fond):
+		propre_g = (Vector2(cos(_mesure.route_fond), sin(_mesure.route_fond)) * _mesure.vitesse_fond).rotated(-_convergence())
 	for c in _cibles_montrees():
 		var mmsi := int(c["mmsi"])
 		var q: Vector2 = c["p"]
@@ -2586,7 +2684,9 @@ func _dessiner_cibles(vue: Transform2D) -> void:
 				_dessiner_contour_cible(vue, q, cap, d, teinte)
 			if is_finite(cap):
 				_dessus.draw_line(pointe, pointe + avant * _px_mm(LIGNE_CAP_MM), teinte, 1.5, true)
-			if is_finite(v.x) and v != Vector2.ZERO:
+			if vecteurs_relatifs and is_finite(v.x):
+				v -= propre_g                       # Relative : mouvement par rapport au navire propre (UG 3-18)
+			if is_finite(v.x) and v.length() > 1e-3:
 				var g := v * duree_vecteur * 60.0
 				_tirets(_dessus, o, o + vue.basis_xform(Repere.point_carte(g.x, g.y)), 6.0, 4.0, teinte, 1.5, _visible())
 			if bool(c["perdue"]) and not perte_clignote:
@@ -2776,12 +2876,9 @@ func _dessiner_barres() -> void:
 ## boutons, textes posés sur le fond, durée du vecteur (réglée à la molette) en creux.
 func _dessiner_haut() -> void:
 	var h := H_HAUT * 0.5
-	var largeurs := [136.0, 136.0, 124.0, 150.0, 176.0, 176.0, 46.0, 32.0]
-	var total := 0.0
-	for l: float in largeurs:
-		total += l
-	var x0 := maxf(_l_panneau, size.x - total)
-	_rect_haut = Rect2(x0, 0.0, size.x - x0, H_HAUT)
+	var largeurs := LARGEURS_HAUT
+	_rect_haut = _rect_barre_haute()
+	var x0 := _rect_haut.position.x
 	_cv.draw_rect(_rect_haut, FOND)
 	var sog := _mesure.vitesse_fond if _mesure != null else NAN
 	var cog := _mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN else NAN
@@ -2813,7 +2910,10 @@ func _dessiner_haut() -> void:
 	if not ais_entree:
 		_cv.draw_line(r_ais.position + Vector2(r_ais.size.x * 0.5 - 14.0, r_ais.size.y - 2.0),
 				r_ais.position + Vector2(r_ais.size.x * 0.5 + 14.0, 2.0), BLANC, 2.0, true)
-	_texte_dans(Rect2(x + 1.0, h, 58.0, h), "T Vector", BLANC, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
+	# Vector Mode (UG 3-17, 3-18) : clic gauche bascule True / Relative, clic droit liste (remarque 12 d'ETDEL : le libellé
+	# n'était pas un bouton).
+	_bouton_dessine(Rect2(x + 1.0, h + 1.0, 58.0, h - 2.0), "mode_vecteur", "R Vector" if vecteurs_relatifs else "T Vector",
+			false)
 	var r_duree := Rect2(x + 61.0, h + 1.0, largeurs[2] - 63.0, h - 2.0)
 	_zones["duree"] = r_duree
 	ThemeEcdis.creux(_cv, r_duree)
@@ -2841,6 +2941,15 @@ func _dessiner_haut() -> void:
 	_icone_dangers(Rect2(x + 23.0, 1.0, largeurs[6] - 24.0, h - 2.0))
 	x += largeurs[6]
 	_historique.bouton_mob(_cv, Rect2(x + 1.0, 1.0, size.x - x - 2.0, H_HAUT - 2.0))
+
+
+## Rectangle de l'Upper Toolbar, calculé à la demande (juste avant le premier dessin et après un redimensionnement).
+func _rect_barre_haute() -> Rect2:
+	var total := 0.0
+	for l: float in LARGEURS_HAUT:
+		total += l
+	var x0 := maxf(_l_panneau, size.x - total)
+	return Rect2(x0, 0.0, size.x - x0, H_HAUT)
 
 
 ## Bouton dessiné d'une barre (zone de clic `zone`) : bouton du thème, texte blanc, jaune au survol.
@@ -2976,6 +3085,10 @@ func _dessiner_panneau() -> void:
 	var l := _l_panneau
 	_cv.draw_rect(Rect2(0.0, 0.0, l, size.y), FOND)
 	_cv.draw_line(Vector2(l - 0.5, 0.0), Vector2(l - 0.5, size.y), ThemeEcdis.FILET, 1.0)
+	# Bande d'onglets à l'échelle de la largeur (remarque 6), zones de clic en px de l'écran.
+	var k := clampf(l / LARGEUR_REFERENCE, 1.0, K_MAX)
+	_echelle(Vector2.ZERO, k)
+	l /= k
 	_cv.draw_rect(Rect2(0.0, 0.0, l, H_ONGLETS + 2.0), ThemeEcdis.ONGLET)
 	# Onglets : largeur du texte et un jeu égal, réduit si la bande est étroite.
 	var largeurs := []
@@ -2988,81 +3101,149 @@ func _dessiner_panneau() -> void:
 	for i in PAGES.size():
 		var nom := "onglet:" + str(PAGES[i][0])
 		var r := Rect2(x, 2.0, largeurs[i] + jeu, H_ONGLETS)
-		_zones[nom] = r
+		_zones[nom] = Rect2(r.position * k, r.size * k)
 		var actif: bool = _page == PAGES[i][0]
 		if actif:
 			ThemeEcdis.onglet(_cv, r)
 		_texte_dans(r, PAGES[i][1], JAUNE if _survol == nom else (BLANC if actif else LIBELLE), TAILLE_PETITE,
 				HORIZONTAL_ALIGNMENT_CENTER)
 		x += r.size.x
-	for k in 2:
-		var nom := "onglet_prec" if k == 0 else "onglet_suiv"
-		var r := Rect2(l - 34.0 + k * 16.0, 2.0, 16.0, H_ONGLETS)
-		_zones[nom] = r
-		_texte_dans(r, "◄" if k == 0 else "►", JAUNE if _survol == nom else BLANC, TAILLE_PETITE,
+	for j in 2:
+		var nom := "onglet_prec" if j == 0 else "onglet_suiv"
+		var r := Rect2(l - 34.0 + j * 16.0, 2.0, 16.0, H_ONGLETS)
+		_zones[nom] = Rect2(r.position * k, r.size * k)
+		_texte_dans(r, "◄" if j == 0 else "►", JAUNE if _survol == nom else BLANC, TAILLE_PETITE,
 				HORIZONTAL_ALIGNMENT_CENTER)
-	_disposer(_groupes_page(), H_ONGLETS + 2.0 + MARGE, size.y - MARGE)
+	_echelle(Vector2.ZERO, 1.0)
+	_disposer(_groupes_page(), (H_ONGLETS + 2.0) * k + MARGE, size.y - MARGE)
 
 
-## Groupes de la page en cours : [hauteur, souplesse, dessin(y, h)] ; date et heure toujours en dernier.
+## Blocs de la page en cours (CID Page Settings ; à défaut le contenu par défaut) : [hauteur, souplesse, dessin(y, h)].
 func _groupes_page() -> Array:
-	var hdg := _bloc_cap.bind("HDG", _mesure.cap_vrai if _mesure != null else NAN,
-			_nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO)
-	var sog := _mesure.vitesse_fond if _mesure != null else NAN
-	var cog := _bloc_cap.bind("COG", _mesure.route_fond if _mesure != null and is_finite(sog) and sog >= COG_MIN else NAN,
-			_nom_source("cog", "GPS"), "cog")
-	var heure := [H_DEUX_LIGNES, 0.0, _bloc_heure]
-	var position := [H_DEUX_LIGNES, 0.0, _bloc_position.bind("POS")]
-	# Pages Route et Sea : « Position » et heure en lignes titrées (System Date, System Time ; Sea : Time Zone Offset),
-	# comme leurs figures (UG 12-8, 12-9).
-	var position_titree := [H_DEUX_LIGNES, 0.0, _bloc_position.bind("Position")]
-	match _page:
+	var groupes := []
+	for id: String in pages_cid.get(_page, PAGES_DEFAUT.get(_page, [])):
+		groupes.append(_groupe(id))
+	return groupes
+
+
+## Bloc `id` du CID (BLOCS) à la page en cours : [hauteur naturelle, souplesse (hauteur que la règle, le graphe ou la
+## silhouette prend en plus quand il y a de la place), dessin(y, h)]. Libellés propres aux pages Route et Sea (« Heading »,
+## « Position », System Date et System Time ; Sea : Time Zone Offset), comme leurs figures (UG 12-8, 12-9).
+func _groupe(id: String) -> Array:
+	var titree := _page in ["route", "sea"]
+	match id:
+		"hdg":
+			return [H_CAP, SOUPLESSE_CAP, _bloc_cap.bind("Heading" if _page == "route" else "HDG",
+					_mesure.cap_vrai if _mesure != null else NAN, _nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"),
+					Protocole.INSTRUMENT_GYRO)]
+		"cog":
+			var sog := _mesure.vitesse_fond if _mesure != null else NAN
+			return [H_CAP, SOUPLESSE_CAP, _bloc_cap.bind("COG", _mesure.route_fond if _mesure != null and is_finite(sog)
+					and sog >= COG_MIN else NAN, _nom_source("cog", "GPS"), "cog")]
+		"stw":
+			return [H_DEUX_LIGNES, 0.0, _bloc_stw]
+		"sog":
+			return [H_SOG, 0.0, _bloc_sog.bind("SOG")]
+		"position":
+			return [H_DEUX_LIGNES, 0.0, _bloc_position.bind("Position" if titree else "POS")]
+		"cog_rot":
+			return [H_COG_ROT, 0.0, _bloc_cog_rot.bind(true)]
+		"rot":
+			return [H_COG_ROT - H_LIGNE, 0.0, _bloc_cog_rot.bind(false)]
 		"docking":
-			# Figure UG 12-2 et demande d'ETDEL : HDG et sa règle, COG, ROT et son échelle, silhouette et ses vitesses.
-			return [[H_CAP, SOUPLESSE_CAP * 0.5, hdg], [H_COG_ROT, 0.0, _bloc_cog_rot.bind(true)],
-					[H_SILHOUETTE, SOUPLESSE_SILHOUETTE, _bloc_docking], position, heure]
-		"environment":
-			# Pas de figure : la notice renvoie à Environment pour le vent relatif et vrai et la profondeur sous la quille
-			# (« see Environment », UG 12-9) ; ils y sont en grand.
-			return [[H_CADRANS, SOUPLESSE_CADRANS * 0.5, _bloc_rose.bind(false)],
-					[H_CADRANS, SOUPLESSE_CADRANS * 0.5, _bloc_rose.bind(true)],
-					[H_PROFONDEUR + 80.0, SOUPLESSE_GRAPHE, _bloc_profondeur], position, heure]
+			return [H_SILHOUETTE, SOUPLESSE_SILHOUETTE, _bloc_docking, false]     # false : proportions gardées
+		"propulsion":
+			return [_hauteur_propulsion(), 0.0, _bloc_propulsion]
+		"wind_relative", "wind_true":
+			return [H_CADRANS, SOUPLESSE_CADRANS * 0.5, _bloc_rose.bind(id == "wind_true"), false]
+		"wind":
+			return [H_CADRANS, SOUPLESSE_CADRANS * 0.5, _bloc_cadrans, false]
+		"set_drift":
+			return [H_DEUX_LIGNES, 0.0, _bloc_set_drift]
+		"depth":
+			return [H_PROFONDEUR + 60.0, SOUPLESSE_GRAPHE, _bloc_profondeur]
+		"pitch_roll":
+			return [H_ASSIETTE, SOUPLESSE_CADRANS * 0.5, _bloc_assiette, false]
 		"route":
-			var cap_route := _bloc_cap.bind("Heading", _mesure.cap_vrai if _mesure != null else NAN,
-					_nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO)
-			return [[_routes.hauteur_page(), 0.0, _routes.dessiner_page], [H_CAP, SOUPLESSE_CAP, cap_route],
-					[H_COG_ROT - H_LIGNE, 0.0, _bloc_cog_rot.bind(false)], position_titree,
-					[H_DEUX_LIGNES, 0.0, _bloc_heure_titree.bind(false)]]
-		"sea":
-			return [[H_CADRANS, 0.0, _bloc_cadrans], [H_DEUX_LIGNES, 0.0, _bloc_set_drift],
-					[H_PROFONDEUR + 60.0, SOUPLESSE_GRAPHE, _bloc_profondeur], [H_ASSIETTE, 0.0, _bloc_assiette],
-					position_titree, [H_TROIS_LIGNES, 0.0, _bloc_heure_titree.bind(true)]]
-	return [[H_CAP, SOUPLESSE_CAP, hdg], [H_DEUX_LIGNES, 0.0, _bloc_stw], position, [H_CAP, SOUPLESSE_CAP, cog],
-			[H_SOG, 0.0, _bloc_sog.bind("SOG")], heure]
+			return [_routes.hauteur_page(), 0.0, _routes.dessiner_page]
+		"leg_turn":
+			return [_routes.hauteur_branche(), 0.0, _routes.dessiner_branche]
+		"date_time":
+			if not titree:
+				return [H_DEUX_LIGNES, 0.0, _bloc_heure]
+			return [H_TROIS_LIGNES if _page == "sea" else H_DEUX_LIGNES, 0.0, _bloc_heure_titree.bind(_page == "sea")]
+	return [0.0, 0.0, func(y: float, _h: float) -> float: return y]
 
 
-## Groupes posés de y0 à y1 : la hauteur libre va d'abord aux parties souples (règles de cap, graphe de profondeur),
-## puis en parts égales aux intervalles, chacun marqué d'un filet en son milieu ; rien n'est étiré à vide, le dernier
-## groupe (date et heure) touche le bas.
+## Blocs posés de y0 à y1 (px de la toile) à l'échelle k (LARGEUR_REFERENCE, K_MIN, K_MAX) : la plus grande que permettent
+## la largeur et la hauteur ; la hauteur libre qui reste va d'abord aux parties souples (règles de cap, graphe de
+## profondeur, silhouette), puis en parts égales aux intervalles, chacun marqué d'un filet en son milieu ; le dernier bloc
+## touche le bas. Les blocs dessinent en unités de bloc (_lp de large), _echelle les porte à l'écran.
 func _disposer(groupes: Array, y0: float, y1: float) -> void:
-	var naturelle := 0.0
+	if groupes.is_empty():
+		return
+	var lp := _lp
+	# Page trop chargée pour le panneau même à K_MIN : les derniers blocs sont masqués et une ligne le dit en bas (aucun
+	# bloc ne sort du panneau ; la page se recompose dans CID Page Settings).
+	var masques := 0
+	if _hauteur_naturelle(groupes) * K_MIN > y1 - y0:
+		var dispo := y1 - y0 - H_LIGNE * K_MIN      # place de la ligne qui dit les blocs masqués
+		while groupes.size() > 1 and _hauteur_naturelle(groupes) * K_MIN > dispo:
+			groupes = groupes.slice(0, groupes.size() - 1)
+			masques += 1
+	if masques > 0:
+		y1 -= H_LIGNE * K_MIN
+		_texte_dans(Rect2(MARGE, y1, lp - 2.0 * MARGE, H_LIGNE * K_MIN), "▼ %d more (CID Page Settings)" % masques,
+				LIBELLE, TAILLE_PETITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var n := groupes.size()
+	var naturelle := _hauteur_naturelle(groupes)
 	var souple := 0.0
 	for g: Array in groupes:
-		naturelle += g[0]
 		souple += g[1]
-	var n := groupes.size()
-	var libre := y1 - y0 - naturelle - ECART_MIN * (n - 1)
+	var k := clampf(minf(lp / LARGEUR_REFERENCE, (y1 - y0) / maxf(naturelle, 1.0)), K_MIN, K_MAX)
+	_lp = lp / k
+	var libre := (y1 - y0) / k - naturelle
 	var part := clampf(libre / souple, 0.0, 1.0) if souple > 0.0 else 0.0
-	var ecart := ECART_MIN + maxf(libre - part * souple, 0.0) / maxf(n - 1, 1)
+	libre = maxf(libre - part * souple, 0.0)
+	# Reste : les blocs de lignes s'étirent en hauteur (lignes espacées, textes à leur taille), jusqu'à ETIREMENT_MAX ; les
+	# cadrans et silhouettes gardent leurs proportions ; le surplus seulement va aux intervalles.
+	var etirables := 0.0
+	for g: Array in groupes:
+		if g.size() < 4 or bool(g[3]):
+			etirables += g[0] + g[1] * part
+	var s := clampf(1.0 + libre / maxf(etirables, 1.0), 1.0, ETIREMENT_MAX)
+	var ecart := ECART_MIN + maxf(libre - (s - 1.0) * etirables, 0.0) / maxf(n - 1, 1)
 	var y := y0
 	for i in n:
 		var g: Array = groupes[i]
+		var sg := s if g.size() < 4 or bool(g[3]) else 1.0
 		var hauteur: float = g[0] + g[1] * part
-		(g[2] as Callable).call(y, hauteur)
-		y += hauteur
+		_echelle(Vector2(0.0, y), k, sg)
+		(g[2] as Callable).call(0.0, hauteur)
+		y += hauteur * k * sg
 		if i < n - 1:
-			ThemeEcdis.filet(_cv, MARGE, _lp - MARGE, y + ecart * 0.5)
-			y += ecart
+			_echelle(Vector2.ZERO, 1.0)
+			ThemeEcdis.filet(_cv, MARGE * k, lp - MARGE * k, y + ecart * k * 0.5)
+			y += ecart * k
+	_echelle(Vector2.ZERO, 1.0)
+	_lp = lp
+
+
+## Hauteur naturelle de blocs posés l'un sous l'autre, intervalles minimaux compris (unités des blocs).
+func _hauteur_naturelle(groupes: Array) -> float:
+	var h := ECART_MIN * (groupes.size() - 1)
+	for g: Array in groupes:
+		h += g[0]
+	return h
+
+
+## Toile des blocs à l'échelle `k` depuis `origine` (px), étirée de `etirement` en hauteur : le dessin suit la
+## transformation ; les textes (_texte_dans) sont tracés hors transformation à la taille k × taille, nets à toute échelle.
+func _echelle(origine: Vector2, k: float, etirement := 1.0) -> void:
+	_origine = origine
+	_k = k
+	_s = etirement
+	_cv.draw_set_transform(origine, 0.0, Vector2(k, k * etirement))
 
 
 ## Groupes enchaînés dans une fenêtre (Docking, Steering Mode & Route Info) : filet sous le groupe, y du suivant.
@@ -3180,15 +3361,15 @@ func _bloc_cog_rot(y: float, h: float, cog := true) -> float:
 ## dessus (étrave en pointe en haut, arrière carré), trois cases dans la coque : vitesse transversale à l'avant (Bow P/S),
 ## longitudinale au CCRP (CCRP F/A), transversale à l'arrière (Stern P/S) ; valeurs signées comme la figure (< 0 : vers
 ## bâbord ou l'arrière), grandes, « kn » petit ; flèche de sens ◄ ► à côté des transversales, ▲ ▼ au-dessus de la
-## longitudinale, absente à vitesse affichée nulle. Libellés à gauche de la coque ; SOG Source et sa source en bas.
+## longitudinale, absente à vitesse affichée nulle. Rien d'autre (remarques 7 et 8 d'ETDEL, 15/11/2026 : ni libellés Bow
+## P/S, CCRP F/A, Stern P/S, ni SOG Source), page et fenêtre.
 ## Mesures du loch Doppler (vitesses fond de ses deux transducteurs ; longitudinale : u_fond) : reseau/client_pytheas.gd.
 func _bloc_docking(y: float, h: float) -> float:
 	var loch := Protocole.INSTRUMENT_LOCH
-	var bas := y + h - H_LIGNE                                     # ligne SOG Source
 	var largeur := clampf(_lp * 0.5, 120.0, 190.0)
-	var cx := _lp * 0.5 + minf(_lp * 0.08, 24.0)                   # coque un peu à droite : libellés à gauche
+	var cx := _lp * 0.5
 	var haut := y + 4.0
-	var hauteur := bas - 6.0 - haut
+	var hauteur := h - 8.0
 	var epaule := minf(hauteur * 0.28, largeur * 0.9)              # longueur de l'avant effilé
 	var coque := PackedVector2Array()
 	for i in 13:
@@ -3212,7 +3393,6 @@ func _bloc_docking(y: float, h: float) -> float:
 		var v: float = c[1]
 		var r := Rect2(cx - largeur * 0.36, float(c[3]) - 17.0, largeur * 0.72, 34.0)
 		ThemeEcdis.creux(_cv, r)
-		_texte_dans(Rect2(MARGE - 2.0, r.position.y, cx - largeur * 0.5 - MARGE, r.size.y), c[0], LIBELLE, TAILLE_PETITE)
 		var texte := "%.1f" % (snappedf(v / NOEUD, 0.1) + 0.0) if is_finite(v) else ""
 		if texte.is_empty():
 			_valeur_dans(r, "", loch, TAILLE_DOCKING)
@@ -3220,7 +3400,7 @@ func _bloc_docking(y: float, h: float) -> float:
 			var l_v := _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_DOCKING).x
 			var l_u := _police.get_string_size(" kn", HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_PETITE).x
 			var x0 := r.get_center().x - (l_v + l_u) * 0.5
-			_texte_dans(Rect2(x0 - 2.0, r.position.y, l_v + 4.0, r.size.y), texte, VERT, TAILLE_DOCKING)
+			_texte_dans(Rect2(x0 - 2.0, r.position.y, l_v + 12.0, r.size.y), texte, VERT, TAILLE_DOCKING)   # jeu : arrondi
 			_texte_dans(Rect2(x0 + l_v - 2.0, r.position.y + 3.0, l_u + 4.0, r.size.y), " kn", VERT, TAILLE_PETITE)
 		if not is_finite(v) or absf(snappedf(v / NOEUD, 0.1)) < 0.05:
 			continue                                               # vitesse affichée nulle : pas de sens
@@ -3235,25 +3415,99 @@ func _bloc_docking(y: float, h: float) -> float:
 			var m := r.get_center().y
 			_triangle(PackedVector2Array([Vector2(px - s * 5.0, m - 8.0), Vector2(px - s * 5.0, m + 8.0),
 					Vector2(px + s * 5.0, m)]), BLANC)
-	var col := _colonnes()
-	_texte_dans(Rect2(col[0], bas, col[2] - col[0], H_LIGNE), "SOG Source", LIBELLE, TAILLE_PETITE)
-	_texte_dans(Rect2(col[3], bas, col[4] - col[3], H_LIGNE), "Log", VERT if not _absent(loch) else ROUGE, TAILLE_PETITE)
+	return y + h
+
+
+## Propulsion (remarque 8 d'ETDEL, page Docking) : par ligne d'arbre (colonne Port, Stbd ; une seule sans nom) pas (pas
+## variable), régime et puissance comme le conning les lit ; angle de chaque safran ; chaque propulseur latéral en barre
+## P/S et %. Safrans : mesure RSA (_barres_rsa, comme le HUD Rudder) ; le reste sur l'état publié du navire (flux
+## instruments : regimes, pas, puissances, propulseurs[].reel), faute de phrases RPM et TRD du serveur ; tirets sans
+## valeur.
+func _lignes_propulsion() -> Array:
+	var d := _description
+	var lignes := []
+	var n := maxi(d.helices.size() if d != null else 1, 1)
+	if _mesure != null and not _mesure.pas.is_empty():
+		lignes.append(["Pitch", "pas"])
+	lignes.append(["RPM", "regimes"])
+	if _mesure != null and not _mesure.puissances.is_empty():
+		lignes.append(["Power", "puissances"])
+	lignes.append(["Rudder", "barres"])
+	for avant: bool in [true, false]:
+		var ps := _propulseurs(avant)
+		for i in ps.size():
+			lignes.append([("Bow Thr" if avant else "Stern Thr") + (" %d" % (i + 1) if ps.size() > 1 else ""), ps[i].nom])
+	return [n, lignes]
+
+
+func _hauteur_propulsion() -> float:
+	return H_LIGNE * (1 + (_lignes_propulsion()[1] as Array).size())
+
+
+func _bloc_propulsion(y: float, h: float) -> float:
+	var d := _description
+	var lp := _lignes_propulsion()
+	var n: int = lp[0]
+	var x0 := MARGE + 70.0
+	var l := (_lp - MARGE - x0) / n
+	_titre_dans(Rect2(MARGE, y, 120.0, H_LIGNE), "Propulsion")
+	var noms := {"babord": "Port", "tribord": "Stbd"}
+	for i in n:
+		var nom: String = d.helices[i].nom if d != null and i < d.helices.size() else ""
+		_texte_dans(Rect2(x0 + i * l, y, l, H_LIGNE), noms.get(nom, nom.capitalize()), LIBELLE, TAILLE_PETITE,
+				HORIZONTAL_ALIGNMENT_RIGHT)
+	var yy := y + H_LIGNE
+	for ligne: Array in lp[1]:
+		_texte_dans(Rect2(MARGE, yy, x0 - MARGE, H_LIGNE), ligne[0], LIBELLE, TAILLE_PETITE)
+		var cle: String = ligne[1]
+		if cle == "barres":
+			var barres: Array = _barres_rsa()[0]               # mesure RSA, comme le HUD Rudder (règle 4)
+			var nb := barres.size()
+			for i in nb:
+				var b: float = barres[i]
+				var deg := rad_to_deg(b)
+				_valeur_dans(Rect2(x0 + i * (_lp - MARGE - x0) / nb, yy, (_lp - MARGE - x0) / nb, H_LIGNE), "%.1f° %s" % [
+						absf(deg), "S" if deg > 0.05 else ("P" if deg < -0.05 else "")] if is_finite(b) else "", "", TAILLE,
+						HORIZONTAL_ALIGNMENT_RIGHT)
+		elif cle in ["pas", "regimes", "puissances"]:
+			var valeurs: PackedFloat64Array = _mesure.get(cle) if _mesure != null else PackedFloat64Array()
+			for i in n:
+				var v := valeurs[i] if i < valeurs.size() else NAN
+				var texte := ""
+				if is_finite(v):
+					texte = {"pas": "%+.0f %%" % (v * 100.0), "regimes": "%.0f" % (v * 60.0),
+							"puissances": "%.0f kW" % v}[cle]
+				_valeur_dans(Rect2(x0 + i * l, yy, l, H_LIGNE), texte, "", TAILLE, HORIZONTAL_ALIGNMENT_RIGHT)
+		else:
+			# Propulseur latéral : jauge de 100 % P à 100 % S remplie depuis le milieu, valeur et sens (comme le HUD).
+			var publie: Protocole.EtatPropulseur = _mesure.propulseur(cle) if _mesure != null else null
+			var f := publie.reel if publie != null else NAN
+			var j := Rect2(x0 + 4.0, yy + H_LIGNE * 0.5 - 4.0, (_lp - MARGE - x0) * 0.55, 8.0)
+			_cv.draw_rect(j, LIBELLE, false, 1.0)
+			_cv.draw_line(Vector2(j.get_center().x, j.position.y - 2.0), Vector2(j.get_center().x, j.end.y + 2.0), LIBELLE)
+			if is_finite(f):
+				var lj := clampf(f, -1.0, 1.0) * j.size.x * 0.5
+				_cv.draw_rect(Rect2(j.get_center().x + minf(lj, 0.0), j.position.y + 1.0, absf(lj), j.size.y - 2.0), VERT)
+			var pc := roundi(f * 100.0) if is_finite(f) else 0
+			_valeur_dans(Rect2(j.end.x, yy, _lp - MARGE - j.end.x, H_LIGNE), "%d %% %s" % [absi(pc), "S" if pc > 0 else
+					("P" if pc < 0 else "")] if is_finite(f) else "", "", TAILLE, HORIZONTAL_ALIGNMENT_RIGHT)
+		yy += H_LIGNE
 	return y + h
 
 
 ## SOG (page Default, UG 2-7 et 12-7) : transversales avant, au milieu (CCRP), longitudinale, arrière, valeurs signées
-## (< 0 : vers bâbord ou l'arrière) et flèche de sens : ◄ ► devant la valeur, ▲ ▼ au-dessus ; « Source » et son nom en face
-## des deux premières lignes. Mesures du loch Doppler (vitesses fond de ses deux transducteurs ; CCRP : leur moyenne) :
-## reseau/client_pytheas.gd.
+## (< 0 : vers bâbord ou l'arrière) et flèche de sens devant la valeur ; source sur la ligne du titre, comme les autres
+## groupes (remarque 6 d'ETDEL : plus de libellé « Source » à part). Mesures du loch Doppler (vitesses fond de ses deux
+## transducteurs ; CCRP : leur moyenne) : reseau/client_pytheas.gd.
 func _bloc_sog(y: float, h: float, titre: String) -> float:
-	_titre_dans(Rect2(MARGE, y, 120.0, H_LIGNE), titre)
 	var loch := Protocole.INSTRUMENT_LOCH
-	var source := "Log"
+	var c := _colonnes()
+	_titre_dans(Rect2(c[0], y, c[1] - c[0], H_LIGNE), titre)
+	_texte_dans(Rect2(c[3], y, c[4] - c[3], H_LIGNE), "Log", VERT if not _absent(loch) else ROUGE, TAILLE_PETITE)
 	var lignes := [["Bow P/S", _mesure.v_avant if _mesure != null else NAN, false],
 			["CCRP P/S", _mesure.v if _mesure != null else NAN, false],
 			["CCRP F/A", _mesure.u if _mesure != null else NAN, true],
 			["Stern P/S", _mesure.v_arriere if _mesure != null else NAN, false]]
-	var c := _colonnes()
 	for k in lignes.size():
 		var l: Array = lignes[k]
 		var yy := y + (k + 1) * H_LIGNE
@@ -3261,28 +3515,23 @@ func _bloc_sog(y: float, h: float, titre: String) -> float:
 		var texte := "%.1f kn" % (snappedf(v / NOEUD, 0.1) + 0.0) if is_finite(v) else ""
 		_ligne(yy, l[0], texte, loch, "", TAILLE, false)
 		_fleche(yy, v, texte, bool(l[2]))
-		if k == 0:
-			_texte_dans(Rect2(c[3], yy, c[4] - c[3], H_LIGNE), "Source", LIBELLE, TAILLE_PETITE)
-		elif k == 1:
-			_texte_dans(Rect2(c[3], yy, c[4] - c[3], H_LIGNE), source, VERT if not _absent(loch) else ROUGE, TAILLE_PETITE)
 	return y + h
 
 
-## Sens d'une vitesse (`texte` : sa valeur, alignée à droite) : transversale, ◄ ou ► juste devant la valeur ;
-## longitudinale (`fa`), ▲ ou ▼ au-dessus de la valeur, entre deux lignes (figures UG 2-7 et 12-2).
+## Sens d'une vitesse (`texte` : sa valeur, alignée à droite) : ◄ ► (transversale) ou ▲ ▼ (longitudinale, `fa`) juste
+## devant la valeur, centré sur sa ligne (remarque 6 d'ETDEL : flèches alignées sur leurs valeurs).
 func _fleche(y: float, v: float, texte: String, fa: bool) -> void:
 	if not is_finite(v) or absf(snappedf(v / NOEUD, 0.1)) < 0.05:
 		return                                        # vitesse affichée nulle : pas de sens
 	var largeur := _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE).x
 	var m := y + H_LIGNE * 0.5
+	var x := _colonnes()[2] - 2.0 - largeur - 10.0     # milieu de la flèche, 5 px devant le texte
 	if fa:
-		var x := _colonnes()[2] - largeur * 0.5
-		var s := -1.0 if v > 0.0 else 1.0
-		_triangle(PackedVector2Array([Vector2(x - 6.0, y + 1.0 - s * 2.5), Vector2(x + 6.0, y + 1.0 - s * 2.5),
-				Vector2(x, y + 1.0 + s * 2.5)]), BLANC)
+		var s := -1.0 if v > 0.0 else 1.0                # > 0 : vers l'avant, pointe en haut
+		_triangle(PackedVector2Array([Vector2(x - 5.0, m - s * 4.0), Vector2(x + 5.0, m - s * 4.0),
+				Vector2(x, m + s * 4.0)]), BLANC)
 	else:
-		var x := _colonnes()[2] - largeur - 12.0
-		var s := 1.0 if v > 0.0 else -1.0
+		var s := 1.0 if v > 0.0 else -1.0                # > 0 : vers tribord, pointe à droite
 		_triangle(PackedVector2Array([Vector2(x - s * 4.0, m - 5.0), Vector2(x - s * 4.0, m + 5.0),
 				Vector2(x + s * 4.0, m)]), BLANC)
 
@@ -3521,6 +3770,30 @@ func _texte_dans(r: Rect2, texte: String, teinte: Color, taille: int, alignement
 	if texte.is_empty():
 		return
 	var p := police if police != null else _police
+	if _k != 1.0 or _s != 1.0:
+		# Blocs à l'échelle : texte tracé hors transformation, à la taille k × taille (net), centré dans son rectangle.
+		_cv.draw_set_transform(Vector2.ZERO)
+		var t := maxi(roundi(taille * _k), 1)
+		var e := Vector2(_k, _k * _s)
+		var rr := Rect2(_origine + r.position * e, r.size * e)
+		var yk := roundf(rr.position.y + (rr.size.y + p.get_ascent(t) - p.get_descent(t)) * 0.5)
+		# Placé à la main, sans largeur imposée quand il tient (à l'arrondi de la taille près : jamais le dernier caractère
+		# coupé).
+		var w := p.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, t).x
+		var place := maxf(rr.size.x - 4.0 * _k, 1.0)
+		var xk := rr.position.x + 2.0 * _k
+		if w > place + 2.0 * _k + 2.0:             # jeu : arrondi de la taille et crénage à l'échelle k
+			# Trop long pour son rectangle (nom de route, de point) : coupé à sa place, comme à l'échelle 1.
+			_cv.draw_string(p, Vector2(roundf(xk), yk), texte, HORIZONTAL_ALIGNMENT_LEFT, place, t, teinte)
+			_cv.draw_set_transform(_origine, 0.0, e)
+			return
+		if alignement == HORIZONTAL_ALIGNMENT_RIGHT:
+			xk = rr.end.x - 2.0 * _k - w
+		elif alignement == HORIZONTAL_ALIGNMENT_CENTER:
+			xk = rr.position.x + (rr.size.x - w) * 0.5
+		_cv.draw_string(p, Vector2(roundf(xk), yk), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, t, teinte)
+		_cv.draw_set_transform(_origine, 0.0, e)
+		return
 	var y := roundf(r.position.y + (r.size.y + p.get_ascent(taille) - p.get_descent(taille)) * 0.5)
 	_cv.draw_string(p, Vector2(r.position.x + 2.0, y), texte, alignement, maxf(r.size.x - 4.0, 1.0), taille, teinte)
 
@@ -3849,6 +4122,8 @@ func _creer_fenetre(nom: String, position_depart: Vector2) -> Array:
 ## entier dans la largeur, sous l'Upper Toolbar ; HUD entier au-dessus de la Lower Toolbar ; fenêtre entière dans l'écran
 ## si elle y tient (contenu agrandi : remontée), barre de titre au-dessus de la Lower Toolbar toujours ; plus haute que
 ## l'écran : barre de titre sous l'Upper Toolbar.
+## Borne haute (ETDEL, 15/11/2026, remarque 10 : aucune fenêtre ne montait jusqu'en haut) : le bas de l'Upper Toolbar
+## seulement au droit de celle-ci (compacte, calée à droite) ; ailleurs le haut de l'écran.
 func _borner(c: Control) -> void:
 	var dans_carte := c.get_parent() == _zone_carte
 	var conteneur := _zone_carte.size if dans_carte else size
@@ -3856,8 +4131,12 @@ func _borner(c: Control) -> void:
 		return                                        # écran pas encore dimensionné
 	var bas := conteneur.y - H_BAS - c.size.y if dans_carte else minf(conteneur.y - c.size.y - 2.0,
 			conteneur.y - H_BAS - H_TITRE_FENETRE)
-	c.position = Vector2(clampf(c.position.x, 0.0, maxf(conteneur.x - c.size.x, 0.0)), clampf(c.position.y, H_HAUT,
-			maxf(bas, H_HAUT)))
+	var x := clampf(c.position.x, 0.0, maxf(conteneur.x - c.size.x, 0.0))
+	var x_ecran := x + (_zone_carte.position.x if dans_carte else 0.0)
+	var barre := _rect_barre_haute()
+	var sous_barre := x_ecran + c.size.x > barre.position.x and x_ecran < barre.end.x
+	var haut := H_HAUT if sous_barre else 0.0
+	c.position = Vector2(x, clampf(c.position.y, haut, maxf(bas, haut)))
 
 
 ## Fermer la Distance Line efface la ligne (UG 5-34) ; fermer le Chart Query efface sa sélection.
@@ -4034,9 +4313,10 @@ func _construire_fenetres() -> void:
 	var k := _creer_fenetre("Docking", Vector2.ZERO)
 	_f_docking = k[0]
 	var dessin := Control.new()
-	dessin.custom_minimum_size = Vector2(280.0, H_CAP + H_COG_ROT + H_SILHOUETTE + 40.0 + 2.0 * ECART_MIN)
+	dessin.custom_minimum_size = Vector2(240.0, H_SILHOUETTE + 60.0)
 	dessin.draw.connect(func() -> void: _dessiner_docking(dessin))
 	(k[2] as VBoxContainer).add_child(dessin)
+	_construire_pages_cid()
 	# Pavé numérique (UG 3-19) : valeur tapée, chiffres, point, Back, OK.
 	var pv := _creer_fenetre("Keypad", Vector2.ZERO)
 	_f_pave = pv[0]
@@ -4095,13 +4375,141 @@ func _dessiner_docking(dessin: Control) -> void:
 	_cv = dessin
 	_lp = dessin.size.x
 	var zones := _zones.duplicate()
-	var y := _bloc_cap(0.0, H_CAP, "HDG", _mesure.cap_vrai if _mesure != null else NAN,
-			_nom_source(Protocole.INSTRUMENT_GYRO, "Gyro"), Protocole.INSTRUMENT_GYRO)
-	y = _bloc_cog_rot(_filet_sous(y), H_COG_ROT)
-	_bloc_docking(_filet_sous(y), H_SILHOUETTE + 40.0)
+	_bloc_docking(0.0, dessin.size.y)                    # silhouette et vitesses seules (remarque 7 d'ETDEL)
 	_zones = zones
 	_cv = cv
 	_lp = lp
+
+
+## CID Page Settings (ETDEL, 15/11/2026, remarque 16 ; libellés anglais) : page choisie, ses blocs dans l'ordre (un bouton
+## par bloc, le choisi enfoncé), Up, Down, Remove ; liste des blocs absents de la page et Add ; Reset rend le contenu par
+## défaut de la page. Chaque changement s'applique aussitôt et se garde (ecdis.cfg, clé cid_pages).
+func _construire_pages_cid() -> void:
+	var f := _creer_fenetre("CID Page Settings", Vector2.ZERO)
+	_f_pages = f[0]
+	var corps: VBoxContainer = f[2]
+	var page := OptionButton.new()
+	page.focus_mode = Control.FOCUS_NONE
+	page.get_popup().theme = _theme_popups
+	for p: Array in PAGES:
+		page.add_item(p[1])
+	page.item_selected.connect(func(_i: int) -> void:
+		_ui_pages["choisi"] = ""
+		_maj_pages_cid())
+	corps.add_child(page)
+	_ui_pages["page"] = page
+	var blocs := VBoxContainer.new()
+	blocs.add_theme_constant_override("separation", 2)
+	corps.add_child(blocs)
+	_ui_pages["blocs"] = blocs
+	var l := HBoxContainer.new()
+	corps.add_child(l)
+	for action: Array in [["Up", -1], ["Down", 1], ["Remove", 0]]:
+		var b := _bouton_menu(action[0])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sens: int = action[1]
+		b.pressed.connect(func() -> void: _modifier_page_cid(sens, action[0] == "Remove"))
+		l.add_child(b)
+	l = HBoxContainer.new()
+	corps.add_child(l)
+	var ajout := OptionButton.new()
+	ajout.focus_mode = Control.FOCUS_NONE
+	ajout.get_popup().theme = _theme_popups
+	ajout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_child(ajout)
+	_ui_pages["ajout"] = ajout
+	var ajouter := _bouton_menu("Add")
+	ajouter.pressed.connect(func() -> void:
+		if ajout.selected < 0 or ajout.get_item_metadata(ajout.selected) == null:
+			return
+		var id := str(ajout.get_item_metadata(ajout.selected))
+		_blocs_page_cid().append(id)
+		_ui_pages["choisi"] = id
+		_pages_cid_changees())
+	l.add_child(ajouter)
+	var defaut := _bouton_menu("Reset")
+	defaut.pressed.connect(func() -> void:
+		pages_cid[_page_reglee()] = (PAGES_DEFAUT[_page_reglee()] as Array).duplicate()
+		_ui_pages["choisi"] = ""
+		_pages_cid_changees())
+	corps.add_child(defaut)
+	_ui_pages["choisi"] = ""
+
+
+func _ouvrir_pages_cid() -> void:
+	if not _f_pages.has_meta("placee"):           # première ouverture (le coin (0, 0) est une place atteignable)
+		_f_pages.set_meta("placee", true)
+		_f_pages.position = Vector2(_l_panneau + 40.0, H_HAUT + 60.0)
+	for i in PAGES.size():
+		if PAGES[i][0] == _page:
+			(_ui_pages["page"] as OptionButton).select(i)
+	_ui_pages["choisi"] = ""
+	_f_pages.visible = true
+	_maj_pages_cid()
+
+
+## Page réglée dans CID Page Settings (identifiant de PAGES).
+func _page_reglee() -> String:
+	return PAGES[maxi((_ui_pages["page"] as OptionButton).selected, 0)][0]
+
+
+## Blocs de la page réglée (tableau gardé dans pages_cid, modifié sur place).
+func _blocs_page_cid() -> Array:
+	var page := _page_reglee()
+	if not pages_cid.has(page):
+		pages_cid[page] = (PAGES_DEFAUT[page] as Array).duplicate()
+	return pages_cid[page]
+
+
+func _modifier_page_cid(sens: int, retirer: bool) -> void:
+	var blocs := _blocs_page_cid()
+	var i := blocs.find(str(_ui_pages["choisi"]))
+	if i < 0:
+		return
+	if retirer:
+		blocs.remove_at(i)
+		_ui_pages["choisi"] = ""
+	elif i + sens >= 0 and i + sens < blocs.size():
+		blocs[i] = blocs[i + sens]
+		blocs[i + sens] = str(_ui_pages["choisi"])
+	_pages_cid_changees()
+
+
+func _pages_cid_changees() -> void:
+	_page = _page_reglee()                        # la page réglée se montre dans le panneau
+	_maj_pages_cid()
+	_redessiner_barres()
+	_enregistrer()
+
+
+func _maj_pages_cid() -> void:
+	var blocs_ui: VBoxContainer = _ui_pages["blocs"]
+	for enfant in blocs_ui.get_children():
+		blocs_ui.remove_child(enfant)               # retirée aussitôt : la fenêtre reprend sa taille juste
+		enfant.queue_free()
+	var blocs := _blocs_page_cid()
+	for id: String in blocs:
+		var b := _bouton_menu(str(BLOCS[id]))
+		b.toggle_mode = true
+		b.button_pressed = id == _ui_pages["choisi"]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(220.0, 0.0)
+		b.pressed.connect(func() -> void:
+			_ui_pages["choisi"] = id
+			_maj_pages_cid())
+		blocs_ui.add_child(b)
+	if blocs.is_empty():
+		var vide := Label.new()
+		vide.text = "No Data Blocks"
+		blocs_ui.add_child(vide)
+	var ajout: OptionButton = _ui_pages["ajout"]
+	ajout.clear()
+	for id: String in BLOCS:
+		if not id in blocs:
+			ajout.add_item(str(BLOCS[id]))
+			ajout.set_item_metadata(ajout.item_count - 1, id)
+	ajout.disabled = ajout.item_count == 0
+	_f_pages.reset_size.call_deferred()
 
 
 func _placer_fenetres() -> void:
@@ -4486,7 +4894,7 @@ func _basculer_hud(genre: String) -> void:
 		hud.police = _police
 		hud.theme_menu = _theme_popups
 		hud.borner = _borner
-		hud.lignes = _propulseurs(genre == "bow_thruster").size()
+		hud.lignes = mini(_cotes_safrans().size(), 2) if genre == "rudder" else _propulseurs(genre == "bow_thruster").size()
 		hud.position = Vector2(60.0 + 190.0 * (_huds.size() % 5), H_HAUT + 60.0 + 200.0 * floorf(_huds.size() / 5.0))
 		_zone_carte.add_child(hud)
 		_borner(hud)
@@ -4498,9 +4906,29 @@ func _basculer_hud(genre: String) -> void:
 	_maj_huds()
 
 
+## Angles de barre mesurés (phrase RSA, seule source des safrans : HUD Rudder et bloc Propulsion), bâbord d'abord :
+## [valeurs (rad, NAN sans mesure), noms (« Port », « Stbd » ; vide pour un safran seul)]. Rangés comme reseau/nmea.gd :
+## dans l'ordre des deux safrans du navire, sinon [bâbord, tribord] (trois safrans ou plus : RSA ne porte que ces deux
+## angles).
+func _barres_rsa() -> Array:
+	var barre: Dictionary = _mesure.mesures.get("barre", {}) if _mesure != null else {}
+	var barres: Array = barre.get("barres", [])
+	var cotes := _cotes_safrans()
+	if cotes.size() < 2:
+		return [[float(barres[0]) if not barres.is_empty() else NAN], []]
+	if cotes.size() != 2:
+		cotes = PackedStringArray(["babord", "tribord"])
+	var valeurs := []
+	var noms := []
+	for cote: String in ["babord", "tribord"]:
+		var k := cotes.find(cote)
+		valeurs.append(float(barres[k]) if k >= 0 and k < barres.size() else NAN)
+		noms.append("Port" if cote == "babord" else "Stbd")
+	return [valeurs, noms]
+
+
 func _maj_huds() -> void:
 	var a := _instrument(Protocole.INSTRUMENT_ANEMOMETRE)
-	var barre: Dictionary = _mesure.mesures.get("barre", {}) if _mesure != null else {}
 	var genres := _genres_hud()
 	for genre: String in _huds:
 		var hud: HudEcdis = _huds[genre]
@@ -4516,15 +4944,13 @@ func _maj_huds() -> void:
 			"relative_wind":
 				hud.valeurs = {"angle": float(a.get("apparent_angle", NAN)),
 						"vitesse": float(a.get("apparent_vitesse", NAN)), "absent": _absent(Protocole.INSTRUMENT_ANEMOMETRE)}
-			"port_rudder", "starboard_rudder", "rudder":
-				# Barres de la phrase RSA, rangées comme reseau/nmea.gd : dans l'ordre des deux safrans du navire, sinon
-				# [bâbord, tribord] (trois safrans ou plus : RSA ne porte que ces deux angles).
-				var barres: Array = barre.get("barres", [])
-				var cotes := _cotes_safrans()
-				if cotes.size() != 2:
-					cotes = PackedStringArray(["babord", "tribord"])
-				var k := 0 if genre == "rudder" else cotes.find("babord" if genre == "port_rudder" else "tribord")
-				hud.valeurs = {"barre": float(barres[k]) if k >= 0 and k < barres.size() else NAN, "absent": _mesure == null}
+			"rudder":
+				var rsa := _barres_rsa()
+				var valeurs: Array = rsa[0]
+				hud.valeurs = {"barres": valeurs, "cotes": rsa[1], "absent": _mesure == null}
+				if hud.lignes != valeurs.size():
+					hud.regler_lignes(valeurs.size())    # description du navire reçue après l'ouverture du HUD
+					_borner(hud)
 			"bow_thruster", "stern_thruster":
 				# Poussée réelle publiée de chaque propulseur (instruments.navire.propulseurs[].reel), lue comme le conning.
 				var poussees := []

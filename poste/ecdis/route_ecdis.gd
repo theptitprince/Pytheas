@@ -293,7 +293,8 @@ static func suivre(route: Dictionary, geo: Dictionary, etat: Dictionary, lat: fl
 	var n := points.size()
 	var r := {"etat": "Idle", "texte": "Idle", "branche": int(etat["branche"]), "virage": bool(etat["virage"]),
 			"fini": bool(etat["fini"]), "manuel": bool(etat.get("manuel", false)), "vers": -1, "suivant": -1, "xtd": NAN,
-			"route_branche": NAN, "dwol": NAN, "twol": NAN, "dist_wpt": NAN, "btw": NAN, "reste": NAN, "duree_reste": NAN,
+			"route_branche": NAN, "dwol": NAN, "twol": NAN, "dist_wpt": NAN, "btw": NAN, "dist_directe": NAN, "reste": NAN,
+			"duree_reste": NAN,
 			"rayon": NAN, "rot_prevue": NAN, "vitesse_prevue": NAN, "rot_requise": NAN, "route_suivante": NAN,
 			"dist_suivante": NAN, "xtd_babord": NAN, "xtd_tribord": NAN, "wol": -1, "brg_wol": NAN}
 	if n < 2 or not (geo["erreurs"] as PackedStringArray).is_empty():
@@ -366,7 +367,9 @@ static func suivre(route: Dictionary, geo: Dictionary, etat: Dictionary, lat: fl
 		d_t1 = float(tour["reste"]) + droite
 	var dist_wpt := d_t1 + lt_vers
 	r["dist_wpt"] = dist_wpt
-	r["btw"] = loxodromie(lat, lon, arrivee["lat"], arrivee["lon"]).x
+	var vers_wpt := loxodromie(lat, lon, arrivee["lat"], arrivee["lon"])
+	r["btw"] = vers_wpt.x
+	r["dist_directe"] = vers_wpt.y              # distance loxodromique au point visé (To WPT DIST, CID Route)
 	var vitesse := sog if is_finite(sog) and sog >= SOG_MIN else NAN
 	if b < n - 2 and virages.has(b + 1):
 		var v: Dictionary = virages[b + 1]
