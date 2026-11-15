@@ -71,7 +71,7 @@
 # .statut : un message preparation ne les efface pas) ; un navire attribué à une cabine perd sa route et son statut.
 # Le navire choisi peut être un PNJ ajouté en direct (absent de la préparation).
 #
-# 0.19.0 (J11, demande d'ETDEL du 02/11/2026) : carte marine S-57 en fond de la carte (instructeur/carte_marine/ :
+# 0.19.0 (J11, demande d'ETDEL du 02/11/2026) : carte marine S-57 en fond de la carte (socle/carte_s57/, commun avec l'ECDIS :
 # cellules de la zone, rendues par Python (pytheas/outils/rendu_s57.py) et reçues par le paquet de la zone), sous les
 # navires, les PNJ et leurs routes ; réglage en haut à droite de la carte : limites des quatre teintes des fonds,
 # strictement croissantes (sans profondeur de sécurité : § 10.2), et dessous les informations affichées (cases :
@@ -80,7 +80,7 @@
 # utiliser pour la navigation » en bas à droite de la carte, seule ; la vérité est dite au bandeau (« Vérité du
 # serveur »). Distances en mètres sous 0,1 mille. Regard des vues 3D des cabines (regards_vues.gd).
 # J11c (0.21.0) : grandes zones à plusieurs cellules (choix de la cellule selon l'échelle, SCAMIN, niveaux de détail :
-# carte_marine.gd) ; carte de situation en tuiles (poste/carte_tuiles.gd) pour une zone sans rendu S-57.
+# carte_s57.gd) ; carte de situation en tuiles (poste/carte_tuiles.gd) pour une zone sans rendu S-57.
 #
 # J12 (0.22.0) : environnement réel de la zone et zones de l'instructeur. Le poste demande au bonjour les messages
 # champs et marees (vérité). Troisième page du panneau de droite, « Environnement » (instructeur/environnement/) :
@@ -120,7 +120,7 @@ const CielCalcul := preload("res://socle/ciel.gd")
 const Configurateur := preload("res://instructeur/configurateur/configurateur.gd")
 const PanneauPnj := preload("res://instructeur/pnj/panneau_pnj.gd")
 const RoutePnj := preload("res://instructeur/pnj/route_pnj.gd")
-const CarteMarine := preload("res://instructeur/carte_marine/carte_marine.gd")
+const CarteMarine := preload("res://socle/carte_s57/carte_s57.gd")
 const PanneauEnvironnement := preload("res://instructeur/environnement/panneau_environnement.gd")
 const RegardsVues := preload("res://instructeur/regards_vues.gd")
 

@@ -12,14 +12,18 @@
 #                          liste les fenêtres par cabine et par PC
 #   --numero N             (0.16.0) numéro de la fenêtre sur ce PC (défaut 1 ; plusieurs fenêtres sur un PC : 1, 2…)
 #   --application NOM      (0.16.0, essais) application simulée dans le projet ouvert par l'éditeur : vue (Phileas
-#                          Vue) ou instruments (Phileas Instruments) ; un exécutable exporté garde la sienne (fonction
-#                          personnalisée de son préréglage d'export), que cette option ne change pas
+#                          Vue), instruments (Phileas Instruments), radar (Phileas Radar, J20) ou ecdis (Phileas ECDIS,
+#                          J18) ; un exécutable exporté
+#                          garde la sienne (fonction personnalisée de son préréglage d'export), que cette option ne
+#                          change pas
+#   --ecdis-essai SPEC     (J18) essais, captures : réglages de l'ECDIS au départ, « cle=valeur » séparés par « , »
+#                          (poste/ecdis/ecran_ecdis.gd, appliquer_essai), sans rien garder
 #   --quitter-apres S      essais automatiques : quitte après S s d'horloge, avec une ligne de bilan
 #   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; radar (J20,
 #                          client radar) ; 0.13.2 : seuls tout_en_un et conning conduisent, vue3d affiche seulement ;
 #                          tout_en_un est seule sur son navire ; J7 : sondeur, feux, signaux, vue (onglets du conning),
-#                          regroupables en une fenêtre : --role sondeur,feux ; 0.15.1 : ecdis, carte 2D provisoire
-#                          (navire propre seul, sans ordre) en attendant l'ECDIS de J18 ; 0.16.0 : vue_conning (vue 3D
+#                          regroupables en une fenêtre : --role sondeur,feux ; ecdis (J18 : écran ECDIS à la
+#                          manière du VisionMaster FT, navire propre seul, sans ordre) ; 0.16.0 : vue_conning (vue 3D
 #                          et bande d'instruments, conduit), gps, gyro (gyrocompas et compas), loch, clinometre
 #                          (onglets d'instruments, regroupables) ; chaque application n'admet que ses rôles (poste.gd) ;
 #                          sans --role : tout_en_un dans le projet, vue3d dans Phileas Vue, conning dans Phileas
@@ -124,6 +128,7 @@ var panorama: Array[Dictionary] = []
 var arc_panorama: Array[Dictionary] = []
 var vue_liee := false
 var configuration := false
+var ecdis_essai := ""                  # J18 : réglages de l'ECDIS au départ (essais)
 ## Défauts rencontrés, en clair.
 var erreurs := PackedStringArray()
 
@@ -184,7 +189,7 @@ func lire(arguments: PackedStringArray) -> void:
 				relance = true
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
 					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", \
-					"--rendu", "--champ", "--port-radar", "--radar-essai", \
+					"--rendu", "--champ", "--ecdis-essai", "--port-radar", "--radar-essai", \
 					"--poste", "--numero", "--application", "--ecran", "--panorama", "--arc-panorama":
 				if not valeur_jointe:
 					if i >= arguments.size() or arguments[i].begins_with("--"):
@@ -240,9 +245,11 @@ func _appliquer(option: String, valeur: String) -> void:
 				panorama = lus
 			else:
 				arc_panorama = lus
+		"--ecdis-essai":
+			ecdis_essai = valeur
 		"--application":
-			if valeur not in ["vue", "instruments", "radar"]:
-				erreurs.append("--application : vue, instruments ou radar attendu (reçu « %s »)" % valeur)
+			if valeur not in ["vue", "instruments", "radar", "ecdis"]:
+				erreurs.append("--application : vue, instruments, radar ou ecdis attendu (reçu « %s »)" % valeur)
 			else:
 				application = valeur
 		"--seuil-hsq":

@@ -473,6 +473,8 @@ const FENETRES_ALARMES := {
 	"sondeur": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING, APPAREIL_FE700],
 	"pilote": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING, APPAREIL_NAVIPILOT],
 	"ais": [APPAREIL_FA170],
+	# J18 : alertes calculées par l'ECDIS sur ses mesures, l'AIS reçu et sa route (§ 6.7, § 6.10).
+	"ecdis": [FENETRE_ECDIS],
 }
 const ALARME_SONDEUR := "sondeur:seuil"
 const ALARME_PILOTE := "pilote:ecart_cap"
@@ -483,7 +485,7 @@ const ALARME_PILOTE_SOURCE := "pilote:source"
 const ALARME_FOND_PERDU := "sondeur:fond_perdu"
 const ALARME_AIS_STATUT := "ais:statut"
 const ALARME_NOM_MAX := 48
-const ACQUITTEMENTS_MAX := 32
+const ACQUITTEMENTS_MAX := 64                  # J18 : alertes de l'ECDIS en plus (serveur : même borne)
 ## 0.15.1 : marques de jour (RIPAM, annexe I § 6) : de 0 à MARQUES_MAX lettres, de haut en bas : B boule, L losange
 ## (bicône), C cylindre, H cône pointe en haut, V cône pointe en bas.
 const LETTRES_MARQUES := "BLCHV"
@@ -2668,7 +2670,7 @@ static func acquitter(id: int, navire: String, alarme: String) -> Dictionary:
 	return {"type": ACQUITTER, "id": id, "navire": navire, "alarme": alarme}
 
 
-const _MOTIF_CODE_ALARME := "code d'alarme « genre:nom » attendu (genres : alerte, machine, fige, sondeur, pilote)"
+const _MOTIF_CODE_ALARME := "code d'alarme « genre:nom » attendu (genres : alerte, machine, fige, sondeur, pilote, ais, ecdis)"
 
 
 ## 0.15.2 : code d'alarme valide : « genre:nom », genre parmi FENETRES_ALARMES, nom de 1 à ALARME_NOM_MAX caractères

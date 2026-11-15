@@ -36,7 +36,6 @@ extends "res://poste/appareils/appareil.gd"
 const APPAREIL := "fa170"
 const INSTRUMENT := "ais"
 const NOEUD := 1852.0 / 3600.0
-const MINUTES_PAR_DEGRE := 60.0
 ## Portées du traceur (NM, notice § 1.8.1).
 const PORTEES: Array[float] = [0.125, 0.25, 0.5, 0.75, 1.5, 3.0, 6.0, 12.0, 24.0]
 ## Écrans de la boucle DISP.
@@ -55,14 +54,10 @@ const STATUTS_ECRAN: Array[String] = ["UNDER WAY USING ENGINE", "AT ANCHOR", "NO
 		"RESTRICTED MANOEUVRABILITY", "CONSTRAINED BY DRAUGHT", "MOORED", "AGROUND", "ENGAGED IN FISHING",
 		"UNDER WAY SAILING", "RESERVED (9)", "RESERVED (10)", "TOWING ASTERN", "PUSHING AHEAD/TOWING ALONGSIDE",
 		"RESERVED (13)", "AIS-SART ACTIVE", "UNDEFINED"]
-## Perte d'une cible (s sans message de position, notice § 1.8.4) : au mouillage ou amarrée à 3 nœuds au plus, 0 à
-## 14 nœuds, 14 à 23 nœuds, au-delà ; effacement de l'écran.
-const PERTE_MOUILLAGE := 420.0
-const PERTE_LENTE := 50.0
-const PERTE_MOYENNE := 30.0
-const PERTE_RAPIDE := 10.0
-const EFFACEMENT := 420.0
-const STATUTS_MOUILLE: Array[int] = [1, 5]
+## Perte d'une cible, plan local, statuts au mouillage : communs avec l'ECDIS (socle/cibles_ais.gd, notice § 1.8.4).
+const CiblesAis := preload("res://socle/cibles_ais.gd")
+const EFFACEMENT := CiblesAis.EFFACEMENT
+const STATUTS_MOUILLE := CiblesAis.STATUTS_MOUILLE
 const VITESSE_STATUT_MAX := 3.0           # nœuds (ESTIME : seuil des cadences ITU-R M.1371-5 au mouillage)
 ## Statuts proposés par NAV STATUS (ceux qu'un transpondeur de classe A laisse choisir, comme instrument_ais.gd).
 const STATUTS_CHOISIS: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 15]
@@ -136,25 +131,6 @@ func couleur(cle: String) -> Color:
 
 # --- Calculs du moniteur -------------------------------------------------------------------------------------------
 
-## Position relative (milles : x vers l'Est, y vers le Nord) du point (lat, lon) vu de (lat0, lon0), plan local
-## équirectangulaire.
-static func vecteur_nm(lat0: float, lon0: float, lat: float, lon: float) -> Vector2:
-	return Vector2(wrapf(lon - lon0, -180.0, 180.0) * MINUTES_PAR_DEGRE * cos(deg_to_rad(lat0)),
-			(lat - lat0) * MINUTES_PAR_DEGRE)
-
-
-## Délai de perte (s) d'une cible selon sa vitesse fond (m/s) et son statut (notice § 1.8.4).
-static func delai_perte(sog: float, statut: int) -> float:
-	var kn := sog / NOEUD if is_finite(sog) else 0.0
-	if STATUTS_MOUILLE.has(statut) and kn <= 3.0:
-		return PERTE_MOUILLAGE
-	if kn <= 14.0:
-		return PERTE_LENTE
-	if kn <= 23.0:
-		return PERTE_MOYENNE
-	return PERTE_RAPIDE
-
-
 static func _nombre(d: Dictionary, cle: String) -> float:
 	var v: Variant = d.get(cle)
 	return float(v) if typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT else NAN
@@ -185,11 +161,11 @@ func analyser() -> Array[Dictionary]:
 			continue            # effacée (7 min), ou seulement des données statiques
 		var c := {"mmsi": int(mmsi), "nom": str(d.get("nom", "")).strip_edges(), "donnees": d, "age": age,
 				"dist": NAN, "rlv": NAN, "position": Vector2(NAN, NAN)}
-		c["perdue"] = age > delai_perte(_nombre(d, "sog"), int(d.get("statut", 15)))
+		c["perdue"] = age > CiblesAis.delai_perte(_nombre(d, "sog"), int(d.get("statut", 15)))
 		var lat := _nombre(d, "lat")
 		var lon := _nombre(d, "lon")
 		if not propre.is_empty() and is_finite(lat) and is_finite(lon):
-			var p := vecteur_nm(propre[0], propre[1], lat, lon)
+			var p := CiblesAis.vecteur_nm(propre[0], propre[1], lat, lon)
 			c["position"] = p
 			c["dist"] = p.length()
 			c["rlv"] = fposmod(atan2(p.x, p.y), TAU)
