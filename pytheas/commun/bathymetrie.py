@@ -119,6 +119,33 @@ def _bilineaire(grille: np.ndarray, n0: float, e0: float, pas: float, n: np.ndar
             + fi * ((1.0 - fj) * grille[i0 + 1, j0] + fj * grille[i0 + 1, j0 + 1]))
 
 
+def _bilineaire_eau(grille: np.ndarray, n0: float, e0: float, pas: float, n: np.ndarray, e: np.ndarray,
+                    cote_terre: float) -> np.ndarray:
+    """`_bilineaire`, sauf dans un carré qui mêle des mailles de terre (cote < `cote_terre`) et des mailles en eau :
+    un point du côté de l'eau (valeur brute ≥ `cote_terre`) y prend le plus profond de la valeur brute et de
+    l'interpolation sur les seules mailles en eau (poids bilinéaires renormalisés). Le mur d'un quai reste vertical au
+    lieu de s'étaler en rampe sur une maille ; « à terre » ne change jamais (la cote ne fait que croître côté eau)."""
+    brute = _bilineaire(grille, n0, e0, pas, n, e)
+    lignes, colonnes = grille.shape
+    i = np.clip((n - n0) / pas, 0.0, lignes - 1.0)
+    j = np.clip((e - e0) / pas, 0.0, colonnes - 1.0)
+    i0 = np.minimum(np.floor(i).astype(int), lignes - 2)
+    j0 = np.minimum(np.floor(j).astype(int), colonnes - 2)
+    fi, fj = i - i0, j - j0
+    poids = somme = 0.0
+    terre = False
+    for coin, w in (((i0, j0), (1.0 - fi) * (1.0 - fj)), ((i0, j0 + 1), (1.0 - fi) * fj),
+                    ((i0 + 1, j0), fi * (1.0 - fj)), ((i0 + 1, j0 + 1), fi * fj)):
+        c = grille[coin].astype(float)          # comparé en float64, comme « à terre »
+        eau = c >= cote_terre
+        terre = terre | ~eau
+        poids = poids + np.where(eau, w, 0.0)
+        somme = somme + np.where(eau, w * c, 0.0)
+    melange = terre & (brute >= cote_terre) & (poids > 0.0)
+    eau_seule = somme / np.where(melange, poids, 1.0)
+    return np.where(melange, np.maximum(eau_seule, brute), brute)
+
+
 _CACHE_GRILLES: dict[str, np.ndarray] = {}
 
 
@@ -256,6 +283,9 @@ class BathymetrieGrille:
     terres: tuple[np.ndarray, ...] = field(default=(), repr=False)
     secteurs: np.ndarray | None = field(default=None, repr=False)   # J11c : secteur de ZH de chaque case
     ecarts_zh: tuple[float, ...] = ()                               # J11c : ZH du secteur − ZH de référence (m)
+    # Zone du monde : cote de la PM du coefficient 95 (zh − pm95, m, ZH) ; une maille moins profonde est la terre et
+    # ne relève pas le fond de l'eau voisine (`_bilineaire_eau`, physique seulement) ; None ailleurs.
+    cote_terre: float | None = None
     _physique: np.ndarray = field(init=False, repr=False, default=None)
 
     def __post_init__(self) -> None:
@@ -304,17 +334,21 @@ class BathymetrieGrille:
         return float(np.min(self.grille))
 
     def cotes(self, n, e) -> np.ndarray:
-        """Cotes au ZH de référence de la zone (physique : hauteur d'eau = cote + marée)."""
-        return self._cotes(self._physique, n, e)
+        """Cotes au ZH de référence de la zone (physique : hauteur d'eau = cote + marée) ; zone du monde : fond vertical
+        au pied des mailles de terre (`_bilineaire_eau`)."""
+        return self._cotes(self._physique, n, e, self.cote_terre)
 
     def cotes_carte(self, n, e) -> np.ndarray:
         """J11c : cotes au ZH local de chaque secteur (sondes de la carte) ; les mêmes sans secteurs."""
         return self._cotes(self.grille, n, e)
 
-    def _cotes(self, grille: np.ndarray, n, e) -> np.ndarray:
+    def _cotes(self, grille: np.ndarray, n, e, cote_terre: float | None = None) -> np.ndarray:
         n = np.asarray(n, dtype=float)
         e = np.asarray(e, dtype=float)
-        cotes = _bilineaire(grille, self.n0, self.e0, self.pas, n, e)
+        if cote_terre is None:
+            cotes = _bilineaire(grille, self.n0, self.e0, self.pas, n, e)
+        else:
+            cotes = _bilineaire_eau(grille, self.n0, self.e0, self.pas, n, e, cote_terre)
         for chenal in self.chenaux:
             cotes = np.maximum(cotes, Bathymetrie._cote_chenal(chenal, n, e))
         return cotes

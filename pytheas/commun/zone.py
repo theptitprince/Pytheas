@@ -41,11 +41,11 @@ tirées de `balisage.json` ; obstacles de `obstacles.json` gardés tels quels (`
 `balisage.json`, l'index des tuiles et le catalogue de la banque (`banque/catalogue.json`) publiés aux postes, les
 fichiers des tuiles, les modèles de la banque et ceux des remarquables (`remarquables/*.glb`) demandables (fichiers
 secondaires).
-Pas d'ouvrages de contact (faces de quais et défenses non livrées, § 7.12.5) : échouage par la grille seulement.
 Cellules S-57 livrées avec le monde (`ecdis/ENC_ROOT/`) : rendues pour la carte du poste instructeur (rôle
 `carte_s57`, `pytheas.outils.rendu_s57.rendre_monde`, rendus dans `carte/rendu_s57/`, dérivés de Pytheas) ; leur bâti
-et leurs amers remplissent `decor` pour le radar seul (message allégé : le bâti reste au serveur). Terres et ouvrages
-restent vides : ni le test « à terre » ni les contacts ne changent.
+et leurs amers remplissent `decor` pour le radar seul (message allégé : le bâti reste au serveur) ; leurs traits de
+quai (SLCONS, CATSLC 6, 15, 16) sont les ouvrages de contact (`_quais_monde` : quais nus, défenses non livrées,
+§ 7.12.5), absents du message « zone ». Terres vides : le test « à terre » reste celui de la grille.
 """
 
 from __future__ import annotations
@@ -659,8 +659,9 @@ def _fichier_monde(dossier: Path, chemin: str, role: str = "") -> dict:
             "sha256": hashlib.sha256(octets).hexdigest()}
 
 
-def _bathymetrie_monde(fichier: Path, zh: float, emprise: dict) -> BathymetrieGrille:
-    """Grille de fonds d'une zone du monde : en-tête JSON `fichier` et son binaire, float32 petit-boutiste."""
+def _bathymetrie_monde(fichier: Path, zh: float, emprise: dict, pm95: float) -> BathymetrieGrille:
+    """Grille de fonds d'une zone du monde : en-tête JSON `fichier` et son binaire, float32 petit-boutiste ; terre
+    au-dessus de la PM du coefficient 95 (`cote_terre`)."""
     entete = lire_json_monde(fichier, {"fichier": (), "type": (), "boutisme": (), "colonnes": (), "lignes": (),
                                        "pas_m": (), "origine": ("x", "y"), "calage": (), "ordre_lignes": (),
                                        "reference": ()})
@@ -679,7 +680,7 @@ def _bathymetrie_monde(fichier: Path, zh: float, emprise: dict) -> BathymetrieGr
             pas_message *= 2.0
         return BathymetrieGrille.depuis_monde(altitudes.reshape(lignes, colonnes), float(entete["origine"]["x"]),
                                               float(entete["origine"]["y"]), pas, zh, **emprise,
-                                              pas_grille_message=pas_message, isobathes=())
+                                              pas_grille_message=pas_message, isobathes=(), cote_terre=zh - pm95)
     except (OSError, ValueError, TypeError) as panne:
         raise ErreurBibliotheque(f"{fichier} : grille de fonds illisible ({panne})") from panne
 
@@ -704,7 +705,7 @@ def _charger_monde(chemin: Path) -> Zone:
     entetes = sorted(fichier.name for fichier in (dossier / "bathy").glob("*.json"))
     if len(entetes) != 1:
         raise ErreurBibliotheque(f"{dossier / 'bathy'} : une grille de fonds et une seule attendue (lu : {entetes})")
-    bathymetrie = _bathymetrie_monde(dossier / "bathy" / entetes[0], zh, emprise)
+    bathymetrie = _bathymetrie_monde(dossier / "bathy" / entetes[0], zh, emprise, pm95)
     position = ("classe", "x", "y", "lat", "lon")
     balisage = lire_json_monde(dossier / "balisage.json", {"objets": ()}, (*position, "attributs"))["objets"]
     obstacles = lire_json_monde(dossier / "obstacles.json", {"objets": ()}, position)["objets"]
@@ -741,10 +742,12 @@ def _charger_monde(chemin: Path) -> Zone:
                                                      f"bathy/{Path(entetes[0]).with_suffix('.bin').name}")]
     plan = PlanMonde(lat0, lon0)
     decor = None
+    ouvrages = ()
     if (dossier / DOSSIER_CELLULES).is_dir():   # 0.28.0 : carte S-57 et bâti du radar depuis les cellules livrées
         from pytheas.outils.rendu_s57 import rendre_monde   # lecture S-57, sans écran (§ 7.16)
         publies += rendre_monde(dossier, plan, dossier.name, emprise)
         decor = _decor_monde(dossier, plan, pm95 - zh)
+        ouvrages = _quais_monde(dossier, plan)
     empreinte = hashlib.sha256(json.dumps([[f["chemin"], f["sha256"]] for f in
                                            (*publies, *employes, *secondaires.values())]).encode()).hexdigest()
     zone = Zone(
@@ -752,7 +755,7 @@ def _charger_monde(chemin: Path) -> Zone:
         synthetique=False,                     # le contrat ne le dit pas : une zone du monde est tenue pour réelle
         plan=plan, **emprise, profondeur=None, masse_volumique_eau=MASSE_VOLUMIQUE_MONDE,
         terres=(), balises=balises, attributions=(), bathymetrie=bathymetrie, verticale=dict(monde["niveaux"]),
-        decor=decor,
+        decor=decor, ouvrages=ouvrages,
         # allégé : le bâti des cellules reste au serveur (radar), le message « zone » n'en porte pas
         paquet={"dossier": dossier, "empreinte": empreinte, "fichiers": publies, "allege": True,
                 "secondaires": secondaires},
@@ -790,6 +793,35 @@ def _decor_monde(dossier: Path, plan: PlanMonde, pm95_zh: float) -> dict | None:
     if not (amers or batiments):
         return None
     return {"feux": [], "amers": amers, "batiments": batiments, "ouvrages": [], "alignements": []}
+
+
+# S-57 éd. 3.1, CATSLC de SLCONS : 6 quai, 15 quai à face pleine, 16 quai à face ajourée (les autres catégories, môles,
+# appontements, brise-lames, enrochements, ne sont pas des ouvrages de contact : décision d'ETDEL à venir).
+_CATSLC_QUAIS = (6.0, 15.0, 16.0)
+
+
+def _quais_monde(dossier: Path, plan: PlanMonde) -> tuple[Ouvrage, ...]:
+    """Faces de quai d'une zone du monde : traits SLCONS de quai (`_CATSLC_QUAIS`, lignes) de toutes ses cellules, en
+    ouvrages « quai » nus (§ 5.10 : ni défense, ni hauteur, ni largeur livrées). Sans doublon : un objet (même LNAM) porté
+    par plusieurs cellules est pris dans celle à la plus grande échelle ; un quai de la seule cellule d'approche est gardé.
+    Côté terre choisi au chargement des obstacles (`physique.contact.obstacles_zone`)."""
+    from pytheas.outils.lecteur_s57 import chercher_cellules, lire
+
+    cellules = sorted((lire(c) for c in chercher_cellules(dossier / DOSSIER_CELLULES)), key=lambda c: (c.echelle, c.nom))
+    vus, ouvrages = set(), []
+    for cellule in cellules:
+        for objet in cellule.objets:
+            if (objet.classe != "SLCONS" or objet.primitive != 2 or objet.nombre("CATSLC") not in _CATSLC_QUAIS
+                    or objet.identifiant in vus):
+                continue
+            vus.add(objet.identifiant)
+            nom = objet.attribut("OBJNAM") or f"quai {objet.identifiant[1]}"
+            for ligne in objet.lignes:
+                if len(ligne) >= 2:
+                    latitudes, longitudes = np.array(ligne, dtype=float)[:, :2].T
+                    n, e = plan.vers_plan(latitudes, longitudes)
+                    ouvrages.append(Ouvrage(nom, "quai", np.column_stack((n, e)), 0.0))
+    return tuple(ouvrages)
 
 
 def _paquet(chemin: Path, declare: bool) -> dict | None:

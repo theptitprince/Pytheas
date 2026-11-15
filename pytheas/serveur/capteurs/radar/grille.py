@@ -43,8 +43,9 @@ def monde_radar(zone) -> dict:
                       for b in decor.get("batiments", [])],
         "amers": [(float(a["n"]), float(a["e"]), float(a["base"]) + float(a["hauteur"]))
                   for a in decor.get("amers", [])],
+        # sans sommet au-dessus du zéro (faces de quai d'une zone du monde, sans hauteur livrée) : le relief les porte
         "ouvrages": [(np.asarray(o.points, float), float(o.base) + float(o.hauteur), float(o.largeur))
-                     for o in zone.ouvrages],
+                     for o in zone.ouvrages if float(o.base) + float(o.hauteur) > 0.0],
         "balises": [(b.nom, b.genre, float(b.n), float(b.e)) for b in zone.balises],
         # 0.28.0 : zone du monde : relief terre-mer par la grille des fonds (cotes au ZH, MNT des tuiles)
         "relief": zone.bathymetrie if zone.cote_terre is not None else None,
