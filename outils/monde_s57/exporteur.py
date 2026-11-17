@@ -347,7 +347,8 @@ def rassembler(zone: str, donnees, echelle: int, bande: int = BANDE_PORT) -> lis
     for o in lire(derives, "DEPCNT_L"):
         objet("DEPCNT", o["geometry"], {"VALDCO": _texte(o["VALDCO"], "float64")})
     sondes = lire(derives, "SOUNDG_P")
-    objet("SOUNDG", shapely.MultiPoint([o["geometry"] for o in sondes]), {}, sondes=[o["sonde"] for o in sondes])
+    if sondes:   # une bande sans sonde (aucun carré de sondes en eau) n'a pas d'objet SOUNDG
+        objet("SOUNDG", shapely.MultiPoint([o["geometry"] for o in sondes]), {}, sondes=[o["sonde"] for o in sondes])
     for o in baties_derivees(derives):
         objet("BUAARE", o["geometry"], {})
     for couche, o in gardes:
@@ -637,7 +638,7 @@ def controler(zone: str, chemin: Path, zh: float | None, donnees, echelle: int =
     du_maitre = [o for o in du_maitre if not (o["classe"] == "RADRFL" and o["id_support"])]
     foid = {ligne["id_monde"]: (AGENCE, int(ligne["fidn"]), 1) for ligne in lire(maitre, "ids")}
     id_monde = {f: i for i, f in foid.items()}
-    attendu = collections.Counter([o["classe"] for o in du_maitre] + ["SOUNDG", "M_NSYS", "M_QUAL"]
+    attendu = collections.Counter([o["classe"] for o in du_maitre] + ["SOUNDG"] * bool(lire(derives, "SOUNDG_P")) + ["M_NSYS", "M_QUAL"]
                                   + ["DEPARE"] * len(lire(derives, "DEPARE_A"))
                                   + ["DEPCNT"] * len(lire(derives, "DEPCNT_L"))
                                   + ["BUAARE"] * len(baties_derivees(derives))

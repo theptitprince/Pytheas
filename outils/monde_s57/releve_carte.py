@@ -38,6 +38,10 @@ Rien n'en sort du dépôt Monde.
   taches et lacunes de moins de MIETTE écartées.
 - carte_isobathes : limites entre tranches (0, 2, 5 et 10 m), hors des limites des étendues draguées.
 - carte_sondes : sondes lues à l'œil, recopiées de la fiche.
+Relevé donné par la fiche (carte trop grossière pour ses teintes) : `bornes` (défaut BORNES) ; `isobathes` (valeur et
+ligne, sur l'axe du trait) et `etiquettes` (x, y, profondeur) : les tranches sont les faces de l'eau entre ces lignes et
+le bord, chacune de la tranche de ses étiquettes et sondes, sans lecture des teintes (tranches_donnees, contrôles
+bloquants) ; `teintes` (r, v, b, de, à) : teinte de la carte face aux tranches, listée ; `sorind` : source écrite.
 
 --cellule, après l'export : distance des isobathes de la cellule à celles du relevé, dans les deux sens, à plus
 d'ECART_BORD des terres et des bords ; estran du plan (teinte verte), du relevé et de la cellule par secteur
@@ -100,6 +104,8 @@ PENTE = 1 / 3      # ESTIME : talus au bord d'un plan d'eau coté sans tirets, e
 #                    des vases ; sa limite est d'autant en retrait de l'isobathe qui le borde
 ECART_BORD = 20.0  # m : ESTIME, quatre mailles du MNT
 PAS_MESURE = 5.0   # m : un point de mesure par maille le long d'une isobathe
+PEND = 2.0         # m : ESTIME ; bout d'une isobathe de la fiche ramené sur le bord ou une autre ligne, au-delà elle pend
+CONTREDIT = 0.05   # ESTIME : part des pixels d'une face dont la teinte contredit sa tranche, au-delà listée
 
 
 def lire_carte(carte: dict) -> tuple[np.ndarray, object]:
@@ -257,6 +263,62 @@ def parts(forme, aire: float = 0.0) -> list:
     return [g for g in squelette.morceaux(shapely.set_precision(forme, squelette.PRECISION), 2) if g.area >= aire]
 
 
+def tranches_donnees(carte: dict, bornes: tuple, domaine, sondes: list, image, transformation) -> tuple[list, list]:
+    """Relevé donné par la fiche : faces de l'eau du relevé entre les `isobathes` et le bord (contour, trait de côte,
+    ouvrages), et rang de la tranche de chacune (0 estran, k entre les bornes k − 1 et k), d'après ses `etiquettes`
+    et ses sondes. Contrôles bloquants ; puis, avec `teintes`, la teinte de la carte face aux tranches, listée."""
+    lignes, valeurs = [shapely.LineString(i["ligne"]) for i in carte["isobathes"]], [i["valeur"] for i in carte["isobathes"]]
+    ok(set(valeurs) <= set(bornes), f"{len(lignes)} isobathes de la fiche, chacune à une borne {bornes}")
+    for k, ligne in enumerate(lignes):   # bout à moins de PEND du bord ou d'une autre ligne : posé dessus
+        cible, c = shapely.union_all([domaine.boundary, *lignes[:k], *lignes[k + 1:]]), shapely.get_coordinates(ligne)
+        for b in (0, -1):
+            p = shapely.Point(c[b])
+            if not ligne.is_closed and domaine.contains(p) and cible.distance(p) <= PEND:
+                c[b] = shapely.get_coordinates(shapely.shortest_line(p, cible))[-1]
+        lignes[k] = shapely.LineString(c)
+    faces, _, pendants, _ = shapely.polygonize_full(shapely.get_parts(shapely.union_all(
+        [domaine.boundary, *lignes], grid_size=squelette.PRECISION)))
+    pendants = [g for g in shapely.get_parts(pendants.intersection(domaine.buffer(-squelette.PRECISION))) if g.length > 0]
+    ok(not pendants, f"aucune isobathe ne pend (bouts à moins de {PEND:g} m du bord ou d'une autre ligne)" if not pendants
+       else "isobathes qui pendent vers " + ", ".join("({:.0f}, {:.0f})".format(*g.coords[-1]) for g in pendants))
+    faces = [f for f in shapely.get_parts(faces) if domaine.contains(f.point_on_surface())]
+    arbre, dits = shapely.STRtree(faces), [set() for _ in faces]
+    for x, y, v in [*carte.get("etiquettes", []), *((s["geometry"].x, s["geometry"].y, s["sonde"]) for s in sondes)]:
+        if v not in bornes:   # une sonde égale à une borne est des deux côtés
+            for i in arbre.query(shapely.Point(x, y), predicate="within"):
+                dits[i].add(int(np.searchsorted(bornes, v, "right")))
+    faux = [(f, d) for f, d in zip(faces, dits) if len(d) != 1]
+    ok(not faux, f"{len(faces)} faces entre les isobathes, chacune dans une tranche et une seule" if not faux else
+       "faces sans tranche ou à plusieurs (rangs) : " + ", ".join(
+           "({:.0f}, {:.0f}) {}".format(*f.point_on_surface().coords[0], sorted(d)) for f, d in faux))
+    rangs, contre = [d.pop() for d in dits], []
+    for a, b in zip(*arbre.query(faces, predicate="touches")):
+        commun = [g for g in shapely.get_parts(faces[a].boundary.intersection(faces[b].boundary)) if g.length > 0]
+        if a < b and commun:
+            milieu = commun[0].interpolate(0.5, normalized=True)
+            j = bornes.index(valeurs[int(np.argmin(shapely.distance(np.array(lignes), milieu)))])
+            if {rangs[a], rangs[b]} != {j, j + 1}:
+                contre.append(f"({milieu.x:.0f}, {milieu.y:.0f}) isobathe {bornes[j]:g}, rangs {rangs[a]} et {rangs[b]}")
+    ok(not contre, "deux faces voisines sont dans les deux tranches que sépare leur isobathe" if not contre else
+       "faces voisines hors des tranches de leur isobathe : " + ", ".join(contre))
+    if "teintes" in carte:   # [rouge, vert, bleu, de, à] : chaque teinte de la carte et les profondeurs qu'elle couvre
+        t = np.array(carte["teintes"], float)
+        ecart = np.stack([np.abs(image[:3] - c[:3, None, None]).max(0) for c in t])
+        teinte = np.where(ecart.min(0) <= TOLERANCE, ecart.argmin(0), -1)
+        numero = rasterio.features.rasterize([(f, n) for n, f in enumerate(faces)], teinte.shape, fill=-1,
+                                             transform=transformation, dtype="int32")
+        limites, listees = (-np.inf, *bornes, np.inf), 0
+        for n, (f, r) in enumerate(zip(faces, rangs)):
+            vus = teinte[(numero == n) & (teinte >= 0)]
+            part = np.mean((t[vus, 3] >= limites[r + 1]) | (t[vus, 4] <= limites[r])) if len(vus) else 0.0
+            if part > CONTREDIT:
+                listees += 1
+                print("  teinte contraire à la tranche {:g} à {:g} m sur {:.0%} de la face vers ({:.0f}, {:.0f}), {:.2f} ha".format(
+                    limites[r], limites[r + 1], part, *f.point_on_surface().coords[0], f.area / 1e4))
+        print(f"  teintes : {listees} faces sur {len(faces)} au-delà de {CONTREDIT:.0%} de pixels contraires (non bloquant)")
+    return faces, rangs
+
+
 def relever(zone: str, fiche: dict, chemin) -> None:
     carte = fiche["fonds"]["carte"]
     milieux = Milieux(fiche, Grille(fiche), chemin)
@@ -294,100 +356,106 @@ def relever(zone: str, fiche: dict, chemin) -> None:
         poser_sommets(chemin, neufs)
         return relever(zone, fiche, chemin)
 
-    # Teintes : estran 0, de 0 à 5 m 1, de 5 à 10 m 2, plus de 10 m 3 ; 255 : inconnu.
-    ecart = np.stack([np.abs(image[:3] - np.array(t, np.int16)[:, None, None]).max(0) for t in TEINTES])
-    classes = np.where((ecart.min(0) <= TOLERANCE) & franc, ecart.argmin(0), 255).astype(np.uint8)
-    classes[poser([(shapely.Point(x, y).buffer(r), 1) for x, y, r in carte["cercles"]], 0) == 1] = 255
-    classes = rasterio.features.sieve(classes, SYMBOLE)
-    # Retouches de la fiche : contour et rang de sa tranche (0 estran … 4 plus de 10 m).
-    retouches = [(shapely.Polygon(r["contour"]), int(np.searchsorted(BORNES, r["profondeur"], "right")))
-                 for r in carte.get("retouches", [])]
-    forcees = poser([(g, (0, 1, 1, 2, 3)[k]) for g, k in retouches]) if retouches else np.full_like(classes, 255)
-    classes = np.where(forcees != 255, forcees, classes)
-    classes = mediane(boucher(classes, utile, 4), 4)
+    bornes = tuple(carte.get("bornes", BORNES))
+    if "isobathes" in carte:   # relevé donné par la fiche : ni teintes ni traits lus
+        faces, rangs = tranches_donnees(carte, bornes, domaine, sondes, image, transformation)
+        au_moins = lambda k: shapely.union_all([f for f, r in zip(faces, rangs) if r >= k])   # noqa: E731
+    else:
+        # Teintes : estran 0, de 0 à 5 m 1, de 5 à 10 m 2, plus de 10 m 3 ; 255 : inconnu.
+        ecart = np.stack([np.abs(image[:3] - np.array(t, np.int16)[:, None, None]).max(0) for t in TEINTES])
+        classes = np.where((ecart.min(0) <= TOLERANCE) & franc, ecart.argmin(0), 255).astype(np.uint8)
+        classes[poser([(shapely.Point(x, y).buffer(r), 1) for x, y, r in carte["cercles"]], 0) == 1] = 255
+        classes = rasterio.features.sieve(classes, SYMBOLE)
+        # Retouches de la fiche : contour et rang de sa tranche (0 estran … 4 plus de 10 m).
+        retouches = [(shapely.Polygon(r["contour"]), int(np.searchsorted(BORNES, r["profondeur"], "right")))
+                     for r in carte.get("retouches", [])]
+        forcees = poser([(g, (0, 1, 1, 2, 3)[k]) for g, k in retouches]) if retouches else np.full_like(classes, 255)
+        classes = np.where(forcees != 255, forcees, classes)
+        classes = mediane(boucher(classes, utile, 4), 4)
 
-    # Isobathe 2 m : morceaux des fonds de 0 à 5 m entre les traits bleus (voir l'en-tête) ; cote 1 de 0 à 2 m, 2 de
-    # 2 à 5 m.
-    rouge, vert, bleu = image[:3]
-    trait = (rouge < 180) & (bleu - rouge >= 38) & (vert - rouge >= 15)   # mesuré : trait (114 à 144, 147 à 171, 174 à 198)
-    # traits ; le reste : leurs cotes, sauf les taches de moins de BRUIT pixels (bord d'un chiffre noir)
-    longs, sans_bruit = (rasterio.features.sieve(trait.astype("uint8"), n, connectivity=8) == 1 for n in (TRAIT, BRUIT))
-    noir = image[:3].max(0) < SOMBRE
-    # chiffre ou trait noir posé sur le trait bleu ; de même, là où la fiche le demande ([fonds.carte].traits_colores),
-    # un trait magenta (142, 46, 146 au cœur) ou vert (110, 170, 128 : limite « MR », feu vert) qui le croise et
-    # l'interrompt, mesurés à Port 2000 le 14/11/2026 ; sans la clé, le relevé du pilote reste celui de ses gels
-    rouge_, vert_, bleu_ = (c.astype(np.int32) for c in image[:3])
-    croise = noir | carte.get("traits_colores", False) & (
-        ((rouge_ - vert_ > 50) & (bleu_ - vert_ > 50)) | ((vert_ - rouge_ > 40) & (vert_ - bleu_ > 30)))
-    encre = croise & (compter(longs, 2) > 0)
-    coupe = (classes == 1) & ((compter(longs | encre, JOINT) > 0) | (compter(sans_bruit & ~longs, COTE) > 0))
-    # Hors des morceaux : les retouches, et les boucles du symbole d'enrochement au pied des digues du maître, où le
-    # trait s'arrête.
-    coupe |= (forcees != 255) | ((poser([(milieux.enroches.buffer(ENROCHE), 1)], 0) == 1) & (compter(noir, 1) > 0))
-    morceaux = np.array(parts(surface((classes == 1) & ~coupe & utile, transformation), MIETTE))
-    arbre, portees = shapely.STRtree(morceaux), {}
-    for s in sondes:
-        i = arbre.nearest(s["geometry"])
-        if 0.0 <= s["sonde"] < 5.0 and s["sonde"] != 2.0 and morceaux[i].distance(s["geometry"]) < JOINT + 1:
-            portees.setdefault(int(i), []).append(s)
-    for i, liste in portees.items():
-        if len({s["sonde"] > 2.0 for s in liste}) > 1:
-            raise AssertionError("un morceau porte des sondes des deux côtés de l'isobathe 2 m (trait interrompu : "
-                                 "retouche à ajouter) : " + ", ".join(
-                                     f"{s['sonde']:g} ({s['geometry'].x:.0f}, {s['geometry'].y:.0f})" for s in liste))
-    cote = {i: 1 + (liste[0]["sonde"] > 2.0) for i, liste in portees.items()}
-    dites = len(cote)
+        # Isobathe 2 m : morceaux des fonds de 0 à 5 m entre les traits bleus (voir l'en-tête) ; cote 1 de 0 à 2 m, 2 de
+        # 2 à 5 m.
+        rouge, vert, bleu = image[:3]
+        trait = (rouge < 180) & (bleu - rouge >= 38) & (vert - rouge >= 15)   # mesuré : trait (114 à 144, 147 à 171, 174 à 198)
+        # traits ; le reste : leurs cotes, sauf les taches de moins de BRUIT pixels (bord d'un chiffre noir)
+        longs, sans_bruit = (rasterio.features.sieve(trait.astype("uint8"), n, connectivity=8) == 1 for n in (TRAIT, BRUIT))
+        noir = image[:3].max(0) < SOMBRE
+        # chiffre ou trait noir posé sur le trait bleu ; de même, là où la fiche le demande ([fonds.carte].traits_colores),
+        # un trait magenta (142, 46, 146 au cœur) ou vert (110, 170, 128 : limite « MR », feu vert) qui le croise et
+        # l'interrompt, mesurés à Port 2000 le 14/11/2026 ; sans la clé, le relevé du pilote reste celui de ses gels
+        rouge_, vert_, bleu_ = (c.astype(np.int32) for c in image[:3])
+        croise = noir | carte.get("traits_colores", False) & (
+            ((rouge_ - vert_ > 50) & (bleu_ - vert_ > 50)) | ((vert_ - rouge_ > 40) & (vert_ - bleu_ > 30)))
+        encre = croise & (compter(longs, 2) > 0)
+        coupe = (classes == 1) & ((compter(longs | encre, JOINT) > 0) | (compter(sans_bruit & ~longs, COTE) > 0))
+        # Hors des morceaux : les retouches, et les boucles du symbole d'enrochement au pied des digues du maître, où le
+        # trait s'arrête.
+        coupe |= (forcees != 255) | ((poser([(milieux.enroches.buffer(ENROCHE), 1)], 0) == 1) & (compter(noir, 1) > 0))
+        morceaux = np.array(parts(surface((classes == 1) & ~coupe & utile, transformation), MIETTE))
+        arbre, portees = shapely.STRtree(morceaux), {}
+        for s in sondes:
+            i = arbre.nearest(s["geometry"])
+            if 0.0 <= s["sonde"] < 5.0 and s["sonde"] != 2.0 and morceaux[i].distance(s["geometry"]) < JOINT + 1:
+                portees.setdefault(int(i), []).append(s)
+        for i, liste in portees.items():
+            if len({s["sonde"] > 2.0 for s in liste}) > 1:
+                raise AssertionError("un morceau porte des sondes des deux côtés de l'isobathe 2 m (trait interrompu : "
+                                     "retouche à ajouter) : " + ", ".join(
+                                         f"{s['sonde']:g} ({s['geometry'].x:.0f}, {s['geometry'].y:.0f})" for s in liste))
+        cote = {i: 1 + (liste[0]["sonde"] > 2.0) for i, liste in portees.items()}
+        dites = len(cote)
 
-    def en_face() -> None:
-        """Dans la teinte de 0 à 5 m, tout trait est l'isobathe 2 m : un morceau que seul un trait sépare de morceaux
-        dits, tous du même côté, est de l'autre."""
-        while True:
-            neufs = {}
-            for i, g in enumerate(morceaux):
-                large = g.buffer(2 * JOINT + 8)   # un trait de quatre pixels élargi de JOINT de chaque côté, et quatre de plus
-                faces = {3 - cote[int(j)] for j in arbre.query(large) if i not in cote and int(j) in cote
-                         and morceaux[int(j)].intersection(large).area >= CONTACT}
-                if len(faces) == 1:
-                    neufs[i] = faces.pop()
-            if not neufs:
-                return
-            cote.update(neufs)
+        def en_face() -> None:
+            """Dans la teinte de 0 à 5 m, tout trait est l'isobathe 2 m : un morceau que seul un trait sépare de morceaux
+            dits, tous du même côté, est de l'autre."""
+            while True:
+                neufs = {}
+                for i, g in enumerate(morceaux):
+                    large = g.buffer(2 * JOINT + 8)   # un trait de quatre pixels élargi de JOINT de chaque côté, et quatre de plus
+                    faces = {3 - cote[int(j)] for j in arbre.query(large) if i not in cote and int(j) in cote
+                             and morceaux[int(j)].intersection(large).area >= CONTACT}
+                    if len(faces) == 1:
+                        neufs[i] = faces.pop()
+                if not neufs:
+                    return
+                cote.update(neufs)
 
-    en_face()
-    voisines = [shapely.STRtree(parts(surface(m & utile, transformation))) for m in (classes == 0, (classes >= 2) & (classes != 255))]
-    for i, g in enumerate(morceaux):
-        if i not in cote:
-            large = g.buffer(JOINT + 3)
-            borde = [sum(a.geometries[int(j)].intersection(large).area for j in a.query(large)) >= CONTACT for a in voisines]
-            if borde[0] != borde[1]:
-                cote[i] = 1 if borde[0] else 2
-    en_face()
-    sans =[g.representative_point() for i, g in enumerate(morceaux) if i not in cote and g.area >= SANS_SONDE]
-    ok(not sans, f"fonds de 0 à 5 m : {len(morceaux)} morceaux entre les traits d'isobathe, {dites} dits par leurs sondes, "
-       f"{len(cote) - dites} par le trait qui les sépare d'un morceau dit ou la teinte qu'ils bordent ({sum(v == 1 for v in cote.values())} de 0 à 2 m, "
-       f"{sum(v == 2 for v in cote.values())} de 2 à 5 m), {len(morceaux) - len(cote)} petits qui suivent leurs voisins ; "
-       f"{len(retouches)} retouches" if not sans else
-       "fonds de 0 à 5 m sans sonde ni voisin vers " + ", ".join(f"({p.x:.0f}, {p.y:.0f})" for p in sans))
-    cotes = poser([(g, cote[i]) for i, g in enumerate(morceaux) if i in cote] + [(g, k) for g, k in retouches if k in (1, 2)])
-    cotes = boucher(np.where(classes == 1, cotes, 255).astype(np.uint8), utile & (classes == 1), 3)
-    classes = np.where(classes == 1, cotes, classes + (classes >= 2)).astype(np.uint8)   # 255 : hors du relevé
-    # Un trait dont les deux bords sont dans la même tranche de 0 à 5 m ne sépare rien : ses morceaux se rejoignent
-    # par une interruption (texte, symbole), à refermer par une retouche, sauf là où la fiche dit l'avoir vu
-    # (traits_vus : deux isobathes trop serrées pour un morceau, trait hors de sa teinte).
-    autour = [compter(classes == k, JOINT + 2) > 0 for k in range(5)]
-    muets = [g for g in parts(surface(longs & utile & (autour[1] != autour[2]) & ~(autour[0] | autour[3] | autour[4]),
-                                      transformation), MUET)
-             if all(g.distance(shapely.Point(p)) > VU for p in carte.get("traits_vus", []))]
-    ok(not muets, "chaque trait d'isobathe des fonds de 0 à 5 m sépare les deux tranches" if not muets else
-       "traits d'isobathe 2 m sans effet (morceaux qui se rejoignent : retouche à ajouter) vers " + ", ".join(
-           "({:.0f}, {:.0f})".format(*g.representative_point().coords[0]) for g in muets))
+        en_face()
+        voisines = [shapely.STRtree(parts(surface(m & utile, transformation))) for m in (classes == 0, (classes >= 2) & (classes != 255))]
+        for i, g in enumerate(morceaux):
+            if i not in cote:
+                large = g.buffer(JOINT + 3)
+                borde = [sum(a.geometries[int(j)].intersection(large).area for j in a.query(large)) >= CONTACT for a in voisines]
+                if borde[0] != borde[1]:
+                    cote[i] = 1 if borde[0] else 2
+        en_face()
+        sans =[g.representative_point() for i, g in enumerate(morceaux) if i not in cote and g.area >= SANS_SONDE]
+        ok(not sans, f"fonds de 0 à 5 m : {len(morceaux)} morceaux entre les traits d'isobathe, {dites} dits par leurs sondes, "
+           f"{len(cote) - dites} par le trait qui les sépare d'un morceau dit ou la teinte qu'ils bordent ({sum(v == 1 for v in cote.values())} de 0 à 2 m, "
+           f"{sum(v == 2 for v in cote.values())} de 2 à 5 m), {len(morceaux) - len(cote)} petits qui suivent leurs voisins ; "
+           f"{len(retouches)} retouches" if not sans else
+           "fonds de 0 à 5 m sans sonde ni voisin vers " + ", ".join(f"({p.x:.0f}, {p.y:.0f})" for p in sans))
+        cotes = poser([(g, cote[i]) for i, g in enumerate(morceaux) if i in cote] + [(g, k) for g, k in retouches if k in (1, 2)])
+        cotes = boucher(np.where(classes == 1, cotes, 255).astype(np.uint8), utile & (classes == 1), 3)
+        classes = np.where(classes == 1, cotes, classes + (classes >= 2)).astype(np.uint8)   # 255 : hors du relevé
+        # Un trait dont les deux bords sont dans la même tranche de 0 à 5 m ne sépare rien : ses morceaux se rejoignent
+        # par une interruption (texte, symbole), à refermer par une retouche, sauf là où la fiche dit l'avoir vu
+        # (traits_vus : deux isobathes trop serrées pour un morceau, trait hors de sa teinte).
+        autour = [compter(classes == k, JOINT + 2) > 0 for k in range(5)]
+        muets = [g for g in parts(surface(longs & utile & (autour[1] != autour[2]) & ~(autour[0] | autour[3] | autour[4]),
+                                          transformation), MUET)
+                 if all(g.distance(shapely.Point(p)) > VU for p in carte.get("traits_vus", []))]
+        ok(not muets, "chaque trait d'isobathe des fonds de 0 à 5 m sépare les deux tranches" if not muets else
+           "traits d'isobathe 2 m sans effet (morceaux qui se rejoignent : retouche à ajouter) vers " + ", ".join(
+               "({:.0f}, {:.0f})".format(*g.representative_point().coords[0]) for g in muets))
+        au_moins = lambda k: lisser(surface((classes >= k) & (classes != 255), transformation))   # noqa: E731
 
     # Étendues au moins aussi profondes que chaque isobathe, emboîtées de la plus profonde à la moins profonde (une
     # étendue draguée y est selon sa mention), puis débarrassées, de la moins profonde à la plus profonde, des éclats
     # nés de la découpe (parts et lacunes de moins de MIETTE).
     profond, etendues = shapely.Polygon(), {}
-    for k, borne in reversed(list(enumerate(BORNES, 1))):
-        forme = lisser(surface((classes >= k) & (classes != 255), transformation))
+    for k, borne in reversed(list(enumerate(bornes, 1))):
+        forme = au_moins(k)
         forme = forme.union(shapely.union_all([c["geometry"] for c in tirets if c["profondeur"] >= borne]))
         profond = etendues[borne] = profond.union(forme.difference(shapely.union_all(
             [c["geometry"] for c in tirets if c["profondeur"] < borne])))
@@ -395,38 +463,38 @@ def relever(zone: str, fiche: dict, chemin) -> None:
     # retouche à la digue Olsen déplaçait des isobathes de 0,5 m au plus dans toute la zone, et le fond jusqu'à 2 km de
     # là) : le relevé ne change que sous elles.
     for s in carte.get("surfaces", []):
-        for borne in BORNES:
+        for borne in bornes:
             etendues[borne] = (etendues[borne].union if borne <= s["profondeur"] else etendues[borne].difference)(
                 shapely.Polygon(s["contour"]))
     dans = domaine
-    for borne in BORNES:
+    for borne in bornes:
         forme = shapely.union_all(parts(etendues[borne].intersection(dans), MIETTE))
         dans = etendues[borne] = shapely.union_all([forme, *(g for g in parts(dans.difference(forme)) if g.area < MIETTE)])
     for c in (c for c in chenaux if c.get("tranche")):   # plan d'eau sans tirets : sa tranche, en retrait de son talus
-        haut = BORNES[int(np.searchsorted(BORNES, c["profondeur"]))]
-        tranche = etendues[BORNES[BORNES.index(haut) - 1]].difference(etendues[haut])
+        haut = bornes[int(np.searchsorted(bornes, c["profondeur"]))]
+        tranche = etendues[bornes[bornes.index(haut) - 1]].difference(etendues[haut])
         c["geometry"] = max(parts(shapely.Polygon(c["contour"]).intersection(tranche).buffer(-c["profondeur"] / PENTE)
                                   .simplify(FINESSE)), key=shapely.area)
     for c in chenaux:
         print(f"  étendue « {c['nom']} » : {c['profondeur']:g} m, {c['geometry'].area / 1e4:.2f} ha, "
               f"{len(c['geometry'].exterior.coords) - 1} sommets" + (" (tranche de la carte, sans tirets)" * bool(c.get("tranche"))))
-    emboitees = [domaine, *(etendues[b] for b in BORNES), shapely.Polygon()]
+    emboitees = [domaine, *(etendues[b] for b in bornes), shapely.Polygon()]
     tranches = [{"geometry": g, "DRVAL1": bas, "DRVAL2": haut}
-                for dessus, dessous, bas, haut in zip(emboitees, emboitees[1:], (None, *BORNES), (*BORNES, None))
+                for dessus, dessous, bas, haut in zip(emboitees, emboitees[1:], (None, *bornes), (*bornes, None))
                 for g in parts(dessus.difference(dessous))]
     limites = shapely.union_all([c["geometry"].boundary for c in tirets]).buffer(squelette.PRECISION)   # pas des isobathes
-    isobathes = [{"geometry": g, "VALDCO": borne} for borne in BORNES for g in squelette.morceaux(
+    isobathes = [{"geometry": g, "VALDCO": borne} for borne in bornes for g in squelette.morceaux(
         shapely.line_merge(etendues[borne].boundary.intersection(domaine.buffer(-1.0)).difference(limites)), 1)
         if g.length >= 1.0]
 
-    source = {"SORIND": "SHOM, carte marine, service RasterMarine d'Esri France, vues du "
-                        f"{carte['date'][6:]}/{carte['date'][4:6]}/{carte['date'][:4]} ; outils/monde_s57/releve_carte.py",
+    source = {"SORIND": carte.get("sorind", "SHOM, carte marine, service RasterMarine d'Esri France, vues du "
+                        f"{carte['date'][6:]}/{carte['date'][4:6]}/{carte['date'][:4]}") + " ; outils/monde_s57/releve_carte.py",
               "SORDAT": carte["date"]}
     tables = {"carte_tranches": tranches, "carte_isobathes": isobathes, "carte_chenaux": chenaux, "carte_sondes": sondes}
     for table, objets in tables.items():
         ecrire(chemin, table, objets, source)
     print(f"Relevé écrit : {chemin} (" + ", ".join(f"{t} {len(o)}" for t, o in tables.items()) + ")")
-    for bas, haut in zip((None, *BORNES), (*BORNES, None)):
+    for bas, haut in zip((None, *bornes), (*bornes, None)):
         aire = sum(o["geometry"].area for o in tranches if (o["DRVAL1"], o["DRVAL2"]) == (bas, haut))
         print(f"  tranche {'estran' if bas is None else f'{bas:g} m'} à {'plus' if haut is None else f'{haut:g} m'} : "
               f"{aire / 1e4:.1f} ha" + ("" if haut is None else
@@ -454,6 +522,7 @@ def relever(zone: str, fiche: dict, chemin) -> None:
 def poser(zone: str, fiche: dict, chemin) -> None:
     """Cellule exportée posée sur la carte : écarts des isobathes, estran par secteur, aperçus."""
     carte = fiche["fonds"]["carte"]
+    bornes = tuple(carte.get("bornes", BORNES))
     couches = apercu.relire(BUILD / "enc" / "ENC_ROOT" / f"{PRODUCTEUR}{BANDE}{fiche['s57']['cellule']}.000")
     lignes, valeurs = shapely.force_2d(couches["DEPCNT"][0]), couches["DEPCNT"][1]["VALDCO"]
     releve, tranches = lire(chemin, "carte_isobathes"), lire(chemin, "carte_tranches")
@@ -468,7 +537,7 @@ def poser(zone: str, fiche: dict, chemin) -> None:
         return shapely.distance(points, vers)
 
     print(f"Isobathes de la cellule et du relevé de la carte, à plus de {ECART_BORD:g} m des terres et des bords :")
-    for borne in BORNES:
+    for borne in bornes:
         cellule = shapely.union_all(lignes[valeurs == borne])
         papier = shapely.union_all([o["geometry"] for o in releve if o["VALDCO"] == borne])
         aller, retour = distances(cellule, papier), distances(papier, cellule)
@@ -504,7 +573,7 @@ def poser(zone: str, fiche: dict, chemin) -> None:
         axe.imshow(np.moveaxis(image[:3, fenetre.row_off:fenetre.row_off + fenetre.height,
                                      fenetre.col_off:fenetre.col_off + fenetre.width], 0, -1).astype("uint8"),
                    extent=(x0, x1, y0, y1), interpolation="bilinear")
-        for borne, couleur in zip(BORNES, ("#e00000", "#d02090", "#e06000", "#008000")):
+        for borne, couleur in zip(bornes, ("#e00000", "#d02090", "#e06000", "#008000", "#0060c0", "#606060")):
             for g in shapely.get_parts(lignes[valeurs == borne]):
                 axe.plot(*shapely.get_coordinates(g).T, color=couleur, lw=1.2)
             axe.plot([], [], color=couleur, lw=1.2, label=f"cellule : isobathe {borne:g} m")
@@ -523,7 +592,12 @@ def poser(zone: str, fiche: dict, chemin) -> None:
     # Estran de la cellule que le plan ne porte pas (voisinage d'une maille hors du patch, par exemple : remarque d'ETDEL
     # du 15/11/2026 aux portes des formes de l'Eure). ESTIME : morceaux de plus de 20 m² à plus de 10 m de l'estran relevé.
     # Après les aperçus, qui servent à le voir.
-    faux = [g.representative_point() for g in shapely.get_parts(sec.difference(estran.buffer(10.0))) if g.area > 20.0]
+    # Une cale découvre : ce n'est pas un estran de la carte (à une maille près, 5 m) quand la fiche le dit
+    # ([fonds.carte].cales_hors_estran ; cale du port de service d'Antifer) ; sans la clé, le contrôle du pilote ne change pas.
+    cales = shapely.union_all([o["geometry"] for o in lire(chemin, "SLCONS_A")
+                               if carte.get("cales_hors_estran") and o["CATSLC"] in squelette.PENTES])
+    faux = [g.representative_point() for g in shapely.get_parts(sec.difference(estran.buffer(10.0)).difference(
+        cales.buffer(5.0))) if g.area > 20.0]
     ok(not faux, "aucun estran de la cellule hors de l'estran du plan" + "".join(f" ; ({p.x:.0f}, {p.y:.0f})" for p in faux))
 
 
