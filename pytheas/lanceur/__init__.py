@@ -9,8 +9,8 @@ r"""Lanceur de Pytheas : un double-clic pour démarrer le serveur et son poste i
     Pytheas.exe [options]                exécutable construit (installation/construire.bat), dans _SIMU_ESSAI\Pytheas
 
 J6a (0.13.0, séparation de Pytheas et de Phileas, décision d'ETDEL du 28/10/2026) : le lanceur démarre le serveur
-**en préparation** (`--preparation`), et c'est le serveur lui-même qui ouvre le **poste instructeur** avec sa clé
-secrète (`--instructeur`, `pytheas.serveur.poste_instructeur`) : l'instructeur choisit la zone, place et attribue les
+**en préparation** (`--preparation`), et c'est le serveur lui-même qui ouvre le **poste instructeur**
+(`--instructeur`, `pytheas.serveur.poste_instructeur`) : l'instructeur choisit la zone, place et attribue les
 navires, règle l'environnement et l'heure de début, puis lance l'exercice. Les cabines (dossier _SIMU_ESSAI\Phileas,
 éventuellement sur d'autres PC ; 0.16.0 : Phileas-Vue.exe et Phileas-Instruments.exe) se lancent à part et se
 connectent au serveur. 0.13.2 (décision
@@ -260,7 +260,7 @@ class Poste:
     def commande(self, adresse: str, port_tcp: int, port_udp: int, supplements: Sequence[str] = ()) -> list[str]:
         """Ligne de commande ; les arguments de Phileas suivent « -- » (OS.get_cmdline_user_args) ; l'option de Godot
         --rendering-method, avant « -- », choisit le moteur de rendu (J12a) ; `supplements` : arguments ajoutés
-        après les siens (J6a : --cle-fichier du poste instructeur, --role d'une cabine)."""
+        après les siens (--role d'une cabine)."""
         arguments = ["--", "--serveur", adresse, "--port-tcp", str(port_tcp), "--port-udp", str(port_udp),
                      *self.supplements, *supplements]
         rendu = ["--rendering-method", METHODES_RENDU[self.rendu]] if self.rendu else []

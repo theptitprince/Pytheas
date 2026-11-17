@@ -3,7 +3,6 @@
   "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.17.0\",\"role\":\"cabine\",\"fenetre\":\"vue3d\",\"vue_liee\":true}",
   "lu": {
     "champs": false,
-    "cle": null,
     "client": "phileas",
     "fenetre": "vue3d",
     "navire": null,

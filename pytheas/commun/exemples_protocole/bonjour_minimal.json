@@ -3,7 +3,6 @@
   "trame": "{\"type\":\"bonjour\",\"protocole\":1.0}",
   "lu": {
     "champs": false,
-    "cle": null,
     "client": "",
     "fenetre": "tout_en_un",
     "navire": null,

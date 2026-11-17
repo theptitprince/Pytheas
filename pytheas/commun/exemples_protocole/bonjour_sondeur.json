@@ -3,7 +3,6 @@
   "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.13.2\",\"role\":\"cabine\",\"navire\":\"eflexer\",\"fenetre\":\"sondeur\"}",
   "lu": {
     "champs": false,
-    "cle": null,
     "client": "phileas",
     "fenetre": "sondeur",
     "navire": "eflexer",

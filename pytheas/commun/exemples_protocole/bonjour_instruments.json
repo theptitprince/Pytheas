@@ -3,7 +3,6 @@
   "trame": "{\"type\":\"bonjour\",\"protocole\":1,\"client\":\"phileas\",\"version\":\"0.16.0\",\"navire\":\"eflexer\",\"fenetre\":\"gps,loch,anemometre\",\"poste\":\"TABLETTE\"}",
   "lu": {
     "champs": false,
-    "cle": null,
     "client": "phileas",
     "fenetre": "gps,loch,anemometre",
     "navire": "eflexer",

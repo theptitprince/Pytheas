@@ -44,6 +44,7 @@ facultatif, nouveau message) garde la version.
 | 0.28.0 | PROTOCOLE reste 1 ; ajouts compatibles sauf un, signalé ; zone livrée par le projet Monde : champ `zone.plan` (`{nom, proj}` : plan de calcul Lambert Manche) ; **Lambert Manche seul** (décision d'ETDEL du 15/11/2026), poste et serveur vont ensemble : `zone.plan` obligatoire, le même pour toutes les zones, plus de `null` (la transverse de Mercator locale est retirée), `zone.emprise` d'une zone `zone.toml` comptée dans ce plan ; rôles de fichier publié `monde` (`monde.json`), `balisage` (`balisage.json`) et `tuiles` (`tuiles/index.json`) dans `zone.paquet.fichiers` ; les fichiers des tuiles, sous `tuiles/`, sont des fichiers secondaires (`PREFIXES_SECONDAIRES`). Un poste antérieur ignore le champ et ces rôles : il ne sait pas afficher une telle zone. |
 | 0.29.0 | Ajout compatible (PROTOCOLE reste 1), zone livrée par le projet Monde : rôle de fichier publié `banque` (`ROLE_FICHIER_BANQUE`, `banque/catalogue.json` : `{"format": 1, "modeles": {identifiant: entrée}}`, les modèles de la banque 3D que désigne le champ `modele` des objets de `balisage.json`) dans `zone.paquet.fichiers` ; les modèles (`banque/<chemin de l'entrée>`, .glb) sont des fichiers secondaires (`PREFIXES_SECONDAIRES` reçoit `banque/`). Un poste antérieur ignore ce rôle : il affiche la zone sans son balisage 3D. |
 | 0.31.0 (en cours) | Instructeur et cabines, PROTOCOLE reste 1 ; ajouts compatibles sauf un, signalé : **`instruments.navire.afficheurs_eteints` est remplacé par `afficheurs_allumes`** (un interrupteur par copie d'afficheur, tous éteints au départ, § 6.5 : un poste antérieur lit tout allumé) ; `afficheur.copie` ; `scenario` action `supprimer` ; `configurateur` actions `renommer_cabine`, `supprimer_cabine`, `supprimer_ecran` ; places : `ecrans` (fenêtre sur plusieurs écrans du PC), `son` (sortie son de la cabine) et `portrait` (écran tourné en portrait), relayés dans `affectation.ecrans`, `affectation.son` et `affectation.portrait` ; `ecran.fenetre_largeur`, `fenetre_hauteur` (et dans `cabines.ecrans[]`) ; `salle.preparation.navires[].motif` (navire invalide gardé, non construit ; la préparation n'est plus refusée en bloc pour lui) ; message `vue` relayé aussi au poste instructeur ; nouveau message `efforts` du serveur (mode labo, toutes les `PERIODE_EFFORTS` s) ; **`navires[].feux` sans feu `manoeuvre`** (retiré : les feux suivants remontent d'un rang dans les bits de `etat.navires[].feux` ; un ordre `feux` qui le nomme est refusé) ; rôle de fenêtre `indicateurs` (`APPAREIL_INDICATEURS`) ; **deux GPS et deux gyros** (ETDEL, 14/11/2026, § 6.5 du cahier), poste et serveur vont ensemble (un poste antérieur ne connaît pas les nouveaux noms) : `INSTRUMENTS` devient `gps1`, `gps2`, `gyro1`, `gyro2`, `magnetique`, `loch`, `sondeur`, `anemometre`, `clinometre`, `ais`, mêmes noms pour les clés des mesures ; dans un scénario ou une configuration de cabine enregistrés, ancien nom lu par le serveur (`INSTRUMENTS_ANCIENS`, `lire_instruments`) : `gps` vaut `gps1` et `gps2`, `gyro` vaut `gyro1` et `gyro2` ; une liste écrite ne porte que les nouveaux noms ; `gps` et `gyro` restent des rôles de fenêtre et des codes d'afficheur (`AFFICHEURS`, message `afficheur`, `afficheurs_allumes`) ; `SOURCES_CAP` : `gyro1`, `gyro2`, `magnetique` (défaut `gyro1` ; `gyro` est refusé comme toute source inconnue) ; places : `gps` et `gyro` (1 ou 2, `NUMEROS_CAPTEUR`, défaut 1 : GPS et gyro montrés par la fenêtre de la place), relayés dans `affectation.gps` et `affectation.gyro` ; `places[].plein_ecran` (défaut faux : fenêtre de la place en plein écran, ETDEL, 15/11/2026), relayé dans `affectation.plein_ecran` ; NMEA : sources `GP0002` (GPS 2) et `HE0002` (GYRO 2), absentes de la forme 0183 brute |
+| En cours (17/11/2026) | Poste instructeur sans clé (décision d'ETDEL), PROTOCOLE reste 1 : champ `bonjour.cle` retiré, et `LONGUEUR_CLE` ; tout bonjour d'instructeur est admis quand aucun autre poste instructeur n'est connecté ; un poste antérieur qui envoie encore `cle` est admis (champ inconnu ignoré, règle 5) ; un nouveau poste est refusé par un serveur antérieur |
 | 0.15.2 | Ajouts compatibles (PROTOCOLE reste 1) : `etat.exercice`, numéro de l'exercice servi (entier, facultatif, défaut 0), augmenté à chaque préparation, lancement ou arrêt, où le pas repart de 0 : un client accepte l'état d'un exercice plus récent quel que soit son pas et écarte celui d'un exercice plus ancien (§ 7) ; message `deplacer` de l'instructeur (navire déplacé exercice en cours ou en préparation, journalisé et rejoué), `VITESSE_DEPLACEMENT_MAX` ; acquittement des alarmes tenu par le serveur (ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les fenêtres et stopper le buzzer ») : message `acquitter` d'une fenêtre de cabine (navire, code d'alarme « genre:nom »), message `etat_acquittements` du serveur aux fenêtres du navire (alarmes acquittées et pas de leur dernier acquittement), `FENETRES_ALARMES`, `ALARME_SONDEUR`, `ALARME_PILOTE`, `ALARME_NOM_MAX`, `ACQUITTEMENTS_MAX` ; propulseurs d'étrave d'un navire à `propulseurs_mode_requis` (ETDEL : « le mode manœuvre ne doit pas allumer les propulseurs ; il doit permettre de les allumer ») : aucun en service au départ (`choisis` 0), mise en service refusée hors du mode requis (`erreur`), déclenchés au passage dans un autre mode (règle du monde, absente au rejeu d'une session antérieure) |
 
 ## 1. Transport
@@ -96,7 +97,7 @@ facultatif, nouveau message) garde la version.
 ## 3. Déroulement d'une session
 
 ```
-1. client → serveur, TCP   bonjour (rôle : cabine, ou instructeur avec la clé)
+1. client → serveur, TCP   bonjour (rôle : cabine ou instructeur)
 2. serveur → client, TCP   bienvenue, puis zone, puis navires, puis salle        (ou refus, puis fermeture)
 3. client → serveur, UDP   abonnement, puis toutes les PERIODE_ABONNEMENT s
    serveur → client, UDP   etat, toutes les periode_etats s, tant que l'abonnement vit
@@ -124,18 +125,16 @@ salle, zone ou navires envoyé par le serveur entre deux peut précéder l'accus
 
 ### 3.1 Rôles (J6a, protocole 1)
 
-- **Poste instructeur** (`instructeur`) : ouvert par le serveur lui-même, qui tire à son démarrage une clé secrète
-  (`LONGUEUR_CLE` chiffres hexadécimaux, 128 bits), l'écrit dans un fichier local (dossier temporaire privé, ou
-  option `--cle-fichier`) et lance le poste avec `--cle-fichier <chemin>` ; le poste la présente dans son bonjour
-  (`cle`). Clé absente ou fausse (comparée en temps constant), ou serveur qui n'a prévu aucun poste instructeur :
-  `refus`. Aucune fenêtre Phileas ne peut prendre ce rôle : elle n'a pas la clé. La clé ne circule que dans le
-  bonjour, sur la connexion locale. Le poste instructeur règle la simulation et l'environnement, prépare, lance,
+- **Poste instructeur** (`instructeur`) : ouvert par le serveur lui-même (`--instructeur`) ou lancé seul, sur ce PC
+  ou un autre ; aucune clé (17/11/2026, décision d'ETDEL : le serveur n'est jamais exposé sur Internet). Le poste
+  instructeur règle la simulation et l'environnement, prépare, lance,
   met en pause et arrête l'exercice, libère un navire figé, charge et enregistre les scénarios, demande l'arrêt du
   serveur (0.13.2, `arret_serveur`) ; **il ne conduit aucun navire** : ses ordres sont refusés (`erreur` « le poste
   instructeur ne conduit aucun navire »). 0.13.2 : **un seul poste instructeur connecté à la fois** ; un second
-  bonjour d'instructeur, même avec la bonne clé, vaut `refus` (« un poste instructeur est déjà connecté à ce
-  serveur : un seul à la fois »). Fermer le poste instructeur n'arrête pas le serveur : l'exercice continue, et le
-  serveur rouvre le poste à la demande (Entrée dans sa console) avec une **nouvelle clé** (l'ancienne ne vaut plus).
+  bonjour d'instructeur vaut `refus` tant que le premier est connecté (« un poste instructeur est déjà connecté à ce
+  serveur : un seul à la fois »). Fermer le poste instructeur n'arrête pas le serveur : l'exercice continue, et un
+  poste se reconnecte quand on veut (le serveur ouvert avec `--instructeur` le rouvre aussi sur Entrée dans sa
+  console).
 - **Cabine** (`cabine`, défaut) : une fenêtre de Phileas qui conduit un navire **attribué à une cabine** par
   l'instructeur (`salle.cabines`) : celui demandé au bonjour (`navire`) ou par le message `cabine`, sinon (`navire`
   null) le premier attribué. Un navire demandé qui n'est pas attribué n'est pas refusé : `navire_joue` vaut `""` et la
@@ -317,7 +316,7 @@ des flottants des trames invalides.
 
 ```json
 {"type": "bonjour", "protocole": 1, "client": "phileas", "version": "0.13.0", "role": "cabine", "navire": "eflexer", "fenetre": "ecdis"}
-{"type": "bonjour", "protocole": 1, "client": "phileas", "version": "0.13.0", "role": "instructeur", "cle": "<32 chiffres hexadécimaux>"}
+{"type": "bonjour", "protocole": 1, "client": "phileas", "version": "0.13.0", "role": "instructeur"}
 ```
 
 Premier message obligatoire. Un autre premier message, ou une version de protocole différente, vaut `refus` puis
@@ -329,7 +328,6 @@ fermeture.
 | client | chaîne | facultatif (`""`) | nom du programme client |
 | version | chaîne | facultatif (`""`) | version du programme client |
 | role | chaîne | facultatif (`"cabine"`) | (J6a) rôle demandé, l'un de `ROLES` : `"cabine"` ou `"instructeur"` ; tout autre rôle vaut `refus` (§ 3.1) ; `"poste"` jusqu'à la 0.12.0 |
-| cle | chaîne ou null | facultatif (`null`) | (J6a) poste instructeur : la clé secrète du serveur ; absente ou fausse : `refus` |
 | navire | chaîne ou null | facultatif (`null`) | (J6a) cabine : navire demandé ; `null` : le premier navire attribué à une cabine ; (0.13.2) `""` : aucun pour l'instant, la fenêtre choisira par le message `cabine` (écran d'accueil de Phileas : la session n'occupe aucun navire avant ce choix) |
 | fenetre | chaîne | facultatif (`FENETRE_DEFAUT`) | (J6a) rôle de la fenêtre d'une cabine, l'un de `FENETRES` (J20 : `radar`, Phileas Radar, un radar du serveur par fenêtre, message `radar`) ; 0.13.2 : seules `tout_en_un` et `conning` donnent des ordres, et `tout_en_un` est exclusive (§ 3.1) ; un rôle inconnu est lu tel quel et n'affiche que ; (J7) ou plusieurs rôles d'onglets regroupés (« sondeur,feux », § 3.1) ; 0.16.0 : `vue_conning` (Phileas Vue sur un écran, conduit) et rôles des instruments (`FENETRES_INSTRUMENTS`, regroupables) |
 | poste | chaîne | facultatif (`""`) | (0.16.0) nom du PC qui porte la fenêtre (identité de la fenêtre, liste des fenêtres par PC du poste instructeur) |
@@ -1170,7 +1168,7 @@ ECDIS est tracé par le poste à partir de l'état) : d'un ancien serveur, c'est
 |---|---|---|---|
 
 Envoyé pour une version de protocole différente, ou un premier message qui n'est pas un `bonjour` conforme ; J6a :
-rôle inconnu, clé d'instructeur absente ou fausse ; 0.13.2 : poste instructeur déjà connecté, fenêtre refusée par
+rôle inconnu ; 0.13.2 : poste instructeur déjà connecté, fenêtre refusée par
 l'exclusivité de la fenêtre tout-en-un (§ 3.1).
 
 ### zone
@@ -1906,7 +1904,6 @@ case en dB au-dessus du bruit = `zero + code × pas_db` (vidéo brute, avant gai
 | ETATS_EXERCICE | `preparation`, `en_cours` | état de l'exercice (`salle.etat`, J6a) |
 | ACTIONS_EXERCICE, ACTIONS_SCENARIO | `lancer`, `arreter`, `declencher` ; `charger`, `enregistrer`, `supprimer` (0.31.0) | actions de l'instructeur (J6a ; `declencher` : 0.16.0) |
 | CAUSES_FIGEAGE | `echouage`, `abordage`, `defense`, `ouvrage` | causes du figeage d'un navire (`etat.navires[].fige.cause`, J6a) |
-| LONGUEUR_CLE | 32 | chiffres hexadécimaux de la clé du poste instructeur (J6a) |
 | COMMANDE_EN_SERVICE | `propulseurs_en_service` | commande commune des propulseurs d'étrave : nombre en service (J6a ; refusée aux cabines depuis la 0.15.1, relue au rejeu) |
 | COMMANDE_CHOIX_PROPULSEURS | `propulseurs_choisis` | (0.15.1) propulseurs d'étrave en service, au choix : masque de bits |
 | TYPES_INSTRUCTEUR | `simulation`, `environnement`, `preparation`, `exercice`, `liberer`, `scenario`, `arret_serveur`, `deplacer`, `eclairage`, `zones`, `configurateur`, `pnj`, `route` | messages réservés au poste instructeur (J6a ; `arret_serveur` : 0.13.2 ; `deplacer` : 0.15.2 ; `eclairage` : 0.16.0 ; `configurateur` : 0.17.0 ; `pnj`, `route` : 0.18.0 ; `zones` : 0.22.0) |
@@ -1960,7 +1957,7 @@ case en dB au-dessus du bruit = `zero + code × pas_db` (vidéo brute, avant gai
 
 ## 10. Bornes et contrôles du serveur
 
-Ce que vérifie le serveur au-delà de la lecture (§ 4.2) : rôle et clé (bonjour, § 3.1 : `refus`), poste instructeur
+Ce que vérifie le serveur au-delà de la lecture (§ 4.2) : rôle (bonjour, § 3.1 : `refus`), poste instructeur
 unique et fenêtre tout-en-un exclusive (0.13.2 : `refus` au bonjour, `erreur` au message `cabine`), rôles regroupés
 (J7 : onglets seulement), droits par organe (J7 : `feux`, `signal`, `vue` : fenêtre admise, navire de la cabine ;
 feux connus du navire et ramenés à 0 ou 1 ; action et motif d'un signal ; poste, azimut, site et champ d'une vue
@@ -2132,6 +2129,9 @@ des trames antérieures, inchangées, ont gagné les défauts `etat.navires[].st
 antérieures, inchangées, ont gagné le défaut `navires[].radars` (`[]`). Ajout valide `radar` (réglages et
 `port_video`) ; refus `radar_port_video_zero`.
 
+17/11/2026 (poste instructeur sans clé) : champ `bonjour.cle` retiré ; les `lu` des trames `bonjour*` ont perdu son
+défaut, `bonjour_instructeur` sa clé ; refus `bonjour_cle_nombre` supprimé (sans le champ, la trame est valide).
+
 ## 12. Écarts au cahier des charges
 
 | Cahier (§ 4.4) | Protocole 0 | Suite |
@@ -2150,7 +2150,7 @@ PNJ seulement) ; un état ou un monde trop grand **part en plusieurs datagrammes
 client : plus de limite au nombre de navires de ce côté ; 0.25.0 : `propulseurs[].poussee`, 30 octets au plus par propulseur (nombre à 17 chiffres significatifs) : l'E-Flexer, à trois propulseurs, passe le budget de 1 280 octets par navire de 90 octets au plus (72 mesurés en service, deux propulseurs en poussée), sans conséquence depuis ce découpage | choix de la version 0, à revoir avec le protocole enrichi du jalon J6 |
 | Empreinte du paquet de zone vérifiée pour chaque client | Pas de paquet de zone en J1b : la zone synthétique est décrite en entier par le message `zone` | avec le premier paquet de zone (Calais) |
 | Description du navire : dimensions, postes de vue, feux | Dimensions, commandes et transmetteur seulement ; hélices nommées et propulseurs latéraux (0.5.0) ; type et pas des hélices, safrans nommés (0.6.0) ; pas inversé, air de lancement (0.7.0) | postes de vue et feux avec la vue 3D |
-| Rôles : passerelle (un navire), instructeur (tous droits), observateur | J6a (protocole 1) : cabine (un navire attribué par l'instructeur, plusieurs fenêtres possibles), poste instructeur ouvert par le serveur avec sa clé (paramètre et suit l'exercice, ne conduit aucun navire) ; pas encore d'observateur (supervision) | observateur avec la console de supervision |
+| Rôles : passerelle (un navire), instructeur (tous droits), observateur | J6a (protocole 1) : cabine (un navire attribué par l'instructeur, plusieurs fenêtres possibles), poste instructeur, un seul connecté à la fois (paramètre et suit l'exercice, ne conduit aucun navire) ; pas encore d'observateur (supervision) | observateur avec la console de supervision |
 | Mesures des capteurs, vidéo radar | Absentes : le poste affiche la vérité (avant J8) | jalons J8 et suivants |
 | Diffusion de présence sur le réseau local (option) | Absente : adresse dans `config_locale.toml` | option non planifiée |
 
@@ -2168,7 +2168,7 @@ client : plus de limite au nombre de navires de ce côté ; 0.25.0 : `propulseur
   serveur, avec une clé secrète) et de Phileas (cabines élèves), plusieurs navires joués, contacts qui figent un
   navire et libération par l'instructeur, commande commune des propulseurs d'étrave avec sélecteur du nombre en
   service, heure de début réglée au poste instructeur pendant la préparation seulement.
-- Python — module `secrets` (clé et jetons, `compare_digest`). https://docs.python.org/3/library/secrets.html
+- Python — module `secrets` (jetons de session). https://docs.python.org/3/library/secrets.html
 - Demandes d'ETDEL du 29/10/2026 (0.15.1) : propulseurs d'étrave en service au choix (« ils n'ont pas le même effet vu
   qu'ils ne sont pas placés au même endroit »), propulseurs seulement en mode manœuvre (production d'électricité),
   sondeur réduit à ce que donne un vrai sondeur (deux transducteurs). Note `docs/recherches/0151_propulseurs_sondeur.md`.

@@ -64,9 +64,8 @@ Cadence : échéances absolues sur l'horloge de la boucle asyncio, sans dérive 
 le réveil de la boucle suit la minuterie du système (≈ 15,6 ms), d'où une gigue de cet ordre.
 
 Rôles (J6a, protocole 1 ; `pytheas.serveur.salle`) : une session est une **cabine** ou le **poste instructeur**.
-- Le poste instructeur présente dans son bonjour la clé secrète que le serveur a tirée à son démarrage (`cle_instructeur`,
-  comparée en temps constant) ; sans elle, ou avec une fausse clé, refus. Aucune cabine ne peut prendre ce rôle. Il seul
-  règle la simulation (pause, accélération), l'environnement, la préparation, le lancement et l'arrêt de l'exercice,
+- Le poste instructeur (17/11/2026 : sans clé, décision d'ETDEL ; le serveur n'est jamais exposé sur Internet, § 4.4)
+  seul règle la simulation (pause, accélération), l'environnement, la préparation, le lancement et l'arrêt de l'exercice,
   la libération d'un navire figé et les scénarios ; 0.15.2 : le déplacement d'un navire (message deplacer,
   à tout moment, en pause ou non, § 10.2) ; il ne conduit aucun navire (ordres refusés).
 - Une cabine conduit le navire qu'elle a choisi (bonjour.navire, ou message cabine), parmi ceux qu'a attribués
@@ -77,8 +76,8 @@ Rôles (J6a, protocole 1 ; `pytheas.serveur.salle`) : une session est une **cabi
   message cabine : erreur) si une autre fenêtre le suit déjà, et toute autre fenêtre est refusée sur un navire que
   suit une tout-en-un. Ses messages d'instructeur sont refusés (erreur « réservé au poste instructeur »), ses ordres
   aussi quand l'exercice est en préparation, pour un autre navire que le sien, ou pour un navire figé.
-- 0.13.2 : un seul poste instructeur connecté à la fois (un second est refusé, même avec la clé) ; la clé change à
-  chaque ouverture du poste (`changer_cle`) ; le message arret_serveur du poste instructeur demande l'arrêt du serveur
+- 0.13.2 : un seul poste instructeur connecté à la fois (un second est refusé tant que le premier est connecté) ; le
+  message arret_serveur du poste instructeur demande l'arrêt du serveur
   (`demande_arret`, posé par le point d'entrée).
 - Message salle (état de l'exercice, préparation, cabines, bibliothèque ; réduit, pour une fenêtre de cabine, à ce
   que son poste connaît : `_salle_cabine`, § 11.10) envoyé à chaque session à l'ouverture, puis à
@@ -338,8 +337,7 @@ class ServeurReseau:
     def __init__(self, exercice: Exercice, boucle: BouclePhysique, ecoute: str = "127.0.0.1",
                  port_tcp: int = PORT_TCP_DEFAUT, port_udp: int = PORT_UDP_DEFAUT,
                  periode_etats: float = PERIODE_ETATS, journal: Callable[[str], None] = print, *,
-                 salle: Salle | None = None, cle_instructeur: str | None = None,
-                 nmea: ConfigNmea | None = None, labo: bool = False, dossier_cabines: Any = None) -> None:
+                 salle: Salle | None = None, nmea: ConfigNmea | None = None, labo: bool = False, dossier_cabines: Any = None) -> None:
         """À construire avant le démarrage de la boucle physique : l'état initial est lu directement dans le monde.
 
         Les messages « zone » et « navires », qui ne changent pas, sont codés ici une fois pour toutes :
@@ -388,12 +386,11 @@ class ServeurReseau:
         self._dernier_examen = 0.0          # horloge asyncio du dernier examen des abonnements (`_expirer`)
         self._arrete = False
         self._derniere_erreur_publication = ""
-        # J6a : direction de l'exercice et clé du poste instructeur (None : aucun poste instructeur admis).
+        # J6a : direction de l'exercice.
         self.salle = salle if salle is not None else Salle.depuis_exercice(exercice, boucle, journal=journal)
         self.salle.installations.append(self.installer)
         self.salle.rappels_apres_pas.append(self.rappel_apres_pas)
         self.salle.lire_instantane = lambda: self._instantane
-        self._cle_instructeur = cle_instructeur
         self._verrou_direction: asyncio.Lock | None = None
         self._bibliotheque: dict | None = None
         # 0.13.2 : appelé (dans la boucle asyncio, après l'accusé) quand le poste instructeur demande l'arrêt du
@@ -516,15 +513,6 @@ class ServeurReseau:
     def environnement_accepte(self) -> ReglagesEnvironnement:
         """Derniers réglages d'environnement acceptés (appliqués, ou en attente du pas suivant)."""
         return self._environnement_accepte
-
-    @property
-    def cle_instructeur(self) -> str | None:
-        return self._cle_instructeur
-
-    def changer_cle(self, cle: str | None) -> None:
-        """0.13.2 : nouvelle clé du poste instructeur (réouverture du poste) ; l'ancienne ne vaut plus pour un bonjour.
-        Une session d'instructeur déjà ouverte n'est pas coupée."""
-        self._cle_instructeur = cle
 
     @property
     def instructeur_connecte(self) -> bool:
@@ -678,7 +666,7 @@ class ServeurReseau:
 
     async def _presenter(self, numero: int, pair: str, lecteur: asyncio.StreamReader,
                          ecrivain: asyncio.StreamWriter, tampon: bytearray) -> dict[str, Any] | None:
-        """Bonjour conforme (forme canonique : client, version, role, cle, navire, fenetre) d'un client admis dans
+        """Bonjour conforme (forme canonique : client, version, role, navire, fenetre) d'un client admis dans
         son rôle ; sinon refus envoyé, et None."""
         try:
             ligne = await asyncio.wait_for(self._lire_ligne(lecteur, tampon), DELAI_PRESENTATION)
@@ -708,17 +696,11 @@ class ServeurReseau:
         return None
 
     def _motif_refus_role(self, bonjour: Mapping[str, Any]) -> str:
-        """J6a : motif du refus d'un rôle (rôle inconnu, clé d'instructeur absente ou fausse), "" s'il est admis."""
+        """J6a : motif du refus d'un rôle (rôle inconnu, second poste instructeur), "" s'il est admis."""
         role = bonjour["role"]
         if role not in ROLES:
             return f"rôle « {_abreger(role, LONGUEUR_MAX_NOM)} » inconnu (rôles : {', '.join(ROLES)})"
         if role == ROLE_INSTRUCTEUR:
-            cle = bonjour["cle"]
-            if self._cle_instructeur is None:
-                return "aucun poste instructeur n'est prévu par ce serveur"
-            if not isinstance(cle, str) or not secrets.compare_digest(cle.encode("utf-8"),
-                                                                       self._cle_instructeur.encode("utf-8")):
-                return "clé du poste instructeur absente ou fausse : seul le poste ouvert par le serveur a ce rôle"
             if self.instructeur_connecte:
                 return "un poste instructeur est déjà connecté à ce serveur : un seul à la fois"
             return ""
