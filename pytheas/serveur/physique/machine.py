@@ -75,7 +75,8 @@ Deux-temps lent réversible (type = "deux_temps_reversible", KVLCC2 ; séquence 
 - marche : combustible injecté ; stabilisation (duree_stabilisation_s) au régime minimal, puis régime visé (ordre
   borné à [regime_min, MCR] en avant, [regime_min, regime_arriere_max] en arrière) ; la consigne le rejoint à la
   pente de la plage de régime où elle se trouve (temps du constructeur, `plages_manoeuvre`, voir
-  `ParametresDeuxTemps.derivee_consigne`) ; au-dessus de la dernière plage, en montée avant, programme de charge ;
+  `ParametresDeuxTemps.derivee_consigne`) ; au-dessus, en avant, programme de charge (`programme_charge`), à la
+  montée comme à la baisse ;
 - ordre Stop ou de sens opposé : combustible coupé (phase arrêt) ; l'hélice part en moulinet ;
 - départ dans le sens voulu : si l'arbre y tourne déjà au-delà du niveau combustible, combustible aussitôt
   (manœuvre regrettée) ; s'il tourne en sens opposé au-delà du niveau d'air de freinage, attente
@@ -429,8 +430,8 @@ class ParametresDeuxTemps:
     duree_stabilisation: float
     plages: tuple[tuple[float, float, float], ...]  # (début, haut en tr/s ; pente de montée tr/s par s, inf : sans
                                                     # attente), le début d'une plage étant le haut de la précédente
+    programme: tuple[tuple[float, float, float], ...]  # programme de charge en avant, même forme, dernière ouverte
     fraction_descente: float     # descente : temps de la plage multiplié par cette fraction
-    pente_programme: float       # tr/s par seconde, montée avant au-dessus de la dernière plage
     inertie: float               # kg·m²
     frottement: float            # fraction du couple MCR
     K_p: float
@@ -448,16 +449,22 @@ class ParametresDeuxTemps:
         inertie = _nombre(s, "inertie_kg_m2", lieu)
         K_p, K_i = regulateur_PI(inertie, _nombre(s, "regulateur_pulsation_rad_s", lieu),
                                  _nombre(s, "regulateur_amortissement", lieu))
-        # Lignes [bas, haut, temps (s)] du tableau du constructeur, en fraction du régime MCR : pente (haut − bas)/temps,
-        # de la ligne précédente jusqu'à son haut ; temps 0 : sans attente.
-        lignes = [tuple(float(x) for x in ligne) for ligne in s.get("plages_manoeuvre", ())]
+        # Lignes [bas, haut, temps (s)] du tableau du constructeur, en fraction du régime MCR : plages de manœuvre, puis
+        # programme de charge ; pente (haut − bas)/temps, de la ligne précédente jusqu'à son haut ; temps 0 : sans
+        # attente.
+        manoeuvre, programme = ([tuple(float(x) for x in ligne) for ligne in s.get(cle, ())]
+                                for cle in ("plages_manoeuvre", "programme_charge"))
+        lignes = manoeuvre + programme
         hauts = [ligne[1] if len(ligne) == 3 else math.nan for ligne in lignes]
-        if not lignes or not all(len(l) == 3 and 0.0 <= l[0] < l[1] <= 1.0 and l[2] >= 0.0 for l in lignes) \
-                or hauts != sorted(set(hauts)):
-            raise ValueError(f"{lieu} plages_manoeuvre : lignes [bas, haut, temps ≥ 0], 0 ≤ bas < haut ≤ 1, hauts "
-                             "croissants attendus")
-        plages = tuple((debut * n_MCR, haut * n_MCR, (haut - bas) * n_MCR / temps if temps > 0.0 else math.inf)
+        if not manoeuvre or not programme or hauts != sorted(set(hauts)) \
+                or not all(len(l) == 3 and 0.0 <= l[0] < l[1] <= 1.0 and l[2] >= 0.0 for l in lignes):
+            raise ValueError(f"{lieu} plages_manoeuvre et programme_charge : lignes [bas, haut, temps ≥ 0], 0 ≤ bas < "
+                             "haut ≤ 1, hauts croissants d'une liste à l'autre attendus")
+        bandes = tuple((debut * n_MCR, haut * n_MCR, (haut - bas) * n_MCR / temps if temps > 0.0 else math.inf)
                        for debut, (bas, haut, temps) in zip([0.0] + hauts, lignes))
+        plages = bandes[:len(manoeuvre)]
+        debut, _, pente = bandes[-1]
+        programme_avant = bandes[len(manoeuvre):-1] + ((debut, math.inf, pente),)   # dernière ligne ouverte
         fraction_descente = _nombre(s, "fraction_temps_descente", lieu)
         if fraction_descente > 1.0:
             raise ValueError(f"{lieu} fraction_temps_descente : ]0, 1] attendu")
@@ -473,8 +480,7 @@ class ParametresDeuxTemps:
             n_frein=_nombre(s, "fraction_air_freinage", lieu) * n_nominal,
             n_combustible=_nombre(s, "fraction_combustible", lieu) * n_nominal,
             duree_stabilisation=_nombre(s, "duree_stabilisation_s", lieu, bas=None),
-            plages=plages, fraction_descente=fraction_descente,
-            pente_programme=(n_MCR - plages[-1][1]) / _nombre(s, "duree_programme_charge_s", lieu),
+            plages=plages, programme=programme_avant, fraction_descente=fraction_descente,
             inertie=inertie, frottement=_nombre(s, "frottement_fraction_MCR", lieu, bas=None), K_p=K_p, K_i=K_i,
             limiteur=limiteur, air=AirLancement.depuis_toml(s["air_lancement"]),
         )
@@ -494,18 +500,16 @@ class ParametresDeuxTemps:
         return sens * min(max(abs(ordre), self.n_min), maximum)
 
     def derivee_consigne(self, c: float, cible: float, sens: int) -> float:
-        """dc/dt en marche : (cible − c)/TAU_CONSIGNE borné par la pente de la plage où est |c| ; au-dessus de la
-        dernière plage, programme de charge en montée avant, pente de la dernière plage sinon (ESTIME : aucun programme
-        en arrière ni en baisse) ; en descente, pente divisée par fraction_descente. À l'approche d'une plage plus
+        """dc/dt en marche : (cible − c)/TAU_CONSIGNE borné par la pente de la plage où est |c| ; au-dessus des plages
+        de manœuvre, programme de charge en avant, pente de la dernière plage prolongée en arrière (ESTIME) ; en
+        descente, pente divisée par fraction_descente (en avant, programme à l'envers). À l'approche d'une plage plus
         lente, la borne y descend au premier ordre (pente de la plage + distance/TAU_CONSIGNE) : borne continue."""
         a, ecart = sens * c, sens * (cible - c)
-        debut_dessus, pente_haute = self.plages[-1][1], self.plages[-1][2]
-        dessus = self.pente_programme if sens > 0 else pente_haute
-        montee = min(pente + max(debut - a, 0.0) / TAU_CONSIGNE
-                     for debut, haut, pente in self.plages + ((debut_dessus, math.inf, dessus),) if haut > a)
+        _, haut_manoeuvre, pente_haute = self.plages[-1]
+        bandes = self.plages + (self.programme if sens > 0 else ((haut_manoeuvre, math.inf, pente_haute),))
+        montee = min(pente + max(debut - a, 0.0) / TAU_CONSIGNE for debut, haut, pente in bandes if haut > a)
         descente = min((pente / self.fraction_descente + max(a - haut, 0.0) / TAU_CONSIGNE
-                        for debut, haut, pente in self.plages + ((debut_dessus, math.inf, pente_haute),)
-                        if debut < a), default=math.inf)
+                        for debut, haut, pente in bandes if debut < a), default=math.inf)
         return sens * min(max(ecart / TAU_CONSIGNE, -descente), montee)
 
 

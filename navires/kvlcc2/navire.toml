@@ -133,10 +133,10 @@ duree_stabilisation_s = 7.0
 # machine.py : pente (haut − bas)/temps de la ligne précédente jusqu'à son haut (de 55 à 60 % : pente de Full, ESTIME).
 plages_manoeuvre = [[0.25, 0.35, 0.0], [0.35, 0.45, 0.0], [0.45, 0.55, 6.0], [0.60, 0.70, 30.0]]
 fraction_temps_descente = 0.5       # LU, même source : une baisse en moitié moins de temps
-# Programme de charge au-dessus de la dernière plage (70 % du CMCR, même source, LU) jusqu'au MCR : durée de 30 min
-# (MAN, fig. 16.01.08a, LU, de 90 à 100 %), gardée de 70 à 100 % (ESTIME ; WinGD : 47 min au RT-flex58T-E, 36 min au
-# RT-flex50DF). En avant seulement.
-duree_programme_charge_s = 1800.0
+# Programme de charge au-dessus de Full de manœuvre, même tableau, RT-flex58T-E, LU : temps par cran, Full sea 1
+# (92 % du CMCR) 15 min depuis Full de manœuvre (70 %), Full sea 2 (100 %) 32 min depuis Full sea 1 ; même forme que
+# plages_manoeuvre. En avant seulement ; une baisse le suit à l'envers en fraction_temps_descente du temps (LU).
+programme_charge = [[0.70, 0.92, 900.0], [0.92, 1.00, 1920.0]]
 # Inertie totale ramenée à l'arbre (moteur, arbre, hélice, eau entraînée), ESTIME : note § 4.2, calée pour une chute
 # au moulinet en 6 s environ (6S70MC, Mournianakis 2015, § 7.4).
 inertie_kg_m2 = 3.0e6
