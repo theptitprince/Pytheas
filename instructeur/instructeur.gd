@@ -1,9 +1,8 @@
 # ETDEL © 2026 — poste instructeur de Pytheas (J6a) : préparation et suivi de l'exercice, en vérité, sans conduite
 #
 # Application à part (scène instructeur/instructeur.tscn du projet Phileas, exportée en Pytheas-Instructeur.exe),
-# ouverte par le serveur lui-même au démarrage : il lui remet sa clé secrète par un fichier local (--cle-fichier), et
-# seul le client qui la présente obtient le rôle instructeur. Le poste instructeur paramètre et suit l'exercice ; il ne
-# conduit jamais un navire (aucune commande de barre, de machine ni de propulseur ; le serveur refuserait ses ordres).
+# ouverte par le serveur lui-même au démarrage ou lancée seule (sans clé). Le poste instructeur paramètre et suit
+# l'exercice ; il ne conduit jamais un navire (aucune commande de barre, de machine ni de propulseur ; le serveur refuserait ses ordres).
 #
 # Disposition : bandeau en haut (connexion, état de l'exercice, heure de simulation, Lancer, Pause ou Reprise,
 # accélération, Arrêter) ; carte 2D en vérité à gauche (poste/carte_2d.gd, la même que celle de Phileas : tous les
@@ -14,7 +13,7 @@
 # (ajout depuis la bibliothèque, retrait, cap et vitesse initiale, cabine attribuée ; un clic gauche sur la carte place
 # le navire choisi pendant la préparation), navires figés (Libérer) et cabines connectées.
 # 0.13.2 (décisions d'ETDEL) : fermer ce poste n'arrête plus le serveur (l'exercice continue ; le serveur le rouvre sur
-# Entrée dans sa console, avec une nouvelle clé) ; le bouton « Arrêter le serveur » (bandeau, à droite), après
+# Entrée dans sa console) ; le bouton « Arrêter le serveur » (bandeau, à droite), après
 # confirmation, demande l'arrêt du serveur (message arret_serveur) ; le poste se ferme quand le serveur s'arrête à sa
 # demande. Un seul poste instructeur à la fois : un second est refusé par le serveur, et le bandeau le dit. Les
 # scénarios enregistrés vont dans enregistrements/scenarios (jamais dans la bibliothèque, qu'une mise à jour remplace).
@@ -94,7 +93,7 @@
 # la table de la cabine (entrees/touches.gd) : Ctrl + et Ctrl − (ou + et − du pavé) d'un cran (75 % à 200 %), Ctrl 0
 # celle de l'écran ; gardée dans user://affichage.cfg du poste instructeur ; sans effet pendant la saisie dans un champ.
 #
-# Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
+# Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --meteo-essai (ciel à 7/8 et pluie modérée) ; captures : --onglet cabines, ou trafic, environnement (page du panneau
 # de droite), --navire NOM (navire choisi au départ).
@@ -341,8 +340,6 @@ func _ready() -> void:
 	elif arguments.onglet in ["trafic", "environnement"]:
 		choisir_page(PAGE_PNJ if arguments.onglet == "trafic" else PAGE_ENVIRONNEMENT)
 	navire_choisi = arguments.navire
-	if connexion_automatique:
-		client.cle = arguments.lire_cle()
 	for erreur in arguments.erreurs:
 		print("INSTRUCTEUR option ignorée : " + erreur)
 	print("INSTRUCTEUR %s — serveur %s, port TCP %d" % [
