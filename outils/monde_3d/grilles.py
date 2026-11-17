@@ -1,0 +1,373 @@
+# ETDEL © 2026 — grilles d'altitude du monde par tuile z/x/y : champ des maîtres à 5 m, agrégation, base (§ 7.5.1, § 7.12.1)
+"""Grilles d'altitude et de fonds du monde, une par tuile de la fiche du monde (docs/30_monde.md, § 7.5.1, § 7.12.1 ;
+contrat de la pyramide, points 1 et 3) :
+
+    python -m outils.monde_3d.grilles                                  # toutes les tuiles de config/monde.toml
+    python -m outils.monde_3d.grilles --tuile 15/16388/11183 --tuile 13/4096/2796   # ces tuiles seules
+    python -m outils.monde_3d.grilles --tuile ... --controle           # deux passes (mêmes SHA-256) puis contrôles
+
+Sortie : build/monde/tuiles/<z>/<x>/<y>/altitude.bin (float32 petit-boutiste, lignes du Sud vers le Nord) et
+altitude.json (l'en-tête de generer.py, champ pour champ). Rien d'autre n'est écrit.
+- Réseau commun par niveau, en Lambert Manche : maille (i, j) = [i·pas, (i + 1)·pas] × [j·pas, (j + 1)·pas], pas de 5, 10,
+  50 et 200 m aux niveaux 15, 13, 11 et 9. Une tuile possède les mailles dont le centre est dans son contour
+  (pyramide.contour) ; son fichier est le rectangle des mailles qui touchent la boîte de son contour, NaN hors des siennes.
+- Champ à 5 m (F5) : centre dans le contour d'un maître → MNT de ce maître ; sinon premier maître, par rang, dont le MNT
+  couvre la maille ; sinon rien.
+- 15 : F5 tel quel (mêmes octets que le MNT maître), base bilinéaire là où il manque. Une tuile de 15 dont aucune maille
+  ne vient d'un maître n'est pas écrite (§ 7.5.2, règle 5 : elle ne se construit qu'avec son maître ; le 13 y répond).
+- 13, 11, 9 : blocs de 2 × 2, 10 × 10, 40 × 40 mailles de F5 ; centre dans un fond dragué (DRGARE_A, maîtres par rang)
+  → sa cote (ZH du maître − DRVAL1), à plat ; sinon, F5 complet : la majorité dit terre (> PM du coefficient 95) ou eau,
+  égalité → eau, valeur = moyenne des mailles de ce côté ; sinon la base : bilinéaire au 13, moyenne de 2 × 2 et 8 × 8
+  mailles de 25 m au 11 et au 9.
+- Sans source : NaN ; une tuile sans aucune maille sourcée n'est pas écrite ; l'outil liste, par niveau, les tuiles non
+  écrites et les mailles sans source des autres.
+"""
+
+import argparse
+import hashlib
+import json
+import math
+import sys
+import time
+import tomllib
+
+import numpy as np
+import rasterio
+import shapely
+
+from outils.chemins import BUILD, CONFIG, MAITRES
+from outils.monde_3d import pyramide
+from outils.monde_3d.generer import FORMAT, lire_maitre, texte
+
+PAS = {15: 5, 13: 10, 11: 50, 9: 200}   # m, pas confirmés par ETDEL le 17/11/2026 (§ 7.5.1)
+SORTIE = BUILD / "monde" / "tuiles"
+TIRAGE, GRAINE = 2000, 20261117   # contrôle des niveaux 13, 11 et 9 : mailles tirées par niveau, graine fixe
+
+
+def _fiche(nom):
+    with open(CONFIG / "zones" / f"{nom}.toml", "rb") as f:
+        return tomllib.load(f)
+
+
+def _mnt(nom):
+    """(grille float32, ligne 0 au Sud ; x0, y0, x1, y1 ; pas)."""
+    with rasterio.open(MAITRES / nom / "mnt_maitre.tif") as f:
+        assert f.res[0] == f.res[1], nom
+        return f.read(1)[::-1].copy(), tuple(f.bounds), f.res[0]
+
+
+def preparer(zone, monde):
+    """Sources d'une zone de la fiche du monde : MNT des maîtres, contours, fonds dragués, base, F5 et ses agrégats."""
+    S = {"maitres": sorted(zone["maitres"], key=lambda m: monde["maitres"][m])}
+    fiches = {m: _fiche(m) for m in S["maitres"]}
+    pm95 = {fiches[m]["niveaux"]["pm95"] for m in S["maitres"]}
+    assert len(pm95) == 1, f"PM du coefficient 95 différente d'un maître à l'autre : {pm95}"
+    S["pm95"] = pm95.pop()
+    S["mnt"], S["contour"], S["drague"] = {}, {}, []
+    for m in S["maitres"]:
+        z, b, pas = _mnt(m)
+        assert pas == 5 and not np.isnan(z).any() and all(v % 5 == 0 for v in b), (m, b, pas)
+        S["mnt"][m] = (z, b)
+        S["contour"][m] = shapely.Polygon(fiches[m]["emprise"]["contour"])
+        shapely.prepare(S["contour"][m])
+        zh = fiches[m]["niveaux"]["zh"]
+        S["drague"] += [(m, o["id_monde"], o["geometry"], np.float32(zh - o["DRVAL1"]))
+                        for o in lire_maitre(MAITRES / m / "maitre.gpkg")["DRGARE_A"] if o["DRVAL1"] is not None]
+    (nom_base,) = zone["base"]
+    attendu = _fiche(nom_base)["mnt"]["empreinte"]
+    assert hashlib.sha256((MAITRES / nom_base / "mnt_maitre.tif").read_bytes()).hexdigest() == attendu, \
+        "MNT de la base différent de l'empreinte de sa fiche"
+    zb, bb, pb = _mnt(nom_base)
+    assert pb == 25 and not np.isnan(zb).any() and all(v % 200 == 0 for v in bb), (bb, pb)
+    S["base"], S["base64"] = (zb, bb), zb.astype(np.float64)
+    S["base_agr"] = {p: _blocs(S["base64"], p // 25).mean(axis=2).astype(np.float32) for p in (50, 200)}
+
+    # F5 sur la boîte des MNT des maîtres, calée sur 200 m pour que les blocs de tous les niveaux y tombent entiers
+    X0, Y0 = min(S["mnt"][m][1][0] for m in S["maitres"]), min(S["mnt"][m][1][1] for m in S["maitres"])
+    X1, Y1 = max(S["mnt"][m][1][2] for m in S["maitres"]), max(S["mnt"][m][1][3] for m in S["maitres"])
+    X0, Y0, X1, Y1 = (200 * math.floor(X0 / 200), 200 * math.floor(Y0 / 200), 200 * math.ceil(X1 / 200),
+                      200 * math.ceil(Y1 / 200))
+    S["boite"] = (X0, Y0)
+    f5 = np.full((round((Y1 - Y0) / 5), round((X1 - X0) / 5)), np.nan, dtype=np.float32)
+    pris = np.zeros(f5.shape, dtype=bool)
+    for dans_contour in (True, False):   # le contour d'abord, puis le premier MNT qui couvre, par rang
+        for m in S["maitres"]:
+            z, (x0, y0, _, _) = S["mnt"][m]
+            l, c = round((y0 - Y0) / 5), round((x0 - X0) / 5)
+            fen = (slice(l, l + z.shape[0]), slice(c, c + z.shape[1]))
+            libre = ~pris[fen]
+            if dans_contour:
+                xs = x0 + 2.5 + 5 * np.arange(z.shape[1])
+                ys = y0 + 2.5 + 5 * np.arange(z.shape[0])
+                libre &= shapely.contains_xy(S["contour"][m], *np.meshgrid(xs, ys))
+            f5[fen][libre] = z[libre]
+            pris[fen] |= libre
+    S["f5"] = f5
+    S["agr"] = {n: _agreger(S, PAS[n]) for n in (13, 11, 9)}
+    return S
+
+
+def _blocs(a, k):
+    """(R·k, C·k) → (R, C, k·k) : les mailles fines de chaque maille grossière."""
+    R, C = a.shape[0] // k, a.shape[1] // k
+    return a[:R * k, :C * k].reshape(R, k, C, k).transpose(0, 2, 1, 3).reshape(R, C, k * k)
+
+
+def _agreger(S, pas):
+    """Niveau grossier sur la boîte de F5 : fond dragué, sinon majorité terre/eau sur F5 complet, sinon NaN (la base)."""
+    X0, Y0 = S["boite"]
+    b = _blocs(S["f5"].astype(np.float64), pas // 5)
+    complet = ~np.isnan(b).any(axis=2)
+    terre = b > S["pm95"]
+    nt, n = terre.sum(axis=2), b.shape[2]
+    est_terre = 2 * nt > n   # égalité → eau
+    cote = np.where(est_terre[..., None], terre, ~terre)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        moyenne = np.where(cote, b, 0.0).sum(axis=2) / cote.sum(axis=2)
+    sortie = np.where(complet, moyenne, np.nan).astype(np.float32)
+    R, C = sortie.shape
+    xs, ys = np.meshgrid(X0 + pas * (np.arange(C) + 0.5), Y0 + pas * (np.arange(R) + 0.5))
+    fait = np.zeros(sortie.shape, dtype=bool)
+    for _, _, poly, cote_drague in S["drague"]:   # maîtres par rang, puis ordre du maître : le premier l'emporte
+        dedans = ~fait & shapely.contains_xy(poly, xs, ys)
+        sortie[dedans], fait[dedans] = cote_drague, True
+    return sortie
+
+
+def _base(S, pas, i, j):
+    """Base au pas du niveau, mailles (i, j) (tableaux) : bilinéaire au centre (5 et 10 m), moyenne des mailles de 25 m
+    (50 et 200 m) ; NaN hors du MNT de la base."""
+    zb, (bx0, by0, bx1, by1) = S["base"]
+    sortie = np.full(i.shape, np.nan, dtype=np.float32)
+    if pas <= 10:
+        x, y = (i + 0.5) * pas, (j + 0.5) * pas
+        dedans = (x >= bx0) & (x <= bx1) & (y >= by0) & (y <= by1)
+        u, v = (x[dedans] - bx0) / 25 - 0.5, (y[dedans] - by0) / 25 - 0.5
+        c, l = np.clip(np.floor(u).astype(int), 0, zb.shape[1] - 2), np.clip(np.floor(v).astype(int), 0, zb.shape[0] - 2)
+        fx, fy = np.clip(u - c, 0.0, 1.0), np.clip(v - l, 0.0, 1.0)   # bord : valeur de la maille, sans extrapoler
+        z = S["base64"]
+        sortie[dedans] = ((1 - fx) * (1 - fy) * z[l, c] + fx * (1 - fy) * z[l, c + 1]
+                          + (1 - fx) * fy * z[l + 1, c] + fx * fy * z[l + 1, c + 1])
+    else:
+        a = S["base_agr"][pas]
+        c, l = i - round(bx0 / pas), j - round(by0 / pas)
+        dedans = (c >= 0) & (c < a.shape[1]) & (l >= 0) & (l < a.shape[0])
+        sortie[dedans] = a[l[dedans], c[dedans]]
+    return sortie
+
+
+def rectangle(z, x, y):
+    """Contour (shapely), (i0, j0) et taille (colonnes, lignes) du rectangle de mailles de la tuile, et ses mailles."""
+    pas, poly = PAS[z], shapely.Polygon(pyramide.contour(z, x, y))
+    shapely.prepare(poly)
+    xmin, ymin, xmax, ymax = poly.bounds
+    i0, j0 = math.floor(xmin / pas), math.floor(ymin / pas)
+    C, R = math.floor(xmax / pas) - i0 + 1, math.floor(ymax / pas) - j0 + 1
+    i, j = np.meshgrid(i0 + np.arange(C), j0 + np.arange(R))
+    possede = shapely.contains_xy(poly, (i + 0.5) * pas, (j + 0.5) * pas)
+    return poly, i0, j0, C, R, i, j, possede
+
+
+def grille(S, z, x, y):
+    """(valeurs R × C float32 du Sud au Nord, i0, j0, possédées, mailles possédées venues d'un maître)."""
+    pas = PAS[z]
+    _, i0, j0, C, R, i, j, possede = rectangle(z, x, y)
+    mosaique = S["f5"] if z == 15 else S["agr"][z]
+    X0, Y0 = S["boite"]
+    v = np.full((R, C), np.nan, dtype=np.float32)
+    c, l = i - round(X0 / pas), j - round(Y0 / pas)
+    dans = (c >= 0) & (c < mosaique.shape[1]) & (l >= 0) & (l < mosaique.shape[0])
+    v[dans] = mosaique[l[dans], c[dans]]
+    de_maitre = int((possede & ~np.isnan(v)).sum())
+    manque = np.isnan(v)
+    v[manque] = _base(S, pas, i[manque], j[manque])
+    v[~possede] = np.nan
+    return v, i0, j0, possede, de_maitre
+
+
+def produire(S, tuiles):
+    """Écrit les tuiles ; rend {(z, x, y): (écrite, mailles sans source, secondes)}."""
+    bilan = {}
+    for z, x, y in tuiles:
+        t = time.perf_counter()
+        v, i0, j0, possede, de_maitre = grille(S, z, x, y)
+        dossier = SORTIE / str(z) / str(x) / str(y)
+        sans = int((possede & np.isnan(v)).sum())
+        ecrite = (de_maitre > 0) if z == 15 else sans < possede.sum()
+        if ecrite:
+            dossier.mkdir(parents=True, exist_ok=True)
+            (dossier / "altitude.bin").write_bytes(v.astype("<f4").tobytes())
+            (dossier / "altitude.json").write_bytes(texte({
+                "format": FORMAT, "fichier": "altitude.bin", "type": "float32", "boutisme": "petit",
+                "colonnes": v.shape[1], "lignes": v.shape[0], "pas_m": float(PAS[z]),
+                "origine": {"x": i0 * PAS[z], "y": j0 * PAS[z]},
+                "calage": "centre_de_maille", "ordre_lignes": "sud_vers_nord", "unite": "m", "reference": "niveau moyen"}))
+        else:
+            for f in ("altitude.bin", "altitude.json"):
+                (dossier / f).unlink(missing_ok=True)
+        bilan[(z, x, y)] = (ecrite, sans, time.perf_counter() - t)
+    return bilan
+
+
+def _empreintes(tuiles):
+    return {t: hashlib.sha256(b"".join((SORTIE / "/".join(map(str, t)) / f).read_bytes()
+                                       for f in ("altitude.bin", "altitude.json"))).hexdigest() for t in tuiles}
+
+
+def _lire(z, x, y):
+    dossier = SORTIE / str(z) / str(x) / str(y)
+    e = json.loads((dossier / "altitude.json").read_text(encoding="utf-8"))
+    taille = (dossier / e["fichier"]).stat().st_size
+    assert e["colonnes"] * e["lignes"] * 4 == taille, (z, x, y, "taille")
+    assert e["origine"]["x"] % e["pas_m"] == 0 and e["origine"]["y"] % e["pas_m"] == 0 and e["pas_m"] == PAS[z], (z, x, y)
+    return e, np.fromfile(dossier / e["fichier"], "<f4").reshape(e["lignes"], e["colonnes"])
+
+
+def _attendue(S, z, i, j):
+    """Seconde écriture de la règle des niveaux 13, 11 et 9, maille par maille, depuis les MNT, pas depuis F5."""
+    pas = PAS[z]
+    cx, cy = (i + 0.5) * pas, (j + 0.5) * pas
+    for _, _, poly, cote in S["drague"]:
+        if poly.contains(shapely.Point(cx, cy)):
+            return cote
+    k = pas // 5
+    xs, ys = [a.ravel() for a in np.meshgrid(i * pas + 2.5 + 5 * np.arange(k), j * pas + 2.5 + 5 * np.arange(k))]
+    vals = [None] * len(xs)
+    for regle in ("contour", "couvre"):
+        for m in S["maitres"]:
+            zm, (x0, y0, x1, y1) = S["mnt"][m]
+            dedans = (shapely.contains_xy(S["contour"][m], xs, ys) if regle == "contour"
+                      else (xs > x0) & (xs < x1) & (ys > y0) & (ys < y1))
+            for q in np.flatnonzero(dedans):
+                if vals[q] is None:
+                    vals[q] = float(zm[int((ys[q] - y0) // 5), int((xs[q] - x0) // 5)])
+    if all(v is not None for v in vals):
+        haut = [v for v in vals if v > S["pm95"]]
+        bas = [v for v in vals if not v > S["pm95"]]
+        choix = haut if len(haut) > len(bas) else bas
+        return np.float32(math.fsum(choix) / len(choix))
+    zb, (bx0, by0, bx1, by1) = S["base"]
+    if pas == 10:
+        if not (bx0 <= cx <= bx1 and by0 <= cy <= by1):
+            return np.float32(np.nan)
+        u, v = (cx - bx0) / 25 - 0.5, (cy - by0) / 25 - 0.5
+        c = min(max(math.floor(u), 0), zb.shape[1] - 2)
+        l = min(max(math.floor(v), 0), zb.shape[0] - 2)
+        fx, fy = min(max(u - c, 0.0), 1.0), min(max(v - l, 0.0), 1.0)
+        a, b, d, e = (float(zb[l, c]), float(zb[l, c + 1]), float(zb[l + 1, c]), float(zb[l + 1, c + 1]))
+        return np.float32((1 - fx) * (1 - fy) * a + fx * (1 - fy) * b + (1 - fx) * fy * d + fx * fy * e)
+    c0, l0, k = round((i * pas - bx0) / 25), round((j * pas - by0) / 25), pas // 25
+    if c0 < 0 or l0 < 0 or c0 + k > zb.shape[1] or l0 + k > zb.shape[0]:
+        return np.float32(np.nan)
+    return np.float32(math.fsum(float(v) for v in zb[l0:l0 + k, c0:c0 + k].ravel()) / (k * k))
+
+
+def controler(S, zone, ecrites):
+    """Contrôles par assert sur ce qui est écrit dans build/monde/ (tuiles `ecrites`)."""
+    lues = {t: _lire(*t) for t in ecrites}
+    # 1. en-têtes et propriété des mailles dans les fichiers : NaN hors des mailles de la tuile
+    for (z, x, y), (e, g) in lues.items():
+        _, i0, j0, C, R, _, _, possede = rectangle(z, x, y)
+        assert (e["origine"]["x"], e["origine"]["y"], e["colonnes"], e["lignes"]) == (i0 * PAS[z], j0 * PAS[z], C, R)
+        assert np.isnan(g[~possede]).all(), ((z, x, y), "valeur hors des mailles de la tuile")
+    print(f"controle : {len(lues)} en-tetes relus (colonnes x lignes x 4 = taille, origine multiple du pas), "
+          "NaN hors des mailles possedees")
+    # 2. niveau 15 : maille d'un contour = MNT de son maître, au bit près
+    compte = dict.fromkeys(S["maitres"], 0)
+    for (z, x, y), (e, g) in lues.items():
+        if z != 15:
+            continue
+        _, i0, j0, C, R, i, j, possede = rectangle(z, x, y)
+        cx, cy = (i + 0.5) * 5, (j + 0.5) * 5
+        for m in S["maitres"]:
+            zm, (x0, y0, _, _) = S["mnt"][m]
+            dedans = possede & shapely.contains_xy(S["contour"][m], cx, cy)
+            attendu = zm[((cy[dedans] - y0) // 5).astype(int), ((cx[dedans] - x0) // 5).astype(int)]
+            assert g[dedans].tobytes() == attendu.astype("<f4").tobytes(), ((z, x, y), m)
+            compte[m] += int(dedans.sum())
+    print("controle : niveau 15, mailles des contours egales au MNT maitre au bit pres : "
+          + ", ".join(f"{m} {n}" for m, n in compte.items()))
+    # 3. chaque maille d'un niveau à une seule tuile, aucune manquante dans l'union des contours (toutes les tuiles du niveau)
+    for z in (15, 13, 11, 9):
+        pas, rects = PAS[z], [rectangle(z, x, y) for x, y in zone[f"tuiles_{z}"]]
+        I0, J0 = min(r[1] for r in rects), min(r[2] for r in rects)
+        I1, J1 = max(r[1] + r[3] for r in rects), max(r[2] + r[4] for r in rects)
+        nombre, couvert = np.zeros((J1 - J0, I1 - I0), dtype=np.int8), np.zeros((J1 - J0, I1 - I0), dtype=bool)
+        for _, i0, j0, C, R, _, _, possede in rects:
+            nombre[j0 - J0:j0 - J0 + R, i0 - I0:i0 - I0 + C] += possede
+            couvert[j0 - J0:j0 - J0 + R, i0 - I0:i0 - I0 + C] = True
+        union = shapely.union_all([r[0] for r in rects])
+        jj, ii = np.nonzero(couvert & (nombre == 0))
+        trous = shapely.contains_xy(union, (ii + I0 + 0.5) * pas, (jj + J0 + 0.5) * pas).sum()
+        assert nombre.max() <= 1 and trous == 0, (z, int(nombre.max()), int(trous))
+        print(f"controle : niveau {z}, {len(rects)} tuiles, {int(nombre.sum())} mailles chacune a une seule tuile, "
+              "aucune manquante dans l'union des contours")
+    # 4. niveaux 13, 11, 9 : seconde écriture de la règle sur un tirage ; fonds dragués du 13 à leur cote
+    rng = np.random.default_rng(GRAINE)
+    for z in (13, 11, 9):
+        mailles = []
+        for (zz, x, y), (e, g) in lues.items():
+            if zz == z:
+                _, i0, j0, C, R, i, j, possede = rectangle(z, x, y)
+                ll, cc = np.nonzero(possede)
+                mailles += [(i0 + c, j0 + l, g[l, c]) for l, c in zip(ll.tolist(), cc.tolist())]
+        if not mailles:
+            continue
+        tirees = rng.choice(len(mailles), size=min(TIRAGE, len(mailles)), replace=False)
+        for q in tirees:
+            i, j, ecrit = mailles[q]
+            attendu = _attendue(S, z, i, j)
+            assert np.float32(ecrit).tobytes() == attendu.tobytes(), (z, i, j, ecrit, attendu)
+        print(f"controle : niveau {z}, {len(tirees)} mailles tirees sur {len(mailles)} recalculees, egales au bit pres")
+    n = 0
+    for (z, x, y), (e, g) in lues.items():
+        if z != 13:
+            continue
+        _, i0, j0, C, R, i, j, possede = rectangle(z, x, y)
+        cx, cy, fait = (i + 0.5) * 10, (j + 0.5) * 10, ~possede
+        for _, ident, poly, cote in S["drague"]:   # le premier fond dragué qui contient le centre donne la cote
+            dedans = ~fait & shapely.contains_xy(poly, cx, cy)
+            assert (g[dedans] == cote).all(), ((z, x, y), ident)
+            fait |= dedans
+            n += int(dedans.sum())
+    print(f"controle : niveau 13, {n} mailles dans un fond drague, a sa cote")
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--tuile", action="append", default=[], help="z/x/y (répétable) : ces tuiles seules")
+    ap.add_argument("--controle", action="store_true", help="deux passes (mêmes SHA-256), puis contrôles par assert")
+    a = ap.parse_args()
+    demandees = {tuple(int(v) for v in t.split("/")) for t in a.tuile}
+    monde = pyramide.lire_monde()
+    inconnues = demandees - {(n, x, y) for zone in monde["zones"] for n in (15, 13, 11, 9) for x, y in zone[f"tuiles_{n}"]}
+    assert not inconnues, f"tuiles hors de la fiche du monde : {sorted(inconnues)}"
+    for zone in monde["zones"]:
+        listees = [(z, x, y) for z in (15, 13, 11, 9) for x, y in zone[f"tuiles_{z}"]]
+        tuiles = [t for t in listees if not demandees or t in demandees]
+        t0 = time.perf_counter()
+        S = preparer(zone, monde)
+        print(f"zone {zone['nom']} : sources preparees en {time.perf_counter() - t0:.1f} s ; maitres {S['maitres']}, "
+              f"PM95 {S['pm95']} m, {len(S['drague'])} fonds dragues")
+        bilan = produire(S, tuiles)
+        for z in (15, 13, 11, 9):
+            de = {t: b for t, b in bilan.items() if t[0] == z}
+            if not de:
+                continue
+            non = [f"{x}/{y}" for (_, x, y), b in de.items() if not b[0]]
+            sans = {f"{x}/{y}": b[1] for (_, x, y), b in de.items() if b[0] and b[1]}
+            duree = sum(b[2] for b in de.values())
+            print(f"niveau {z} : {len(de) - len(non)} ecrites, {len(non)} non ecrites {non} ; "
+                  f"mailles sans source {sans or 0} ; {duree:.1f} s ({duree / len(de):.2f} s par tuile)")
+        if a.controle:
+            ecrites = [t for t, b in bilan.items() if b[0]]
+            premiere = _empreintes(ecrites)
+            produire(S, tuiles)
+            assert _empreintes(ecrites) == premiere, "deux passes, octets differents"
+            print(f"controle : deux passes de suite, memes SHA-256 sur {len(ecrites)} tuiles")
+            controler(S, zone, ecrites)
+
+
+if __name__ == "__main__":
+    main()
