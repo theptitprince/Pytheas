@@ -288,6 +288,27 @@ large = "telechargements/shom_homonim_atlantique"
 # Pub 191 (capture du 07/12/2024). Amers, bâti et bibliothèque (étape 7) : clés à ajouter avec elle. À prendre : vues
 # du plan du SHOM au niveau 10 (§ 7.4.2), qui feront l'image de [fonds.carte] à l'étape 4.
 
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) dont une donnée est entrée au maître, au MNT maître, ou l'a contrôlée ;
+# attribution et licence sont celles du registre. Relevé le 17/11/2026 sur [sources], [niveaux], [fonds.carte] et les
+# SORIND du maître (OSM, BD ORTHO 20 cm, LiDAR HD, Litto3D, carte du SHOM) ; la fiche n'a ni [habillage], ni
+# [navigation], ni [terre] : aucun balisage, épave, amer, pub 114 ou pub 191 n'est entré au maître.
+registre = [
+    "osm_extrait_baie_de_seine",       # [sources].osm : trait de côte, plans d'eau, digues (SORIND « OSM way/… »)
+    "ign_lidar_hd_seine_estuaire",     # [sources].relief : relief, cotes des ouvrages (SORIND « IGN LiDAR HD »)
+    "ign_bd_ortho_seine_estuaire",     # [sources].ortho_20cm : relevés de la fiche (SORIND « IGN BD ORTHO 20 cm »)
+    "ign_decor_baie_de_seine",         # [sources].ortho, .relief_large : BD ORTHO, RGE ALTI hors du patch
+    "shom_litto3d_nhdf",               # [sources].fonds : estran et petits fonds (SORIND « SHOM-IGN Litto3D 2016-2018 »)
+    "shom_homonim_atlantique",         # [sources].large : fonds du large et du chenal
+    "shom_ram",                        # [niveaux] : rattachement des sources au niveau moyen
+    "copernicus_maree",                # [niveaux].zh, .pm95 : surfaces des scénarios de marée (maree/ZH.f32, PM95.f32)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : nommées ici, jamais diffusées.
+autres = [
+    "SHOM, carte marine raster de la Seine, estuaire (service RasterMarine d'Esri France), vues du 15/11/2026, niveau 10 (1 m par pixel) et niveau 8 (5 m par pixel) : fonds, étendues draguées, sondes et isobathes de la carte ; non diffusée",
+]
+
 [relief]
 # Boîte du relief téléchargé, en mètres Lambert Manche : les terres du contour (OSM) et ses digues (surfaces et lignes
 # OSM, avec leurs prolongements vus sur la BD ORTHO) élargies de 100 m, arrondies à 10 m ; pas en mètres. Elle prend

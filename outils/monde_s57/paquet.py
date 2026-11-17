@@ -21,6 +21,10 @@ inexact, recette non conforme (§ 7.10 : une zone n'est livrée que si ses contr
 Le monde en pyramide (§ 7.5.2, 7.11.3) : `python -m outils.monde_s57.paquet --monde [--controle]` écrit les cellules de
 tous les maîtres de config/monde.toml dans un seul dossier, build/monde/ecdis/ENC_ROOT, avec le CATALOG.031 ; le FIDN de
 chaque objet porte le rang de son maître (§ 7.3.7). Un maître dont les dérivés manquent est listé, avec son motif.
+Il écrit aussi, à la racine de build/monde/ (§ 7.12.1, « Racine du monde ») : mentions.md (union des tables [mentions] des
+maîtres ; un maître sans table, un jeu absent du registre arrêtent), puis, le manifeste scellé, paquet.json (format 2 :
+monde, date, version du manifeste, verdict de la recette, cellules et éditions). Ordre de production : grilles, monde,
+donnees_moteur --monde, puis paquet --monde en dernier (build/monde/monde.json d'abord, sinon arrêt).
 """
 
 import argparse
@@ -34,7 +38,7 @@ from pathlib import Path
 import pyogrio
 from pytheas.outils import iso8211, lecteur_s57
 
-from outils.chemins import BUILD, CONFIG, MAITRES, REGISTRE
+from outils.chemins import BUILD, CONFIG, MAITRES, RACINE, REGISTRE
 from outils.monde_s57.derives import bandes, sortie_derives
 from outils.monde_s57.exporteur import FIDN_RANG, catalogue, dossier, exporter, nom_cellule, raccords
 
@@ -46,11 +50,16 @@ def _fichiers(racine: Path, sauf: str = "") -> dict[str, dict]:
             for p in sorted(racine.rglob("*")) if p.is_file() and p.name != sauf}
 
 
+def _registre() -> dict[str, dict]:
+    """Registre des sources (§ 7.4.3) : {jeu: ligne}."""
+    with open(REGISTRE, newline="", encoding="utf-8") as f:
+        return {ligne["jeu"]: ligne for ligne in csv.DictReader(f)}
+
+
 def mentions(zone: str, fiche: dict) -> str:
     """Mentions de source de la zone : attribution et licence, au registre, de chaque jeu que nomme la fiche (un jeu
     absent du registre arrête), puis les sources hors registre qu'elle nomme."""
-    with open(REGISTRE, newline="", encoding="utf-8") as f:
-        registre = {ligne["jeu"]: ligne for ligne in csv.DictReader(f)}
+    registre = _registre()
     lignes = sorted({(registre[jeu]["attribution"], registre[jeu]["licence"]) for jeu in fiche["mentions"]["registre"]})
     return "\n".join([
         f"<!-- ETDEL © 2026 — mentions de source de la zone {zone}, écrites par outils/monde_s57/paquet.py -->",
@@ -169,17 +178,164 @@ def _comparer_a_l_edition(cellule: dict) -> str:
     return f"identique à l'édition, au FIDN près : {objets} objets, {vecteurs} vecteurs"
 
 
-def monde(controle: bool = False) -> None:
-    """Cellules du monde (config/monde.toml) dans build/monde/ecdis/ENC_ROOT ; `controle` : contrôles du monde."""
-    enc = BUILD / "monde" / "ecdis" / "ENC_ROOT"
+def _fiches_maitres() -> tuple[str, dict[str, dict]]:
+    """(nom du monde, {maître: fiche}) de config/monde.toml, dans l'ordre des rangs."""
+    monde = tomllib.loads((CONFIG / "monde.toml").read_text(encoding="utf-8"))
+    return monde["monde"], {m: tomllib.loads((CONFIG / "zones" / f"{m}.toml").read_text(encoding="utf-8"))
+                            for m, _ in sorted(monde["maitres"].items(), key=lambda mr: mr[1])}
+
+
+def mentions_monde(monde: str, fiches: dict[str, dict]) -> str:
+    """Mentions de source du monde : union des jeux du registre de tous les maîtres (attribution et licence, triées,
+    sans doublon ; un jeu absent du registre arrête), puis de leurs sources hors registre, dans l'ordre des rangs. Un
+    maître sans table [mentions] arrête."""
+    sans = [m for m, fiche in fiches.items() if "mentions" not in fiche]
+    if sans:
+        raise SystemExit(f"maîtres sans table [mentions] : {', '.join(sans)}")
+    registre = _registre()
+    inconnus = sorted({jeu for fiche in fiches.values() for jeu in fiche["mentions"]["registre"]} - set(registre))
+    if inconnus:
+        raise SystemExit(f"jeux absents du registre des sources : {', '.join(inconnus)}")
+    lignes = sorted({(registre[jeu]["attribution"], registre[jeu]["licence"])
+                     for fiche in fiches.values() for jeu in fiche["mentions"]["registre"]})
+    autres = list(dict.fromkeys(a for fiche in fiches.values() for a in fiche["mentions"].get("autres", [])))
+    return "\n".join([
+        f"<!-- ETDEL © 2026 — mentions de source du monde {monde}, écrites par outils/monde_s57/paquet.py -->",
+        f"# Mentions de source — {monde.capitalize()}", "", "Ne pas utiliser pour la navigation.", "",
+        "| Attribution | Licence |", "| --- | --- |", *(f"| {a} | {licence} |" for a, licence in lignes), "",
+        "Sources hors du registre, non ouvertes ou seulement consultées :", "",
+        *(f"- {autre}" for autre in autres), "",
+        "## Références", "",
+        "- Documents utilisés : fiches des maîtres " + ", ".join(f"`config/zones/{m}.toml`" for m in fiches)
+        + " (table `[mentions]`) ; fiche du monde `config/monde.toml` ; registre des sources `sources/registre.csv`.",
+        "- Documents utiles : `docs/30_monde.md`, § 7.4 (sources), § 7.8.1 (étape 12) et § 7.12.1 (racine du monde).", ""])
+
+
+def _dossiers_sans_jeu(maitre: str, fiche: dict) -> list[str]:
+    """Dossiers de sources/telechargements/ que nomme [sources] de la fiche et qu'aucun jeu de sa table [mentions]
+    (colonne `fichiers` du registre) ni aucune de ses sources hors registre n'explique."""
+    registre = _registre()
+
+    def racine(motif: str) -> tuple[str, ...]:   # dossier d'un motif : avant le premier joker, ou parent d'un fichier nommé
+        morceaux = motif.split("/")
+        return next((tuple(morceaux[:i]) for i, m in enumerate(morceaux) if set("*?[") & set(m)), tuple(morceaux[:-1]))
+
+    def chemins(valeur):
+        if isinstance(valeur, str):
+            yield valeur
+        elif isinstance(valeur, list):
+            for v in valeur:
+                yield from chemins(v)
+        elif isinstance(valeur, dict):
+            for v in valeur.values():
+                yield from chemins(v)
+
+    racines = [racine(registre[jeu]["fichiers"]) for jeu in fiche["mentions"]["registre"]]
+    autres = fiche["mentions"].get("autres", [])
+    manque = []
+    for chemin in dict.fromkeys(chemins(fiche.get("sources", {}))):
+        if not chemin.startswith("telechargements/"):
+            continue
+        parties = tuple(chemin.split("/")[1:])
+        if not any(r == parties[:len(r)] or parties == r[:len(parties)] for r in racines) \
+                and not any(chemin.removeprefix("telechargements/") in a for a in autres):
+            manque.append(f"{maitre} : {chemin}")
+    return manque
+
+
+def _ecrire_racine(cellules: list[dict]) -> None:
+    """À la racine de build/monde/ : mentions.md, manifeste scellé (cellules et mentions dedans), puis paquet.json."""
+    racine = BUILD / "monde"
+    nom, fiches = _fiches_maitres()
+    (racine / "mentions.md").write_text(mentions_monde(nom, fiches), encoding="utf-8", newline="\n")
+    from outils.monde_3d import generer
+    generer.sceller(racine)
+    lues = {c["chemin"].stem: (c["maitre"], lecteur_s57.lire(c["chemin"])) for c in cellules}
+    # shortcut: la recette du monde (tâche 9) n'existe pas encore : verdict null tant que build/recette/<monde>/rapport.md
+    # manque ; à lever quand elle écrit ce rapport (même lecture que le paquet de zone).
+    rapport = BUILD / "recette" / nom / "rapport.md"
+    verdict = rapport.read_text(encoding="utf-8").splitlines()[1].lstrip("# ") if rapport.exists() else None
+    date = max(c.date for _, c in lues.values())
+    (racine / "paquet.json").write_text(json.dumps({
+        "format": 2, "monde": nom, "date": f"{date[:4]}-{date[4:6]}-{date[6:]}",
+        "version": json.loads((racine / "manifeste.json").read_text(encoding="utf-8"))["version"], "recette": verdict,
+        "cellules": {n: {"maitre": m, "edition": int(c.edition)} for n, (m, c) in sorted(lues.items())}},
+        ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+
+
+def _produire(enc: Path) -> tuple[list[dict], dict[str, str]]:
+    """Une passe : cellules, puis racine du monde (mentions, manifeste, paquet.json)."""
     cellules, absents = _cellules_monde(enc)
+    _ecrire_racine(cellules)
+    return cellules, absents
+
+
+def _controler_racine(cellules: list[dict]) -> None:
+    """mentions.md, paquet.json et manifeste de build/monde/ ; assert sinon."""
+    def ok(condition, libelle: str) -> None:
+        assert condition, libelle
+        print("  ok :", libelle)
+
+    from outils.monde_3d import generer
+    racine = BUILD / "monde"
+    nom, fiches = _fiches_maitres()
+    registre = _registre()
+    # Ancien chemin, mêmes octets : mentions de zone d'une fiche à l'ancien découpage, lues en place dans Pytheas.
+    pytheas = next(p for p in RACINE.parents if (p / "Pytheas" / "monde").is_dir()) / "Pytheas" / "monde"
+    for zone in ("le_havre", "port_2000"):
+        fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
+        ok(mentions(zone, fiche).encode("utf-8") == (pytheas / zone / "mentions.md").read_bytes(),
+           f"mentions({zone}) : mêmes octets que Pytheas\\monde\\{zone}\\mentions.md")
+    # mentions.md : une ligne par jeu de chaque maître, et chaque dossier de téléchargement expliqué.
+    texte = (racine / "mentions.md").read_text(encoding="utf-8")
+    jeux = {jeu for fiche in fiches.values() for jeu in fiche["mentions"]["registre"]}
+    ok(all(f"| {registre[j]['attribution']} | {registre[j]['licence']} |" in texte.splitlines() for j in jeux),
+       f"mentions.md : attribution et licence du registre des {len(jeux)} jeux des {len(fiches)} maîtres")
+    ok(all(a in texte for fiche in fiches.values() for a in fiche["mentions"].get("autres", [])),
+       "mentions.md : les sources hors registre de chaque maître")
+    manque = [d for m, fiche in fiches.items() for d in _dossiers_sans_jeu(m, fiche)]
+    ok(not manque, "dossiers de sources/telechargements/ de chaque [sources] : un jeu de [mentions] ou `autres` les "
+                   "explique" + (f" ; sans : {manque}" if manque else ""))
+    # paquet.json : version, cellules, absent du manifeste.
+    paquet = json.loads((racine / "paquet.json").read_text(encoding="utf-8"))
+    version = json.loads((racine / "manifeste.json").read_text(encoding="utf-8"))["version"]
+    ok(paquet["format"] == 2 and paquet["monde"] == nom and paquet["version"] == version
+       == json.loads((racine / "monde.json").read_text(encoding="utf-8"))["version"],
+       f"paquet.json : format 2, monde {nom}, version {version} = celle de manifeste.json et de monde.json")
+    enc = racine / "ecdis" / "ENC_ROOT"
+    relues = {p.stem: lecteur_s57.lire(p) for p in sorted(enc.glob("*.000"))}
+    maitres = {c["chemin"].stem: c["maitre"] for c in cellules}
+    ok(paquet["cellules"] == {n: {"maitre": maitres[n], "edition": int(c.edition)} for n, c in relues.items()},
+       f"paquet.json : cellules = les .000 de ENC_ROOT et eux seuls ({len(relues)}), maître et édition relue de chacune")
+    date = max(c.date for c in relues.values())
+    ok(paquet["date"] == f"{date[:4]}-{date[4:6]}-{date[6:]}", f"paquet.json : date {paquet['date']} = la plus récente "
+                                                              "des cellules")
+    manifeste = json.loads((racine / "manifeste.json").read_text(encoding="utf-8"))["fichiers"]
+    ok("paquet.json" not in manifeste and "mentions.md" in manifeste and "ecdis/ENC_ROOT/CATALOG.031" in manifeste
+       and all(f"ecdis/ENC_ROOT/{n}.000" in manifeste for n in relues),
+       "paquet.json absent du manifeste ; mentions.md et ecdis/ dedans")
+    generer.controler_manifeste(racine, ok)
+
+
+def monde(controle: bool = False) -> None:
+    """Cellules du monde (config/monde.toml) dans build/monde/ecdis/ENC_ROOT, puis mentions.md, manifeste scellé et
+    paquet.json à la racine ; `controle` : contrôles du monde."""
+    racine = BUILD / "monde"
+    if not (racine / "monde.json").exists():
+        raise SystemExit("build/monde/monde.json absent : lancer d'abord `python -m outils.monde_3d.donnees_moteur "
+                         "--monde` (grilles, monde, donnees_moteur --monde, puis paquet --monde)")
+    enc = racine / "ecdis" / "ENC_ROOT"
+    cellules, absents = _produire(enc)
     for maitre, motif in absents.items():
         print(f"Maître {maitre} : aucune cellule, {motif}")
     if controle:
-        octets = {c["chemin"].name: c["chemin"].read_bytes() for c in cellules}
-        deuxieme, _ = _cellules_monde(enc)
-        assert octets == {c["chemin"].name: c["chemin"].read_bytes() for c in deuxieme}, "deux passes, octets différents"
-        print(f"  ok : deux passes, mêmes octets ({len(octets)} cellules)")
+        racine_fichiers = ("mentions.md", "paquet.json", "manifeste.json", "monde.json")
+        octets = {c["chemin"].name: c["chemin"].read_bytes() for c in cellules} | {
+            n: (racine / n).read_bytes() for n in racine_fichiers}
+        deuxieme, _ = _produire(enc)
+        assert octets == {c["chemin"].name: c["chemin"].read_bytes() for c in deuxieme} | {
+            n: (racine / n).read_bytes() for n in racine_fichiers}, "deux passes, octets différents"
+        print(f"  ok : deux passes, mêmes octets ({len(cellules)} cellules, {', '.join(racine_fichiers)})")
         # Relues par GDAL (les contrôles de l'exporteur, avec le rang, ont passé à l'export) et comparées à l'édition.
         lnam = {}
         for c in cellules:
@@ -201,13 +357,8 @@ def monde(controle: bool = False) -> None:
             raccords(enc)
         except AssertionError as ecart:
             print(f"  raccords : {ecart}")
-    if (BUILD / "monde" / "monde.json").exists():
-        from outils.monde_3d import generer
-        generer.sceller(BUILD / "monde")
-        print("Manifeste du monde scellé.")
-    else:
-        print("build/monde/monde.json absent : manifeste non scellé.")
-    print(f"Monde : {len(cellules)} cellules dans {enc}")
+        _controler_racine(cellules)
+    print(f"Monde : {len(cellules)} cellules dans {enc} ; mentions.md, manifeste scellé et paquet.json écrits.")
 
 
 if __name__ == "__main__":

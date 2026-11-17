@@ -1249,7 +1249,7 @@ def sceller(racine: Path) -> None:
         return {"taille": len(octets), "sha256": hashlib.sha256(octets).hexdigest()}
 
     chemins = {f.relative_to(racine).as_posix() for f in racine.rglob("*") if f.is_file()}
-    fichiers = {chemin: empreinte(chemin) for chemin in sorted(chemins - {"manifeste.json", "monde.json"})}
+    fichiers = {chemin: empreinte(chemin) for chemin in sorted(chemins - {"manifeste.json", "monde.json", "paquet.json"})}
     monde = json.loads((racine / "monde.json").read_text(encoding="utf-8")) | {"version": version_monde(fichiers)}
     (racine / "monde.json").write_bytes(texte(monde))
     fichiers = dict(sorted((fichiers | {"monde.json": empreinte("monde.json")}).items()))
@@ -1261,7 +1261,7 @@ def controler_manifeste(racine: Path, ok) -> None:
     """Manifeste relu et comparé aux fichiers de `racine`, relus eux aussi ; `ok` : celui d'un contrôle."""
     manifeste = json.loads((racine / "manifeste.json").read_text(encoding="utf-8"))
     presents = {f.relative_to(racine).as_posix(): f.read_bytes() for f in racine.rglob("*")
-                if f.is_file() and f != racine / "manifeste.json"}
+                if f.is_file() and f not in (racine / "manifeste.json", racine / "paquet.json")}
     fichiers = manifeste["fichiers"]
     ok(set(fichiers) == set(presents) and list(fichiers) == sorted(fichiers)
        and all(e == {"taille": len(presents[c]), "sha256": hashlib.sha256(presents[c]).hexdigest()}
