@@ -60,6 +60,36 @@ func _initialize() -> void:
 	_verifier((_p.preparation["navires"] as Array).all(func(nv: Dictionary) -> bool: return not str(nv["cabine"]).is_empty()),
 			"aucun navire sans cabine")
 	_verifier(_p.notes.size() == 2 and "en attente de cabine (Cabine 2)" in _p.notes[0], "notifications d'office : %s" % [_p.notes])
+	# Pose : décalée vers l'Est (e), 2 × 300 m (longueur par défaut) d'écart entre navires, même n.
+	var es: Array = (_p.preparation["navires"] as Array).map(func(nv: Dictionary) -> float: return nv["e"])
+	_verifier(is_equal_approx(es[1] - es[0], 600.0) and is_equal_approx(es[2] - es[1], 600.0) and 			(_p.preparation["navires"] as Array).all(func(nv: Dictionary) -> bool: return is_equal_approx(nv["n"], 1000.0)),
+			"navires ajoutés de suite : décalés vers l'Est, écart suffisant : %s" % [es])
+	var libre := _p._pose_libre(Vector2(1000.0, 2000.0), "kvlcc2")
+	_verifier(is_equal_approx(libre.y, 3800.0), "pose : premier point libre %s" % [libre])
+	# Dépôt refusé : le navire revient, motif notifié ; accepté : il reste.
+	var nv1: Dictionary = (_p.preparation["navires"] as Array)[0]
+	_p._depot = {"nom": nv1["nom"], "avant": Vector2(1000.0, 2000.0), "apres": Vector2(5.0, 6.0)}
+	nv1["n"] = 5.0
+	nv1["e"] = 6.0
+	var publiee := Protocole.Salle.new()
+	publiee.preparation = Protocole.Preparation.new()
+	var pn := Protocole.NavirePrepare.new()
+	pn.nom = nv1["nom"]
+	pn.n = 5.0
+	pn.e = 6.0
+	pn.motif = "contact au départ"
+	publiee.preparation.navires.append(pn)
+	_p.notes.clear()
+	_p._verifier_depot(publiee)
+	_verifier(nv1["n"] == 1000.0 and nv1["e"] == 2000.0 and _p.notes.size() == 1 and "déplacement annulé" in _p.notes[0] 			and "contact au départ" in _p.notes[0], "dépôt refusé : retour à la position d'avant, motif notifié : %s" % [_p.notes])
+	nv1["n"] = 5.0
+	nv1["e"] = 6.0
+	pn.motif = ""
+	_p._depot = {"nom": nv1["nom"], "avant": Vector2(1000.0, 2000.0), "apres": Vector2(5.0, 6.0)}
+	_p._verifier_depot(publiee)
+	_verifier(nv1["n"] == 5.0 and _p._depot.is_empty(), "dépôt accepté : le navire reste")
+	nv1["n"] = 1000.0
+	nv1["e"] = 2000.0
 	# Échange : le troisième prend Cabine 1, le premier prend Cabine 3.
 	_p.navire_choisi = (_p.preparation["navires"] as Array)[2]["nom"]
 	_p._remplir_cabines("Cabine 3")
