@@ -445,7 +445,8 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         if choisis is not None:         # 0.15.1 : propulseurs en service, au choix (deux propulseurs ou plus)
             supplements["choisis"] = choisis
 
-    vitesse_surface = _vitesse_surface(env, etat, modele)
+    u_eau, v_eau = _vitesses_eau(env, etat, modele)
+    vitesse_surface = math.hypot(u_eau, v_eau)
     dimensions = navire.donnees["dimensions"]
     fond = grandeurs_fond(env.hauteurs_eau, vitesse_surface, 0.0, float(dimensions["d"]),
                           coefficient_bloc(navire.donnees)) if math.isfinite(vitesse_surface) else None
@@ -463,6 +464,7 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         "vitesse_fond": _fini(vitesse_fond),
         "route_fond": route_fond,
         "vitesse_surface": _fini(vitesse_surface),
+        "u_eau": _fini(u_eau),      # u_r signée (> 0 en avant) : sens de la vitesse surface du conning de la tout-en-un
         "v_avant": _fini(v + r * demi_longueur),
         "v_arriere": _fini(v - r * demi_longueur),
         **roulis,
@@ -658,18 +660,8 @@ def _pas_variable(navire: NavireExercice, commandes: Commandes, actionneurs: np.
 
 
 def _vitesse_surface(env: EnvironnementLocal, etat: EtatNavire, modele: Any = None) -> float:
-    """Norme de (u_r, v_r) : vitesse fond moins le courant au milieu, dans le repère des vitesses du navire (§ 5.2 ;
-    repère horizontal en 3DDL et 4DDL, `integrateur.angles_repere`, comme l'intégrateur)."""
-    courant = env.courant_milieu
-    u, v = float(etat.nu[0]), float(etat.nu[1])
-    if np.any(courant != 0.0):
-        if not np.all(np.isfinite(etat.eta[3:6])):
-            return math.nan     # calcul divergent : sans attitude, le courant n'a pas d'expression repère navire
-        angles = (angles_repere(modele, etat.eta) if hasattr(modele, "repere_horizontal")
-                  else (etat.eta[3], etat.eta[4], etat.eta[5]))
-        nu_c = matrice_rotation(*angles).T @ courant
-        u, v = u - float(nu_c[0]), v - float(nu_c[1])
-    return math.hypot(u, v)
+    """Norme de (u_r, v_r) : vitesse relative à l'eau (§ 5.2 ; repère des vitesses du navire, voir `_vitesses_eau`)."""
+    return math.hypot(*_vitesses_eau(env, etat, modele))
 
 
 def _alertes(exercice: Exercice, navire: NavireExercice, n: float, e: float, psi_g: float) -> list[str]:

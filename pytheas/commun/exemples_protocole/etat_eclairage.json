@@ -78,6 +78,7 @@
         "statut": "",
         "tangage": 0.0,
         "u": 0.0,
+        "u_eau": null,
         "v": 0.0,
         "v_arriere": null,
         "v_avant": null,
