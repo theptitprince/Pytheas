@@ -1089,6 +1089,277 @@ maquette_port_service = [606700.0, 489850.0, 25.0, 607230.0, 489972.0, 3.0]
 maquette_terminal = [606500.0, 490700.0, 25.0, 607500.0, 490850.0, 20.0]
 # Vers le large depuis l'appontement : du carrefour vers la tête de la digue.
 maquette_digue_depuis_appontement = [605740.0, 491700.0, 25.0, 604757.0, 491240.0, 10.0]
+# Étape 6. Alignement : du départ du scénario de la maquette vers le feu antérieur (SHOM FR000002603200001, foyer
+# 112,99 + 3,24 = 116,2 m NM ; le postérieur est 433 m derrière, au 127,5° vrai). Entrée : œil sur l'axe 800 m avant le
+# travers de A26 (rouge, 281 m à bâbord) et A25 (verte, 263 m à tribord), cible le travers. Appontement : ducs-d'Albe
+# d'accostage du SHOM et plates-formes d'amarrage de la passerelle Sud, vus du Sud-Ouest et du Sud-Est.
+navigation_alignement = [602554.6, 492137.7, 25.0, 607263.0, 488667.7, 116.2]
+navigation_entree = [603604.1, 491365.0, 25.0, 604247.7, 490889.8, 0.0]
+navigation_appontement_sud_ouest = [605550.0, 491300.0, 25.0, 605740.0, 491560.0, 8.0]
+navigation_appontement_sud_est = [605950.0, 491350.0, 25.0, 605760.0, 491580.0, 8.0]
+
+[navigation]
+# Étape 6 (§ 7.8.1) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources (clés : en tête de l'outil et
+# dans config/zones/le_havre.toml). Positions et attributs du balisage : SHOM, Balisage maritime (§ 7.4.1) ; attributs
+# comparés à OpenSeaMap ; épaves et obstructions : SHOM (CC BY-SA 4.0, usage interne). Carte de contrôle : celle de la
+# collection d'ETDEL recalée ([fonds.carte].source, 6,2 m par pixel), lectures marquées `# lu sur la carte`.
+# PM de vives-eaux réelle, m au-dessus du niveau moyen : référence des hauteurs des sources (RAM 2025, site « Le
+# Havre-Antifer (Terminal pétrolier) » : PMVE 8,10 − NM 4,87). Hauteur du monde = hauteur source − 0,01 m.
+pm_carte = 3.23
+date_ortho = "20261115"   # BD ORTHO à 20 cm ([sources].ortho_20cm), date du téléchargement
+# Alignement d'entrée à 127,5° (Pub 114 n° 8727 et 8727.1 : 127°30', feux à 430 m) : route recommandée et ligne de
+# navigation du SHOM (Réglementation de la navigation, RECTRC FR000003327900003 : CATTRK 1, ORIENT 127,5, TRAFIC 4 ;
+# NAVLNE FR000003327800003, CATNAV 3, « Les deux feux directionnels alignés à 127,5° », dont les sommets sont les deux
+# feux du Balisage maritime à 5 cm près et le bout Est de la route) ; feux : identifiants SHOM de leurs balises (CATLIT
+# 1,4,12 et 1,4,13). Relèvement vrai mesuré d'un feu à l'autre : contrôlé par l'outil. Les deux feux sont 650 et 990 m
+# hors du contour, au Sud du rectangle des tuiles.
+alignement = { rectrc = "FR000003327900003", navlne = "FR000003327800003", feu_avant = "FR000002603200001", feu_arriere = "FR000002603400001" }
+
+# Aides hors du contour admises (décision d'ETDEL du 15/11/2026) : identifiant SHOM du support, de chacun de ses feux
+# et de son voyant, puis le motif. A19 et A20 sont hors du rectangle des tuiles (pas de fond lu, § 7.8.5), A21 et A22
+# dedans ; les deux feux de l'alignement hors du rectangle ; le phare dedans. Provisoire : elles rentreront dans les
+# patchs suivants (base, chenal).
+[navigation.hors_patch]
+"FR000003784000001" = "A19, bouée du chenal au large de la coupe (hors du rectangle)"
+"FR000003784300001" = "A19 : feu"
+"FR000003784400001" = "A19 : voyant"
+"FR000003784600001" = "A20, bouée du chenal au large de la coupe (hors du rectangle)"
+"FR000003784900001" = "A20 : feu"
+"FR000003785000001" = "A20 : voyant"
+"FR000003785200001" = "A21, bouée du chenal au large de la coupe"
+"FR000003785500001" = "A21 : feu"
+"FR000003785600001" = "A21 : voyant"
+"FR000003785800001" = "A22, bouée du chenal au large de la coupe"
+"FR000003786100001" = "A22 : feu"
+"FR000003786200001" = "A22 : voyant"
+"FR000002603200001" = "feu antérieur de l'alignement à 127,5° : balise (hors du rectangle)"
+"FR000019385400003" = "feu antérieur de l'alignement à 127,5° : feu"
+"FR000002603400001" = "feu postérieur de l'alignement à 127,5° : balise (hors du rectangle)"
+"FR000003800600001" = "feu postérieur de l'alignement à 127,5° : feu"
+"FR000002584200001" = "phare d'Antifer, porteur du feu Fl.20s : amer"
+"FR000003797200001" = "phare d'Antifer : feu"
+
+# Objets du SHOM écartés (identifiant, motif) : le feu de secours de la balise « Berth 3 » (CATLIT 17) n'a ni rythme ni
+# couleur ni portée au SHOM, la Pub 114 (n° 8724) ne dit que « Emergency light » ; obligatoires à l'export, ils seraient
+# inventés, et le moteur montrerait allumé un feu qui ne l'est qu'en secours. Proposition, à trancher par ETDEL.
+[navigation.non_repris]
+"FR000054180100003" = "feu de secours (CATLIT 17) de la balise « Berth 3 » : ni rythme, ni couleur, ni portée aux sources ; non entré (proposition du 15/11/2026, à trancher par ETDEL)"
+
+# Sommet du phare, en m au-dessus du NM (règle de l'étape 6, § 7.6.5) : HEIGHT du SHOM 148 m, soit 151,2 m NM, 16 m
+# au-dessus du sommet mesuré ; la structure vue par le LiDAR (37,7 m du sol de la couronne de 3 à 12 m, 97,67 m NM) est
+# celle du SHOM (VERLEN 38). Le foyer (SHOM et Pub 114 n° 8740 : 128 m, soit 131,2 m NM) reste sous le sommet.
+[navigation.sommets."FR000002584200001"]
+cote = 135.40   # mesure : plus haute maille du MNS LiDAR HD à 0,5 m (fenêtre phare_antifer), à moins de 2 m de la position du SHOM
+source = "IGN LiDAR HD (MNS) : sommet à 135,40 m au-dessus du NM"
+motif = "hauteur du SHOM (148 m, sommet à 151,2 m NM) 16 m au-dessus du sommet mesuré au MNS LiDAR HD (135,40 m NM) : remplacée"
+
+# Cote de la tête (x3d_hauteur, m au-dessus du NM) des quatre ducs-d'Albe d'accostage du SHOM, que le LiDAR HD ne voit
+# pas : son MNS les noie dans l'interpolation des échos de l'eau (3 à 10 m autour d'eux). ESTIME : tête au foyer du feu
+# Fl(2)Bu qu'elle porte (SHOM : 8 m au-dessus de la PM, soit 11,2 m NM).
+[navigation.cotes]
+"FR000010181300003" = 11.2
+"FR000010181400003" = 11.2
+"FR000010181500003" = 11.2
+"FR000010181600003" = 11.2
+
+# Ducs-d'Albe absents du SHOM (il porte les quatre d'accostage) : les quatre plates-formes d'amarrage de la passerelle
+# Sud (OSM way/750782400, ses sommets), 15 m sur 4 m, crochets d'amarrage visibles sur la BD ORTHO à 20 cm. Point :
+# centre de la plate-forme sur la BD ORTHO (seuil de clarté, 0,1 m par pixel), ramené du dévers de la tête : médiane de
+# l'écart BD ORTHO − MNS LiDAR HD des quatre centres, + 0,75 m en x et + 0,75 m en y (dévers faible : la BD ORTHO couche
+# peu le tablier à 13 m, voir l'appontement au [[squelette.ouvrages]]). ESTIME à 1 m près. Cote : médiane du MNS LiDAR HD
+# à 1 m sur les rangs de la plate-forme, ramenée au NM. Non entrée : une petite plate-forme à deux têtes rondes au flanc
+# de la passerelle du duc-d'Albe Sud-Est (605 801,6 / 491 624,2), de nature douteuse (BD ORTHO seule). CATMOR 1.
+[[navigation.ducs]]
+point = [605748.8, 491526.6]
+catmor = 1
+cote = 13.14
+[[navigation.ducs]]
+point = [605752.7, 491486.6]
+catmor = 1
+cote = 13.28
+[[navigation.ducs]]
+point = [605752.8, 491446.3]
+catmor = 1
+cote = 13.17
+[[navigation.ducs]]
+point = [605758.6, 491408.3]
+catmor = 1
+cote = 13.12
+
+# Pontons flottants d'OSM sans floating=yes (man_made=pier) : au niveau de l'eau sur le MNS LiDAR HD à 1 m (médianes de
+# −2,6 à +0,4 m NM selon la bande de vol, quand les quais voisins sont à 6 à 7 m), reliés au quai par une passerelle
+# sur la BD ORTHO à 20 cm. Ligne : partie en eau de la voie (à 3 m des ouvrages, comme l'outil), ou grand axe de la
+# surface. Les deux pontons OSM floating=yes du Sud du bassin viennent seuls. Non entrés : l'appontement fixe OSM
+# way/1420270650 (MNS 6,1 m NM, au niveau du terre-plein : un ouvrage, gel 1) et deux petites cales flottantes de 8 m
+# au Nord-Est du bassin (607 193 / 490 236, 607 200 / 490 221), absentes d'OSM.
+[[navigation.pontons]]
+lieu = "port de service, ponton de la cale"
+source = "OSM way/1420270646 (man_made=pier) : tracé ; flottant d'après le MNS LiDAR HD"
+date = "20261102"
+ligne = [[607205.0, 489987.3], [607168.2, 489993.1]]
+[[navigation.pontons]]
+lieu = "port de service, ponton des embarcations"
+source = "OSM way/1420270649 (man_made=pier) : tracé ; flottant d'après le MNS LiDAR HD"
+date = "20261102"
+ligne = [[607228.4, 490116.3], [607162.6, 490130.7]]
+[[navigation.pontons]]
+lieu = "port de service, ponton Nord de la jetée Ouest"
+source = "OSM way/1420270647 (man_made=pier, surface) : grand axe ; flottant d'après le MNS LiDAR HD"
+date = "20261102"
+ligne = [[607122.7, 490309.7], [607101.2, 490296.7]]
+[[navigation.pontons]]
+lieu = "port de service, ponton Sud de la jetée Ouest"
+source = "OSM way/1420270648 (man_made=pier, surface) : grand axe ; flottant d'après le MNS LiDAR HD"
+date = "20261102"
+ligne = [[607038.0, 490259.8], [607016.6, 490246.8]]
+
+# Postes : aucun dans OSM ni au SHOM. Pub 191 (§ 5.19) : un bras porte deux postes ; Pub 114 : « Berth 2 » (n° 8720,
+# 0°08,1' E, feu Oc(2)WRG.6s du SHOM 605 842 / 492 156) et « Berth 3 » (n° 8724, 0°07,7' E, feu Oc.WRG.4s 605 592 /
+# 492 151). Attribution aux plates-formes par le côté de leur feu : Berth 2 à l'Est, Berth 3 à l'Ouest (proposition,
+# marquée `ecart`). Point : milieu des deux ducs-d'Albe d'accostage du SHOM du poste, sur la ligne d'accostage.
+[[navigation.postes]]
+nom = "Berth 2"
+id_monde = "ANT-BERTHS-0001"
+source = "NGA Pub 114 n° 8720 (nom) ; point : milieu des ducs-d'Albe SHOM FR000010181600003 et FR000010181400003"
+date = "20260914"   # capture de la Pub 114
+point = [605801.3, 491642.5]
+[[navigation.postes]]
+nom = "Berth 3"
+id_monde = "ANT-BERTHS-0002"
+source = "NGA Pub 114 n° 8724 (nom) ; point : milieu des ducs-d'Albe SHOM FR000010181500003 et FR000010181300003"
+date = "20260914"
+point = [605686.4, 491636.9]
+
+# Attributs obligatoires (App. B.1, § 3.5.2) que les sources ne donnent pas, et postes : propositions du 15/11/2026, à
+# soumettre à ETDEL. L'outil les écrit au maître et marque l'objet `ecart` avec ce motif (QGIS : filtre ecart = vrai).
+# Clé : id_monde. Codes : catalogue S-57 (CATSPM 16, marque d'alignement ; 52, but inconnu ; WATLEV 3, toujours immergé).
+[navigation.propositions."ANT-BCNSPP-0001"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (support du feu directionnel « Berth 3 », Pub 114 n° 8724)"
+[navigation.propositions."ANT-BCNSPP-0002"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (support du feu directionnel « Berth 2 », Pub 114 n° 8720)"
+[navigation.propositions."ANT-BCNSPP-0003"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (perche blanche à voyant cône blanc de la digue)"
+[navigation.propositions."ANT-BCNSPP-0004"]
+CATSPM = "16"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 16 (marque d'alignement), absente du SHOM ; OpenSeaMap (node/1543868591 : beacon_special_purpose, category leading) et Pub 114 n° 8736 « Leading 018°30' »"
+[navigation.propositions."ANT-BCNSPP-0005"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (support du feu directionnel du terminal, Pub 114 n° 8704)"
+[navigation.propositions."ANT-BCNSPP-0007"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (perche blanche à voyant cône blanc de la digue)"
+[navigation.propositions."ANT-BCNSPP-0009"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (perche blanche à voyant cône blanc de la digue)"
+[navigation.propositions."ANT-OBSTRN-0001"]
+VALSOU = 24.2
+WATLEV = 3
+motif = "proposition du 15/11/2026, à valider par ETDEL : brassiage inconnu au SHOM (reliquat d'anciens mouillages, position à 100 m près) ; ESTIME : VALSOU un décimètre au-dessus du fond du MNT maître (24,30 m, chenal dragué ; règle de la sonde remontée, § 7.6.5), WATLEV 3 (toujours immergée)"
+[navigation.propositions."ANT-BERTHS-0001"]
+OBJNAM = "Berth 2"
+motif = "proposition du 15/11/2026, à valider par ETDEL : poste Est, nommé « Berth 2 » par la Pub 114 (n° 8720), d'après le côté de son feu ; aucun poste au SHOM ni dans OSM ; point au milieu des deux ducs-d'Albe d'accostage du SHOM"
+[navigation.propositions."ANT-BERTHS-0002"]
+OBJNAM = "Berth 3"
+motif = "proposition du 15/11/2026, à valider par ETDEL : poste Ouest, nommé « Berth 3 » par la Pub 114 (n° 8724), d'après le côté de son feu ; aucun poste au SHOM ni dans OSM ; point au milieu des deux ducs-d'Albe d'accostage du SHOM"
+
+[navigation.vues]
+# Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/antifer/navigation_<nom>.png) : x_min, y_min, x_max, y_max,
+# pas en m. ESTIME (cadrage) ; la BD ORTHO à 20 cm ne couvre que les terres, la digue et l'appontement.
+appontement = [605550, 491350, 605950, 492250, 0.4]
+musoir = [604600, 491150, 604900, 491400, 0.25]
+port_service = [606750, 489800, 607350, 490400, 0.4]
+terminal = [607150, 490800, 607450, 491050, 0.25]
+digue_nord_est = [606450, 491450, 607150, 492050, 0.5]
+
+# Contrôle des feux sur la NGA Pub 114 (capture du 14/09/2026, texte lu le 15/11/2026 ; § 7.4.2 : caractéristiques
+# seulement) : numéro, identifiant SHOM du feu, puis rythme, groupe, période (s), couleur, hauteur (m), portée (M), tels
+# que la Pub 114 les donne. Secteurs : n° 8704 G 068°18'-078°18', W -088°18', R -098°18' (SHOM 68,32-98,32) ; n° 8720
+# R 337-347, G -357, W -000, R -003 ; n° 8724 R 357-360, W -003, G -013, R -023 ; n° 8736 G 006°30'-017°30', W -019°30',
+# R -036°30' ; alignement intensifié 126°30'-128°30' : comme au SHOM, hors l'arrondi du n° 8704. Les n° 8712 et 8716
+# (F.Vi, angles Nord-Ouest et Nord-Est de la digue) n'ont pas de feu au SHOM : non entrés, listés au compte rendu.
+[[navigation.pub114]]
+numero = "8704 Antifer Terminal, Harbor Approach, W."
+feu = "FR000003793500001"
+attendu = [8, "(1)", 4.0, "1", 24.0, 15.0]
+[[navigation.pub114]]
+numero = "8704 Antifer Terminal, Harbor Approach, R."
+feu = "FR000003793600001"
+attendu = [8, "(1)", 4.0, "3", 24.0, 13.0]
+[[navigation.pub114]]
+numero = "8704 Antifer Terminal, Harbor Approach, G."
+feu = "FR000003793400001"
+attendu = [8, "(1)", 4.0, "4", 24.0, 13.0]
+[[navigation.pub114]]
+numero = "8708 Maurice Thieullent Digue, head"
+feu = "FR000003790300001"
+attendu = [4, "(1)", 0.0, "3", 20.0, 11.0]
+[[navigation.pub114]]
+numero = "8720 Berth 2, W."
+feu = "FR000003792200001"
+attendu = [8, "(2)", 6.0, "1", 24.0, 15.0]
+[[navigation.pub114]]
+numero = "8720 Berth 2, R. 337-347"
+feu = "FR000010357800003"
+attendu = [8, "(2)", 6.0, "3", 24.0, 13.0]
+[[navigation.pub114]]
+numero = "8720 Berth 2, R. 000-003"
+feu = "FR000003792300001"
+attendu = [8, "(2)", 6.0, "3", 24.0, 13.0]
+[[navigation.pub114]]
+numero = "8720 Berth 2, G."
+feu = "FR000003792100001"
+attendu = [8, "(2)", 6.0, "4", 24.0, 13.0]
+[[navigation.pub114]]
+numero = "8724 Berth 3, W."   # hauteur : « 7 » ft et « 2 » m dans la colonne de la Pub
+feu = "FR000003791400001"
+attendu = [8, "(1)", 4.0, "1", 2.0, 12.0]
+[[navigation.pub114]]
+numero = "8724 Berth 3, R. 357-360"
+feu = "FR000003791300001"
+attendu = [8, "(1)", 4.0, "3", 2.0, 8.0]
+[[navigation.pub114]]
+numero = "8724 Berth 3, R. 013-023"
+feu = "FR000010357700003"
+attendu = [8, "(1)", 4.0, "3", 2.0, 8.0]
+[[navigation.pub114]]
+numero = "8724 Berth 3, G."
+feu = "FR000003791500001"
+attendu = [8, "(1)", 4.0, "4", 2.0, 8.0]
+[[navigation.pub114]]
+numero = "8727 Antifer approach range, front"
+feu = "FR000019385400003"
+attendu = [8, "(1)", 4.0, "1", 113.0, 26.0]
+[[navigation.pub114]]
+numero = "8727.1 Antifer approach range, rear"   # portée : « 26 » lue dans la colonne, mise en page de la Pub brouillée
+feu = "FR000003800600001"
+attendu = [8, "(1)", 4.0, "1", 135.0, 26.0]
+[[navigation.pub114]]
+numero = "8728 Bassin de Caux, Mole Ouest, head"
+feu = "FR000003799100001"
+attendu = [2, "(1)", 4.0, "3", 13.0, 5.0]
+[[navigation.pub114]]
+numero = "8732 Jetee Est, head"
+feu = "FR000003798600001"
+attendu = [2, "(1)", 4.0, "4", 13.0, 5.0]
+[[navigation.pub114]]
+numero = "8736 Leading 018°30', W."
+feu = "FR000003797900001"
+attendu = [8, "(1)", 4.0, "1", 11.0, 12.0]
+[[navigation.pub114]]
+numero = "8736 Leading 018°30', G."
+feu = "FR000003797800001"
+attendu = [8, "(1)", 4.0, "4", 11.0, 8.0]
+[[navigation.pub114]]
+numero = "8736 Leading 018°30', R."
+feu = "FR000003798000001"
+attendu = [8, "(1)", 4.0, "3", 11.0, 8.0]
+[[navigation.pub114]]
+numero = "8740 Cap d'Antifer"
+feu = "FR000003797200001"
+attendu = [2, "(1)", 20.0, "1", 128.0, 29.0]
 
 # Objets entrés au maître après un gel, sur ordre (fonds.ecarts_au_gel) : clé id_monde, ou « id_monde | champ ». Aucun.
 [gels.admis]
