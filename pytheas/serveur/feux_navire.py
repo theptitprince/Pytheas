@@ -318,9 +318,10 @@ def sifflet_navire(longueur: float) -> dict[str, float]:
 # (échouage), non maître de sa manœuvre sans erre (abordage, défense, ouvrage). « En erre » : vitesse non nulle (un
 # navire de trafic stoppé l'est exactement) ; une règle qui ne dépend que de l'erre dans l'eau est appliquée à la
 # vitesse fond, le trafic n'ayant pas de dérive (§ 9.1).
-# Nuit : soleil sous l'horizon, hauteur du centre sous HAUTEUR_COUCHER (coucher et lever au sens des éphémérides :
-# bord supérieur à l'horizon, réfraction comprise ; Meeus 1998, ch. 15). Visibilité réduite : sous VISIBILITE_REDUITE.
-HAUTEUR_COUCHER = math.radians(-0.8333)         # rad (Meeus 1998, ch. 15 : −0°50′)
+# Nuit des feux du trafic : hauteur du centre du soleil sous HAUTEUR_COUCHER, bascule nette. Entre 0° et −6° le navire
+# porte ses marques et aucun feu. Écart voulu au RIPAM r. 20 b (décision ETDEL, 17/11/2026). Visibilité réduite : sous
+# VISIBILITE_REDUITE.
+HAUTEUR_COUCHER = math.radians(-6.0)            # rad (décision ETDEL, 17/11/2026 : fin du crépuscule civil)
 # ESTIME : visibilité réduite sous 2 milles (le RIPAM ne la chiffre pas ; seuil courant des consignes de passerelle
 # pour allumer les feux et commencer les signaux de brume), à confirmer par ETDEL.
 VISIBILITE_REDUITE = 2.0 * MILLE                # m
