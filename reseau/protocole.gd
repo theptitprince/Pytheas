@@ -989,9 +989,13 @@ class EtatNavire:
 	## seulement : `afficheurs_publies`), transpondeur AIS (en service, statut de navigation),
 	## fenêtre aux commandes du navire (identifiant ; "" : commande vacante) et vrai si c'est cette fenêtre.
 	var mesures := {}
-	## Vitesse longitudinale par rapport à l'eau (m/s, > 0 en avant) mesurée par le loch ; NAN sans mesure.
+	## Vitesse longitudinale vraie par rapport à l'eau (m/s, > 0 en avant), flux vérité `etat` seulement ; NAN sinon.
+	var u_eau_verite := NAN
+	## Vitesse longitudinale par rapport à l'eau (m/s, > 0 en avant) : mesure du loch, à défaut (poste tout-en-un, flux
+	## vérité) le champ `u_eau` de l'état ; NAN sans l'un ni l'autre. La cabine n'a que le loch (flux instruments).
 	func u_eau() -> float:
-		return float((mesures.get(INSTRUMENT_LOCH, {}) as Dictionary).get("u_eau", NAN))
+		var loch := float((mesures.get(INSTRUMENT_LOCH, {}) as Dictionary).get("u_eau", NAN))
+		return u_eau_verite if is_nan(loch) else loch
 	var instruments := PackedStringArray(INSTRUMENTS)
 	## 0.31.0 (§ 6.5) : capteur montré par la fenêtre pour chaque sorte d'affichage (AFFICHEURS « gps », « gyro ») : GPS
 	## et gyro de sa place, posés par le client (affectation ; GPS 1 et GYRO 1 sans place et sur la vérité).
@@ -3525,6 +3529,7 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		var nv := {"nom": l.texte(o, "nom", chemin)}
 		for cle in _NOMBRES_NAVIRE:
 			nv[cle] = l.nombre_ou_null(o, cle, chemin)
+		nv["u_eau"] = l.nombre_ou_null_facultatif(o, "u_eau", chemin)
 		nv["v_avant"] = l.nombre_ou_null_facultatif(o, "v_avant", chemin)
 		nv["v_arriere"] = l.nombre_ou_null_facultatif(o, "v_arriere", chemin)
 		# J3 : gîte et vitesse de roulis, facultatives (défaut 0 : navire en 3DDL ou serveur antérieur).
@@ -4106,6 +4111,7 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.vitesse_fond = _fini(o, "vitesse_fond", chemin, l)
 		en.route_fond = NAN if o["route_fond"] == null else float(o["route_fond"])
 		en.vitesse_surface = _fini(o, "vitesse_surface", chemin, l)
+		en.u_eau_verite = NAN if o["u_eau"] == null else float(o["u_eau"])
 		en.v_avant = NAN if o["v_avant"] == null else float(o["v_avant"])
 		en.v_arriere = NAN if o["v_arriere"] == null else float(o["v_arriere"])
 		en.gite = _fini(o, "gite", chemin, l)
