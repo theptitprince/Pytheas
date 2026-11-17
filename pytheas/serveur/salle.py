@@ -851,7 +851,9 @@ class Salle:
         milieu en (n, e), cap vrai `cap` (rad), vitesse fond `vitesse` (m/s, en avant) ; un navire figé est libéré
         d'abord (ordres remis à zéro). Rend vrai s'il a été libéré. ErreurPreparation (motif pour l'instructeur) si
         aucun exercice n'est en cours, si le navire est inconnu, si la vitesse sort de [0, 30 nœuds] ou si la position est hors de l'emprise,
-        à terre ou échouée."""
+        à terre ou échouée. 0.31.0 : un navire à quai (`discrets["quai"]`) est recollé par `exercice.accoster` (à moins
+        d'une largeur d'une face, sinon refus avec motif, navire inchangé), à vitesse nulle ; le journal garde la
+        position collée."""
         from pytheas.commun.bibliotheque import ErreurBibliotheque
         from pytheas.serveur.scenario.exercice import controler_position
 
@@ -870,10 +872,19 @@ class Salle:
         try:
             # J12 : hauteurs d'eau à la marée du moment (pas en attente).
             hauteurs_points = getattr(monde.environnement, "hauteurs_points", None)
-            controler_position(zone, exercice.navires[nom].donnees["dimensions"], n, e, cap_grille,
-                               f"navire « {nom} »", "après le déplacement",
-                               hauteurs_eau=None if hauteurs_points is None
-                               else (lambda pn, pe: hauteurs_points(monde.numero_pas, pn, pe)))
+            hauteurs_eau = (None if hauteurs_points is None
+                            else (lambda pn, pe: hauteurs_points(monde.numero_pas, pn, pe)))
+            if nom in monde.etats and "quai" in monde.etats[nom].discrets:      # 0.31.0 : navire à quai recollé (ou refusé), vitesse nulle
+                from pytheas.serveur.scenario.exercice import accoster
+                n, e, cap_grille = accoster(zone, getattr(monde.environnement, "obstacles", ()),
+                                            exercice.navires[nom].donnees, n, e, cap_grille,
+                                            f"navire « {nom} »", hauteurs_eau)
+                lat, lon = (float(valeur) for valeur in zone.plan.vers_wgs84(n, e))
+                cap = cap_grille + math.radians(float(zone.plan.convergence(lat, lon)))
+                vitesse = 0.0
+            else:
+                controler_position(zone, exercice.navires[nom].donnees["dimensions"], n, e, cap_grille,
+                                   f"navire « {nom} »", "après le déplacement", hauteurs_eau=hauteurs_eau)
         except ErreurBibliotheque as panne:
             raise ErreurPreparation(str(panne)) from panne
         libere = nom in monde.etats and "fige" in monde.etats[nom].discrets     # PNJ ajouté en pause : pas encore au monde
