@@ -1,0 +1,112 @@
+# ETDEL © 2026 — fiche du monde : maîtres, bases et listes de tuiles de chaque zone fine (docs/30_monde.md, § 7.5)
+# Lue par outils/monde_3d/pyramide.py (lire_monde, --monde, --controle). Un seul monde, la Manche ; la Seine, Antifer et
+# les fenêtres de la base étendue y entrent comme zones fines (décision d'ETDEL du 16/11/2026).
+# Les listes sont explicites : la liste validée n'est pas recalculable des seuls contours (bassins, canal, comblement
+# posés à la main). Tuiles z/x/y des cartes en ligne (§ 7.5.1), écrites [x, y] à leur niveau, une ligne par rangée y,
+# triées par y puis x. Chaque tuile une fois ; règle 2 (jamais plus d'un niveau d'écart) contrôlée par `--controle`.
+
+monde = "manche"
+
+[maitres]
+# Rang d'ancienneté : ne se réattribue jamais (ordre de « rien ne se crée deux fois », préfixe des FIDN). Antifer et les
+# fenêtres de la base étendue prendront les rangs suivants à leur entrée.
+base = 1
+le_havre = 2
+port_2000 = 3
+seine_estuaire = 4
+
+[[zones]]
+nom = "embouchure_seine"
+# Le Havre complet et ses chenaux, Port 2000, Honfleur, la Seine jusqu'à Port-Jérôme (§ 7.5.2).
+# Liste validée par ETDEL le 17/11/2026 : 128 tuiles de 15, 46 de 13, 11 de 11, 3 de 9 ; ajouts décidés le même jour :
+# quais de Seine, S08, sas de Tancarville en entier, Honfleur (15/16406/11193), chenal ouest variante A, puis anneaux
+# et comblement par les règles de zone_fine.
+maitres = ["le_havre", "port_2000", "seine_estuaire"]   # ordre de priorité (le plus ancien d'abord)
+base = ["base"]   # fenêtre de la base employée : config/zones/base.toml, bord est x = 634000 (0°30' E) ; Port-Jérôme n'est pas couvert (§ 7.5.2, question de la Seine aval)
+
+# Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
+#   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
+#       ; y11186: 16388-16399 ; y11187: 16388-16400 ; y11188: 16392-16400 ; y11189: 16392-16400 ; y11190: 16392-16400
+#       ; y11191: 16392-16400
+#   secteur de Honfleur, liste A_estuaire13 de l'étude des pas (9) : y11193: 16404-16405 ; y11194: 16404-16407 ;
+#       y11195: 16405-16407
+#   bassins à flot du Havre (le bord 15/13 ne traverse plus un bassin) (39) : y11183: 16401 ; y11184: 16394-16396,
+#       16399-16401 ; y11185: 16396-16401 ; y11186: 16400-16403 ; y11187: 16401-16408 ; y11188: 16401, 16405-16413 ;
+#       y11189: 16401, 16411-16413
+#       Bassin Henry Deschênes (2) : y11185: 16400 ; y11186: 16400
+#       Darse de l'Océan (3) : y11187: 16401 ; y11188: 16401 ; y11189: 16401
+#       Bassin Vétillart (2) : y11185: 16396-16397
+#       Bassin Vauban (2) : y11184: 16394-16395
+#       Grand Canal du Havre (22) : y11186: 16401-16403 ; y11187: 16402-16408 ; y11188: 16405-16413 ; y11189:
+#           16411-16413
+#       Bassin Paul Vatine (1) : y11184: 16396
+#       Bassin de Lancement (4) : y11183: 16401 ; y11184: 16400-16401 ; y11185: 16401
+#       Bassin Marcel Despujols (3) : y11184: 16399 ; y11185: 16398-16399
+#   quais de Seine, 29 tuiles des sites S02, S03, S05, S06, S07, S10 à S15 (inventaire monde_seine_quais_inventaire.md
+#       ; ouvrage + 25 m, largeur du fleuve, 300 m en amont et en aval) (29) : y11185: 16427-16430 ; y11186:
+#       16426-16430 ; y11187: 16425-16427, 16432-16433 ; y11188: 16425, 16432-16434 ; y11189: 16433-16434 ; y11190:
+#       16434 ; y11192: 16409-16410, 16412-16413 ; y11193: 16409-16410, 16412-16413
+#       S02 Appontements granulat (4) : y11192: 16409-16410 ; y11193: 16409-16410
+#       S03 Appontement de Fatouville (4) : y11192: 16412-16413 ; y11193: 16412-16413
+#       S05 Tancarville (6) : y11186: 16426-16427 ; y11187: 16425-16427 ; y11188: 16425
+#       S06 Radicatel (6) : y11185: 16427-16429 ; y11186: 16427-16429
+#       S07 Radicatel, huit ducs-d'Albe (4) : y11185: 16429-16430 ; y11186: 16429-16430
+#       S10 Port-Jérôme, poste PJ2M (4) : y11187: 16432-16433 ; y11188: 16432-16433
+#       S11 Port-Jérôme, appontement de 172 m et cinq ducs-d'Albe (4) : y11187: 16432-16433 ; y11188: 16432-16433
+#       S12 Port-Jérôme, appontement de 147 m (4) : y11187: 16433 ; y11188: 16432-16433 ; y11189: 16433
+#       S13 Port-Jérôme, poste PJ 40 (2) : y11188: 16433 ; y11189: 16433
+#       S14 Port-Jérôme, sept ducs-d'Albe et deux appontements (4) : y11188: 16433-16434 ; y11189: 16433-16434
+#       S15 Port-Jérôme, zone d'évitage (4) : y11188: 16433 ; y11189: 16433-16434 ; y11190: 16434
+#   S08, appontement en amont de Quillebeuf (monde_seine_quais.json, même règle ; une de ses 4 tuiles, 16432/11187,
+#       est déjà à S10) (3) : y11186: 16431-16432 ; y11187: 16431
+#   Honfleur, deux « Quai en Seine » (347 m) (1) : y11193: 16406
+#   sas de Tancarville : canal et sas portés d'un bout à l'autre (3) : y11186: 16424-16425 ; y11187: 16424
+tuiles_15 = [
+    [16388, 11183], [16389, 11183], [16390, 11183], [16391, 11183], [16392, 11183], [16401, 11183],
+    [16388, 11184], [16389, 11184], [16390, 11184], [16391, 11184], [16392, 11184], [16393, 11184], [16394, 11184], [16395, 11184], [16396, 11184], [16399, 11184], [16400, 11184], [16401, 11184],
+    [16388, 11185], [16389, 11185], [16390, 11185], [16391, 11185], [16392, 11185], [16393, 11185], [16394, 11185], [16395, 11185], [16396, 11185], [16397, 11185], [16398, 11185], [16399, 11185], [16400, 11185], [16401, 11185], [16427, 11185], [16428, 11185], [16429, 11185], [16430, 11185],
+    [16388, 11186], [16389, 11186], [16390, 11186], [16391, 11186], [16392, 11186], [16393, 11186], [16394, 11186], [16395, 11186], [16396, 11186], [16397, 11186], [16398, 11186], [16399, 11186], [16400, 11186], [16401, 11186], [16402, 11186], [16403, 11186], [16424, 11186], [16425, 11186], [16426, 11186], [16427, 11186], [16428, 11186], [16429, 11186], [16430, 11186], [16431, 11186], [16432, 11186],
+    [16388, 11187], [16389, 11187], [16390, 11187], [16391, 11187], [16392, 11187], [16393, 11187], [16394, 11187], [16395, 11187], [16396, 11187], [16397, 11187], [16398, 11187], [16399, 11187], [16400, 11187], [16401, 11187], [16402, 11187], [16403, 11187], [16404, 11187], [16405, 11187], [16406, 11187], [16407, 11187], [16408, 11187], [16424, 11187], [16425, 11187], [16426, 11187], [16427, 11187], [16431, 11187], [16432, 11187], [16433, 11187],
+    [16392, 11188], [16393, 11188], [16394, 11188], [16395, 11188], [16396, 11188], [16397, 11188], [16398, 11188], [16399, 11188], [16400, 11188], [16401, 11188], [16405, 11188], [16406, 11188], [16407, 11188], [16408, 11188], [16409, 11188], [16410, 11188], [16411, 11188], [16412, 11188], [16413, 11188], [16425, 11188], [16432, 11188], [16433, 11188], [16434, 11188],
+    [16392, 11189], [16393, 11189], [16394, 11189], [16395, 11189], [16396, 11189], [16397, 11189], [16398, 11189], [16399, 11189], [16400, 11189], [16401, 11189], [16411, 11189], [16412, 11189], [16413, 11189], [16433, 11189], [16434, 11189],
+    [16392, 11190], [16393, 11190], [16394, 11190], [16395, 11190], [16396, 11190], [16397, 11190], [16398, 11190], [16399, 11190], [16400, 11190], [16434, 11190],
+    [16392, 11191], [16393, 11191], [16394, 11191], [16395, 11191], [16396, 11191], [16397, 11191], [16398, 11191], [16399, 11191], [16400, 11191],
+    [16409, 11192], [16410, 11192], [16412, 11192], [16413, 11192],
+    [16404, 11193], [16405, 11193], [16406, 11193], [16409, 11193], [16410, 11193], [16412, 11193], [16413, 11193],
+    [16404, 11194], [16405, 11194], [16406, 11194], [16407, 11194],
+    [16405, 11195], [16406, 11195], [16407, 11195],
+]
+
+# Niveau 13, groupe par groupe :
+#   contours des maîtres au 13 (15) : y2795: 4097-4098 ; y2796: 4097-4100 ; y2797: 4098-4100, 4102 ; y2798: 4098-4102
+#   anneau des tuiles de 15 (la tuile de 13 qui porte chaque voisine) (14) : y2795: 4096, 4099-4100 ; y2796: 4096,
+#       4101-4103 ; y2797: 4096-4097, 4101, 4103 ; y2798: 4097 ; y2799: 4101-4102
+#   canal de Tancarville tenu au 13 (4) : y2795: 4101 ; y2796: 4104-4106
+#   comblement : cellule de 13 aux quatre côtés en 13 (1) : y2797: 4107
+#   estuaire tenu au 13 (liste A_estuaire13 de l'étude des pas) (12) : y2796: 4107-4108 ; y2797: 4104-4106, 4108-4109
+#       ; y2798: 4103-4104, 4108-4110
+#   chenal d'accès du Havre à l'ouest, variante A (dragage jusqu'aux LH3 et LH4 ; monde_chenal_ouest_tuiles.json) (4)
+#       : y2794: 4093 ; y2795: 4093-4095
+#   anneaux des tuiles de 15 ajoutées et comblements : aucune tuile de 13 en plus (le fleuve et les bassins sont déjà au 13)
+tuiles_13 = [
+    [4093, 2794],
+    [4093, 2795], [4094, 2795], [4095, 2795], [4096, 2795], [4097, 2795], [4098, 2795], [4099, 2795], [4100, 2795], [4101, 2795],
+    [4096, 2796], [4097, 2796], [4098, 2796], [4099, 2796], [4100, 2796], [4101, 2796], [4102, 2796], [4103, 2796], [4104, 2796], [4105, 2796], [4106, 2796], [4107, 2796], [4108, 2796],
+    [4096, 2797], [4097, 2797], [4098, 2797], [4099, 2797], [4100, 2797], [4101, 2797], [4102, 2797], [4103, 2797], [4104, 2797], [4105, 2797], [4106, 2797], [4107, 2797], [4108, 2797], [4109, 2797],
+    [4097, 2798], [4098, 2798], [4099, 2798], [4100, 2798], [4101, 2798], [4102, 2798], [4103, 2798], [4104, 2798], [4108, 2798], [4109, 2798], [4110, 2798],
+    [4101, 2799], [4102, 2799],
+]
+
+# Niveau 11 : tuile de 11 qui porte chaque tuile de 13 et chacune de ses voisines (anneau, règle 2 ; inchangée par les
+#     ajouts) (11) : y698: 1023-1027 ; y699: 1023-1027 ; y700: 1025
+tuiles_11 = [
+    [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
+    [1023, 699], [1024, 699], [1025, 699], [1026, 699], [1027, 699],
+    [1025, 700],
+]
+
+# Niveau 9 : tuiles porteuses des tuiles de 11 (inchangé par les ajouts) (3) : y174: 255-256 ; y175: 256
+tuiles_9 = [
+    [255, 174], [256, 174],
+    [256, 175],
+]

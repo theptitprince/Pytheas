@@ -3,7 +3,8 @@
 
     python -m outils.monde_3d.pyramide --zone le_havre --zone port_2000     # liste par niveau et par rangée
     python -m outils.monde_3d.pyramide --zone le_havre --zone-13 seine_estuaire   # --zone-13 : contour pris au niveau 13
-    python -m outils.monde_3d.pyramide --controle                           # autocontrôle
+    python -m outils.monde_3d.pyramide --monde                              # zones de config/monde.toml : nombres et rangées
+    python -m outils.monde_3d.pyramide --controle                           # autocontrôle (monde.toml compris)
 
 Carroyage de Mercator sphérique des cartes en ligne (z/x/y), plan de calcul Lambert Manche (module géo, § 7.3.1).
 Aucun fichier n'est écrit : ce module nomme, borne et liste les tuiles ; les outils de production le lisent.
@@ -21,6 +22,7 @@ côté, la tuile 9 en a 128.
 """
 
 import argparse
+import hashlib
 import math
 import sys
 import tomllib
@@ -172,6 +174,26 @@ def lignes(tuiles):
     return sortie
 
 
+def _liste(v):
+    return tuple(sorted((tuple(t) for t in v), key=lambda u: (u[1], u[0])))
+
+
+def lire_monde():
+    """config/monde.toml (fiche du monde, § 7.5) : {"monde", "maitres" {nom: rang}, "zones" [{nom, maitres, base,
+    tuiles_15, tuiles_13, tuiles_11, tuiles_9}]} ; chaque liste de tuiles est un tuple de (x, y) trié par y puis x."""
+    with open(CONFIG / "monde.toml", "rb") as f:
+        monde = tomllib.load(f)
+    for z in monde["zones"]:
+        for n in (15, 13, 11, 9):
+            z[f"tuiles_{n}"] = _liste(z[f"tuiles_{n}"])
+    return monde
+
+
+def niveaux_zone(zone):
+    """Une zone de lire_monde() sous la forme de zone_fine : niveau → liste de (x, y)."""
+    return {n: list(zone[f"tuiles_{n}"]) for n in (15, 13, 11, 9)}
+
+
 def _contour_zone(zone):
     with open(CONFIG / "zones" / f"{zone}.toml", "rb") as f:
         return shapely.Polygon(tomllib.load(f)["emprise"]["contour"])
@@ -256,15 +278,84 @@ def _controle():
           f"regle 2 tenue ({ {z: len(v) for z, v in zone.items()} } ; avec l'estuaire au 13 : {len(zone2[13])} de 13)")
 
 
+def _depuis_lignes(rangees):
+    """Inverse de lignes() : ['y11183: 16388-16392, 16401', …] → liste de (x, y)."""
+    sortie = []
+    for r in rangees:
+        y, plages = r.split(":")
+        for p in plages.split(","):
+            a, _, b = p.strip().partition("-")
+            sortie += [(x, int(y[1:])) for x in range(int(a), int(b or a) + 1)]
+    return sortie
+
+
+def _condense(tuiles):
+    return hashlib.sha256(";".join(f"{x},{y}" for x, y in _liste(tuiles)).encode()).hexdigest()
+
+
+# Liste validée par ETDEL le 17/11/2026 (128 / 46 / 11 / 3), en rangées et en condensé SHA-256 des tuiles triées par y puis x.
+VALIDEE = {
+    15: (128, "9519ec2e01d8d52bafc0e224699767c51f9dd4c5daf29c8646bab448a0f409e4",
+         ["y11183: 16388-16392, 16401", "y11184: 16388-16396, 16399-16401", "y11185: 16388-16401", "y11186: 16388-16403",
+          "y11187: 16388-16408", "y11188: 16392-16401, 16405-16413", "y11189: 16392-16401, 16411-16413", "y11190: 16392-16400",
+          "y11191: 16392-16400", "y11193: 16404-16405", "y11194: 16404-16407", "y11195: 16405-16407"]),
+    13: (46, "d10bed39a2371bcb8676def4c9a4063608c2b830f698f700cac49ac1428d87b9",
+         ["y2795: 4096-4101", "y2796: 4096-4108", "y2797: 4096-4109", "y2798: 4097-4104, 4108-4110", "y2799: 4101-4102"]),
+    11: (11, "477a85cf94b3432f3d4eb5469ca235f704debafc98bccc0f9dbcd075d831a6a6",
+         ["y698: 1023-1027", "y699: 1023-1027", "y700: 1025"]),
+    9: (3, "9f8f8f5137ced6c6e16e474c58b991f9a437760b3c37b3cb2970655069cce7fc", ["y174: 255-256", "y175: 256"]),
+}
+
+
+def _controle_monde():
+    monde = lire_monde()
+    assert monde["monde"] and list(monde["maitres"].values()) == sorted(set(monde["maitres"].values()))
+    for nom, (n, sha, rangees) in VALIDEE.items():   # la liste validée écrite en dur est bien celle qu'on croit
+        t = _depuis_lignes(rangees)
+        assert len(t) == n == len(set(t)) and _condense(t) == sha, nom
+    resume = []
+    for zone in monde["zones"]:
+        niv = niveaux_zone(zone)
+        assert set(zone["maitres"]) <= set(monde["maitres"]), zone["nom"]
+        for n, t in niv.items():
+            assert len(set(t)) == len(t), (zone["nom"], n, "tuile en double")
+        for fin, gros in ((15, 13), (13, 11), (11, 9)):   # le porteur de chaque tuile est dans la liste
+            manque = {parent(fin, x, y, gros)[1:] for x, y in niv[fin]} - set(niv[gros])
+            assert not manque, (zone["nom"], gros, sorted(manque))
+        assert controle_ecart(niv) == [], (zone["nom"], controle_ecart(niv))
+        if zone["nom"] == "embouchure_seine":
+            for n, (nb, sha, rangees) in VALIDEE.items():
+                assert set(_depuis_lignes(rangees)) <= set(niv[n]), (n, "tuile de la liste validée absente")
+        resume.append(f"{zone['nom']} {tuple(len(niv[n]) for n in (15, 13, 11, 9))}")
+    print("controle monde.toml : liste validee (128 / 46 / 11 / 3, condenses ok) contenue ; chaque tuile une fois ; "
+          "porteurs presents ; regle 2 tenue ; " + ", ".join(resume))
+
+
+def _monde():
+    monde = lire_monde()
+    print(f"monde {monde['monde']} : maitres {monde['maitres']}")
+    for zone in monde["zones"]:
+        niv = niveaux_zone(zone)
+        print(f"zone {zone['nom']} : maitres {zone['maitres']}, base {zone['base']}, tuiles par niveau "
+              f"{ {n: len(t) for n, t in niv.items()} } (une virgule marque un trou dans la rangée)")
+        for n, t in niv.items():
+            print(f"niveau {n} : {len(t)} tuiles")
+            print(*("  " + ligne for ligne in lignes(t)), sep="\n")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--zone", action="append", default=[], help="fiche config/zones/<zone>.toml, contour de [emprise]")
     ap.add_argument("--zone-13", action="append", default=[], help="fiche de zone dont le contour est pris au niveau 13")
+    ap.add_argument("--monde", action="store_true", help="zones de config/monde.toml : nombres par niveau et rangées")
     ap.add_argument("--controle", action="store_true", help="autocontrôle par assert")
     a = ap.parse_args()
     if a.controle:
         _controle()
+        _controle_monde()
+    if a.monde:
+        _monde()
     if a.zone or a.zone_13:
         c15, c13 = [_contour_zone(z) for z in a.zone], [_contour_zone(z) for z in a.zone_13]
         for z, c in zip(a.zone, c15):
@@ -276,8 +367,8 @@ def main():
             print(f"niveau {niv} : {len(tuiles)} tuiles")
             print("\n".join("  " + ligne for ligne in lignes(tuiles)))
         print(f"regle 2 : {len(controle_ecart(zone))} manquement(s)")
-    if not (a.controle or a.zone or a.zone_13):
-        ap.error("--zone <zone>, --zone-13 <zone> (répétables) ou --controle")
+    if not (a.controle or a.monde or a.zone or a.zone_13):
+        ap.error("--zone <zone>, --zone-13 <zone> (répétables), --monde ou --controle")
 
 
 if __name__ == "__main__":
