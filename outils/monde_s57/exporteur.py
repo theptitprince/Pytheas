@@ -285,19 +285,29 @@ def baties_derivees(derives: Path) -> list[dict]:
     return lire(derives, "BUAARE_A") if "BUAARE_A" in pyogrio.list_layers(derives)[:, 0] else []
 
 
-def rassembler(zone: str, donnees, echelle: int, bande: int = BANDE_PORT) -> list[dict]:
+FIDN_RANG = 10_000_000    # § 7.3.7 : FIDN d'une cellule du monde = rang du maître × FIDN_RANG + FIDN de sa table ids
+
+
+def fidn_maitre(zone: str) -> dict[str, int]:
+    """{id_monde: FIDN} de la table ids du maître."""
+    return {ligne["id_monde"]: int(ligne["fidn"]) for ligne in lire(MAITRES / zone / "maitre.gpkg", "ids")}
+
+
+def rassembler(zone: str, donnees, echelle: int, bande: int = BANDE_PORT, rang: int = 0) -> list[dict]:
     """Objets de la cellule sur la zone à données `donnees`, dans l'ordre d'écriture (méta-objets, puis les esclaves
     avant leurs maîtres, puis les collections : App. B.1, § 6.1.1) : classe, prim (1 point, 2 ligne, 3 surface, 255
     sans géométrie), geometrie, attributs {acronyme: texte}, foid, id_monde, id_support (d'un équipement), esclaves,
-    pairs (objets qu'agrège une collection)."""
+    pairs (objets qu'agrège une collection). `rang` : rang du maître dans le monde (config/monde.toml), 0 hors du monde ;
+    les FIDN de la cellule sont décalés de rang × FIDN_RANG (§ 7.3.7)."""
     maitre, derives = MAITRES / zone / "maitre.gpkg", sortie_derives(zone, bande)
-    fidn ={ligne["id_monde"]: int(ligne["fidn"]) for ligne in lire(maitre, "ids")}
+    fidn = {i: rang * FIDN_RANG + n for i, n in fidn_maitre(zone).items()}
     objets = []
 
     def objet(classe: str, geometrie, attributs: dict, id_monde: str | None = None, **autres) -> None:
         # FOID : FIDN de la table ids et FIDS 1 pour un objet du maître (§ 7.3.7) ; les dérivés et les méta-objets,
         # refaits à chaque export, sont numérotés à part sous FIDS 2.
-        foid = (AGENCE, fidn[id_monde], 1) if id_monde else (AGENCE, 1 + sum(o["foid"][2] == 2 for o in objets), 2)
+        foid = (AGENCE, fidn[id_monde], 1) if id_monde else (
+            AGENCE, rang * FIDN_RANG + 1 + sum(o["foid"][2] == 2 for o in objets), 2)
         prim = 255 if geometrie is None else {"Point": 1, "MultiPoint": 1, "LineString": 2,
                                               "Polygon": 3}[geometrie.geom_type]
         objets.append({"classe": classe, "prim": prim, "geometrie": geometrie, "attributs": attributs, "foid": foid,
@@ -619,7 +629,8 @@ def catalogue(racine: Path) -> bytes:
     return b"".join(sortie)
 
 
-def controler(zone: str, chemin: Path, zh: float | None, donnees, echelle: int = 0, bande: int = BANDE_PORT) -> None:
+def controler(zone: str, chemin: Path, zh: float | None, donnees, echelle: int = 0, bande: int = BANDE_PORT,
+              rang: int = 0) -> None:
     """Relit la cellule écrite, par GDAL et par le lecteur de Pytheas, la compare au maître (ses objets de la zone à
     données `donnees` gardés à cette bande, objets_maitre) et à ses dérivés relus de leur côté, et arrête à la
     première anomalie."""
@@ -636,7 +647,7 @@ def controler(zone: str, chemin: Path, zh: float | None, donnees, echelle: int =
     # Un réflecteur radar porté par une aide n'est pas un objet de la cellule (rassembler).
     reflecteurs = [o for o in du_maitre if o["classe"] == "RADRFL" and o["id_support"]]
     du_maitre = [o for o in du_maitre if not (o["classe"] == "RADRFL" and o["id_support"])]
-    foid = {ligne["id_monde"]: (AGENCE, int(ligne["fidn"]), 1) for ligne in lire(maitre, "ids")}
+    foid = {i: (AGENCE, rang * FIDN_RANG + n, 1) for i, n in fidn_maitre(zone).items()}
     id_monde = {f: i for i, f in foid.items()}
     attendu = collections.Counter([o["classe"] for o in du_maitre] + ["SOUNDG"] * bool(lire(derives, "SOUNDG_P")) + ["M_NSYS", "M_QUAL"]
                                   + ["DEPARE"] * len(lire(derives, "DEPARE_A"))
@@ -846,21 +857,24 @@ def raccords(racine: Path) -> None:
           + " ; aucun recouvrement de données dans une même bande")
 
 
-def exporter(zone: str) -> list[Path]:
+def exporter(zone: str, rang: int = 0, racine: Path | None = None) -> list[Path]:
+    """Cellules d'une zone. `rang` et `racine` : dans un monde (paquet --monde), FIDN décalés du rang du maître et
+    dossier donné ; le catalogue et les raccords sont alors ceux du monde entier, pas écrits ici."""
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
     # Édition et date d'édition (§ 7.11.3) : table [s57] de la fiche de zone si elle existe ; sans date, le jour même.
     s57 = fiche.get("s57", {})
     jour = s57.get("date", datetime.date.today()).strftime("%Y%m%d")
     donnees = couverture(fiche, groupe_1_maitre(zone))
-    racine = dossier(zone, fiche)
+    monde = racine is not None
+    racine = racine or dossier(zone, fiche)
     racine.mkdir(parents=True, exist_ok=True)
     cellules = []
     for bande in bandes(fiche):
         echelle = next(b["echelle"] for b in region["bandes"] if b["bande"] == bande)
         dsnm = nom_cellule(zone, fiche, bande)
         (racine / dsnm).unlink(missing_ok=True)    # un export qui s'arrête ne laisse pas la cellule d'avant
-        objets = rassembler(zone, donnees, echelle, bande)
+        objets = rassembler(zone, donnees, echelle, bande, rang)
         isoles, connectes, aretes = topologie(objets)
         titre = s57.get(f"titre_u{bande}", s57.get("titre"))   # sans titre (pilote) : la mention seule
         echelle_lue = f"{echelle:_}".replace("_", " ")
@@ -874,11 +888,12 @@ def exporter(zone: str) -> list[Path]:
         classes = sorted({o["classe"] for o in objets})
         print("  objets :", ", ".join(f"{c} {sum(o['classe'] == c for o in objets)}" for c in classes))
         print(f"  vecteurs : {len(isoles)} nœuds isolés, {len(connectes)} nœuds connectés, {len(aretes)} arêtes")
-        controler(zone, racine / dsnm, fiche.get("niveaux", {}).get("zh"), donnees, echelle, bande)
+        controler(zone, racine / dsnm, fiche.get("niveaux", {}).get("zh"), donnees, echelle, bande, rang)
         cellules.append(racine / dsnm)
-    (racine / "CATALOG.031").write_bytes(catalogue(racine))
-    print(f"Catalogue de {racine} : {', '.join(c.name for c in sorted(racine.glob('*.000')))}")
-    raccords(racine)
+    if not monde:
+        (racine / "CATALOG.031").write_bytes(catalogue(racine))
+        print(f"Catalogue de {racine} : {', '.join(c.name for c in sorted(racine.glob('*.000')))}")
+        raccords(racine)
     return cellules
 
 

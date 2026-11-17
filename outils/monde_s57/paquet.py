@@ -17,6 +17,10 @@ n'entre dans le dossier monde/<zone> de Pytheas qu'une fois validé par ETDEL (�
 Le paquet ne dépend que de ses entrées : deux passes donnent les mêmes octets.
 La commande s'arrête à la première anomalie : cellule qui n'est pas à l'édition de la fiche, manifeste du monde
 inexact, recette non conforme (§ 7.10 : une zone n'est livrée que si ses contrôles passent).
+
+Le monde en pyramide (§ 7.5.2, 7.11.3) : `python -m outils.monde_s57.paquet --monde [--controle]` écrit les cellules de
+tous les maîtres de config/monde.toml dans un seul dossier, build/monde/ecdis/ENC_ROOT, avec le CATALOG.031 ; le FIDN de
+chaque objet porte le rang de son maître (§ 7.3.7). Un maître dont les dérivés manquent est listé, avec son motif.
 """
 
 import argparse
@@ -27,11 +31,12 @@ import shutil
 import tomllib
 from pathlib import Path
 
-from pytheas.outils import lecteur_s57
+import pyogrio
+from pytheas.outils import iso8211, lecteur_s57
 
-from outils.chemins import BUILD, CONFIG, REGISTRE
-from outils.monde_s57.derives import bandes
-from outils.monde_s57.exporteur import catalogue, dossier, exporter, nom_cellule
+from outils.chemins import BUILD, CONFIG, MAITRES, REGISTRE
+from outils.monde_s57.derives import bandes, sortie_derives
+from outils.monde_s57.exporteur import FIDN_RANG, catalogue, dossier, exporter, nom_cellule, raccords
 
 
 def _fichiers(racine: Path, sauf: str = "") -> dict[str, dict]:
@@ -113,7 +118,103 @@ def empaqueter(zone: str) -> Path:
     return sortie
 
 
+def _cellules_monde(enc: Path) -> tuple[list[dict], dict[str, str]]:
+    """Cellules de chaque maître du monde, écrites dans `enc` ; ([{maitre, rang, bande, chemin}], {maître: motif de
+    l'absence}). Un maître sans table [s57], sans maître ou sans dérivés d'une de ses bandes n'est pas exporté."""
+    rangs = tomllib.loads((CONFIG / "monde.toml").read_text(encoding="utf-8"))["maitres"]
+    enc.mkdir(parents=True, exist_ok=True)
+    for ancien in (*enc.glob("*.000"), enc / "CATALOG.031"):
+        ancien.unlink(missing_ok=True)
+    cellules, absents = [], {}
+    for maitre, rang in rangs.items():
+        fiche = tomllib.loads((CONFIG / "zones" / f"{maitre}.toml").read_text(encoding="utf-8"))
+        if "s57" not in fiche:
+            absents[maitre] = "pas de table [s57] dans la fiche"
+        elif not (MAITRES / maitre / "maitre.gpkg").exists():
+            absents[maitre] = "maître absent de cette copie"
+        elif manque := [sortie_derives(maitre, b) for b in bandes(fiche) if not sortie_derives(maitre, b).exists()]:
+            absents[maitre] = "dérivés absents de cette copie : " + ", ".join(p.relative_to(BUILD.parent).as_posix()
+                                                                              for p in manque)
+        else:
+            exporter(maitre, rang, enc)
+            cellules += [{"maitre": maitre, "rang": rang, "bande": b, "chemin": enc / nom_cellule(maitre, fiche, b)}
+                         for b in bandes(fiche)]
+    (enc / "CATALOG.031").write_bytes(catalogue(enc))
+    return cellules, absents
+
+
+def _comparer_a_l_edition(cellule: dict) -> str:
+    """Cellule du monde comparée enregistrement par enregistrement à celle de build/enc/ENC_ROOT (même nom) : tout est
+    identique, sauf les FIDN (FOID et LNAM de FFPT), de rang × FIDN_RANG en plus. Rend un résumé ; assert sinon."""
+    chemin, decalage = cellule["chemin"], cellule["rang"] * FIDN_RANG
+    ancien = BUILD / "enc" / "ENC_ROOT" / chemin.name
+    if not ancien.exists():
+        return "pas de cellule de référence dans build/enc/ENC_ROOT"
+    _, nouveaux = iso8211.lire(chemin.read_bytes())
+    _, anciens = iso8211.lire(ancien.read_bytes())
+    assert len(nouveaux) == len(anciens), f"{chemin.name} : {len(nouveaux)} enregistrements au lieu de {len(anciens)}"
+    vecteurs = objets = 0
+    for n, a in zip(nouveaux, anciens):
+        assert [e for e, _ in n.champs] == [e for e, _ in a.champs], chemin.name
+        vecteurs += n.champ("VRID") is not None and n.champ("FRID") is None
+        objets += n.champ("FRID") is not None
+        for (etiquette, lignes_n), (_, lignes_a) in zip(n.champs, a.champs):
+            if etiquette == "FOID":
+                lignes_a = [{**ligne, "FIDN": ligne["FIDN"] + decalage} for ligne in lignes_a]
+            elif etiquette == "FFPT":
+                lignes_a = [{**ligne, "LNAM": ligne["LNAM"][:2] + (int.from_bytes(ligne["LNAM"][2:6], "little")
+                                                                    + decalage).to_bytes(4, "little")
+                             + ligne["LNAM"][6:]} for ligne in lignes_a]
+            assert lignes_n == lignes_a, f"{chemin.name} : champ {etiquette} différent hors des FIDN"
+    return f"identique à l'édition, au FIDN près : {objets} objets, {vecteurs} vecteurs"
+
+
+def monde(controle: bool = False) -> None:
+    """Cellules du monde (config/monde.toml) dans build/monde/ecdis/ENC_ROOT ; `controle` : contrôles du monde."""
+    enc = BUILD / "monde" / "ecdis" / "ENC_ROOT"
+    cellules, absents = _cellules_monde(enc)
+    for maitre, motif in absents.items():
+        print(f"Maître {maitre} : aucune cellule, {motif}")
+    if controle:
+        octets = {c["chemin"].name: c["chemin"].read_bytes() for c in cellules}
+        deuxieme, _ = _cellules_monde(enc)
+        assert octets == {c["chemin"].name: c["chemin"].read_bytes() for c in deuxieme}, "deux passes, octets différents"
+        print(f"  ok : deux passes, mêmes octets ({len(octets)} cellules)")
+        # Relues par GDAL (les contrôles de l'exporteur, avec le rang, ont passé à l'export) et comparées à l'édition.
+        lnam = {}
+        for c in cellules:
+            assert len(pyogrio.list_layers(c["chemin"])) > 1, c["chemin"].name
+            cellule = lecteur_s57.lire(c["chemin"])
+            assert not cellule.avertissements and all(
+                o.identifiant[1] // FIDN_RANG == c["rang"] for o in cellule.objets), c["chemin"].name
+            print(f"  ok : {c['chemin'].name} (maître {c['maitre']}, rang {c['rang']}, bande {c['bande']}) : "
+                  f"{_comparer_a_l_edition(c)}")
+            for o in cellule.objets:
+                lnam.setdefault(o.identifiant, []).append(c)
+        # Un même LNAM dans deux maîtres arrête ; dans deux bandes d'un maître, admis pour un objet du maître (FIDS 1).
+        entre_maitres = {k: v for k, v in lnam.items() if len({c["maitre"] for c in v}) > 1}
+        assert not entre_maitres, f"LNAM communs à deux maîtres : {sorted(entre_maitres)[:5]}"
+        collisions = {k: v for k, v in lnam.items() if len(v) > 1 and k[2] != 1}
+        print(f"  ok : LNAM uniques entre maîtres ; {len(collisions)} LNAM de dérivés (FIDS 2) communs à deux bandes "
+              "d'un même maître, laissés (S-58, § 7.10.4)")
+        try:
+            raccords(enc)
+        except AssertionError as ecart:
+            print(f"  raccords : {ecart}")
+    if (BUILD / "monde" / "monde.json").exists():
+        from outils.monde_3d import generer
+        generer.sceller(BUILD / "monde")
+        print("Manifeste du monde scellé.")
+    else:
+        print("build/monde/monde.json absent : manifeste non scellé.")
+    print(f"Monde : {len(cellules)} cellules dans {enc}")
+
+
 if __name__ == "__main__":
-    arguments = argparse.ArgumentParser(description="Paquet de zone figé (§ 7.8.1, étape 12)")
-    arguments.add_argument("--zone", required=True, help="nom de la fiche de zone : config/zones/<zone>.toml")
-    empaqueter(arguments.parse_args().zone)
+    arguments = argparse.ArgumentParser(description="Paquet de zone figé (§ 7.8.1, étape 12) ou cellules du monde")
+    groupe = arguments.add_mutually_exclusive_group(required=True)
+    groupe.add_argument("--zone", help="nom de la fiche de zone : config/zones/<zone>.toml")
+    groupe.add_argument("--monde", action="store_true", help="cellules du monde (config/monde.toml)")
+    arguments.add_argument("--controle", action="store_true", help="avec --monde : contrôles du monde")
+    lu = arguments.parse_args()
+    monde(lu.controle) if lu.monde else empaqueter(lu.zone)
