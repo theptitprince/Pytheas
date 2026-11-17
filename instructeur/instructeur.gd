@@ -1240,11 +1240,12 @@ func noms_cabines() -> Array[String]:
 			noms.append(nom)
 	if noms.is_empty():
 		noms.append(CABINE_DEFAUT)
-	noms.sort()
+	noms.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)   # Cabine 2 avant Cabine 10
 	return noms
 
 
-## Première cabine libre (aucun navire de la préparation ne l'a), "" s'il n'y en a plus.
+## Première cabine libre (aucun navire de la préparation ne l'a) ; s'il n'y en a plus, « Cabine k » nommée d'office,
+## k le premier entier ≥ 1 dont le nom n'est pas pris.
 func cabine_libre() -> String:
 	for cabine in noms_cabines():
 		var prise := false
@@ -1252,7 +1253,10 @@ func cabine_libre() -> String:
 			prise = prise or nv["cabine"] == cabine
 		if not prise:
 			return cabine
-	return ""
+	var k := 1
+	while noms_cabines().has("Cabine %d" % k):
+		k += 1
+	return "Cabine %d" % k
 
 
 ## Ajoute le navire de la bibliothèque choisi (ou `modele`), au centre de la carte, cap 000, stoppé, à la première
@@ -1270,11 +1274,12 @@ func ajouter_navire(modele := "") -> String:
 			titre = m["titre"]
 	var centre := carte.centre_plan()
 	var nom := nom_libre(modele)
+	var d_office := cabine_libre() not in noms_cabines()
 	var cabine := cabine_libre()
 	(preparation["navires"] as Array).append({"nom": nom, "modele": modele, "titre": titre, "cabine": cabine,
 			"n": centre.x, "e": centre.y, "cap": 0.0, "vitesse": 0.0, "instruments": instruments_ordonnes(Protocole.INSTRUMENTS)})
-	if cabine.is_empty():
-		notifier("Aucune cabine libre : « %s » ajouté au trafic (page « Trafic et routes »)" % nom)
+	if d_office:
+		notifier("« %s » en attente de cabine (%s)" % [nom, cabine])
 	navire_choisi = nom
 	envoyer_preparation()
 	_rafraichir()
@@ -1395,11 +1400,11 @@ func _changer_navire() -> void:
 	nv["cap"] = deg_to_rad(_cap.value)
 	nv["vitesse"] = _vitesse.value * Unites.METRES_PAR_SECONDE_PAR_NOEUD
 	var cabine := _cabine.get_item_text(_cabine.selected) if _cabine.selected > 0 else ""
-	# Une cabine ne conduit qu'un navire : celui qui l'avait la perd.
+	# Une cabine ne conduit qu'un navire : celui qui l'avait prend l'ancienne cabine du navire choisi (échange).
 	if not cabine.is_empty():
 		for autre: Dictionary in preparation["navires"]:
 			if autre["nom"] != navire_choisi and autre["cabine"] == cabine:
-				autre["cabine"] = ""
+				autre["cabine"] = nv["cabine"]
 		nv.erase("route")                      # 0.18.0 : un navire de cabine n'a pas de route (PNJ seulement)
 		nv.erase("statut")                     # 0.26.0 : ni de statut de trafic
 	elif not str(nv["cabine"]).is_empty():
