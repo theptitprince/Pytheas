@@ -28,13 +28,22 @@ entrées de Blender (construire_blender.py) sont dans un dossier temporaire, eff
 - tuiles/index.json, format 2 : {"format": 2, "tuiles": [{z, x, y, coins, fichiers, source}]}, chaque tuile dont la
   grille existe une fois, triées par z, y, x ; `coins` : sud-ouest, sud-est, nord-est, nord-ouest en m Lambert au mm ;
   `fichiers` : ceux du dossier, terrain.glb d'abord ; `source` : maîtres par rang puis « base », ceux qui ont fourni
-  une maille ou un ouvrage. Pas encore de `placements` (bâti, décor, sol, mobilier : tâche suivante) : clé absente.
+  une maille ou un ouvrage ; `placements` : {id: {modele, fichier, x, y, rotation_deg, cote, reference_cote, collision,
+  radar, epouse_terrain, anneau}} triés, x et y absolus en m Lambert au mm (voir ci-dessous).
+- Placements (placer) : remarquables et grues de chaque maître (generer.placements, sur son sol generer.sol_zone), et
+  bâti collé (bati.construire) : un .glb par tuile z/x/y, celle de plus fine écrite (15, sinon 13) qui contient le
+  centre du bâtiment, sommets depuis son coin sud-ouest, placement « bati_<z>_<x>_<y> » à ce coin, cap 0, cote 0.
+  Rien ne se crée deux fois : mêmes règle et fonction que les ouvrages (dedoublonner), doublons listés. Fichiers livrés
+  dans build/monde/remarquables/ (refait en entier à chaque lancement, --tuile compris : quelques minutes au plus) ;
+  un même nom venu de deux maîtres a les mêmes octets, sinon arrêt. `anneau` : « toujours » (amers, tours de feu :
+  `x3d_modele` du maître), « moyen » (bâti collé, grues).
 """
 
 import argparse
 import hashlib
 import json
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -47,9 +56,11 @@ import shapely
 from pytheas.commun import geo
 
 from outils.chemins import MAITRES, RACINE
-from outils.monde_3d import generer as gen, grilles, pyramide
+from outils.monde_3d import banque_choisir, banque_portuaire, bati, generer as gen, grilles, pyramide
+from outils.monde_s57 import gabarit
 
 PAS, SORTIE = grilles.PAS, grilles.SORTIE
+REMARQUABLES = SORTIE.parent / "remarquables"
 GLB = ("terrain.glb", "ouvrages.glb", "flottants.glb")
 DOUBLON = 0.05   # m : deux objets de même classe plus proches sont le même (§ 7.8.1, étape 8)
 CLE = re.compile(r"\b(?:FR\d{6,}|[A-Z]{8}\d{16})\b")   # clé de source : SHOM Balisage maritime, cleabs de la BD TOPO
@@ -300,7 +311,95 @@ def source(S, z, x, y):
     return sorted(noms, key=S["maitres"].index) + (["base"] if (possede & ~np.isnan(g) & ~pris).any() else [])
 
 
-def indexer(monde, preparees):
+def tuile_du_bati(x, y):
+    """((z, x, y), coin sud-ouest) de la tuile écrite la plus fine, 15 puis 13, qui contient le point (m Lambert) ;
+    (None, None) hors des tuiles écrites : même règle que les ouvrages (emprise)."""
+    lat, lon = geo.monde_vers_geo(x, y)
+    for n in (15, 13):
+        t = (n, *pyramide.tuile(float(lat), float(lon), n))
+        if ecrite(*t):
+            return t, pyramide.coin_sud_ouest(*t)
+    return None, None
+
+
+def placer(S, jumeaux=False):
+    """Placements d'une zone : remarquables et grues de ses maîtres, bâti collé, sans doublon entre maîtres. Rend
+    {"placements": {id: entrée de l'index}, "fichiers": {nom: octets} (remarquables/), "batis": {tuile: octets},
+    "registre": {id du bâtiment: entrée de bati.construire}, "maitre": {id: maître}, "doublons": [(gardé, écarté)]}."""
+    catalogue, maitres, fiches, soles, poses, objets, sorind = banque_choisir.catalogue(), {}, {}, {}, {}, [], {}
+    for m in S["maitres"]:
+        maitres[m], fiches[m] = gen.lire_maitre(MAITRES / m / "maitre.gpkg"), grilles._fiche(m)
+        soles[m] = gen.sol_zone(m, maitres[m])
+        poses[m] = gen.placements(maitres[m], soles[m], fiches[m]["niveaux"])
+        sorind |= {o["id_monde"]: o.get("SORIND") or "" for c in maitres[m].values() for o in c}
+        objets += [(m, p["id_monde"], None, None, shapely.Point(*p["position"]), None, None) for p in poses[m]]
+    pm95 = {f["niveaux"]["pm95"] for f in fiches.values()}
+    assert len(pm95) == 1, f"PM du coefficient 95 différente d'un maître à l'autre : {pm95}"
+    gardes, doublons = dedoublonner(S, objets, sorind)
+    ecartes = {e for _, e in doublons}
+    placements, fichiers, maitre = {}, {}, {}
+    for m in S["maitres"]:
+        grues = {o["id_monde"]: o for o in maitres[m]["CRANES_P"]}
+        for p in poses[m]:
+            maitre[p["id_monde"]] = m
+            if p["id_monde"] in ecartes:
+                continue
+            if p["id_monde"] in grues:   # modèle de la banque portuaire, à l'échelle de la hauteur de la grue
+                echelle = ((grues[p["id_monde"]]["HEIGHT"] + fiches[m]["niveaux"]["pm95"] - p["cote"])
+                           / catalogue[p["modele"]]["dimensions"]["hauteur"])
+                octets = banque_portuaire.glb(p["modele"], echelle)
+            else:
+                octets = (gen.BANQUE / p["fichier"]).read_bytes()
+            nom = p["fichier"].split("/", 1)[1]
+            assert fichiers.setdefault(nom, octets) == octets, f"{nom} : octets différents d'un maître à l'autre"
+            placements[p["id_monde"]] = {
+                "modele": p["modele"], "fichier": p["fichier"], "x": round(p["position"][0], 3),
+                "y": round(p["position"][1], 3), "rotation_deg": p["rotation_deg"], "cote": p["cote"],
+                "reference_cote": p["reference_cote"], "collision": p["collision"], "radar": p["radar"],
+                "epouse_terrain": p["epouse_terrain"], "anneau": "moyen" if p["id_monde"] in grues else "toujours"}
+    # bâti collé : un seul appel pour tous les maîtres (une tuile peut en recevoir de deux), sol et PM de chacun
+    couches = {c: [o for m in S["maitres"] for o in maitres[m][c]] for c in gabarit.BATI}
+    maitre |= {o["id_monde"]: m for m in S["maitres"] for c in gabarit.BATI for o in maitres[m][c]}
+    toutes = [(m, o["id_monde"], c, None, o["geometry"], None, None) for m in S["maitres"] for c in gabarit.BATI
+              for o in maitres[m][c]]
+    _, doublons_bati = dedoublonner(S, toutes, sorind) if not jumeaux else (None, [])   # jumeaux : contrôle seulement
+    doublons += doublons_bati
+    sans = {e for _, e in doublons_bati}
+    couches = {c: [o for o in objs if o["id_monde"] not in sans] for c, objs in couches.items()}
+    sols = {o["id_monde"]: soles[m] for m in S["maitres"] for c in gabarit.BATI for o in maitres[m][c]}
+    grues = {i for m in S["maitres"] for i in (o["id_monde"] for o in maitres[m]["CRANES_P"])}
+    batis, registre = bati.construire(
+        couches, pm95.pop(), sols,
+        [(i, p["modele"], gen.poser(gen.emprise_sol(gen.BANQUE / p["fichier"]), p["x"], p["y"], p["rotation_deg"]))
+         for i, p in placements.items() if i not in grues], tuile_du_bati, gen.ENFOUISSEMENT)
+    for (z, x, y), octets in batis.items():
+        placements[f"bati_{z}_{x}_{y}"] = {
+            "modele": "bati", "fichier": f"remarquables/bati_{z}_{x}_{y}.glb", "x": pyramide.coin_sud_ouest(z, x, y)[0],
+            "y": pyramide.coin_sud_ouest(z, x, y)[1], "rotation_deg": 0.0, "cote": 0.0, "reference_cote": "absolue",
+            **gen.DRAPEAUX, "collision": False, "anneau": "moyen"}
+        fichiers[f"bati_{z}_{x}_{y}.glb"] = octets
+    couverts = shapely.union_all([o["geometry"] for objs in couches.values() for o in objs
+                                  if registre[o["id_monde"]].get("motif", "").startswith("couvert")])
+    return {"placements": placements, "fichiers": fichiers, "batis": batis, "registre": registre, "maitre": maitre,
+            "doublons": doublons, "couverts": couverts}
+
+
+def livrer(zones):
+    """Écrit remarquables/ (refait en entier) ; rend les placements de toutes les zones, triés par identifiant."""
+    shutil.rmtree(REMARQUABLES, ignore_errors=True)
+    REMARQUABLES.mkdir(parents=True)
+    placements, fichiers = {}, {}
+    for r in zones:
+        assert not placements.keys() & r["placements"].keys(), "placement dans deux zones"
+        placements |= r["placements"]
+        for nom, octets in r["fichiers"].items():
+            assert fichiers.setdefault(nom, octets) == octets, f"{nom} : octets différents d'une zone à l'autre"
+    for nom, octets in fichiers.items():
+        (REMARQUABLES / nom).write_bytes(octets)
+    return dict(sorted(placements.items()))
+
+
+def indexer(monde, preparees, placements):
     """Écrit tuiles/index.json (format 2) : toutes les tuiles de la fiche du monde dont la grille existe."""
     entrees = {}
     for zone in monde["zones"]:
@@ -316,7 +415,7 @@ def indexer(monde, preparees):
                                                                                            if f != GLB[0]],
                                       "source": source(S, z, x, y)}
     tuiles = [entrees[t] for t in sorted(entrees, key=lambda t: (t[0], t[2], t[1]))]
-    (SORTIE / "index.json").write_bytes(gen.texte({"format": 2, "tuiles": tuiles}))
+    (SORTIE / "index.json").write_bytes(gen.texte({"format": 2, "tuiles": tuiles, "placements": placements}))
     return tuiles
 
 
@@ -498,6 +597,146 @@ def controler_ouvrages(S, tuiles):
           f"({sommets} sommets apparies dans les deux sens, coupes de tuile exclues)")
 
 
+def primitives(octets):
+    """({matériau: sommets (Est, Nord, haut)}, glTF) des primitives du .glb d'un bâti (octets)."""
+    taille = struct.unpack_from("<I", octets, 12)[0]
+    gltf, binaire = json.loads(octets[20:20 + taille]), octets[20 + taille + 8:]
+    sortie = {}
+    for q in gltf["meshes"][0]["primitives"]:
+        p = gen.tableau(gltf, binaire, q["attributes"]["POSITION"]).astype(float)
+        sortie[gltf["materials"][q["material"]]["name"]] = np.column_stack([p[:, 0], -p[:, 2], p[:, 1]])
+    return sortie, gltf
+
+
+def sommets(r):
+    """{id: sommets (m Lambert, cote) de chaque bâtiment construit} d'un résultat de placer, d'après ses plages."""
+    sortie = {}
+    for t, octets in r["batis"].items():
+        prim, _ = primitives(octets)
+        coin = np.array([*pyramide.coin_sud_ouest(*t), 0.0])
+        for i, e in r["registre"].items():
+            if tuple(e.get("tuile", ())) == t:
+                sortie[i] = np.concatenate([prim[nom][a:a + k] + coin for nom, (a, k, _, _) in e["plages"].items()])
+    return sortie
+
+
+def controler_placements(resultats, complets, placements):
+    """Chaque placement une fois, son fichier présent, chaque .glb de remarquables/ nommé par un placement ; Le Havre et
+    Port 2000 : remarquables et grues de l'ancien découpage (Pytheas, monde/<zone>/tuiles/1000, lus en place) à la
+    même position (mm), au même cap, à la même cote, mêmes drapeaux, fichier aux mêmes octets, et aucun de plus ;
+    bâti : chaque bâtiment construit une fois, sommets à la place de l'ancien bati_<i>_<j>.glb, images présentes."""
+    racine = SORTIE.parent
+    ecrit = json.loads((SORTIE / "index.json").read_text(encoding="utf-8"))["placements"]
+    assert ecrit == placements and list(ecrit) == sorted(ecrit), "placements de index.json"
+    assert all((racine / p["fichier"]).is_file() for p in placements.values()), "fichier de placement absent"
+    assert {f"remarquables/{f.name}" for f in REMARQUABLES.iterdir()} == {p["fichier"] for p in placements.values()}, \
+        "un .glb de remarquables/ sans placement, ou un placement sans fichier"
+    ecartes = {e for r in resultats for _, e in r["doublons"]}
+    anciens, bati_ancien = {}, []
+    for zone in ("le_havre", "port_2000"):
+        for d in sorted((ANCIEN / zone / "tuiles" / "1000").iterdir()):
+            i, j = map(int, d.name.split("_"))
+            if (d / "mobilier.json").exists():
+                for p in json.loads((d / "mobilier.json").read_text(encoding="utf-8"))["placements"]:
+                    if p["modele"] not in ("decor", "mobilier", "bati") and not p["modele"].startswith("portique"):
+                        anciens[p["id_monde"]] = (zone, p, i * 1000.0, j * 1000.0)
+        for f in sorted((ANCIEN / zone / "remarquables").glob("bati_*.glb")):
+            i, j = map(int, f.stem.split("_")[1:])
+            bati_ancien.append(primitives(f.read_bytes())[0] | {"": np.array([[i * 1000.0, j * 1000.0, 0.0]])})
+    pire_pos = pire_autre = 0.0
+    for i, (zone, a, dx, dy) in sorted(anciens.items()):
+        if i in ecartes:
+            continue
+        n = placements[i]
+        pire_pos = max(pire_pos, abs(n["x"] - a["position"][0] - dx), abs(n["y"] - a["position"][1] - dy))
+        pire_autre = max(pire_autre, abs(n["cote"] - a["cote"]), abs(n["rotation_deg"] - a["rotation_deg"]))
+        assert pire_pos <= 1e-3 and pire_autre < 1e-6, (i, n, a)
+        assert (n["fichier"], n["reference_cote"], n["collision"], n["radar"], n["epouse_terrain"]) == (
+            a["fichier"], a["reference_cote"], a["collision"], a["radar"], a["epouse_terrain"]), (i, n, a)
+        assert (racine / n["fichier"]).read_bytes() == (ANCIEN / zone / a["fichier"]).read_bytes(), (i, "octets")
+    en_plus = sorted(i for i in placements if i.split("-")[0] in ("LHV", "PDM") and i not in anciens)
+    assert not en_plus, f"placements sans ancien : {en_plus}"
+    print(f"controle : {len(placements)} placements une fois, fichiers presents et eux seuls ; {len(anciens)} remarquables "
+          f"et grues de Le Havre et Port 2000 de l'ancien decoupage retrouves (doublons ecartes : "
+          f"{sorted(i for i in anciens if i in ecartes)}), position au mm (ecart max {pire_pos:.2e} m), cap et cote "
+          f"(ecart max {pire_autre:.2e}), drapeaux, octets des fichiers ; aucun de plus")
+    registre, maitre, palette = {}, {}, json.loads(bati.PALETTE.read_text(encoding="utf-8"))
+    for r in resultats:
+        registre |= r["registre"]
+        maitre |= r["maitre"]
+    vus, fichiers = 0, 0
+    for r in resultats:
+        for t, octets in r["batis"].items():
+            assert (REMARQUABLES / f"bati_{t[0]}_{t[1]}_{t[2]}.glb").read_bytes() == octets
+            prim, gltf = primitives(octets)
+            ici = {i: e for i, e in registre.items() if tuple(e.get("tuile", ())) == t}
+            for nom, v in prim.items():
+                debut = 0
+                for a, k, i in sorted((e["plages"][nom][0], e["plages"][nom][1], i) for i, e in ici.items() if nom in e["plages"]):
+                    assert a == debut, (t, nom, i)   # les plages recouvrent la primitive, sans trou ni recouvrement
+                    debut += k
+                assert debut == len(v), (t, nom)
+                genre, cle = nom.split("_", 1)
+                materiau = next(m for m in gltf["materials"] if m["name"] == nom)["pbrMetallicRoughness"]
+                assert ("baseColorTexture" in materiau) == bool(palette["murs" if genre == "mur" else "toits"][cle].get("image")), (t, nom)
+            assert len(gltf.get("images", [])) == sum("baseColorTexture" in m["pbrMetallicRoughness"] for m in gltf["materials"])
+            vus, fichiers = vus + len(ici), fichiers + 1
+    assert vus == sum("tuile" in e for e in registre.values()), "un bâtiment construit dans aucun fichier"
+    # Sommets : le bâti de l'ancien découpage, par zone, contient les jumeaux (même bâtiment des deux maîtres, à moins de
+    # 5 cm, sol propre à chaque maître) : le bâti sans écart de doublon (complet) doit lui être égal au mm dans les deux
+    # sens ; celui livré (sans jumeaux) est un sous-ensemble, et ce qui lui manque est exactement les jumeaux écartés.
+    anc = np.concatenate([v + p[""] for p in bati_ancien for k, v in p.items() if k])
+    complet, livre = {}, {}
+    for source, r in ((complet, complets), (livre, resultats)):
+        for z in r:
+            source |= {i: v for i, v in sommets(z).items() if z["maitre"][i] in ("le_havre", "port_2000")}
+    tous = np.concatenate(list(complet.values()))
+    a, b = apparies(tous, anc, 1e-3), apparies(anc, tous, 1e-3)
+    # un bâtiment de l'un des deux maîtres couvert par le remarquable de l'autre (zones jointives) n'est plus construit :
+    # l'ancien, où chaque zone ignorait l'autre, le construisait en double ; ses sommets sont les seuls anciens sans neuf
+    couverts = shapely.union_all([r["couverts"] for r in complets]).buffer(0.6)   # 0,6 m : TOLERANCE de simplification
+    assert a.all() and shapely.intersects(shapely.points(anc[~b][:, :2]), couverts).all(), (
+        f"bati complet : {int((~a).sum())} sommets neufs sans ancien {np.round(tous[~a][:3], 3).tolist()}, "
+        f"{int((~b).sum())} anciens sans neuf, dont {np.round(anc[~b][:3], 3).tolist()}")
+    sans_neuf = int((~b).sum())
+    ecartes = sorted(set(complet) - set(livre))
+    assert set(livre) <= set(complet) and all(i in {e for r in resultats for _, e in r["doublons"]} for i in ecartes)
+    envoi = np.concatenate(list(livre.values()))
+    manque = anc[~apparies(anc, envoi, 1e-3)]
+    assert (apparies(manque, np.concatenate([complet[i] for i in ecartes]), 1e-3)
+            | shapely.intersects(shapely.points(manque[:, :2]), couverts)).all(), "ancien manquant hors jumeaux"
+    assert apparies(envoi, anc, 1e-3).all()
+    print(f"controle : {vus} batiments construits une fois, plages des registres = primitives des {fichiers} .glb, "
+          f"images des murs presentes ; Le Havre et Port 2000 : bati sans ecart de jumeaux ({len(complet)} batiments, "
+          f"{len(tous)} sommets) egal a l'ancien ({len(anc)} sommets) au mm dans les deux sens, sauf {sans_neuf} sommets anciens de "
+          f"batiments couverts par un remarquable de l'autre maitre ; bati livre "
+          f"({len(livre)} batiments) inclus dans l'ancien, les {len(ecartes)} jumeaux ecartes et les couverts expliquent les "
+          f"{len(manque)} sommets anciens restants")
+
+
+def bilan_placements(resultats, placements):
+    """Comptes imprimés : placements par anneau, bâti construit, non construit et doublon par maître, remarquables/."""
+    anneaux = {}
+    for p in placements.values():
+        anneaux[p["anneau"]] = anneaux.get(p["anneau"], 0) + 1
+    print(f"placements : {len(placements)} ; par anneau {dict(sorted(anneaux.items()))}")
+    for r in resultats:
+        for m in sorted({r["maitre"][i] for i in r["registre"]}):
+            ids = [i for i in r["registre"] if r["maitre"][i] == m]
+            pas = {}
+            for i in ids:
+                if "tuile" not in r["registre"][i]:
+                    motif = r["registre"][i]["motif"].split(" par ")[0]
+                    pas[motif] = pas.get(motif, 0) + 1
+            ecartes = [e for _, e in r["doublons"] if r["maitre"][e] == m]
+            print(f"  bati {m} : {len(ids) - sum(pas.values())} construits, non construits {pas or 0}, "
+                  f"doublons ecartes (placements compris) {len(ecartes)}")
+        print(f"  doublons (placements et bati) : {r['doublons'] or 'aucun'}")
+    fichiers = sorted(REMARQUABLES.iterdir())
+    print(f"remarquables/ : {len(fichiers)} fichiers, {sum(f.stat().st_size for f in fichiers)} octets, dont "
+          f"{sum(f.name.startswith('bati_') for f in fichiers)} de bati")
+
+
 def controler_index(tuiles_index):
     vues = [(t["z"], t["x"], t["y"]) for t in tuiles_index]
     assert len(vues) == len(set(vues)) and vues == sorted(vues, key=lambda t: (t[0], t[2], t[1]))
@@ -516,7 +755,8 @@ def controler_index(tuiles_index):
 def empreintes(tuiles):
     return {f"{'/'.join(map(str, t))}/{f}": hashlib.sha256((dossier(*t) / f).read_bytes()).hexdigest()
             for t in tuiles for f in GLB if (dossier(*t) / f).exists()} | {
-        "index.json": hashlib.sha256((SORTIE / "index.json").read_bytes()).hexdigest()}
+        "index.json": hashlib.sha256((SORTIE / "index.json").read_bytes()).hexdigest()} | {
+        f"remarquables/{f.name}": hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(REMARQUABLES.iterdir())}
 
 
 def main():
@@ -531,7 +771,7 @@ def main():
     assert not demandees - set(listees), f"tuiles hors de la fiche du monde : {sorted(demandees - set(listees))}"
     sans = sorted(t for t in demandees if grille(*t) is None)
     assert not sans, f"tuiles sans grille (grilles.py d'abord) : {sans}"
-    preparees, faites, t0 = {}, [], time.perf_counter()
+    preparees, faites, placees, t0 = {}, [], [], time.perf_counter()
     for zone in monde["zones"]:
         tuiles = sorted((t for t, nom in listees.items() if nom == zone["nom"] and (not demandees or t in demandees)
                          and grille(*t) is not None), key=lambda t: (t[0], t[2], t[1]))
@@ -548,7 +788,12 @@ def main():
         print(f"  Blender : {sum(bilan.values()):.0f} s pour {len(bilan)} tuiles ; tuiles d'eau (grille seule) : "
               f"{sorted(set(tuiles) - set(bilan))}")
         faites.append((S, tuiles, bilan))
-    index = indexer(monde, preparees)
+        t1 = time.perf_counter()
+        placees.append(placer(S))
+        print(f"  placements et bati : {time.perf_counter() - t1:.0f} s")
+    placements = livrer(placees)
+    index = indexer(monde, preparees, placements)
+    bilan_placements(placees, placements)
     print(f"index : {len(index)} tuiles ; en tout {time.perf_counter() - t0:.0f} s")
     for S, tuiles, bilan in faites:
         for t in tuiles:
@@ -560,13 +805,14 @@ def main():
         premiere = empreintes([t for _, tuiles, _ in faites for t in tuiles])
         for S, tuiles, _ in faites:
             construire(S, tuiles)
-        indexer(monde, preparees)
+        indexer(monde, preparees, livrer([placer(S) for S, _, _ in faites]))
         assert empreintes([t for _, tuiles, _ in faites for t in tuiles]) == premiere, "deux passes, octets differents"
         print(f"controle : deux passes, memes SHA-256 sur {len(premiere)} fichiers")
         controler_index(index)
         for S, tuiles, _ in faites:
             controler_terrain(S, tuiles)
             controler_ouvrages(S, tuiles)
+        controler_placements(placees, [placer(S, True) for S, _, _ in faites], placements)
 
 
 if __name__ == "__main__":

@@ -199,9 +199,10 @@ def parties(morceaux: dict, palette: dict) -> list[dict]:
 
 
 def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: int, garde: float) -> tuple:
-    """Bâti du maître par tuile : ({(i, j): octets du .glb}, registre). `sol` : fonction (x, y) → cote du sol du monde ;
-    `remarquables` : (id_monde, modèle, emprise au sol) des remarquables posés ; `cote` : côté d'une tuile ; `garde` :
-    ce dont les murs descendent sous le sol le plus bas le long d'eux, pour que rien ne flotte.
+    """Bâti du maître par tuile : ({(i, j): octets du .glb}, registre). `sol` : fonction (x, y) → cote du sol du monde,
+    ou {id_monde: fonction} ; `remarquables` : (id_monde, modèle, emprise au sol) des remarquables posés ; `cote` :
+    côté d'une tuile, ou fonction (x, y) → (clé de tuile, coin sud-ouest), (None, None) hors des tuiles écrites ;
+    `garde` : ce dont les murs descendent sous le sol le plus bas le long d'eux, pour que rien ne flotte.
     Registre, {id_monde: entrée} : pour un bâtiment construit, tuile, forme, forme voulue quand elle a échoué
     (`retombe`), sol (le plus bas le long des murs), bas des murs, et `plages`, {matériau: [premier sommet, sommets,
     premier triangle, triangles]} dans la primitive de ce matériau, et `mord` (part, id_monde, modèle) quand un
@@ -223,32 +224,40 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
         if emprise.area < SEUIL_EMPRISE:
             registre[o["id_monde"]] = {"motif": f"emprise de moins de {SEUIL_EMPRISE:g} m²"}
             continue
-        i, j = int(emprise.centroid.x // cote), int(emprise.centroid.y // cote)
+        centre = emprise.centroid
+        if callable(cote):
+            cle, coin = cote(centre.x, centre.y)
+        else:
+            cle = int(centre.x // cote), int(centre.y // cote)
+            coin = (cle[0] * cote, cle[1] * cote)
+        if cle is None:   # hors de toute tuile écrite (pyramide du monde)
+            registre[o["id_monde"]] = {"motif": "hors des tuiles écrites"}
+            continue
         simple = shapely.simplify(emprise, TOLERANCE, preserve_topology=True)
         pied = shapely.get_coordinates(shapely.segmentize(simple.boundary, PAS_PIED))
         faitage = o["HEIGHT"] + pm95
         egout = faitage if o["x3d_hauteur"] is None else o["x3d_hauteur"]   # sans égout au maître : toit plat
-        plus_bas = float(sol(pied[:, 0], pied[:, 1]).min())
+        plus_bas = float((sol[o["id_monde"]] if isinstance(sol, dict) else sol)(pied[:, 0], pied[:, 1]).min())
         if faitage <= plus_bas:
             registre[o["id_monde"]] = {"motif": "faîtage sous le sol du monde", "faitage": faitage, "sol": plus_bas}
             continue
         mur = palette["murs"][style[0]]
         voulue = forme(style[1], faitage - egout, o["id_monde"].split("-")[1] == "SILTNK")
         bas = min(plus_bas, egout) - garde   # un égout sous le sol : le mur garde la hauteur de la garde
-        pans, toits, faite = volume(shapely.transform(simple, lambda p: p - (i * cote, j * cote)), bas, bas + garde,
+        pans, toits, faite = volume(shapely.transform(simple, lambda p: p - coin), bas, bas + garde,
                                     egout, faitage, voulue, mur.get("travee_m", 1.0), mur.get("etage_m", 1.0))
-        entree = registre[o["id_monde"]] = {"tuile": [i, j], "forme": faite, "sol": plus_bas, "bas": bas, "plages": {},
+        entree = registre[o["id_monde"]] = {"tuile": list(cle), "forme": faite, "sol": plus_bas, "bas": bas, "plages": {},
                                             **({"retombe": voulue} if faite != voulue else {}),
                                             **({"mord": [round(couvert[0], 2), *couvert[1:]]} if couvert[0] > 0.1 else {})}
         # le toit d'un réservoir, uni, est du matériau de ses murs
         for nom, liste in ((f"mur_{style[0]}", pans + (toits if style[0] == "reservoir" else [])),
                            (f"toit_{style[1]}", [] if style[0] == "reservoir" else toits)):
             if liste:
-                debut = comptes.setdefault((i, j, nom), [0, 0])   # sommets et triangles déjà dans cette primitive
+                debut = comptes.setdefault((*cle, nom), [0, 0])   # sommets et triangles déjà dans cette primitive
                 sommets, triangles = sum(len(m[0]) for m in liste), sum(len(m[3]) for m in liste)
                 entree["plages"][nom] = [debut[0], sommets, debut[1], triangles]
                 debut[0] += sommets
                 debut[1] += triangles
-                morceaux.setdefault((i, j), {}).setdefault(nom, []).extend(liste)
+                morceaux.setdefault(cle, {}).setdefault(nom, []).extend(liste)
     generateur = "ETDEL, outils/monde_3d/bati.py"
     return {tuile: glb(parties(m, palette), generateur) for tuile, m in sorted(morceaux.items())}, registre
