@@ -57,9 +57,10 @@ func _touche(rect: Rect2, libelle: String, choix: String) -> void:
 	var u := vitesse("u", choix)
 	Style.champ(self, _e, rect.grow(-2.0), libelle, [[texte_vitesse(u), "kn"]], Style.TAILLE_VALEUR,
 			Color(0.0, 0.0, 0.0, 0.0))
-	if u < 0.0 and Style.chiffres(absf(u), 1) != "0.0":
-		Style.fleche_triangle(self, Vector2(rect.end.x - 18.0, rect.get_center().y + 10.0), Vector2.DOWN, 16.0, 12.0,
-				Style.TEXTE)
+	if not is_nan(u) and Style.chiffres(absf(u), 1) != "0.0":      # flèche avant (u > 0) ou arrière (u < 0)
+		var bas := u < 0.0
+		Style.fleche_triangle(self, Vector2(rect.end.x - 18.0, rect.get_center().y + (10.0 if bas else -10.0)),
+				Vector2.DOWN if bas else Vector2.UP, 16.0, 12.0, Style.TEXTE)
 	cible(rect, choisir_piste.bind(choix))
 
 

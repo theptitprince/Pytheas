@@ -989,6 +989,9 @@ class EtatNavire:
 	## seulement : `afficheurs_publies`), transpondeur AIS (en service, statut de navigation),
 	## fenêtre aux commandes du navire (identifiant ; "" : commande vacante) et vrai si c'est cette fenêtre.
 	var mesures := {}
+	## Vitesse longitudinale par rapport à l'eau (m/s, > 0 en avant) mesurée par le loch ; NAN sans mesure.
+	func u_eau() -> float:
+		return float((mesures.get(INSTRUMENT_LOCH, {}) as Dictionary).get("u_eau", NAN))
 	var instruments := PackedStringArray(INSTRUMENTS)
 	## 0.31.0 (§ 6.5) : capteur montré par la fenêtre pour chaque sorte d'affichage (AFFICHEURS « gps », « gyro ») : GPS
 	## et gyro de sa place, posés par le client (affectation ; GPS 1 et GYRO 1 sans place et sur la vérité).

@@ -340,7 +340,7 @@ func afficher_etat(etat: Protocole.EtatNavire) -> void:
 	_afficher_transversale(_texte_arriere, etat.v_arriere)
 	_ecrire(_texte_u, texte_longitudinale(etat.u))
 	_colorer(_texte_u, Habillage.TEXTE_FORT)
-	_ecrire(_texte_fond, texte_vitesse_fond(etat.vitesse_fond))
+	_ecrire(_texte_fond, Unites.fleche_longitudinale(etat.u) + texte_vitesse_fond(etat.vitesse_fond))
 	_colorer(_texte_fond, Habillage.TEXTE_FORT)
 	_pictogramme.regler(etat.v_avant, etat.v_arriere, etat.u)
 
