@@ -28,6 +28,8 @@ réduite par moyenne, pour des bords sans marches. Chaque ouvrage y déborde de 
 le bord de sa dalle ne prend pas la couleur du voisin. Dans les .glb de la tuile, le matériau « terrain_emerge » la porte,
 coordonnées de 0 à 1 d'après la position (construire_blender.py) : terrain émergé et dessus des ouvrages. Le flanc
 d'un ouvrage (parement) a la couleur unie de la classe de son dessus : vu d'avion, un parement ne se mesure pas. ESTIME.
+Monde en pyramide (outils/monde_3d/monde.py) : l'image d'une tuile z/x/y est assemblée là-bas depuis le tracé fin de
+chaque maître habillé (`image(boite, rvb=True)`), dans son contour.
 """
 
 import io
@@ -200,9 +202,12 @@ def preparer(fiche: dict, maitre: dict, tabliers: list, noeuds: np.ndarray, pas:
         table[NOMS.index(nom)] = m["couleur"]
     traces = tuple(nom for nom in CLASSES if nom in palette)
 
-    def image(boite) -> bytes:
+    def image(boite, rvb=False) -> bytes:
+        """PNG de la boîte ; `rvb` (monde.py) : le tracé FIN fois plus fin, tableau RVB non réduit, ligne 0 au Nord."""
         maille = (boite[2] - boite[0]) / (PIXELS * FIN)
         rangs = grille(formes, traces, cotes(boite, maille), seuils, boite, maille, False)
+        if rvb:
+            return table[rangs]
         fine = Image.fromarray(table[rangs], "RGB")
         # [habillage].unie_px : une tuile d'une seule classe a une image de ce côté, de la même couleur
         cote = fiche["habillage"]["unie_px"] if "unie_px" in fiche["habillage"] and (rangs == rangs.flat[0]).all() \

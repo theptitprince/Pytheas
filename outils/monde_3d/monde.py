@@ -24,7 +24,6 @@ entrées de Blender (construire_blender.py) sont dans un dossier temporaire, eff
   allant à la tuile de ses indices ; un nœud par id_monde. Rien ne se crée deux fois (étape 8) : deux objets de même
   classe de deux maîtres, de même clé de source (SHOM, BD TOPO) ou à moins de 5 cm (Hausdorff), sont un doublon ;
   seul celui du maître dont le contour le contient est construit, sinon celui du plus ancien ; les doublons sont listés.
-  Maquette grise : matériau de la catégorie, ni image du sol ni couleurs de l'habillage (tâche suivante).
 - tuiles/index.json, format 2 : {"format": 2, "tuiles": [{z, x, y, coins, fichiers, source}]}, chaque tuile dont la
   grille existe une fois, triées par z, y, x ; `coins` : sud-ouest, sud-est, nord-est, nord-ouest en m Lambert au mm ;
   `fichiers` : ceux du dossier, terrain.glb d'abord ; `source` : maîtres par rang puis « base », ceux qui ont fourni
@@ -36,11 +35,25 @@ entrées de Blender (construire_blender.py) sont dans un dossier temporaire, eff
   Rien ne se crée deux fois : mêmes règle et fonction que les ouvrages (dedoublonner), doublons listés. Fichiers livrés
   dans build/monde/remarquables/ (refait en entier à chaque lancement, --tuile compris : quelques minutes au plus) ;
   un même nom venu de deux maîtres a les mêmes octets, sinon arrêt. `anneau` : « toujours » (amers, tours de feu :
-  `x3d_modele` du maître), « moyen » (bâti collé, grues).
+  `x3d_modele` du maître), « moyen » (bâti collé, grues, portiques), « proche » (décor, mobilier collé).
+- Habillage (étape 10, comme generer.decouper ; il ne déplace rien). Sol dessiné : chaque tuile qui a un terrain.glb,
+  à tout niveau, a une image de sol.PIXELS de côté, Nord en haut, qui couvre le carré `cadre` : coin sud-ouest au coin
+  sud-ouest de la boîte de son contour en axes Lambert (pyramide.contour), moins un pas de sa grille, au mm inférieur ;
+  côté, le plus grand de la boîte élargie d'un pas de chaque côté, au mm supérieur (sommets du terrain compris, qui
+  dépassent le contour d'au plus une maille). Tracée sol.FIN fois plus fin puis réduite par moyenne : pixel au centre
+  dans le contour d'un maître qui porte [habillage], ses classes et ses couleurs (sol.preparer de ce maître) ; ailleurs
+  (hors des contours, maître sans [habillage]), terre, estran et estran bas d'après la grille de la tuile, aux seuils et
+  aux couleurs du Havre (HORS). Le matériau « terrain_emerge » la porte dans terrain.glb (seul à l'embarquer) et dans
+  ouvrages.glb (coordonnées seules : Phileas prend l'image du premier .glb). Couleurs unies : flancs des ouvrages par
+  classe, tabliers, pontons, pieux, aux couleurs mesurées du maître de l'objet (matériau « <nom>_<maître> »). Décor
+  ([[habillage.decor]], remarquables/decor_<nom>.glb posé à son origine), portiques ([[habillage.portiques]], modèle
+  de la banque) et mobilier des quais (remarquables/mobilier_<z>_<x>_<y>.glb, collé par tuile comme le bâti, posé à
+  son coin) : decor.py, placements de l'index ; rien ne se crée deux fois (dedoublonner, par pose).
 """
 
 import argparse
 import hashlib
+import io
 import json
 import re
 import shutil
@@ -52,14 +65,27 @@ import time
 from pathlib import Path
 
 import numpy as np
+import rasterio.features
+import rasterio.transform
 import shapely
+from PIL import Image
 from pytheas.commun import geo
 
 from outils.chemins import MAITRES, RACINE
-from outils.monde_3d import banque_choisir, banque_portuaire, bati, generer as gen, grilles, pyramide
+from outils.monde_3d import banque_choisir, banque_portuaire, bati, decor, generer as gen, grilles, pyramide
+from outils.monde_3d import sol as habillage
 from outils.monde_s57 import gabarit
 
 PAS, SORTIE = grilles.PAS, grilles.SORTIE
+# ESTIME (décision d'ETDEL du 17/11/2026) : hors des contours des maîtres habillés, le sol se dessine d'après l'altitude
+# seule, aux couleurs de terre, d'estran et d'estran bas mesurées sur la BD ORTHO au Havre, et à ses seuils (niveau de
+# l'eau de sa BD ORTHO, PM du coefficient 95) : les classes de ces couleurs, et pas de marche au bord de son contour.
+HORS = "le_havre"
+# couleurs unies de l'habillage (generer.decouper) : matériau → classe du sol dessiné dont il prend la couleur mesurée
+UNIES = (*((f"parement_{c}", c) for c in ("quai", "digue", "cale", "appontement")), ("tablier", "tablier"),
+         ("flottant", "ponton"), ("pieu", "pieu"))
+TIRAGE_SOL = 10000   # contrôle du sol dessiné : points tirés dans chaque maître habillé (graine de grilles.py)
+SEUIL_SOL = 0.0      # part admise des points qui diffèrent loin de tout bord de classe (en tête de controler_sol)
 REMARQUABLES = SORTIE.parent / "remarquables"
 GLB = ("terrain.glb", "ouvrages.glb", "flottants.glb")
 DOUBLON = 0.05   # m : deux objets de même classe plus proches sont le même (§ 7.8.1, étape 8)
@@ -79,13 +105,24 @@ def preparer(zone, monde):
     zh = {f["niveaux"]["zh"] for f in fiches.values()}
     assert len(zh) == 1, f"ZH différent d'un maître à l'autre : {zh}"
     S["zh"], sols, objets, sorind, S["cales"] = zh.pop(), {}, [], {}, {}
+    S["habillage"], S["flancs"], S["couleurs"] = {}, {}, {}
     for m in S["maitres"]:
         maitre = gen.lire_maitre(MAITRES / m / "maitre.gpkg")
         z, (x0, y0, _, _) = S["mnt"][m]
         sols[m] = gen.sol(z, 5, x0, y0, gen.plateformes(maitre))
-        objets += [(m, *p) for p in gen.pieces_cotees(maitre, fiches[m], z, 5, x0, y0)[1]]
+        noeuds_m, pieces = gen.pieces_cotees(maitre, fiches[m], z, 5, x0, y0)
+        objets += [(m, *p) for p in pieces]
         sorind |= {o["id_monde"]: o.get("SORIND") or "" for c in maitre.values() for o in c}
         S["cales"] |= gen.pentes(maitre)
+        if "habillage" in fiches[m]:   # sol dessiné et couleurs unies du maître, comme generer.decouper
+            palette, image = habillage.preparer(
+                fiches[m], maitre, [g for i, c, _, g, mat, _ in pieces if c == "tablier" and mat is None
+                                    and i not in gen.OUVERTURES] + [o["geometry"] for o in maitre["BRIDGE_A"]],
+                noeuds_m, 5.0, x0, y0)
+            S["habillage"][m], S["flancs"][m] = (palette, image, fiches[m]), habillage.materiaux(maitre)
+            S["couleurs"] |= {f"{nom}_{m}": [*bati.lineaire(palette[classe]["couleur"]), 1.0]
+                              for nom, classe in UNIES if classe in palette}
+    assert HORS in S["habillage"], f"{HORS} sans [habillage] : pas de couleurs pour le sol hors des maîtres"
     X0, Y0 = S["boite"]
     qui = np.full(S["f5"].shape, -1, np.int8)
     S["sol5"] = np.full(S["f5"].shape, np.nan, np.float32)
@@ -194,9 +231,12 @@ def geojson(S, pieces, coin):
             morceau = shapely.transform(shapely.force_3d(morceau), lambda p: np.column_stack(
                 [p[:, :2], gen.cote_dessus(haut, S["cales"][id_monde], p[:, 0], p[:, 1])]), include_z=True)
         local = shapely.transform(morceau, lambda p: p - np.array([*coin, 0.0])[:p.shape[1]], include_z=morceau.has_z)
+        materiau = S["flancs"].get(m, {}).get(id_monde, categorie) if categorie == "ouvrage" else categorie
+        if f"{materiau}_{m}" in S["couleurs"]:   # couleur unie mesurée du maître de l'objet
+            materiau = f"{materiau}_{m}"
         sortie.append({"type": "Feature", "geometry": json.loads(shapely.to_geojson(local)),
                        "properties": {"id_monde": id_monde, "categorie": categorie, "haut": haut, "bas": bas,
-                                      "materiau": categorie,
+                                      "materiau": materiau,
                                       **({"rayon": gen.RAYONS[id_monde.split("-")[1]]}
                                          if morceau.geom_type == "Point" else {})}})
     return {"type": "FeatureCollection", "features": sortie}
@@ -206,11 +246,12 @@ def grille(z, x, y):
     return grilles._lire(z, x, y) if (dossier(z, x, y) / "altitude.json").exists() else None
 
 
-def noeuds(S, z, x, y):
+def noeuds(S, z, x, y, sous_dalle=True):
     """Nœuds du terrain : (cotes (R + 3) × (C + 3) aux centres des mailles i0 - 1 … i0 + C + 1 et j0 - 1 … j0 + R + 1,
     NaN hors du monde ; masque R × C des mailles à construire, repérées par leur nœud sud-ouest ; i0 ; j0 ; nœuds
     passés sous une dalle), (R, C, i0, j0) étant le rectangle de la grille de la tuile (grilles.rectangle). Cotes lues
-    dans les grilles de la tuile et de ses huit voisines du même niveau."""
+    dans les grilles de la tuile et de ses huit voisines du même niveau ; `sous_dalle` faux : celles des grilles seules,
+    dalles comprises (sol dessiné hors des maîtres habillés)."""
     _, i0, j0, C, R, _, _, possede = grilles.rectangle(z, x, y)
     pas, N = PAS[z], np.full((R + 3, C + 3), np.nan, np.float32)
     for dx in (-1, 0, 1):
@@ -225,7 +266,7 @@ def noeuds(S, z, x, y):
                 bloc, vue = g[a0 - gj:a1 - gj, b0 - gi:b1 - gi], N[a0:a1, b0:b1]
                 vue[~np.isnan(bloc)] = bloc[~np.isnan(bloc)]   # une maille n'est qu'à une tuile
     abaisse = np.zeros(N.shape, bool)
-    if z in S["dessous"]:   # sous une dalle de maître : le terrain de generer.sol
+    if z in S["dessous"] and sous_dalle:   # sous une dalle de maître : le terrain de generer.sol
         (X0, Y0), (bas, cote) = S["boite"], S["dessous"][z]
         L, K = np.meshgrid(j0 - 1 + np.arange(R + 3) - round(Y0 / pas), i0 - 1 + np.arange(C + 3) - round(X0 / pas),
                            indexing="ij")
@@ -237,12 +278,49 @@ def noeuds(S, z, x, y):
     return N, possede & v[:-1, :-1] & v[1:, :-1] & v[:-1, 1:] & v[1:, 1:], i0, j0, abaisse
 
 
+def cadre(z, x, y):
+    """(x0, y0, côté) en m Lambert du carré que couvre l'image du sol de la tuile (en tête du fichier)."""
+    c, pas = pyramide.contour(z, x, y), PAS[z]
+    x0, y0 = np.floor((c.min(axis=0) - pas) * 1000) / 1000
+    return float(x0), float(y0), float(np.ceil((c.max(axis=0) + pas - (x0, y0)).max() * 1000) / 1000)
+
+
+def image_sol(S, z, x, y):
+    """PNG du sol dessiné de la tuile (en tête du fichier)."""
+    x0, y0, cote = cadre(z, x, y)
+    n, boite = habillage.PIXELS * habillage.FIN, (x0, y0, x0 + cote, y0 + cote)
+    maille = cote / n
+    # hors des maîtres habillés : grille de la tuile (dalles comprises), bilinéaire au centre des pixels, ligne 0 au Nord
+    N, _, i0, j0, _ = noeuds(S, z, x, y, sous_dalle=False)
+    pas = PAS[z]
+    u = (x0 + maille * (np.arange(n) + 0.5)) / pas - 0.5 - (i0 - 1)
+    v = (y0 + cote - maille * (np.arange(n) + 0.5)) / pas - 0.5 - (j0 - 1)
+    k, l = np.clip(np.floor(u).astype(int), 0, N.shape[1] - 2), np.clip(np.floor(v).astype(int), 0, N.shape[0] - 2)
+    u, v = (u - k)[None, :], (v - l)[:, None]
+    cotes = (N[np.ix_(l, k)] * (1 - u) * (1 - v) + N[np.ix_(l, k + 1)] * u * (1 - v)
+             + N[np.ix_(l + 1, k)] * (1 - u) * v + N[np.ix_(l + 1, k + 1)] * u * v)   # NaN : hors du monde, estran bas
+    palette, _, fiche = S["habillage"][HORS]
+    table = np.zeros((256, 3), np.uint8)
+    for nom in habillage.CLASSES[:3]:
+        table[habillage.NOMS.index(nom)] = palette[nom]["couleur"]
+    rvb = table[habillage.grille({}, (), cotes, (fiche["habillage"]["niveau_ortho"], S["pm95"]), boite, maille, False)]
+    passage = rasterio.transform.from_origin(x0, y0 + cote, maille, maille)
+    for m, (_, image, _) in S["habillage"].items():
+        if S["contour"][m].intersects(shapely.box(*boite)):
+            dans = rasterio.features.rasterize([(S["contour"][m], 1)], out_shape=(n, n), transform=passage) > 0
+            if dans.any():
+                rvb[dans] = image(boite, rvb=True)[dans]
+    octets = io.BytesIO()
+    Image.fromarray(rvb, "RGB").resize((habillage.PIXELS,) * 2, Image.BOX).save(octets, "PNG", optimize=True)
+    return octets.getvalue()
+
+
 def construire(S, tuiles):
     """Écrit terrain.glb, ouvrages.glb et flottants.glb des tuiles, par un seul lancement de Blender ; rend
     {tuile construite: secondes de Blender} (la première compte le démarrage)."""
     bilan = {}
     with tempfile.TemporaryDirectory() as tmp:
-        tmp, description = Path(tmp), {"zh": S["zh"], "tuiles": []}
+        tmp, description = Path(tmp), {"zh": S["zh"], "tuiles": [], "couleurs": S["couleurs"]}
         for t in tuiles:
             z, x, y = t
             for f in GLB:
@@ -261,10 +339,12 @@ def construire(S, tuiles):
             (tmp / nom / "sol.bin").write_bytes(N.astype("<f4").tobytes())
             (tmp / nom / "masque.bin").write_bytes(masque.astype("u1").tobytes())
             (tmp / nom / "maitre.geojson").write_bytes(gen.texte(geojson(S, pieces, coin)))
-            pas = PAS[z]
+            (tmp / nom / "sol.png").write_bytes(image_sol(S, *t))
+            pas, (cx, cy, cote) = PAS[z], cadre(*t)
             description["tuiles"].append({"nom": nom, "sortie": str(dossier(*t)), "pas_m": float(pas),
                                           "forme": list(N.shape), "origine": [(i0 + 0.5) * pas - coin[0],
-                                                                              (j0 + 0.5) * pas - coin[1]]})
+                                                                              (j0 + 0.5) * pas - coin[1]],
+                                          "cadre": [cx - coin[0], cy - coin[1], cote]})
         (tmp / "zone.json").write_bytes(gen.texte(description))
         if not description["tuiles"]:
             return bilan
@@ -380,8 +460,61 @@ def placer(S, jumeaux=False):
         fichiers[f"bati_{z}_{x}_{y}.glb"] = octets
     couverts = shapely.union_all([o["geometry"] for objs in couches.values() for o in objs
                                   if registre[o["id_monde"]].get("motif", "").startswith("couvert")])
-    return {"placements": placements, "fichiers": fichiers, "batis": batis, "registre": registre, "maitre": maitre,
-            "doublons": doublons, "couverts": couverts}
+    r = {"placements": placements, "fichiers": fichiers, "batis": batis, "registre": registre, "maitre": maitre,
+         "doublons": doublons, "couverts": couverts}
+    return r if jumeaux else habiller(S, r, maitres, fiches, soles)
+
+
+def habiller(S, r, maitres, fiches, soles):
+    """Décor, portiques et mobilier des quais des maîtres habillés (en tête du fichier), ajoutés au résultat de placer :
+    placements, fichiers, et r["habillage"] = {"poses" gardées, "doublons", "hors" (mobilier hors des tuiles écrites),
+    "registre" (decor.coller)}."""
+    absolu = lambda x, y: ((), (0, 0))   # placement à sa position Lambert : aucune tuile
+    poses = []   # (maître, genre, placement ou pose de decor.mobilier, octets)
+    for m in S["habillage"]:
+        palette, fiche, maitre = S["habillage"][m][0], fiches[m], maitres[m]
+        poses += [(m, "decor", p, o) for p, o in decor.modeles(fiche, palette, absolu)[0]]
+        poses += [(m, "portique", p, (gen.BANQUE / p["fichier"]).read_bytes())
+                  for (p,) in decor.portiques(fiche, soles[m], absolu)]
+        tetes = gen.tetes_ducs([(o["id_monde"], o["geometry"].x, o["geometry"].y, o["CATMOR"], o["x3d_hauteur"])
+                                for o in maitre["MORFAC_P"]])
+        ducs = {o["id_monde"]: (o["geometry"].x, o["geometry"].y, tetes[o["id_monde"]])
+                for o in maitre["MORFAC_P"] if o["id_monde"] in tetes}
+        poses += [(m, p[0], p, None) for p in decor.mobilier(fiche, maitre, soles[m], ducs, gen.RAYONS["MORFAC"])]
+    # rien ne se crée deux fois : une pose par objet « <maître>-<genre>-<rang> » (genre = classe de dedoublonner)
+    point = lambda p: shapely.Point(p[1], p[2]) if isinstance(p, tuple) else shapely.Point(*p["position"])
+    objets = [(m, f"{m}-{genre}-{k}", None, None, point(p), None, None) for k, (m, genre, p, _) in enumerate(poses)]
+    gardes, doublons = dedoublonner(S, objets, {})
+    gardes = {o[1] for o in gardes}
+    ici = [q for k, q in enumerate(poses) if f"{q[0]}-{q[1]}-{k}" in gardes]
+    ecartes = [q for k, q in enumerate(poses) if f"{q[0]}-{q[1]}-{k}" not in gardes]
+    for m, genre, p, octets in ici:
+        if isinstance(p, dict):   # décor et portiques
+            nom = p["fichier"].split("/", 1)[1]
+            assert p["id_monde"] not in r["placements"], f"{p['id_monde']} : deux fois"
+            assert r["fichiers"].setdefault(nom, octets) == octets, f"{nom} : octets différents d'un maître à l'autre"
+            r["placements"][p["id_monde"]] = {
+                "modele": p["modele"], "fichier": p["fichier"], "x": round(p["position"][0], 3),
+                "y": round(p["position"][1], 3), "rotation_deg": p["rotation_deg"], "cote": p["cote"],
+                "reference_cote": p["reference_cote"], "collision": p["collision"], "radar": p["radar"],
+                "epouse_terrain": p["epouse_terrain"], "anneau": "proche" if genre == "decor" else "moyen"}
+    mobilier = [p for _, _, p, octets in ici if octets is None]
+    hors = [p for p in mobilier if tuile_du_bati(p[1], p[2])[0] is None]
+    colles, registre = decor.coller(mobilier, tuile_du_bati)
+    for z, x, y, p, octets in colles:
+        coin = pyramide.coin_sud_ouest(z, x, y)
+        r["placements"][p["id_monde"]] = {
+            "modele": p["modele"], "fichier": p["fichier"], "x": round(coin[0] + p["position"][0], 3),
+            "y": round(coin[1] + p["position"][1], 3), "rotation_deg": p["rotation_deg"], "cote": p["cote"],
+            "reference_cote": p["reference_cote"], "collision": p["collision"], "radar": p["radar"],
+            "epouse_terrain": p["epouse_terrain"], "anneau": "proche"}
+        r["fichiers"][p["fichier"].split("/", 1)[1]] = octets
+    r["placements"] = dict(sorted(r["placements"].items()))
+    r["habillage"] = {"poses": ici, "doublons": doublons, "ecartes": ecartes, "hors": hors, "registre": registre}
+    print(f"  habillage : {sum(q[1] == 'decor' for q in ici)} decors, {sum(q[1] == 'portique' for q in ici)} portiques, "
+          f"{len(mobilier)} poses de mobilier en {len(colles)} fichiers ; doublons {doublons or 'aucun'} ; mobilier hors "
+          f"des tuiles ecrites : {len(hors)}")
+    return r
 
 
 def livrer(zones):
@@ -714,6 +847,150 @@ def controler_placements(resultats, complets, placements):
           f"{len(manque)} sommets anciens restants")
 
 
+def controler_habillage(resultats, placements):
+    """Décor et portiques de l'ancien découpage (Pytheas, monde/<zone>/tuiles/1000, lus en place) à la même position
+    (mm), même cap, même cote, mêmes drapeaux, mêmes octets, aucun de plus ; mobilier collé : sommets à la même place,
+    au mm, dans les deux sens, hors doublons et poses hors des tuiles écrites (listés) ; anneaux."""
+    anciens, vieux, neufs, retires = {}, {}, {}, {}
+    for zone in ("le_havre", "port_2000"):
+        for d in sorted((ANCIEN / zone / "tuiles" / "1000").iterdir()):
+            i, j = map(int, d.name.split("_"))
+            if not (d / "mobilier.json").exists():
+                continue
+            for p in json.loads((d / "mobilier.json").read_text(encoding="utf-8"))["placements"]:
+                if p["id_monde"].startswith(("decor_", "portique_")):
+                    anciens[p["id_monde"]] = (zone, p, i * 1000.0, j * 1000.0)
+                elif p["modele"] == "mobilier":
+                    for nom, v in primitives((ANCIEN / zone / p["fichier"]).read_bytes())[0].items():
+                        vieux.setdefault(nom, []).append(v + (i * 1000.0 + p["position"][0],
+                                                              j * 1000.0 + p["position"][1], p["cote"]))
+    pire = 0.0
+    for i, (zone, a, dx, dy) in sorted(anciens.items()):
+        n = placements[i]
+        pire = max(pire, abs(n["x"] - a["position"][0] - dx), abs(n["y"] - a["position"][1] - dy))
+        assert pire <= 1e-3 and abs(n["cote"] - a["cote"]) < 1e-6 and abs(n["rotation_deg"] - a["rotation_deg"]) < 1e-6, (i, n, a)
+        assert (n["fichier"], n["modele"], n["reference_cote"], n["collision"], n["radar"], n["epouse_terrain"]) == (
+            a["fichier"], a["modele"], a["reference_cote"], a["collision"], a["radar"], a["epouse_terrain"]), (i, n, a)
+        assert (SORTIE.parent / n["fichier"]).read_bytes() == (ANCIEN / zone / a["fichier"]).read_bytes(), (i, "octets")
+        assert n["anneau"] == ("proche" if i.startswith("decor_") else "moyen"), (i, n["anneau"])
+    en_plus = sorted(i for i in placements if i.startswith(("decor_", "portique_")) and i not in anciens)
+    assert not en_plus, f"decor ou portiques sans ancien : {en_plus}"
+    for i, p in placements.items():
+        if p["modele"] == "mobilier":
+            assert p["anneau"] == "proche" and p["fichier"] == f"remarquables/{i}.glb", (i, p)
+            for nom, v in primitives((SORTIE.parent / p["fichier"]).read_bytes())[0].items():
+                neufs.setdefault(nom, []).append(v + (p["x"], p["y"], p["cote"]))
+    listes = [q for r in resultats for q in r["habillage"]["ecartes"] + [(None, q[0], q, None) for q in r["habillage"]["hors"]]]
+    for _, genre, q, _ in listes:
+        if isinstance(q, tuple):   # pose de mobilier écartée : ses sommets, pour excuser ceux de l'ancien
+            for p, _, _ in decor.exemplaire(*q):
+                retires.setdefault(f"mobilier_{genre}", []).append(p)
+    sommets_ = 0
+    for nom in sorted(set(vieux) | set(neufs)):
+        a, b = np.concatenate(neufs.get(nom, [np.zeros((0, 3))])), np.concatenate(vieux.get(nom, [np.zeros((0, 3))]))
+        excuse = apparies(b, np.concatenate(retires.get(nom, [np.zeros((0, 3))])), 1e-3)
+        assert apparies(a, b, 1e-3).all() and (apparies(b, a, 1e-3) | excuse).all(), (
+            nom, int((~apparies(a, b, 1e-3)).sum()), int((~(apparies(b, a, 1e-3) | excuse)).sum()))
+        sommets_ += len(a) + len(b)
+    print(f"controle : {len(anciens)} decors et portiques de Le Havre et Port 2000 de l'ancien decoupage a la meme "
+          f"position (ecart max {pire:.2e} m), cap, cote, drapeaux et octets, aucun de plus, anneaux proche (decor) et "
+          f"moyen (portiques) ; mobilier colle ({sum(p['modele'] == 'mobilier' for p in placements.values())} fichiers, "
+          f"anneau proche) : {sommets_} sommets apparies au mm dans les deux sens ({ {n: len(np.concatenate(v)) for n, v in neufs.items()} } "
+          f"neufs), hors {len(listes)} poses ecartees ou hors des tuiles ecrites")
+
+
+def images_glb(chemin):
+    """(glTF, binaire, [octets de chaque image]) d'un .glb."""
+    octets = chemin.read_bytes()
+    taille = struct.unpack_from("<I", octets, 12)[0]
+    gltf, binaire = json.loads(octets[20:20 + taille]), octets[20 + taille + 8:]
+    vues = [gltf["bufferViews"][e["bufferView"]] for e in gltf.get("images", [])]
+    return gltf, binaire, [binaire[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]] for v in vues]
+
+
+def pixels(png):
+    return np.asarray(Image.open(io.BytesIO(png)).convert("RGB"))
+
+
+def uni(img, l, c):
+    """Vrai si le pixel (l, c) et ses huit voisins ont la même couleur : loin d'un bord de classe."""
+    return bool((img[max(l - 1, 0):l + 2, max(c - 1, 0):c + 2] == img[l, c]).all())
+
+
+def controler_sol(S, tuiles, index):
+    """Image du sol dans terrain.glb seul (ouvrages.glb, flottants.glb : aucune), sur le seul « terrain_emerge »,
+    coordonnées = position dans le carré `cadre` ; puis, en TIRAGE_SOL points tirés dans chaque maître habillé, couleur
+    du pixel du monde (tuile construite la plus fine qui a un terrain.glb) égale à celle de l'ancienne image (Pytheas,
+    monde/<maître>/tuiles/1000) au même point, sauf au bord d'une classe dans l'une des deux images."""
+    neuves, pire, lignes = {}, 0.0, []
+    for t in (t for t in tuiles if (dossier(*t) / "terrain.glb").exists()):
+        (cx, cy, cote), coin = cadre(*t), pyramide.coin_sud_ouest(*t)
+        for f in (f for f in GLB if (dossier(*t) / f).exists()):
+            g, binaire, images = images_glb(dossier(*t) / f)
+            dessines = [m["name"] for m in g["materials"] if "baseColorTexture" in m.get("pbrMetallicRoughness", {})]
+            if f == GLB[0]:
+                assert dessines == ["terrain_emerge"] and len(images) == 1, (t, dessines, len(images))
+                neuves[t] = pixels(images[0])
+                assert neuves[t].shape == (habillage.PIXELS, habillage.PIXELS, 3), (t, neuves[t].shape)
+                lignes.append(f"{'/'.join(map(str, t))} : image {len(images[0])} octets, terrain.glb "
+                              f"{(dossier(*t) / f).stat().st_size} octets")
+            else:
+                assert not images and not dessines, (t, f, "image embarquee")
+            for q in (q for m in g["meshes"] for q in m["primitives"]):
+                if g["materials"][q["material"]]["name"] == "terrain_emerge":
+                    p = gen.tableau(g, binaire, q["attributes"]["POSITION"]).astype(float)
+                    attendu = np.column_stack([p[:, 0] + coin[0] - cx, cy + cote - coin[1] + p[:, 2]]) / cote
+                    pire = max(pire, float(np.abs(gen.tableau(g, binaire, q["attributes"]["TEXCOORD_0"]) - attendu).max()))
+    assert pire < 1e-4, pire
+    print(f"controle : sol dessine de {len(neuves)} tuiles, image dans terrain.glb seul, sur le seul terrain_emerge, "
+          f"{habillage.PIXELS} px ; ouvrages.glb et flottants.glb sans image ; coordonnees = position dans le cadre "
+          f"(ecart max {pire:.1e})" + "".join("\n    " + l for l in lignes))
+    avec = {(e["z"], e["x"], e["y"]) for e in index if "terrain.glb" in e["fichiers"]}
+    visibles = {}
+    for t in neuves:
+        fines = [shapely.Polygon(pyramide.contour(*f)) for f in avec if f[0] > t[0] and pyramide.parent(*f, t[0]) == t]
+        visibles[t] = shapely.difference(shapely.Polygon(pyramide.contour(*t)), shapely.union_all(fines))
+    union, rng, vieilles = shapely.union_all(list(visibles.values())), np.random.default_rng(grilles.GRAINE), {}
+    for m in S["habillage"]:
+        ici = S["contour"][m].intersection(union)
+        if ici.is_empty:
+            print(f"controle : sol, {m} : aucune tuile construite dans son contour")
+            continue
+        b, pts = np.array(ici.bounds), np.zeros((0, 2))
+        while len(pts) < TIRAGE_SOL:
+            xy = rng.uniform(b[:2], b[2:], (4 * TIRAGE_SOL, 2))
+            pts = np.concatenate([pts, xy[shapely.contains_xy(ici, xy[:, 0], xy[:, 1])]])
+        pts, laquelle = pts[:TIRAGE_SOL], np.full(TIRAGE_SOL, -1)
+        tuiles_ = list(visibles)
+        for k, t in enumerate(tuiles_):
+            laquelle[shapely.contains_xy(visibles[t], pts[:, 0], pts[:, 1])] = k
+        egaux = bords = sans = 0
+        interieurs = []
+        for (x, y), k in zip(pts, laquelle):
+            i, j = int(x // 1000), int(y // 1000)
+            chemin = ANCIEN / m / "tuiles" / "1000" / f"{i}_{j}" / "terrain.glb"
+            if k < 0 or not chemin.exists():
+                sans += 1
+                continue
+            if (m, i, j) not in vieilles:
+                vieilles[(m, i, j)] = pixels(images_glb(chemin)[2][0])
+            old, new, (cx, cy, cote) = vieilles[(m, i, j)], neuves[tuiles_[k]], cadre(*tuiles_[k])
+            lo, co = min(int(((j + 1) * 1000 - y) / 1000 * old.shape[0]), old.shape[0] - 1), \
+                min(int((x - i * 1000) / 1000 * old.shape[1]), old.shape[1] - 1)
+            ln, cn = min(int((cy + cote - y) / cote * new.shape[0]), new.shape[0] - 1), \
+                min(int((x - cx) / cote * new.shape[1]), new.shape[1] - 1)
+            if (old[lo, co] == new[ln, cn]).all():
+                egaux += 1
+            elif not (uni(old, lo, co) and uni(new, ln, cn)):
+                bords += 1
+            else:
+                interieurs.append((round(x, 2), round(y, 2), old[lo, co].tolist(), new[ln, cn].tolist()))
+        n = egaux + bords + len(interieurs)
+        print(f"controle : sol, {m} : {n} points (+ {sans} sans ancienne image), {egaux} egaux, {bords} differents au "
+              f"bord d'une classe ({bords / max(n, 1):.2%}), {len(interieurs)} differents loin d'un bord {interieurs[:5]}")
+        assert n and len(interieurs) <= SEUIL_SOL * n, (m, len(interieurs), n)
+
+
 def bilan_placements(resultats, placements):
     """Comptes imprimés : placements par anneau, bâti construit, non construit et doublon par maître, remarquables/."""
     anneaux = {}
@@ -813,6 +1090,9 @@ def main():
             controler_terrain(S, tuiles)
             controler_ouvrages(S, tuiles)
         controler_placements(placees, [placer(S, True) for S, _, _ in faites], placements)
+        controler_habillage(placees, placements)
+        for S, tuiles, _ in faites:
+            controler_sol(S, tuiles, index)
 
 
 if __name__ == "__main__":

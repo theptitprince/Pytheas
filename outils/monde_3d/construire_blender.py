@@ -13,7 +13,8 @@ Repères (§ 7.3.3) : ici X = Est, Y = Nord, Z = haut, en mètres depuis le coin
 niveau moyen ; l'export glTF « +Y up » en fait X = Est, Y = haut, −Z = Nord.
 Maquette grise : aucune texture. Habillage (outils/monde_3d/sol.py), quand la tuile a son image du sol (sol.png) : le
 matériau « terrain_emerge » la porte, sans répétition, coordonnées de 0 à 1 d'après la position dans la tuile ; il
-habille le terrain émergé et le dessus des ouvrages ; les autres matériaux prennent les couleurs de zone.json.
+habille le terrain émergé et le dessus des ouvrages ; les autres matériaux prennent les couleurs de zone.json. Monde
+en pyramide : l'image couvre le carré `cadre` de la tuile (coordonnées depuis son coin), et seul terrain.glb l'embarque.
 Ce script ne lit que la bibliothèque standard, numpy et Blender ; les lignes « >> » sont reprises par generer.py.
 """
 
@@ -39,6 +40,9 @@ COULEURS = {"terrain_emerge": (0.55, 0.55, 0.55, 1.0), "fond": (0.30, 0.30, 0.30
             "ouvrage": (0.75, 0.75, 0.75, 1.0), "tablier": (0.75, 0.75, 0.75, 1.0), "bati": (0.92, 0.92, 0.92, 1.0),
             "flottant": (0.65, 0.60, 0.50, 1.0), "mer": (0.20, 0.35, 0.45, 0.6)}
 SOL, COTE = None, 1000.0   # image du sol de la tuile en cours (None : maquette grise) et côté de la tuile, fixés par main
+# monde.py : position du coin du carré de l'image ajoutée aux sommets pour leurs coordonnées (COTE : son côté), et
+# image embarquée ou non (ouvrages.glb : coordonnées seules, Phileas prend l'image de terrain.glb)
+DECALE, IMAGE = None, True
 SOLEIL, CIEL = 2.5, 0.5   # vues de contrôle : éclairement du soleil et du ciel, comme la planche du balisage. ESTIME
 
 
@@ -50,7 +54,7 @@ def materiau(nom: str):
         m.diffuse_color = couleur   # affichage des vues de contrôle
         surface = m.node_tree.nodes["Principled BSDF"].inputs   # ce que l'export glTF écrit
         surface["Base Color"].default_value, surface["Roughness"].default_value = couleur, 1.0
-        if SOL and nom == "terrain_emerge":   # image du sol, sans répétition : l'export en recopie les octets
+        if SOL and IMAGE and nom == "terrain_emerge":   # image du sol, sans répétition : l'export en recopie les octets
             image = m.node_tree.nodes.new("ShaderNodeTexImage")
             image.image, image.extension = bpy.data.images.load(str(SOL)), "EXTEND"
             m.node_tree.links.new(image.outputs["Color"], surface["Base Color"])
@@ -69,8 +73,10 @@ def objet(nom: str, sommets, faces, materiaux, rangs=None):
     if SOL:
         coins = np.empty(len(maillage.loops), "int32")
         maillage.loops.foreach_get("vertex_index", coins)
-        maillage.uv_layers.new(name="sol").data.foreach_set(
-            "uv", (np.array(sommets, float)[coins, :2] / COTE).ravel())
+        uv = np.array(sommets, float)[coins, :2]
+        if DECALE is not None:
+            uv = uv + DECALE
+        maillage.uv_layers.new(name="sol").data.foreach_set("uv", (uv / COTE).ravel())
     cree = bpy.data.objects.new(nom, maillage)
     bpy.context.scene.collection.objects.link(cree)
     return cree
@@ -310,7 +316,7 @@ def vues(zone: dict, balisage: bool) -> None:
 
 
 def main() -> None:
-    global SOL, COTE
+    global SOL, COTE, DECALE, IMAGE
     sys.stdout.reconfigure(encoding="utf-8")
     description, *options = sys.argv[sys.argv.index("--") + 1:]
     zone = json.loads(Path(description).read_text(encoding="utf-8"))
@@ -328,8 +334,13 @@ def main() -> None:
         marge = np.fromfile(entree / nom / "sol.bin", "<f4").reshape(forme)
         masque = (np.fromfile(entree / nom / "masque.bin", "u1").reshape(forme[0] - 3, forme[1] - 3).astype(bool)
                   if "forme" in tuile else None)
+        cadre = tuile.get("cadre")   # monde.py : carré [x, y, côté] de l'image du sol dans le repère de la tuile
+        if cadre:
+            COTE, DECALE, IMAGE = cadre[2], np.subtract(tuile["origine"], cadre[:2]), True
         ecart, gardes = terrain(marge, pas, zone["zh"], masque, tuile.get("origine", (0.0, 0.0)))
         exporter(sortie / "terrain.glb")
+        if cadre:
+            DECALE, IMAGE = -np.array(cadre[:2], float), False
         entites = json.loads((entree / nom / "maitre.geojson").read_text(encoding="utf-8"))["features"]
         for fichier, flottant in (("ouvrages.glb", False), ("flottants.glb", True)):
             pieces = [e for e in entites if (e["properties"]["categorie"] == "flottant") == flottant]
