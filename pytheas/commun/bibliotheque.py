@@ -667,10 +667,12 @@ class _Verification:
 
 
 # --- Fichiers livrés par le monde (§ 7.12.1) ----------------------------------------------------------
-def lire_json_monde(chemin: Path, cles: dict[str, tuple[str, ...]], cles_objets: tuple[str, ...] = ()) -> dict:
-    """Fichier JSON d'une zone livrée par le monde : `"format": 1`, les `cles` attendues ({clé: sous-clés}) et, pour
-    chaque objet de « objets », les `cles_objets` ; un défaut cite le fichier et la clé fautive. `projection.proj`,
-    s'il est demandé, doit être la chaîne du module géo."""
+def lire_json_monde(chemin: Path, cles: dict[str, tuple[str, ...]], cles_objets: tuple[str, ...] = (),
+                    formats: tuple[int, ...] = (FORMAT_MONDE,)) -> dict:
+    """Fichier JSON d'une zone livrée par le monde : `"format"` parmi `formats` (1 ; 0.29.0 : l'index des tuiles d'un
+    monde en pyramide est au format 2, § 7.12.1), les `cles` attendues ({clé: sous-clés}) et, pour chaque objet de
+    « objets », les `cles_objets` ; un défaut cite le fichier et la clé fautive. `projection.proj`, s'il est demandé,
+    doit être la chaîne du module géo."""
     v = _Verification(chemin)
     try:
         donnees = json.loads(chemin.read_text(encoding="utf-8"))
@@ -679,7 +681,9 @@ def lire_json_monde(chemin: Path, cles: dict[str, tuple[str, ...]], cles_objets:
     except (OSError, ValueError) as panne:
         raise v.erreur(f"illisible ({panne})") from panne
     v.cles("le fichier", v.table("le fichier", donnees), ("format", *cles))
-    v.format(donnees, FORMAT_MONDE)
+    version = donnees["format"]
+    if isinstance(version, bool) or version not in formats:
+        raise v.erreur(f"format {version!r} non pris en charge (attendu {' ou '.join(map(str, formats))})")
     for cle, sous_cles in cles.items():
         if sous_cles:
             v.cles(f"« {cle} »", v.table(f"« {cle} »", donnees[cle]), sous_cles)
