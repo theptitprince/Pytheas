@@ -125,7 +125,9 @@ fond du scénario dans l'axe ; mouvements illustratifs tirés du générateur «
 vent du départ) et, s'il en a une ([navires.route] du scénario, points en WGS84 convertis dans le plan de calcul), sa
 route dès le pas 0 (`discrets["route"]`, état de départ, sans journal : le scénario la porte) et son statut de
 navigation (0.26.0, `[[navires]] statut` : `discrets["statut"]`, absent par défaut ; « peche » refusé à un navire sans
-feux de pêche, `controler_statuts`). Une livrée se change en place (`changer_livree`). Le modèle du navire
+feux de pêche, `controler_statuts`) ; 0.31.0 : statut « a_quai » : le navire est posé contre sa face de quai par
+`accoster` avant le contrôle de position (scénario, ajout en direct : refait à l'identique au chargement), à
+l'arrêt, `discrets["quai"]` (aucun ouvrage ne le fige ni ne le refuse au départ). Une livrée se change en place (`changer_livree`). Le modèle du navire
 (`ModeleNavire`) est construit comme pour un navire joué (description, commandes, actionneurs nuls) mais jamais
 évalué. Livrée (`[[navires]] livree`) : "" (celle de [apparence]), le nom d'une livrée du modèle, ou "hasard" : tirage
 déterministe (`resoudre_livrees` : générateur « livree » du navire ; les navires d'un même modèle prennent des livrées
@@ -168,8 +170,8 @@ from pytheas.serveur.commandes import noms_feux, noms_livrees
 from pytheas.serveur.feux_navire import HAUTEUR_COUCHER, STATUT_PECHE, genre_peche
 from pytheas.serveur.monde import DepotPnj, etat_depuis_journal, etat_journal
 from pytheas.serveur.trafic.cinematique import (
-    CLE_ETAT as CLE_ROUTE, CLE_MOUVEMENTS, CLE_STATUT, etat_depart, hauteur_significative, mouvements_initiaux,
-    parametres_cinematiques, route_initiale,
+    CLE_ETAT as CLE_ROUTE, CLE_MOUVEMENTS, CLE_QUAI, CLE_STATUT, STATUT_A_QUAI, etat_depart, hauteur_significative,
+    mouvements_initiaux, parametres_cinematiques, route_initiale,
 )
 from pytheas.serveur.environnement import EnvironnementUniforme
 from pytheas.serveur.environnement.champs import EnvironnementZone, fournisseur_j12
@@ -182,7 +184,10 @@ from pytheas.serveur.navire import ddl_navire, modele_depuis_navire
 from pytheas.serveur.pilote import parametres_fiche
 from pytheas.serveur.capteurs import annee_decimale, coefficients_deviation, declinaison_zone
 from pytheas.serveur.physique import ordonner
-from pytheas.serveur.physique.contact import dimensions_contour
+from pytheas.serveur.physique.contact import (
+    DEFENSE, OUVRAGE, boite, boites_disjointes, contour_coque, dimensions_contour, distance_point_polygone, penetration,
+    points_plan, polygones_se_coupent,
+)
 from pytheas.serveur.physique.machine import avec_machine_dynamique, etablir_machine
 
 REGIME_MIN = 0.0          # tr/s : régime minimal d'un navire sans marche arrière (J4 : regime_min du transmetteur)
@@ -194,6 +199,11 @@ TOLERANCE_LEVIER = 1e-9
 PAS_MIN = ORDRE_PAS_MIN
 PAS_MAX = ORDRE_PAS_MAX
 SOUS_SYSTEME_LIVREE = "livree"       # générateur de la livrée « hasard » de chaque navire (§ 4.8)
+# 0.31.0 : navire de trafic à quai (`accoster`).
+PAS_ECART_QUAI = 0.01      # m ; ESTIME : résolution de la recherche, sans portée nautique
+# m ; ESTIME : tolérance numérique, sans portée nautique (écrasement d'arrondi mesuré : 1,3·10⁻¹⁰ m contre une face
+# alignée sur celle du quai)
+TOLERANCE_FACE = 1e-3
 
 _modules_desactives: tuple[str, ...] = ()
 
@@ -508,6 +518,8 @@ def _etat_pnj(navire: NavireExercice, etat: EtatNavire, parametres: Any, graine:
         discrets[CLE_ROUTE] = route_initiale(route)
     if statut:
         discrets[CLE_STATUT] = statut
+    if statut == STATUT_A_QUAI:          # 0.31.0 : posé contre sa face par `accoster` (`_preparer_navire`)
+        discrets[CLE_QUAI] = True
     return etat_depart(len(navire.modele.variables), float(etat.eta[0]), float(etat.eta[1]), float(etat.eta[5]),
                        float(etat.nu[0]), parametres, discrets, float(reglages.vent_direction),
                        {**etat.aleas, **aleas})
@@ -637,7 +649,7 @@ def preparer_pnj(exercice: Exercice, navire: Mapping[str, Any]) -> tuple[DepotPn
     description = {"nom": nom, "modele": modele, "joue": False, "cabine": "", "lat": float(lat), "lon": float(lon),
                    "cap_vrai_deg": math.degrees(angle_0_2pi(float(navire["cap"]))) % 360.0,
                    "vitesse_noeuds": float(navire["vitesse"]) / NOEUD, "regime": REGIME_AUTOPROPULSION,
-                   "barre_deg": 0.0}
+                   "barre_deg": 0.0, "statut": str(navire.get("statut", "") or "")}
     environnement = EnvironnementLocal(masse_volumique_eau=zone.masse_volumique_eau)
     navire_ex, etat, ordres = _preparer_navire(exercice.nom, description, zone, environnement, monde,
                                                cinematique=True)
@@ -672,12 +684,15 @@ def pnj_depuis_journal(exercice: Exercice, description: Mapping[str, Any]) -> tu
 
 def _verifier_contacts_depart(scenario: str, monde: Monde) -> None:
     """ErreurBibliotheque si un navire est au contact au pas 0 (J6a) : coques qui se coupent, défense ou ouvrage
-    touchés, échoué (aussi refusé navire par navire) ; une bouée touchée est admise."""
+    touchés, échoué (aussi refusé navire par navire) ; une bouée touchée est admise ; 0.31.0 : un ouvrage touché par un
+    navire de trafic à quai (`discrets["quai"]`) aussi."""
     envs = {nom: monde.environnement(nom, etat, monde.numero_pas, monde.reglages_environnement)[0]
             for nom, etat in monde.etats.items()}
     _, presents, _, _, appuis = monde.contacts.releves(monde.etats, envs)
     for nom in presents:
-        contacts = [f"{detail['cause']} : {detail['objet']}" for detail in presents[nom].values()]
+        quai = monde.etats[nom].discrets.get(CLE_QUAI)
+        contacts = [f"{detail['cause']} : {detail['objet']}" for detail in presents[nom].values()
+                    if not (quai and detail["cause"] == OUVRAGE)]
         contacts += [f"défense : {defense}" for defense in appuis[nom]]
         if contacts:
             raise ErreurBibliotheque(f"scénario « {scenario} », navire « {nom} » : contact au départ "
@@ -742,9 +757,14 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     dimensions = donnees["dimensions"]
     # J12 : hauteurs d'eau à la marée du départ (fournisseur d'environnement de l'exercice).
     hauteurs_points = getattr(monde.environnement, "hauteurs_points", None)
+    hauteurs_eau = (None if hauteurs_points is None
+                    else (lambda pn, pe: hauteurs_points(monde.numero_pas, pn, pe)))
+    a_quai = cinematique and description.get("statut") == STATUT_A_QUAI
+    if a_quai:                          # 0.31.0 : navire de trafic posé contre sa face de quai
+        n, e, cap_grille = accoster(zone, getattr(monde.environnement, "obstacles", ()), donnees, n, e, cap_grille,
+                                    lieu, hauteurs_eau)
     hauteurs = controler_position(zone, dimensions, n, e, cap_grille, lieu, position=f"{lat:.7f}, {lon:.7f}",
-                                  hauteurs_eau=None if hauteurs_points is None
-                                  else (lambda pn, pe: hauteurs_points(monde.numero_pas, pn, pe)))
+                                  hauteurs_eau=hauteurs_eau)
     # J5 : hauteurs d'eau au départ ; le point d'autopropulsion se cherche dans cette eau (calme, même fond).
     if not zone.eau_profonde:
         environnement = EnvironnementLocal(hauteurs_eau=hauteurs,
@@ -761,7 +781,7 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         ordres_barre = {commandes_serveur.commande_barre(nom): barre for nom in barres}
     else:
         ordres_barre = {"barre": barre}
-    vitesse = description["vitesse_noeuds"] * NOEUD
+    vitesse = 0.0 if a_quai else description["vitesse_noeuds"] * NOEUD
     ordres_propulseurs = _table_de_noms(lieu, "propulseurs", description.get("propulseurs", {}), propulseurs,
                                         "propulseur latéral commandable ([[propulseurs]] et module "
                                         f"{commandes_serveur.MODULE_PROPULSEURS})", -ORDRE_PROPULSEUR_MAX,
@@ -1122,6 +1142,74 @@ def controler_position(zone: Zone, dimensions: Mapping[str, Any], n: float, e: f
                                  f"{float(np.min(hauteurs)):.1f} m d'eau pour un tirant d'eau de "
                                  f"{float(dimensions['d']):.1f} m)")
     return hauteurs
+
+
+def accoster(zone: Zone, obstacles: Any, donnees: Mapping[str, Any], n: float, e: float, cap_grille: float,
+             lieu: str, hauteurs_eau: Any = None) -> tuple[float, float, float]:
+    """0.31.0 (décisions d'ETDEL du 17/11/2026) : (n, e, cap grille) d'un navire de trafic à quai posé au milieu (n, e)
+    au cap `cap_grille` ; fonction pure de la pose, du navire (`donnees`), des faces (`obstacles`, `IndexObstacles`
+    du fournisseur d'environnement) et de la zone :
+    - face : l'ouvrage nu (`OUVRAGE`) le plus proche du contour posé, à au plus une largeur B (le premier dans l'ordre
+      de la zone à distance égale) ;
+    - cap : celui de la face ou son opposé, le plus proche du cap posé (le bord en découle) ;
+    - milieu : pied de la perpendiculaire sur la droite de la face, puis B/2 vers l'eau (le flanc sur la face), écarté
+      au plus juste : le plus petit écart, par pas de PAS_ECART_QUAI, au plus B, où le contour ne pénètre aucune autre
+      face ni défense de plus de TOLERANCE_FACE (quai en ligne brisée) et que `controler_position` admet (la grille du
+      fond déborde parfois le trait du quai).
+    ErreurBibliotheque (motif) : aucune face à moins de B ; défense pénétrée flanc sur la face (quai à défenses, jalon
+    Amarrage) ; aucun écart admis jusqu'à B (dernier motif : terre, échouage, emprise, coin rentrant…)."""
+    contour = contour_coque(dict(donnees))
+    longueur, largeur, x_milieu = dimensions_contour(dict(donnees))
+    rayon = 0.5 * longueur + abs(x_milieu) + largeur
+    pose = points_plan(contour, n, e, cap_grille)
+    faces = [o for o in (obstacles.proches(n, e, rayon) if obstacles else ()) if o.genre == OUVRAGE]
+    distances = [0.0 if polygones_se_coupent(pose, [o.a, o.b]) else
+                 min(distance_point_polygone(o.a, pose), distance_point_polygone(o.b, pose),
+                     *(_distance_point_segment(p, o.a, o.b) for p in pose)) for o in faces]
+    if not faces or min(distances) > largeur:
+        raise ErreurBibliotheque(f"{lieu} : à quai : aucune face de quai à moins d'une largeur ({largeur:.1f} m) "
+                                 "du navire posé")
+    face = faces[distances.index(min(distances))]
+    (an, ae), (bn, be), (nu_n, nu_e) = face.a, face.b, face.normale
+    longueur_face = math.hypot(bn - an, be - ae)
+    tn, te = (bn - an) / longueur_face, (be - ae) / longueur_face
+    cap = math.atan2(te, tn)
+    if abs(math.remainder(cap - cap_grille, 2.0 * math.pi)) > 0.5 * math.pi:
+        cap += math.pi
+    cap = angle_0_2pi(cap)
+    s = (n - an) * tn + (e - ae) * te
+    pied_n, pied_e = an + s * tn, ae + s * te
+    # Autres faces et défenses que le contour peut atteindre à tout écart (milieu à au plus 1,5·B du pied).
+    voisins = [o for o in (obstacles.proches(pied_n, pied_e, rayon + largeur) if obstacles else ())
+               if o is not face and o.genre in (OUVRAGE, DEFENSE)]
+    refus = ""
+    for k in range(int(largeur / PAS_ECART_QUAI) + 1):
+        decalage = 0.5 * largeur + k * PAS_ECART_QUAI
+        n_quai, e_quai = pied_n + decalage * nu_n, pied_e + decalage * nu_e
+        collee = points_plan(contour, n_quai, e_quai, cap)
+        boite_collee = boite(collee)
+        autre = next((o for o in voisins if not boites_disjointes(boite_collee, o.boite)
+                      and penetration(collee, o)[0] > TOLERANCE_FACE), None)      # critère le moins cher d'abord
+        if autre is not None:
+            if k == 0 and autre.genre == DEFENSE:        # quai à défenses : refusé jusqu'au jalon Amarrage (étude)
+                raise ErreurBibliotheque(f"{lieu} : à quai contre « {face.nom} » : quai à défenses (« {autre.nom} »), "
+                                         "refusé jusqu'au jalon Amarrage")
+            quoi = "la défense" if autre.genre == DEFENSE else "l'ouvrage"
+            refus = f"le navire pénètre {quoi} « {autre.nom} » : coin, coude ou défense"
+            continue
+        try:
+            controler_position(zone, donnees["dimensions"], n_quai, e_quai, cap, lieu, hauteurs_eau=hauteurs_eau)
+            return n_quai, e_quai, cap
+        except ErreurBibliotheque as erreur:
+            refus = str(erreur).removeprefix(f"{lieu} : ")
+    raise ErreurBibliotheque(f"{lieu} : à quai : aucune position admise à moins d'une largeur ({largeur:.1f} m) "
+                             f"de la face « {face.nom} » ({refus})")
+
+
+def _distance_point_segment(p: tuple[float, float], a: tuple[float, float], b: tuple[float, float]) -> float:
+    dn, de = b[0] - a[0], b[1] - a[1]
+    f = min(1.0, max(0.0, ((p[0] - a[0]) * dn + (p[1] - a[1]) * de) / (dn * dn + de * de)))
+    return math.hypot(p[0] - a[0] - f * dn, p[1] - a[1] - f * de)
 
 
 def _points_carene(n: float, e: float, cap_grille: float, Lpp: float, B: float) -> dict[str, tuple[float, float]]:
