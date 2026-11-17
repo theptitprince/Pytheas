@@ -108,3 +108,44 @@ func _essai() -> void:
 	poste._changer_vitesse("kvlcc2_1", 0.0)
 	_verifier(poste.preparation["navires"][0]["vitesse"] == 0.0 and poste.envois == 1, "préparation : vitesse 0 envoyée une fois")
 
+	# Un seul mode armé : « Tracer » désarme « Placer ».
+	panneau.placement = true
+	panneau.editeur.regler_tracer(true)
+	_verifier(panneau.editeur.tracer and not panneau.placement, "Tracer désarme Placer (tracer=%s placement=%s)" % [panneau.editeur.tracer, panneau.placement])
+	# Virgule décimale : « 2,5 » puis Entrée, ou appui de souris, vaut 2.5.
+	var champ := SpinBox.new()
+	champ.max_value = 30.0
+	champ.step = 0.5
+	root.add_child(champ)
+	champ.get_line_edit().grab_focus()
+	await process_frame
+	champ.get_line_edit().grab_focus()
+	champ.get_line_edit().text = "2,5"
+	var entree := InputEventKey.new()
+	entree.keycode = KEY_ENTER
+	entree.pressed = true
+	poste._input(entree)
+	_verifier(is_equal_approx(champ.value, 2.5), "virgule + Entrée : %s" % champ.value)
+	champ.get_line_edit().text = "7,5"
+	poste._input(clic)
+	_verifier(is_equal_approx(champ.value, 7.5), "virgule + clic : %s" % champ.value)
+	# Liste du trafic : hauteur dans une colonne de 800 px (poste à 1 600 x 900), lignes visibles.
+	var colonne := ScrollContainer.new()
+	colonne.size = Vector2(380, 760)
+	var p2 := PanneauPnj.new()
+	p2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p2.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	colonne.add_child(p2)
+	root.add_child(colonne)
+	for i in 12:
+		p2._liste.add_item("ferry_eflexer_%d — Ferry E-Flexer  ·  En route  ·  5,0 nd" % i)
+	await process_frame
+	await process_frame
+	_verifier(p2._liste.size.y >= 8 * p2._liste.get_item_rect(0).size.y, "liste : %s px, ligne %s px, page %s px" % [p2._liste.size.y, p2._liste.get_item_rect(0).size.y, p2.size.y])
+	print("MESURE liste %s ; ligne %s ; page %s ; colonne %s" % [p2._liste.size, p2._liste.get_item_rect(0).size, p2.size, colonne.size])
+	champ.get_line_edit().text = "4,5"
+	var tab := InputEventKey.new()
+	tab.keycode = KEY_TAB
+	tab.pressed = true
+	poste._input(tab)
+	_verifier(is_equal_approx(champ.value, 4.5), "virgule + Tab : %s" % champ.value)

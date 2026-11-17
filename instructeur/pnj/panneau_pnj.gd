@@ -125,7 +125,8 @@ func _construire() -> void:
 	add_child(_titre("TRAFIC"))
 	_liste = ItemList.new()
 	_liste.name = "ListePnj"
-	_liste.custom_minimum_size = Vector2(0, 88)
+	_liste.custom_minimum_size = Vector2(0, 8 * 28)      # huit lignes au moins ; au-delà, la hauteur libre de la colonne
+	_liste.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_liste.focus_mode = Control.FOCUS_NONE
 	_liste.item_selected.connect(func(i: int) -> void: choisir(noms[i] if i >= 0 and i < noms.size() else "", true))
 	add_child(_liste)
@@ -167,7 +168,10 @@ func _construire() -> void:
 	editeur = EditeurRoute.new()
 	editeur.name = "EditeurRoute"
 	editeur.vitesse_defaut = VITESSE_DEFAUT_NOEUDS * NOEUD
-	editeur.change.connect(_maj_trace)
+	editeur.change.connect(func() -> void:
+			if editeur.tracer and placement:
+				regler_placement(false)      # un seul mode armé : « Tracer » désarme « Placer »
+			_maj_trace())
 	add_child(editeur)
 	_afficher()
 
@@ -188,8 +192,7 @@ func brancher(client_pytheas: Node, carte_2d: Control) -> void:
 		editeur.recevoir_accuse(accuse.id)
 		if accuse.id == _id_ajout and _id_ajout >= 0:
 			_id_ajout = -1
-			print("INSTRUCTEUR TRAFIC %s ajouté (accusé)" % _nom_ajoute)
-			regler_placement(false))
+			print("INSTRUCTEUR TRAFIC %s ajouté (accusé)" % _nom_ajoute))      # le mode reste armé : navires de suite
 	client.connect("erreur_recue", func(erreur: Protocole.ErreurServeur) -> void:
 		editeur.recevoir_erreur(erreur)
 		if erreur.id == _id_ajout and _id_ajout >= 0:
@@ -575,7 +578,8 @@ func _afficher() -> void:
 			_liste.add_item(lignes[i])
 			_liste.set_item_tooltip(i, lignes[i])
 			if not motifs[i].is_empty():          # 0.31.0 : navire invalide de la préparation, gardé sans être construit
-				_liste.set_item_custom_fg_color(i, Habillage.ALERTE)
+				# choisi : rouge éclairci, lisible sur la surbrillance
+				_liste.set_item_custom_fg_color(i, Habillage.ALERTE.lightened(0.55) if noms[i] == choisi else Habillage.ALERTE)
 				_liste.set_item_tooltip(i, "Invalide, non chargé : " + motifs[i])
 			if noms[i] == choisi:
 				_liste.select(i)

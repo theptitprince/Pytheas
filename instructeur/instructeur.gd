@@ -397,14 +397,18 @@ func _notification(quoi: int) -> void:
 		_quitter()
 
 
-## Un nombre tapé dans un champ numérique est pris en compte au clic suivant, sans Entrée : la SpinBox de Godot
+## Virgule décimale acceptée (ETDEL, 17/11/2026). Un nombre tapé dans un champ numérique est pris en compte au clic suivant, sans Entrée : la SpinBox de Godot
 ## n'applique son texte qu'à Entrée ou à la perte du focus, et boutons, listes et carte ne le prennent pas.
 ## Une seule ligne pour tous les champs de toutes les pages ; _input passe avant le traitement du clic.
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		var champ := get_viewport().gui_get_focus_owner() as LineEdit
-		if champ != null and champ.get_parent() is SpinBox:
-			(champ.get_parent() as SpinBox).apply()
+	var champ := get_viewport().gui_get_focus_owner() as LineEdit
+	if champ == null or not champ.get_parent() is SpinBox:
+		return
+	var touche := event as InputEventKey
+	var entree := touche != null and touche.pressed and touche.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_TAB]
+	if entree or (event is InputEventMouseButton and event.pressed):
+		champ.text = champ.text.replace(",", ".")      # virgule décimale : « 2,5 » vaut « 2.5 » (ETDEL, 17/11/2026)
+		(champ.get_parent() as SpinBox).apply()
 
 
 ## Touches de l'échelle du texte (celles de la cabine) ; un champ en cours de saisie les garde (texte tapé).
@@ -604,6 +608,7 @@ func _construire() -> void:
 	panneau_pnj = PanneauPnj.new()
 	panneau_pnj.name = "PanneauPnj"
 	panneau_pnj.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panneau_pnj.size_flags_vertical = Control.SIZE_EXPAND_FILL      # la liste du trafic prend la hauteur de la colonne
 	defilement_pnj.add_child(panneau_pnj)
 	var defilement_environnement := ScrollContainer.new()
 	defilement_environnement.name = "DefilementEnvironnement"
