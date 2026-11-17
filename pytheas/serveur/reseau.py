@@ -930,8 +930,10 @@ class ServeurReseau:
     async def _dialoguer(self, session: _Session, lecteur: asyncio.StreamReader, tampon: bytearray) -> str:
         """Bienvenue, puis messages du client jusqu'à la fermeture ; rend le motif de la fin de session."""
         await self._envoyer(session.ecrivain, self._bienvenue(session))
-        if session.role == ROLE_INSTRUCTEUR and (self.cabines.ecrans or self.cabines.dispositions):
+        if session.role == ROLE_INSTRUCTEUR and (self.cabines.ecrans or self.cabines.dispositions
+                                                or self._navires_cabines()):
             # 0.17.0 : état des écrans et des cabines (configurateur), s'il y en a ; sinon au premier changement.
+            # 17/11/2026 : aussi des navires de la préparation qui ont une cabine, sans écran ni disposition.
             await self._envoyer(session.ecrivain, encoder_ligne(self.message_cabines()))
         if session.role == ROLE_INSTRUCTEUR:
             for regard in list(self._regards.values()):
@@ -1761,6 +1763,7 @@ class ServeurReseau:
                 raise ErreurProtocole(f"préparation impossible : {panne}") from panne
             self._journal(f"{session.nom} : {texte}")
             await self.diffuser_salle(description=description)
+            await self._diffuser_cabines()      # 17/11/2026 : cabine d'attente d'un navire ajouté (poste instructeur)
         return {"type": ACCUSE, "id": id_message}
 
     async def _pnj_route(self, type_message: str, lu: Mapping[str, Any]) -> tuple[str, bool]:
