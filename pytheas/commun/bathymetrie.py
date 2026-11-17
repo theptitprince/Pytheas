@@ -26,8 +26,11 @@ décimètre.
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 
@@ -376,3 +379,150 @@ class BathymetrieGrille:
                          "points": [[round(x, 2) for x in point] for point in c.contour()]} for c in self.chenaux],
             "isobathes": list(self.isobathes),
         }
+
+
+class _Mosaique(NamedTuple):
+    """Un niveau de la pyramide : cotes au ZH (float32, NaN hors des tuiles), nœuds aux centres de maille."""
+    z: int
+    grille: np.ndarray
+    n0: float
+    e0: float
+    pas: float
+
+
+def _lire_tuile(entete_json: Path) -> tuple[float, float, float, np.ndarray]:
+    """Grille d'une tuile (§ 7.12.1) : (x0, y0, pas, altitudes float32 (lignes, colonnes)), coin sud-ouest au réseau."""
+    entete = json.loads(entete_json.read_text(encoding="utf-8"))
+    for cle, attendu in (("type", "float32"), ("boutisme", "petit"), ("calage", "centre_de_maille"),
+                         ("ordre_lignes", "sud_vers_nord"), ("reference", "niveau moyen")):
+        if entete.get(cle) != attendu:
+            raise ValueError(f"{entete_json} : « {cle} » = {entete.get(cle)!r} : seul {attendu!r} est lu")
+    lignes, colonnes, pas = int(entete["lignes"]), int(entete["colonnes"]), float(entete["pas_m"])
+    altitudes = np.fromfile(entete_json.with_name(str(entete["fichier"])), dtype="<f4")
+    if altitudes.size != lignes * colonnes:
+        raise ValueError(f"{entete_json} : {altitudes.size} valeurs pour {lignes} lignes de {colonnes} colonnes")
+    return float(entete["origine"]["x"]), float(entete["origine"]["y"]), pas, altitudes.reshape(lignes, colonnes)
+
+
+@dataclass(frozen=True, eq=False)
+class BathymetrieNiveaux:
+    """0.29.0 : fonds du monde en pyramide de tuiles `z/x/y` (§ 7.5.1, § 7.12.1), même interface que
+    `BathymetrieGrille` (cotes au ZH, m, positives vers le bas ; un seul ZH pour le monde). Un niveau = une mosaïque de
+    ses tuiles sur leur boîte, NaN ailleurs. En un point répond le niveau le plus fin dont les quatre nœuds de
+    l'interpolation bilinéaire existent, par `_bilineaire_eau` (pied des ouvrages, `cote_terre`) comme
+    `BathymetrieGrille` ; aucun niveau : hors du monde, cote `cote_hors_monde` (eau profonde, décision d'ETDEL du
+    17/11/2026, valeur à fixer). Pas de chenaux paramétriques : les dragages sont dans les grilles."""
+
+    niveaux: tuple[_Mosaique, ...] = field(repr=False)      # du plus fin au plus grossier
+    n_min: float
+    n_max: float
+    e_min: float
+    e_max: float
+    pas_grille_message: float
+    isobathes: tuple[float, ...]
+    cote_hors_monde: float                                   # m, ZH : cote hors de toute grille, sans défaut
+    cote_terre: float | None = None
+    chenaux = ()
+    plateaux = ()
+    message = BathymetrieGrille.message
+    cote = BathymetrieGrille.cote
+    _axes = BathymetrieGrille._axes
+
+    def __post_init__(self) -> None:
+        niveaux = tuple(sorted(self.niveaux, key=lambda m: m.pas))
+        if not niveaux:
+            raise ValueError("fonds en pyramide : aucune grille")
+        object.__setattr__(self, "niveaux", niveaux)
+        object.__setattr__(self, "isobathes", tuple(float(x) for x in self.isobathes))
+        object.__setattr__(self, "cote_hors_monde", float(self.cote_hors_monde))
+
+    @classmethod
+    def depuis_tuiles(cls, dossier: Path | str, zh: float, cote_hors_monde: float, **reste) -> BathymetrieNiveaux:
+        """Grilles `<dossier>/<z>/<x>/<y>/altitude.json` (pas d'index : les grilles présentes font foi), altitudes au
+        niveau moyen ramenées au ZH comme `BathymetrieGrille.depuis_monde` (cote = zh − altitude, float32). `reste` :
+        emprise, pas du message, isobathes, cote_terre."""
+        # shortcut: mosaïque par niveau, à découper en blocs quand le monde couvrira toute la Manche
+        par_z: dict[int, list] = {}
+        for entete in Path(dossier).glob("*/*/*/altitude.json"):
+            z, x, y = (int(p) for p in entete.parts[-4:-1])
+            par_z.setdefault(z, []).append(((y, x), *_lire_tuile(entete)))
+        niveaux = []
+        for z, tuiles in sorted(par_z.items()):
+            tuiles.sort(key=lambda t: t[0])                  # jamais l'ordre d'un listage
+            pas = tuiles[0][3]
+            if any(t[3] != pas or t[1] % pas or t[2] % pas for t in tuiles):
+                raise ValueError(f"{dossier} : niveau {z} : pas différents ou origine hors du réseau")
+            x0, y0 = min(t[1] for t in tuiles), min(t[2] for t in tuiles)
+            lignes = round((max(t[2] + pas * t[4].shape[0] for t in tuiles) - y0) / pas)
+            colonnes = round((max(t[1] + pas * t[4].shape[1] for t in tuiles) - x0) / pas)
+            grille = np.full((lignes, colonnes), np.nan, dtype=np.float32)
+            for (y, x), xt, yt, _, altitudes in tuiles:
+                i, j = round((yt - y0) / pas), round((xt - x0) / pas)
+                bloc = grille[i:i + altitudes.shape[0], j:j + altitudes.shape[1]]
+                fini = ~np.isnan(altitudes)
+                if np.any(fini & ~np.isnan(bloc)):
+                    raise ValueError(f"{dossier} : tuile {z}/{x}/{y} : maille déjà donnée par une voisine")
+                bloc[fini] = np.float32(zh) - altitudes[fini]
+            grille.setflags(write=False)
+            niveaux.append(_Mosaique(z, grille, y0 + 0.5 * pas, x0 + 0.5 * pas, pas))
+        return cls(tuple(niveaux), cote_hors_monde=cote_hors_monde, **reste)
+
+    @property
+    def pas(self) -> float:
+        """Pas le plus fin (m) : celui du pied des quais de contact (`contact.py`)."""
+        return self.niveaux[0].pas
+
+    @property
+    def fond(self) -> float:
+        """Cote la plus profonde des grilles (hors du monde non compris)."""
+        return float(max(np.nanmax(m.grille) for m in self.niveaux))
+
+    @property
+    def cote_min(self) -> float:
+        """Cote la plus haute (la plus négative : estran, terre) des grilles."""
+        return float(min(np.nanmin(m.grille) for m in self.niveaux))
+
+    @staticmethod
+    def _repond(m: _Mosaique, n: np.ndarray, e: np.ndarray) -> np.ndarray:
+        """Vrai où les quatre nœuds de `_bilineaire` (mêmes indices) sont dans la mosaïque et finis."""
+        lignes, colonnes = m.grille.shape
+        i, j = (n - m.n0) / m.pas, (e - m.e0) / m.pas
+        dedans = (i >= 0.0) & (i <= lignes - 1.0) & (j >= 0.0) & (j <= colonnes - 1.0)
+        i0 = np.minimum(np.floor(np.clip(i, 0.0, lignes - 1.0)).astype(int), lignes - 2)
+        j0 = np.minimum(np.floor(np.clip(j, 0.0, colonnes - 1.0)).astype(int), colonnes - 2)
+        g = m.grille
+        return dedans & ~(np.isnan(g[i0, j0]) | np.isnan(g[i0, j0 + 1]) | np.isnan(g[i0 + 1, j0])
+                          | np.isnan(g[i0 + 1, j0 + 1]))
+
+    def _cotes(self, n, e, cote_terre: float | None) -> np.ndarray:
+        n, e = np.broadcast_arrays(np.asarray(n, dtype=float), np.asarray(e, dtype=float))
+        forme, n, e = n.shape, n.ravel(), e.ravel()
+        cotes = np.full(n.size, self.cote_hors_monde)
+        reste = np.arange(n.size)
+        for m in self.niveaux:                               # du plus fin au plus grossier
+            if reste.size == 0:
+                break
+            ok = self._repond(m, n[reste], e[reste])
+            pris = reste[ok]
+            if pris.size == 0:
+                continue
+            if cote_terre is None:
+                cotes[pris] = _bilineaire(m.grille, m.n0, m.e0, m.pas, n[pris], e[pris])
+            else:
+                cotes[pris] = _bilineaire_eau(m.grille, m.n0, m.e0, m.pas, n[pris], e[pris], cote_terre)
+            reste = reste[~ok]
+        return cotes.reshape(forme)
+
+    def cotes(self, n, e) -> np.ndarray:
+        """Cotes au ZH (physique : hauteur d'eau = cote + marée), fond vertical au pied des mailles de terre
+        (`_bilineaire_eau`) ; hors du monde : `cote_hors_monde`."""
+        return self._cotes(n, e, self.cote_terre)
+
+    def cotes_carte(self, n, e) -> np.ndarray:
+        """Cotes montrées par la carte : bilinéaire simple, comme `BathymetrieGrille.cotes_carte` (un seul ZH)."""
+        return self._cotes(n, e, None)
+
+    def present(self, n: float, e: float) -> bool:
+        """Vrai si un niveau répond en (n, e) : le point est dans le monde."""
+        n, e = np.array([float(n)]), np.array([float(e)])
+        return any(bool(self._repond(m, n, e)[0]) for m in self.niveaux)
