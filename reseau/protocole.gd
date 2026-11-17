@@ -306,8 +306,11 @@ const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objet
 const ACTION_LIVREE := "livree"
 const ACTIONS_PNJ: Array[String] = [ACTION_AJOUTER, ACTION_RETIRER, ACTION_LIVREE]
 const LIVREE_HASARD := "hasard"
+## 0.31.0 : « a_quai » (le dernier) à la création seulement, refusé à un point de route (STATUTS_POINT_ROUTE).
 const STATUTS_TRAFIC: Array[String] = ["route", "mouillage", "non_maitre", "manoeuvre_restreinte", "tirant_eau", "peche",
-		"echoue"]
+		"echoue", "a_quai"]
+const STATUTS_POINT_ROUTE: Array[String] = ["route", "mouillage", "non_maitre", "manoeuvre_restreinte", "tirant_eau",
+		"peche", "echoue"]
 ## 0.22.0 (J12) : zones d'environnement de l'instructeur (client) ; champs de l'environnement et courbes de marée
 ## (serveur, au poste qui les demande par bonjour.champs).
 const ZONES := "zones"
@@ -2868,8 +2871,8 @@ static func _canonique_route(r: Dictionary, chemin: String, l: Lecteur) -> Dicti
 		# 0.26.0 : statut pris au passage du point ; null ou absent : inchangé, absent de la forme canonique.
 		var statut: Variant = o.get("statut")
 		if l.valide() and statut != null:
-			if typeof(statut) != TYPE_STRING or not STATUTS_TRAFIC.has(statut):
-				l.echouer(ch + "statut", "statut parmi %s, ou null, attendu" % ", ".join(STATUTS_TRAFIC))
+			if typeof(statut) != TYPE_STRING or not STATUTS_POINT_ROUTE.has(statut):
+				l.echouer(ch + "statut", "statut parmi %s, ou null, attendu" % ", ".join(STATUTS_POINT_ROUTE))
 			else:
 				p["statut"] = statut
 		points.append(p)
