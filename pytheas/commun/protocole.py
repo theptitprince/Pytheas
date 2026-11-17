@@ -269,8 +269,11 @@ ACTIONS_PNJ = (ACTION_AJOUTER, ACTION_RETIRER, ACTION_LIVREE)
 LIVREE_HASARD = "hasard"
 # 0.26.0 : statut de navigation d'un navire de trafic (§ 9.3 : feux, marques et statut AIS qui en découlent,
 # `feux_navire.STATUTS`), donné à sa création et changé au passage d'un point de route ; "" : par défaut (pêche pour
-# un navire de pêche, en route sinon).
-STATUTS_TRAFIC = ("route", "mouillage", "non_maitre", "manoeuvre_restreinte", "tirant_eau", "peche", "echoue")
+# un navire de pêche, en route sinon). 0.31.0 : « a_quai » (le dernier ; décision d'ETDEL du 17/11/2026) à la création
+# seulement : refusé à un point de route (STATUTS_POINT_ROUTE ; accostage en fin de route : jalon Amarrage).
+STATUTS_TRAFIC = ("route", "mouillage", "non_maitre", "manoeuvre_restreinte", "tirant_eau", "peche", "echoue",
+                  "a_quai")
+STATUTS_POINT_ROUTE = STATUTS_TRAFIC[:-1]
 MODE_CONFIGURATION = "configuration"
 MODE_SIMULATION = "simulation"
 MODES_ECRAN = (MODE_CONFIGURATION, MODE_SIMULATION)
@@ -1382,8 +1385,8 @@ def _statut_trafic(valeur: Any, lieu: str) -> str:
 
 
 def _statut_au_point(valeur: Any, lieu: str) -> str | None:
-    if valeur is not None and valeur not in STATUTS_TRAFIC:
-        raise _defaut(lieu, f"statut parmi {', '.join(STATUTS_TRAFIC)}, ou null, attendu")
+    if valeur is not None and valeur not in STATUTS_POINT_ROUTE:
+        raise _defaut(lieu, f"statut parmi {', '.join(STATUTS_POINT_ROUTE)}, ou null, attendu")
     return valeur
 
 

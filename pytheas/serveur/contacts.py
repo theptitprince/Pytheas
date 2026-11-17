@@ -18,6 +18,7 @@ plus loin du port) :
   pour le pas (`physique.contact.raideur`) ;
 - **ouvrage** sans défense (quai nu, duc-d'Albe sans défense) touché à une vitesse normale d'approche au-delà de
   V_SEUIL_OUVRAGE (0,4 m/s, valeur d'ETDEL) ; plus lentement, le contact est simulé (pénalité du module contacts) ;
+  0.31.0 : jamais pour un navire de trafic à quai (`discrets["quai"]`, jusqu'à son premier point de route) ;
 - **bouée** touchée (disque de RAYON_BOUEE) : événement journalisé, sans effet sur le navire ni sur la bouée.
 
 Navire figé : `EtatNavire.discrets["fige"]` = {"cause" (CAUSES_FIGEAGE), "objet" (navire, défense, ouvrage touché, ou
@@ -191,6 +192,8 @@ class ControleurContacts:
             else:
                 degagement = set(discrets.get("degagement", ())) & set(presents[nom])
                 retenus = [cle for cle in figeants[nom] if cle not in set(discrets.get("degagement", ()))]
+            if discrets.get("quai"):         # 0.31.0 : navire de trafic à quai : aucun ouvrage ne le fige
+                retenus = [cle for cle in retenus if _cause(cle) != "ouvrage"]
             if degagement:
                 discrets["degagement"] = sorted(degagement)
             else:
