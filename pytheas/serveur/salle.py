@@ -933,6 +933,10 @@ class Salle:
                 if route is not None and navire["cabine"]:
                     raise ErreurPreparation(f"navire « {nom} » : une route seulement pour un navire sans cabine "
                                             f"(attribué à « {navire['cabine']} »)")
+                if route is not None:          # même contrôle qu'en direct : la route précédente reste si refusée
+                    from pytheas.commun.zone import charger_zone
+
+                    controler_route(route, charger_zone(preparation["zone"]), nom)
                 navire["route"] = None if route is None else dict(route)
                 return preparation
         raise ErreurPreparation(f"navire inconnu : « {nom} »")
