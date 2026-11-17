@@ -3,13 +3,18 @@
 sur sa propre sortie : elle relit les fichiers livrés d'après leur format et les compare au maître.
 
     python -m outils.monde_recette.recette --zone le_havre     # code de sortie 0 (conforme) ou 1
+    python -m outils.monde_recette.recette --monde             # le monde en pyramide, build/monde/ ; 0 ou 1
 
 Lit maitres/<zone>/, config/zones/<zone>.toml, banque/catalogue.json, build/godot/ (la dernière zone générée) et, s'ils
 existent, la cellule de la zone dans build/enc/ENC_ROOT/ et build/derives/<zone>/derives.gpkg. Ne régénère rien.
 Écrit build/recette/<zone>/rapport.md et journal_ecarts.csv : les écarts relevés ici, chacun avec le lieu de sa
 correction et sa gravité pour un navire qui manœuvre, puis les écarts marqués au maître (§ 7.11.4).
+Avec --monde : les maîtres de [maitres] de config/monde.toml, chacun face à build/monde/ (tuiles z/x/y, index au format
+2 et ses placements, racine, ecdis/ENC_ROOT/ aux FIDN par rang), puis le monde lui-même (§ 7.10.1, « Monde en
+pyramide ») ; écrit build/recette/manche/rapport.md (2e ligne : le verdict, que paquet --monde recopie) et
+journal_ecarts.csv, et compare Le Havre et Port 2000 à la recette de leur édition 3 (build/paquet/<zone>/recette/).
 Un écart relevé se corrige dans le maître ou dans l'outil qui a produit la sortie, jamais dans la sortie (§ 7.2).
-Preuve que la recette sait échouer : python -m outils.monde_recette.preuve --zone le_havre.
+Preuve que la recette sait échouer : python -m outils.monde_recette.preuve --zone le_havre (ou --monde).
 """
 
 import argparse
@@ -34,7 +39,8 @@ import rasterio.features
 import rasterio.transform
 import shapely
 
-from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES
+from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, REGISTRE
+from maree.evaluation import surface   # ZH du lieu (maree/ZH.f32) pour un maître sans [niveaux] : la base
 from outils.monde_3d.generer import lire_maitre, non_construits   # ce que le générateur ne construit pas, avec son motif
 
 REGION = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
@@ -67,6 +73,33 @@ GROUPE_1 = ("DEPARE", "DRGARE", "FLODOC", "HULKES", "LNDARE", "PONTON", "UNSARE"
 # Classes de la cellule hors maître : dérivés, métadonnées, agrégat d'un alignement (§ 7.8.3).
 DERIVES = ("DEPARE", "DEPCNT", "SOUNDG", "M_COVR", "M_NSYS", "M_QUAL", "C_AGGR")
 HORS_ATTRIBUTS = ("id_monde", "id_support", "ecart", "ecart_motif", "geom", "couche", "classe")   # champs de gestion
+
+# Monde en pyramide (§ 7.5.1, § 7.12.1)
+PAS_NIVEAU = {15: 5, 13: 10, 11: 50, 9: 200}   # m : pas des grilles par niveau, confirmés par ETDEL le 17/11/2026
+Z_FIN = 16   # le contour d'une tuile suit les lignes du carroyage du niveau le plus fin (§ 7.5.1 ; en tête de pyramide.py)
+FICHIERS_TUILE = ("terrain.glb", "altitude.bin", "altitude.json", "ouvrages.glb", "flottants.glb")   # § 7.12.1
+CHAMPS_PLACEMENT = {"modele", "fichier", "x", "y", "rotation_deg", "cote", "reference_cote", "collision", "radar",
+                    "epouse_terrain", "anneau"}   # § 7.12.1, index au format 2
+FIDN_RANG = 10_000_000   # FIDN d'un objet dans la cellule : rang du maître × 10⁷ + FIDN de la table ids (§ 7.3.7)
+# Clé de source d'un doublon entre maîtres : identifiant SHOM (FR…) ou cleabs de la BD TOPO cité par SORIND (§ 7.8.1,
+# étape 8) ; même forme que celle de outils/monde_3d/monde.py, écrite ici à part.
+CLE_SOURCE = re.compile(r"\b(?:FR\d{6,}|[A-Z]{8}\d{16})\b")
+# ESTIME : aire des faces de toit d'un bâtiment sur celle de son emprise au maître. Construit une fois : près de 1 (le
+# modèle suit l'emprise simplifiée à 0,5 m, § 7.8.4) ; deux fois : près de 2. Au-delà du milieu, il l'est deux fois.
+TOIT_DOUBLE = 1.5
+# Maîtres incomplets, admis (décisions d'ETDEL du 17/11/2026) : ce qui en est recetté (noms des contrôles) et pourquoi.
+INCOMPLETS = {
+    "seine_estuaire": ({"concordance_ouvrages", "fonds", "cotes"},
+                       "maître à l'étape 4, sans cellule, balisage, bâti ni placement (premier monde sans carte de "
+                       "l'estuaire, décision d'ETDEL du 17/11/2026) : seuls ce que le monde en porte, ses ouvrages, leurs "
+                       "cotes et ses grilles, sont recettés"),
+    "base": ({"concordance_cellule", "carte_fond"},
+             "la base ne porte au monde que sa cellule XX3SEINE et le relief et les fonds hors des contours des maîtres "
+             "(§ 7.5.2) : sont recettés sa cellule, la carte face au fond du monde hors de ces contours, et les grilles "
+             "hors de ces contours (contrôle du monde « Fonds du monde »)"),
+}
+RENOMMES = {"Concordance maître ↔ mobilier.json et remarquables : place, cap":
+            "Concordance maître ↔ placements de l'index et remarquables : place, cap"}   # monde : plus de mobilier.json
 
 NON_CONTROLE = (   # ce que cette recette ne contrôle pas, et pourquoi (rapport)
     "Bon côté du chenal pour une marque latérale (§ 7.10.1) : le maître ne porte ni axe de chenal ni sens "
@@ -208,47 +241,84 @@ def comparer(attendus: dict, trouves: dict) -> tuple[float, list[str]]:
     return pire, anomalies
 
 
-def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = None) -> list[tuple]:
+def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = None, monde: dict | None = None
+              ) -> list[tuple]:
     """Déroule les contrôles : [(contrôle, « OK » | « ECHEC » | « NON CONTROLE », mesure, anomalies, où un écart se
-    corrige, gravité pour un navire qui manœuvre)]. `godot` et `chemin` (le maître) : des copies, pour la preuve."""
+    corrige, gravité pour un navire qui manœuvre)]. `godot` et `chemin` (le maître) : des copies, pour la preuve.
+    `monde` : le maître `zone` relu dans le monde en pyramide `godot` (build/monde/) : {"rang", "ecartes" ({écarté:
+    gardé}, doublons de tous les maîtres), "niveaux" (ceux de monde.json), "autres" (contours des autres maîtres fins),
+    "batiments" (arbre des emprises du bâti de tous les maîtres, et leur HEIGHT)}."""
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
-    zh, pm95 = fiche["niveaux"]["zh"], fiche["niveaux"]["pm95"]
+    niveaux = fiche["niveaux"] if monde is None else fiche.get("niveaux", monde["niveaux"])   # la base n'en a pas
+    zh, pm95 = niveaux["zh"], niveaux["pm95"]
     chemin = chemin or MAITRES / zone / "maitre.gpkg"
     couches = [c for c, _ in pyogrio.list_layers(chemin) if re.fullmatch(r"[A-Z_]{6}_[PLA]", c)]
     objets = [dict(o, couche=c, classe=c[:6]) for c in couches for o in lire_couche(chemin, c)]
     par_id = {o["id_monde"]: o for o in objets}
+    # Monde : un objet écarté comme doublon d'un autre maître n'est pas construit (§ 7.8.1, étape 8) ; les fichiers du
+    # monde portent les objets de tous les maîtres, ceux de ce maître ont son préfixe (§ 7.3.7).
+    ecartes = monde["ecartes"] if monde else set()
+
+    def propre(i) -> bool:
+        return monde is None or str(i).startswith(fiche["zone"]["code"] + "-")
+
     balises = {i: o for i, o in par_id.items()
-               if o["classe"][:3] in ("BOY", "BCN") or o["classe"] in ("TOPMAR", "LIGHTS")}   # § 7.8.5
+               if (o["classe"][:3] in ("BOY", "BCN") or o["classe"] in ("TOPMAR", "LIGHTS")) and i not in ecartes}   # § 7.8.5
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as raster:
         mnt, x0, y0, pas = raster.read(1)[::-1], raster.bounds.left, raster.bounds.bottom, raster.res[0]
     # Zone à données : le contour du patch, où le maître fait foi ; à défaut le rectangle de la zone (§ 7.5.1).
     emprise = fiche["emprise"]
     contour = (shapely.Polygon(emprise["contour"]) if "contour" in emprise
                else shapely.box(emprise["x_min"], emprise["y_min"], emprise["x_max"], emprise["y_max"]))
-    cellules = sorted((BUILD / "enc" / "ENC_ROOT").glob(f"*{fiche.get('s57', {}).get('cellule', zone.upper())}.000"))
+    # Monde : toutes les cellules dans ecdis/ENC_ROOT/ du monde, FIDN décalés du rang du maître (§ 7.3.7) ; la base n'a
+    # que les dérivés de sa bande (derives_u3).
+    cellules = sorted((godot / "ecdis" / "ENC_ROOT" if monde else BUILD / "enc" / "ENC_ROOT").glob(
+        f"*{fiche.get('s57', {}).get('cellule', zone.upper())}.000"))
     derives = BUILD / "derives" / zone / "derives.gpkg"
+    if monde and cellules and not derives.is_file():
+        derives = derives.with_name(f"derives_u{cellules[0].stem[2]}.gpkg")
 
     def json_livre(nom):
         return json.loads((godot / nom).read_text(encoding="utf-8"))
 
     @functools.cache
     def tuiles() -> list[dict]:
-        return json_livre("tuiles/index.json")["niveaux"][str(COTE)]
+        index = json_livre("tuiles/index.json")
+        return index["tuiles"] if monde else index["niveaux"][str(COTE)]
+
+    def coin(t) -> tuple:
+        """Origine du repère local des fichiers d'une tuile : coins[0] dans le monde (§ 7.12.1)."""
+        return tuple(t["coins"][0]) if monde else (t["i"] * COTE, t["j"] * COTE)
+
+    def dossier(t) -> str:
+        return f"{t['z']}/{t['x']}/{t['y']}" if monde else t["dossier"]
+
+    @functools.cache
+    def pieces(fichier: str) -> dict[str, list]:
+        """{id_monde: [(tuile, sommets (n, 3) en x, y Lambert Manche et cote)]} d'un .glb de toutes les tuiles
+        (§ 7.3.3) ; dans le monde, les seuls objets de ce maître."""
+        lus = {}
+        for t in tuiles():
+            if fichier in t["fichiers"]:
+                x0, y0 = coin(t)
+                for nom, s in lire_glb((godot / "tuiles" / dossier(t) / fichier).read_bytes()).items():
+                    if propre(nom):
+                        lus.setdefault(nom, []).append((t, np.column_stack(
+                            (x0 + s[:, 0].astype(float), y0 - s[:, 2].astype(float), s[:, 1]))))
+        return lus
 
     @functools.cache
     def sommets(fichier: str) -> dict[str, np.ndarray]:
         """{id_monde: sommets (n, 3) en x, y Lambert Manche et cote} d'un .glb de toutes les tuiles (§ 7.3.3)."""
-        monde = {}
-        for t in tuiles():
-            if fichier in t["fichiers"]:
-                for nom, s in lire_glb((godot / "tuiles" / t["dossier"] / fichier).read_bytes()).items():
-                    monde.setdefault(nom, []).append(np.column_stack(
-                        (t["i"] * COTE + s[:, 0].astype(float), t["j"] * COTE - s[:, 2].astype(float), s[:, 1])))
-        return {nom: np.concatenate(s) for nom, s in monde.items()}
+        return {nom: np.concatenate([s for _, s in p]) for nom, p in pieces(fichier).items()}
 
     @functools.cache
     def placements() -> list[tuple]:
-        """(placement, tuile, x, y Lambert Manche) de tous les mobilier.json."""
+        """(placement, tuile, x, y Lambert Manche) de tous les mobilier.json ; dans le monde, ceux de l'index (x, y
+        absolus, sans tuile), l'identifiant mis sous « id_monde »."""
+        if monde:
+            return [(dict(p, id_monde=i), None, p["x"], p["y"])
+                    for i, p in json_livre("tuiles/index.json")["placements"].items()]
         return [(p, t, t["i"] * COTE + p["position"][0], t["j"] * COTE + p["position"][1])
                 for t in tuiles() if "mobilier.json" in t["fichiers"]
                 for p in json_livre(f"tuiles/{t['dossier']}/mobilier.json")["placements"]]
@@ -269,19 +339,50 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         tuile ; un portique par entrée de [habillage].portiques, « portique_<nom> ». Un placement « decor » ou
         « mobilier » que la fiche ne déclare pas n'en est pas."""
         decors = {"decor_" + d["nom"] for d in fiche.get("habillage", {}).get("decor", ())}
+        # Monde : le mobilier collé est par tuile, tous maîtres mêlés : contrôle du monde (bati_et_mobilier).
         return {p["id_monde"]: (p, t, x, y) for p, t, x, y in placements()
-                if p["modele"] == "decor" and p["id_monde"] in decors or p["id_monde"] in portiques or "habillage" in fiche
-                and (p["modele"], p["id_monde"]) == ("mobilier", f"mobilier_{t['i']}_{t['j']}")}
+                if p["modele"] == "decor" and p["id_monde"] in decors or p["id_monde"] in portiques or monde is None
+                and "habillage" in fiche and (p["modele"], p["id_monde"]) == ("mobilier", f"mobilier_{t['i']}_{t['j']}")}
 
     def poses_maitre() -> list[tuple]:
-        """Placements à retrouver au maître : tous, hors le bâti collé et ce que la fiche déclare en habillage."""
-        return [pose for pose in placements() if pose[0]["modele"] != "bati" and pose[0]["id_monde"] not in habilles()]
+        """Placements à retrouver au maître : tous, hors le bâti collé et ce que la fiche déclare en habillage ; dans le
+        monde, ceux de ce maître."""
+        return [pose for pose in placements() if pose[0]["modele"] != "bati" and pose[0]["id_monde"] not in habilles()
+                and propre(pose[0]["id_monde"])]
 
     @functools.cache
     def fond() -> tuple[dict, np.ndarray]:
-        """Grille physique livrée : en-tête, et profondeur du fond sous le ZH en chaque maille (§ 7.3.4)."""
+        """Grille physique livrée : en-tête, et profondeur du fond sous le ZH en chaque maille (§ 7.3.4). Dans le
+        monde, sur le cadre du MNT maître : le fond du monde au centre de chaque maille, lu au niveau le plus fin
+        présent (§ 7.12.1) ; NaN hors du monde."""
+        if monde:
+            e = {"origine": {"x": x0, "y": y0}, "pas_m": pas, "lignes": mnt.shape[0], "colonnes": mnt.shape[1]}
+            # la base n'a pas de [niveaux] : son ZH est celui du lieu, la surface maree/ZH.f32, que lit aussi derives.py
+            ici = zh if "niveaux" in fiche else surface("ZH", *centres()).astype(float)
+            return e, ici - fond_niveau()[0].astype(float)
         e, grille = lire_grille(godot / "bathy" / f"{zone}.json")
         return e, zh - grille.astype(float)
+
+    @functools.cache
+    def centres() -> list[np.ndarray]:
+        return np.meshgrid(x0 + pas * (np.arange(mnt.shape[1]) + 0.5), y0 + pas * (np.arange(mnt.shape[0]) + 0.5))
+
+    @functools.cache
+    def fond_niveau() -> tuple[np.ndarray, np.ndarray]:
+        """Monde : cote et niveau qui répond au centre de chaque maille du cadre du MNT maître."""
+        return altitude_monde(godot, *centres())
+
+    def quinze():
+        """Mailles du cadre où le niveau 15 répond : celles où une cote se juge à plat (§ 7.5.1) ; partout hors du
+        monde."""
+        return fond_niveau()[1] == 15 if monde else True
+
+    @functools.cache
+    def exclus() -> np.ndarray:
+        """Monde : mailles du cadre dans le contour d'un autre maître fin, dont la carte y répond."""
+        e, _ = fond()
+        return graver(e, [(monde["autres"], 1)], dtype="uint8") == 1 if not monde["autres"].is_empty \
+            else np.zeros((e["lignes"], e["colonnes"]), bool)
 
     def maille(e, x, y):
         """Indices (ligne, colonne) de la maille qui contient chaque point."""
@@ -343,7 +444,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 f"retirés, gardés ; {dehors} objets hors du patch, admis par la fiche, et le bâti du rectangle"
                 ), anomalies
 
-    def monde():
+    def monde_livre():
         m = json_livre("monde.json")
         anomalies = [f"monde.json : {cle} diffère de la fiche de zone ou de la région"
                      for cle, livre, attendu in (
@@ -382,13 +483,17 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 f"{sum(e['taille'] for e in inscrits.values())} octets ; {len(modeles)} modèles, ceux de la banque ; "
                 f"version {m['version']}"), anomalies
 
+    def objets_livres(nom: str) -> dict:
+        """Objets de balisage.json ou d'obstacles.json ; dans le monde, ceux de ce maître."""
+        return {i: e for i, e in json_livre(nom)["objets"].items() if propre(i)}
+
     def concordance_balisage():
-        livre, banque = json_livre("balisage.json")["objets"], json_livre("banque/catalogue.json")["modeles"]
+        livre, banque = objets_livres("balisage.json"), json_livre("banque/catalogue.json")["modeles"]
         poses = {p["id_monde"] for p, *_ in placements()}
         pire, anomalies = comparer(balises, {i: (e["x"], e["y"]) for i, e in livre.items()})
         anomalies += attributs(livre, balises)
-        anomalies += [f"{nom} : modèle livré, employé par aucune marque"
-                      for nom in sorted(set(banque) - {e["modele"] for e in livre.values()})]
+        anomalies += [f"{nom} : modèle livré, employé par aucune marque"   # monde : banque de tous les maîtres
+                      for nom in sorted(set(banque) - {e["modele"] for e in livre.values()})] * (monde is None)
         wgs, secteurs = 0.0, 0
         for i, e in livre.items():
             o = balises.get(i, {})
@@ -424,8 +529,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 f"feux relus, dont {secteurs} à secteur"), anomalies
 
     def obstacles():
-        livre = json_livre("obstacles.json")["objets"]
-        attendus = {i: o for i, o in par_id.items() if o["classe"] in OBSTACLES}
+        livre = objets_livres("obstacles.json")
+        attendus = {i: o for i, o in par_id.items() if o["classe"] in OBSTACLES and i not in ecartes}
         pire, anomalies = comparer(attendus, {i: (e["x"], e["y"]) for i, e in livre.items()})
         # Au-dessus du fond livré : sous lui, la physique ne le toucherait jamais et la carte serait plus profonde
         # que le fond (§ 7.6.4, § 7.10.1).
@@ -442,15 +547,15 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         banque = json_livre("banque/catalogue.json")["modeles"]
         # Un placement par objet ponctuel qui nomme un modèle hors de la banque de balisage (remarquable) et par
         # grue cotée (§ 7.8.4) ; le bâti collé, un placement par tuile, a son contrôle.
-        attendus = {i: o for i, o in par_id.items() if o["x3d_modele"] is not None and o["x3d_modele"] not in banque
-                    or o["classe"] == "CRANES" and o["HEIGHT"] is not None}
+        attendus = {i: o for i, o in par_id.items() if (o["x3d_modele"] is not None and o["x3d_modele"] not in banque
+                    or o["classe"] == "CRANES" and o["HEIGHT"] is not None) and i not in ecartes}
         poses = poses_maitre()
         pire, anomalies = comparer(attendus, {p["id_monde"]: (x, y) for p, _, x, y in poses})
         anomalies += [f"{i} : placé {n} fois" for i, n in Counter(p["id_monde"] for p, *_ in poses).items() if n > 1]
         caps, hauts = 0.0, []
         for p, t, x, y in poses:
             i, o = p["id_monde"], attendus.get(p["id_monde"])
-            if (x // COTE, y // COTE) != (t["i"], t["j"]):
+            if t is not None and (x // COTE, y // COTE) != (t["i"], t["j"]):   # monde : placements sans tuile
                 anomalies.append(f"{i} : dans la tuile {t['dossier']}, hors de sa tuile")
             if o is None or not (godot / p["fichier"]).is_file():
                 continue
@@ -476,7 +581,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         attendus = {i: o for i, o in par_id.items() if o["couche"] not in BATI and o["x3d_modele"] is None and (
             o["classe"] in ("MORFAC", "PONTON") or o["x3d_hauteur"] is not None and not (
                 o["couche"] == "LNDARE_A" and o["geom"].covered_by(dalles))
-            or o["classe"] == "LNDMRK" and o.get("x3d_dans") is None and o["HEIGHT"] is not None)}
+            or o["classe"] == "LNDMRK" and o.get("x3d_dans") is None and o["HEIGHT"] is not None) and i not in ecartes}
         livres = {**ouvrages, **flottants}
         # Un pont que generer.py liste comme non construit, avec son motif, est admis (décision d'ETDEL du 15/11/2026 :
         # ponts du sas Quinette) ; tout autre objet manquant est un écart.
@@ -520,7 +625,22 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             pire = max(pire, ecart)
             if not ecart < TOL:
                 anomalies.append(f"{i} : écart de position {ecart * 100:.1f} cm")
-        return (f"{len(livres)} ouvrages 3D pour {len(attendus)} attendus, dont {len(flottants)} flottants ; écart "
+        niveaux_pieces = Counter()
+        if monde:   # un morceau est dans la tuile la plus fine écrite (15, sinon 13), qui nomme son maître (§ 7.12.1)
+            quinze_ecrites = union_tuiles(godot, 15).buffer(-PRECISION)
+            shapely.prepare(quinze_ecrites)
+            for fichier in ("ouvrages.glb", "flottants.glb"):
+                for i, morceaux in pieces(fichier).items():
+                    for t, s in morceaux:
+                        niveaux_pieces[t["z"]] += 1
+                        centre = shapely.Point(s[:, :2].mean(axis=0))
+                        if t["z"] not in (13, 15) or t["z"] == 13 and quinze_ecrites.contains(centre):
+                            anomalies.append(f"{i} : morceau dans la tuile {dossier(t)}, pas la plus fine écrite")
+                        if zone not in t["source"]:
+                            anomalies.append(f"{i} : dans la tuile {dossier(t)}, dont la source ne nomme pas {zone}")
+        return (f"{len(livres)} ouvrages 3D pour {len(attendus)} attendus, dont {len(flottants)} flottants ; "
+                + "".join(f"{n} morceaux au niveau {z}, " for z, n in sorted(niveaux_pieces.items(), reverse=True))
+                + "écart "
                 f"maximal en plan {pire * 1000:.2f} mm ; " + " ; ".join(
                     [f"{len(ids)} ligne(s) en volume de {largeur:g} m de large"
                      for largeur, ids in sorted(largeurs.items())] + ponts
@@ -665,7 +785,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
     def concordance_cellule():
         if not cellules:
             return "aucune cellule de la zone dans build/enc/ENC_ROOT", None
-        fidn = {l["id_monde"]: l["fidn"] for l in lire_couche(chemin, "ids")}
+        decalage = monde["rang"] * FIDN_RANG if monde else 0   # § 7.3.7
+        fidn = {l["id_monde"]: l["fidn"] + decalage for l in lire_couche(chemin, "ids")}
         du_maitre = {(o["classe"], fidn.get(i)): i for i, o in par_id.items()}
         # Hors de la cellule : le bâti qui n'est pas tout entier dans la zone à données (§ 7.8.1, étape 7) ; un
         # réflecteur radar, qui n'est pas un objet mais CONRAD = 3 sur la structure qui le porte (§ 7.8.3).
@@ -774,20 +895,29 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             if limite:
                 pres = graver(e, [(z.boundary.buffer(limite), 1) for z, _ in zones], dtype="uint8") == 1
                 carte[pres] = np.nan
-            if (n := int((carte > profondeur + PRECISION).sum())):
+            if monde:   # dans le contour d'un autre maître fin, sa carte répond ; hors du monde, rien à juger
+                carte[exclus()] = np.nan
+                dehors = int((np.isfinite(carte) & np.isnan(profondeur)).sum())
+                garde = ~shapely.contains_xy(monde["autres"], sondes[:, 0], sondes[:, 1])
+                sondes, isobathes = sondes[garde], isobathes[~shapely.contains_xy(monde["autres"], *isobathes[:, :2].T)]
+            if (n := int((faux := carte > profondeur + PRECISION).sum())):
                 anomalies.append(f"{nom} : DRVAL1 plus profond que le fond sur {n} mailles, jusqu'à "
-                                 f"{np.nanmax(carte - profondeur):.2f} m")
+                                 f"{np.nanmax(carte - profondeur):.2f} m" + (" (niveau qui répond : " + ", ".join(
+                                     f"{z} : {k}" for z, k in sorted(Counter(fond_niveau()[1][faux].tolist()).items(),
+                                                                     reverse=True)) + ")" if monde else ""))
             for quoi, points, sous in (("sondes", sondes, profondeur), ("points d'isobathe", isobathes, autour)):
                 exces = points[:, 2] - sous[maille(e, points[:, 0], points[:, 1])]
                 if (n := int((exces > PRECISION).sum())):
-                    k = int(exces.argmax())
+                    k = int(np.where(np.isnan(exces), -np.inf, exces).argmax())   # hors du monde : NaN
                     anomalies.append(f"{nom} : {n} {quoi} plus profonds que le fond, jusqu'à {exces[k]:.2f} m en "
                                      f"x = {points[k, 0]:.1f}, y = {points[k, 1]:.1f}")
             au_pied = int((isobathes[:, 2] - profondeur[maille(e, isobathes[:, 0], isobathes[:, 1])] > PRECISION).sum())
             mesures.append(f"{nom} : {int(np.isfinite(carte).sum())} mailles de {len(zones)} zones" + (
                 f" ({int(np.sum(pres))} à moins de {limite * 1000:.1f} mm d'une limite, non jugées)" if limite else "")
                 + f", {len(sondes)} "
-                           f"sondes, {len(isobathes)} points d'isobathe dont {au_pied} jugés sur une maille voisine")
+                           f"sondes, {len(isobathes)} points d'isobathe dont {au_pied} jugés sur une maille voisine"
+                + (f" ; hors des contours des autres maîtres fins ; {dehors} mailles hors du monde, non jugées"
+                   if monde else ""))
 
         def semer(lignes):
             """Points (x, y, VALDCO) pris tous les demi-pas de la grille le long des isobathes."""
@@ -814,7 +944,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
     def bouees():
         e, profondeur = fond()
         terre = shapely.union_all([o["geom"] for o in objets if o["couche"] in ("LNDARE_A", "SLCONS_A")])
-        livre = {i: b for i, b in json_livre("balisage.json")["objets"].items() if b["classe"].startswith("BOY")}
+        livre = {i: b for i, b in objets_livres("balisage.json").items() if b["classe"].startswith("BOY")}
         anomalies, mini = [], math.inf
         for i, b in livre.items():
             # ESTIME (choix de recette) : « en eau » = fond sous le ZH, la bouée flotte à toute hauteur de marée.
@@ -834,7 +964,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
 
     def cotes():
         dessus = {i: float(s[:, 2].max()) for i, s in sommets("ouvrages.glb").items()}
-        banque, balisage = json_livre("banque/catalogue.json")["modeles"], json_livre("balisage.json")["objets"]
+        banque, balisage = json_livre("banque/catalogue.json")["modeles"], objets_livres("balisage.json")
         anomalies, nombre, sous = [], Counter(), []
         # Un modèle n'a qu'un nœud « feu » (§ 7.12.1) : sur un support à plusieurs feux, il est au plus haut foyer,
         # comme le pose donnees_moteur.py ; les autres feux sont listés.
@@ -888,7 +1018,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             else:   # origine que la fiche du modèle met ailleurs qu'au sol, ramenée au niveau moyen (§ 7.8.4)
                 comparer_cote("pieds à la cote de leur fiche", f"{p['id_monde']} : pied", p["cote"], modeles.get(
                     p["modele"], {}).get("charte", {}).get("origine_ign69_m", math.nan) - fiche["niveaux"]["nm_ign69"])
-        for i, b in json_livre("obstacles.json")["objets"].items():   # sonde sous le ZH → cote (§ 7.3.4)
+        for i, b in objets_livres("obstacles.json").items():   # sonde sous le ZH → cote (§ 7.3.4)
             if par_id.get(i, {}).get("VALSOU") is not None:
                 comparer_cote("obstacles", f"{i} : cote dans obstacles.json", b["cote"], zh - par_id[i]["VALSOU"])
         # À plat dans la grille physique : une plate-forme à sa cote, un fond dragué à sa profondeur (§ 7.6.4) ; une
@@ -897,7 +1027,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         for o in objets:
             attendue = (zh - o["DRVAL1"] if o["classe"] == "DRGARE" and o["DRVAL1"] is not None else o["x3d_hauteur"]
                         if o["couche"] in ("LNDARE_A", "SLCONS_A") and o.get("CATSLC") not in (12, 13) else None)
-            ici = profondeur[graver(e, [(o["geom"], 1)], dtype="uint8") == 1] if attendue is not None else np.empty(0)
+            ici = profondeur[(graver(e, [(o["geom"], 1)], dtype="uint8") == 1) & quinze()] if attendue is not None \
+                else np.empty(0)
             nombre["mailles de plates-formes et de fonds dragués"] += ici.size
             if ici.size and not np.abs(zh - ici - attendue).max() <= TOL:
                 anomalies.append(f"{o['id_monde']} : grille physique à {np.abs(zh - ici - attendue).max():.2f} m de "
@@ -917,12 +1048,92 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             [f"{o['id_monde']} : écart sans motif" for o in marques if not o["ecart_motif"]]
             + [f"{o['id_monde']} : motif sans écart" for o in objets if o["ecart_motif"] and not o["ecart"]])
 
+    def fonds_monde():
+        """Monde : au niveau 15, chaque maille dont le centre est dans le contour du maître est égale au MNT maître au
+        bit près (§ 7.5.1, § 7.10.1) ; une maille du contour sans tuile de 15 écrite est comptée : le 13 y répond, comme
+        le veut la fiche du monde (§ 7.5.2, règle 5)."""
+        xs, ys = np.meshgrid(x0 + pas * (np.arange(mnt.shape[1]) + 0.5), y0 + pas * (np.arange(mnt.shape[0]) + 0.5))
+        dedans = shapely.contains_xy(contour, xs, ys)
+        livre = valeurs_niveau(godot, 15, xs, ys)
+        present = dedans & ~np.isnan(livre)
+        differentes = present & (livre.view(np.uint32) != np.ascontiguousarray(mnt).view(np.uint32))
+        anomalies = []
+        if (n := int(differentes.sum())):
+            anomalies.append(f"niveau 15 : {n} mailles du contour différentes du MNT maître, jusqu'à "
+                             f"{np.abs(livre - mnt)[differentes].max():.3f} m")
+        return (f"{int(dedans.sum())} mailles de {pas:g} m dans le contour : {int(present.sum())} au niveau 15, égales "
+                f"au MNT maître au bit près (écart toléré nul) ; {int((dedans & ~present).sum())} sans tuile de 15 "
+                "écrite, où le 13 répond (fiche du monde)"), anomalies
+
+    def bati_monde():
+        """Monde : monde.py tient le registre du bâti en mémoire, sans l'écrire ; le bâti se lit ici par ses faces de
+        toit (tournées vers le haut), rattachées au bâtiment qui contient leur centre. Construit : ses faces couvrent au
+        moins la moitié de son emprise (ESTIME : son toit la couvre, au 0,5 m de la simplification près, § 7.8.4 ; le
+        toit d'un voisin mitoyen n'y déborde que d'une bande), et au plus TOIT_DOUBLE fois (construit une fois).
+        Faîtage : le plus haut de ses faces à sa cote ; une face plus haute doit être celle d'un voisin mitoyen (centre
+        à moins de 0,5 m de lui, et pas plus haute que lui). Fichiers, placements et sommets : contrôle du monde."""
+        batiments = [o for o in objets if o["couche"] in BATI]
+        milieux, hauts, aires = toits(godot)
+        formes = np.array([o["geom"] for o in batiments], dtype=object)
+        voulu = np.array([o["HEIGHT"] for o in batiments], float) + pm95   # HEIGHT : sur la PM du coef. 95 (§ 7.3.4)
+        k_bat, k_toit = shapely.STRtree(shapely.points(milieux)).query(formes, predicate="contains")
+        couvert, faites = np.zeros(len(batiments)), np.full(len(batiments), -np.inf)
+        np.add.at(couvert, k_bat, aires[k_toit])
+        propre = hauts[k_toit] <= voulu[k_bat] + TOL
+        np.maximum.at(faites, k_bat[propre], hauts[k_toit][propre])
+        voisins, hauteurs = monde["batiments"]   # bâtiments de tous les maîtres : arbre et faîtage au maître
+        trop_hautes = Counter()
+        for k, t in zip(k_bat[~propre].tolist(), k_toit[~propre].tolist()):
+            proches = voisins.query(shapely.Point(milieux[t]), predicate="dwithin", distance=0.5 + TOL)
+            if not (hauteurs[proches] + pm95 + TOL >= hauts[t]).any():
+                trop_hautes[k] += 1
+        emprises, ecrites = emprises_remarquables(godot), union_tuiles(godot, 15, 13)
+        anomalies, motifs, sur_carte, pire, construits = [], Counter(), Counter(), 0.0, 0
+        for k, o in enumerate(batiments):
+            i, forme = o["id_monde"], o["geom"]
+            if i in ecartes:   # le même bâtiment d'un autre maître est construit à sa place (§ 7.8.1, étape 8)
+                motif = "doublons écartés"
+            elif couvert[k] >= forme.area / 2 and np.isfinite(faites[k]):   # sinon, toutes les faces sont d'un voisin
+                construits += 1
+                ecart = abs(faites[k] - voulu[k])
+                pire = max(pire, ecart)
+                if not ecart < TOL or trop_hautes[k]:
+                    anomalies.append(f"{i} : faîtage à {faites[k]:.2f} m, {voulu[k]:.2f} m au maître ; "
+                                     f"{trop_hautes[k]} faces plus hautes, d'aucun voisin")
+                if couvert[k] > TOIT_DOUBLE * forme.area:
+                    anomalies.append(f"{i} : toits sur {couvert[k] / forme.area:.1f} fois son emprise, construit "
+                                     "plusieurs fois")
+                continue
+            else:   # non construit : il faut un motif du § 7.8.4
+                (l0, c0), (l1, c1) = (np.clip(((np.array(q) - (y0, x0)) // pas).astype(int) + d, 0, None)
+                                      for q, d in ((forme.bounds[1::-1], -1), (forme.bounds[:1:-1], 2)))
+                sol = float(mnt[l0:l1, c0:c1].max(initial=-math.inf))
+                faite = o["HEIGHT"] + pm95
+                if forme.area < SEUIL_BATI:
+                    motif = f"de moins de {SEUIL_BATI:g} m²"
+                elif any(g.intersects(forme) and forme.intersection(g).area > forme.area / 2 for g in emprises):
+                    motif = "portés par le modèle d'un remarquable"
+                elif not ecrites.contains(forme.centroid):
+                    motif = "hors des tuiles écrites"
+                else:
+                    motif = "au faîtage sous le terrain (écart)" if faite <= sol else "sans motif (écart)"
+                    anomalies.append(f"{i} : non construit, faîtage du maître à {faite:.2f} m, " + (
+                        f"sous le terrain du MNT maître ({sol:.2f} m)" if faite <= sol else "sans motif"))
+            motifs[motif] += 1
+            sur_carte[motif] += forme.covered_by(contour)
+        return (f"{construits} bâtiments et réservoirs construits sur {len(batiments)}, faîtage à sa cote (écart "
+                f"maximal {pire * 1000:.2f} mm ; {int((~propre).sum()) - sum(trop_hautes.values())} faces plus hautes, "
+                "d'un voisin mitoyen), "
+                "toits une fois sur leur emprise ; non construits : " + ", ".join(
+                    f"{n} {motif}, dont {sur_carte[motif]} sur la carte" for motif, n in sorted(motifs.items()))
+                ), anomalies
+
     etape = "le maître (outil de son étape, fiche de zone)"
     resultats = []
-    for nom, controle, correction, gravite in (
+    liste = (
             ("Maître : géométries, identifiants, supports, objets hors du patch", maitre, etape,
              "selon l'objet : un identifiant ou un support faux casse la concordance de toute la chaîne"),
-            ("Monde livré : monde.json, index, fichiers, manifeste", monde,
+            ("Monde livré : monde.json, index, fichiers, manifeste", monde_livre,
              "outils/monde_3d (generer.py, donnees_moteur.py), puis régénérer",
              "moyenne : chargement et version du monde faussés, positions intactes"),
             ("Concordance maître ↔ balisage.json : positions, attributs, modèles, feux", concordance_balisage,
@@ -954,7 +1165,16 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
              "moyenne : marque détachée de l'ouvrage qui la porte"),
             ("Cotes", cotes, "le maître (x3d_hauteur, HEIGHT, VALSOU), sinon l'outil qui a écrit la sortie",
              "forte pour un quai, un obstacle ou un foyer ; faible pour le pied d'un modèle"),
-            ("Journal des écarts : drapeau et motif", journal, etape, "nulle : traçabilité")):
+            ("Journal des écarts : drapeau et motif", journal, etape, "nulle : traçabilité"))
+    if monde:   # le monde livré se recette une fois pour tous (controler_monde) ; fonds et bâti s'y lisent autrement
+        seuls = INCOMPLETS.get(zone, (None,))[0]
+        liste = [(RENOMMES.get(nom, nom), {"fonds": fonds_monde, "bati": bati_monde}.get(c.__name__, c),
+                  correction.replace("generer.py", "monde.py") + (
+                      " ; fond du monde : le contrat des grilles (§ 7.12.1 : agrégation des niveaux 13, 11 et 9, raccord "
+                      "hors des contours, question 27), à décider par ETDEL, puis outils/monde_3d/grilles.py"
+                      if c is carte_fond else ""), gravite) for nom, c, correction, gravite in liste
+                 if c is not monde_livre and (seuls is None or c.__name__ in seuls)]
+    for nom, controle, correction, gravite in liste:
         try:
             mesure, anomalies = controle()
         except Exception as erreur:   # un fichier illisible ou hors format est un échec du contrôle, pas de la recette
@@ -962,6 +1182,751 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         resultats.append((nom, "NON CONTROLE" if anomalies is None else "ECHEC" if anomalies else "OK", mesure,
                           anomalies or [], correction, gravite))
     return resultats
+
+
+# ---- monde en pyramide (§ 7.5, § 7.10.1 « Monde en pyramide », § 7.12.1) ----
+
+def noeuds16(i, j) -> np.ndarray:
+    """(x, y) Lambert Manche des nœuds (i, j) du carroyage du niveau 16 (i vers l'Est, j vers le Sud ; § 7.5.1), par
+    PROJ, sans le module géo des outils contrôlés."""
+    n = 2 ** Z_FIN
+    lon = np.asarray(i, float) / n * 360.0 - 180.0
+    lat = np.degrees(np.arctan(np.sinh(np.pi * (1.0 - 2.0 * np.asarray(j, float) / n))))
+    return np.column_stack(PROJ(lon, lat))
+
+
+@functools.cache
+def contour_tuile(z: int, x: int, y: int) -> tuple:
+    """(polygone, coins) d'une tuile z/x/y en Lambert Manche : côtés (méridiens et parallèles, courbes en Lambert)
+    densifiés à chaque ligne du niveau 16 (§ 7.5.1) ; coins sud-ouest, sud-est, nord-est, nord-ouest."""
+    p = 1 << (Z_FIN - z)
+    i0, i1, j0, j1 = x * p, (x + 1) * p, y * p, (y + 1) * p   # j1 : côté sud
+    k = np.arange(p)
+    anneau = noeuds16(np.concatenate([i0 + k, np.full(p, i1), i1 - k, np.full(p, i0)]),
+                      np.concatenate([np.full(p, j1), j1 - k, np.full(p, j0), j0 + k]))
+    poly = shapely.Polygon(anneau)
+    shapely.prepare(poly)
+    return poly, anneau[[0, p, 2 * p, 3 * p]]
+
+
+@functools.cache
+def index_monde(racine: Path) -> dict:
+    return json.loads((racine / "tuiles" / "index.json").read_text(encoding="utf-8"))
+
+
+def tuiles_du_monde(racine: Path, *niveaux: int) -> list[dict]:
+    return [t for t in index_monde(racine)["tuiles"] if not niveaux or t["z"] in niveaux]
+
+
+def chemin_tuile(racine: Path, t: dict, fichier: str = "") -> Path:
+    return racine / "tuiles" / str(t["z"]) / str(t["x"]) / str(t["y"]) / fichier
+
+
+@functools.cache
+def mosaiques(racine: Path) -> tuple[dict, dict]:
+    """({z: (i0, j0, valeurs)} : les grilles des tuiles d'un niveau posées sur son réseau commun (§ 7.5.1), maille
+    (i, j) en valeurs[j − j0, i − i0], NaN hors des mailles livrées ; {z: mailles à qui deux tuiles donnent une valeur})."""
+    sortie, recouvrements = {}, {}
+    for z, pas in PAS_NIVEAU.items():
+        lues = [lire_grille(chemin_tuile(racine, t, "altitude.json")) for t in tuiles_du_monde(racine, z)]
+        if not lues:
+            continue
+        cadres = [(round(e["origine"]["x"] / pas), round(e["origine"]["y"] / pas), e["colonnes"], e["lignes"])
+                  for e, _ in lues]
+        i0, j0 = min(c[0] for c in cadres), min(c[1] for c in cadres)
+        valeurs = np.full((max(c[1] + c[3] for c in cadres) - j0, max(c[0] + c[2] for c in cadres) - i0), np.nan,
+                          np.float32)
+        nombre = np.zeros(valeurs.shape, np.int8)
+        for (_, g), (i, j, colonnes, lignes) in zip(lues, cadres):
+            fenetre = (slice(j - j0, j - j0 + lignes), slice(i - i0, i - i0 + colonnes))
+            donne = ~np.isnan(g)
+            valeurs[fenetre][donne] = g[donne]
+            nombre[fenetre][donne] += 1
+        sortie[z], recouvrements[z] = (i0, j0, valeurs), int((nombre > 1).sum())
+    return sortie, recouvrements
+
+
+def valeurs_niveau(racine: Path, z: int, x, y) -> np.ndarray:
+    """Valeur de la maille du niveau z qui contient chaque point (x, y) ; NaN hors des mailles livrées."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    sortie = np.full(x.shape, np.nan, np.float32)
+    if z in mosaiques(racine)[0]:
+        i0, j0, valeurs = mosaiques(racine)[0][z]
+        c, l = np.floor(x / PAS_NIVEAU[z]).astype(int) - i0, np.floor(y / PAS_NIVEAU[z]).astype(int) - j0
+        dans = (c >= 0) & (c < valeurs.shape[1]) & (l >= 0) & (l < valeurs.shape[0])
+        sortie[dans] = valeurs[l[dans], c[dans]]
+    return sortie
+
+
+def altitude_monde(racine: Path, x, y) -> tuple[np.ndarray, np.ndarray]:
+    """Cote du monde en chaque point et niveau qui la donne : le plus fin présent l'emporte (§ 7.5.2, § 7.12.1), lu
+    dans la maille qui contient le point comme sur la grille physique d'avant (choix de recette) ; NaN et 0 hors du
+    monde."""
+    cote, niveau = np.full(np.shape(x), np.nan, np.float32), np.zeros(np.shape(x), np.int8)
+    for z in sorted(PAS_NIVEAU, reverse=True):
+        v = valeurs_niveau(racine, z, x, y)
+        prend = np.isnan(cote) & ~np.isnan(v)
+        cote[prend], niveau[prend] = v[prend], z
+    return cote, niveau
+
+
+@functools.cache
+def pose(chemin: Path, triangles: bool = False, matiere: str | None = None) -> np.ndarray:
+    """Corps d'un modèle livré, en (Est, Nord à cap nul, haut) depuis son origine (§ 7.3.3)."""
+    corps = lire_glb(chemin.read_bytes(), triangles, matiere).get("corps", np.empty((0, 3, 3)))
+    return corps[..., [0, 2, 1]].astype(float) * (1, -1, 1)
+
+
+@functools.cache
+def toits(racine: Path) -> tuple:
+    """Faces de toit du bâti collé du monde : centre (n, 2), plus haut sommet (n) et aire vue de dessus (n) de chaque
+    triangle tourné vers le haut (faces avant en sens trigonométrique, glTF 2.0 ; aire de plus de 1 cm², comme pour
+    l'emprise d'un remarquable). Le fichier est posé au coin de sa tuile, cap et cote nuls (contrôle du monde)."""
+    centres, hauts, aires = [np.empty((0, 2))], [np.empty(0)], [np.empty(0)]
+    for p in index_monde(racine)["placements"].values():
+        if p["modele"] == "bati" and (racine / p["fichier"]).is_file():
+            s = pose(racine / p["fichier"], True) + (p["x"], p["y"], 0.0)
+            u, v = s[:, 1, :2] - s[:, 0, :2], s[:, 2, :2] - s[:, 0, :2]
+            aire = (u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) / 2
+            haut = aire > 1e-4
+            centres.append(s[haut, :, :2].mean(axis=1))
+            hauts.append(s[haut, :, 2].max(axis=1))
+            aires.append(aire[haut])
+    return np.concatenate(centres), np.concatenate(hauts), np.concatenate(aires)
+
+
+@functools.cache
+def emprises_remarquables(racine: Path) -> list:
+    """Emprise au sol de chaque modèle posé pour un objet d'un maître (identifiant de maître) : ses triangles vus de
+    dessus, réunis (§ 7.8.4) ; un bâtiment qu'elle couvre à plus de moitié n'est pas construit."""
+    sortie = []
+    for i, p in index_monde(racine)["placements"].items():
+        if re.fullmatch(r"[A-Z]+-[A-Z_]{6}-\d+", i) and (racine / p["fichier"]).is_file():
+            faces = shapely.polygons(pose(racine / p["fichier"], True)[..., :2])
+            sortie.append(shapely.transform(shapely.union_all(faces[shapely.area(faces) > 1e-4]),
+                                            lambda q: tourner(q, p["x"], p["y"], p["rotation_deg"])))
+    return sortie
+
+
+@functools.cache
+def union_tuiles(racine: Path, *niveaux: int):
+    """Union des contours des tuiles écrites de ces niveaux."""
+    forme = shapely.union_all([contour_tuile(t["z"], t["x"], t["y"])[0] for t in tuiles_du_monde(racine, *niveaux)])
+    shapely.prepare(forme)
+    return forme
+
+
+def objets_maitre(nom: str) -> list[dict]:
+    """Objets d'un maître, comme les lit controler."""
+    chemin = MAITRES / nom / "maitre.gpkg"
+    return [dict(o, couche=c, classe=c[:6]) for c, _ in pyogrio.list_layers(chemin)
+            if re.fullmatch(r"[A-Z_]{6}_[PLA]", c) for o in lire_couche(chemin, c)]
+
+
+def doublons(objets: dict, contours: dict, rangs: dict) -> list[tuple[str, str, str]]:
+    """[(gardé, écarté, « contour » ou « rang »)] : rien ne se crée deux fois entre maîtres (§ 7.5.2 ; § 7.8.1, étape
+    8). Doublon : même classe (couche du maître) et même clé de source, sinon même classe à moins de 5 cm (distance de
+    Hausdorff) ; gardé l'objet du maître dont le contour le contient, sinon celui du plus ancien. Écrit ici à part de
+    outils/monde_3d (monde.py, donnees_moteur.py), qui l'appliquent chacun à ce qu'ils construisent."""
+    tous = [(m, o) for m in objets for o in objets[m] if o["geom"] is not None and not o["geom"].is_empty]
+    formes = np.array([o["geom"] for _, o in tous], dtype=object)
+    paires, cles = set(), {}
+    for k, (_, o) in enumerate(tous):
+        for cle in CLE_SOURCE.findall(o.get("SORIND") or ""):
+            cles.setdefault((o["couche"], cle), []).append(k)
+    paires |= {(a, b) for ks in cles.values() for a in ks for b in ks if a < b}
+    for a, b in zip(*shapely.STRtree(formes).query(formes, predicate="dwithin", distance=TOL).tolist()):
+        if a < b and tous[a][1]["couche"] == tous[b][1]["couche"] and tous[a][0] != tous[b][0] \
+                and shapely.hausdorff_distance(formes[a], formes[b]) < TOL:
+            paires.add((a, b))
+
+    def cle(k):
+        return not contours[tous[k][0]].contains(formes[k]), rangs[tous[k][0]]
+    return [(tous[g][1]["id_monde"], tous[e][1]["id_monde"], "contour" if cle(a)[0] != cle(b)[0] else "rang")
+            for a, b in sorted(p for p in paires if tous[p[0]][0] != tous[p[1]][0])
+            for g, e in [sorted((a, b), key=cle)]]
+
+
+def lire_json(chemin: Path) -> tuple[dict, list]:
+    """Un fichier JSON et les clés qu'un même objet y porte deux fois (json.loads ne garde que la dernière)."""
+    doubles = []
+
+    def crochet(paires):
+        doubles.extend(k for k, n in Counter(k for k, _ in paires).items() if n > 1)
+        return dict(paires)
+    return json.loads(chemin.read_text(encoding="utf-8"), object_pairs_hook=crochet), doubles
+
+
+def monde_livre(racine: Path, fiche_monde: dict, rangs: dict, fiches: dict, bases: set):
+    """monde.json, index (tuiles et placements), fichiers livrés, manifeste, paquet.json et mentions.md (§ 7.12.1)."""
+    anomalies, nom = [], fiche_monde["monde"]
+    m = json.loads((racine / "monde.json").read_text(encoding="utf-8"))
+    index = index_monde(racine)
+    tuiles = index["tuiles"]
+    entetes = [json.loads(chemin_tuile(racine, t, "altitude.json").read_text(encoding="utf-8")) for t in tuiles
+               if "altitude.json" in t["fichiers"]]
+    boite = {"x_min": min(e["origine"]["x"] for e in entetes), "y_min": min(e["origine"]["y"] for e in entetes),
+             "x_max": max(e["origine"]["x"] + e["colonnes"] * e["pas_m"] for e in entetes),
+             "y_max": max(e["origine"]["y"] + e["lignes"] * e["pas_m"] for e in entetes)}
+    anomalies += [f"monde.json : {cle} {livre} pour {voulu}" for cle, livre, voulu in (
+        ("format", m.get("format"), 1), ("zone", m.get("zone"), nom),
+        ("projection", m["projection"]["proj"], REGION["projection"]["proj"]),
+        ("emprise (boîte des grilles)", m.get("emprise"), boite), ("tuiles", m.get("tuiles"), {"index": "tuiles/index.json"}))
+        if livre != voulu]
+    anomalies += [f"monde.json : niveaux, {k} {m['niveaux'].get(k)} pour {v} à la fiche de {z}"
+                  for z, f in fiches.items() for k, v in f.get("niveaux", {}).items() if m["niveaux"].get(k) != v]
+    # Index au format 2 : chaque tuile une fois, triée par z, y, x ; dossier z/x/y, fichiers présents et eux seuls,
+    # terrain.glb d'abord ; coins au millimètre ; source : les maîtres par rang, puis la base ; parent listé.
+    if index.get("format") != 2 or set(index) != {"format", "tuiles", "placements"}:
+        anomalies.append("index : format ou clés hors contrat (format 2 : tuiles, placements)")
+    cles = [(t["z"], t["y"], t["x"]) for t in tuiles]
+    if cles != sorted(set(cles)):
+        anomalies.append("index : tuiles en double ou pas triées par z, y, x")
+    noms = {(t["z"], t["x"], t["y"]) for t in tuiles}
+    listees = {(n, x, y) for zone in fiche_monde["zones"] for n in PAS_NIVEAU for x, y in zone.get(f"tuiles_{n}", ())}
+    ecart_coins = 0.0
+    for t in tuiles:
+        n, d = f"{t['z']}/{t['x']}/{t['y']}", chemin_tuile(racine, t)
+        if set(t) != {"z", "x", "y", "coins", "fichiers", "source"}:
+            anomalies.append(f"tuile {n} : champs hors contrat")
+            continue
+        if (t["z"], t["x"], t["y"]) not in listees:
+            anomalies.append(f"tuile {n} : absente de la fiche du monde")
+        if t["z"] != 9 and (t["z"] - 2, t["x"] >> 2, t["y"] >> 2) not in noms:
+            anomalies.append(f"tuile {n} : sa tuile parente n'est pas écrite (§ 7.5.2, règle 2)")
+        presents = sorted(f.name for f in d.iterdir() if f.is_file()) if d.is_dir() else []
+        f = t["fichiers"]
+        if (sorted(f) != presents or len(set(f)) != len(f) or not set(f) <= set(FICHIERS_TUILE)
+                or not {"altitude.bin", "altitude.json"} <= set(f) or "terrain.glb" in f and f[0] != "terrain.glb"):
+            anomalies.append(f"tuile {n} : fichiers {f}, dossier {presents} (terrain.glb d'abord, grille toujours)")
+        ecart = float(np.abs(np.array(t["coins"], float) - contour_tuile(t["z"], t["x"], t["y"])[1]).max())
+        ecart_coins = max(ecart_coins, ecart)
+        if not ecart <= PRECISION + 1e-6:   # arrondis au millimètre des deux côtés
+            anomalies.append(f"tuile {n} : coins à {ecart * 1000:.1f} mm de ceux que donne PROJ")
+        ordre = sorted(t["source"], key=lambda s: (s in bases, rangs.get(s, math.inf)))
+        if not t["source"] or not set(t["source"]) <= set(rangs) or t["source"] != ordre or len(set(ordre)) != len(ordre):
+            anomalies.append(f"tuile {n} : source {t['source']} (maîtres de la fiche par rang, puis la base)")
+    for i, p in index["placements"].items():
+        anneau = ("moyen" if p.get("modele") == "bati" or i.startswith("portique_") or "-CRANES-" in i
+                  else "proche" if p.get("modele") in ("mobilier", "decor") else "toujours")   # § 7.5.3
+        if set(p) != CHAMPS_PLACEMENT or p["anneau"] != anneau:
+            anomalies.append(f"{i} : placement hors contrat, ou anneau {p.get('anneau')} pour {anneau} (§ 7.5.3)")
+    # Fichiers : tout fichier livré est appelé par un autre, et réciproquement ; manifeste exact (§ 7.12.1).
+    catalogue = json.loads((racine / "banque" / "catalogue.json").read_text(encoding="utf-8"))["modeles"]
+    paquet = json.loads((racine / "paquet.json").read_text(encoding="utf-8"))
+    cellules = {f.stem: f for f in (racine / "ecdis" / "ENC_ROOT").glob("*.000")}
+    appeles = {"monde.json", "manifeste.json", "paquet.json", "mentions.md", "tuiles/index.json", "balisage.json",
+               "obstacles.json", "banque/catalogue.json", "ecdis/ENC_ROOT/CATALOG.031",
+               *(f"tuiles/{t['z']}/{t['x']}/{t['y']}/{f}" for t in tuiles for f in t["fichiers"]),
+               *(p["fichier"] for p in index["placements"].values()),
+               *(f"banque/{e['chemin']}" for e in catalogue.values()),
+               *(f"ecdis/ENC_ROOT/{c}.000" for c in paquet.get("cellules", {}))}
+    presents = {f.relative_to(racine).as_posix(): f for f in racine.rglob("*") if f.is_file()}
+    anomalies += [f"{f} : appelé, absent" for f in sorted(appeles - set(presents))]
+    anomalies += [f"{f} : livré, appelé par aucun fichier du monde" for f in sorted(set(presents) - appeles)]
+    modeles = {f: BANQUE / f.removeprefix("banque/") for f in presents if f.startswith("banque/") and f.endswith(".glb")}
+    anomalies += [f"{f} : diffère du modèle de la banque, ou absent d'elle" for f, source in modeles.items()
+                  if not source.is_file() or presents[f].read_bytes() != source.read_bytes()]
+    employes = {e["modele"] for e in json.loads((racine / "balisage.json").read_text(encoding="utf-8"))["objets"].values()}
+    anomalies += [f"{n} : modèle du catalogue employé par aucune marque, ou l'inverse"
+                  for n in sorted(set(catalogue) ^ (employes - {None}))]
+    manifeste = json.loads((racine / "manifeste.json").read_text(encoding="utf-8"))
+    inscrits = manifeste["fichiers"]
+    anomalies += [f"{f} : au manifeste ou livré, pas les deux"
+                  for f in sorted(set(inscrits) ^ (set(presents) - {"manifeste.json", "paquet.json"}))]
+    anomalies += [f"{f} : taille ou empreinte différente de celle du manifeste" for f, e in inscrits.items()
+                  if f in presents and e != {"taille": len(octets := presents[f].read_bytes()),
+                                             "sha256": hashlib.sha256(octets).hexdigest()}]
+    version = hashlib.sha256(json.dumps(sorted([f, e["sha256"]] for f, e in inscrits.items() if f != "monde.json"),
+                                        ensure_ascii=False, indent=1).encode("utf-8")).hexdigest()[:12]
+    if (manifeste.get("format"), manifeste.get("zone"), list(inscrits)) != (1, nom, sorted(inscrits)) \
+            or not m["version"] == manifeste["version"] == version == paquet.get("version"):
+        anomalies.append(f"version {m['version']} de monde.json, {manifeste['version']} du manifeste, "
+                         f"{paquet.get('version')} de paquet.json : pas toutes l'empreinte des fichiers ({version}), "
+                         "ou manifeste hors format")
+    # paquet.json (format 2) : cellules de ENC_ROOT, maître et édition relus dans la cellule, date la plus récente.
+    lues = {c: lire_couche(f, "DSID")[0] for c, f in cellules.items()}
+    proprietaire = {c: next((z for z, f in fiches.items() if c[3:] in (f.get("s57", {}).get("cellule"),
+                                                                          f.get("s57", {}).get("cellule_u4"))), None)
+                    for c in cellules}
+    voulu = {"format": 2, "monde": nom, "version": version,
+             "date": (d := max((l["DSID_ISDT"] for l in lues.values()), default="")) and f"{d[:4]}-{d[4:6]}-{d[6:]}",
+             "cellules": {c: {"maitre": proprietaire[c], "edition": int(l["DSID_EDTN"])} for c, l in sorted(lues.items())}}
+    anomalies += [f"paquet.json : {k} {paquet.get(k)} pour {v}" for k, v in voulu.items() if paquet.get(k) != v]
+    if set(paquet) != {*voulu, "recette"} or paquet["recette"] is not None \
+            and not str(paquet["recette"]).startswith("Recette croisée"):
+        anomalies.append(f"paquet.json : champs {sorted(paquet)} ou recette {paquet.get('recette')} hors contrat")
+    # mentions.md : chaque jeu du registre que nomme un maître (attribution et licence), et ses sources hors registre.
+    with open(REGISTRE, newline="", encoding="utf-8") as fichier:
+        registre = {ligne["jeu"]: ligne for ligne in csv.DictReader(fichier)}
+    mentions = (racine / "mentions.md").read_text(encoding="utf-8")
+    jeux = {j for f in fiches.values() for j in f.get("mentions", {}).get("registre", ())}
+    anomalies += [f"mentions.md : jeu {j} absent du registre, ou son attribution et sa licence absentes" for j in
+                  sorted(jeux) if j not in registre
+                  or f"| {registre[j]['attribution']} | {registre[j]['licence']} |" not in mentions]
+    anomalies += [f"mentions.md : source hors registre absente : {a[:60]}…" for f in fiches.values()
+                  for a in f.get("mentions", {}).get("autres", ()) if f"- {a}" not in mentions]
+    par_niveau = Counter(t["z"] for t in tuiles)
+    return (f"{len(tuiles)} tuiles (" + ", ".join(f"{n} de {z}" for z, n in sorted(par_niveau.items(), reverse=True))
+            + f"), une fois, triées, coins à {ecart_coins * 1000:.1f} mm de PROJ au plus, parents écrits ; "
+            f"{len(index['placements'])} placements ; {len(presents)} fichiers livrés, tous appelés et au manifeste "
+            f"sauf paquet.json, {sum(e['taille'] for e in inscrits.values())} octets ; version {m['version']} ; "
+            f"paquet.json : {len(cellules)} cellules, recette {paquet.get('recette')} ; mentions de {len(jeux)} jeux"
+            ), anomalies
+
+
+def rien_deux_fois(racine: Path, paires: list, codes: dict, fiches: dict):
+    """Un objet n'est construit qu'une fois dans le monde : aucun doublon écarté dans balisage.json, obstacles.json,
+    les placements ni les nœuds des ouvrages ; tout identifiant est d'un maître de la fiche ou de l'habillage ; aucune
+    clé écrite deux fois dans un fichier JSON (§ 7.8.1, étape 8 ; § 7.12.1)."""
+    balisage, d1 = lire_json(racine / "balisage.json")
+    obstacles, d2 = lire_json(racine / "obstacles.json")
+    index, d3 = lire_json(racine / "tuiles" / "index.json")
+    anomalies = [f"{i} : clé écrite deux fois dans un fichier JSON" for i in d1 + d2 + d3]
+    noeuds = {n for t in index["tuiles"] for f in ("ouvrages.glb", "flottants.glb") if f in t["fichiers"]
+              for n in lire_glb(chemin_tuile(racine, t, f).read_bytes())}
+    habillage = {f"{genre}_{d['nom']}" for f in fiches.values()
+                 for genre, cle in (("decor", "decor"), ("portique", "portiques"))
+                 for d in f.get("habillage", {}).get(cle, ())}
+    ecartes = {e: g for g, e, _ in paires}
+    for lieu, ids in (("balisage.json", set(balisage["objets"])), ("obstacles.json", set(obstacles["objets"])),
+                      ("placements de l'index", set(index["placements"])), ("ouvrages.glb et flottants.glb", noeuds)):
+        anomalies += [f"{i} : doublon écarté (gardé : {ecartes[i]}), construit dans {lieu}"
+                      for i in sorted(ids & set(ecartes))]
+        anomalies += [f"{i} : identifiant d'aucun maître de la fiche du monde ni de l'habillage, dans {lieu}"
+                      for i in sorted(ids) if not (re.fullmatch(r"[A-Z]+-[A-Z_]{6}-\d+", i) and i.split("-")[0] in codes
+                                                    or re.fullmatch(r"(bati|mobilier)_\d+_\d+_\d+", i) or i in habillage)]
+    classes = Counter(e.split("-")[1] for e in ecartes)
+    raisons = Counter(r for *_, r in paires)
+    return (f"{len(ecartes)} objets écartés comme doublons d'un autre maître (" + ", ".join(
+        f"{n} {c}" for c, n in sorted(classes.items())) + f" ; {len(paires)} paires, gardé par le contour "
+        f"{raisons['contour']}, par le rang {raisons['rang']}), aucun construit ; "
+            f"identifiants de {len(codes)} maîtres et de l'habillage seulement ; aucune clé JSON en double"), anomalies
+
+
+def cellules_du_monde(racine: Path, fiches: dict):
+    """Cellules du monde relues par GDAL, chacune d'un maître ; LNAM uniques dans une cellule et entre maîtres (un même
+    objet dans deux bandes d'un maître est admis) ; CATALOG.031 les liste, elles seules (§ 7.5.2, § 7.10.1)."""
+    dossier = racine / "ecdis" / "ENC_ROOT"
+    anomalies, maitres_lnam, cellules_lnam, nombre = [], {}, Counter(), 0
+    cellules = sorted(dossier.glob("*.000"))
+    for f in cellules:
+        z = next((z for z, fiche in fiches.items() if f.stem[3:] in (fiche.get("s57", {}).get("cellule"),
+                                                                       fiche.get("s57", {}).get("cellule_u4"))), None)
+        if z is None:
+            anomalies.append(f"{f.name} : cellule d'aucun maître de la fiche du monde")
+        try:
+            vus = Counter(o["LNAM"] for c, _ in pyogrio.list_layers(f) if c != "DSID" for o in lire_couche(f, c))
+        except Exception as erreur:
+            anomalies.append(f"{f.name} : illisible par GDAL ({type(erreur).__name__} : {erreur})")
+            continue
+        nombre += sum(vus.values())
+        anomalies += [f"{f.stem} : LNAM {n} porté par {k} objets" for n, k in vus.items() if k > 1]
+        for n in vus:
+            maitres_lnam.setdefault(n, set()).add(z)
+            cellules_lnam[n] += 1
+    anomalies += [f"LNAM {n} : dans les cellules de {', '.join(sorted(map(str, ms)))}"
+                  for n, ms in maitres_lnam.items() if len(ms) > 1]
+    listees = {c.decode() for c in re.findall(rb"([A-Z0-9]{8})\.000", (dossier / "CATALOG.031").read_bytes())}
+    if listees != {f.stem for f in cellules}:
+        anomalies.append(f"CATALOG.031 : liste {sorted(listees)}, dossier {sorted(f.stem for f in cellules)}")
+    return (f"{len(cellules)} cellules relues par GDAL ({nombre} objets), chacune d'un maître ; LNAM uniques entre "
+            f"maîtres, {sum(k > 1 for k in cellules_lnam.values())} communs à deux bandes d'un même maître, admis ; "
+            "CATALOG.031 les liste, elles seules"), anomalies
+
+
+def bati_et_mobilier(racine: Path, objets: dict, bases: set):
+    """Bâti et mobilier collés par tuile, tous maîtres mêlés : un placement par fichier, au coin de la tuile écrite
+    (15, sinon 13) que nomme son identifiant, cap et cote nuls, sans collision, à son anneau (§ 7.5.3, § 7.12.1) ;
+    chaque sommet du bâti dans une emprise de bâtiment d'un maître ; bollards à terre, défenses hors des terres."""
+    index = index_monde(racine)
+    tuiles = {(t["z"], t["x"], t["y"]): t for t in index["tuiles"]}
+    anomalies, poses = [], {}
+    for genre, anneau in (("bati", "moyen"), ("mobilier", "proche")):
+        poses[genre] = {i: p for i, p in index["placements"].items() if p["modele"] == genre}
+        fichiers = {f.stem for f in (racine / "remarquables").glob(f"{genre}_*.glb")}
+        anomalies += [f"{i} : fichier sans placement, ou placement sans fichier"
+                      for i in sorted(set(poses[genre]) ^ fichiers)]
+        for i, p in poses[genre].items():
+            cle = re.fullmatch(rf"{genre}_(\d+)_(\d+)_(\d+)", i)
+            t = tuiles.get(tuple(map(int, cle.groups()))) if cle else None
+            voulu = {"fichier": f"remarquables/{i}.glb", "rotation_deg": 0.0, "cote": 0.0, "reference_cote": "absolue",
+                     "collision": False, "anneau": anneau}
+            if t is None or t["z"] not in (13, 15) or any(p.get(k) != v for k, v in voulu.items()) \
+                    or not math.dist((p["x"], p["y"]), t["coins"][0]) < PRECISION:
+                anomalies.append(f"{i} : pas au coin de la tuile écrite qu'il nomme, tourné, coté, à collision ou "
+                                 "hors de son anneau")
+    batiments = [o["geom"] for m in objets for o in objets[m] if o["couche"] in BATI]
+    sommets = [pose(racine / p["fichier"])[:, :2] + (p["x"], p["y"]) for p in poses["bati"].values()
+               if (racine / p["fichier"]).is_file()]
+    plan = np.unique(np.concatenate(sommets + [np.empty((0, 2))]), axis=0)
+    hors = ~np.isin(np.arange(len(plan)), shapely.STRtree(batiments).query(
+        shapely.points(plan), predicate="dwithin", distance=TOL)[0])
+    if hors.any():
+        anomalies.append(f"bâti : {int(hors.sum())} sommets hors de toute emprise de bâtiment des maîtres, vers "
+                         f"({plan[hors][0][0]:.1f} ; {plan[hors][0][1]:.1f})")
+    # Mobilier : des boîtes de la banque portuaire, par matériau ; terres des maîtres fins, pas celle de la base, qui
+    # ignore les ports (§ 7.5.2 : trait de côte OSM tel quel, ni quai ni bassin).
+    terre = shapely.union_all([o["geom"] for m in objets if m not in bases for o in objets[m]
+                               if o["couche"] in ("LNDARE_A", "SLCONS_A")])
+    banque = json.loads((BANQUE / "catalogue.json").read_text(encoding="utf-8"))
+    nombre = Counter()
+    for i, p in poses["mobilier"].items():
+        chemin = racine / p["fichier"]
+        if not chemin.is_file():
+            continue
+        parties = {m: pose(chemin, True, "mobilier_" + m).reshape(-1, 3 * banque[m]["triangles"], 3)
+                   + (p["x"], p["y"], 0.0) for m in ("bollard", "defense")}
+        if sum(map(np.size, parties.values())) != pose(chemin, True).size:
+            anomalies.append(f"{i} : autre chose que des bollards et des défenses entiers")
+        a_l_eau = int((shapely.distance(shapely.points(parties["bollard"][..., :2]), terre) > 0).any(axis=1).sum())
+        a_terre = int(shapely.contains_xy(terre, *parties["defense"][..., :2].mean(axis=1).T).sum())
+        nombre["bollards"] += len(parties["bollard"])
+        nombre["défenses"] += len(parties["defense"])
+        if a_l_eau or a_terre:
+            anomalies.append(f"{i} : {a_l_eau} bollard(s) hors des terres, {a_terre} défense(s) à terre")
+    return (f"{len(poses['bati'])} fichiers de bâti ({len(plan)} sommets, tous dans une emprise de bâtiment) et "
+            f"{len(poses['mobilier'])} de mobilier, chacun au coin de sa tuile ; {nombre['bollards']} bollards à "
+            f"terre, {nombre['défenses']} défenses hors des terres"), anomalies
+
+
+def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: dict):
+    """Grilles du monde, toutes les mailles de toutes les tuiles (§ 7.5.1, § 7.12.1) : en-tête sur le réseau du
+    niveau ; NaN hors des mailles de la tuile (centre dans son contour) ; chaque maille d'un niveau à une seule tuile,
+    aucun jour dans l'union de leurs contours ; valeurs recalculées ici depuis les MNT, par la règle du § 7.12.1 : au
+    15, MNT du maître dont le contour contient la maille, sinon du premier MNT qui la couvre (au bit près), sinon la
+    base bilinéaire ; au 13, 11 et 9, fond dragué à sa cote, sinon majorité terre ou eau des mailles de 5 m et moyenne
+    de ce côté, sinon la base (bilinéaire au 13, moyenne des mailles de 25 m au 11 et au 9) ; à PRECISION près hors du
+    bit. Une maille sans source vaut NaN (§ 7.5.2, règle 5) : comptée."""
+    maitres = sorted((z for z in rangs if z not in bases), key=rangs.get)
+    mnt, contours = {}, {}
+    for z in maitres:
+        with rasterio.open(MAITRES / z / "mnt_maitre.tif") as r:
+            mnt[z] = (r.read(1)[::-1], r.bounds.left, r.bounds.bottom)
+        contours[z] = shapely.Polygon(fiches[z]["emprise"]["contour"])
+        shapely.prepare(contours[z])
+    (base,) = bases
+    with rasterio.open(MAITRES / base / "mnt_maitre.tif") as r:
+        zb, bx0, by0, pb = r.read(1)[::-1].astype(np.float64), r.bounds.left, r.bounds.bottom, r.res[0]
+    pm95 = fiches[maitres[0]]["niveaux"]["pm95"]   # égales d'un maître à l'autre : contrôle « Monde livré »
+    # Champ à 5 m des maîtres, sur la boîte de leurs MNT calée sur 200 m (le plus grand pas)
+    X0 = 200 * math.floor(min(v[1] for v in mnt.values()) / 200)
+    Y0 = 200 * math.floor(min(v[2] for v in mnt.values()) / 200)
+    X1 = 200 * math.ceil(max(v[1] + 5 * v[0].shape[1] for v in mnt.values()) / 200)
+    Y1 = 200 * math.ceil(max(v[2] + 5 * v[0].shape[0] for v in mnt.values()) / 200)
+    f5 = np.full((round((Y1 - Y0) / 5), round((X1 - X0) / 5)), np.nan, np.float32)
+    pris = np.zeros(f5.shape, bool)
+    for dans_contour in (True, False):
+        for z in maitres:
+            g, x0, y0 = mnt[z]
+            fenetre = (slice(round((y0 - Y0) / 5), round((y0 - Y0) / 5) + g.shape[0]),
+                       slice(round((x0 - X0) / 5), round((x0 - X0) / 5) + g.shape[1]))
+            libre = ~pris[fenetre]
+            if dans_contour:
+                libre &= shapely.contains_xy(contours[z], *np.meshgrid(x0 + 2.5 + 5 * np.arange(g.shape[1]),
+                                                                       y0 + 2.5 + 5 * np.arange(g.shape[0])))
+            f5[fenetre][libre] = g[libre]
+            pris[fenetre] |= libre
+    dragues = [(o["geom"], np.float32(fiches[z]["niveaux"]["zh"] - o["DRVAL1"])) for z in maitres for o in objets[z]
+               if o["couche"] == "DRGARE_A" and o["DRVAL1"] is not None]
+
+    def blocs(a, k):
+        lignes, colonnes = a.shape[0] // k, a.shape[1] // k
+        return a[:lignes * k, :colonnes * k].reshape(lignes, k, colonnes, k).transpose(0, 2, 1, 3).reshape(
+            lignes, colonnes, k * k)
+
+    def agreger(k):
+        b = blocs(f5.astype(np.float64), k)
+        terre = b > pm95
+        cote = np.where((2 * terre.sum(axis=2) > k * k)[..., None], terre, ~terre)   # égalité → eau
+        with np.errstate(invalid="ignore", divide="ignore"):
+            moyenne = np.where(cote, b, 0.0).sum(axis=2) / cote.sum(axis=2)
+        return np.where(np.isnan(b).any(axis=2), np.nan, moyenne).astype(np.float32)
+
+    agreges = {z: agreger(PAS_NIVEAU[z] // 5) for z in (13, 11, 9)}
+    base_agregee = {p: blocs(zb, round(p / pb)).mean(axis=2) for p in (50, 200)}
+
+    def de_la_base(pas, i, j):
+        sortie = np.full(i.shape, np.nan)
+        if pas <= 10:   # bilinéaire au centre, sans extrapoler au bord
+            x, y = (i + 0.5) * pas, (j + 0.5) * pas
+            dans = (x >= bx0) & (x <= bx0 + zb.shape[1] * pb) & (y >= by0) & (y <= by0 + zb.shape[0] * pb)
+            u, v = (x[dans] - bx0) / pb - 0.5, (y[dans] - by0) / pb - 0.5
+            c = np.clip(np.floor(u).astype(int), 0, zb.shape[1] - 2)
+            l = np.clip(np.floor(v).astype(int), 0, zb.shape[0] - 2)
+            fx, fy = np.clip(u - c, 0.0, 1.0), np.clip(v - l, 0.0, 1.0)
+            sortie[dans] = ((1 - fx) * (1 - fy) * zb[l, c] + fx * (1 - fy) * zb[l, c + 1]
+                            + (1 - fx) * fy * zb[l + 1, c] + fx * fy * zb[l + 1, c + 1])
+        else:
+            a = base_agregee[pas]
+            c, l = i - round(bx0 / pas), j - round(by0 / pas)
+            dans = (c >= 0) & (c < a.shape[1]) & (l >= 0) & (l < a.shape[0])
+            sortie[dans] = a[l[dans], c[dans]]
+        return sortie.astype(np.float32)
+
+    def attendue(z, i, j):
+        pas = PAS_NIVEAU[z]
+        source = f5 if z == 15 else agreges[z]
+        c, l = i - X0 // pas, j - Y0 // pas
+        dans = (c >= 0) & (c < source.shape[1]) & (l >= 0) & (l < source.shape[0])
+        v = np.full(i.shape, np.nan, np.float32)
+        v[dans] = source[l[dans], c[dans]]
+        exacte = ~np.isnan(v) if z == 15 else np.zeros(i.shape, bool)
+        if z != 15:   # fonds dragués des maîtres, par rang puis dans l'ordre du maître : le premier l'emporte
+            cx, cy, fait = (i + 0.5) * pas, (j + 0.5) * pas, np.zeros(i.shape, bool)
+            for forme, cote in dragues:
+                xa, ya, xb, yb = forme.bounds
+                k = np.flatnonzero(~fait & (cx >= xa) & (cx <= xb) & (cy >= ya) & (cy <= yb))
+                k = k[shapely.contains_xy(forme, cx[k], cy[k])]
+                v[k], fait[k] = cote, True
+        manque = np.isnan(v)
+        v[manque] = de_la_base(pas, i[manque], j[manque])
+        return v, exacte
+
+    anomalies, mesures = [], []
+    for z in sorted(PAS_NIVEAU, reverse=True):
+        pas, cadres, compte = PAS_NIVEAU[z], [], Counter()
+        for t in tuiles_du_monde(racine, z):
+            nom = f"{z}/{t['x']}/{t['y']}"
+            e, g = lire_grille(chemin_tuile(racine, t, "altitude.json"))
+            poly = contour_tuile(z, t["x"], t["y"])[0]
+            xa, ya, xb, yb = poly.bounds
+            i0, j0 = math.floor(xa / pas), math.floor(ya / pas)
+            colonnes, lignes = math.floor(xb / pas) - i0 + 1, math.floor(yb / pas) - j0 + 1
+            if (e["pas_m"], e["origine"]["x"], e["origine"]["y"], e["colonnes"], e["lignes"], e["format"],
+                    e["unite"], e["reference"]) != (pas, i0 * pas, j0 * pas, colonnes, lignes, 1, "m", "niveau moyen"):
+                anomalies.append(f"tuile {nom} : en-tête hors du réseau du niveau ou du contrat")
+                continue
+            i, j = np.meshgrid(i0 + np.arange(colonnes), j0 + np.arange(lignes))
+            cx, cy = (i + 0.5) * pas, (j + 0.5) * pas
+            # une maille à moins de PRECISION d'un côté n'est d'aucune tuile ici (arrondi des sommets du contour)
+            dedans = shapely.contains_xy(poly.buffer(-PRECISION), cx, cy)
+            bord = shapely.contains_xy(poly.buffer(PRECISION), cx, cy) & ~dedans
+            cadres.append((i0, j0, dedans, bord))
+            if (n := int((~np.isnan(g) & ~dedans & ~bord).sum())):
+                anomalies.append(f"tuile {nom} : {n} mailles hors de la tuile portent une valeur (NaN attendu)")
+            v, exacte = attendue(z, i[dedans], j[dedans])
+            d = g[dedans]
+            nd, nv = np.isnan(d), np.isnan(v)
+            ecart = np.abs(d.astype(float) - v)
+            faux = (nd != nv) | exacte & ~nd & (d.view(np.uint32) != v.view(np.uint32)) \
+                | ~exacte & ~nd & ~nv & ~(ecart <= PRECISION)
+            compte["mailles"] += int(dedans.sum())
+            compte["bord"] += int(bord.sum())
+            compte["sans source"] += int((nd & nv).sum())
+            compte["au bit"] += int((exacte & ~nd).sum())
+            if faux.any():
+                anomalies.append(f"tuile {nom} : {int(faux.sum())} mailles hors de la règle des grilles, jusqu'à "
+                                 f"{np.nanmax(np.where(faux, ecart, np.nan)) if (faux & ~nd & ~nv).any() else math.nan:.3f}"
+                                 f" m (ou NaN d'un seul côté)")
+        if not cadres:
+            continue
+        a0, b0 = min(c[0] for c in cadres), min(c[1] for c in cadres)
+        forme = (max(c[1] + c[2].shape[0] for c in cadres) - b0, max(c[0] + c[2].shape[1] for c in cadres) - a0)
+        nombre, flou, cadre = np.zeros(forme, np.int8), np.zeros(forme, bool), np.zeros(forme, bool)
+        for i0, j0, dedans, bord in cadres:
+            fenetre = (slice(j0 - b0, j0 - b0 + dedans.shape[0]), slice(i0 - a0, i0 - a0 + dedans.shape[1]))
+            nombre[fenetre] += dedans
+            flou[fenetre] |= bord
+            cadre[fenetre] = True
+        jj, ii = np.nonzero(cadre & (nombre == 0) & ~flou)
+        jours = int(shapely.contains_xy(union_tuiles(racine, z), (ii + a0 + 0.5) * pas, (jj + b0 + 0.5) * pas).sum())
+        if (doubles := int((nombre > 1).sum())) or jours:
+            anomalies.append(f"niveau {z} : {doubles} mailles à plusieurs tuiles, {jours} mailles à aucune dans l'union "
+                             "de leurs contours (jour)")
+        mesures.append(f"niveau {z} : {len(cadres)} tuiles, {compte['mailles']} mailles chacune à une seule tuile "
+                       f"({compte['bord']} à moins de 1 mm d'un côté, non jugées), aucun jour ; "
+                       + (f"{compte['au bit']} égales à un MNT de maître au bit près, " if z == 15 else "")
+                       + f"les autres à la règle à {PRECISION * 1000:g} mm ; {compte['sans source']} sans source")
+    recouvrements = mosaiques(racine)[1]
+    if any(recouvrements.values()):
+        anomalies.append(f"grilles : mailles à qui deux tuiles donnent une valeur, par niveau {recouvrements}")
+    return " ; ".join(mesures), anomalies
+
+
+def controler_monde(racine: Path = BUILD / "monde") -> dict:
+    """Recette du monde en pyramide : chaque maître de [maitres] de config/monde.toml face au monde (controler), puis
+    le monde lui-même. Rend {"resultats": {maître ou « monde »: [résultats]}, "doublons", "rangs", "bases", "objets",
+    "monde"}."""
+    fiche_monde = tomllib.loads((CONFIG / "monde.toml").read_text(encoding="utf-8"))
+    rangs = fiche_monde["maitres"]
+    bases = {b for zone in fiche_monde["zones"] for b in zone["base"]}
+    ordre = sorted(rangs, key=rangs.get)
+    fiches = {z: tomllib.loads((CONFIG / "zones" / f"{z}.toml").read_text(encoding="utf-8")) for z in ordre}
+    objets = {z: objets_maitre(z) for z in ordre}
+    contours = {z: shapely.Polygon(fiches[z]["emprise"]["contour"]) for z in ordre}
+    paires = doublons(objets, contours, rangs)
+    ecartes = {e: g for g, e, _ in paires}
+    niveaux = json.loads((racine / "monde.json").read_text(encoding="utf-8"))["niveaux"]
+    batiments = [o for z in ordre for o in objets[z] if o["couche"] in BATI]
+    voisins = (shapely.STRtree([o["geom"] for o in batiments]), np.array([o["HEIGHT"] for o in batiments], float))
+    resultats = {}
+    for z in ordre:
+        autres = shapely.union_all([contours[a] for a in ordre if a != z and a not in bases])
+        shapely.prepare(autres)
+        print(f"recette du maître {z}…", flush=True)
+        resultats[z] = controler(z, racine, None, {"rang": rangs[z], "ecartes": ecartes, "niveaux": niveaux,
+                                                   "autres": autres, "batiments": voisins})
+    codes = {fiches[z]["zone"]["code"]: z for z in ordre}
+    print("recette du monde…", flush=True)
+    resultats["monde"] = []
+    for nom, controle, correction, gravite in (
+            ("Monde livré : monde.json, index, placements, fichiers, manifeste, paquet.json, mentions",
+             lambda: monde_livre(racine, fiche_monde, rangs, fiches, bases),
+             "outils/monde_3d (monde.py, donnees_moteur.py) ou outils/monde_s57/paquet.py, puis régénérer",
+             "moyenne : chargement et version du monde faussés, positions intactes"),
+            ("Rien ne se crée deux fois : doublons entre maîtres, identifiants",
+             lambda: rien_deux_fois(racine, paires, codes, fiches),
+             "outils/monde_3d (monde.py, donnees_moteur.py), sinon le maître",
+             "forte : un objet construit deux fois, ou à deux places"),
+            ("Cellules du monde : relecture GDAL, catalogue, LNAM entre maîtres",
+             lambda: cellules_du_monde(racine, fiches), "outils/monde_s57 (exporteur.py, paquet.py)",
+             "forte : deux objets confondus par le moteur, qui ne garde qu'un objet par LNAM"),
+            ("Bâti collé et mobilier des quais : placements par tuile, sommets",
+             lambda: bati_et_mobilier(racine, objets, bases),
+             "outils/monde_3d (monde.py, bati.py, decor.py)",
+             "faible : décor à terre ; moyenne si un bollard ou une défense trompe à l'accostage"),
+            ("Fonds du monde : réseau des niveaux, règle des grilles du 15 au 9, base hors des contours",
+             lambda: fonds_du_monde(racine, rangs, fiches, bases, objets),
+             "outils/monde_3d/grilles.py, sinon le MNT du maître ou de la base",
+             "forte : la physique et le sondeur lisent ce fond")):
+        try:
+            mesure, anomalies = controle()
+        except Exception as erreur:   # un fichier illisible ou hors format est un échec du contrôle, pas de la recette
+            mesure, anomalies = "contrôle interrompu", [f"{type(erreur).__name__} : {erreur}"]
+        resultats["monde"].append((nom, "ECHEC" if anomalies else "OK", mesure, anomalies, correction, gravite))
+    return {"resultats": resultats, "doublons": paires, "rangs": rangs, "bases": bases, "objets": objets,
+            "monde": fiche_monde["monde"]}
+
+
+def edition3(zone: str) -> tuple[str, dict, list]:
+    """Recette d'une zone à son édition 3 (build/paquet/<zone>/recette/) : verdict, {contrôle: (état, écarts,
+    mesure)} du rapport, lignes du journal des écarts."""
+    dossier = BUILD / "paquet" / zone / "recette"
+    lignes = (dossier / "rapport.md").read_text(encoding="utf-8").splitlines()
+    table = {c[0]: tuple(c[1:]) for l in lignes if l.startswith("| ") and l.endswith(" |")
+             for c in [l[2:-2].split(" | ", 3)] if len(c) == 4 and c[1] in ("OK", "ECHEC", "NON CONTROLE")}
+    with open(dossier / "journal_ecarts.csv", newline="", encoding="utf-8-sig") as fichier:
+        journal = list(csv.DictReader(fichier, delimiter=";"))
+    return lignes[1].lstrip("# "), table, journal
+
+
+def ecrire_monde(bilan: dict) -> Path:
+    """Journal des écarts et rapport du monde dans build/recette/<monde>/ (même présentation que ceux d'une zone)."""
+    nom, resultats, objets = bilan["monde"], bilan["resultats"], bilan["objets"]
+    sortie = BUILD / "recette" / nom
+    sortie.mkdir(parents=True, exist_ok=True)
+    champs = ("nature", "controle", "id_monde", "couche", "OBJNAM", "ecart", "correction", "gravite", "SORIND",
+              "SORDAT")
+    du_maitre = {o["id_monde"]: o for z in objets for o in objets[z]}
+    with open(sortie / "journal_ecarts.csv", "w", newline="", encoding="utf-8-sig") as fichier:
+        journal = csv.DictWriter(fichier, champs, delimiter=";", extrasaction="ignore")
+        journal.writeheader()
+        for qui, res in resultats.items():   # écarts relevés par la recette, maître par maître puis le monde
+            for controle, _, _, anomalies, correction, gravite in res:
+                for a in anomalies:
+                    o = du_maitre.get((re.search(r"[A-Z]{3,4}-[A-Z_]{6}-\d+", a) or [""])[0], {})
+                    journal.writerow({k: v for k, v in o.items() if v is not None} | {
+                        "nature": "relevé par la recette", "controle": f"{qui} : {controle}", "ecart": a,
+                        "correction": correction, "gravite": gravite})
+        for z in objets:   # écarts voulus, marqués aux maîtres : un filtre sur leurs champs (§ 7.11.4)
+            for o in objets[z]:
+                if o.get("ecart"):
+                    journal.writerow({k: v for k, v in o.items() if v is not None} | {
+                        "nature": "marqué au maître", "ecart": o["ecart_motif"]})
+    tous = [r for res in resultats.values() for r in res]
+    verdict = "NON CONFORME" if any(r[1] == "ECHEC" for r in tous) else "CONFORME"
+    lignes = [f"<!-- ETDEL © 2026 — rapport de recette croisée du monde {nom}, régénéré à chaque recette -->",
+              f"# Recette croisée — monde {nom} : {verdict}", "",
+              "Produit par `python -m outils.monde_recette.recette --monde` (docs/30_monde.md, § 7.10.1, « Monde en "
+              "pyramide ») sur `build/monde/`, maître par maître (rang de `config/monde.toml`), puis le monde. Un écart "
+              "se corrige dans le maître ou dans l'outil, puis on régénère (§ 7.2).", "",
+              "| Maître | Rang | Contrôles | En échec | Écarts | Non recetté |", "| --- | --- | --- | --- | --- | --- |"]
+    lignes += [f"| {qui} | {bilan['rangs'].get(qui, '—')} | {len(res)} | {sum(r[1] == 'ECHEC' for r in res)} | "
+               f"{sum(len(r[3]) for r in res)} | {'voir ce maître' if qui in INCOMPLETS else '—'} |"
+               for qui, res in resultats.items()]
+    complet = next(r for qui, r in resultats.items() if qui not in INCOMPLETS and qui != "monde")
+    for qui, res in resultats.items():
+        titre = "Monde" if qui == "monde" else f"Maître {qui} (rang {bilan['rangs'][qui]})"
+        lignes += ["", f"## {titre}", ""]
+        if qui in INCOMPLETS:
+            lignes += [f"Maître incomplet, admis : {INCOMPLETS[qui][1]}.", "",
+                       "Non recetté pour lui, sans écart : " + " ; ".join(
+                           r[0] for r in complet if r[0] not in {s[0] for s in res}) + ".", ""]
+        lignes += ["| Contrôle | Résultat | Écarts | Mesure |", "| --- | --- | --- | --- |"]
+        lignes += [f"| {n} | {etat} | {len(a)} | {mesure} |" for n, etat, mesure, a, _, _ in res]
+    lignes += ["", "## Doublons écartés entre maîtres", "",
+               "Rien ne se crée deux fois (§ 7.8.1, étape 8) : l'écarté n'est pas construit, le gardé l'est ; la cellule "
+               "de chaque maître garde ses objets.", ""]
+    bati = [p for p in bilan["doublons"] if p[1].split("-")[1] in ("BUISGL", "SILTNK")]
+    lignes += [f"- {g} gardé, {e} écarté ({r})" for g, e, r in bilan["doublons"] if (g, e, r) not in bati]
+    lignes += [f"- bâti : {len(bati)} bâtiments et réservoirs écartés, dont : "
+               + ", ".join(f"{e} ({g})" for g, e, _ in bati[:10]) + (" …" if len(bati) > 10 else "")] * bool(bati)
+    lignes += ["", "## Face aux recettes de l'édition 3", "",
+               "Les écarts du monde doivent être ceux de la recette de l'édition 3 de chaque zone, hors ce que la "
+               "pyramide explique : doublons entre maîtres écartés, FIDN décalés du rang (§ 7.3.7), fond lu au niveau "
+               "le plus fin et non plus dans `bathy/`, placements absolus de l'index.", ""]
+    for z in (z for z in resultats if (BUILD / "paquet" / z / "recette" / "rapport.md").is_file()):
+        verdict3, table, journal3 = edition3(z)
+        res = {r[0]: r[1:] for r in resultats[z]}   # état, mesure, anomalies, correction, gravité
+        releves3 = {(l["controle"], l["ecart"]) for l in journal3 if l["nature"] == "relevé par la recette"}
+        releves = {(n, a) for n, _, _, anomalies, *_ in resultats[z] for a in anomalies}
+        marques3 = {l["id_monde"] for l in journal3 if l["nature"] == "marqué au maître"}
+        marques = {o["id_monde"] for o in objets[z] if o.get("ecart")}
+        lignes += [f"### {z} : édition 3 « {verdict3} »", "",
+                   f"- Écarts relevés : édition 3 : {len(releves3)} ; monde : {len(releves)} ; " + (
+                       "les mêmes." if {(RENOMMES.get(n, n), a) for n, a in releves3} == releves else
+                       "différents : " + " ; ".join(f"{n} : {a}" for n, a in sorted(
+                           releves ^ {(RENOMMES.get(n, n), a) for n, a in releves3})[:20])),
+                   f"- Écarts marqués au maître : édition 3 : {len(marques3)} ; monde : {len(marques)} ; " + (
+                       "mêmes identifiants." if marques3 == marques else
+                       "différents : " + ", ".join(sorted(marques ^ marques3))), "",
+                   "| Contrôle | Édition 3 | Monde |", "| --- | --- | --- |"]
+        noms = list(dict.fromkeys([RENOMMES.get(n, n) for n in table] + list(res)))
+        anciens = {RENOMMES.get(n, n): v for n, v in table.items()}
+        lignes += [f"| {n} | " + (f"{anciens[n][0]} ({anciens[n][1]})" if n in anciens else "—") + " | "
+                   + (f"{res[n][0]} ({len(res[n][2])})" if n in res else "pour tout le monde : contrôles du monde")
+                   + " |" for n in noms]
+        lignes += ["", "Mesures qui diffèrent :", ""]
+        lignes += [f"- {n} — édition 3 : {anciens[n][2]} — monde : {res[n][1]}" for n in noms
+                   if n in anciens and n in res and anciens[n][2] != res[n][1]]
+        lignes.append("")
+    lignes += ["## Écarts", "", "Tous dans `journal_ecarts.csv` ; ici les dix premiers de chaque contrôle.", ""]
+    for qui, res in resultats.items():
+        for n, _, _, anomalies, correction, gravite in res:
+            if anomalies:
+                lignes += [f"### {qui} : {n} : {len(anomalies)}", "", f"- Où corriger : {correction}.",
+                           f"- Gravité : {gravite}."]
+                lignes += [f"- {a}" for a in anomalies[:10]]
+                lignes += [f"- … et {len(anomalies) - 10} autres"] * (len(anomalies) > 10)
+                lignes.append("")
+    lignes += ["Aucun."] * (verdict == "CONFORME") + ["", "## Non contrôlé", ""]
+    lignes += [f"- {texte}" for texte in NON_CONTROLE if not texte.startswith("terrain.glb")]
+    lignes += ["- terrain.glb : maillage simplifié des grilles, sans identifiant ; bords communs entre voisines, jours "
+               "et marches entre niveaux, image du sol : contrôles de monde.py (`--controle`). Seules les grilles, que "
+               "lit la physique, sont recalculées ici.",
+               "- Cellules de bande 4 (XX4LHAPP, XX4P2APP) : relues par GDAL et LNAM uniques (contrôle du monde) ; leur "
+               "contenu généralisé face au maître et leurs fonds, comme à l'édition 3 : contrôles de l'exporteur.",
+               "- Moteur (BathymetrieNiveaux sur 10 000 points tirés, banc d'essais) et Phileas (verifier_tuiles_monde.gd) "
+               ": à leur tour, côté Pytheas et Phileas (§ 7.10.1).",
+               "- Registre du bâti du monde : monde.py ne l'écrit pas ; le bâti se lit ici par ses faces de toit.",
+               "", "## Références", "", "### Documents utilisés", "",
+               "- `docs/30_monde.md` : § 7.2, § 7.3, § 7.5, § 7.6, § 7.8, § 7.9.2, § 7.10.1, § 7.11.4, § 7.12.1.",
+               "- `config/monde.toml`, `config/zones/<maître>.toml`, `maitres/<maître>/maitre.gpkg` et `mnt_maitre.tif`, "
+               "`config/region_manche.toml`, `banque/catalogue.json`, `sources/registre.csv`.",
+               "- `.claude/taches/journal/monde_pyramide_contrat.md` (points 2 et 6) ; recettes de l'édition 3 : "
+               "`build/paquet/le_havre/recette/`, `build/paquet/port_2000/recette/`.",
+               "- `journal_ecarts.csv`, à côté de ce rapport : écarts relevés ici, puis écarts marqués aux maîtres "
+               "(§ 7.11.4).", "",
+               "### Documents utiles", "",
+               "- OHI S-57 éd. 3.1, appendice B.1 (spécification ENC), § 3.10.1 : objets du groupe 1 ; partie 3, § 2.1 : "
+               "FOID et LNAM.",
+               "- Khronos, glTF 2.0 : https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html",
+               "- GDAL, pilote S-57 : https://gdal.org/en/stable/drivers/vector/s57.html",
+               "- PROJ, conique conforme de Lambert : https://proj.org/en/stable/operations/projections/lcc.html",
+               "- Carroyage z/x/y des cartes en ligne : https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames", ""]
+    (sortie / "rapport.md").write_text("\n".join(lignes), encoding="utf-8")
+    return sortie
 
 
 def ecrire(zone: str, resultats) -> Path:
@@ -1030,9 +1995,23 @@ def afficher(resultats) -> None:
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    arguments = argparse.ArgumentParser(description="Recette croisée d'une zone (docs/30_monde.md, § 7.10.1)")
-    arguments.add_argument("--zone", required=True)
-    zone = arguments.parse_args().zone
+    arguments = argparse.ArgumentParser(description="Recette croisée d'une zone ou du monde (docs/30_monde.md, § 7.10.1)")
+    choix = arguments.add_mutually_exclusive_group(required=True)
+    choix.add_argument("--zone", help="zone de l'ancien découpage, lue dans build/godot/")
+    choix.add_argument("--monde", action="store_true", help="le monde en pyramide, build/monde/")
+    lus = arguments.parse_args()
+    if lus.monde:
+        bilan = controler_monde()
+        for qui, res in bilan["resultats"].items():
+            print(f"== {qui}")
+            afficher(res)
+        tous = [r for res in bilan["resultats"].values() for r in res]
+        echecs = sum(r[1] == "ECHEC" for r in tous)
+        print(f"Rapport et journal des écarts : {ecrire_monde(bilan)}")
+        print(f"Recette {'NON CONFORME' if echecs else 'CONFORME'} : {echecs} contrôle(s) en échec sur {len(tous)}, "
+              f"{sum(len(r[3]) for r in tous)} écart(s)")
+        sys.exit(1 if echecs else 0)
+    zone = lus.zone
     resultats = controler(zone)
     afficher(resultats)
     echecs = sum(r[1] == "ECHEC" for r in resultats)

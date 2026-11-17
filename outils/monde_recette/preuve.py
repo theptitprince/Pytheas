@@ -4,9 +4,13 @@ ni dans le maître ; la recette doit le relever sur le bon contrôle, en nommant
 monde intact ne donne pas (docs/30_monde.md, § 7.10.1) :
 
     python -m outils.monde_recette.preuve --zone le_havre      # code de sortie 0 (tous détectés) ou 1
+    python -m outils.monde_recette.preuve --monde              # le monde en pyramide, build/monde/ ; 0 ou 1
 
 Au moins un défaut par contrôle de la recette. La cellule et les dérivés ne sont pas copiés : c'est le maître de la
 copie qui s'en écarte. Un défaut sans objet dans la zone (pas de ponton, pas de pont) est dit et ne compte pas.
+Avec --monde : une copie de build/monde/ en dossier temporaire reçoit d'un coup des défauts de contrôles différents
+(un passage de la recette du monde dure plusieurs minutes) ; chacun doit être relevé par son contrôle, en nommant son
+objet, par un écart que le monde intact ne donne pas.
 """
 
 import argparse
@@ -198,11 +202,122 @@ def defauts(zone: str):
     )
 
 
+def defauts_monde(racine: Path):
+    """(défaut, contrôle qui doit le relever (« <maître ou monde> : <début du nom> »), mot que l'écart doit contenir,
+    injection dans la copie du monde)."""
+    fiche_monde = tomllib.loads((CONFIG / "monde.toml").read_text(encoding="utf-8"))
+    fiches = {m: tomllib.loads((CONFIG / "zones" / f"{m}.toml").read_text(encoding="utf-8"))
+              for m in fiche_monde["maitres"]}
+    codes = {f["zone"]["code"]: m for m, f in fiches.items()}
+
+    def maitre(i):
+        return codes[i.split("-")[0]]
+    index = json.loads((racine / "tuiles" / "index.json").read_text(encoding="utf-8"))
+    balisage = json.loads((racine / "balisage.json").read_text(encoding="utf-8"))["objets"]
+    obstacle = next(iter(json.loads((racine / "obstacles.json").read_text(encoding="utf-8"))["objets"]))
+    pose = next(i for i in index["placements"] if re.fullmatch(r"[A-Z]+-[A-Z_]{6}-\d+", i))
+    bati = next(i for i in index["placements"] if i.startswith("bati_"))
+    bouee = next(i for i, b in balisage.items() if b["classe"].startswith("BOY"))
+    # nœud d'une seule partie dans une tuile de 15 : ses sommets sont une vue sur le fichier (recette.lire_glb)
+    tuile, noeud = next((t, nom) for t in index["tuiles"] if t["z"] == 15 and "ouvrages.glb" in t["fichiers"]
+                        for nom, s in recette.lire_glb(recette.chemin_tuile(racine, t, "ouvrages.glb").read_bytes()
+                                                       ).items() if not s.flags.owndata)
+    # doublon écarté de balisage.json dont le gardé y est : réintroduit sous son identifiant
+    objets = {m: recette.objets_maitre(m) for m in fiche_monde["maitres"]}
+    paires = recette.doublons(objets, {m: shapely.Polygon(f["emprise"]["contour"]) for m, f in fiches.items()},
+                              fiche_monde["maitres"])
+    garde, ecarte = next((g, e) for g, e, _ in paires if g in balisage)
+    # sonde de la cellule de Port 2000 sous une maille de 15 : la maille relevée à 10 cm au-dessus de la sonde
+    cellule = next((racine / "ecdis" / "ENC_ROOT").glob(f"*{fiches['port_2000']['s57']['cellule']}.000"))
+    sondes = np.vstack([np.column_stack((*recette.PROJ(c[:, 0], c[:, 1]), c[:, 2]))
+                        for o in recette.lire_couche(cellule, "SOUNDG")
+                        for c in [shapely.get_coordinates(o["geom"], include_z=True)]])
+    contour = shapely.Polygon(fiches["port_2000"]["emprise"]["contour"])
+    sx, sy, profondeur = next(s for s in sondes if contour.contains(shapely.Point(s[:2]))
+                              and not np.isnan(recette.valeurs_niveau(racine, 15, [s[0]], [s[1]])[0]))
+    zh = fiches["port_2000"]["niveaux"]["zh"]
+    treize = next(t for t in index["tuiles"] if t["z"] == 13)
+
+    def grille(t, x, y, valeur=None, ecart=0.0):
+        """Retouche la maille de la tuile t qui contient (x, y) (premier point de la tuile s'il n'est pas donné)."""
+        def injecter(copie):
+            e = json.loads(recette.chemin_tuile(copie, t, "altitude.json").read_text(encoding="utf-8"))
+            octets = bytearray(recette.chemin_tuile(copie, t, "altitude.bin").read_bytes())
+            g = np.frombuffer(octets, "<f4").reshape(e["lignes"], e["colonnes"])
+            if x is None:
+                l, c = (k[0] for k in np.nonzero(~np.isnan(g)))
+            else:
+                l, c = int((y - e["origine"]["y"]) // e["pas_m"]), int((x - e["origine"]["x"]) // e["pas_m"])
+            g[l, c] = g[l, c] + ecart if valeur is None else valeur
+            recette.chemin_tuile(copie, t, "altitude.bin").write_bytes(octets)
+        return injecter
+
+    def deplacer_noeud(copie):
+        octets = bytearray(recette.chemin_tuile(copie, tuile, "ouvrages.glb").read_bytes())
+        recette.lire_glb(octets)[noeud][:, 0] += DECALAGE
+        recette.chemin_tuile(copie, tuile, "ouvrages.glb").write_bytes(octets)
+
+    sous_la_sonde = next(t for t in index["tuiles"] if t["z"] == 15
+                         and recette.contour_tuile(15, t["x"], t["y"])[0].contains(shapely.Point(sx, sy)))
+    index_json = lambda c: c / "tuiles" / "index.json"
+    return (
+        ("placement déplacé de 10 cm dans l'index", f"{maitre(pose)} : Concordance maître ↔ placements", pose,
+         lambda c: retoucher(index_json(c), lambda p: p["placements"][pose].update(
+             x=p["placements"][pose]["x"] + DECALAGE))),
+        ("maille de 15 relevée sous une sonde de la carte", "port_2000 : Fonds : profondeur", "sondes",
+         grille(sous_la_sonde, sx, sy, valeur=np.float32(zh - profondeur + DECALAGE))),
+        ("obstacle retiré d'obstacles.json", f"{maitre(obstacle)} : Obstacles", obstacle,
+         lambda c: retoucher(c / "obstacles.json", lambda o: o["objets"].pop(obstacle))),
+        ("bouée déplacée de 10 cm dans balisage.json", f"{maitre(bouee)} : Concordance maître ↔ balisage.json", bouee,
+         lambda c: retoucher(c / "balisage.json",
+                             lambda b: b["objets"][bouee].update(x=balisage[bouee]["x"] + DECALAGE))),
+        ("ouvrage déplacé de 10 cm dans ouvrages.glb", f"{maitre(noeud)} : Concordance maître ↔ ouvrages.glb", noeud,
+         deplacer_noeud),
+        ("doublon écarté réintroduit dans balisage.json", "monde : Rien ne se crée deux fois", ecarte,
+         lambda c: retoucher(c / "balisage.json", lambda b: b["objets"].__setitem__(ecarte, b["objets"][garde]))),
+        ("maille de 13 relevée de 10 cm", "monde : Fonds du monde", f"tuile 13/{treize['x']}/{treize['y']}",
+         grille(treize, None, None, ecart=DECALAGE)),
+        ("fichier étranger déposé dans le monde", "monde : Monde livré", "intrus.glb",
+         lambda c: (c / "remarquables" / "intrus.glb").write_bytes(b"glTF")),
+        ("bâti collé d'une tuile déplacé de 10 cm dans l'index", "monde : Bâti collé", bati,
+         lambda c: retoucher(index_json(c), lambda p: p["placements"][bati].update(
+             x=p["placements"][bati]["x"] + DECALAGE))),
+    )
+
+
+def prouver_monde() -> int:
+    """Recette du monde intact, puis d'une copie qui porte tous les défauts : chacun doit être relevé."""
+    intact = recette.controler_monde()
+    connus = {(f"{qui} : {n}", a) for qui, res in intact["resultats"].items() for n, _, _, an, *_ in res for a in an}
+    liste = defauts_monde(BUILD / "monde")
+    with tempfile.TemporaryDirectory() as dossier:
+        copie = Path(shutil.copytree(BUILD / "monde", Path(dossier) / "monde"))
+        for _, _, _, injecter in liste:
+            injecter(copie)
+        bilan = recette.controler_monde(copie)
+    neufs = {f"{qui} : {n}": [a for a in an if (f"{qui} : {n}", a) not in connus]
+             for qui, res in bilan["resultats"].items() for n, _, _, an, *_ in res}
+    manques = 0
+    for defaut, attendu, mot, _ in liste:
+        nom = next((n for n in neufs if n.startswith(attendu)), None)
+        releve = next((a for a in neufs.get(nom, ()) if mot in a), None)
+        manques += releve is None
+        print(f"[{'DETECTE' if releve else 'MANQUE'}] {defaut} → {nom} : {releve}")
+    print("Relevé aussi, dans la copie : " + " ; ".join(f"{n} ({len(a)})" for n, a in neufs.items() if a))
+    print(f"Preuve {'INCOMPLETE' if manques else 'FAITE'} : {manques} défaut(s) non détecté(s) sur {len(liste)}")
+    return 1 if manques else 0
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     arguments = argparse.ArgumentParser(description="Preuve que la recette croisée détecte des défauts injectés")
-    arguments.add_argument("--zone", required=True)
-    zone = arguments.parse_args().zone
+    choix = arguments.add_mutually_exclusive_group(required=True)
+    choix.add_argument("--zone")
+    choix.add_argument("--monde", action="store_true")
+    lus = arguments.parse_args()
+    if lus.monde:
+        sys.exit(prouver_monde())
+    zone = lus.zone
     intact = {(nom, a) for nom, _, _, anomalies, *_ in recette.controler(zone) for a in anomalies}
     manques, prouves = 0, set()
     for defaut, attendu, objet, injecter in defauts(zone):
