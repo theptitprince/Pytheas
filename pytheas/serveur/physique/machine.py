@@ -72,10 +72,10 @@ ESTIME), sortie bornée à [0, limiteur de couple] dans le sens de marche, anti-
 
 Deux-temps lent réversible (type = "deux_temps_reversible", KVLCC2 ; séquence MAN, fig. 16.01.08a, LU) — ordre
 « regime » (ou « regime_<nom> ») en tr/s, SIGNÉ (< 0 : arrière ; crans du transmetteur) :
-- marche : combustible injecté ; consigne = régime visé (ordre borné à [regime_min, MCR] en avant,
-  [regime_min, regime_arriere_max] en arrière) filtrée au 1er ordre (plage de manœuvre, τ) et ramenée au régime
-  minimal juste après le lancement ; stabilisation (duree_stabilisation_s) au régime minimal ; au-dessus de
-  fraction_debut_programme × MCR, pente bornée (programme de charge) ;
+- marche : combustible injecté ; stabilisation (duree_stabilisation_s) au régime minimal, puis régime visé (ordre
+  borné à [regime_min, MCR] en avant, [regime_min, regime_arriere_max] en arrière) ; la consigne le rejoint à la
+  pente de la plage de régime où elle se trouve (temps du constructeur, `plages_manoeuvre`, voir
+  `ParametresDeuxTemps.derivee_consigne`) ; au-dessus de la dernière plage, en montée avant, programme de charge ;
 - ordre Stop ou de sens opposé : combustible coupé (phase arrêt) ; l'hélice part en moulinet ;
 - départ dans le sens voulu : si l'arbre y tourne déjà au-delà du niveau combustible, combustible aussitôt
   (manœuvre regrettée) ; s'il tourne en sens opposé au-delà du niveau d'air de freinage, attente
@@ -324,9 +324,12 @@ SORTIE_DRAPEAU = "sortie_drapeau"           # pas variable : pales ramenées du 
 # de temps de l'anti-emballement du régulateur (s) ; choisis grands devant le pas de 20 ms et petits devant les durées
 # de la manœuvre ; sans effet sur les régimes établis.
 TAU_SUIVI_CONSIGNE = 1.0
+# ESTIME : zone linéaire de la consigne en marche (s) : elle rejoint l'ordre, et ralentit à l'entrée d'une plage plus
+# lente, au premier ordre de cette constante. Le constructeur dit « 0 » (sans attente) sous Half ; méthode : la plus
+# petite constante que le pas de 20 ms résout bien (5 pas) ; elle garde la pente continue d'une plage à l'autre.
+TAU_CONSIGNE = 0.1
 TAU_ANTI_EMBALLEMENT = 1.0
 REGIME_LISSAGE_FROTTEMENT = 0.01            # tr/s (0,6 tr/min) : tanh(n/0,01), frottement de Coulomb lissé
-TAU_REMONTEE_RALENTI = 2.0                  # s : consigne ramenée au régime minimal juste après le lancement
 INSTANT_LOINTAIN = -1.0e9                   # t0 d'une temporisation échue
 # ESTIME : fenêtre de reconnaissance de l'urgence du pas variable en mode combiné (s), levier de ≥ +seuil à ≤ −seuil.
 # Aucune valeur publiée (W46F, note J4 § 5 : « grand déplacement du levier » sans durée). Méthode : jeté à la main
@@ -424,9 +427,10 @@ class ParametresDeuxTemps:
     n_frein: float               # air de freinage admis sous ce régime (sens opposé)
     n_combustible: float         # combustible injecté au-delà
     duree_stabilisation: float
-    tau_consigne: float          # plage de manœuvre : consigne filtrée au 1er ordre
-    n_debut_programme: float     # programme de charge au-dessus de ce régime
-    pente_programme: float       # tr/s par seconde au-dessus de n_debut_programme
+    plages: tuple[tuple[float, float, float], ...]  # (début, haut en tr/s ; pente de montée tr/s par s, inf : sans
+                                                    # attente), le début d'une plage étant le haut de la précédente
+    fraction_descente: float     # descente : temps de la plage multiplié par cette fraction
+    pente_programme: float       # tr/s par seconde, montée avant au-dessus de la dernière plage
     inertie: float               # kg·m²
     frottement: float            # fraction du couple MCR
     K_p: float
@@ -444,7 +448,19 @@ class ParametresDeuxTemps:
         inertie = _nombre(s, "inertie_kg_m2", lieu)
         K_p, K_i = regulateur_PI(inertie, _nombre(s, "regulateur_pulsation_rad_s", lieu),
                                  _nombre(s, "regulateur_amortissement", lieu))
-        fraction_programme = _nombre(s, "fraction_debut_programme", lieu)
+        # Lignes [bas, haut, temps (s)] du tableau du constructeur, en fraction du régime MCR : pente (haut − bas)/temps,
+        # de la ligne précédente jusqu'à son haut ; temps 0 : sans attente.
+        lignes = [tuple(float(x) for x in ligne) for ligne in s.get("plages_manoeuvre", ())]
+        hauts = [ligne[1] if len(ligne) == 3 else math.nan for ligne in lignes]
+        if not lignes or not all(len(l) == 3 and 0.0 <= l[0] < l[1] <= 1.0 and l[2] >= 0.0 for l in lignes) \
+                or hauts != sorted(set(hauts)):
+            raise ValueError(f"{lieu} plages_manoeuvre : lignes [bas, haut, temps ≥ 0], 0 ≤ bas < haut ≤ 1, hauts "
+                             "croissants attendus")
+        plages = tuple((debut * n_MCR, haut * n_MCR, (haut - bas) * n_MCR / temps if temps > 0.0 else math.inf)
+                       for debut, (bas, haut, temps) in zip([0.0] + hauts, lignes))
+        fraction_descente = _nombre(s, "fraction_temps_descente", lieu)
+        if fraction_descente > 1.0:
+            raise ValueError(f"{lieu} fraction_temps_descente : ]0, 1] attendu")
         limiteur = tuple(float(x) for x in s.get("limiteur_couple", ()))
         if len(limiteur) != 2:
             raise ValueError(f"{lieu} limiteur_couple : [a, b] attendu")
@@ -457,9 +473,8 @@ class ParametresDeuxTemps:
             n_frein=_nombre(s, "fraction_air_freinage", lieu) * n_nominal,
             n_combustible=_nombre(s, "fraction_combustible", lieu) * n_nominal,
             duree_stabilisation=_nombre(s, "duree_stabilisation_s", lieu, bas=None),
-            tau_consigne=_nombre(s, "constante_temps_consigne_s", lieu),
-            n_debut_programme=fraction_programme * n_MCR,
-            pente_programme=(1.0 - fraction_programme) * n_MCR / _nombre(s, "duree_programme_charge_s", lieu),
+            plages=plages, fraction_descente=fraction_descente,
+            pente_programme=(n_MCR - plages[-1][1]) / _nombre(s, "duree_programme_charge_s", lieu),
             inertie=inertie, frottement=_nombre(s, "frottement_fraction_MCR", lieu, bas=None), K_p=K_p, K_i=K_i,
             limiteur=limiteur, air=AirLancement.depuis_toml(s["air_lancement"]),
         )
@@ -477,6 +492,21 @@ class ParametresDeuxTemps:
         if _sens(ordre) != sens:
             return sens * self.n_min
         return sens * min(max(abs(ordre), self.n_min), maximum)
+
+    def derivee_consigne(self, c: float, cible: float, sens: int) -> float:
+        """dc/dt en marche : (cible − c)/TAU_CONSIGNE borné par la pente de la plage où est |c| ; au-dessus de la
+        dernière plage, programme de charge en montée avant, pente de la dernière plage sinon (ESTIME : aucun programme
+        en arrière ni en baisse) ; en descente, pente divisée par fraction_descente. À l'approche d'une plage plus
+        lente, la borne y descend au premier ordre (pente de la plage + distance/TAU_CONSIGNE) : borne continue."""
+        a, ecart = sens * c, sens * (cible - c)
+        debut_dessus, pente_haute = self.plages[-1][1], self.plages[-1][2]
+        dessus = self.pente_programme if sens > 0 else pente_haute
+        montee = min(pente + max(debut - a, 0.0) / TAU_CONSIGNE
+                     for debut, haut, pente in self.plages + ((debut_dessus, math.inf, dessus),) if haut > a)
+        descente = min((pente / self.fraction_descente + max(a - haut, 0.0) / TAU_CONSIGNE
+                        for debut, haut, pente in self.plages + ((debut_dessus, math.inf, pente_haute),)
+                        if debut < a), default=math.inf)
+        return sens * min(max(ecart / TAU_CONSIGNE, -descente), montee)
 
 
 def _etat_ligne_deux_temps(n: float, p: ParametresDeuxTemps) -> dict:
@@ -577,11 +607,7 @@ class MachineDeuxTemps(ModuleBase):
             Q_e, u, e, cible = self._couple_moteur(i, ligne, actionneurs, cmd, horloge)
             phase, sens = ligne["phase"], ligne["sens"]
             if phase == PHASE_MARCHE:
-                derivee_c = (cible - c) / p.tau_consigne + sens * max(p.n_min - sens * c, 0.0) / TAU_REMONTEE_RALENTI
-                if sens > 0:   # programme de charge au-dessus de n_debut_programme
-                    plafond = p.pente_programme + max(p.n_debut_programme - c, 0.0) / p.tau_consigne
-                    derivee_c = min(derivee_c, plafond)
-                dc.append(derivee_c)
+                dc.append(p.derivee_consigne(c, cible, sens))
                 dx.append((p.K_i * e + (Q_e - u) / TAU_ANTI_EMBALLEMENT) / p.couple_MCR)
                 horloge_en_marche |= horloge - ligne["t0"] < p.duree_stabilisation
             else:

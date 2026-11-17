@@ -126,12 +126,16 @@ regime_arriere_max_tr_min = 68.7    # DÉDUIT : 90 % du régime MCR spécifié (
 fraction_air_freinage = 0.30
 fraction_combustible = 0.10
 duree_stabilisation_s = 7.0
-# Plage de manœuvre : consigne filtrée au 1er ordre, ESTIME : constante de temps du pétrolier de MSS (Fossen, MSS,
-# tanker.m, d'après Van Berlekom & Goddard 1972) ; rien de chiffré chez MAN.
-constante_temps_consigne_s = 50.0
-# Programme de charge au-dessus de 90 % du régime MCR : environ 30 min jusqu'à 100 % (MAN, fig. 16.01.08a, LU) ; il ne
-# joue qu'au-delà de l'arrière maximal (68,7 tr/min) : question 3, réponse par défaut.
-fraction_debut_programme = 0.90
+# Consigne en manœuvre, hélice à pas fixe : temps de montée recommandés par cran du constructeur, LU (WinGD, Marine
+# Installation Manual RT-flex58T-E, éd. 2020-06, et RT-flex50DF, éd. 2020-07, § 5.4.2, tableau 5-2 et fig. 5-5 ; note
+# docs/recherches/rtflex_manoeuvre.md) : lignes [bas, haut, temps (s)] en fraction du régime CMCR, pris pour le régime
+# MCR spécifié (ESTIME) ; Dead slow et Slow 0, Half 0,1 min, Full de manœuvre 0,5 min ; mêmes plages en arrière.
+# machine.py : pente (haut − bas)/temps de la ligne précédente jusqu'à son haut (de 55 à 60 % : pente de Full, ESTIME).
+plages_manoeuvre = [[0.25, 0.35, 0.0], [0.35, 0.45, 0.0], [0.45, 0.55, 6.0], [0.60, 0.70, 30.0]]
+fraction_temps_descente = 0.5       # LU, même source : une baisse en moitié moins de temps
+# Programme de charge au-dessus de la dernière plage (70 % du CMCR, même source, LU) jusqu'au MCR : durée de 30 min
+# (MAN, fig. 16.01.08a, LU, de 90 à 100 %), gardée de 70 à 100 % (ESTIME ; WinGD : 47 min au RT-flex58T-E, 36 min au
+# RT-flex50DF). En avant seulement.
 duree_programme_charge_s = 1800.0
 # Inertie totale ramenée à l'arbre (moteur, arbre, hélice, eau entraînée), ESTIME : note § 4.2, calée pour une chute
 # au moulinet en 6 s environ (6S70MC, Mournianakis 2015, § 7.4).
