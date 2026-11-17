@@ -329,6 +329,7 @@ func _ready() -> void:
 	panneau_pnj.pnj_choisi.connect(choisir_navire)
 	panneau_pnj.statut_change.connect(_changer_statut)   # 0.26.0
 	panneau_pnj.cap_change.connect(_changer_cap)         # ETDEL, 14/11/2026 : cap initial du trafic
+	panneau_pnj.vitesse_change.connect(_changer_vitesse)
 	client.navires_recus.connect(panneau_pnj.actualiser_navires)
 	# 0.22.0 : page Environnement (couche des champs, zones, marée) ; ses gestes passent avant ceux des PNJ.
 	panneau_environnement.brancher(client, carte)
@@ -394,6 +395,16 @@ func _ajuster_bandeau() -> void:
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quitter()
+
+
+## Un nombre tapé dans un champ numérique est pris en compte au clic suivant, sans Entrée : la SpinBox de Godot
+## n'applique son texte qu'à Entrée ou à la perte du focus, et boutons, listes et carte ne le prennent pas.
+## Une seule ligne pour tous les champs de toutes les pages ; _input passe avant le traitement du clic.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		var champ := get_viewport().gui_get_focus_owner() as LineEdit
+		if champ != null and champ.get_parent() is SpinBox:
+			(champ.get_parent() as SpinBox).apply()
 
 
 ## Touches de l'échelle du texte (celles de la cabine) ; un champ en cours de saisie les garde (texte tapé).
@@ -1390,7 +1401,7 @@ func _verifier_depot(publiee: Protocole.Salle) -> void:
 		return
 	copie["n"] = (depot["avant"] as Vector2).x
 	copie["e"] = (depot["avant"] as Vector2).y
-	notifier("« %s » : %s ; déplacement annulé" % [nv.nom, nv.motif])
+	notifier("Déplacement annulé : " + nv.motif)
 	envoyer_preparation()
 
 
@@ -1519,6 +1530,23 @@ func _changer_cap(nom: String, cap: float) -> void:
 		return
 	nv["cap"] = cap
 	print("INSTRUCTEUR cap initial de %s : %03d°" % [nom, roundi(rad_to_deg(cap)) % 360])
+	envoyer_preparation()
+
+
+## Vitesse (m/s) d'un navire de trafic sans route, page « Trafic et routes » : vitesse de départ en préparation ; en
+## exercice, message deplacer sur place (position et cap publiés, la vitesse change).
+func _changer_vitesse(nom: String, vitesse: float) -> void:
+	if deplacement_possible():
+		var etat := dernier_etat.navire(nom) if dernier_etat != null else null
+		if etat != null:
+			client.deplacer(nom, etat.n, etat.e, etat.cap_vrai, vitesse)
+			print("INSTRUCTEUR vitesse de %s : %s nd (sur place)" % [nom, Unites.nombre(vitesse / Unites.METRES_PAR_SECONDE_PAR_NOEUD, 1)])
+		return
+	var nv := navire_prepare(nom)
+	if nv.is_empty() or not preparation_modifiable() or not str(nv["cabine"]).is_empty():
+		return
+	nv["vitesse"] = vitesse
+	print("INSTRUCTEUR vitesse de %s au départ : %s nd" % [nom, Unites.nombre(vitesse / Unites.METRES_PAR_SECONDE_PAR_NOEUD, 1)])
 	envoyer_preparation()
 
 

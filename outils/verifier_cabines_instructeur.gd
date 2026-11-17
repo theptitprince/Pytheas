@@ -81,7 +81,7 @@ func _initialize() -> void:
 	publiee.preparation.navires.append(pn)
 	_p.notes.clear()
 	_p._verifier_depot(publiee)
-	_verifier(nv1["n"] == 1000.0 and nv1["e"] == 2000.0 and _p.notes.size() == 1 and "déplacement annulé" in _p.notes[0] 			and "contact au départ" in _p.notes[0], "dépôt refusé : retour à la position d'avant, motif notifié : %s" % [_p.notes])
+	_verifier(nv1["n"] == 1000.0 and nv1["e"] == 2000.0 and _p.notes.size() == 1 and _p.notes[0].begins_with("Déplacement annulé : contact") 			and "contact au départ" in _p.notes[0], "dépôt refusé : retour à la position d'avant, motif notifié : %s" % [_p.notes])
 	nv1["n"] = 5.0
 	nv1["e"] = 6.0
 	pn.motif = ""
