@@ -32,6 +32,9 @@ const VISIBILITE_NOMINALE := 18520.0     # m : 10 milles
 ## Hauteurs du soleil (rad) entre lesquelles le seuil passe de celui de jour à celui de nuit (−6° : fin du
 ## crépuscule civil ; +2° : soleil levé). Seuil interpolé en logarithme entre les deux.
 const SOLEIL_NUIT := -0.10471975511965977
+## rad : hauteur du soleil sous laquelle les feux de balisage s'allument (−6°) ; décision ETDEL du 17/11/2026, même valeur que
+## `feux_navire.HAUTEUR_COUCHER` du serveur ; écart voulu à l'usage de l'AISM (allumage vers le coucher).
+const SOLEIL_ALLUMAGE := -0.10471975511965977
 const SOLEIL_JOUR := 0.03490658503988659
 
 ## Couleurs d'affichage des feux, par nom de COULEURS_FEUX du protocole (un nom inconnu : blanc).
@@ -102,6 +105,12 @@ static func intensite(portee: float) -> float:
 static func eclairement(i: float, distance: float, visibilite: float) -> float:
 	var d := maxf(distance, 1.0)
 	return i * exp(-KOSCHMIEDER / maxf(visibilite, 1.0) * d) / (d * d)
+
+
+## Vrai si un feu de balisage est allumé à cette hauteur du soleil (rad) : sous le seuil, ou feu de jour / sans changement
+## de caractère (EXCLIT S-57 1 ou 2, allumé jour et nuit) ; autre valeur ou absente : feu de nuit.
+static func balisage_allume(exhibition: Variant, hauteur_soleil: float) -> bool:
+	return hauteur_soleil < SOLEIL_ALLUMAGE or int(exhibition if exhibition != null else 0) in [1, 2]
 
 
 ## lux : seuil de perception selon la hauteur du soleil (rad) : E_NUIT la nuit, E_JOUR le jour, interpolé en

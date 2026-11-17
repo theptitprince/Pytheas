@@ -1364,6 +1364,7 @@ func _animer_feux() -> void:
 		if du_monde:
 			distance = (noeud.global_position - oeil).length()
 			allume = Feux.allume_sequence(entree["sequence"], _heure)
+		allume = allume and Feux.balisage_allume(entree.get("exhibition"), _soleil_hauteur)   # éteint le jour (décision ETDEL 17/11/2026)
 		var couleur := ""
 		if allume:
 			# Relèvement vrai du feu depuis l'œil : relèvement grille + convergence (ψ = ψ_g + γ, § 4.7).
