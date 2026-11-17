@@ -1,0 +1,573 @@
+# ETDEL © 2026 — tuiles 3D du monde en pyramide : terrain, ouvrages et flottants par tuile z/x/y, et leur index
+"""Tuiles 3D du monde et leur index (docs/30_monde.md, § 7.5, § 7.8.1 étape 8, § 7.8.4, § 7.12.1 ; contrat de la
+pyramide, points 1, 2 et 6, tâche 5) :
+
+    python -m outils.monde_3d.monde                                        # toutes les tuiles dont la grille existe
+    python -m outils.monde_3d.monde --tuile 15/16393/11186 --tuile 9/256/174   # ces tuiles seules, puis l'index
+    python -m outils.monde_3d.monde --tuile ... --controle                 # deux passes (mêmes SHA-256), contrôles
+
+À lancer après grilles.py : il lit les grilles (build/monde/tuiles/<z>/<x>/<y>/altitude.*) sans jamais les réécrire.
+Il écrit terrain.glb, ouvrages.glb et flottants.glb des tuiles, puis build/monde/tuiles/index.json, rien d'autre ; les
+entrées de Blender (construire_blender.py) sont dans un dossier temporaire, effacé ensuite.
+- Repère de tous les fichiers d'une tuile : origine à son coin sud-ouest (pyramide.coin_sud_ouest, au mm), axes Lambert
+  Manche ; glTF X = Est, Y = haut, −Z = Nord (§ 7.3.3).
+- terrain.glb : un nœud au centre de chaque maille de la grille, à sa cote. La maille entre quatre nœuds voisins est à
+  la tuile qui possède la maille du nœud sud-ouest, et se construit si les quatre ont une cote (ceux des voisines sont
+  lus dans leurs grilles) : les tuiles d'un niveau se partagent le réseau sans jour ni recouvrement. Simplification de
+  construire_blender.terrain (tolérance 0,1 m, insertion gloutonne), tous les nœuds du bord gardés : ce sont ceux de
+  la voisine. Au niveau 15, sous une plate-forme de maître (dalle cotée, cale), le terrain passe sous la dalle comme
+  dans generer (generer.sol, mêmes valeurs) : la grille, elle, porte la dalle à sa cote ; sans cela le terrain
+  doublerait le dessus des ouvrages et sortirait des parements. Tuile d'eau (tous ses nœuds sous le ZH, sans ouvrage) :
+  pas de terrain.glb, sa grille seule. Entre niveaux, rien n'est recousu : la tuile grossière reste entière dessous.
+- ouvrages.glb, flottants.glb : niveau 15 seulement. Pièces de chaque maître de la zone par generer.pieces_cotees (sur
+  son MNT, comme generer --zone), coupées au contour de la tuile (pyramide.contour) au lieu du carré de 1 km, un point
+  allant à la tuile de ses indices ; un nœud par id_monde. Rien ne se crée deux fois (étape 8) : deux objets de même
+  classe de deux maîtres, de même clé de source (SHOM, BD TOPO) ou à moins de 5 cm (Hausdorff), sont un doublon ;
+  seul celui du maître dont le contour le contient est construit, sinon celui du plus ancien ; les doublons sont listés.
+  Maquette grise : matériau de la catégorie, ni image du sol ni couleurs de l'habillage (tâche suivante).
+- tuiles/index.json, format 2 : {"format": 2, "tuiles": [{z, x, y, coins, fichiers, source}]}, chaque tuile dont la
+  grille existe une fois, triées par z, y, x ; `coins` : sud-ouest, sud-est, nord-est, nord-ouest en m Lambert au mm ;
+  `fichiers` : ceux du dossier, terrain.glb d'abord ; `source` : maîtres par rang puis « base », ceux qui ont fourni
+  une maille ou un ouvrage. Pas encore de `placements` (bâti, décor, sol, mobilier : tâche suivante) : clé absente.
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+import shapely
+from pytheas.commun import geo
+
+from outils.chemins import MAITRES, RACINE
+from outils.monde_3d import generer as gen, grilles, pyramide
+
+PAS, SORTIE = grilles.PAS, grilles.SORTIE
+GLB = ("terrain.glb", "ouvrages.glb", "flottants.glb")
+DOUBLON = 0.05   # m : deux objets de même classe plus proches sont le même (§ 7.8.1, étape 8)
+CLE = re.compile(r"\b(?:FR\d{6,}|[A-Z]{8}\d{16})\b")   # clé de source : SHOM Balisage maritime, cleabs de la BD TOPO
+ANCIEN = next(p for p in RACINE.parents if (p / "Pytheas" / "monde").is_dir()) / "Pytheas" / "monde"   # contrôle
+
+
+def dossier(z, x, y):
+    return SORTIE / str(z) / str(x) / str(y)
+
+
+def preparer(zone, monde):
+    """Sources d'une zone : celles de grilles.preparer, plus le terrain sous les dalles au niveau 15 (sol5, abaisse),
+    le maître de chaque maille de 5 m (bits : 1 << rang dans la zone), et les pièces des maîtres sans doublon."""
+    S = grilles.preparer(zone, monde)
+    fiches = {m: grilles._fiche(m) for m in S["maitres"]}
+    zh = {f["niveaux"]["zh"] for f in fiches.values()}
+    assert len(zh) == 1, f"ZH différent d'un maître à l'autre : {zh}"
+    S["zh"], sols, objets, sorind, S["cales"] = zh.pop(), {}, [], {}, {}
+    for m in S["maitres"]:
+        maitre = gen.lire_maitre(MAITRES / m / "maitre.gpkg")
+        z, (x0, y0, _, _) = S["mnt"][m]
+        sols[m] = gen.sol(z, 5, x0, y0, gen.plateformes(maitre))
+        objets += [(m, *p) for p in gen.pieces_cotees(maitre, fiches[m], z, 5, x0, y0)[1]]
+        sorind |= {o["id_monde"]: o.get("SORIND") or "" for c in maitre.values() for o in c}
+        S["cales"] |= gen.pentes(maitre)
+    X0, Y0 = S["boite"]
+    qui = np.full(S["f5"].shape, -1, np.int8)
+    S["sol5"] = np.full(S["f5"].shape, np.nan, np.float32)
+    for dans_contour in (True, False):   # la règle de grilles.preparer : contour, puis premier MNT qui couvre, par rang
+        for k, m in enumerate(S["maitres"]):
+            z, (x0, y0, _, _) = S["mnt"][m]
+            l, c = round((y0 - Y0) / 5), round((x0 - X0) / 5)
+            fen = (slice(l, l + z.shape[0]), slice(c, c + z.shape[1]))
+            libre = qui[fen] < 0
+            if dans_contour:
+                libre &= shapely.contains_xy(S["contour"][m], *np.meshgrid(x0 + 2.5 + 5 * np.arange(z.shape[1]),
+                                                                          y0 + 2.5 + 5 * np.arange(z.shape[0])))
+            qui[fen][libre], S["sol5"][fen][libre] = k, sols[m][libre]
+    assert np.array_equal(qui < 0, np.isnan(S["f5"])), "maître des mailles de 5 m autre que dans grilles.preparer"
+    assert len(S["maitres"]) <= 8, "bits sur un octet : huit maîtres par zone au plus"
+    S["abaisse"] = (qui >= 0) & (S["sol5"] != S["f5"])
+    S["bits"] = {15: np.where(qui >= 0, np.left_shift(1, np.maximum(qui, 0)), 0).astype(np.uint8)}
+    for n in (13, 11, 9):   # blocs de F5 complets : les maîtres de leurs mailles
+        k = PAS[n] // 5
+        S["bits"][n] = np.where(~np.isnan(grilles._blocs(S["f5"], k)).any(axis=2),
+                                np.bitwise_or.reduce(grilles._blocs(S["bits"][15], k), axis=2), 0).astype(np.uint8)
+    # terrain sous les dalles, par niveau : (mailles abaissées, leur cote) ; au 13, maille de 10 m dont une maille de 5 m
+    # est abaissée : le plus bas des quatre (generer.sol), pour passer sous la dalle comme au 15
+    blocs = grilles._blocs(S["sol5"], 2)
+    S["dessous"] = {15: (S["abaisse"], S["sol5"]), 13: (grilles._blocs(S["abaisse"], 2).any(axis=2),
+                                                       np.where(np.isnan(blocs), np.inf, blocs).min(axis=2).astype(np.float32))}
+    S["objets"], S["doublons"] = dedoublonner(S, objets, sorind)
+    S["arbre"] = shapely.STRtree([o[4] for o in S["objets"]])
+    return S
+
+
+def dedoublonner(S, objets, sorind):
+    """(objets à construire, [(gardé, écarté)]) : rien ne se crée deux fois (§ 7.8.1, étape 8)."""
+    rang = {m: k for k, m in enumerate(S["maitres"])}
+    par_id = {}
+    for o in objets:
+        par_id.setdefault(o[1], [o[0], o[1].split("-")[1], []])[2].append(o[4])
+    ids = list(par_id)
+    formes = [shapely.union_all(par_id[i][2]) for i in ids]
+    paires, cles = set(), {}
+    for k, i in enumerate(ids):
+        for cle in CLE.findall(sorind.get(i, "")):
+            cles.setdefault((par_id[i][1], cle), []).append(k)
+    paires |= {(a, b) for ks in cles.values() for a in ks for b in ks if a < b}
+    for a, b in zip(*shapely.STRtree(formes).query(formes, predicate="dwithin", distance=DOUBLON).tolist()):
+        if a < b and par_id[ids[a]][1] == par_id[ids[b]][1] and shapely.hausdorff_distance(formes[a], formes[b]) < DOUBLON:
+            paires.add((a, b))
+    ecartes, doublons = set(), []
+    for a, b in sorted(p for p in paires if par_id[ids[p[0]]][0] != par_id[ids[p[1]]][0]):
+        cle = lambda k: (not S["contour"][par_id[ids[k]][0]].contains(formes[k]), rang[par_id[ids[k]][0]])
+        garde, ecarte = sorted((a, b), key=cle)
+        ecartes.add(ids[ecarte])
+        doublons.append((ids[garde], ids[ecarte]))
+    return [o for o in objets if o[1] not in ecartes], doublons
+
+
+def morceaux(geometrie, matiere, z, x, y, poly):
+    """generer.morceaux coupé au contour de la tuile au lieu du carré de 1 km, en coordonnées Lambert : parties simples
+    dans la tuile, un point à la tuile de ses indices, une ligne parcourue matière à droite.
+    shortcut: une ligne posée exactement sur un bord de tuile sort dans les deux tuiles ; à traiter si un maître en a."""
+    dimension = shapely.get_dimensions(geometrie)
+    if dimension == 0:
+        lat, lon = geo.monde_vers_geo(geometrie.x, geometrie.y)
+        parties = [geometrie] if pyramide.tuile(float(lat), float(lon), z) == (x, y) and (
+            z == 15 or not ecrite(15, *pyramide.tuile(float(lat), float(lon), 15))) else []
+    else:
+        parties = [p for p in shapely.get_parts(shapely.get_parts(shapely.intersection(geometrie, poly)))
+                   if shapely.get_dimensions(p) == dimension and not p.is_empty]
+    for k, partie in enumerate(parties if dimension == 1 else ()):
+        a, b = shapely.get_coordinates(partie)[:2]
+        droite = (a + b) / 2 + 0.01 * np.array([b[1] - a[1], a[0] - b[0]]) / np.hypot(*(b - a))   # à 1 cm de la ligne
+        if not shapely.contains_xy(matiere, *droite):
+            parties[k] = partie.reverse()
+    return parties
+
+
+def ecrite(z, x, y):
+    return (dossier(z, x, y) / "altitude.json").exists()
+
+
+def emprise(z, x, y):
+    """Où se construisent les ouvrages d'une tuile, la plus fine écrite qui porte l'objet (contrat, point 2) : au 15, son
+    contour ; au 13, son contour moins ses tuiles de 15 écrites ; aux niveaux 11 et 9, nulle part (None)."""
+    if z not in (13, 15):
+        return None
+    poly = shapely.Polygon(pyramide.contour(z, x, y))
+    fines = [shapely.Polygon(pyramide.contour(*t)) for t in pyramide.enfants(z, x, y, 15) if z == 13 and ecrite(*t)]
+    return shapely.difference(poly, shapely.union_all(fines)) if fines else poly
+
+
+def entites(S, z, x, y):
+    """Pièces de la tuile (niveaux 15 et 13, emprise) : [(objet, morceau en coordonnées Lambert)], dans l'ordre des
+    objets."""
+    poly = emprise(z, x, y)
+    if poly is None or poly.is_empty:
+        return []
+    return [(S["objets"][k], m) for k in sorted(S["arbre"].query(poly).tolist())
+            for m in morceaux(S["objets"][k][4], S["objets"][k][5], z, x, y, poly)]
+
+
+def geojson(S, pieces, coin):
+    """maitre.geojson de Blender (generer.decouper) : morceaux dans le repère de la tuile, cale en plan incliné."""
+    sortie = []
+    for (m, id_monde, categorie, haut, _, _, bas), morceau in pieces:
+        if id_monde in S["cales"]:   # chaque sommet à sa cote sur le plan de la cale, lu en coordonnées Lambert
+            morceau = shapely.transform(shapely.force_3d(morceau), lambda p: np.column_stack(
+                [p[:, :2], gen.cote_dessus(haut, S["cales"][id_monde], p[:, 0], p[:, 1])]), include_z=True)
+        local = shapely.transform(morceau, lambda p: p - np.array([*coin, 0.0])[:p.shape[1]], include_z=morceau.has_z)
+        sortie.append({"type": "Feature", "geometry": json.loads(shapely.to_geojson(local)),
+                       "properties": {"id_monde": id_monde, "categorie": categorie, "haut": haut, "bas": bas,
+                                      "materiau": categorie,
+                                      **({"rayon": gen.RAYONS[id_monde.split("-")[1]]}
+                                         if morceau.geom_type == "Point" else {})}})
+    return {"type": "FeatureCollection", "features": sortie}
+
+
+def grille(z, x, y):
+    return grilles._lire(z, x, y) if (dossier(z, x, y) / "altitude.json").exists() else None
+
+
+def noeuds(S, z, x, y):
+    """Nœuds du terrain : (cotes (R + 3) × (C + 3) aux centres des mailles i0 - 1 … i0 + C + 1 et j0 - 1 … j0 + R + 1,
+    NaN hors du monde ; masque R × C des mailles à construire, repérées par leur nœud sud-ouest ; i0 ; j0 ; nœuds
+    passés sous une dalle), (R, C, i0, j0) étant le rectangle de la grille de la tuile (grilles.rectangle). Cotes lues
+    dans les grilles de la tuile et de ses huit voisines du même niveau."""
+    _, i0, j0, C, R, _, _, possede = grilles.rectangle(z, x, y)
+    pas, N = PAS[z], np.full((R + 3, C + 3), np.nan, np.float32)
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            lu = grille(z, x + dx, y + dy)
+            if lu is None:
+                continue
+            e, g = lu
+            gj, gi = round(e["origine"]["y"] / pas) - (j0 - 1), round(e["origine"]["x"] / pas) - (i0 - 1)
+            a0, a1, b0, b1 = max(gj, 0), min(gj + g.shape[0], R + 3), max(gi, 0), min(gi + g.shape[1], C + 3)
+            if a0 < a1 and b0 < b1:
+                bloc, vue = g[a0 - gj:a1 - gj, b0 - gi:b1 - gi], N[a0:a1, b0:b1]
+                vue[~np.isnan(bloc)] = bloc[~np.isnan(bloc)]   # une maille n'est qu'à une tuile
+    abaisse = np.zeros(N.shape, bool)
+    if z in S["dessous"]:   # sous une dalle de maître : le terrain de generer.sol
+        (X0, Y0), (bas, cote) = S["boite"], S["dessous"][z]
+        L, K = np.meshgrid(j0 - 1 + np.arange(R + 3) - round(Y0 / pas), i0 - 1 + np.arange(C + 3) - round(X0 / pas),
+                           indexing="ij")
+        dans = (L >= 0) & (L < bas.shape[0]) & (K >= 0) & (K < bas.shape[1])
+        abaisse[dans] = bas[L[dans], K[dans]]
+        abaisse &= ~np.isnan(N)
+        N[abaisse] = cote[L[abaisse], K[abaisse]]
+    v = ~np.isnan(N[1:-1, 1:-1])
+    return N, possede & v[:-1, :-1] & v[1:, :-1] & v[:-1, 1:] & v[1:, 1:], i0, j0, abaisse
+
+
+def construire(S, tuiles):
+    """Écrit terrain.glb, ouvrages.glb et flottants.glb des tuiles, par un seul lancement de Blender ; rend
+    {tuile construite: secondes de Blender} (la première compte le démarrage)."""
+    bilan = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp, description = Path(tmp), {"zh": S["zh"], "tuiles": []}
+        for t in tuiles:
+            z, x, y = t
+            for f in GLB:
+                (dossier(*t) / f).unlink(missing_ok=True)
+            N, masque, i0, j0, _ = noeuds(S, *t)
+            pieces = entites(S, *t)
+            utiles = np.zeros((masque.shape[0] + 1, masque.shape[1] + 1), bool)
+            for a in (slice(None, -1), slice(1, None)):
+                for b in (slice(None, -1), slice(1, None)):
+                    utiles[a, b] |= masque
+            if not pieces and not (N[1:-1, 1:-1][utiles] >= S["zh"]).any():
+                continue   # tuile d'eau : sa grille seule (§ 7.12.1)
+            assert masque.any(), (t, "des ouvrages sans terrain")
+            coin, nom = pyramide.coin_sud_ouest(*t), "_".join(map(str, t))
+            (tmp / nom).mkdir()
+            (tmp / nom / "sol.bin").write_bytes(N.astype("<f4").tobytes())
+            (tmp / nom / "masque.bin").write_bytes(masque.astype("u1").tobytes())
+            (tmp / nom / "maitre.geojson").write_bytes(gen.texte(geojson(S, pieces, coin)))
+            pas = PAS[z]
+            description["tuiles"].append({"nom": nom, "sortie": str(dossier(*t)), "pas_m": float(pas),
+                                          "forme": list(N.shape), "origine": [(i0 + 0.5) * pas - coin[0],
+                                                                              (j0 + 0.5) * pas - coin[1]]})
+        (tmp / "zone.json").write_bytes(gen.texte(description))
+        if not description["tuiles"]:
+            return bilan
+        t0 = time.perf_counter()
+        blender = subprocess.Popen(
+            [str(gen.BLENDER), "--background", "--factory-startup", "--python-exit-code", "1",
+             "--python", str(Path(__file__).with_name("construire_blender.py")), "--", str(tmp / "zone.json")],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+        journal, avant = [], t0
+        for ligne in blender.stdout:
+            journal.append(ligne)
+            if ligne.startswith(">> "):
+                z, x, y = map(int, ligne[3:].split(" ")[0].split("_"))
+                bilan[(z, x, y)], avant = time.perf_counter() - avant, time.perf_counter()
+                print("  " + ligne[3:].rstrip(), f"({bilan[(z, x, y)]:.1f} s)", flush=True)
+        if blender.wait():
+            raise SystemExit("".join(journal) + "\nBlender a échoué")
+    return bilan
+
+
+def coins(z, x, y):
+    """Les quatre coins (sud-ouest, sud-est, nord-est, nord-ouest), m Lambert au mm : sommets de pyramide."""
+    p = 1 << (pyramide.Z_FIN - z)
+    return [[round(v, 3) for v in pyramide._sommet(i, j)]
+            for i, j in ((x * p, (y + 1) * p), ((x + 1) * p, (y + 1) * p), ((x + 1) * p, y * p), (x * p, y * p))]
+
+
+def source(S, z, x, y):
+    """Maîtres (par rang dans le monde) puis « base », ceux qui ont fourni une maille ou un ouvrage à la tuile."""
+    e, g = grilles._lire(z, x, y)
+    poly, i0, j0, C, R, i, j, possede = grilles.rectangle(z, x, y)
+    pas, (X0, Y0) = PAS[z], S["boite"]
+    mos = S["f5"] if z == 15 else S["agr"][z]
+    l, c = j - round(Y0 / pas), i - round(X0 / pas)
+    dans = possede & (l >= 0) & (l < mos.shape[0]) & (c >= 0) & (c < mos.shape[1])
+    bits = int(np.bitwise_or.reduce(S["bits"][z][l[dans], c[dans]], initial=0))
+    noms = {S["maitres"][k] for k in range(len(S["maitres"])) if bits >> k & 1}
+    noms |= {o[0] for o, _ in entites(S, z, x, y)}
+    if z != 15:   # fond dragué posé à sa cote sur une maille sans F5 complet
+        centres = ((i[possede] + 0.5) * pas, (j[possede] + 0.5) * pas)
+        noms |= {m for m, _, p, _ in S["drague"] if poly.intersects(p) and shapely.contains_xy(p, *centres).any()}
+    pris = np.zeros(possede.shape, bool)
+    pris[dans] = ~np.isnan(mos[l[dans], c[dans]])
+    return sorted(noms, key=S["maitres"].index) + (["base"] if (possede & ~np.isnan(g) & ~pris).any() else [])
+
+
+def indexer(monde, preparees):
+    """Écrit tuiles/index.json (format 2) : toutes les tuiles de la fiche du monde dont la grille existe."""
+    entrees = {}
+    for zone in monde["zones"]:
+        S = preparees[zone["nom"]]
+        for z in (9, 11, 13, 15):
+            for x, y in zone[f"tuiles_{z}"]:
+                d = dossier(z, x, y)
+                if (z, x, y) in entrees or not (d / "altitude.json").exists():
+                    continue
+                fichiers = sorted(f.name for f in d.iterdir())
+                entrees[(z, x, y)] = {"z": z, "x": x, "y": y, "coins": coins(z, x, y),
+                                      "fichiers": [f for f in GLB[:1] if f in fichiers] + [f for f in fichiers
+                                                                                           if f != GLB[0]],
+                                      "source": source(S, z, x, y)}
+    tuiles = [entrees[t] for t in sorted(entrees, key=lambda t: (t[0], t[2], t[1]))]
+    (SORTIE / "index.json").write_bytes(gen.texte({"format": 2, "tuiles": tuiles}))
+    return tuiles
+
+
+def lire_glb(chemin):
+    """{nom: (sommets (Est, Nord, haut), triangles)} des nœuds à maillage d'un .glb (generer.lire_glb, triangles en plus)."""
+    gen.lire_glb(chemin)   # .glb entier, aucun nœud déplacé
+    octets = chemin.read_bytes()
+    taille = struct.unpack_from("<I", octets, 12)[0]
+    gltf, binaire, sortie = json.loads(octets[20:20 + taille]), octets[20 + taille + 8:], {}
+    for noeud in gltf["nodes"]:
+        if "mesh" in noeud:
+            ps, ts, r = [], [], 0
+            for q in gltf["meshes"][noeud["mesh"]]["primitives"]:
+                ps.append(gen.tableau(gltf, binaire, q["attributes"]["POSITION"]).astype(float))
+                ts.append(gen.tableau(gltf, binaire, q["indices"]).astype(int).reshape(-1, 3) + r)
+                r += len(ps[-1])
+            p = np.concatenate(ps)
+            sortie[noeud["name"]] = (np.column_stack([p[:, 0], -p[:, 2], p[:, 1]]), np.concatenate(ts))
+    return sortie
+
+
+def apparies(a, b, tolerance):
+    """Pour chaque point de a (n × 3), vrai s'il a un point de b à moins de `tolerance` en plan et en cote."""
+    if not len(a) or not len(b):
+        return np.zeros(len(a), bool)
+    qa, qb = shapely.STRtree(shapely.points(b[:, :2])).query(shapely.points(a[:, :2]), predicate="dwithin",
+                                                            distance=tolerance)
+    ok = np.zeros(len(a), bool)
+    ok[qa[np.abs(a[qa, 2] - b[qb, 2]) <= tolerance]] = True
+    return ok
+
+
+def controler_terrain(S, tuiles):
+    """Sommets à leur nœud et à sa cote (ou au ZH, coupe de bisect_plane), faces sur les mailles du masque, bords
+    communs de deux voisines du même niveau identiques."""
+    lus, pire, bas, poids = {}, 0.0, 0, {}
+    for t in tuiles:
+        if not (dossier(*t) / "terrain.glb").exists():
+            continue
+        z, pas = t[0], PAS[t[0]]
+        N, masque, i0, j0, abaisse = noeuds(S, *t)
+        (p, tri), = lire_glb(dossier(*t) / "terrain.glb").values()
+        monde = p + (*pyramide.coin_sud_ouest(*t), 0.0)
+        u, v = monde[:, 0] / pas - 0.5 - i0, monde[:, 1] / pas - 0.5 - j0   # indices de nœud, fractionnaires
+        # en plan : 1 mm, plus le pas des flottants du .glb (float32 : 3,9 mm à 51 km du coin, niveau 9)
+        tol = 1e-3 + float(np.spacing(np.float32(np.abs(p[:, :2]).max())))
+        sur = (np.abs(u - np.round(u)) * pas < tol) & (np.abs(v - np.round(v)) * pas < tol)
+        cote = N[1:-1, 1:-1][np.round(v[sur]).astype(int), np.round(u[sur]).astype(int)]
+        assert not np.isnan(cote).any(), (t, "sommet sur un nœud sans cote")
+        coupe = ~sur | (np.abs(p[:, 2] - S["zh"]) < 1e-5)   # coupe au ZH, parfois au droit d'un nœud non gardé
+        ecart = max(np.abs(p[sur & ~coupe, 2] - cote[~coupe[sur]]).max(), np.abs(p[coupe, 2] - S["zh"]).max(initial=0.0))
+        assert (np.abs(cote[coupe[sur]] - S["zh"]) <= 0.1 + 1e-3).all(), (t, "coupe au ZH loin de la cote du nœud")
+        assert ecart < 1e-3, (t, "sommet hors de la cote de la grille", ecart)
+        gu, gv = np.floor(u[tri].mean(axis=1)).astype(int), np.floor(v[tri].mean(axis=1)).astype(int)
+        assert ((gu >= 0) & (gu < masque.shape[1]) & (gv >= 0) & (gv < masque.shape[0])).all()
+        assert masque[gv, gu].all(), (t, "face sur une maille hors du masque (NaN ou à la voisine)")
+        pire = max(pire, ecart)
+        bas += int(abaisse[1:-1, 1:-1][np.round(v[sur]).astype(int), np.round(u[sur]).astype(int)].sum())
+        lus[t] = (monde, masque, i0, j0, u + i0, v + j0, tol / pas, tol - 1e-3)
+        poids[t] = len(tri)
+    print(f"controle : terrain de {len(lus)} tuiles, sommets des noeuds a la cote de la grille, ceux de la coupe "
+          f"au ZH : ecart max {pire * 1000:.3f} mm ; {bas} sommets sous une dalle (generer.sol) ; aucune face hors "
+          "des mailles du masque")
+    paires = 0
+    for (z, x, y) in lus:
+        for dx, dy in ((1, 0), (0, 1)):
+            b = (z, x + dx, y + dy)
+            if b not in lus:
+                continue
+            pa, pb = commun(lus[(z, x, y)], lus[b])
+            tol = 1e-3 + lus[(z, x, y)][7] + lus[b][7]   # 1 mm et les deux arrondis float32
+            assert len(pa) and len(pa) == len(pb) and apparies(pa, pb, tol).all() and apparies(pb, pa, tol).all(), \
+                ((z, x, y), b, len(pa), len(pb))
+            paires += 1
+            print(f"controle : bord commun {z}/{x}/{y} - {b[0]}/{b[1]}/{b[2]} : {len(pa)} sommets identiques des deux "
+                  f"cotes (tolerance {tol * 1000:.2f} mm)")
+    return poids, paires
+
+
+def commun(a, b):
+    """Sommets de deux tuiles voisines posés sur leur bord commun : arêtes du réseau entre une maille de l'une et une
+    maille de l'autre, et leurs nœuds."""
+    def mailles(t):
+        _, masque, i0, j0, _, _, _, _ = t
+        jj, ii = np.nonzero(masque)
+        return set(zip((ii + i0).tolist(), (jj + j0).tolist()))
+    ma, mb = mailles(a), mailles(b)
+    aretes, noeuds_ = set(), set()
+    for gi, gj in ma:   # arête d'une maille de a avec la maille voisine de b : (nœud de départ, sens)
+        for (di, dj), arete in (((1, 0), (gi + 1, gj, "v")), ((-1, 0), (gi, gj, "v")),
+                                ((0, 1), (gi, gj + 1, "h")), ((0, -1), (gi, gj, "h"))):
+            if (gi + di, gj + dj) in mb:
+                aretes.add(arete)
+                noeuds_ |= {arete[:2], (arete[0] + (arete[2] == "h"), arete[1] + (arete[2] == "v"))}
+
+    def sur_bord(t):
+        monde, _, _, _, U, V, tol, _ = t
+        ru, rv = np.round(U), np.round(V)
+        eu, ev = np.abs(U - ru) < tol, np.abs(V - rv) < tol
+        garde = [(eu[k] and ev[k] and (int(ru[k]), int(rv[k])) in noeuds_)
+                 or (ev[k] and not eu[k] and (int(np.floor(U[k])), int(rv[k]), "h") in aretes)
+                 or (eu[k] and not ev[k] and (int(ru[k]), int(np.floor(V[k])), "v") in aretes) for k in range(len(U))]
+        return np.unique(np.round(monde[garde], 4), axis=0)
+    return sur_bord(a), sur_bord(b)
+
+
+def mesure(g):
+    """Longueur d'une ligne, aire d'une surface, 1 pour un point."""
+    return {0: 1.0, 1: g.length, 2: g.area}[int(shapely.get_dimensions(g))]
+
+
+def controler_ouvrages(S, tuiles):
+    """Chaque id_monde construit une fois ; morceaux sommés égaux à l'objet ; Le Havre et Port 2000 : sommets à la
+    place de l'ancien découpage (Pytheas, monde/<zone>/tuiles/1000, lus en place), tous les objets en écart listés."""
+    polys = {t: emprise(*t) for t in tuiles if t[0] in (13, 15)}
+    if not polys:
+        return
+    union = shapely.union_all(list(polys.values()))
+    ecartes = {e for _, e in S["doublons"]}
+    neufs, prevus = {}, {}
+    for t in polys:
+        noms = set()
+        for f in GLB[1:]:
+            if (dossier(*t) / f).exists():
+                for nom, (p, _) in lire_glb(dossier(*t) / f).items():
+                    if not nom.endswith("-colonly"):
+                        neufs.setdefault(nom, []).append((p + (*pyramide.coin_sud_ouest(*t), 0.0), polys[t]))
+                        noms.add(nom)
+        attendus = {o[1] for o, _ in entites(S, *t)}
+        assert noms == attendus, (t, sorted(noms ^ attendus))
+        for o, m in entites(S, *t):
+            prevus.setdefault((o[1], id(o[4])), [o[4], 0.0])[1] += mesure(m)
+    assert not ecartes & set(neufs), "doublon construit"
+    pire = 0.0
+    for (id_monde, _), (g, somme) in prevus.items():
+        attendu = mesure(g.intersection(union)) if shapely.get_dimensions(g) else 1.0
+        pire = max(pire, abs(somme - attendu))
+        assert abs(somme - attendu) < 1e-4, (id_monde, somme, attendu)
+    print(f"controle : {len(neufs)} id_monde dans les tuiles de 15 et de 13, ceux de leurs morceaux et eux seuls dans chaque "
+          f"tuile, aucun des {len(S['doublons'])} doublons construit ; {len(prevus)} pieces coupees : longueurs et aires "
+          f"des morceaux sommees egales a la piece dans les tuiles a {pire:.2e} pres (m ou m2), points une fois")
+    anciens = {}
+    for zone in ("le_havre", "port_2000"):
+        for d in sorted((ANCIEN / zone / "tuiles" / "1000").iterdir()):
+            i, j = map(int, d.name.split("_"))
+            for f in GLB[1:]:
+                if (d / f).exists():
+                    for nom, (p, _) in lire_glb(d / f).items():
+                        if not nom.endswith("-colonly"):
+                            anciens.setdefault(nom, []).append(p + (i * 1000.0, j * 1000.0, 0.0))
+    dedans, du_maitre = union.buffer(-1e-3), {}
+    for o in S["objets"]:
+        du_maitre.setdefault(o[1], []).append(shapely.get_coordinates(o[4]))
+    compares, sommets, ecarts = 0, 0, []
+    for nom, paquets in sorted(neufs.items()):
+        if nom.split("-")[0] not in ("LHV", "PDM"):
+            continue
+        if nom not in anciens:
+            ecarts.append(f"{nom} : absent de l'ancien decoupage")
+            continue
+        neuf = np.concatenate([p[shapely.distance(shapely.points(p[:, :2]), poly.boundary) > 1e-3]
+                               for p, poly in paquets])   # hors de la coupe d'une tuile
+        ancien = np.concatenate(anciens[nom])
+        # coupe de l'ancien carré de 1 km : sommet sur une ligne du kilomètre qui n'est pas un sommet du maître (un
+        # sommet du maître peut y tomber : PDM-LNDARE-0047 et PDM-SLCONS-0038 à x = 610 000)
+        sommet = shapely.dwithin(shapely.points(ancien[:, :2]), shapely.multipoints(np.concatenate(du_maitre[nom])), 1e-3)
+        coupe = (np.minimum(ancien[:, :2] % 1000.0, 1000.0 - ancien[:, :2] % 1000.0) < 1e-3).any(axis=1) & ~sommet
+        a = apparies(neuf, ancien, 1e-3)   # neuf contre tout l'ancien, coupes comprises
+        ancien = ancien[~coupe & shapely.contains_xy(dedans, ancien[:, 0], ancien[:, 1])]
+        b = apparies(ancien, np.concatenate([p for p, _ in paquets]), 1e-3)
+        if not (a.all() and b.all()):
+            ecarts.append(f"{nom} : {int((~a).sum())} sommets neufs sans ancien {np.round(neuf[~a][:2], 3).tolist()}, "
+                          f"{int((~b).sum())} anciens sans neuf {np.round(ancien[~b][:2], 3).tolist()}")
+        compares, sommets = compares + 1, sommets + len(neuf) + len(ancien)
+    for e in ecarts:
+        print("  ecart a l'ancien decoupage :", e)
+    assert not ecarts, f"{len(ecarts)} ouvrages en ecart a l'ancien decoupage"
+    print(f"controle : {compares} ouvrages de Le Havre et Port 2000 a la place de l'ancien decoupage au mm "
+          f"({sommets} sommets apparies dans les deux sens, coupes de tuile exclues)")
+
+
+def controler_index(tuiles_index):
+    vues = [(t["z"], t["x"], t["y"]) for t in tuiles_index]
+    assert len(vues) == len(set(vues)) and vues == sorted(vues, key=lambda t: (t[0], t[2], t[1]))
+    for t in tuiles_index:
+        d = dossier(t["z"], t["x"], t["y"])
+        presents = sorted(f.name for f in d.iterdir())
+        assert d.is_dir() and sorted(t["fichiers"]) == presents and t["source"], t
+        assert t["fichiers"][0] == "terrain.glb" or "terrain.glb" not in presents, t
+        c, n = pyramide.contour(t["z"], t["x"], t["y"]), 1 << (pyramide.Z_FIN - t["z"])
+        assert t["coins"] == [[round(float(v), 3) for v in c[k * n]] for k in range(4)], t
+        assert t["coins"][0] == list(pyramide.coin_sud_ouest(t["z"], t["x"], t["y"])), t
+    print(f"controle : index, {len(vues)} tuiles une fois, triees par z, y, x ; dossier present, fichiers = ceux du "
+          "dossier (terrain.glb d'abord), source non vide, coins recalcules par pyramide.contour egaux au mm")
+
+
+def empreintes(tuiles):
+    return {f"{'/'.join(map(str, t))}/{f}": hashlib.sha256((dossier(*t) / f).read_bytes()).hexdigest()
+            for t in tuiles for f in GLB if (dossier(*t) / f).exists()} | {
+        "index.json": hashlib.sha256((SORTIE / "index.json").read_bytes()).hexdigest()}
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--tuile", action="append", default=[], help="z/x/y (répétable) : ces tuiles seules, puis l'index")
+    ap.add_argument("--controle", action="store_true", help="deux passes (mêmes SHA-256), puis contrôles par assert")
+    a = ap.parse_args()
+    demandees = {tuple(int(v) for v in t.split("/")) for t in a.tuile}
+    monde = pyramide.lire_monde()
+    listees = {(n, x, y): zone["nom"] for zone in monde["zones"] for n in (15, 13, 11, 9) for x, y in zone[f"tuiles_{n}"]}
+    assert not demandees - set(listees), f"tuiles hors de la fiche du monde : {sorted(demandees - set(listees))}"
+    sans = sorted(t for t in demandees if grille(*t) is None)
+    assert not sans, f"tuiles sans grille (grilles.py d'abord) : {sans}"
+    preparees, faites, t0 = {}, [], time.perf_counter()
+    for zone in monde["zones"]:
+        tuiles = sorted((t for t, nom in listees.items() if nom == zone["nom"] and (not demandees or t in demandees)
+                         and grille(*t) is not None), key=lambda t: (t[0], t[2], t[1]))
+        t1 = time.perf_counter()
+        S = preparees[zone["nom"]] = preparer(zone, monde)
+        print(f"zone {zone['nom']} : sources preparees en {time.perf_counter() - t1:.1f} s ; maitres {S['maitres']}, "
+              f"{len(S['objets'])} pieces a construire, doublons {S['doublons'] or 'aucun'}")
+        couverts = shapely.union_all([shapely.Polygon(pyramide.contour(n, x, y)) for n in (15, 13)
+                                      for x, y in zone[f"tuiles_{n}"] if ecrite(n, x, y)])
+        dehors = sorted({o[1] for o in S["objets"] if not o[4].difference(couverts).is_empty})
+        print(f"  hors des tuiles de 15 et de 13 ecrites, non construits en tout ou partie : {len(dehors)} {dehors}")
+        print(f"  {len(tuiles)} tuiles a construire, Blender :")
+        bilan = construire(S, tuiles)
+        print(f"  Blender : {sum(bilan.values()):.0f} s pour {len(bilan)} tuiles ; tuiles d'eau (grille seule) : "
+              f"{sorted(set(tuiles) - set(bilan))}")
+        faites.append((S, tuiles, bilan))
+    index = indexer(monde, preparees)
+    print(f"index : {len(index)} tuiles ; en tout {time.perf_counter() - t0:.0f} s")
+    for S, tuiles, bilan in faites:
+        for t in tuiles:
+            octets = {f: (dossier(*t) / f).stat().st_size for f in GLB if (dossier(*t) / f).exists()}
+            tri = {f: sum(len(v[1]) for v in lire_glb(dossier(*t) / f).values()) for f in octets}
+            print(f"  {'/'.join(map(str, t))} : " + (", ".join(f"{f} {tri[f]} triangles {octets[f]} octets"
+                                                               for f in octets) or "grille seule"))
+    if a.controle:
+        premiere = empreintes([t for _, tuiles, _ in faites for t in tuiles])
+        for S, tuiles, _ in faites:
+            construire(S, tuiles)
+        indexer(monde, preparees)
+        assert empreintes([t for _, tuiles, _ in faites for t in tuiles]) == premiere, "deux passes, octets differents"
+        print(f"controle : deux passes, memes SHA-256 sur {len(premiere)} fichiers")
+        controler_index(index)
+        for S, tuiles, _ in faites:
+            controler_terrain(S, tuiles)
+            controler_ouvrages(S, tuiles)
+
+
+if __name__ == "__main__":
+    main()

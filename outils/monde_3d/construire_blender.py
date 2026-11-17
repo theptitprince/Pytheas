@@ -6,7 +6,8 @@
 Pour chaque tuile décrite par zone.json : `terrain.glb` depuis les nœuds du terrain (sol.bin, maillage adaptatif),
 `ouvrages.glb` et `flottants.glb` (pontons, cotés depuis leur flottaison) depuis les pièces de maitre.geojson. Puis
 les vues de contrôle, rendues depuis les .glb relus. Avec `--balisage` après <zone.json> (donnees_moteur.py) : les
-vues seulement, refaites avec les modèles de la banque posés d'après le balisage.json livré.
+vues seulement, refaites avec les modèles de la banque posés d'après le balisage.json livré. Lancé par monde.py
+(pyramide de tuiles) : chaque tuile porte son nom, sa sortie, son pas, ses nœuds et son masque ; pas de vues.
 Deux tuiles voisines ont au bord commun les mêmes sommets et les mêmes normales : ni jour ni couture d'éclairage.
 Repères (§ 7.3.3) : ici X = Est, Y = Nord, Z = haut, en mètres depuis le coin sud-ouest de la tuile, cotes sur le
 niveau moyen ; l'export glTF « +Y up » en fait X = Est, Y = haut, −Z = Nord.
@@ -24,7 +25,7 @@ from pathlib import Path
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import delaunay_2d_cdt, tessellate_polygon
 
@@ -100,19 +101,31 @@ def retenir_bord(z, garde, a: int, b: int) -> None:
             retenir_bord(z, garde, k, b)
 
 
-def terrain(marge: np.ndarray, pas: float, zh: float) -> tuple[float, int]:
+def terrain(marge: np.ndarray, pas: float, zh: float, masque=None, origine=(0.0, 0.0)) -> tuple[float, int]:
     """Crée l'objet « terrain » depuis les nœuds de la tuile (ligne 0 au Sud, entourés d'un rang de nœuds des
     voisines) en maillage adaptatif, par insertion gloutonne : triangulation de Delaunay des nœuds gardés, mesure de
     son écart à tous les nœuds, ajout des pires, jusqu'à tenir la tolérance partout. Les bords, fixés d'avance, ne
-    reçoivent rien. Rend l'écart maximal restant et le nombre de nœuds gardés."""
+    reçoivent rien. Rend l'écart maximal restant et le nombre de nœuds gardés.
+    Monde en pyramide (monde.py) : `masque` (lignes - 1 × colonnes - 1 des nœuds) dit les mailles entre nœuds à
+    construire ; tout nœud au bord du masque est gardé, ce sont ceux de la voisine (une arête de maille entre deux
+    nœuds gardés est de Delaunay : rien ne la traverse) ; seules les faces dont le centre de gravité tombe sur une
+    maille du masque restent ; `origine` : place du nœud (0, 0) dans le repère de la tuile."""
     z = marge[1:-1, 1:-1]
     n = len(z)
     garde = np.zeros(z.shape, bool)
-    for cotes, retenus in ((z[0], garde[0]), (z[-1], garde[-1]), (z[:, 0], garde[:, 0]), (z[:, -1], garde[:, -1])):
-        retenus[[0, -1]] = True
-        retenir_bord(cotes, retenus, 0, n - 1)
-    interieur = [(c * pas, l * pas, 1000.0) for l in range(1, n - 1) for c in range(1, n - 1)]   # au-dessus de tout
-    m = -(-n // PAVE) * PAVE
+    if masque is None:
+        for cotes, retenus in ((z[0], garde[0]), (z[-1], garde[-1]), (z[:, 0], garde[:, 0]), (z[:, -1], garde[:, -1])):
+            retenus[[0, -1]] = True
+            retenir_bord(cotes, retenus, 0, n - 1)
+        mesures = np.zeros(z.shape, bool)
+        mesures[1:-1, 1:-1] = True
+    else:
+        q = np.pad(masque, 1)
+        autour = np.stack([q[:-1, :-1], q[1:, :-1], q[:-1, 1:], q[1:, 1:]])   # les quatre mailles de chaque nœud
+        mesures = autour.all(axis=0)
+        garde = autour.any(axis=0) & ~mesures
+    interieur = [(c * pas, l * pas, 1000.0) for l, c in np.argwhere(mesures).tolist()]   # au-dessus de tout
+    m = [-(-k // PAVE) * PAVE for k in z.shape]
     while True:
         l, c = np.nonzero(garde)
         plan = delaunay_2d_cdt([Vector(p) for p in zip((c * pas).tolist(), (l * pas).tolist())], [], [], 0, 1e-6)
@@ -120,16 +133,19 @@ def terrain(marge: np.ndarray, pas: float, zh: float) -> tuple[float, int]:
         triangles = vers_le_haut(sommets, plan[2])
         arbre = BVHTree.FromPolygons(sommets, triangles)
         touches = [arbre.ray_cast(depart, (0.0, 0.0, -1.0))[0] for depart in interieur]
-        erreur = np.zeros((m, m))
-        erreur[1:n - 1, 1:n - 1] = np.abs(np.array([t.z if t else np.nan for t in touches]).reshape(n - 2, n - 2)
-                                          - z[1:-1, 1:-1])
+        erreur = np.zeros(m)
+        erreur[:z.shape[0], :z.shape[1]][mesures] = np.abs(np.array([t.z if t else np.nan for t in touches]) - z[mesures])
         erreur[np.isnan(erreur)] = 0.0   # rayon passé entre deux triangles : nœud non mesuré à cette passe
-        paves = erreur.reshape(m // PAVE, PAVE, m // PAVE, PAVE).transpose(0, 2, 1, 3).reshape(m // PAVE, m // PAVE, -1)
+        paves = erreur.reshape(m[0] // PAVE, PAVE, m[1] // PAVE, PAVE).transpose(0, 2, 1, 3).reshape(
+            m[0] // PAVE, m[1] // PAVE, -1)
         pire = paves.argmax(axis=2)
         l, c = np.nonzero(paves.max(axis=2) > TOLERANCE)
         if not len(l):
             break
         garde[l * PAVE + pire[l, c] // PAVE, c * PAVE + pire[l, c] % PAVE] = True
+    if masque is not None:   # maille d'une face : centre de gravité, en indices de nœuds entiers (sans arrondi)
+        noeud = [(round(p.y / pas), round(p.x / pas)) for p in plan[0]]
+        triangles = [f for f in triangles if masque[sum(noeud[k][0] for k in f) // 3, sum(noeud[k][1] for k in f) // 3]]
     # fond : sous le zéro hydrographique, toujours immergé ; terrain émergé : le reste, estran compris. Le maillage
     # est recoupé à cette cote pour que la limite des deux matériaux soit la laisse de plus basse mer.
     maillage = objet("terrain", sommets, triangles, ["terrain_emerge", "fond"]).data
@@ -143,15 +159,19 @@ def terrain(marge: np.ndarray, pas: float, zh: float) -> tuple[float, int]:
     coupe.free()
     # Normales tirées des pentes du MNT, nœuds des voisines compris, et interpolées au sommet : les mêmes des deux
     # côtés d'un bord de tuile, donc pas de couture d'éclairage.
-    pentes = ((marge[1:-1, 2:] - marge[1:-1, :-2]) / (2 * pas), (marge[2:, 1:-1] - marge[:-2, 1:-1]) / (2 * pas))
+    # Pente inconnue (nœud voisin hors du monde, NaN) : nulle.
+    pentes = [np.nan_to_num(g) for g in ((marge[1:-1, 2:] - marge[1:-1, :-2]) / (2 * pas),
+                                         (marge[2:, 1:-1] - marge[:-2, 1:-1]) / (2 * pas))]
     x, y = np.array([s.co[:2] for s in maillage.vertices]).T / pas
-    c, l = np.minimum(x.astype(int), n - 2), np.minimum(y.astype(int), n - 2)
+    c, l = np.minimum(x.astype(int), z.shape[1] - 2), np.minimum(y.astype(int), z.shape[0] - 2)
     u, v = x - c, y - l
     px, py = (g[l, c] * (1 - u) * (1 - v) + g[l, c + 1] * u * (1 - v) + g[l + 1, c] * (1 - u) * v
               + g[l + 1, c + 1] * u * v for g in pentes)
     normales = np.column_stack([-px, -py, np.ones(len(px))])
     maillage.normals_split_custom_set_from_vertices(
         (normales / np.linalg.norm(normales, axis=1, keepdims=True)).tolist())
+    if masque is not None:
+        maillage.transform(Matrix.Translation((*origine, 0.0)))
     return float(erreur.max()), len(sommets)
 
 
@@ -294,16 +314,21 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     description, *options = sys.argv[sys.argv.index("--") + 1:]
     zone = json.loads(Path(description).read_text(encoding="utf-8"))
-    COTE = zone["cote_m"]
+    COTE = zone.get("cote_m")
     COULEURS.update({nom: tuple(c) for nom, c in zone.get("couleurs", {}).items()})
-    entree, n = Path(description).parent, round(zone["cote_m"] / zone["pas_m"])
+    entree = Path(description).parent
     for tuile in () if options else zone["tuiles"]:
-        nom = f"{tuile['i']}_{tuile['j']}"
-        sortie = Path(zone["sortie"]) / nom
+        # monde.py : chaque tuile dit son nom, sa sortie, son pas, la forme de ses nœuds et son origine
+        nom = tuile["nom"] if "nom" in tuile else f"{tuile['i']}_{tuile['j']}"
+        sortie = Path(tuile["sortie"]) if "sortie" in tuile else Path(zone["sortie"]) / nom
+        pas = tuile["pas_m"] if "pas_m" in tuile else zone["pas_m"]
+        forme = tuile.get("forme", [round(zone.get("cote_m", 0) / pas) + 3] * 2)
         bpy.ops.wm.read_factory_settings(use_empty=True)
         SOL = entree / nom / "sol.png" if (entree / nom / "sol.png").exists() else None
-        marge = np.fromfile(entree / nom / "sol.bin", "<f4").reshape(n + 3, n + 3)
-        ecart, gardes = terrain(marge, zone["pas_m"], zone["zh"])
+        marge = np.fromfile(entree / nom / "sol.bin", "<f4").reshape(forme)
+        masque = (np.fromfile(entree / nom / "masque.bin", "u1").reshape(forme[0] - 3, forme[1] - 3).astype(bool)
+                  if "forme" in tuile else None)
+        ecart, gardes = terrain(marge, pas, zone["zh"], masque, tuile.get("origine", (0.0, 0.0)))
         exporter(sortie / "terrain.glb")
         entites = json.loads((entree / nom / "maitre.geojson").read_text(encoding="utf-8"))["features"]
         for fichier, flottant in (("ouvrages.glb", False), ("flottants.glb", True)):
@@ -312,11 +337,12 @@ def main() -> None:
                 bpy.ops.wm.read_factory_settings(use_empty=True)
                 ouvrages(pieces)
                 exporter(sortie / fichier)
-        print(f">> {nom} : terrain sur {gardes} nœuds gardés de {(n + 1) ** 2}, écart max {ecart:.3f} m ; "
-              f"{len({e['properties']['id_monde'] for e in entites})} ouvrages")
+        print(f">> {nom} : terrain sur {gardes} nœuds gardés de {(forme[0] - 2) * (forme[1] - 2)}, écart max "
+              f"{ecart:.3f} m ; {len({e['properties']['id_monde'] for e in entites})} ouvrages")
     SOL = None
-    vues(zone, "--balisage" in options)
-    print(f">> vues de contrôle : {zone['apercus']}")
+    if "apercus" in zone:   # monde.py : pas de vues
+        vues(zone, "--balisage" in options)
+        print(f">> vues de contrôle : {zone['apercus']}")
 
 
 main()
