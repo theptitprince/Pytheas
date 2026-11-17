@@ -204,6 +204,7 @@ PAS_ECART_QUAI = 0.01      # m ; ESTIME : résolution de la recherche, sans port
 # m ; ESTIME : tolérance numérique, sans portée nautique (écrasement d'arrondi mesuré : 1,3·10⁻¹⁰ m contre une face
 # alignée sur celle du quai)
 TOLERANCE_FACE = 1e-3
+ECART_QUAI_MAX = 5.0       # m ; valeur d'ETDEL du 17/11/2026 : écart maximal entre un navire à quai et la face
 
 _modules_desactives: tuple[str, ...] = ()
 
@@ -1153,11 +1154,11 @@ def accoster(zone: Zone, obstacles: Any, donnees: Mapping[str, Any], n: float, e
       de la zone à distance égale) ;
     - cap : celui de la face ou son opposé, le plus proche du cap posé (le bord en découle) ;
     - milieu : pied de la perpendiculaire sur la droite de la face, puis B/2 vers l'eau (le flanc sur la face), écarté
-      au plus juste : le plus petit écart, par pas de PAS_ECART_QUAI, au plus B, où le contour ne pénètre aucune autre
+      au plus juste : le plus petit écart, par pas de PAS_ECART_QUAI, au plus ECART_QUAI_MAX, où le contour ne pénètre aucune autre
       face ni défense de plus de TOLERANCE_FACE (quai en ligne brisée) et que `controler_position` admet (la grille du
       fond déborde parfois le trait du quai).
     ErreurBibliotheque (motif) : aucune face à moins de B ; défense pénétrée flanc sur la face (quai à défenses, jalon
-    Amarrage) ; aucun écart admis jusqu'à B (dernier motif : terre, échouage, emprise, coin rentrant…)."""
+    Amarrage) ; aucun écart admis jusqu'à ECART_QUAI_MAX (dernier motif : terre, échouage, emprise, coin rentrant…)."""
     contour = contour_coque(dict(donnees))
     longueur, largeur, x_milieu = dimensions_contour(dict(donnees))
     rayon = 0.5 * longueur + abs(x_milieu) + largeur
@@ -1183,7 +1184,7 @@ def accoster(zone: Zone, obstacles: Any, donnees: Mapping[str, Any], n: float, e
     voisins = [o for o in (obstacles.proches(pied_n, pied_e, rayon + largeur) if obstacles else ())
                if o is not face and o.genre in (OUVRAGE, DEFENSE)]
     refus = ""
-    for k in range(int(largeur / PAS_ECART_QUAI) + 1):
+    for k in range(int(ECART_QUAI_MAX / PAS_ECART_QUAI) + 1):
         decalage = 0.5 * largeur + k * PAS_ECART_QUAI
         n_quai, e_quai = pied_n + decalage * nu_n, pied_e + decalage * nu_e
         collee = points_plan(contour, n_quai, e_quai, cap)
@@ -1202,8 +1203,8 @@ def accoster(zone: Zone, obstacles: Any, donnees: Mapping[str, Any], n: float, e
             return n_quai, e_quai, cap
         except ErreurBibliotheque as erreur:
             refus = str(erreur).removeprefix(f"{lieu} : ")
-    raise ErreurBibliotheque(f"{lieu} : à quai : aucune position admise à moins d'une largeur ({largeur:.1f} m) "
-                             f"de la face « {face.nom} » ({refus})")
+    raise ErreurBibliotheque(f"{lieu} : à quai : aucune position admise à moins de {ECART_QUAI_MAX:.0f} m (écart "
+                             f"maximal) de la face « {face.nom} » ({refus})")
 
 
 def _distance_point_segment(p: tuple[float, float], a: tuple[float, float], b: tuple[float, float]) -> float:
