@@ -1,0 +1,123 @@
+# ETDEL © 2026 — fiche de la base de la baie de Seine (docs/30_monde.md, § 7.5.1 ; tâche monde_base_terre_mer)
+# Base « basique » de la fenêtre de démarrage, générée automatiquement depuis les sources : elle ignore les ports
+# (§ 7.5.1), trait de côte OSM tel quel, en côte naturelle, aucun ouvrage. Pas de [niveaux] : le ZH et la PM du
+# coefficient 95 varient de 1 m dans la fenêtre ; la base lira les surfaces maree/ZH.f32 et maree/PM95.f32. Tables de
+# l'étape terre/mer (outils/monde_socle/base_terre.py) ; celles des étapes suivantes viendront avec elles.
+
+[zone]
+code = "BASE"   # identifiants BASE-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, baie de Seine"
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre : tuiles
+# i = 567 à 633, j = 444 à 501.
+x_min = 567000
+x_max = 634000
+y_min = 444000
+y_max = 502000
+# Limite de la base : la fenêtre [fenetre_demarrage] de config/region_manche.toml, sens horaire depuis le Nord-Ouest.
+# Méridiens droits en Lambert Manche (deux sommets), parallèles (des arcs) densifiés tous les 0,5' de longitude :
+# flèche sous le centimètre. Calculée et contrôlée par outils/monde_socle/base_terre.py, qui donne ce tableau quand il
+# en diffère.
+contour = [
+    [567252.07, 500418.09], [567852.51, 500425.59], [568452.94, 500433.16], [569053.37, 500440.79],
+    [569653.80, 500448.49], [570254.23, 500456.25], [570854.66, 500464.09], [571455.09, 500471.98],
+    [572055.52, 500479.95], [572655.94, 500487.98], [573256.37, 500496.08], [573856.80, 500504.25],
+    [574457.22, 500512.48], [575057.64, 500520.78], [575658.06, 500529.14], [576258.49, 500537.58],
+    [576858.91, 500546.08], [577459.33, 500554.64], [578059.74, 500563.27], [578660.16, 500571.97],
+    [579260.58, 500580.74], [579860.99, 500589.57], [580461.41, 500598.47], [581061.82, 500607.44],
+    [581662.23, 500616.47], [582262.65, 500625.57], [582863.06, 500634.73], [583463.46, 500643.96],
+    [584063.87, 500653.26], [584664.28, 500662.63], [585264.69, 500672.06], [585865.09, 500681.56],
+    [586465.50, 500691.12], [587065.90, 500700.76], [587666.30, 500710.46], [588266.70, 500720.22],
+    [588867.10, 500730.05], [589467.50, 500739.95], [590067.90, 500749.92], [590668.30, 500759.95],
+    [591268.69, 500770.05], [591869.09, 500780.21], [592469.48, 500790.44], [593069.87, 500800.74],
+    [593670.26, 500811.11], [594270.65, 500821.54], [594871.04, 500832.04], [595471.43, 500842.60],
+    [596071.81, 500853.24], [596672.20, 500863.93], [597272.58, 500874.70], [597872.97, 500885.53],
+    [598473.35, 500896.43], [599073.73, 500907.39], [599674.11, 500918.43], [600274.48, 500929.52],
+    [600874.86, 500940.69], [601475.24, 500951.92], [602075.61, 500963.22], [602675.98, 500974.59],
+    [603276.36, 500986.02], [603876.73, 500997.51], [604477.09, 501009.08], [605077.46, 501020.71],
+    [605677.83, 501032.41], [606278.19, 501044.17], [606878.56, 501056.01], [607478.92, 501067.90],
+    [608079.28, 501079.87], [608679.64, 501091.90], [609280.00, 501104.00], [609880.36, 501116.16],
+    [610480.71, 501128.39], [611081.07, 501140.69], [611681.42, 501153.06], [612281.77, 501165.49],
+    [612882.12, 501177.99], [613482.47, 501190.55], [614082.82, 501203.18], [614683.16, 501215.88],
+    [615283.51, 501228.65], [615883.85, 501241.48], [616484.19, 501254.37], [617084.54, 501267.34],
+    [617684.87, 501280.37], [618285.21, 501293.47], [618885.55, 501306.63], [619485.88, 501319.86],
+    [620086.22, 501333.16], [620686.55, 501346.53], [621286.88, 501359.96], [621887.21, 501373.45],
+    [622487.53, 501387.02], [623087.86, 501400.65], [623688.18, 501414.35], [624288.51, 501428.11],
+    [624888.83, 501441.94], [625489.15, 501455.84], [626089.46, 501469.80], [626689.78, 501483.83],
+    [627290.10, 501497.93], [627890.41, 501512.10], [628490.72, 501526.33], [629091.03, 501540.62],
+    [629691.34, 501554.99], [630291.65, 501569.42], [630891.95, 501583.92], [631492.26, 501598.48],
+    [632092.56, 501613.11], [633450.41, 446026.37], [632843.94, 446011.59], [632237.46, 445996.88],
+    [631630.98, 445982.23], [631024.51, 445967.65], [630418.03, 445953.14], [629811.55, 445938.69],
+    [629205.06, 445924.32], [628598.58, 445910.01], [627992.09, 445895.76], [627385.61, 445881.59],
+    [626779.12, 445867.48], [626172.63, 445853.44], [625566.13, 445839.47], [624959.64, 445825.56],
+    [624353.15, 445811.72], [623746.65, 445797.95], [623140.15, 445784.25], [622533.65, 445770.61],
+    [621927.15, 445757.04], [621320.65, 445743.54], [620714.14, 445730.11], [620107.64, 445716.74],
+    [619501.13, 445703.44], [618894.62, 445690.21], [618288.11, 445677.04], [617681.60, 445663.95],
+    [617075.09, 445650.92], [616468.57, 445637.95], [615862.05, 445625.06], [615255.54, 445612.23],
+    [614649.02, 445599.47], [614042.50, 445586.77], [613435.98, 445574.15], [612829.45, 445561.59],
+    [612222.93, 445549.10], [611616.40, 445536.67], [611009.88, 445524.31], [610403.35, 445512.02],
+    [609796.82, 445499.80], [609190.29, 445487.65], [608583.75, 445475.56], [607977.22, 445463.54],
+    [607370.68, 445451.58], [606764.15, 445439.70], [606157.61, 445427.88], [605551.07, 445416.13],
+    [604944.53, 445404.45], [604337.99, 445392.83], [603731.45, 445381.28], [603124.90, 445369.80],
+    [602518.36, 445358.38], [601911.81, 445347.04], [601305.26, 445335.76], [600698.71, 445324.54],
+    [600092.16, 445313.40], [599485.61, 445302.32], [598879.05, 445291.31], [598272.50, 445280.37],
+    [597665.94, 445269.49], [597059.39, 445258.68], [596452.83, 445247.94], [595846.27, 445237.27],
+    [595239.71, 445226.66], [594633.15, 445216.12], [594026.59, 445205.65], [593420.02, 445195.25],
+    [592813.46, 445184.91], [592206.89, 445174.64], [591600.32, 445164.44], [590993.76, 445154.30],
+    [590387.19, 445144.23], [589780.62, 445134.23], [589174.04, 445124.30], [588567.47, 445114.44],
+    [587960.90, 445104.64], [587354.32, 445094.91], [586747.75, 445085.24], [586141.17, 445075.65],
+    [585534.59, 445066.12], [584928.01, 445056.65], [584321.43, 445047.26], [583714.85, 445037.93],
+    [583108.27, 445028.67], [582501.68, 445019.48], [581895.10, 445010.36], [581288.51, 445001.30],
+    [580681.93, 444992.31], [580075.34, 444983.38], [579468.75, 444974.53], [578862.16, 444965.74],
+    [578255.57, 444957.02], [577648.98, 444948.37], [577042.39, 444939.78], [576435.79, 444931.26],
+    [575829.20, 444922.81], [575222.61, 444914.42], [574616.01, 444906.11], [574009.41, 444897.86],
+    [573402.81, 444889.68], [572796.22, 444881.56], [572189.62, 444873.51], [571583.02, 444865.53],
+    [570976.41, 444857.62], [570369.81, 444849.77], [569763.21, 444842.00], [569156.60, 444834.29],
+    [568550.00, 444826.64], [567943.39, 444819.07],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3SEINE.000 ; édition (§ 7.11.3).
+cellule = "SEINE"
+# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 1, jamais publiée, du jour de la première cellule ; la
+# date fixée, deux passes de l'exporteur donnent les mêmes octets.
+edition = 1
+date = 2026-11-15
+
+[apercus]
+# Vues de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base/cellule_u3_<vue>.png) : x_min,
+# y_min, x_max, y_max en mètres Lambert Manche ; la fenêtre entière est cellule_u3.png. Cadrages des aperçus des étapes
+# précédentes (outils/monde_socle/base_terre.py, APERCUS : boîtes en degrés), rectangle des quatre coins convertis.
+estuaire = [600186, 457555, 633152, 473820]
+le_havre_antifer = [599776, 466449, 615535, 495660]
+ouistreham_orne = [573676, 444894, 583958, 451714]
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# SHA-256 du MNT de base (maitres/base/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
+# qui s'arrête s'il en diffère (MNT validé par ETDEL le 15/11/2026).
+empreinte = "af6a04d95599712f3a472080d2a411014a625c287d650e50e2a9f6f1a9bbc29d"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extraits Geofabrik de basse et haute Normandie du 02/11/2026, ODbL 1.0 : trait de côte
+# (natural=coastline, source principale du thème pour la base, § 7.4.1).
+osm = ["telechargements/osm_geofabrik/basse-normandie-261102.osm.pbf",
+       "telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf"]
+date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date des extraits (261102 dans leur nom)
+# Étape du MNT (outils/monde_socle/base_fonds.py) :
+# IGN, RGE ALTI rééchantillonné à 5 m par le WMS de la Géoplateforme, 49 dalles de 10 km, Lambert-93, altitudes
+# NGF-IGN69, −99999 sans donnée, téléchargé le 15/11/2026, Licence Ouverte 2.0 : relief à terre.
+relief = "telechargements/ign_rge_alti/baie_de_seine"
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM), pour ramener le relief au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"

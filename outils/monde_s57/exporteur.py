@@ -53,6 +53,7 @@ from pytheas.commun.geo import geo_vers_monde, monde_vers_geo
 from pytheas.outils import iso8211, lecteur_s57
 from pytheas.outils.catalogue_s57 import CODES_ATTRIBUTS, CODES_CLASSES
 
+from maree.evaluation import surface
 from outils.chemins import BUILD, CONFIG, MAITRES
 from outils.monde_s57 import gabarit
 from outils.monde_s57.derives import (BANDE_PORT, GRILLE, GROUPE_1, PRECISION_MNT, TOLERANCE_POSITION, bandes,
@@ -91,6 +92,11 @@ ACCROCHAGE = 0.002
 # rayon du parallèle sur le cône (5 409 km à 49°45' N, _LM_RHO0 de pytheas.commun.geo) : 0,9 mm pour 200 m,
 # 0,37 m pour 4 km ; retrouvé par monde_vers_geo au milieu d'un segment Est-Ouest.
 PAS_DENSIFICATION = 200.0
+# Sommets d'une arête au plus (topologie), au-delà coupée par un nœud connecté : un enregistrement ISO 8211 ne dépasse
+# pas 99 999 octets (longueur sur 5 chiffres du guide d'enregistrement, ISO/IEC 8211 ; refusé par iso8211), soit
+# 12 499 points SG2D de 8 octets (2 × b24). ESTIME : 2 499 points de marge pour les autres champs de l'enregistrement
+# (une centaine d'octets) et les points de densification (un tous les PAS_DENSIFICATION, 500 km d'arête pour 2 500).
+POINTS_ARETE = 10_000
 # m. ESTIME : un objet du maître hors de la zone à données n'est pas posé sur le bord de la cellule (8 mm de carte).
 MARGE_CADRE = 100.0
 # Équipements, esclaves de la structure qui les porte (UOC, § 12.1.1 et 12.1.2).
@@ -331,8 +337,11 @@ def rassembler(zone: str, donnees, echelle: int, bande: int = BANDE_PORT) -> lis
     # aucun (ses deux coordonnées ne sont celles d'aucun sommet de la zone) : le cadre reste un rectangle.
     for k in (sud, est, nord, ouest):
         en_plan[(cadre == (lon[k], lat[k])).all(axis=1)] = sommets[k]
+    # Un éclat plus étroit que la tolérance de position n'est pas une zone sans données : côté de la zone qui suit déjà un
+    # méridien ou un parallèle (base, § 7.5.1), à quelques millimètres du cadre densifié.
     for vide in shapely.get_parts(shapely.difference(shapely.Polygon(en_plan), donnees, grid_size=GRILLE)):
-        objet("M_COVR", vide, {"CATCOV": "2"})
+        if not shapely.is_empty(vide.buffer(-TOLERANCE_POSITION)):
+            objet("M_COVR", vide, {"CATCOV": "2"})
     for o in lire(derives, "DEPARE_A"):
         objet("DEPARE", o["geometry"], {a: _texte(o[a], "float64") for a in ("DRVAL1", "DRVAL2")})
     for o in lire(derives, "DEPCNT_L"):
@@ -464,12 +473,15 @@ def topologie(objets: list[dict]) -> tuple[list[np.ndarray], np.ndarray, list[tu
 
     def suivre(a: int, b: int) -> None:
         chemin = [a, b]
-        while b not in noeuds:
+        while b not in noeuds and len(chemin) < POINTS_ARETE:
             a, b = b, next(v for v in voisins[b] if v != a)
             chemin.append(b)
         for a, b in itertools.pairwise(chemin):
             de_cote[a, b], de_cote[b, a] = (len(chemins), 1), (len(chemins), 2)    # (arête, ORNT)
         chemins.append(chemin)
+        if chemin[-1] not in noeuds:    # arête trop longue : coupée par un nœud connecté, le reste repart de lui
+            noeuds.add(chemin[-1])
+            suivre(chemin[-1], next(v for v in voisins[chemin[-1]] if v != chemin[-2]))
 
     for a in sorted(noeuds):
         for b in sorted(voisins[a]):
@@ -547,8 +559,9 @@ def ecrire(dsnm: str, edition: int, jour: str, bande: int, echelle: int, objets:
            aretes, commentaire: str = COMMENTAIRE) -> bytes:
     """Cellule de base : DDR, DSID et DSSI, DSPM, nœuds isolés (sondes d'abord), nœuds connectés, arêtes, objets
     (App. B.1, § 6.1.1 ; valeurs des champs : § 6.3.2). `jour` : date d'édition, AAAAMMJJ.
-    shortcut: l'identifiant 0001 (b12) s'arrête à 65 535 enregistrements et un enregistrement à 99 999 octets (une
-    arête de 12 000 points), iso8211 le refuse au-delà ; à reprendre si une cellule de la base y arrive."""
+    Un enregistrement s'arrête à 99 999 octets : topologie coupe les arêtes à POINTS_ARETE sommets.
+    shortcut: l'identifiant 0001 (b12) s'arrête à 65 535 enregistrements, iso8211 le refuse au-delà ; à reprendre si une
+    cellule de la base y arrive (XX3SEINE, la fenêtre de la baie de Seine, en a environ 1 400)."""
     rang = itertools.count(1)
     meta, collections_ = (sum(o["classe"].startswith(p) for o in objets) for p in ("M_", "C_"))
     # EXPP 1 : nouvelle cellule ; UPDN 0 et UADT = ISDT : aucune mise à jour (§ 7.11.3) ; STED 03.1 ; PRSP 1 et
@@ -605,7 +618,7 @@ def catalogue(racine: Path) -> bytes:
     return b"".join(sortie)
 
 
-def controler(zone: str, chemin: Path, zh: float, donnees, echelle: int = 0, bande: int = BANDE_PORT) -> None:
+def controler(zone: str, chemin: Path, zh: float | None, donnees, echelle: int = 0, bande: int = BANDE_PORT) -> None:
     """Relit la cellule écrite, par GDAL et par le lecteur de Pytheas, la compare au maître (ses objets de la zone à
     données `donnees` gardés à cette bande, objets_maitre) et à ses dérivés relus de leur côté, et arrête à la
     première anomalie."""
@@ -635,6 +648,9 @@ def controler(zone: str, chemin: Path, zh: float, donnees, echelle: int = 0, ban
     par_gdal, compte_gdal, lnam_gdal = {}, {}, {}
     with warnings.catch_warnings(record=True) as avertissements:
         warnings.simplefilter("always")
+        # Surface à plus de 100 parties (une zone de profondeur très trouée) : avertissement de lenteur de GDAL, pas
+        # d'erreur de géométrie ; l'assemblage et la validité sont contrôlés juste après.
+        warnings.filterwarnings("ignore", message="organizePolygons")
         for classe, _ in pyogrio.list_layers(chemin):
             if classe != "DSID":
                 meta, _, wkb, valeurs = pyogrio.raw.read(chemin, layer=classe, RETURN_LINKAGES="ON", LNAM_REFS="ON")
@@ -687,9 +703,9 @@ def controler(zone: str, chemin: Path, zh: float, donnees, echelle: int = 0, ban
     # Hausdorff entre la géométrie du maître (le contour d'une surface) et celle relue, ramenée au Lambert Manche.
     ok(all(foid[o["id_monde"]] in relus and relus[foid[o["id_monde"]]].classe == o["classe"] for o in du_maitre),
        f"{len(du_maitre)} objets du maître retrouvés par leur FOID, chacun dans sa classe")
-    ecart = max(shapely.hausdorff_distance(o["geometry"].boundary if o["geometry"].geom_type == "Polygon"
-                                           else o["geometry"], relu_en_lambert(relus[foid[o["id_monde"]]]))
-                for o in du_maitre)
+    ecart = max((shapely.hausdorff_distance(o["geometry"].boundary if o["geometry"].geom_type == "Polygon"
+                                            else o["geometry"], relu_en_lambert(relus[foid[o["id_monde"]]]))
+                 for o in du_maitre), default=0.0)    # maître sans objet (fenêtre du large) : aucun écart
     ok(ecart < TOLERANCE_POSITION, f"écart de position maître ↔ cellule : {ecart * 1000:.1f} mm au plus "
                                    f"(tolérance {TOLERANCE_POSITION * 100:.0f} cm)")
     ok(all(foid[i] in relus for i in aides),
@@ -741,10 +757,11 @@ def controler(zone: str, chemin: Path, zh: float, donnees, echelle: int = 0, ban
 
     # --- Fonds : la carte relue jamais plus profonde que le MNT, en chaque centre de maille, sonde et VALSOU.
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
-        profondeur = zh - fichier.read(1).astype("float64")
         pas, gauche, haut = fichier.res[0], fichier.bounds.left, fichier.bounds.top
         x, y = np.meshgrid(gauche + pas * (np.arange(fichier.width) + 0.5),
                            haut - pas * (np.arange(fichier.height) + 0.5))
+        # zh None : zone sans [niveaux] (base), ZH du lieu en chaque maille, comme derives.deriver.
+        profondeur = (surface("ZH", x, y) if zh is None else zh) - fichier.read(1).astype("float64")
 
         def fond(latitude: float, longitude: float) -> float:
             return profondeur[fichier.index(*geo_vers_monde(latitude, longitude))]
@@ -856,7 +873,7 @@ def exporter(zone: str) -> list[Path]:
         classes = sorted({o["classe"] for o in objets})
         print("  objets :", ", ".join(f"{c} {sum(o['classe'] == c for o in objets)}" for c in classes))
         print(f"  vecteurs : {len(isoles)} nœuds isolés, {len(connectes)} nœuds connectés, {len(aretes)} arêtes")
-        controler(zone, racine / dsnm, fiche["niveaux"]["zh"], donnees, echelle, bande)
+        controler(zone, racine / dsnm, fiche.get("niveaux", {}).get("zh"), donnees, echelle, bande)
         cellules.append(racine / dsnm)
     (racine / "CATALOG.031").write_bytes(catalogue(racine))
     print(f"Catalogue de {racine} : {', '.join(c.name for c in sorted(racine.glob('*.000')))}")

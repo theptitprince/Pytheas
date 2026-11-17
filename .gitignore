@@ -10,6 +10,9 @@
 # Maître d'essai fictif : produit par script (outils/monde_s57), jamais dessiné à la main.
 /maitres/essai/
 
+# MNT de base : refait par script aux mêmes octets (outils/monde_socle/base_fonds.py), empreinte dans la fiche ([mnt].empreinte).
+/maitres/base*/mnt_maitre.tif
+
 # Environnement et caches Python.
 /.venv/
 __pycache__/

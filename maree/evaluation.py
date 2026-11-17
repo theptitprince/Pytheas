@@ -48,6 +48,14 @@ def bilineaire(a: np.ndarray, fi, fj) -> np.ndarray:
             + a[..., j + 1, i] * (1 - p) * q + a[..., j + 1, i + 1] * p * q)
 
 
+def surface(nom: str, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Surface de marée maree/<nom>.f32 (m NM) aux points du Lambert Manche, en bilinéaire, float32."""
+    dossier = Path(__file__).resolve().parent    # maree/ du dépôt Monde, à côté de ce module
+    entete = json.loads((dossier / f"{nom}.json").read_text(encoding="utf-8"))
+    valeurs = np.fromfile(dossier / entete["donnees"], entete["type"]).reshape(entete["forme"])
+    return bilineaire(valeurs, (x - entete["x0"]) / entete["pas"], (y - entete["y0"]) / entete["pas"]).astype("float32")
+
+
 def amplitudes(scenarios: dict, x, y, coefficient: float) -> np.ndarray:
     """Amplitudes complexes [grandeur, harmonique, ...] aux points (x, y) du Lambert Manche (m), pour un coefficient."""
     if not COEFFICIENT_MIN <= coefficient <= COEFFICIENT_MAX:
