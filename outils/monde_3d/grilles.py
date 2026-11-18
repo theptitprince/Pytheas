@@ -14,9 +14,16 @@ base tel quel (mailles de 25 m dont le centre est dans la tuile, NaN ailleurs), 
   (pyramide.contour) ; son fichier est le rectangle des mailles qui touchent la boîte de son contour, NaN hors des siennes.
 - Champ à 5 m (F5) : centre dans le contour d'un maître → MNT de ce maître ; sinon rien (hors du contour d'un maître, la
   base fait foi, pas son MNT : ETDEL, 18/11/2026, § 7.5.2).
-- Base au 15 et au 13 : bilinéaire « eau seule » (un nœud dont la maille de 25 m est en eau, non au-dessus de la PM95,
-  n'interpole qu'entre mailles en eau, poids renormalisés ; ETDEL, 18/11/2026).
-- 15 : F5 tel quel (mêmes octets que le MNT maître), base là où il manque. Une tuile de 15 dont aucune maille
+- Eau de la base (maille de 25 m, à son centre) : comme sa carte, hors de LNDARE_A de son maître dans sa fenêtre ; dans
+  le liseré hors de la fenêtre, sous la PM95 du lieu (maree/PM95, en float32). Mer : eau sous la PM95 du lieu (les plans
+  d'eau posés à elle, bassins sans maître, n'en sont pas). Maîtres : eau si ≤ PM95 en float32.
+- Base au 15 et au 13 : bilinéaire « eau seule » (un nœud dont la maille de 25 m est en eau n'interpole qu'entre mailles
+  en eau, poids renormalisés ; ETDEL, 18/11/2026).
+- Toile (ETDEL, 18/11/2026, question 27, variante T1b) : au 15 et au 13, un nœud tiré de la base, maille de 25 m en mer,
+  centre hors de tout contour et de tout fond dragué, près d'un bord des contours (maître sous la PM95, base en mer), vaut base + w × marche
+  (marche = F5 − base à la maille de bord la plus proche, w = 1 − d / L, L = max(50 m, |marche| / pente)), jamais
+  au-dessus du plancher de la carte de la base (ZH − DRVAL1 de ses dérivés de bande 3, à la maille de 25 m du nœud).
+- 15 : F5 tel quel (mêmes octets que le MNT maître), base (et toile) là où il manque. Une tuile de 15 dont aucune maille
   ne vient d'un maître n'est pas écrite (§ 7.5.2, règle 5 : elle ne se construit qu'avec son maître ; le 13 y répond).
 - 13, 11, 9 : blocs de 2 × 2, 10 × 10, 40 × 40 mailles de F5 ; centre dans un fond dragué (DRGARE_A, maîtres par rang)
   → sa cote (ZH du maître − DRVAL1), à plat ; sinon, F5 complet : la majorité dit terre (> PM du coefficient 95) ou eau,
@@ -35,9 +42,13 @@ import time
 import tomllib
 
 import numpy as np
+import pyogrio.raw
 import rasterio
+import rasterio.features
+import rasterio.transform
 import shapely
 
+from maree.evaluation import surface   # ZH du lieu, celui que lisent derives.py et la recette pour la base
 from outils.chemins import BUILD, CONFIG, MAITRES
 from outils.monde_3d import pyramide
 from outils.monde_3d.generer import FORMAT, lire_maitre, texte
@@ -45,6 +56,11 @@ from outils.monde_3d.generer import FORMAT, lire_maitre, texte
 PAS = {15: 5, 13: 10, 11: 50, 9: 200}   # m, pas confirmés par ETDEL le 17/11/2026 (§ 7.5.1)
 SORTIE = BUILD / "monde" / "tuiles"
 TIRAGE, GRAINE = 2000, 20261117   # contrôle des niveaux 13, 11 et 9 : mailles tirées par niveau, graine fixe
+LMIN_TOILE = 50.0   # m, largeur minimale de la toile : deux mailles de 25 m de la base (étude du raccord, T1b, ETDEL 18/11/2026)
+# ESTIME : p75 de la pente des fonds de la base, |np.gradient| du MNT de la base (mailles de 25 m) sur ses 90 475 mailles
+# en eau (≤ PM95) hors des contours des maîtres et à moins de 2 km de leur bord, embouchure de la Seine, 18/11/2026
+# (p50 0,52 %, p90 1,92 %) ; prise au bord des contours, d'où l'écart aux 0,85 % de l'étude (bord des MNT des maîtres)
+PENTE_TOILE = 0.01007
 
 
 def _fiche(nom):
@@ -66,6 +82,7 @@ def preparer(zone, monde):
     pm95 = {fiches[m]["niveaux"]["pm95"] for m in S["maitres"]}
     assert len(pm95) == 1, f"PM du coefficient 95 différente d'un maître à l'autre : {pm95}"
     S["pm95"] = pm95.pop()
+    S["pm95_32"] = np.float32(S["pm95"])   # les MNT sont en float32 : une maille à f32(3,15) est à la PM95, en eau
     S["mnt"], S["contour"], S["drague"] = {}, {}, []
     for m in S["maitres"]:
         z, b, pas = _mnt(m)
@@ -77,12 +94,25 @@ def preparer(zone, monde):
         S["drague"] += [(m, o["id_monde"], o["geometry"], np.float32(zh - o["DRVAL1"]))
                         for o in lire_maitre(MAITRES / m / "maitre.gpkg")["DRGARE_A"] if o["DRVAL1"] is not None]
     (nom_base,) = zone["base"]
-    attendu = _fiche(nom_base)["mnt"]["empreinte"]
-    assert hashlib.sha256((MAITRES / nom_base / "mnt_maitre.tif").read_bytes()).hexdigest() == attendu, \
-        "MNT de la base différent de l'empreinte de sa fiche"
+    fiche_base = _fiche(nom_base)
+    assert hashlib.sha256((MAITRES / nom_base / "mnt_maitre.tif").read_bytes()).hexdigest() == \
+        fiche_base["mnt"]["empreinte"], "MNT de la base différent de l'empreinte de sa fiche"
     zb, bb, pb = _mnt(nom_base)
     assert pb == 25 and not np.isnan(zb).any() and all(v % 200 == 0 for v in bb), (bb, pb)
     S["base"], S["base64"] = (zb, bb), zb.astype(np.float64)
+    # Eau ou terre d'une maille de 25 m de la base, à son centre, comme sa carte (derives.py : terre = LNDARE_A de son
+    # maître) : le niveau ne suffit pas, terre relevée et eau rabaissée valent toutes deux la PM95 du lieu (base_fonds.py).
+    # Dans le liseré hors de sa fenêtre (sans carte ; terre du trait de côte OSM, non relue ici) : eau sous la PM95 du
+    # lieu seulement. Mer (toile) : eau sous la PM95 du lieu, hors des plans d'eau posés à elle (bassins sans maître).
+    X, Y = np.meshgrid(bb[0] + 25 * (np.arange(zb.shape[1]) + 0.5), bb[1] + 25 * (np.arange(zb.shape[0]) + 0.5))
+    pm95_lieu = surface("PM95", X, Y).astype(np.float32)
+    terre = shapely.contains_xy(shapely.union_all(shapely.from_wkb(
+        pyogrio.raw.read(MAITRES / nom_base / "maitre.gpkg", layer="LNDARE_A")[2])), X, Y)
+    fenetre = shapely.contains_xy(shapely.Polygon(fiche_base["emprise"]["contour"]), X, Y)
+    assert not (fenetre & terre & (zb < pm95_lieu)).any() and not (fenetre & ~terre & (zb > pm95_lieu)).any(), \
+        "MNT de la base hors de sa règle : terre sous la PM95 du lieu ou eau au-dessus"
+    S["base_mer"] = zb < pm95_lieu
+    S["base_eau"] = S["base_mer"] | (fenetre & ~terre)
     S["base_agr"] = {p: _blocs(S["base64"], p // 25).mean(axis=2).astype(np.float32) for p in (50, 200)}
 
     # F5 sur la boîte des MNT des maîtres, calée sur 200 m pour que les blocs de tous les niveaux y tombent entiers
@@ -104,7 +134,96 @@ def preparer(zone, monde):
         pris[fen] |= libre
     S["f5"] = f5
     S["agr"] = {n: _agreger(S, PAS[n]) for n in (13, 11, 9)}
+    S["toile"] = _preparer_toile(S, nom_base)
     return S
+
+
+def _preparer_toile(S, nom_base):
+    """Bord des contours (mailles de F5 dont un voisin sur un côté est hors des contours), marche et largeur de chaque
+    maille de bord en eau, nœuds exclus (contours, fonds dragués), plancher de la carte de la base à 25 m."""
+    X0, Y0 = S["boite"]
+    f5 = S["f5"]
+    pris = np.pad(~np.isnan(f5), 1)
+    l, c = np.nonzero(pris[1:-1, 1:-1] & ~(pris[:-2, 1:-1] & pris[2:, 1:-1] & pris[1:-1, :-2] & pris[1:-1, 2:]))
+    fin = f5[l, c].astype(np.float64)
+    i, j = c + round(X0 / 5), l + round(Y0 / 5)
+    bas = _base(S, 5, i, j).astype(np.float64)   # la base au même lieu que la maille de bord : l'autre côté du bord
+    # bord de la mer seulement, sous la PM95 des deux côtés : maille de maître sous la PM95 (une maille posée à elle n'est
+    # pas la mer), maille de 25 m de la base en mer (ni LNDARE_A, ni plan d'eau à la PM95 du lieu)
+    eau = (fin < S["pm95_32"]) & ~np.isnan(bas) & S["base_mer"][_maille25(S, (i + 0.5) * 5, (j + 0.5) * 5)]
+    xy = np.column_stack(((i[eau] + 0.5) * 5, (j[eau] + 0.5) * 5)).astype(np.float64)
+    marche = (fin - bas)[eau]
+    largeur = np.maximum(LMIN_TOILE, np.abs(marche) / PENTE_TOILE)
+    contours = shapely.union_all([S["contour"][m] for m in S["maitres"]])
+    exclu = shapely.union_all([contours] + [p for _, _, p, _ in S["drague"]])
+    shapely.prepare(exclu)
+    # plancher : comme la recette (carte ≤ fond), DEPARE_A gravées aux centres des mailles de 25 m, la plus profonde en
+    # dernier, rien dans les contours des maîtres fins, ZH du lieu ; fond ≤ ZH − DRVAL1 ; +inf hors de la carte
+    zb, (bx0, by0, bx1, by1) = S["base"]
+    derives = BUILD / "derives" / nom_base / "derives_u3.gpkg"
+    if not derives.is_file():
+        sys.exit(f"dérivés de bande 3 de la base absents : {derives} (python -m outils.monde_s57.derives --zone "
+                 f"{nom_base}) ; la toile en tire son plancher")
+    meta, _, wkb, valeurs = pyogrio.raw.read(derives, layer="DEPARE_A")
+    drval1 = valeurs[list(meta["fields"]).index("DRVAL1")]
+    zones = sorted(((g, float(v)) for g, v in zip(shapely.from_wkb(wkb), drval1) if v == v), key=lambda z: z[1])
+    cadre = rasterio.transform.from_origin(bx0, by1, 25, 25)
+    carte = rasterio.features.rasterize(zones, out_shape=zb.shape, transform=cadre, fill=np.nan, dtype="float64")[::-1]
+    carte[rasterio.features.rasterize([(contours, 1)], out_shape=zb.shape, transform=cadre, dtype="uint8")[::-1] == 1]         = np.nan
+    zh = surface("ZH", *np.meshgrid(bx0 + 25 * (np.arange(zb.shape[1]) + 0.5),
+                                    by0 + 25 * (np.arange(zb.shape[0]) + 0.5))).astype(np.float64)
+    plancher = np.where(np.isfinite(carte), zh - carte, np.inf)
+    return {"xy": xy, "marche": marche, "largeur": largeur, "arbre": shapely.STRtree(shapely.points(xy)),
+            "exclu": exclu, "plancher": plancher}
+
+
+def _toile(S, pas, i, j, v):
+    """Toile sur les nœuds (i, j) tirés de la base, de valeurs v (float32) : v + w × marche, borné au plancher."""
+    T = S["toile"]
+    sortie = v.copy()
+    x, y = (i + 0.5) * pas, (j + 0.5) * pas
+    # nœuds en mer seulement (maille de 25 m de la base) : à terre, la toile enfoncerait la côte de la base (sous la PM95
+    # sur 236 ha à l'essai) ; dans un plan d'eau posé à la PM95 du lieu, elle le creuserait
+    libre = np.flatnonzero(~shapely.contains_xy(T["exclu"], x, y) & ~np.isnan(v) & S["base_mer"][_maille25(S, x, y)])
+    if not libre.size or not T["xy"].size:
+        return sortie
+    paires = T["arbre"].query_nearest(shapely.points(x[libre], y[libre]), max_distance=T["largeur"].max(),
+                                      all_matches=True)
+    k = np.full(libre.size, len(T["xy"]))
+    np.minimum.at(k, paires[0], paires[1])   # à égale distance, la maille de bord de plus petit rang
+    vu = k < len(T["xy"])
+    q, k = libre[vu], k[vu]
+    d = np.sqrt((x[q] - T["xy"][k, 0]) ** 2 + (y[q] - T["xy"][k, 1]) ** 2)
+    w = 1 - d / T["largeur"][k]
+    pres = w > 0
+    q, k, w = q[pres], k[pres], w[pres]
+    zb, (bx0, by0, _, _) = S["base"]
+    l25 = np.minimum(((y[q] - by0) // 25).astype(int), zb.shape[0] - 1)
+    c25 = np.minimum(((x[q] - bx0) // 25).astype(int), zb.shape[1] - 1)
+    sortie[q] = np.minimum(v[q].astype(np.float64) + w * T["marche"][k], T["plancher"][l25, c25]).astype(np.float32)
+    return sortie
+
+
+def _toile_point(S, cx, cy, v):
+    """Seconde écriture de la toile en un point, par force brute sur toutes les mailles de bord."""
+    T = S["toile"]
+    if np.isnan(v) or not S["base_mer"][_maille25(S, cx, cy)] or not T["xy"].size \
+            or T["exclu"].contains(shapely.Point(cx, cy)):
+        return v
+    k = int(np.argmin((cx - T["xy"][:, 0]) ** 2 + (cy - T["xy"][:, 1]) ** 2))   # la première des plus proches
+    w = 1 - math.sqrt((cx - T["xy"][k, 0]) ** 2 + (cy - T["xy"][k, 1]) ** 2) / T["largeur"][k]
+    if not w > 0:
+        return v
+    zb, (bx0, by0, _, _) = S["base"]
+    b = T["plancher"][min(int((cy - by0) // 25), zb.shape[0] - 1), min(int((cx - bx0) // 25), zb.shape[1] - 1)]
+    return np.float32(min(float(v) + w * float(T["marche"][k]), b))
+
+
+def _maille25(S, x, y):
+    """(ligne, colonne) de la maille de 25 m de la base qui contient le point (x, y), bornées au MNT de la base."""
+    zb, (bx0, by0, _, _) = S["base"]
+    return (np.clip(np.floor_divide(np.asarray(y) - by0, 25).astype(int), 0, zb.shape[0] - 1),
+            np.clip(np.floor_divide(np.asarray(x) - bx0, 25).astype(int), 0, zb.shape[1] - 1))
 
 
 def _blocs(a, k):
@@ -118,7 +237,7 @@ def _agreger(S, pas):
     X0, Y0 = S["boite"]
     b = _blocs(S["f5"].astype(np.float64), pas // 5)
     complet = ~np.isnan(b).any(axis=2)
-    terre = b > S["pm95"]
+    terre = b > S["pm95_32"]
     nt, n = terre.sum(axis=2), b.shape[2]
     est_terre = 2 * nt > n   # égalité → eau
     cote = np.where(est_terre[..., None], terre, ~terre)
@@ -152,12 +271,12 @@ def _base(S, pas, i, j):
         coins = ((l, c, (1 - fx) * (1 - fy)), (l, c + 1, fx * (1 - fy)), (l + 1, c, (1 - fx) * fy), (l + 1, c + 1, fx * fy))
         somme, poids = np.zeros(u.shape), np.zeros(u.shape)
         for a, b, w in coins:
-            eau = z[a, b] <= S["pm95"]
+            eau = S["base_eau"][a, b]
             somme += np.where(eau, w * z[a, b], 0.0)
             poids += np.where(eau, w, 0.0)
         lm = np.minimum(((y[dedans] - by0) // 25).astype(int), zb.shape[0] - 1)
         cm = np.minimum(((x[dedans] - bx0) // 25).astype(int), zb.shape[1] - 1)
-        eau = (z[lm, cm] <= S["pm95"]) & (poids > 0)
+        eau = S["base_eau"][lm, cm] & (poids > 0)
         sortie[dedans] = np.where(eau, somme / np.where(eau, poids, 1.0), sortie[dedans]).astype(np.float32)
     else:
         a = S["base_agr"][pas]
@@ -192,6 +311,8 @@ def grille(S, z, x, y):
     de_maitre = int((possede & ~np.isnan(v)).sum())
     manque = np.isnan(v)
     v[manque] = _base(S, pas, i[manque], j[manque])
+    if pas <= 10:
+        v[manque] = _toile(S, pas, i[manque], j[manque], v[manque])
     v[~possede] = np.nan
     return v, i0, j0, possede, de_maitre
 
@@ -270,13 +391,13 @@ def _attendue(S, z, i, j):
             if vals[q] is None:
                 vals[q] = float(zm[int((ys[q] - y0) // 5), int((xs[q] - x0) // 5)])
     if all(v is not None for v in vals):
-        haut = [v for v in vals if v > S["pm95"]]
-        bas = [v for v in vals if not v > S["pm95"]]
+        haut = [v for v in vals if v > S["pm95_32"]]
+        bas = [v for v in vals if not v > S["pm95_32"]]
         choix = haut if len(haut) > len(bas) else bas
         return np.float32(math.fsum(choix) / len(choix))
     zb, (bx0, by0, bx1, by1) = S["base"]
     if pas == 10:
-        return _base_point(S, cx, cy)
+        return _toile_point(S, cx, cy, _base_point(S, cx, cy))
     c0, l0, k = round((i * pas - bx0) / 25), round((j * pas - by0) / 25), pas // 25
     if c0 < 0 or l0 < 0 or c0 + k > zb.shape[1] or l0 + k > zb.shape[0]:
         return np.float32(np.nan)
@@ -293,10 +414,12 @@ def _base_point(S, cx, cy):
     l = min(max(math.floor(v), 0), zb.shape[0] - 2)
     fx, fy = min(max(u - c, 0.0), 1.0), min(max(v - l, 0.0), 1.0)
     a, b, d, e = (float(zb[l, c]), float(zb[l, c + 1]), float(zb[l + 1, c]), float(zb[l + 1, c + 1]))
-    if float(zb[min(int((cy - by0) // 25), zb.shape[0] - 1), min(int((cx - bx0) // 25), zb.shape[1] - 1)]) <= S["pm95"]:
+    E = S["base_eau"]
+    if E[min(int((cy - by0) // 25), zb.shape[0] - 1), min(int((cx - bx0) // 25), zb.shape[1] - 1)]:
         somme = poids = 0.0
-        for h, w in ((a, (1 - fx) * (1 - fy)), (b, fx * (1 - fy)), (d, (1 - fx) * fy), (e, fx * fy)):
-            if h <= S["pm95"]:
+        for h, w, o in ((a, (1 - fx) * (1 - fy), E[l, c]), (b, fx * (1 - fy), E[l, c + 1]), (d, (1 - fx) * fy, E[l + 1, c]),
+                        (e, fx * fy, E[l + 1, c + 1])):
+            if o:
                 somme, poids = somme + w * h, poids + w
         if poids > 0:
             return np.float32(somme / poids)
@@ -314,16 +437,21 @@ def controler(S, zone, ecrites):
     print(f"controle : {len(lues)} en-tetes relus (colonnes x lignes x 4 = taille, origine multiple du pas), "
           "NaN hors des mailles possedees")
     # 2. niveau 15 : maille d'un contour = MNT de son maître, au bit près
-    compte, hors, rng = dict.fromkeys(S["maitres"], 0), 0, np.random.default_rng(GRAINE)
+    compte, hors, toile, rng = dict.fromkeys(S["maitres"], 0), 0, 0, np.random.default_rng(GRAINE)
     for (z, x, y), (e, g) in lues.items():
         if z != 15:
             continue
         _, i0, j0, C, R, i, j, possede = rectangle(z, x, y)
         cx, cy = (i + 0.5) * 5, (j + 0.5) * 5
         dehors = possede & ~np.logical_or.reduce([shapely.contains_xy(S["contour"][m], cx, cy) for m in S["maitres"]])
-        assert g[dehors].tobytes() == _base(S, 5, i[dehors], j[dehors]).tobytes(), ((z, x, y), "hors contours")
+        base = _base(S, 5, i[dehors], j[dehors])
+        assert g[dehors].tobytes() == _toile(S, 5, i[dehors], j[dehors], base).tobytes(), ((z, x, y), "hors contours")
+        drague = shapely.contains_xy(S["toile"]["exclu"], cx[dehors], cy[dehors])   # fond dragué hors contour : sans toile
+        assert g[dehors][drague].tobytes() == base[drague].tobytes(), ((z, x, y), "toile dans un fond dragué")
+        toile += int(((g[dehors] != base) & ~np.isnan(base)).sum())
         for q in rng.choice(np.flatnonzero(dehors), size=min(20, int(dehors.sum())), replace=False):
-            assert g.flat[q].tobytes() == _base_point(S, cx.flat[q], cy.flat[q]).tobytes(), ((z, x, y), q)
+            attendu = _toile_point(S, cx.flat[q], cy.flat[q], _base_point(S, cx.flat[q], cy.flat[q]))
+            assert g.flat[q].tobytes() == attendu.tobytes(), ((z, x, y), q)
         hors += int(dehors.sum())
         for m in S["maitres"]:
             zm, (x0, y0, _, _) = S["mnt"][m]
@@ -333,7 +461,33 @@ def controler(S, zone, ecrites):
             compte[m] += int(dedans.sum())
     print("controle : niveau 15, mailles des contours egales au MNT maitre au bit pres : "
           + ", ".join(f"{m} {n}" for m, n in compte.items())
-          + f" ; {hors} mailles hors des contours egales a la base (eau seule), aucune tiree d'un MNT de maitre")
+          + f" ; {hors} mailles hors des contours egales a la base (eau seule) et a sa toile ({toile} changees par la "
+          "toile, aucune dans un fond drague), aucune tiree d'un MNT de maitre")
+    # 2b. toile au 15 et au 13 : bords et nœuds changés par elle en mer de la base, relue ici (centre de leur maille de
+    # 25 m hors de LNDARE_A de son maître et sous la PM95 du lieu en float32), hors contours et fonds dragués
+    (nom_base,) = zone["base"]
+    terre = shapely.union_all(shapely.from_wkb(
+        pyogrio.raw.read(MAITRES / nom_base / "maitre.gpkg", layer="LNDARE_A")[2]))
+    zb, (bx0, by0, _, _) = S["base"]
+
+    def en_mer(px, py):
+        if not px.size:
+            return True
+        l, c = ((py - by0) // 25).astype(int), ((px - bx0) // 25).astype(int)
+        cx, cy = bx0 + 25 * (c + 0.5), by0 + 25 * (l + 0.5)
+        return not shapely.contains_xy(terre, cx, cy).any() and (zb[l, c] < surface("PM95", cx, cy).astype(np.float32)).all()
+    assert en_mer(*S["toile"]["xy"].T), "bord de toile hors de la mer de la base"
+    sans, n = dict(S, toile=dict(S["toile"], xy=np.empty((0, 2)))), {15: 0, 13: 0}
+    for (z, x, y), (e, g) in lues.items():
+        if z in n:
+            _, i0, j0, C, R, i, j, possede = rectangle(z, x, y)
+            b = grille(sans, z, x, y)[0]
+            ch = possede & ~np.isnan(b) & (g != b)
+            px, py = (i[ch] + 0.5) * PAS[z], (j[ch] + 0.5) * PAS[z]
+            assert en_mer(px, py) and not shapely.contains_xy(S["toile"]["exclu"], px, py).any(),                 ((z, x, y), "toile hors de la mer de la base")
+            n[z] += int(ch.sum())
+    print(f"controle : toile, {len(S['toile']['xy'])} mailles de bord et {n[15]} noeuds de 15, {n[13]} de 13 changes, tous "
+          "en mer de la base (ni LNDARE_A, ni plan d'eau a la PM95 du lieu), hors contours et fonds dragues")
     # 3. chaque maille d'un niveau à une seule tuile, aucune manquante dans l'union des contours (toutes les tuiles du niveau)
     for z in (15, 13, 11, 9):
         pas, rects = PAS[z], [rectangle(z, x, y) for x, y in zone[f"tuiles_{z}"]]

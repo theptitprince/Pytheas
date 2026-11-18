@@ -292,6 +292,25 @@ def defauts_monde(racine: Path):
         prises_au_mnt = (("maille de 15 hors des contours prise dans le MNT d'un maître", "monde : Fonds du monde",
                           f"tuile 15/{sous_le_point['x']}/{sous_le_point['y']}",
                           grille(sous_le_point, hors_contour[0], hors_contour[1], valeur=np.float32(hors_contour[2]))),)
+    # nœud de la toile au contour des maîtres (§ 7.12.1) : maille de 15 hors des contours, à moins de 5 m de l'un, 1 m
+    # sous la PM95, dans une tuile qu'aucun autre défaut ne touche, relevée de 10 cm ; la recette doit la dire « sur la
+    # toile » ; sans objet si aucune
+    autres = {(t["x"], t["y"]) for t in [sous_la_sonde] + ([sous_le_point] if prises_au_mnt else [])}
+    pres, pm95 = fins.buffer(5.0), fiches[maitre_mnt]["niveaux"]["pm95"]
+    noeud_toile = None
+    for t in (t for t in index["tuiles"] if t["z"] == 15 and (t["x"], t["y"]) not in autres):
+        e, g = recette.lire_grille(recette.chemin_tuile(racine, t, "altitude.json"))
+        qx, qy = np.meshgrid(e["origine"]["x"] + e["pas_m"] * (np.arange(e["colonnes"]) + 0.5),
+                             e["origine"]["y"] + e["pas_m"] * (np.arange(e["lignes"]) + 0.5))
+        k = np.flatnonzero((g < pm95 - 1.0) & shapely.contains_xy(pres, qx, qy) & ~shapely.contains_xy(fins, qx, qy))
+        if k.size:
+            noeud_toile = (t, qx.flat[k[0]], qy.flat[k[0]])
+            break
+    if noeud_toile is not None:
+        t, qx, qy = noeud_toile
+        prises_au_mnt += (("nœud de la toile au contour des maîtres relevé de 10 cm", "monde : Fonds du monde",
+                           f"tuile 15/{t['x']}/{t['y']} : 1 mailles hors de la règle des grilles (1 sur la toile)",
+                           grille(t, qx, qy, ecart=DECALAGE)),)
     return prises_au_mnt + (
         ("placement déplacé de 10 cm dans l'index", f"{maitre(pose)} : Concordance maître ↔ placements", pose,
          lambda c: retoucher(index_json(c), lambda p: p["placements"][pose].update(
