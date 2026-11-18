@@ -149,9 +149,17 @@ func _construire_scene() -> void:
 	add_child(_camera)
 
 
+## Dépôt Pytheas du projet : la première racine de ModeleTiers.racines_pytheas() qui contient le code `pytheas`.
+func _racine_pytheas() -> String:
+	for r in ModeleTiers.racines_pytheas():
+		if DirAccess.dir_exists_absolute(r.path_join("pytheas")):
+			return r
+	return ModeleTiers.racines_pytheas()[-1]
+
+
 ## Descriptions des navires par l'interpréteur Python du projet (message navires du serveur + [apparence]).
 func _charger_navires() -> bool:
-	var racine := ProjectSettings.globalize_path("res://").path_join("../Pytheas").simplify_path()   # dépôt Pytheas, à côté
+	var racine := _racine_pytheas()
 	var python := racine.path_join(".venv/Scripts/python.exe")
 	if not FileAccess.file_exists(python):
 		python = "python"
@@ -511,7 +519,7 @@ func _capturer_vues() -> void:
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	vue.add_child(camera)
-	var navires := ProjectSettings.globalize_path("res://").path_join("../Pytheas/navires").simplify_path()
+	var navires := _racine_pytheas().path_join("navires")
 	for d in _navires:
 		var modele := ModeleTiers.construire_navire(d, _rendu, _apparences.get(d.nom, {}), {})
 		add_child(modele)
