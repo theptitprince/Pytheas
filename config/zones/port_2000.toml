@@ -5,7 +5,9 @@
 # jusqu'à 150 m de la digue basse du Nord ; au Nord, le plan d'eau de marée (bassins Théophile Ducrocq, René Coty et du
 # Pacifique, jusqu'à la porte aval de l'écluse François Ier), la presqu'île de la CIM, le sas Quinette de Rochemont et
 # le bassin Bellot (décisions d'ETDEL du 13/11/2026), puis le bassin de l'Eure jusqu'au pont du bassin Vauban (décision
-# d'ETDEL du 14/11/2026). Les portiques seront du décor de l'étape 10, hors du maître
+# d'ETDEL du 14/11/2026), enfin, en décor, la chambre du sas de la Citadelle, les bassins de la Citadelle, de la Barre,
+# Vauban et Paul Vatine et le bassin fluvial (décision d'ETDEL du 18/11/2026). Les portiques seront du décor de l'étape
+# 10, hors du maître
 # (décision d'ETDEL du 13/11/2026). Tables des étapes 1 à 3 ; celles des étapes suivantes viendront avec elles.
 
 [zone]
@@ -39,10 +41,23 @@ y_max = 473000
 # plus près du bassin de la Citadelle (au sommet du pilote 605 160 / 471 600, hors de
 # tout patch, comme ses ouvrages), à 77 m de la forme de radoub n° 3, à 132 m du sas de la Citadelle.
 # Motif de chaque sommet : OSM (extrait du 02/11/2026), BD ORTHO, LiDAR HD (MNT à 1 m, cote au-dessus du niveau moyen).
-# Surface 2 588 ha : eau et estran 1 882 ha, terre 692 ha, digue 13 ha (trait de côte et plans d'eau OSM ; eau : celle
+# Bassins en décor entrés le 18/11/2026 (décision d'ETDEL, plan du 18/11/2026) : chambre du sas de la Citadelle (depuis sa
+# porte Ouest, limite commune avec le pilote), bassins de la Citadelle, de la Barre et Vauban et leurs passages, bassin
+# Paul Vatine et son pertuis, bassin fluvial (« Garage » du plan) ; plaisance comprise : la décision du 14/11/2026
+# (« plaisance exclue, Eure arrêtée au pont ») est levée pour ces bassins, navigables tant que la barrière invisible
+# n'existe pas. Un seul plan d'eau à flot avec l'Eure (surface de l'eau au LiDAR HD de +1,56 à +1,61 m NM). Bande de
+# terre derrière eux : 35 m au plus, jamais au-delà de la mi-distance d'une eau d'aucun maître (ESTIME, plan validé),
+# tracée au mètre puis simplifiée à 2,5 m, une langue de terre de moins de 30 m laissée à la base jointe au maître, comme
+# toute terre que les bandes et le contour d'avant enferment (un contour n'a qu'un anneau) : entre la Citadelle, la Barre
+# et l'Eure 6,1 ha (jusqu'à 84 m des bassins entrés), môle entre le bassin fluvial et Bellot 1,1 ha, entre la Barre et le
+# pilote 0,5 ha ; d'où 50,6 ha ajoutés au lieu des 42,4 ha du plan. Cote des sommets à terre : IGN LiDAR HD, MNT à 1 m,
+# ramené au NM. Classement (§ 7.5.2) : commerce, la darse, les bassins de
+# marée du Nord, Bellot et l'Eure ; décor, les bassins entrés le 18/11/2026.
+# Surface 2 638 ha : eau et estran 1 902 ha, terre 724 ha, digue 13 ha (trait de côte et plans d'eau OSM ; eau : celle
 # qui communique avec la mer, jusqu'à 1,5 km au-delà du contour). Aucune surface commune avec le patch le_havre ;
-# 2 951 m de limite commune (2 940 m avant le sommet 5 recalé, décision d'ETDEL du 14/11/2026) : y = 470 000 de x = 603 300
-# à 603 800, x = 603 800, puis les côtés du pilote de 603 800 / 470 400 à 605 160 / 471 600 (neuf sommets).
+# 3 262 m de limite commune (2 951 m avant les bassins en décor) : y = 470 000 de x = 603 300 à 603 800, x = 603 800, puis
+# les côtés du pilote de 603 800 / 470 400 à 605 160 / 471 600 (neuf sommets), puis de 605 160 / 471 600 à 604 925 /
+# 471 760 autour de la forme de radoub n° 3 et le long de la porte Ouest du sas de la Citadelle.
 # Fermetures du plan d'eau (OSM natural=water et waterway=dock à moins de 30 m des bassins, vues sur la BD ORTHO) :
 # - avant-port (au pilote) : côté du pilote 604 141,62 / 470 905,98 – 604 240,99 / 471 064,46, puis l'axe de l'éperon du
 #   terminal de croisière jusqu'à son pied (604 260,39 / 471 096,67 ; décision d'ETDEL du 14/11/2026) ;
@@ -50,17 +65,14 @@ y_max = 473000
 # - écluse François Ier : à sa porte aval (way/911351314) ;
 # - forme de radoub n° 7 (way/74175004, dock=drydock) : à sa porte, sommets OSM du bateau-porte ; la forme reste hors du
 #   patch, la limite à 25 à 35 m de ses bajoyers (comme le pilote à 26 m du bajoyer du sas Quinette) ;
-# - passage vers le bassin Vauban (way/48502080, sous le pont routier qui mène au port de plaisance) : de rive à rive au
-#   pied Sud du pont, 21 m (limite OSM commune, son bout Ouest pris 1,7 m plus au Nord, au nœud de l'angle du quai, pour
-#   que la limite ne coupe pas l'angle du quai : 17 m² du passage dans le patch) ; tablier à 15 m au Nord (BD ORTHO) ;
-# - bassin Paul Vatine (way/202292357) : limite OSM commune (47 m), à l'entrée Ouest du pertuis, 15 à 25 m avant le pont
-#   routier qui le franchit (BD ORTHO) ;
+# - sas de la Citadelle : sur sa porte Ouest (way/1300045595, ses trois nœuds), limite commune avec le pilote, qui garde
+#   la tête Ouest (décision d'ETDEL du 18/11/2026) ;
+# - forme de radoub n° 3 (way/74156769), hors des deux maîtres, porte fermée en tout temps : la limite suit le bord de la
+#   forme, bateau-porte compris, comme aux formes n° 4 à 6 ;
 # - formes de radoub n° 4 (way/74164187), n° 6 (way/74089824) et n° 5 (way/74081250), hors du patch, porte fermée en tout
 #   temps (décision d'ETDEL du 14/11/2026) : la limite suit le côté de chaque forme sur son bateau-porte (sommets OSM, côté
 #   forme : le bateau-porte, bande de 2,5 à 4 m entre la forme et le bassin de l'Eure, reste au patch) et passe d'une
 #   porte à l'autre en travers de la tête du môle qui les sépare, 9 à 19 m derrière sa face sur le bassin ;
-# - bassin fluvial (way/163067876), hors du patch par défaut : limite OSM commune (66 m), de rive à rive, en pleine eau,
-#   sans pont, porte ni pertuis (BD ORTHO à 20 cm : entrée de 62 m de quai à quai, un ponton amarré à 10 m en dedans) ;
 # - sas Vétillart : limite OSM commune (32 m), au pied Ouest du pont qui le franchit (BD ORTHO) ;
 # - ancien bassin aux Pétroles : limite OSM commune (83 m), sur la rangée de caissons ronds qui le ferme (BD ORTHO).
 # Aucun autre sas, pertuis ni canal ne touche le bassin Bellot ni le bassin de l'Eure (OSM : eaux et docks à moins de 60 m
@@ -87,22 +99,90 @@ contour = [
     [604781.00, 471360.00],   # sommet du pilote : terre-plein au Nord du sas, 4,7 m
     [605060.00, 471360.00],   # sommet du pilote : môle du sas, 26 m au Nord de son bajoyer, 5,7 m
     [605060.00, 471440.00],   # sommet du pilote : 27 m à l'Ouest du bassin Bellot, 5,9 m
-    [605160.00, 471600.00],   # sommet du pilote : stationnements du terminal transmanche, 4,55 m ; 29 m du bassin de la
-                              # Citadelle, plus près point de la limite neuve ; le côté suivant s'en écarte (29 à 111 m)
-    [605300.00, 471620.00],   # files d'embarquement du terminal transmanche, 65 m du bassin de l'Eure, 111 m du bassin de
-                              # la Citadelle, 4,6 m ; le côté suivant passe de 65 à 42 m derrière le quai Ouest de l'Eure
-                              # (72 m de l'angle Sud-Est de la Citadelle), en travers d'un bâtiment
-    [605440.00, 472000.00],   # chaussée au Nord du bâtiment de l'angle Nord-Ouest de l'Eure, 51 m du bassin, 44 m du
-                              # bassin Vauban, 5,1 m
-    [605497.70, 471996.50],   # nœud OSM de l'angle Nord-Ouest du bassin de l'Eure, au pied Sud-Ouest du pont qui mène au
-                              # port de plaisance (BD ORTHO) ; le côté suivant ferme le passage vers le bassin Vauban
-    [605517.50, 472003.50],   # nœud OSM commun au bassin de l'Eure et au passage (way/48502080), pied Sud-Est du pont
-    [605530.00, 472038.00],   # culée Est du pont, chaussée, 28 m de l'Eure, 24 m du bassin Vauban, 26 m du passage, 5,4 m
+    [605160.00, 471600.00],   # sommet du pilote : stationnements du terminal transmanche, 4,55 m ; le côté suivant, commun
+                              # avec le pilote, longe la forme de radoub n° 3 jusqu'à la porte Ouest du sas de la Citadelle
+    [605090.00, 471588.00],   # sommet de le_havre (11 m au Sud de la pointe du bassin de la Citadelle) ; sommet commun
+                              # avec le_havre
+    [605069.00, 471584.80],   # sur le côté d'avant 604 985 / 471 572 – 605 090 / 471 588 (exact au centimètre), au
+                              # droit de l'angle Sud-Est de la forme n° 3, 4,5 m NM ; sommet commun avec le_havre
+    [605072.35, 471607.42],   # à 0,05 m du nœud OSM 877199025 de la forme de radoub n° 3 (way/74156769) : écarte le
+                              # côté d'un centre de maille de 5 m (§ 7.6.3) ; sommet commun avec le_havre
+    [605072.72, 471608.97],   # nœud OSM 877198948 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605076.25, 471610.44],   # nœud OSM 877199121 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605074.52, 471611.83],   # à 0,21 m du nœud OSM 877198915 de la forme de radoub n° 3 (way/74156769) : écarte le
+                              # côté d'un centre de maille de 5 m (§ 7.6.3)
+    [605070.32, 471623.01],   # nœud OSM 877199080 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605070.56, 471625.86],   # nœud OSM 877199003 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605065.69, 471625.58],   # nœud OSM 877198928 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [604997.63, 471599.00],   # nœud OSM 877198947 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [604993.96, 471590.57],   # nœud OSM 877198957 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [604988.99, 471585.82],   # nœud OSM 877198824 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6 ;
+                              # sommet commun avec le_havre
+    [604976.83, 471585.82],   # sur le prolongement de la porte Ouest, au droit de l'angle Sud-Ouest de la forme n° 3,
+                              # 5,2 m NM ; sommet commun avec le_havre
+    [604959.05, 471641.91],   # nœud OSM 847879052 de la porte Ouest du sas de la Citadelle (way/1300045595) : la limite
+                              # commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec le_havre
+    [604952.51, 471649.16],   # nœud OSM 880924629 de la porte Ouest du sas de la Citadelle (way/1300045595) : la limite
+                              # commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec le_havre
+    [604953.61, 471659.07],   # nœud OSM 12041945768 de la porte Ouest du sas de la Citadelle (way/1300045595) : la
+                              # limite commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec
+                              # le_havre
+    [604952.71, 471662.57],   # sommet de plus, à 0,20 m du prolongement de la porte Ouest : écarte le côté d'un centre
+                              # de maille de 5 m (§ 7.6.3) ; sommet commun avec le_havre
+    [604925.00, 471749.32],   # croisement du côté x = 604 925 d'avant et du prolongement de la porte Ouest (droite de
+                              # ses nœuds extrêmes), 5,3 m NM ; sommet commun avec le_havre
+    [604925.00, 471760.00],   # sommet de le_havre (entre le port de pêche et le bassin de la Barre) ; sommet commun
+                              # avec le_havre
+    [604905.95, 471826.95],   # en terre : 36 m du bassin de la Barre, 101 m du bassin de la Manche, 4,0 m NM
+    [604893.00, 471847.00],   # en terre : 35 m du bassin de la Barre, 115 m du bassin de la Manche, 3,9 m NM
+    [604895.00, 471870.00],   # en terre : 36 m du bassin de la Barre, 122 m du passage Citadelle-Barre, 3,3 m NM
+    [604948.02, 471947.20],   # en terre : 35 m du bassin de la Barre, 128 m du bassin du Commerce, 3,7 m NM
+    [605011.00, 472041.00],   # en terre : 36 m du bassin de la Barre, 36 m du bassin du Commerce, 4,0 m NM
+    [605042.00, 472069.00],   # en terre : 34 m du bassin du Commerce, 35 m du bassin de la Barre, 4,4 m NM
+    [605078.00, 472063.00],   # en terre : 35 m du bassin de la Barre, 68 m du bassin du Commerce, 4,1 m NM
+    [605114.00, 472063.00],   # en terre : 35 m du bassin de la Barre, 102 m du bassin du Commerce, 5,1 m NM
+    [605214.00, 472102.95],   # en terre : 35 m du bassin de la Barre, 60 m du passage Barre-Vauban, 5,0 m NM
+    [605272.90, 472103.10],   # en terre : 35 m du bassin Vauban, 43 m du passage Barre-Vauban, 5,0 m NM
+    [605345.00, 472131.00],   # en terre : 34 m du bassin Vauban, 103 m du passage Barre-Vauban, 4,6 m NM
+    [605359.00, 472142.60],   # en terre : 37 m du bassin Vauban, 121 m du passage Barre-Vauban, 6,2 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [606048.00, 472418.20],   # en terre : 35 m du bassin Vauban, 336 m du bassin Paul Vatine, 4,2 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [606071.00, 472420.00],   # en terre : 35 m du bassin Vauban, 329 m du bassin Paul Vatine, 4,4 m NM
+    [606090.00, 472407.00],   # en terre : 36 m du bassin Vauban, 310 m du bassin Paul Vatine, 4,3 m NM
+    [606140.00, 472283.00],   # en terre : 35 m du bassin Vauban, 176 m du bassin Paul Vatine, 4,1 m NM
+    [606139.00, 472266.00],   # en terre : 36 m du bassin Vauban, 161 m du bassin Paul Vatine, 4,1 m NM
+    [606126.00, 472248.00],   # en terre : 36 m du bassin Vauban, 149 m du bassin Paul Vatine, 4,3 m NM
+    [606084.00, 472232.00],   # en terre : 36 m du bassin Vauban, 150 m du bassin Paul Vatine, 4,3 m NM
+    [606037.00, 472230.80],   # en terre : 36 m du bassin Vauban, 167 m du bassin Paul Vatine, 4,3 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [605597.00, 472054.80],   # en terre : 34 m du bassin Vauban, 39 m du bassin de l'Eure, 4,6 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
     [605595.00, 472050.00],   # chaussée entre l'Eure (34 m) et le bassin Vauban (37 m), 4,6 m
     [605670.00, 471960.00],   # esplanade entre l'Eure (59 m) et le bassin Paul Vatine (53 m), 4,4 m
-    [605635.40, 471888.60],   # nœud OSM commun au bassin de l'Eure et au bassin Paul Vatine (way/202292357), entrée du
-                              # pertuis ; le côté suivant le ferme (limite OSM commune, 47 m)
-    [605653.10, 471844.60],   # nœud OSM, autre bout de cette limite
+    [605676.67, 471952.15],   # en terre : 43 m du bassin Paul Vatine, 62 m du bassin de l'Eure, 4,3 m NM
+    [605703.00, 471954.20],   # en terre : 35 m du bassin Paul Vatine, 87 m du bassin de l'Eure, 4,4 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [606198.00, 472152.20],   # en terre : 34 m du bassin Paul Vatine, 155 m du bassin Vauban, 4,3 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [606219.00, 472152.00],   # en terre : 36 m du bassin Paul Vatine, 169 m du bassin Vauban, 4,4 m NM
+    [606234.80, 472139.00],   # en terre : 35 m du bassin Paul Vatine, 189 m du bassin Vauban, 4,3 m NM
+    [606271.00, 472048.00],   # en terre : 35 m du bassin Paul Vatine, 283 m du bassin Vauban, 4,2 m NM
+    [606267.00, 472028.00],   # en terre : 36 m du bassin Paul Vatine, 297 m du bassin Vauban, 4,3 m NM
+    [606249.00, 472010.60],   # en terre : 37 m du bassin Paul Vatine, 303 m du bassin Vauban, 4,4 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [605737.00, 471805.80],   # en terre : 35 m du bassin Paul Vatine, 92 m du bassin de l'Eure, 4,4 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [605676.72, 471802.00],   # sur le côté d'avant 605 653,10 / 471 844,60 – 605 700 / 471 760 : la bande neuve en
+                              # part, 4,7 m NM
     [605700.00, 471760.00],   # terre-plein derrière le quai Est de l'Eure, 71 m de l'eau, 80 m du bassin Paul Vatine, 4,9 m
     [605607.80, 471641.50],   # nœud OSM de la forme de radoub n° 4 (way/74164187), angle Nord de son bateau-porte, côté
                               # forme ; le côté suivant ferme la forme à sa porte
@@ -115,12 +195,23 @@ contour = [
     [605567.20, 471521.60],   # nœud OSM, angle Sud du bateau-porte de la forme n° 5
     [605558.00, 471492.00],   # terre-plein entre la forme n° 5 (29 m), le bassin fluvial (30 m) et l'Eure (22 m), 4,6 m ;
                               # le côté qui y mène descend perpendiculairement au bajoyer de la forme
-    [605531.20, 471479.20],   # nœud OSM commun au bassin de l'Eure et au bassin fluvial (way/163067876) ; le côté suivant
-                              # ferme l'entrée du bassin fluvial (limite OSM commune, 66 m)
-    [605510.40, 471416.60],   # nœud OSM, autre bout de cette limite
-    [605550.00, 471357.00],   # môle Nord du bassin Bellot, à mi-distance de ses quais et de ceux du bassin fluvial (54 et
-                              # 55 m), 4,9 m
-    [605950.00, 471297.00],   # môle, mi-distance (64 m de chaque bassin), 4,8 m
+    [605564.00, 471483.95],   # en terre : 30 m du bassin de l'Eure, 33 m du bassin fluvial, 4,8 m NM
+    [605599.00, 471480.90],   # en terre : 26 m de la forme de radoub n° 5, 27 m du bassin fluvial, 4,7 m NM
+    [605706.00, 471453.00],   # en terre : 17 m du bassin fluvial, 18 m de la forme de radoub n° 5, 4,5 m NM
+    [605759.00, 471453.00],   # en terre : 26 m du bassin fluvial, 27 m de la forme de radoub n° 5, 4,6 m NM
+    [605777.00, 471460.00],   # en terre : 36 m du bassin fluvial, 38 m de la forme de radoub n° 5, 4,5 m NM
+    [605825.00, 471453.00],   # en terre : 35 m du bassin fluvial, 85 m de la forme de radoub n° 5, 5,0 m NM
+    [605844.00, 471440.00],   # en terre : 34 m du bassin fluvial, 107 m de la forme de radoub n° 5, 4,8 m NM
+    [605885.00, 471440.00],   # en terre : 36 m du bassin fluvial, 147 m de la forme de radoub n° 5, 4,4 m NM
+    [605899.00, 471435.00],   # en terre : 34 m du bassin fluvial, 162 m de la forme de radoub n° 5, 4,4 m NM
+    [606058.00, 471409.95],   # en terre : 35 m du bassin fluvial, 196 m du bassin Bellot, 5,0 m NM
+    [606074.00, 471399.00],   # en terre : 34 m du bassin fluvial, 191 m du bassin Bellot, 5,1 m NM
+    [606078.00, 471389.00],   # en terre : 28 m du bassin fluvial, 184 m du bassin Bellot, 5,2 m NM
+    [606069.00, 471323.00],   # en terre : 28 m du bassin fluvial, 122 m du bassin Bellot, 5,4 m NM
+    [606064.00, 471315.00],   # en terre : 35 m du bassin fluvial, 113 m du bassin Bellot, 5,5 m NM
+    [606052.00, 471311.00],   # en terre : 36 m du bassin fluvial, 103 m du bassin Bellot, 5,1 m NM
+    [606039.72, 471281.00],   # sur le côté d'avant 605 950 / 471 297 – 606 550 / 471 190 : la bande neuve en part, 5,0
+                              # m NM
     [606550.00, 471190.00],   # môle, mi-distance (62 m de chaque bassin), 4,8 m
     [606620.00, 471160.00],   # terre-plein entre le bassin fluvial (79 m), le sas Vétillart (49 m) et le bassin Bellot
                               # (57 m), 4,9 m
@@ -180,8 +271,11 @@ u4 = 45000   # approche
 cellule = "P2000"
 cellule_u4 = "P2APP"   # XX4P2APP.000
 # Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
-edition = 3
-date = 2026-11-15   # édition 3 de Port 2000 : portée des feux, feux d'obstacle, tour radar, titres (décision d'ETDEL du 15/11/2026)
+# Édition 3 de Port 2000 (15/11/2026) : portée des feux, feux d'obstacle, tour radar, titres. Édition 4 : bassins en décor
+# entrés au contour (chambre du sas de la Citadelle, bassins de la Citadelle, de la Barre, Vauban, Paul Vatine, bassin
+# fluvial ; décision d'ETDEL du 18/11/2026).
+edition = 4
+date = 2026-11-18
 # Titre de chaque cellule (COMT du DSID, ASCII), suivi de l'échelle et de « NOT FOR NAVIGATION - simulation » ;
 # facultatif (le pilote n'en a pas : ses cellules portent la mention seule). Décision d'ETDEL du 15/11/2026.
 titre = "Port 2000"
@@ -321,6 +415,11 @@ bati = "telechargements/ign_decor_baie_de_seine"
 # [603900, 467800, 610000, 470850], bassin Nord [603880, 467790, 610100, 471700].
 boite = [603880, 467790, 610100, 472150]
 pas_m = 1.0
+# Extension au Nord (décision d'ETDEL du 18/11/2026 : bassins Vauban, de la Barre, de la Citadelle et Paul Vatine
+# entrés en décor) : terres ajoutées au contour, élargies de 100 m, de y = 472 100 à 472 530 ; téléchargée par
+# python -m outils.monde_s57.telecharger_lidar port_2000 nord (accord permanent d'ETDEL) dans le même dossier, ses
+# dalles en tête de source.toml : celles du 14/11/2026 l'emportent là où elles couvrent, rien n'y change.
+extensions.nord = [604790, 472100, 606400, 472530]
 
 [apercus]
 # Vues pour la relecture (build/apercus/port_2000/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas
@@ -350,13 +449,17 @@ fermetures = [[[604485.00, 469567.84], [604293.88, 469339.57]]]
 # outils/monde_s57/fonds.py les fonds dragués et le fond du MNT maître. `source` : plan du port au niveau 10 du service
 # RasterMarine d'Esri France, 1 m par pixel, 84 vues prises les 13 et 14/11/2026 (date de la dernière), assemblées par
 # outils/monde_s57/carte_shom.py (md5 6d82ce0bbf2e7614653379ba22e44418) ; il couvre toute l'eau et tout l'estran du
-# contour (1 880,7 ha, manque 0,000 m²) : `secours` est le même plan, sans carte de niveau 9. Ce que l'outil ne tire pas
-# seul de l'image est ici, lu sur des extraits de carte.tif à grille Lambert Manche. Profondeurs en mètres sous le ZH de
-# la carte ; sondes et mentions des bassins à flot (Bellot, Eure, chambre du sas) au même zéro, celui du port (décision
-# d'ETDEL du 14/11/2026). Jamais diffusé.
+# contour du 14/11/2026 (1 880,7 ha, manque 0,000 m²). Au Nord de y = 472 300 (bassin Vauban et ses terres, entrés en
+# décor le 18/11/2026), l'image est portée au `cadre` et le `secours` est le plan du pilote, le même plan au niveau 10
+# (vues du 11/11/2026, x ≤ 606 100), puis sa carte au niveau 9 (2,5 m, pour la pointe Nord-Est du bassin Vauban, de x =
+# 606 100 à 606 105) : ils ne servent que là où la source manque, hors de l'eau du contour d'avant. Ce que
+# l'outil ne tire pas seul de l'image est ici, lu sur des extraits de carte.tif à grille Lambert Manche. Profondeurs en
+# mètres sous le ZH de la carte ; sondes et mentions des bassins à flot (Bellot, Eure, chambre du sas) au même zéro,
+# celui du port (décision d'ETDEL du 14/11/2026). Jamais diffusé.
 [fonds.carte]
 source = "telechargements/shom_raster_marine_port_2000_1m"
-secours = "telechargements/shom_raster_marine_port_2000_1m"
+secours = ["telechargements/shom_raster_marine_le_havre_1m", "telechargements/shom_raster_marine_le_havre"]
+cadre = [603200, 466600, 610400, 472500]   # source (603 200 à 610 400, 466 600 à 472 300) portée à y = 472 500
 date = "20261114"
 # Un trait magenta (limite à barbules, étoile) ou vert (limite « MR », feu) qui croise une isobathe l'interrompt comme un
 # trait noir : sans cela les fonds de 0 à 2 m et de 2 à 5 m de l'estuaire se rejoignaient (mesuré le 14/11/2026).
@@ -478,10 +581,11 @@ s7_entree_nord = [[604141, 470906], [604241, 471064], [604261, 471097], [604781,
 
 # Bassins à flot (chambre du sas Quinette, bassins Bellot et de l'Eure) : teinte de 0 à 5 m sans isobathe 2 m ni sonde ;
 # mentions 4,8, 4,0, 3,0 et 2,0 m, toutes de la tranche de 2 à 5 m : tranche posée. Contour : celui du plan d'eau
-# PDM-PLANS-0001 de la fiche ([[plans_eau]]).
+# PDM-PLANS-0001 de la fiche ([[plans_eau]]), porté avec lui à y = 472 500 (bassins en décor du même plan d'eau, même
+# teinte, décision d'ETDEL du 18/11/2026).
 [[fonds.carte.retouches]]
 profondeur = 3.0
-contour = [[604788.80, 471298.30], [604801.00, 471313.30], [604788.60, 471328.10], [604788.60, 472200.00], [606800, 472200], [606800, 470790], [605100, 471080], [604788.80, 471260.00]]   # lu sur la carte : mentions du plan
+contour = [[604788.80, 471298.30], [604801.00, 471313.30], [604788.60, 471328.10], [604788.60, 472500.00], [606800, 472500], [606800, 470790], [605100, 471080], [604788.80, 471260.00]]   # lu sur la carte : mentions du plan
 
 # Isobathe 2 m de l'estuaire sous la rose des vents : coupée par ses graduations, le chiffre « 300 » et le texte vertical de la
 # déclinaison (605 600 et 606 340) ; trait mesuré par coupes tous les 40 m, bande de 6 m du côté de 0 à 2 m (au Sud).
@@ -946,6 +1050,56 @@ contour = [
     [605282, 470047],   # lu sur la carte : face Est de l'appontement
     [605210, 470180],   # lu sur la carte : tête de l'appontement
     [605200, 470200],   # lu sur la carte
+]
+
+# Bassins en décor entrés au contour (décision d'ETDEL du 18/11/2026 : fonds à plat à 2,0 m sous le ZH, ESTIME par analogie avec
+# la mention « 2,0m » du bassin Paul Vatine, sauf Paul Vatine : sa mention). Teinte de 0 à 5 m sans isobathe 2 m ni sonde,
+# comme l'Eure : tranche de 2 à 5 m (retouche des bassins à flot, portée à y = 472 500). Contours ESTIME : les bassins OSM
+# élargis de 12 m sur leurs terres (onglets), hors du bassin de l'Eure et à 8 m au moins des étendues PDM-DRGARE-0016 et
+# 0017, qu'ils ne touchent pas (leur contour lu, hors du patch d'avant, prend l'entrée du passage, du pertuis et du bassin
+# fluvial : l'étendue de 0017 ou de 0016 s'y prolonge, à sa cote) ; sommets à terre ou hors du patch, la terre ferme
+# l'étendue ; aucun tiret sur ces côtés.
+[[fonds.carte.chenaux]]
+nom = "Chambre du sas de la Citadelle, bassins de la Citadelle, de la Barre et Vauban"
+id_monde = "PDM-DRGARE-0024"
+profondeur = 2.0   # ESTIME (ci-dessus)
+mention = "ni tirets, ni sonde, ni mention dans ces bassins (teinte de 0 à 5 m) ; ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+estime = "ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+contour = [   # à terre ou hors du patch : la terre ferme l'étendue (contour ESTIME, ci-dessus)
+    [604941.9, 471662.0], [604935.9, 471690.8], [605024.0, 471723.0], [605010.2, 471758.2], [605023.4, 471763.2],
+    [605007.2, 471805.4], [604997.8, 471792.8], [604910.8, 471852.3], [605044.5, 472048.1], [605089.0, 472037.0],
+    [605109.9, 472037.1], [605232.1, 472084.9], [605240.2, 472061.7], [605254.3, 472067.3], [605254.6, 472073.7],
+    [605354.3, 472110.5], [605353.1, 472113.1], [606067.8, 472401.6], [606120.7, 472269.6], [606070.6, 472251.8],
+    [606063.8, 472267.1], [605521.2, 472047.4], [605498.3, 472074.4], [605474.7, 472027.3], [605469.7, 472025.3],
+    [605464.4, 472024.1], [605422.5, 472044.2], [605348.2, 472014.4], [605310.1, 472045.9], [605271.4, 472032.1],
+    [605269.4, 472034.8], [605252.4, 472028.1], [605262.4, 472001.7], [605107.2, 471940.3], [605028.0, 471833.4],
+    [605051.3, 471774.0], [605231.7, 471843.7], [605279.8, 471718.4], [605177.9, 471679.7], [605175.8, 471674.4],
+    [605186.9, 471647.1], [605176.8, 471625.8], [605078.4, 471582.7], [605072.8, 471597.1], [605066.4, 471595.2],
+    [605065.2, 471610.8], [605054.2, 471632.1], [605058.6, 471633.9], [605051.1, 471649.5], [604967.7, 471615.1],
+    [604954.9, 471625.8], [604940.0, 471645.1],
+]
+[[fonds.carte.chenaux]]
+nom = "Bassin Paul Vatine"
+id_monde = "PDM-DRGARE-0025"
+profondeur = 2.0   # lu sur la carte
+mention = "« 2,0m », dans le bassin"
+contour = [   # à terre ou hors du patch : la terre ferme l'étendue (contour ESTIME, ci-dessus)
+    [605655.5, 471898.8], [605675.5, 471895.3], [605682.9, 471898.8], [605675.5, 471917.7], [606203.6, 472131.5],
+    [606213.8, 472130.4], [606251.3, 472038.4], [605714.4, 471821.3], [605701.2, 471851.0], [605690.8, 471846.8],
+    [605649.1, 471896.2],
+]
+[[fonds.carte.chenaux]]
+nom = "Bassin fluvial"
+id_monde = "PDM-DRGARE-0026"
+profondeur = 2.0   # ESTIME (ci-dessus)
+mention = "ni tirets, ni sonde, ni mention dans le bassin (teinte de 0 à 5 m) ; ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+estime = "ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+contour = [   # à terre ou hors du patch : la terre ferme l'étendue (contour ESTIME, ci-dessus)
+    [605575.8, 471470.0], [605827.0, 471429.3], [605831.1, 471416.9], [605864.2, 471412.9], [605867.8, 471419.2],
+    [606057.6, 471387.1], [606061.0, 471378.0], [606074.7, 471375.7], [606068.3, 471336.4], [606054.1, 471338.5],
+    [606047.7, 471334.1], [606039.7, 471334.0], [605856.2, 471363.7], [605857.1, 471370.4], [605824.4, 471377.3],
+    [605822.6, 471366.5], [605815.4, 471353.1], [605544.8, 471400.6], [605548.6, 471441.4], [605521.0, 471447.0],
+    [605547.5, 471526.9], [605542.7, 471473.9], [605545.9, 471466.9], [605573.8, 471460.4],
 ]
 
 [derives]
@@ -1753,6 +1907,17 @@ classe = "SLCONS"
 catslc = 6
 source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM"
 motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+[[squelette.corrections]]
+quoi = "Bassin Paul Vatine, rive Sud du pertuis (décor, décision d'ETDEL du 18/11/2026) : cote donnée"
+# Premier jet OSM (way/202292357), de l'entrée du pertuis à l'angle Sud-Ouest du bassin, 56 et 32 m : la règle du quai
+# (MNT de 4 à 12 m en retrait) y lit l'eau, 1,6 m (LiDAR HD : la terre d'OSM, de y = 471 846 à 471 867, est de l'eau
+# du bassin à flot, sauf un ouvrage de 7 à 10 m au milieu ; rive vue à y = 471 840 environ). Cote ESTIME : terre-plein
+# au Sud de la rive, médiane du MNT LiDAR HD de y = 471 810 à 471 835 (4,3 à 4,8 m), soit 4,40 m.
+zone = [[605650, 471835], [605650, 471872], [605730, 471872], [605730, 471835]]
+classe = "SLCONS"
+cote = 4.40   # ESTIME : terre-plein voisin (LiDAR HD), la rive d'OSM étant dans l'eau
+source = "premier jet OSM way/202292357 ; cote ESTIME : terre-plein voisin, IGN LiDAR HD (MNT à 1 m)"
+motif = "rive d'OSM sur l'eau du LiDAR HD (pertuis Paul Vatine) : cote non mesurable, celle du terre-plein voisin (ESTIME)"
 
 # Plans d'eau à régime propre (§ 7.6.6 ; couche plans_eau du maître, gelée avec le squelette) : `nom`, `voie` (plan d'eau
 # OSM) ou `zone` (contour, m Lambert Manche) : le polygone est l'eau du squelette qui s'y trouve ; `regime` (« maree »,
@@ -1768,12 +1933,17 @@ motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
 # sommets à terre ou hors du patch (bande de terre entre le sas et le bassin Bellot au Nord, le bassin Théophile Ducrocq
 # au Sud : 77 m au moins de chaque rive), qui ne coupent aucune autre eau du patch. `niveau` laissé vide : pas de cote
 # fixe. La porte Est du sas (way/1341503806) est dans le plan d'eau : chambre et bassins au même niveau.
-nom = "Bassins Bellot et de l'Eure"
+# Décision d'ETDEL du 18/11/2026 : les bassins en décor entrés au contour sont du même plan d'eau (surface de l'eau au
+# LiDAR HD de +1,56 à +1,61 m NM dans l'Eure, Vauban, la Barre, la Citadelle, le bassin fluvial et Paul Vatine, le même
+# jour) : chambre du sas de la Citadelle (fermée sur sa porte Ouest, limite commune avec le_havre), bassins de la
+# Citadelle, de la Barre, Vauban, Paul Vatine et bassin fluvial. Zone portée au Nord de y = 472 200 à 472 500, sans
+# autre eau du patch.
+nom = "Bassins à flot : Bellot, Eure, Citadelle, Barre, Vauban, Paul Vatine et bassin fluvial"
 zone = [[604788.80, 471298.30], [604801.00, 471313.30], [604788.60, 471328.10],   # porte Ouest du sas, nœuds OSM
-        [604788.60, 472200.00], [606800.00, 472200.00], [606800.00, 470790.00], [605100.00, 471080.00],
+        [604788.60, 472500.00], [606800.00, 472500.00], [606800.00, 470790.00], [605100.00, 471080.00],
         [604788.80, 471260.00]]
 regime = "ecluse"
-source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte way/1341503805 ; régime : décisions d'ETDEL des 13 et 14/11/2026"
+source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte way/1341503805 ; bassins en décor : way/74543521, 48502079, 48501594, 48502077, 48500950, 48502078, 48502080, 202292357, 719028786, 163067876 ; régime : décisions d'ETDEL des 13, 14 et 18/11/2026"
 
 [terre_pleins]
 # Cote du dessus de chaque terre-plein (bande de quai) et de chaque digue, en mètres par rapport au niveau moyen ; clé :
@@ -1873,9 +2043,9 @@ source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte 
 "PDM-LNDARE-0093" = 4.40   # Bassin de l'Eure, quai de la Guinée
 "PDM-LNDARE-0094" = 4.35   # Bassin de l'Eure, quai du Cameroun
 "PDM-LNDARE-0095" = 3.95   # Bassin de l'Eure, quai Nord
-"PDM-LNDARE-0096" = 4.40   # Bassin de l'Eure, quai Nord
+"PDM-LNDARE-0096" = 4.45   # Bassin de l'Eure, quai Nord
 "PDM-LNDARE-0097" = 4.30   # Bassin de l'Eure, quai de Marseille
-"PDM-LNDARE-0098" = 4.35   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
+"PDM-LNDARE-0098" = 4.40   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
 "PDM-LNDARE-0099" = 4.55   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
 "PDM-LNDARE-0100" = 4.50   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
 "PDM-LNDARE-0101" = 4.35   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
@@ -1883,6 +2053,23 @@ source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte 
 "PDM-LNDARE-0103" = 4.35   # Bassin de l'Eure, quai Est, partie Sud
 "PDM-LNDARE-0104" = 5.45   # Digue François le Chevalier
 "PDM-LNDARE-0105" = 6.05   # Digue Port 2000
+
+# Bassins en décor entrés au contour (décision d'ETDEL du 18/11/2026) : premier jet OSM, cotes de l'outil, bassin le
+# plus proche en commentaire. Changées par eux : 0096 (4,40 → 4,45) et 0098 (4,35 → 4,40), bandes recoupées au passage
+# Vauban-Eure et à l'entrée du bassin fluvial.
+"PDM-LNDARE-0107" = 4.30   # Bassin Vauban
+"PDM-LNDARE-0108" = 3.90   # Bassin Vauban
+"PDM-LNDARE-0109" = 4.40   # Bassin Vauban
+"PDM-LNDARE-0110" = 5.55   # Bassin de la Barre
+"PDM-LNDARE-0111" = 4.70   # Bassin de la Barre
+"PDM-LNDARE-0112" = 4.40   # Bassin de la Barre
+"PDM-LNDARE-0113" = 4.00   # Bassin de la Barre
+"PDM-LNDARE-0114" = 4.60   # passage Citadelle-Barre
+"PDM-LNDARE-0115" = 4.40   # Bassin de la Barre
+"PDM-LNDARE-0116" = 4.55   # passage Vauban-Eure
+"PDM-LNDARE-0117" = 4.35   # Bassin fluvial
+"PDM-LNDARE-0118" = 4.35   # Bassin Paul Vatine
+"PDM-LNDARE-0119" = 4.40   # Bassin Paul Vatine
 
 [navigation]
 # Étape 6 (§ 7.8.1) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources, sur le modèle du pilote
@@ -2633,6 +2820,26 @@ rayon = 60.0
 attributs = { FUNCTN = "17", CONVIS = 2 }
 motif = "absent du SHOM : modèle de la bibliothèque d'ETDEL (centrale EDF du Havre, arrêtée en 2021, gardée par ETDEL le 08/11/2026), à valider par ETDEL ; FUNCTN 17 (centrale électrique) et CONVIS 2 proposés"
 
+# ENSM (demande d'ETDEL du 17/11/2026 : amer de la vigie au même titre que les immeubles Perret ; § 7.8.1, étape 7) :
+# modèle fait de zéro, banque/remarquables/ensm_le_havre.glb, fiche build/banque_neufs/ensm_le_havre.json (sortie de
+# outils/monde_3d/banque_remarquables_neufs.py), entré avec l'édition 4. Nom : `objet` de la fiche. Position : origine
+# du modèle, 605 450,85 / 471 936,88 (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002000407621, au
+# sol) ; elle est dans ce patch, à 445 m du contour de le_havre. Cap : `cap.x3d_cap_vrai_deg` de la fiche (normale
+# sortante de la façade principale), 109,5 vrai. Date : celle de la production du modèle, 17/11/2026 (la fiche n'en
+# porte pas), comme le MuMa. Sommet : MNS LiDAR HD à 1 m de la zone (`relief`, aucune fenêtre de [sources].amers ne la
+# couvre) ; fiche : sommet 32,68 m NM, MNS 32,97. Son bâtiment de la BD TOPO sort du maître ([terre.bati.exclus]).
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "École nationale supérieure maritime (ENSM), site du Havre"
+modele = "ensm_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002000407621)"
+date = "2026-11-17"
+cap = 109.5
+relief = true
+rayon = 30.0   # ESTIME : à vérifier sur le sommet lu (fiche : 32,68 m NM au volume haut)
+attributs = { CONVIS = 2 }
+motif = "demande d'ETDEL du 17/11/2026 : amer de la vigie, modèle fait de zéro validé sur planche, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour les immeubles Perret et le MuMa"
+
 # Modèles positionnés du rectangle qui ne sont le modèle d'aucun objet de ce maître, et pourquoi.
 [terre.non_repris]
 catene_de_containers = "dans le patch de le_havre : modèle d'un objet de son maître"
@@ -2648,6 +2855,7 @@ residence_de_france = "dans le patch de le_havre : modèle d'un objet de son ma�
 saint_joseph_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître"
 vigie_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître"
 poste_de_tete_port_2000 = "décor (ETDEL, LISTE_AMERS.md § 4 : « de la déco juste ») : place supposée par sa fiche, le MNS LiDAR HD à 1 m ne voit rien de plus de 2 m à 15 m de son point ; étape 10"
+muma_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître (amer du maître du Havre depuis son édition 4)"
 
 # Port. Grue : OSM man_made=crane, seul nœud du patch. Ponts : aucune voie d'OSM (man_made=bridge) sur l'eau du patch ;
 # la BD TOPO y porte deux tronçons de route hors sol, sur le sas Quinette de Rochemont, entrés à leur tronçon élargi de
@@ -2675,14 +2883,48 @@ bdtopo = "TRONROUT0000000059618037"
 attributs = { CATBRG = "2,3" }
 source = "CATBRG 2,3 (pont ouvrant, tournant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles) et IGN BD ORTHO 20 cm (tablier vu pivoté le long de la rive Sud) ; pont ouvert (ETDEL, 15/11/2026)"
 
+# Bassins entrés en décor (décision d'ETDEL du 18/11/2026) : ponts sur leur eau, tronçons de route hors sol de la BD TOPO
+# ou voie fermée d'OSM (passerelles) ; un pont sur un passage est mobile, dessiné ouvert (ordre d'ETDEL du 13/11/2026),
+# type non connu : CATBRG 2 (pont ouvrant) ; nom : celui du pont à la BD TOPO, aucun quand elle ne donne que la voie
+# (quai Frissard, chaussée Lamandé) ; passerelles de piétons : CATBRG 9 (OSM man_made=bridge, BD TOPO sentier),
+# Daniel Colliard mobile (OSM bridge=movable). Dessus du tablier mesuré par l'outil.
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000059613500"
+attributs = { CATBRG = "2" }
+source = "CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu ; passage du bassin Vauban au bassin de l'Eure (voie : quai Frissard)"
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000059613719"
+attributs = { OBJNAM = "Pont Vauban", CATBRG = "2" }
+source = "OBJNAM IGN BD TOPO (nom de la voie) ; CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu"
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000002327277571"
+attributs = { CATBRG = "2" }
+source = "CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu ; passage du bassin de la Citadelle au bassin de la Barre (voie : chaussée Lamandé)"
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000222530229"
+attributs = { OBJNAM = "Pont des Docks", CATBRG = "2" }
+source = "OBJNAM IGN BD TOPO (nom de la voie) ; CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu ; pertuis du bassin Paul Vatine"
+[[terre.port]]
+table = "BRIDGE_A"
+osm = "way/639101014"
+attributs = { OBJNAM = "Passerelle Hubert Raoul Duval", CATBRG = "9" }
+source = "OBJNAM OSM ; CATBRG 9 (passerelle) : OSM man_made=bridge, IGN BD TOPO TRONROUT0000000357554973 (sentier)"
+[[terre.port]]
+table = "BRIDGE_A"
+osm = "way/1160703391"
+attributs = { OBJNAM = "Passerelle Daniel Colliard", CATBRG = "9,2" }
+source = "OBJNAM OSM ; CATBRG 9,2 (passerelle, ouvrante) : OSM man_made=bridge, bridge=movable, IGN BD TOPO TRONROUT0000002341191278 (sentier)"
+
 [terre.port_ecartes]
 "Portiques à conteneurs, 36 (BD ORTHO à 20 cm, comptés le 15/11/2026)" = "décor de l'étape 10, tiré de la bibliothèque d'ETDEL (décision d'ETDEL du 13/11/2026) : quai du Havre 27 (postes 1 à 12 ; OSM way/1267132044, voie de roulement), quai de l'Atlantique 4 (way/1267132047), quai des Amériques 5 (way/1267132046) ; Terminal de Normandie : aucun"
 "OSM node/1398241821 à 1398241824 et 1398242549, portiques et grue (Terminal de l'Europe)" = "hors du patch (609 276 à 609 859 / 470 902 à 471 734) : décor de l'étape 10"
 "IGN BD TOPO TRONROUT0000000059622361, pont Vétillart" = "la limite du patch passe à son pied Ouest (fiche) : à 29 m de l'eau du patch ; bassin Bellot fermé au pont (décision d'ETDEL)"
 "IGN BD TOPO TRONROUT0000000059626421, pont aval de l'écluse François Ier" = "hors du patch, à 23 m de son eau (limite à la porte aval)"
-"IGN BD TOPO TRONROUT0000000222530229, pont des Docks" = "hors du patch, à 25 m de son eau"
-"Pont du bassin Vauban (passage vers le port de plaisance)" = "la limite du patch passe à son pied Sud (fiche) : bassin de l'Eure fermé au pont (décision d'ETDEL) ; aucun tronçon hors sol de la BD TOPO sur l'eau du patch"
-"OSM way/1160703391, way/639101014, way/639106321, way/1567042902, way/1089085621, ponts et passerelles" = "hors du patch, à 177 m et plus"
+"OSM way/639106321, way/1567042902, way/1089085621, ponts et passerelles" = "hors du patch, à 62 m et plus (way/1160703391 et way/639101014 entrés avec les bassins en décor, décision d'ETDEL du 18/11/2026)"
 "Appontements sur pieux (18, journal de l'étape 6)" = "non entrés : pas de décision d'ETDEL (SLCONS, gel 1)"
 
 [terre.vues]
@@ -2730,6 +2972,15 @@ darse = [604500, 467800, 610000, 469800, 1.2]     # CIM, Port 2000
 "BATIMENT0000000241150243" = "annexe des silos : déjà dans le modèle silos_le_havre"
 "BATIMENT0000000241150246" = "annexe des silos : déjà dans le modèle silos_le_havre"
 "BATIMENT0000000241150247" = "annexe des silos : déjà dans le modèle silos_le_havre"
+"BATIMENT0000002000407621" = "École nationale supérieure maritime (PDM-BUISGL-15518) : déjà dans le modèle ensm_le_havre"
+"BATIMENT0000000241150462" = "PDM-BUISGL-10477 (7,4 m²) : faîtage à 3,90 m NM sous le sol du monde de l'édition 4 (4,35 m NM sur le quai, sous la dalle du terrain 3D, generer.sol), non construit ; la règle de l'outil (MNT maître aux nœuds, au plus bas le long des murs) le garde, le MNT neuf de 5 m ayant des mailles d'eau (−6,89 m) sur son flanc ; décision de l'agent du maître du 18/11/2026"
+# MuMa et immeubles Perret du front de mer ouest : leurs bâtiments de la BD TOPO sont aussi au maître du Havre, qui les exclut pour le modèle.
+"BATIMENT0000000239663944" = "aile basse du MuMa (PDM-BUISGL-0163) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
+"BATIMENT0000000239663953" = "sculpture « Le Signal » du MuMa (PDM-BUISGL-0169) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
+"BATIMENT0000000239668593" = "emprise principale du MuMa (PDM-BUISGL-2146) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
+"BATIMENT0000000239668594" = "emprise principale du MuMa (PDM-BUISGL-2147) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
+"BATIMENT0000000239665176" = "immeuble du front de mer ouest (PDM-BUISGL-1201) : déjà dans le modèle perret_front_ouest, exclu de même au maître du Havre"
+"BATIMENT0000000239665177" = "immeuble du front de mer ouest (PDM-BUISGL-1202) : déjà dans le modèle perret_front_ouest, exclu de même au maître du Havre"
 
 # Hauteurs mesurées à la place de celles de la BD TOPO (règle des deux MNS, le_havre.toml [terre.bati.hauteurs]).
 # Les quatorze du pilote (mesures du 13/11/2026, LiDAR HD à 1 m et MNS à 2 m), mêmes bâtiments.
@@ -2870,3 +3121,85 @@ seuil = 3.0
 "PDM-LNDMRK-0002 | SORIND" = "décision d'ETDEL du 15/11/2026, édition 3 : sommet de la tour radar de Port 2000 à 35,0 m NM ([navigation.sommets])"
 "PDM-LNDMRK-0002 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : sommet de la tour radar de Port 2000 à 35,0 m NM ([navigation.sommets])"
 "PDM-LNDMRK-0002 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : sommet de la tour radar de Port 2000 à 35,0 m NM ([navigation.sommets])"
+# Édition 4 (décision d'ETDEL du 18/11/2026 : bassins en décor entrés au contour) : objets neufs et champs changés
+# sur eux et à leurs jonctions, tels que les outils les listent face aux repères des gels 1, 2 et 3.
+"PDM-BERTHS-0057" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-BERTHS-0058" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-BERTHS-0059" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-BERTHS-0060" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-BERTHS-0061" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-BERTHS-0062" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-DRGARE-0016 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-DRGARE-0017 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-DRGARE-0024" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-DRGARE-0025" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-DRGARE-0026" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0004 | ecart" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0004 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0004 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0005 | ecart" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0005 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0005 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0006 | objet" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0007 | ecart" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0007 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0007 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0009 | ecart" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0009 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0009 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0094 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0096 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0096 | x3d_hauteur" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0097 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0098 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0098 | x3d_hauteur" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0102 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0103 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0106" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0107" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0108" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0109" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0110" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0111" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0112" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0113" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0114" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0115" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0116" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0117" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0118" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0119" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | SORIND" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | ecart" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | nom" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0003" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0004" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0005" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0006" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0007" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0008" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0009" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0010" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0011" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0085 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0087 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0087 | x3d_hauteur" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0088 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0089 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0089 | x3d_hauteur" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0096 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0102" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0103" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0104" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0105" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0106" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0107" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0108" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0109" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0110" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0111" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0112" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0113" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0114" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"

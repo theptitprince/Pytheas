@@ -219,6 +219,8 @@ def defauts_monde(racine: Path):
     pose = next(i for i in index["placements"] if re.fullmatch(r"[A-Z]+-[A-Z_]{6}-\d+", i))
     bati = next(i for i in index["placements"] if i.startswith("bati_"))
     bouee = next(i for i, b in balisage.items() if b["classe"].startswith("BOY"))
+    # placement qui n'est pas du décor lointain (§ 7.5.3) : un autre bâti collé que celui du défaut précédent
+    sans_toujours = next(i for i in index["placements"] if i.startswith("bati_") and i != bati)
     # nœud d'une seule partie dans une tuile de 15 : ses sommets sont une vue sur le fichier (recette.lire_glb)
     tuile, noeud = next((t, nom) for t in index["tuiles"] if t["z"] == 15 and "ouvrages.glb" in t["fichiers"]
                         for nom, s in recette.lire_glb(recette.chemin_tuile(racine, t, "ouvrages.glb").read_bytes()
@@ -228,6 +230,20 @@ def defauts_monde(racine: Path):
     paires = recette.doublons(objets, {m: shapely.Polygon(f["emprise"]["contour"]) for m, f in fiches.items()},
                               fiche_monde["maitres"])
     garde, ecarte = next((g, e) for g, e, _ in paires if g in balisage)
+    # bâtiment construit d'un maître, sous le modèle posé d'un autre maître : le modèle le plus emprisé (hors `pose`, que
+    # le défaut du placement déplacé touche) est reposé sur le centre du bâtiment (50 m² au moins, moitié de l'emprise
+    # du modèle au plus) ; `couvre` est vide si le monde n'a pas un tel bâtiment
+    emprises = {i: e for i, e in recette.emprises_remarquables(racine).items()
+                if re.fullmatch(r"[A-Z]+-[A-Z_]{6}-\d+", i) and i != pose}
+    modele = max(emprises, key=lambda i: emprises[i].area)
+    centres, _, aires = recette.toits(racine)
+    sous_toit = shapely.STRtree(shapely.points(centres))
+    ecartes = {e for _, e, _ in paires}   # construits chez le maître qui les garde, non chez celui-ci
+    couvre = next(((m, o["id_monde"], o["geom"]) for m in fiche_monde["maitres"] if m != maitre(modele)
+                   for o in objets[m] if o["couche"] in recette.BATI and o["id_monde"] not in ecartes
+                   and 50 <= o["geom"].area <= emprises[modele].area / 2
+                   and not any(e.intersects(o["geom"]) for e in emprises.values())
+                   and aires[sous_toit.query(o["geom"], predicate="contains")].sum() >= o["geom"].area / 2), None)
     def sondes(m):   # sondes de la cellule du maître m : x, y Lambert, profondeur
         cellule = next((racine / "ecdis" / "ENC_ROOT").glob(f"*{fiches[m]['s57']['cellule']}.000"))
         return np.vstack([np.column_stack((*recette.PROJ(c[:, 0], c[:, 1]), c[:, 2]))
@@ -332,6 +348,13 @@ def defauts_monde(racine: Path):
          grille(treize, None, None, ecart=DECALAGE)),
         ("fichier étranger déposé dans le monde", "monde : Monde livré", "intrus.glb",
          lambda c: (c / "remarquables" / "intrus.glb").write_bytes(b"glTF")),
+        ("anneau « toujours » posé sur un bâti collé, qui n'est pas du décor lointain", "monde : Monde livré",
+         sans_toujours, lambda c: retoucher(index_json(c), lambda p: p["placements"][sans_toujours].update(
+             anneau="toujours"))),
+        ("modèle d'un autre maître reposé sur un bâtiment construit", f"{couvre[0]} : Bâti collé", couvre[1],
+         lambda c: retoucher(index_json(c), lambda p: p["placements"][modele].update(
+             x=p["placements"][modele]["x"] + couvre[2].centroid.x - emprises[modele].centroid.x,
+             y=p["placements"][modele]["y"] + couvre[2].centroid.y - emprises[modele].centroid.y))),
         ("bâti collé d'une tuile déplacé de 10 cm dans l'index", "monde : Bâti collé", bati,
          lambda c: retoucher(index_json(c), lambda p: p["placements"][bati].update(
              x=p["placements"][bati]["x"] + DECALAGE))),

@@ -822,6 +822,75 @@
   "chemin": "portuaire/defense.glb",
   "triangles": 12
  },
+ "ensm_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 102.753,
+   "longueur": 22.679,
+   "hauteur": 28.278,
+   "enfoncement": 0.0,
+   "boite": [
+    -52.494,
+    0.0,
+    -10.276,
+    50.259,
+    28.278,
+    12.403
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "École nationale supérieure maritime (ENSM), site du Havre"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002000407621 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après l'aspect regardé sur des photographies publiques (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/ensm_le_havre.glb",
+  "triangles": 53,
+  "charte": {
+   "cap_deg": 109.5,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.985
+  },
+  "images": [
+   {
+    "nom": "ensm_accueil.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "ensm_peau.png",
+    "pixels": [
+     512,
+     512
+    ],
+    "octets_video": 1398101
+   },
+   {
+    "nom": "ensm_quai_bas.png",
+    "pixels": [
+     512,
+     64
+    ],
+    "octets_video": 174762
+   }
+  ]
+ },
  "feu_arriere_munier": {
   "famille": "phare_feu",
   "categorie": "remarquables",
@@ -1353,6 +1422,83 @@
    }
   ]
  },
+ "muma_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 56.355,
+   "longueur": 59.343,
+   "hauteur": 14.98,
+   "enfoncement": 0.0,
+   "boite": [
+    -28.086,
+    0.0,
+    -43.046,
+    28.269,
+    14.98,
+    16.297
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Musée d'art moderne André Malraux (MuMa)"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239663944, BATIMENT0000000239663953, BATIMENT0000000239668593, BATIMENT0000000239668594 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après l'aspect regardé sur des photographies publiques (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/muma_le_havre.glb",
+  "triangles": 237,
+  "charte": {
+   "cap_deg": 239.2,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.475
+  },
+  "images": [
+   {
+    "nom": "muma_aile.png",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "muma_opalin.png",
+    "pixels": [
+     128,
+     256
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "muma_treillis.png",
+    "pixels": [
+     128,
+     64
+    ],
+    "octets_video": 43690
+   },
+   {
+    "nom": "muma_verre.png",
+    "pixels": [
+     128,
+     256
+    ],
+    "octets_video": 174762
+   }
+  ]
+ },
  "perche_laterale_babord": {
   "famille": "perche",
   "categorie": "balisage",
@@ -1655,7 +1801,7 @@
     38.143,
     224.119
    ],
-   "immeubles": 29
+   "immeubles": 28
   },
   "variantes": [],
   "collision": "collision-colonly",
@@ -1672,7 +1818,7 @@
   "source": "IGN BD TOPO, Licence Ouverte 2.0 : emprises | MNS IGN à 2 m : hauteurs | ligne de vue sur le MNS depuis des points d'eau, œil à 20 m IGN69 : perret_visibles.json | photographies Alamy, SNCF Connect, Le Havre Seine Patrimoine, en référence seulement",
   "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
   "chemin": "remarquables/perret_front_sud.glb",
-  "triangles": 793,
+  "triangles": 759,
   "charte": {
    "cap_deg": 0.0,
    "jupe_m": 3.0,
@@ -1680,7 +1826,18 @@
     -0.004,
     0.001
    ],
-   "origine_ign69_m": 5.3
+   "origine_ign69_m": 5.3,
+   "otes": [
+    {
+     "point": [
+      -224.54,
+      149.7
+     ],
+     "emprise_m2": 530.5,
+     "motif": "ancien MuMa, remplacé par le modèle muma_le_havre, demande d'ETDEL du 17/11/2026"
+    }
+   ],
+   "triangles_otes": 34
   },
   "images": [
    {
@@ -1957,6 +2114,164 @@
   "licence": "production ETDEL, aucun élément tiers",
   "chemin": "balisage/pieu_lateral_tribord_bandes.glb",
   "triangles": 144
+ },
+ "pont_de_normandie": {
+  "famille": "pont",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 213.71,
+   "longueur": 2116.449,
+   "hauteur": 219.57,
+   "enfoncement": 39.509,
+   "boite": [
+    -115.118,
+    -39.509,
+    -1142.569,
+    98.592,
+    219.57,
+    973.88
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": null,
+   "attributs": {}
+  },
+  "placement": "décor vu de loin ([decor_lointain] de la fiche de zone), sans objet au maître : origine au milieu des deux pylônes, celle de la fiche du modèle, à l'altitude IGN69 de la fiche (z du modèle = altitude IGN69), au cap grille de la fiche de zone (cap défait − convergence), sans collision (la boîte du modèle couvre le chenal), anneau toujours",
+  "provenance": "bibliothèque 3D d'ETDEL, pont_de_normandie.glb du 2026-11-08 (« ETDEL, amers_zones_main.py », 616 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "Wikipédia, article « Pont de Normandie », consulté le 08/11/2026 : 2 141 m, travée de 856 m, largeur 23,60 m, pylônes de 214,77 m en Y renversé, tirant d'air 53 m, 32 voussoirs de 19,65 m | IGN BD TOPO, Licence Ouverte 2.0 : tronçons hors sol de l'autoroute des Estuaires (tracé et niveau), pylônes (« Autre construction élevée ») | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : pied des pylônes 4,8 m ; le haut des pylônes manque au MNS | photographies Alamy et autres vues sur Bing Images photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/pont_de_normandie.glb",
+  "triangles": 616,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 0.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 0.0
+  },
+  "images": [
+   {
+    "nom": "c.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "d.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "s.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "h.png",
+    "pixels": [
+     512,
+     256
+    ],
+    "octets_video": 699050
+   }
+  ]
+ },
+ "pont_de_tancarville": {
+  "famille": "pont",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 801.563,
+   "longueur": 1195.397,
+   "hauteur": 127.3,
+   "enfoncement": 3.75,
+   "boite": [
+    -268.391,
+    -3.75,
+    -407.52,
+    533.172,
+    127.3,
+    787.877
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": null,
+   "attributs": {}
+  },
+  "placement": "décor vu de loin ([decor_lointain] de la fiche de zone), sans objet au maître : origine au milieu des deux pylônes, celle de la fiche du modèle, à l'altitude IGN69 de la fiche (z du modèle = altitude IGN69), au cap grille de la fiche de zone (cap défait − convergence), sans collision (la boîte du modèle couvre le chenal), anneau toujours",
+  "provenance": "bibliothèque 3D d'ETDEL, pont_de_tancarville.glb du 2026-11-08 (« ETDEL, amers_zones_main.py », 456 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "Wikipédia, article « Pont de Tancarville », consulté le 08/11/2026 : pont suspendu, 1 420 m, travée de 608 m, travées de rive de 176 m, largeur 12,50 m, pylônes de 123 m, tirant d'air 50 m | IGN BD TOPO, Licence Ouverte 2.0 : tronçons hors sol (tracé et niveau), pylônes (« Autre construction élevée », 125 et 135 m) | SHOM, base vectorielle balisage : deux pylônes de pont, gris | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : pylône sud 126,9 m, pied 4,7 m | photographies Megaconstrucciones, iStock et autres vues sur Bing Images photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/pont_de_tancarville.glb",
+  "triangles": 456,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 0.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 0.0
+  },
+  "images": [
+   {
+    "nom": "c.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "d.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "r.png",
+    "pixels": [
+     512,
+     128
+    ],
+    "octets_video": 349525
+   },
+   {
+    "nom": "k.jpg",
+    "pixels": [
+     32,
+     32
+    ],
+    "octets_video": 5461
+   },
+   {
+    "nom": "h.png",
+    "pixels": [
+     512,
+     256
+    ],
+    "octets_video": 699050
+   }
+  ]
  },
  "portique_conteneurs_a": {
   "famille": "portique",

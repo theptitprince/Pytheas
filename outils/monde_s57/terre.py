@@ -40,8 +40,9 @@ Méthode :
   à lui, à moins de la portée du modèle (son point le plus éloigné de l'origine, lu dans le .glb) ;
 - `position = "modele"` de la fiche : l'amer est au point de son modèle et non à celui du SHOM, écart marqué ;
 - modèle de la bibliothèque sans amer dans les sources ([[terre.ajouts]]) : à la date de sa fiche, attributs de la
-  fiche de zone, marqué `ecart` avec son motif ; position calée sur une source ouverte : le centre de l'emprise
-  qu'OSM en dessine (`osm`), retenu s'il s'écarte du point de la fiche du modèle de plus de POSITION, cité dans
+  fiche de zone ; de même un modèle fait de zéro et entré dans la banque (NEUFS), à la date que donne la fiche de zone,
+  sa fiche n'en portant pas ; marqué `ecart` avec son motif ; position calée sur une source ouverte : le centre de
+  l'emprise qu'OSM en dessine (`osm`), retenu s'il s'écarte du point de la fiche du modèle de plus de POSITION, cité dans
   SORIND dans tous les cas ; sinon le point de la fiche du modèle, avec ce qui le recoupe (`position`) ; tout autre
   modèle positionné dans le rectangle de la zone est écarté par la fiche avec son motif ([terre.non_repris]), sinon
   l'outil s'arrête ;
@@ -72,7 +73,7 @@ import numpy as np
 import pyogrio
 import shapely
 
-from outils.chemins import BUILD, CONFIG, MAITRES, RACINE, SOURCES
+from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, RACINE, SOURCES
 from outils.monde_s57 import bati, gabarit, navigation, squelette
 from outils.monde_s57.fonds import ecarts_au_gel, lire
 from outils.monde_s57.maitre_essai import admis_hors_patch, controler_maitre, ok
@@ -96,6 +97,9 @@ SOMMET = 0.5           # m : écart admis du sommet du maître au sommet mesuré
 PROCHE = 20.0          # m : un modèle de la bibliothèque à moins de cela d'un amer des sources est le sien (§ 7.6.3)
 LOIN = 6000.0          # m : ESTIME, abords du rectangle de la zone où les amers sont listés, sans entrer au maître
 FLECHE = 25.0          # m : ESTIME, longueur de la flèche du cap sur les aperçus
+# Fiches des modèles faits de zéro (outils/monde_3d/banque_remarquables_neufs.py), versionnées à côté de leur .glb :
+# banque/remarquables/<nom>.json.
+NEUFS = BANQUE / "remarquables"
 
 
 def fr(valeur: float) -> str:
@@ -110,10 +114,17 @@ def dit(valeur) -> str:
 
 @functools.cache
 def modeles(dossier: Path) -> dict[str, dict]:
-    """Fiches des modèles positionnés de la bibliothèque : {nom: fiche, "xy": (x, y) Lambert Manche}."""
+    """Fiches des modèles positionnés de la bibliothèque : {nom: fiche, "xy": (x, y) Lambert Manche} ; puis ceux faits
+    de zéro et entrés dans la banque (banque/remarquables/<nom>.glb), d'après leur fiche versionnée (NEUFS) : nom, origine en
+    Lambert Manche, sources, et `origine`, la citation de SORIND ; sans date (la fiche de zone la donne)."""
     fiches = {c.stem: json.loads(c.read_text(encoding="utf-8")) for c in sorted(dossier.glob("*/*.json"))}
+    neufs = {c.stem: json.loads(c.read_text(encoding="utf-8")) for c in sorted(NEUFS.glob("*.json"))
+             if c.with_suffix(".glb").is_file()}
     return {nom: f | {"xy": tuple(np.round(geo.geo_vers_monde(f["position"]["lat"], f["position"]["lon"]), 2).tolist())}
-            for nom, f in fiches.items() if f.get("position") and (dossier / nom / f"{nom}.glb").is_file()}
+            for nom, f in fiches.items() if f.get("position") and (dossier / nom / f"{nom}.glb").is_file()} | {
+        nom: {"nom": f["objet"], "xy": tuple(f["origine"]["lambert_manche_m"]), "sources": f["sources"],
+              "origine": "ETDEL, modèle fait de zéro (outils/monde_3d/banque_remarquables_neufs.py, banque/remarquables)"}
+        for nom, f in neufs.items()}
 
 
 def source(o: dict) -> str:
@@ -335,8 +346,9 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
                 xy, motifs = centre, [*motifs, f"position : {calage}"]
             else:
                 calage = f"de la fiche du modèle, recoupée par {calage}"
-        amer(ajout["table"], xy, f"ETDEL, bibliothèque 3D : fiche {ajout['modele']} du {modele['date']}"
-             + (f" ; position {calage}" if calage else ""), modele["date"].replace("-", ""), ajout,
+        date = ajout.get("date") or modele["date"]   # un modèle fait de zéro : date de la fiche de zone
+        amer(ajout["table"], xy, f"{modele.get('origine', 'ETDEL, bibliothèque 3D')} : fiche {ajout['modele']} du {date}"
+             + (f" ; position {calage}" if calage else ""), date.replace("-", ""), ajout,
              {"OBJNAM": ajout["nom"]} | ajout.get("attributs", {}), motifs)
     # --- Port : grues et ponts de la fiche, à la géométrie de leur nœud ou de leur voie fermée d'OSM. Une grue prend
     # son sommet et sa hauteur de structure au MNS LiDAR HD comme un amer : fenêtres à 0,5 m, à défaut le relief à 1 m

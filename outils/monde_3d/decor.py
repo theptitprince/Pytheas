@@ -23,6 +23,10 @@ Rien n'est posé ailleurs : là où ni la carte ni la fiche ne disent qu'un navi
 Portiques à conteneurs, [[habillage.portiques]] de la fiche (`portiques`) : modèle générique de la bibliothèque d'ETDEL
 remis à la charte dans la banque (banque_remarquables.py), un placement par portique, `id_monde` « portique_<nom> »,
 à `position`, façade (côté de l'eau) au cap grille `cap`, pied au sol du monde, sans collision ; rien au maître.
+Modèles de la fiche d'un maître sans [habillage], [decor_lointain].poses (ponts de la Seine, vus de loin) : mêmes
+placements que les portiques, avec les clés `cote` (m NM : pied à cette cote absolue, au lieu du sol du monde) et
+`anneau` (anneau de chargement, « toujours » : vu de loin) ; la table [habillage] n'y est pas : elle
+mettrait le sol dessiné, le mobilier et les défenses du maître au programme (monde.py).
 Tuile d'un placement (`cote`) : côté d'une tuile carrée de l'ancien découpage (clé i, j), ou, pour le monde en pyramide
 (outils/monde_3d/monde.py), fonction (x, y) → (clé de la tuile, coin sud-ouest), comme bati.construire ; clé None :
 hors des tuiles écrites, mobilier non posé (monde.py le liste).
@@ -130,16 +134,19 @@ def _tuile(cote):
 
 
 def portiques(fiche: dict, sol, cote) -> list[tuple]:
-    """(clé de la tuile…, placement) des portiques de [[habillage.portiques]]. `sol` : fonction (x, y) → cote du sol."""
+    """(clé de la tuile…, placement) des portiques de [[habillage.portiques]] et des poses de [decor_lointain] (vide si la
+    fiche n'a ni l'un ni l'autre). `sol` : fonction (x, y) → cote du sol."""
     tuile, poses = _tuile(cote), []
-    for p in fiche["habillage"].get("portiques", []):
+    for p in [*fiche.get("habillage", {}).get("portiques", []), *fiche.get("decor_lointain", {}).get("poses", [])]:
         x, y = p["position"]
         cle, coin = tuile(x, y)
         poses.append((*cle, {"id_monde": f"portique_{p['nom']}", "modele": p["modele"],
                              "fichier": f"remarquables/{p['modele']}.glb", "position": [x - coin[0], y - coin[1]],
-                             "rotation_deg": float(p["cap"]), "reference_cote": "sol",
-                             "cote": float(sol(np.array([x]), np.array([y]))[0]),
-                             "collision": False, "radar": True, "epouse_terrain": False}))
+                             "rotation_deg": float(p["cap"]),
+                             "reference_cote": "sol" if "cote" not in p else "absolue",
+                             "cote": float(sol(np.array([x]), np.array([y]))[0]) if "cote" not in p else float(p["cote"]),
+                             "collision": False, "radar": True, "epouse_terrain": False,
+                             **({"anneau": p["anneau"]} if "anneau" in p else {})}))
     return poses
 
 

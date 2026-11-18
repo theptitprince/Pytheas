@@ -335,7 +335,9 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         corps = lire_glb((godot / fichier).read_bytes(), triangles, matiere).get("corps", np.empty((0, 3, 3)))
         return corps[..., [0, 2, 1]].astype(float) * (1, -1, 1)
 
-    portiques = {"portique_" + q["nom"]: q for q in fiche.get("habillage", {}).get("portiques", ())}
+    # Portiques de [habillage] et poses de [decor_lointain] (ponts vus de loin, § 7.5.3) : même placement « portique_<nom> »
+    portiques = {"portique_" + q["nom"]: q for q in [*fiche.get("habillage", {}).get("portiques", ()),
+                                                     *fiche.get("decor_lointain", {}).get("poses", ())]}
 
     @functools.cache
     def habilles() -> dict[str, tuple]:
@@ -740,8 +742,9 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 if (i in par_id or not math.dist((x, y), q["position"]) < TOL
                         or not abs((p["rotation_deg"] - q["cap"] + 180.0) % 360.0 - 180.0) < TOL_CAP
                         or (p["modele"], p["fichier"], p["reference_cote"], p["collision"])
-                        != (q["modele"], f"remarquables/{q['modele']}.glb", "sol", False)
-                        or not autour.min() - TOL <= p["cote"] <= autour.max() + TOL):
+                        != (q["modele"], f"remarquables/{q['modele']}.glb", "sol" if "cote" not in q else "absolue", False)
+                        or ("cote" in q and not abs(p["cote"] - q["cote"]) < TOL)   # cote absolue de la fiche
+                        or "cote" not in q and not autour.min() - TOL <= p["cote"] <= autour.max() + TOL):
                     anomalies.append(f"{i} : objet du maître, ou pas à la place, au cap ou au modèle que la fiche lui "
                                      "donne, hors du sol ou à collision")
                 continue
@@ -1092,7 +1095,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             proches = voisins.query(shapely.Point(milieux[t]), predicate="dwithin", distance=0.5 + TOL)
             if not (hauteurs[proches] + pm95 + TOL >= hauts[t]).any():
                 trop_hautes[k] += 1
-        emprises, ecrites = emprises_remarquables(godot), union_tuiles(godot, 15, 13)
+        emprises, ecrites = list(emprises_remarquables(godot).values()), union_tuiles(godot, 15, 13)
         anomalies, motifs, sur_carte, pire, construits = [], Counter(), Counter(), 0.0, 0
         for k, o in enumerate(batiments):
             i, forme = o["id_monde"], o["geom"]
@@ -1105,6 +1108,9 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 if not ecart < TOL or trop_hautes[k]:
                     anomalies.append(f"{i} : faîtage à {faites[k]:.2f} m, {voulu[k]:.2f} m au maître ; "
                                      f"{trop_hautes[k]} faces plus hautes, d'aucun voisin")
+                if any(g.intersects(forme) and forme.intersection(g).area > forme.area / 2 for g in emprises):
+                    anomalies.append(f"{i} : construit sous un modèle posé (plus de la moitié de son emprise), à "
+                                     "écarter du bâti collé (§ 7.8.4)")
                 if couvert[k] > TOIT_DOUBLE * forme.area:
                     anomalies.append(f"{i} : toits sur {couvert[k] / forme.area:.1f} fois son emprise, construit "
                                      "plusieurs fois")
@@ -1303,15 +1309,16 @@ def toits(racine: Path) -> tuple:
 
 
 @functools.cache
-def emprises_remarquables(racine: Path) -> list:
-    """Emprise au sol de chaque modèle posé pour un objet d'un maître (identifiant de maître) : ses triangles vus de
-    dessus, réunis (§ 7.8.4) ; un bâtiment qu'elle couvre à plus de moitié n'est pas construit."""
-    sortie = []
+def emprises_remarquables(racine: Path) -> dict:
+    """Emprise au sol de chaque modèle posé (objet d'un maître, ajout de fiche, décor lointain, hors bâti collé, sol
+    du décor et mobilier des quais) : ses triangles vus de dessus, réunis (§ 7.8.4) ; un bâtiment qu'elle couvre à plus
+    de moitié n'est pas construit (seuil : la moitié, comme l'emprise du toit qui le dit construit)."""
+    sortie = {}
     for i, p in index_monde(racine)["placements"].items():
-        if re.fullmatch(r"[A-Z]+-[A-Z_]{6}-\d+", i) and (racine / p["fichier"]).is_file():
+        if p["modele"] not in ("bati", "decor") and not i.startswith("mobilier_") and (racine / p["fichier"]).is_file():
             faces = shapely.polygons(pose(racine / p["fichier"], True)[..., :2])
-            sortie.append(shapely.transform(shapely.union_all(faces[shapely.area(faces) > 1e-4]),
-                                            lambda q: tourner(q, p["x"], p["y"], p["rotation_deg"])))
+            sortie[i] = shapely.transform(shapely.union_all(faces[shapely.area(faces) > 1e-4]),
+                                          lambda q: tourner(q, p["x"], p["y"], p["rotation_deg"]))
     return sortie
 
 
@@ -1415,8 +1422,10 @@ def monde_livre(racine: Path, fiche_monde: dict, rangs: dict, fiches: dict, base
         ordre = sorted(t["source"], key=lambda s: (s in bases, rangs.get(s, math.inf)))
         if not t["source"] or not set(t["source"]) <= set(rangs) or t["source"] != ordre or len(set(ordre)) != len(ordre):
             anomalies.append(f"tuile {n} : source {t['source']} (maîtres de la fiche par rang, puis la base)")
+    lointain = {"portique_" + d["nom"] for f in fiches.values() for d in f.get("decor_lointain", {}).get("poses", ())}
     for i, p in index["placements"].items():
-        anneau = ("moyen" if p.get("modele") == "bati" or i.startswith("portique_") or "-CRANES-" in i
+        anneau = ("toujours" if i in lointain
+                  else "moyen" if p.get("modele") == "bati" or i.startswith("portique_") or "-CRANES-" in i
                   else "proche" if p.get("modele") in ("mobilier", "decor") else "toujours")   # § 7.5.3
         if set(p) != CHAMPS_PLACEMENT or p["anneau"] != anneau:
             anomalies.append(f"{i} : placement hors contrat, ou anneau {p.get('anneau')} pour {anneau} (§ 7.5.3)")
@@ -1496,7 +1505,8 @@ def rien_deux_fois(racine: Path, paires: list, codes: dict, fiches: dict):
               for n in lire_glb(chemin_tuile(racine, t, f).read_bytes())}
     habillage = {f"{genre}_{d['nom']}" for f in fiches.values()
                  for genre, cle in (("decor", "decor"), ("portique", "portiques"))
-                 for d in f.get("habillage", {}).get(cle, ())}
+                 for d in f.get("habillage", {}).get(cle, ())} | {
+        "portique_" + d["nom"] for f in fiches.values() for d in f.get("decor_lointain", {}).get("poses", ())}
     ecartes = {e: g for g, e, _ in paires}
     for lieu, ids in (("balisage.json", set(balisage["objets"])), ("obstacles.json", set(obstacles["objets"])),
                       ("placements de l'index", set(index["placements"])), ("ouvrages.glb et flottants.glb", noeuds)):

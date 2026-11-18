@@ -315,6 +315,16 @@ autres = [
 # tout le chenal entre les digues (38,7 km², dont 7,3 km² de terres et de digues) : l'outil ne lit qu'une boîte.
 boite = [603820, 464790, 618310, 467460]
 pas_m = 1.0
+# Ouvrages hors sol que le MNT « sol » du LiDAR HD porte comme du sol (outils/monde_s57/fonds.py : sous leur emprise,
+# voie fermée d'OSM élargie de exclus_marge, la maille à terre prend le sol voisin, comme une maille sans mesure).
+# Pont de Normandie : OSM way/440837974 (man_made=bridge, « Pont de Normandie », emprise du tablier de culée à culée,
+# 616 428 à 616 689 / 464 939 à 467 072) ; pylônes de la BD TOPO CONSPONC0000000314834414 (« Autre construction
+# élevée », 235,9 m). Mesure du 18/11/2026 sur le MNT maître à 5 m : 226 mailles à plus de 30 m au-dessus de la
+# médiane des huit mailles à 25 m, jusqu'à 152,9 m NM (pylône Sud et tablier du viaduc Sud, 616 610 à 616 650 /
+# 465 240 à 465 490 ; pylône Nord, 134,6 m, 616 522 / 466 324), contre 3 à 7 m pour le sol voisin.
+exclus = ["way/440837974"]
+exclus_marge = 5.0   # m : ESTIME, une maille ; mesuré au viaduc Sud : tablier à 13 à 45 m jusqu'à 3,3 m hors de l'emprise
+#                      OSM (rien au-dessus de 12 m au-delà de 5 m, hors les remblais des culées)
 
 [apercus]
 # Vues pour la relecture (build/apercus/seine_estuaire/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le
@@ -328,9 +338,46 @@ quais_honfleur = [613500, 465150, 616300, 465600, 1.0]   # quais du port de Honf
 pont = [616200, 464800, 617000, 467450, 1.0]             # pont de Normandie, piles et culées
 est = [616900, 465400, 618400, 467400, 1.0]              # canal de Retour, crique de la rive droite, limite Est
 
-
-
-
+[decor_lointain]
+bibliotheque = "bibliotheque_3d_ancienne"   # dossier de sources/ : fiche et .glb de chaque modèle (comme [sources].bibliotheque du Havre)
+# Ponts de la Seine posés au monde comme décor vu de loin (outils/monde_3d/decor.py, `poses` ; banque_remarquables.py
+# --lointain), sans entrée au maître (aucun amer ni ouvrage du maître ne les porte : le maître de l'estuaire est à l'étape
+# 4, premier monde sans carte du fleuve, décision d'ETDEL du 18/11/2026). Pont sur l'eau navigable : toujours ouvert au
+# passage des navires, immeuble (§ 7.9.2) ; collision non (la boîte du modèle couvre le chenal). Modèles de la
+# bibliothèque d'ETDEL remis à la charte (banque/remarquables/<modèle>.glb) : aspect intact, origine au milieu des deux
+# pylônes (celle de leur fiche), pas de jupe, hauteurs en altitude NGF-IGN69 (z = 0 : IGN69 0 m).
+# Clés : `position` (Lambert Manche, m) = position de la fiche du modèle, au centième de mètre ; `cap` = cap grille de la
+# façade, soit le cap défait de la fiche (0 : modèle en axes vrais, « u » à l'Est) moins la convergence γ de PROJ au point
+# (1,226837° et 1,372249°), le tout modulo 360 ; `cote` = altitude de l'origine du modèle sur le niveau moyen :
+# IGN69 0 m − nm_ign69 (0,585, [niveaux]) ; `anneau` « toujours » : vu de loin.
+# Recoupements du 18/11/2026 (le modèle posé ainsi, en Lambert Manche) :
+# - Pont de Normandie (fiche pont_de_normandie.json : 49,432266° N 0,27402° E, « milieu des deux pylônes » ; modèle 2 141 m,
+#   616 triangles, travée de 856 m, pylônes de 214,77 m au-dessus d'un pied à 4,8 m IGN69, soit 219,57 m, chaussée de
+#   11,73 à 66,79 m) : pylônes du modèle à 616 617,3 / 465 487,7 (sud) et 616 522,3 / 466 339,6 (nord), portée 857,2 m ;
+#   BD TOPO, « Autre construction élevée » CONSPONC0000000115431502 et CONSPONC0000000314834414 : 616 617,4 / 465 487,7
+#   et 616 522,2 / 466 339,5, écarts de 0,11 et 0,08 m ; OSM way/440837974 (contour du tablier, BD ORTHO IGN 2016) :
+#   milieux des paires de nœuds des pylônes à 2,2 m (sud) et 0,4 m (nord) des pylônes, axe à 174,84° vrai contre 174,87°
+#   au modèle ; tracé hors sol de la BD TOPO (tronçons autoroutiers) : chaussée à 66,9 et 67,7 m au plus haut (deux
+#   sens) contre 66,79 m au modèle. LiDAR HD (ign_lidar_hd_amers, fenêtres des pylônes) : le MNS ne voit pas le haut des
+#   pylônes (maximum 180,83 m au sud et 165,2 m au nord, à 22,5 et 61,8 m du pylône du modèle) : ni position ni sommet
+#   n'en sont recoupés.
+#   Écart de sommet : pylônes de 214,77 m au modèle (fiche, Wikipédia), de 235,9 m à la BD TOPO (hauteur des deux points) :
+#   modèle gardé tel que sa fiche le dit, écart listé.
+# - Pont de Tancarville (fiche pont_de_tancarville.json : 49,472775° N 0,464533° E, « milieu des deux pylônes » ; modèle de
+#   456 triangles, pylônes de 122,2 m sur un pied à 4,7 m, soit 126,9 m, câbles à 127,3 m, chaussée de 20,4 à 57,4 m) :
+#   pylônes du modèle à 630 447,0 / 470 485,2 (sud) et 630 104,8 / 470 975,9 (nord), portée 598,2 m. Écarts non fermés :
+#   BD TOPO (« Autre construction élevée », 125 m au sud : CONSPONC0000000332048160 et 332048161 ; 135 m au nord :
+#   CONSPONC0000000331498377 et 331498378, deux jambes par pylône) : milieux 630 462,3 / 470 473,7 et 630 113,9 /
+#   470 972,1, portée 608,1 m (la travée de 608 m de la fiche), soit à 19,1 m (sud) et 9,8 m (nord) du modèle, dont la
+#   portée est de 598,2 m ; LiDAR HD (MNS, fenêtre du pylône sud) : sommet de 126,87 m IGN69 (le modèle : 126,9 m) en
+#   630 457,3 / 470 467,7, à 20,3 m du pylône sud du modèle (fenêtre nord : le haut manque, maximum 63,0 m) ; OSM
+#   way/568546496 (BD ORTHO IGN 2016) : axe à 146,27° vrai contre 146,37° au modèle, milieu des nœuds du pylône nord à
+#   6,7 m, à 37,6 m au sud. Le modèle est posé tel que sa fiche le place (la tâche), sans le décaler : le milieu des
+#   pylônes de la BD TOPO est à 12,2 m à l'Est et 7,7 m au Sud de l'origine ; à décider par ETDEL.
+poses = [
+    { nom = "pont_de_normandie", modele = "pont_de_normandie", position = [616569.79, 465913.64], cap = 358.773163, cote = -0.585, anneau = "toujours" },
+    { nom = "pont_de_tancarville", modele = "pont_de_tancarville", position = [630275.94, 470730.56], cap = 358.627751, cote = -0.585, anneau = "toujours" },
+]
 
 # --- Étape 3, squelette terre/mer (python -m outils.monde_s57.squelette seine_estuaire) ---
 # Corrections du premier jet, dans l'ordre (la dernière fait foi là où deux zones se recouvrent) ; forme des clés : en

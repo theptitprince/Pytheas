@@ -1,6 +1,7 @@
 # ETDEL © 2026 — fiche de la zone pilote Le Havre (docs/30_monde.md, § 7.8.1, étape 1 ; § 7.13.2)
 # Emprise réduite : avant-port, digues Nord et Sud, chenal d'accès proche, terminal transmanche. Les bassins à flot,
-# les bassins de marée du Sud (Théophile Ducrocq, René Coty) et Port 2000 viendront plus tard.
+# les bassins de marée du Sud (Théophile Ducrocq, René Coty) et Port 2000 viendront plus tard. Entrés en décor le
+# 18/11/2026 (décision d'ETDEL) : l'anse Notre-Dame, le bassin du Roy et la tête Ouest du sas de la Citadelle.
 # Squelette gelé (gel 1) et fonds gelés (gel 2 ; à l'intérieur des digues, cotes lues sur la carte SHOM). Étape 5,
 # maquette grise : la cellule de port se tire du maître gelé par outils/monde_s57 (derives, exporteur, apercu).
 
@@ -18,21 +19,74 @@ y_min = 470000
 y_max = 473000
 # Limite du patch (§ 7.5.1), dans le sens des aiguilles d'une montre depuis le Nord-Ouest : en pleine eau ou en
 # terrain plat, jamais le long d'un quai ; elle ne traverse l'eau du port que de rive à rive, aux fermetures que
-# donne OSM (état du 02/11/2026). Choix de tracé ESTIME (lecture de la BD ORTHO et du RGE ALTI), sommet par sommet :
+# donne OSM (état du 02/11/2026). Choix de tracé ESTIME (lecture de la BD ORTHO et du RGE ALTI), sommet par sommet.
+# Bassins et classement (§ 7.5.2 ; décision d'ETDEL du 18/11/2026, plan du 18/11/2026) : commerce, l'avant-port, le
+# bassin de la Manche et ses terminaux ; décor, le port de plaisance (anses de Joinville et des Régates), l'anse
+# Notre-Dame, le bassin du Roy (aucun poste de commerce au plan du SHOM, petites embarcations sur la BD ORTHO) et la
+# tête Ouest du sas de la Citadelle. Un bassin en décor entre en entier : surface d'eau au LiDAR HD de −3,25 m NM à
+# l'anse et de −2,0 m au Roy (marée), le bassin de la Manche à −3,68 m. Fermetures neuves : passage du bassin du Roy au
+# bassin du Commerce (13,8 m sous le quai Lamblardie, porte non identifiée, saut de niveau de 2,7 m au LiDAR HD : le
+# Commerce reste hors du patch) ; porte Ouest du sas de la Citadelle, limite commune avec port_2000, qui prend la chambre ;
+# forme de radoub n° 3, porte fermée en tout temps, hors des deux maîtres (limite sur son bord). Bande de terre derrière
+# les bassins ajoutés : 35 m au plus, jamais au-delà de la mi-distance d'une eau d'aucun maître (ESTIME, plan validé),
+# tracée au mètre puis simplifiée à 2,5 m, une langue de terre de moins de 30 m laissée à la base jointe au maître ;
+# cote des sommets à terre : IGN LiDAR HD, MNT à 1 m, ramené au NM.
 contour = [
     [600000.00, 473000.00],   # large, Nord-Ouest : 3,1 km de chenal avant les musoirs, portes LH13-LH14 et LH15-LH16
     [602800.00, 473000.00],   # large, 230 m devant la plage ; la limite descend vers la ville basse
     [603400.00, 472650.00],   # plage franchie en 603 112 / 472 818 ; au Nord de y = 472 750 le sol monte (13 à 34 m)
     [603900.00, 472650.00],   # ville basse, 5 à 8 m IGN69
     [604560.00, 471760.00],   # ville basse, 110 m au Nord du bassin de la Manche, à l'Ouest de l'anse Notre-Dame
-    [604670.00, 471708.00],   # culée Ouest du pont de l'anse Notre-Dame
-    [604700.00, 471708.00],   # anse Notre-Dame traversée à son goulet, sous le pont, 3 m au Nord de sa limite OSM
-    [604745.00, 471714.00],   # culée Est du pont
+    [604612.00, 471735.42],   # sur le côté d'avant 604 560 / 471 760 – 604 670 / 471 708 : la bande neuve en part, 4,9
+                              # m NM
+    [604611.95, 471774.95],   # en terre : 35 m de l'anse Notre-Dame, 63 m du bassin du Roy, 4,5 m NM
+    [604601.10, 471792.85],   # en terre : 36 m de l'anse Notre-Dame, 52 m du bassin du Roy, 4,3 m NM
+    [604595.00, 471836.00],   # en terre : 35 m du bassin du Roy, 37 m de l'anse Notre-Dame, 4,8 m NM
+    [604580.05, 471852.05],   # en terre : 36 m du bassin du Roy, 55 m de l'anse Notre-Dame, 4,6 m NM
+    [604500.00, 471969.00],   # en terre : 36 m du bassin du Roy, 120 m du bassin du Commerce, 4,4 m NM
+    [604489.00, 471992.00],   # en terre : 35 m du bassin du Roy, 97 m du bassin du Commerce, 4,3 m NM
+    [604490.00, 472007.00],   # en terre : 36 m du bassin du Roy, 82 m du bassin du Commerce, 4,4 m NM
+    [604497.15, 472019.80],   # en terre : 35 m du bassin du Roy, 69 m du bassin du Commerce, 4,7 m NM
+    [604546.05, 472050.95],   # en terre : 34 m du bassin du Roy, 37 m du bassin du Commerce, 4,8 m NM
+    [604583.21, 472086.44],   # nœud OSM 10054469071 du bassin du Roy, sur sa limite avec le bassin du Commerce (passage
+                              # de 13,8 m sous le quai Lamblardie, porte inconnue, saut de niveau de 2,7 m au LiDAR HD)
+                              # : la limite ferme le passage
+    [604596.97, 472086.34],   # nœud OSM 10054469070 du bassin du Roy, sur sa limite avec le bassin du Commerce (passage
+                              # de 13,8 m sous le quai Lamblardie, porte inconnue, saut de niveau de 2,7 m au LiDAR HD)
+                              # : la limite ferme le passage
+    [604627.90, 472056.95],   # en terre : 30 m du bassin du Roy, 31 m du bassin du Commerce, 4,4 m NM
+    [604646.00, 472053.00],   # en terre : 35 m du bassin du Commerce, 35 m du bassin du Roy, 4,5 m NM
+    [604657.00, 472040.00],   # en terre : 36 m du bassin du Roy, 48 m du bassin du Commerce, 4,4 m NM
+    [604670.80, 471889.95],   # en terre : 34 m du bassin du Roy, 55 m de l'anse Notre-Dame, 4,3 m NM
+    [604677.00, 471861.00],   # en terre : 34 m du bassin du Roy, 35 m de l'anse Notre-Dame, 4,2 m NM
+    [604704.00, 471837.00],   # en terre : 36 m de l'anse Notre-Dame, 56 m du bassin du Roy, 4,1 m NM
+    [604762.85, 471754.85],   # en terre : 35 m de l'anse Notre-Dame, 45 m du bassin de la Manche, 3,7 m NM
     [604790.00, 471760.00],   # derrière le quai du port de pêche
     [604925.00, 471760.00],   # entre le port de pêche et le bassin de la Barre
-    [604925.00, 471675.00],   # rive Nord de l'entrée du sas de la Citadelle
-    [604945.00, 471610.00],   # entrée du sas traversée 15 à 25 m avant sa porte Ouest
-    [604985.00, 471572.00],   # entre la forme de radoub n° 3 (hors patch) et la gare maritime
+    [604925.00, 471749.32],   # croisement du côté x = 604 925 d'avant et du prolongement de la porte Ouest (droite de
+                              # ses nœuds extrêmes), 5,3 m NM ; sommet commun avec port_2000
+    [604952.71, 471662.57],   # sommet de plus, à 0,20 m du prolongement de la porte Ouest : écarte le côté d'un centre
+                              # de maille de 5 m (§ 7.6.3) ; sommet commun avec port_2000
+    [604953.61, 471659.07],   # nœud OSM 12041945768 de la porte Ouest du sas de la Citadelle (way/1300045595) : la
+                              # limite commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec
+                              # port_2000
+    [604952.51, 471649.16],   # nœud OSM 880924629 de la porte Ouest du sas de la Citadelle (way/1300045595) : la limite
+                              # commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec port_2000
+    [604959.05, 471641.91],   # nœud OSM 847879052 de la porte Ouest du sas de la Citadelle (way/1300045595) : la limite
+                              # commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec port_2000
+    [604976.83, 471585.82],   # sur le prolongement de la porte Ouest, au droit de l'angle Sud-Ouest de la forme n° 3,
+                              # 5,2 m NM ; sommet commun avec port_2000
+    [604988.99, 471585.82],   # nœud OSM 877198824 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6 ;
+                              # sommet commun avec port_2000
+    [605004.13, 471580.99],   # nœud OSM 877198896 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605032.23, 471590.64],   # nœud OSM 877198882 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605072.35, 471607.42],   # à 0,05 m du nœud OSM 877199025 de la forme de radoub n° 3 (way/74156769) : écarte le
+                              # côté d'un centre de maille de 5 m (§ 7.6.3) ; sommet commun avec port_2000
+    [605069.00, 471584.80],   # sur le côté d'avant 604 985 / 471 572 – 605 090 / 471 588 (exact au centimètre), au
+                              # droit de l'angle Sud-Est de la forme n° 3, 4,5 m NM ; sommet commun avec port_2000
     [605090.00, 471588.00],   # 11 m au Sud de la pointe du bassin de la Citadelle
     [605160.00, 471600.00],   # stationnements du terminal transmanche
     [605060.00, 471440.00],   # 27 m à l'Ouest du bassin Bellot
@@ -79,9 +133,11 @@ cellule_u4 = "LHAPP"
 # Édition des cellules de la zone, la même pour toutes, et sa date (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à
 # chaque régénération publiée (§ 7.11.3). Édition 1 : cellule de port des gels 1 à 4, jamais publiée ; édition 2,
 # étape 12 de la recette : première édition du paquet de zone (outils/monde_s57/paquet.py) ; édition 3 : sommet 5 de la
-# limite commune avec port_2000 recalé sur l'éperon du terminal de croisière (décision d'ETDEL du 14/11/2026).
-edition = 3
-date = 2026-11-14
+# limite commune avec port_2000 recalé sur l'éperon du terminal de croisière (décision d'ETDEL du 14/11/2026) ; édition 4 :
+# anse Notre-Dame, bassin du Roy et tête Ouest du sas de la Citadelle entrés au contour en décor (décision d'ETDEL du
+# 18/11/2026).
+edition = 4
+date = 2026-11-18
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6)
@@ -462,6 +518,56 @@ tranche = true
 contour = [[603189, 471791], [603330, 472195], [603330, 472300], [603800, 472300], [603700, 471690], [603302, 471812],
            [603272, 471735]]
 
+# Bassins entrés en décor (décision d'ETDEL du 18/11/2026) : anse Notre-Dame et bassin du Roy (amas 1), tête Ouest du sas
+# de la Citadelle (amas 2). Teinte de 0 à 5 m sans isobathe 2 m ni sonde ni mention : tranche de 2 à 5 m posée, et fond à
+# plat à 2,0 m sous le ZH (ESTIME, par analogie avec la mention « 2,0m » du bassin Paul Vatine). Contour de chaque
+# retouche et de chaque étendue : la surface que l'amas ajoute au contour (côtés du contour neuf et côtés du contour
+# d'avant, devenus intérieurs, qui séparent l'eau d'avant de l'eau ajoutée) ; aucun tiret sur ces côtés.
+[[fonds.carte.retouches]]   # anse Notre-Dame et bassin du Roy
+profondeur = 3.0
+contour = [
+    [604611.95, 471774.95], [604601.10, 471792.85], [604595.00, 471836.00], [604580.05, 471852.05],
+    [604500.00, 471969.00], [604489.00, 471992.00], [604490.00, 472007.00], [604497.15, 472019.80],
+    [604546.05, 472050.95], [604583.21, 472086.44], [604596.97, 472086.34], [604627.90, 472056.95],
+    [604646.00, 472053.00], [604657.00, 472040.00], [604670.80, 471889.95], [604677.00, 471861.00],
+    [604704.00, 471837.00], [604762.85, 471754.85], [604790.00, 471760.00], [604745.00, 471714.00],
+    [604700.00, 471708.00], [604670.00, 471708.00], [604612.00, 471735.42],
+]
+[[fonds.carte.retouches]]   # tête Ouest du sas de la Citadelle
+profondeur = 3.0
+contour = [
+    [604952.71, 471662.57], [604953.61, 471659.07], [604952.51, 471649.16], [604959.05, 471641.91],
+    [604976.83, 471585.82], [604988.99, 471585.82], [605004.13, 471580.99], [605032.23, 471590.64],
+    [605072.35, 471607.42], [605069.00, 471584.80], [604985.00, 471572.00], [604945.00, 471610.00],
+    [604925.00, 471675.00], [604925.00, 471749.32],
+]
+[[fonds.carte.chenaux]]
+nom = "Anse Notre-Dame et bassin du Roy"
+id_monde = "LHV-DRGARE-0009"   # 0006 et 0008, retirés, ne se redonnent pas
+profondeur = 2.0   # ESTIME (ci-dessus)
+mention = "ni tirets, ni sonde, ni mention dans ces bassins (teinte de 0 à 5 m) ; ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+estime = "ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+contour = [   # surface ajoutée par l'amas 1 (ci-dessus)
+    [604611.95, 471774.95], [604601.10, 471792.85], [604595.00, 471836.00], [604580.05, 471852.05],
+    [604500.00, 471969.00], [604489.00, 471992.00], [604490.00, 472007.00], [604497.15, 472019.80],
+    [604546.05, 472050.95], [604583.21, 472086.44], [604596.97, 472086.34], [604627.90, 472056.95],
+    [604646.00, 472053.00], [604657.00, 472040.00], [604670.80, 471889.95], [604677.00, 471861.00],
+    [604704.00, 471837.00], [604762.85, 471754.85], [604790.00, 471760.00], [604745.00, 471714.00],
+    [604700.00, 471708.00], [604670.00, 471708.00], [604612.00, 471735.42],
+]
+[[fonds.carte.chenaux]]
+nom = "Tête Ouest du sas de la Citadelle"
+id_monde = "LHV-DRGARE-0010"
+profondeur = 2.0   # ESTIME (ci-dessus)
+mention = "ni tirets, ni sonde, ni mention (teinte de 0 à 5 m) ; ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+estime = "ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+contour = [   # surface ajoutée par l'amas 2 (ci-dessus)
+    [604952.71, 471662.57], [604953.61, 471659.07], [604952.51, 471649.16], [604959.05, 471641.91],
+    [604976.83, 471585.82], [604988.99, 471585.82], [605004.13, 471580.99], [605032.23, 471590.64],
+    [605072.35, 471607.42], [605069.00, 471584.80], [604985.00, 471572.00], [604945.00, 471610.00],
+    [604925.00, 471675.00], [604925.00, 471749.32],
+]
+
 [derives]
 # Terres rendues par la limite du patch à une zone voisine, comptées comme terre pour les voisinages des dérivés
 # (outils/monde_s57/derives.py ; § 7.8.2), hors du patch : la surface que le sommet 5 recalé (décision d'ETDEL du
@@ -639,6 +745,19 @@ amers = ["Clocher de l'église Saint-Joseph", "Phare de la Hève", "Feu de la di
 # en viennent (gel 3), sont à 7 à 9 m au Nord de la ligne, le pieu du coude à 1,8 m. Cote : dessus mesuré sur la travée
 # du pieu au premier duc-d'Albe (médiane des plus hautes mailles à 1,5 m de l'axe : 7,51 m, garde-corps compris) ; de
 # 8,2 à 8,6 m plus à l'Ouest : cote la plus basse.
+# Anse Notre-Dame, bassin du Roy et tête Ouest du sas de la Citadelle, entrés en décor (décision d'ETDEL du
+# 18/11/2026) : premier jet OSM, cotes de l'outil, bassin le plus proche en commentaire ; sous les deux ponts (0044,
+# 0046), cote ESTIME du quai voisin de l'anse (le LiDAR HD n'y voit pas le dessus).
+"LHV-LNDARE-0043" = 4.20   # Bassin du Roy
+"LHV-LNDARE-0044" = 4.05   # Anse Notre-Dame
+"LHV-LNDARE-0045" = 4.05   # Anse Notre-Dame
+"LHV-LNDARE-0046" = 4.05   # Anse Notre-Dame
+"LHV-LNDARE-0047" = 4.05   # Anse Notre-Dame
+"LHV-LNDARE-0048" = 4.25   # Bassin du Roy
+"LHV-LNDARE-0049" = 4.95   # Bassin du Roy
+"LHV-LNDARE-0050" = 5.50   # tête Ouest du sas de la Citadelle
+"LHV-LNDARE-0051" = 3.85   # tête Ouest du sas de la Citadelle
+
 [[squelette.ouvrages]]
 id = "LHV-SLCONS-0041"
 terre = "LHV-LNDARE-0035"
@@ -730,6 +849,32 @@ ligne = [[604890.0, 471532.2], [604883.5, 471529.5], [604857.0, 471516.5], [6048
 "LHV-LNDARE-0004 | ecart_motif" = "décision d'ETDEL du 14/11/2026 : sommet 5 recalé"
 "LHV-LNDARE-0021 | geometry" = "décision d'ETDEL du 14/11/2026 : sommet 5 recalé"
 "LHV-LNDARE-0021 | ecart_motif" = "décision d'ETDEL du 14/11/2026 : sommet 5 recalé"
+# Édition 4 (décision d'ETDEL du 18/11/2026 : bassins en décor entrés au contour) : objets neufs et champs changés
+# sur eux et à leurs jonctions, tels que les outils les listent face aux repères des gels 1, 2 et 3.
+"LHV-DRGARE-0009" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-DRGARE-0010" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0039" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0040" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0041" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0042" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0043" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0044" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0045" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0046" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0047" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0048" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0049" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0050" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0051" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0047" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0048" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0049" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0050" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0051" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0052" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0053" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0054" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0055" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
 
 [navigation]
 # Étape 6 (§ 7.8.1) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources. Positions du balisage : SHOM,
@@ -946,7 +1091,9 @@ autres = [
 "FR000002580300001" = "amer visible de la zone : église Saint-Vincent-de-Paul"
 "FR000002612600001" = "amer visible de la zone : silos"
 # Pont sur l'eau navigable du patch, à cheval sur son contour (clé : sa voie d'OSM, citée dans SORIND) : [[terre.port]].
-"way/1300045597" = "pont Docteur Paul Denis, sur le goulet de l'anse Notre-Dame : 56 m² de son tablier sont sur l'eau du patch, le reste hors du contour"
+"way/1300045597" = "pont Docteur Paul Denis, sur le goulet de l'anse Notre-Dame : dans le contour depuis l'entrée de l'anse (décision d'ETDEL du 18/11/2026), admis tant qu'il en déborde"
+"TRONROUT0000000059613718" = "pont Lamblardie, sur le passage du bassin du Roy au bassin du Commerce : à cheval sur le contour, qui ferme le passage"
+"way/1300045594" = "pont de la Manche, sur la tête Ouest du sas de la Citadelle, contre la limite commune avec port_2000 : admis s'il en déborde"
 
 # Par amer du SHOM (clé : son identifiant), ce que la fiche ajoute. `modele` : modèle de la bibliothèque qui le
 # représente (sa fiche donne l'azimut de son grand axe, d'où le cap ; aucun axe : objet de révolution, cap nul) ;
@@ -1104,10 +1251,35 @@ position = "de la fiche du modèle (centre d'un groupe de 15 immeubles), non rec
 cap = 0.0
 attributs = { CONVIS = 2 }
 motif = "décision d'ETDEL du 12/11/2026 : front caractéristique du Havre"
+# MuMa (demande d'ETDEL du 17/11/2026 : amer de la vigie au même titre que les immeubles Perret ; § 7.8.1, étape 7) :
+# modèle fait de zéro, banque/remarquables/muma_le_havre.glb, fiche build/banque_neufs/muma_le_havre.json (sortie de
+# outils/monde_3d/banque_remarquables_neufs.py), entré avec l'édition 4. Nom : `objet` de la fiche. Position : origine
+# du modèle, 604 035,99 / 471 522,34 (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668593, au
+# sol). Cap : `cap.x3d_cap_vrai_deg` de la fiche (normale sortante de la façade principale), soit 238,13° grille
+# + 1,096° de convergence = 239,226, que la fiche arrondit au dixième. Date : celle de la fiche du modèle, qui n'en
+# porte pas : sa production du 17/11/2026 (commit f8aaa6a).
+# Sommet au MNS LiDAR HD à 1 m de la zone (`relief`, aucune fenêtre de [sources].amers ne le couvre) : 19,92 m NM à
+# moins de 30 m, sur l'emprise principale, 0,05 m au-dessus du sommet de la fiche (édicule, 19,87) ; à 20 m, 19,55 ; à
+# 35 m, 20,93, hors du musée. Ses quatre bâtiments de la BD TOPO sortent du maître ([terre.bati.exclus]).
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Musée d'art moderne André Malraux (MuMa)"
+modele = "muma_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668593)"
+date = "2026-11-17"
+cap = 239.2
+relief = true
+rayon = 30.0   # ESTIME : le plus haut point du MNS à moins de ce rayon est sur l'emprise du musée (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "demande d'ETDEL du 17/11/2026 : amer de la vigie, modèle fait de zéro validé sur planche, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour les immeubles Perret"
 
-# Modèles positionnés de la bibliothèque dans le rectangle de la zone qui ne sont le modèle d'aucun objet du maître, et
-# pourquoi. Aucun depuis les décisions d'ETDEL du 12/11/2026 (musoirs et fronts Perret posés).
+# Modèles positionnés de la bibliothèque, ou faits de zéro et entrés dans la banque, dans le rectangle de la zone qui
+# ne sont le modèle d'aucun objet du maître, et pourquoi.
 [terre.non_repris]
+# ENSM : son origine (605 450,85 / 471 936,88) est à 445 m hors du contour du patch, dans celui de port_2000 : l'amer
+# est au maître de port_2000 ([[terre.ajouts]], édition 4 ; un amer du patch d'une zone voisine est à son maître,
+# [terre].voisins de port_2000), posé en 3D par son objet.
+ensm_le_havre = "dans le patch de port_2000 : modèle d'un objet de son maître"
 
 # Port (étape 7 ; outils/monde_s57/terre.py) : grues et ponts sur l'eau navigable du patch, à la géométrie de leur nœud
 # (point) ou de leur voie fermée (surface) d'OSM ; `attributs` : attributs S-57, leur source dans `source`. Classes :
@@ -1141,12 +1313,31 @@ osm = "way/1300045597"
 attributs = { OBJNAM = "Pont Docteur Paul Denis", CATBRG = "2,3" }
 source = "OBJNAM IGN BD TOPO TRONROUT0000000059618036 ; CATBRG 2,3 (pont ouvrant, tournant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles) et Structurae, fiche Docteur Paul Denis Bridge (swing bridge), structurae.net/en/structures/docteur-paul-denis-bridge, consultée le 13/11/2026"
 
+# Bassins entrés en décor (décision d'ETDEL du 18/11/2026) : ponts sur leur eau, tronçons de route hors sol de la BD TOPO
+# (pont Notre Dame, pont Lamblardie) ou voie d'OSM (pont de la Manche) ; mobiles, dessinés ouverts (ordre d'ETDEL du
+# 13/11/2026), type non connu : CATBRG 2 (pont ouvrant) ; nom : celui de la voie à la BD TOPO ; dessus du tablier mesuré
+# par l'outil. Le pont Lamblardie déborde du contour sur le passage vers le bassin du Commerce ([terre.hors_patch]).
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000059618035"
+attributs = { OBJNAM = "Pont Notre Dame", CATBRG = "2" }
+source = "OBJNAM IGN BD TOPO (nom de la voie) ; CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu"
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000059613718"
+attributs = { OBJNAM = "Pont Lamblardie", CATBRG = "2" }
+source = "OBJNAM IGN BD TOPO (nom de la voie) ; CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu"
+[[terre.port]]
+table = "BRIDGE_A"
+osm = "way/1300045594"
+attributs = { OBJNAM = "Pont de la Manche", CATBRG = "2" }
+source = "OBJNAM IGN BD TOPO TRONROUT0000000222530126 et 0127 (nom de la voie) ; CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu"
+
 # Ce qui a été regardé pour le port et n'entre pas au maître, avec le motif (inventaire : build/rapports).
 [terre.port_ecartes]
 "Terminal de Grande-Bretagne, portique de la tête et tour du bout" = "ni amers ni objets de la carte (ordre d'ETDEL du 13/11/2026) : rien au maître, modèles du port ; MNS LiDAR HD à 1 m : portique à 21,3 m NM au plus haut, sur la tête (LHV-SLCONS-0041) ; tour de 12 m sur 11 autour de 604 869 / 471 527, sommet à 25,6 m NM, jointe à la passerelle de piétons par une passerelle d'embarquement qui monte de 14,9 à 18,7 m NM"
 "Terminal d'Irlande" = "rien sur l'eau entre le quai et le navire (IGN BD ORTHO 20 cm, plan du SHOM à 1 m, BD TOPO, OSM) : quai nu et son décrochement, déjà au maître (LHV-SLCONS-0011)"
-"OSM way/1300045594, pont de la Manche (IGN BD TOPO TRONROUT0000000222530126 et 0127)" = "sur l'entrée du sas de la Citadelle, à 1,6 m hors du contour : ne touche pas l'eau du patch ; patch des bassins à flot"
-"OSM way/1341503805, way/1341503806, way/1300045595 et way/1300045593, portes d'écluse (GATCON, UOC § 4.6.6.4)" = "sas Quinette de Rochemont et sas de la Citadelle, à 8, 27, 19 et 93 m hors du contour : patch des bassins à flot"
+"OSM way/1341503805, way/1341503806, way/1300045595 et way/1300045593, portes d'écluse (GATCON, UOC § 4.6.6.4)" = "sas Quinette de Rochemont, à 8 et 27 m hors du contour ; sas de la Citadelle : sa porte Ouest est la limite commune avec port_2000 (décision d'ETDEL du 18/11/2026), sa porte Est dans port_2000 ; aucune porte d'écluse au maître (GATCON non dessiné, décor)"
 "OSM node/3897013888, grue" = "à 1 018 m du contour du patch"
 
 [terre.vues]
@@ -1217,6 +1408,14 @@ centre = [603400, 471450, 604750, 472700, 0.5]     # le centre reconstruit, du f
 "BATIMENT0000000241150247" = "annexe des silos (LHV-BUISGL-8185) : déjà dans le modèle silos_le_havre"
 "BATIMENT0000000239665176" = "immeuble du front de mer ouest (LHV-BUISGL-1160) : déjà dans le modèle perret_front_ouest"
 "BATIMENT0000000239665177" = "immeuble du front de mer ouest (LHV-BUISGL-1161) : déjà dans le modèle perret_front_ouest"
+# MuMa et ENSM, modélisés de zéro (banque/remarquables/) : sortis du maître à l'édition 4 ; le MuMa y est un amer
+# ([[terre.ajouts]]), l'ENSM est un amer du maître de port_2000 ([terre.non_repris]). Fiches :
+# build/banque_neufs/<nom>.json, champ bdtopo_remplaces.
+"BATIMENT0000000239668593" = "emprise principale du MuMa (LHV-BUISGL-2131) : déjà dans le modèle muma_le_havre"
+"BATIMENT0000000239668594" = "emprise principale du MuMa (LHV-BUISGL-2132) : déjà dans le modèle muma_le_havre"
+"BATIMENT0000000239663944" = "aile basse du MuMa (LHV-BUISGL-0112) : déjà dans le modèle muma_le_havre"
+"BATIMENT0000000239663953" = "sculpture « Le Signal » du MuMa (LHV-BUISGL-0119) : déjà dans le modèle muma_le_havre"
+"BATIMENT0000002000407621" = "École nationale supérieure maritime (LHV-BUISGL-8442) : déjà dans le modèle ensm_le_havre"
 
 # Hauteurs mesurées à la place de celles de la BD TOPO ; clé : identifiant de la BD TOPO (cleabs) ; `egout` et
 # `faitage` en mètres au-dessus du niveau moyen, `source` : la mesure. L'objet est marqué `ecart`, son motif garde

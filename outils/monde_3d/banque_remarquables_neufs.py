@@ -656,7 +656,7 @@ def construire(nom: str) -> tuple[bytes, dict, dict, dict]:
                     "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"},
         "cap": {"x3d_cap_vrai_deg": cap_vrai, "grille_deg": round(m["cap_grille"], 2), "convergence_deg": round(gamma, 3),
                 "methode": "normale sortante du côté de la façade principale"},
-        "pied": {"nm_m": pied, "ign69_m": round(pied + NM_IGN69, 2), "source": "MNT du LiDAR HD, médiane sous l'emprise"},
+        "pied": {"nm_m": pied, "ign69_m": round(pied + NM_IGN69, 3), "source": "MNT du LiDAR HD, médiane sous l'emprise"},
         "sommet": {"nm_m": round(sommet, 2), "ign69_m": round(sommet + NM_IGN69, 2),
                    "height_s57_m": round(sommet - PM95, 1), "mns_nm_m": round(sommet_mns, 2),
                    "ecart_m": round(sommet - sommet_mns, 2), "note": "HEIGHT = sommet − PM du coefficient 95 "
@@ -679,7 +679,8 @@ def construire(nom: str) -> tuple[bytes, dict, dict, dict]:
         "source": " | ".join(sources), "licence": "production ETDEL, aucun élément tiers ; mesures sur des données "
                                                   "de l'IGN et du SHOM",
         "chemin": f"remarquables/{nom}.glb", "triangles": int(sum(len(q["triangles"]) for q in parties)),
-        "charte": {"cap_deg": cap_vrai, "jupe_m": JUPE_M, "origine_m": [0.0, 0.0]},
+        "charte": {"cap_deg": cap_vrai, "jupe_m": JUPE_M, "origine_m": [0.0, 0.0],
+                   "origine_ign69_m": round(pied + NM_IGN69, 3)},   # pied de la fiche : cote de l'origine, posée par generer.py
         "images": images}
     anneaux = [(shapely.get_coordinates(r) - o).round(3).tolist()
                for p in shapely.get_parts(m["emprise_bdtopo"]) for r in (p.exterior, *p.interiors)]

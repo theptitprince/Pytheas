@@ -398,10 +398,13 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
                       CATWRK=5 if table == "WRECKS_P" and m["brassiage"] < 0 else None, ecart=enfouie,
                       ecart_motif=motif if enfouie else None)
 
-    # --- Postes : objets « berth » d'OSM (point au centre de la surface), puis ceux de la fiche.
+    # --- Postes : objets « berth » d'OSM (point au centre de la surface, ou au milieu d'une voie ouverte : ponton de
+    # plaisance), puis ceux de la fiche.
     for voie, (etiquettes, ligne) in voies.items():
         if etiquettes.get("seamark:type") == "berth" and emprise.contains(ligne.centroid):
-            objet("BERTHS_P", shapely.Point(np.round(shapely.Polygon(ligne).centroid.coords[0], 2)), f"OSM way/{voie}",
+            centre = (shapely.Polygon(ligne).centroid if ligne.is_closed and len(ligne.coords) >= 4
+                      else ligne.interpolate(0.5, normalized=True))
+            objet("BERTHS_P", shapely.Point(np.round(centre.coords[0], 2)), f"OSM way/{voie}",
                   date_osm, OBJNAM=etiquettes.get("seamark:name"),
                   INFORM=etiquettes.get("description") or etiquettes.get("note"))
     for p in nav["postes"]:

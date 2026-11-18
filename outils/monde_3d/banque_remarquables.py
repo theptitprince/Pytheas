@@ -2,13 +2,15 @@
 """Remarquables d'une zone (docs/30_monde.md, § 7.8.4, § 7.9.1, § 7.9.3, § 7.9.4 ; questions ouvertes 13 et 14) :
 
     python -m outils.monde_3d.banque_remarquables --zone le_havre
+    python -m outils.monde_3d.banque_remarquables --zone seine_estuaire --lointain     # ponts de [decor_lointain]
 
 1. Remise à la charte (ici) : chaque modèle que nomme un objet ponctuel du maître (`x3d_modele`, hors des modèles de
    la banque de balisage : amer, bâtiment, tour d'un feu) est lu dans la bibliothèque d'ETDEL
    (sources/<[sources].bibliotheque>/<nom>/ : son .glb et sa fiche .json ; lue seulement, jamais diffusée) et réécrit
    dans banque/remarquables/<nom>.glb. Son aspect n'est pas touché : mêmes sommets, mêmes triangles, mêmes coordonnées
    de texture, jupe sous le pied gardée (décision d'ETDEL du 12/11/2026 : elle comble la pente sous le pied), images
-   recopiées octet pour octet, hors celles de REDUCTIONS. Seuls changent :
+   recopiées octet pour octet, hors celles de REDUCTIONS, triangles gardés hors d'un immeuble que OTES ôte d'un groupe
+   (motif au catalogue, `charte.otes`). Seuls changent :
    - l'orientation géographique cuite, défaite : la bibliothèque pose X à l'Est vrai et Z au Sud vrai ; la charte veut
      la façade vers −Z. Le modèle tourne de −cap, cap = azimut du premier axe de sa fiche − 90° (« u » à l'Est : 0° ;
      sans axe : objet de révolution, 0°) : c'est le `x3d_cap` du maître, à 180° près comme lui. L'outil s'arrête
@@ -34,6 +36,10 @@
 4. Planche (banque_remarquables_blender.py, Blender en arrière-plan) : build/apercus/<zone>/amers_planche.png, tous
    les remarquables posés à la même échelle, vus du large, sur un sol qui cache leur jupe ; les groupes d'immeubles
    sur leurs propres rangs.
+5. Ponts lointains (--lointain ; produire_lointain) : les modèles que nomme [decor_lointain].poses de la fiche d'une zone
+   sans amers (ponts de la Seine) sont remis à la charte comme au 1, sans maître : l'origine reste celle de la fiche du
+   modèle (milieu des deux pylônes), son altitude (z = IGN69 0 m) va au catalogue (`origine_ign69_m`), le cap défait est
+   celui de la fiche. La position, le cap grille et la cote de la fiche de zone sont contrôlés sur celle du modèle.
 La pose dans le monde (position, cap grille, cote de l'origine) est faite par generer.py, qui contrôle aussi que
 chaque modèle posé occupe la place que la bibliothèque lui donnait.
 """
@@ -49,6 +55,7 @@ import tomllib
 from pathlib import Path
 
 import numpy as np
+import shapely
 from PIL import Image
 from pytheas.commun import geo
 
@@ -61,12 +68,19 @@ DOSSIER = BANQUE / "remarquables"
 # ESTIME : classe radar (§ 7.9.4) par famille de l'inventaire, d'après la matière dominante que disent les fiches des
 # modèles du Havre (tours, silos et fûts de béton, églises et immeubles, conteneurs d'acier de la catène).
 RADAR = {"eglise": "bati", "bati": "bati", "bati_agrege": "bati", "tour_mat": "beton", "industrie": "beton", "phare_feu": "beton",
-         "monument": "metal"}
+         "monument": "metal", "pont": "metal"}   # pont : ESTIME, câbles et tablier d'acier (Normandie, Tancarville)
 S57 = ("OBJNAM", "CATLMK", "FUNCTN", "COLOUR", "COLPAT", "CATSIL")   # attributs qu'un remarquable représente
 # Images réduites, {modèle: {image: (largeur, hauteur)}}. Décision d'ETDEL du 12/11/2026 : l'inscription du fût de la
 # vigie est gardée, son image de 1020 × 2044 (11,1 Mo en mémoire vidéo) est réduite à 128 × 256 (0,17 Mo) ; aucune
 # autre image n'est touchée. ESTIME (choix de rendu, sans source) : filtre de Lanczos, JPEG de qualité 90.
 REDUCTIONS = {"vigie_le_havre": {"fut.jpg": (128, 256)}}
+# Parties ôtées d'un groupe d'immeubles, {modèle: [(point, motif)]} : l'immeuble ôté est la pièce de l'emprise vue de
+# dessus (triangles réunis, jupe exclue) qui contient le point, en (X Est, Z Sud) du .glb de la bibliothèque ; ses
+# triangles (les trois sommets à moins de OTE_MARGE de la pièce) ne sont pas écrits. Point mesuré le 18/11/2026 :
+# centre de la seule pièce de perret_front_sud sous l'emprise du modèle neuf muma_le_havre (530,5 m², dont 527,6 dessous).
+OTES = {"perret_front_sud": [((-224.54, 149.70), "ancien MuMa, remplacé par le modèle muma_le_havre, demande d'ETDEL "
+                                                 "du 17/11/2026")]}
+OTE_MARGE = 0.2   # m : ESTIME, les vitres débordent des murs de 0,1 m ; la pièce doit être à plus de 2 × OTE_MARGE des autres
 PIED = 1.0   # m : ESTIME, sommets d'un modèle de décor générique comptés à son pied (bas des jambes d'un portique)
 
 
@@ -99,13 +113,29 @@ def video(pixels) -> int:
     return int(pixels[0]) * int(pixels[1]) * 4 * 4 // 3
 
 
-def remettre(chemin: Path, cap: float, decalage, echelle: float = 1.0, reductions: dict = {}) -> tuple[bytes, dict]:
+def pieces_otees(g: dict, binaire: bytes, otes: list) -> list:
+    """Pièces ôtées (OTES) d'un modèle de la bibliothèque, en (X, Z) du .glb."""
+    faces = np.concatenate([tableau(g, binaire, p["attributes"]["POSITION"])[tableau(g, binaire, p["indices"]).reshape(-1, 3)]
+                            for p in g["meshes"][0]["primitives"] if g["materials"][p["material"]]["name"] != JUPE])
+    faces = shapely.polygons(faces[..., [0, 2]].astype(float))
+    pieces = shapely.get_parts(shapely.union_all(faces[shapely.area(faces) > 1e-4]))
+    sortie = []
+    for point, _ in otes:
+        (k,) = np.flatnonzero(shapely.contains_xy(pieces, *point))
+        assert shapely.distance(pieces[k], shapely.union_all(np.delete(pieces, k))) > 2 * OTE_MARGE, (point, "pièce isolée")
+        sortie.append(pieces[k])
+    return sortie
+
+
+def remettre(chemin: Path, cap: float, decalage, echelle: float = 1.0, reductions: dict = {},
+             otes: list = []) -> tuple[bytes, dict]:
     """Modèle de la bibliothèque remis à la charte : octets du .glb et ce qui en a été mesuré. `decalage` : (Est,
     Nord) vrais, en mètres, de l'origine de la bibliothèque depuis la nouvelle origine ; `echelle` : celle d'une
-    variante ; `reductions` : {image: (largeur, hauteur)}."""
+    variante ; `reductions` : {image: (largeur, hauteur)} ; `otes` : parties ôtées, OTES."""
     g, (binaire,) = lire_gltf(chemin)
     (noeud,) = g["nodes"]
     assert set(noeud) <= {"name", "mesh"} and len(g["meshes"]) == 1, f"{chemin} : un seul nœud, sans déplacement"
+    pieces, otes_triangles = pieces_otees(g, binaire, otes) if otes else [], 0
     a = np.radians(cap)
     # (Est, haut, Sud) vrais → charte : le relèvement `cap` devient −Z. x' = e cos a − n sin a, n' = e sin a + n cos a.
     tourner = np.array([[np.cos(a), 0.0, np.sin(a)], [0.0, 1.0, 0.0], [-np.sin(a), 0.0, np.cos(a)]])
@@ -143,6 +173,12 @@ def remettre(chemin: Path, cap: float, decalage, echelle: float = 1.0, reduction
         if "TEXCOORD_0" in p["attributes"]:
             attributs["TEXCOORD_0"] = acces(tableau(g, binaire, p["attributes"]["TEXCOORD_0"]))
         indices = tableau(g, binaire, p["indices"])
+        if pieces:   # shortcut: les sommets de la partie ôtée restent dans le tampon, sans triangle (le contrôle de
+            # generer.py compare les sommets à ceux de la bibliothèque) ; à compacter si la taille du .glb compte
+            brut = tableau(g, binaire, p["attributes"]["POSITION"]).astype(float)[indices.reshape(-1, 3)]
+            ote = np.any([shapely.contains_xy(q.buffer(OTE_MARGE), brut[..., 0], brut[..., 2]).all(axis=1) for q in pieces], axis=0)
+            otes_triangles += int(ote.sum())
+            indices = indices.reshape(-1, 3)[~ote].reshape(-1, 1)
         triangles += len(indices) // 3
         primitives.append({"attributes": attributs, "indices": acces(indices), "material": p["material"]})
     points = np.concatenate(points)
@@ -180,7 +216,10 @@ def remettre(chemin: Path, cap: float, decalage, echelle: float = 1.0, reduction
     octets = (struct.pack("<4sII", b"glTF", 2, 28 + len(texte) + len(tampon))
               + struct.pack("<I4s", len(texte), b"JSON") + texte + struct.pack("<I4s", len(tampon), b"BIN\0") + tampon)
     return octets, {"boite": [round(float(v), 3) + 0.0 for v in (*mini, *maxi)], "triangles": triangles,
-                    "jupe": round(jupe, 3), "images": images, "generateur": g["asset"].get("generator", "")}
+                    "jupe": round(jupe, 3), "images": images, "generateur": g["asset"].get("generator", ""),
+                    "otes_triangles": otes_triangles,
+                    "otes": [{"point": list(point), "emprise_m2": round(q.area, 1), "motif": motif}
+                             for (point, motif), q in zip(otes, pieces)]}
 
 
 def entree(nom: str, de: str, fiche: dict, mesure: dict, cap: float, decalage, echelle: float, objets: list[dict],
@@ -195,7 +234,7 @@ def entree(nom: str, de: str, fiche: dict, mesure: dict, cap: float, decalage, e
         "famille": famille(de, fiche), "categorie": "remarquables",
         "dimensions": {"largeur": round(x1 - x0, 3), "longueur": round(z1 - z0, 3), "hauteur": y1,
                        "enfoncement": round(-y0, 3) + 0.0, "boite": mesure["boite"],
-                       **{k: v for k, v in fiche["dimensions_m"].items() if k == "immeubles"}},
+                       **{k: v - len(mesure["otes"]) for k, v in fiche["dimensions_m"].items() if k == "immeubles"}},
         "variantes": [], **({"variante_de": de} if de != nom else {}),
         "collision": "collision-colonly", "noeuds": {}, "classe_radar": RADAR[famille(de, fiche)],
         "s57": {"classe": classe, "attributs": {a: v.item() if isinstance(v, np.generic) else v
@@ -211,7 +250,8 @@ def entree(nom: str, de: str, fiche: dict, mesure: dict, cap: float, decalage, e
         "chemin": f"remarquables/{nom}.glb", "triangles": mesure["triangles"],
         "charte": {"cap_deg": cap, "jupe_m": mesure["jupe"], "origine_m": [round(float(d), 3) for d in decalage],
                    **({"echelle": echelle} if echelle != 1.0 else {}),
-                   **({"origine_ign69_m": origine} if origine is not None else {})},
+                   **({"origine_ign69_m": origine} if origine is not None else {}),
+                   **({"otes": mesure["otes"], "triangles_otes": mesure["otes_triangles"]} if mesure["otes"] else {})},
         "images": [{k: v for k, v in image.items() if k != "sha256"} for image in mesure["images"]],
     }
 
@@ -232,6 +272,8 @@ def produire(zone: str) -> tuple[dict, dict]:
     catalogue = json.loads(banque_balisage.CATALOGUE.read_text(encoding="utf-8"))
     poses = {}   # {modèle: [(classe, objet)]}
     for classe, o in generer.a_modele(maitre, catalogue):
+        if catalogue.get(o["x3d_modele"], {}).get("provenance", "").startswith("modélisé de zéro"):
+            continue   # MuMa, ENSM : hors de la bibliothèque, faits par banque_remarquables_neufs.py
         poses.setdefault(o["x3d_modele"], []).append((classe, o))
     # caps que la fiche de zone corrige ([terre.amers], clé `cap`) : {modèle: cap}
     corriges = {a["modele"]: a["cap"] for a in fiche_zone.get("terre", {}).get("amers", {}).values()
@@ -253,7 +295,7 @@ def produire(zone: str) -> tuple[dict, dict]:
             raise SystemExit(f"{nom} : aucun objet à moins de {ACCROCHAGE:g} m de la position de sa fiche")
         # un seul objet : l'origine va à son point ; plusieurs poses : l'origine reste dans l'axe du modèle
         decalage = vrai(proche, float(geo.convergence(*position))) if len(objets) == 1 else np.zeros(2)
-        base = remettre(source, cap, decalage, reductions=REDUCTIONS.get(nom, {}))
+        base = remettre(source, cap, decalage, reductions=REDUCTIONS.get(nom, {}), otes=OTES.get(nom, []))
         # modèle à poser pour chaque objet : celui-ci, ou sa variante à l'échelle de l'amer
         a_poser, hauteurs = {(nom, 1.0): []}, []
         for classe, o in objets:
@@ -265,7 +307,7 @@ def produire(zone: str) -> tuple[dict, dict]:
                                                    f"{amer:.2f} m ({abs(base[1]['boite'][4] - amer) / amer:.0%})"))
         for (modele, echelle), choisis in sorted(a_poser.items()):
             octets, mesure = base if echelle == 1.0 else remettre(source, cap, decalage, echelle,
-                                                                  REDUCTIONS.get(nom, {}))
+                                                                  REDUCTIONS.get(nom, {}), OTES.get(nom, []))
             (DOSSIER / f"{modele}.glb").write_bytes(octets)
             catalogue[modele] = entree(modele, nom, fiche, mesure, cap, decalage, echelle,
                                        [o for _, o in choisis or objets], (choisis or objets)[0][0])
@@ -329,6 +371,56 @@ def produire(zone: str) -> tuple[dict, dict]:
     return planche, mesures
 
 
+def produire_lointain(zone: str) -> dict:
+    """Remet à la charte les modèles de [decor_lointain].poses de la fiche de zone (banque et catalogue) ; rend
+    {modèle: mesure} pour le contrôle. Arrête si la fiche de zone et la fiche du modèle ne disent pas la même chose."""
+    fiche_zone = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
+    table = fiche_zone["decor_lointain"]
+    bibliotheque, nm = SOURCES / table["bibliotheque"], fiche_zone["niveaux"]["nm_ign69"]
+    catalogue = json.loads(banque_balisage.CATALOGUE.read_text(encoding="utf-8"))
+    DOSSIER.mkdir(parents=True, exist_ok=True)
+    mesures = {}
+    for pose in table["poses"]:
+        nom = pose["modele"]
+        source = bibliotheque / nom / f"{nom}.glb"
+        fiche = json.loads(source.with_suffix(".json").read_text(encoding="utf-8"))
+        x, y = (float(v) for v in geo.geo_vers_monde(fiche["position"]["lat"], fiche["position"]["lon"]))
+        cap, origine = cap_fiche(fiche), fiche["position"]["altitude_sol_ign69_m"]   # origine : z = 0 du modèle, en IGN69
+        gamma = float(geo.convergence(x, y))
+        # la fiche de zone arrondit : position au centième, cap grille à 1e-6 ° (0,02 mm à 1 km), cote exacte
+        assert max(abs(x - pose["position"][0]), abs(y - pose["position"][1])) <= 0.005 + 1e-9, (nom, "position", x, y)
+        assert abs((cap - gamma - pose["cap"] + 180.0) % 360.0 - 180.0) <= 5e-7, (nom, "cap", cap - gamma)
+        assert abs(pose["cote"] - (origine - nm)) < 1e-9, (nom, "cote", origine - nm)
+        octets, mesure = remettre(source, cap, np.zeros(2))
+        (DOSSIER / f"{nom}.glb").write_bytes(octets)
+        x0, y0, z0, x1, y1, z1 = mesure["boite"]
+        catalogue[nom] = {
+            "famille": famille(nom, fiche), "categorie": "remarquables",
+            "dimensions": {"largeur": round(x1 - x0, 3), "longueur": round(z1 - z0, 3), "hauteur": y1,
+                           "enfoncement": round(-y0, 3) + 0.0, "boite": mesure["boite"]},
+            "variantes": [], "collision": "collision-colonly", "noeuds": {}, "classe_radar": RADAR[famille(nom, fiche)],
+            "s57": {"classe": None, "attributs": {}},
+            "placement": "décor vu de loin ([decor_lointain] de la fiche de zone), sans objet au maître : origine au milieu "
+                         "des deux pylônes, celle de la fiche du modèle, à l'altitude IGN69 de la fiche (z du modèle = "
+                         "altitude IGN69), au cap grille de la fiche de zone (cap défait − convergence), sans collision "
+                         "(la boîte du modèle couvre le chenal), anneau toujours",
+            "provenance": f"bibliothèque 3D d'ETDEL, {nom}.glb du {fiche['date']} (« {mesure['generateur']} », "
+                          f"{fiche['triangles']} triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+            "source": " | ".join(fiche["sources"]),
+            "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : "
+                       + (" ; ".join(sorted(set(re.findall(LICENCES, " ".join(fiche["sources"]))))) or "aucune"),
+            "chemin": f"remarquables/{nom}.glb", "triangles": mesure["triangles"],
+            "charte": {"cap_deg": cap, "jupe_m": mesure["jupe"], "origine_m": [0.0, 0.0], "origine_ign69_m": origine},
+            "images": [{k: v for k, v in image.items() if k != "sha256"} for image in mesure["images"]]}
+        mesures[nom] = mesure | {"fiche": fiche, "octets": len(octets)}
+        print(f"  {nom} : cap défait {cap:g}°, origine gardée (milieu des pylônes) à {origine:g} m IGN69, jupe {mesure['jupe']:g} m ; "
+              f"{mesure['triangles']} triangles, {source.stat().st_size} → {len(octets)} octets ; corps de {y0:g} à {y1:g} m, "
+              f"{len(mesure['images'])} images, {sum(i['octets_video'] for i in mesure['images']) / 1e6:.2f} Mo en mémoire vidéo")
+    banque_balisage.CATALOGUE.write_text(json.dumps(dict(sorted(catalogue.items())), ensure_ascii=False, indent=1)
+                                         + "\n", encoding="utf-8")
+    return mesures
+
+
 def controler(mesures: dict) -> None:
     """Relit les .glb de la banque qui viennent d'être écrits et arrête à la première anomalie."""
     catalogue = json.loads(banque_balisage.CATALOGUE.read_text(encoding="utf-8"))
@@ -356,7 +448,7 @@ def controler(mesures: dict) -> None:
         # pied à la cote 0, hors un modèle sans jupe (pièces inclinées) et un groupe d'immeubles, chacun à sa cote
         ok(d["enfoncement"] == 0.0 or mesure["jupe"] == 0.0 or "immeubles" in d,
            f"pied à {-d['enfoncement']} m au-dessus de la jupe")
-        ok(corps["triangles"] == e["triangles"] == mesure["fiche"]["triangles"]
+        ok(corps["triangles"] == e["triangles"] == mesure["fiche"]["triangles"] - mesure["otes_triangles"]
            and (JUPE in corps["materiaux"]) == (mesure["jupe"] > 0.0), "triangles : ceux de la fiche, jupe comprise")
         octets = chemin.read_bytes()
         binaire = octets[20 + struct.unpack_from("<I", octets, 12)[0] + 8:]
@@ -382,7 +474,15 @@ def controler(mesures: dict) -> None:
 def main() -> None:
     arguments = argparse.ArgumentParser(description="Remet à la charte les remarquables d'une zone.")
     arguments.add_argument("--zone", required=True, help="nom de la zone : config/zones/<zone>.toml, maitres/<zone>/")
-    zone = arguments.parse_args().zone
+    arguments.add_argument("--lointain", action="store_true", help="ponts de [decor_lointain] seuls (ni maître, ni planche)")
+    lu = arguments.parse_args()
+    zone = lu.zone
+    if lu.lointain:
+        print(f"Ponts lointains de {zone} :")
+        mesures = produire_lointain(zone)
+        print("Contrôle des .glb relus :")
+        controler(mesures)
+        return
     planche, mesures = produire(zone)
     print("Contrôle des .glb relus :")
     controler(mesures)
