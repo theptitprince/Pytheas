@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import struct
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -409,13 +410,17 @@ def ecrire_glb(chemin: str | Path, racine: NoeudEcrit, materiaux: list[Materiau]
     texte += b" " * ((4 - len(texte) % 4) % 4)
     binaire = bytes(e.binaire)
     total = 12 + 8 + len(texte) + 8 + len(binaire)
-    with open(chemin, "wb") as f:
-        f.write(struct.pack("<4sII", b"glTF", 2, total))
-        f.write(struct.pack("<II", len(texte), 0x4E4F534A))
-        f.write(texte)
-        f.write(struct.pack("<II", len(binaire), 0x004E4942))
-        f.write(binaire)
+    ecrire_fichier(chemin, b"".join((struct.pack("<4sII", b"glTF", 2, total), struct.pack("<II", len(texte), 0x4E4F534A), texte,
+                                struct.pack("<II", len(binaire), 0x004E4942), binaire)))
     return total
+
+
+def ecrire_fichier(chemin: str | Path, octets: bytes) -> None:
+    """Écrit `chemin` par un fichier temporaire du même dossier puis os.replace : un lien dur vers ce fichier (autre
+    copie de travail) garde l'ancien contenu au lieu d'être réécrit."""
+    temporaire = Path(f"{chemin}.tmp")
+    temporaire.write_bytes(octets)
+    os.replace(temporaire, chemin)
 
 
 def noeuds_glb(chemin: str | Path) -> list[dict]:
