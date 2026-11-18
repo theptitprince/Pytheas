@@ -32,6 +32,9 @@ Les zones sont produites à part, par le projet Monde. Une zone validée se livr
 
 Les paquets et les données tierces ne se versionnent ni ne se publient jamais.
 
+## Consoles de la timonerie
+La construction pose `modeles_tiers\passerelles\<nom>\console.glb` et `source.toml` à côté de `Pytheas.exe` ; la licence est dans `source.toml`, jamais diffusée hors du cercle d'ETDEL.
+
 ## Licences
 Une ressource à usage non commercial (modèle, texture, donnée) se marque d'un commentaire `# LICENCE NC : <source>` dans le `navire.toml` ou le `zone.toml` qui l'utilise.
 
