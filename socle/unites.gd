@@ -48,6 +48,16 @@ static func tours_par_minute(regime: float) -> float:
 	return regime * 60.0
 
 
+## Pas d'étiquette d'une jauge de régime (tr/min) : le plus petit de 10, 20, 50, 100… donnant au plus 10 intervalles.
+static func pas_etiquette_regime(regime_min: float, regime_max: float) -> float:
+	if regime_max <= 120.0:
+		return 10.0     # gros lents (KVLCC2, porte-conteneurs) : pas historique
+	for pas: float in [10.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0]:
+		if (regime_max - regime_min) / pas <= 10.0:
+			return pas
+	return 1000.0
+
+
 ## Régime en tr/s d'un régime en tr/min.
 static func tours_par_seconde(regime_tr_min: float) -> float:
 	return regime_tr_min / 60.0
