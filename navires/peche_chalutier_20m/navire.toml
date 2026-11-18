@@ -24,12 +24,12 @@ propulsion = "Holtrop & Mennen (1982), ISP 29:166-170 ; Holtrop (1984), ISP 31:2
 safran_vent = "Molland & Turnock (2007), Marine Rudders and Control Surfaces ; Fujiwara, Ueno & Ikeda (2005), JJASNAOE 2:243-255"
 
 [dimensions]
-# ETDEL : pêche à 20 m ; B et d ESTIME, à l'échelle du modèle reçu
+# ETDEL : pêche à 20 m ; B : largeur du modèle reçu ; d ESTIME, mesuré sur le modèle reçu posé
 Lpp = 19.2     # m, source dans [sources], sinon ESTIME : 93 à 96 % de L_OA
 B = 6.6                     # m
-d = 2.8                     # m
+d = 2.11                    # m, ESTIME : mesuré sur le modèle reçu posé (lancers verticaux) : quille plate de x = −4,5 à +3 m à 2,11 m sous la flottaison, 2,16 m à x = −6 ; talon et safran (2,18 m à x = −9,1) exclus
 C_b = 0.52     # ESTIME, valeur courante du type
-deplacement_volume = 184.5     # m³ : C_b × Lpp × B × d
+deplacement_volume = 139.0     # m³ : C_b × Lpp × B × d
 
 [masse]
 # ESTIME : lcb −2 % comme la fiche `peche_chalutier`, G à son aplomb ; k_zz/Lpp = 0,25. Roulis non modélisé (3DDL), comme elle.
@@ -42,36 +42,36 @@ k_zz = 0.25
 # ESTIME : méthode de la fiche `peche_chalutier`. Masses : Söding ; m′_y = π·d/L et J′_z = π·d/(12·L), rapportés au KVLCC2. Dérivées linéaires : Kijima 1990, rapportées au chalutier de 85 m de Kim & Lee 2021 (tableau 5) ;
 # N′_r prolongé linéairement au-delà du bord du domaine (k = 0,1487), puis calage nommé k_N_r = 1.9 (ETDEL, question 187 : moins vive aux petits angles). Termes non linéaires : KVLCC2 × rapport des termes de Kijima. Hors domaine en L/B.
 modele = "MMG"
-m_x_prime = 0.05236832
-m_y_prime = 0.5003205
-J_z_prime = 0.02467949
+m_x_prime = 0.04334859
+m_y_prime = 0.3770272
+J_z_prime = 0.01859776
 X_vv_prime = -0.04
 X_vr_prime = 0.002
 X_rr_prime = 0.011
 X_vvvv_prime = 0.771
-Y_v_prime = -0.6805589
-Y_r_prime = 0.09495551
-N_v_prime = -0.2685083
-N_r_prime = -0.2088872
+Y_v_prime = -0.5720949
+Y_r_prime = 0.08593577
+N_v_prime = -0.2023402
+N_r_prime = -0.1574114
 N_vvv_prime = -0.03
-Y_vvv_prime = -2.419067
-Y_vvr_prime = 1.132676
-Y_vrr_prime = -0.5822613
-Y_rrr_prime = 0.00153002
-N_vvr_prime = -0.186149
+Y_vvv_prime = -2.118318
+Y_vvr_prime = 0.8535521
+Y_vrr_prime = -0.7310614
+Y_rrr_prime = -0.003503585
+N_vvr_prime = -0.1022417
 N_vrr_prime = 0.0590712
 N_rrr_prime = -0.0004896422
 
 [coque.resistance]
-# ESTIME : Holtrop & Mennen, hors domaine en L/B. Calage nommé : k_W = 0.520 sur la résistance de vagues, pour 10.0 nœuds en route libre au régime maximal.
-# L_WL 20.0 m, T_F 2.16 m, T_A 3.44 m, C_M 0,70, C_P 0.714, lcb -2.0 %, sans bulbe.
+# ESTIME : Holtrop & Mennen, hors domaine en L/B. Calage nommé : k_W = 0.839 sur la résistance de vagues, pour 10.0 nœuds en route libre au régime maximal.
+# L_WL 20.0 m, T_F 1.62 m, T_A 2.60 m, C_M 0,70, C_P 0.714, lcb -2.0 %, sans bulbe.
 U_noeuds = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5]
-R_prime = [0.01633807, 0.01538131, 0.0147602, 0.01430818, 0.01395678, 0.01367217, 0.01343855, 0.01325736, 0.01315356, 0.01318226, 0.01342676, 0.01402434, 0.01505636, 0.01641641, 0.0190896, 0.02365156, 0.02811216, 0.03061346, 0.03233805, 0.03538962]
+R_prime = [0.01890286, 0.01779756, 0.01708002, 0.01655783, 0.01615192, 0.01582375, 0.01555777, 0.01536385, 0.01528796, 0.01542114, 0.0158932, 0.01691424, 0.01859132, 0.02073448, 0.0248779, 0.03184109, 0.03849593, 0.04206653, 0.04443294, 0.04876092]
 
 [coque.basse_vitesse]
 # ESTIME : valeurs de la fiche `peche_chalutier` ; C_D : droite de Hoerner en B/(2d).
 modele = "yoshimura_2009"
-C_D = 0.913
+C_D = 0.807
 C_rY = 1.749
 C_rN = 0.566
 k_A = 1.09
@@ -88,38 +88,38 @@ type = "regime_constant"
 # Machine du jeu : diesel et inverseur-réducteur, loi à délai et pente de la fiche `peche_chalutier`, ESTIME. Régime maximal : 213 tr/min d'arbre, 95 % de la puissance de [estimation] absorbés à 3.5 nœuds (hélice dessinée pour le chalutage).
 type = "loi_inversion"
 delai_s = 1.0
-regime_reference_tr_min = 213.1
+regime_reference_tr_min = 213.0
 pente_fraction_s = 0.18
 zone_lineaire_fraction = 0.01
-regime_max_tr_min = 213.1
-regime_arriere_max_tr_min = 170.5
+regime_max_tr_min = 213.0
+regime_arriere_max_tr_min = 170.4
 
 [transmetteur]
 # ESTIME : régimes calculés à 3, 5 et 7 nœuds (équilibre poussée de la série B × (1 − t) = résistance calée), En avant toute au régime maximal ; crans arrière symétriques, En arrière toute à −80 %.
 positions = [
     { position = "stop", libelle = "Stop (point mort)", regime_tr_min = 0.0 },
-    { position = "tres_lentement_avant", libelle = "Très lentement en avant", regime_tr_min = 55.5 },
-    { position = "lentement_avant", libelle = "Lentement en avant", regime_tr_min = 91.7 },
-    { position = "demi_avant", libelle = "Demi en avant", regime_tr_min = 130.7 },
-    { position = "avant_toute", libelle = "En avant toute", regime_tr_min = 213.1 },
+    { position = "tres_lentement_avant", libelle = "Très lentement en avant", regime_tr_min = 54.1 },
+    { position = "lentement_avant", libelle = "Lentement en avant", regime_tr_min = 89.6 },
+    { position = "demi_avant", libelle = "Demi en avant", regime_tr_min = 128.5 },
+    { position = "avant_toute", libelle = "En avant toute", regime_tr_min = 213.0 },
 ]
-regime_max_tr_min = 213.1
+regime_max_tr_min = 213.0
 positions_arriere = [
-    { position = "tres_lentement_arriere", libelle = "Très lentement en arrière", regime_tr_min = -55.5 },
-    { position = "lentement_arriere", libelle = "Lentement en arrière", regime_tr_min = -91.7 },
-    { position = "demi_arriere", libelle = "Demi en arrière", regime_tr_min = -130.7 },
-    { position = "arriere_toute", libelle = "En arrière toute", regime_tr_min = -170.5 },
+    { position = "tres_lentement_arriere", libelle = "Très lentement en arrière", regime_tr_min = -54.1 },
+    { position = "lentement_arriere", libelle = "Lentement en arrière", regime_tr_min = -89.6 },
+    { position = "demi_arriere", libelle = "Demi en arrière", regime_tr_min = -128.5 },
+    { position = "arriere_toute", libelle = "En arrière toute", regime_tr_min = -170.4 },
 ]
-regime_min_tr_min = -170.5
+regime_min_tr_min = -170.4
 
 [[helices]]
-# ESTIME : une hélice à pas fixe, série B Z = 4, A_E/A_0 = 0.55, P/D = 0.65. Sillage et succion : Holtrop & Mennen, w = 0.148, t = 0.226, hors domaine.
+# ESTIME : une hélice à pas fixe, série B Z = 4, A_E/A_0 = 0.55, P/D = 0.65. Sillage et succion : Holtrop & Mennen, w = 0.155, t = 0.213, hors domaine.
 type = "FPP"
 D_P = 2.3
 x_P_prime = -0.48
 y_P = 0.0
-t_P = 0.226
-w_P0 = 0.148
+t_P = 0.213
+w_P0 = 0.155
 k_0 = 0.2708751
 k_1 = -0.2617384
 k_2 = -0.1599994
@@ -142,10 +142,10 @@ Y_etoile_arriere = -0.048
 N_etoile_arriere = 0.0166
 
 [[safrans]]
-# ESTIME : surface DNV, 2.13 m² ; H_R = max(1,05·D, 0,76·d), Λ = 2.74, f_α de Fujii ; 1 − t_R = 0,28·C_b + 0,55 ; le reste : fiche `peche_chalutier`.
+# ESTIME : surface DNV, 1.60 m² ; H_R = max(1,05·D, 0,76·d), Λ = 3.64, f_α de Fujii ; 1 − t_R = 0,28·C_b + 0,55 ; le reste : fiche `peche_chalutier`.
 helice = 0
 H_R = 2.42
-A_R = 2.13
+A_R = 1.6
 x_R_prime = -0.5
 t_R = 0.304
 a_H = 0.312
@@ -155,7 +155,7 @@ gamma_R_beta_R_positif = 0.64
 l_R_prime = -0.71
 epsilon = 1.09
 kappa = 0.5
-f_alpha = 3.368
+f_alpha = 3.789
 vitesse_barre_deg_s = 6.0
 barre_max_deg = 35.0
 k_xPR = 0.15
@@ -173,7 +173,7 @@ methode = "fujiwara_2005"
 L_OA = 20.0
 A_F = 34.6112
 A_L = 67.2192
-A_OD = 39.8976
+A_OD = 47.5648
 C = 0.5388289
 H_C = 2.240364
 H_BR = 4.6
@@ -221,10 +221,10 @@ y_borde_plage_arriere = 3.0     # m : 0,3 m en dedans du bord du pont du modèle
 
 [silhouette]
 L_OA = 20.0                  # m
-franc_bord = 1.5           # m, ESTIME
-chateau_arriere = -9.0      # m, ESTIME
+franc_bord = 1.1           # m, ESTIME : mesuré sur le modèle reçu posé : pont au milieu à 1,09–1,10 m au-dessus de la flottaison
+chateau_arriere = 2.1      # m, ESTIME : mesuré sur le modèle reçu posé : arrière de la timonerie (toit dès x = 2,0 à 2,2 m) ; marche du pont relevé à x = 2,5–2,75 m
 chateau_avant = 6.7     # m, façade de la timonerie
-chateau_hauteur = 3.1     # m au-dessus du pont : toit de la timonerie
+chateau_hauteur = 3.5     # m au-dessus du pont : toit de la timonerie à 4,6 m au-dessus de la flottaison, comme H_BR et les feux du manifeste du modèle (z_publie) ; ESTIME : toit mesuré du modèle : 4,14 m
 
 [apparence]
 gabarit = "peche_chalutier"           # secours : notre modèle généré, si le modèle 3D n'est pas installé sur ce poste
@@ -237,11 +237,11 @@ mats = [[4.15, 9.8]]   # têtes de mât du modèle, x et z en m, de l'avant vers
 etrave_plus = true   # sens de l'axe long, vu en images (revue du 07/11/2026) : le score de l'import, souvent proche de zéro, ne décide plus
 
 [pilote]
-# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-11), grille gain × contre-barre
+# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-18), grille gain × contre-barre
 # puis affinage ; barre la plus calme (course la plus petite) qui tient les critères du § 6.9 : dépassement < 2°,
 # écart résiduel < 0,5°, cap tenu à ±0,5° moins de 2 min après le virage ; changements de cap de ±30° et ±90° à
 # 10,0 nœuds, sans vent et avec vent de 30 nœuds du travers tribord du cap à suivre.
-# Mesures, pire des cas sans vent / avec vent : dépassement 0,03° / 1,58°, écart résiduel 0,00° / 0,00°,
-# tenue à ±0,5° 17 s / 47 s ; course de barre 35° sur les huit cas.
-gain = 0.5
+# Mesures, pire des cas sans vent / avec vent : dépassement 0,17° / 1,70°, écart résiduel 0,00° / 0,00°,
+# tenue à ±0,5° 20 s / 55 s ; course de barre 29° sur les huit cas.
+gain = 0.35
 contre_barre = 1.41
