@@ -388,6 +388,7 @@ class _Mosaique(NamedTuple):
     n0: float
     e0: float
     pas: float
+    carte: bool = True          # False : fonds de la base à 25 m (`fonds_25`), pour le moteur seulement (§ 7.12.1)
 
 
 def _lire_tuile(entete_json: Path) -> tuple[float, float, float, np.ndarray]:
@@ -411,7 +412,8 @@ class BathymetrieNiveaux:
     ses tuiles sur leur boîte, NaN ailleurs. En un point répond le niveau le plus fin dont les quatre nœuds de
     l'interpolation bilinéaire existent, par `_bilineaire_eau` (pied des ouvrages, `cote_terre`) comme
     `BathymetrieGrille` ; aucun niveau : hors du monde, cote `cote_hors_monde` (eau profonde, décision d'ETDEL du
-    17/11/2026, valeur à fixer). Pas de chenaux paramétriques : les dragages sont dans les grilles."""
+    17/11/2026, valeur à fixer). Pas de chenaux paramétriques : les dragages sont dans les grilles. Le niveau de 25 m
+    (`fonds_25`, ETDEL 18/11/2026) répond au moteur (`cotes`, `present`), jamais à la carte (`cotes_carte`, message)."""
 
     niveaux: tuple[_Mosaique, ...] = field(repr=False)      # du plus fin au plus grossier
     n_min: float
@@ -438,20 +440,22 @@ class BathymetrieNiveaux:
 
     @classmethod
     def depuis_tuiles(cls, dossier: Path | str, zh: float, cote_hors_monde: float, **reste) -> BathymetrieNiveaux:
-        """Grilles `<dossier>/<z>/<x>/<y>/altitude.json` (pas d'index : les grilles présentes font foi), altitudes au
-        niveau moyen ramenées au ZH comme `BathymetrieGrille.depuis_monde` (cote = zh − altitude, float32). `reste` :
-        emprise, pas du message, isobathes, cote_terre."""
+        """Grilles `<dossier>/<z>/<x>/<y>/altitude.json` et `fonds_25.json` (tuiles de 9 : un niveau de plus, de pas
+        25, pour le moteur seulement) ; pas d'index : les grilles présentes font foi. Altitudes au niveau moyen
+        ramenées au ZH comme `BathymetrieGrille.depuis_monde` (cote = zh − altitude, float32). `reste` : emprise, pas
+        du message, isobathes, cote_terre."""
         # shortcut: mosaïque par niveau, à découper en blocs quand le monde couvrira toute la Manche
-        par_z: dict[int, list] = {}
-        for entete in Path(dossier).glob("*/*/*/altitude.json"):
-            z, x, y = (int(p) for p in entete.parts[-4:-1])
-            par_z.setdefault(z, []).append(((y, x), *_lire_tuile(entete)))
+        par_z: dict[tuple[str, int], list] = {}
+        for nom in ("altitude.json", "fonds_25.json"):
+            for entete in Path(dossier).glob(f"*/*/*/{nom}"):
+                z, x, y = (int(p) for p in entete.parts[-4:-1])
+                par_z.setdefault((nom, z), []).append(((y, x), *_lire_tuile(entete)))
         niveaux = []
-        for z, tuiles in sorted(par_z.items()):
+        for (nom, z), tuiles in sorted(par_z.items()):
             tuiles.sort(key=lambda t: t[0])                  # jamais l'ordre d'un listage
             pas = tuiles[0][3]
             if any(t[3] != pas or t[1] % pas or t[2] % pas for t in tuiles):
-                raise ValueError(f"{dossier} : niveau {z} : pas différents ou origine hors du réseau")
+                raise ValueError(f"{dossier} : niveau {z} ({nom}) : pas différents ou origine hors du réseau")
             x0, y0 = min(t[1] for t in tuiles), min(t[2] for t in tuiles)
             lignes = round((max(t[2] + pas * t[4].shape[0] for t in tuiles) - y0) / pas)
             colonnes = round((max(t[1] + pas * t[4].shape[1] for t in tuiles) - x0) / pas)
@@ -461,10 +465,10 @@ class BathymetrieNiveaux:
                 bloc = grille[i:i + altitudes.shape[0], j:j + altitudes.shape[1]]
                 fini = ~np.isnan(altitudes)
                 if np.any(fini & ~np.isnan(bloc)):
-                    raise ValueError(f"{dossier} : tuile {z}/{x}/{y} : maille déjà donnée par une voisine")
+                    raise ValueError(f"{dossier} : tuile {z}/{x}/{y} ({nom}) : maille déjà donnée par une voisine")
                 bloc[fini] = np.float32(zh) - altitudes[fini]
             grille.setflags(write=False)
-            niveaux.append(_Mosaique(z, grille, y0 + 0.5 * pas, x0 + 0.5 * pas, pas))
+            niveaux.append(_Mosaique(z, grille, y0 + 0.5 * pas, x0 + 0.5 * pas, pas, nom == "altitude.json"))
         return cls(tuple(niveaux), cote_hors_monde=cote_hors_monde, **reste)
 
     @property
@@ -494,7 +498,7 @@ class BathymetrieNiveaux:
         return dedans & ~(np.isnan(g[i0, j0]) | np.isnan(g[i0, j0 + 1]) | np.isnan(g[i0 + 1, j0])
                           | np.isnan(g[i0 + 1, j0 + 1]))
 
-    def _cotes(self, n, e, cote_terre: float | None) -> np.ndarray:
+    def _cotes(self, n, e, cote_terre: float | None, carte: bool = False) -> np.ndarray:
         n, e = np.broadcast_arrays(np.asarray(n, dtype=float), np.asarray(e, dtype=float))
         forme, n, e = n.shape, n.ravel(), e.ravel()
         cotes = np.full(n.size, self.cote_hors_monde)
@@ -502,6 +506,8 @@ class BathymetrieNiveaux:
         for m in self.niveaux:                               # du plus fin au plus grossier
             if reste.size == 0:
                 break
+            if carte and not m.carte:
+                continue
             ok = self._repond(m, n[reste], e[reste])
             pris = reste[ok]
             if pris.size == 0:
@@ -519,8 +525,9 @@ class BathymetrieNiveaux:
         return self._cotes(n, e, self.cote_terre)
 
     def cotes_carte(self, n, e) -> np.ndarray:
-        """Cotes montrées par la carte : bilinéaire simple, comme `BathymetrieGrille.cotes_carte` (un seul ZH)."""
-        return self._cotes(n, e, None)
+        """Cotes montrées par la carte : bilinéaire simple, comme `BathymetrieGrille.cotes_carte` (un seul ZH), sans
+        le niveau de 25 m."""
+        return self._cotes(n, e, None, carte=True)
 
     def present(self, n: float, e: float) -> bool:
         """Vrai si un niveau répond en (n, e) : le point est dans le monde."""
