@@ -227,29 +227,42 @@ def defauts_monde(racine: Path):
     paires = recette.doublons(objets, {m: shapely.Polygon(f["emprise"]["contour"]) for m, f in fiches.items()},
                               fiche_monde["maitres"])
     garde, ecarte = next((g, e) for g, e, _ in paires if g in balisage)
+    def sondes(m):   # sondes de la cellule du maître m : x, y Lambert, profondeur
+        cellule = next((racine / "ecdis" / "ENC_ROOT").glob(f"*{fiches[m]['s57']['cellule']}.000"))
+        return np.vstack([np.column_stack((*recette.PROJ(c[:, 0], c[:, 1]), c[:, 2]))
+                          for o in recette.lire_couche(cellule, "SOUNDG")
+                          for c in [shapely.get_coordinates(o["geom"], include_z=True)]])
     # sonde de la cellule de Port 2000 sous une maille de 15 : la maille relevée à 10 cm au-dessus de la sonde
-    cellule = next((racine / "ecdis" / "ENC_ROOT").glob(f"*{fiches['port_2000']['s57']['cellule']}.000"))
-    sondes = np.vstack([np.column_stack((*recette.PROJ(c[:, 0], c[:, 1]), c[:, 2]))
-                        for o in recette.lire_couche(cellule, "SOUNDG")
-                        for c in [shapely.get_coordinates(o["geom"], include_z=True)]])
     contour = shapely.Polygon(fiches["port_2000"]["emprise"]["contour"])
-    sx, sy, profondeur = next(s for s in sondes if contour.contains(shapely.Point(s[:2]))
+    sx, sy, profondeur = next(s for s in sondes("port_2000") if contour.contains(shapely.Point(s[:2]))
                               and not np.isnan(recette.valeurs_niveau(racine, 15, [s[0]], [s[1]])[0]))
     zh = fiches["port_2000"]["niveaux"]["zh"]
+    # sonde de la cellule de la base où ni le 15 ni le 13 ne répondent, hors des contours des maîtres fins : sa maille
+    # de fonds_25 relevée à 10 cm au-dessus de la sonde (ZH du lieu au centre de la maille, comme la recette)
+    (base,) = {b for zone in fiche_monde["zones"] for b in zone["base"]}
+    fins = shapely.union_all([shapely.Polygon(f["emprise"]["contour"]) for m, f in fiches.items() if m != base])
+    bx, by, bp = next(s for s in sondes(base) if not fins.contains(shapely.Point(s[:2]))
+                      and all(np.isnan(recette.valeurs_niveau(racine, z, [s[0]], [s[1]])[0]) for z in (15, 13))
+                      and not np.isnan(recette.valeurs_niveau(racine, recette.FONDS_25, [s[0]], [s[1]])[0]))
+    bx, by = (np.floor(bx / 25) + 0.5) * 25, (np.floor(by / 25) + 0.5) * 25   # centre de sa maille de 25 m
+    sous_la_sonde_25 = next(t for t in index["tuiles"] if t["z"] == 9
+                            and recette.contour_tuile(9, t["x"], t["y"])[0].contains(shapely.Point(bx, by)))
+    zh_base = float(recette.surface("ZH", np.array([bx]), np.array([by]))[0])
     treize = next(t for t in index["tuiles"] if t["z"] == 13)
 
-    def grille(t, x, y, valeur=None, ecart=0.0):
-        """Retouche la maille de la tuile t qui contient (x, y) (premier point de la tuile s'il n'est pas donné)."""
+    def grille(t, x, y, valeur=None, ecart=0.0, nom="altitude"):
+        """Retouche la maille de la grille nom.* de la tuile t qui contient (x, y) (premier point de la tuile s'il n'est
+        pas donné)."""
         def injecter(copie):
-            e = json.loads(recette.chemin_tuile(copie, t, "altitude.json").read_text(encoding="utf-8"))
-            octets = bytearray(recette.chemin_tuile(copie, t, "altitude.bin").read_bytes())
+            e = json.loads(recette.chemin_tuile(copie, t, f"{nom}.json").read_text(encoding="utf-8"))
+            octets = bytearray(recette.chemin_tuile(copie, t, f"{nom}.bin").read_bytes())
             g = np.frombuffer(octets, "<f4").reshape(e["lignes"], e["colonnes"])
             if x is None:
                 l, c = (k[0] for k in np.nonzero(~np.isnan(g)))
             else:
                 l, c = int((y - e["origine"]["y"]) // e["pas_m"]), int((x - e["origine"]["x"]) // e["pas_m"])
             g[l, c] = g[l, c] + ecart if valeur is None else valeur
-            recette.chemin_tuile(copie, t, "altitude.bin").write_bytes(octets)
+            recette.chemin_tuile(copie, t, f"{nom}.bin").write_bytes(octets)
         return injecter
 
     def deplacer_noeud(copie):
@@ -266,6 +279,8 @@ def defauts_monde(racine: Path):
              x=p["placements"][pose]["x"] + DECALAGE))),
         ("maille de 15 relevée sous une sonde de la carte", "port_2000 : Fonds : profondeur", "sondes",
          grille(sous_la_sonde, sx, sy, valeur=np.float32(zh - profondeur + DECALAGE))),
+        ("maille de fonds_25 relevée sous une sonde de la carte de la base", f"{base} : Fonds : profondeur", "sondes",
+         grille(sous_la_sonde_25, bx, by, valeur=np.float32(zh_base - bp + DECALAGE), nom="fonds_25")),
         ("obstacle retiré d'obstacles.json", f"{maitre(obstacle)} : Obstacles", obstacle,
          lambda c: retoucher(c / "obstacles.json", lambda o: o["objets"].pop(obstacle))),
         ("bouée déplacée de 10 cm dans balisage.json", f"{maitre(bouee)} : Concordance maître ↔ balisage.json", bouee,

@@ -77,7 +77,12 @@ HORS_ATTRIBUTS = ("id_monde", "id_support", "ecart", "ecart_motif", "geom", "cou
 # Monde en pyramide (§ 7.5.1, § 7.12.1)
 PAS_NIVEAU = {15: 5, 13: 10, 11: 50, 9: 200}   # m : pas des grilles par niveau, confirmés par ETDEL le 17/11/2026
 Z_FIN = 16   # le contour d'une tuile suit les lignes du carroyage du niveau le plus fin (§ 7.5.1 ; en tête de pyramide.py)
-FICHIERS_TUILE = ("terrain.glb", "altitude.bin", "altitude.json", "ouvrages.glb", "flottants.glb")   # § 7.12.1
+# Fonds de la base pour le moteur (§ 7.12.1, ETDEL 18/11/2026) : fonds_25.* des tuiles de 9, MNT de la base à 25 m ;
+# lu par le moteur comme un niveau de pas 25 entre le 13 et le 11. Clé 25 des mosaïques, hors de PAS_NIVEAU.
+FONDS_25 = 25
+PAS_LECTURE = {15: 5, 13: 10, FONDS_25: 25, 11: 50, 9: 200}   # m ; ordre où répond le fond : le plus fin présent
+FICHIERS_TUILE = ("terrain.glb", "altitude.bin", "altitude.json", "fonds_25.bin", "fonds_25.json", "ouvrages.glb",
+                  "flottants.glb")   # § 7.12.1
 CHAMPS_PLACEMENT = {"modele", "fichier", "x", "y", "rotation_deg", "cote", "reference_cote", "collision", "radar",
                     "epouse_terrain", "anneau"}   # § 7.12.1, index au format 2
 FIDN_RANG = 10_000_000   # FIDN d'un objet dans la cellule : rang du maître × 10⁷ + FIDN de la table ids (§ 7.3.7)
@@ -903,7 +908,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             if (n := int((faux := carte > profondeur + PRECISION).sum())):
                 anomalies.append(f"{nom} : DRVAL1 plus profond que le fond sur {n} mailles, jusqu'à "
                                  f"{np.nanmax(carte - profondeur):.2f} m" + (" (niveau qui répond : " + ", ".join(
-                                     f"{z} : {k}" for z, k in sorted(Counter(fond_niveau()[1][faux].tolist()).items(),
+                                     f"{'fonds_25' if z == FONDS_25 else z} : {k}" for z, k in sorted(Counter(fond_niveau()[1][faux].tolist()).items(),
                                                                      reverse=True)) + ")" if monde else ""))
             for quoi, points, sous in (("sondes", sondes, profondeur), ("points d'isobathe", isobathes, autour)):
                 exces = points[:, 2] - sous[maille(e, points[:, 0], points[:, 1])]
@@ -1170,8 +1175,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         seuls = INCOMPLETS.get(zone, (None,))[0]
         liste = [(RENOMMES.get(nom, nom), {"fonds": fonds_monde, "bati": bati_monde}.get(c.__name__, c),
                   correction.replace("generer.py", "monde.py") + (
-                      " ; fond du monde : le contrat des grilles (§ 7.12.1 : agrégation des niveaux 13, 11 et 9, raccord "
-                      "hors des contours, question 27), à décider par ETDEL, puis outils/monde_3d/grilles.py"
+                      " ; fond du monde : le contrat des grilles (§ 7.12.1 : raccord des niveaux 15 et 13 hors des "
+                      "contours, question 27), à décider par ETDEL, puis outils/monde_3d/grilles.py"
                       if c is carte_fond else ""), gravite) for nom, c, correction, gravite in liste
                  if c is not monde_livre and (seuls is None or c.__name__ in seuls)]
     for nom, controle, correction, gravite in liste:
@@ -1227,8 +1232,10 @@ def mosaiques(racine: Path) -> tuple[dict, dict]:
     """({z: (i0, j0, valeurs)} : les grilles des tuiles d'un niveau posées sur son réseau commun (§ 7.5.1), maille
     (i, j) en valeurs[j − j0, i − i0], NaN hors des mailles livrées ; {z: mailles à qui deux tuiles donnent une valeur})."""
     sortie, recouvrements = {}, {}
-    for z, pas in PAS_NIVEAU.items():
-        lues = [lire_grille(chemin_tuile(racine, t, "altitude.json")) for t in tuiles_du_monde(racine, z)]
+    for z, pas in PAS_LECTURE.items():
+        lues = [lire_grille(chemin_tuile(racine, t, "fonds_25.json")) for t in tuiles_du_monde(racine, 9)
+                if "fonds_25.json" in t["fichiers"]] if z == FONDS_25 \
+            else [lire_grille(chemin_tuile(racine, t, "altitude.json")) for t in tuiles_du_monde(racine, z)]
         if not lues:
             continue
         cadres = [(round(e["origine"]["x"] / pas), round(e["origine"]["y"] / pas), e["colonnes"], e["lignes"])
@@ -1252,18 +1259,18 @@ def valeurs_niveau(racine: Path, z: int, x, y) -> np.ndarray:
     sortie = np.full(x.shape, np.nan, np.float32)
     if z in mosaiques(racine)[0]:
         i0, j0, valeurs = mosaiques(racine)[0][z]
-        c, l = np.floor(x / PAS_NIVEAU[z]).astype(int) - i0, np.floor(y / PAS_NIVEAU[z]).astype(int) - j0
+        c, l = np.floor(x / PAS_LECTURE[z]).astype(int) - i0, np.floor(y / PAS_LECTURE[z]).astype(int) - j0
         dans = (c >= 0) & (c < valeurs.shape[1]) & (l >= 0) & (l < valeurs.shape[0])
         sortie[dans] = valeurs[l[dans], c[dans]]
     return sortie
 
 
 def altitude_monde(racine: Path, x, y) -> tuple[np.ndarray, np.ndarray]:
-    """Cote du monde en chaque point et niveau qui la donne : le plus fin présent l'emporte (§ 7.5.2, § 7.12.1), lu
-    dans la maille qui contient le point comme sur la grille physique d'avant (choix de recette) ; NaN et 0 hors du
-    monde."""
+    """Cote du monde en chaque point et niveau qui la donne (FONDS_25 pour fonds_25.*) : le plus fin présent l'emporte,
+    15, 13, fonds_25, 11 puis 9, comme le lit le moteur (§ 7.5.2, § 7.12.1), lu dans la maille qui contient le point
+    comme sur la grille physique d'avant (choix de recette) ; NaN et 0 hors du monde."""
     cote, niveau = np.full(np.shape(x), np.nan, np.float32), np.zeros(np.shape(x), np.int8)
-    for z in sorted(PAS_NIVEAU, reverse=True):
+    for z in PAS_LECTURE:
         v = valeurs_niveau(racine, z, x, y)
         prend = np.isnan(cote) & ~np.isnan(v)
         cote[prend], niveau[prend] = v[prend], z
@@ -1397,8 +1404,10 @@ def monde_livre(racine: Path, fiche_monde: dict, rangs: dict, fiches: dict, base
         presents = sorted(f.name for f in d.iterdir() if f.is_file()) if d.is_dir() else []
         f = t["fichiers"]
         if (sorted(f) != presents or len(set(f)) != len(f) or not set(f) <= set(FICHIERS_TUILE)
-                or not {"altitude.bin", "altitude.json"} <= set(f) or "terrain.glb" in f and f[0] != "terrain.glb"):
-            anomalies.append(f"tuile {n} : fichiers {f}, dossier {presents} (terrain.glb d'abord, grille toujours)")
+                or not {"altitude.bin", "altitude.json"} <= set(f) or "terrain.glb" in f and f[0] != "terrain.glb"
+                or any((g in f) != (t["z"] == 9) for g in ("fonds_25.bin", "fonds_25.json"))):
+            anomalies.append(f"tuile {n} : fichiers {f}, dossier {presents} (terrain.glb d'abord, grille toujours, "
+                             "fonds_25.* au 9 seulement et partout au 9)")
         ecart = float(np.abs(np.array(t["coins"], float) - contour_tuile(t["z"], t["x"], t["y"])[1]).max())
         ecart_coins = max(ecart_coins, ecart)
         if not ecart <= PRECISION + 1e-6:   # arrondis au millimètre des deux côtés
@@ -1597,7 +1606,9 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
     15, MNT du maître dont le contour contient la maille, sinon du premier MNT qui la couvre (au bit près), sinon la
     base bilinéaire ; au 13, 11 et 9, fond dragué à sa cote, sinon majorité terre ou eau des mailles de 5 m et moyenne
     de ce côté, sinon la base (bilinéaire au 13, moyenne des mailles de 25 m au 11 et au 9) ; à PRECISION près hors du
-    bit. Une maille sans source vaut NaN (§ 7.5.2, règle 5) : comptée."""
+    bit. Une maille sans source vaut NaN (§ 7.5.2, règle 5) : comptée. fonds_25.* des tuiles de 9 : mêmes contrôles sur
+    le réseau de la base à 25 m, chaque maille le MNT de la base au bit près ; mailles de la base sans tuile de 9 (hors
+    du monde, admis : § 7.12.1) comptées à part, sans écart."""
     maitres = sorted((z for z in rangs if z not in bases), key=rangs.get)
     mnt, contours = {}, {}
     for z in maitres:
@@ -1607,7 +1618,8 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
         shapely.prepare(contours[z])
     (base,) = bases
     with rasterio.open(MAITRES / base / "mnt_maitre.tif") as r:
-        zb, bx0, by0, pb = r.read(1)[::-1].astype(np.float64), r.bounds.left, r.bounds.bottom, r.res[0]
+        zb32, bx0, by0, pb = r.read(1)[::-1].astype(np.float32), r.bounds.left, r.bounds.bottom, r.res[0]
+    zb, couvert = zb32.astype(np.float64), np.zeros(zb32.shape, bool)   # couvert : mailles de 25 m d'une tuile de 9
     pm95 = fiches[maitres[0]]["niveaux"]["pm95"]   # égales d'un maître à l'autre : contrôle « Monde livré »
     # Champ à 5 m des maîtres, sur la boîte de leurs MNT calée sur 200 m (le plus grand pas)
     X0 = 200 * math.floor(min(v[1] for v in mnt.values()) / 200)
@@ -1665,6 +1677,12 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
         return sortie.astype(np.float32)
 
     def attendue(z, i, j):
+        if z == FONDS_25:   # MNT de la base tel quel, au bit près ; NaN hors de la base
+            c, l = i - round(bx0 / 25), j - round(by0 / 25)
+            dans = (c >= 0) & (c < zb32.shape[1]) & (l >= 0) & (l < zb32.shape[0])
+            v = np.full(i.shape, np.nan, np.float32)
+            v[dans] = zb32[l[dans], c[dans]]
+            return v, ~np.isnan(v)
         pas = PAS_NIVEAU[z]
         source = f5 if z == 15 else agreges[z]
         c, l = i - X0 // pas, j - Y0 // pas
@@ -1684,12 +1702,15 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
         return v, exacte
 
     anomalies, mesures = [], []
-    for z in sorted(PAS_NIVEAU, reverse=True):
-        pas, cadres, compte = PAS_NIVEAU[z], [], Counter()
-        for t in tuiles_du_monde(racine, z):
-            nom = f"{z}/{t['x']}/{t['y']}"
-            e, g = lire_grille(chemin_tuile(racine, t, "altitude.json"))
-            poly = contour_tuile(z, t["x"], t["y"])[0]
+    for z in sorted(PAS_NIVEAU, reverse=True) + [FONDS_25]:
+        pas, cadres, compte = PAS_LECTURE[z], [], Counter()
+        if z == FONDS_25 and pb != 25:
+            anomalies.append(f"fonds_25 : MNT de la base au pas de {pb} m, pas de 25 m")
+            continue
+        for t in tuiles_du_monde(racine, 9 if z == FONDS_25 else z):
+            nom = f"fonds_25 de 9/{t['x']}/{t['y']}" if z == FONDS_25 else f"{z}/{t['x']}/{t['y']}"
+            e, g = lire_grille(chemin_tuile(racine, t, "fonds_25.json" if z == FONDS_25 else "altitude.json"))
+            poly = contour_tuile(9 if z == FONDS_25 else z, t["x"], t["y"])[0]
             xa, ya, xb, yb = poly.bounds
             i0, j0 = math.floor(xa / pas), math.floor(ya / pas)
             colonnes, lignes = math.floor(xb / pas) - i0 + 1, math.floor(yb / pas) - j0 + 1
@@ -1703,6 +1724,10 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
             dedans = shapely.contains_xy(poly.buffer(-PRECISION), cx, cy)
             bord = shapely.contains_xy(poly.buffer(PRECISION), cx, cy) & ~dedans
             cadres.append((i0, j0, dedans, bord))
+            if z == FONDS_25:   # mailles de la base de la tuile, ou à moins de 1 mm de son côté
+                c, l = i - round(bx0 / 25), j - round(by0 / 25)
+                dans = (dedans | bord) & (c >= 0) & (c < zb32.shape[1]) & (l >= 0) & (l < zb32.shape[0])
+                couvert[l[dans], c[dans]] = True
             if (n := int((~np.isnan(g) & ~dedans & ~bord).sum())):
                 anomalies.append(f"tuile {nom} : {n} mailles hors de la tuile portent une valeur (NaN attendu)")
             v, exacte = attendue(z, i[dedans], j[dedans])
@@ -1730,11 +1755,20 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
             flou[fenetre] |= bord
             cadre[fenetre] = True
         jj, ii = np.nonzero(cadre & (nombre == 0) & ~flou)
-        jours = int(shapely.contains_xy(union_tuiles(racine, z), (ii + a0 + 0.5) * pas, (jj + b0 + 0.5) * pas).sum())
+        jours = int(shapely.contains_xy(union_tuiles(racine, 9 if z == FONDS_25 else z), (ii + a0 + 0.5) * pas,
+                                        (jj + b0 + 0.5) * pas).sum())
+        quoi = "fonds_25 des tuiles de 9" if z == FONDS_25 else f"niveau {z}"
         if (doubles := int((nombre > 1).sum())) or jours:
-            anomalies.append(f"niveau {z} : {doubles} mailles à plusieurs tuiles, {jours} mailles à aucune dans l'union "
+            anomalies.append(f"{quoi} : {doubles} mailles à plusieurs tuiles, {jours} mailles à aucune dans l'union "
                              "de leurs contours (jour)")
-        mesures.append(f"niveau {z} : {len(cadres)} tuiles, {compte['mailles']} mailles chacune à une seule tuile "
+        if z == FONDS_25:
+            mesures.append(f"{quoi} : {len(cadres)} tuiles, {compte['mailles']} mailles chacune à une seule tuile "
+                           f"({compte['bord']} à moins de 1 mm d'un côté, non jugées), aucun jour ; {compte['au bit']} "
+                           f"égales au MNT de la base au bit près, {compte['sans source']} hors de la base ; "
+                           f"{int((~couvert & ~np.isnan(zb32)).sum())} mailles de la base hors de toute tuile de 9 "
+                           "(hors du monde, admis, § 7.12.1)")
+            continue
+        mesures.append(f"{quoi} : {len(cadres)} tuiles, {compte['mailles']} mailles chacune à une seule tuile "
                        f"({compte['bord']} à moins de 1 mm d'un côté, non jugées), aucun jour ; "
                        + (f"{compte['au bit']} égales à un MNT de maître au bit près, " if z == 15 else "")
                        + f"les autres à la règle à {PRECISION * 1000:g} mm ; {compte['sans source']} sans source")

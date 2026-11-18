@@ -7,7 +7,8 @@ contrat de la pyramide, points 1 et 3) :
     python -m outils.monde_3d.grilles --tuile ... --controle           # deux passes (mêmes SHA-256) puis contrôles
 
 Sortie : build/monde/tuiles/<z>/<x>/<y>/altitude.bin (float32 petit-boutiste, lignes du Sud vers le Nord) et
-altitude.json (l'en-tête de generer.py, champ pour champ). Rien d'autre n'est écrit.
+altitude.json (l'en-tête de generer.py, champ pour champ) ; au niveau 9 en plus fonds_25.bin et fonds_25.json : le MNT de la
+base tel quel (mailles de 25 m dont le centre est dans la tuile, NaN ailleurs), pour le moteur (§ 7.12.1). Rien d'autre.
 - Réseau commun par niveau, en Lambert Manche : maille (i, j) = [i·pas, (i + 1)·pas] × [j·pas, (j + 1)·pas], pas de 5, 10,
   50 et 200 m aux niveaux 15, 13, 11 et 9. Une tuile possède les mailles dont le centre est dans son contour
   (pyramide.contour) ; son fichier est le rectangle des mailles qui touchent la boîte de son contour, NaN hors des siennes.
@@ -156,9 +157,9 @@ def _base(S, pas, i, j):
     return sortie
 
 
-def rectangle(z, x, y):
+def rectangle(z, x, y, pas=None):
     """Contour (shapely), (i0, j0) et taille (colonnes, lignes) du rectangle de mailles de la tuile, et ses mailles."""
-    pas, poly = PAS[z], shapely.Polygon(pyramide.contour(z, x, y))
+    pas, poly = pas or PAS[z], shapely.Polygon(pyramide.contour(z, x, y))
     shapely.prepare(poly)
     xmin, ymin, xmax, ymax = poly.bounds
     i0, j0 = math.floor(xmin / pas), math.floor(ymin / pas)
@@ -185,6 +186,26 @@ def grille(S, z, x, y):
     return v, i0, j0, possede, de_maitre
 
 
+def fonds_25(S, x, y):
+    """Fonds de la base pour le moteur : MNT de la base tel quel sur les mailles de 25 m possédées par la tuile de 9."""
+    _, i0, j0, C, R, i, j, possede = rectangle(9, x, y, 25)
+    zb, (bx0, by0, _, _) = S["base"]
+    c, l = i - round(bx0 / 25), j - round(by0 / 25)
+    dans = possede & (c >= 0) & (c < zb.shape[1]) & (l >= 0) & (l < zb.shape[0])
+    v = np.full((R, C), np.nan, dtype=np.float32)
+    v[dans] = zb[l[dans], c[dans]]
+    return v, i0, j0
+
+
+def _ecrire(dossier, nom, v, i0, j0, pas):
+    (dossier / f"{nom}.bin").write_bytes(v.astype("<f4").tobytes())
+    (dossier / f"{nom}.json").write_bytes(texte({
+        "format": FORMAT, "fichier": f"{nom}.bin", "type": "float32", "boutisme": "petit",
+        "colonnes": v.shape[1], "lignes": v.shape[0], "pas_m": float(pas),
+        "origine": {"x": i0 * pas, "y": j0 * pas},
+        "calage": "centre_de_maille", "ordre_lignes": "sud_vers_nord", "unite": "m", "reference": "niveau moyen"}))
+
+
 def produire(S, tuiles):
     """Écrit les tuiles ; rend {(z, x, y): (écrite, mailles sans source, secondes)}."""
     bilan = {}
@@ -196,14 +217,11 @@ def produire(S, tuiles):
         ecrite = (de_maitre > 0) if z == 15 else sans < possede.sum()
         if ecrite:
             dossier.mkdir(parents=True, exist_ok=True)
-            (dossier / "altitude.bin").write_bytes(v.astype("<f4").tobytes())
-            (dossier / "altitude.json").write_bytes(texte({
-                "format": FORMAT, "fichier": "altitude.bin", "type": "float32", "boutisme": "petit",
-                "colonnes": v.shape[1], "lignes": v.shape[0], "pas_m": float(PAS[z]),
-                "origine": {"x": i0 * PAS[z], "y": j0 * PAS[z]},
-                "calage": "centre_de_maille", "ordre_lignes": "sud_vers_nord", "unite": "m", "reference": "niveau moyen"}))
+            _ecrire(dossier, "altitude", v, i0, j0, PAS[z])
+            if z == 9:
+                _ecrire(dossier, "fonds_25", *fonds_25(S, x, y), 25)
         else:
-            for f in ("altitude.bin", "altitude.json"):
+            for f in ("altitude.bin", "altitude.json", "fonds_25.bin", "fonds_25.json"):
                 (dossier / f).unlink(missing_ok=True)
         bilan[(z, x, y)] = (ecrite, sans, time.perf_counter() - t)
     return bilan
@@ -211,7 +229,9 @@ def produire(S, tuiles):
 
 def _empreintes(tuiles):
     return {t: hashlib.sha256(b"".join((SORTIE / "/".join(map(str, t)) / f).read_bytes()
-                                       for f in ("altitude.bin", "altitude.json"))).hexdigest() for t in tuiles}
+                                       for f in ("altitude.bin", "altitude.json") + (("fonds_25.bin", "fonds_25.json")
+                                                                                     if t[0] == 9 else ()))).hexdigest()
+            for t in tuiles}
 
 
 def _lire(z, x, y):
@@ -331,6 +351,29 @@ def controler(S, zone, ecrites):
             fait |= dedans
             n += int(dedans.sum())
     print(f"controle : niveau 13, {n} mailles dans un fond drague, a sa cote")
+    # 5. fonds_25 : chaque maille du MNT de la base dans une seule tuile de 9, aucune manquante, valeurs au bit près
+    zb, (bx0, by0, _, _) = S["base"]
+    nombre, rebuilt = np.zeros(zb.shape, dtype=np.int8), np.full(zb.shape, np.nan, dtype=np.float32)
+    for x, y in zone["tuiles_9"]:
+        dossier = SORTIE / "9" / str(x) / str(y)
+        e = json.loads((dossier / "fonds_25.json").read_text(encoding="utf-8"))
+        g = np.fromfile(dossier / e["fichier"], "<f4").reshape(e["lignes"], e["colonnes"])
+        _, i0, j0, C, R, i, j, possede = rectangle(9, x, y, 25)
+        assert (e["pas_m"], e["origine"], e["colonnes"], e["lignes"]) == (25.0, {"x": i0 * 25, "y": j0 * 25}, C, R), (x, y)
+        assert np.isnan(g[~possede]).all(), ((9, x, y), "fonds_25 hors des mailles de la tuile")
+        c, l = i[possede] - round(bx0 / 25), j[possede] - round(by0 / 25)
+        dans = (c >= 0) & (c < zb.shape[1]) & (l >= 0) & (l < zb.shape[0])
+        nombre[l[dans], c[dans]] += 1
+        rebuilt[l[dans], c[dans]] = g[possede][dans]
+    # la base déborde de l'union des 3 tuiles de 9 (coin Sud-Ouest) : ces mailles n'ont pas de tuile, NaN dans rebuilt
+    jj, ii = np.nonzero(nombre == 0)
+    union = shapely.union_all([rectangle(9, x, y)[0] for x, y in zone["tuiles_9"]])
+    hors = ~shapely.contains_xy(union, bx0 + 25 * (ii + 0.5), by0 + 25 * (jj + 0.5))
+    assert nombre.max() == 1 and hors.all(), (int(nombre.max()), int((~hors).sum()))
+    sel = nombre == 1
+    assert rebuilt[sel].tobytes() == zb[sel].tobytes(), "fonds_25 different du MNT de la base"
+    print(f"controle : fonds_25, {int(sel.sum())} mailles de la base chacune dans une seule tuile de 9, aucune manquante "
+          f"dans l'union des contours, egales au MNT au bit pres ; {int(hors.sum())} mailles de la base hors de toute tuile de 9")
 
 
 def main():
