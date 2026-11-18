@@ -12,9 +12,11 @@ base tel quel (mailles de 25 m dont le centre est dans la tuile, NaN ailleurs), 
 - Réseau commun par niveau, en Lambert Manche : maille (i, j) = [i·pas, (i + 1)·pas] × [j·pas, (j + 1)·pas], pas de 5, 10,
   50 et 200 m aux niveaux 15, 13, 11 et 9. Une tuile possède les mailles dont le centre est dans son contour
   (pyramide.contour) ; son fichier est le rectangle des mailles qui touchent la boîte de son contour, NaN hors des siennes.
-- Champ à 5 m (F5) : centre dans le contour d'un maître → MNT de ce maître ; sinon premier maître, par rang, dont le MNT
-  couvre la maille ; sinon rien.
-- 15 : F5 tel quel (mêmes octets que le MNT maître), base bilinéaire là où il manque. Une tuile de 15 dont aucune maille
+- Champ à 5 m (F5) : centre dans le contour d'un maître → MNT de ce maître ; sinon rien (hors du contour d'un maître, la
+  base fait foi, pas son MNT : ETDEL, 18/11/2026, § 7.5.2).
+- Base au 15 et au 13 : bilinéaire « eau seule » (un nœud dont la maille de 25 m est en eau, non au-dessus de la PM95,
+  n'interpole qu'entre mailles en eau, poids renormalisés ; ETDEL, 18/11/2026).
+- 15 : F5 tel quel (mêmes octets que le MNT maître), base là où il manque. Une tuile de 15 dont aucune maille
   ne vient d'un maître n'est pas écrite (§ 7.5.2, règle 5 : elle ne se construit qu'avec son maître ; le 13 y répond).
 - 13, 11, 9 : blocs de 2 × 2, 10 × 10, 40 × 40 mailles de F5 ; centre dans un fond dragué (DRGARE_A, maîtres par rang)
   → sa cote (ZH du maître − DRVAL1), à plat ; sinon, F5 complet : la majorité dit terre (> PM du coefficient 95) ou eau,
@@ -91,18 +93,15 @@ def preparer(zone, monde):
     S["boite"] = (X0, Y0)
     f5 = np.full((round((Y1 - Y0) / 5), round((X1 - X0) / 5)), np.nan, dtype=np.float32)
     pris = np.zeros(f5.shape, dtype=bool)
-    for dans_contour in (True, False):   # le contour d'abord, puis le premier MNT qui couvre, par rang
-        for m in S["maitres"]:
-            z, (x0, y0, _, _) = S["mnt"][m]
-            l, c = round((y0 - Y0) / 5), round((x0 - X0) / 5)
-            fen = (slice(l, l + z.shape[0]), slice(c, c + z.shape[1]))
-            libre = ~pris[fen]
-            if dans_contour:
-                xs = x0 + 2.5 + 5 * np.arange(z.shape[1])
-                ys = y0 + 2.5 + 5 * np.arange(z.shape[0])
-                libre &= shapely.contains_xy(S["contour"][m], *np.meshgrid(xs, ys))
-            f5[fen][libre] = z[libre]
-            pris[fen] |= libre
+    for m in S["maitres"]:   # dans son contour seulement, par rang (hors des contours, la base : ETDEL, 18/11/2026)
+        z, (x0, y0, _, _) = S["mnt"][m]
+        l, c = round((y0 - Y0) / 5), round((x0 - X0) / 5)
+        fen = (slice(l, l + z.shape[0]), slice(c, c + z.shape[1]))
+        xs = x0 + 2.5 + 5 * np.arange(z.shape[1])
+        ys = y0 + 2.5 + 5 * np.arange(z.shape[0])
+        libre = ~pris[fen] & shapely.contains_xy(S["contour"][m], *np.meshgrid(xs, ys))
+        f5[fen][libre] = z[libre]
+        pris[fen] |= libre
     S["f5"] = f5
     S["agr"] = {n: _agreger(S, PAS[n]) for n in (13, 11, 9)}
     return S
@@ -136,8 +135,8 @@ def _agreger(S, pas):
 
 
 def _base(S, pas, i, j):
-    """Base au pas du niveau, mailles (i, j) (tableaux) : bilinéaire au centre (5 et 10 m), moyenne des mailles de 25 m
-    (50 et 200 m) ; NaN hors du MNT de la base."""
+    """Base au pas du niveau, mailles (i, j) (tableaux) : bilinéaire au centre (5 et 10 m), « eau seule » si la maille de
+    25 m du nœud est en eau ; moyenne des mailles de 25 m (50 et 200 m) ; NaN hors du MNT de la base."""
     zb, (bx0, by0, bx1, by1) = S["base"]
     sortie = np.full(i.shape, np.nan, dtype=np.float32)
     if pas <= 10:
@@ -149,6 +148,17 @@ def _base(S, pas, i, j):
         z = S["base64"]
         sortie[dedans] = ((1 - fx) * (1 - fy) * z[l, c] + fx * (1 - fy) * z[l, c + 1]
                           + (1 - fx) * fy * z[l + 1, c] + fx * fy * z[l + 1, c + 1])
+        # eau seule : entre les coins en eau (non au-dessus de la PM95), poids renormalisés
+        coins = ((l, c, (1 - fx) * (1 - fy)), (l, c + 1, fx * (1 - fy)), (l + 1, c, (1 - fx) * fy), (l + 1, c + 1, fx * fy))
+        somme, poids = np.zeros(u.shape), np.zeros(u.shape)
+        for a, b, w in coins:
+            eau = z[a, b] <= S["pm95"]
+            somme += np.where(eau, w * z[a, b], 0.0)
+            poids += np.where(eau, w, 0.0)
+        lm = np.minimum(((y[dedans] - by0) // 25).astype(int), zb.shape[0] - 1)
+        cm = np.minimum(((x[dedans] - bx0) // 25).astype(int), zb.shape[1] - 1)
+        eau = (z[lm, cm] <= S["pm95"]) & (poids > 0)
+        sortie[dedans] = np.where(eau, somme / np.where(eau, poids, 1.0), sortie[dedans]).astype(np.float32)
     else:
         a = S["base_agr"][pas]
         c, l = i - round(bx0 / pas), j - round(by0 / pas)
@@ -227,10 +237,10 @@ def produire(S, tuiles):
     return bilan
 
 
-def _empreintes(tuiles):
+def _empreintes(tuiles, fichiers=None):
     return {t: hashlib.sha256(b"".join((SORTIE / "/".join(map(str, t)) / f).read_bytes()
-                                       for f in ("altitude.bin", "altitude.json") + (("fonds_25.bin", "fonds_25.json")
-                                                                                     if t[0] == 9 else ()))).hexdigest()
+                                       for f in fichiers or ("altitude.bin", "altitude.json")
+                                       + (("fonds_25.bin", "fonds_25.json") if t[0] == 9 else ()))).hexdigest()
             for t in tuiles}
 
 
@@ -244,7 +254,8 @@ def _lire(z, x, y):
 
 
 def _attendue(S, z, i, j):
-    """Seconde écriture de la règle des niveaux 13, 11 et 9, maille par maille, depuis les MNT, pas depuis F5."""
+    """Seconde écriture de la règle des niveaux 13, 11 et 9, maille par maille, depuis les MNT, pas depuis F5 (MNT d'un
+    maître dans son contour seulement ; base au 13 en bilinéaire « eau seule »)."""
     pas = PAS[z]
     cx, cy = (i + 0.5) * pas, (j + 0.5) * pas
     for _, _, poly, cote in S["drague"]:
@@ -253,14 +264,11 @@ def _attendue(S, z, i, j):
     k = pas // 5
     xs, ys = [a.ravel() for a in np.meshgrid(i * pas + 2.5 + 5 * np.arange(k), j * pas + 2.5 + 5 * np.arange(k))]
     vals = [None] * len(xs)
-    for regle in ("contour", "couvre"):
-        for m in S["maitres"]:
-            zm, (x0, y0, x1, y1) = S["mnt"][m]
-            dedans = (shapely.contains_xy(S["contour"][m], xs, ys) if regle == "contour"
-                      else (xs > x0) & (xs < x1) & (ys > y0) & (ys < y1))
-            for q in np.flatnonzero(dedans):
-                if vals[q] is None:
-                    vals[q] = float(zm[int((ys[q] - y0) // 5), int((xs[q] - x0) // 5)])
+    for m in S["maitres"]:
+        zm, (x0, y0, _, _) = S["mnt"][m]
+        for q in np.flatnonzero(shapely.contains_xy(S["contour"][m], xs, ys)):
+            if vals[q] is None:
+                vals[q] = float(zm[int((ys[q] - y0) // 5), int((xs[q] - x0) // 5)])
     if all(v is not None for v in vals):
         haut = [v for v in vals if v > S["pm95"]]
         bas = [v for v in vals if not v > S["pm95"]]
@@ -268,18 +276,31 @@ def _attendue(S, z, i, j):
         return np.float32(math.fsum(choix) / len(choix))
     zb, (bx0, by0, bx1, by1) = S["base"]
     if pas == 10:
-        if not (bx0 <= cx <= bx1 and by0 <= cy <= by1):
-            return np.float32(np.nan)
-        u, v = (cx - bx0) / 25 - 0.5, (cy - by0) / 25 - 0.5
-        c = min(max(math.floor(u), 0), zb.shape[1] - 2)
-        l = min(max(math.floor(v), 0), zb.shape[0] - 2)
-        fx, fy = min(max(u - c, 0.0), 1.0), min(max(v - l, 0.0), 1.0)
-        a, b, d, e = (float(zb[l, c]), float(zb[l, c + 1]), float(zb[l + 1, c]), float(zb[l + 1, c + 1]))
-        return np.float32((1 - fx) * (1 - fy) * a + fx * (1 - fy) * b + (1 - fx) * fy * d + fx * fy * e)
+        return _base_point(S, cx, cy)
     c0, l0, k = round((i * pas - bx0) / 25), round((j * pas - by0) / 25), pas // 25
     if c0 < 0 or l0 < 0 or c0 + k > zb.shape[1] or l0 + k > zb.shape[0]:
         return np.float32(np.nan)
     return np.float32(math.fsum(float(v) for v in zb[l0:l0 + k, c0:c0 + k].ravel()) / (k * k))
+
+
+def _base_point(S, cx, cy):
+    """Seconde écriture de la base bilinéaire « eau seule » en un point (15 et 13)."""
+    zb, (bx0, by0, bx1, by1) = S["base"]
+    if not (bx0 <= cx <= bx1 and by0 <= cy <= by1):
+        return np.float32(np.nan)
+    u, v = (cx - bx0) / 25 - 0.5, (cy - by0) / 25 - 0.5
+    c = min(max(math.floor(u), 0), zb.shape[1] - 2)
+    l = min(max(math.floor(v), 0), zb.shape[0] - 2)
+    fx, fy = min(max(u - c, 0.0), 1.0), min(max(v - l, 0.0), 1.0)
+    a, b, d, e = (float(zb[l, c]), float(zb[l, c + 1]), float(zb[l + 1, c]), float(zb[l + 1, c + 1]))
+    if float(zb[min(int((cy - by0) // 25), zb.shape[0] - 1), min(int((cx - bx0) // 25), zb.shape[1] - 1)]) <= S["pm95"]:
+        somme = poids = 0.0
+        for h, w in ((a, (1 - fx) * (1 - fy)), (b, fx * (1 - fy)), (d, (1 - fx) * fy), (e, fx * fy)):
+            if h <= S["pm95"]:
+                somme, poids = somme + w * h, poids + w
+        if poids > 0:
+            return np.float32(somme / poids)
+    return np.float32((1 - fx) * (1 - fy) * a + fx * (1 - fy) * b + (1 - fx) * fy * d + fx * fy * e)
 
 
 def controler(S, zone, ecrites):
@@ -293,12 +314,17 @@ def controler(S, zone, ecrites):
     print(f"controle : {len(lues)} en-tetes relus (colonnes x lignes x 4 = taille, origine multiple du pas), "
           "NaN hors des mailles possedees")
     # 2. niveau 15 : maille d'un contour = MNT de son maître, au bit près
-    compte = dict.fromkeys(S["maitres"], 0)
+    compte, hors, rng = dict.fromkeys(S["maitres"], 0), 0, np.random.default_rng(GRAINE)
     for (z, x, y), (e, g) in lues.items():
         if z != 15:
             continue
         _, i0, j0, C, R, i, j, possede = rectangle(z, x, y)
         cx, cy = (i + 0.5) * 5, (j + 0.5) * 5
+        dehors = possede & ~np.logical_or.reduce([shapely.contains_xy(S["contour"][m], cx, cy) for m in S["maitres"]])
+        assert g[dehors].tobytes() == _base(S, 5, i[dehors], j[dehors]).tobytes(), ((z, x, y), "hors contours")
+        for q in rng.choice(np.flatnonzero(dehors), size=min(20, int(dehors.sum())), replace=False):
+            assert g.flat[q].tobytes() == _base_point(S, cx.flat[q], cy.flat[q]).tobytes(), ((z, x, y), q)
+        hors += int(dehors.sum())
         for m in S["maitres"]:
             zm, (x0, y0, _, _) = S["mnt"][m]
             dedans = possede & shapely.contains_xy(S["contour"][m], cx, cy)
@@ -306,7 +332,8 @@ def controler(S, zone, ecrites):
             assert g[dedans].tobytes() == attendu.astype("<f4").tobytes(), ((z, x, y), m)
             compte[m] += int(dedans.sum())
     print("controle : niveau 15, mailles des contours egales au MNT maitre au bit pres : "
-          + ", ".join(f"{m} {n}" for m, n in compte.items()))
+          + ", ".join(f"{m} {n}" for m, n in compte.items())
+          + f" ; {hors} mailles hors des contours egales a la base (eau seule), aucune tiree d'un MNT de maitre")
     # 3. chaque maille d'un niveau à une seule tuile, aucune manquante dans l'union des contours (toutes les tuiles du niveau)
     for z in (15, 13, 11, 9):
         pas, rects = PAS[z], [rectangle(z, x, y) for x, y in zone[f"tuiles_{z}"]]
@@ -393,6 +420,8 @@ def main():
         S = preparer(zone, monde)
         print(f"zone {zone['nom']} : sources preparees en {time.perf_counter() - t0:.1f} s ; maitres {S['maitres']}, "
               f"PM95 {S['pm95']} m, {len(S['drague'])} fonds dragues")
+        f25 = [t for t in tuiles if t[0] == 9 and (SORTIE / "/".join(map(str, t)) / "fonds_25.bin").exists()]
+        f25_avant = _empreintes(f25, ("fonds_25.bin", "fonds_25.json"))
         bilan = produire(S, tuiles)
         for z in (15, 13, 11, 9):
             de = {t: b for t, b in bilan.items() if t[0] == z}
@@ -409,6 +438,8 @@ def main():
             produire(S, tuiles)
             assert _empreintes(ecrites) == premiere, "deux passes, octets differents"
             print(f"controle : deux passes de suite, memes SHA-256 sur {len(ecrites)} tuiles")
+            assert _empreintes(f25, ("fonds_25.bin", "fonds_25.json")) == f25_avant, "fonds_25 change"
+            print(f"controle : fonds_25 de {len(f25)} tuiles de 9 aux memes SHA-256 qu'avant la production")
             controler(S, zone, ecrites)
 
 

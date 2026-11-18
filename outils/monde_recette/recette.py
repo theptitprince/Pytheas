@@ -1603,9 +1603,10 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
     """Grilles du monde, toutes les mailles de toutes les tuiles (§ 7.5.1, § 7.12.1) : en-tête sur le réseau du
     niveau ; NaN hors des mailles de la tuile (centre dans son contour) ; chaque maille d'un niveau à une seule tuile,
     aucun jour dans l'union de leurs contours ; valeurs recalculées ici depuis les MNT, par la règle du § 7.12.1 : au
-    15, MNT du maître dont le contour contient la maille, sinon du premier MNT qui la couvre (au bit près), sinon la
-    base bilinéaire ; au 13, 11 et 9, fond dragué à sa cote, sinon majorité terre ou eau des mailles de 5 m et moyenne
-    de ce côté, sinon la base (bilinéaire au 13, moyenne des mailles de 25 m au 11 et au 9) ; à PRECISION près hors du
+    15, MNT du maître dont le contour contient la maille (au bit près), sinon la base en bilinéaire « eau seule »
+    (ETDEL, 18/11/2026 : hors des contours la base fait foi, pas son MNT) ; au 13, 11 et 9, fond dragué à sa cote,
+    sinon majorité terre ou eau des mailles de 5 m et moyenne
+    de ce côté, sinon la base (bilinéaire « eau seule » au 13, moyenne des mailles de 25 m au 11 et au 9) ; à PRECISION près hors du
     bit. Une maille sans source vaut NaN (§ 7.5.2, règle 5) : comptée. fonds_25.* des tuiles de 9 : mêmes contrôles sur
     le réseau de la base à 25 m, chaque maille le MNT de la base au bit près ; mailles de la base sans tuile de 9 (hors
     du monde, admis : § 7.12.1) comptées à part, sans écart."""
@@ -1628,17 +1629,14 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
     Y1 = 200 * math.ceil(max(v[2] + 5 * v[0].shape[0] for v in mnt.values()) / 200)
     f5 = np.full((round((Y1 - Y0) / 5), round((X1 - X0) / 5)), np.nan, np.float32)
     pris = np.zeros(f5.shape, bool)
-    for dans_contour in (True, False):
-        for z in maitres:
-            g, x0, y0 = mnt[z]
-            fenetre = (slice(round((y0 - Y0) / 5), round((y0 - Y0) / 5) + g.shape[0]),
-                       slice(round((x0 - X0) / 5), round((x0 - X0) / 5) + g.shape[1]))
-            libre = ~pris[fenetre]
-            if dans_contour:
-                libre &= shapely.contains_xy(contours[z], *np.meshgrid(x0 + 2.5 + 5 * np.arange(g.shape[1]),
-                                                                       y0 + 2.5 + 5 * np.arange(g.shape[0])))
-            f5[fenetre][libre] = g[libre]
-            pris[fenetre] |= libre
+    for z in maitres:   # le MNT d'un maître dans son contour seulement ; hors des contours, la base
+        g, x0, y0 = mnt[z]
+        fenetre = (slice(round((y0 - Y0) / 5), round((y0 - Y0) / 5) + g.shape[0]),
+                   slice(round((x0 - X0) / 5), round((x0 - X0) / 5) + g.shape[1]))
+        libre = ~pris[fenetre] & shapely.contains_xy(contours[z], *np.meshgrid(x0 + 2.5 + 5 * np.arange(g.shape[1]),
+                                                                               y0 + 2.5 + 5 * np.arange(g.shape[0])))
+        f5[fenetre][libre] = g[libre]
+        pris[fenetre] |= libre
     dragues = [(o["geom"], np.float32(fiches[z]["niveaux"]["zh"] - o["DRVAL1"])) for z in maitres for o in objets[z]
                if o["couche"] == "DRGARE_A" and o["DRVAL1"] is not None]
 
@@ -1667,8 +1665,13 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
             c = np.clip(np.floor(u).astype(int), 0, zb.shape[1] - 2)
             l = np.clip(np.floor(v).astype(int), 0, zb.shape[0] - 2)
             fx, fy = np.clip(u - c, 0.0, 1.0), np.clip(v - l, 0.0, 1.0)
-            sortie[dans] = ((1 - fx) * (1 - fy) * zb[l, c] + fx * (1 - fy) * zb[l, c + 1]
-                            + (1 - fx) * fy * zb[l + 1, c] + fx * fy * zb[l + 1, c + 1])
+            poids = np.stack([(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy])
+            noeuds = np.stack([zb[l, c], zb[l, c + 1], zb[l + 1, c], zb[l + 1, c + 1]])
+            # « eau seule » : si la maille de 25 m qui contient le nœud (sur un côté de maille, celle dont c'est le côté
+            # sud ou ouest) est en eau (≤ PM95), seules les mailles en eau comptent ; sinon bilinéaire entier
+            eau = noeuds <= pm95
+            garde = eau | ~np.take_along_axis(eau, ((fy >= 0.5) * 2 + (fx >= 0.5))[None], 0)
+            sortie[dans] = (poids * np.where(garde, noeuds, 0.0)).sum(axis=0) / (poids * garde).sum(axis=0)
         else:
             a = base_agregee[pas]
             c, l = i - round(bx0 / pas), j - round(by0 / pas)
@@ -1682,7 +1685,7 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
             dans = (c >= 0) & (c < zb32.shape[1]) & (l >= 0) & (l < zb32.shape[0])
             v = np.full(i.shape, np.nan, np.float32)
             v[dans] = zb32[l[dans], c[dans]]
-            return v, ~np.isnan(v)
+            return v, ~np.isnan(v), np.zeros(i.shape, bool)
         pas = PAS_NIVEAU[z]
         source = f5 if z == 15 else agreges[z]
         c, l = i - X0 // pas, j - Y0 // pas
@@ -1699,7 +1702,7 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
                 v[k], fait[k] = cote, True
         manque = np.isnan(v)
         v[manque] = de_la_base(pas, i[manque], j[manque])
-        return v, exacte
+        return v, exacte, manque
 
     anomalies, mesures = [], []
     for z in sorted(PAS_NIVEAU, reverse=True) + [FONDS_25]:
@@ -1730,7 +1733,7 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
                 couvert[l[dans], c[dans]] = True
             if (n := int((~np.isnan(g) & ~dedans & ~bord).sum())):
                 anomalies.append(f"tuile {nom} : {n} mailles hors de la tuile portent une valeur (NaN attendu)")
-            v, exacte = attendue(z, i[dedans], j[dedans])
+            v, exacte, base = attendue(z, i[dedans], j[dedans])
             d = g[dedans]
             nd, nv = np.isnan(d), np.isnan(v)
             ecart = np.abs(d.astype(float) - v)
@@ -1740,10 +1743,12 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
             compte["bord"] += int(bord.sum())
             compte["sans source"] += int((nd & nv).sum())
             compte["au bit"] += int((exacte & ~nd).sum())
+            compte["base"] += int(base.sum())
             if faux.any():
                 anomalies.append(f"tuile {nom} : {int(faux.sum())} mailles hors de la règle des grilles, jusqu'à "
                                  f"{np.nanmax(np.where(faux, ecart, np.nan)) if (faux & ~nd & ~nv).any() else math.nan:.3f}"
-                                 f" m (ou NaN d'un seul côté)")
+                                 f" m (ou NaN d'un seul côté), dont {int((faux & base).sum())} là où la base fait foi "
+                                 "(hors des contours des maîtres)")
         if not cadres:
             continue
         a0, b0 = min(c[0] for c in cadres), min(c[1] for c in cadres)
@@ -1771,7 +1776,8 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
         mesures.append(f"{quoi} : {len(cadres)} tuiles, {compte['mailles']} mailles chacune à une seule tuile "
                        f"({compte['bord']} à moins de 1 mm d'un côté, non jugées), aucun jour ; "
                        + (f"{compte['au bit']} égales à un MNT de maître au bit près, " if z == 15 else "")
-                       + f"les autres à la règle à {PRECISION * 1000:g} mm ; {compte['sans source']} sans source")
+                       + f"les autres à la règle à {PRECISION * 1000:g} mm ({compte['base']} de la base) ; "
+                       f"{compte['sans source']} sans source")
     recouvrements = mosaiques(racine)[1]
     if any(recouvrements.values()):
         anomalies.append(f"grilles : mailles à qui deux tuiles donnent une valeur, par niveau {recouvrements}")

@@ -126,16 +126,13 @@ def preparer(zone, monde):
     X0, Y0 = S["boite"]
     qui = np.full(S["f5"].shape, -1, np.int8)
     S["sol5"] = np.full(S["f5"].shape, np.nan, np.float32)
-    for dans_contour in (True, False):   # la règle de grilles.preparer : contour, puis premier MNT qui couvre, par rang
-        for k, m in enumerate(S["maitres"]):
-            z, (x0, y0, _, _) = S["mnt"][m]
-            l, c = round((y0 - Y0) / 5), round((x0 - X0) / 5)
-            fen = (slice(l, l + z.shape[0]), slice(c, c + z.shape[1]))
-            libre = qui[fen] < 0
-            if dans_contour:
-                libre &= shapely.contains_xy(S["contour"][m], *np.meshgrid(x0 + 2.5 + 5 * np.arange(z.shape[1]),
-                                                                          y0 + 2.5 + 5 * np.arange(z.shape[0])))
-            qui[fen][libre], S["sol5"][fen][libre] = k, sols[m][libre]
+    for k, m in enumerate(S["maitres"]):   # la règle de grilles.preparer : dans son contour seulement, par rang
+        z, (x0, y0, _, _) = S["mnt"][m]
+        l, c = round((y0 - Y0) / 5), round((x0 - X0) / 5)
+        fen = (slice(l, l + z.shape[0]), slice(c, c + z.shape[1]))
+        libre = (qui[fen] < 0) & shapely.contains_xy(S["contour"][m], *np.meshgrid(
+            x0 + 2.5 + 5 * np.arange(z.shape[1]), y0 + 2.5 + 5 * np.arange(z.shape[0])))
+        qui[fen][libre], S["sol5"][fen][libre] = k, sols[m][libre]
     assert np.array_equal(qui < 0, np.isnan(S["f5"])), "maître des mailles de 5 m autre que dans grilles.preparer"
     assert len(S["maitres"]) <= 8, "bits sur un octet : huit maîtres par zone au plus"
     S["abaisse"] = (qui >= 0) & (S["sol5"] != S["f5"])

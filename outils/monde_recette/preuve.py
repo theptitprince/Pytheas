@@ -26,6 +26,7 @@ from pathlib import Path
 
 import numpy as np
 import pyogrio
+import rasterio
 import shapely
 
 from outils.chemins import BUILD, CONFIG, MAITRES
@@ -249,6 +250,17 @@ def defauts_monde(racine: Path):
                             and recette.contour_tuile(9, t["x"], t["y"])[0].contains(shapely.Point(bx, by)))
     zh_base = float(recette.surface("ZH", np.array([bx]), np.array([by]))[0])
     treize = next(t for t in index["tuiles"] if t["z"] == 13)
+    # maille de 15 hors de tous les contours des maîtres fins prise dans le MNT d'un maître (ETDEL, 18/11/2026 : la base
+    # fait foi hors des contours) : un point où le MNT s'écarte de plus de 1 cm du 15 livré ; sans objet si le monde
+    # livré la porte déjà (ancienne règle : le 15 y est le MNT)
+    maitre_mnt = next(m for m in fiche_monde["maitres"] if m != base)
+    with rasterio.open(MAITRES / maitre_mnt / "mnt_maitre.tif") as raster:
+        g, gx, gy = raster.read(1)[::-1][::40, ::40], raster.bounds.left, raster.bounds.bottom
+    px, py = np.meshgrid(gx + 2.5 + 200 * np.arange(g.shape[1]), gy + 2.5 + 200 * np.arange(g.shape[0]))
+    livre15 = recette.valeurs_niveau(racine, 15, px, py)
+    k = np.flatnonzero(~shapely.contains_xy(fins, px.ravel(), py.ravel()) & ~np.isnan(livre15.ravel())
+                       & (np.abs(g.ravel() - livre15.ravel()) > 0.01))
+    hors_contour = None if not k.size else (px.ravel()[k[0]], py.ravel()[k[0]], g.ravel()[k[0]])
 
     def grille(t, x, y, valeur=None, ecart=0.0, nom="altitude"):
         """Retouche la maille de la grille nom.* de la tuile t qui contient (x, y) (premier point de la tuile s'il n'est
@@ -273,7 +285,14 @@ def defauts_monde(racine: Path):
     sous_la_sonde = next(t for t in index["tuiles"] if t["z"] == 15
                          and recette.contour_tuile(15, t["x"], t["y"])[0].contains(shapely.Point(sx, sy)))
     index_json = lambda c: c / "tuiles" / "index.json"
-    return (
+    prises_au_mnt = ()
+    if hors_contour is not None:
+        sous_le_point = next(t for t in index["tuiles"] if t["z"] == 15
+                             and recette.contour_tuile(15, t["x"], t["y"])[0].contains(shapely.Point(*hors_contour[:2])))
+        prises_au_mnt = (("maille de 15 hors des contours prise dans le MNT d'un maître", "monde : Fonds du monde",
+                          f"tuile 15/{sous_le_point['x']}/{sous_le_point['y']}",
+                          grille(sous_le_point, hors_contour[0], hors_contour[1], valeur=np.float32(hors_contour[2]))),)
+    return prises_au_mnt + (
         ("placement déplacé de 10 cm dans l'index", f"{maitre(pose)} : Concordance maître ↔ placements", pose,
          lambda c: retoucher(index_json(c), lambda p: p["placements"][pose].update(
              x=p["placements"][pose]["x"] + DECALAGE))),
