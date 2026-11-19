@@ -206,13 +206,13 @@ def _controle():
     assert abs(ouest - 0.087890625) < 1e-9 and abs(est - 0.17578125) < 1e-9 and sud < 49.4396 < 49.4967 < nord + 0.1
     assert parent(15, 16388, 11183, 12) == (12, 2048, 1397) and (15, 16388, 11183) in enfants(12, 2048, 1397, 15)
     assert enfants(12, 2048, 1397, 13) == [(13, 4096, 2794), (13, 4097, 2794), (13, 4096, 2795), (13, 4097, 2795)]
-    # 2. zones : niveaux 15 et 13 par intersection
+    # 2. zones : niveaux 15 et 13 par intersection ; valeurs d'après les contours de l'édition 4 (18/11/2026)
     c = {z: _contour_zone(z) for z in ("le_havre", "port_2000")}
     t15 = {z: set(tuiles_du_contour(c[z], 15)) for z in c}
     union = t15["le_havre"] | t15["port_2000"]
-    assert (len(t15["le_havre"]), len(t15["port_2000"]), len(t15["le_havre"] & t15["port_2000"]), len(union)) == (31, 54, 5, 80)
+    assert (len(t15["le_havre"]), len(t15["port_2000"]), len(t15["le_havre"] & t15["port_2000"]), len(union)) == (32, 58, 6, 84)
     assert lignes(sorted(union, key=lambda t: (t[1], t[0]))) == [
-        "y11183: 16388-16392", "y11184: 16388-16393", "y11185: 16388-16395", "y11186: 16388-16399",
+        "y11183: 16388-16392", "y11184: 16388-16396", "y11185: 16388-16396", "y11186: 16388-16399",
         "y11187: 16388-16400", "y11188: 16392-16400", "y11189: 16392-16400", "y11190: 16392-16400",
         "y11191: 16392-16400"]
     t13 = {z: tuiles_du_contour(c[z], 13) for z in c}
@@ -259,20 +259,20 @@ def _controle():
                 if sur:
                     assert {tuple(v) for v in cc[cote]} <= {tuple(v) for v in pc[cote]}
                     nb += 1
-    # 7. règle 2 sur les deux ports (80 / 17 / 6 / 2), puis avec l'estuaire au 13 (20 / 6 / 2) ; un manquement fabriqué est bien vu
+    # 7. règle 2 sur les deux ports (84 / 18 / 6 / 2), puis avec l'estuaire au 13 (21 / 6 / 2) ; un manquement fabriqué est bien vu
     zone = zone_fine([c["le_havre"], c["port_2000"]])
     assert controle_ecart(zone) == [], controle_ecart(zone)
-    assert lignes(zone[13]) == ["y2795: 4096-4098", "y2796: 4096-4100", "y2797: 4096-4100", "y2798: 4097-4100"]
+    assert lignes(zone[13]) == ["y2795: 4096-4099", "y2796: 4096-4100", "y2797: 4096-4100", "y2798: 4097-4100"]
     assert lignes(zone[11]) == ["y698: 1023-1025", "y699: 1023-1025"] and zone[9] == [(255, 174), (256, 174)]
-    assert tuple(len(zone[z]) for z in (15, 13, 11, 9)) == (80, 17, 6, 2)
+    assert tuple(len(zone[z]) for z in (15, 13, 11, 9)) == (84, 18, 6, 2)
     est = _contour_zone("seine_estuaire")
     assert lignes(tuiles_du_contour(est, 13)) == ["y2797: 4098-4100, 4102", "y2798: 4098-4102"]
     zone2 = zone_fine([c["le_havre"], c["port_2000"]], [est])
     assert controle_ecart(zone2) == [], controle_ecart(zone2)
-    assert lignes(zone2[13]) == ["y2795: 4096-4098", "y2796: 4096-4100", "y2797: 4096-4100, 4102", "y2798: 4097-4102"]
-    assert tuple(len(zone2[z]) for z in (15, 13, 11, 9)) == (80, 20, 6, 2) and zone2[11] == zone[11] and zone2[9] == zone[9]
+    assert lignes(zone2[13]) == ["y2795: 4096-4099", "y2796: 4096-4100", "y2797: 4096-4100, 4102", "y2798: 4097-4102"]
+    assert tuple(len(zone2[z]) for z in (15, 13, 11, 9)) == (84, 21, 6, 2) and zone2[11] == zone[11] and zone2[9] == zone[9]
     assert controle_ecart({15: [(16388, 11183)], 11: [(1025, 698)], 9: [(256, 174)]}) != []
-    print(f"controle : tuile(...) ok ; 15 : 31 + 54 - 5 = 80 ; 13 : 4 et 6 ; tuile 15/16388/11183 : nord {nord:.1f} m, "
+    print(f"controle : tuile(...) ok ; 15 : 32 + 58 - 6 = 84 ; 13 : 4 et 6 ; tuile 15/16388/11183 : nord {nord:.1f} m, "
           f"ouest {ouest:.1f} m, meridien tourne de {rot:.3f} deg ; fleche brute {brut[15] * 1000:.0f} mm (15) et {brut[9]:.0f} m (9), residuelle {max(fl.values()) * 1000:.1f} mm ; "
           f"10 couples de voisines identiques au bit pres ; {nb} cotes d'enfants portes par leur parent ; "
           f"regle 2 tenue ({ {z: len(v) for z, v in zone.items()} } ; avec l'estuaire au 13 : {len(zone2[13])} de 13)")

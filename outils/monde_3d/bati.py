@@ -25,10 +25,11 @@ Distance d'un nœud : de la caméra au quadrilatère `coins` de la tuile z/x/y q
 (§ 7.5.3, tuiles/index.json) ; un bâtiment déborde au plus de sa demi-taille. Si Phileas emploie
 GeometryInstance3D.visibility_range_end de Godot, vérifier d'où Godot mesure (centre de la boîte du nœud, non vérifié
 ici) et y ajouter alors la demi-diagonale de cette boîte (environ 560 m au 15, 2,3 km au 13).
-, d'après l'écart h du faîtage à l'égout :
+Forme du toit, d'après l'écart h du faîtage à l'égout :
     plat    h ≤ PANS_MIN, et tout réservoir (cylindre uni) : murs montés jusqu'au faîtage, toit à plat ;
     pans    PANS_MIN < h ≤ TOUR_MIN : l'emprise en retrait de RETRAIT_PANS fois son rayon inscrit est portée au faîtage,
-            les pans vont de l'égout à ce retrait ; une aile plus étroite que le retrait reste à plat à l'égout ;
+            les pans vont de l'égout à ce retrait ; une aile plus étroite que le retrait reste à plat à l'égout ; un
+            pan plus raide que PENTE_MAX (emprise étroite, faîtage faux) abaisse le faîtage construit jusqu'à elle ;
     etage   h > TOUR_MIN (tour sur corps bas), ou toit-terrasse à h > PANS_MIN (étage en retrait, édicule) : toit à
             plat à l'égout, et un second volume à murs verticaux sur l'emprise en retrait de RETRAIT_ETAGE fois son
             rayon inscrit, à plat au faîtage.
@@ -36,6 +37,28 @@ Un retrait qui échoue (vide, ou triangulation qui ne couvre pas la surface) ret
 Image d'un mur : un nombre entier de travées par pan et d'étages du sol à son sommet, comme les immeubles Perret de
 la bibliothèque d'ETDEL ; v = 0 en haut du mur. Un pan de moins d'une demi-travée de long, ou un mur de moins d'un
 demi-étage de haut, est aveugle : mur nu, sans fenêtre.
+
+Faîtage construit, contrat que la recette applique bâtiment par bâtiment (décision de l'orchestrateur du 19/11/2026 :
+le maître porte la mesure, la pente bornée est une règle de construction 3D) :
+    - registre de construire et, dans chaque .glb, `extras.abaisse` du nœud « corps » : {id_monde: {"m": a, "motif":
+      "pente bornée à 60°"}} pour chaque bâtiment de la tuile dont un pan dépassait PENTE_MAX ; a > 0, en m, au cm ;
+    - bâtiment inscrit : plus haut sommet de ses faces = HEIGHT + PM du coefficient 95 − a ; les autres : = HEIGHT + PM
+      du coefficient 95 (tolérance de la recette dans les deux cas) ; égout et emprise inchangés (hors `pose_sol`,
+      ci-dessous : faîtage et égout y sont ceux de la pose) ;
+    - tout bâtiment : triangles de toit (matériaux « toit_* », dessus du cône « mur_reservoir ») de plus de AIRE_PENTE
+      m² en plan à PENTE_MAX au plus, à 0,1° près (sommets en simple précision).
+Bâtiment posé sur le sol 3D (décision d'ETDEL du 19/11/2026 : « On crée les bâtiments et on les pose sur notre sol
+3D ») : un bâtiment dont le faîtage du maître n'est pas au-dessus du sol 3D le long de ses murs (son plus bas) est posé
+au plus bas du sol affiché le long de ses murs (`sol_pose`, monde.py : le terrain des grilles, nœuds de terrain.glb,
+dessus des dalles compris), avec sa hauteur propre : faîtage (et égout) du maître moins le sol de sa source (`sol_source`, fourni par
+monde.py : `altitude_minimale_sol` de la BD TOPO − nm_ign69, à défaut médiane du MNT de [sources].bati sur l'emprise,
+comme outils/monde_s57/bati.py). Il n'est pas enrichi (le LiDAR HD le mesure en cotes absolues, pas posé). Contrat :
+    - registre de construire, entrée `pose_sol`, et dans chaque .glb `extras.pose_sol` du nœud « corps », à côté de
+      `abaisse` : {id_monde: {"base": cote du pied en m NM, "hauteur": hauteur propre (faîtage − sol de la source) en
+      m, "motif": MOTIF_POSE}}, l'une et l'autre au cm ;
+    - bâtiment inscrit : plus haut sommet de ses faces = base + hauteur (− a s'il est aussi dans `abaisse`).
+Sans `sol_source` (generer.py, banque_bati.py, bati_enrichi --identite), un tel bâtiment n'est pas construit (motif
+« faîtage sous le sol du monde »), comme avant.
 """
 
 import json
@@ -58,6 +81,13 @@ TOLERANCE = 0.5        # m : simplification de l'emprise (Douglas-Peucker) ; un 
 RETRAIT_PANS = 0.9     # du rayon du plus grand cercle inscrit : à 1, le faîte serait une arête ; 0,9 laisse un plat
                        # étroit au faîtage, qui ne se voit pas d'en bas, et garde un retrait non dégénéré
 RETRAIT_ETAGE = 0.5    # du même rayon : le volume haut au milieu de l'emprise, faute de savoir où il est
+PENTE_MAX = 60.0       # degrés : pente d'un pan au plus. Toits d'ardoise les plus raides du bâti courant du Havre, 45 à
+                       # 60° (vues de l'eau) ; un brisis de mansarde plus raide est court. Au-delà, la pente vient d'une
+                       # emprise étroite ou d'un faîtage faux (LHV-BUISGL-2358 : 80°, faîtage de la tour voisine) : le
+                       # faîtage construit est abaissé jusqu'à elle (pans bas, registre `abaisse`), celui du maître ne
+                       # change pas
+AIRE_PENTE = 0.05      # m² en plan : triangle de toit plus petit ignoré pour la pente (moins d'un carré de 0,22 m de côté,
+                       # sous le pixel au-delà de 350 m ; éclats de la triangulation aux angles)
 PAS_PIED = 1.0         # m : pas des points où le sol est lu le long des murs (comme generer.PAS_PIED)
 RUGOSITE = 0.85        # celle des façades des modèles de la bibliothèque d'ETDEL (perret_front_sud.glb)
 AVEUGLE = 0.125        # abscisse de l'image prise pour un pan aveugle : du mur nu dans toutes les images de la palette
@@ -67,6 +97,7 @@ AVEUGLE = 0.125        # abscisse de l'image prise pour un pan aveugle : du mur 
 # 0,65 mrad ; à 600 m une fenêtre (0,87 m de large, palette « reconstruction ») fait 2 pixels, la corniche et le débord
 # (0,3 à 0,4 m) un seul : au-delà, le détail ne se voit plus.
 DISTANCES = {"corps": None, "detail": 600.0}
+MOTIF_POSE = "faîtage sous le sol 3D, posé sur le sol 3D (décision d'ETDEL du 19/11/2026)"   # lu par la recette
 
 
 def forme(toit: str, h: float, reservoir: bool) -> str:
@@ -121,10 +152,20 @@ def faces(surface, cote) -> tuple | None:
     return p, n, np.zeros((len(p), 2)), np.arange(len(p)).reshape(-1, 3)
 
 
+def pente(partie: tuple) -> float:
+    """Tangente de la plus forte pente des triangles d'une partie de toit (bati.faces) de plus de AIRE_PENTE en plan."""
+    p, t = partie[0], partie[3]
+    tri = p[t]
+    n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    garde = np.abs(n[:, 2]) / 2 > AIRE_PENTE
+    return float((np.hypot(n[garde, 0], n[garde, 1]) / np.abs(n[garde, 2])).max(initial=0.0))
+
+
 def volume(emprise, bas: float, sol: float, egout: float, faitage: float, genre: str, travee: float,
            etage: float) -> tuple:
     """Volume d'un bâtiment sur son emprise (simplifiée, en mètres depuis le coin de sa tuile), murs depuis `bas` :
-    (parties des murs, parties du toit, forme construite) ; une partie = (positions, normales, uv, triangles)."""
+    (parties des murs, parties du toit, forme construite) ; une partie = (positions, normales, uv, triangles). Pans plus
+    raides que PENTE_MAX : faîtage construit abaissé jusqu'à elle."""
     if genre != "plat":
         recul = (RETRAIT_PANS if genre == "pans" else RETRAIT_ETAGE) * shapely.maximum_inscribed_circle(emprise).length
         # angles vifs, qui gardent les arêtes d'un toit ; à un angle rentrant ils rongent plus que le recul et peuvent
@@ -133,11 +174,17 @@ def volume(emprise, bas: float, sol: float, egout: float, faitage: float, genre:
                                     shapely.buffer(emprise, -recul, quad_segs=1)) if not r.is_empty), shapely.Polygon())
         bande = shapely.difference(emprise, retrait)
         if not retrait.is_empty and shapely.is_valid(bande) and not bande.is_empty:
-            pente = genre == "pans"   # bande en pente de l'égout au retrait, ou à plat à l'égout
-            toits = [faces(bande, (lambda xy: np.where(shapely.distance(shapely.points(xy), retrait) < 1e-6, faitage,
-                                                       egout)) if pente else egout), faces(retrait, faitage)]
+            en_pente = genre == "pans"   # bande en pente de l'égout au retrait, ou à plat à l'égout
+            couvrir = lambda haut: [faces(bande, (lambda xy: np.where(shapely.distance(shapely.points(xy), retrait)
+                                                                      < 1e-6, haut, egout)) if en_pente else egout),
+                                    faces(retrait, haut)]
+            toits = couvrir(faitage)
+            if en_pente and None not in toits and pente(toits[0]) > np.tan(np.radians(PENTE_MAX)):
+                # la pente d'un pan est proportionnelle à la hauteur du toit : faîtage ramené à PENTE_MAX
+                faitage = egout + (faitage - egout) * np.tan(np.radians(PENTE_MAX)) / pente(toits[0])
+                toits = couvrir(faitage)
             if None not in toits:
-                hauts = [] if pente else [murs(retrait, egout, egout, faitage, travee, etage)]
+                hauts = [] if en_pente else [murs(retrait, egout, egout, faitage, travee, etage)]
                 return [murs(emprise, bas, sol, egout, travee, etage), *hauts], toits, genre
     plat = faces(emprise, faitage)
     if plat is None:
@@ -151,11 +198,14 @@ def lineaire(couleur) -> list[float]:
     return [round(float(v), 4) for v in np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)]
 
 
-def glb(parties: list[dict], generateur: str, detail: list[dict] = ()) -> bytes:
+def glb(parties: list[dict], generateur: str, detail: list[dict] = (), abaisse: dict | None = None,
+        pose_sol: dict | None = None) -> bytes:
     """.glb à un nœud « corps » et un maillage, une primitive par partie : {nom (du matériau), couleur (sRGB sur 255,
     ou None : blanc), image (octets PNG, ou None), positions (Est, Nord, cote), normales, uv, triangles} ; avec
     `detail`, un second nœud « detail » de même forme, matériaux (et images) partagés par nom. glTF est « +Y up » :
-    X = Est, Y = haut, −Z = Nord (§ 7.3.3). Sans `detail`, les octets sont ceux d'avant les nœuds."""
+    X = Est, Y = haut, −Z = Nord (§ 7.3.3). Sans `detail`, les octets sont ceux d'avant les nœuds. `abaisse`,
+    `pose_sol` : {id_monde: entrée du registre}, écrits dans `extras` du nœud « corps » (en tête du fichier)."""
+    extras = {k: v for k, v in (("abaisse", abaisse), ("pose_sol", pose_sol)) if v}
     vues, accesseurs, tampon = [], [], bytearray()
 
     def acces(valeurs: np.ndarray, cible: int, bornes: bool = False) -> int:
@@ -193,7 +243,8 @@ def glb(parties: list[dict], generateur: str, detail: list[dict] = ()) -> bytes:
             maillages.append({"name": noeud, "primitives": primitives})
     gltf = {"asset": {"version": "2.0", "generator": generateur}, "scene": 0,
             "scenes": [{"nodes": list(range(len(maillages)))}],
-            "nodes": [{"name": m["name"], "mesh": k} for k, m in enumerate(maillages)], "meshes": maillages,
+            "nodes": [{"name": m["name"], "mesh": k, **({"extras": extras} if extras and k == 0 else {})}
+                      for k, m in enumerate(maillages)], "meshes": maillages,
             "materials": materiaux}
     if images:   # images répétées dans les deux sens, comme celles des modèles de la bibliothèque
         gltf |= {"samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}],
@@ -229,7 +280,7 @@ def parties(morceaux: dict, palette: dict) -> list[dict]:
 
 
 def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: int, garde: float,
-               enrichir=None) -> tuple:
+               enrichir=None, sol_source=None, sol_pose=None) -> tuple:
     """Bâti du maître par tuile : ({(i, j): octets du .glb}, registre). `enrichir` : étape facultative, sans elle les
     octets d'avant (outils/monde_3d/bati_enrichi.py, par défaut dans monde.py : toits du LiDAR HD, rez-de-chaussée,
     corniches, débords du nœud « detail » ; registre : `enrichi`, et `plages_detail` comme `plages` dans le nœud
@@ -238,10 +289,14 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
     côté d'une tuile, ou fonction (x, y) → (clé de tuile, coin sud-ouest), (None, None) hors des tuiles écrites ;
     `garde` : ce dont les murs descendent sous le sol le plus bas le long d'eux, pour que rien ne flotte.
     Registre, {id_monde: entrée} : pour un bâtiment construit, tuile, forme, forme voulue quand elle a échoué
-    (`retombe`), sol (le plus bas le long des murs), bas des murs, et `plages`, {matériau: [premier sommet, sommets,
+    (`retombe`), sol (le plus bas le long des murs), bas des murs, `abaisse` ({"m": mètres dont le faîtage construit est
+    sous celui du maître, "motif"} : pente bornée, en tête du fichier), et `plages`, {matériau: [premier sommet, sommets,
     premier triangle, triangles]} dans la primitive de ce matériau, et `mord` (part, id_monde, modèle) quand un
-    remarquable couvre plus du dixième de son emprise sans en couvrir la moitié ; pour les autres, `motif` : couvert
-    pour plus de la moitié par un remarquable, emprise sous SEUIL_EMPRISE, ou faîtage sous le sol du monde."""
+    remarquable couvre plus du dixième de son emprise sans en couvrir la moitié, et `pose_sol` (en tête du fichier) ;
+    pour les autres, `motif` : couvert pour plus de la moitié par un remarquable, emprise sous SEUIL_EMPRISE, ou
+    faîtage sous le sol du monde (sans `sol_source` : fonction objet du maître → sol de sa source, m NM). `sol_pose` :
+    fonction (x, y) → cote du sol affiché, ou {id_monde: fonction}, d'où se prend la base d'un bâtiment posé (son plus
+    bas le long des murs) ; sans elle, `sol`."""
     palette = json.loads(PALETTE.read_text(encoding="utf-8"))
     if enrichir:
         palette = enrichir.preparer(palette)
@@ -274,13 +329,24 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
         faitage = o["HEIGHT"] + pm95
         egout = faitage if o["x3d_hauteur"] is None else o["x3d_hauteur"]   # sans égout au maître : toit plat
         plus_bas = float((sol[o["id_monde"]] if isinstance(sol, dict) else sol)(pied[:, 0], pied[:, 1]).min())
-        if faitage <= plus_bas:
+        pose = None
+        if faitage <= plus_bas and sol_source is None:
             registre[o["id_monde"]] = {"motif": "faîtage sous le sol du monde", "faitage": faitage, "sol": plus_bas}
             continue
+        if faitage <= plus_bas:   # posé au plus bas du sol 3D avec sa hauteur propre (en tête du fichier), au cm
+            source = sol_source(o)
+            affiche = (plus_bas if sol_pose is None else float((sol_pose[o["id_monde"]] if isinstance(sol_pose, dict)
+                                                                 else sol_pose)(pied[:, 0], pied[:, 1]).min()))
+            pose = {"base": round(affiche, 2), "hauteur": round(faitage - source, 2), "motif": MOTIF_POSE}
+            if not pose["hauteur"] > 0:
+                raise SystemExit(f"{o['id_monde']} : faîtage {faitage:.2f} m NM pas au-dessus du sol de sa source "
+                                 f"({source:.2f} m NM) : maître à relire")
+            faitage, egout = pose["base"] + pose["hauteur"], pose["base"] + (egout - source)
         mur = palette["murs"][style[0]]
         voulue = forme(style[1], faitage - egout, o["id_monde"].split("-")[1] == "SILTNK")
         bas = min(plus_bas, egout) - garde   # un égout sous le sol : le mur garde la hauteur de la garde
-        enrichi = enrichir(o, simple, coin, bas, garde, egout, faitage, voulue) if enrichir else None
+        # posé : pas enrichi, le LiDAR HD le mesure en cotes absolues, pas sur le sol 3D
+        enrichi = enrichir(o, simple, coin, bas, garde, egout, faitage, voulue) if enrichir and not pose else None
         details = ()
         if enrichi:   # [(matériau, parties)] du corps, puis du détail, forme, note
             matieres, details, faite, note = enrichi
@@ -290,10 +356,14 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
             # le toit d'un réservoir, uni, est du matériau de ses murs
             matieres = ((f"mur_{style[0]}", pans + (toits if style[0] == "reservoir" else [])),
                         (f"toit_{style[1]}", [] if style[0] == "reservoir" else toits))
+        haut = max(float(m[0][:, 2].max(initial=-np.inf)) for _, liste in matieres for m in liste)   # faîtage construit
         entree = registre[o["id_monde"]] = {"tuile": list(cle), "forme": faite, "sol": plus_bas, "bas": bas, "plages": {},
+                                            **({"abaisse": {"m": round(float(faitage - haut), 2), "motif": f"pente bornée à {PENTE_MAX:g}°"}}
+                                               if haut < faitage - 1e-3 else {}),
                                             **({"plages_detail": {}} if any(l for _, l in details) else {}),
                                             **({"retombe": voulue} if faite != voulue and not enrichi else {}),
                                             **({"mord": [round(couvert[0], 2), *couvert[1:]]} if couvert[0] > 0.1 else {}),
+                                            **({"pose_sol": pose} if pose else {}),
                                             **({"enrichi": note} if enrichi else {})}
         for noeud, plages, liste_m in (("corps", "plages", matieres), ("detail", "plages_detail", details)):
             for nom, liste in liste_m:
@@ -305,5 +375,11 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
                     debut[1] += triangles
                     morceaux.setdefault(cle, {}).setdefault(noeud, {}).setdefault(nom, []).extend(liste)
     generateur = "ETDEL, outils/monde_3d/bati.py"
-    return {tuile: glb(parties(m["corps"], palette), generateur, parties(m.get("detail", {}), palette))
+    inscrits = {"abaisse": {}, "pose_sol": {}}
+    for i, e in sorted(registre.items()):
+        for cle, par_tuile in inscrits.items():
+            if cle in e:
+                par_tuile.setdefault(tuple(e["tuile"]), {})[i] = e[cle]
+    return {tuile: glb(parties(m["corps"], palette), generateur, parties(m.get("detail", {}), palette),
+                       inscrits["abaisse"].get(tuile), inscrits["pose_sol"].get(tuile))
             for tuile, m in sorted(morceaux.items())}, registre

@@ -56,19 +56,26 @@ VITRAGE = (54, 63, 72)
 # « reconstruction » : couleurs et fenêtre mesurées sur l'image ci-dessus ; travée et étage : médianes des pans de
 # ses quatre modèles Perret (3,06 m et 3,1 m ; fiche : « hauteur d'étage 3,1 m »). « beton » : couleurs de l'image de
 # façade de sa résidence de France (médiane, coin, haut). Tout le reste est ESTIME, sans mesure (aucune source ouverte
-# ne donne la couleur ni la trame d'une façade) : teinte usuelle du matériau, encadrements clairs des maisons de
-# brique, travée et hauteur d'étage courantes du type de construction.
+# ne donne la couleur ni la trame d'une façade) : teinte usuelle du parement, travée et hauteur
+# d'étage courantes du type de construction.
+# Enduit clair, ESTIME : teinte usuelle d'un enduit « ton pierre » ; les passes Google Earth du 19/11/2026 (regard
+# seulement) voient les façades de Sainte-Adresse, du front de mer et du coteau surtout enduites claires.
+ENDUIT = {"mur": (214, 208, 196), "cadre": (242, 240, 234)}
+# « brique » dessinée enduite : le mot vient des gros murs des fichiers fonciers (Cerema, fiche DMATGM : matériau de la
+# structure, non du parement) ou de voisins et défauts qui l'héritent ; aucune source ouverte n'y dit la brique
+# apparente. Trame de la brique gardée. « brique_apparente » : mot du maître (parements de la fiche ou OSM
+# building:material=brick), image de la brique d'avant la tâche des teintes (couleurs ESTIME inchangées).
 STYLES = {
     "reconstruction": {"travee_m": 3.1, "etage_m": 3.1, "mur": (185, 174, 146), "fenetre": (0.375, 0.20, 0.656, 0.875),
                        "cadre": (229, 222, 204), "bandeau": ((204, 194, 167), 3, 3)},
     "beton": {"travee_m": 3.0, "etage_m": 2.8, "mur": (171, 173, 169), "fenetre": (0.25, 0.28, 0.84, 0.74),
               "cadre": (215, 212, 207), "bandeau": ((206, 205, 200), 3, 0)},
-    "brique": {"travee_m": 2.6, "etage_m": 3.0, "mur": (158, 96, 76), "fenetre": (0.33, 0.22, 0.69, 0.82),
-               "cadre": (226, 216, 200), "bandeau": ((206, 190, 168), 2, 0)},
+    "brique": {"travee_m": 2.6, "etage_m": 3.0, **ENDUIT, "fenetre": (0.33, 0.22, 0.69, 0.82)},
+    "brique_apparente": {"travee_m": 2.6, "etage_m": 3.0, "mur": (158, 96, 76), "fenetre": (0.33, 0.22, 0.69, 0.82),
+                         "cadre": (226, 216, 200), "bandeau": ((206, 190, 168), 2, 0)},
     "pierre": {"travee_m": 3.2, "etage_m": 3.4, "mur": (208, 198, 176), "fenetre": (0.35, 0.20, 0.67, 0.84),
                "cadre": (236, 229, 213), "bandeau": ((188, 178, 156), 2, 0)},
-    "agglomere": {"travee_m": 3.0, "etage_m": 2.7, "mur": (214, 208, 196), "fenetre": (0.30, 0.28, 0.72, 0.76),
-                  "cadre": (242, 240, 234)},
+    "agglomere": {"travee_m": 3.0, "etage_m": 2.7, **ENDUIT, "fenetre": (0.30, 0.28, 0.72, 0.76)},
     "bois": {"travee_m": 2.5, "etage_m": 2.7, "mur": (128, 98, 70), "fenetre": (0.30, 0.28, 0.70, 0.76),
              "cadre": (236, 230, 220)},
     "bardage": {"travee_m": 6.0, "etage_m": 4.0, "mur": (160, 166, 170), "joints": ((138, 144, 148), 4)},
@@ -146,7 +153,8 @@ def produire(zone: str) -> dict:
     styles = Counter(o["x3d_gabarit"] for o in objets)
     inconnus = {s.split("/")[0] for s in styles} - {*STYLES, "reservoir"}
     if inconnus:
-        raise SystemExit(f"styles de murs du maître sans image : {sorted(inconnus)}")
+        raise SystemExit(f"mot de style de murs du maître inconnu de banque_bati.STYLES (à ajouter avec son image) : "
+                         f"{sorted(inconnus)}")
     mesures = mesurer(fiche, objets)
     bati.PALETTE.parent.mkdir(parents=True, exist_ok=True)
     murs = {}

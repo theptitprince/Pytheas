@@ -42,7 +42,8 @@ import shapely
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, REGISTRE
 from maree.evaluation import surface   # ZH du lieu (maree/ZH.f32) pour un maître sans [niveaux] : la base
 from outils.monde_3d.generer import lire_maitre, non_construits   # ce que le générateur ne construit pas, avec son motif
-from outils.monde_3d.bati import DISTANCES as DISTANCES_BATI, TOLERANCE as TOLERANCE_BATI   # contrat du bâti collé
+from outils.monde_3d.bati import (AIRE_PENTE, DISTANCES as DISTANCES_BATI, PENTE_MAX,
+                                  TOLERANCE as TOLERANCE_BATI)   # contrat du bâti collé
 from outils.monde_3d.bati_enrichi import SAILLIE as SAILLIE_DETAIL   # saillie du nœud « detail » du bâti
 
 REGION = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
@@ -105,6 +106,9 @@ INCOMPLETS = {
              "(§ 7.5.2) : sont recettés sa cellule, la carte face au fond du monde hors de ces contours, et les grilles "
              "hors de ces contours (contrôle du monde « Fonds du monde »)"),
 }
+# Foyers au-dessus du sommet du modèle qui les porte, admis : identifiant du feu → (écart maximal admis en m, motif).
+FOYERS_ADMIS = {"LHV-LIGHTS-0034": (0.05, "phare de la Hève, foyer SHOM 126,04 m, modèle de la bibliothèque d'ETDEL à "
+                                          "126,00 m, décision d'ETDEL du 19/11/2026")}
 RENOMMES = {"Concordance maître ↔ mobilier.json et remarquables : place, cap":
             "Concordance maître ↔ placements de l'index et remarquables : place, cap"}   # monde : plus de mobilier.json
 
@@ -178,6 +182,76 @@ def lire_glb(octets, triangles: bool = False, matiere: str | None = None) -> dic
         if parties:
             noeuds[noeud["name"]] = parties[0] if len(parties) == 1 else np.concatenate(parties)
     return noeuds
+
+
+def noeud_corps(octets) -> tuple[dict, dict]:
+    """(document JSON, nœud « corps ») d'un .glb de bâti ; le nœud est {} s'il manque."""
+    doc = json.loads(bytes(octets[20:20 + struct.unpack_from("<I", octets, 12)[0]]))
+    return doc, next((n for n in doc["nodes"] if n.get("name") == "corps"), {})
+
+
+MOTIF_ABAISSE = f"pente bornée à {PENTE_MAX:g}°"   # motif de l'inscription `abaisse` (en tête de outils/monde_3d/bati.py)
+
+
+MOTIF_POSE = "faîtage sous le sol 3D, posé sur le sol 3D (décision d'ETDEL du 19/11/2026)"   # motif de `pose_sol` (bati.py)
+
+
+def erreurs_pose(inscrit: dict, faite_maitre: float, sommet: float, sols: np.ndarray) -> list[str]:
+    """Anomalies d'un bâtiment inscrit à `pose_sol` ({"base", "hauteur", "motif"}, contrat de bati.py) : motif exact ;
+    faîtage du maître non au-dessus du sol 3D le long des murs (`sols`), sinon l'inscription est abusive ; hauteur > 0 ;
+    sommet construit = base + hauteur ; base au plus bas du sol le long des murs, à TOL près."""
+    base, hauteur = inscrit.get("base"), inscrit.get("hauteur")
+    if not isinstance(base, (int, float)) or not isinstance(hauteur, (int, float)):
+        return [f"inscription `pose_sol` {inscrit} : base et hauteur attendues"]
+    erreurs = []
+    if inscrit.get("motif") != MOTIF_POSE:
+        erreurs.append(f"inscription `pose_sol` : motif attendu « {MOTIF_POSE} »")
+    if faite_maitre > sols.max():
+        erreurs.append(f"inscription `pose_sol` abusive : faîtage du maître à {faite_maitre:.2f} m, au-dessus du sol 3D "
+                       f"le long des murs ({sols.max():.2f} m)")
+    if not hauteur > 0:
+        erreurs.append(f"hauteur posée {hauteur} m, non strictement positive")
+    if not abs(sommet - (base + hauteur)) <= TOL:
+        erreurs.append(f"hauteur posée : sommet construit à {sommet:.2f} m pour base {base:.2f} + hauteur "
+                       f"{hauteur:.2f} = {base + hauteur:.2f} m")
+    if not abs(base - sols.min()) <= TOL:
+        erreurs.append(f"base posée à {base:.2f} m, sol 3D le plus bas le long des murs à {sols.min():.2f} m")
+    return erreurs
+
+
+def ecart_faite(faite: float, voulu: float, inscrit: dict | None) -> tuple[float, str | None]:
+    """(écart, anomalie ou None) du faîtage construit au faîtage du maître `voulu` (HEIGHT + PM95). Contrat de bati.py :
+    construit = voulu, sauf un bâtiment inscrit à `abaisse` ({"m": a, "motif": MOTIF_ABAISSE}, a ≥ 0 : bati.py l'arrondit au cm), construit à
+    voulu − a ; tout autre écart est une anomalie, comme une inscription qui n'a pas ce motif ou ce a."""
+    if inscrit is None:
+        attendu, erreur = voulu, None
+    else:
+        attendu = voulu - inscrit.get("m", 0.0)
+        erreur = (None if inscrit.get("motif") == MOTIF_ABAISSE and inscrit.get("m", -1.0) >= 0
+                  else f"inscription `abaisse` {inscrit} : motif attendu « {MOTIF_ABAISSE} » et m >= 0")
+    ecart = abs(faite - attendu)
+    if erreur is None and not ecart < TOL:
+        erreur = (f"faîtage à {faite:.2f} m, {voulu:.2f} m au maître" + (
+            "" if inscrit is None else f", moins {inscrit['m']:.2f} m inscrits à `abaisse` ({attendu:.2f} m)"))
+    return ecart, erreur
+
+
+def pentes_toits(octets) -> tuple[float, int]:
+    """(pente la plus forte en degrés, nombre de triangles de toit de plus de AIRE_PENTE m² en plan au-delà de PENTE_MAX
+    à 0,1° près) du nœud « corps » d'un .glb de bâti : matériaux « toit_* » et « mur_reservoir » (dessus du cône ; ses
+    murs, verticaux, n'ont pas d'aire en plan)."""
+    doc, _ = noeud_corps(octets)
+    pire, trop = 0.0, 0
+    for nom in {m["name"] for m in doc["materials"] if m["name"].startswith("toit_") or m["name"] == "mur_reservoir"}:
+        t = lire_glb(octets, True, nom).get("corps")
+        if t is None:
+            continue
+        a, b = (t[:, 1] - t[:, 0]).astype(float), (t[:, 2] - t[:, 0]).astype(float)
+        n = np.cross(a, b)   # normale ; Y est la verticale
+        haut = np.abs(n[:, 1]) / 2 > AIRE_PENTE
+        pente = np.degrees(np.arccos(np.abs(n[haut, 1]) / np.linalg.norm(n[haut], axis=1)))
+        pire, trop = max(pire, pente.max(initial=0.0)), trop + int((pente > PENTE_MAX + 0.1).sum())
+    return pire, trop
 
 
 def convergence(x: float, y: float) -> float:
@@ -660,6 +734,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         batiments = [o for o in objets if o["couche"] in BATI]
         arbre = shapely.STRtree([o["geom"] for o in batiments])
         faites, anomalies = np.full(len(batiments), -np.inf), []
+        abaisses = {i: r["abaisse"] for i, r in json.loads((BUILD / "monde_3d" / zone / "bati.json").read_text(
+            encoding="utf-8")).items() if "abaisse" in r}
         rang, par_tuile = {o["id_monde"]: k for k, o in enumerate(batiments)}, {}
         for id_monde, r in json.loads((BUILD / "monde_3d" / zone / "bati.json").read_text(encoding="utf-8")).items():
             if "plages" in r and id_monde in rang:   # registre du bâti construit (generer.py)
@@ -692,9 +768,10 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                     anomalies.append(f"{id_monde} : sommets du registre hors de son emprise, ou aucun, dans {i}")
                     continue
                 faites[k] = propres[:, 2].max()
-                if not abs(faites[k] - o["HEIGHT"] - pm95) < TOL:   # HEIGHT : sur la PM du coefficient 95 (§ 7.3.4)
-                    anomalies.append(f"{id_monde} : faîtage à {faites[k]:.2f} m dans {i}, {o['HEIGHT'] + pm95:.2f} m "
-                                     "au maître")
+                # HEIGHT : sur la PM du coefficient 95 (§ 7.3.4) ; `abaisse` : inscription du registre
+                _, erreur = ecart_faite(faites[k], o["HEIGHT"] + pm95, r.get("abaisse"))
+                if erreur:
+                    anomalies.append(f"{id_monde} : {erreur} (dans {i})")
         # Emprise au sol de chaque remarquable posé : ses triangles vus de dessus, réunis (§ 7.8.4).
         emprises = []
         for p, _, x, y in poses_maitre():
@@ -703,7 +780,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 emprises.append(shapely.transform(shapely.union_all(faces[shapely.area(faces) > 1e-4]),
                                                   lambda q: tourner(q, x, y, p["rotation_deg"])))
         construits = np.isfinite(faites)
-        ecart = np.abs(faites - [o["HEIGHT"] + pm95 for o in batiments])[construits].max(initial=0.0)
+        ecart = max((ecart_faite(faites[k], batiments[k]["HEIGHT"] + pm95, abaisses.get(batiments[k]["id_monde"]))[0]
+                     for k in np.nonzero(construits)[0]), default=0.0)
         motifs, sur_carte = Counter(), Counter()
         for k in np.nonzero(~construits)[0]:   # non construit : il faut un motif du § 7.8.4
             o, forme = batiments[k], batiments[k]["geom"]
@@ -975,7 +1053,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
     def cotes():
         dessus = {i: float(s[:, 2].max()) for i, s in sommets("ouvrages.glb").items()}
         banque, balisage = json_livre("banque/catalogue.json")["modeles"], objets_livres("balisage.json")
-        anomalies, nombre, sous = [], Counter(), []
+        anomalies, nombre, sous, admis = [], Counter(), [], []
         # Un modèle n'a qu'un nœud « feu » (§ 7.12.1) : sur un support à plusieurs feux, il est au plus haut foyer,
         # comme le pose donnees_moteur.py ; les autres feux sont listés.
         plus_haut = {}
@@ -1018,6 +1096,10 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 if b["support"] == p["id_monde"] and "feu" in b and b["feu"]["cote_foyer"] is not None:
                     nombre["foyers sous le sommet du modèle qui les porte"] += 1
                     if not b["feu"]["cote_foyer"] < (sommet := p["cote"] + modele_pose(p["fichier"])[:, 2].max()):
+                        if i in FOYERS_ADMIS and b["feu"]["cote_foyer"] - sommet <= FOYERS_ADMIS[i][0]:
+                            admis.append(f"{i} {b['feu']['cote_foyer'] - sommet:+.2f} m au-dessus de {p['id_monde']} "
+                                         f"(max {FOYERS_ADMIS[i][0] * 100:.0f} cm ; {FOYERS_ADMIS[i][1]})")
+                            continue
                         anomalies.append(f"{i} : foyer à {b['feu']['cote_foyer']} m, au-dessus de {p['id_monde']} "
                                          f"({sommet:.2f} m)")
             if p["reference_cote"] == "sol":   # sol du monde au point : entre les cotes des neuf mailles autour
@@ -1051,8 +1133,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                  if o.get("HEIGHT") is not None and o.get("VERLEN") is not None and o["id_support"] in dessus]
         return (", ".join(f"{n} {quoi}" for quoi, n in nombre.items()) + f" ; tolérance {TOL * 100:.0f} cm ; HEIGHT "
                 f"d'une marque fixe face au dessus de son support + VERLEN, listé : {', '.join(cimes) or 'aucune'} ; "
-                f"feu sous le plus haut de son support (nœud « feu » au plus haut), admis : {', '.join(sous) or 'aucun'}"
-                ), anomalies
+                f"feu sous le plus haut de son support (nœud « feu » au plus haut), admis : {', '.join(sous) or 'aucun'} ; "
+                f"foyer au-dessus du sommet de son modèle, admis : {', '.join(admis) or 'aucun'}"), anomalies
 
     def journal():
         marques = [o for o in objets if o["ecart"]]
@@ -1093,6 +1175,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         np.add.at(couvert, k_bat, aires[k_toit])
         propre = hauts[k_toit] <= voulu[k_bat] + TOL
         np.maximum.at(faites, k_bat[propre], hauts[k_toit][propre])
+        sommets_tous = np.full(len(batiments), -np.inf)   # plus haut de toutes les faces, pour un bâtiment posé
+        np.maximum.at(sommets_tous, k_bat, hauts[k_toit])
         voisins, hauteurs = monde["batiments"]   # bâtiments de tous les maîtres : arbre et faîtage au maître
         trop_hautes = Counter()
         for k, t in zip(k_bat[~propre].tolist(), k_toit[~propre].tolist()):
@@ -1101,18 +1185,64 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 trop_hautes[k] += 1
         emprises, ecrites = list(emprises_remarquables(godot).values()), union_tuiles(godot, 15, 13)
         anomalies, motifs, sur_carte, pire, construits = [], Counter(), Counter(), 0.0, 0
+        abaisses, faits = abaisses_du_monde(godot), set()   # inscriptions `abaisse` des .glb, et leurs bâtiments construits
+        poses_sol, posees = inscrits_du_monde(godot, "pose_sol"), 0   # inscriptions `pose_sol` (contrat de bati.py)
+
+        def sols_des_murs(forme):
+            """Sol 3D affiché le long des murs construits (seule entrée de erreurs_pose) : emprise simplifiée comme
+            bati.py, un point par mètre ; au niveau le plus fin présent, bilinéaire entre les centres de ses mailles,
+            qui sont les nœuds de terrain.glb (dalles comprises au 15) ; la valeur de la maille où un voisin manque.
+            La maille seule s'écartait du terrain affiché de −1,0 à +1,9 m sur les pentes du 13 (19/11/2026)."""
+            bord = shapely.get_coordinates(shapely.segmentize(
+                shapely.simplify(forme, TOLERANCE_BATI, preserve_topology=True).exterior, 1.0))
+            if monde is not None:
+                valeurs, niveaux = altitude_monde(godot, bord[:, 0], bord[:, 1])
+                valeurs = valeurs.astype(float)
+                for z in set(niveaux.tolist()) - {0}:
+                    k, p = niveaux == z, PAS_LECTURE[z]
+                    u, v = bord[k, 0] / p - 0.5, bord[k, 1] / p - 0.5
+                    c, l = np.floor(u), np.floor(v)
+                    fx, fy = u - c, v - l
+                    a, b, d, e = (valeurs_niveau(godot, z, (c + i + 0.5) * p, (l + j + 0.5) * p).astype(float)
+                                  for i, j in ((0, 0), (1, 0), (0, 1), (1, 1)))
+                    bil = (1 - fx) * (1 - fy) * a + fx * (1 - fy) * b + (1 - fx) * fy * d + fx * fy * e
+                    valeurs[k] = np.where(np.isnan(bil), valeurs[k], bil)
+                # dessus d'une dalle du maître qui couvre le point (quai, terre-plein à cote ; cales exclues), affiché
+                # par ouvrages.glb : la grille du 15 ne le porte qu'aux centres de ses mailles
+                from outils.monde_s57.squelette import PENTES
+                for o in objets:
+                    if (o["couche"] in ("LNDARE_A", "SLCONS_A") and o.get("x3d_hauteur") is not None
+                            and o.get("CATSLC") not in PENTES and o["geom"].intersects(forme)):
+                        sur = shapely.intersects_xy(o["geom"], bord[:, 0], bord[:, 1])
+                        valeurs[sur] = np.maximum(valeurs[sur], o["x3d_hauteur"])
+            else:
+                valeurs = mnt[np.clip(((bord[:, 1] - y0) // pas).astype(int), 0, mnt.shape[0] - 1),
+                              np.clip(((bord[:, 0] - x0) // pas).astype(int), 0, mnt.shape[1] - 1)]
+            valeurs = np.asarray(valeurs, float)
+            return valeurs[np.isfinite(valeurs)]
         for k, o in enumerate(batiments):
             i, forme = o["id_monde"], o["geom"]
             if i in ecartes:   # le même bâtiment d'un autre maître est construit à sa place (§ 7.8.1, étape 8)
                 motif = "doublons écartés"
+            elif i in poses_sol:   # faîtage sous le sol 3D, posé sur le sol 3D : contrôles de erreurs_pose
+                faits.add(i)
+                if not (couvert[k] >= forme.area / 2 and np.isfinite(sommets_tous[k])):
+                    anomalies.append(f"{i} : inscrit à `pose_sol`, et non construit")
+                else:
+                    posees += 1
+                    sols = sols_des_murs(forme)
+                    anomalies += [f"{i} : {e}" for e in erreurs_pose(
+                        poses_sol[i], o["HEIGHT"] + pm95, float(sommets_tous[k]), sols if sols.size else np.zeros(1))]
+                continue
             # sinon, toutes les faces sont d'un voisin (un bâtiment de moins de SEUIL_BATI sous le toit d'un voisin aussi)
             elif couvert[k] >= forme.area / 2 and np.isfinite(faites[k]) and forme.area >= SEUIL_BATI:
                 construits += 1
-                ecart = abs(faites[k] - voulu[k])
+                faits.add(i)
+                ecart, erreur = ecart_faite(faites[k], voulu[k], abaisses.get(i))
                 pire = max(pire, ecart)
-                if not ecart < TOL or trop_hautes[k]:
-                    anomalies.append(f"{i} : faîtage à {faites[k]:.2f} m, {voulu[k]:.2f} m au maître ; "
-                                     f"{trop_hautes[k]} faces plus hautes, d'aucun voisin")
+                if erreur or trop_hautes[k]:
+                    anomalies.append(f"{i} : {erreur or 'faîtage à sa cote'} ; {trop_hautes[k]} faces plus hautes, "
+                                     "d'aucun voisin")
                 if any(g.intersects(forme) and forme.intersection(g).area > forme.area / 2 for g in emprises):
                     anomalies.append(f"{i} : construit sous un modèle posé (plus de la moitié de son emprise), à "
                                      "écarter du bâti collé (§ 7.8.4)")
@@ -1141,8 +1271,10 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                         f"sous le terrain du MNT maître ({sol:.2f} m)" if faite <= sol else "sans motif"))
             motifs[motif] += 1
             sur_carte[motif] += forme.covered_by(contour)
-        return (f"{construits} bâtiments et réservoirs construits sur {len(batiments)}, faîtage à sa cote (écart "
-                f"maximal {pire * 1000:.2f} mm ; {int((~propre).sum()) - sum(trop_hautes.values())} faces plus hautes, "
+        anomalies += [f"{i} : inscrit à `abaisse` d'un .glb, et non construit" for i in sorted(
+            (set(abaisses) & {o["id_monde"] for o in batiments}) - faits)]   # les autres, d'un autre maître
+        return (f"{posees} bâtiments posés sur le sol 3D (`pose_sol`) ; {construits} bâtiments et réservoirs construits sur {len(batiments)}, faîtage à sa cote, ou abaissé "
+                f"comme l'inscrit `abaisse` ({len(abaisses)} bâtiments) (écart maximal {pire * 1000:.2f} mm ; {int((~propre).sum()) - sum(trop_hautes.values())} faces plus hautes, "
                 "d'un voisin mitoyen), "
                 "toits une fois sur leur emprise ; non construits : " + ", ".join(
                     f"{n} {motif}, dont {sur_carte[motif]} sur la carte" for motif, n in sorted(motifs.items()))
@@ -1323,6 +1455,21 @@ def toits(racine: Path) -> tuple:
             hauts.append(s[haut, :, 2].max(axis=1))
             aires.append(aire[haut])
     return np.concatenate(centres), np.concatenate(hauts), np.concatenate(aires)
+
+
+@functools.cache
+def inscrits_du_monde(racine: Path, cle: str) -> dict:
+    """{id_monde: inscription} : `extras.<cle>` du nœud « corps » de chaque .glb de bâti du monde (bati.py)."""
+    inscrits = {}
+    for p in index_monde(racine)["placements"].values():
+        if p["modele"] == "bati" and (racine / p["fichier"]).is_file():
+            inscrits.update(noeud_corps((racine / p["fichier"]).read_bytes())[1].get("extras", {}).get(cle, {}))
+    return inscrits
+
+
+def abaisses_du_monde(racine: Path) -> dict:
+    """{id_monde: {"m", "motif"}} : `extras.abaisse` des .glb de bâti du monde."""
+    return inscrits_du_monde(racine, "abaisse")
 
 
 @functools.cache
@@ -1595,6 +1742,11 @@ def bati_et_mobilier(racine: Path, objets: dict, bases: set):
                 anomalies.append(f"{i} : pas au coin de la tuile écrite qu'il nomme, tourné, coté, à collision ou "
                                  "hors de son anneau")
     batiments = [o["geom"] for m in objets for o in objets[m] if o["couche"] in BATI]
+    anomalies += [f"{i} : inscrit à `abaisse` d'un .glb, bâtiment d'aucun maître" for i in sorted(
+        set(abaisses_du_monde(racine)) - {o["id_monde"] for m in objets for o in objets[m] if o["couche"] in BATI})]
+    anomalies += [f"{i} : inscrit à `pose_sol` d'un .glb, bâtiment d'aucun maître" for i in sorted(
+        set(inscrits_du_monde(racine, "pose_sol")) - {o["id_monde"] for m in objets for o in objets[m]
+                                                      if o["couche"] in BATI})]
     sommets = [pose(racine / p["fichier"])[:, :2] + (p["x"], p["y"]) for p in poses["bati"].values()
                if (racine / p["fichier"]).is_file()]
     plan = np.unique(np.concatenate(sommets + [np.empty((0, 2))]), axis=0)
@@ -1607,13 +1759,18 @@ def bati_et_mobilier(racine: Path, objets: dict, bases: set):
     # Nœuds du bâti (en tête de outils/monde_3d/bati.py) : « corps », lu plus haut et par le contrôle du bâti ;
     # « detail », ce qui sort de l'emprise, d'au plus la simplification et la saillie du détail (corniche, débord),
     # que l'onglet de shapely (limite 5) peut quintupler à un angle aigu ; aucun autre (« simple » n'est pas fait).
-    marge, details = TOLERANCE_BATI + 5 * SAILLIE_DETAIL + TOL, []
+    marge, details, pentes = TOLERANCE_BATI + 5 * SAILLIE_DETAIL + TOL, [], 0.0
     for i, p in poses["bati"].items():
         if not (racine / p["fichier"]).is_file():
             continue
         noeuds = set(lire_glb((racine / p["fichier"]).read_bytes()))
         if noeuds - {"corps", "detail"} or "corps" not in noeuds:
             anomalies.append(f"{i} : nœuds {sorted(noeuds)}, contrat : « corps », et « detail » s'il y en a")
+        pire_pente, trop = pentes_toits((racine / p["fichier"]).read_bytes())
+        pentes = max(pentes, pire_pente)
+        if trop:
+            anomalies.append(f"{i} : {trop} triangles de toit à plus de {PENTE_MAX:g}° (au plus {pire_pente:.1f}°) ; "
+                             "contrat de bati.py : pente bornée")
         d = pose(racine / p["fichier"], noeud="detail").reshape(-1, 3)[:, :2] + (p["x"], p["y"])
         loin = ~np.isin(np.arange(len(d)), shapely.STRtree(batiments).query(
             shapely.points(d), predicate="dwithin", distance=marge)[0])
@@ -1643,7 +1800,8 @@ def bati_et_mobilier(racine: Path, objets: dict, bases: set):
             anomalies.append(f"{i} : {a_l_eau} bollard(s) hors des terres, {a_terre} défense(s) à terre")
     return (f"{len(poses['bati'])} fichiers de bâti ({len(plan)} sommets, tous dans une emprise de bâtiment ; "
             f"{sum(details)} sommets de détail dans {sum(map(bool, details))} fichiers, à {marge:.2f} m d'une emprise "
-            "au plus) et "
+            "au plus ; "
+            f"pente des toits au plus {pentes:.1f}° pour {PENTE_MAX:g}° permis) et "
             f"{len(poses['mobilier'])} de mobilier, chacun au coin de sa tuile ; {nombre['bollards']} bollards à "
             f"terre, {nombre['défenses']} défenses hors des terres"), anomalies
 

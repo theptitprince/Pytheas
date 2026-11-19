@@ -1,0 +1,66 @@
+{
+ "format": 1,
+ "nom": "museum_le_havre",
+ "objet": "Muséum d'histoire naturelle du Havre",
+ "origine": {
+  "lambert_manche_m": [
+   604491.77,
+   471841.8
+  ],
+  "wgs84_deg": [
+   49.4877691,
+   0.1090928
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 74.9,
+  "grille_deg": 73.82,
+  "convergence_deg": 1.101,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 4.24,
+  "ign69_m": 4.825,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 25.4,
+  "ign69_m": 25.98,
+  "height_s57_m": 22.2,
+  "mns_nm_m": 25.78,
+  "ecart_m": -0.38,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000239668943"
+ ],
+ "controles": {
+  "hausdorff_m": 0.22,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "corps",
+    "toit_modele_nm": 22.92,
+    "mns_nm": 20.76,
+    "ecart_m": -0.55,
+    "mailles": 1180
+   }
+  ],
+  "emprise_hors": {
+   "aire_m2": 61,
+   "motif": "cours dans l'emprise de la BD TOPO : le MNS du LiDAR HD y voit le sol",
+   "mns_mediane_nm": 4.34,
+   "mns_90e_centile_nm": 5.54,
+   "hausdorff_bdtopo_entiere_m": 3.17
+  }
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239668943",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Mérimée PA00100716 ; OSM way/630176315 (ESTIME)"
+ ]
+}

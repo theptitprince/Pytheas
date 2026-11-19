@@ -1,4 +1,57 @@
 {
+ "bains_des_docks_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 88.684,
+   "longueur": 64.828,
+   "hauteur": 12.18,
+   "enfoncement": 0.0,
+   "boite": [
+    -51.204,
+    0.0,
+    -25.941,
+    37.48,
+    12.18,
+    38.887
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Les Bains des Docks"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000220005648 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/129760326 ; Wikidata Q3230929 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/bains_des_docks_le_havre.glb",
+  "triangles": 201,
+  "charte": {
+   "cap_deg": 338.9,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.705
+  },
+  "images": [
+   {
+    "nom": "bains_facade.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
  "bollard": {
   "famille": "bollard",
   "categorie": "portuaire",
@@ -587,6 +640,59 @@
    }
   ]
  },
+ "cci_seine_estuaire_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 82.766,
+   "longueur": 45.148,
+   "hauteur": 26.38,
+   "enfoncement": 0.0,
+   "boite": [
+    -41.201,
+    0.0,
+    -28.225,
+    41.565,
+    26.38,
+    16.923
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Chambre de commerce et d'industrie Seine Estuaire"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241137391 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/70405935 (« office », 25 m) (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/cci_seine_estuaire_le_havre.glb",
+  "triangles": 248,
+  "charte": {
+   "cap_deg": 249.3,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.865
+  },
+  "images": [
+   {
+    "nom": "cci_rideau.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
  "centrale_edf_le_havre": {
   "famille": "industrie",
   "categorie": "remarquables",
@@ -843,17 +949,17 @@
   "famille": "bati",
   "categorie": "remarquables",
   "dimensions": {
-   "largeur": 6.892,
-   "longueur": 6.856,
+   "largeur": 6.794,
+   "longueur": 6.302,
    "hauteur": 27.41,
    "enfoncement": 0.0,
    "boite": [
     -3.464,
     0.0,
-    -3.428,
-    3.428,
+    -3.189,
+    3.33,
     27.41,
-    3.428
+    3.114
    ]
   },
   "variantes": [],
@@ -868,10 +974,10 @@
   },
   "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
   "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
-  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000338716802 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/74741639 (tour) ; aspect non décrit par les sources lues (ESTIME)",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000338716802 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/74741639 (tour) ; Google Earth, regardé seulement (19/11/2026) (ESTIME)",
   "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
   "chemin": "remarquables/cloche_des_dockers.glb",
-  "triangles": 60,
+  "triangles": 119,
   "charte": {
    "cap_deg": 24.4,
    "jupe_m": 8.0,
@@ -927,12 +1033,20 @@
   },
   "images": [
    {
-    "nom": "cma_rideau.png",
+    "nom": "cma_facade.png",
     "pixels": [
      128,
      128
     ],
     "octets_video": 87381
+   },
+   {
+    "nom": "cma_verre.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
    }
   ]
  },
@@ -1101,6 +1215,59 @@
   "chemin": "portuaire/defense.glb",
   "triangles": 12
  },
+ "docks_oceane": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 70.981,
+   "longueur": 61.198,
+   "hauteur": 17.43,
+   "enfoncement": 0.0,
+   "boite": [
+    -35.515,
+    0.0,
+    -30.535,
+    35.466,
+    17.43,
+    30.663
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Docks Océane"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241136888 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/70406101 ; Wikidata Q3033479 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/docks_oceane.glb",
+  "triangles": 78,
+  "charte": {
+   "cap_deg": 338.7,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.955
+  },
+  "images": [
+   {
+    "nom": "docks_oceane_mur.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
  "docks_vauban": {
   "famille": "bati",
   "categorie": "remarquables",
@@ -1245,6 +1412,128 @@
      256
     ],
     "octets_video": 174762
+   }
+  ]
+ },
+ "ehpad_villa_saint_nicolas": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 75.508,
+   "longueur": 38.209,
+   "hauteur": 16.02,
+   "enfoncement": 0.0,
+   "boite": [
+    -36.536,
+    0.0,
+    -22.939,
+    38.972,
+    16.02,
+    15.27
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "EHPAD Villa Saint-Nicolas"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000220005617 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; OSM way/129760328 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/ehpad_villa_saint_nicolas.glb",
+  "triangles": 199,
+  "charte": {
+   "cap_deg": 183.6,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.015
+  },
+  "images": [
+   {
+    "nom": "ehpad_blanc.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "ehpad_brique.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "em_normandie_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 53.165,
+   "longueur": 67.353,
+   "hauteur": 34.79,
+   "enfoncement": 0.0,
+   "boite": [
+    -30.506,
+    0.0,
+    -22.262,
+    22.659,
+    34.79,
+    45.091
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Campus du Havre d'EM Normandie"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002223757927, BATIMENT0000002223757928 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; OSM way/837412230 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/em_normandie_le_havre.glb",
+  "triangles": 161,
+  "charte": {
+   "cap_deg": 159.4,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.095
+  },
+  "images": [
+   {
+    "nom": "em_bande.png",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "em_bardage.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
    }
   ]
  },
@@ -1745,6 +2034,59 @@
    }
   ]
  },
+ "gare_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 154.677,
+   "longueur": 72.119,
+   "hauteur": 20.25,
+   "enfoncement": 0.0,
+   "boite": [
+    -92.348,
+    0.0,
+    -33.283,
+    62.329,
+    20.25,
+    38.836
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Gare du Havre"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241156866 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/70988024 ; ACR (label 2001) (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/gare_le_havre.glb",
+  "triangles": 175,
+  "charte": {
+   "cap_deg": 160.8,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.435
+  },
+  "images": [
+   {
+    "nom": "gare_beton.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
  "grue_a_fleche": {
   "famille": "grue",
   "categorie": "portuaire",
@@ -1768,6 +2110,218 @@
   "licence": "production ETDEL, aucun élément tiers",
   "chemin": "portuaire/grue_a_fleche.glb",
   "triangles": 36
+ },
+ "gymnase_lucien_nollent": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 63.841,
+   "longueur": 50.594,
+   "hauteur": 12.19,
+   "enfoncement": 0.0,
+   "boite": [
+    -31.661,
+    0.0,
+    -26.501,
+    32.18,
+    12.19,
+    24.093
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Gymnase Lucien Nollent (ancien BCMO)"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241156204 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; ACR (label 2001) ; OSM way/74828314 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/gymnase_lucien_nollent.glb",
+  "triangles": 204,
+  "charte": {
+   "cap_deg": 193.2,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.495
+  },
+  "images": [
+   {
+    "nom": "nollent_beton.png",
+    "pixels": [
+     128,
+     64
+    ],
+    "octets_video": 43690
+   }
+  ]
+ },
+ "hangar_21_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 79.646,
+   "longueur": 39.41,
+   "hauteur": 13.85,
+   "enfoncement": 0.0,
+   "boite": [
+    -39.898,
+    0.0,
+    -19.659,
+    39.749,
+    13.85,
+    19.751
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Hangar 21, quai de la Citadelle"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241150448 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; OSM way/69986085 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/hangar_21_le_havre.glb",
+  "triangles": 48,
+  "charte": {
+   "cap_deg": 160.1,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.335
+  },
+  "images": [
+   {
+    "nom": "hangar_bardage.png",
+    "pixels": [
+     128,
+     64
+    ],
+    "octets_video": 43690
+   }
+  ]
+ },
+ "hangar_26_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 120.436,
+   "longueur": 18.412,
+   "hauteur": 10.93,
+   "enfoncement": 0.0,
+   "boite": [
+    -57.925,
+    0.0,
+    -8.837,
+    62.511,
+    10.93,
+    9.576
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Hangar 26, quai de l'Eure"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241150417 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; OSM way/69879716 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/hangar_26_le_havre.glb",
+  "triangles": 88,
+  "charte": {
+   "cap_deg": 109.4,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.355
+  },
+  "images": [
+   {
+    "nom": "hangar_bardage.png",
+    "pixels": [
+     128,
+     64
+    ],
+    "octets_video": 43690
+   }
+  ]
+ },
+ "hangar_81_aux_cotons": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 154.7,
+   "longueur": 112.5,
+   "hauteur": 9.75,
+   "enfoncement": 0.0,
+   "boite": [
+    -77.658,
+    0.0,
+    -56.267,
+    77.042,
+    9.75,
+    56.233
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Hangar 81, dit hangar aux cotons"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000064090852 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; ACR (label 2001) (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/hangar_81_aux_cotons.glb",
+  "triangles": 500,
+  "charte": {
+   "cap_deg": 157.2,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.035
+  },
+  "images": [
+   {
+    "nom": "h81_beton.png",
+    "pixels": [
+     128,
+     64
+    ],
+    "octets_video": 43690
+   }
+  ]
  },
  "haropa_le_havre": {
   "famille": "bati",
@@ -1891,6 +2445,59 @@
    }
   ]
  },
+ "hotel_de_brocques": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 23.874,
+   "longueur": 10.982,
+   "hauteur": 13.92,
+   "enfoncement": 0.0,
+   "boite": [
+    -11.878,
+    0.0,
+    -4.983,
+    11.996,
+    13.92,
+    5.999
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Hôtel de Brocques"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239669121 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100698 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/hotel_de_brocques.glb",
+  "triangles": 91,
+  "charte": {
+   "cap_deg": 288.5,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.265
+  },
+  "images": [
+   {
+    "nom": "saint_francois_pierre.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
  "hotel_de_ville_le_havre": {
   "famille": "bati",
   "categorie": "remarquables",
@@ -1970,6 +2577,324 @@
    }
   ]
  },
+ "hotel_dubocage_de_bleville": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 21.807,
+   "longueur": 9.373,
+   "hauteur": 13.8,
+   "enfoncement": 0.0,
+   "boite": [
+    -10.848,
+    0.0,
+    -4.702,
+    10.959,
+    13.8,
+    4.67
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Hôtel Dubocage de Bléville"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239669143 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100714 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/hotel_dubocage_de_bleville.glb",
+  "triangles": 53,
+  "charte": {
+   "cap_deg": 199.7,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.185
+  },
+  "images": [
+   {
+    "nom": "saint_francois_pierre.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "hotel_homberg_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 112.183,
+   "longueur": 53.215,
+   "hauteur": 21.87,
+   "enfoncement": 0.0,
+   "boite": [
+    -50.707,
+    0.0,
+    -38.279,
+    61.475,
+    21.87,
+    14.936
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Hôtel Homberg, ancienne infirmerie Saint-Louis"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239668668 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Mérimée PA00100712 ; Wikidata Q84211382 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/hotel_homberg_le_havre.glb",
+  "triangles": 232,
+  "charte": {
+   "cap_deg": 19.2,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.915
+  },
+  "images": [
+   {
+    "nom": "homberg_brique.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "ilot_v40_v41_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 38.102,
+   "longueur": 16.442,
+   "hauteur": 15.02,
+   "enfoncement": 0.0,
+   "boite": [
+    -19.053,
+    0.0,
+    -8.213,
+    19.049,
+    15.02,
+    8.23
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Barre de l'îlot V40-V41 (ISAI)"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239670509 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_le_havre, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Mérimée PA76000104 ; OSM way/69942783 (toit plat) (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/ilot_v40_v41_le_havre.glb",
+  "triangles": 33,
+  "charte": {
+   "cap_deg": 182.4,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 6.145
+  },
+  "images": [
+   {
+    "nom": "isai_beton.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "immeuble_50_52_rue_dauphine": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 13.958,
+   "longueur": 5.236,
+   "hauteur": 17.29,
+   "enfoncement": 0.0,
+   "boite": [
+    -6.949,
+    0.0,
+    -2.114,
+    7.009,
+    17.29,
+    3.122
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Immeubles, 50 et 52 rue Dauphine"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239668748 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100703 et PA00100704 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/immeuble_50_52_rue_dauphine.glb",
+  "triangles": 57,
+  "charte": {
+   "cap_deg": 19.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.195
+  },
+  "images": [
+   {
+    "nom": "saint_francois_pierre.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "immeuble_86_rue_de_bretagne": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 12.487,
+   "longueur": 4.292,
+   "hauteur": 13.54,
+   "enfoncement": 0.0,
+   "boite": [
+    -5.089,
+    0.0,
+    -2.144,
+    7.398,
+    13.54,
+    2.148
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Immeuble, 86 rue de Bretagne"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239668646 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100701 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/immeuble_86_rue_de_bretagne.glb",
+  "triangles": 56,
+  "charte": {
+   "cap_deg": 109.1,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 3.845
+  },
+  "images": [
+   {
+    "nom": "saint_francois_pierre.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "immeuble_89_91_rue_dauphine": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 16.026,
+   "longueur": 7.847,
+   "hauteur": 19.578,
+   "enfoncement": 0.0,
+   "boite": [
+    -6.13,
+    0.0,
+    -2.933,
+    9.896,
+    19.578,
+    4.914
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Immeuble, 89 et 91 rue Dauphine"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239668687 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100708 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/immeuble_89_91_rue_dauphine.glb",
+  "triangles": 63,
+  "charte": {
+   "cap_deg": 109.8,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 3.865
+  },
+  "images": [
+   {
+    "nom": "saint_francois_pierre.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
  "immeuble_dufayel": {
   "famille": "bati_agrege",
   "categorie": "remarquables",
@@ -2037,6 +2962,112 @@
      64
     ],
     "octets_video": 21845
+   }
+  ]
+ },
+ "immeuble_gradins_digue_nord": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 67.0,
+   "longueur": 43.572,
+   "hauteur": 23.23,
+   "enfoncement": 0.0,
+   "boite": [
+    -34.909,
+    0.0,
+    -18.009,
+    32.091,
+    23.23,
+    25.564
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Immeuble à gradins de la digue Nord (Le Havre)"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002221718463 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_le_havre, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; OSM way/1190177945 (« apartments », 6 niveaux) (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/immeuble_gradins_digue_nord.glb",
+  "triangles": 228,
+  "charte": {
+   "cap_deg": 255.3,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 6.145
+  },
+  "images": [
+   {
+    "nom": "gradins_facade.png",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   }
+  ]
+ },
+ "immeubles_gradins_paul_vatine": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 64.697,
+   "longueur": 68.774,
+   "hauteur": 43.61,
+   "enfoncement": 0.0,
+   "boite": [
+    -23.953,
+    0.0,
+    -37.703,
+    40.744,
+    43.61,
+    31.071
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Immeubles à gradins de la pointe Paul Vatine"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002276294418 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; OSM way/1189798210 (« apartments », 14 niveaux) (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/immeubles_gradins_paul_vatine.glb",
+  "triangles": 173,
+  "charte": {
+   "cap_deg": 160.5,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.875
+  },
+  "images": [
+   {
+    "nom": "vatine_facade.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
    }
   ]
  },
@@ -2114,6 +3145,59 @@
      256
     ],
     "octets_video": 174762
+   }
+  ]
+ },
+ "museum_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 34.871,
+   "longueur": 13.486,
+   "hauteur": 21.16,
+   "enfoncement": 0.0,
+   "boite": [
+    -17.35,
+    0.0,
+    -6.767,
+    17.521,
+    21.16,
+    6.718
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Muséum d'histoire naturelle du Havre"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239668943 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Mérimée PA00100716 ; OSM way/630176315 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/museum_le_havre.glb",
+  "triangles": 137,
+  "charte": {
+   "cap_deg": 74.9,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.825
+  },
+  "images": [
+   {
+    "nom": "museum_pierre.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
    }
   ]
  },
@@ -2200,6 +3284,59 @@
      256
     ],
     "octets_video": 174762
+   }
+  ]
+ },
+ "novotel_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 65.557,
+   "longueur": 44.574,
+   "hauteur": 25.73,
+   "enfoncement": 0.0,
+   "boite": [
+    -34.738,
+    0.0,
+    -14.553,
+    30.819,
+    25.73,
+    30.021
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Novotel Le Havre Centre Gare"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241156839 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/69985999 (« hotel ») (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/novotel_le_havre.glb",
+  "triangles": 136,
+  "charte": {
+   "cap_deg": 159.2,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.015
+  },
+  "images": [
+   {
+    "nom": "novotel_facade.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
    }
   ]
  },
@@ -2780,6 +3917,126 @@
    }
   ]
  },
+ "phare_de_la_heve": {
+  "famille": "phare_feu",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 14.5,
+   "longueur": 20.0,
+   "hauteur": 30.7,
+   "enfoncement": 0.0,
+   "boite": [
+    -3.95,
+    0.0,
+    -10.491,
+    10.55,
+    30.7,
+    9.509
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "La Hève",
+    "CATLMK": "17",
+    "FUNCTN": "33",
+    "COLOUR": "1,3",
+    "COLPAT": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, phare_de_la_heve.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 276 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : La Hève, Fl 5 s, 123 m, 24 M, hauteur 32 m, blanc et rouge | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 96 m, chambre de veille 122 m, tambour 126,6 m | IGN BD TOPO, Licence Ouverte 2.0 | photographie Wikimedia Commons (Le Havre 2008 PD 03) photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/phare_de_la_heve.glb",
+  "triangles": 276,
+  "charte": {
+   "cap_deg": 289.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.025,
+    0.045
+   ]
+  },
+  "images": [
+   {
+    "nom": "fut.jpg",
+    "pixels": [
+     128,
+     512
+    ],
+    "octets_video": 349525
+   },
+   {
+    "nom": "tete.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "toit.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "rouge.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     512,
+     64
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "verre.jpg",
+    "pixels": [
+     192,
+     64
+    ],
+    "octets_video": 65536
+   },
+   {
+    "nom": "baie.jpg",
+    "pixels": [
+     64,
+     32
+    ],
+    "octets_video": 10922
+   },
+   {
+    "nom": "bas.jpg",
+    "pixels": [
+     256,
+     128
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "annexe.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
  "pieu_cardinal_ouest": {
   "famille": "pieu",
   "categorie": "balisage",
@@ -3296,6 +4553,69 @@
    "origine_m": [
     -0.011,
     0.005
+   ]
+  },
+  "images": [
+   {
+    "nom": "trei.png",
+    "pixels": [
+     128,
+     1024
+    ],
+    "octets_video": 699050
+   },
+   {
+    "nom": "socle.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "pylone_heve": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 7.1,
+   "longueur": 7.1,
+   "hauteur": 42.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -3.55,
+    0.0,
+    -3.55,
+    3.55,
+    42.0,
+    3.55
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "CATLMK": "17",
+    "FUNCTN": "29",
+    "COLOUR": "1,3",
+    "COLPAT": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, pylone_heve.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 26 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : deux pylônes, 138 et 140 m, hauteur 44 m, blanc et rouge, feu rouge | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 97,4 m, sommet 139,8 m | photographie Alamy (antennes du sémaphore de la Hève) photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/pylone_heve.glb",
+  "triangles": 26,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
    ]
   },
   "images": [
@@ -3908,6 +5228,59 @@
    }
   ]
  },
+ "soget_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 40.74,
+   "longueur": 26.355,
+   "hauteur": 11.83,
+   "enfoncement": 0.0,
+   "boite": [
+    -20.408,
+    0.0,
+    -13.224,
+    20.333,
+    11.83,
+    13.131
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Siège de la SOGET, anciens abattoirs"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241156142, BATIMENT0000000241156145, BATIMENT0000000241156147 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; ACR (label 2001) ; OSM way/74818294 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/soget_le_havre.glb",
+  "triangles": 98,
+  "charte": {
+   "cap_deg": 196.2,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.155
+  },
+  "images": [
+   {
+    "nom": "soget_mur.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
  "terminal_croisieres_le_havre": {
   "famille": "bati",
   "categorie": "remarquables",
@@ -3958,6 +5331,184 @@
      64
     ],
     "octets_video": 43690
+   }
+  ]
+ },
+ "tour_alta_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 44.875,
+   "longueur": 44.384,
+   "hauteur": 55.62,
+   "enfoncement": 0.0,
+   "boite": [
+    -26.942,
+    0.0,
+    -19.394,
+    17.933,
+    55.62,
+    24.99
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Tour Alta"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002336032883 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; OSM way/1221170475 (17 niveaux, 63 m) (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/tour_alta_le_havre.glb",
+  "triangles": 225,
+  "charte": {
+   "cap_deg": 60.9,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.845
+  },
+  "images": [
+   {
+    "nom": "alta_facade.png",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   }
+  ]
+ },
+ "tour_elithis_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 31.245,
+   "longueur": 18.841,
+   "hauteur": 48.67,
+   "enfoncement": 0.0,
+   "boite": [
+    -17.277,
+    0.0,
+    -8.464,
+    13.968,
+    48.67,
+    10.377
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Tour Elithis"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002493739025 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/1198640966 (Coldefy & Associés, 15 niveaux) (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/tour_elithis_le_havre.glb",
+  "triangles": 92,
+  "charte": {
+   "cap_deg": 184.1,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.865
+  },
+  "images": [
+   {
+    "nom": "elithis_facade.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "tour_radar_heve": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 5.0,
+   "longueur": 5.0,
+   "hauteur": 41.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -2.524,
+    0.0,
+    -2.5,
+    2.476,
+    41.0,
+    2.5
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Cap de la Hève",
+    "CATLMK": "17",
+    "FUNCTN": "32",
+    "COLOUR": "1,3",
+    "COLPAT": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, tour_radar_heve.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 130 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : Cap de la Hève, tour radar, 139 m, hauteur 40 m, blanc et rouge | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 98,9 m, sommet 140 m | photographie Alamy (Cap de la Hève) photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/tour_radar_heve.glb",
+  "triangles": 130,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.024,
+    0.0
+   ]
+  },
+  "images": [
+   {
+    "nom": "fut.jpg",
+    "pixels": [
+     64,
+     512
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "damier.jpg",
+    "pixels": [
+     256,
+     128
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "toit.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
    }
   ]
  },

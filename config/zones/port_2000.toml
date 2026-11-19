@@ -2755,7 +2755,23 @@ references = [
 "horizon_360_le_havre" = "amer de la ligne d'horizon du Havre : tour Horizon 360°, 42 m au Nord du contour"
 "cma_cgm_le_havre" = "amer de la ligne d'horizon du Havre : siège CMA CGM, 46 m au Nord du contour"
 "docks_vauban" = "amer de la ligne d'horizon du Havre : Docks Vauban, 62 m au Nord du contour"
-
+# Modèles notables vus de l'eau (19/11/2026), hors des deux patchs, au patch de ce maître le plus proche ([[terre.ajouts]]).
+"bains_des_docks_le_havre" = "amer des modèles notables vus de l'eau : Les Bains des Docks, 23 m hors du contour"
+"cci_seine_estuaire_le_havre" = "amer des modèles notables vus de l'eau : Chambre de commerce et d'industrie Seine Estuaire, 6 m hors du contour"
+"docks_oceane" = "amer des modèles notables vus de l'eau : Docks Océane, 61 m hors du contour"
+"ehpad_villa_saint_nicolas" = "amer des modèles notables vus de l'eau : EHPAD Villa Saint-Nicolas, 150 m hors du contour"
+"em_normandie_le_havre" = "amer des modèles notables vus de l'eau : Campus du Havre d'EM Normandie, 35 m hors du contour"
+"gare_le_havre" = "amer des modèles notables vus de l'eau : Gare du Havre, 146 m hors du contour"
+"gymnase_lucien_nollent" = "amer des modèles notables vus de l'eau : Gymnase Lucien Nollent (ancien BCMO), 225 m hors du contour"
+"hangar_81_aux_cotons" = "amer des modèles notables vus de l'eau : Hangar 81, dit hangar aux cotons, 724 m hors du contour"
+"hotel_dubocage_de_bleville" = "amer des modèles notables vus de l'eau : Hôtel Dubocage de Bléville, 84 m hors du contour"
+"immeuble_50_52_rue_dauphine" = "amer des modèles notables vus de l'eau : Immeubles, 50 et 52 rue Dauphine, 77 m hors du contour"
+"immeuble_86_rue_de_bretagne" = "amer des modèles notables vus de l'eau : Immeuble, 86 rue de Bretagne, 46 m hors du contour"
+"immeuble_89_91_rue_dauphine" = "amer des modèles notables vus de l'eau : Immeuble, 89 et 91 rue Dauphine, 51 m hors du contour"
+"immeubles_gradins_paul_vatine" = "amer des modèles notables vus de l'eau : Immeubles à gradins de la pointe Paul Vatine, 22 m hors du contour"
+"novotel_le_havre" = "amer des modèles notables vus de l'eau : Novotel Le Havre Centre Gare, 26 m hors du contour"
+"soget_le_havre" = "amer des modèles notables vus de l'eau : Siège de la SOGET, anciens abattoirs, 104 m hors du contour"
+"tour_elithis_le_havre" = "amer des modèles notables vus de l'eau : Tour Elithis, 375 m hors du contour"
 # Par amer du SHOM, ce que la fiche ajoute (clés : tête de [terre] de le_havre.toml).
 [terre.amers."FR000002653100001"]   # tour radar du bassin Théophile Ducrocq, sans hauteur ni structure au SHOM
 lu = "plan : tour à ondes (radar), sans nom, sur la jetée des bassins aux pétroles"
@@ -2957,6 +2973,254 @@ structure = 19.48
 source = "fiche du modèle docks_vauban : pied 4,44 m NM (médiane du MNT LiDAR HD sous l'emprise) et faîte 23,92 m NM (médiane du MNS LiDAR HD sur la bande du faîte)"
 recoupement = "MNS à 80 m : 24,45 m NM, bâtiment voisin de 24 m au bord Est"
 
+# Modèles notables vus de l'eau (24 modèles faits de zéro le 19/11/2026 par outils/monde_3d/banque_remarquables_neufs.py,
+# banque/remarquables/<nom>.glb et sa fiche <nom>.json ; journal monde_modeles_notables), entrés comme ceux de la
+# ligne d'horizon : au maître du patch où tombe leur origine, sinon, hors des deux patchs, au maître du patch le plus
+# proche ([terre.hors_patch]). Nom : `objet` de la fiche ; position : son origine ; cap : `cap.x3d_cap_vrai_deg` ;
+# date : la production du modèle ; aucune fenêtre de [sources].amers ne les couvre (`relief`). Sommet : plus haute
+# maille du MNS LiDAR HD à 1 m de la zone à moins de `rayon`, rayon le plus petit qui atteint le sommet du modèle à
+# 1 m près (relevé de 5 à 150 m du 19/11/2026, en commentaire) ; sinon `sommet` de la fiche du modèle. Leurs
+# bâtiments de la BD TOPO sortent des deux maîtres ([terre.bati.exclus]).
+# Hangar 21, quai de la Citadelle : sommet 18,66 m NM à 10 m (fiche : 18,60, MNS du modèle 18,66) ; 18,66 au rayon suivant ; à 150 m, 43,76.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hangar 21, quai de la Citadelle"
+modele = "hangar_21_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241150448)"
+date = "2026-11-19"
+cap = 160.1
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Hangar 26, quai de l'Eure : sommet 15,80 m NM à 10 m (fiche : 15,70, MNS du modèle 15,79) ; 15,80 au rayon suivant ; à 150 m, 29,28.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hangar 26, quai de l'Eure"
+modele = "hangar_26_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241150417)"
+date = "2026-11-19"
+cap = 109.4
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Les Bains des Docks : sommet 17,81 m NM à 20 m (fiche : 17,30, MNS du modèle 17,74) ; 17,81 au rayon suivant ; à 150 m, 25,69.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Les Bains des Docks"
+modele = "bains_des_docks_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000220005648)"
+date = "2026-11-19"
+cap = 338.9
+relief = true
+rayon = 20.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 23 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Chambre de commerce et d'industrie Seine Estuaire : sommet 31,18 m NM à 10 m (fiche : 30,66, MNS du modèle 31,00) ; 31,18 au rayon suivant ; à 150 m, 33,46.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Chambre de commerce et d'industrie Seine Estuaire"
+modele = "cci_seine_estuaire_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241137391)"
+date = "2026-11-19"
+cap = 249.3
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 6 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Docks Océane : sommet 22,00 m NM à 10 m (fiche : 21,80, MNS du modèle 22,24) ; 22,00 au rayon suivant ; à 150 m, 31,03.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Docks Océane"
+modele = "docks_oceane"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241136888)"
+date = "2026-11-19"
+cap = 338.7
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 61 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# EHPAD Villa Saint-Nicolas : sommet 19,61 m NM à 10 m (fiche : 19,45, MNS du modèle 19,73) ; 19,61 au rayon suivant ; à 150 m, 34,72.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "EHPAD Villa Saint-Nicolas"
+modele = "ehpad_villa_saint_nicolas"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000220005617)"
+date = "2026-11-19"
+cap = 183.6
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 150 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Campus du Havre d'EM Normandie : sommet 39,73 m NM à 5 m (fiche : 39,30, MNS du modèle 39,68) ; 39,73 au rayon suivant ; à 150 m, 48,26.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Campus du Havre d'EM Normandie"
+modele = "em_normandie_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002223757927, BATIMENT0000002223757928)"
+date = "2026-11-19"
+cap = 159.4
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 35 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Gare du Havre : sommet 24,43 m NM à 15 m (fiche : 24,10, MNS du modèle 24,45) ; 24,43 au rayon suivant ; à 150 m, 39,21.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Gare du Havre"
+modele = "gare_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241156866)"
+date = "2026-11-19"
+cap = 160.8
+relief = true
+rayon = 15.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 146 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Gymnase Lucien Nollent (ancien BCMO) : sommet 17,35 m NM à 5 m (fiche : 17,10, MNS du modèle 17,33) ; 17,35 au rayon suivant ; à 150 m, 35,69.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Gymnase Lucien Nollent (ancien BCMO)"
+modele = "gymnase_lucien_nollent"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241156204)"
+date = "2026-11-19"
+cap = 193.2
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 225 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Hangar 81, dit hangar aux cotons : sommet 14,57 m NM à 15 m (fiche : 14,20, MNS du modèle 14,56) ; 14,57 au rayon suivant ; à 150 m, 21,83.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hangar 81, dit hangar aux cotons"
+modele = "hangar_81_aux_cotons"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000064090852)"
+date = "2026-11-19"
+cap = 157.2
+relief = true
+rayon = 15.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 724 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Hôtel Dubocage de Bléville : sommet 17,88 m NM à 5 m (fiche : 17,40, MNS du modèle 17,79) ; 21,96 au rayon suivant ; à 150 m, 27,86.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hôtel Dubocage de Bléville"
+modele = "hotel_dubocage_de_bleville"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239669143)"
+date = "2026-11-19"
+cap = 199.7
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 84 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Immeubles, 50 et 52 rue Dauphine : sommet 21,34 m NM à 5 m (fiche : 20,90, MNS du modèle 21,32) ; 21,62 au rayon suivant ; à 150 m, 27,86.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeubles, 50 et 52 rue Dauphine"
+modele = "immeuble_50_52_rue_dauphine"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668748)"
+date = "2026-11-19"
+cap = 19.0
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 77 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Immeuble, 86 rue de Bretagne : le MNS donne 18,91 m NM dès 5 m (fiche : 16,80, MNS du modèle 17,02), au toit de l'immeuble
+# voisin (emprise de 46 m², 4 m de rayon) ; 25,72 à 15 m ; à 150 m, 27,86. Sommet de la fiche du modèle, comme les Docks Vauban.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeuble, 86 rue de Bretagne"
+modele = "immeuble_86_rue_de_bretagne"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668646)"
+date = "2026-11-19"
+cap = 109.1
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 46 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+[terre.ajouts.sommet]
+pied = 3.26
+structure = 13.54
+source = "fiche du modèle immeuble_86_rue_de_bretagne : pied 3,26 m NM (médiane du MNT LiDAR HD sous l'emprise) et sommet 16,80 m NM (toit aux médianes du MNS LiDAR HD)"
+recoupement = "MNS du modèle 17,02 m NM (fiche) ; MNS à 5 m : 18,91 m NM, immeuble voisin"
+
+# Immeuble, 89 et 91 rue Dauphine : sommet 22,91 m NM à 5 m (fiche : 22,86, MNS du modèle 22,98) ; 23,15 au rayon suivant ; à 150 m, 27,86.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeuble, 89 et 91 rue Dauphine"
+modele = "immeuble_89_91_rue_dauphine"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668687)"
+date = "2026-11-19"
+cap = 109.8
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 51 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Immeubles à gradins de la pointe Paul Vatine : sommet 48,26 m NM à 30 m (fiche : 47,90, MNS du modèle 48,25) ; 48,26 au rayon suivant ; à 150 m, 48,26.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeubles à gradins de la pointe Paul Vatine"
+modele = "immeubles_gradins_paul_vatine"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002276294418)"
+date = "2026-11-19"
+cap = 160.5
+relief = true
+rayon = 30.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 22 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Novotel Le Havre Centre Gare : sommet 30,18 m NM à 5 m (fiche : 30,16, MNS du modèle 30,16) ; 30,18 au rayon suivant ; à 150 m, 32,00.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Novotel Le Havre Centre Gare"
+modele = "novotel_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241156839)"
+date = "2026-11-19"
+cap = 159.2
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 26 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Siège de la SOGET, anciens abattoirs : sommet 16,51 m NM à 5 m (fiche : 16,40, MNS du modèle 16,52) ; 16,53 au rayon suivant ; à 150 m, 25,14.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Siège de la SOGET, anciens abattoirs"
+modele = "soget_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241156142, BATIMENT0000000241156145, BATIMENT0000000241156147)"
+date = "2026-11-19"
+cap = 196.2
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 104 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Tour Elithis : sommet 53,05 m NM à 5 m (fiche : 52,95, MNS du modèle 52,95) ; 53,05 au rayon suivant ; à 150 m, 53,05.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Tour Elithis"
+modele = "tour_elithis_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002493739025)"
+date = "2026-11-19"
+cap = 184.1
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 375 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
 # Modèles positionnés du rectangle qui ne sont le modèle d'aucun objet de ce maître, et pourquoi.
 [terre.non_repris]
 catene_de_containers = "dans le patch de le_havre : modèle d'un objet de son maître"
@@ -2974,7 +3238,13 @@ vigie_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître"
 poste_de_tete_port_2000 = "décor (ETDEL, LISTE_AMERS.md § 4 : « de la déco juste ») : place supposée par sa fiche, le MNS LiDAR HD à 1 m ne voit rien de plus de 2 m à 15 m de son point ; étape 10"
 muma_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître (amer du maître du Havre depuis son édition 4)"
 cathedrale_notre_dame_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître (ligne d'horizon, 18/11/2026)"
-
+# Modèles notables vus de l'eau (19/11/2026) : modèles d'objets du maître voisin ([[terre.ajouts]] de sa fiche).
+immeuble_gradins_digue_nord = "dans le patch de le_havre : modèle d'un objet de son maître"
+museum_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître"
+hotel_de_brocques = "hors des deux patchs, à 22 m de celui de le_havre : modèle d'un objet de son maître ([terre.hors_patch])"
+hotel_homberg_le_havre = "hors des deux patchs, à 22 m de celui de le_havre : modèle d'un objet de son maître ([terre.hors_patch])"
+ilot_v40_v41_le_havre = "hors des deux patchs, à 107 m de celui de le_havre : modèle d'un objet de son maître ([terre.hors_patch])"
+tour_alta_le_havre = "hors des deux patchs, à 18 m de celui de le_havre : modèle d'un objet de son maître ([terre.hors_patch])"
 # Port. Grue : OSM man_made=crane, seul nœud du patch. Ponts : aucune voie d'OSM (man_made=bridge) sur l'eau du patch ;
 # la BD TOPO y porte deux tronçons de route hors sol, sur le sas Quinette de Rochemont, entrés à leur tronçon élargi de
 # sa chaussée (`bdtopo`). Ponts des ports mobiles, dessinés ouverts, sans hauteur libre (ordre d'ETDEL du 13/11/2026) ;
@@ -3091,8 +3361,6 @@ darse = [604500, 467800, 610000, 469800, 1.2]     # CIM, Port 2000
 "BATIMENT0000000241150246" = "annexe des silos : déjà dans le modèle silos_le_havre"
 "BATIMENT0000000241150247" = "annexe des silos : déjà dans le modèle silos_le_havre"
 "BATIMENT0000002000407621" = "École nationale supérieure maritime (PDM-BUISGL-15518) : déjà dans le modèle ensm_le_havre"
-"BATIMENT0000000241150462" = "PDM-BUISGL-10477 (7,4 m²) : faîtage à 3,90 m NM sous le sol du monde de l'édition 4 (4,35 m NM sur le quai, sous la dalle du terrain 3D, generer.sol), non construit ; la règle de l'outil (MNT maître aux nœuds, au plus bas le long des murs) le garde, le MNT neuf de 5 m ayant des mailles d'eau (−6,89 m) sur son flanc ; décision de l'agent du maître du 18/11/2026"
-"BATIMENT0000000241156168" = "PDM-BUISGL-12658 (26,5 m², hauteur prise au MNS) : faîtage à 3,63 m NM sous le sol du monde de l'édition 4 (MNT maître à 3,68 m NM au point, mesure de outils/monde_3d/monde.py du 19/11/2026), non construit ; la règle de l'outil (le plus bas du terrain le long des murs) le garde ; même motif que PDM-BUISGL-10477 ; décision de l'agent du maître du 19/11/2026"
 # MuMa et immeubles Perret du front de mer ouest : leurs bâtiments de la BD TOPO sont aussi au maître du Havre, qui les exclut pour le modèle.
 "BATIMENT0000000239663944" = "aile basse du MuMa (PDM-BUISGL-0163) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
 "BATIMENT0000000239663953" = "sculpture « Le Signal » du MuMa (PDM-BUISGL-0169) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
@@ -3118,12 +3386,46 @@ darse = [604500, 467800, 610000, 469800, 1.2]     # CIM, Port 2000
 "BATIMENT0000000241138347" = "Docks Vauban (PDM-BUISGL-9123) : déjà dans le modèle docks_vauban"
 "BATIMENT0000000239669060" = "tour de la cathédrale Notre-Dame (PDM-BUISGL-2595) : déjà dans le modèle cathedrale_notre_dame_le_havre, objet du maître du Havre"
 "BATIMENT0000000239669061" = "nef de la cathédrale Notre-Dame (PDM-BUISGL-2596) : déjà dans le modèle cathedrale_notre_dame_le_havre, objet du maître du Havre"
+# Modèles notables vus de l'eau (19/11/2026) : `bdtopo_remplaces` de la fiche de chaque modèle, présents à ce maître ;
+# emprise des toits de chaque modèle posée : couverts de 71 à 100 %, et quatre autres de 1 à 5 % (voisins de l'hôtel
+# Homberg, gardés : sous le seuil de 20 % des exclusions).
+"BATIMENT0000002221718463" = "Immeuble à gradins de la digue Nord (Le Havre) (PDM-BUISGL-15555) : déjà dans le modèle immeuble_gradins_digue_nord, objet du maître de le_havre"
+"BATIMENT0000000239668943" = "Muséum d'histoire naturelle du Havre (PDM-BUISGL-2487) : déjà dans le modèle museum_le_havre, objet du maître de le_havre"
+"BATIMENT0000000239669121" = "Hôtel de Brocques (PDM-BUISGL-2649) : déjà dans le modèle hotel_de_brocques, objet du maître de le_havre"
+"BATIMENT0000000239668668" = "Hôtel Homberg, ancienne infirmerie Saint-Louis (PDM-BUISGL-2219) : déjà dans le modèle hotel_homberg_le_havre, objet du maître de le_havre"
+"BATIMENT0000000239670509" = "Barre de l'îlot V40-V41 (ISAI) (PDM-BUISGL-3933) : déjà dans le modèle ilot_v40_v41_le_havre, objet du maître de le_havre"
+"BATIMENT0000002336032883" = "Tour Alta (PDM-BUISGL-15698) : déjà dans le modèle tour_alta_le_havre, objet du maître de le_havre"
+"BATIMENT0000000241150448" = "Hangar 21, quai de la Citadelle (PDM-BUISGL-10467) : déjà dans le modèle hangar_21_le_havre"
+"BATIMENT0000000241150417" = "Hangar 26, quai de l'Eure (PDM-BUISGL-10445) : déjà dans le modèle hangar_26_le_havre"
+"BATIMENT0000000220005648" = "Les Bains des Docks (PDM-BUISGL-0054) : déjà dans le modèle bains_des_docks_le_havre"
+"BATIMENT0000000241137391" = "Chambre de commerce et d'industrie Seine Estuaire (PDM-BUISGL-8547) : déjà dans le modèle cci_seine_estuaire_le_havre"
+"BATIMENT0000000241136888" = "Docks Océane (PDM-BUISGL-8176) : déjà dans le modèle docks_oceane"
+"BATIMENT0000000220005617" = "EHPAD Villa Saint-Nicolas (PDM-BUISGL-0046) : déjà dans le modèle ehpad_villa_saint_nicolas"
+"BATIMENT0000002223757927" = "Campus du Havre d'EM Normandie (PDM-BUISGL-15636) : déjà dans le modèle em_normandie_le_havre"
+"BATIMENT0000002223757928" = "Campus du Havre d'EM Normandie (PDM-BUISGL-15637) : déjà dans le modèle em_normandie_le_havre"
+"BATIMENT0000000241156866" = "Gare du Havre (PDM-BUISGL-13198) : déjà dans le modèle gare_le_havre"
+"BATIMENT0000000241156204" = "Gymnase Lucien Nollent (ancien BCMO) (PDM-BUISGL-12687) : déjà dans le modèle gymnase_lucien_nollent"
+"BATIMENT0000000064090852" = "Hangar 81, dit hangar aux cotons (PDM-BUISGL-0022) : déjà dans le modèle hangar_81_aux_cotons"
+"BATIMENT0000000239669143" = "Hôtel Dubocage de Bléville (PDM-BUISGL-2668) : déjà dans le modèle hotel_dubocage_de_bleville"
+"BATIMENT0000000239668748" = "Immeubles, 50 et 52 rue Dauphine (PDM-BUISGL-2299) : déjà dans le modèle immeuble_50_52_rue_dauphine"
+"BATIMENT0000000239668646" = "Immeuble, 86 rue de Bretagne (PDM-BUISGL-2197) : déjà dans le modèle immeuble_86_rue_de_bretagne"
+"BATIMENT0000000239668687" = "Immeuble, 89 et 91 rue Dauphine (PDM-BUISGL-2238) : déjà dans le modèle immeuble_89_91_rue_dauphine"
+"BATIMENT0000002276294418" = "Immeubles à gradins de la pointe Paul Vatine (PDM-BUISGL-15645) : déjà dans le modèle immeubles_gradins_paul_vatine"
+"BATIMENT0000000241156839" = "Novotel Le Havre Centre Gare (PDM-BUISGL-13185) : déjà dans le modèle novotel_le_havre"
+"BATIMENT0000000241156142" = "Siège de la SOGET, anciens abattoirs (PDM-BUISGL-12635) : déjà dans le modèle soget_le_havre"
+"BATIMENT0000000241156145" = "Siège de la SOGET, anciens abattoirs (PDM-BUISGL-12638) : déjà dans le modèle soget_le_havre"
+"BATIMENT0000000241156147" = "Siège de la SOGET, anciens abattoirs (PDM-BUISGL-12640) : déjà dans le modèle soget_le_havre"
+"BATIMENT0000002493739025" = "Tour Elithis (PDM-BUISGL-15862) : déjà dans le modèle tour_elithis_le_havre"
+
+# Parements nommés par une source, « brique_apparente » (bati.py, décision de l'orchestrateur du 19/11/2026 ; clés : tête
+# de [terre.bati.parements] de le_havre.toml). Vide tant qu'aucune source ne nomme un bâtiment ; OSM
+# building:material=brick ([habillage].osm) est lu par l'outil.
+[terre.bati.parements]
 
 # Hauteurs mesurées à la place de celles de la BD TOPO (règle des deux MNS, le_havre.toml [terre.bati.hauteurs]).
-# Les quatorze du pilote (mesures du 13/11/2026, LiDAR HD à 1 m et MNS à 2 m), mêmes bâtiments.
+# Douze des quatorze du pilote (mesures du 13/11/2026, LiDAR HD à 1 m et MNS à 2 m), mêmes bâtiments ; les deux autres
+# sont retirés comme au pilote (l'outil les reprend au LiDAR HD à 0,5 m près).
 [terre.bati.hauteurs]
-"BATIMENT0000000064078488" = { egout = 14.38, faitage = 14.38, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 14,38 m NM ; MNS IGN à 2 m : 14,32 m NM" }
-"BATIMENT0000000239664505" = { egout = 9.04, faitage = 9.04, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 9,04 m NM ; MNS IGN à 2 m : 9,32 m NM" }
 "BATIMENT0000000239665190" = { egout = 8.03, faitage = 8.03, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 8,03 m NM ; MNS IGN à 2 m : 7,70 m NM" }
 "BATIMENT0000000239665545" = { egout = 12.94, faitage = 12.94, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 12,94 m NM ; MNS IGN à 2 m : 12,45 m NM" }
 "BATIMENT0000000239668837" = { egout = 18.99, faitage = 18.99, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 18,99 m NM ; MNS IGN à 2 m : 21,49 m NM" }

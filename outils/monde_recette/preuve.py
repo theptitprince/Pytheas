@@ -5,6 +5,7 @@ monde intact ne donne pas (docs/30_monde.md, § 7.10.1) :
 
     python -m outils.monde_recette.preuve --zone le_havre      # code de sortie 0 (tous détectés) ou 1
     python -m outils.monde_recette.preuve --monde              # le monde en pyramide, build/monde/ ; 0 ou 1
+    python -m outils.monde_recette.preuve --monde --racine <monde> --bati   # un monde partiel : les défauts du bâti seuls
 
 Au moins un défaut par contrôle de la recette. La cellule et les dérivés ne sont pas copiés : c'est le maître de la
 copie qui s'en écarte. Un défaut sans objet dans la zone (pas de ponton, pas de pont) est dit et ne compte pas.
@@ -19,6 +20,7 @@ import json
 import re
 import shutil
 import sqlite3
+import struct
 import sys
 import tempfile
 import tomllib
@@ -204,6 +206,127 @@ def defauts(zone: str):
     )
 
 
+def glb_extras(octets, entrees: dict, cle: str = "abaisse") -> bytes:
+    """Le .glb de bâti `octets`, `entrees` ajoutées à `extras.<cle>` de son nœud « corps » (bloc JSON réécrit)."""
+    taille = struct.unpack_from("<I", octets, 12)[0]
+    doc, noeud = recette.noeud_corps(octets)
+    noeud.setdefault("extras", {}).setdefault(cle, {}).update(entrees)
+    texte = json.dumps(doc, separators=(",", ":")).encode()
+    texte += b" " * (-len(texte) % 4)
+    reste = bytes(octets[20 + taille:])
+    return bytes(octets[:8]) + struct.pack("<II", 20 + len(texte) + len(reste), len(texte)) + b"JSON" + texte + reste
+
+
+def defauts_bati(racine: Path, fiche_monde: dict, fiches: dict, index: dict, objets: dict):
+    """Défauts du faîtage et de la pente du bâti collé, sur des bâtiments que le monde porte tels quels (un bâtiment
+    déjà inscrit à `abaisse` est laissé) : (défaut, contrôle, mot, injection) comme defauts_monde."""
+    niveaux = json.loads((racine / "monde.json").read_text(encoding="utf-8"))["niveaux"]
+    maitre_de = {o["id_monde"]: m for m in objets for o in objets[m] if o["couche"] in recette.BATI}
+    batiments = {o["id_monde"]: o for m in objets for o in objets[m] if o["couche"] in recette.BATI}
+    ids = list(batiments)
+    arbre = shapely.STRtree([batiments[i]["geom"] for i in ids])
+    inscrits, pris = recette.abaisses_du_monde(racine), set()
+
+    def sommets(octets, p):   # {matériau: vue (n, 3) du nœud « corps »} ; plan (Est, Nord) et cote de chaque vue
+        doc, _ = recette.noeud_corps(octets)
+        vues = {m["name"]: recette.lire_glb(octets, matiere=m["name"]).get("corps") for m in doc["materials"]}
+        return {n: v for n, v in vues.items() if v is not None}
+
+    def au_faite(vues, p, b, haut):   # masques, par matériau, des sommets du bâtiment b à la cote `haut`
+        masques = {}
+        for n, v in vues.items():
+            plan = shapely.points(v[:, 0] + p["x"], -v[:, 2] + p["y"])
+            masques[n] = shapely.dwithin(plan, b["geom"], 0.01) & (np.abs(v[:, 1] - haut) < 0.01)
+        return masques
+
+    def candidats():
+        for nom, p in sorted(index["placements"].items()):
+            if p["modele"] != "bati" or not (racine / p["fichier"]).is_file():
+                continue
+            octets = bytearray((racine / p["fichier"]).read_bytes())
+            vues = sommets(octets, p)
+            tous = np.concatenate([v for v in vues.values()])
+            plan = shapely.points(tous[:, 0] + p["x"], -tous[:, 2] + p["y"])
+            for k in np.argsort(-tous[:, 1]):   # du plus haut au plus bas : le premier sommet d'un bâtiment est son faîte
+                for i in [ids[j] for j in arbre.query(plan[k], predicate="within")]:
+                    b = batiments[i]
+                    voulu = b["HEIGHT"] + fiches[maitre_de[i]].get("niveaux", niveaux)["pm95"]
+                    if i in inscrits or i in pris or not abs(tous[k, 1] - voulu) < recette.TOL:
+                        continue
+                    pris.add(i)
+                    yield nom, p, i, b, float(tous[k, 1])
+                    break
+                if len(pris) >= 40:
+                    return
+
+    def modifier(nom, p, i, b, haut, abaisse=0.0, inscription=None, lever=0.0):
+        """Injection : le faîte du bâtiment i baissé de `abaisse` (inscrit à `inscription` s'il y en a une), ou ses
+        sommets hors de l'emprise réduite de 0,3 m levés de `lever`."""
+        def injecter(copie):
+            chemin = copie / p["fichier"]
+            octets = bytearray(chemin.read_bytes())
+            vues = sommets(octets, p)
+            for n, masque in au_faite(vues, p, b, haut).items():
+                if lever:
+                    plan = shapely.points(vues[n][:, 0] + p["x"], -vues[n][:, 2] + p["y"])
+                    masque &= shapely.distance(plan, b["geom"].exterior) > 0.3
+                vues[n][masque, 1] += lever - abaisse
+            chemin.write_bytes(glb_extras(octets, {i: inscription}) if inscription else bytes(octets))
+        return injecter
+
+    liste = list(candidats())
+    interieurs = []
+    for c in liste:
+        octets = bytearray((racine / c[1]["fichier"]).read_bytes())
+        avant = recette.pentes_toits(octets)[1]
+        vues = sommets(octets, c[1])
+        for n, masque in au_faite(vues, c[1], c[3], c[4]).items():
+            plan = shapely.points(vues[n][:, 0] + c[1]["x"], -vues[n][:, 2] + c[1]["y"])
+            vues[n][masque & (shapely.distance(plan, c[3]["geom"].exterior) > 0.3), 1] += 30.0
+        if recette.pentes_toits(octets)[1] > avant:
+            interieurs.append(c)
+    defauts = []
+    abaissable = [c for c in liste if c not in interieurs[:1]]
+    if abaissable:
+        c = abaissable[0]
+        defauts.append(("faîtage construit abaissé de 50 cm sans inscription à `abaisse`",
+                        f"{maitre_de[c[2]]} : Bâti collé", c[2], modifier(*c, abaisse=0.5)))
+    if len(abaissable) > 1:
+        c = abaissable[1]
+        defauts.append(("faîtage abaissé de 50 cm, inscrit à `abaisse` pour 80 cm",
+                        f"{maitre_de[c[2]]} : Bâti collé", c[2], modifier(
+                            *c, abaisse=0.5, inscription={"m": 0.8, "motif": recette.MOTIF_ABAISSE})))
+    if len(abaissable) > 2:
+        c = abaissable[2]
+        defauts.append(("faîtage abaissé de 50 cm, inscrit à `abaisse` avec un autre motif",
+                        f"{maitre_de[c[2]]} : Bâti collé", c[2], modifier(
+                            *c, abaisse=0.5, inscription={"m": 0.5, "motif": "autre"})))
+    def poser(nom, p, i, b, haut, base, hauteur, motif=recette.MOTIF_POSE):
+        """Injection : le bâtiment i, construit tel quel, inscrit à `pose_sol` (base, hauteur, motif)."""
+        def injecter(copie):
+            chemin = copie / p["fichier"]
+            chemin.write_bytes(glb_extras(chemin.read_bytes(), {i: {"base": base, "hauteur": hauteur, "motif": motif}},
+                                          "pose_sol"))
+        return injecter
+
+    # Le monde n'est pas encore produit avec `pose_sol` : les deux défauts inscrivent un bâtiment que le monde porte
+    # tel quel (faîtage au-dessus du sol, donc inscription abusive), sommet construit `haut`.
+    ordinaires = [c for c in liste if c not in abaissable[:3]]
+    if ordinaires:
+        c = ordinaires[0]
+        defauts.append(("`pose_sol` inscrit sur un bâtiment dont le faîtage est au-dessus du sol",
+                        f"{maitre_de[c[2]]} : Bâti collé", "abusive", poser(*c, base=c[4] - 5.0, hauteur=5.0)))
+    if len(ordinaires) > 1:
+        c = ordinaires[1]
+        defauts.append(("hauteur posée faussée de 1 m dans `pose_sol`",
+                        f"{maitre_de[c[2]]} : Bâti collé", "hauteur posée :", poser(*c, base=c[4] - 5.0, hauteur=6.0)))
+    if interieurs:
+        c = interieurs[0]
+        defauts.append(("faîte d'un bâtiment à pans levé : un pan à plus de 60°", "monde : Bâti collé et mobilier",
+                        c[1]["fichier"].split("/")[-1].removesuffix(".glb"), modifier(*c, lever=30.0)))
+    return tuple(defauts)
+
+
 def defauts_monde(racine: Path):
     """(défaut, contrôle qui doit le relever (« <maître ou monde> : <début du nom> »), mot que l'écart doit contenir,
     injection dans la copie du monde)."""
@@ -365,6 +488,11 @@ def defauts_monde(racine: Path):
                              lambda b: b["objets"][bouee].update(x=balisage[bouee]["x"] + DECALAGE))),
         ("ouvrage déplacé de 10 cm dans ouvrages.glb", f"{maitre(noeud)} : Concordance maître ↔ ouvrages.glb", noeud,
          deplacer_noeud),
+        # foyer admis à 5 cm au-dessus du sommet de son modèle (FOYERS_ADMIS) : relevé de 20 cm, il est refusé
+        *(("foyer admis relevé de 20 cm dans balisage.json", f"{maitre(admis)} : Cotes", "au-dessus de",
+           lambda c, admis=admis: retoucher(c / "balisage.json", lambda b: b["objets"][admis]["feu"].update(
+               cote_foyer=balisage[admis]["feu"]["cote_foyer"] + 0.20)))
+          for admis in recette.FOYERS_ADMIS if admis in balisage),
         ("doublon écarté réintroduit dans balisage.json", "monde : Rien ne se crée deux fois", ecarte,
          lambda c: retoucher(c / "balisage.json", lambda b: b["objets"].__setitem__(ecarte, b["objets"][garde]))),
         ("maille de 13 relevée de 10 cm", "monde : Fonds du monde", f"tuile 13/{treize['x']}/{treize['y']}",
@@ -381,16 +509,24 @@ def defauts_monde(racine: Path):
         ("bâti collé d'une tuile déplacé de 10 cm dans l'index", "monde : Bâti collé", bati,
          lambda c: retoucher(index_json(c), lambda p: p["placements"][bati].update(
              x=p["placements"][bati]["x"] + DECALAGE))),
-    )
+    ) + defauts_bati(racine, fiche_monde, fiches, index, objets)
 
 
-def prouver_monde() -> int:
-    """Recette du monde intact, puis d'une copie qui porte tous les défauts : chacun doit être relevé."""
-    intact = recette.controler_monde()
+def prouver_monde(racine: Path = BUILD / "monde", seulement_bati: bool = False) -> int:
+    """Recette du monde intact, puis d'une copie qui porte tous les défauts : chacun doit être relevé. `seulement_bati` :
+    ceux du faîtage et de la pente du bâti seuls (un monde partiel n'a pas de quoi porter les autres)."""
+    intact = recette.controler_monde(racine)
     connus = {(f"{qui} : {n}", a) for qui, res in intact["resultats"].items() for n, _, _, an, *_ in res for a in an}
-    liste = defauts_monde(BUILD / "monde")
+    if seulement_bati:
+        fiche_monde = tomllib.loads((CONFIG / "monde.toml").read_text(encoding="utf-8"))
+        fiches = {m: tomllib.loads((CONFIG / "zones" / f"{m}.toml").read_text(encoding="utf-8"))
+                  for m in fiche_monde["maitres"]}
+        liste = defauts_bati(racine, fiche_monde, fiches, json.loads((racine / "tuiles" / "index.json").read_text(
+            encoding="utf-8")), intact["objets"])
+    else:
+        liste = defauts_monde(racine)
     with tempfile.TemporaryDirectory() as dossier:
-        copie = Path(shutil.copytree(BUILD / "monde", Path(dossier) / "monde"))
+        copie = Path(shutil.copytree(racine, Path(dossier) / "monde"))
         for _, _, _, injecter in liste:
             injecter(copie)
         bilan = recette.controler_monde(copie)
@@ -413,9 +549,11 @@ if __name__ == "__main__":
     choix = arguments.add_mutually_exclusive_group(required=True)
     choix.add_argument("--zone")
     choix.add_argument("--monde", action="store_true")
+    arguments.add_argument("--racine", type=Path, default=BUILD / "monde", help="avec --monde : le monde à contrôler")
+    arguments.add_argument("--bati", action="store_true", help="avec --monde : les défauts du bâti seuls")
     lus = arguments.parse_args()
     if lus.monde:
-        sys.exit(prouver_monde())
+        sys.exit(prouver_monde(lus.racine, lus.bati))
     zone = lus.zone
     intact = {(nom, a) for nom, _, _, anomalies, *_ in recette.controler(zone) for a in anomalies}
     manques, prouves = 0, set()

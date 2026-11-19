@@ -42,9 +42,9 @@
   "hauteurs": [
    {
     "volume": "tour",
-    "toit_modele_nm": 29.71,
+    "toit_modele_nm": 30.79,
     "mns_nm": 29.89,
-    "ecart_m": 0.27,
+    "ecart_m": -0.5,
     "mailles": 91
    }
   ]
@@ -54,6 +54,6 @@
   "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
   "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
   "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
-  "façades : images dessinées, d'après OSM way/74741639 (tour) ; aspect non décrit par les sources lues (ESTIME)"
+  "façades : images dessinées, d'après OSM way/74741639 (tour) ; Google Earth, regardé seulement (19/11/2026) (ESTIME)"
  ]
 }

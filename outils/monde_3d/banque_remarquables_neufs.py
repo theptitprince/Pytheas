@@ -9,7 +9,11 @@ dossier de captures de son modèle (monde_muma_ensm, monde_modeles_horizon).
 - muma_le_havre : musée d'art moderne André Malraux, boulevard Clemenceau, à l'entrée du port ;
 - ensm_le_havre : École nationale supérieure maritime, 10 quai Frissard ;
 - ligne d'horizon (18/11/2026) : tour Horizon 360°, siège CMA CGM, siège d'Haropa Port, Docks Vauban, cathédrale
-  Notre-Dame, Cloche des Dockers, terminal croisières, usine Siemens Gamesa (blocs, plus bas).
+  Notre-Dame, Cloche des Dockers, terminal croisières, usine Siemens Gamesa (blocs, plus bas) ;
+- bâtiments notables vus de l'eau (19/11/2026) : immeuble à gradins de la digue Nord ; CCI Seine Estuaire, Novotel,
+  Docks Océane, hôtel Homberg, gare, tour Elithis, Bains des Docks, muséum (planches dans monde_modeles_notables).
+  Lot 3 : tour Alta, campus EM Normandie, immeubles à gradins de la pointe Paul Vatine, hangars 21 et 26 ; reprises de
+  la Cloche des Dockers (dôme), des façades de CMA CGM et de Siemens Gamesa, de la teinte du terminal croisières.
 
 Chaque modèle est fait de volumes simples tirés des emprises de la BD TOPO (bâtiment, cleabs ci-dessous), montés aux
 cotes écrites ici, chacune avec sa source : hauteurs du MNS du LiDAR HD, sol du MNT du LiDAR HD, ramenés au niveau moyen
@@ -428,6 +432,27 @@ def cone(centre, rayon: float, bas: float, haut: float, cotes: int = 8) -> tuple
             np.arange(3 * cotes).reshape(-1, 3))
 
 
+def dome(centre, rayon: float, bas: float, haut: float, cotes: int = 8, anneaux: int = 4) -> tuple:
+    """Dôme à `cotes` pans et `anneaux` rangs (quart d'ellipse : rayon au bas, pointe en haut) : maillage à faces
+    planes, cotes m NM, normales vers le dehors."""
+    angles = np.radians(np.arange(cotes) * 360.0 / cotes + 180.0 / cotes)
+    t = np.radians(np.linspace(0.0, 90.0, anneaux + 1))
+    rangs = [np.column_stack([centre[0] + rayon * np.cos(a) * np.cos(angles), centre[1] + rayon * np.cos(a)
+                              * np.sin(angles), np.full(cotes, bas + (haut - bas) * np.sin(a))]) for a in t[:-1]]
+    pointe = np.array([centre[0], centre[1], haut])
+    tris = []
+    for b, c in zip(rangs[:-1], rangs[1:]):
+        for i in range(cotes):
+            j = (i + 1) % cotes
+            tris += [[b[i], b[j], c[j]], [b[i], c[j], c[i]]]
+    tris += [[rangs[-1][i], rangs[-1][(i + 1) % cotes], pointe] for i in range(cotes)]
+    tris = np.array(tris)
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    return (tris.reshape(-1, 3), np.repeat(n, 3, axis=0), np.zeros((3 * len(tris), 2)),
+            np.arange(3 * len(tris)).reshape(-1, 3))
+
+
 def peindre(spec: dict, w: int, h: int) -> Image.Image:
     """Façade dessinée d'après un motif (FACADES[nom]["motif"]) : fond, `rangs` étages par image, `baies` baies par
     rang (largeur, hauteur, haut : fractions de la cellule ; `arc` : cintrées), `bandes` (haut, bas en fraction du
@@ -452,6 +477,8 @@ def peindre(spec: dict, w: int, h: int) -> Image.Image:
     for i in range(nombre):
         x = round(w * i / nombre)
         trait.rectangle((x, 0, x + 1, h - 1), fill=couleur)
+    if "tete" in spec:   # bandeau en tête de l'image (fraction de la hauteur, couleur)
+        trait.rectangle((0, 0, w - 1, round(spec["tete"][0] * h) - 1), fill=spec["tete"][1])
     return image
 
 
@@ -460,7 +487,6 @@ def peindre(spec: dict, w: int, h: int) -> Image.Image:
 ALU_SOMBRE, ENDUIT, BETON = (62, 64, 68), (214, 210, 200), (176, 174, 168)
 VITRE, VITRE_BLEUE, MONTANT_CLAIR = (70, 84, 94), (64, 90, 108), (196, 200, 202)
 BRIQUE, BRIQUE_JOINT, PIERRE_CAEN, PIERRE_VERNON = (148, 82, 62), (186, 160, 140), (190, 172, 140), (214, 210, 198)
-BARDAGE, BARDAGE_JOINT = (206, 208, 206), (172, 176, 176)
 FACADES |= {
     # Horizon 360° : « habillage de panneaux d'aluminium sombre » sur une ossature de béton, 18 niveaux (CTBUH) ;
     # baies d'étage de 3 m ; socle d'enduit clair.
@@ -470,10 +496,14 @@ FACADES |= {
     "horizon_socle": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 6.0, "motif": {
         "fond": ENDUIT, "rangs": 2, "baies": 2, "baie": (0.55, 0.55, 0.2), "vitre": VITRE,
         "bandes": [(0.0, 0.05, BETON)]}},
-    # CMA CGM, ancien siège de Delmas (OSM way/69986143 : 1998, 5 niveaux, toit plat) : bureaux en mur-rideau, ESTIME.
-    "cma_rideau": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 7.6, "motif": {
-        "fond": VITRE_BLEUE, "rangs": 2, "montants": (4, MONTANT_CLAIR),
-        "bandes": [(0.0, 0.16, MONTANT_CLAIR)]}},
+    # CMA CGM, ancien siège de Delmas (OSM way/69986143 : 1998, 5 niveaux, toit plat). Passe Google Earth des bassins
+    # (19/11/2026, regardé seulement) : façades blanches à fenêtres percées, bandeau sombre en tête, bout Ouest courbe en
+    # verre sombre (pris droit). ESTIME : une image sur toute la hauteur du mur, cinq rangs de fenêtres.
+    "cma_facade": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": None, "motif": {
+        "fond": (230, 230, 226), "rangs": 5, "baies": 3, "baie": (0.6, 0.45, 0.3), "vitre": VITRE,
+        "tete": (0.07, (58, 60, 64))}},
+    "cma_verre": {"pixels": (64, 128), "travee_m": 6.0, "etage_m": None, "motif": {
+        "fond": (44, 52, 60), "montants": (2, (70, 76, 82)), "tete": (0.07, (58, 60, 64))}},
     # Haropa Port (OSM way/69985787, « Haropa Port | Le Havre », 38 m) : tour de bureaux et aile basse, ESTIME.
     "haropa_tour": {"pixels": (128, 128), "travee_m": 7.2, "etage_m": 7.2, "motif": {
         "fond": VITRE, "rangs": 2, "montants": (4, BETON), "bandes": [(0.0, 0.22, BETON)]}},
@@ -493,13 +523,22 @@ FACADES |= {
         "fond": PIERRE_VERNON, "baies": 2, "baie": (0.25, 0.22, 0.12), "vitre": (60, 62, 70), "arc": True,
         "bandes": [(0.0, 0.04, (190, 188, 178)), (0.42, 0.45, (190, 188, 178))]}},
     # Hangars de la pointe de Floride, terminal croisières (OSM way/69735977 « warehouse », way/202013122 « Cruise
-    # Terminal ») et usine Siemens Gamesa (OSM way/1189616297 « hangar ») : bardage nervuré clair, ESTIME.
+    # Terminal ») : bardage nervuré blanc (passe Google Earth du front de mer, 19/11/2026 : « façade et toit blancs »,
+    # regardé seulement), ESTIME ; aussi les hangars 21 et 26 (lot 3, blancs à Google Earth).
     "hangar_bardage": {"pixels": (128, 64), "travee_m": 8.0, "etage_m": None, "motif": {
-        "fond": BARDAGE, "montants": (16, BARDAGE_JOINT), "bandes": [(0.0, 0.05, (150, 154, 156)),
-                                                                    (0.88, 1.0, (160, 162, 160))]}},
+        "fond": (234, 235, 232), "montants": (16, (212, 214, 212)), "bandes": [(0.0, 0.05, (190, 192, 192)),
+                                                                              (0.88, 1.0, (200, 202, 200))]}},
+    # Usine Siemens Gamesa (OSM way/1189616297 « hangar ») : bardage nervuré anthracite presque noir (passe Google Earth
+    # des bassins, 19/11/2026, regardé seulement), ESTIME ; travée plus large (le hangar est haut).
+    "siemens_bardage": {"pixels": (128, 64), "travee_m": 12.0, "etage_m": None, "motif": {
+        "fond": (50, 52, 56), "montants": (16, (66, 68, 72)), "bandes": [(0.0, 0.05, (84, 86, 90)),
+                                                                        (0.88, 1.0, (40, 42, 46))]}},
 }
-# Usine Siemens Gamesa : même bardage, image propre (le hangar est haut ; travée plus large).
-FACADES["siemens_bardage"] = {**FACADES["hangar_bardage"], "travee_m": 12.0}
+# Immeuble à gradins de la digue Nord : un étage de 3 m par rang (MNS : 21,7 m du pied au toit de 27 m pour 6 niveaux
+# d'OSM et le rez-de-chaussée), bandeau blanc continu de garde-corps sur 40 % du rang, bande vitrée sombre. ESTIME :
+# aspect regardé dans Google Earth, rien d'enregistré ni de décalqué.
+FACADES["gradins_facade"] = {"pixels": (64, 64), "travee_m": 6.0, "etage_m": 6.0, "motif": {
+    "fond": VITRE, "rangs": 2, "bandes": [(0.0, 0.4, (236, 236, 232))]}}
 
 
 def blocs(bd: dict, releve: float, principale, definitions: list, emprise=None) -> tuple[list, list, tuple]:
@@ -581,11 +620,18 @@ def modele_blocs(bd: dict, titre: str, releve: float, principale, definitions: l
 # et une rive Nord à 25 m, un édicule de toit. Façade principale au Sud, sur le bassin (eau à 83 m au 165°).
 CMA = {"BATIMENT0000000064079350": "8_14"}
 CMA_PIED = 4.57           # MNT, médiane sous l'emprise
+
+
+def cma_mur(releve: float) -> str:
+    """Bout Ouest en verre sombre (pans tournés à moins de 45° du 270 grille), façades blanches ailleurs (passe)."""
+    return "cma_verre" if abs((releve - 270.0 + 180.0) % 360.0 - 180.0) < 45.0 else "cma_facade"
+
+
 CMA_BLOCS = [             # toits : MNS, médianes ; la cour couverte (14,6 m) est un trou de l'emprise de la BD TOPO
-    ("edicule", (-52.0, -49.0, -3.0, 0.0), 30.80, "cma_rideau", "cma_toit"),   # MNS, maximum (sommet)
-    ("bout_est", (-3.0, 20.0, -20.0, 30.0), 24.61, "cma_rideau", "cma_toit"),
-    ("rive_nord", (-80.0, -3.0, -20.0, -10.0), 24.75, "cma_rideau", "cma_toit"),
-    ("corps", (-80.0, -3.0, -10.0, 30.0), 28.17, "cma_rideau", "cma_toit"),
+    ("edicule", (-52.0, -49.0, -3.0, 0.0), 30.80, cma_mur, "cma_toit"),   # MNS, maximum (sommet)
+    ("bout_est", (-3.0, 20.0, -20.0, 30.0), 24.61, cma_mur, "cma_toit"),
+    ("rive_nord", (-80.0, -3.0, -20.0, -10.0), 24.75, cma_mur, "cma_toit"),
+    ("corps", (-80.0, -3.0, -10.0, 30.0), 28.17, cma_mur, "cma_toit"),
 ]
 
 
@@ -705,15 +751,21 @@ def cathedrale(bd: dict) -> dict:
 # Cloche des Dockers, pointe de l'Escaut, quai de la Meuse (OSM way/74741639, « Cloche Des Dockers »,
 # building:shape=tower, 15 m, contour décalé de 4 m au Nord ; office de tourisme du Havre : « depuis 1911 »). BD TOPO
 # 338716802 (33 m², « Tour, donjon », 21,3 m). MNS : un seul objet d'environ 7 m de large, à dessus bombé de 28 à 32 m
-# NM ; BD ORTHO : dessus clair (195, 196, 190), pas de végétation. Volume : prisme sur l'emprise et pointe octogonale.
-# Aspect non décrit par les sources lues : couleur unie grise, ESTIME. Façade principale au Nord-Nord-Est, côté bassin
-# (eau à 36 m au 356°).
-CLOCHE_MUR = (172, 168, 160)   # ESTIME : gris clair
+# NM ; BD ORTHO : dessus clair (195, 196, 190), pas de végétation. Volume : fût prismatique sur l'emprise couronné d'un
+# dôme octogonal. Reprise du 19/11/2026 (passe Google Earth des bassins, et Google Earth regardé seulement par l'agent) :
+# tour de pierre grise couronnée d'un dôme arrondi sombre ; la tour paraît environ quatre fois plus haute que les
+# bâtiments de deux niveaux du quai, ce qui tient le MNS (32 m NM) contre les 15 m d'OSM (question 36). Couleurs unies,
+# ESTIME (aspect regardé) ; la médiane de la BD ORTHO sur 33 m² au pied d'une tour de 27 m (image non redressée) ne fait
+# pas foi pour le dôme. Façade principale au Nord-Nord-Est, côté bassin (eau à 36 m au 356°).
+CLOCHE_MUR = (150, 148, 142)   # ESTIME : pierre grise
+CLOCHE_DOME = (78, 86, 94)     # ESTIME : dôme gris sombre (zinc ou ardoise)
 CLOCHE = {"BATIMENT0000000338716802": "8_15"}
 CLOCHE_PIED = 4.83        # MNT, médiane sous l'emprise
 CLOCHE_FUT = 27.58        # MNS, 10e centile sur l'emprise en retrait de 0,5 m : haut du fût. ESTIME (le MNS montre
                           # un dessus bombé de 28 à 32 m, sans rive nette)
 CLOCHE_POINTE = 32.24     # MNS, maximum
+CLOCHE_DOME_R = 0.75      # rayon du dôme / rayon du fût. ESTIME : MNS par anneaux de 0,5 m autour du centre, 31,1 m à
+                          # 1,25 m, 28,7 m à 2,25 m, 26,1 m à 2,75 m (fût de 3,43 m de rayon équivalent)
 
 
 def cloche(bd: dict) -> dict:
@@ -721,17 +773,19 @@ def cloche(bd: dict) -> dict:
     centre = np.array([g.centroid.x, g.centroid.y])
     rayon = float(np.sqrt(g.area / (2.0 * np.sqrt(2.0))))
 
-    def haut(xy):
-        return np.maximum(CLOCHE_FUT, CLOCHE_POINTE - (CLOCHE_POINTE - CLOCHE_FUT) * np.hypot(*(xy - centre).T) / rayon)
+    def haut(xy):   # dôme : quart d'ellipse de rayon CLOCHE_DOME_R × rayon et de hauteur CLOCHE_POINTE − CLOCHE_FUT
+        r = np.minimum(np.hypot(*(xy - centre).T) / (CLOCHE_DOME_R * rayon), 1.0)
+        return CLOCHE_FUT + (CLOCHE_POINTE - CLOCHE_FUT) * np.sqrt(1.0 - r * r)
     a, u, n, cap, _ = repere(g, 15.0)   # pan de 23,3° : le plus près du Nord dont le côté passe pour grand axe
     return {"repere": (a, u, n), "titre": "Cloche des Dockers", "origine": g.centroid, "cap_grille": cap,
             "pied": CLOCHE_PIED, "remplaces": sorted(CLOCHE), "emprise_bdtopo": g, "principale": g,
-            "pieces": [{"emprise": g, "haut": CLOCHE_FUT, "mur": "cloche_fut", "toit": None},
-                       {"emprise": g, "maillages": {"cloche_toit": cone(centre, rayon, CLOCHE_FUT, CLOCHE_POINTE)}}],
+            "pieces": [{"emprise": g, "maillages": {"cloche_dome": dome(centre, CLOCHE_DOME_R * rayon, CLOCHE_FUT,
+                                                                       CLOCHE_POINTE)}},
+                       {"emprise": g, "haut": CLOCHE_FUT, "mur": "cloche_fut", "toit": "cloche_fut"}],
             "sol": g, "mesures": [{"nom": "tour", "emprise": g, "haut": haut, "retrait": 0.5}],
-            "porte_a_faux": "aucun", "couleurs": {"cloche_toit": g}, "unies": {"cloche_fut": CLOCHE_MUR},
+            "porte_a_faux": "aucun", "couleurs": {}, "unies": {"cloche_fut": CLOCHE_MUR, "cloche_dome": CLOCHE_DOME},
             "planches": HORIZON_PLANCHES,
-            "aspect": "OSM way/74741639 (tour) ; aspect non décrit par les sources lues"}
+            "aspect": "OSM way/74741639 (tour) ; Google Earth, regardé seulement (19/11/2026)"}
 
 
 # Terminal croisières de la pointe de Floride (OSM way/202013122 « Cruise Terminal », node/2119981961 « Le Havre
@@ -812,10 +866,746 @@ def siemens(bd: dict) -> dict:
                         mesures=[{"nom": "rive_haute", "emprise": rive, "haut": SIEMENS_RIVE[1], "retrait": 0.25}])
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Bâtiments notables vus de l'eau (décision d'ETDEL du 19/11/2026), relevés par la passe Google Earth de Sainte-Adresse
+# (journal monde_passe_google_earth_sainte_adresse) : même méthode que la ligne d'horizon ; planches à part.
+NOTABLES_PLANCHES = PLANCHES.parent / "monde_modeles_notables"
+# IGN, LiDAR HD, extrait de la zone le_havre (Licence Ouverte 2.0) : celui de port_2000 s'arrête à 0,0996° E.
+LIDAR_LE_HAVRE = TELE / "ign_lidar_hd_le_havre"
+
+
+def arrondi(a, u, n, s0: float, s1: float, q0: float, q1: float, r: float):
+    """Rectangle (s0, s1) × (q0, q1) du repère (a, u, n) à coin (s1, q1) arrondi de rayon r (quart de cercle, 4 pans)."""
+    arc = [(s1 - r + r * np.sin(t), q1 - r + r * np.cos(t)) for t in np.radians(np.linspace(90.0, 0.0, 5))]
+    return shapely.Polygon([a + s * u + q * n for s, q in [(s0, q0), (s1, q0), *arc, (s0, q1)]])
+
+
+# Immeuble blanc à gradins au pied de la digue Nord, boulevard Clemenceau (LHV-BUISGL-8454 du maître le_havre). BD TOPO
+# 2221718463 (2 528 m², « Résidentiel », planimétrie par image satellite à 10 m près, hauteur 10,3 m : tracé grossier,
+# cour comprise) ; OSM way/1190177945 (« apartments », 6 niveaux, sans nom ni source) suit le MNS au mètre près. Aucune
+# source lue ne le nomme. Aspect regardé dans Google Earth (19/11/2026, regardé seulement, rien d'enregistré ni de
+# décalqué) : bandeaux blancs continus de garde-corps et bandes vitrées sombres à chaque étage, proue arrondie au
+# Sud-Ouest, étages en retrait vers le Sud et vers la cour, terrasse basse végétalisée au Sud. MNS : aile Ouest et aile
+# Sud à 27 m, en L autour d'une cour au sol à l'Est ; gradins de 24 et 19 m vers la cour, de 24 et 13 m vers le Sud,
+# socle de 10 m au bout Sud ; attique en L de 1,7 à 2,1 m sur le toit. Repère : le côté Ouest de la BD TOPO (s du Nord au Sud,
+# q vers l'Ouest) ; la façade réelle est 2 à 3 m à l'Ouest de ce côté (MNS, s de 18 à 52 m), non suivie : le plan reste
+# dans l'emprise de la BD TOPO. Façade principale : l'Ouest, sur l'avant-port.
+GRADINS = {"BATIMENT0000002221718463": "8_14"}
+GRADINS_PIED = 5.56       # MNT, médiane sous l'emprise
+GRADINS_PROUE = 8.0       # m : rayon de la proue arrondie de la masse de 27 m. ESTIME : MNS, rive Sud du toit à s = 56,5
+                          # m au droit du côté Ouest, 58,5 m à 8 m en dedans, 60 m au-delà de 14 m
+GRADINS_BLOCS = [         # toits : MNS, médianes ; limites lues sur le MNS au pas de 1 m dans le repère
+    ("attique_ouest", (34.0, 50.0, -6.5, -3.5), 28.79, "gradins_facade", "gradins_toit"),
+    ("attique_sud", (50.0, 54.5, -20.5, -3.5), 28.42, "gradins_facade", "gradins_toit"),
+    ("corps", "proue", 26.72, "gradins_facade", "gradins_toit"),   # cadre : arrondi (gradins) ; aile Sud jointe
+    ("gradin_24_nord", (7.0, 42.0, -18.0, -14.5), 23.96, "gradins_facade", "gradins_toit"),
+    ("gradin_19_nord", (5.0, 22.0, -24.0, -18.0), 19.13, "gradins_facade", "gradins_toit"),
+    ("gradin_24_sud", (42.0, 62.0, -32.0, -25.0), 23.86, "gradins_facade", "gradins_toit"),
+    ("terrasse_13", (48.0, 67.0, -44.0, 0.0), 12.93, "gradins_facade", "gradins_terrasse"),
+    ("socle_10", (67.0, 72.0, -22.0, 0.0), 10.39, "gradins_facade", "gradins_terrasse"),
+]
+
+
+def gradins(bd: dict) -> dict:
+    g = bd["BATIMENT0000002221718463"]
+    a, u, n, _, sq = repere(g, 285.0)
+    corps = shapely.union(arrondi(a, u, n, 7.0, 60.0, -14.5, 0.0, GRADINS_PROUE), sq(42.0, 60.0, -25.0, -14.5))
+    definitions = [(nom, corps if cadre == "proue" else cadre, *reste) for nom, cadre, *reste in GRADINS_BLOCS]
+    pris = shapely.union_all([corps if c == "proue" else sq(*c) for _, c, *_ in GRADINS_BLOCS])
+    return modele_blocs(bd, "Immeuble à gradins de la digue Nord (Le Havre)", 285.0, g, definitions,
+                        {"gradins_toit": "corps", "gradins_terrasse": "terrasse_13"},
+                        "Google Earth, regardé seulement (19/11/2026) ; OSM way/1190177945 (« apartments », 6 niveaux)",
+                        GRADINS_PIED, lidar=LIDAR_LE_HAVRE, planches=NOTABLES_PLANCHES,
+                        # élargie de 1 µm : sans les arêtes nulles que laisserait la différence dans l'emprise jugée
+                        emprise_hors=(shapely.buffer(shapely.difference(g, pris), 1e-6),
+                                      "cour à l'Est, bande Nord et bout Sud de l'emprise de la BD TOPO (tracé satellite à "
+                                      "10 m près) : le MNS du LiDAR HD y voit le sol"))
+
+
+# Lot 2 (19/11/2026) : bâtiments notables du tableau monde_batiments_notables (priorités 4 à 13), même méthode. Sautés :
+# Porte Océane (PDM-BUISGL-1504, BD TOPO 239665504), entièrement sous le modèle perret_porte_oceane de la banque ;
+# piscine du cours de la République (PDM-BUISGL-7332), sans LiDAR HD sur le disque à son droit. Aspect regardé dans
+# Google Earth (19/11/2026, regardé seulement, rien d'enregistré ni de décalqué) : ESTIME, comme les façades dessinées.
+FACADES |= {
+    # CCI Seine Estuaire : mur-rideau bleu-gris sur toutes les faces, montants clairs.
+    "cci_rideau": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 7.0, "motif": {
+        "fond": VITRE_BLEUE, "rangs": 2, "montants": (4, MONTANT_CLAIR), "bandes": [(0.0, 0.08, MONTANT_CLAIR)]}},
+    # Novotel : façades claires, fenêtres régulières, un étage de 3 m par rang.
+    "novotel_facade": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 6.0, "motif": {
+        "fond": ENDUIT, "rangs": 2, "baies": 3, "baie": (0.55, 0.5, 0.25), "vitre": VITRE}},
+    # Docks Océane : ancien dock, murs gris clair, baies hautes.
+    "docks_oceane_mur": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 12.0, "motif": {
+        "fond": BETON, "rangs": 1, "baies": 1, "baie": (0.4, 0.25, 0.55), "vitre": (60, 64, 68),
+        "bandes": [(0.0, 0.04, (150, 150, 146))]}},
+    # Hôtel Homberg : brique, fenêtres hautes, cordons de pierre.
+    "homberg_brique": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 7.0, "motif": {
+        "fond": BRIQUE, "rangs": 2, "baies": 2, "baie": (0.35, 0.6, 0.2), "vitre": (52, 50, 50),
+        "bandes": [(0.0, 0.05, PIERRE_CAEN)]}},
+    # Gare du Havre : béton clair, grandes baies verticales.
+    "gare_beton": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": None, "motif": {
+        "fond": (206, 198, 182), "baies": 2, "baie": (0.45, 0.62, 0.22), "vitre": VITRE,
+        "bandes": [(0.0, 0.06, (184, 176, 162))]}},
+    # Tour Elithis : panneaux blancs à facettes, bandes vitrées.
+    "elithis_facade": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 6.0, "motif": {
+        "fond": (232, 232, 228), "rangs": 2, "baies": 2, "baie": (0.7, 0.45, 0.3), "vitre": VITRE}},
+    # Bains des Docks : boîte gris clair à rares baies carrées.
+    "bains_facade": {"pixels": (128, 128), "travee_m": 12.0, "etage_m": None, "motif": {
+        "fond": (190, 190, 186), "baies": 2, "baie": (0.12, 0.12, 0.35), "vitre": (60, 64, 68)}},
+    # Muséum (ancien palais de justice) : pierre claire, hautes fenêtres.
+    "museum_pierre": {"pixels": (128, 128), "travee_m": 4.0, "etage_m": 8.0, "motif": {
+        "fond": PIERRE_VERNON, "rangs": 2, "baies": 1, "baie": (0.4, 0.6, 0.2), "vitre": (60, 62, 70),
+        "bandes": [(0.0, 0.05, (190, 188, 178))]}},
+}
+
+
+def modele_simple(cle: str, titre: str, releve: float, definitions: list, couleurs: dict, aspect: str, pied: float,
+                  **reste) -> callable:
+    """Fonction de modèle pour MODELES : blocs sur l'emprise de la BD TOPO `cle`, planches du lot des notables."""
+    def definir(bd: dict) -> dict:
+        autres, blocs_ = dict(reste), definitions
+        if "hors" in autres:   # parts de l'emprise au sol au MNS : rectangles (s0, s1, q0, q1) du repère, ôtés des blocs
+            sq = repere(bd[cle], releve)[4]
+            hors = shapely.union_all([sq(*r) for r in autres.pop("hors")])
+            autres["emprise_hors"] = (hors, "cours dans l'emprise de la BD TOPO : le MNS du LiDAR HD y voit le sol")
+            blocs_ = [(nom, shapely.difference(sq(*c) if isinstance(c, tuple) else c, hors), *r)
+                      for nom, c, *r in definitions]
+        return modele_blocs(bd, titre, releve, bd[cle], blocs_, couleurs, aspect, pied,
+                            planches=NOTABLES_PLANCHES, **autres)
+    return definir
+
+
+# CCI Seine Estuaire, quai George V (OSM way/70405935, « office », 25 m). BD TOPO 241137391 (1 969 m², « Commercial et
+# services »). MNS : barre haute le long de la rue, toit à trois paliers de 25, 31 et 28,5 m (31 m prolongé aux deux
+# bouts), aile basse de 16 à 21 m vers le bassin (eau à 16 m au 239°). Repère : côté au 248°, vers le bassin.
+CCI = {"BATIMENT0000000241137391": "8_15"}
+CCI_BLOCS = [
+    ("barre_haute", (-61.0, 26.0, -10.5, -6.0), 30.66, "cci_rideau", "cci_toit"),
+    ("barre_ouest", (-61.0, 26.0, -17.0, -10.5), 24.98, "cci_rideau", "cci_toit"),
+    ("barre_est", (-61.0, 26.0, -6.0, -1.5), 28.28, "cci_rideau", "cci_toit"),
+    ("aile_bassin", (-61.0, 26.0, -1.5, 32.0), 18.15, "cci_rideau", "cci_toit"),
+]
+# Novotel Le Havre Centre Gare (OSM way/69985999, « hotel »). BD TOPO 241156839 (1 381 m²). MNS : corps à 26 m, édicule
+# de 29 à 30 m, aile basse de 11 à 12 m au Nord-Ouest. Façade : le côté Sud (eau à 47 m au 182°).
+NOVOTEL = {"BATIMENT0000000241156839": "8_15"}
+NOVOTEL_BLOCS = [
+    ("edicule", (9.5, 15.5, -13.0, -9.5), 30.16, "novotel_facade", "novotel_toit"),   # MNS, maximum (sommet)
+    ("edicule_bas", (8.0, 26.0, -12.0, -8.0), 28.61, "novotel_facade", "novotel_toit"),
+    ("corps", (-2.5, 46.0, -50.0, 2.0), 25.79, "novotel_facade", "novotel_toit"),
+    ("aile_basse", (-23.0, -2.5, -50.0, 2.0), 11.31, "novotel_facade", "novotel_toit"),
+]
+# Docks Océane (OSM way/70406101, salle de sports ; Wikidata Q3033479), ancien dock du quai Frissard. BD TOPO 241136888
+# (4 295 m²). MNS : quatre travées de sheds de 12 m en travers du grand côté (faîte au départ de chaque travée, qui
+# descend vers la suivante), toits à plat à chaque bout. Façade : le grand côté au 338°, vers le bassin (eau à 60 m au
+# 313°).
+OCEANE = {"BATIMENT0000000241136888": "8_15"}
+OCEANE_SHEDS = (13.0, 11.65, 4, 21.8, 17.9)   # s du premier faîte, pas, nombre, faîte, bas du pan. MNS, profil le long de s
+# (médianes en travers par pas de 1 m) : faîtes à s = 13, 24,7, 36,3 et 48 m ; pan de 0,335 m/m depuis 21,7 m (21,8 m :
+# 90e centile de la bande du faîte) ; bas prolongé au pied du faîte suivant (le MNS adoucit le saut sur 2 m)
+OCEANE_BOUTS = (18.67, 18.66)                # toits plats des bouts Ouest (s < 13) et Est (après les sheds), MNS
+
+
+def oceane(bd: dict) -> dict:
+    g = bd["BATIMENT0000000241136888"]
+    a, u, n, _, sq = repere(g, 337.5)
+    s0, pas, nombre, faite, bas = OCEANE_SHEDS
+    definitions = [("bout_ouest", (-2.0, s0, -64.0, 3.0), OCEANE_BOUTS[0], "docks_oceane_mur", "oceane_toit")]
+    for k in range(nombre):   # pan plan : faîte à s = s0 + k pas, bas à la travée suivante
+        debut = s0 + k * pas
+        definitions.append((f"shed_{k + 1}", (debut, debut + pas, -64.0, 3.0),
+                            lambda xy, d=debut: faite - (faite - bas) * ((xy - a) @ u - d) / pas,
+                            "docks_oceane_mur", "oceane_toit"))
+    definitions.append(("bout_est", (s0 + nombre * pas, 76.0, -64.0, 3.0), OCEANE_BOUTS[1], "docks_oceane_mur",
+                        "oceane_toit"))
+    return modele_blocs(bd, "Docks Océane", 337.5, g, definitions, {"oceane_toit": "bout_est"},
+                        "OSM way/70406101 ; Wikidata Q3033479", 4.37, planches=NOTABLES_PLANCHES)
+
+
+# Hôtel Homberg, ancienne infirmerie Saint-Louis (Mérimée PA00100712, monument historique inscrit ; Wikidata
+# Q84211382). BD TOPO 239668668 (1 183 m², 260 sommets) : une seule barre de 9,5 m, droite sur 62 m puis courbe ; MNS :
+# toit à deux pans, faîtage au milieu. Repère : le grand côté au 18° (eau à 25 m au 307°) ; faîtage relevé sur le MNS
+# (pas de 2 m) en quatre segments, (s, q) du repère.
+HOMBERG = {"BATIMENT0000000239668668": "8_14"}
+HOMBERG_FAITAGE = ((-3.0, -4.0), (62.0, -4.0), (80.0, 4.5), (96.0, 18.0), (115.0, 40.5))
+HOMBERG_LARGEUR = 9.5       # m : largeur de la barre (emprise de 1 183 m² sur 125 m de faîtage)
+HOMBERG_TOIT = ((22.3, 25.4), (22.3, 25.4), (22.3, 26.2), (22.3, 26.2))   # égout et faîtage par segment : MNS,
+                            # bandes de 1 m le long des rives (22,5 et 22,2) et du faîtage (25,3 ; 26,0 à 26,6 sur la courbe)
+
+
+def homberg(bd: dict) -> dict:
+    g = bd["BATIMENT0000000239668668"]
+    volumes = shapely.simplify(g, 0.5)   # contour de 260 sommets simplifié à 0,5 m pour les volumes (contrôle sur la
+    a, u, n, cap, _ = repere(g, 18.0)    # BD TOPO telle quelle)
+    pieces, mesures, pris = [], [], shapely.Polygon()
+    for k, (p, q) in enumerate(zip(HOMBERG_FAITAGE[:-1], HOMBERG_FAITAGE[1:])):
+        p0, p1 = a + p[0] * u + p[1] * n, a + q[0] * u + q[1] * n
+        ub = (p1 - p0) / np.linalg.norm(p1 - p0)
+        nb = np.array([ub[1], -ub[0]])
+        demi = HOMBERG_LARGEUR / 2
+        bout = 0.0 if k == len(HOMBERG_FAITAGE) - 2 else demi   # recouvrement au coude, ôté du segment suivant
+        rect = shapely.Polygon([p0 + s * ub + t * nb for s, t in ((0.0, -demi), (np.linalg.norm(p1 - p0) + bout, -demi),
+                                                                 (np.linalg.norm(p1 - p0) + bout, demi), (0.0, demi))])
+        rect = shapely.difference(rect, pris)
+        pris = shapely.union(pris, rect)
+        parts, haut = batiere(rect, volumes, p0, nb, *HOMBERG_TOIT[k], -demi, demi, "homberg_brique", "homberg_toit")
+        pieces += parts
+        mesures.append({"nom": f"segment_{k + 1}", "emprise": shapely.intersection(rect, volumes), "haut": haut})
+    reste = shapely.difference(volumes, pris)   # bouts de l'emprise hors des bandes : toit à l'égout
+    if reste.area > 1.0:
+        pieces.append({"emprise": shapely.union_all([p for p in shapely.get_parts(shapely.make_valid(reste))
+                                                     if p.geom_type == "Polygon" and p.area > 0.01]),
+                       "haut": HOMBERG_TOIT[0][0], "mur": "homberg_brique", "toit": "homberg_toit"})
+    return {"repere": (a, u, n), "blocs": True, "titre": "Hôtel Homberg, ancienne infirmerie Saint-Louis",
+            "origine": g.centroid, "cap_grille": cap, "pied": 4.33, "remplaces": sorted(bd), "emprise_bdtopo": g,
+            "principale": g, "pieces": pieces, "mesures": mesures, "sol": volumes, "porte_a_faux": "aucun",
+            "couleurs": {"homberg_toit": g}, "unies": {}, "planches": NOTABLES_PLANCHES,
+            "aspect": "Mérimée PA00100712 ; Wikidata Q84211382"}
+
+
+# Gare du Havre (OSM way/70988024 « train_station » ; ACR, label Architecture contemporaine remarquable 2001). BD TOPO
+# 241156866 (4 048 m²) : le bâtiment voyageurs, non la halle des quais (autre emprise). MNS : hall de 22 à 24 m, en
+# losange dans l'emprise, ailes et galerie le long des voies à 13 m. Façade : le côté au 160° (eau à 147 m au 163°).
+GARE = {"BATIMENT0000000241156866": "9_15"}
+GARE_HALL = ((-50.0, 8.0), (-40.0, 28.0), (-2.0, 0.0), (-19.0, -19.0))   # (s, q) : contour du palier de 22-24 m, MNS
+GARE_TOITS = (21.05, 12.61, 24.1)   # hall hors faîte, ailes, faîte du hall (palier de plus de 23,9 m : s de −39 à −12 m,
+                            # q de −8,5 à 18,5 m) : MNS, médianes
+
+
+def gare(bd: dict) -> dict:
+    g = bd["BATIMENT0000000241156866"]
+    a, u, n, _, sq = repere(g, 160.0)
+    hall = shapely.Polygon([a + s * u + q * n for s, q in GARE_HALL])
+    return modele_blocs(bd, "Gare du Havre", 160.0, g,
+                        [("faite", shapely.intersection(hall, sq(-39.0, -12.0, -8.5, 18.5)), GARE_TOITS[2], "gare_beton",
+                          "gare_toit"),
+                         ("hall", hall, GARE_TOITS[0], "gare_beton", "gare_toit"),
+                         ("ailes", shapely.buffer(g, 1.0), GARE_TOITS[1], "gare_beton", "gare_toit")],
+                        {"gare_toit": "hall"}, "OSM way/70988024 ; ACR (label 2001)", 3.85, planches=NOTABLES_PLANCHES)
+
+
+# Tour Elithis (OSM way/1198640966 : Coldefy & Associés, 15 niveaux, 2025). BD TOPO 2493739025 (425 m², « Processus IA
+# métrique » à 5 m près). MNS : tour à 52 m, tête en terrasses découpées au Sud. Façade : le côté au 183° (eau à 427 m
+# au 192°).
+ELITHIS = {"BATIMENT0000002493739025": "8_15"}
+ELITHIS_BLOCS = [
+    ("edicule", (12.5, 16.5, -13.5, -10.0), 52.95, "elithis_facade", "elithis_toit"),   # MNS, maximum (sommet)
+    ("tour", (-2.0, 20.0, -21.0, 2.0), 51.95, "elithis_facade", "elithis_toit"),
+    ("tete_ouest", (20.0, 34.0, -21.0, -8.0), 51.93, "elithis_facade", "elithis_toit"),
+    ("tete_est", (20.0, 34.0, -8.0, 2.0), 45.88, "elithis_facade", "elithis_toit"),
+]
+# Les Bains des Docks (Jean Nouvel, 2008 ; OSM way/129760326, 10,6 m ; Wikidata Q3230929), quai de la Réunion. BD TOPO
+# 220005648 (3 795 m², photogrammétrie) : la boîte et le mur Ouest du bassin extérieur, bassin hors de l'emprise.
+# MNS : boîte à 14-15 m, volume haut de 17 m, creux à 10-11 m. Façade : le grand côté au 338° (eau à 31 m au 2°).
+BAINS = {"BATIMENT0000000220005648": "8_15"}
+BAINS_BLOCS = [
+    ("volume_haut", (53.0, 73.0, -29.0, -18.0), 17.3,   # MNS : 107 mailles de 17,0 à 17,7 m en bordure (acrotère,
+                                                       # ESTIME), médiane 16,5 m
+     "bains_facade", "bains_toit"),
+    ("creux", (74.0, 86.0, -38.0, -22.0), 9.99, "bains_facade", "bains_toit"),
+    ("boite", (-3.0, 92.0, -40.0, 2.0), 14.26, "bains_facade", "bains_toit"),
+    ("mur_ouest", (22.0, 92.0, -67.0, -62.0), 14.53, "bains_facade", "bains_toit"),
+    ("mur_sud", (86.0, 92.0, -67.0, -40.0), 14.23, "bains_facade", "bains_toit"),
+    ("nord", (-3.0, 22.0, -67.0, -40.0), 14.22, "bains_facade", "bains_toit"),
+]
+# Muséum d'histoire naturelle, ancien palais de justice, place du Vieux Marché (Mérimée PA00100716, monument historique
+# classé ; OSM way/630176315, 21 m). BD TOPO 239668943 (446 m²). MNS : corps à deux pans (faîtage le long du grand côté),
+# avant-corps de la face Ouest compris dans le pan ; deux cours de l'emprise au sol. Façade : le grand côté au 75° (eau à 105 m au 52°).
+MUSEUM = {"BATIMENT0000000239668943": "8_14"}
+MUSEUM_BLOCS = [
+    ("corps", (-2.0, 38.0, -14.2, 0.6), (17.4, 25.4), "museum_pierre", "museum_toit"),   # MNS : rive Est (17,4) et
+]                         # faîtage (25,2 à 25,5, à q = −6,8 m), bandes de 1 m
+MUSEUM_HORS = ((-2.0, 13.0, -15.0, -10.0), (24.0, 38.0, -15.0, -10.0))   # cours à l'Ouest, au sol au MNS (4,3 et 5,3 m)
+
+LOT2 = {
+    "cci_seine_estuaire_le_havre": (CCI, modele_simple(
+        "BATIMENT0000000241137391", "Chambre de commerce et d'industrie Seine Estuaire", 248.0, CCI_BLOCS,
+        {"cci_toit": "aile_bassin"}, "OSM way/70405935 (« office », 25 m)", 4.28)),
+    "novotel_le_havre": (NOVOTEL, modele_simple(
+        "BATIMENT0000000241156839", "Novotel Le Havre Centre Gare", 158.0, NOVOTEL_BLOCS, {"novotel_toit": "corps"},
+        "OSM way/69985999 (« hotel »)", 4.43)),
+    "docks_oceane": (OCEANE, oceane),
+    "hotel_homberg_le_havre": (HOMBERG, homberg),
+    "gare_le_havre": (GARE, gare),
+    "tour_elithis_le_havre": (ELITHIS, modele_simple(
+        "BATIMENT0000002493739025", "Tour Elithis", 192.0, ELITHIS_BLOCS, {"elithis_toit": "tour"},
+        "OSM way/1198640966 (Coldefy & Associés, 15 niveaux)", 4.28)),
+    "bains_des_docks_le_havre": (BAINS, modele_simple(
+        "BATIMENT0000000220005648", "Les Bains des Docks", 337.8, BAINS_BLOCS,
+        {"bains_toit": "boite"}, "OSM way/129760326 ; Wikidata Q3230929", 5.12)),
+    "museum_le_havre": (MUSEUM, modele_simple(
+        "BATIMENT0000000239668943", "Muséum d'histoire naturelle du Havre", 52.0, MUSEUM_BLOCS,
+        {"museum_toit": "corps"}, "Mérimée PA00100716 ; OSM way/630176315", 4.24, hors=MUSEUM_HORS)),
+}
+
+
+# Lot 3 (19/11/2026) : modèles proposés par les passes Google Earth du front de mer et des bassins (journaux
+# monde_passe_google_earth_front_de_mer et _bassins_port_2000), même méthode ; aspect regardé dans Google Earth
+# (copies d'écran de comparaison, usage interne, dans captures\monde_modeles_notables\google_earth ; rien de décalqué ni
+# de mesuré), ESTIME. Sautés : tours Perret du quai de Southampton (BD TOPO
+# 239668865 et 239668833), couvertes à 100 et 98 % par le modèle perret_front_sud de la banque ; « gare maritime du
+# terminal de Grande-Bretagne » (241150327 et 2501517261) : ce sont un bâtiment blanc (241150327, « Industriel » à la
+# BD TOPO) et, à l'Est, la station de pilotage (2501517261, « Pilotage de la Seine » à Google Earth, bardage sombre),
+# volumes simples laissés au bâti ; la gare maritime est 241150436 (OSM
+# way/69879687, « Terminal de la Citadelle », Brittany Ferries, 10,5 m).
+FACADES |= {
+    # Tour Alta : bandeaux blancs de dalles et de garde-corps à chaque niveau (17 niveaux, OSM), bandes vitrées.
+    "alta_facade": {"pixels": (64, 64), "travee_m": 6.0, "etage_m": 6.2, "motif": {
+        "fond": VITRE, "rangs": 2, "bandes": [(0.0, 0.38, (236, 236, 232))]}},
+    # Campus EM Normandie : boîtes en bardage métallique gris clair à rubans vitrés, bande vitrée sombre en retrait.
+    "em_bardage": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 8.0, "motif": {
+        "fond": (204, 206, 208), "rangs": 2, "montants": (8, (186, 188, 190)),
+        "bandes": [(0.55, 0.8, VITRE), (0.0, 0.04, (168, 170, 172))]}},
+    "em_bande": {"pixels": (64, 64), "travee_m": 6.0, "etage_m": None, "motif": {
+        "fond": (44, 50, 56), "montants": (2, (88, 92, 96))}},
+    # Immeubles à gradins de la pointe Paul Vatine : façades blanches, balcons, un étage de 3 m par rang.
+    "vatine_facade": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 6.0, "motif": {
+        "fond": (232, 232, 228), "rangs": 2, "baies": 3, "baie": (0.55, 0.5, 0.25), "vitre": VITRE,
+        "bandes": [(0.85, 1.0, (210, 210, 206))]}},
+}
+EM_DESSOUS = (150, 152, 154)   # sous-face des boîtes en porte-à-faux, bardage vu d'en bas. ESTIME
+
+
+def pans_profil(principale, releve: float, s0: float, s1: float, points: tuple, mur, toit) -> list:
+    """Blocs d'un toit à profil en travers (`points` : (q, cote) de part et d'autre, une marche si deux points ont le
+    même q) : un pan plan par paire de points, sur toute la longueur (s0, s1)."""
+    a, _, n, _, _ = repere(principale, releve)
+    return [(f"pan_{k + 1}", (s0, s1, min(qa, qb), max(qa, qb)),
+             lambda xy, qa=qa, za=za, qb=qb, zb=zb: za + (zb - za) * ((xy - a) @ n - qa) / (qb - qa), mur, toit)
+            for k, ((qa, za), (qb, zb)) in enumerate(zip(points[:-1], points[1:])) if abs(qb - qa) > 1e-6]
+
+
+# Tour Alta, quai Videcoq (OSM way/1221170475 : 17 niveaux, 63 m). BD TOPO 2336032883 (1 406 m², « Résidentiel »,
+# photogrammétrie, hauteur 8,3 m : emprise d'îlot à la hauteur du socle). MNS : tour de 57,5 m sur un socle de 12 m,
+# ailes de 15 et 18 m, flancs et pied Sud en terrasses (Google Earth : la tour s'évase en gradins vers le Sud-Est),
+# rive de 59 à 60 m sur le bord Ouest du toit. Repère : le côté au 60°, vers l'eau (33 m au 65°).
+ALTA = {"BATIMENT0000002336032883": "8_14"}
+ALTA_BLOCS = [            # toits : MNS, médianes ; limites lues sur le MNS au pas de 1 m dans le repère
+    ("tour", (18.0, 36.5, -27.0, -7.5), 57.44, "alta_facade", "alta_toit"),
+    ("terrasses_hautes", (36.5, 39.5, -27.0, -8.0), 29.27, "alta_facade", "alta_toit"),
+    ("terrasses_basses", (39.5, 46.0, -27.0, -9.0), 17.0, "alta_facade", "alta_toit"),
+    ("flanc_est_haut", (17.0, 34.0, -7.5, -4.5), 38.73, "alta_facade", "alta_toit"),
+    ("flanc_est_bas", (17.0, 35.0, -4.5, 1.0), 14.45, "alta_facade", "alta_toit"),
+    ("flanc_ouest_haut", (28.0, 36.5, -34.0, -27.0), 31.84, "alta_facade", "alta_toit"),
+    ("flanc_ouest_bas", (17.0, 28.0, -34.0, -27.0), 13.68, "alta_facade", "alta_toit"),
+    ("aile_18", (2.0, 17.0, -21.0, -11.0), 17.71, "alta_facade", "alta_toit"),
+    ("aile_15", (2.0, 17.0, -11.0, -4.0), 14.8, "alta_facade", "alta_toit"),
+    ("bord_9", (-1.0, 17.0, -4.0, 1.0), 9.31, "alta_facade", "alta_toit"),
+    ("patio_10", (9.0, 17.0, -35.0, -24.0), 9.61, "alta_facade", "alta_toit"),
+    ("socle", (-1.0, 50.0, -50.0, 1.0), 12.0, "alta_facade", "alta_toit"),
+]
+ALTA_EDICULE = ((26.0, 29.0, -26.5, -24.5), 59.88)   # ESTIME : sur le toit de la tour, au maximum du MNS (60,35 m, rive Ouest :
+                          # mailles de 59 à 60,4 m de s = 26 à 36 m) ; cote : à 0,47 m sous le maximum (médiane 58,92 m en
+                          # retrait de 0,5 m)
+
+
+def alta(bd: dict) -> dict:
+    g = bd["BATIMENT0000002336032883"]
+    edicule = shapely.intersection(repere(g, 65.0)[4](*ALTA_EDICULE[0]), g)
+    return modele_blocs(bd, "Tour Alta", 65.0, g, ALTA_BLOCS, {"alta_toit": "socle"},
+                        "Google Earth, regardé seulement (19/11/2026) ; OSM way/1221170475 (17 niveaux, 63 m)", 4.26,
+                        planches=NOTABLES_PLANCHES,
+                        pieces=[{"emprise": edicule, "bas": ALTA_BLOCS[0][2], "haut": ALTA_EDICULE[1],
+                                 "mur": "alta_facade", "toit": "alta_toit"}],
+                        mesures=[{"nom": "edicule", "emprise": edicule, "haut": ALTA_EDICULE[1], "retrait": 0.5}])
+
+# Campus du Havre d'EM Normandie (Google Earth : « EM Normandie Business School » ; sans nom à OSM, way/837412230,
+# 32 m), pointe Ouest du bassin Paul Vatine. BD TOPO 2223757927 (1 900 m², photogrammétrie) : la boîte haute ; et
+# 2223757928 (1 315 m²) : l'aile basse en L au Nord et à l'Est. MNS : boîte à 36 m, volume central à 39 m, patio de
+# toit à 29 m ; aile à 14 m, terrasses à 29 m. Google Earth : boîtes empilées en bardage gris clair, la haute en
+# porte-à-faux au-dessus d'une bande vitrée sombre en retrait, côtés Ouest (bassin) et Sud. Repère : le côté au 158°.
+EM = {"BATIMENT0000002223757927": "8_15", "BATIMENT0000002223757928": "8_15"}
+EM_SOCLE, EM_BANDE = 12.5, 17.0   # m NM : haut du socle et bas de la boîte haute. ESTIME, Google Earth : socle au quart
+                          # de la hauteur, bande vitrée d'un niveau et demi
+EM_RETRAIT = 3.0          # m : retrait de la bande vitrée sous la boîte haute, côtés Ouest et Sud. ESTIME, Google Earth
+EM_BLOCS_HAUT = [         # boîte haute (bas : EM_BANDE), toits : MNS, médianes
+    ("volume_39", (21.0, 34.0, -30.0, -15.0), 39.3, "em_bardage", "em_toit"),   # ESTIME : médiane 38,93 ; 39,3 : sommet à
+                          # moins de SOMMET_MAX du maximum du MNS (39,68 m), sur ce volume
+    ("patio_29", (9.0, 21.0, -30.0, -15.0), 29.0, "em_bardage", "em_toit"),
+]
+EM_BLOCS_BAS = [          # aile basse (2223757928), du pied
+    ("terrasses_29", (6.0, 55.0, -50.0, 2.0), 28.61, "em_bardage", "em_toit"),
+    ("aile_14", (5.0, 55.0, -70.0, -50.0), 14.13, "em_bardage", "em_toit"),
+]
+
+
+def em_normandie(bd: dict) -> dict:
+    haute = bd["BATIMENT0000002223757927"]
+    a, u, n, cap, sq = repere(haute, 158.0)
+    defs = [(nom, shapely.intersection(sq(*c), haute), z, mur, toit, EM_BANDE) for nom, c, z, mur, toit in EM_BLOCS_HAUT]
+    defs.append(("boite_36", haute, 36.06, "em_bardage", "em_toit", EM_BANDE))   # MNS, médiane
+    bande_ = shapely.intersection(sq(EM_RETRAIT, 100.0, -100.0, -EM_RETRAIT), haute)   # retrait côtés Ouest et Sud
+    return modele_blocs(bd, "Campus du Havre d'EM Normandie", 158.0, haute, defs + EM_BLOCS_BAS,
+                        {"em_toit": "boite_36"}, "Google Earth, regardé seulement (19/11/2026) ; OSM way/837412230",
+                        4.51, planches=NOTABLES_PLANCHES,
+                        pieces=[{"emprise": haute, "haut": EM_SOCLE, "mur": "em_bardage", "toit": "em_toit"},   # toit : rebord sous
+                                                                                                  # le porte-à-faux
+                                {"emprise": bande_, "bas": EM_SOCLE, "haut": EM_BANDE, "mur": "em_bande", "toit": None},
+                                {"emprise": shapely.difference(haute, bande_), "bas": EM_BANDE - 0.1, "haut": EM_BANDE,
+                                 "mur": "em_bardage", "toit": None, "dessous": "em_dessous"}],
+                        porte_a_faux=f"boîte haute en porte-à-faux de {EM_RETRAIT:.0f} m sur la bande vitrée en retrait "
+                                     f"({EM_SOCLE} à {EM_BANDE} m NM), côtés Ouest et Sud (ESTIME, Google Earth)",
+                        unies={"em_dessous": EM_DESSOUS})
+
+
+# Immeubles de logements à gradins de la pointe Paul Vatine (OSM way/1189798206 à -212, 1163355643 : « apartments »,
+# 7 à 14 niveaux, et 1189605303, -304, 1189798209 : 10 m). BD TOPO 2276294418 (3 270 m², image satellite à 10 m près :
+# îlot, cour comprise). MNS : tour en gradins de 35, 40 et 46 m au Nord-Ouest ; barre au Sud en gradins de 35, 32, 30 et
+# 26 m ; ailes basses de 9 à 10 m ; cour au sol. Repère : le côté au 159°, vers le bassin (eau à 18 m au 173°).
+VATINE = {"BATIMENT0000002276294418": "8_15"}
+VATINE_BLOCS = [
+    ("sommet", (1.0, 5.0, -7.0, -3.0), 47.9, "vatine_facade", "vatine_toit"),   # MNS, maximum 48,25 (sommet)
+    ("tour_46", (-3.0, 9.0, -19.0, 0.0), 45.56, "vatine_facade", "vatine_toit"),
+    ("tour_40", (-11.0, -3.0, -19.0, 0.0), 40.03, "vatine_facade", "vatine_toit"),
+    ("tour_35", (-19.0, -11.0, -19.0, 0.0), 34.61, "vatine_facade", "vatine_toit"),
+    ("barre_35", (29.0, 47.0, -19.0, 2.0), 34.59, "vatine_facade", "vatine_toit"),
+    ("barre_32", (29.0, 47.0, 2.0, 21.0), 31.77, "vatine_facade", "vatine_toit"),
+    ("barre_30", (29.0, 47.0, 21.0, 37.0), 29.59, "vatine_facade", "vatine_toit"),
+    ("barre_26", (29.0, 47.0, 37.0, 53.0), 26.03, "vatine_facade", "vatine_toit"),
+    ("aile_ouest", (-19.0, -1.0, 0.0, 25.0), 9.5, "vatine_facade", "vatine_bas"),
+    ("aile_tour", (9.0, 21.0, -19.0, 0.0), 9.5, "vatine_facade", "vatine_bas"),
+    ("aile_est", (7.0, 29.0, 32.0, 49.0), 9.5, "vatine_facade", "vatine_bas"),
+]
+VATINE_HORS = ((-1.0, 29.0, 0.5, 32.0), (21.0, 29.0, -20.0, 0.5), (47.0, 55.0, -20.0, 53.0), (-19.0, 7.0, 25.0, 53.0),
+               (7.0, 29.0, 49.0, 53.0))   # cour et bords de l'îlot au sol au MNS
+
+# Hangars à toit bombé des quais (bardage blanc à Google Earth) : un pan plan par paire de points du profil en travers
+# (q, cote), lu sur le MNS (médianes par bandes de 1 m le long du hangar, en retrait de 3 m des pignons).
+# Hangar 21, quai de la Citadelle (OSM way/69986085, « Hangar 21 »). BD TOPO 241150448 (3 124 m², « Sportif »). MNS :
+# nef à deux pans de 0,33 m/m (égouts 15,3 et 15,1 m, faîtage 18,6 m), bas-côtés à un pan de même pente (de 10 à 13 m).
+# Repère : le long côté au 159°, sur le bassin de la Citadelle.
+HANGAR_21 = {"BATIMENT0000000241150448": "8_14"}
+HANGAR_21_PROFIL = ((1.0, 9.62), (-9.5, 13.12), (-9.5, 15.26), (-20.0, 18.6), (-30.5, 15.09), (-30.5, 13.06),
+                    (-40.5, 9.73))
+# Hangar 26, quai de l'Eure (OSM way/69879716, « Hangar 26 »). BD TOPO 241150417 (2 110 m²). MNS : toit en berceau de
+# 11 à 15,7 m, faîte à 10 m du long côté Est. Repère : ce côté (108°), sur le bassin de l'Eure.
+HANGAR_26 = {"BATIMENT0000000241150417": "8_15"}
+HANGAR_26_PROFIL = ((1.0, 10.8), (-3.0, 12.55), (-6.0, 13.95), (-10.0, 15.7), (-12.7, 14.45), (-15.5, 13.25),
+                    (-19.4, 11.6))
+
+
+def hangar(cle: str, titre: str, releve: float, profil: tuple, aspect: str, pied: float) -> callable:
+    """Fonction de modèle pour MODELES : hangar à profil en travers (pans_profil), bardage blanc."""
+    def definir(bd: dict) -> dict:
+        defs = pans_profil(bd[cle], releve, -10.0, 200.0, profil, "hangar_bardage", "hangar_toit")
+        return modele_blocs(bd, titre, releve, bd[cle], defs, {"hangar_toit": "pan_1"}, aspect, pied,
+                            planches=NOTABLES_PLANCHES)
+    return definir
+
+
+LOT3 = {
+    "tour_alta_le_havre": (ALTA, alta),
+    "em_normandie_le_havre": (EM, em_normandie),
+    "immeubles_gradins_paul_vatine": (VATINE, modele_simple(
+        "BATIMENT0000002276294418", "Immeubles à gradins de la pointe Paul Vatine", 173.0, VATINE_BLOCS,
+        {"vatine_toit": "barre_32", "vatine_bas": "aile_est"},
+        "Google Earth, regardé seulement (19/11/2026) ; OSM way/1189798210 (« apartments », 14 niveaux)", 4.29,
+        hors=VATINE_HORS)),
+    "hangar_21_le_havre": (HANGAR_21, hangar(
+        "BATIMENT0000000241150448", "Hangar 21, quai de la Citadelle", 159.0, HANGAR_21_PROFIL,
+        "Google Earth, regardé seulement (19/11/2026) ; OSM way/69986085", 4.75)),
+    "hangar_26_le_havre": (HANGAR_26, hangar(
+        "BATIMENT0000000241150417", "Hangar 26, quai de l'Eure", 108.0, HANGAR_26_PROFIL,
+        "Google Earth, regardé seulement (19/11/2026) ; OSM way/69879716", 4.77)),
+}
+
+
+# Lot 3, partie D (19/11/2026) : bâtiments notables du tableau monde_batiments_notables, priorités 14 à 27, même méthode ;
+# aspect regardé dans Google Earth (copies d'écran de comparaison, usage interne, dans
+# captures\monde_modeles_notables\google_earth ; rien de décalqué ni de mesuré), ESTIME. Sautés : Sirius (PDM-BUISGL-15629,
+# BD TOPO 2222911789), sans LiDAR HD sur le disque à son droit. Les immeubles monuments historiques des rues Dauphine et de
+# Bretagne (huit notices Mérimée sur six emprises) : un modèle par emprise, séparées par des maisons qui ne sont pas
+# protégées. Sautés aussi : 60 et 62 rue Dauphine (BD TOPO 239668755 et 239668758) et 82 rue de Bretagne (239668644) : la
+# façade sur rue est 2 à 4,5 m en dedans du bord de la BD TOPO, et en biais (MNS), au-delà de HAUSDORFF_MAX ; tenus aux
+# contrôles, leurs toits deviennent un pan de 17 m sur un mur de 3 à 7 m, contraire à Google Earth (façades pleines sous
+# des combles). Îlot V40-V41 des ISAI : les deux tours voisines de la barre (BD TOPO 239670513 et 239670519) sont déjà
+# dans perret_avenue_foch (98 et 99 %) ; le modèle ne fait que la barre (îlot déduit du point Mérimée, à 10,6 m d'elle).
+FACADES |= {
+    # Maisons anciennes du quartier Saint-François (rues Dauphine et de Bretagne, hôtels Dubocage de Bléville et de
+    # Brocques) : pierre claire ou enduit crème, hautes fenêtres, cordon ; un étage de 3 m par rang.
+    "saint_francois_pierre": {"pixels": (128, 128), "travee_m": 4.0, "etage_m": 6.0, "motif": {
+        "fond": PIERRE_VERNON, "rangs": 2, "baies": 2, "baie": (0.38, 0.55, 0.25), "vitre": (60, 62, 70),
+        "bandes": [(0.0, 0.04, (190, 186, 172))]}},
+    # EHPAD Villa Saint-Nicolas : aile Ouest en brique, aile Est blanche à bandeaux de fenêtres gris.
+    "ehpad_brique": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 6.0, "motif": {
+        "fond": (160, 92, 72), "rangs": 2, "baies": 3, "baie": (0.5, 0.45, 0.3), "vitre": VITRE}},
+    "ehpad_blanc": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 6.0, "motif": {
+        "fond": (232, 232, 228), "rangs": 2, "bandes": [(0.3, 0.75, (96, 102, 108))]}},
+    # Gymnase Lucien Nollent (ancien BCMO) : béton gris, bandeau de baies hautes.
+    "nollent_beton": {"pixels": (128, 64), "travee_m": 8.0, "etage_m": None, "motif": {
+        "fond": BETON, "montants": (4, (150, 148, 142)), "bandes": [(0.15, 0.4, VITRE), (0.0, 0.05, (140, 140, 136))]}},
+    # SOGET, anciens abattoirs : pignons peints gris-bleu sombre, hautes baies.
+    "soget_mur": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": None, "motif": {
+        "fond": (78, 86, 98), "baies": 2, "baie": (0.35, 0.6, 0.25), "vitre": (48, 54, 62),
+        "bandes": [(0.0, 0.04, (100, 108, 118))]}},
+    # Hangar 81 aux cotons : murs de béton clair, pilastres.
+    "h81_beton": {"pixels": (128, 64), "travee_m": 19.0, "etage_m": None, "motif": {
+        "fond": (200, 200, 194), "montants": (2, (176, 176, 170)), "bandes": [(0.0, 0.06, (180, 180, 174))]}},
+    # Barre de l'îlot V40-V41 (ISAI) : béton beige, hautes fenêtres régulières.
+    "isai_beton": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 6.0, "motif": {
+        "fond": (200, 190, 170), "rangs": 2, "baies": 3, "baie": (0.42, 0.6, 0.22), "vitre": (64, 66, 72),
+        "bandes": [(0.0, 0.05, (180, 170, 150))]}},
+}
+
+
+def pans_bande(principale, releve: float, cadre, axe: str, points: tuple, mur, toit, prefixe: str) -> list:
+    """Blocs d'un toit à profil le long de `axe` ("q" : faîtages le long de s, comme pans_profil ; "s" : faîtages en
+    travers) : (x, cote) de point en point, un pan plan par paire, coupé par `cadre` (rectangle (s0, s1, q0, q1))."""
+    a, u, n, _, sq = repere(principale, releve)
+    v = n if axe == "q" else u
+    blocs_ = []
+    for k, ((xa, za), (xb, zb)) in enumerate(zip(points[:-1], points[1:])):
+        bande = sq(-1e4, 1e4, xa, xb) if axe == "q" else sq(xa, xb, -1e4, 1e4)
+        blocs_.append((f"{prefixe}_{k + 1}", shapely.intersection(bande, sq(*cadre)),
+                       lambda xy, xa=xa, za=za, xb=xb, zb=zb, v=v: za + (zb - za) * ((xy - a) @ v - xa) / (xb - xa),
+                       mur, toit))
+    return blocs_
+
+
+def tronc_pyramides(a, u, n, s0: float, s1: float, q0: float, q1: float, cases: tuple, bas: float, haut: float,
+                    rampe: float) -> tuple:
+    """Toit de voûtes en troncs de pyramide, `cases` = (le long de s, le long de q) sur le rectangle (s0, s1, q0, q1) :
+    rive de chaque case à `bas`, plateau à `haut` en retrait de `rampe` m. Maillage (faces planes, cotes m NM, normales
+    vers le haut) et fonction du toit (x, y) → cote."""
+    ds, dq = (s1 - s0) / cases[0], (q1 - q0) / cases[1]
+    tris = []
+    for i in range(cases[0]):
+        for j in range(cases[1]):
+            a0, a1, b0, b1 = s0 + i * ds, s0 + (i + 1) * ds, q0 + j * dq, q0 + (j + 1) * dq
+            dehors = [(a0, b0, bas), (a1, b0, bas), (a1, b1, bas), (a0, b1, bas)]
+            dedans = [(a0 + rampe, b0 + rampe, haut), (a1 - rampe, b0 + rampe, haut), (a1 - rampe, b1 - rampe, haut),
+                      (a0 + rampe, b1 - rampe, haut)]
+            for k in range(4):   # quatre pans en trapèze
+                p, q, r, t = dehors[k], dehors[(k + 1) % 4], dedans[(k + 1) % 4], dedans[k]
+                tris += [(p, q, r), (p, r, t)]
+            tris += [(dedans[0], dedans[1], dedans[2]), (dedans[0], dedans[2], dedans[3])]
+    sqz = np.array(tris)
+    xyz = np.concatenate([a + sqz[..., :1] * u + sqz[..., 1:2] * n, sqz[..., 2:]], axis=-1)
+    nor = np.cross(xyz[:, 1] - xyz[:, 0], xyz[:, 2] - xyz[:, 0])
+    xyz[nor[:, 2] < 0] = xyz[nor[:, 2] < 0][:, ::-1]   # sens trigonométrique vu de dessus : normale vers le haut
+    nor = np.cross(xyz[:, 1] - xyz[:, 0], xyz[:, 2] - xyz[:, 0])
+    nor /= np.linalg.norm(nor, axis=1, keepdims=True)
+    maillage = (xyz.reshape(-1, 3), np.repeat(nor, 3, axis=0), np.zeros((3 * len(xyz), 2)),
+                np.arange(3 * len(xyz)).reshape(-1, 3))
+
+    def toit(xy):
+        s, q = (xy - a) @ u, (xy - a) @ n
+        es = np.minimum((s - s0) % ds, ds - (s - s0) % ds)
+        eq = np.minimum((q - q0) % dq, dq - (q - q0) % dq)
+        return np.minimum(haut, bas + (haut - bas) * np.minimum(es, eq) / rampe)
+    return maillage, toit
+
+
+# EHPAD Villa Saint-Nicolas, 28 rue Pierre Guinard (OSM way/129760328 ; Wikidata Q112923455). BD TOPO 220005617 (1 495 m²,
+# photogrammétrie). MNS : aile Ouest en triangle à 16 m, aile Est en biais à 18,7 m (un palier de 19,5 m au Nord, ESTIME :
+# édicule), liaison basse de 7 à 10 m au Nord. Google Earth : aile Ouest en brique, aile Est blanche. Repère : le côté au
+# 186° de l'encoche Sud (eau à 166 m au 182°) ; contours des ailes lus sur le MNS (mailles de 13 à 17,5 m et de plus de
+# 17,5 m, simplifiés à 1,5 m), (s, q) du repère.
+EHPAD = {"BATIMENT0000000220005617": "8_15"}
+EHPAD_EST = ((-11.0, -11.0), (13.0, -10.0), (24.0, 21.0), (11.0, 24.0), (1.0, -4.0), (-11.0, -4.0))
+EHPAD_OUEST = ((-49.0, -8.0), (-15.0, -8.0), (-16.0, 1.0), (-17.0, 17.0), (-25.0, 18.0), (-35.0, 1.0), (-43.0, 2.0),
+               (-49.0, -5.0))
+EHPAD_TOITS = (19.45, 18.67, 15.98, 7.83)   # édicule, aile Est, aile Ouest, liaison : MNS, médianes
+
+
+def ehpad(bd: dict) -> dict:
+    g = bd["BATIMENT0000000220005617"]
+    a, u, n, _, sq = repere(g, 182.0)
+    contour = lambda pts: shapely.Polygon([a + s * u + q * n for s, q in pts])   # noqa: E731
+    return modele_blocs(bd, "EHPAD Villa Saint-Nicolas", 182.0, g,
+                        [("edicule", (-6.5, -1.5, -8.0, -5.0), EHPAD_TOITS[0], "ehpad_blanc", "ehpad_toit"),
+                         ("aile_est", contour(EHPAD_EST), EHPAD_TOITS[1], "ehpad_blanc", "ehpad_toit"),
+                         ("aile_ouest", contour(EHPAD_OUEST), EHPAD_TOITS[2], "ehpad_brique", "ehpad_toit"),
+                         ("liaison", (-60.0, 40.0, -20.0, 30.0), EHPAD_TOITS[3], "ehpad_blanc", "ehpad_toit")],
+                        {"ehpad_toit": "aile_est"},
+                        "Google Earth, regardé seulement (19/11/2026) ; OSM way/129760328", 3.43, planches=NOTABLES_PLANCHES)
+
+
+# Gymnase Lucien Nollent (ACR, label 2001 : « Bureau d'embauche des dockers (BCMO), actuellement salle de sports » ; OSM
+# way/74828314). BD TOPO
+# 241156204 (2 597 m²). MNS : voûte de 30 m de portée (17,1 m au faîte) entre deux bas-côtés plats à 8,8 m, bout Ouest
+# plat à 8,8 m. Google Earth : voûte à nervures en travers, béton gris. Repère : le long côté au 192° (eau à 257 m au
+# 181°) ; profil en travers lu sur le MNS (médianes par bandes de 1 m sur s de −50 à −5 m).
+NOLLENT = {"BATIMENT0000000241156204": "8_15"}
+NOLLENT_PROFIL = ((-52.0, 8.8), (-42.0, 8.85), (-39.5, 11.7), (-36.5, 14.0), (-33.5, 15.7), (-30.5, 17.0), (-24.5, 17.1),
+                  (-21.5, 15.7), (-18.5, 14.0), (-15.5, 11.6), (-12.5, 9.0), (2.0, 8.8))
+
+
+def nollent(bd: dict) -> dict:
+    g = bd["BATIMENT0000000241156204"]
+    defs = [("bout_ouest", (-70.0, -53.5, -60.0, 5.0), 8.8, "nollent_beton", "nollent_toit")]   # MNS, médiane
+    defs += pans_bande(g, 192.0, (-53.5, 20.0, -60.0, 5.0), "q", NOLLENT_PROFIL, "nollent_beton", "nollent_toit", "pan")
+    return modele_blocs(bd, "Gymnase Lucien Nollent (ancien BCMO)", 192.0, g, defs, {"nollent_toit": "pan_6"},
+                        "Google Earth, regardé seulement (19/11/2026) ; ACR (label 2001) ; OSM way/74828314", 4.91,
+                        planches=NOTABLES_PLANCHES)
+
+
+# Immeuble, 89 et 91 rue Dauphine (Mérimée PA00100708). BD TOPO 239668687 (90 m²). MNS : toit à un pan montant vers le
+# mur mitoyen Est sur l'avant (20,3 à 23,0 m), plat à 21,4 m sur l'arrière ; le bout Nord de l'emprise est au sol (plan
+# arrêté à s = 16 m). Repère : le mur mitoyen au 109° (eau à 83 m au 116°), s de la rue vers le fond.
+DAUPHINE_89 = {"BATIMENT0000000239668687": "8_14"}
+DAUPHINE_89_PENTE = ((-9.0, 20.3), (0.5, 23.0))   # (q, cote) : MNS, colonnes de 1 m (−7 : 20,5 ; −1 : 23)
+DAUPHINE_89_ARRIERE = 21.4                         # MNS, médiane des bandes de s = 9 à 14 m
+
+
+def dauphine_89(bd: dict) -> dict:
+    g = bd["BATIMENT0000000239668687"]
+    defs = pans_bande(g, 108.0, (-1.0, 8.5, -9.0, 0.5), "q", DAUPHINE_89_PENTE, "saint_francois_pierre", "maison_toit",
+                      "avant")
+    defs.append(("arriere", (8.5, 16.0, -9.0, 0.5), DAUPHINE_89_ARRIERE, "saint_francois_pierre", "maison_toit"))
+    return modele_blocs(bd, "Immeuble, 89 et 91 rue Dauphine", 108.0, g, defs, {"maison_toit": "avant_1"},
+                        "Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100708", 3.28,
+                        planches=NOTABLES_PLANCHES)
+
+
+# Barre de l'îlot V40-V41 (Mérimée PA76000104, « Ensemble immobilier ISAI, dénommé Ilot V40 et V41 »).
+# BD TOPO 239670509 (626 m² ; OSM way/69942783, toit plat). MNS : barre à 20,6 m, galerie basse de 11 m au Sud. Repère :
+# le long côté Sud (eau à 344 m au 127°).
+ISAI = {"BATIMENT0000000239670509": "8_14"}
+ISAI_BLOCS = [
+    ("barre", (-2.0, 40.0, -18.0, -3.2), 20.58, "isai_beton", "isai_toit"),
+    ("galerie", (-2.0, 40.0, -3.2, 1.0), 10.95, "isai_beton", "isai_toit"),
+]
+
+
+# Siège de la SOGET, anciens abattoirs (ACR, label 2001 ; OSM way/74818294, « Soget », brique, toit à deux pans). BD
+# TOPO 241156147, 241156142 et 241156145 : les trois halles que couvre le bâtiment d'OSM. MNS : trois toits à deux pans,
+# faîtages en travers de la rangée (16,3 m), noues à 13,0 m. Google Earth : tuile rouge, pignons peints gris-bleu.
+# Repère : le long côté de la rangée au 195° (eau à 116 m au 225°) ; profil le long de la rangée lu sur le MNS.
+SOGET = {"BATIMENT0000000241156147": "8_15", "BATIMENT0000000241156142": "8_15", "BATIMENT0000000241156145": "8_15"}
+SOGET_PROFIL = ((-28.0, 12.95), (-20.8, 16.3), (-14.5, 13.05), (-7.6, 16.4), (-0.8, 13.05), (5.7, 16.25), (14.0, 12.1))
+
+
+def soget(bd: dict) -> dict:
+    g = shapely.union_all(list(bd.values()))
+    return modele_blocs(bd, "Siège de la SOGET, anciens abattoirs", 198.0, g,
+                        pans_bande(g, 198.0, (-30.0, 15.0, -30.0, 2.0), "s", SOGET_PROFIL, "soget_mur", "soget_toit",
+                                   "pan"),
+                        {"soget_toit": "pan_3"},
+                        "Google Earth, regardé seulement (19/11/2026) ; ACR (label 2001) ; OSM way/74818294", 4.57,
+                        planches=NOTABLES_PLANCHES)
+
+
+# Hôtel Dubocage de Bléville (Mérimée PA00100714, monument historique inscrit ; musée). BD TOPO 239669143 (202 m²). MNS :
+# toit à deux pans, faîtage le long du grand côté (égout 13,3 m, faîtage 17,3 m). Le coin Ouest de l'emprise prend le mur
+# de l'immeuble voisin de 22 m (BD TOPO 239669144) : ôté de la recherche du sommet. Repère : le grand côté au 199°.
+DUBOCAGE = {"BATIMENT0000000239669143": "8_14"}
+DUBOCAGE_TOIT = (13.3, 17.4)   # MNS : bandes de rive (13 et 14 m) et de faîtage (17 à 17,5 m) ; 17,4 : sommet à
+                               # moins de SOMMET_MAX du maximum du MNS (17,79 m)
+DUBOCAGE_VOISIN = (-9.0, -4.0, -2.5, 0.5)   # (s0, s1, q0, q1) : mailles de 18,5 à 21,9 m au bord de l'emprise
+
+
+def dubocage(bd: dict) -> dict:
+    g = bd["BATIMENT0000000239669143"]
+    return modele_blocs(bd, "Hôtel Dubocage de Bléville", 198.0, g,
+                        [("corps", (-10.0, 15.0, -9.3, 0.3), DUBOCAGE_TOIT, "saint_francois_pierre", "dubocage_toit")],
+                        {"dubocage_toit": "corps"},
+                        "Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100714", 3.6,
+                        planches=NOTABLES_PLANCHES,
+                        sommet_hors=(repere(g, 198.0)[4](*DUBOCAGE_VOISIN),
+                                     "mur de l'immeuble voisin de 22 m (BD TOPO 239669144) dans le coin Ouest de "
+                                     "l'emprise (BD Parcellaire recalée, à 3 m près)"))
+
+
+# Immeubles, 50 et 52 rue Dauphine (Mérimée PA00100703 et PA00100704) : une seule emprise, BD TOPO 239668748 (85 m²).
+# MNS : faîtage le long de la rue à 3,5 m de la façade (20,9 m, 0,4 m sous le maximum du MNS), pan sur rue raide jusqu'à
+# la façade, 1 m en retrait du bord de la BD TOPO (plan arrêté à q = −1 m) ; l'arrière (1,7 m) est trop étroit pour un
+# pan à lui : bâtière symétrique (égout à 14,5 m, ESTIME : bande sur rue). Repère : le côté sur rue au 18° (eau à 109 m
+# au 104°).
+DAUPHINE_50 = {"BATIMENT0000000239668748": "8_14"}
+DAUPHINE_50_BLOCS = [("corps", (-12.0, 6.0, -8.0, -1.0), (14.5, 20.9), "saint_francois_pierre", "maison_toit")]
+
+
+# Hangar 81, dit hangar aux cotons (ACR, label 2001). BD TOPO 64090852 (17 451 m²). MNS : 8 × 6 voûtes en troncs de
+# pyramide (Google Earth : coques de béton gris, lanterneau vitré au sommet), rives à 10,0 m, plateaux à 14,2 m, rampe
+# de 7 m (profils le long des deux axes, médianes par bandes de 1 m). Le mât d'OSM (n/9861898970, 35 m) est hors de
+# l'emprise : non fait. Repère : le long côté au 156°.
+HANGAR_81 = {"BATIMENT0000000064090852": "8_16"}
+HANGAR_81_VOUTES = ((0.0, 154.7, -112.5, 0.0), (8, 6), 10.0, 14.2, 7.0)   # rectangle, cases, rive, plateau, rampe
+
+
+def hangar_81(bd: dict) -> dict:
+    g = bd["BATIMENT0000000064090852"]
+    a, u, n, _, sq = repere(g, 156.0)
+    cadre, cases, rive, plateau, rampe = HANGAR_81_VOUTES
+    maillage, toit = tronc_pyramides(a, u, n, *cadre, cases, rive, plateau, rampe)
+    rect = sq(*cadre)
+    m = modele_blocs(bd, "Hangar 81, dit hangar aux cotons", 156.0, g, [], {},
+                     "Google Earth, regardé seulement (19/11/2026) ; ACR (label 2001)", 4.45, planches=NOTABLES_PLANCHES,
+                     pieces=[{"emprise": rect, "haut": rive, "mur": "h81_beton", "toit": None},
+                             {"emprise": rect, "maillages": {"h81_toit": maillage}}],
+                     mesures=[{"nom": "voutes", "emprise": shapely.intersection(rect, g), "haut": toit}])
+    m["couleurs"] = {"h81_toit": rect}
+    return m
+
+
+# Hôtel de Brocques (Mérimée PA00100698, monument historique classé). BD TOPO 239669121 (205 m²) : corps le long de la rue
+# et deux ailes en retour. MNS : corps à 15,5 m ; ailes à deux pans, faîtages en travers (16,4 et 17,6 m). Le bord Nord-
+# Ouest de l'emprise prend le mur de l'immeuble voisin de 20 m (BD TOPO 239669124) : ôté de la recherche du sommet.
+# Repère : le grand côté au 287°.
+BROCQUES = {"BATIMENT0000000239669121": "8_14"}
+BROCQUES_SUD = ((-13.0, 13.5), (-8.5, 16.4), (-3.5, 14.5))   # (s, cote) : MNS, bandes de 1 m
+BROCQUES_NORD = ((5.0, 12.5), (9.0, 17.6), (13.0, 14.0))
+BROCQUES_VOISIN = (-10.0, -5.5, -1.8, 0.5)
+
+
+def brocques(bd: dict) -> dict:
+    g = bd["BATIMENT0000000239669121"]
+    defs = [("corps", (-3.5, 5.0, -5.0, 1.0), 15.5, "saint_francois_pierre", "brocques_toit")]   # MNS, médiane
+    defs += pans_bande(g, 287.0, (-14.0, -3.5, -12.0, 1.0), "s", BROCQUES_SUD, "saint_francois_pierre", "brocques_toit",
+                       "aile_sud")
+    defs += pans_bande(g, 287.0, (5.0, 14.0, -12.0, 1.0), "s", BROCQUES_NORD, "saint_francois_pierre", "brocques_toit",
+                       "aile_nord")
+    return modele_blocs(bd, "Hôtel de Brocques", 287.0, g, defs, {"brocques_toit": "corps"},
+                        "Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100698", 3.68,
+                        planches=NOTABLES_PLANCHES,
+                        sommet_hors=(repere(g, 287.0)[4](*BROCQUES_VOISIN),
+                                     "mur de l'immeuble voisin de 20 m (BD TOPO 239669124) au bord Nord-Ouest de "
+                                     "l'emprise (BD Parcellaire recalée, à 3 m près)"))
+
+
+# Immeuble, 86 rue de Bretagne (Mérimée PA00100701). BD TOPO 239668646 (46 m², 4 m de large). MNS : toit à deux pans,
+# faîtage en travers (16,8 m) ; le bout de l'emprise au-delà de s = 2,5 m est au sol (plan arrêté là). Repère : le mur mitoyen
+# au 108° (eau à 80 m au 125°).
+BRETAGNE_86 = {"BATIMENT0000000239668646": "8_14"}
+BRETAGNE_86_PROFIL = ((-10.5, 12.6), (-2.8, 16.8), (2.5, 13.0))   # (s, cote) : MNS, bandes de 1 m ; 13,0 au bout :
+                          # ESTIME, haut de façade d'après la bande de s = 1 à 2 m (12,5 m), le MNS tombant à 6,9 m au-delà
+
+
+def maison(cle: str, titre: str, releve: float, cadre: tuple, axe: str, profil: tuple, aspect: str, pied: float,
+           **reste) -> callable:
+    """Fonction de modèle pour MODELES : maison à toit de pans (pans_bande), pierre claire et ardoise."""
+    def definir(bd: dict) -> dict:
+        defs = pans_bande(bd[cle], releve, cadre, axe, profil, "saint_francois_pierre", "maison_toit", "pan")
+        m = modele_simple(cle, titre, releve, defs, {}, aspect, pied, **reste)(bd)
+        m["couleurs"] = {"maison_toit": bd[cle]}   # toit mesuré sur toute l'emprise : les pans sont trop étroits
+        return m
+    return definir
+
+
+LOT4 = {
+    "ehpad_villa_saint_nicolas": (EHPAD, ehpad),
+    "gymnase_lucien_nollent": (NOLLENT, nollent),
+    "immeuble_89_91_rue_dauphine": (DAUPHINE_89, dauphine_89),
+    "ilot_v40_v41_le_havre": (ISAI, modele_simple(
+        "BATIMENT0000000239670509", "Barre de l'îlot V40-V41 (ISAI)", 180.0, ISAI_BLOCS, {"isai_toit": "barre"},
+        "Mérimée PA76000104 ; OSM way/69942783 (toit plat)", 5.56, lidar=LIDAR_LE_HAVRE)),
+    "soget_le_havre": (SOGET, soget),
+    "hotel_dubocage_de_bleville": (DUBOCAGE, dubocage),
+    "immeuble_50_52_rue_dauphine": (DAUPHINE_50, modele_simple(
+        "BATIMENT0000000239668748", "Immeubles, 50 et 52 rue Dauphine", 17.0, DAUPHINE_50_BLOCS,
+        {"maison_toit": "corps"}, "Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100703 et PA00100704", 3.61)),
+    "hangar_81_aux_cotons": (HANGAR_81, hangar_81),
+    "hotel_de_brocques": (BROCQUES, brocques),
+    "immeuble_86_rue_de_bretagne": (BRETAGNE_86, maison(
+        "BATIMENT0000000239668646", "Immeuble, 86 rue de Bretagne", 108.0, (-12.0, 2.5, -6.0, 1.5), "s",
+        BRETAGNE_86_PROFIL, "Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100701", 3.26)),
+}
+
+
 MODELES = {"muma_le_havre": (MUMA, muma), "ensm_le_havre": (ENSM, ensm), "horizon_360_le_havre": (HORIZON, horizon),
            "cma_cgm_le_havre": (CMA, cma), "haropa_le_havre": (HAROPA, haropa), "docks_vauban": (VAUBAN, vauban),
            "cathedrale_notre_dame_le_havre": (CATHEDRALE, cathedrale), "cloche_des_dockers": (CLOCHE, cloche),
-           "terminal_croisieres_le_havre": (CROISIERES, croisieres), "siemens_gamesa_le_havre": (SIEMENS, siemens)}
+           "terminal_croisieres_le_havre": (CROISIERES, croisieres), "siemens_gamesa_le_havre": (SIEMENS, siemens),
+           "immeuble_gradins_digue_nord": (GRADINS, gradins), **LOT2, **LOT3, **LOT4}
 
 
 def resille(trait, x0: int, y0: int, x1: int, y1: int, graine: int, bronze: float) -> None:
@@ -951,7 +1741,8 @@ def mesurer(m: dict) -> dict:
     x0, y0, x1, y1 = np.array(shapely.bounds(m["emprise_bdtopo"])) + (-10.0, -10.0, 10.0, 10.0)
     boite = (np.floor(x0), np.floor(y0), np.ceil(x1), np.ceil(y1))
     sortie = {}
-    for genre, dossier, pas in (("mns", LIDAR, PAS_MNS), ("mnt", LIDAR, PAS_MNS), ("ortho", ORTHO, PAS_ORTHO)):
+    lidar = m.get("lidar", LIDAR)
+    for genre, dossier, pas in (("mns", lidar, PAS_MNS), ("mnt", lidar, PAS_MNS), ("ortho", ORTHO, PAS_ORTHO)):
         image, t = squelette.mosaique(dossier, genre, boite, pas)
         lignes, colonnes = image.shape[-2:]
         x, y = np.meshgrid(t.c + pas * (np.arange(colonnes) + 0.5), t.f - pas * (np.arange(lignes) + 0.5))
@@ -1111,7 +1902,7 @@ def construire(nom: str) -> tuple[bytes, dict, dict, dict]:
     sources = [
         f"IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises "
         f"{', '.join(m['remplaces'])}",
-        "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, "
+        f"IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait {m.get('lidar', LIDAR).name}, Licence Ouverte 2.0) : sol, toits, "
         "sommet, lus au pas de 0,5 m",
         "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, "
         "mesurées (médiane), aucune image tirée",

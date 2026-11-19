@@ -10,7 +10,8 @@ navigable d'où sa façade se voit) : jusqu'à LIDAR, toit tiré du LiDAR HD (n�
 rez-de-chaussée dessiné (corps), corniche et débord (nœud « detail »). Les autres restent ceux de bati.py.
 
 La carte commande : emprise (simplifiée comme bati.py), égout (`x3d_hauteur`) et faîtage (`HEIGHT` + PM du coefficient
-95) restent ceux du maître. Le LiDAR HD ne dit que la forme du toit, choisie parmi celles qui passent par ces deux cotes :
+95) restent ceux du maître. Aucun pan plus raide que bati.PENTE_MAX (travées et cône écartés au-delà ; pans : faîtage
+construit abaissé par bati.volume). Le LiDAR HD ne dit que la forme du toit, choisie parmi celles qui passent par ces cotes :
     plat        murs au faîtage ;     pans    quatre pans par retrait (bati.py) ;    etage    volume haut (bati.py) ;
     travees     k travées à deux pans, faîtages droits suivant le grand ou le petit axe de l'emprise (k = 1 : deux
                 pans ; hangars à travées), pignons ; jamais sur un toit-terrasse (classe « terrasse » du maître) ;
@@ -362,15 +363,17 @@ def choisir(emprise, egout, faitage, voulue, reservoir, terrasse, releve) -> dic
     coeur = shapely.distance(points, emprise.boundary) >= DEDANS
     if coeur.sum() < MAILLES_MIN:
         return {"forme": voulue, "motif": f"{int(coeur.sum())} mailles de MNS"}
-    zc, h = Z[coeur], faitage - egout
+    zc = Z[coeur]
+    h, tan_max = faitage - egout, math.tan(math.radians(bati.PENTE_MAX))
     eqm = lambda pred: float(np.sqrt(np.mean((zc - pred) ** 2)))
     essais = {}
     rayon = shapely.maximum_inscribed_circle(emprise).length
     dist = shapely.distance(points[coeur], emprise.boundary)
     if voulue == "plat":
         essais["plat"] = eqm(faitage)
-    elif voulue == "pans":
-        essais["pans"] = eqm(egout + h * np.minimum(1.0, dist / (bati.RETRAIT_PANS * rayon)))
+    elif voulue == "pans":   # hauteur bornée par la pente, comme bati.volume (à peu près : il borne chaque triangle)
+        hp = min(h, tan_max * bati.RETRAIT_PANS * rayon)
+        essais["pans"] = eqm(egout + hp * np.minimum(1.0, dist / (bati.RETRAIT_PANS * rayon)))
     else:
         essais["etage"] = eqm(np.where(dist >= bati.RETRAIT_ETAGE * rayon, faitage, egout))
     choix = {"forme": voulue}
@@ -378,13 +381,17 @@ def choisir(emprise, egout, faitage, voulue, reservoir, terrasse, releve) -> dic
         xy = np.column_stack([X[coeur], Y[coeur]])
         if reservoir:
             centre = shapely.get_coordinates(emprise.centroid)[0]
-            r = np.hypot(*(shapely.get_coordinates(emprise) - centre).T).max()
-            essais["cone"] = eqm(faitage - h * np.minimum(1.0, np.hypot(*(xy - centre).T) / r))
+            c = shapely.get_coordinates(emprise.exterior)
+            r = np.hypot(*(c - centre).T).max()
+            d, v = c[1:] - c[:-1], centre - c[:-1]   # pente d'un pan du cône : h sur la distance du centre à son côté
+            if h <= tan_max * (np.abs(d[:, 0] * v[:, 1] - d[:, 1] * v[:, 0]) / np.hypot(*d.T)).min():
+                essais["cone"] = eqm(faitage - h * np.minimum(1.0, np.hypot(*(xy - centre).T) / r))
         else:
             for a, angle in enumerate(axes(emprise) if not terrasse else ()):   # un toit-terrasse n'a pas de pans
                 largeur = np.ptp(shapely.get_coordinates(emprise) @ np.array([-math.sin(angle), math.cos(angle)]))
                 for k in range(1, int(largeur // TRAVEE_MIN) + 1):
-                    essais[f"travees_{a}_{k}"] = eqm(travees_cote(emprise, angle, k, egout, faitage)[0](xy))
+                    if h * 2 * k / largeur <= tan_max:   # pente des pans : h sur la demi-travée
+                        essais[f"travees_{a}_{k}"] = eqm(travees_cote(emprise, angle, k, egout, faitage)[0](xy))
             p = paliers(emprise, X, Y, Z, coeur, pas, egout, faitage)
             if p:
                 pred = np.full(len(zc), egout)

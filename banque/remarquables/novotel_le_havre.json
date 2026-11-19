@@ -1,0 +1,80 @@
+{
+ "format": 1,
+ "nom": "novotel_le_havre",
+ "objet": "Novotel Le Havre Centre Gare",
+ "origine": {
+  "lambert_manche_m": [
+   605636.99,
+   472281.98
+  ],
+  "wgs84_deg": [
+   49.4915276,
+   0.1250158
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 159.2,
+  "grille_deg": 158.04,
+  "convergence_deg": 1.113,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 4.43,
+  "ign69_m": 5.015,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 30.16,
+  "ign69_m": 30.75,
+  "height_s57_m": 27.0,
+  "mns_nm_m": 30.16,
+  "ecart_m": 0.0,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000241156839"
+ ],
+ "controles": {
+  "hausdorff_m": 0.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "edicule",
+    "toit_modele_nm": 30.16,
+    "mns_nm": 29.97,
+    "ecart_m": -0.19,
+    "mailles": 23
+   },
+   {
+    "volume": "edicule_bas",
+    "toit_modele_nm": 28.61,
+    "mns_nm": 28.61,
+    "ecart_m": -0.0,
+    "mailles": 70
+   },
+   {
+    "volume": "corps",
+    "toit_modele_nm": 25.79,
+    "mns_nm": 25.78,
+    "ecart_m": -0.01,
+    "mailles": 3353
+   },
+   {
+    "volume": "aile_basse",
+    "toit_modele_nm": 11.31,
+    "mns_nm": 11.31,
+    "ecart_m": -0.0,
+    "mailles": 782
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241156839",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après OSM way/69985999 (« hotel ») (ESTIME)"
+ ]
+}

@@ -19,18 +19,54 @@ le 12/11/2026).
   de −0,5 à +0,1 m, nul pour la médiane). Altitudes NGF-IGN69 ramenées au NM par la fiche (nm_ign69).
 - Faîtage (HEIGHT, m au-dessus de la PM du coefficient 95) : `altitude_maximale_toit`, altitude du faîte ; sans
   faîtage, toit plat à l'égout.
+- Faîtage de la BD TOPO faux (décision de l'orchestrateur du 19/11/2026 : le maître porte la mesure) : elle mesure
+  ses altitudes par corrélation d'images, et dans l'ombre d'une tour une annexe basse reçoit les cotes de la tour
+  (LHV-BUISGL-2358 : 6,5 m au-dessus du sol au MNS, faîtage 37,6 m NM à la BD TOPO). Sous le MNS du LiDAR HD
+  ([sources].relief, [relief].boite et ses extensions, des maîtres de la zone fine de config/monde.toml dans l'ordre de
+  sa liste, le même pour tous : un bâtiment de deux maîtres y est mesuré pareil ; la première boîte qui contient
+  l'emprise), sur le cœur de l'emprise (mailles à DEDANS au moins de ses murs, MAILLES_MIN au moins) : quand le
+  faîtage de la BD TOPO dépasse de plus de ECART_FAITE le centile CENTILE_FAITE du cœur, faîtage à ce centile ; égout
+  au plus bas de celui de la BD TOPO et de la médiane du bord du cœur (mailles à moins de DEDANS + une maille des
+  murs : sur un toit à pans, au-dessus de la gouttière ; la BD TOPO plus basse est gardée) ; l'un et l'autre au moins
+  au sol (`altitude_minimale_sol`, la même pour tous les maîtres ; à défaut le terrain du MNT maître le long des
+  murs, ci-dessous), l'égout au plus au faîtage. Le MNS qui ne voit pas VU au-dessus de ce sol, ou dont le centile
+  CENTILE_FAITE de MNS − MNT du LiDAR HD sur le cœur est sous VU (bâtiment plus récent que le LiDAR, ou disparu,
+  emprise fausse : ESTIME, le MNS ne mesure pas un bâtiment qu'il ne voit pas ; le sol de la BD TOPO peut être plus
+  bas que le terrain, PDM-BUISGL-0024 ; décision d'ETDEL du 19/11/2026) ne corrige rien : le bâtiment est listé à
+  relire, BD TOPO gardée. Dans l'autre sens (passe Google Earth du front de mer :
+  LHV-BUISGL-8513, tour de 61 m NM sur un îlot que la BD TOPO cote au socle, 13 m) : quand la médiane du cœur dépasse
+  de plus de ECART_FAITE le faîtage de la BD TOPO, faîtage au même centile CENTILE_FAITE ; égout au plus haut de
+  celui de la BD TOPO et de la médiane du bord, au plus au faîtage. ESTIME : la médiane déclenche (plus de la moitié
+  du toit au-dessus : une antenne, une grue ou un arbre qui surplombe n'y suffit pas) ; le centile donne la cote,
+  comme dans l'autre sens, que la règle ne défait donc pas (la médiane laisserait 8513, tour sur 46 % de l'emprise,
+  à 17,7 m NM). Il faut aussi que la médiane du cœur dépasse de plus de ECART_FAITE celle de ses abords (de DEDANS à
+  BANDE hors des murs), en hauteur au-dessus du MNT du LiDAR HD (pente de Sainte-Adresse) : un bâtiment se dresse
+  au-dessus de sa rue, une frondaison qui le couvre déborde sur ses abords (LHV-BUISGL-4329, -13859 et -8609, sous les
+  arbres) ; ESTIME, au prix des îlots continus, dont le voisin est
+  aussi haut (PDM-BUISGL-8081, -8084, -8463 : 4 à 5 m sous le MNS, non montés). Ce que ces tests laissent passer
+  sous les arbres, la fiche le nomme (`non_montes` : identifiant de la source et motif ; relu sur les vignettes de
+  tous les bâtiments montés). Un bâtiment qui porte un amer des maîtres de la zone fine (point dans son emprise) n'est pas monté : l'amer et son
+  modèle portent le haut (PDM-BUISGL-11003 sous la cheminée Nord de la centrale, LHV-BUISGL-1172 sous Saint-Joseph).
+  Registre : `ecart` et `ecart_motif` (cotes d'avant et d'après, tête RELEVE ou RELEVE_HAUT selon le
+  sens) ; SORIND dit les deux sources (règle 9, décision de l'orchestrateur du 19/11/2026) : la BD TOPO en tête, pour
+  l'emprise, puis LIDAR pour la hauteur. Ni les hauteurs de la fiche ni celles prises au MNS à 2 m ne sont touchées,
+  ni les réservoirs (bac à toit flottant : le cœur voit le liquide, la robe est au mur).
 - Sans aucune hauteur à la BD TOPO : toit plat à la médiane du MNS de l'IGN (mns/ du même dossier) sur l'emprise,
   ESTIME, dit dans SORIND, si elle dépasse de VU le sol (`altitude_minimale_sol`, à défaut la médiane du MNT du même
   dossier) ; sinon le bâtiment n'entre pas, et il est listé.
 - Bâtiment élancé (`elancement` de la fiche, facultatif ; décision d'ETDEL du 15/11/2026) : un bâtiment dont la
   hauteur ne vient que du MNS (grue, portique, mât, arbre ou immeuble voisin vus par le MNS) n'entre pas quand son
   élancement, hauteur au-dessus du sol sur la racine de l'aire de son îlot, dépasse le `seuil` ; îlot : son emprise
-  et celles qui la touchent (à CONTIGU près) d'égout au moins aussi haut, à ETAGE près. Il est listé. Ce que la fiche
-  garde nommément (`gardes` : identifiant et motif) entre. Les styles sont tirés avant : il ne change pas ceux de ses
+  et celles qui la touchent (à CONTIGU près) d'égout au moins aussi haut, à ETAGE près, celles que la fiche exclut
+  comprises quand la BD TOPO leur donne un égout (elles restent debout, portées par un modèle : sans elles, les petites
+  pièces d'un bâtiment remplacé par un modèle, hautes au MNS, tombaient ; hôtel Homberg, 19/11/2026). Il est listé. Ce
+  que la fiche garde nommément (`gardes` : identifiant et motif) entre. Les styles sont tirés avant : il ne change pas ceux de ses
   voisins.
 - Faîtage qui n'est pas au-dessus du terrain du MNT maître le long des murs (son plus bas, lu tous les PAS entre les
-  coins des mailles, chacun à la moyenne de ses quatre mailles : le sol de la 3D) : rien à construire, le bâtiment
-  n'entre pas, et il est listé (recette croisée du 13/11/2026 ; presque tous ont leur hauteur prise au MNS). Hors du MNT
+  coins des mailles, chacun à la moyenne de ses quatre mailles : le sol de la 3D) : le bâtiment entre quand même, ses
+  cotes telles que ses sources les donnent, et il est listé ; la 3D le pose sur son sol avec sa hauteur propre
+  (décision d'ETDEL du 19/11/2026 : « On crée les bâtiments et on les pose sur notre sol 3D » ; avant elle, il
+  n'entrait pas, recette croisée du 13/11/2026). Hors du MNT
   maître (son rectangle), le terrain est celui que le monde y pose, la base de la zone fine (config/monde.toml), son MNT
   de 25 m en bilinéaire aux centres des mailles (outils/monde_3d/grilles.py).
 - Style (x3d_gabarit) : « <murs>/<toit> », un mot par texture de la 3D (§ 7.9.3). Matériaux : `materiaux_des_murs` et
@@ -41,10 +77,18 @@ le 12/11/2026).
   béton et `date_d_apparition` dans ces années, style à lui.
 - Sans matériau à la BD TOPO, le mot est ESTIME, et SORIND le dit. D'abord d'après le bâtiment lui-même (« défaut ») :
   construction légère, leger/bac ; nature ou usage industriel (INDUSTRIELS), bardage/bac ; édifice (EDIFICES), murs de
-  pierre. Sinon le matériau le plus fréquent des bâtiments renseignés à moins de VOISINS (« voisins » ; un béton
-  hérité suit la date du bâtiment). Sans voisin renseigné (« défaut ») : murs du matériau le plus fréquent de la zone
-  parmi les bâtiments de sa classe de hauteur (HAUT) ; toit en terrasse s'il est plat (faîtage à moins de PLAT de
-  l'égout), sinon du matériau le plus fréquent de la zone.
+  pierre ; tout autre bâtiment dont `usage_1` n'est pas « Résidentiel » (tertiaire, équipements, annexes,
+  indifférencié), murs de béton, ESTIME sans source (décision de l'orchestrateur du 19/11/2026, passe Google Earth des
+  bassins : les fichiers fonciers ne renseignent que les logements, et 457 des 583 « brique » héritées à moins de 300 m
+  de l'eau n'en étaient pas). Sinon, pour un logement, le matériau le plus fréquent des bâtiments renseignés à moins
+  de VOISINS (« voisins » ; un béton hérité ou par défaut suit la date du bâtiment). Sans voisin renseigné
+  (« défaut ») : murs du matériau le plus fréquent des logements renseignés de la zone, dans sa classe de hauteur
+  (HAUT) ; toit en terrasse s'il est plat (faîtage à moins de PLAT de l'égout), sinon du matériau le plus fréquent de
+  la zone.
+- « brique » est le code 4 des fichiers fonciers, les gros murs (structure, non parement) ; la brique vue en façade a
+  son mot, « brique_apparente », pris seulement là où une source nomme le bâtiment, à la place des murs ci-dessus :
+  `parements` de la fiche (cleabs : `mot` et `source`), ou OSM `building:material=brick` ([habillage].osm, ODbL,
+  matériau de façade), sur le bâtiment de la BD TOPO couvert à PAREMENT au moins par la voie d'OSM ; SORIND le cite.
 - Réservoirs : SILTNK_A, CATSIL 2 (réservoir), 4 pour un château d'eau ; style reservoir/terrasse, cylindre uni.
 - Ce que la fiche corrige, par identifiant de la source (cleabs ; une clé sans objet arrête l'outil) : `exclus`, le
   motif pour lequel l'objet n'entre pas (il est listé) ; `hauteurs`, `egout` et `faitage` en m au-dessus du NM et
@@ -81,7 +125,13 @@ from outils.monde_s57.apercu import _surfaces   # noqa: E402
 SOURCE = "IGN BD TOPO"   # tête de SORIND, suivie de l'identifiant de l'objet (cleabs)
 MURS = {"1": "pierre", "2": "pierre", "3": "beton", "4": "brique", "5": "agglomere", "6": "bois"}   # 2 : meulière
 TOITS = {"1": "tuile", "2": "ardoise", "3": "zinc", "4": "terrasse"}                                # 4 : béton
-VOCABULAIRE = ({*MURS.values(), "reconstruction", "bardage", "leger", "reservoir"}, {*TOITS.values(), "bac"})
+VOCABULAIRE = ({*MURS.values(), "reconstruction", "bardage", "leger", "reservoir", "brique_apparente"},
+               {*TOITS.values(), "bac"})
+RESIDENTIEL = "Résidentiel"   # usage_1 de la BD TOPO des logements, seuls renseignés par les fichiers fonciers
+PAREMENT = 0.5    # ESTIME : part de l'emprise de la BD TOPO sous la voie d'OSM qui dit le matériau ; la moitié au moins
+# Hauteur reprise au LiDAR HD, citée dans SORIND, sans millésime : le registre des sources (jeux ign_lidar_hd_*) et
+# source.toml ne donnent que les dates de téléchargement, non celles des vols (consigne de l'orchestrateur du 19/11/2026).
+LIDAR = "IGN LiDAR HD, MNS à 1 m"
 INDUSTRIELS = ("Industriel, agricole ou commercial", "Serre", "Silo")   # natures de la BD TOPO ; usage : Industriel
 EDIFICES = ("Arc de triomphe", "Chapelle", "Château", "Eglise", "Fort, blockhaus, casemate", "Monument", "Tour, donjon")
 VOISINS = 100.0   # m : rayon où un bâtiment sans matériau prend celui de ses voisins (consigne de l'étape 7)
@@ -95,8 +145,19 @@ DOUTE = 10.0      # m : ESTIME, trois niveaux ; égout de la BD TOPO plus loin q
 PROCHE = 150.0    # m : ESTIME, rayon où un bâtiment est situé par l'amer du maître le plus proche
 CONTIGU = 0.5     # m : ESTIME ; emprises jointives de la BD TOPO, à la grille du maître près : un même îlot
 ETAGE = 3.0       # m : ESTIME, un niveau ; voisin d'égout au moins aussi haut, à cela près : de l'îlot
-COULEURS = {"reconstruction": "red", "beton": "royalblue", "brique": "saddlebrown", "pierre": "gold",
-            "agglomere": "violet", "bois": "limegreen", "bardage": "cyan", "leger": "white", "reservoir": "black"}
+# Faîtage de la BD TOPO confronté au MNS du LiDAR HD : mêmes choix que outils/monde_3d/bati_enrichi.py (toit mesuré).
+DEDANS = 1.0       # m : ESTIME ; une maille de 1 m dont le centre est plus près d'un mur mêle toit et sol : hors du cœur
+MAILLES_MIN = 12   # ESTIME : mailles du cœur au moins (un toit de 4 × 3 m) ; en deçà le centile n'est que le maximum
+CENTILE_FAITE = 95   # ESTIME : garde le faîte d'un toit à pans (la pente met 5 % des mailles au-dessus de 0,95 h) et
+                     # écarte les pics de moins de 5 % de l'aire (antenne, cheminée, maille mêlée au mur d'une tour)
+ECART_FAITE = 3.0    # m : ESTIME ; la BD TOPO est de 0,5 à 1,4 m au-dessus du MNS sur les toits plats (prototype du bâti
+                     # enrichi, journal monde_bati_enrichi_prototype) et sa précision altimétrique va jusqu'à 2,5 m (PLAT)
+BANDE = 3.0        # m : ESTIME ; abords d'un bâtiment, de DEDANS à cela hors de ses murs : trottoir, cour, voisin bas
+RELEVE = "faîtage de la BD TOPO au-dessus du MNS"   # têtes du motif d'une hauteur reprise au LiDAR HD : trop haute,
+RELEVE_HAUT = "faîtage de la BD TOPO sous le MNS"   # trop basse
+COULEURS = {"reconstruction": "red", "beton": "royalblue", "brique": "saddlebrown", "brique_apparente": "orangered",
+            "pierre": "gold", "agglomere": "violet", "bois": "limegreen", "bardage": "cyan", "leger": "white",
+            "reservoir": "black"}
 
 
 def zone_du_bati(fiche: dict):
@@ -176,10 +237,34 @@ def heriter(formes: np.ndarray, declares: list, propres: list, defaut) -> list[t
             else (defaut(k), "défaut") for k, (d, p) in enumerate(zip(declares, propres))]
 
 
-def styles(batiments: list[dict], periode: list[int] | None) -> list[tuple[str, str]]:
+def parements(fiche: dict, batiments: list[dict]) -> dict[str, tuple[str, str]]:
+    """{cleabs: (mot, source)} des bâtiments dont une source nomme le parement : `parements` de la fiche, puis OSM
+    `building:material=brick` ([habillage].osm), voie qui couvre PAREMENT au moins de l'emprise de la BD TOPO."""
+    donnes = {c: (p["mot"], p["source"]) for c, p in fiche["terre"]["bati"].get("parements", {}).items()}
+    assert all(m in VOCABULAIRE[0] for m, _ in donnes.values()), "[terre.bati].parements : mot hors du vocabulaire"
+    if "osm" not in fiche.get("habillage", {}):   # zone sans extrait OSM d'habillage : la fiche seule
+        return donnes
+    formes = np.array([o["geometry"] for o in batiments], dtype=object)
+    lat, lon = geo.monde_vers_geo(*shapely.total_bounds(formes).reshape(2, 2).T)
+    _, _, wkb, (relations, voies) = pyogrio.raw.read(
+        SOURCES / fiche["habillage"]["osm"], layer="multipolygons", bbox=(lon[0], lat[0], lon[1], lat[1]),
+        where="other_tags LIKE '%\"building:material\"=>\"brick\"%'", columns=["osm_id", "osm_way_id"])
+    arbre = shapely.STRtree(formes)
+    for relation, voie, g in zip(relations, voies, shapely.from_wkb(wkb)):
+        g = shapely.transform(g, lambda q: np.column_stack(geo.geo_vers_monde(q[:, 1], q[:, 0])))
+        for k in arbre.query(g, predicate="intersects"):
+            if formes[k].intersection(g).area >= PAREMENT * formes[k].area:
+                donnes.setdefault(batiments[k]["cleabs"], ("brique_apparente", "OSM " + (
+                    f"way/{voie}" if voie else f"relation/{relation}") + " (building:material=brick, ODbL)"))
+    return donnes
+
+
+def styles(batiments: list[dict], periode: list[int] | None,
+           parement: dict[str, tuple[str, str]] = {}) -> list[tuple[str, str]]:
     """Style « <murs>/<toit> » de chaque bâtiment (attributs de la BD TOPO, `egout`, `faitage`, `sol`) et ce qui en est
-    estimé (« murs voisins, toit défaut » ; vide quand les deux mots viennent de la BD TOPO) ; `periode` : années de
-    début et de fin de la reconstruction de la ville, None s'il n'y en a pas."""
+    estimé (« murs voisins, toit défaut » ; vide quand les deux mots viennent de la BD TOPO ou d'un parement) ;
+    `periode` : années de début et de fin de la reconstruction de la ville, None s'il n'y en a pas ; `parement` :
+    murs que nomme une source (parements())."""
     formes = np.array([o["geometry"] for o in batiments], dtype=object)
     annees = [int(o["date_d_apparition"][:4]) if o["date_d_apparition"] else None for o in batiments]
 
@@ -188,21 +273,24 @@ def styles(batiments: list[dict], periode: list[int] | None) -> list[tuple[str, 
 
     declares = [materiau(o["materiaux_des_murs"], MURS) for o in batiments]
     hauts = [o["sol"] is not None and o["egout"] - o["sol"] >= HAUT for o in batiments]
-    # shortcut: une zone sans bâtiment renseigné dans une classe de hauteur arrête l'outil ; lui donner alors son
+    logements = [o["usage_1"] == RESIDENTIEL for o in batiments]
+    # shortcut: une zone sans logement renseigné dans une classe de hauteur arrête l'outil ; lui donner alors son
     # défaut à la fiche.
-    frequents = {classe: collections.Counter(d for d, h in zip(declares, hauts) if d and h == classe)
+    frequents = {classe: collections.Counter(d for d, h, r in zip(declares, hauts, logements) if d and r and h == classe)
                  for classe in (False, True)}
     murs = heriter(
         formes, ["reconstruction" if d and "3" in o["materiaux_des_murs"] and reconstruit(k) else d
                  for k, (d, o) in enumerate(zip(declares, batiments))],
         ["leger" if o["construction_legere"]
          else "bardage" if o["nature"] in INDUSTRIELS or o["usage_1"] == "Industriel"
-         else "pierre" if o["nature"] in EDIFICES else None for o in batiments],
+         else "pierre" if o["nature"] in EDIFICES else None if r else "beton"
+         for o, r in zip(batiments, logements)],
         lambda k: frequents[hauts[k]].most_common(1)[0][0])
     # Un béton qui n'est pas déclaré suit la date du bâtiment, quand elle est connue.
     murs = [("reconstruction" if reconstruit(k) else "beton", origine)
             if origine != "BD TOPO" and mot in ("beton", "reconstruction") and annees[k] else (mot, origine)
             for k, (mot, origine) in enumerate(murs)]
+    murs = [(parement[o["cleabs"]][0], "parement") if o["cleabs"] in parement else m for o, m in zip(batiments, murs)]
     declares = [materiau(o["materiaux_de_la_toiture"], TOITS) for o in batiments]
     frequent = collections.Counter(filter(None, declares)).most_common(1)[0][0]
     toits = heriter(formes, declares,
@@ -210,15 +298,17 @@ def styles(batiments: list[dict], periode: list[int] | None) -> list[tuple[str, 
                      for mot, origine in murs],
                     lambda k: "terrasse" if batiments[k]["faitage"] - batiments[k]["egout"] < PLAT else frequent)
     return [(f"{m}/{t}", ", ".join(f"{partie} {origine}" for partie, origine in (("murs", om), ("toit", ot))
-                                   if origine != "BD TOPO")) for (m, om), (t, ot) in zip(murs, toits)]
+                                   if origine not in ("BD TOPO", "parement"))) for (m, om), (t, ot) in zip(murs, toits)]
 
 
-def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str]]:
-    """Bâtiments et réservoirs par table, avec la table ids entière, et ceux de la source qui n'entrent pas, avec la
-    raison, du plus grand au plus petit ; un objet déjà au maître garde son id_monde (tête de son SORIND), un nouveau
-    suit tous ceux de la table ids, où un identifiant retiré reste (§ 7.3.7)."""
+def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str], list[str], list[str]]:
+    """Bâtiments et réservoirs par table, avec la table ids entière ; ceux de la source qui n'entrent pas, avec la
+    raison, du plus grand au plus petit ; ceux à relire ; ceux dont le faîtage est sous le terrain du MNT maître. Un
+    objet déjà au maître garde son id_monde (tête de son SORIND), un nouveau suit tous ceux de la table ids, où un
+    identifiant retiré reste (§ 7.3.7)."""
     code, niveaux, regle = fiche["zone"]["code"], fiche["niveaux"], fiche["terre"]["bati"]
     exclus, corriges, nm = regle.get("exclus", {}), regle.get("hauteurs", {}), niveaux["nm_ign69"]
+    non_montes = regle.get("non_montes", {})
     dossier = SOURCES / fiche["sources"]["bati"]
     date = tomllib.loads((dossier / "source.toml").read_text(encoding="utf-8"))["date_telechargement"].replace("-", "")
     zone = zone_du_bati(fiche)
@@ -226,14 +316,32 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
     # MNS et MNT du dossier, lus seulement s'il manque une hauteur : sur le rectangle pour un bâtiment dont le centre y
     # est, sur la boîte de la zone du bâti pour les autres (le rééchantillonnage dépend de la boîte, au cm près)
     reliefs = {}
-    absents = []
+    absents, relire, debout, sous_sol = [], [], [], []
     with rasterio.open(chemin.with_name("mnt_maitre.tif")) as fichier:   # terrain du monde, ligne 0 au Sud
         bord, (x0, y0), maille = np.pad(fichier.read(1)[::-1], 1, mode="edge"), fichier.bounds[:2], fichier.res[0]
     noeuds = (bord[:-1, :-1] + bord[1:, :-1] + bord[:-1, 1:] + bord[1:, 1:]) / 4   # coins des mailles
     base = None
+    monde = tomllib.loads((CONFIG / "monde.toml").read_text(encoding="utf-8"))
+    fine = next((z for z in monde["zones"] if chemin.parent.name in z["maitres"]), None)
+    lidar = []   # [dossier, boîte, pas, MNS et MNT en m NGF-IGN69, lus à la première emprise qui en a besoin]
+    for f in ([tomllib.loads((CONFIG / "zones" / f"{m}.toml").read_text(encoding="utf-8")) for m in fine["maitres"]]
+              if fine else [fiche]):
+        if "relief" in f and "relief" in f.get("sources", {}):
+            lidar += [[SOURCES / f["sources"]["relief"], tuple(b), f["relief"]["pas_m"], None, None]
+                      for b in (f["relief"]["boite"], *f["relief"].get("extensions", {}).values())]
+    # Amers des maîtres de la zone fine (un bâtiment de deux maîtres est jugé pareil) : le haut d'un bâtiment qui en porte
+    # un. Le maître écrit garde ses amers d'abord (terre.py) ; celui d'un voisin est relu tel quel.
+    porteurs = []
+    for m in fine["maitres"] if fine else [chemin.parent.name]:
+        voisin = chemin if m == chemin.parent.name else MAITRES / m / "maitre.gpkg"
+        if voisin.exists():
+            couches = set(pyogrio.list_layers(voisin)[:, 0])
+            porteurs += [o["geometry"] for t in ("LNDMRK_P", "BUISGL_P", "SILTNK_P") if t in couches
+                         for o in lire(voisin, t)]
+    porteurs = shapely.union_all(porteurs)
+    shapely.prepare(porteurs)
     if "urbanisme" in regle:   # hors du MNT maître, la base de la zone fine : le terrain que le monde y pose
-        monde = tomllib.loads((CONFIG / "monde.toml").read_text(encoding="utf-8"))
-        (nom_base,) = next(z for z in monde["zones"] if chemin.parent.name in z["maitres"])["base"]
+        (nom_base,) = fine["base"]
         with rasterio.open(MAITRES / nom_base / "mnt_maitre.tif") as fichier:   # ligne 0 au Sud, mailles de 25 m
             base = fichier.read(1)[::-1].astype(np.float64), fichier.bounds[:2], fichier.res[0]
 
@@ -260,6 +368,35 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
                          + zb[m + 1, k + 1] * u * v)
         return float(z.min())
 
+    def toit(g, relatif: bool = False) -> tuple[float, float, float, float] | None:
+        """Centile CENTILE_FAITE du MNS du LiDAR HD sur le cœur de l'emprise, médiane du bord du cœur, médiane du cœur
+        et médiane des abords, en m NGF-IGN69 (au-dessus du MNT du LiDAR HD si `relatif`) ; None hors du LiDAR HD ou à
+        moins de MAILLES_MIN mailles."""
+        carte = next((c for c in lidar if shapely.box(*c[1]).contains(g)), None)
+        if carte is None:
+            return None
+        for k, genre in ((3, "mns"), (4, "mnt"))[:1 + relatif]:
+            if carte[k] is None:
+                carte[k] = squelette.mosaique(carte[0], genre, carte[1], carte[2])[0]
+        (bx0, _, _, by1), pas, z = carte[1:4]
+        z = z - carte[4] if relatif else z
+        x0, y0, x1, y1 = shapely.buffer(g, BANDE).bounds
+        c0, c1 = max(int((x0 - bx0) // pas), 0), min(int((x1 - bx0) // pas) + 1, z.shape[1])
+        r0, r1 = max(int((by1 - y1) // pas), 0), min(int((by1 - y0) // pas) + 1, z.shape[0])
+        x, y = np.meshgrid(bx0 + (np.arange(c0, c1) + 0.5) * pas, by1 - (np.arange(r0, r1) + 0.5) * pas)
+        z = z[r0:r1, c0:c1]
+        dans = shapely.contains_xy(g, x, y)
+        dehors, dans = ~dans & np.isfinite(z), dans & np.isfinite(z)
+        d = shapely.distance(shapely.points(x[dans], y[dans]), g.boundary)
+        coeur = z[dans][d >= DEDANS]
+        if coeur.size < MAILLES_MIN:
+            return None
+        bord = z[dans][(d >= DEDANS) & (d < DEDANS + pas)]
+        e = shapely.distance(shapely.points(x[dehors], y[dehors]), g)
+        autour = z[dehors][(e >= DEDANS) & (e <= BANDE)]
+        return (float(np.percentile(coeur, CENTILE_FAITE)), float(np.median(bord if bord.size else coeur)),
+                float(np.median(coeur)), float(np.median(autour)) if autour.size else np.nan)
+
     def cotes(o: dict) -> bool:
         """Pose `sol`, `egout`, `faitage` (m NGF-IGN69), `mns` (hauteur prise au MNS) et `fiche` (motif des cotes que
         la fiche met à la place de celles de la source) ; faux : l'objet n'entre pas (sans hauteur, exclu, ou faîtage
@@ -269,6 +406,8 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
             o["egout"] = o["sol"] + o["hauteur"]
         donne, raison = corriges.get(o["cleabs"]), "emprise vide ou en plusieurs morceaux à la grille du maître"
         if o["cleabs"] in exclus:
+            if o["egout"]:   # exclu du maître, mais debout (un modèle le porte) : îlot de ses voisins, pour l'élancement
+                debout.append((o["geometry"], o["egout"]))
             o["egout"], donne, raison = None, None, f"exclu par la fiche, {exclus[o['cleabs']]}"
         elif o["geometry"].geom_type == "Polygon" and not o["egout"] and not donne:
             boite = rectangle if shapely.box(*rectangle).contains(o["geometry"].centroid) else zone.bounds
@@ -292,28 +431,60 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
             + donne["source"])
         if donne:   # cotes de la fiche, en m au-dessus du NM
             o["egout"], o["faitage"], o["mns"] = donne["egout"] + nm, donne["faitage"] + nm, False
-        faitage, sol = round(o["faitage"] - nm, 2), terrain(o["geometry"])
-        if faitage <= sol:
-            absents.append((o["aire"], f"{nom} : faîtage à {faitage:.2f} m NM, pas au-dessus du terrain du MNT maître "
-                                       f"le long de ses murs ({sol:.2f} m NM)"))
-        return faitage > sol
+        sol, o["releve"] = terrain(o["geometry"]), None
+        # Réservoirs écartés : le cœur d'un bac à toit flottant voit le toit au niveau du liquide, la robe reste au mur
+        # (mesuré à Port 2000 : cœur 7 à 13 m NM, murs 18 à 26 m NM, au-dessus de la BD TOPO).
+        mesure = None if donne or o["mns"] or not o["cleabs"].startswith("BATIMENT") else toit(o["geometry"])
+        haut = (bool(mesure) and mesure[2] - o["faitage"] > ECART_FAITE   # plus de la moitié du cœur au-dessus,
+                and not porteurs.intersects(o["geometry"])   # sinon l'amer (cheminée, clocher) porte le haut,
+                and o["cleabs"] not in non_montes
+                and (r := toit(o["geometry"], True)) is not None
+                and r[2] - r[3] > ECART_FAITE)   # dressé au-dessus de ses abords
+        if mesure and (o["faitage"] - mesure[0] > ECART_FAITE or haut):   # faîtage de la BD TOPO faux : LiDAR HD
+            faite, bord, milieu, _ = mesure
+            # m NGF-IGN69 ; le sol de la BD TOPO, le même pour tous les maîtres (le MNT maître diffère de l'un à l'autre)
+            plancher = o["sol"] if o["sol"] is not None else sol + nm
+            # Le MNS ne voit rien au-dessus du MNT du LiDAR HD sur le cœur (centile CENTILE_FAITE de MNS − MNT sous VU) :
+            # il ne mesure pas le bâtiment, qui n'est pas abaissé (décision d'ETDEL du 19/11/2026, PDM-BUISGL-0024).
+            vide = not haut and (r := toit(o["geometry"], True)) is not None and r[0] < VU
+            if not haut and (faite - plancher < VU or vide):
+                relire.append(f"{nom} : faîtage {o['faitage'] - nm:.2f} m NM à la BD TOPO, MNS du LiDAR HD à "
+                              f"{faite - plancher:.2f} m du sol de la BD TOPO ({faite - nm:.2f} m NM)"
+                              + (f", à {r[0]:.2f} m au-dessus du MNT du LiDAR HD" if vide else "") + " : BD TOPO gardée")
+            else:
+                avant = f"égout {o['egout'] - nm:.2f}, faîtage {o['faitage'] - nm:.2f}"
+                o["egout"] = min(max(o["egout"], bord) if haut else max(min(o["egout"], bord), plancher), faite)
+                o["faitage"] = faite
+                o["releve"] = (f"{RELEVE_HAUT if haut else RELEVE} : {avant} m NM à la BD TOPO, centile "
+                               f"{CENTILE_FAITE} du MNS du LiDAR HD sur le cœur de l'emprise {faite - nm:.2f}, médiane "
+                               f"{milieu - nm:.2f}, médiane de son bord {bord - nm:.2f} m NM ; égout "
+                               f"{o['egout'] - nm:.2f}, faîtage {o['faitage'] - nm:.2f} m NM")
+        faitage = round(o["faitage"] - nm, 2)
+        if faitage <= sol:   # entre quand même : la 3D le pose sur son sol (décision d'ETDEL du 19/11/2026)
+            sous_sol.append(f"{nom} : faîtage à {faitage:.2f} m NM, pas au-dessus du terrain du MNT maître le long de "
+                            f"ses murs ({sol:.2f} m NM)")
+        return True
 
     lus = {table: lire_source(dossier, theme, zone)
            for table, theme in zip(gabarit.BATI, ("batiment", "reservoir"))}
     elance = regle.get("elancement", {})
-    inconnus = ((exclus.keys() | corriges.keys() | elance.get("gardes", {}).keys())
+    inconnus = ((exclus.keys() | corriges.keys() | non_montes.keys() | elance.get("gardes", {}).keys())
                 - {o["cleabs"] for objets in lus.values() for o in objets})
-    assert not inconnus, f"[terre.bati], exclus, hauteurs, gardes : aucun bâtiment de la source sous {sorted(inconnus)}"
+    assert not inconnus, f"[terre.bati], exclus, hauteurs, non_montes, gardes : aucun bâtiment de la source sous {sorted(inconnus)}"
     lus = {table: [o for o in objets if cotes(o)] for table, objets in lus.items()}
+    parement = parements(fiche, lus["BUISGL_A"])
+    inconnus = regle.get("parements", {}).keys() - {o["cleabs"] for o in lus["BUISGL_A"]}
+    assert not inconnus, f"[terre.bati].parements : aucun bâtiment au maître sous {sorted(inconnus)}"
     estimes = dict(zip((o["cleabs"] for o in lus["BUISGL_A"]),
-                       styles(lus["BUISGL_A"], fiche["terre"]["bati"].get("reconstruction"))))
+                       styles(lus["BUISGL_A"], fiche["terre"]["bati"].get("reconstruction"), parement)))
     if elance:
         tous = lus["BUISGL_A"] + lus["SILTNK_A"]
-        formes = np.array([o["geometry"] for o in tous], dtype=object)
+        formes = np.array([o["geometry"] for o in tous] + [g for g, _ in debout], dtype=object)
+        egouts = [o["egout"] for o in tous] + [e for _, e in debout]   # m NGF-IGN69
         aires = shapely.area(formes)
         ilots = aires.copy()   # aire de l'îlot de chacun
         for a, b in zip(*shapely.STRtree(formes).query(formes, predicate="dwithin", distance=CONTIGU).tolist()):
-            if a != b and tous[b]["egout"] >= tous[a]["egout"] - ETAGE:
+            if a != b and egouts[b] >= egouts[a] - ETAGE:
                 ilots[a] += aires[b]
         ecartes = set()
         for o, aire in zip(lus["BUISGL_A"], ilots):
@@ -342,13 +513,15 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
             egout, faitage = (round(o[c] - nm, 2) for c in ("egout", "faitage"))   # m NM, au cm
             objets[table].append({
                 "geometry": o["geometry"], "id_monde": id_monde, "SORDAT": date,
-                "ecart": bool(o["fiche"]), "ecart_motif": o["fiche"],
+                "ecart": bool(o["fiche"] or o["releve"]), "ecart_motif": o["fiche"] or o["releve"],
                 "SORIND": f"{SOURCE} {o['cleabs']}" + " ; hauteur ESTIME : MNS IGN" * o["mns"]
                           + (f" ; hauteur : {corriges[o['cleabs']]['source']}" if o["fiche"] else "")
+                          + (f" ; hauteur : {LIDAR}" if o["releve"] else "")
+                          + (f" ; murs : {parement[o['cleabs']][1]}" if o["cleabs"] in parement else "")
                           + (f" ; style ESTIME : {estime}" if estime else ""),
                 "HEIGHT": round(faitage - niveaux["pm95"], 2), "x3d_hauteur": egout, "x3d_gabarit": style,
                 **({"CATSIL": 4 if o["nature"] == "Château d'eau" else 2} if table == "SILTNK_A" else {})})
-    return objets, [ligne for _, ligne in sorted(absents, reverse=True)]
+    return objets, [ligne for _, ligne in sorted(absents, reverse=True)], relire, sous_sol
 
 
 def controler(fiche: dict, emprise, chemin: Path, maitre: dict[str, list[dict]]) -> None:
@@ -361,7 +534,7 @@ def controler(fiche: dict, emprise, chemin: Path, maitre: dict[str, list[dict]])
     formes = np.array([o["geometry"] for o in batis], dtype=object)
 
     # Le maître face à ce que la source et la règle donnent aujourd'hui.
-    voulus, absents = dessiner(fiche, chemin)
+    voulus, absents, relire, sous_sol = dessiner(fiche, chemin)
     attendus = {o["id_monde"]: o for table in gabarit.BATI for o in voulus[table]}
     ok({o["id_monde"]: tete(o) for o in batis} == {i: tete(o) for i, o in attendus.items()},
        f"{len(maitre['BUISGL_A'])} bâtiments et {len(maitre['SILTNK_A'])} réservoirs : ceux de la BD TOPO dont le "
@@ -418,13 +591,15 @@ def controler(fiche: dict, emprise, chemin: Path, maitre: dict[str, list[dict]])
     origines = {partie: collections.Counter() for partie in ("murs", "toit")}   # {partie: {(mot, origine): nombre}}
     for o, m in zip(batis, mots):
         estime = dict(e.split(" ") for e in o["SORIND"].partition("style ESTIME : ")[2].split(", ") if e)
+        if " ; murs : " in o["SORIND"]:   # parement nommé par une source
+            estime["murs"] = "parement"
         for partie, mot in zip(origines, m):
             origines[partie][mot, estime.get(partie, "BD TOPO")] += 1
     for partie, compte in origines.items():
         totaux = collections.Counter()
         for (mot, origine), n in compte.items():
             totaux[origine] += n
-        print(f"  {partie} : " + ", ".join(f"{totaux[o]} {o}" for o in ("BD TOPO", "voisins", "défaut")) + " ; "
+        print(f"  {partie} : " + ", ".join(f"{totaux[o]} {o}" for o in ("BD TOPO", "parement", "voisins", "défaut")) + " ; "
               + " ; ".join(f"{mot} {sum(n for (m, _), n in compte.items() if m == mot)} ("
                            + ", ".join(f"{n} {o}" for (m, o), n in sorted(compte.items()) if m == mot) + ")"
                            for mot in sorted({m for m, _ in compte})))
@@ -453,10 +628,24 @@ def controler(fiche: dict, emprise, chemin: Path, maitre: dict[str, list[dict]])
         f"{nom(k)} : égout {egouts[k]:.2f}, terrain {terrain[k]:.2f} m NM" for k in bas], 10)
     liste("faîtage sous la PM du coefficient 95", [f"{nom(k)} : HEIGHT {batis[k]['HEIGHT']:g}"
                                                    for k in np.flatnonzero(faitages < niveaux["pm95"])])
-    liste("écarts marqués", [f"{nom(k)} : HEIGHT {batis[k]['HEIGHT']:g}, égout {egouts[k]:g} m NM ; "
-                             f"{batis[k]['ecart_motif']}" for k in range(len(batis)) if batis[k]["ecart"]])
+    marques = [k for k in range(len(batis)) if batis[k]["ecart"]]
+    releves = [k for k in marques if batis[k]["ecart_motif"].startswith((RELEVE, RELEVE_HAUT))]
+    liste("écarts marqués par la fiche", [f"{nom(k)} : HEIGHT {batis[k]['HEIGHT']:g}, égout {egouts[k]:g} m NM ; "
+                                          f"{batis[k]['ecart_motif']}" for k in marques if k not in releves])
+    ecarts = {k: abs(float(batis[k]["ecart_motif"].split("faîtage ")[2].split(" ")[0]) - faitages[k])
+              for k in releves}   # m : faîtage de la BD TOPO face à celui du maître
+    for tete_, sens in ((RELEVE, "baissé"), (RELEVE_HAUT, "monté")):
+        ks = [k for k in releves if batis[k]["ecart_motif"].startswith(tete_ + " :")]
+        print(f"  faîtages {sens}s au LiDAR HD, par écart : " + ", ".join(
+            f"{a:g} à {b:g} m : {sum(a < ecarts[k] <= b for k in ks)}" for a, b in ((3, 5), (5, 10), (10, 20),
+                                                                                  (20, 100))))
+        liste(f"faîtages {sens}s au LiDAR HD (registre : ecart_motif), du plus grand écart au plus petit",
+              [f"{nom(k)} : {batis[k]['ecart_motif']}" for k in sorted(ks, key=lambda k: -ecarts[k])], 10)
+    liste("faîtage de la BD TOPO au-dessus du MNS du LiDAR HD, que le MNS ne voit pas au-dessus du sol, à relire",
+          relire)
     # Hauteurs de la BD TOPO confrontées au MNS du même dossier, et au MNS LiDAR HD à 1 m du relief de la zone, où il
-    # existe : la règle garde la BD TOPO, les écarts sont à relire ; une correction passe par la fiche (`hauteurs`).
+    # existe : les faîtages faux sont repris au LiDAR HD (ci-dessus), les écarts des égouts sont à relire ; une
+    # correction passe par la fiche (`hauteurs`).
     mns = squelette.mosaique(SOURCES / fiche["sources"]["bati"], "mns", zone.bounds, PAS)[0] - niveaux["nm_ign69"]
     boites = np.array([fiche["relief"]["boite"], *fiche["relief"].get("extensions", {}).values()])
     cadre = (*boites[:, :2].min(0), *boites[:, 2:].max(0))   # la boîte du relief et ses extensions
@@ -473,6 +662,7 @@ def controler(fiche: dict, emprise, chemin: Path, maitre: dict[str, list[dict]])
                                   f"{second(formes[k])}" for k in np.argsort(-np.abs(ecarts))
                                   if abs(ecarts[k]) > DOUTE])
     liste("bâtiments et réservoirs de la source qui n'entrent pas", absents)
+    liste("faîtage sous le terrain du MNT maître le long des murs : entrés, posés par la 3D sur son sol", sous_sol)
 
 
 def apercus(dossier: Path, fiche: dict, emprise, maitre: dict[str, list[dict]]) -> None:

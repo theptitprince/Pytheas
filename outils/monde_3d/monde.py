@@ -57,6 +57,7 @@ entrées de Blender (construire_blender.py) sont dans un dossier temporaire, eff
 """
 
 import argparse
+import collections
 import hashlib
 import io
 import json
@@ -67,6 +68,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from pathlib import Path
 
 import numpy as np
@@ -473,6 +475,59 @@ def tuile_du_bati(x, y):
 VUS = {}   # distances des bâtiments vus de l'eau (visibilite.py), par maîtres de zone : une fois par lancement
 
 
+def sol_affiche(maitre, sol):
+    """Fonction (x, y) → cote du sol affiché : le terrain des grilles (sol_monde, bilinéaire entre les nœuds de
+    terrain.glb ; `sol`, sol_maitre, là où le monde n'a pas de grille), et le dessus d'une dalle du maître qui couvre le
+    point (generer.sol_visible). Le MNT maître lu par sol_maitre dans le contour (generer.sol_zone, nœuds aux coins des
+    mailles) s'en écarte de quelques cm à 0,15 m (PDM-SILTNK-0206, 19/11/2026)."""
+    dalles = [(o["geometry"], haut) for couche in ("LNDARE_A", "SLCONS_A") for o, haut in gen.cotes(maitre, couche)]
+    arbre = shapely.STRtree([g for g, _ in dalles])
+
+    def lire(x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        z = sol_monde(x, y)
+        if np.isnan(z).any():
+            z[np.isnan(z)] = sol(x[np.isnan(z)], y[np.isnan(z)])
+        for point, dalle in zip(*arbre.query(shapely.points(x, y), predicate="intersects")):
+            z[point] = max(z[point], dalles[dalle][1])
+        return z
+    return lire
+
+
+def sol_source(fiches):
+    """Sol de la source d'un bâtiment du maître, en m NM (bati.construire, bâtiment posé sur le sol 3D) : celui de
+    outils/monde_s57/bati.py (cotes), `altitude_minimale_sol` de la BD TOPO ([sources].bati) − nm_ign69, par le cleabs
+    en tête de SORIND ; à défaut la médiane du MNT du même dossier sur l'emprise, sur la même boîte. Seuls les
+    attributs des dalles qui couvrent l'emprise sont lus."""
+    from outils.chemins import SOURCES
+    from outils.monde_s57 import bati as bati_s57, squelette
+    codes, dalles, mnt = {f["zone"]["code"]: f for f in fiches.values() if "zone" in f}, {}, {}
+
+    def sol(o):
+        f = codes[o["id_monde"].split("-")[0]]
+        dossier, nm, g = SOURCES / f["sources"]["bati"], f["niveaux"]["nm_ign69"], o["geometry"]
+        cleabs = re.search(r"[A-Z]{8}\d{16}", o["SORIND"] or "")[0]
+        x0, y0, x1, y1 = g.bounds
+        lat, lon = geo.monde_vers_geo(np.array([x0, x0, x1, x1]), np.array([y0, y1, y0, y1]))
+        theme = {"BATIMENT": "batiment", "RESERVOI": "reservoir"}[cleabs[:8]]
+        for d in tomllib.loads((dossier / "source.toml").read_text(encoding="utf-8"))["fichiers"]:
+            sud, ouest, nord, est = d["boite"]
+            if (d["nom"].startswith(f"bdtopo/{theme}/") and sud < lat.max() and nord > lat.min()
+                    and ouest < lon.max() and est > lon.min() and d["nom"] not in dalles):
+                dalles[d["nom"]] = {p["properties"]["cleabs"]: p["properties"]["altitude_minimale_sol"]
+                                    for p in json.loads((dossier / d["nom"]).read_bytes())["features"]}
+        z = next(v[cleabs] for v in dalles.values() if cleabs in v)
+        if z is not None:
+            return z - nm
+        rectangle = tuple(f["emprise"][c] for c in ("x_min", "y_min", "x_max", "y_max"))
+        boite = rectangle if shapely.box(*rectangle).contains(g.centroid) else bati_s57.zone_du_bati(f).bounds
+        if (dossier, boite) not in mnt:
+            mnt[dossier, boite] = squelette.mosaique(dossier, "mnt", boite, bati_s57.PAS)[0]
+        return bati_s57.mediane(mnt[dossier, boite], boite, g) - nm
+
+    return sol
+
+
 def placer(S, jumeaux=False):
     """Placements d'une zone : remarquables et grues de ses maîtres, bâti collé, sans doublon entre maîtres. Rend
     {"placements": {id: entrée de l'index}, "fichiers": {nom: octets} (remarquables/), "batis": {tuile: octets},
@@ -480,9 +535,11 @@ def placer(S, jumeaux=False):
     "emprises": {id du bâtiment: emprise au maître}}. Bâti enrichi (bati_enrichi.py, nœuds en tête de bati.py) sauf
     `jumeaux` (contrôle : bâti de bati.py, sans écart de doublon)."""
     catalogue, maitres, fiches, soles, poses, objets, sorind = banque_choisir.catalogue(), {}, {}, {}, {}, [], {}
+    affiches = {}
     for m in S["maitres"]:
         maitres[m], fiches[m] = gen.lire_maitre(MAITRES / m / "maitre.gpkg"), grilles._fiche(m)
         soles[m] = sol_maitre(fiches[m], gen.sol_zone(m, maitres[m]))   # sol du monde au point
+        affiches[m] = sol_affiche(maitres[m], soles[m])   # base d'un bâtiment posé (bati.py)
         poses[m] = gen.placements(maitres[m], soles[m], fiches[m]["niveaux"])
         sorind |= {o["id_monde"]: o.get("SORIND") or "" for c in maitres[m].values() for o in c}
         objets += [(m, p["id_monde"], None, None, shapely.Point(*p["position"]), None, None) for p in poses[m]]
@@ -535,7 +592,8 @@ def placer(S, jumeaux=False):
     batis, registre = bati.construire(
         couches, pm95, sols,
         [(i, p["modele"], gen.poser(gen.emprise_sol(gen.BANQUE / p["fichier"]), p["x"], p["y"], p["rotation_deg"]))
-         for i, p in placements.items() if i not in grues], tuile_du_bati, gen.ENFOUISSEMENT, enrichir)
+         for i, p in placements.items() if i not in grues], tuile_du_bati, gen.ENFOUISSEMENT, enrichir, sol_source(fiches),
+        {o["id_monde"]: affiches[m] for m in S["maitres"] for c in gabarit.BATI for o in maitres[m][c]})
     for (z, x, y), octets in batis.items():
         placements[f"bati_{z}_{x}_{y}"] = {
             "modele": "bati", "fichier": f"remarquables/bati_{z}_{x}_{y}.glb", "x": pyramide.coin_sud_ouest(z, x, y)[0],
@@ -985,12 +1043,13 @@ def controler_placements(resultats, complets, placements):
     # sol du monde au point (sol_maitre) : faîtage dessous, non construit (registre) ; égout dessous, toit seul dehors
     sous_toit = sorted(i for i, e in registre.items() if e.get("motif", "").startswith("faîtage sous"))
     sous_egout = sum(e["bas"] < e["sol"] - gen.ENFOUISSEMENT - 1e-6 for e in registre.values() if "bas" in e)
+    poses = collections.Counter(i.split("-")[0] for i, e in registre.items() if "pose_sol" in e)
     print(f"controle : {vus} batiments construits une fois dans le noeud corps, plages des registres = primitives des "
           f"{fichiers} .glb (corps et detail), images des murs presentes ; {len(enrichis)} enrichis (corps sur leur "
           f"emprise), dont {details} avec un noeud detail sur leur emprise (a {marge:.2f} m) et sous leur faitage ; "
           f"{egaux} non enrichis aux sommets de bati.py au mm ; {len(set(complet) - set(livre))} doublons ecartes ; "
-          f"sol du monde : {len(sous_toit)} non construits, faitage dessous {sous_toit[:10]}, {sous_egout} construits a "
-          f"l'egout dessous (toit seul hors de terre)")
+          f"sol du monde : {len(sous_toit)} non construits, faitage dessous {sous_toit[:10]}, poses sur lui (pose_sol) "
+          f"{dict(sorted(poses.items()))}, {sous_egout} construits a l'egout dessous (toit seul hors de terre)")
 
 
 def controler_habillage(resultats, placements):

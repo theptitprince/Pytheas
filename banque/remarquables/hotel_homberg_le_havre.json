@@ -1,0 +1,80 @@
+{
+ "format": 1,
+ "nom": "hotel_homberg_le_havre",
+ "objet": "Hôtel Homberg, ancienne infirmerie Saint-Louis",
+ "origine": {
+  "lambert_manche_m": [
+   604696.61,
+   471873.36
+  ],
+  "wgs84_deg": [
+   49.4880175,
+   0.1119283
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 19.2,
+  "grille_deg": 18.05,
+  "convergence_deg": 1.103,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 4.33,
+  "ign69_m": 4.915,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 26.2,
+  "ign69_m": 26.78,
+  "height_s57_m": 23.0,
+  "mns_nm_m": 26.62,
+  "ecart_m": -0.42,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000239668668"
+ ],
+ "controles": {
+  "hausdorff_m": 0.38,
+  "hausdorff_sol_m": 0.38,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "segment_1",
+    "toit_modele_nm": 24.29,
+    "mns_nm": 23.9,
+    "ecart_m": -0.23,
+    "mailles": 1767
+   },
+   {
+    "volume": "segment_2",
+    "toit_modele_nm": 24.28,
+    "mns_nm": 23.91,
+    "ecart_m": -0.43,
+    "mailles": 479
+   },
+   {
+    "volume": "segment_3",
+    "toit_modele_nm": 24.84,
+    "mns_nm": 24.28,
+    "ecart_m": -0.63,
+    "mailles": 499
+   },
+   {
+    "volume": "segment_4",
+    "toit_modele_nm": 24.73,
+    "mns_nm": 24.81,
+    "ecart_m": 0.22,
+    "mailles": 319
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239668668",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Mérimée PA00100712 ; Wikidata Q84211382 (ESTIME)"
+ ]
+}

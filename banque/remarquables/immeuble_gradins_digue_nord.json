@@ -1,0 +1,115 @@
+{
+ "format": 1,
+ "nom": "immeuble_gradins_digue_nord",
+ "objet": "Immeuble à gradins de la digue Nord (Le Havre)",
+ "origine": {
+  "lambert_manche_m": [
+   603679.94,
+   472088.1
+  ],
+  "wgs84_deg": [
+   49.4901232,
+   0.0979538
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 255.3,
+  "grille_deg": 254.26,
+  "convergence_deg": 1.092,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 5.56,
+  "ign69_m": 6.145,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 28.79,
+  "ign69_m": 29.38,
+  "height_s57_m": 25.6,
+  "mns_nm_m": 29.09,
+  "ecart_m": -0.3,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000002221718463"
+ ],
+ "controles": {
+  "hausdorff_m": 0.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "attique_ouest",
+    "toit_modele_nm": 28.79,
+    "mns_nm": 28.79,
+    "ecart_m": 0.0,
+    "mailles": 56
+   },
+   {
+    "volume": "attique_sud",
+    "toit_modele_nm": 28.42,
+    "mns_nm": 28.42,
+    "ecart_m": -0.0,
+    "mailles": 150
+   },
+   {
+    "volume": "corps",
+    "toit_modele_nm": 26.72,
+    "mns_nm": 26.72,
+    "ecart_m": -0.0,
+    "mailles": 2316
+   },
+   {
+    "volume": "gradin_24_nord",
+    "toit_modele_nm": 23.96,
+    "mns_nm": 23.96,
+    "ecart_m": 0.0,
+    "mailles": 198
+   },
+   {
+    "volume": "gradin_19_nord",
+    "toit_modele_nm": 19.13,
+    "mns_nm": 19.13,
+    "ecart_m": -0.0,
+    "mailles": 235
+   },
+   {
+    "volume": "gradin_24_sud",
+    "toit_modele_nm": 23.86,
+    "mns_nm": 23.86,
+    "ecart_m": 0.0,
+    "mailles": 359
+   },
+   {
+    "volume": "terrasse_13",
+    "toit_modele_nm": 12.93,
+    "mns_nm": 12.93,
+    "ecart_m": 0.0,
+    "mailles": 1087
+   },
+   {
+    "volume": "socle_10",
+    "toit_modele_nm": 10.39,
+    "mns_nm": 10.39,
+    "ecart_m": 0.0,
+    "mailles": 159
+   }
+  ],
+  "emprise_hors": {
+   "aire_m2": 738,
+   "motif": "cour à l'Est, bande Nord et bout Sud de l'emprise de la BD TOPO (tracé satellite à 10 m près) : le MNS du LiDAR HD y voit le sol",
+   "mns_mediane_nm": 6.78,
+   "mns_90e_centile_nm": 10.64,
+   "hausdorff_bdtopo_entiere_m": 19.12
+  }
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002221718463",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_le_havre, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; OSM way/1190177945 (« apartments », 6 niveaux) (ESTIME)"
+ ]
+}

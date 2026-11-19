@@ -1,0 +1,136 @@
+{
+ "format": 1,
+ "nom": "immeubles_gradins_paul_vatine",
+ "objet": "Immeubles à gradins de la pointe Paul Vatine",
+ "origine": {
+  "lambert_manche_m": [
+   605700.09,
+   471976.48
+  ],
+  "wgs84_deg": [
+   49.48877,
+   0.1258047
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 160.5,
+  "grille_deg": 159.38,
+  "convergence_deg": 1.114,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 4.29,
+  "ign69_m": 4.875,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 47.9,
+  "ign69_m": 48.48,
+  "height_s57_m": 44.8,
+  "mns_nm_m": 48.25,
+  "ecart_m": -0.35,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000002276294418"
+ ],
+ "controles": {
+  "hausdorff_m": 0.5,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "sommet",
+    "toit_modele_nm": 47.9,
+    "mns_nm": 48.0,
+    "ecart_m": 0.1,
+    "mailles": 16
+   },
+   {
+    "volume": "tour_46",
+    "toit_modele_nm": 45.56,
+    "mns_nm": 45.56,
+    "ecart_m": -0.0,
+    "mailles": 448
+   },
+   {
+    "volume": "tour_40",
+    "toit_modele_nm": 40.03,
+    "mns_nm": 40.03,
+    "ecart_m": 0.0,
+    "mailles": 348
+   },
+   {
+    "volume": "tour_35",
+    "toit_modele_nm": 34.61,
+    "mns_nm": 34.61,
+    "ecart_m": 0.0,
+    "mailles": 233
+   },
+   {
+    "volume": "barre_35",
+    "toit_modele_nm": 34.59,
+    "mns_nm": 34.57,
+    "ecart_m": -0.02,
+    "mailles": 1138
+   },
+   {
+    "volume": "barre_32",
+    "toit_modele_nm": 31.77,
+    "mns_nm": 31.77,
+    "ecart_m": 0.0,
+    "mailles": 1088
+   },
+   {
+    "volume": "barre_30",
+    "toit_modele_nm": 29.59,
+    "mns_nm": 29.59,
+    "ecart_m": 0.0,
+    "mailles": 898
+   },
+   {
+    "volume": "barre_26",
+    "toit_modele_nm": 26.03,
+    "mns_nm": 26.02,
+    "ecart_m": -0.01,
+    "mailles": 731
+   },
+   {
+    "volume": "aile_ouest",
+    "toit_modele_nm": 9.5,
+    "mns_nm": 9.5,
+    "ecart_m": -0.0,
+    "mailles": 1331
+   },
+   {
+    "volume": "aile_tour",
+    "toit_modele_nm": 9.5,
+    "mns_nm": 9.46,
+    "ecart_m": -0.04,
+    "mailles": 603
+   },
+   {
+    "volume": "aile_est",
+    "toit_modele_nm": 9.5,
+    "mns_nm": 9.5,
+    "ecart_m": 0.0,
+    "mailles": 970
+   }
+  ],
+  "emprise_hors": {
+   "aire_m2": 685,
+   "motif": "cours dans l'emprise de la BD TOPO : le MNS du LiDAR HD y voit le sol",
+   "mns_mediane_nm": 4.24,
+   "mns_90e_centile_nm": 8.61,
+   "hausdorff_bdtopo_entiere_m": 8.74
+  }
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002276294418",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; OSM way/1189798210 (« apartments », 14 niveaux) (ESTIME)"
+ ]
+}

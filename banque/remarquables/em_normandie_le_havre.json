@@ -1,0 +1,88 @@
+{
+ "format": 1,
+ "nom": "em_normandie_le_havre",
+ "objet": "Campus du Havre d'EM Normandie",
+ "origine": {
+  "lambert_manche_m": [
+   605656.19,
+   472030.89
+  ],
+  "wgs84_deg": [
+   49.4892668,
+   0.1252135
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 159.4,
+  "grille_deg": 158.25,
+  "convergence_deg": 1.113,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 4.51,
+  "ign69_m": 5.095,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 39.3,
+  "ign69_m": 39.88,
+  "height_s57_m": 36.1,
+  "mns_nm_m": 39.68,
+  "ecart_m": -0.38,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000002223757927",
+  "BATIMENT0000002223757928"
+ ],
+ "controles": {
+  "hausdorff_m": 0.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "boîte haute en porte-à-faux de 3 m sur la bande vitrée en retrait (12.5 à 17.0 m NM), côtés Ouest et Sud (ESTIME, Google Earth)",
+  "hauteurs": [
+   {
+    "volume": "volume_39",
+    "toit_modele_nm": 39.3,
+    "mns_nm": 38.93,
+    "ecart_m": -0.37,
+    "mailles": 570
+   },
+   {
+    "volume": "patio_29",
+    "toit_modele_nm": 29.0,
+    "mns_nm": 28.99,
+    "ecart_m": -0.01,
+    "mailles": 516
+   },
+   {
+    "volume": "boite_36",
+    "toit_modele_nm": 36.06,
+    "mns_nm": 36.06,
+    "ecart_m": -0.0,
+    "mailles": 5087
+   },
+   {
+    "volume": "terrasses_29",
+    "toit_modele_nm": 28.61,
+    "mns_nm": 28.61,
+    "ecart_m": 0.0,
+    "mailles": 2048
+   },
+   {
+    "volume": "aile_14",
+    "toit_modele_nm": 14.13,
+    "mns_nm": 14.13,
+    "ecart_m": -0.0,
+    "mailles": 1768
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002223757927, BATIMENT0000002223757928",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; OSM way/837412230 (ESTIME)"
+ ]
+}

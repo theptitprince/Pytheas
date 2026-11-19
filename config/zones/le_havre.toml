@@ -887,6 +887,15 @@ ligne = [[604890.0, 471532.2], [604883.5, 471529.5], [604857.0, 471516.5], [6048
 "LHV-SLCONS-0053" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
 "LHV-SLCONS-0054" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
 "LHV-SLCONS-0055" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+# Gel 3 : amers porteurs de feu du cap de la Hève et leurs feux ([navigation.hors_patch]), entrés le 19/11/2026.
+"LHV-LNDMRK-0017" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : pylône du cap de la Hève"
+"LHV-LNDMRK-0018" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : second pylône du cap de la Hève"
+"LHV-LNDMRK-0019" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : phare du cap de la Hève"
+"LHV-LNDMRK-0020" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : tour radar du cap de la Hève"
+"LHV-LIGHTS-0032" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : feu du pylône"
+"LHV-LIGHTS-0033" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : feu du second pylône"
+"LHV-LIGHTS-0034" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : feu du phare"
+"LHV-LIGHTS-0035" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : feu de la tour radar"
 
 [navigation]
 # Étape 6 (§ 7.8.1) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources. Positions du balisage : SHOM,
@@ -914,6 +923,20 @@ date_ortho = "20261110"   # BD ORTHO à 20 cm ([sources] du registre : ign_bd_or
 "FR000003835500001" = "feu directionnel du bassin René Coty : secteur vert, 118-119°"
 "FR000003835600001" = "feu directionnel du bassin René Coty : secteur blanc, 119-120°"
 "FR000003835700001" = "feu directionnel du bassin René Coty : secteur rouge, 120-121°"
+# Cap de la Hève, dans l'emprise de l'urbanisme visible du navire (décision d'ETDEL du 18/11/2026 : ses modèles entrent
+# au maître ; tâche de l'orchestrateur du 19/11/2026, monde_maitres_integration_1) : amers porteurs de feu, donc de
+# l'étape 6, entrés avec leurs feux, à 1,6 à 2,0 km du contour. Lequel est lequel (SHOM, Balisage maritime, recoupé
+# par les fiches des modèles de la bibliothèque d'ETDEL, dont l'origine est au point du SHOM à moins de 0,1 m) : tour
+# radar, FUNCTN 32 et VERLEN 40, au point de tour_radar_heve (41 m) ; pylônes, FUNCTN 29 et VERLEN 44, au point de
+# pylone_heve (42 m) et 20 m plus loin.
+"FR000002584400001" = "amer de l'urbanisme visible du navire : phare du cap de la Hève (La Hève)"
+"FR000003804800001" = "feu du phare du cap de la Hève (FR000002584400001), son esclave"
+"FR000002604800001" = "amer de l'urbanisme visible du navire : tour radar du cap de la Hève"
+"FR000010159700003" = "feu d'obstacle de la tour radar du cap de la Hève (FR000002604800001), son esclave"
+"FR000002603000001" = "amer de l'urbanisme visible du navire : pylône du cap de la Hève, près du sémaphore"
+"FR000010159900003" = "feu d'obstacle du pylône FR000002603000001, son esclave"
+"FR000002602800001" = "amer de l'urbanisme visible du navire : second pylône du cap de la Hève, 20 m au Nord-Nord-Est du premier"
+"FR000010159800003" = "feu d'obstacle du pylône FR000002602800001, son esclave"
 
 # Sommet des deux amers de l'alignement, en m au-dessus du NM (décision du 12/11/2026). Le `height` que le SHOM leur
 # donne (45 et 87 m) vaut VERLEN + 10 m, la cote du terre-plein au-dessus du zéro hydrographique (5,2 m NM) : il est
@@ -930,6 +953,30 @@ motif = "hauteur du SHOM (87 m) rapportée au zéro hydrographique et non à la 
 cote = 40.29
 source = "ESTIME : sol IGN LiDAR HD (MNT), 5,24 m NM, + structure de 35,05 m (NGA Pub 114 n° 8632)"
 motif = "hauteur du SHOM (45 m) rapportée au zéro hydrographique et non à la pleine mer : remplacée par le sommet estimé, sol au LiDAR HD (5,24 m NM) + structure de 35,05 m (Pub 114 n° 8632) = 40,29 m NM"
+# Cap de la Hève (19/11/2026). Mesures : IGN LiDAR HD à 0,5 m (fenêtres des amers, [sources].amers), plus haute maille
+# du MNS à moins de 5 m du point du SHOM, sol médiane du MNT de 3 à 12 m (terre.mesurer). Phare : MNS 125,99 m NM, sol
+# 95,33 ; le foyer du SHOM (123 m au-dessus de la PMVE réelle, 126,04 m NM) est au-dessus du MNS, qui perd le haut de
+# la lanterne : ESTIME, sol + structure du SHOM (VERLEN 32 m). Second pylône : le LiDAR HD ne le voit pas (MNS 99,25 m
+# NM à 5 m, sol 96,89) ; non retiré sans décision d'ETDEL (§ 7.6.5). ESTIME : sol + hauteur mesurée de son jumeau
+# (FR000002603000001, même VERLEN 44 au SHOM et même modèle pylone_heve, 42 m) : 139,22 − 96,86 = 42,36 m. Le VERLEN
+# du SHOM (44 m) dépasse de 1,6 m ce que le LiDAR HD mesure sur le jumeau : pris tel quel, il mettait le feu proposé
+# (1 m sous le sommet) au-dessus du modèle posé (recette du monde du 19/11/2026).
+[navigation.sommets."FR000002584400001"]   # phare du cap de la Hève
+cote = 127.33
+source = "ESTIME : sol IGN LiDAR HD (MNT), 95,33 m NM, + structure de 32 m (VERLEN du SHOM)"
+motif = "hauteur du SHOM (123 m, celle du foyer) remplacée par le sommet estimé, le MNS LiDAR HD ne voyant le phare que jusqu'à 125,99 m NM, sous le foyer (126,04 m NM) : sol 95,33 m NM + structure de 32 m = 127,33 m NM"
+[navigation.sommets."FR000002604800001"]   # tour radar du cap de la Hève
+cote = 139.45
+source = "IGN LiDAR HD (MNS) : sommet à 139,45 m au-dessus du NM"
+motif = "hauteur du SHOM (139 m) remplacée par le sommet mesuré au MNS LiDAR HD (139,45 m NM)"
+[navigation.sommets."FR000002603000001"]   # pylône du cap de la Hève
+cote = 139.22
+source = "IGN LiDAR HD (MNS) : sommet à 139,22 m au-dessus du NM"
+motif = "hauteur du SHOM (138 m) remplacée par le sommet mesuré au MNS LiDAR HD (139,22 m NM)"
+[navigation.sommets."FR000002602800001"]   # second pylône du cap de la Hève, que le LiDAR HD ne voit pas
+cote = 139.25
+source = "ESTIME : sol IGN LiDAR HD (MNT), 96,89 m NM, + 42,36 m, hauteur au MNS LiDAR HD du pylône jumeau FR000002603000001"
+motif = "le LiDAR HD ne voit pas ce pylône (MNS 99,25 m NM à 5 m du point) : hauteur du SHOM (140 m) remplacée par le sommet estimé, sol 96,89 m NM + 42,36 m (hauteur mesurée du pylône jumeau, même VERLEN 44 au SHOM) = 139,25 m NM ; à confirmer debout par ETDEL"
 
 # Attributs obligatoires (App. B.1, § 3.5.2) que les sources ne donnent pas : propositions du 12/11/2026, à soumettre
 # à ETDEL à la relecture. L'outil les écrit au maître et marque l'objet `ecart` avec ce motif (dans QGIS : filtre
@@ -943,6 +990,24 @@ motif = "proposition du 12/11/2026, à valider par ETDEL : CATSPM 52 (but inconn
 [navigation.propositions."LHV-RECTRC-0001"]
 TRAFIC = 4
 motif = "proposition du 12/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+# Feux d'obstacle du cap de la Hève (19/11/2026) : SHOM, feu aérien rouge (CATLIT 6, LITVIS 2) sans rythme, portée ni
+# hauteur ; comme ceux des cheminées de Port 2000 (port_2000.toml, PDM-LIGHTS-0052 et -0062, décision d'ETDEL du
+# 15/11/2026) : fixe, 2 M, foyer un mètre sous le sommet de l'amer au maître ([navigation.sommets]).
+[navigation.propositions."LHV-LIGHTS-0032"]   # pylône FR000002603000001, sommet 139,22 m NM
+LITCHR = 1
+VALNMR = 2.0
+HEIGHT = 135.07
+motif = "proposition du 19/11/2026, à valider par ETDEL : LITCHR 1 (fixe), VALNMR 2 M et HEIGHT 135,07 m, absents au SHOM (feu d'obstacle aérien rouge sans rythme) ; ESTIME : comme les feux d'obstacle des cheminées de Port 2000 (décision d'ETDEL du 15/11/2026), OACI, Annexe 14, feux de faible intensité fixes rouges, foyer un mètre sous le sommet du pylône (139,22 m NM)"
+[navigation.propositions."LHV-LIGHTS-0033"]   # second pylône FR000002602800001, sommet estimé 139,25 m NM
+LITCHR = 1
+VALNMR = 2.0
+HEIGHT = 135.10
+motif = "proposition du 19/11/2026, à valider par ETDEL : LITCHR 1 (fixe), VALNMR 2 M et HEIGHT 135,10 m, absents au SHOM (feu d'obstacle aérien rouge sans rythme) ; ESTIME : comme les feux d'obstacle des cheminées de Port 2000 (décision d'ETDEL du 15/11/2026), OACI, Annexe 14, feux de faible intensité fixes rouges, foyer un mètre sous le sommet estimé du pylône (139,25 m NM)"
+[navigation.propositions."LHV-LIGHTS-0035"]   # tour radar FR000002604800001, sommet 139,45 m NM
+LITCHR = 1
+VALNMR = 2.0
+HEIGHT = 135.30
+motif = "proposition du 19/11/2026, à valider par ETDEL : LITCHR 1 (fixe), VALNMR 2 M et HEIGHT 135,30 m, absents au SHOM (feu d'obstacle aérien rouge sans rythme) ; ESTIME : comme les feux d'obstacle des cheminées de Port 2000 (décision d'ETDEL du 15/11/2026), OACI, Annexe 14, feux de faible intensité fixes rouges, foyer un mètre sous le sommet de la tour (139,45 m NM)"
 
 [navigation.vues]
 # Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/le_havre/navigation_<nom>.png) : x_min, y_min, x_max, y_max
@@ -1119,7 +1184,11 @@ autres = [
 "way/1300045597" = "pont Docteur Paul Denis, sur le goulet de l'anse Notre-Dame : dans le contour depuis l'entrée de l'anse (décision d'ETDEL du 18/11/2026), admis tant qu'il en déborde"
 "TRONROUT0000000059613718" = "pont Lamblardie, sur le passage du bassin du Roy au bassin du Commerce : à cheval sur le contour, qui ferme le passage"
 "way/1300045594" = "pont de la Manche, sur la tête Ouest du sas de la Citadelle, contre la limite commune avec port_2000 : admis s'il en déborde"
-
+# Modèles notables vus de l'eau (19/11/2026), hors des deux patchs, au patch de ce maître le plus proche ([[terre.ajouts]]).
+"hotel_de_brocques" = "amer des modèles notables vus de l'eau : Hôtel de Brocques, 22 m hors du contour"
+"hotel_homberg_le_havre" = "amer des modèles notables vus de l'eau : Hôtel Homberg, ancienne infirmerie Saint-Louis, 22 m hors du contour"
+"ilot_v40_v41_le_havre" = "amer des modèles notables vus de l'eau : Barre de l'îlot V40-V41 (ISAI), 107 m hors du contour"
+"tour_alta_le_havre" = "amer des modèles notables vus de l'eau : Tour Alta, 18 m hors du contour"
 # Par amer du SHOM (clé : son identifiant), ce que la fiche ajoute. `modele` : modèle de la bibliothèque qui le
 # représente (sa fiche donne l'azimut de son grand axe, d'où le cap ; aucun axe : objet de révolution, cap nul) ;
 # `rayon` : rayon en mètres où chercher le sommet d'un amer étendu ; `position = "modele"` : amer placé au point de son
@@ -1224,6 +1293,18 @@ modele = "chateau_eau_113_sainte_adresse"
 lu = "plan : « SS(INT) », rond de mât, feu"
 [terre.amers."FR000002653100001"]   # tour radar du bassin Théophile Ducrocq : hors du patch, non reprise
 lu = "plan : tour à ondes (radar), sans nom"
+# Cap de la Hève (19/11/2026) : amers porteurs de feu, entrés à l'étape 6 ([navigation.hors_patch], sommets dans
+# [navigation.sommets]) ; ici leur modèle seulement, de la bibliothèque d'ETDEL, dont la fiche met l'origine au point du
+# SHOM (à moins de 0,1 m). Le phare a un axe (19°, d'où le cap 289°, à 180° près) ; tour et pylônes sont de révolution.
+# Le second pylône, que le LiDAR HD ne voit pas, prend le même modèle (« deux pylônes » dans la fiche de pylone_heve).
+[terre.amers."FR000002584400001"]   # phare du cap de la Hève : modèle seulement
+modele = "phare_de_la_heve"
+[terre.amers."FR000002604800001"]   # tour radar du cap de la Hève : modèle seulement
+modele = "tour_radar_heve"
+[terre.amers."FR000002603000001"]   # pylône du cap de la Hève : modèle seulement
+modele = "pylone_heve"
+[terre.amers."FR000002602800001"]   # second pylône du cap de la Hève : modèle seulement, seconde pose
+modele = "pylone_heve"
 
 # Modèles de la bibliothèque sans amer dans les sources : ils entrent au maître à la date de leur fiche, marqués
 # `ecart` avec ce motif, pour la relecture d'ETDEL. `attributs` : attributs S-57 que la fiche du modèle ne donne pas,
@@ -1371,6 +1452,92 @@ cap = 0.0
 attributs = { CONVIS = 2 }
 motif = "décision d'ETDEL du 18/11/2026 : Sainte-Adresse vue de l'eau, modèle de sa bibliothèque"
 
+# Modèles notables vus de l'eau (24 modèles faits de zéro le 19/11/2026 par outils/monde_3d/banque_remarquables_neufs.py,
+# banque/remarquables/<nom>.glb et sa fiche <nom>.json ; journal monde_modeles_notables), entrés comme ceux de la
+# ligne d'horizon : au maître du patch où tombe leur origine, sinon, hors des deux patchs, au maître du patch le plus
+# proche ([terre.hors_patch]). Nom : `objet` de la fiche ; position : son origine ; cap : `cap.x3d_cap_vrai_deg` ;
+# date : la production du modèle ; aucune fenêtre de [sources].amers ne les couvre (`relief`). Sommet : plus haute
+# maille du MNS LiDAR HD à 1 m de la zone à moins de `rayon`, rayon le plus petit qui atteint le sommet du modèle à
+# 1 m près (relevé de 5 à 150 m du 19/11/2026, en commentaire) ; sinon `sommet` de la fiche du modèle. Leurs
+# bâtiments de la BD TOPO sortent des deux maîtres ([terre.bati.exclus]).
+# Immeuble à gradins de la digue Nord (Le Havre) : sommet 29,10 m NM à 15 m (fiche : 28,79, MNS du modèle 29,09) ; 29,10 au rayon suivant ; à 150 m, 45,97.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeuble à gradins de la digue Nord (Le Havre)"
+modele = "immeuble_gradins_digue_nord"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002221718463)"
+date = "2026-11-19"
+cap = 255.3
+relief = true
+rayon = 15.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Muséum d'histoire naturelle du Havre : sommet 25,87 m NM à 10 m (fiche : 25,40, MNS du modèle 25,78) ; 25,91 au rayon suivant ; à 150 m, 61,43.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Muséum d'histoire naturelle du Havre"
+modele = "museum_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668943)"
+date = "2026-11-19"
+cap = 74.9
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Hôtel de Brocques : sommet 17,58 m NM à 5 m (fiche : 17,60, MNS du modèle 17,95) ; 20,66 au rayon suivant ; à 150 m, 29,77.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hôtel de Brocques"
+modele = "hotel_de_brocques"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239669121)"
+date = "2026-11-19"
+cap = 288.5
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 22 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Hôtel Homberg, ancienne infirmerie Saint-Louis : sommet 26,65 m NM à 30 m (fiche : 26,20, MNS du modèle 26,62) ; 26,65 au rayon suivant ; à 150 m, 29,77.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hôtel Homberg, ancienne infirmerie Saint-Louis"
+modele = "hotel_homberg_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668668)"
+date = "2026-11-19"
+cap = 19.2
+relief = true
+rayon = 30.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 22 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Barre de l'îlot V40-V41 (ISAI) : sommet 20,92 m NM à 15 m (fiche : 20,58, MNS du modèle 20,88) ; 25,45 au rayon suivant ; à 150 m, 45,48.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Barre de l'îlot V40-V41 (ISAI)"
+modele = "ilot_v40_v41_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239670509)"
+date = "2026-11-19"
+cap = 182.4
+relief = true
+rayon = 15.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 107 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Tour Alta : sommet 60,20 m NM à 10 m (fiche : 59,88, MNS du modèle 60,35) ; 60,84 au rayon suivant ; à 150 m, 61,43.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Tour Alta"
+modele = "tour_alta_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002336032883)"
+date = "2026-11-19"
+cap = 60.9
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 18 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
 # Modèles positionnés de la bibliothèque, ou faits de zéro et entrés dans la banque, dans le rectangle de la zone qui
 # ne sont le modèle d'aucun objet du maître, et pourquoi.
 [terre.non_repris]
@@ -1385,16 +1552,20 @@ terminal_croisieres_le_havre = "dans le patch de port_2000 : modèle d'un objet 
 horizon_360_le_havre = "hors des deux patchs, à 42 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
 cma_cgm_le_havre = "hors des deux patchs, à 46 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
 docks_vauban = "hors des deux patchs, à 62 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
-# Cap de la Hève (décision d'ETDEL du 18/11/2026 : ses modèles entrent au maître) : amers porteurs de feu, qui sont à
-# l'étape 6 (navigation.py) ; ils attendent une tâche de la navigation (leurs feux, [navigation.hors_patch]) ; aucun
-# n'est au maître ni à la base. `navigation --ecraser` se rejoue de nouveau au même maître : il perdait le réflecteur
-# radar LHV-RADRFL-0002 (OSM node/1543870430, sur LHV-BCNLAT-0005), le nœud d'OSM étant à 0,41 m hors du contour depuis
-# le sommet 5 recalé (14/11/2026) ; le rapprochement SHOM ↔ OpenSeaMap se fait depuis le 18/11/2026 sur les abords du
-# contour (navigation.apparies). Le bâtiment de la BD TOPO sous le phare (BATIMENT0000000240300713, couvert à 87 %)
-# reste au bâti : il sortira avec le modèle.
-phare_de_la_heve = "amer porteur de feu (FR000002584400001, feu FR000003804800001) : étape 6, à reprendre avec la navigation"
-tour_radar_heve = "amer porteur de feu (FR000002604800001, feu FR000010159700003) : étape 6, à reprendre avec la navigation"
-pylone_heve = "amers porteurs de feu (FR000002603000001 et FR000002602800001, deux poses) : étape 6, à reprendre avec la navigation"
+# Modèles notables vus de l'eau (19/11/2026) : modèles d'objets du maître voisin ([[terre.ajouts]] de sa fiche).
+hangar_21_le_havre = "dans le patch de port_2000 : modèle d'un objet de son maître"
+hangar_26_le_havre = "dans le patch de port_2000 : modèle d'un objet de son maître"
+bains_des_docks_le_havre = "hors des deux patchs, à 23 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+em_normandie_le_havre = "hors des deux patchs, à 35 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+gare_le_havre = "hors des deux patchs, à 146 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+hotel_dubocage_de_bleville = "hors des deux patchs, à 84 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+immeuble_50_52_rue_dauphine = "hors des deux patchs, à 77 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+immeuble_86_rue_de_bretagne = "hors des deux patchs, à 46 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+immeuble_89_91_rue_dauphine = "hors des deux patchs, à 51 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+immeubles_gradins_paul_vatine = "hors des deux patchs, à 22 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+novotel_le_havre = "hors des deux patchs, à 26 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"# Cap de la Hève : phare, tour radar et pylônes entrés le 19/11/2026 avec leurs feux ([navigation.hors_patch]) ; le
+# rapprochement SHOM ↔ OpenSeaMap se fait depuis le 18/11/2026 sur les abords du contour (navigation.apparies), ce qui
+# garde le réflecteur radar LHV-RADRFL-0002 (OSM node/1543870430, sur LHV-BCNLAT-0005) à `navigation --ecraser`.
 
 # Port (étape 7 ; outils/monde_s57/terre.py) : grues et ponts sur l'eau navigable du patch, à la géométrie de leur nœud
 # (point) ou de leur voie fermée (surface) d'OSM ; `attributs` : attributs S-57, leur source dans `source`. Classes :
@@ -1691,11 +1862,34 @@ sainte_adresse = [601300, 472900, 603900, 475000, 1.0]   # urbanisme visible : S
 "BATIMENT0000000338716802" = "Cloche des Dockers (LHV-BUISGL-8435) : déjà dans le modèle cloche_des_dockers, objet du maître de port_2000"
 "BATIMENT0000000241150306" = "grand hangar du terminal croisières (LHV-BUISGL-8207) : déjà dans le modèle terminal_croisieres_le_havre, objet du maître de port_2000"
 "BATIMENT0000000241150318" = "petit hangar du terminal croisières (LHV-BUISGL-8215) : déjà dans le modèle terminal_croisieres_le_havre, objet du maître de port_2000"
+# Modèles notables vus de l'eau (19/11/2026) : `bdtopo_remplaces` de la fiche de chaque modèle, présents à ce maître ;
+# emprise des toits de chaque modèle posée : couverts de 71 à 100 %, et quatre autres de 1 à 5 % (voisins de l'hôtel
+# Homberg, gardés : sous le seuil de 20 % des exclusions).
+"BATIMENT0000002221718463" = "Immeuble à gradins de la digue Nord (Le Havre) (LHV-BUISGL-8454) : déjà dans le modèle immeuble_gradins_digue_nord"
+"BATIMENT0000000239668943" = "Muséum d'histoire naturelle du Havre (LHV-BUISGL-2472) : déjà dans le modèle museum_le_havre"
+"BATIMENT0000000239669121" = "Hôtel de Brocques (LHV-BUISGL-2635) : déjà dans le modèle hotel_de_brocques"
+"BATIMENT0000000239668668" = "Hôtel Homberg, ancienne infirmerie Saint-Louis (LHV-BUISGL-2204) : déjà dans le modèle hotel_homberg_le_havre"
+"BATIMENT0000000239670509" = "Barre de l'îlot V40-V41 (ISAI) (LHV-BUISGL-3951) : déjà dans le modèle ilot_v40_v41_le_havre"
+"BATIMENT0000002336032883" = "Tour Alta (LHV-BUISGL-8513) : déjà dans le modèle tour_alta_le_havre"
+"BATIMENT0000000241150448" = "Hangar 21, quai de la Citadelle (LHV-BUISGL-8252) : déjà dans le modèle hangar_21_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241150417" = "Hangar 26, quai de l'Eure (LHV-BUISGL-8230) : déjà dans le modèle hangar_26_le_havre, objet du maître de port_2000"
+"BATIMENT0000000220005648" = "Les Bains des Docks (LHV-BUISGL-0025) : déjà dans le modèle bains_des_docks_le_havre, objet du maître de port_2000"
+"BATIMENT0000002223757927" = "Campus du Havre d'EM Normandie (LHV-BUISGL-8490) : déjà dans le modèle em_normandie_le_havre, objet du maître de port_2000"
+"BATIMENT0000002223757928" = "Campus du Havre d'EM Normandie (LHV-BUISGL-8491) : déjà dans le modèle em_normandie_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241156866" = "Gare du Havre (LHV-BUISGL-8397) : déjà dans le modèle gare_le_havre, objet du maître de port_2000"
+"BATIMENT0000000239669143" = "Hôtel Dubocage de Bléville (LHV-BUISGL-2654) : déjà dans le modèle hotel_dubocage_de_bleville, objet du maître de port_2000"
+"BATIMENT0000000239668748" = "Immeubles, 50 et 52 rue Dauphine (LHV-BUISGL-2284) : déjà dans le modèle immeuble_50_52_rue_dauphine, objet du maître de port_2000"
+"BATIMENT0000000239668646" = "Immeuble, 86 rue de Bretagne (LHV-BUISGL-2182) : déjà dans le modèle immeuble_86_rue_de_bretagne, objet du maître de port_2000"
+"BATIMENT0000000239668687" = "Immeuble, 89 et 91 rue Dauphine (LHV-BUISGL-2223) : déjà dans le modèle immeuble_89_91_rue_dauphine, objet du maître de port_2000"
+"BATIMENT0000002276294418" = "Immeubles à gradins de la pointe Paul Vatine (LHV-BUISGL-8493) : déjà dans le modèle immeubles_gradins_paul_vatine, objet du maître de port_2000"
+"BATIMENT0000000241156839" = "Novotel Le Havre Centre Gare (LHV-BUISGL-8384) : déjà dans le modèle novotel_le_havre, objet du maître de port_2000"
 
 # Sous les modèles de Sainte-Adresse et du cap de la Hève (décision d'ETDEL du 18/11/2026 : rien de construit deux
 # fois ni sous un modèle) : bâtiments de la BD TOPO dont l'emprise au sol d'un modèle, posé au point de sa fiche,
-# couvre 20 % de l'aire ou plus (ESTIME : seuil des exclusions du 13/11/2026), sauf sous le phare de la Hève, non
-# repris ; 143 autres en sont touchés à moins de 20 %, au bord, et restent. Calcul : emprise des triangles du modèle vus de dessus, tournée de la convergence.
+# couvre 20 % de l'aire ou plus (ESTIME : seuil des exclusions du 13/11/2026) ; le phare de la Hève, entré le
+# 19/11/2026, couvre le sien à 87 % (tour radar et pylônes : aucun) ; 143 autres en sont touchés à moins de 20 %, au
+# bord, et restent. Calcul : emprise des triangles du modèle vus de dessus, tournée de la convergence.
+"BATIMENT0000000240300713" = "sous le modèle phare_de_la_heve (87 % de l'emprise ; 601556 / 474527, 198 m²)"
 "BATIMENT0000000064079553" = "sous le modèle sainte_adresse_immeubles (88 % de l'emprise ; 601903 / 474249, 403 m²)"
 "BATIMENT0000000064079588" = "sous le modèle sainte_adresse_immeubles (78 % de l'emprise ; 601581 / 474075, 551 m²)"
 "BATIMENT0000000064079596" = "sous le modèle sainte_adresse_immeubles (80 % de l'emprise ; 601681 / 473987, 229 m²)"
@@ -1956,6 +2150,19 @@ sainte_adresse = [601300, 472900, 603900, 475000, 1.0]   # urbanisme visible : S
 "RESERVOI0000000240304714" = "sous le modèle chateau_eau_113_sainte_adresse (100 % de l'emprise ; 602307 / 474481, 43 m²)"
 "RESERVOI0000002000470855" = "sous le modèle chateau_eau_sainte_adresse (92 % de l'emprise ; 603115 / 474263, 260 m²)"
 
+# Parements nommés par une source (bati.py, décision de l'orchestrateur du 19/11/2026) : « brique » est le code 4 des
+# fichiers fonciers, les gros murs, non la façade ; un bâtiment n'est en « brique_apparente » que si une source le nomme :
+# ici, clé : identifiant de la BD TOPO (cleabs), `mot` et `source` ; ou OSM building:material=brick ([habillage].osm),
+# que l'outil lit seul. Vide tant qu'aucune source ne nomme un bâtiment : aucun parement au jugé.
+[terre.bati.parements]
+
+# Bâtiments dont le faîtage n'est pas monté au MNS du LiDAR HD (bati.py, faîtage de la BD TOPO sous le MNS), et
+# pourquoi ; clé : identifiant de la BD TOPO (cleabs). Relu le 19/11/2026 sur les vignettes BD ORTHO et MNS des 27
+# bâtiments montés (captures/monde_hauteurs_mns) : sous les arbres, que ni la médiane du cœur ni ses abords n'écartent.
+[terre.bati.non_montes]
+"BATIMENT0000000064080363" = "LHV-BUISGL-8609, Sainte-Adresse (602536 / 473902) : frondaison sur l'emprise et ses abords (abords à 17,8 m au-dessus du MNT du LiDAR HD), le MNS ne voit pas le toit"
+"BATIMENT0000000241141931" = "LHV-BUISGL-22112 (608606 / 473675) : maison à 7 m au-dessus du MNT sous un arbre qui la surplombe ; le 95e centile prendrait l'arbre (69,95 m NM)"
+
 # Hauteurs mesurées à la place de celles de la BD TOPO ; clé : identifiant de la BD TOPO (cleabs) ; `egout` et
 # `faitage` en mètres au-dessus du niveau moyen, `source` : la mesure. L'objet est marqué `ecart`, son motif garde
 # les cotes de la BD TOPO, SORIND cite la source. Règle (décision de conception du 13/11/2026) : parmi les
@@ -1964,11 +2171,11 @@ sainte_adresse = [601300, 472900, 603900, 475000, 1.0]   # urbanisme visible : S
 # s'accorde à 3 m près avec celle du MNS à 2 m et où la BD TOPO dépasse les deux de plus de 10 m : toit plat à la
 # médiane du LiDAR HD. Mesures du 13/11/2026 ; en commentaire, l'objet du maître et les cotes de la BD TOPO (m NM).
 # Les autres restent tels quels et dans la liste : MNS au-dessus de la BD TOPO (arbres, tour sur corps bas), MNS en
-# désaccord entre eux, emprise hors du LiDAR HD. Le premier est la capitainerie, à laquelle la BD TOPO donne la
-# hauteur de la vigie.
+# désaccord entre eux, emprise hors du LiDAR HD. Depuis le 19/11/2026, l'outil reprend lui-même au LiDAR HD les
+# faîtages de la BD TOPO trop hauts (bati.py) : la capitainerie (BATIMENT0000000064078488, à laquelle la BD TOPO donne
+# la hauteur de la vigie) et BATIMENT0000000239664505, qu'il donne à 0,5 m près, sont retirés d'ici ; restent ceux
+# qu'il ne reprend pas (moins de 12 mailles de cœur) ou reprend autrement (centile pris sur le mur d'une tour voisine).
 [terre.bati.hauteurs]
-"BATIMENT0000000064078488" = { egout = 14.38, faitage = 14.38, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 14,38 m NM ; MNS IGN à 2 m : 14,32 m NM" }   # LHV-BUISGL-0008, 582 m², 604060 / 471436 ; BD TOPO : égout 55,21, faîtage 55,21
-"BATIMENT0000000239664505" = { egout = 9.04, faitage = 9.04, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 9,04 m NM ; MNS IGN à 2 m : 9,32 m NM" }   # LHV-BUISGL-0546, 35 m², 603756 / 472557 ; BD TOPO : égout 19,91, faîtage 24,41
 "BATIMENT0000000239665190" = { egout = 8.03, faitage = 8.03, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 8,03 m NM ; MNS IGN à 2 m : 7,70 m NM" }   # LHV-BUISGL-1174, 297 m², 603942 / 472187 ; BD TOPO : égout 19,31, faîtage 19,31
 "BATIMENT0000000239665545" = { egout = 12.94, faitage = 12.94, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 12,94 m NM ; MNS IGN à 2 m : 12,45 m NM" }   # LHV-BUISGL-1497, 27 m², 603521 / 472572 ; BD TOPO : égout 23,61, faîtage 23,61
 "BATIMENT0000000239668837" = { egout = 18.99, faitage = 18.99, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 18,99 m NM ; MNS IGN à 2 m : 21,49 m NM" }   # LHV-BUISGL-2369, 9 m², 604482 / 471654 ; BD TOPO : égout 37,21, faîtage 39,41

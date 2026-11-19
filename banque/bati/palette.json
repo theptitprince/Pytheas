@@ -32,6 +32,16 @@
    "travee_m": 2.6,
    "etage_m": 3.0
   },
+  "brique_apparente": {
+   "image": "brique_apparente.png",
+   "pixels": [
+    64,
+    64
+   ],
+   "octets_video": 21845,
+   "travee_m": 2.6,
+   "etage_m": 3.0
+  },
   "pierre": {
    "image": "pierre.png",
    "pixels": [
@@ -84,58 +94,58 @@
   },
   "reservoir": {
    "couleur": [
+    246,
     249,
-    252,
-    252
+    249
    ],
-   "pixels_mesures": 29129
+   "pixels_mesures": 55862
   }
  },
  "toits": {
   "ardoise": {
    "couleur": [
-    108,
-    113,
-    118
+    110,
+    115,
+    120
    ],
-   "pixels_mesures": 69117,
-   "emprises": 1716
+   "pixels_mesures": 173848,
+   "emprises": 5510
   },
   "bac": {
    "couleur": [
-    161,
-    152,
-    147
+    158,
+    159,
+    158
    ],
-   "pixels_mesures": 179847,
-   "emprises": 1338
+   "pixels_mesures": 271516,
+   "emprises": 4177
   },
   "terrasse": {
    "couleur": [
     145,
-    145,
-    142
+    144,
+    141
    ],
-   "pixels_mesures": 72584,
-   "emprises": 371
+   "pixels_mesures": 139361,
+   "emprises": 1126
   },
   "tuile": {
    "couleur": [
-    143,
-    126,
-    121
+    131,
+    118,
+    114
    ],
-   "pixels_mesures": 8226,
-   "emprises": 154
+   "pixels_mesures": 89838,
+   "emprises": 2369
   },
   "zinc": {
    "couleur": [
-    134,
+    135,
     138,
-    139
+    138
    ],
-   "pixels_mesures": 6479,
-   "emprises": 132
+   "pixels_mesures": 23114,
+   "emprises": 555
   }
  }
 }
