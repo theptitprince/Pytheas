@@ -658,25 +658,25 @@ y_aileron = 14.2               # m
 hauteur_oeil = 25.5            # m au-dessus de la flottaison
 # 0.26.0 (ETDEL, 65 et 119) : feux de côté sortis, sur le toit des ailerons fermés : toit 26,6 m + 0,35 m (socle de la lanterne), ESTIME.
 z_feu_cote = 26.95             # m au-dessus de la flottaison
-# J7 (0.14.0) : plages de manœuvre avant et arrière (vue extérieure, onglet Vue du conning). ESTIME : aucun plan
-# d'ensemble ouvert ; disposition courante des rouliers à passagers : postes d'amarrage à l'avant et à l'arrière, au
-# niveau du pont garage supérieur fermé (franc-bord de [silhouette], 14,0 m, pont du modèle 3D), yeux à 1,70 m du pont
-# (comme la timonerie) : 15,7 m ;
-# - avant : 12 m en arrière de l'étrave (L_OA/2 = 107,25 m, coque centrée sur Lpp) : x = +95 m ;
-# - arrière : 10 m en avant du tableau, au-dessus des portes arrière : x = −97 m.
-x_plage_avant = 95.0           # m
+# Plages de manœuvre avant et arrière (vue extérieure, onglet Vue du conning). ESTIME : aucun plan d'ensemble ouvert ;
+# disposition courante des rouliers à passagers : postes d'amarrage à l'avant et à l'arrière, au niveau du pont garage
+# supérieur fermé (franc-bord de [silhouette], 14,0 m, pont plat du modèle 3D), yeux à 1,70 m du pont : 15,7 m.
+# Points au bordé aux coins extrêmes (ESTIME, règle d'ETDEL du 19/11/2026, docs/40_navires.md § 8.6), mesurés sur la
+# coque du modèle 3D (Phileas, navires3d/coque.gd et pièces de gabarits.gd, sans fenêtre) ; homme contre le pavois,
+# yeux 0,3 m en dedans du livet ; plage avant dans l'axe à la même abscisse (pont avant sans tonture : la forme du
+# modèle n'en dépend pas) ; plage arrière dans l'axe gardée à x = −97,0 m (le pavois arrière du modèle reste à 1,2 m
+# jusqu'à 3 m en avant d'elle, gabarits.gd) :
+# - avant : pointe du pont d'amarrage, dernier point où la demi-largeur au livet atteint 1,0 m (1,03 m à x = 106,45 m,
+#   0,8 m de l'étrave) ;
+# - arrière : 0,35 m en avant du tableau (x = −107,25 m), livet 12,94 m ; garde-corps du tableau sur son arrière.
+x_plage_avant = 106.45         # m
 hauteur_plage_avant = 15.7     # m au-dessus de la flottaison
 x_plage_arriere = -97.0        # m
 hauteur_plage_arriere = 15.7   # m au-dessus de la flottaison
-# 0.15.1 (demande d'ETDEL) : points de vue au bordé des plages, bâbord et tribord, à la place du point dans
-# l'axe : homme debout contre le pavois, à l'écart des apparaux. ESTIME : yeux 0,3 m en dedans du bordé (pavois et
-# sa lisse, homme appuyé ; choix d'affichage), à la demi-largeur au livet de la coque du modèle 3D (Phileas,
-# navires3d/coque.gd) : 11,49 m à x = 91,5 m, 13,20 m à x = −97,0 m.
-# Avant : chaumard du pavois de x = 93,0 à 94,7 m : point au bordé 1,5 m sur son arrière, x = 91,5 m.
-x_borde_plage_avant = 91.5     # m
-y_borde_plage_avant = 11.2     # m, bâbord à −y, tribord à +y
-x_borde_plage_arriere = -97.0  # m
-y_borde_plage_arriere = 12.9   # m
+x_borde_plage_avant = 106.45   # m
+y_borde_plage_avant = 0.73     # m, bâbord à −y, tribord à +y
+x_borde_plage_arriere = -106.9 # m
+y_borde_plage_arriere = 12.64  # m
 
 [silhouette]
 # J12a : forme simple de la vue 3D (ESTIME, voir [postes_de_vue]).
