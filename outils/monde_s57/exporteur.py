@@ -265,7 +265,10 @@ def objets_maitre(maitre: Path, donnees, echelle: int = 0) -> tuple[list[tuple[s
             return (max(g.bounds[2] - g.bounds[0], g.bounds[3] - g.bounds[1]) < PETIT_OUVRAGE * echelle / 1000.0
                     and mesure(shapely.difference(g, terres)) > mesure(g) / 2)
 
-        gardes = [(couche, o) for couche, o in gardes if o.get("CONVIS") == 1
+        # Un objet de RETIRES qui porte un équipement reste : aucune bande ne retire l'équipement (AIDES), et il est son
+        # esclave (deux ducs-d'Albe à feu à Port 2000, aucun au pilote). Le support d'une balise n'est pas une relation.
+        supports = {o.get("id_support") for couche, o in gardes if couche[:6] in (*EQUIPEMENTS, "RADRFL")}
+        gardes = [(couche, o) for couche, o in gardes if o.get("CONVIS") == 1 or o["id_monde"] in supports
                   or not (couche in RETIRES or couche[:6] == "SLCONS" and petit(o["geometry"]))]
     return gardes, laisses
 
