@@ -320,6 +320,28 @@ def defauts_bati(racine: Path, fiche_monde: dict, fiches: dict, index: dict, obj
         c = ordinaires[1]
         defauts.append(("hauteur posée faussée de 1 m dans `pose_sol`",
                         f"{maitre_de[c[2]]} : Bâti collé", "hauteur posée :", poser(*c, base=c[4] - 5.0, hauteur=6.0)))
+    # Bâtiments que le monde pose sur le sol 3D (`pose_sol`) : sommets de l'un d'eux (ceux dont le plan est dans son emprise,
+    # qu'aucun autre bâtiment ne touche) et sa `base` inscrite décalés ensemble de d : seule la mesure du sol relève le défaut.
+    pris_pose = {c[2] for c in liste}
+    posees = {i: (p, r) for i, r in recette.inscrits_du_monde(racine, "pose_sol").items() if i in batiments
+              for p in index["placements"].values() if p["modele"] == "bati" and (racine / p["fichier"]).is_file()
+              and i in recette.noeud_corps((racine / p["fichier"]).read_bytes())[1].get("extras", {}).get("pose_sol", {})}
+
+    def decaler_pose(i, p, r, d):
+        zone = batiments[i]["geom"].buffer(0.3)
+        def injecter(copie):
+            chemin = copie / p["fichier"]
+            octets = bytearray(chemin.read_bytes())
+            for v in sommets(octets, p).values():
+                v[shapely.intersects(shapely.points(v[:, 0] + p["x"], -v[:, 2] + p["y"]), zone), 1] += d
+            chemin.write_bytes(glb_extras(octets, {i: {**r, "base": r["base"] + d}}, "pose_sol"))
+        return injecter
+    seuls = [i for i in posees if i not in pris_pose and len(arbre.query(batiments[i]["geom"].buffer(0.3))) == 1]
+    # un bâtiment par sens (deux décalages du même fichier se cumuleraient) ; le mot porte l'identifiant, que le défaut
+    # d'une inscription abusive (autre bâtiment, même message) ne prête pas
+    for i, d, sens in zip(seuls, (1.0, -1.0), ("haut", "bas")):
+        defauts.append((f"base d'un bâtiment posé sur le sol 3D décalée de 1 m vers le {sens} (inscription comprise)",
+                        f"{maitre_de[i]} : Bâti collé", f"{i} : base posée à", decaler_pose(i, *posees[i], d)))
     if interieurs:
         c = interieurs[0]
         defauts.append(("faîte d'un bâtiment à pans levé : un pan à plus de 60°", "monde : Bâti collé et mobilier",
