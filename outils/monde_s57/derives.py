@@ -313,7 +313,11 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
             commun = shapely.length(shapely.intersection(faces[v], faces[n]))
             if commun.any():
                 jointes[n] = bande[v[commun.argmax()]]
-        assert jointes, f"faces étroites sans zone de profondeur voisine, dont {faces[etroites][0].representative_point().wkt}"
+        if not jointes:   # poches d'eau isolées entre des terres du maître, sans maille : estran, la bande la moins profonde
+            print(f"  {etroites.sum()} poches d'eau étroites sans voisine, à l'estran : " + ", ".join(
+                "({:.0f}, {:.0f}) {:.1f} m²".format(*p.coords[0], f.area) for p, f in
+                zip(shapely.point_on_surface(faces[etroites]), faces[etroites])))
+            jointes = dict.fromkeys(np.flatnonzero(etroites), 0)
         for n, k in jointes.items():
             bande[n], etroites[n] = k, False
     bornes = (float(np.floor(min(zh - pm95, profondeur[en_eau].min()) * 10.0) / 10.0), *ISOBATHES)

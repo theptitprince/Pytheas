@@ -294,6 +294,16 @@ large = "telechargements/shom_homonim_atlantique"
 # tout le chenal entre les digues (38,7 km², dont 7,3 km² de terres et de digues) : l'outil ne lit qu'une boîte.
 boite = [603820, 464790, 618310, 467460]
 pas_m = 1.0
+# Ouvrages hors sol que le MNT « sol » du LiDAR HD porte comme du sol (outils/monde_s57/fonds.py : sous leur emprise,
+# voie fermée d'OSM élargie de exclus_marge, la maille à terre prend le sol voisin, comme une maille sans mesure).
+# Pont de Normandie : OSM way/440837974 (man_made=bridge, « Pont de Normandie », emprise du tablier de culée à culée,
+# 616 428 à 616 689 / 464 939 à 467 072) ; pylônes de la BD TOPO CONSPONC0000000314834414 (« Autre construction
+# élevée », 235,9 m). Mesure du 18/11/2026 sur le MNT maître à 5 m : 226 mailles à plus de 30 m au-dessus de la
+# médiane des huit mailles à 25 m, jusqu'à 152,9 m NM (pylône Sud et tablier du viaduc Sud, 616 610 à 616 650 /
+# 465 240 à 465 490 ; pylône Nord, 134,6 m, 616 522 / 466 324), contre 3 à 7 m pour le sol voisin.
+exclus = ["way/440837974"]
+exclus_marge = 5.0   # m : ESTIME, une maille ; mesuré au viaduc Sud : tablier à 13 à 45 m jusqu'à 3,3 m hors de l'emprise
+#                      OSM (rien au-dessus de 12 m au-delà de 5 m, hors les remblais des culées)
 
 [apercus]
 # Vues pour la relecture (build/apercus/seine_estuaire/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le
@@ -860,6 +870,9 @@ motif = "épi absent d'OSM, vu sur la BD ORTHO à 20 cm, axe relevé au LiDAR HD
 [fonds]
 # Aucune eau abritée dans le patch (l'avant-port de Honfleur est hors de la zone) : aucune fermeture.
 fermetures = []
+# Chenal de Rouen (décision d'ETDEL du 19/11/2026) : les sondes de la carte priment dans les étendues draguées, hauts-fonds
+# et fosses relevés restent ; la profondeur entretenue (6,3 m) ne vaut qu'entre les sondes (outils/monde_s57/fonds.py).
+sondes_dans_dragues = true
 
 # Relevé de la carte marine du SHOM recalée (§ 7.4.2 : sous l'eau et sur l'estran la carte prime), pour toute l'eau du
 # patch. `source` : vues du 15/11/2026 au niveau 10 (1 m par pixel), 55 vues du tronçon et 13 de Port 2000
@@ -1097,11 +1110,86 @@ traits_vus = [    [612798, 466222],   # 1:60 000
     [606574, 466704],   # plan de l'entrée : trait dans une bande de retouche (pied de digue, trait coupé), qui le porte
 ]
 
-# Aucune étendue draguée cotée : le chenal de Rouen, entre ses deux tiretés magenta, ne porte que « CHENAL DE ROUEN (voir
-# nota 3) » (« see note 3 »), sans profondeur (nota non lu) ; son fond vient des sondes et des isobathes. Les longs
-# tirets noirs de 607 790 à 611 180 bordent le « Dépôt de déblais / Spoil ground », pas un fond dragué. La bande blanche à
-# l'Est du pont porte « Profondeur… », coupée au bord de la carte à 5 m (618 330) : illisible, retouche ci-dessous.
-chenaux = []
+
+# Étendues draguées (décision d'ETDEL du 19/11/2026 : « continuité de profondeur en avant et amont du pont de Normandie »,
+# « pour la partie draguée », sans coupure sous le pont ; hors du chenal, les fonds restent ceux de la carte). La carte au
+# 1:60 000 (niveaux 8 et 9 de la page, vues rangées dans captures/monde_seine/vues_shom/, emprises dans emprises.toml)
+# porte deux bandes « Profondeur entretenue 6,3m » : en aval, entre les tiretés magenta du chenal de Rouen, de la tête
+# des digues à la limite de la carte voisine (612 430) ; en amont, une bande à tirets noirs depuis 160 m à l'Est du pont.
+# Entre les deux, ni bande ni mention : le chenal y suit les mêmes tiretés magenta, à la cote des deux mentions. Bords :
+# plan à 1 m de 603 300 à 612 165 (il concorde à moins de 15 m avec la carte au 1:60 000), vues au niveau 9 et carte à
+# 5 m au-delà ; précision ESTIME 10 à 25 m (largeur d'un trait au niveau 9, écarts entre cartes voisines).
+# Sondes de la fiche plus hautes que 6,3 m dans le chenal (listées à ETDEL) : 6,0 et 5,1 en aval (604 184 et 604 638) ;
+# 5,7, 5,9, 6,2, 5,8, 5,8 et 6,0 devant Honfleur, à 20 m au plus du bord Nord (612 852 à 614 920).
+[[fonds.carte.chenaux]]
+nom = "Chenal de Rouen, aval : profondeur entretenue"
+id_monde = "SES-DRGARE-0004"   # donné au premier passage de fonds (19/11/2026) ; 0001 à 0003, retirés, ne se redonnent pas
+profondeur = 6.3   # lu sur la carte : « Profondeur entretenue 6,3m », aval et amont
+mention = "« Profondeur entretenue 6,3m / Maintained depth 6,3m » entre les tiretés magenta du chenal (carte au 1:60 000, vues n8_07 et n9_05, 19/11/2026) ; le plan à 1 m porte « CHENAL DE ROUEN (voir nota 3) » sans cote"
+contour = [
+    [603200, 466125],   # plan à 1 m : prolongé à la courbure mesurée de 603 300 à 603 800 (pente −0,178), jusqu'au-delà de la limite du patch
+    [603550, 466063],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [604050, 466005],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [604550, 465960],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [605050, 465926],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [605550, 465901],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [606550, 465874],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [607550, 465840],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [608550, 465812],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [609550, 465784],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [610550, 465759],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [611550, 465727],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [612050, 465708],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [612430, 465693],   # coupe : fin de la bande « Profondeur entretenue 6,3m » à la limite de la carte voisine (vue n8_03, trait violet vertical), sommet commun
+    [612430, 465490],   # coupe : fin de la bande « Profondeur entretenue 6,3m » à la limite de la carte voisine (vue n8_03, trait violet vertical), sommet commun
+    [612050, 465501],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [611550, 465518],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [610550, 465561],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [609550, 465582],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [608550, 465612],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [607550, 465640],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [606550, 465674],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [605550, 465701],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [605050, 465724],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [604550, 465756],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [604050, 465801],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [603550, 465859],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [603200, 465921],   # plan à 1 m : prolongé à la courbure mesurée de 603 300 à 603 800 (pente −0,178), jusqu'au-delà de la limite du patch
+]
+[[fonds.carte.chenaux]]
+nom = "Chenal de Rouen, devant Honfleur et sous le pont : continuité du chenal dragué"
+id_monde = "SES-DRGARE-0005"   # donné au premier passage de fonds (19/11/2026) ; 0001 à 0003, retirés, ne se redonnent pas
+profondeur = 6.3   # lu sur la carte : « Profondeur entretenue 6,3m », aval et amont
+mention = "aucune bande ni mention sur la carte de 612 430 à 616 760 ; continuité de la profondeur entretenue de part et d'autre du pont, pour la partie draguée (décision d'ETDEL du 19/11/2026), cote des deux mentions voisines, entre les tiretés magenta du chenal"
+contour = [
+    [612430, 465693],   # coupe : fin de la bande « Profondeur entretenue 6,3m » à la limite de la carte voisine (vue n8_03, trait violet vertical), sommet commun
+    [612870, 465675],   # vue du 19/11/2026 au niveau 9 (n9_06_x611900), tiretés magenta du chenal, droites ajustées
+    [613800, 465661],   # vue du 19/11/2026 au niveau 9 (n9_07_x613800), tiretés magenta du chenal, droites ajustées
+    [614750, 465675],   # vue du 19/11/2026 au niveau 9 (n9_08_x615700), tiretés magenta du chenal, droites ajustées
+    [615050, 465694],   # carte.tif (1:60 000 à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [616700, 465802],   # vue du 19/11/2026 au niveau 9 (n9_08_x615700 et n9_01_pont), tiretés magenta du chenal, droites ajustées
+    [616760, 465805],   # coupe : début de la bande à tirets noirs à l'Est du pont (vues n9_01, n9_09), sommet commun
+    [616760, 465621],   # coupe : début de la bande à tirets noirs à l'Est du pont (vues n9_01, n9_09), sommet commun
+    [616700, 465604],   # vue du 19/11/2026 au niveau 9 (n9_08_x615700 et n9_01_pont), tiretés magenta du chenal, droites ajustées
+    [615050, 465497],   # carte.tif (1:60 000 à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [614750, 465474],   # vue du 19/11/2026 au niveau 9 (n9_08_x615700), tiretés magenta du chenal, droites ajustées
+    [613800, 465465],   # vue du 19/11/2026 au niveau 9 (n9_07_x613800), tiretés magenta du chenal, droites ajustées
+    [612870, 465477],   # vue du 19/11/2026 au niveau 9 (n9_06_x611900), tiretés magenta du chenal, droites ajustées
+    [612430, 465490],   # coupe : fin de la bande « Profondeur entretenue 6,3m » à la limite de la carte voisine (vue n8_03, trait violet vertical), sommet commun
+]
+[[fonds.carte.chenaux]]
+nom = "Chenal de Rouen, amont du pont : profondeur entretenue"
+id_monde = "SES-DRGARE-0006"   # donné au premier passage de fonds (19/11/2026) ; 0001 à 0003, retirés, ne se redonnent pas
+profondeur = 6.3   # lu sur la carte : « Profondeur entretenue 6,3m », aval et amont
+mention = "« Profondeur entretenue 6,3m » dans la bande blanche à tirets noirs à l'Est du pont (carte au 1:60 000, vues n8_05 et n8_06, 19/11/2026)"
+contour = [
+    [616760, 465805],   # coupe : début de la bande à tirets noirs à l'Est du pont (vues n9_01, n9_09), sommet commun
+    [617300, 465847],   # carte à 5 m (secours, niveau 8), bords de la bande blanche à tirets noirs, droites ajustées
+    [618300, 465933],   # carte à 5 m (secours, niveau 8), bords de la bande blanche à tirets noirs, droites ajustées, prolongées au-delà de la limite du patch
+    [618300, 465763],   # carte à 5 m (secours, niveau 8), bords de la bande blanche à tirets noirs, droites ajustées, prolongées au-delà de la limite du patch
+    [617300, 465670],   # carte à 5 m (secours, niveau 8), bords de la bande blanche à tirets noirs, droites ajustées
+    [616760, 465621],   # coupe : début de la bande à tirets noirs à l'Est du pont (vues n9_01, n9_09), sommet commun
+]
 
 # Vues de relecture de la cellule posée sur la carte (build/apercus/seine_estuaire/plan_shom_cellule_<vue>.png) : x_min,
 # y_min, x_max, y_max. ESTIME (cadrage), une par secteur.

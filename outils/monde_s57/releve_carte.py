@@ -401,7 +401,11 @@ def relever(zone: str, fiche: dict, chemin) -> None:
     dans = domaine
     for borne in BORNES:
         forme = shapely.union_all(parts(etendues[borne].intersection(dans), MIETTE))
-        dans = etendues[borne] = shapely.union_all([forme, *(g for g in parts(dans.difference(forme)) if g.area < MIETTE)])
+        # Lacune : éclat qui touche l'étendue ; un éclat isolé (poche d'eau entre des terres) reste moins profond, sinon
+        # il descendait de borne en borne jusqu'à « plus de 10 m » (33 poches à l'estuaire de la Seine, 19/11/2026).
+        dans = etendues[borne] = shapely.union_all([forme, *(g for g in parts(dans.difference(forme))
+                                                             if g.area < MIETTE and g.intersects(forme))]
+                                                    ) or shapely.MultiPolygon()   # vide : un bord vide, et non None
     for c in (c for c in chenaux if c.get("tranche")):   # plan d'eau sans tirets : sa tranche, en retrait de son talus
         haut = BORNES[int(np.searchsorted(BORNES, c["profondeur"]))]
         tranche = etendues[BORNES[BORNES.index(haut) - 1]].difference(etendues[haut])
@@ -472,6 +476,9 @@ def poser(zone: str, fiche: dict, chemin) -> None:
         cellule = shapely.union_all(lignes[valeurs == borne])
         papier = shapely.union_all([o["geometry"] for o in releve if o["VALDCO"] == borne])
         aller, retour = distances(cellule, papier), distances(papier, cellule)
+        if not len(aller) and not len(retour):   # isobathe ni dans la cellule ni sur la carte (10 m à la Seine)
+            print(f"  {borne:g} m : ni dans la cellule ni sur la carte")
+            continue
         print(f"  {borne:g} m : cellule → carte, {len(aller) * PAS_MESURE / 1e3:.2f} km, écart médian "
               f"{np.median(aller):.1f} m, 95 % sous {np.quantile(aller, 0.95):.1f} m, maximal {aller.max():.1f} m ; "
               f"carte → cellule, {len(retour) * PAS_MESURE / 1e3:.2f} km, médian {np.median(retour):.1f} m, 95 % sous "
@@ -508,7 +515,7 @@ def poser(zone: str, fiche: dict, chemin) -> None:
             for g in shapely.get_parts(lignes[valeurs == borne]):
                 axe.plot(*shapely.get_coordinates(g).T, color=couleur, lw=1.2)
             axe.plot([], [], color=couleur, lw=1.2, label=f"cellule : isobathe {borne:g} m")
-        for g in couches["DRGARE"][0]:
+        for g in couches.get("DRGARE", ([],))[0]:   # cellule sans fond dragué (Seine, estuaire) : aucune couche
             axe.plot(*shapely.get_coordinates(g.exterior).T, color="#6000c0", lw=1.3, ls="--")
         axe.plot([], [], color="#6000c0", lw=1.3, ls="--", label="cellule : fond dragué")
         axe.set(xlim=(x0, x1), ylim=(y0, y1), aspect="equal", xlabel="x Lambert Manche (m)", ylabel="y Lambert Manche (m)",
