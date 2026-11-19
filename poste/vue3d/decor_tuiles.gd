@@ -72,6 +72,11 @@ const RAYONS_ANNEAUX := {"proche": 3000.0, "moyen": 10000.0, "toujours": INF}
 const RETRAITS := {9: 240.0, 11: 60.0, 13: 12.0, 15: 6.0, 16: 6.0}
 ## Tuiles plus fines masquées au plus sous une tuile (tableau `masques` de tuiles.gdshader : 4 bords chacune).
 const MASQUES_MAX := 16
+## m : côté des cases où le bâti à distance de visibilité est découpé (`_niveaux_bati`). ESTIME : demi-diagonale horizontale 35 m (6 % de
+## la distance de 600 m du détail, un détail d'un pixel à cette distance) pour peu de cases et d'instances par tuile.
+const CASE_BATI := 50.0
+## m : marge de visibility_range_end du bâti (hystérésis de Godot, sans fondu) ; ESTIME : un à-coup d'affichage au passage de la limite.
+const HYSTERESIS_BATI := 10.0
 
 var parent: Node3D
 var racine: Node3D
@@ -116,7 +121,7 @@ var _pyramide := false                  # monde en pyramide (index au format 2)
 ## Pyramide : placements de l'index, identifiant → {p (entrée de l'index), noeud (instance affichée ou null)}.
 var placements := {}
 var _racine_placements: Node3D
-var _debut_chargement := 0              # ms : chargement du monde en pyramide en cours depuis (0 : fini)
+var _debut_chargement := 0              # ms : chargement du monde en pyramide en cours depuis (0 : fini ; −1 : pas commencé)
 
 
 func _init(noeud: Node3D) -> void:
@@ -229,7 +234,7 @@ func _charger_pyramide(donnees_monde: Dictionary, index_tuiles: Dictionary, doss
 	if not charger_index({"format": 1, "tuiles": entrees}, dossier, donnees_monde):
 		return false
 	_pyramide = true
-	_debut_chargement = Time.get_ticks_msec()
+	_debut_chargement = -1                  # posé au premier mettre_a_jour : la vue cachée n'appelle pas
 	_racine_placements = Node3D.new()
 	_racine_placements.name = "Placements"
 	racine.add_child(_racine_placements)
@@ -341,6 +346,8 @@ func recevoir_fichier(chemin: String, local: String) -> void:
 func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 	if index.is_empty():
 		return
+	if _debut_chargement < 0:
+		_debut_chargement = Time.get_ticks_msec()
 	_recolter()
 	if not monde.is_empty():
 		for t: Dictionary in tuiles.values():
@@ -446,7 +453,9 @@ func _gabarit(chemin: String) -> Node3D:
 		var local := _obtenir(chemin, "", 0)
 		if local.is_empty():
 			return null
-		_gabarits[chemin] = _remarquable(local)
+		var bati: Variant = monde.get("bati", {})
+		var noeuds: Variant = bati.get("noeuds", {}) if typeof(bati) == TYPE_DICTIONARY else {}
+		_gabarits[chemin] = _remarquable(local, noeuds if typeof(noeuds) == TYPE_DICTIONARY else {})
 		if _gabarits[chemin] == null:
 			push_warning("décor 3D : modèle illisible (%s)" % local)
 		else:
@@ -577,7 +586,7 @@ func _poser(t: Dictionary) -> void:
 ## leur métal et leur image (une texture par image du fichier).
 # shortcut: lu dans le fil principal, comme les modèles du balisage (ici 10 à 160 ko) ; à passer dans le fil de la tuile si la mesure
 # de cadence montre un à-coup.
-static func _remarquable(local: String) -> Node3D:
+static func _remarquable(local: String, distances := {}) -> Node3D:
 	var modele := modele_glb(local)
 	if modele == null:
 		return null
@@ -600,8 +609,109 @@ static func _remarquable(local: String) -> Node3D:
 					m.set_shader_parameter("texture_sol", textures[image])
 					m.set_shader_parameter("avec_texture", 1.0)
 			instance.mesh.surface_set_material(s, m)
+	_niveaux_bati(modele, distances)
 	modele.visible = false
 	return modele
+
+
+## Niveaux de détail du bâti (monde.json, `bati.noeuds` : nom du nœud → distance en m au-delà de laquelle il est caché, null : jamais).
+## Godot juge visibility_range_end depuis le centre de la boîte du nœud (non vérifiable sans fenêtre : le rendu factice de --headless ne
+## cull pas) et un nœud couvre toute la tuile (jusqu'à 2,3 km au niveau 13) : chaque nœud à distance est donc découpé en cases de
+## CASE_BATI m, une instance par case, posée à son centre (origine = centre de la boîte : même mesure quelle que soit la lecture de
+## Godot), cachée à `distance` du centre : l'écart à la distance de chaque triangle est d'une demi-diagonale au plus (≈ 40 m pour
+## 600 m, un détail d'un pixel) ; à 500 m d'un triangle sa case est affichée, à 700 m elle est cachée.
+static func _niveaux_bati(modele: Node3D, distances: Dictionary) -> void:
+	for nom: String in distances:
+		var fin: Variant = distances[nom]
+		var noeud := modele.get_node_or_null(nom) as MeshInstance3D
+		if (typeof(fin) != TYPE_FLOAT and typeof(fin) != TYPE_INT) or noeud == null or noeud.mesh == null:
+			continue
+		var parent := noeud.get_parent()
+		for case_bati: MeshInstance3D in _cases(noeud, CASE_BATI):
+			case_bati.visibility_range_end = float(fin)
+			case_bati.visibility_range_end_margin = HYSTERESIS_BATI
+			parent.add_child(case_bati)
+		parent.remove_child(noeud)
+		noeud.free()
+
+
+## Cases carrées de `cote` m (plan horizontal du nœud : X, Z) d'un nœud maillé : un MeshInstance3D par case non vide, ses sommets
+## ramenés au centre de leur boîte, matériaux copiés. Surface sans index : gardée entière dans la case de son premier sommet.
+static func _cases(noeud: MeshInstance3D, cote: float) -> Array[MeshInstance3D]:
+	var par_case := {}           # (i, j) → {surface → liste de sommets d'indices}
+	var mesh := noeud.mesh
+	var surfaces_mesh := []                  # surface → tableaux, lus une fois
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		surfaces_mesh.append(a)
+		var sommets: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if indices.is_empty():
+			indices = PackedInt32Array(range(sommets.size()))
+		for t in range(0, indices.size() - 2, 3):
+			var c := (sommets[indices[t]] + sommets[indices[t + 1]] + sommets[indices[t + 2]]) / 3.0
+			var k := Vector2i(floori(c.x / cote), floori(c.z / cote))
+			if not par_case.has(k):
+				par_case[k] = {}
+			if not par_case[k].has(s):
+				par_case[k][s] = []                  # Array : ajout en place (un Packed*Array du dictionnaire serait recopié)
+			par_case[k][s].append_array([indices[t], indices[t + 1], indices[t + 2]])
+	var resultat: Array[MeshInstance3D] = []
+	for k: Vector2i in par_case:
+		var nouveau := ArrayMesh.new()
+		var boite := AABB()
+		var premiere := true
+		for s: int in par_case[k]:
+			var origine: PackedVector3Array = surfaces_mesh[s][Mesh.ARRAY_VERTEX]
+			for i: int in par_case[k][s]:
+				var v := origine[i]
+				boite = AABB(v, Vector3.ZERO) if premiere else boite.expand(v)
+				premiere = false
+		var centre := boite.get_center()
+		var surfaces: Array = par_case[k].keys()
+		for s: int in surfaces:
+			var a: Array = surfaces_mesh[s]
+			var liste: Array = par_case[k][s]
+			var neuf := []
+			neuf.resize(Mesh.ARRAY_MAX)
+			var table := {}
+			var indices_neufs := PackedInt32Array()
+			var sommets := PackedVector3Array()
+			var normales := PackedVector3Array()
+			var uv := PackedVector2Array()
+			var couleurs := PackedColorArray()
+			var origine_s: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var origine_n: Variant = a[Mesh.ARRAY_NORMAL]
+			var origine_uv: Variant = a[Mesh.ARRAY_TEX_UV]
+			var origine_c: Variant = a[Mesh.ARRAY_COLOR]
+			for i: int in liste:
+				if not table.has(i):
+					table[i] = sommets.size()
+					sommets.append(origine_s[i] - centre)
+					if origine_n != null:
+						normales.append(origine_n[i])
+					if origine_uv != null:
+						uv.append(origine_uv[i])
+					if origine_c != null:
+						couleurs.append(origine_c[i])
+				indices_neufs.append(table[i])
+			neuf[Mesh.ARRAY_VERTEX] = sommets
+			neuf[Mesh.ARRAY_INDEX] = indices_neufs
+			if origine_n != null:
+				neuf[Mesh.ARRAY_NORMAL] = normales
+			if origine_uv != null:
+				neuf[Mesh.ARRAY_TEX_UV] = uv
+			if origine_c != null:
+				neuf[Mesh.ARRAY_COLOR] = couleurs
+			nouveau.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, neuf)
+			nouveau.surface_set_material(nouveau.get_surface_count() - 1, mesh.surface_get_material(s))
+		var instance := MeshInstance3D.new()
+		instance.name = "%s_%d_%d" % [noeud.name, k.x, k.y]
+		instance.mesh = nouveau
+		instance.transform = noeud.transform * Transform3D(Basis.IDENTITY, centre)
+		instance.cast_shadow = noeud.cast_shadow
+		resultat.append(instance)
+	return resultat
 
 
 ## Fil de travail, monde : les .glb de la tuile sous un même nœud, sans leurs « -colonly » (collisions simplifiées que
