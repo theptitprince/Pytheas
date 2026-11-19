@@ -521,25 +521,23 @@ deviation_E = -0.2
 x = 29.0                       # m
 y_aileron = 9.0                # m
 hauteur_oeil = 14.7            # m au-dessus de la flottaison
-# J7 (0.14.0) : plages de manœuvre avant et arrière (vue extérieure, onglet Vue du conning). ESTIME : postes
-# d'amarrage sur le pont supérieur, à l'avant et à l'arrière des superstructures (franc-bord de [silhouette], 6,8 m),
-# yeux à 1,70 m du pont : 8,5 m ;
-# - avant : 7 m en arrière de l'étrave (L_OA/2 = 54 m, coque centrée sur Lpp) : x = +47 m ;
-# - arrière : 6 m en avant du tableau : x = −48 m.
+# Plages de manœuvre avant et arrière (vue extérieure, onglet Vue du conning). ESTIME : postes d'amarrage sur le pont
+# supérieur, à l'avant et à l'arrière des superstructures (franc-bord de [silhouette], 6,8 m), yeux à 1,70 m du pont.
+# Points au bordé aux coins extrêmes (ESTIME, règle d'ETDEL du 19/11/2026, docs/40_navires.md § 8.6), mesurés sur la
+# coque du modèle 3D (Phileas, navires3d/coque.gd et pièces de gabarits.gd, sans fenêtre) ; homme contre le pavois,
+# yeux 0,3 m en dedans du livet, 1,70 m au-dessus du pont à cet endroit :
+# - avant : pointe du pont (demi-largeur au livet 1,01 m à x = 51,75 m), pont relevé par la tonture à 7,35 m : yeux à
+#   9,05 m ; la plage dans l'axe garde x = 47,0 m (plus en avant, elle avancerait le début de la tonture du modèle,
+#   gabarits.gd) ;
+# - arrière : 0,35 m en avant du tableau (x = −54,0 m), livet 8,38 m ; bitte et garde-corps du tableau à moins de 1 m.
 x_plage_avant = 47.0           # m
-hauteur_plage_avant = 8.5      # m au-dessus de la flottaison
-x_plage_arriere = -48.0        # m
+hauteur_plage_avant = 9.05     # m au-dessus de la flottaison
+x_plage_arriere = -53.65       # m
 hauteur_plage_arriere = 8.5    # m au-dessus de la flottaison
-# 0.15.1 (demande d'ETDEL) : points de vue au bordé des plages, bâbord et tribord, à la place du point dans
-# l'axe : homme debout contre le pavois, à l'écart des apparaux. ESTIME : yeux 0,3 m en dedans du bordé (pavois et
-# sa lisse, homme appuyé ; choix d'affichage), à la demi-largeur au livet de la coque du modèle 3D (Phileas,
-# navires3d/coque.gd) : 4,93 m à x = 42,0 m, 8,57 m à x = −48,0 m.
-# Avant : guindeau de x = 45,3 à 47,6 m jusqu'à 0,4 m du bordé, bittes de x = 37,9 à 39,3 m : point au bordé entre les
-# deux, x = 42,0 m.
-x_borde_plage_avant = 42.0     # m
-y_borde_plage_avant = 4.6      # m, bâbord à −y, tribord à +y
-x_borde_plage_arriere = -48.0  # m
-y_borde_plage_arriere = 8.3    # m
+x_borde_plage_avant = 51.75    # m
+y_borde_plage_avant = 0.71     # m, bâbord à −y, tribord à +y
+x_borde_plage_arriere = -53.65 # m
+y_borde_plage_arriere = 8.08   # m
 
 [silhouette]
 # J12a : forme simple de la vue 3D (ESTIME, voir [postes_de_vue] et [vent]).

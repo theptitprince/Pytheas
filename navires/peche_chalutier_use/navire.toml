@@ -211,14 +211,19 @@ x = 3.8     # m, ESTIME : façade de la timonerie du modèle, à hauteur des yeu
 y_aileron = 0.73     # m, ESTIME : poste de côté contre la vitre latérale, 0,4 m en dedans du flanc de la timonerie du modèle, mesuré à hauteur d'œil à l'abscisse des yeux (1,13 m)
 hauteur_oeil = 3.9     # m au-dessus de la flottaison, ESTIME : plancher de la timonerie du modèle + 1,70 m
 x_feu_cote = 4.6     # m, feux de côté pas en avant du feu de mât avant (annexe I 3 b)
-x_plage_arriere = -10.0     # m, ESTIME : sur le modèle
-hauteur_plage_arriere = 2.55     # m : pont du modèle + 1,70 m
-x_borde_plage_arriere = -10.0     # m
-y_borde_plage_arriere = 2.3     # m : 0,3 m en dedans du bord du pont du modèle
-x_plage_avant = 10.0     # m, ESTIME : sur le modèle
-hauteur_plage_avant = 4.29     # m : pont du modèle + 1,70 m
-x_borde_plage_avant = 10.0     # m
-y_borde_plage_avant = 1.55     # m, ESTIME : 0,3 m en dedans du bord du pont du gaillard du modèle à x = 10 m (1,85 m, mesuré)
+# Plages de manœuvre (ESTIME, règle d'ETDEL du 19/11/2026, docs/40_navires.md § 8.6) : points au bordé aux coins
+# extrêmes, mesurés sur le modèle reçu (lancers verticaux sur modele_importe.glb) ; plage dans l'axe à la même
+# abscisse, yeux 1,70 m au-dessus du pont à cet endroit.
+# Avant : pointe du pont avant (demi-largeur 1,0 m).
+# Arrière : coin du tableau.
+x_plage_avant = 11.10     # m, ESTIME : coin avant mesuré sur le modèle (demi-largeur du pont ≥ 1,0 m)
+hauteur_plage_avant = 4.23     # m : pont du modèle à ce point (2,53 m) + 1,70 m
+x_borde_plage_avant = 11.10     # m
+y_borde_plage_avant = 0.73     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m
+x_plage_arriere = -10.28     # m, ESTIME : coin arrière mesuré sur le modèle (0,3 m en dedans du tableau)
+hauteur_plage_arriere = 2.55     # m : pont du modèle à ce point (0,85 m) + 1,70 m
+x_borde_plage_arriere = -10.28     # m
+y_borde_plage_arriere = 2.39     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m
 
 [silhouette]
 L_OA = 24.0                  # m
