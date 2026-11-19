@@ -7,12 +7,13 @@ planche.json : {"dossier": .glb, "sortie": dossier des images, "modeles": [{nom,
 hauteur, emprise (anneaux de la BD TOPO, en mètres depuis l'origine, Est et Nord grille)}]}. Par modèle, cinq images :
   <nom>_jumelles_1000m_oeil20m_7deg.png  œil à 20 m au-dessus du niveau moyen, à 1 000 m sur la normale de la façade
                                          principale (côté eau), champ horizontal de 7° (jumelles) ;
-  <nom>_vue_eau_300m_oeil20m_75deg.png   même œil à 300 m, champ de 75° (vue de passerelle) ;
+  <nom>_vue_eau_300m_oeil20m_75deg.png   même œil à 300 m (à la longueur du modèle, arrondie à 100 m, s'il est plus
+                                         long), champ de 75° (vue de passerelle) ;
   <nom>_trois_quarts_cote_eau.png        de trois quarts, à 35° de la façade principale, un peu plongeant ;
   <nom>_trois_quarts_cote_terre.png      de même, du côté opposé ;
   <nom>_dessus_emprise_bdtopo.png        de dessus, Nord grille en haut, contour de la BD TOPO en rouge par-dessus.
 Le modèle est posé tourné à son cap grille, pied à sa cote ; mer au niveau moyen (cote 0), terre-plein carré à la cote
-du pied, qui cache la jupe. Repères : X Est, Y Nord, Z haut ; la façade d'un modèle à la charte (−Z du glTF) regarde
+du pied, qui cache la jupe et s'arrête devant la façade principale. Repères : X Est, Y Nord, Z haut ; la façade d'un modèle à la charte (−Z du glTF) regarde
 vers +Y de Blender avant rotation.
 """
 
@@ -28,7 +29,8 @@ from mathutils import Matrix, Vector
 # ESTIME (lisibilité) : tout ce qui suit n'est que mise en page.
 MER, TERRE, TRAIT = (0.10, 0.16, 0.20, 1.0), (0.42, 0.43, 0.41, 1.0), (1.0, 0.0, 0.0, 1.0)
 SOLEIL, CIEL = 2.5, 0.6   # comme la planche des remarquables
-TERRE_COTE = 260.0        # m : côté du terre-plein autour du modèle
+TERRE_COTE = 260.0        # m : côté du terre-plein autour du modèle (au moins)
+TERRE_QUAI = 20.0         # m : bord du terre-plein devant la façade principale
 
 
 def materiau(nom: str, couleur, emission: bool = False):
@@ -94,7 +96,13 @@ def main() -> None:
         scene.collection.objects.link(soleil)
         pied, hauteur, cap = m["pied"], m["hauteur"], math.radians(m["cap_grille"])
         boite("mer", (0.0, 0.0, -1.0), (8000.0, 8000.0, 2.0), MER)
-        boite("terre", (0.0, 0.0, (pied - 3.0) / 2), (TERRE_COTE, TERRE_COTE, pied + 3.0 - 0.02), TERRE)
+        # terre-plein à la mesure du modèle, son bord côté eau à TERRE_QUAI devant la façade principale : l'œil des vues
+        # depuis l'eau reste au-dessus de la mer
+        face = Vector((math.sin(cap), math.cos(cap), 0.0))
+        avant = max(p[0] * face.x + p[1] * face.y for anneau in m["emprise"] for p in anneau) + TERRE_QUAI
+        large = max(TERRE_COTE, 2.2 * max(abs(c) for anneau in m["emprise"] for p in anneau for c in p))
+        boite("terre", (*(face * (avant - large / 2)).xy, (pied - 3.0) / 2), (large, large, pied + 3.0 - 0.02), TERRE,
+              -cap)
         bpy.ops.import_scene.gltf(filepath=str(Path(planche["dossier"]) / f"{m['nom']}.glb"))
         for o in list(bpy.context.selected_objects):
             o.rotation_mode = "XYZ"
@@ -104,12 +112,11 @@ def main() -> None:
         points = [p for anneau in m["emprise"] for p in anneau]
         xs, ys = [p[0] for p in points], [p[1] for p in points]
         centre = Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, pied + hauteur / 2))
-        etendue = max(max(xs) - min(xs), max(ys) - min(ys))
-        face = Vector((math.sin(cap), math.cos(cap), 0.0))
+        etendue = max(max(xs) - min(xs), max(ys) - min(ys), hauteur)   # une tour étroite reste dans le cadre
         cible = (0.0, 0.0, pied + hauteur / 2)
         # 1 et 2. depuis l'eau, œil à 20 m au-dessus du niveau moyen : aux jumelles à 1 000 m (champ de 7°), puis à
-        # 300 m au champ de passerelle (75°)
-        for distance, champ in ((1000.0, 7.0), (300.0, 75.0)):
+        # 300 m au champ de passerelle (75°), plus loin pour un modèle plus long que 300 m (il tient dans le champ)
+        for distance, champ in ((1000.0, 7.0), (max(300.0, round(etendue, -2)), 75.0)):
             oeil = Vector((0.0, 0.0, 20.0)) + distance * face
             nom = "jumelles" if champ < 10 else "vue_eau"
             rendre(camera(nom, oeil, cible, champ),

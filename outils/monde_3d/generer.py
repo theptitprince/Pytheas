@@ -438,9 +438,29 @@ def sol(z: np.ndarray, pas: float, x0: float, y0: float, surfaces: list[tuple]) 
     arbre, mailles = shapely.STRtree(shapely.points(X[libre], Y[libre])), z.copy()
     for surface, haut in surfaces:
         ici = shapely.contains_xy(surface, X, Y)
-        proches = arbre.nearest(shapely.points(X[ici], Y[ici]))
-        mailles[ici] = np.minimum(z[libre][proches], haut - RETRAIT_SOUS_DALLE)
+        # À égalité de distance, la plus basse des mailles libres : l'arbre seul ne tranche pas de façon stable (son
+        # choix dépend de l'ensemble de ses points), et le terrain qui passe sous une dalle ne doit jamais la percer.
+        # ESTIME : la plus basse plutôt que la plus haute, car la dalle (jetée, quai) est équidistante de l'eau et de la
+        # terre ; creuser sous elle ne se voit pas (cachée par le dessus), alors que remonter laisserait le pied des
+        # parements au-dessus du fond. Vérifié sur les maîtres d'avant et d'après l'édition 4 : pieds des dix ouvrages
+        # identiques.
+        entrees, proches = arbre.query_nearest(shapely.points(X[ici], Y[ici]), all_matches=True)
+        bas = np.full(int(ici.sum()), np.inf, z.dtype)
+        np.minimum.at(bas, entrees, z[libre][proches])
+        mailles[ici] = np.minimum(bas, haut - RETRAIT_SOUS_DALLE)
     return mailles
+
+
+def controler_localite_sol(z: np.ndarray, pas: float, x0: float, y0: float, surfaces: list[tuple]) -> int:
+    """Le terrain sous une dalle ne dépend que de son voisinage : couvert d'une dalle fictive tout ce qui est à plus de
+    300 m d'une vraie dalle (ces mailles quittent l'arbre), le terrain sous les vraies dalles doit rester le même.
+    Échoue avec le départage de l'arbre seul (2 245 mailles de port_2000). Retourne les mailles sous dalle comparées."""
+    X, Y = np.meshgrid(x0 + pas * (np.arange(z.shape[1]) + 0.5), y0 + pas * (np.arange(z.shape[0]) + 0.5))
+    dalles = shapely.union_all([g for g, _ in surfaces])
+    fictive = shapely.box(x0, y0, x0 + pas * z.shape[1], y0 + pas * z.shape[0]).difference(dalles.buffer(300.0))
+    sous = shapely.contains_xy(dalles, X, Y)
+    assert np.array_equal(sol(z, pas, x0, y0, surfaces + [(fictive, 1e6)])[sous], sol(z, pas, x0, y0, surfaces)[sous]),         "sol : le terrain sous une dalle dépend de mailles lointaines"
+    return int(sous.sum())
 
 
 def aux_noeuds(mailles: np.ndarray) -> np.ndarray:
@@ -1275,7 +1295,9 @@ def controler_manifeste(racine: Path, ok) -> None:
 def main() -> None:
     arguments = argparse.ArgumentParser(description="Génère la 3D d'une zone depuis son maître.")
     arguments.add_argument("--zone", required=True, help="nom de la zone : config/zones/<zone>.toml, maitres/<zone>/")
-    zone = arguments.parse_args().zone
+    arguments.add_argument("--localite", action="store_true", help="contrôle seul : le sol sous les dalles est local")
+    demande = arguments.parse_args()
+    zone = demande.zone
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     maitre = lire_maitre(MAITRES / zone / "maitre.gpkg")
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as mnt:
@@ -1284,6 +1306,9 @@ def main() -> None:
     # à lever quand le patch remplacera la base dans les données (§ 7.5.1)
     if COTE % pas or any(b % COTE for b in (x0, y0, x1, y1)):
         raise SystemExit(f"MNT de {zone} : emprise et pas à caler sur la grille de tuiles de {COTE} m")
+    if demande.localite:
+        print(f"{zone} : sol local, {controler_localite_sol(z, pas, x0, y0, plateformes(maitre))} mailles sous dalle")
+        return
 
     description = decouper(zone, fiche, maitre, z, pas, x0, y0)
     tuiles = description["tuiles"]

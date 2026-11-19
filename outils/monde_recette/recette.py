@@ -42,6 +42,8 @@ import shapely
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, REGISTRE
 from maree.evaluation import surface   # ZH du lieu (maree/ZH.f32) pour un maître sans [niveaux] : la base
 from outils.monde_3d.generer import lire_maitre, non_construits   # ce que le générateur ne construit pas, avec son motif
+from outils.monde_3d.bati import DISTANCES as DISTANCES_BATI, TOLERANCE as TOLERANCE_BATI   # contrat du bâti collé
+from outils.monde_3d.bati_enrichi import SAILLIE as SAILLIE_DETAIL   # saillie du nœud « detail » du bâti
 
 REGION = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
 COTE = REGION["tuiles"]["pas_m"]   # m : côté d'une tuile (§ 7.5.2)
@@ -1021,8 +1023,10 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             if p["reference_cote"] == "sol":   # sol du monde au point : entre les cotes des neuf mailles autour
                 l, c = int((y - y0) // pas), int((x - x0) // pas)
                 autour = mnt[max(l - 1, 0):l + 2, max(c - 1, 0):c + 2]
+                if monde is not None and not contour.contains(shapely.Point(x, y)):   # hors du contour : le monde
+                    autour = sol_monde_autour(godot, x, y)
                 comparer_cote("pieds au sol", f"{p['id_monde']} : pied", p["cote"],
-                              float(np.clip(p["cote"], autour.min(), autour.max())))
+                              float(np.clip(p["cote"], np.nanmin(autour), np.nanmax(autour))))
             else:   # origine que la fiche du modèle met ailleurs qu'au sol, ramenée au niveau moyen (§ 7.8.4)
                 comparer_cote("pieds à la cote de leur fiche", f"{p['id_monde']} : pied", p["cote"], modeles.get(
                     p["modele"], {}).get("charte", {}).get("origine_ign69_m", math.nan) - fiche["niveaux"]["nm_ign69"])
@@ -1101,7 +1105,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             i, forme = o["id_monde"], o["geom"]
             if i in ecartes:   # le même bâtiment d'un autre maître est construit à sa place (§ 7.8.1, étape 8)
                 motif = "doublons écartés"
-            elif couvert[k] >= forme.area / 2 and np.isfinite(faites[k]):   # sinon, toutes les faces sont d'un voisin
+            # sinon, toutes les faces sont d'un voisin (un bâtiment de moins de SEUIL_BATI sous le toit d'un voisin aussi)
+            elif couvert[k] >= forme.area / 2 and np.isfinite(faites[k]) and forme.area >= SEUIL_BATI:
                 construits += 1
                 ecart = abs(faites[k] - voulu[k])
                 pire = max(pire, ecart)
@@ -1119,6 +1124,10 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 (l0, c0), (l1, c1) = (np.clip(((np.array(q) - (y0, x0)) // pas).astype(int) + d, 0, None)
                                       for q, d in ((forme.bounds[1::-1], -1), (forme.bounds[:1:-1], 2)))
                 sol = float(mnt[l0:l1, c0:c1].max(initial=-math.inf))
+                if monde is not None and not contour.contains(forme.centroid):   # hors du contour : le terrain du monde,
+                    # comme la 3D (outils/monde_3d/monde.sol_maitre)
+                    bord = shapely.get_coordinates(shapely.segmentize(forme.exterior, 1.0))
+                    sol = float(np.nanmax(altitude_monde(godot, bord[:, 0], bord[:, 1])[0], initial=-math.inf))
                 faite = o["HEIGHT"] + pm95
                 if forme.area < SEUIL_BATI:
                     motif = f"de moins de {SEUIL_BATI:g} m²"
@@ -1271,6 +1280,14 @@ def valeurs_niveau(racine: Path, z: int, x, y) -> np.ndarray:
     return sortie
 
 
+def sol_monde_autour(racine: Path, x: float, y: float) -> np.ndarray:
+    """Cotes du monde aux centres des neuf mailles autour du point, au niveau le plus fin présent (NaN hors du monde) :
+    le terrain que la 3D tend entre eux (outils/monde_3d/monde.sol_monde, bilinéaire) y est compris."""
+    pas = PAS_LECTURE.get(int(altitude_monde(racine, [x], [y])[1][0]), 5.0)   # hors du monde : niveau 0
+    X, Y = np.meshgrid(x + np.array([-pas, 0.0, pas]), y + np.array([-pas, 0.0, pas]))
+    return altitude_monde(racine, X.ravel(), Y.ravel())[0]
+
+
 def altitude_monde(racine: Path, x, y) -> tuple[np.ndarray, np.ndarray]:
     """Cote du monde en chaque point et niveau qui la donne (FONDS_25 pour fonds_25.*) : le plus fin présent l'emporte,
     15, 13, fonds_25, 11 puis 9, comme le lit le moteur (§ 7.5.2, § 7.12.1), lu dans la maille qui contient le point
@@ -1284,9 +1301,9 @@ def altitude_monde(racine: Path, x, y) -> tuple[np.ndarray, np.ndarray]:
 
 
 @functools.cache
-def pose(chemin: Path, triangles: bool = False, matiere: str | None = None) -> np.ndarray:
-    """Corps d'un modèle livré, en (Est, Nord à cap nul, haut) depuis son origine (§ 7.3.3)."""
-    corps = lire_glb(chemin.read_bytes(), triangles, matiere).get("corps", np.empty((0, 3, 3)))
+def pose(chemin: Path, triangles: bool = False, matiere: str | None = None, noeud: str = "corps") -> np.ndarray:
+    """Corps (ou autre nœud) d'un modèle livré, en (Est, Nord à cap nul, haut) depuis son origine (§ 7.3.3)."""
+    corps = lire_glb(chemin.read_bytes(), triangles, matiere).get(noeud, np.empty((0, 3, 3)))
     return corps[..., [0, 2, 1]].astype(float) * (1, -1, 1)
 
 
@@ -1385,7 +1402,8 @@ def monde_livre(racine: Path, fiche_monde: dict, rangs: dict, fiches: dict, base
     anomalies += [f"monde.json : {cle} {livre} pour {voulu}" for cle, livre, voulu in (
         ("format", m.get("format"), 1), ("zone", m.get("zone"), nom),
         ("projection", m["projection"]["proj"], REGION["projection"]["proj"]),
-        ("emprise (boîte des grilles)", m.get("emprise"), boite), ("tuiles", m.get("tuiles"), {"index": "tuiles/index.json"}))
+        ("emprise (boîte des grilles)", m.get("emprise"), boite), ("tuiles", m.get("tuiles"), {"index": "tuiles/index.json"}),
+        ("bati (nœuds et distances de vue, en tête de outils/monde_3d/bati.py)", m.get("bati"), {"noeuds": DISTANCES_BATI}))
         if livre != voulu]
     anomalies += [f"monde.json : niveaux, {k} {m['niveaux'].get(k)} pour {v} à la fiche de {z}"
                   for z, f in fiches.items() for k, v in f.get("niveaux", {}).items() if m["niveaux"].get(k) != v]
@@ -1557,7 +1575,8 @@ def cellules_du_monde(racine: Path, fiches: dict):
 def bati_et_mobilier(racine: Path, objets: dict, bases: set):
     """Bâti et mobilier collés par tuile, tous maîtres mêlés : un placement par fichier, au coin de la tuile écrite
     (15, sinon 13) que nomme son identifiant, cap et cote nuls, sans collision, à son anneau (§ 7.5.3, § 7.12.1) ;
-    chaque sommet du bâti dans une emprise de bâtiment d'un maître ; bollards à terre, défenses hors des terres."""
+    chaque sommet du bâti dans une emprise de bâtiment d'un maître, nœud « detail » compris (à sa saillie près) ;
+    bollards à terre, défenses hors des terres."""
     index = index_monde(racine)
     tuiles = {(t["z"], t["x"], t["y"]): t for t in index["tuiles"]}
     anomalies, poses = [], {}
@@ -1580,10 +1599,28 @@ def bati_et_mobilier(racine: Path, objets: dict, bases: set):
                if (racine / p["fichier"]).is_file()]
     plan = np.unique(np.concatenate(sommets + [np.empty((0, 2))]), axis=0)
     hors = ~np.isin(np.arange(len(plan)), shapely.STRtree(batiments).query(
-        shapely.points(plan), predicate="dwithin", distance=TOL)[0])
+        shapely.points(plan), predicate="dwithin", distance=TOLERANCE_BATI + TOL)[0])   # sommet sur un côté de
+    # l'emprise simplifiée (pignon, faîtage des toits tirés du LiDAR, bati_enrichi.py) : à TOLERANCE_BATI au plus
     if hors.any():
         anomalies.append(f"bâti : {int(hors.sum())} sommets hors de toute emprise de bâtiment des maîtres, vers "
                          f"({plan[hors][0][0]:.1f} ; {plan[hors][0][1]:.1f})")
+    # Nœuds du bâti (en tête de outils/monde_3d/bati.py) : « corps », lu plus haut et par le contrôle du bâti ;
+    # « detail », ce qui sort de l'emprise, d'au plus la simplification et la saillie du détail (corniche, débord),
+    # que l'onglet de shapely (limite 5) peut quintupler à un angle aigu ; aucun autre (« simple » n'est pas fait).
+    marge, details = TOLERANCE_BATI + 5 * SAILLIE_DETAIL + TOL, []
+    for i, p in poses["bati"].items():
+        if not (racine / p["fichier"]).is_file():
+            continue
+        noeuds = set(lire_glb((racine / p["fichier"]).read_bytes()))
+        if noeuds - {"corps", "detail"} or "corps" not in noeuds:
+            anomalies.append(f"{i} : nœuds {sorted(noeuds)}, contrat : « corps », et « detail » s'il y en a")
+        d = pose(racine / p["fichier"], noeud="detail").reshape(-1, 3)[:, :2] + (p["x"], p["y"])
+        loin = ~np.isin(np.arange(len(d)), shapely.STRtree(batiments).query(
+            shapely.points(d), predicate="dwithin", distance=marge)[0])
+        details.append(len(d))
+        if loin.any():
+            anomalies.append(f"{i} : {int(loin.sum())} sommets du nœud « detail » à plus de {marge:.2f} m de toute "
+                             f"emprise de bâtiment, vers ({d[loin][0][0]:.1f} ; {d[loin][0][1]:.1f})")
     # Mobilier : des boîtes de la banque portuaire, par matériau ; terres des maîtres fins, pas celle de la base, qui
     # ignore les ports (§ 7.5.2 : trait de côte OSM tel quel, ni quai ni bassin).
     terre = shapely.union_all([o["geom"] for m in objets if m not in bases for o in objets[m]
@@ -1604,7 +1641,9 @@ def bati_et_mobilier(racine: Path, objets: dict, bases: set):
         nombre["défenses"] += len(parties["defense"])
         if a_l_eau or a_terre:
             anomalies.append(f"{i} : {a_l_eau} bollard(s) hors des terres, {a_terre} défense(s) à terre")
-    return (f"{len(poses['bati'])} fichiers de bâti ({len(plan)} sommets, tous dans une emprise de bâtiment) et "
+    return (f"{len(poses['bati'])} fichiers de bâti ({len(plan)} sommets, tous dans une emprise de bâtiment ; "
+            f"{sum(details)} sommets de détail dans {sum(map(bool, details))} fichiers, à {marge:.2f} m d'une emprise "
+            "au plus) et "
             f"{len(poses['mobilier'])} de mobilier, chacun au coin de sa tuile ; {nombre['bollards']} bollards à "
             f"terre, {nombre['défenses']} défenses hors des terres"), anomalies
 

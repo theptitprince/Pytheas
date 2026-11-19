@@ -1,12 +1,14 @@
 # ETDEL © 2026 — terre d'une zone réelle, seconde partie : le bâti et les réservoirs, emprise, hauteurs et style
 """Étape 7 de la recette d'une zone (docs/30_monde.md, § 7.8.1), seconde partie, appelée par terre.py : le bâti du
-rectangle de la zone dans le maître (BUISGL_A, réservoirs en SILTNK_A), ses contrôles et ses aperçus
-(build/apercus/<zone>/bati_<vue>.png : le bâti teinté par style de murs sur la BD ORTHO).
+rectangle de la zone, et de l'emprise de l'urbanisme visible du navire quand la fiche en porte une, dans le maître
+(BUISGL_A, réservoirs en SILTNK_A), ses contrôles et ses aperçus (build/apercus/<zone>/bati_<vue>.png : le bâti teinté
+par style de murs sur la BD ORTHO).
 
 Règle du bâti ([terre.bati] de la fiche) : il n'est pas admis un à un comme les amers. Tout bâtiment et tout réservoir
-de la source dont le centre est dans le rectangle de la zone entre au maître, dans le patch et hors du patch, amers
-compris (la 3D ne construit pas ce que couvre un modèle) ; seul celui de la zone à données est dans la cellule
-(exporteur.py).
+de la source dont le centre est dans le rectangle de la zone, ou dans l'emprise de l'urbanisme visible du navire
+(`urbanisme`, surfaces tirées par outils/monde_s57/urbanisme.py ; § 7.5.2, « Port d'une ville »), entre au maître, dans
+le patch et hors du patch, amers compris (la 3D ne construit pas ce que couvre un modèle) ; seul celui de la zone à
+données est dans la cellule (exporteur.py).
 
 Source : IGN, BD TOPO, thèmes bâtiment et réservoir ([sources].bati), pour l'emprise et pour les attributs. Sens de
 ses attributs : IGN, BD TOPO Explorer, classe Bâtiment (bdtopoexplorer.ign.fr/batiment, édition de septembre 2026, lu
@@ -28,7 +30,9 @@ le 12/11/2026).
   voisins.
 - Faîtage qui n'est pas au-dessus du terrain du MNT maître le long des murs (son plus bas, lu tous les PAS entre les
   coins des mailles, chacun à la moyenne de ses quatre mailles : le sol de la 3D) : rien à construire, le bâtiment
-  n'entre pas, et il est listé (recette croisée du 13/11/2026 ; presque tous ont leur hauteur prise au MNS).
+  n'entre pas, et il est listé (recette croisée du 13/11/2026 ; presque tous ont leur hauteur prise au MNS). Hors du MNT
+  maître (son rectangle), le terrain est celui que le monde y pose, la base de la zone fine (config/monde.toml), son MNT
+  de 25 m en bilinéaire aux centres des mailles (outils/monde_3d/grilles.py).
 - Style (x3d_gabarit) : « <murs>/<toit> », un mot par texture de la 3D (§ 7.9.3). Matériaux : `materiaux_des_murs` et
   `materiaux_de_la_toiture`, que la BD TOPO tient des fichiers fonciers ; codes : Cerema, fiche 16 « DMATGM / DMATTO »
   des fichiers fonciers (mai 2018), tables MURS et TOITS : deux chiffres, un par matériau, sans ordre entre eux,
@@ -60,7 +64,7 @@ import rasterio
 import shapely
 import shapely.geometry
 
-from outils.chemins import SOURCES
+from outils.chemins import CONFIG, MAITRES, SOURCES
 from outils.monde_s57 import gabarit, squelette
 from outils.monde_s57.fonds import lire
 from outils.monde_s57.maitre_essai import ok
@@ -93,6 +97,14 @@ CONTIGU = 0.5     # m : ESTIME ; emprises jointives de la BD TOPO, à la grille 
 ETAGE = 3.0       # m : ESTIME, un niveau ; voisin d'égout au moins aussi haut, à cela près : de l'îlot
 COULEURS = {"reconstruction": "red", "beton": "royalblue", "brique": "saddlebrown", "pierre": "gold",
             "agglomere": "violet", "bois": "limegreen", "bardage": "cyan", "leger": "white", "reservoir": "black"}
+
+
+def zone_du_bati(fiche: dict):
+    """Où le bâti de la source entre au maître : le rectangle de la zone, et l'emprise de l'urbanisme visible du navire
+    ([terre.bati].urbanisme : une surface par contour, sommets en mètres Lambert Manche) quand la fiche en porte une."""
+    surfaces = fiche.get("terre", {}).get("bati", {}).get("urbanisme", ())
+    return shapely.union_all([shapely.box(*(fiche["emprise"][c] for c in ("x_min", "y_min", "x_max", "y_max"))),
+                              *(shapely.Polygon(s) for s in surfaces)])
 
 
 def tete(o: dict) -> str:
@@ -209,20 +221,44 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
     exclus, corriges, nm = regle.get("exclus", {}), regle.get("hauteurs", {}), niveaux["nm_ign69"]
     dossier = SOURCES / fiche["sources"]["bati"]
     date = tomllib.loads((dossier / "source.toml").read_text(encoding="utf-8"))["date_telechargement"].replace("-", "")
-    boite = tuple(fiche["emprise"][c] for c in ("x_min", "y_min", "x_max", "y_max"))
-    reliefs = {}   # MNS et MNT du dossier sur le rectangle, lus seulement s'il manque une hauteur
+    zone = zone_du_bati(fiche)
+    rectangle = tuple(fiche["emprise"][c] for c in ("x_min", "y_min", "x_max", "y_max"))
+    # MNS et MNT du dossier, lus seulement s'il manque une hauteur : sur le rectangle pour un bâtiment dont le centre y
+    # est, sur la boîte de la zone du bâti pour les autres (le rééchantillonnage dépend de la boîte, au cm près)
+    reliefs = {}
     absents = []
     with rasterio.open(chemin.with_name("mnt_maitre.tif")) as fichier:   # terrain du monde, ligne 0 au Sud
         bord, (x0, y0), maille = np.pad(fichier.read(1)[::-1], 1, mode="edge"), fichier.bounds[:2], fichier.res[0]
     noeuds = (bord[:-1, :-1] + bord[1:, :-1] + bord[:-1, 1:] + bord[1:, 1:]) / 4   # coins des mailles
+    base = None
+    if "urbanisme" in regle:   # hors du MNT maître, la base de la zone fine : le terrain que le monde y pose
+        monde = tomllib.loads((CONFIG / "monde.toml").read_text(encoding="utf-8"))
+        (nom_base,) = next(z for z in monde["zones"] if chemin.parent.name in z["maitres"])["base"]
+        with rasterio.open(MAITRES / nom_base / "mnt_maitre.tif") as fichier:   # ligne 0 au Sud, mailles de 25 m
+            base = fichier.read(1)[::-1].astype(np.float64), fichier.bounds[:2], fichier.res[0]
 
     def terrain(g) -> float:
-        """Plus bas du terrain du MNT maître le long des murs, en m au-dessus du NM (interpolation bilinéaire)."""
-        c, l = ((shapely.get_coordinates(shapely.segmentize(g.boundary, PAS)) - (x0, y0)) / maille).T
+        """Plus bas du terrain le long des murs, en m au-dessus du NM (interpolation bilinéaire) : MNT maître ; pour un
+        bâtiment dont le centre est hors de lui, la base là où il ne s'étend pas (celui du rectangle, inchangé, prend
+        le bord du MNT maître)."""
+        xy = shapely.get_coordinates(shapely.segmentize(g.boundary, PAS))
+        c, l = ((xy - (x0, y0)) / maille).T
         k, m = np.clip(c.astype(int), 0, noeuds.shape[1] - 2), np.clip(l.astype(int), 0, noeuds.shape[0] - 2)
         u, v = c - k, l - m
-        return float((noeuds[m, k] * (1 - u) * (1 - v) + noeuds[m, k + 1] * u * (1 - v)
-                      + noeuds[m + 1, k] * (1 - u) * v + noeuds[m + 1, k + 1] * u * v).min())
+        z = (noeuds[m, k] * (1 - u) * (1 - v) + noeuds[m, k + 1] * u * (1 - v)
+             + noeuds[m + 1, k] * (1 - u) * v + noeuds[m + 1, k + 1] * u * v)
+        dehors = (c < 0) | (c > noeuds.shape[1] - 1) | (l < 0) | (l > noeuds.shape[0] - 1)
+        centre = (np.array(g.centroid.coords[0]) - (x0, y0)) / maille
+        if base is not None and dehors.any() and not (0 <= centre[0] <= noeuds.shape[1] - 1
+                                                       and 0 <= centre[1] <= noeuds.shape[0] - 1):
+            zb, (bx0, by0), pas = base
+            cb, lb = ((xy[dehors] - (bx0, by0)) / pas - 0.5).T
+            k = np.clip(np.floor(cb).astype(int), 0, zb.shape[1] - 2)
+            m = np.clip(np.floor(lb).astype(int), 0, zb.shape[0] - 2)
+            u, v = np.clip(cb - k, 0, 1), np.clip(lb - m, 0, 1)
+            z[dehors] = (zb[m, k] * (1 - u) * (1 - v) + zb[m, k + 1] * u * (1 - v) + zb[m + 1, k] * (1 - u) * v
+                         + zb[m + 1, k + 1] * u * v)
+        return float(z.min())
 
     def cotes(o: dict) -> bool:
         """Pose `sol`, `egout`, `faitage` (m NGF-IGN69), `mns` (hauteur prise au MNS) et `fiche` (motif des cotes que
@@ -235,11 +271,12 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
         if o["cleabs"] in exclus:
             o["egout"], donne, raison = None, None, f"exclu par la fiche, {exclus[o['cleabs']]}"
         elif o["geometry"].geom_type == "Polygon" and not o["egout"] and not donne:
+            boite = rectangle if shapely.box(*rectangle).contains(o["geometry"].centroid) else zone.bounds
             for genre in ("mns", "mnt"):
-                if genre not in reliefs:
-                    reliefs[genre] = squelette.mosaique(dossier, genre, boite, PAS)[0]
-            sommet = mediane(reliefs["mns"], boite, o["geometry"])
-            sol = mediane(reliefs["mnt"], boite, o["geometry"]) if o["sol"] is None else o["sol"]
+                if (genre, boite) not in reliefs:
+                    reliefs[genre, boite] = squelette.mosaique(dossier, genre, boite, PAS)[0]
+            sommet = mediane(reliefs["mns", boite], boite, o["geometry"])
+            sol = mediane(reliefs["mnt", boite], boite, o["geometry"]) if o["sol"] is None else o["sol"]
             if sommet - sol >= VU:   # faux aussi sans MNS ou sans sol (nan)
                 o["egout"], o["mns"], o["dessus"] = round(sommet, 2), True, sommet - sol
             raison = "sans hauteur à la BD TOPO, " + ("sans MNS ou sans sol sur l'emprise" if np.isnan(sommet - sol)
@@ -261,7 +298,7 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
                                        f"le long de ses murs ({sol:.2f} m NM)"))
         return faitage > sol
 
-    lus = {table: lire_source(dossier, theme, shapely.box(*boite))
+    lus = {table: lire_source(dossier, theme, zone)
            for table, theme in zip(gabarit.BATI, ("batiment", "reservoir"))}
     elance = regle.get("elancement", {})
     inconnus = ((exclus.keys() | corriges.keys() | elance.get("gardes", {}).keys())
@@ -319,6 +356,7 @@ def controler(fiche: dict, emprise, chemin: Path, maitre: dict[str, list[dict]])
     listes de la relecture."""
     niveaux = fiche["niveaux"]
     rectangle = shapely.box(*(fiche["emprise"][c] for c in ("x_min", "y_min", "x_max", "y_max")))
+    zone = zone_du_bati(fiche)
     batis = [o for table in gabarit.BATI for o in maitre[table]]
     formes = np.array([o["geometry"] for o in batis], dtype=object)
 
@@ -327,17 +365,18 @@ def controler(fiche: dict, emprise, chemin: Path, maitre: dict[str, list[dict]])
     attendus = {o["id_monde"]: o for table in gabarit.BATI for o in voulus[table]}
     ok({o["id_monde"]: tete(o) for o in batis} == {i: tete(o) for i, o in attendus.items()},
        f"{len(maitre['BUISGL_A'])} bâtiments et {len(maitre['SILTNK_A'])} réservoirs : ceux de la BD TOPO dont le "
-       f"centre est dans le rectangle de la zone, chacun sous son identifiant ; {len(absents)} n'entrent pas, listés "
-       "plus bas")
+       f"centre est dans le rectangle de la zone ou l'emprise de l'urbanisme, chacun sous son identifiant ; "
+       f"{len(absents)} n'entrent pas, listés plus bas")
     ok(all(o[c] == attendus[o["id_monde"]][c] for o in batis if o["ecart"] == attendus[o["id_monde"]]["ecart"]
            for c in ("geometry", "HEIGHT", "x3d_hauteur", "x3d_gabarit", "SORIND", "ecart_motif")),
        "emprise, égout, faîtage et style de chacun : ceux que la source, la règle et la fiche donnent, hors écarts "
        "marqués à la main")
     a, b = shapely.STRtree(formes).query(formes, predicate="intersects")
     communs = shapely.area(shapely.intersection(formes[a[a < b]], formes[b[a < b]]))
-    ok(shapely.is_valid(formes).all() and all(rectangle.contains(g.centroid) for g in formes)
+    ok(shapely.is_valid(formes).all() and all(zone.contains(g.centroid) for g in formes)
        and len({tete(o) for o in batis}) == len(batis) and communs.max(initial=0.0) <= ECLAT,
-       "aucune emprise invalide ni double : surfaces valides, centres dans le rectangle, sources toutes distinctes ; "
+       "aucune emprise invalide ni double : surfaces valides, centres dans le rectangle ou l'emprise de "
+       "l'urbanisme, sources toutes distinctes ; "
        f"{(communs > 0.01).sum()} paires de voisins se recouvrent de plus de 0,01 m², de "
        f"{communs.max(initial=0.0):.2f} m² au plus")
     egouts, faitages = np.round([[o["x3d_hauteur"], o["HEIGHT"] + niveaux["pm95"]] for o in batis], 2).T   # m NM
@@ -404,7 +443,8 @@ def controler(fiche: dict, emprise, chemin: Path, maitre: dict[str, list[dict]])
 
     print(f"  dans le patch : {len(dans_patch)} ; à cheval sur son contour, hors de la cellule : "
           f"{sum(emprise.intersects(g) for g in formes) - len(dans_patch)} ; débordent du rectangle de la zone : "
-          f"{sum(not rectangle.covers(g) for g in formes)}")
+          f"{sum(not rectangle.covers(g) for g in formes)}, dont centre hors du rectangle (emprise de l'urbanisme) : "
+          f"{sum(not rectangle.contains(g.centroid) for g in formes)}")
     liste("bâtiments du patch qui débordent des terres et ouvrages du maître",
           [f"{nom(k)} : {formes[k].difference(solide).area:.0f} m² dehors" for k in dans_patch
            if not solide.covers(formes[k])])
@@ -417,10 +457,11 @@ def controler(fiche: dict, emprise, chemin: Path, maitre: dict[str, list[dict]])
                              f"{batis[k]['ecart_motif']}" for k in range(len(batis)) if batis[k]["ecart"]])
     # Hauteurs de la BD TOPO confrontées au MNS du même dossier, et au MNS LiDAR HD à 1 m du relief de la zone, où il
     # existe : la règle garde la BD TOPO, les écarts sont à relire ; une correction passe par la fiche (`hauteurs`).
-    mns = squelette.mosaique(SOURCES / fiche["sources"]["bati"], "mns", rectangle.bounds, PAS)[0] - niveaux["nm_ign69"]
-    cadre = tuple(fiche["relief"]["boite"])
+    mns = squelette.mosaique(SOURCES / fiche["sources"]["bati"], "mns", zone.bounds, PAS)[0] - niveaux["nm_ign69"]
+    boites = np.array([fiche["relief"]["boite"], *fiche["relief"].get("extensions", {}).values()])
+    cadre = (*boites[:, :2].min(0), *boites[:, 2:].max(0))   # la boîte du relief et ses extensions
     lidar = squelette.mosaique(SOURCES / fiche["sources"]["relief"], "mns", cadre, PAS)[0] - niveaux["nm_ign69"]
-    ecarts = np.array([np.nan if "hauteur ESTIME" in o["SORIND"] else e - mediane(mns, rectangle.bounds, g)
+    ecarts = np.array([np.nan if "hauteur ESTIME" in o["SORIND"] else e - mediane(mns, zone.bounds, g)
                        for o, e, g in zip(batis, egouts, formes)])
 
     def second(g) -> str:

@@ -226,6 +226,18 @@ autres = [
 # Boîte du relief téléchargé, en mètres Lambert Manche : les terres du patch ; pas en mètres.
 boite = [603000, 470600, 605200, 472850]
 pas_m = 1.0
+# Extensions à l'urbanisme visible du navire ([terre.bati].urbanisme, décision d'ETDEL du 18/11/2026) : les terres de
+# l'urbanisme hors de la boîte, élargies de 60 m (emprises des bâtiments) et arrondies à 250 m ; `est` déborde de 250 m
+# sur le rectangle de port_2000 (dossier à part, sans effet). Téléchargées par python -m outils.monde_s57.telecharger_lidar
+# le_havre <nom> (accord permanent d'ETDEL) dans le même dossier, leurs dalles en tête de source.toml : celles du
+# 10/11/2026 l'emportent là où elles couvrent. Le MNT maître ne change pas dans le contour (0 maille sur 498 908) ;
+# il change à 94,7 m au moins hors du contour, sur 3 881 mailles de 5 m (x 603 050 à 606 000, y 472 915 à 473 000,
+# 2,24 m au plus) : la boîte en latitude-longitude de chaque dalle déborde au Sud de y = 473 000, où la dalle
+# remplace le RGE ALTI. Elles donnent aux bâtiments de l'urbanisme leur toit au LiDAR HD (bati_enrichi.py).
+extensions.ville = [601250, 473000, 609750, 474250]
+extensions.sainte_adresse = [601250, 474000, 603500, 476000]
+extensions.cap = [605500, 474250, 606500, 475000]
+extensions.est = [609750, 470750, 610750, 473250]
 
 [apercus]
 # Vues pour la relecture (build/apercus/le_havre/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas
@@ -1090,6 +1102,19 @@ autres = [
 "FR000002610200001" = "amer visible de la zone : tour de l'hôtel de ville"
 "FR000002580300001" = "amer visible de la zone : église Saint-Vincent-de-Paul"
 "FR000002612600001" = "amer visible de la zone : silos"
+# Amers de l'emprise de l'urbanisme visible du navire ([terre.bati].urbanisme), hors du rectangle : Sainte-Adresse et
+# le cap de la Hève (décision d'ETDEL du 18/11/2026 : leurs modèles de la bibliothèque entrent au maître).
+"FR000002610400001" = "amer de l'urbanisme visible du navire : le Pain de Sucre (Sainte-Adresse)"
+"FR000002610600001" = "amer de l'urbanisme visible du navire : chapelle Notre-Dame-des-Flots (Sainte-Adresse)"
+"FR000002619000001" = "amer de l'urbanisme visible du navire : église de Sainte-Adresse"
+"FR100002584600001" = "amer de l'urbanisme visible du navire : sémaphore du cap de la Hève"
+"FR000002619200001" = "amer de l'urbanisme visible du navire : pylône (137) de Sainte-Adresse"
+"FR000002611200001" = "amer de l'urbanisme visible du navire : château d'eau de Sainte-Adresse"
+"FR000002577700001" = "amer de l'urbanisme visible du navire : château d'eau (113) de Sainte-Adresse"
+# Modèles de Sainte-Adresse sans amer au SHOM ([[terre.ajouts]]) : clé, le nom du modèle, cité dans SORIND.
+"sainte_adresse_immeubles" = "modèle de l'urbanisme visible du navire : immeubles de Sainte-Adresse vus de l'eau"
+"immeuble_dufayel" = "modèle de l'urbanisme visible du navire : immeuble Dufayel (Sainte-Adresse)"
+"palais_des_regates" = "modèle de l'urbanisme visible du navire : Palais des Régates (Sainte-Adresse)"
 # Pont sur l'eau navigable du patch, à cheval sur son contour (clé : sa voie d'OSM, citée dans SORIND) : [[terre.port]].
 "way/1300045597" = "pont Docteur Paul Denis, sur le goulet de l'anse Notre-Dame : dans le contour depuis l'entrée de l'anse (décision d'ETDEL du 18/11/2026), admis tant qu'il en déborde"
 "TRONROUT0000000059613718" = "pont Lamblardie, sur le passage du bassin du Roy au bassin du Commerce : à cheval sur le contour, qui ferme le passage"
@@ -1175,6 +1200,26 @@ rayon = 60.0   # ESTIME : demi-longueur de la file des quatre cylindres (BD ORTH
 position = "modele"
 motif = "position : silos actuels, 137 m à l'Est du point du SHOM (605 270,01 / 471 007,63), où le LiDAR HD et la BD ORTHO montrent un terre-plein nu (décision d'ETDEL du 08/11/2026)"
 lu = "plan : « Silo (71) », rond de position et bâtiment au point du SHOM ; deux gros points à l'Est (deux des quatre cylindres actuels)"
+# Sainte-Adresse et le cap de la Hève (décision d'ETDEL du 18/11/2026), hors du rectangle, dans l'emprise de
+# l'urbanisme : modèles de la bibliothèque d'ETDEL (LISTE_AMERS.md, § 1), au point du SHOM ; cap d'après l'azimut du
+# grand axe de la fiche du modèle, nul pour un objet de révolution. Calage vérifié le 18/11/2026 : l'origine de chaque
+# modèle est à moins de 0,1 m du point du SHOM, et son emprise au sol recouvre le bâtiment de la BD TOPO qui le porte
+# (église 96 %, château d'eau 100 %, Notre-Dame-des-Flots 50 %, Pain de Sucre 34 %, château d'eau (113) 38 %, sémaphore
+# 57 % : le modèle déborde de l'emprise de la BD TOPO, plus petite que lui) ; sommet au LiDAR HD par l'outil.
+[terre.amers."FR000002610400001"]   # le Pain de Sucre
+modele = "pain_de_sucre"
+[terre.amers."FR000002610600001"]   # chapelle Notre-Dame-des-Flots
+modele = "notre_dame_des_flots"
+[terre.amers."FR000002619000001"]   # église de Sainte-Adresse
+modele = "eglise_sainte_adresse"
+[terre.amers."FR100002584600001"]   # sémaphore du cap de la Hève
+modele = "semaphore_heve"
+[terre.amers."FR000002619200001"]   # pylône (137) de Sainte-Adresse
+modele = "pylone_137_sainte_adresse"
+[terre.amers."FR000002611200001"]   # château d'eau de Sainte-Adresse
+modele = "chateau_eau_sainte_adresse"
+[terre.amers."FR000002577700001"]   # château d'eau (113) de Sainte-Adresse
+modele = "chateau_eau_113_sainte_adresse"
 [terre.amers."FR100002611900001"]   # mât du sas Quinette de Rochemont, station de signaux : 68 m hors du patch, non repris
 lu = "plan : « SS(INT) », rond de mât, feu"
 [terre.amers."FR000002653100001"]   # tour radar du bassin Théophile Ducrocq : hors du patch, non reprise
@@ -1272,6 +1317,59 @@ relief = true
 rayon = 30.0   # ESTIME : le plus haut point du MNS à moins de ce rayon est sur l'emprise du musée (voir plus haut)
 attributs = { CONVIS = 2 }
 motif = "demande d'ETDEL du 17/11/2026 : amer de la vigie, modèle fait de zéro validé sur planche, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour les immeubles Perret"
+# Ligne d'horizon du Havre (huit modèles faits de zéro le 18/11/2026 par outils/monde_3d/banque_remarquables_neufs.py,
+# banque/remarquables/<nom>.glb et sa fiche <nom>.json ; journal monde_modeles_horizon) : chacun au maître du patch où
+# tombe son origine ; Horizon 360°, CMA CGM et Docks Vauban, hors des deux patchs, à 42 à 62 m de celui de port_2000,
+# sont à son maître ([terre.hors_patch] de port_2000.toml) ; les quatre autres que la cathédrale sont dans son patch
+# ([terre.non_repris] ci-dessous) ; le petit hangar du terminal croisières (BATIMENT0000000241150318) est dans le
+# contour de ce patch-ci, mais le modèle est un objet de port_2000, où tombe son origine. Leurs bâtiments de la BD TOPO sortent des deux maîtres ([terre.bati.exclus]).
+# Cathédrale Notre-Dame : nom, `objet` de la fiche ; position, origine du modèle, 604 413,79 / 471 744,23 (centroïde de
+# l'emprise de la tour, BATIMENT0000000239669060, au sol) ; cap, `cap.x3d_cap_vrai_deg` de la fiche (normale sortante
+# de la façade principale), 184,3 vrai ; date, production du modèle (la fiche n'en porte pas). Sommet au MNS LiDAR HD
+# à 1 m de la zone (`relief`) : 39,69 m NM de 10 à 100 m de rayon (la flèche, à 2 m de l'origine), 43,62 à 120 m, hors
+# de la cathédrale ; fiche du modèle : 39,55 (flèche).
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Cathédrale Notre-Dame du Havre"
+modele = "cathedrale_notre_dame_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise de la tour, BD TOPO BATIMENT0000000239669060)"
+date = "2026-11-18"
+cap = 184.3
+relief = true
+rayon = 20.0   # ESTIME : la flèche est à 2 m de l'origine ; rien de plus haut à moins de 100 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour le MuMa"
+
+# Sainte-Adresse, vue de l'eau (décision d'ETDEL du 18/11/2026 : les modèles de Sainte-Adresse de sa bibliothèque
+# entrent au maître comme les fronts Perret ; LISTE_AMERS.md, § 1, « Vu de l'eau ») : groupes d'immeubles tirés des
+# emprises de la BD TOPO, au point de leur fiche (« centre du groupe »), non recalés ; cap nul (fiche : « u : est »).
+# Calage vérifié le 18/11/2026 sur la BD TOPO : l'emprise au sol de chaque modèle, posée, est recouverte par celles des
+# bâtiments qu'elle reprend (immeubles 94 % par 249 bâtiments, Dufayel 100 % par 2, Palais des Régates 100 % par 1),
+# exclus du bâti ([terre.bati.exclus]). Sans HEIGHT si aucune fenêtre de [sources].amers ne couvre leur point.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeubles de Sainte-Adresse vus de l'eau"
+modele = "sainte_adresse_immeubles"
+position = "de la fiche du modèle (centre d'un groupe de 202 immeubles), non recalée ; emprise recouverte à 94 % par la BD TOPO"
+cap = 0.0
+attributs = { CONVIS = 2 }
+motif = "décision d'ETDEL du 18/11/2026 : Sainte-Adresse vue de l'eau, modèle de sa bibliothèque"
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeuble Dufayel"
+modele = "immeuble_dufayel"
+position = "de la fiche du modèle (centre du groupe de 2 immeubles), non recalée ; emprise recouverte à 100 % par la BD TOPO"
+cap = 0.0
+attributs = { CONVIS = 2 }
+motif = "décision d'ETDEL du 18/11/2026 : Sainte-Adresse vue de l'eau, modèle de sa bibliothèque"
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Palais des Régates"
+modele = "palais_des_regates"
+position = "de la fiche du modèle (un immeuble), non recalée ; emprise recouverte à 100 % par la BD TOPO"
+cap = 0.0
+attributs = { CONVIS = 2 }
+motif = "décision d'ETDEL du 18/11/2026 : Sainte-Adresse vue de l'eau, modèle de sa bibliothèque"
 
 # Modèles positionnés de la bibliothèque, ou faits de zéro et entrés dans la banque, dans le rectangle de la zone qui
 # ne sont le modèle d'aucun objet du maître, et pourquoi.
@@ -1280,6 +1378,23 @@ motif = "demande d'ETDEL du 17/11/2026 : amer de la vigie, modèle fait de zéro
 # est au maître de port_2000 ([[terre.ajouts]], édition 4 ; un amer du patch d'une zone voisine est à son maître,
 # [terre].voisins de port_2000), posé en 3D par son objet.
 ensm_le_havre = "dans le patch de port_2000 : modèle d'un objet de son maître"
+# Ligne d'horizon (18/11/2026) : modèles d'objets du maître de port_2000 ([[terre.ajouts]] de port_2000.toml).
+haropa_le_havre = "dans le patch de port_2000 : modèle d'un objet de son maître"
+cloche_des_dockers = "dans le patch de port_2000 : modèle d'un objet de son maître"
+terminal_croisieres_le_havre = "dans le patch de port_2000 : modèle d'un objet de son maître"
+horizon_360_le_havre = "hors des deux patchs, à 42 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+cma_cgm_le_havre = "hors des deux patchs, à 46 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+docks_vauban = "hors des deux patchs, à 62 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+# Cap de la Hève (décision d'ETDEL du 18/11/2026 : ses modèles entrent au maître) : amers porteurs de feu, qui sont à
+# l'étape 6 (navigation.py) ; ils attendent une tâche de la navigation (leurs feux, [navigation.hors_patch]) ; aucun
+# n'est au maître ni à la base. `navigation --ecraser` se rejoue de nouveau au même maître : il perdait le réflecteur
+# radar LHV-RADRFL-0002 (OSM node/1543870430, sur LHV-BCNLAT-0005), le nœud d'OSM étant à 0,41 m hors du contour depuis
+# le sommet 5 recalé (14/11/2026) ; le rapprochement SHOM ↔ OpenSeaMap se fait depuis le 18/11/2026 sur les abords du
+# contour (navigation.apparies). Le bâtiment de la BD TOPO sous le phare (BATIMENT0000000240300713, couvert à 87 %)
+# reste au bâti : il sortira avec le modèle.
+phare_de_la_heve = "amer porteur de feu (FR000002584400001, feu FR000003804800001) : étape 6, à reprendre avec la navigation"
+tour_radar_heve = "amer porteur de feu (FR000002604800001, feu FR000010159700003) : étape 6, à reprendre avec la navigation"
+pylone_heve = "amers porteurs de feu (FR000002603000001 et FR000002602800001, deux poses) : étape 6, à reprendre avec la navigation"
 
 # Port (étape 7 ; outils/monde_s57/terre.py) : grues et ponts sur l'eau navigable du patch, à la géométrie de leur nœud
 # (point) ou de leur voie fermée (surface) d'OSM ; `attributs` : attributs S-57, leur source dans `source`. Classes :
@@ -1375,11 +1490,156 @@ alignement_arriere = [605710, 470800, 605780, 470855, 0.1]
 # l'étape 7 : 1945-1965).
 reconstruction = [1945, 1965]
 
+# Urbanisme visible du navire (décision d'ETDEL du 18/11/2026, docs/30_monde.md § 7.5.2, « Port d'une ville » : « quand
+# on fait le port d'une ville, il faudrait faire tout l'urbanisme collé au port, visible du navire » ; « urbanisme du
+# Havre… et tout ce qui est collé au Havre (donc jusqu'à Sainte-Adresse compris) », cap de la Hève inclus). Le bâti de
+# la BD TOPO dont le centre est dans ces surfaces entre au maître comme celui du rectangle ; il n'est pas dans la
+# cellule (hors de la zone à données) et ne change pas le contour du patch. Surfaces tirées par
+# `python -m outils.monde_s57.urbanisme le_havre` (méthode en tête de l'outil), sommets en mètres Lambert Manche,
+# recopiées telles quelles ; on ne les retouche pas, on relance l'outil. Critère et chiffres du 18/11/2026 :
+# - ville du port : bâti continu avec le port (coupure de plus de 200 m : INSEE, unité urbaine) et centre dans les
+#   communes du Havre (INSEE 76351) et de Sainte-Adresse (76552), limites d'OSM (extrait de [habillage].osm), hors des
+#   rectangles des maîtres de l'embouchure : 62 109 bâtiments, 51 763 avec une hauteur à la BD TOPO ;
+# - vu : au moins 10 m² de façade (ESTIME) vus d'un œil à 25 m au-dessus du NM (ESTIME : passerelle d'un ferry), à
+#   3 km au plus, d'un des 2 804 points d'eau navigable (fond à plus de 2 m sous le ZH ; MNT des maîtres dans leur
+#   contour, base ailleurs) tous les 100 m ; masques : terrain du monde et bâti à son faîtage : 5 582 vus ;
+# - surfaces : les vus fermés de 200 m (dilatés de 100 m puis érodés d'autant), trous comblés, plus l'emprise des
+#   modèles de la bibliothèque d'ETDEL à Sainte-Adresse (cap de la Hève compris), moins les rectangles de le_havre et
+#   des autres maîtres de l'embouchure (port_2000, seine_estuaire), simplifiées à 5 m : 13 surfaces, 5,92 km² ;
+#   21 393 bâtiments et réservoirs de la source y ont leur centre. Carte : build/apercus/le_havre/urbanisme.png.
+urbanisme = [
+    [[601514, 474755], [601542, 474709], [601609, 474658], [601609, 474545], [601638, 474494], [601666, 474468],
+     [601702, 474456], [601739, 474458], [601817, 474505], [601858, 474554], [602015, 474522], [602076, 474486],
+     [602053, 474447], [602045, 474395], [602053, 474356], [602077, 474325], [602113, 474305], [602147, 474301],
+     [602180, 474310], [602208, 474329], [602228, 474358], [602239, 474400], [602234, 474446], [602258, 474480],
+     [602292, 474491], [602334, 474530], [602427, 474523], [602497, 474542], [602525, 474571], [602539, 474606],
+     [602561, 474603], [602562, 474590], [602524, 474549], [602513, 474508], [602526, 474416], [602537, 474390],
+     [602532, 474337], [602513, 474292], [602487, 474191], [602494, 474124], [602470, 474114], [602443, 474087],
+     [602428, 474051], [602429, 474013], [602445, 473977], [602473, 473951], [602508, 473938], [602546, 473940],
+     [602580, 473957], [602604, 473985], [602617, 474021], [602614, 474062], [602641, 474075], [602677, 474121],
+     [602724, 474151], [602774, 474222], [602783, 474255], [602767, 474323], [602808, 474357], [602825, 474400],
+     [602891, 474420], [602920, 474444], [602951, 474488], [602958, 474522], [602953, 474556], [602936, 474586],
+     [602882, 474641], [602864, 474776], [602849, 474807], [602769, 474873], [602738, 474883], [602711, 474903],
+     [602638, 474925], [602604, 475012], [602567, 475070], [602570, 475077], [602576, 475083], [602610, 475075],
+     [602643, 475079], [602707, 475119], [602727, 475079], [602755, 475053], [602791, 475040], [602829, 475043],
+     [602888, 475069], [602911, 475091], [602933, 475140], [602958, 475132], [602995, 475098], [603070, 475079],
+     [603057, 475048], [602986, 475054], [602954, 475039], [602930, 475014], [602916, 474982], [602917, 474937],
+     [602885, 474905], [602869, 474869], [602866, 474813], [602882, 474777], [602911, 474751], [602965, 474732],
+     [602983, 474702], [603013, 474679], [603050, 474668], [603093, 474675], [603114, 474670], [603080, 474566],
+     [603042, 474544], [603020, 474511], [603012, 474473], [603021, 474435], [603045, 474403], [603123, 474368],
+     [603129, 474300], [603150, 474262], [603176, 474241], [603207, 474230], [603268, 474227], [603291, 474212],
+     [603291, 474200], [603257, 474185], [603231, 474156], [603215, 474089], [603223, 474028], [603240, 474000],
+     [603265, 473980], [603334, 473962], [603355, 473920], [603351, 473907], [603309, 473917], [603273, 473913],
+     [603240, 473895], [603199, 473929], [603154, 473938], [603116, 473929], [603054, 473889], [603027, 473866],
+     [603010, 473835], [603005, 473800], [603020, 473740], [603053, 473701], [603048, 473682], [603054, 473650],
+     [603098, 473591], [603136, 473481], [603159, 473457], [603189, 473442], [603274, 473432], [603338, 473456],
+     [603366, 473478], [603383, 473508], [603389, 473554], [603439, 473571], [603468, 473599], [603483, 473637],
+     [603473, 473743], [603564, 473818], [603584, 473854], [603595, 473901], [603673, 473895], [603685, 473857],
+     [603710, 473828], [603745, 473812], [603798, 473810], [603845, 473826], [603874, 473853], [603895, 473913],
+     [603965, 473929], [603973, 473927], [603973, 473909], [603923, 473882], [603894, 473829], [603887, 473793],
+     [603893, 473756], [603913, 473725], [603943, 473704], [603979, 473697], [604015, 473703], [604039, 473716],
+     [604068, 473734], [604090, 473761], [604101, 473804], [604124, 473812], [604157, 473811], [604177, 473782],
+     [604167, 473717], [604120, 473695], [604095, 473667], [604082, 473631], [604081, 473570], [604058, 473570],
+     [604023, 473554], [603989, 473532], [603963, 473496], [603929, 473486], [603899, 473466], [603879, 473436],
+     [603871, 473401], [603877, 473365], [603895, 473334], [603963, 473273], [604002, 473265], [604041, 473273],
+     [604073, 473297], [604101, 473353], [604156, 473402], [604173, 473436], [604170, 473498], [604195, 473499],
+     [604217, 473435], [604241, 473408], [604273, 473392], [604309, 473389], [604444, 473431], [604472, 473454],
+     [604502, 473500], [604513, 473502], [604561, 473473], [604598, 473469], [604637, 473481], [604681, 473522],
+     [604749, 473515], [604835, 473545], [604873, 473589], [604977, 473630], [605004, 473656], [605019, 473691],
+     [605020, 473737], [605072, 473753], [605100, 473776], [605118, 473808], [605125, 473845], [605305, 473823],
+     [605377, 473852], [605430, 473818], [605469, 473812], [605506, 473821], [605535, 473843], [605557, 473842],
+     [605589, 473814], [605635, 473791], [605673, 473729], [605712, 473707], [605734, 473671], [605763, 473651],
+     [605798, 473643], [605833, 473648], [605886, 473675], [606073, 473712], [606265, 473725], [606325, 473764],
+     [606349, 473790], [606367, 473839], [606376, 473846], [606432, 473822], [606474, 473819], [606534, 473831],
+     [606561, 473825], [606681, 473828], [606716, 473841], [606756, 473876], [606798, 473859], [606853, 473862],
+     [606904, 473840], [606947, 473844], [606979, 473860], [607017, 473832], [607069, 473821], [607096, 473801],
+     [607127, 473791], [607161, 473792], [607221, 473813], [607247, 473840], [607263, 473885], [607309, 473902],
+     [607336, 473930], [607350, 473964], [607361, 473967], [607429, 473969], [607499, 473943], [607536, 473945],
+     [607570, 473961], [607595, 473987], [607617, 473989], [607649, 473958], [607704, 473938], [607754, 473902],
+     [607789, 473893], [607824, 473897], [607900, 473942], [607957, 473921], [607994, 473922], [608027, 473938],
+     [608052, 473964], [608065, 473998], [608066, 474072], [608077, 474078], [608089, 474076], [608093, 473989],
+     [608110, 473954], [608167, 473916], [608189, 473871], [608217, 473848], [608251, 473836], [608288, 473839],
+     [608321, 473855], [608361, 473889], [608402, 473900], [608431, 473922], [608450, 473953], [608458, 474002],
+     [608590, 474017], [608641, 473974], [608632, 473933], [608633, 473896], [608722, 473734], [608726, 473697],
+     [608740, 473666], [608757, 473646], [608770, 473607], [608791, 473581], [608819, 473565], [608864, 473555],
+     [608894, 473525], [608928, 473511], [608965, 473511], [609018, 473540], [609091, 473552], [609260, 473548],
+     [609288, 473517], [609314, 473503], [609329, 473473], [609359, 473440], [609401, 473424], [609447, 473418],
+     [609448, 473405], [609261, 473415], [609212, 473389], [609074, 473376], [609063, 473378], [609016, 473421],
+     [608973, 473430], [608929, 473423], [608900, 473405], [608879, 473377], [608869, 473344], [608872, 473309],
+     [608887, 473278], [608937, 473229], [608946, 473095], [608935, 473067], [608908, 473053], [608811, 473049],
+     [608787, 473057], [608735, 473091], [608697, 473101], [608656, 473094], [608622, 473070], [608598, 473024],
+     [608540, 473007], [608486, 473025], [608380, 473013], [608337, 472995], [608243, 472995], [608210, 473041],
+     [608177, 473060], [608147, 473066], [608117, 473112], [608085, 473130], [608048, 473136], [607982, 473111],
+     [607957, 473085], [607944, 473052], [607945, 473012], [607902, 472995], [607887, 472995], [607871, 473033],
+     [607844, 473059], [607809, 473073], [607770, 473072], [607716, 473058], [607603, 473007], [607523, 473002],
+     [607505, 473019], [607482, 473067], [607516, 473043], [607555, 473036], [607648, 473062], [607692, 473095],
+     [607707, 473126], [607711, 473159], [607705, 473190], [607713, 473234], [607703, 473272], [607679, 473302],
+     [607584, 473362], [607537, 473366], [607500, 473360], [607467, 473341], [607445, 473310], [607437, 473273],
+     [607466, 473095], [607480, 473070], [607448, 473095], [607384, 473105], [607296, 473085], [607250, 473092],
+     [607185, 473084], [607151, 473079], [607083, 473051], [607048, 473049], [606957, 473070], [606940, 473099],
+     [606912, 473123], [606877, 473134], [606722, 473125], [606684, 473122], [606651, 473104], [606627, 473075],
+     [606617, 473040], [606618, 473002], [606536, 472995], [606531, 473047], [606514, 473080], [606485, 473103],
+     [606436, 473116], [606402, 473144], [606363, 473154], [606324, 473147], [606291, 473125], [606270, 473091],
+     [606263, 473039], [606254, 473031], [606239, 473019], [606168, 472996], [606109, 473004], [606060, 472997],
+     [606020, 473011], [605986, 473011], [605949, 472995], [605838, 472996], [605823, 473007], [605849, 473065],
+     [605849, 473119], [605827, 473168], [605746, 473235], [605708, 473248], [605668, 473244], [605633, 473224],
+     [605586, 473154], [605570, 473166], [605533, 473174], [605484, 473166], [605445, 473150], [605416, 473118],
+     [605405, 473074], [605396, 473071], [605327, 473096], [605290, 473090], [605130, 473039], [605103, 473020],
+     [605058, 473029], [605016, 473022], [604971, 473038], [604903, 473041], [604779, 473011], [604744, 473031],
+     [604706, 473035], [604627, 473012], [604550, 473028], [604513, 473020], [604484, 473004], [604421, 472995],
+     [604362, 473004], [604317, 472997], [604282, 473012], [604150, 472995], [603960, 472995], [603939, 473009],
+     [603897, 473019], [603726, 472997], [603653, 473010], [603594, 472996], [603538, 473002], [603498, 472996],
+     [603191, 472995], [603170, 473011], [603103, 473019], [603095, 473043], [603102, 473084], [603093, 473124],
+     [602944, 473302], [602843, 473389], [602791, 473394], [602698, 473419], [602617, 473426], [602528, 473502],
+     [602431, 473532], [602419, 473527], [602229, 473590], [602169, 473636], [602127, 473646], [601968, 473726],
+     [601842, 473777], [601810, 473776], [601789, 473796], [601758, 473804], [601720, 473828], [601646, 473847],
+     [601645, 473879], [601630, 473919], [601547, 474019], [601535, 474066], [601560, 474106], [601575, 474112],
+     [601608, 474109], [601642, 474127], [601666, 474157], [601675, 474189], [601661, 474193], [601659, 474207],
+     [601680, 474215], [601686, 474235], [601683, 474274], [601699, 474312], [601697, 474350], [601681, 474384],
+     [601653, 474410], [601605, 474424], [601571, 474449], [601535, 474460], [601489, 474454], [601449, 474430],
+     [601439, 474439], [601440, 474454], [601467, 474476], [601489, 474509], [601495, 474549], [601465, 474667],
+     [601441, 474694], [601399, 474716], [601394, 474797], [601409, 474820]],
+    [[610008, 471178], [609995, 471235], [609999, 471356], [610042, 471444], [610076, 471560], [610138, 471586],
+     [610162, 471613], [610174, 471648], [610172, 471684], [610147, 471740], [610167, 471776], [610173, 471809],
+     [610167, 471843], [610150, 471872], [610105, 471903], [610108, 471918], [610113, 471929], [610131, 471924],
+     [610149, 471889], [610178, 471865], [610214, 471854], [610251, 471858], [610304, 471889], [610333, 471834],
+     [610372, 471810], [610454, 471782], [610441, 471708], [610452, 471672], [610475, 471643], [610553, 471611],
+     [610621, 471528], [610653, 471511], [610643, 471470], [610637, 471459], [610618, 471463], [610513, 471513],
+     [610481, 471538], [610445, 471549], [610408, 471546], [610345, 471514], [610323, 471492], [610305, 471458],
+     [610259, 471436], [610234, 471405], [610225, 471367], [610231, 471329], [610286, 471249], [610345, 471211],
+     [610351, 471190], [610344, 471139], [610355, 471102], [610392, 471051], [610384, 471024], [610342, 470999],
+     [610301, 470935], [610287, 470933], [610238, 470948], [610182, 470981], [610161, 471012], [610131, 471033],
+     [610078, 471050], [610042, 471080], [609999, 471098]],
+    [[601415, 474957], [601405, 474968], [601431, 475013], [601458, 475143], [601482, 475164], [601502, 475202],
+     [601515, 475314], [601498, 475376], [601590, 475451], [601604, 475487], [601602, 475527], [601581, 475566],
+     [601592, 475612], [601617, 475645], [601640, 475733], [601689, 475760], [601735, 475670], [601776, 475641],
+     [601779, 475586], [601798, 475553], [601829, 475530], [601883, 475512], [601871, 475459], [601878, 475421],
+     [601900, 475389], [601938, 475362], [601952, 475259], [601910, 475199], [601906, 475100], [601915, 475055],
+     [601870, 475025], [601852, 474999], [601838, 474933], [601813, 474885], [601755, 474912], [601735, 474930],
+     [601718, 474961], [601712, 475046], [601694, 475079], [601664, 475103], [601628, 475113], [601522, 475107],
+     [601490, 475090], [601467, 475062], [601450, 474998]],
+    [[610035, 472958], [610053, 473007], [610128, 473035], [610223, 473020], [610268, 473004], [610318, 473006],
+     [610344, 472923], [610214, 472859], [610159, 472850], [610127, 472834], [610071, 472779], [610018, 472750],
+     [610010, 472768], [610020, 472802], [610017, 472842], [609995, 472881], [610008, 472931]],
+    [[610469, 472508], [610509, 472463], [610476, 472408], [610465, 472318], [610416, 472347], [610392, 472381]],
+    [[605608, 474407], [605623, 474409], [605755, 474347], [605776, 474333], [605774, 474326], [605759, 474323],
+     [605612, 474394]],
+    [[605619, 473049], [605650, 473031], [605677, 472995], [605630, 472995], [605607, 473015]],
+    [[606320, 474848], [606330, 474856], [606345, 474855], [606354, 474845], [606353, 474830], [606342, 474821],
+     [606328, 474822], [606318, 474833]],
+    [[603225, 473769], [603244, 473740], [603235, 473732], [603214, 473752]],
+    [[610369, 472036], [610351, 472028], [610345, 472048], [610374, 472056]],
+    [[602398, 474602], [602419, 474602], [602419, 474581], [602398, 474581]],
+    [[601540, 474394], [601522, 474397], [601525, 474415], [601542, 474413]],
+    [[610455, 472145], [610439, 472135], [610440, 472143]],
+]
+
 [terre.bati.vues]
 # Aperçus du bâti teinté par style de murs sur la BD ORTHO ([sources].ortho ; build/apercus/le_havre/bati_<nom>.png) :
 # x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas de l'image en mètres. ESTIME (cadrage).
 ensemble = [603000, 470000, 606000, 473000, 1.5]   # les terres du rectangle, des musoirs au bord Est
 centre = [603400, 471450, 604750, 472700, 0.5]     # le centre reconstruit, du front de mer sud à l'hôtel de ville
+sainte_adresse = [601300, 472900, 603900, 475000, 1.0]   # urbanisme visible : Sainte-Adresse et le cap de la Hève
 
 # Bâtiments de la BD TOPO qui n'entrent pas au maître, et pourquoi (décision de conception du 13/11/2026, au
 # gel 4 validé par ETDEL le 13/11/2026) ; clé : identifiant de la BD TOPO (cleabs). L'outil les liste avec ce motif ; une clé
@@ -1416,6 +1676,285 @@ centre = [603400, 471450, 604750, 472700, 0.5]     # le centre reconstruit, du f
 "BATIMENT0000000239663944" = "aile basse du MuMa (LHV-BUISGL-0112) : déjà dans le modèle muma_le_havre"
 "BATIMENT0000000239663953" = "sculpture « Le Signal » du MuMa (LHV-BUISGL-0119) : déjà dans le modèle muma_le_havre"
 "BATIMENT0000002000407621" = "École nationale supérieure maritime (LHV-BUISGL-8442) : déjà dans le modèle ensm_le_havre"
+# Ligne d'horizon (18/11/2026) : `bdtopo_remplaces` de la fiche de chaque modèle, présents à ce maître (bâti de son
+# rectangle), sortis aussi de celui de port_2000. Emprise des toits de chaque modèle posée (triangles à plus de 1 m,
+# sans la boîte de collision) : ces bâtiments couverts de 43 à 100 %, aucun autre à 1 % ou plus.
+"BATIMENT0000000239669060" = "tour de la cathédrale Notre-Dame (LHV-BUISGL-2581) : déjà dans le modèle cathedrale_notre_dame_le_havre"
+"BATIMENT0000000239669061" = "nef de la cathédrale Notre-Dame (LHV-BUISGL-2582) : déjà dans le modèle cathedrale_notre_dame_le_havre"
+"BATIMENT0000002336032831" = "tour Horizon 360° (LHV-BUISGL-8504) : déjà dans le modèle horizon_360_le_havre, objet du maître de port_2000"
+"BATIMENT0000000064079350" = "siège CMA CGM (LHV-BUISGL-0014) : déjà dans le modèle cma_cgm_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241138347" = "Docks Vauban (LHV-BUISGL-8138) : déjà dans le modèle docks_vauban, objet du maître de port_2000"
+"BATIMENT0000000241150305" = "siège d'Haropa (LHV-BUISGL-8206) : déjà dans le modèle haropa_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241150315" = "siège d'Haropa (LHV-BUISGL-8214) : déjà dans le modèle haropa_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241150333" = "aile du siège d'Haropa (LHV-BUISGL-8223) : déjà dans le modèle haropa_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241150334" = "lame du siège d'Haropa (LHV-BUISGL-8224) : déjà dans le modèle haropa_le_havre, objet du maître de port_2000"
+"BATIMENT0000000338716802" = "Cloche des Dockers (LHV-BUISGL-8435) : déjà dans le modèle cloche_des_dockers, objet du maître de port_2000"
+"BATIMENT0000000241150306" = "grand hangar du terminal croisières (LHV-BUISGL-8207) : déjà dans le modèle terminal_croisieres_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241150318" = "petit hangar du terminal croisières (LHV-BUISGL-8215) : déjà dans le modèle terminal_croisieres_le_havre, objet du maître de port_2000"
+
+# Sous les modèles de Sainte-Adresse et du cap de la Hève (décision d'ETDEL du 18/11/2026 : rien de construit deux
+# fois ni sous un modèle) : bâtiments de la BD TOPO dont l'emprise au sol d'un modèle, posé au point de sa fiche,
+# couvre 20 % de l'aire ou plus (ESTIME : seuil des exclusions du 13/11/2026), sauf sous le phare de la Hève, non
+# repris ; 143 autres en sont touchés à moins de 20 %, au bord, et restent. Calcul : emprise des triangles du modèle vus de dessus, tournée de la convergence.
+"BATIMENT0000000064079553" = "sous le modèle sainte_adresse_immeubles (88 % de l'emprise ; 601903 / 474249, 403 m²)"
+"BATIMENT0000000064079588" = "sous le modèle sainte_adresse_immeubles (78 % de l'emprise ; 601581 / 474075, 551 m²)"
+"BATIMENT0000000064079596" = "sous le modèle sainte_adresse_immeubles (80 % de l'emprise ; 601681 / 473987, 229 m²)"
+"BATIMENT0000000220006273" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 602228 / 473898, 181 m²)"
+"BATIMENT0000000239663988" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602895 / 473367, 612 m²)"
+"BATIMENT0000000239663989" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602907 / 473373, 361 m²)"
+"BATIMENT0000000239665572" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602930 / 473333, 128 m²)"
+"BATIMENT0000000239665988" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 603371 / 473081, 147 m²)"
+"BATIMENT0000000239665990" = "sous le modèle sainte_adresse_immeubles (23 % de l'emprise ; 603362 / 473078, 5 m²)"
+"BATIMENT0000000239665992" = "sous le modèle sainte_adresse_immeubles (35 % de l'emprise ; 603363 / 473082, 15 m²)"
+"BATIMENT0000000239666249" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 603279 / 473005, 165 m²)"
+"BATIMENT0000000239666280" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603408 / 473090, 165 m²)"
+"BATIMENT0000000239666286" = "sous le modèle sainte_adresse_immeubles (45 % de l'emprise ; 603405 / 473096, 1 m²)"
+"BATIMENT0000000239666303" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603096 / 473149, 157 m²)"
+"BATIMENT0000000239666314" = "sous le modèle sainte_adresse_immeubles (30 % de l'emprise ; 603434 / 473036, 22 m²)"
+"BATIMENT0000000239666319" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603436 / 473042, 138 m²)"
+"BATIMENT0000000239666321" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603417 / 473022, 179 m²)"
+"BATIMENT0000000239666417" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602994 / 473266, 203 m²)"
+"BATIMENT0000000239666419" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603008 / 473249, 198 m²)"
+"BATIMENT0000000239666422" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602981 / 473281, 173 m²)"
+"BATIMENT0000000239666424" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603024 / 473232, 308 m²)"
+"BATIMENT0000000239666430" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603071 / 473202, 922 m²)"
+"BATIMENT0000000239666545" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 603192 / 473023, 164 m²)"
+"BATIMENT0000000239666546" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 603185 / 473032, 183 m²)"
+"BATIMENT0000000239666547" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603198 / 473013, 134 m²)"
+"BATIMENT0000000239666552" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603204 / 473004, 125 m²)"
+"BATIMENT0000000239666860" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603848 / 473502, 194 m²)"
+"BATIMENT0000000239666889" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603725 / 473501, 224 m²)"
+"BATIMENT0000000239666925" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 603862 / 473471, 250 m²)"
+"BATIMENT0000000239666935" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603224 / 473349, 754 m²)"
+"BATIMENT0000000239667042" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603549 / 473445, 294 m²)"
+"BATIMENT0000000239667201" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603668 / 473176, 5 m²)"
+"BATIMENT0000000239667202" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603671 / 473183, 207 m²)"
+"BATIMENT0000000239667277" = "sous le modèle sainte_adresse_immeubles (85 % de l'emprise ; 603556 / 473062, 131 m²)"
+"BATIMENT0000000239667331" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603564 / 473097, 160 m²)"
+"BATIMENT0000000239667335" = "sous le modèle sainte_adresse_immeubles (35 % de l'emprise ; 603556 / 473104, 14 m²)"
+"BATIMENT0000000239667500" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603777 / 473217, 388 m²)"
+"BATIMENT0000000239667502" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 603767 / 473220, 4 m²)"
+"BATIMENT0000000239667506" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 603522 / 473226, 135 m²)"
+"BATIMENT0000000239667507" = "sous le modèle sainte_adresse_immeubles (46 % de l'emprise ; 603521 / 473221, 4 m²)"
+"BATIMENT0000000239667508" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 603710 / 473248, 157 m²)"
+"BATIMENT0000000239667520" = "sous le modèle sainte_adresse_immeubles (85 % de l'emprise ; 603603 / 473252, 187 m²)"
+"BATIMENT0000000239667607" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603248 / 473154, 134 m²)"
+"BATIMENT0000000239667613" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 603218 / 473166, 259 m²)"
+"BATIMENT0000000239667614" = "sous le modèle sainte_adresse_immeubles (39 % de l'emprise ; 603211 / 473172, 22 m²)"
+"BATIMENT0000000239667619" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 603327 / 473134, 160 m²)"
+"BATIMENT0000000239667652" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603148 / 473103, 321 m²)"
+"BATIMENT0000000239667671" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603265 / 473071, 264 m²)"
+"BATIMENT0000000239667690" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 603346 / 473028, 149 m²)"
+"BATIMENT0000000239667708" = "sous le modèle sainte_adresse_immeubles (23 % de l'emprise ; 603337 / 473034, 14 m²)"
+"BATIMENT0000000239667718" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603204 / 473109, 214 m²)"
+"BATIMENT0000000239667732" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 603236 / 473128, 170 m²)"
+"BATIMENT0000000239667733" = "sous le modèle sainte_adresse_immeubles (24 % de l'emprise ; 603223 / 473124, 25 m²)"
+"BATIMENT0000000239667740" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 603260 / 473194, 145 m²)"
+"BATIMENT0000000239667820" = "sous le modèle sainte_adresse_immeubles (54 % de l'emprise ; 603270 / 473133, 3 m²)"
+"BATIMENT0000000239667822" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603276 / 473133, 157 m²)"
+"BATIMENT0000000239667823" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603290 / 473131, 147 m²)"
+"BATIMENT0000000239667824" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603298 / 473119, 162 m²)"
+"BATIMENT0000000239667831" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603327 / 473101, 121 m²)"
+"BATIMENT0000000239667842" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603322 / 473098, 4 m²)"
+"BATIMENT0000000239667843" = "sous le modèle sainte_adresse_immeubles (71 % de l'emprise ; 603321 / 473095, 4 m²)"
+"BATIMENT0000000239667900" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 603166 / 473184, 121 m²)"
+"BATIMENT0000000239667927" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603392 / 473114, 121 m²)"
+"BATIMENT0000000239667928" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603382 / 473120, 122 m²)"
+"BATIMENT0000000239667930" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603164 / 473139, 246 m²)"
+"BATIMENT0000000239668016" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603667 / 473262, 348 m²)"
+"BATIMENT0000000239668017" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603581 / 473297, 4 m²)"
+"BATIMENT0000000239668018" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603594 / 473303, 593 m²)"
+"BATIMENT0000000239668019" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603593 / 473315, 4 m²)"
+"BATIMENT0000000239668020" = "sous le modèle sainte_adresse_immeubles (88 % de l'emprise ; 603575 / 473279, 149 m²)"
+"BATIMENT0000000239668021" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603561 / 473253, 618 m²)"
+"BATIMENT0000000239668040" = "sous le modèle sainte_adresse_immeubles (23 % de l'emprise ; 603250 / 473265, 10 m²)"
+"BATIMENT0000000239668041" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 603252 / 473270, 228 m²)"
+"BATIMENT0000000239668045" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 603279 / 473261, 220 m²)"
+"BATIMENT0000000239668047" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 603230 / 473275, 123 m²)"
+"BATIMENT0000000239668048" = "sous le modèle sainte_adresse_immeubles (21 % de l'emprise ; 603223 / 473271, 13 m²)"
+"BATIMENT0000000239668057" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 603668 / 473310, 155 m²)"
+"BATIMENT0000000239668065" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603716 / 473293, 8 m²)"
+"BATIMENT0000000239668066" = "sous le modèle sainte_adresse_immeubles (81 % de l'emprise ; 603722 / 473311, 305 m²)"
+"BATIMENT0000000239668067" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 603721 / 473278, 577 m²)"
+"BATIMENT0000000239668068" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 603715 / 473311, 39 m²)"
+"BATIMENT0000000239668071" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603773 / 473277, 394 m²)"
+"BATIMENT0000000239668074" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 603762 / 473281, 4 m²)"
+"BATIMENT0000000239668077" = "sous le modèle sainte_adresse_immeubles (83 % de l'emprise ; 603558 / 473298, 166 m²)"
+"BATIMENT0000000239668092" = "sous le modèle sainte_adresse_immeubles (24 % de l'emprise ; 603575 / 473320, 35 m²)"
+"BATIMENT0000000239668093" = "sous le modèle sainte_adresse_immeubles (76 % de l'emprise ; 603586 / 473331, 157 m²)"
+"BATIMENT0000000239668107" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603043 / 473291, 568 m²)"
+"BATIMENT0000000239668110" = "sous le modèle sainte_adresse_immeubles (78 % de l'emprise ; 603807 / 473318, 308 m²)"
+"BATIMENT0000000239668263" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 603715 / 473067, 333 m²)"
+"BATIMENT0000000239668264" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 603701 / 473065, 5 m²)"
+"BATIMENT0000000239668266" = "sous le modèle sainte_adresse_immeubles (88 % de l'emprise ; 603688 / 473076, 158 m²)"
+"BATIMENT0000000239668281" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 603782 / 473073, 123 m²)"
+"BATIMENT0000000239668284" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 603806 / 473076, 123 m²)"
+"BATIMENT0000000239668303" = "sous le modèle sainte_adresse_immeubles (83 % de l'emprise ; 603814 / 473021, 205 m²)"
+"BATIMENT0000000239668325" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603803 / 473167, 191 m²)"
+"BATIMENT0000000239668328" = "sous le modèle sainte_adresse_immeubles (83 % de l'emprise ; 603815 / 473166, 198 m²)"
+"BATIMENT0000000239668332" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 603837 / 473076, 206 m²)"
+"BATIMENT0000000239668333" = "sous le modèle sainte_adresse_immeubles (57 % de l'emprise ; 603840 / 473070, 7 m²)"
+"BATIMENT0000000239668576" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603314 / 473293, 451 m²)"
+"BATIMENT0000000239668577" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603272 / 473296, 517 m²)"
+"BATIMENT0000000239686664" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603028 / 473995, 322 m²)"
+"BATIMENT0000000239686721" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603006 / 474087, 422 m²)"
+"BATIMENT0000000239688831" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602976 / 474158, 417 m²)"
+"BATIMENT0000000239688833" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603021 / 474183, 421 m²)"
+"BATIMENT0000000239689037" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602992 / 474034, 315 m²)"
+"BATIMENT0000000239689107" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603048 / 474051, 318 m²)"
+"BATIMENT0000000239689113" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603133 / 474067, 322 m²)"
+"BATIMENT0000000240300527" = "sous le modèle sainte_adresse_immeubles (20 % de l'emprise ; 601872 / 473820, 25 m²)"
+"BATIMENT0000000240300528" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 601867 / 473814, 153 m²)"
+"BATIMENT0000000240300533" = "sous le modèle sainte_adresse_immeubles (76 % de l'emprise ; 601812 / 473793, 154 m²)"
+"BATIMENT0000000240300537" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 601861 / 473783, 252 m²)"
+"BATIMENT0000000240300553" = "sous le modèle sainte_adresse_immeubles (66 % de l'emprise ; 601767 / 473822, 15 m²)"
+"BATIMENT0000000240300554" = "sous le modèle sainte_adresse_immeubles (85 % de l'emprise ; 601757 / 473822, 247 m²)"
+"BATIMENT0000000240300596" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 601877 / 473884, 127 m²)"
+"BATIMENT0000000240300600" = "sous le modèle sainte_adresse_immeubles (75 % de l'emprise ; 601842 / 473901, 143 m²)"
+"BATIMENT0000000240300602" = "sous le modèle sainte_adresse_immeubles (81 % de l'emprise ; 601856 / 473893, 146 m²)"
+"BATIMENT0000000240300603" = "sous le modèle sainte_adresse_immeubles (78 % de l'emprise ; 601839 / 473858, 159 m²)"
+"BATIMENT0000000240300647" = "sous le modèle sainte_adresse_immeubles (77 % de l'emprise ; 601713 / 473884, 145 m²)"
+"BATIMENT0000000240300651" = "sous le modèle sainte_adresse_immeubles (77 % de l'emprise ; 601711 / 473845, 161 m²)"
+"BATIMENT0000000240300664" = "sous le modèle sainte_adresse_immeubles (78 % de l'emprise ; 601736 / 473899, 122 m²)"
+"BATIMENT0000000240300666" = "sous le modèle semaphore_heve (82 % de l'emprise ; 601696 / 474162, 41 m²)"
+"BATIMENT0000000240300667" = "sous le modèle semaphore_heve (38 % de l'emprise ; 601695 / 474169, 14 m²)"
+"BATIMENT0000000240300668" = "sous le modèle sainte_adresse_immeubles (80 % de l'emprise ; 601741 / 473869, 128 m²)"
+"BATIMENT0000000240300684" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 601729 / 473943, 159 m²)"
+"BATIMENT0000000240300692" = "sous le modèle sainte_adresse_immeubles (79 % de l'emprise ; 601757 / 473862, 175 m²)"
+"BATIMENT0000000240300985" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602606 / 473667, 171 m²)"
+"BATIMENT0000000240300991" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602618 / 473663, 131 m²)"
+"BATIMENT0000000240300995" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602399 / 473552, 806 m²)"
+"BATIMENT0000000240301010" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602258 / 473599, 788 m²)"
+"BATIMENT0000000240301015" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 601985 / 473728, 128 m²)"
+"BATIMENT0000000240301062" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602564 / 473607, 294 m²)"
+"BATIMENT0000000240301075" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 602045 / 473744, 154 m²)"
+"BATIMENT0000000240301197" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602752 / 473433, 244 m²)"
+"BATIMENT0000000240301226" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 602792 / 473423, 173 m²)"
+"BATIMENT0000000240301229" = "sous le modèle sainte_adresse_immeubles (22 % de l'emprise ; 602798 / 473418, 2 m²)"
+"BATIMENT0000000240301237" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 602534 / 473654, 172 m²)"
+"BATIMENT0000000240301244" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602640 / 473638, 141 m²)"
+"BATIMENT0000000240301272" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 602479 / 473638, 169 m²)"
+"BATIMENT0000000240301277" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602524 / 473608, 183 m²)"
+"BATIMENT0000000240301278" = "sous le modèle sainte_adresse_immeubles (32 % de l'emprise ; 602528 / 473610, 10 m²)"
+"BATIMENT0000000240301286" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 602462 / 473644, 140 m²)"
+"BATIMENT0000000240301320" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602323 / 473576, 800 m²)"
+"BATIMENT0000000240301327" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 602573 / 473584, 276 m²)"
+"BATIMENT0000000240301333" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602541 / 473597, 131 m²)"
+"BATIMENT0000000240301340" = "sous le modèle palais_des_regates (100 % de l'emprise ; 602487 / 473528, 497 m²)"
+"BATIMENT0000000240301365" = "sous le modèle notre_dame_des_flots (83 % de l'emprise ; 602522 / 473732, 127 m²)"
+"BATIMENT0000000240301366" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 602016 / 473785, 137 m²)"
+"BATIMENT0000000240301379" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602452 / 473679, 591 m²)"
+"BATIMENT0000000240301380" = "sous le modèle immeuble_dufayel (99 % de l'emprise ; 602418 / 473697, 588 m²)"
+"BATIMENT0000000240301381" = "sous le modèle immeuble_dufayel (100 % de l'emprise ; 602384 / 473714, 589 m²)"
+"BATIMENT0000000240301395" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602147 / 473780, 231 m²)"
+"BATIMENT0000000240301404" = "sous le modèle eglise_sainte_adresse (85 % de l'emprise ; 602740 / 473866, 873 m²)"
+"BATIMENT0000000240301411" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602221 / 473798, 245 m²)"
+"BATIMENT0000000240301415" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 602075 / 473808, 165 m²)"
+"BATIMENT0000000240301429" = "sous le modèle sainte_adresse_immeubles (64 % de l'emprise ; 601964 / 473773, 3 m²)"
+"BATIMENT0000000240301430" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 601963 / 473777, 142 m²)"
+"BATIMENT0000000240301434" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602045 / 473814, 266 m²)"
+"BATIMENT0000000240301435" = "sous le modèle sainte_adresse_immeubles (39 % de l'emprise ; 601949 / 473744, 43 m²)"
+"BATIMENT0000000240301436" = "sous le modèle sainte_adresse_immeubles (79 % de l'emprise ; 601947 / 473750, 128 m²)"
+"BATIMENT0000000240301457" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602665 / 473539, 169 m²)"
+"BATIMENT0000000240301459" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602652 / 473542, 249 m²)"
+"BATIMENT0000000240301460" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602641 / 473548, 120 m²)"
+"BATIMENT0000000240301465" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602593 / 473625, 613 m²)"
+"BATIMENT0000000240301466" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602633 / 473618, 717 m²)"
+"BATIMENT0000000240301468" = "sous le modèle sainte_adresse_immeubles (29 % de l'emprise ; 602660 / 473615, 3 m²)"
+"BATIMENT0000000240301483" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602740 / 473604, 273 m²)"
+"BATIMENT0000000240301487" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602660 / 473580, 188 m²)"
+"BATIMENT0000000240301488" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602618 / 473564, 163 m²)"
+"BATIMENT0000000240301490" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 602615 / 473593, 137 m²)"
+"BATIMENT0000000240301498" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602762 / 473484, 132 m²)"
+"BATIMENT0000000240301500" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 602745 / 473497, 138 m²)"
+"BATIMENT0000000240301510" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 602730 / 473532, 185 m²)"
+"BATIMENT0000000240301521" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602675 / 473497, 122 m²)"
+"BATIMENT0000000240301547" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 602718 / 473456, 210 m²)"
+"BATIMENT0000000240301585" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602846 / 473444, 161 m²)"
+"BATIMENT0000000240301611" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602894 / 473499, 125 m²)"
+"BATIMENT0000000240301613" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602806 / 473507, 710 m²)"
+"BATIMENT0000000240301623" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602896 / 473476, 214 m²)"
+"BATIMENT0000000240301692" = "sous le modèle pain_de_sucre (100 % de l'emprise ; 602582 / 473664, 20 m²)"
+"BATIMENT0000000240301742" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 602109 / 473670, 530 m²)"
+"BATIMENT0000000240301746" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602913 / 473479, 208 m²)"
+"BATIMENT0000000240301748" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602929 / 473476, 262 m²)"
+"BATIMENT0000000240301752" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603072 / 473592, 208 m²)"
+"BATIMENT0000000240301753" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 603067 / 473604, 220 m²)"
+"BATIMENT0000000240301769" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603101 / 473544, 172 m²)"
+"BATIMENT0000000240301770" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 603066 / 473502, 130 m²)"
+"BATIMENT0000000240301775" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 603119 / 473472, 187 m²)"
+"BATIMENT0000000240301777" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603048 / 473472, 195 m²)"
+"BATIMENT0000000240301781" = "sous le modèle sainte_adresse_immeubles (54 % de l'emprise ; 603119 / 473429, 8 m²)"
+"BATIMENT0000000240301782" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 603121 / 473437, 191 m²)"
+"BATIMENT0000000240301783" = "sous le modèle sainte_adresse_immeubles (43 % de l'emprise ; 603115 / 473442, 9 m²)"
+"BATIMENT0000000240301787" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 603067 / 473337, 135 m²)"
+"BATIMENT0000000240301789" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603078 / 473412, 1082 m²)"
+"BATIMENT0000000240301798" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603055 / 473382, 163 m²)"
+"BATIMENT0000000240301808" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603032 / 473633, 128 m²)"
+"BATIMENT0000000240301810" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602983 / 473639, 158 m²)"
+"BATIMENT0000000240301815" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602974 / 473594, 128 m²)"
+"BATIMENT0000000240301819" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603011 / 473715, 1061 m²)"
+"BATIMENT0000000240301840" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602952 / 473542, 218 m²)"
+"BATIMENT0000000240301846" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 603019 / 473498, 185 m²)"
+"BATIMENT0000000240301904" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602930 / 473557, 207 m²)"
+"BATIMENT0000000240301907" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602983 / 473535, 244 m²)"
+"BATIMENT0000000240301926" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602996 / 473475, 179 m²)"
+"BATIMENT0000000240301928" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602999 / 473494, 184 m²)"
+"BATIMENT0000000240301929" = "sous le modèle sainte_adresse_immeubles (24 % de l'emprise ; 603000 / 473486, 6 m²)"
+"BATIMENT0000000240301943" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602985 / 473357, 123 m²)"
+"BATIMENT0000000240301948" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602971 / 473348, 144 m²)"
+"BATIMENT0000000240301953" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 603013 / 473377, 124 m²)"
+"BATIMENT0000000240301974" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602981 / 473794, 123 m²)"
+"BATIMENT0000000240302012" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603054 / 473408, 215 m²)"
+"BATIMENT0000000240302014" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603110 / 473506, 235 m²)"
+"BATIMENT0000000240302016" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603041 / 473599, 237 m²)"
+"BATIMENT0000000240302358" = "sous le modèle sainte_adresse_immeubles (66 % de l'emprise ; 601882 / 473879, 8 m²)"
+"BATIMENT0000000240302414" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602217 / 473958, 319 m²)"
+"BATIMENT0000000240302451" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 602123 / 474006, 399 m²)"
+"BATIMENT0000000240302483" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 602203 / 474017, 422 m²)"
+"BATIMENT0000000240302570" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 602131 / 473960, 123 m²)"
+"BATIMENT0000000240302600" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602032 / 474085, 279 m²)"
+"BATIMENT0000000240302602" = "sous le modèle sainte_adresse_immeubles (83 % de l'emprise ; 602020 / 474101, 277 m²)"
+"BATIMENT0000000240302604" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602026 / 474105, 8 m²)"
+"BATIMENT0000000240302605" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602029 / 474099, 6 m²)"
+"BATIMENT0000000240302606" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 602023 / 474111, 7 m²)"
+"BATIMENT0000000240302608" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602033 / 474095, 6 m²)"
+"BATIMENT0000000240302609" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602037 / 474090, 8 m²)"
+"BATIMENT0000000240302610" = "sous le modèle sainte_adresse_immeubles (81 % de l'emprise ; 602042 / 474086, 7 m²)"
+"BATIMENT0000000240302614" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 602053 / 474060, 277 m²)"
+"BATIMENT0000000240302616" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602073 / 474059, 278 m²)"
+"BATIMENT0000000240302620" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602055 / 474067, 9 m²)"
+"BATIMENT0000000240302621" = "sous le modèle sainte_adresse_immeubles (64 % de l'emprise ; 602061 / 474066, 6 m²)"
+"BATIMENT0000000240302622" = "sous le modèle sainte_adresse_immeubles (63 % de l'emprise ; 602048 / 474070, 7 m²)"
+"BATIMENT0000000240302754" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602133 / 473875, 306 m²)"
+"BATIMENT0000000240302760" = "sous le modèle sainte_adresse_immeubles (85 % de l'emprise ; 602063 / 473911, 133 m²)"
+"BATIMENT0000000240303455" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 602019 / 473984, 153 m²)"
+"BATIMENT0000000240303467" = "sous le modèle sainte_adresse_immeubles (85 % de l'emprise ; 601932 / 473863, 183 m²)"
+"BATIMENT0000000240303468" = "sous le modèle sainte_adresse_immeubles (48 % de l'emprise ; 601937 / 473856, 12 m²)"
+"BATIMENT0000000240303469" = "sous le modèle sainte_adresse_immeubles (53 % de l'emprise ; 601942 / 473861, 17 m²)"
+"BATIMENT0000000240303480" = "sous le modèle sainte_adresse_immeubles (81 % de l'emprise ; 601946 / 473957, 132 m²)"
+"BATIMENT0000000240303929" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602869 / 474117, 496 m²)"
+"BATIMENT0000000240303933" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602847 / 474160, 483 m²)"
+"BATIMENT0000000240303981" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602889 / 474030, 827 m²)"
+"BATIMENT0000000240304402" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602893 / 473929, 1330 m²)"
+"BATIMENT0000000240304406" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602844 / 474006, 739 m²)"
+"BATIMENT0000000240305245" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602927 / 473951, 989 m²)"
+"BATIMENT0000000323845665" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 602186 / 473822, 469 m²)"
+"BATIMENT0000000323845676" = "sous le modèle sainte_adresse_immeubles (83 % de l'emprise ; 601655 / 473980, 323 m²)"
+"BATIMENT0000002329002103" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 602043 / 473920, 136 m²)"
+"BATIMENT0000002329002187" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 602125 / 474066, 354 m²)"
+"BATIMENT0000002329002188" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602133 / 474063, 8 m²)"
+"BATIMENT0000002329002189" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602146 / 474054, 257 m²)"
+"BATIMENT0000002329002190" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 602158 / 473983, 142 m²)"
+"BATIMENT0000002329002192" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 602192 / 473977, 409 m²)"
+"BATIMENT0000002336032791" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603124 / 473317, 520 m²)"
+"BATIMENT0000002336032793" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603094 / 473321, 454 m²)"
+"BATIMENT0000002336032821" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602904 / 473410, 500 m²)"
+"BATIMENT0000002488745605" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603116 / 473358, 1731 m²)"
+"BATIMENT0000002501501800" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602191 / 473833, 478 m²)"
+"BATIMENT0000002501501847" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602210 / 474002, 163 m²)"
+"RESERVOI0000000240304714" = "sous le modèle chateau_eau_113_sainte_adresse (100 % de l'emprise ; 602307 / 474481, 43 m²)"
+"RESERVOI0000002000470855" = "sous le modèle chateau_eau_sainte_adresse (92 % de l'emprise ; 603115 / 474263, 260 m²)"
 
 # Hauteurs mesurées à la place de celles de la BD TOPO ; clé : identifiant de la BD TOPO (cleabs) ; `egout` et
 # `faitage` en mètres au-dessus du niveau moyen, `source` : la mesure. L'objet est marqué `ecart`, son motif garde

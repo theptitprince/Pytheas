@@ -2750,6 +2750,11 @@ references = [
 "FR000002580300001" = "amer visible de la zone : église Saint-Vincent-de-Paul"
 "FR000002653300001" = "amer visible de la zone : poste central de commande de l'écluse François Ier"
 "FR000029955900003" = "station de signaux du poste central de commande (FR000002653300001), son esclave"
+# Modèles faits de zéro de la ligne d'horizon du Havre ([[terre.ajouts]]), hors des deux patchs, à 42 à 62 m de celui-ci
+# et à 511 à 994 m de celui du pilote : à ce maître seul (clé : le nom du modèle, cité dans SORIND).
+"horizon_360_le_havre" = "amer de la ligne d'horizon du Havre : tour Horizon 360°, 42 m au Nord du contour"
+"cma_cgm_le_havre" = "amer de la ligne d'horizon du Havre : siège CMA CGM, 46 m au Nord du contour"
+"docks_vauban" = "amer de la ligne d'horizon du Havre : Docks Vauban, 62 m au Nord du contour"
 
 # Par amer du SHOM, ce que la fiche ajoute (clés : tête de [terre] de le_havre.toml).
 [terre.amers."FR000002653100001"]   # tour radar du bassin Théophile Ducrocq, sans hauteur ni structure au SHOM
@@ -2840,6 +2845,118 @@ rayon = 30.0   # ESTIME : à vérifier sur le sommet lu (fiche : 32,68 m NM au v
 attributs = { CONVIS = 2 }
 motif = "demande d'ETDEL du 17/11/2026 : amer de la vigie, modèle fait de zéro validé sur planche, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour les immeubles Perret et le MuMa"
 
+# Ligne d'horizon du Havre (huit modèles faits de zéro le 18/11/2026 par outils/monde_3d/banque_remarquables_neufs.py,
+# banque/remarquables/<nom>.glb et sa fiche <nom>.json ; journal monde_modeles_horizon) : sept à ce maître, la
+# cathédrale à celui du pilote. Pour chacun : nom, `objet` de la fiche ; position, son origine (centroïde de l'emprise
+# principale de la BD TOPO, au sol, recalculé le 18/11/2026 à 0,02 m près ; Haropa : de la lame et du corps sans l'aile) ; cap, `cap.x3d_cap_vrai_deg` (normale sortante de la façade principale) ; date,
+# la production du modèle, la fiche n'en portant pas ; aucune fenêtre de [sources].amers ne les couvre (`relief`).
+# Sommet : plus haute maille du MNS LiDAR HD à 1 m de la zone à moins de `rayon` (relevé du 18/11/2026, de 10 à 300 m,
+# et dans l'emprise des toits du modèle posée), sauf Docks Vauban et terminal croisières, où un cercle prend un voisin
+# (bâtiment de 24 m au bord Est des docks ; grues à 60 m et plus du terminal) avant le faîte : `sommet` de la fiche du
+# modèle. Leurs bâtiments de la BD TOPO sortent des deux maîtres ([terre.bati.exclus]).
+# Siège d'Haropa : sommet 43,76 m NM à 20 m et au-delà jusqu'à 300 m (fiche : 43,64, édicule) ; 41,86 hors de son
+# emprise à moins de 60 m.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Siège d'Haropa Port au Havre"
+modele = "haropa_le_havre"
+position = "de la fiche du modèle (centroïde de la lame et du corps de la BD TOPO, BATIMENT0000000241150334, -315 et -305, sans l'aile -333)"
+date = "2026-11-18"
+cap = 160.3
+relief = true
+rayon = 20.0   # ESTIME : sommet de la lame (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+# Cloche des Dockers : sommet 32,36 m NM de 10 à 300 m (fiche : 32,24, pointe) ; 21,49 hors de son emprise à 120 m.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Cloche des Dockers"
+modele = "cloche_des_dockers"
+position = "de la fiche du modèle (centroïde de l'emprise de la BD TOPO, BATIMENT0000000338716802)"
+date = "2026-11-18"
+cap = 24.4
+relief = true
+rayon = 10.0   # ESTIME : la pointe est à 1 m de l'origine (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+# Usine Siemens Gamesa : sommet 25,86 m NM jusqu'à 100 m, 34,62 de 120 à 300 m, sur la rive haute du modèle (plus haute
+# maille du MNS dans l'emprise des toits, 34,57, à 128 m de l'origine ; 24,64 hors d'elle à moins de 120 m) ; fiche
+# du modèle : 34,20 (rive haute à plat, ESTIME).
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Usine Siemens Gamesa du Havre"
+modele = "siemens_gamesa_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002275765093)"
+date = "2026-11-18"
+cap = 190.6
+relief = true
+rayon = 120.0   # ESTIME : la rive haute est à 120 à 130 m de l'origine (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+# Terminal croisières : le MNS ne donne que 14,94 m NM à moins de 50 m (hangar), puis 25,86 à 60 m et 56,48 à 100 m
+# (grues et navires du quai) ; plus haute maille dans l'emprise des toits du modèle : 20,85, le mât de 21,5 m que la
+# fiche écarte. Sommet de la fiche du modèle : lanterneaux, 90e centile du MNS sur leur faîtage.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Terminal croisières du Havre, pointe de Floride"
+modele = "terminal_croisieres_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241150306)"
+date = "2026-11-18"
+cap = 198.1
+relief = true
+rayon = 50.0   # ESTIME : ce que le MNS donne avant les grues, cité dans le motif
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+[terre.ajouts.sommet]
+pied = 5.17
+structure = 10.99
+source = "fiche du modèle terminal_croisieres_le_havre : pied 5,17 m NM (médiane du MNT LiDAR HD sous l'emprise) et faîtage des lanterneaux 16,16 m NM (90e centile du MNS LiDAR HD)"
+recoupement = "MNS au sommet du modèle : 16,48 m NM (fiche)"
+# Hors des deux patchs, admis ([terre.hors_patch]).
+# Tour Horizon 360° : sommet 59,01 m NM de 20 à 300 m (fiche : 58,96, édicule) ; 30,94 hors de son emprise à 120 m.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Tour Horizon 360°"
+modele = "horizon_360_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise de la BD TOPO, BATIMENT0000002336032831)"
+date = "2026-11-18"
+cap = 181.2
+relief = true
+rayon = 20.0   # ESTIME : édicule de la tour (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4, 42 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+# Siège CMA CGM : sommet 30,83 m NM de 30 à 100 m (fiche : 30,80, édicule) ; 38,07 à 120 m, hors de lui.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Siège CMA CGM du Havre"
+modele = "cma_cgm_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise de la BD TOPO, BATIMENT0000000064079350)"
+date = "2026-11-18"
+cap = 182.5
+relief = true
+rayon = 30.0   # ESTIME : édicule (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4, 46 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+# Docks Vauban : le MNS donne 20,48 m NM à moins de 50 m, 24,45 à 80 m, au bâtiment voisin de 24 m du bord Est (fiche du
+# modèle : sommet jugé contre lui) ; sommet de la fiche : faîte le plus haut des trois pavillons, médiane du MNS sur sa
+# bande de 1 m.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Docks Vauban"
+modele = "docks_vauban"
+position = "de la fiche du modèle (centroïde de l'emprise de la BD TOPO, BATIMENT0000000241138347)"
+date = "2026-11-18"
+cap = 159.0
+relief = true
+rayon = 50.0   # ESTIME : ce que le MNS donne avant le bâtiment voisin, cité dans le motif
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4, 62 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+[terre.ajouts.sommet]
+pied = 4.44
+structure = 19.48
+source = "fiche du modèle docks_vauban : pied 4,44 m NM (médiane du MNT LiDAR HD sous l'emprise) et faîte 23,92 m NM (médiane du MNS LiDAR HD sur la bande du faîte)"
+recoupement = "MNS à 80 m : 24,45 m NM, bâtiment voisin de 24 m au bord Est"
+
 # Modèles positionnés du rectangle qui ne sont le modèle d'aucun objet de ce maître, et pourquoi.
 [terre.non_repris]
 catene_de_containers = "dans le patch de le_havre : modèle d'un objet de son maître"
@@ -2856,6 +2973,7 @@ saint_joseph_le_havre = "dans le patch de le_havre : modèle d'un objet de son m
 vigie_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître"
 poste_de_tete_port_2000 = "décor (ETDEL, LISTE_AMERS.md § 4 : « de la déco juste ») : place supposée par sa fiche, le MNS LiDAR HD à 1 m ne voit rien de plus de 2 m à 15 m de son point ; étape 10"
 muma_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître (amer du maître du Havre depuis son édition 4)"
+cathedrale_notre_dame_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître (ligne d'horizon, 18/11/2026)"
 
 # Port. Grue : OSM man_made=crane, seul nœud du patch. Ponts : aucune voie d'OSM (man_made=bridge) sur l'eau du patch ;
 # la BD TOPO y porte deux tronçons de route hors sol, sur le sas Quinette de Rochemont, entrés à leur tronçon élargi de
@@ -2974,6 +3092,7 @@ darse = [604500, 467800, 610000, 469800, 1.2]     # CIM, Port 2000
 "BATIMENT0000000241150247" = "annexe des silos : déjà dans le modèle silos_le_havre"
 "BATIMENT0000002000407621" = "École nationale supérieure maritime (PDM-BUISGL-15518) : déjà dans le modèle ensm_le_havre"
 "BATIMENT0000000241150462" = "PDM-BUISGL-10477 (7,4 m²) : faîtage à 3,90 m NM sous le sol du monde de l'édition 4 (4,35 m NM sur le quai, sous la dalle du terrain 3D, generer.sol), non construit ; la règle de l'outil (MNT maître aux nœuds, au plus bas le long des murs) le garde, le MNT neuf de 5 m ayant des mailles d'eau (−6,89 m) sur son flanc ; décision de l'agent du maître du 18/11/2026"
+"BATIMENT0000000241156168" = "PDM-BUISGL-12658 (26,5 m², hauteur prise au MNS) : faîtage à 3,63 m NM sous le sol du monde de l'édition 4 (MNT maître à 3,68 m NM au point, mesure de outils/monde_3d/monde.py du 19/11/2026), non construit ; la règle de l'outil (le plus bas du terrain le long des murs) le garde ; même motif que PDM-BUISGL-10477 ; décision de l'agent du maître du 19/11/2026"
 # MuMa et immeubles Perret du front de mer ouest : leurs bâtiments de la BD TOPO sont aussi au maître du Havre, qui les exclut pour le modèle.
 "BATIMENT0000000239663944" = "aile basse du MuMa (PDM-BUISGL-0163) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
 "BATIMENT0000000239663953" = "sculpture « Le Signal » du MuMa (PDM-BUISGL-0169) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
@@ -2981,6 +3100,24 @@ darse = [604500, 467800, 610000, 469800, 1.2]     # CIM, Port 2000
 "BATIMENT0000000239668594" = "emprise principale du MuMa (PDM-BUISGL-2147) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
 "BATIMENT0000000239665176" = "immeuble du front de mer ouest (PDM-BUISGL-1201) : déjà dans le modèle perret_front_ouest, exclu de même au maître du Havre"
 "BATIMENT0000000239665177" = "immeuble du front de mer ouest (PDM-BUISGL-1202) : déjà dans le modèle perret_front_ouest, exclu de même au maître du Havre"
+# Ligne d'horizon du Havre (18/11/2026) : `bdtopo_remplaces` de la fiche de chaque modèle, sortis aussi du maître du
+# Havre quand ils y sont (tous sauf ceux de Siemens Gamesa, hors de son rectangle). Emprise des toits de chaque modèle
+# posée (triangles à plus de 1 m, sans la boîte de collision) : ces bâtiments couverts de 43 à 100 %, et un seul autre
+# à 1 % (BATIMENT0000002501505704, sous Siemens Gamesa, gardé).
+"BATIMENT0000000241150305" = "siège d'Haropa (PDM-BUISGL-10421) : déjà dans le modèle haropa_le_havre"
+"BATIMENT0000000241150315" = "siège d'Haropa (PDM-BUISGL-10429) : déjà dans le modèle haropa_le_havre"
+"BATIMENT0000000241150333" = "aile du siège d'Haropa (PDM-BUISGL-10438) : déjà dans le modèle haropa_le_havre"
+"BATIMENT0000000241150334" = "lame du siège d'Haropa (PDM-BUISGL-10439) : déjà dans le modèle haropa_le_havre"
+"BATIMENT0000000338716802" = "Cloche des Dockers (PDM-BUISGL-15498) : déjà dans le modèle cloche_des_dockers"
+"BATIMENT0000002275765092" = "halle Ouest de Siemens Gamesa (PDM-BUISGL-15638) : déjà dans le modèle siemens_gamesa_le_havre"
+"BATIMENT0000002275765093" = "halle de Siemens Gamesa (PDM-BUISGL-15639) : déjà dans le modèle siemens_gamesa_le_havre"
+"BATIMENT0000000241150306" = "grand hangar du terminal croisières (PDM-BUISGL-10422) : déjà dans le modèle terminal_croisieres_le_havre"
+"BATIMENT0000000241150318" = "petit hangar du terminal croisières (PDM-BUISGL-10430) : déjà dans le modèle terminal_croisieres_le_havre"
+"BATIMENT0000002336032831" = "tour Horizon 360° (PDM-BUISGL-15677) : déjà dans le modèle horizon_360_le_havre"
+"BATIMENT0000000064079350" = "siège CMA CGM (PDM-BUISGL-0015) : déjà dans le modèle cma_cgm_le_havre"
+"BATIMENT0000000241138347" = "Docks Vauban (PDM-BUISGL-9123) : déjà dans le modèle docks_vauban"
+"BATIMENT0000000239669060" = "tour de la cathédrale Notre-Dame (PDM-BUISGL-2595) : déjà dans le modèle cathedrale_notre_dame_le_havre, objet du maître du Havre"
+"BATIMENT0000000239669061" = "nef de la cathédrale Notre-Dame (PDM-BUISGL-2596) : déjà dans le modèle cathedrale_notre_dame_le_havre, objet du maître du Havre"
 
 # Hauteurs mesurées à la place de celles de la BD TOPO (règle des deux MNS, le_havre.toml [terre.bati.hauteurs]).
 # Les quatorze du pilote (mesures du 13/11/2026, LiDAR HD à 1 m et MNS à 2 m), mêmes bâtiments.

@@ -68,7 +68,8 @@ DOSSIER = BANQUE / "remarquables"
 # ESTIME : classe radar (§ 7.9.4) par famille de l'inventaire, d'après la matière dominante que disent les fiches des
 # modèles du Havre (tours, silos et fûts de béton, églises et immeubles, conteneurs d'acier de la catène).
 RADAR = {"eglise": "bati", "bati": "bati", "bati_agrege": "bati", "tour_mat": "beton", "industrie": "beton", "phare_feu": "beton",
-         "monument": "metal", "pont": "metal"}   # pont : ESTIME, câbles et tablier d'acier (Normandie, Tancarville)
+         "monument": "metal", "pont": "metal",   # pont : ESTIME, câbles et tablier d'acier (Normandie, Tancarville)
+         "chateau_eau": "beton"}   # château d'eau : ESTIME, cuve et fût de béton (Sainte-Adresse, urbanisme du 18/11/2026)
 S57 = ("OBJNAM", "CATLMK", "FUNCTN", "COLOUR", "COLPAT", "CATSIL")   # attributs qu'un remarquable représente
 # Images réduites, {modèle: {image: (largeur, hauteur)}}. Décision d'ETDEL du 12/11/2026 : l'inscription du fût de la
 # vigie est gardée, son image de 1020 × 2044 (11,1 Mo en mémoire vidéo) est réduite à 128 × 256 (0,17 Mo) ; aucune
@@ -268,7 +269,10 @@ def produire(zone: str) -> tuple[dict, dict]:
     fiche_zone = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     bibliotheque, niveaux = SOURCES / fiche_zone["sources"]["bibliotheque"], fiche_zone["niveaux"]
     maitre = generer.lire_maitre(MAITRES / zone / "maitre.gpkg")
-    sol = generer.sol_zone(zone, maitre)
+    # sol du monde au point (monde.sol_maitre) : lit les grilles de build/monde, grilles.py d'abord ; import ici, car
+    # monde importe banque_bati, qui importe ce module
+    from outils.monde_3d import monde
+    sol = monde.sol_maitre(fiche_zone, generer.sol_zone(zone, maitre))
     catalogue = json.loads(banque_balisage.CATALOGUE.read_text(encoding="utf-8"))
     poses = {}   # {modèle: [(classe, objet)]}
     for classe, o in generer.a_modele(maitre, catalogue):

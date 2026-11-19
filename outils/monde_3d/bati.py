@@ -9,7 +9,23 @@ collés dans un seul .glb, nœud « corps », une primitive par style de murs (�
 (« toit_<classe> ») : sommets en mètres depuis le coin sud-ouest de la tuile, Y = cote au-dessus du niveau moyen
 (§ 7.3.3). Un bâtiment va dans la tuile de son centre et peut en déborder.
 
-Forme du toit, d'après l'écart h du faîtage à l'égout :
+Nœuds du .glb d'une tuile (contrat du monde, décision de l'orchestrateur du 18/11/2026 ; écrits aussi dans monde.json,
+clé « bati », par donnees_moteur.py ; lus par Phileas d'après leur nom, index et anneaux inchangés) :
+    corps   tous les bâtiments de la tuile, chacun une fois : murs, rez-de-chaussée dessiné des bâtiments vus de l'eau à
+            moins de 300 m, toit tiré du LiDAR HD de ceux vus à moins de 1 km (bati_enrichi.py). Affiché à tout
+            l'anneau « moyen » (§ 7.5.3) : DISTANCES["corps"] = None.
+    detail  ce qui sort de l'emprise des bâtiments vus à moins de 300 m : corniches, débords des toits à deux pans
+            (dessus, sous-face, chant). Rien sur un plan du corps : il s'ajoute au corps, ne le remplace jamais ; une
+            lecture qui l'ignore ou l'affiche toujours reste juste. Absent d'une tuile qui n'en a pas. Caché au-delà de
+            DISTANCES["detail"].
+    simple  pas fait (version allégée du lointain) : dans le même .glb, chargé en entier, il ajouterait octets et
+            temps de lecture (au Havre et à Port 2000 : 29 018 triangles, environ 2,1 Mo) pour en ôter environ 9 800 au
+            loin ; au-delà de 1 km un bâtiment est celui de bati.py dans « corps ». Phileas ne doit pas l'attendre.
+Distance d'un nœud : de la caméra au quadrilatère `coins` de la tuile z/x/y que nomme le fichier, comme les anneaux
+(§ 7.5.3, tuiles/index.json) ; un bâtiment déborde au plus de sa demi-taille. Si Phileas emploie
+GeometryInstance3D.visibility_range_end de Godot, vérifier d'où Godot mesure (centre de la boîte du nœud, non vérifié
+ici) et y ajouter alors la demi-diagonale de cette boîte (environ 560 m au 15, 2,3 km au 13).
+, d'après l'écart h du faîtage à l'égout :
     plat    h ≤ PANS_MIN, et tout réservoir (cylindre uni) : murs montés jusqu'au faîtage, toit à plat ;
     pans    PANS_MIN < h ≤ TOUR_MIN : l'emprise en retrait de RETRAIT_PANS fois son rayon inscrit est portée au faîtage,
             les pans vont de l'égout à ce retrait ; une aile plus étroite que le retrait reste à plat à l'égout ;
@@ -46,6 +62,11 @@ PAS_PIED = 1.0         # m : pas des points où le sol est lu le long des murs (
 RUGOSITE = 0.85        # celle des façades des modèles de la bibliothèque d'ETDEL (perret_front_sud.glb)
 AVEUGLE = 0.125        # abscisse de l'image prise pour un pan aveugle : du mur nu dans toutes les images de la palette
                        # (banque_bati.STYLES : entre le bandeau de gauche et la fenêtre)
+# Distance (m) au-delà de laquelle Phileas cache chaque nœud (en tête du fichier) ; None : jamais. ESTIME, d'après la
+# taille d'une fenêtre à l'écran : vue de Phileas de 40° sur 1 080 pixels (socle/postes_vue.gd), un pixel couvre
+# 0,65 mrad ; à 600 m une fenêtre (0,87 m de large, palette « reconstruction ») fait 2 pixels, la corniche et le débord
+# (0,3 à 0,4 m) un seul : au-delà, le détail ne se voit plus.
+DISTANCES = {"corps": None, "detail": 600.0}
 
 
 def forme(toit: str, h: float, reservoir: bool) -> str:
@@ -130,10 +151,11 @@ def lineaire(couleur) -> list[float]:
     return [round(float(v), 4) for v in np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)]
 
 
-def glb(parties: list[dict], generateur: str) -> bytes:
+def glb(parties: list[dict], generateur: str, detail: list[dict] = ()) -> bytes:
     """.glb à un nœud « corps » et un maillage, une primitive par partie : {nom (du matériau), couleur (sRGB sur 255,
-    ou None : blanc), image (octets PNG, ou None), positions (Est, Nord, cote), normales, uv, triangles}. glTF est
-    « +Y up » : X = Est, Y = haut, −Z = Nord (§ 7.3.3)."""
+    ou None : blanc), image (octets PNG, ou None), positions (Est, Nord, cote), normales, uv, triangles} ; avec
+    `detail`, un second nœud « detail » de même forme, matériaux (et images) partagés par nom. glTF est « +Y up » :
+    X = Est, Y = haut, −Z = Nord (§ 7.3.3). Sans `detail`, les octets sont ceux d'avant les nœuds."""
     vues, accesseurs, tampon = [], [], bytearray()
 
     def acces(valeurs: np.ndarray, cible: int, bornes: bool = False) -> int:
@@ -149,22 +171,29 @@ def glb(parties: list[dict], generateur: str) -> bytes:
     def y_haut(v: np.ndarray) -> np.ndarray:
         return np.column_stack([v[:, 0], v[:, 2], -v[:, 1]]).astype("<f4")
 
-    primitives, materiaux, images = [], [], []
-    for partie in parties:
-        primitives.append({"attributes": {"POSITION": acces(y_haut(partie["positions"]), 34962, bornes=True),
-                                          "NORMAL": acces(y_haut(partie["normales"]), 34962),
-                                          **({"TEXCOORD_0": acces(partie["uv"].astype("<f4"), 34962)}
-                                             if partie["image"] else {})},   # sans image : couleur unie
-                           "indices": acces(partie["triangles"].astype("<u4").reshape(-1, 1), 34963),
-                           "material": len(materiaux)})
-        surface = {"baseColorFactor": [*lineaire(partie["couleur"] or (255, 255, 255)), 1.0], "metallicFactor": 0.0,
-                   "roughnessFactor": RUGOSITE}
-        if partie["image"]:
-            surface["baseColorTexture"] = {"index": len(images)}
-            images.append(partie["image"])
-        materiaux.append({"name": partie["nom"], "pbrMetallicRoughness": surface})
-    gltf = {"asset": {"version": "2.0", "generator": generateur}, "scene": 0, "scenes": [{"nodes": [0]}],
-            "nodes": [{"name": "corps", "mesh": 0}], "meshes": [{"name": "corps", "primitives": primitives}],
+    maillages, materiaux, images, rangs = [], [], [], {}
+    for noeud, liste in (("corps", parties), ("detail", detail)):
+        primitives = []
+        for partie in liste:
+            primitives.append({"attributes": {"POSITION": acces(y_haut(partie["positions"]), 34962, bornes=True),
+                                              "NORMAL": acces(y_haut(partie["normales"]), 34962),
+                                              **({"TEXCOORD_0": acces(partie["uv"].astype("<f4"), 34962)}
+                                                 if partie["image"] else {})},   # sans image : couleur unie
+                               "indices": acces(partie["triangles"].astype("<u4").reshape(-1, 1), 34963),
+                               "material": rangs.setdefault(partie["nom"], len(materiaux))})
+            if rangs[partie["nom"]] < len(materiaux):   # matériau déjà écrit (par le corps)
+                continue
+            surface = {"baseColorFactor": [*lineaire(partie["couleur"] or (255, 255, 255)), 1.0],
+                       "metallicFactor": 0.0, "roughnessFactor": RUGOSITE}
+            if partie["image"]:
+                surface["baseColorTexture"] = {"index": len(images)}
+                images.append(partie["image"])
+            materiaux.append({"name": partie["nom"], "pbrMetallicRoughness": surface})
+        if primitives:
+            maillages.append({"name": noeud, "primitives": primitives})
+    gltf = {"asset": {"version": "2.0", "generator": generateur}, "scene": 0,
+            "scenes": [{"nodes": list(range(len(maillages)))}],
+            "nodes": [{"name": m["name"], "mesh": k} for k, m in enumerate(maillages)], "meshes": maillages,
             "materials": materiaux}
     if images:   # images répétées dans les deux sens, comme celles des modèles de la bibliothèque
         gltf |= {"samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}],
@@ -188,18 +217,23 @@ def parties(morceaux: dict, palette: dict) -> list[dict]:
     sortie = []
     for nom, liste in sorted(morceaux.items()):
         genre, cle = nom.split("_", 1)
-        entree = palette["murs" if genre == "mur" else "toits"][cle]
+        entree = palette[{"mur": "murs", "toit": "toits"}.get(genre, genre)][cle]   # « rdc » : bati_enrichi.py
         rangs = np.cumsum([0, *(len(m[0]) for m in liste)])
         sortie.append({"nom": nom, "couleur": entree.get("couleur"),
-                       "image": (PALETTE.parent / entree["image"]).read_bytes() if entree.get("image") else None,
+                       "image": entree.get("octets") or ((PALETTE.parent / entree["image"]).read_bytes()
+                                                         if entree.get("image") else None),
                        "positions": np.concatenate([m[0] for m in liste]),
                        "normales": np.concatenate([m[1] for m in liste]), "uv": np.concatenate([m[2] for m in liste]),
                        "triangles": np.concatenate([m[3] + r for m, r in zip(liste, rangs)])})
     return sortie
 
 
-def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: int, garde: float) -> tuple:
-    """Bâti du maître par tuile : ({(i, j): octets du .glb}, registre). `sol` : fonction (x, y) → cote du sol du monde,
+def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: int, garde: float,
+               enrichir=None) -> tuple:
+    """Bâti du maître par tuile : ({(i, j): octets du .glb}, registre). `enrichir` : étape facultative, sans elle les
+    octets d'avant (outils/monde_3d/bati_enrichi.py, par défaut dans monde.py : toits du LiDAR HD, rez-de-chaussée,
+    corniches, débords du nœud « detail » ; registre : `enrichi`, et `plages_detail` comme `plages` dans le nœud
+    « detail »). `sol` : fonction (x, y) → cote du sol du monde,
     ou {id_monde: fonction} ; `remarquables` : (id_monde, modèle, emprise au sol) des remarquables posés ; `cote` :
     côté d'une tuile, ou fonction (x, y) → (clé de tuile, coin sud-ouest), (None, None) hors des tuiles écrites ;
     `garde` : ce dont les murs descendent sous le sol le plus bas le long d'eux, pour que rien ne flotte.
@@ -209,6 +243,8 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
     remarquable couvre plus du dixième de son emprise sans en couvrir la moitié ; pour les autres, `motif` : couvert
     pour plus de la moitié par un remarquable, emprise sous SEUIL_EMPRISE, ou faîtage sous le sol du monde."""
     palette = json.loads(PALETTE.read_text(encoding="utf-8"))
+    if enrichir:
+        palette = enrichir.preparer(palette)
     arbre = shapely.STRtree([g for _, _, g in remarquables])
     morceaux, comptes, registre = {}, {}, {}
     for o in (o for couche in gabarit.BATI for o in maitre[couche]):
@@ -244,20 +280,30 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
         mur = palette["murs"][style[0]]
         voulue = forme(style[1], faitage - egout, o["id_monde"].split("-")[1] == "SILTNK")
         bas = min(plus_bas, egout) - garde   # un égout sous le sol : le mur garde la hauteur de la garde
-        pans, toits, faite = volume(shapely.transform(simple, lambda p: p - coin), bas, bas + garde,
-                                    egout, faitage, voulue, mur.get("travee_m", 1.0), mur.get("etage_m", 1.0))
+        enrichi = enrichir(o, simple, coin, bas, garde, egout, faitage, voulue) if enrichir else None
+        details = ()
+        if enrichi:   # [(matériau, parties)] du corps, puis du détail, forme, note
+            matieres, details, faite, note = enrichi
+        else:
+            pans, toits, faite = volume(shapely.transform(simple, lambda p: p - coin), bas, bas + garde,
+                                        egout, faitage, voulue, mur.get("travee_m", 1.0), mur.get("etage_m", 1.0))
+            # le toit d'un réservoir, uni, est du matériau de ses murs
+            matieres = ((f"mur_{style[0]}", pans + (toits if style[0] == "reservoir" else [])),
+                        (f"toit_{style[1]}", [] if style[0] == "reservoir" else toits))
         entree = registre[o["id_monde"]] = {"tuile": list(cle), "forme": faite, "sol": plus_bas, "bas": bas, "plages": {},
-                                            **({"retombe": voulue} if faite != voulue else {}),
-                                            **({"mord": [round(couvert[0], 2), *couvert[1:]]} if couvert[0] > 0.1 else {})}
-        # le toit d'un réservoir, uni, est du matériau de ses murs
-        for nom, liste in ((f"mur_{style[0]}", pans + (toits if style[0] == "reservoir" else [])),
-                           (f"toit_{style[1]}", [] if style[0] == "reservoir" else toits)):
-            if liste:
-                debut = comptes.setdefault((*cle, nom), [0, 0])   # sommets et triangles déjà dans cette primitive
-                sommets, triangles = sum(len(m[0]) for m in liste), sum(len(m[3]) for m in liste)
-                entree["plages"][nom] = [debut[0], sommets, debut[1], triangles]
-                debut[0] += sommets
-                debut[1] += triangles
-                morceaux.setdefault(cle, {}).setdefault(nom, []).extend(liste)
+                                            **({"plages_detail": {}} if any(l for _, l in details) else {}),
+                                            **({"retombe": voulue} if faite != voulue and not enrichi else {}),
+                                            **({"mord": [round(couvert[0], 2), *couvert[1:]]} if couvert[0] > 0.1 else {}),
+                                            **({"enrichi": note} if enrichi else {})}
+        for noeud, plages, liste_m in (("corps", "plages", matieres), ("detail", "plages_detail", details)):
+            for nom, liste in liste_m:
+                if liste:
+                    debut = comptes.setdefault((*cle, noeud, nom), [0, 0])   # déjà dans cette primitive de ce nœud
+                    sommets, triangles = sum(len(m[0]) for m in liste), sum(len(m[3]) for m in liste)
+                    entree[plages][nom] = [debut[0], sommets, debut[1], triangles]
+                    debut[0] += sommets
+                    debut[1] += triangles
+                    morceaux.setdefault(cle, {}).setdefault(noeud, {}).setdefault(nom, []).extend(liste)
     generateur = "ETDEL, outils/monde_3d/bati.py"
-    return {tuile: glb(parties(m, palette), generateur) for tuile, m in sorted(morceaux.items())}, registre
+    return {tuile: glb(parties(m["corps"], palette), generateur, parties(m.get("detail", {}), palette))
+            for tuile, m in sorted(morceaux.items())}, registre

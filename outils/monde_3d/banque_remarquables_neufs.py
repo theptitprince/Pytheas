@@ -1,11 +1,15 @@
-# ETDEL © 2026 — banque 3D, remarquables neufs : MuMa et ENSM du Havre modélisés de zéro par script, à valider sur planche
-"""Deux remarquables du Havre modélisés de zéro (docs/30_monde.md, § 7.9.1, § 7.9.3, § 7.9.4 ; demande d'ETDEL du
-17/11/2026), hors de la banque tant qu'ETDEL ne les a pas validés sur planche :
+# ETDEL © 2026 — banque 3D, remarquables neufs du Havre modélisés de zéro par script, à valider sur planche
+"""Remarquables du Havre modélisés de zéro (docs/30_monde.md, § 7.9.1, § 7.9.3, § 7.9.4 ; demandes d'ETDEL du
+17/11/2026 et du 18/11/2026), hors de la banque tant qu'ETDEL ne les a pas validés sur planche :
 
-    python -m outils.monde_3d.banque_remarquables_neufs
+    python -m outils.monde_3d.banque_remarquables_neufs [noms]
 
+écrit tous les modèles (MODELES) et ne fait les planches que des modèles nommés (tous sans nom), chacune dans le
+dossier de captures de son modèle (monde_muma_ensm, monde_modeles_horizon).
 - muma_le_havre : musée d'art moderne André Malraux, boulevard Clemenceau, à l'entrée du port ;
-- ensm_le_havre : École nationale supérieure maritime, 10 quai Frissard.
+- ensm_le_havre : École nationale supérieure maritime, 10 quai Frissard ;
+- ligne d'horizon (18/11/2026) : tour Horizon 360°, siège CMA CGM, siège d'Haropa Port, Docks Vauban, cathédrale
+  Notre-Dame, Cloche des Dockers, terminal croisières, usine Siemens Gamesa (blocs, plus bas).
 
 Chaque modèle est fait de volumes simples tirés des emprises de la BD TOPO (bâtiment, cleabs ci-dessous), montés aux
 cotes écrites ici, chacune avec sa source : hauteurs du MNS du LiDAR HD, sol du MNT du LiDAR HD, ramenés au niveau moyen
@@ -20,8 +24,8 @@ aile basse blanche, « Le Signal » en lentille évidée ; ENSM en résille somb
 
 Sorties : build/banque_neufs/<nom>.glb, <nom>.json (ce qu'il faudra au maître), catalogue_ajouts.json (entrées au format
 de banque/catalogue.json, non fusionnées) ; planches (banque_remarquables_neufs_blender.py, Blender en arrière-plan)
-dans _SIMU/captures/monde_muma_ensm/. Contrôles par assert : emprise (Hausdorff), sommet et hauteurs contre le MNS,
-nœuds, bornes, deux passes aux mêmes octets.
+dans _SIMU/captures/<dossier du modèle>/. Contrôles par assert : emprise (Hausdorff), sommet et hauteurs contre le MNS,
+parts d'emprise ôtées au sol, nœuds, bornes, deux passes aux mêmes octets.
 """
 
 import hashlib
@@ -29,6 +33,7 @@ import io
 import json
 import struct
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -63,6 +68,7 @@ GENERATEUR = "ETDEL, outils/monde_3d/banque_remarquables_neufs.py"
 # Bornes de la tâche du 17/11/2026 (niveau de la vigie, § 7.9.3) et tolérances des contrôles.
 TRIANGLES_MAX, OCTETS_MAX, PIXELS_MAX = 2000, 300_000, 512
 HAUSDORFF_MAX, SOMMET_MAX, HAUTEUR_MAX = 2.0, 0.5, 1.0   # m
+HORS_MAX = 2.0   # m : une part d'emprise ôtée (emprise_hors) a son MNS médian à moins de ceci du pied. ESTIME (sol, bordures)
 
 # Façades dessinées (seconde passe, 17/11/2026), couleurs en sRGB sur 255. ESTIME : aspect regardé sur des photographies
 # publiques (regardées seulement, rien d'enregistré ni décalqué), sans mesure : la BD ORTHO ne voit pas les façades et
@@ -364,7 +370,452 @@ def ensm(bd: dict) -> dict:
     }
 
 
-MODELES = {"muma_le_havre": (MUMA, muma), "ensm_le_havre": (ENSM, ensm)}
+# ---------------------------------------------------------------------------------------------------------------------
+# Ligne d'horizon du Havre (demande d'ETDEL du 18/11/2026, étude « front de mer », liste courte) : huit modèles à la
+# même méthode. Chacun est fait de blocs pris dans le repère (s, q) du côté de sa façade principale (`repere`) : s le
+# long de ce côté, q vers le dehors (q < 0 dedans) ; un bloc est un rectangle (s0, s1, q0, q1) coupé par l'emprise de la
+# BD TOPO, à toit plat, ou en bâtière (deux pans, faîtage le long de s, au milieu de q0 et q1). Cotes : IGN LiDAR HD au
+# pas de 0,5 m, m NM (comme au-dessus) ; toit plat = médiane du MNS sur le bloc en retrait de MARGE ; bâtière : égout et
+# faîtage = médianes du MNS sur les bandes de 1 m le long des rives et du faîtage, en retrait de MARGE aux bouts ; pied =
+# médiane du MNT sous l'emprise principale. Limites des blocs : lues sur la grille du MNS (pas de 2 m) dans ce repère,
+# arrondies au mètre (ESTIME : là où le MNS change de palier). Façade principale : un long côté tourné vers l'eau
+# navigable proche (MNT des maîtres sous ZH − 2 m, comme l'étude du front de mer) ; pour Haropa, l'eau est au Nord-Est
+# (58 m) comme au Sud (108 m), et la façade est le long côté Sud, vers l'avant-port. Aspect des façades : ESTIME, d'après les
+# sources publiques nommées à chaque modèle (descriptions lues, rien d'enregistré ni de décalqué), sans photoplacage.
+HORIZON_PLANCHES = PLANCHES.parent / "monde_modeles_horizon"
+
+
+def repere(surface, releve: float) -> tuple:
+    """(a, u, n, cap, sq) : origine a au bout du côté de `surface` tourné vers le relèvement grille `releve`, u le long
+    de ce côté (le dedans à gauche), n vers le dehors, cap grille de sa normale ; sq(s0, s1, q0, q1) : rectangle. Une
+    surface en plusieurs parties est prise par sa plus grande."""
+    a, b, cap = cote_vers(max(shapely.get_parts(surface), key=lambda p: p.area), releve)
+    u = (b - a) / np.linalg.norm(b - a)
+    n = np.array([u[1], -u[0]])
+
+    def sq(s0, s1, q0, q1):
+        return shapely.Polygon([a + s * u + q * n for s, q in ((s0, q0), (s1, q0), (s1, q1), (s0, q1))])
+    return a, u, n, cap, sq
+
+
+def batiere(rect, emprise, a, n, egout: float, faitage: float, q0: float, q1: float, mur, toit) -> tuple[list, callable]:
+    """Bloc en bâtière : deux pièces (les deux pans, chacun plan) et la fonction du toit (x, y) → cote, faîtage le long
+    de s au milieu de q0 et q1."""
+    qm, demi = (q0 + q1) / 2, abs(q1 - q0) / 2
+
+    def haut(xy):
+        return egout + (faitage - egout) * (1.0 - np.minimum(np.abs((xy - a) @ n - qm) / demi, 1.0))
+    pieces = []
+    for moitie in ((min(q0, q1), qm), (qm, max(q0, q1))):
+        coupe = shapely.intersection(shapely.intersection(rect, emprise), shapely.Polygon(
+            [a + 1e4 * np.array([n[1], -n[0]]) * k + q * n for k, q in ((-1, moitie[0]), (1, moitie[0]), (1, moitie[1]),
+                                                                       (-1, moitie[1]))]))
+        if not coupe.is_empty and coupe.area > 1.0:
+            pieces.append({"emprise": max(shapely.get_parts(coupe), key=lambda p: p.area), "haut": haut, "mur": mur,
+                           "toit": toit})
+    return pieces, haut
+
+
+def cone(centre, rayon: float, bas: float, haut: float, cotes: int = 8) -> tuple:
+    """Pyramide à `cotes` pans (flèche, toit de tour) : maillage à faces planes, cotes m NM, normales vers le dehors."""
+    angles = np.radians(np.arange(cotes) * 360.0 / cotes + 180.0 / cotes)
+    base = np.column_stack([centre[0] + rayon * np.cos(angles), centre[1] + rayon * np.sin(angles), np.full(cotes, bas)])
+    pointe = np.array([centre[0], centre[1], haut])
+    tris = np.array([[base[i], base[(i + 1) % cotes], pointe] for i in range(cotes)])
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    return (tris.reshape(-1, 3), np.repeat(n, 3, axis=0), np.zeros((3 * cotes, 2)),
+            np.arange(3 * cotes).reshape(-1, 3))
+
+
+def peindre(spec: dict, w: int, h: int) -> Image.Image:
+    """Façade dessinée d'après un motif (FACADES[nom]["motif"]) : fond, `rangs` étages par image, `baies` baies par
+    rang (largeur, hauteur, haut : fractions de la cellule ; `arc` : cintrées), `bandes` (haut, bas en fraction du
+    rang, couleur : nez de dalle, bandeau, soubassement), `montants` (nombre, couleur) sur toute la hauteur."""
+    image = Image.new("RGB", (w, h), spec["fond"])
+    trait = ImageDraw.Draw(image)
+    rangs, k = spec.get("rangs", 1), spec.get("baies", 0)
+    for r in range(rangs):
+        y = h * r / rangs
+        for i in range(k):
+            fw, fh, ft = spec["baie"]
+            x0, x1 = round(w * (i + (1 - fw) / 2) / k), round(w * (i + (1 + fw) / 2) / k) - 1
+            y0, y1 = round(y + ft * h / rangs), round(y + (ft + fh) * h / rangs) - 1
+            if spec.get("arc"):
+                trait.ellipse((x0, y0, x1, y0 + (x1 - x0)), fill=spec["vitre"])
+                y0 += (x1 - x0) // 2
+            trait.rectangle((x0, y0, x1, y1), fill=spec["vitre"])
+        for haut, bas, couleur in spec.get("bandes", ()):
+            trait.rectangle((0, round(y + haut * h / rangs), w - 1, max(round(y + haut * h / rangs),
+                                                                       round(y + bas * h / rangs) - 1)), fill=couleur)
+    nombre, couleur = spec.get("montants", (0, None))
+    for i in range(nombre):
+        x = round(w * i / nombre)
+        trait.rectangle((x, 0, x + 1, h - 1), fill=couleur)
+    return image
+
+
+# Couleurs des façades dessinées (sRGB sur 255), ESTIME : teintes d'après les descriptions publiques nommées à chaque
+# modèle, sans mesure (la BD ORTHO ne voit que les toits).
+ALU_SOMBRE, ENDUIT, BETON = (62, 64, 68), (214, 210, 200), (176, 174, 168)
+VITRE, VITRE_BLEUE, MONTANT_CLAIR = (70, 84, 94), (64, 90, 108), (196, 200, 202)
+BRIQUE, BRIQUE_JOINT, PIERRE_CAEN, PIERRE_VERNON = (148, 82, 62), (186, 160, 140), (190, 172, 140), (214, 210, 198)
+BARDAGE, BARDAGE_JOINT = (206, 208, 206), (172, 176, 176)
+FACADES |= {
+    # Horizon 360° : « habillage de panneaux d'aluminium sombre » sur une ossature de béton, 18 niveaux (CTBUH) ;
+    # baies d'étage de 3 m ; socle d'enduit clair.
+    "horizon_tour": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 6.0, "motif": {
+        "fond": ALU_SOMBRE, "rangs": 2, "baies": 2, "baie": (0.62, 0.58, 0.18), "vitre": VITRE,
+        "bandes": [(0.0, 0.06, (88, 90, 94))]}},
+    "horizon_socle": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 6.0, "motif": {
+        "fond": ENDUIT, "rangs": 2, "baies": 2, "baie": (0.55, 0.55, 0.2), "vitre": VITRE,
+        "bandes": [(0.0, 0.05, BETON)]}},
+    # CMA CGM, ancien siège de Delmas (OSM way/69986143 : 1998, 5 niveaux, toit plat) : bureaux en mur-rideau, ESTIME.
+    "cma_rideau": {"pixels": (128, 128), "travee_m": 6.0, "etage_m": 7.6, "motif": {
+        "fond": VITRE_BLEUE, "rangs": 2, "montants": (4, MONTANT_CLAIR),
+        "bandes": [(0.0, 0.16, MONTANT_CLAIR)]}},
+    # Haropa Port (OSM way/69985787, « Haropa Port | Le Havre », 38 m) : tour de bureaux et aile basse, ESTIME.
+    "haropa_tour": {"pixels": (128, 128), "travee_m": 7.2, "etage_m": 7.2, "motif": {
+        "fond": VITRE, "rangs": 2, "montants": (4, BETON), "bandes": [(0.0, 0.22, BETON)]}},
+    "haropa_aile": {"pixels": (128, 128), "travee_m": 7.2, "etage_m": 7.2, "motif": {
+        "fond": BETON, "rangs": 2, "baies": 3, "baie": (0.7, 0.55, 0.25), "vitre": VITRE}},
+    # Docks Vauban (Wikipédia : « briques, ardoises et verre de couverture », 1846-1884) : brique, baies cintrées par
+    # travée de 4 m, un étage de 5 m par image, cordon clair.
+    "docks_brique": {"pixels": (128, 128), "travee_m": 8.0, "etage_m": 10.0, "motif": {
+        "fond": BRIQUE, "rangs": 2, "baies": 2, "baie": (0.38, 0.6, 0.22), "vitre": (52, 50, 50), "arc": True,
+        "bandes": [(0.0, 0.05, BRIQUE_JOINT)]}},
+    # Cathédrale Notre-Dame (Wikipédia : façade en pierre de Caen « teinte brune », tour en pierre de Vernon « gris
+    # clair et blanc », murs en pierre de Saint-Maximin, contreforts, baies hautes, toit d'ardoise à balustrade).
+    "cathedrale_nef": {"pixels": (128, 128), "travee_m": 9.0, "etage_m": None, "motif": {
+        "fond": PIERRE_CAEN, "baies": 1, "baie": (0.3, 0.5, 0.25), "vitre": (60, 62, 70), "arc": True,
+        "montants": (1, (168, 152, 122)), "bandes": [(0.0, 0.06, (168, 152, 122))]}},
+    "cathedrale_tour": {"pixels": (64, 128), "travee_m": None, "etage_m": None, "etire": True, "motif": {
+        "fond": PIERRE_VERNON, "baies": 2, "baie": (0.25, 0.22, 0.12), "vitre": (60, 62, 70), "arc": True,
+        "bandes": [(0.0, 0.04, (190, 188, 178)), (0.42, 0.45, (190, 188, 178))]}},
+    # Hangars de la pointe de Floride, terminal croisières (OSM way/69735977 « warehouse », way/202013122 « Cruise
+    # Terminal ») et usine Siemens Gamesa (OSM way/1189616297 « hangar ») : bardage nervuré clair, ESTIME.
+    "hangar_bardage": {"pixels": (128, 64), "travee_m": 8.0, "etage_m": None, "motif": {
+        "fond": BARDAGE, "montants": (16, BARDAGE_JOINT), "bandes": [(0.0, 0.05, (150, 154, 156)),
+                                                                    (0.88, 1.0, (160, 162, 160))]}},
+}
+# Usine Siemens Gamesa : même bardage, image propre (le hangar est haut ; travée plus large).
+FACADES["siemens_bardage"] = {**FACADES["hangar_bardage"], "travee_m": 12.0}
+
+
+def blocs(bd: dict, releve: float, principale, definitions: list, emprise=None) -> tuple[list, list, tuple]:
+    """Pièces et mesures d'une liste de blocs : (nom, (s0, s1, q0, q1), toit, mur, toit_materiau), toit = cote du
+    toit plat, ou (égout, faîtage) d'une bâtière ; `bas` facultatif en 6e. Rectangles coupés par `emprise` (par défaut
+    l'union des emprises de la BD TOPO), et chacun privé des blocs qui le précèdent dans la liste."""
+    emprise = shapely.union_all(list(bd.values())) if emprise is None else emprise
+    a, u, n, cap, sq = repere(principale, releve)
+    pieces, mesures, pris = [], [], shapely.Polygon()
+    for nom, cadre, toit, mur, materiau, *bas in definitions:   # cadre : (s0, s1, q0, q1), ou une surface
+        cadre = sq(*cadre) if isinstance(cadre, tuple) else cadre
+        q0, q1 = (cadre_q := (shapely.get_coordinates(cadre) - a) @ n).min(), cadre_q.max()
+        rect = shapely.difference(cadre, pris)
+        pris = shapely.union(pris, cadre)
+        surface = shapely.intersection(rect, emprise)
+        if surface.is_empty or surface.area < 1.0:
+            raise AssertionError(f"bloc {nom} vide")
+        if isinstance(toit, tuple):
+            parts, haut = batiere(rect, emprise, a, n, *toit, q0, q1, mur, materiau)
+        else:
+            parts, haut = [{"emprise": surface, "haut": toit, "mur": mur, "toit": materiau}], toit
+        for p in parts:   # sans les arêtes ni les points laissés par les découpes
+            p["emprise"] = shapely.union_all([g for g in shapely.get_parts(shapely.make_valid(p["emprise"]))
+                                              if g.geom_type == "Polygon" and g.area > 0.01])
+            if bas:
+                p["bas"] = bas[0]
+        pieces += parts
+        mesures.append({"nom": nom, "emprise": surface, "haut": haut})
+    return pieces, mesures, (a, u, n, cap, sq)
+
+
+# Tour Horizon 360° (Christophe Bidaud Architectes, 2023 ; CTBUH : 55 m, 18 niveaux, logements ; OSM way/1182065598
+# « Horizon 360° »). BD TOPO 2336032831 (1 846 m², « Commercial et services ») : la tour à l'Est, un corps de 29 m à
+# l'Ouest, une cour basse et un bloc de 16 m entre eux (MNS). Façade principale au Sud, sur le bassin (eau à 80 m au
+# 164°).
+HORIZON = {"BATIMENT0000002336032831": "8_15"}
+HORIZON_PIED = 3.76       # MNT, médiane sous l'emprise
+HORIZON_BLOCS = [         # (nom, (s0, s1, q0, q1) m, toit m NM, mur, matériau du toit) ; toits : MNS, médianes
+    ("edicule", (37.0, 42.0, -15.0, -12.0), 58.96, "horizon_tour", "horizon_toit"),   # MNS, maximum (sommet)
+    ("couronne", (31.0, 60.0, -18.0, -6.0), 57.30, "horizon_tour", "horizon_toit"),   # dernier niveau, au milieu
+    ("tour_nord", (31.0, 60.0, -28.0, -18.0), 54.53, "horizon_tour", "horizon_toit"),
+    ("bord_nord", (31.0, 60.0, -40.0, -28.0), 7.56, "horizon_socle", "horizon_socle_toit"),   # MNS 3,4 à 20,1 m
+    ("tour_sud", (31.0, 60.0, -6.0, 5.0), 51.60, "horizon_tour", "horizon_toit"),
+    ("bloc_16m", (19.0, 31.0, -16.0, 5.0), 16.08, "horizon_socle", "horizon_socle_toit"),
+    ("cour", (9.0, 31.0, -40.0, -16.0), 9.15, "horizon_socle", "horizon_socle_toit"),   # terrasse du socle
+    ("angle_bas", (-20.0, -3.0, -6.0, 5.0), 22.34, "horizon_socle", "horizon_socle_toit"),
+    ("corps_ouest", (-20.0, 19.0, -40.0, 5.0), 29.14, "horizon_socle", "horizon_socle_toit"),
+]
+
+
+def horizon(bd: dict) -> dict:
+    (g,) = shapely.get_parts(bd["BATIMENT0000002336032831"])
+    pieces, mesures, (a, u, n, _, _) = blocs(bd, 180.0, g, HORIZON_BLOCS)
+    return {"repere": (a, u, n), "blocs": True, "titre": "Tour Horizon 360°", "origine": g.centroid, "cap_grille": repere(g, 180.0)[3],
+            "pied": HORIZON_PIED, "remplaces": sorted(HORIZON), "emprise_bdtopo": g, "principale": g,
+            "pieces": pieces, "sol": g, "mesures": mesures, "porte_a_faux": "aucun",
+            "couleurs": {"horizon_toit": mesures[1]["emprise"], "horizon_socle_toit": mesures[-1]["emprise"]},
+            "unies": {}, "planches": HORIZON_PLANCHES,
+            "aspect": "Horizon 360° : CTBUH, fiche « Horizon 360 » (55 m, 18 niveaux, béton) ; OSM way/1182065598"}
+
+
+def modele_blocs(bd: dict, titre: str, releve: float, principale, definitions: list, couleurs: dict, aspect: str,
+                 pied: float, **reste) -> dict:
+    """Modèle fait de blocs (`blocs`) : dictionnaire de construire. `couleurs` : {matériau du toit : nom du bloc où le
+    mesurer sur la BD ORTHO} ; `reste` : clés facultatives (origine, emprise_hors, sommet_hors, pieces en plus…)."""
+    pieces, mesures, (a, u, n, cap, _) = blocs(bd, releve, principale, definitions)
+    par_nom = {v["nom"]: v["emprise"] for v in mesures}
+    emprise = shapely.union_all(list(bd.values()))
+    return {"repere": (a, u, n), "blocs": True, "titre": titre, "origine": principale.centroid, "cap_grille": cap,
+            "pied": pied, "remplaces": sorted(bd), "emprise_bdtopo": emprise, "principale": principale,
+            "pieces": pieces + reste.pop("pieces", []), "mesures": mesures + reste.pop("mesures", []),
+            "sol": shapely.difference(emprise, reste["emprise_hors"][0]) if "emprise_hors" in reste else emprise,
+            "porte_a_faux": "aucun", "couleurs": {k: par_nom[v] for k, v in couleurs.items()}, "unies": {},
+            "planches": HORIZON_PLANCHES, "aspect": aspect, **reste}
+
+
+# Siège CMA CGM, 1 quai Colbert (OSM way/69986143 : ancien siège de Delmas, 1998, 5 niveaux, toit plat). BD TOPO
+# 64079350 (1 810 m²). MNS : toit à 28 m, une cour couverte basse au milieu (14,6 m, trou de l'emprise), un bout Est
+# et une rive Nord à 25 m, un édicule de toit. Façade principale au Sud, sur le bassin (eau à 83 m au 165°).
+CMA = {"BATIMENT0000000064079350": "8_14"}
+CMA_PIED = 4.57           # MNT, médiane sous l'emprise
+CMA_BLOCS = [             # toits : MNS, médianes ; la cour couverte (14,6 m) est un trou de l'emprise de la BD TOPO
+    ("edicule", (-52.0, -49.0, -3.0, 0.0), 30.80, "cma_rideau", "cma_toit"),   # MNS, maximum (sommet)
+    ("bout_est", (-3.0, 20.0, -20.0, 30.0), 24.61, "cma_rideau", "cma_toit"),
+    ("rive_nord", (-80.0, -3.0, -20.0, -10.0), 24.75, "cma_rideau", "cma_toit"),
+    ("corps", (-80.0, -3.0, -10.0, 30.0), 28.17, "cma_rideau", "cma_toit"),
+]
+
+
+def cma(bd: dict) -> dict:
+    g = bd["BATIMENT0000000064079350"]
+    return modele_blocs(bd, "Siège CMA CGM du Havre", 180.0, g, CMA_BLOCS, {"cma_toit": "corps"},
+                        "OSM way/69986143 (ancien siège de Delmas, 1998, 5 niveaux, toit plat)", CMA_PIED)
+
+
+# Siège d'Haropa Port au Havre (OSM way/69985787, « Haropa Port | Le Havre », 38 m) : tour-lame et aile basse. BD TOPO
+# 241150334 (806 m²), 241150315 (65 m²) et 241150305 (42 m²) : la lame ; 241150333 (747 m²) : l'aile basse, au Nord,
+# que recouvre aussi le bâtiment d'OSM (714 m² en commun). Façade principale : le long côté Sud de la lame, vers
+# l'avant-port (eau à 108 m au 184°).
+HAROPA = {"BATIMENT0000000241150334": "8_14", "BATIMENT0000000241150315": "8_14",
+          "BATIMENT0000000241150305": "8_14", "BATIMENT0000000241150333": "8_14"}
+HAROPA_PIED = 5.22        # MNT, médiane sous la lame
+HAROPA_BLOCS = [          # toits : MNS, médianes
+    ("edicule", (16.0, 20.0, -10.0, -6.0), 43.64, "haropa_tour", "haropa_toit"),   # MNS, maximum (sommet)
+    ("lame", (-10.0, 66.0, -15.0, 2.0), 42.35, "haropa_tour", "haropa_toit"),   # bout Ouest compris (MNS 32 à 39 m,
+                                                                                # échancrure au sol de 4 × 6 m, ESTIME)
+    ("bout_est", (66.0, 80.0, -15.0, 2.0), 38.60, "haropa_tour", "haropa_toit"),
+    ("aile", (-10.0, 80.0, -60.0, -15.0), 11.96, "haropa_aile", "haropa_aile_toit"),
+]
+
+
+def haropa(bd: dict) -> dict:
+    lame = shapely.union_all([bd[c] for c in sorted(HAROPA) if c != "BATIMENT0000000241150333"])
+    principale = max(shapely.get_parts(lame), key=lambda p: p.area)
+    return modele_blocs(bd, "Siège d'Haropa Port au Havre", 159.0, principale, HAROPA_BLOCS,
+                        {"haropa_toit": "lame", "haropa_aile_toit": "aile"},
+                        "OSM way/69985787 (« Haropa Port | Le Havre », bureaux, 38 m)", HAROPA_PIED)
+
+
+# Docks Vauban (Wikipédia, « Docks Vauban » : entrepôts de 1846 à 1884, « briques, ardoises et verre de couverture »,
+# centre commercial depuis 2009 ; OSM way/100119897 « Docks Vauban », toit à deux pans). BD TOPO 241138347 (31 067 m²),
+# le seul bâtiment nommé dans la liste courte ; les autres docks voisins restent au bâti collé. MNS : au Sud, trois
+# pavillons à deux pans (faîtage le long du quai) séparés par deux passages ouverts ; derrière, une halle basse à deux
+# pans, une nef à deux pans, puis une bande de toits en sheds (prise à plat). Façade principale : le long côté Sud-Sud-
+# Est, sur le bassin (eau à 98 m au 151°).
+VAUBAN = {"BATIMENT0000000241138347": "8_15"}
+VAUBAN_PIED = 4.44        # MNT, médiane sous l'emprise
+VAUBAN_BLOCS = [          # bâtières : (égout, faîtage) ; MNS, moyenne des deux bandes de rive et bande du faîtage
+    ("pavillon_ouest", (-10.0, 56.0, -24.0, -1.0), (18.34, 22.67), "docks_brique", "docks_toit"),
+    ("pavillon_centre", (68.0, 132.0, -24.0, -1.0), (18.36, 22.80), "docks_brique", "docks_toit"),
+    ("pavillon_est", (144.0, 230.0, -24.0, -1.0), (18.52, 23.92), "docks_brique", "docks_toit"),
+    ("halle", (-10.0, 230.0, -42.0, -24.0), (14.87, 17.48), "docks_brique", "docks_toit"),
+    ("nef", (-10.0, 230.0, -63.0, -42.0), (15.86, 20.04), "docks_brique", "docks_toit"),
+    ("sheds", (-10.0, 230.0, -102.0, -63.0), 15.83, "docks_brique", "docks_toit"),   # sheds pris à plat (médiane)
+    ("aile_nord", (60.0, 380.0, -126.0, -102.0), (14.40, 19.45), "docks_brique", "docks_toit"),
+    ("dock_nord", (60.0, 257.0, -160.0, -126.0), 13.20, "docks_brique", "docks_toit"),   # pris à plat (médiane ;
+                                                                                        # deux passages au sol compris)
+]
+VAUBAN_COUR = (257.0, 400.0, -200.0, -126.0)   # au-delà du bout Est du dock Nord (s ≈ 256 m) : le MNS voit le sol
+VAUBAN_PASSAGES = ((56.0, 68.0), (132.0, 144.0))   # s : passages ouverts entre les pavillons, où le MNS voit le sol
+
+
+def vauban(bd: dict) -> dict:
+    g = bd["BATIMENT0000000241138347"]
+    sq = repere(g, 158.0)[4]
+    hors = shapely.union_all([*(sq(s0, s1, -24.0, 5.0) for s0, s1 in VAUBAN_PASSAGES), sq(*VAUBAN_COUR)])
+    return modele_blocs(bd, "Docks Vauban", 158.0, g, VAUBAN_BLOCS, {"docks_toit": "halle"},
+                        "Wikipédia, « Docks Vauban » ; OSM way/100119897", VAUBAN_PIED,
+                        emprise_hors=(hors, "passages ouverts entre les pavillons du quai, et pointe Est de l'emprise "
+                                            "au-delà du bout du dock Nord : le MNS du LiDAR HD y voit le sol, la BD "
+                                            "TOPO les compte dans le bâtiment"))
+
+
+# Cathédrale Notre-Dame du Havre (Wikipédia, « Cathédrale Notre-Dame du Havre » : 62,90 m sur 27,30 m hors tout ; tour
+# vers 1540, à deux contreforts par angle, couronnée d'une croupe polygonale ; façade en pierre de Caen « teinte
+# brune », tour en pierre de Vernon « gris clair et blanc », murs en pierre de Saint-Maximin ; toit d'ardoise à
+# balustrade ; OSM way/69981367, « cathedral », toit à deux pans). BD TOPO 239669061 (1 968 m², « Eglise ») : la nef,
+# et 239669060 (134 m²) : la tour, au Sud-Ouest. MNS : collatéraux à 13,5 m, vaisseau central à deux pans, croisée,
+# chevet bas ; tour terminée par une pyramide (sommet du MNS). Façade principale : le long côté Sud (eau au
+# Sud-Est) ; origine à l'aplomb de la tour, l'amer (charte, question 13).
+CATHEDRALE = {"BATIMENT0000000239669061": "8_14", "BATIMENT0000000239669060": "8_14"}
+CATHEDRALE_PIED = 4.82        # MNT, médiane sous la nef
+CATHEDRALE_TOUR_CORPS = 28.6  # MNS, bandes de 1 m le long des deux faces Nord et Sud de la tour (28,5 et 28,7) : haut
+                              # des murs
+CATHEDRALE_CROUPE = (4.5, 34.5)   # croupe polygonale : demi-largeur ESTIME (terrasse à balustrade autour, d'après
+                              # Wikipédia) ; haut = MNS, bande de 1 m au milieu de la tour (34,5)
+CATHEDRALE_FLECHE = (1.0, 39.55)  # lanterne et petite flèche : demi-largeur ESTIME ; pointe = MNS, maximum
+CATHEDRALE_BLOCS = [          # vaisseau : (égout, faîtage), MNS, moyenne des deux bandes de rive et bande du faîtage
+    ("vaisseau", (-37.0, 27.0, -21.0, -11.0), (19.23, 24.45), "cathedrale_nef", "cathedrale_toit"),
+    ("croisee", (-1.0, 3.0, -31.0, 0.0), 17.34, "cathedrale_nef", "cathedrale_toit"),
+    ("collateraux", (-37.0, 21.0, -31.0, 0.0), 13.48, "cathedrale_nef", "cathedrale_toit"),
+    ("chevet", (21.0, 45.0, -35.0, 2.0), 9.05, "cathedrale_nef", "cathedrale_toit"),
+]
+
+
+def cathedrale(bd: dict) -> dict:
+    emprise = shapely.union(bd["BATIMENT0000000239669061"], bd["BATIMENT0000000239669060"])
+    # contours de la BD TOPO (décrochements des contreforts) simplifiés à 0,25 m pour les volumes ; le contrôle
+    # d'emprise reste fait contre la BD TOPO telle quelle
+    nef, tour = (shapely.simplify(bd[c], 0.25) for c in ("BATIMENT0000000239669061", "BATIMENT0000000239669060"))
+    nef_seule = shapely.difference(nef, tour)
+    centre = np.array([tour.centroid.x, tour.centroid.y])
+    (r1, h1), (r2, h2) = CATHEDRALE_CROUPE, CATHEDRALE_FLECHE
+    croupe, fleche = cone(centre, r1, CATHEDRALE_TOUR_CORPS, h1), cone(centre, r2, h1, h2)
+
+    def haut_tour(xy):
+        r = np.hypot(*(xy - centre).T)
+        return np.maximum.reduce([np.full(len(r), CATHEDRALE_TOUR_CORPS),
+                                  h1 - (h1 - CATHEDRALE_TOUR_CORPS) * r / r1, h2 - (h2 - h1) * r / r2])
+    m = modele_blocs({"BATIMENT0000000239669061": nef_seule}, "Cathédrale Notre-Dame du Havre", 183.0, nef,
+                     CATHEDRALE_BLOCS, {"cathedrale_toit": "collateraux"},
+                     "Wikipédia, « Cathédrale Notre-Dame du Havre » ; OSM way/69981367", CATHEDRALE_PIED,
+                     pieces=[{"emprise": tour, "haut": CATHEDRALE_TOUR_CORPS, "mur": "cathedrale_tour", "toit": None},
+                             {"emprise": tour, "maillages": {"cathedrale_fleche": coller([croupe, fleche])}}],
+                     mesures=[{"nom": "tour", "emprise": tour, "haut": haut_tour}],
+                     origine=tour.centroid, origine_methode="centroïde de l'emprise de la tour (BD TOPO 239669060), "
+                                                            "l'amer, au sol")
+    m["couleurs"]["cathedrale_fleche"] = tour
+    m |= {"remplaces": sorted(CATHEDRALE), "emprise_bdtopo": emprise, "sol": shapely.union(nef, tour)}
+    return m
+
+
+# Cloche des Dockers, pointe de l'Escaut, quai de la Meuse (OSM way/74741639, « Cloche Des Dockers »,
+# building:shape=tower, 15 m, contour décalé de 4 m au Nord ; office de tourisme du Havre : « depuis 1911 »). BD TOPO
+# 338716802 (33 m², « Tour, donjon », 21,3 m). MNS : un seul objet d'environ 7 m de large, à dessus bombé de 28 à 32 m
+# NM ; BD ORTHO : dessus clair (195, 196, 190), pas de végétation. Volume : prisme sur l'emprise et pointe octogonale.
+# Aspect non décrit par les sources lues : couleur unie grise, ESTIME. Façade principale au Nord-Nord-Est, côté bassin
+# (eau à 36 m au 356°).
+CLOCHE_MUR = (172, 168, 160)   # ESTIME : gris clair
+CLOCHE = {"BATIMENT0000000338716802": "8_15"}
+CLOCHE_PIED = 4.83        # MNT, médiane sous l'emprise
+CLOCHE_FUT = 27.58        # MNS, 10e centile sur l'emprise en retrait de 0,5 m : haut du fût. ESTIME (le MNS montre
+                          # un dessus bombé de 28 à 32 m, sans rive nette)
+CLOCHE_POINTE = 32.24     # MNS, maximum
+
+
+def cloche(bd: dict) -> dict:
+    (g,) = shapely.get_parts(bd["BATIMENT0000000338716802"])
+    centre = np.array([g.centroid.x, g.centroid.y])
+    rayon = float(np.sqrt(g.area / (2.0 * np.sqrt(2.0))))
+
+    def haut(xy):
+        return np.maximum(CLOCHE_FUT, CLOCHE_POINTE - (CLOCHE_POINTE - CLOCHE_FUT) * np.hypot(*(xy - centre).T) / rayon)
+    a, u, n, cap, _ = repere(g, 15.0)   # pan de 23,3° : le plus près du Nord dont le côté passe pour grand axe
+    return {"repere": (a, u, n), "titre": "Cloche des Dockers", "origine": g.centroid, "cap_grille": cap,
+            "pied": CLOCHE_PIED, "remplaces": sorted(CLOCHE), "emprise_bdtopo": g, "principale": g,
+            "pieces": [{"emprise": g, "haut": CLOCHE_FUT, "mur": "cloche_fut", "toit": None},
+                       {"emprise": g, "maillages": {"cloche_toit": cone(centre, rayon, CLOCHE_FUT, CLOCHE_POINTE)}}],
+            "sol": g, "mesures": [{"nom": "tour", "emprise": g, "haut": haut, "retrait": 0.5}],
+            "porte_a_faux": "aucun", "couleurs": {"cloche_toit": g}, "unies": {"cloche_fut": CLOCHE_MUR},
+            "planches": HORIZON_PLANCHES,
+            "aspect": "OSM way/74741639 (tour) ; aspect non décrit par les sources lues"}
+
+
+# Terminal croisières de la pointe de Floride (OSM way/202013122 « Cruise Terminal », node/2119981961 « Le Havre
+# Verrazzano Terminal Croisières ») : deux hangars. BD TOPO 241150306 (11 170 m², « Industriel », OSM way/69735977
+# « warehouse ») et 241150318 (5 030 m²). MNS : toits plats à 13 et 15 m ; le bout Est du grand hangar (s > 161 m)
+# n'est plus qu'au sol (chantier voisin, OSM way/1415202473 « construction », et bâtiment neuf way/1450942545 de 2025,
+# hors du modèle). Façade principale : le long côté Sud-Sud-Ouest du grand hangar, vers le poste à quai (eau à 59 m
+# au 205°).
+CROISIERES = {"BATIMENT0000000241150306": "8_14", "BATIMENT0000000241150318": "8_14"}
+CROISIERES_PIED = 5.17    # MNT, médiane sous le grand hangar
+CROISIERES_TOIT_B = 13.26  # MNS, médiane : grand hangar
+CROISIERES_TOIT_A = 14.68  # MNS, médiane hors des lanterneaux : petit hangar
+# Petit hangar : dix lanterneaux à deux pans en travers, tous les 12 m (MNS, profil le long du hangar dans le repère
+# de son pignon Ouest, relèvement 263° : faîtes à q = −113,5 + 12 k m), larges de 5 m (montée de 14,7 à 15,8 m sur
+# 2,5 m) ; faîtage = 90e centile du MNS sur la bande de 1 m du faîte (16,0 à 16,2 m ; la médiane, 15,7 à 15,8 m, est
+# écrêtée par la pente dans la bande).
+CROISIERES_LANTERNEAUX = (263.0, -113.5, 12.0, 10, 2.5, 16.16)   # repère, premier faîte, pas, nombre, demi-largeur,
+                                                                   # faîtage
+CROISIERES_MAT = ((604361.2, 471182.4), 2.0)   # MNS : objet de 1,5 m de large monté à 21,5 m sur le toit du petit
+                          # hangar (13 mailles au-dessus de 16,5 m) : mât ou cheminée, omis par la charte
+CROISIERES_DETRUIT = 161.0   # m : s au-delà duquel le MNS voit le sol dans le grand hangar (grille du MNS)
+
+
+def croisieres(bd: dict) -> dict:
+    b, a_ = bd["BATIMENT0000000241150306"], bd["BATIMENT0000000241150318"]
+    sq = repere(b, 197.0)[4]
+    hors = sq(CROISIERES_DETRUIT, 400.0, -200.0, 50.0)
+    releve, q1, pas, nombre, demi, faitage = CROISIERES_LANTERNEAUX
+    aa, _, na, _, sqa = repere(a_, releve)
+    lanterneaux, mesures = [], []
+    for k in range(nombre):
+        c = q1 + k * pas
+        rect = sqa(-50.0, 100.0, c - demi, c + demi)
+        pieces, haut = batiere(rect, a_, aa, na, CROISIERES_TOIT_A, faitage, c - demi, c + demi, "hangar_bardage",
+                               "croisieres_lanterneau")
+        lanterneaux += [p | {"bas": CROISIERES_TOIT_A} for p in pieces]
+        mesures.append({"nom": f"lanterneau_{k + 1}", "emprise": shapely.intersection(rect, a_), "haut": haut,
+                        "retrait": 0.5})
+    plat = shapely.difference(a_, shapely.union_all([sqa(-50.0, 100.0, q1 + k * pas - demi - 0.5,
+                                                         q1 + k * pas + demi + 0.5) for k in range(nombre)]))
+    return modele_blocs(bd, "Terminal croisières du Havre, pointe de Floride", 197.0, b,
+                        [("hangar_a", a_, CROISIERES_TOIT_A, "hangar_bardage", "croisieres_toit"),
+                         ("hangar_b", shapely.difference(b, hors), CROISIERES_TOIT_B, "hangar_bardage", "croisieres_toit")],
+                        {"croisieres_toit": "hangar_b", "croisieres_lanterneau": "hangar_a"}, "OSM way/69735977 (« warehouse »), way/202013122", CROISIERES_PIED,
+                        pieces=lanterneaux, mesures=[{"nom": "hangar_a_hors_lanterneaux", "emprise": plat,
+                                                      "haut": CROISIERES_TOIT_A}] + mesures,
+                        emprise_hors=(hors, "bout Est du grand hangar : le MNS du LiDAR HD y voit le sol (chantier "
+                                            "voisin, OSM way/1415202473), la BD TOPO le compte encore"),
+                        sommet_hors=(shapely.Point(CROISIERES_MAT[0]).buffer(CROISIERES_MAT[1]),
+                                     "mât ou cheminée sur le toit du petit hangar (MNS 21,5 m, toit à 14,8 m) : omis "
+                                     "par la charte, comme les antennes"))
+
+
+# Usine Siemens Gamesa de pales et nacelles d'éoliennes en mer, quai Joannès Couvert (OSM way/1189616297, « Siemens
+# Gamesa », hangar). BD TOPO 2275765093 (49 446 m²) et 2275765092 (11 833 m²), « Industriel ». MNS : grande halle à
+# 23 m, haute halle de 33 m au bout Est, et la halle Ouest à 26 et 22 m. Façade principale : le long côté Sud, sur le
+# quai (eau à 129 m au 188°).
+SIEMENS = {"BATIMENT0000002275765093": "8_15", "BATIMENT0000002275765092": "8_15"}
+SIEMENS_PIED = 5.76       # MNT, médiane sous la grande halle
+SIEMENS_BLOCS = [         # toits : MNS, médianes
+    ("halle_haute", (285.0, 420.0, -45.5, -4.0), 33.17, "siemens_bardage", "siemens_toit"),
+    ("halle", (-120.0, 420.0, -130.0, 40.0), 23.35, "siemens_bardage", "siemens_toit"),
+    ("ouest_haute", (-345.0, -225.0, -14.0, 40.0), 26.17, "siemens_bardage", "siemens_toit"),
+    ("ouest", (-345.0, -225.0, -130.0, -14.0), 21.61, "siemens_bardage", "siemens_toit"),
+]
+SIEMENS_RIVE = ((285.0, 420.0, -44.25, -42.5), 34.20)   # rive Nord de la haute halle (acrotère ou chéneau) : MNS,
+                          # médianes de 34,1 à 34,3 m par bandes de 0,5 m de q = −44 à −42,5 m, de s = 290 à 400 m ; la
+                          # rive Sud n'en a pas (32,9 m)
+
+
+def siemens(bd: dict) -> dict:
+    principale = bd["BATIMENT0000002275765093"]
+    rive = shapely.intersection(repere(principale, 189.0)[4](*SIEMENS_RIVE[0]), principale)
+    return modele_blocs(bd, "Usine Siemens Gamesa du Havre", 189.0, principale, SIEMENS_BLOCS,
+                        {"siemens_toit": "halle"}, "OSM way/1189616297 (« Siemens Gamesa », hangar)", SIEMENS_PIED,
+                        pieces=[{"emprise": rive, "bas": SIEMENS_BLOCS[0][2], "haut": SIEMENS_RIVE[1],
+                                 "mur": "siemens_bardage", "toit": "siemens_toit"}],
+                        mesures=[{"nom": "rive_haute", "emprise": rive, "haut": SIEMENS_RIVE[1], "retrait": 0.25}])
+
+
+MODELES = {"muma_le_havre": (MUMA, muma), "ensm_le_havre": (ENSM, ensm), "horizon_360_le_havre": (HORIZON, horizon),
+           "cma_cgm_le_havre": (CMA, cma), "haropa_le_havre": (HAROPA, haropa), "docks_vauban": (VAUBAN, vauban),
+           "cathedrale_notre_dame_le_havre": (CATHEDRALE, cathedrale), "cloche_des_dockers": (CLOCHE, cloche),
+           "terminal_croisieres_le_havre": (CROISIERES, croisieres), "siemens_gamesa_le_havre": (SIEMENS, siemens)}
 
 
 def resille(trait, x0: int, y0: int, x1: int, y1: int, graine: int, bronze: float) -> None:
@@ -391,7 +842,9 @@ def dessiner(nom: str) -> bytes:
     w, h = FACADES[nom]["pixels"]
     image = Image.new("RGBA" if FACADES[nom].get("ajoure") else "RGB", (w, h), BLANC)
     trait = ImageDraw.Draw(image)
-    if nom in ("muma_verre", "muma_opalin"):   # rive noire 9 %, verrière, traverse au tiers, soubassement blanc 5 %
+    if "motif" in FACADES[nom]:
+        image = peindre(FACADES[nom]["motif"], w, h)
+    elif nom in ("muma_verre", "muma_opalin"):   # rive noire 9 %, verrière, traverse au tiers, soubassement blanc 5 %
         rive, bas = round(0.09 * h), h - round(0.05 * h)
         trait.rectangle((0, 0, w - 1, rive - 1), fill=(28, 30, 32))
         opalin = nom == "muma_opalin"
@@ -609,10 +1062,22 @@ def construire(nom: str) -> tuple[bytes, dict, dict, dict]:
 
     # Emprise : Hausdorff entre le plan du modèle (vu de dessus, porte-à-faux compris : la BD TOPO trace les toits) et
     # la BD TOPO qu'il remplace ; et, pour information, entre ce qui touche le sol et la BD TOPO.
+    # `emprise_hors` (facultatif) : parts de l'emprise de la BD TOPO où le MNS voit le sol (BD TOPO en retard sur le
+    # LiDAR HD) ; ôtées de l'emprise jugée, motif dans la fiche.
     plan = shapely.union_all([v["emprise"] for v in m["pieces"]])
-    hausdorff = float(shapely.hausdorff_distance(plan, m["emprise_bdtopo"], densify=0.01))   # contours redécoupés
+    if m.get("blocs"):   # blocs coupés l'un par l'autre : sans les fentes de calcul (< 0,5 m²) laissées entre eux
+        plan = shapely.union_all([shapely.Polygon(p.exterior, [r for r in p.interiors if shapely.Polygon(r).area >= 0.5])
+                                  for p in shapely.get_parts(shapely.union_all([plan, *(shapely.buffer(v["emprise"], 1e-6)
+                                                                                     for v in m["pieces"])]))])
+    jugee = shapely.difference(m["emprise_bdtopo"], m["emprise_hors"][0]) if m.get("emprise_hors") else m["emprise_bdtopo"]
+    hausdorff = float(shapely.hausdorff_distance(plan, jugee, densify=0.01))   # contours redécoupés
     assert hausdorff <= HAUSDORFF_MAX, f"{nom} : écart de Hausdorff {hausdorff:.2f} m à la BD TOPO"
-    hausdorff_sol = float(shapely.hausdorff_distance(m["sol"], m["emprise_bdtopo"], densify=0.01))
+    hausdorff_sol = float(shapely.hausdorff_distance(m["sol"], jugee, densify=0.01))
+    if m.get("emprise_hors"):   # la part ôtée doit être au sol au MNS (médiane à moins de HORS_MAX du pied)
+        ici = dans(lieu["mns"], shapely.intersection(m["emprise_hors"][0], m["emprise_bdtopo"]), 0.5)
+        hors_mns = np.nanpercentile(lieu["mns"][0][ici], [50, 90])
+        assert ici.sum() >= 4 and hors_mns[0] - pied <= HORS_MAX, \
+            f"{nom} : emprise ôtée, MNS médian {hors_mns[0]:.2f} m pour un pied à {pied} m"
 
     parties, images = [], []
     for materiau, liste in sorted(morceaux.items()):
@@ -632,7 +1097,11 @@ def construire(nom: str) -> tuple[bytes, dict, dict, dict]:
     octets = ajouter_collision(bati.glb(parties, GENERATEUR), boite_gltf)
 
     # Sommet : le plus haut du modèle contre le plus haut du MNS sur les emprises remplacées.
-    sommet_mns = float(np.nanmax(lieu["mns"][0][dans(lieu["mns"], m["emprise_bdtopo"], 0.0)]))
+    # `sommet_hors` (facultatif) : surface ôtée de la recherche du sommet (objet que la charte omet), motif dans la fiche.
+    sommet_ici = dans(lieu["mns"], m["emprise_bdtopo"], 0.0)
+    if m.get("sommet_hors"):
+        sommet_ici &= ~dans(lieu["mns"], m["sommet_hors"][0], 0.0)
+    sommet_mns = float(np.nanmax(lieu["mns"][0][sommet_ici]))
     sommet = pied + float(maxi[2])
     assert abs(sommet - sommet_mns) <= SOMMET_MAX, f"{nom} : sommet {sommet:.2f} m, MNS {sommet_mns:.2f} m"
 
@@ -648,12 +1117,13 @@ def construire(nom: str) -> tuple[bytes, dict, dict, dict]:
         "mesurées (médiane), aucune image tirée",
         "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − "
         f"{NM_IGN69} m",
+        f"façades : images dessinées, d'après {m['aspect']} (ESTIME)" if m.get("aspect") else
         "façades : images dessinées, d'après l'aspect regardé sur des photographies publiques (ESTIME)"]
     fiche = {
         "format": 1, "nom": nom, "objet": m["titre"],
         "origine": {"lambert_manche_m": [round(float(o[0]), 2), round(float(o[1]), 2)],
                     "wgs84_deg": [round(float(lat[0]), 7), round(float(lon[0]), 7)],
-                    "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"},
+                    "methode": m.get("origine_methode", "centroïde de l'emprise principale de la BD TOPO, au sol")},
         "cap": {"x3d_cap_vrai_deg": cap_vrai, "grille_deg": round(m["cap_grille"], 2), "convergence_deg": round(gamma, 3),
                 "methode": "normale sortante du côté de la façade principale"},
         "pied": {"nm_m": pied, "ign69_m": round(pied + NM_IGN69, 3), "source": "MNT du LiDAR HD, médiane sous l'emprise"},
@@ -663,7 +1133,17 @@ def construire(nom: str) -> tuple[bytes, dict, dict, dict]:
                                                                      f"({PM95} m NM, § 7.3.4)"},
         "bdtopo_remplaces": m["remplaces"],
         "controles": {"hausdorff_m": round(hausdorff, 2), "hausdorff_sol_m": round(hausdorff_sol, 2),
-                      "porte_a_faux": m["porte_a_faux"], "hauteurs": hauteurs},
+                      "porte_a_faux": m["porte_a_faux"], "hauteurs": hauteurs,
+                      **({"emprise_hors": {"aire_m2": round(shapely.intersection(m["emprise_hors"][0],
+                                                                                  m["emprise_bdtopo"]).area),
+                                           "motif": m["emprise_hors"][1],
+                                           "mns_mediane_nm": round(float(hors_mns[0]), 2),
+                                           "mns_90e_centile_nm": round(float(hors_mns[1]), 2),
+                                           "hausdorff_bdtopo_entiere_m": round(float(shapely.hausdorff_distance(
+                                               plan, m["emprise_bdtopo"], densify=0.01)), 2)}}
+                         if m.get("emprise_hors") else {}),
+                      **({"sommet_hors": {"aire_m2": round(m["sommet_hors"][0].area, 1), "motif": m["sommet_hors"][1]}}
+                         if m.get("sommet_hors") else {})},
         "sources": sources}
     entree = {
         "famille": "bati", "categorie": "remarquables",
@@ -685,7 +1165,7 @@ def construire(nom: str) -> tuple[bytes, dict, dict, dict]:
     anneaux = [(shapely.get_coordinates(r) - o).round(3).tolist()
                for p in shapely.get_parts(m["emprise_bdtopo"]) for r in (p.exterior, *p.interiors)]
     planche = {"nom": nom, "titre": m["titre"], "cap_grille": m["cap_grille"], "pied": pied, "hauteur": float(maxi[2]),
-               "emprise": anneaux}
+               "emprise": anneaux, "sortie": str(m.get("planches", PLANCHES))}
     return octets, fiche, entree, planche
 
 
@@ -745,21 +1225,27 @@ def main() -> None:
     print("Contrôle des .glb relus :")
     controler(premiere, catalogue)
     print("  deux passes : mêmes SHA-256 " + ", ".join(f"{f} {e[:12]}" for f, e in empreintes.items()))
-    # Planches : Blender en arrière-plan
-    PLANCHES.mkdir(parents=True, exist_ok=True)
-    for ancienne in PLANCHES.glob("*.png"):   # planches d'une passe précédente, remplacées
-        if ancienne.stem.startswith(tuple(MODELES)):
-            ancienne.unlink()
-    planche |={"dossier": str(SORTIE), "sortie": str(PLANCHES)}
-    description = SORTIE / "planche.json"
-    description.write_text(json.dumps(planche, ensure_ascii=False, indent=1), encoding="utf-8")
-    blender = subprocess.run(
-        [str(generer.BLENDER), "--background", "--factory-startup", "--python-exit-code", "1", "--python",
-         str(Path(__file__).with_name("banque_remarquables_neufs_blender.py")), "--", str(description)],
-        capture_output=True, text=True, encoding="utf-8")
-    if blender.returncode:
-        raise SystemExit(blender.stdout + blender.stderr + "\nBlender a échoué")
-    print("\n".join("  " + ligne[3:] for ligne in blender.stdout.splitlines() if ligne.startswith(">> ")))
+    # Planches : Blender en arrière-plan, des seuls modèles nommés sur la ligne de commande (tous sans nom), chacun dans
+    # son dossier de captures
+    noms = sys.argv[1:] or list(MODELES)
+    assert set(noms) <= set(MODELES), f"modèles inconnus : {sorted(set(noms) - set(MODELES))}"
+    for sortie in sorted({p["sortie"] for p in planche["modeles"] if p["nom"] in noms}):
+        dossier = Path(sortie)
+        dossier.mkdir(parents=True, exist_ok=True)
+        modeles = [p for p in planche["modeles"] if p["nom"] in noms and p["sortie"] == sortie]
+        for ancienne in dossier.glob("*.png"):   # planches d'une passe précédente, remplacées
+            if ancienne.stem.startswith(tuple(p["nom"] for p in modeles)):
+                ancienne.unlink()
+        description = SORTIE / "planche.json"
+        description.write_text(json.dumps({"modeles": modeles, "dossier": str(SORTIE), "sortie": sortie},
+                                          ensure_ascii=False, indent=1), encoding="utf-8")
+        blender = subprocess.run(
+            [str(generer.BLENDER), "--background", "--factory-startup", "--python-exit-code", "1", "--python",
+             str(Path(__file__).with_name("banque_remarquables_neufs_blender.py")), "--", str(description)],
+            capture_output=True, text=True, encoding="utf-8")
+        if blender.returncode:
+            raise SystemExit(blender.stdout + blender.stderr + "\nBlender a échoué")
+        print("\n".join("  " + ligne[3:] for ligne in blender.stdout.splitlines() if ligne.startswith(">> ")))
 
 
 if __name__ == "__main__":

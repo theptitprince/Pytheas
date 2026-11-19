@@ -72,7 +72,7 @@ import shapely
 from pytheas.commun import geo
 
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, RACINE
-from outils.monde_3d import banque_choisir, generer
+from outils.monde_3d import banque_choisir, bati, generer
 from outils.monde_3d.generer import BLENDER, ECART_MAX, balise, tetes_ducs
 from outils.monde_s57 import gabarit
 
@@ -520,7 +520,9 @@ def monde() -> None:
         "format": FORMAT, "zone": "manche", "nom": "Manche", "version": "", "projection": generer.REGION["projection"],
         "emprise": {k: _nombre(v) for k, v in _boite(entetes).items()},
         "niveaux": {"reference": "niveau moyen", **json.loads(next(iter(niveaux)))},
-        "tuiles": {"index": "tuiles/index.json"}}))
+        "tuiles": {"index": "tuiles/index.json"},
+        # nœuds des .glb de bâti et distance (m) au-delà de laquelle chacun se cache, null : jamais (en tête de bati.py)
+        "bati": {"noeuds": bati.DISTANCES}}))
     generer.sceller(MONDE)
     print(f"Écrit dans {MONDE} : balisage.json ({len(balisage)} objets, {len(modeles)} modèles de la banque), "
           f"obstacles.json ({len(obstacles)}), monde.json")
@@ -563,7 +565,7 @@ def controler_monde() -> None:
     fiche = _lire(MONDE / "monde.json")
     entetes = [_lire(f) for f in (MONDE / "tuiles").glob("*/*/*/altitude.json")]
     ok(fiche["emprise"] == {k: _nombre(v) for k, v in _boite(entetes).items()} and fiche["zone"] == "manche"
-       and fiche["tuiles"] == {"index": "tuiles/index.json"},
+       and fiche["tuiles"] == {"index": "tuiles/index.json"} and fiche["bati"] == {"noeuds": bati.DISTANCES},
        f"monde.json : boîte des {len(entetes)} grilles recalculée, {fiche['emprise']}, sans contour")
     ok(len({json.dumps(_fiche(m)["niveaux"], sort_keys=True) for _, m in maitres}) == 1
        and all(fiche["niveaux"][k] == v for _, m in maitres for k, v in _fiche(m)["niveaux"].items()),

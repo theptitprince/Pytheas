@@ -33,6 +33,7 @@ from outils.chemins import BUILD, CONFIG, MAITRES
 from outils.monde_recette import recette
 
 DECALAGE = 0.10   # m : le double de la tolérance de 5 cm (§ 7.10.1)
+DETAIL_LOIN = 4.0  # m : au-delà de la marge du nœud « detail » du bâti (recette.bati_et_mobilier, 2,55 m)
 
 
 def retoucher(chemin: Path, retouche) -> None:
@@ -298,6 +299,28 @@ def defauts_monde(racine: Path):
         recette.lire_glb(octets)[noeud][:, 0] += DECALAGE
         recette.chemin_tuile(copie, tuile, "ouvrages.glb").write_bytes(octets)
 
+    def matiere_detail(chemin):   # premier matériau du nœud « detail » d'un .glb de bâti, None sans ce nœud
+        octets = chemin.read_bytes()
+        doc = json.loads(octets[20:20 + int.from_bytes(octets[12:16], "little")])
+        n = next((n for n in doc["nodes"] if n.get("name") == "detail"), None)
+        return n and doc["materials"][doc["meshes"][n["mesh"]]["primitives"][0]["material"]]["name"]
+
+    # bâti collé à nœud « detail » (bati.py), s'il y en a : une partie déplacée de DETAIL_LOIN, hors de la marge du contrôle
+    avec_detail = next(((i, nom) for i, q in index["placements"].items() if q["modele"] == "bati" and i != bati
+                        and i != sans_toujours for nom in [matiere_detail(racine / q["fichier"])] if nom), None)
+
+    def deplacer_detail(copie):
+        i, nom = avec_detail
+        chemin = copie / index["placements"][i]["fichier"]
+        octets = bytearray(chemin.read_bytes())
+        recette.lire_glb(octets, matiere=nom)["detail"][:, 0] += DETAIL_LOIN
+        chemin.write_bytes(octets)
+
+    if avec_detail is not None:
+        detail_deplace = (("partie du nœud « detail » d'un bâti collé déplacée de 4 m",
+                                 "monde : Bâti collé et mobilier", avec_detail[0], deplacer_detail),)
+    else:
+        detail_deplace = ()
     sous_la_sonde = next(t for t in index["tuiles"] if t["z"] == 15
                          and recette.contour_tuile(15, t["x"], t["y"])[0].contains(shapely.Point(sx, sy)))
     index_json = lambda c: c / "tuiles" / "index.json"
@@ -327,7 +350,7 @@ def defauts_monde(racine: Path):
         prises_au_mnt += (("nœud de la toile au contour des maîtres relevé de 10 cm", "monde : Fonds du monde",
                            f"tuile 15/{t['x']}/{t['y']} : 1 mailles hors de la règle des grilles (1 sur la toile)",
                            grille(t, qx, qy, ecart=DECALAGE)),)
-    return prises_au_mnt + (
+    return prises_au_mnt + detail_deplace + (
         ("placement déplacé de 10 cm dans l'index", f"{maitre(pose)} : Concordance maître ↔ placements", pose,
          lambda c: retoucher(index_json(c), lambda p: p["placements"][pose].update(
              x=p["placements"][pose]["x"] + DECALAGE))),

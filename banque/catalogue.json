@@ -526,6 +526,67 @@
    }
   ]
  },
+ "cathedrale_notre_dame_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 74.487,
+   "longueur": 40.006,
+   "hauteur": 34.73,
+   "enfoncement": 0.0,
+   "boite": [
+    -61.705,
+    0.0,
+    -7.204,
+    12.782,
+    34.73,
+    32.801
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Cathédrale Notre-Dame du Havre"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239669060, BATIMENT0000000239669061 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Wikipédia, « Cathédrale Notre-Dame du Havre » ; OSM way/69981367 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/cathedrale_notre_dame_le_havre.glb",
+  "triangles": 970,
+  "charte": {
+   "cap_deg": 184.3,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.405
+  },
+  "images": [
+   {
+    "nom": "cathedrale_nef.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "cathedrale_tour.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   }
+  ]
+ },
  "centrale_edf_le_havre": {
   "famille": "industrie",
   "categorie": "remarquables",
@@ -579,6 +640,127 @@
    },
    {
     "nom": "c.jpg",
+    "pixels": [
+     512,
+     512
+    ],
+    "octets_video": 1398101
+   },
+   {
+    "nom": "t.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "chateau_eau_113_sainte_adresse": {
+  "famille": "chateau_eau",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 12.0,
+   "longueur": 12.0,
+   "hauteur": 18.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -6.022,
+    0.0,
+    -6.014,
+    5.978,
+    18.0,
+    5.986
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "SILTNK",
+   "attributs": {
+    "CATSIL": 4
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, chateau_eau_113_sainte_adresse.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 138 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : château d'eau, 113 m, hauteur 18 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 95,7 m, plan de 12 m",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/chateau_eau_113_sainte_adresse.glb",
+  "triangles": 138,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.022,
+    0.014
+   ]
+  },
+  "images": [
+   {
+    "nom": "f.jpg",
+    "pixels": [
+     512,
+     512
+    ],
+    "octets_video": 1398101
+   },
+   {
+    "nom": "t.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "chateau_eau_sainte_adresse": {
+  "famille": "chateau_eau",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 17.6,
+   "longueur": 17.6,
+   "hauteur": 41.8,
+   "enfoncement": 0.0,
+   "boite": [
+    -8.771,
+    0.0,
+    -8.813,
+    8.829,
+    41.8,
+    8.787
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "SILTNK",
+   "attributs": {
+    "OBJNAM": "Sainte-Adresse",
+    "CATSIL": 4
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, chateau_eau_sainte_adresse.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 138 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : Sainte-Adresse, château d'eau, 141 m, hauteur 44 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 97,7 m, terrasse 139,5 m, 8,8 m de rayon | IGN BD TOPO, Licence Ouverte 2.0 : antennes, 61,9 m",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/chateau_eau_sainte_adresse.glb",
+  "triangles": 138,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.029,
+    0.013
+   ]
+  },
+  "images": [
+   {
+    "nom": "f.jpg",
     "pixels": [
      512,
      512
@@ -654,6 +836,103 @@
      32
     ],
     "octets_video": 5461
+   }
+  ]
+ },
+ "cloche_des_dockers": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 6.892,
+   "longueur": 6.856,
+   "hauteur": 27.41,
+   "enfoncement": 0.0,
+   "boite": [
+    -3.464,
+    0.0,
+    -3.428,
+    3.428,
+    27.41,
+    3.428
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Cloche des Dockers"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000338716802 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/74741639 (tour) ; aspect non décrit par les sources lues (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/cloche_des_dockers.glb",
+  "triangles": 60,
+  "charte": {
+   "cap_deg": 24.4,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.415
+  },
+  "images": []
+ },
+ "cma_cgm_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 77.958,
+   "longueur": 36.995,
+   "hauteur": 26.23,
+   "enfoncement": 0.0,
+   "boite": [
+    -38.178,
+    0.0,
+    -18.714,
+    39.78,
+    26.23,
+    18.281
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Siège CMA CGM du Havre"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000064079350 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/69986143 (ancien siège de Delmas, 1998, 5 niveaux, toit plat) (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/cma_cgm_le_havre.glb",
+  "triangles": 134,
+  "charte": {
+   "cap_deg": 182.5,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.155
+  },
+  "images": [
+   {
+    "nom": "cma_rideau.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
    }
   ]
  },
@@ -821,6 +1100,153 @@
   "licence": "production ETDEL, aucun élément tiers",
   "chemin": "portuaire/defense.glb",
   "triangles": 12
+ },
+ "docks_vauban": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 356.85,
+   "longueur": 146.845,
+   "hauteur": 19.48,
+   "enfoncement": 0.0,
+   "boite": [
+    -215.798,
+    0.0,
+    -73.227,
+    141.052,
+    19.48,
+    73.619
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Docks Vauban"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241138347 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Wikipédia, « Docks Vauban » ; OSM way/100119897 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/docks_vauban.glb",
+  "triangles": 295,
+  "charte": {
+   "cap_deg": 159.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.025
+  },
+  "images": [
+   {
+    "nom": "docks_brique.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "eglise_sainte_adresse": {
+  "famille": "eglise",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 47.5,
+   "longueur": 26.0,
+   "hauteur": 44.4,
+   "enfoncement": 0.0,
+   "boite": [
+    -3.508,
+    0.0,
+    -13.021,
+    43.992,
+    44.4,
+    12.979
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Sainte-Adresse",
+    "CATLMK": "20",
+    "FUNCTN": "20"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, eglise_sainte_adresse.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 86 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : Sainte-Adresse, flèche, 81 m, hauteur 44 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 36,6 m, sommet 79 m | IGN BD TOPO, Licence Ouverte 2.0 : 48 × 26 m, axe 63° | photographies Wikimedia Commons photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/eglise_sainte_adresse.glb",
+  "triangles": 86,
+  "charte": {
+   "cap_deg": 333.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.016,
+    0.015
+   ]
+  },
+  "images": [
+   {
+    "nom": "nef.jpg",
+    "pixels": [
+     134,
+     352
+    ],
+    "octets_video": 251562
+   },
+   {
+    "nom": "mur.jpg",
+    "pixels": [
+     256,
+     256
+    ],
+    "octets_video": 349525
+   },
+   {
+    "nom": "fac.jpg",
+    "pixels": [
+     512,
+     640
+    ],
+    "octets_video": 1747626
+   },
+   {
+    "nom": "toit.jpg",
+    "pixels": [
+     256,
+     256
+    ],
+    "octets_video": 349525
+   },
+   {
+    "nom": "tour.jpg",
+    "pixels": [
+     512,
+     1280
+    ],
+    "octets_video": 3495253
+   },
+   {
+    "nom": "fleche.jpg",
+    "pixels": [
+     128,
+     256
+    ],
+    "octets_video": 174762
+   }
+  ]
  },
  "ensm_le_havre": {
   "famille": "bati",
@@ -1343,6 +1769,128 @@
   "chemin": "portuaire/grue_a_fleche.glb",
   "triangles": 36
  },
+ "haropa_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 71.408,
+   "longueur": 50.192,
+   "hauteur": 38.42,
+   "enfoncement": 0.0,
+   "boite": [
+    -36.143,
+    0.0,
+    -8.227,
+    35.265,
+    38.42,
+    41.965
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Siège d'Haropa Port au Havre"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241150305, BATIMENT0000000241150315, BATIMENT0000000241150333, BATIMENT0000000241150334 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/69985787 (« Haropa Port | Le Havre », bureaux, 38 m) (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/haropa_le_havre.glb",
+  "triangles": 127,
+  "charte": {
+   "cap_deg": 160.3,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.805
+  },
+  "images": [
+   {
+    "nom": "haropa_aile.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "haropa_tour.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "horizon_360_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 65.684,
+   "longueur": 33.382,
+   "hauteur": 55.2,
+   "enfoncement": 0.0,
+   "boite": [
+    -33.453,
+    0.0,
+    -16.991,
+    32.23,
+    55.2,
+    16.391
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Tour Horizon 360°"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002336032831 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après Horizon 360° : CTBUH, fiche « Horizon 360 » (55 m, 18 niveaux, béton) ; OSM way/1182065598 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/horizon_360_le_havre.glb",
+  "triangles": 217,
+  "charte": {
+   "cap_deg": 181.2,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.345
+  },
+  "images": [
+   {
+    "nom": "horizon_socle.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "horizon_tour.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
  "hotel_de_ville_le_havre": {
   "famille": "bati",
   "categorie": "remarquables",
@@ -1422,6 +1970,76 @@
    }
   ]
  },
+ "immeuble_dufayel": {
+  "famille": "bati_agrege",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 74.146,
+   "longueur": 48.854,
+   "hauteur": 24.984,
+   "enfoncement": 0.2,
+   "boite": [
+    -38.915,
+    -0.2,
+    -22.244,
+    35.231,
+    24.984,
+    26.61
+   ],
+   "immeubles": 2
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "BUISGL",
+   "attributs": {
+    "OBJNAM": "Immeuble Dufayel"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à 38.6 m IGN69, où la met la fiche du modèle",
+  "provenance": "bibliothèque 3D d'ETDEL, immeuble_dufayel.glb du 2026-11-07 (« ETDEL, vus_de_l_eau.py », 68 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "IGN BD TOPO : emprises, matériaux, Licence Ouverte 2.0 | MNS IGN à 2 m : hauteurs | ligne de vue sur le MNS depuis des points d'eau, œil à 20 m IGN69 | photographies vues sur Bing Images en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/immeuble_dufayel.glb",
+  "triangles": 68,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 0.0,
+   "origine_m": [
+    -0.001,
+    0.001
+   ],
+   "origine_ign69_m": 38.6
+  },
+  "images": [
+   {
+    "nom": "nuit.png",
+    "pixels": [
+     192,
+     192
+    ],
+    "octets_video": 196608
+   },
+   {
+    "nom": "f_beige.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "t_brun.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   }
+  ]
+ },
  "muma_le_havre": {
   "famille": "bati",
   "categorie": "remarquables",
@@ -1496,6 +2114,216 @@
      256
     ],
     "octets_video": 174762
+   }
+  ]
+ },
+ "notre_dame_des_flots": {
+  "famille": "eglise",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 20.54,
+   "longueur": 14.0,
+   "hauteur": 21.5,
+   "enfoncement": 0.0,
+   "boite": [
+    -1.541,
+    0.0,
+    -7.029,
+    18.999,
+    21.5,
+    6.971
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Notre-Dame-Des-Flots",
+    "CATLMK": "20",
+    "FUNCTN": "20"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, notre_dame_des_flots.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 92 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : Notre-Dame-des-Flots, deux flèches, 98 m, hauteur 23 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 77 m, sommet 98,5 m | IGN BD TOPO, Licence Ouverte 2.0 : 19 × 13 m, axe 43° | photographies Wikimedia Commons photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/notre_dame_des_flots.glb",
+  "triangles": 92,
+  "charte": {
+   "cap_deg": 313.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.022,
+    0.019
+   ]
+  },
+  "images": [
+   {
+    "nom": "nef.jpg",
+    "pixels": [
+     128,
+     256
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "mur.jpg",
+    "pixels": [
+     256,
+     256
+    ],
+    "octets_video": 349525
+   },
+   {
+    "nom": "fac.jpg",
+    "pixels": [
+     512,
+     640
+    ],
+    "octets_video": 1747626
+   },
+   {
+    "nom": "toit.jpg",
+    "pixels": [
+     256,
+     256
+    ],
+    "octets_video": 349525
+   },
+   {
+    "nom": "fl.jpg",
+    "pixels": [
+     128,
+     256
+    ],
+    "octets_video": 174762
+   }
+  ]
+ },
+ "pain_de_sucre": {
+  "famille": "monument",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 8.8,
+   "longueur": 8.579,
+   "hauteur": 13.8,
+   "enfoncement": 0.0,
+   "boite": [
+    -4.43,
+    0.0,
+    -4.349,
+    4.37,
+    13.8,
+    4.23
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Le Pain de Sucre",
+    "CATLMK": "9",
+    "COLOUR": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, pain_de_sucre.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 224 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : monument blanc, 79 m, hauteur 14 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 66,1 m, sommet 79,3 m | IGN BD TOPO, Licence Ouverte 2.0 : 5 × 5 m au sommet du socle | photographies Wikimedia Commons photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/pain_de_sucre.glb",
+  "triangles": 224,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.03,
+    0.059
+   ]
+  },
+  "images": [
+   {
+    "nom": "b.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "palais_des_regates": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 40.258,
+   "longueur": 23.571,
+   "hauteur": 15.83,
+   "enfoncement": 0.0,
+   "boite": [
+    -32.26,
+    0.0,
+    -11.481,
+    7.998,
+    15.83,
+    12.09
+   ],
+   "immeubles": 1
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "BUISGL",
+   "attributs": {
+    "OBJNAM": "Palais des Régates"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à 10 m IGN69, où la met la fiche du modèle",
+  "provenance": "bibliothèque 3D d'ETDEL, palais_des_regates.glb du 2026-11-07 (« ETDEL, vus_de_l_eau.py », 66 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "IGN BD TOPO : emprises, matériaux, Licence Ouverte 2.0 | MNS IGN à 2 m : hauteurs | ligne de vue sur le MNS depuis des points d'eau, œil à 20 m IGN69 | photographies vues sur Bing Images en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/palais_des_regates.glb",
+  "triangles": 66,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 3.0,
+   "origine_m": [
+    -0.004,
+    0.004
+   ],
+   "origine_ign69_m": 10.0
+  },
+  "images": [
+   {
+    "nom": "nuit.png",
+    "pixels": [
+     192,
+     192
+    ],
+    "octets_video": 196608
+   },
+   {
+    "nom": "f_blanc.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "t_plat.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
    }
   ]
  },
@@ -2425,6 +3253,70 @@
    }
   ]
  },
+ "pylone_137_sainte_adresse": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 6.6,
+   "longueur": 6.6,
+   "hauteur": 47.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -3.311,
+    0.0,
+    -3.305,
+    3.289,
+    47.0,
+    3.295
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Sainte-Adresse",
+    "CATLMK": "17",
+    "FUNCTN": "29",
+    "COLOUR": "1,3",
+    "COLPAT": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, pylone_137_sainte_adresse.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 26 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : tour de communication, 137 m, hauteur 47 m, blanc et rouge | IGN BD TOPO, Licence Ouverte 2.0 : antenne, 50 m",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/pylone_137_sainte_adresse.glb",
+  "triangles": 26,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.011,
+    0.005
+   ]
+  },
+  "images": [
+   {
+    "nom": "trei.png",
+    "pixels": [
+     128,
+     1024
+    ],
+    "octets_video": 699050
+   },
+   {
+    "nom": "socle.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
  "residence_de_france": {
   "famille": "bati",
   "categorie": "remarquables",
@@ -2691,6 +3583,239 @@
    }
   ]
  },
+ "sainte_adresse_immeubles": {
+  "famille": "bati_agrege",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 2292.645,
+   "longueur": 1294.809,
+   "hauteur": 78.52,
+   "enfoncement": 28.6,
+   "boite": [
+    -1256.075,
+    -28.6,
+    -743.583,
+    1036.57,
+    78.52,
+    551.226
+   ],
+   "immeubles": 202
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "BUISGL",
+   "attributs": {
+    "OBJNAM": "Immeubles de Sainte-Adresse vus de l'eau"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à 34.6 m IGN69, où la met la fiche du modèle",
+  "provenance": "bibliothèque 3D d'ETDEL, sainte_adresse_immeubles.glb du 2026-11-07 (« ETDEL, vus_de_l_eau.py », 5559 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "IGN BD TOPO : emprises, matériaux, Licence Ouverte 2.0 | MNS IGN à 2 m : hauteurs | ligne de vue sur le MNS depuis des points d'eau, œil à 20 m IGN69 | photographies vues sur Bing Images en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/sainte_adresse_immeubles.glb",
+  "triangles": 5559,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 3.0,
+   "origine_m": [
+    -0.004,
+    0.001
+   ],
+   "origine_ign69_m": 34.6
+  },
+  "images": [
+   {
+    "nom": "nuit.png",
+    "pixels": [
+     192,
+     192
+    ],
+    "octets_video": 196608
+   },
+   {
+    "nom": "f_enduit.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "t_plat.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "f_beton.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "f_brique.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "t_tuile.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "t_ardoise.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   }
+  ]
+ },
+ "semaphore_heve": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 9.0,
+   "longueur": 9.0,
+   "hauteur": 13.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -4.528,
+    0.0,
+    -4.487,
+    4.472,
+    13.0,
+    4.513
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Cap de la Hève",
+    "CATLMK": "17",
+    "FUNCTN": "28"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, semaphore_heve.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 150 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes du Havre : Cap de la Hève, sémaphore, 110 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 97,5 m, terrasse 109,5 m | IGN BD TOPO, Licence Ouverte 2.0 | photographie infoclimat (station de la Hève) photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/semaphore_heve.glb",
+  "triangles": 150,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.028,
+    -0.013
+   ]
+  },
+  "images": [
+   {
+    "nom": "mur.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "dalle.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "baie.jpg",
+    "pixels": [
+     64,
+     32
+    ],
+    "octets_video": 10922
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     512,
+     64
+    ],
+    "octets_video": 174762
+   }
+  ]
+ },
+ "siemens_gamesa_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 732.142,
+   "longueur": 137.614,
+   "hauteur": 28.44,
+   "enfoncement": 0.0,
+   "boite": [
+    -265.354,
+    0.0,
+    -73.637,
+    466.788,
+    28.44,
+    63.977
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Usine Siemens Gamesa du Havre"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002275765092, BATIMENT0000002275765093 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/1189616297 (« Siemens Gamesa », hangar) (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/siemens_gamesa_le_havre.glb",
+  "triangles": 183,
+  "charte": {
+   "cap_deg": 190.6,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 6.345
+  },
+  "images": [
+   {
+    "nom": "siemens_bardage.png",
+    "pixels": [
+     128,
+     64
+    ],
+    "octets_video": 43690
+   }
+  ]
+ },
  "silos_le_havre": {
   "famille": "industrie",
   "categorie": "remarquables",
@@ -2780,6 +3905,59 @@
      128
     ],
     "octets_video": 87381
+   }
+  ]
+ },
+ "terminal_croisieres_le_havre": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 302.531,
+   "longueur": 117.824,
+   "hauteur": 10.99,
+   "enfoncement": 0.0,
+   "boite": [
+    -71.115,
+    0.0,
+    -30.948,
+    231.416,
+    10.99,
+    86.875
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Terminal croisières du Havre, pointe de Floride"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine à la cote du pied de la fiche du modèle (charte.origine_ign69_m), la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_neufs.py",
+  "source": "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241150306, BATIMENT0000000241150318 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m | IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m | façades : images dessinées, d'après OSM way/69735977 (« warehouse »), way/202013122 (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN et du SHOM",
+  "chemin": "remarquables/terminal_croisieres_le_havre.glb",
+  "triangles": 269,
+  "charte": {
+   "cap_deg": 198.1,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.755
+  },
+  "images": [
+   {
+    "nom": "hangar_bardage.png",
+    "pixels": [
+     128,
+     64
+    ],
+    "octets_video": 43690
    }
   ]
  },

@@ -438,11 +438,11 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
            f"{o['id_monde']} à {o['geometry'].distance(p['geometry']):.2f} m de {p['id_monde']} ({p['x3d_modele']}, "
            f"{portee(bibliotheque, p['x3d_modele']):.2f} m)" for o, p in contenus))
     employes = {o["x3d_modele"] for o in objets.values()} | set(terre.get("non_repris", {}))
-    rectangle = shapely.box(*(fiche["emprise"][c] for c in ("x_min", "y_min", "x_max", "y_max")))
-    oublies = [nom for nom, f in modeles(bibliotheque).items() if rectangle.contains(shapely.Point(f["xy"]))
+    zone_bati = bati.zone_du_bati(fiche)   # rectangle de la zone, et emprise de l'urbanisme visible du navire
+    oublies = [nom for nom, f in modeles(bibliotheque).items() if zone_bati.contains(shapely.Point(f["xy"]))
                and nom not in employes]
-    ok(not oublies, "chaque modèle positionné de la bibliothèque dans le rectangle de la zone est celui d'un objet du "
-                    "maître, ou écarté par la fiche ([terre.non_repris])"
+    ok(not oublies, "chaque modèle positionné de la bibliothèque dans le rectangle de la zone ou l'emprise de "
+                    "l'urbanisme est celui d'un objet du maître, ou écarté par la fiche ([terre.non_repris])"
                     + "".join(f" ; à traiter : {nom}" for nom in oublies))
     # Sommet du maître face au sommet mesuré ; un sommet estimé (amer que le LiDAR HD ne voit pas, ou pas en entier)
     # est un écart dit.
@@ -530,6 +530,7 @@ def rapport(zone: str, fiche: dict, emprise, maitre: dict) -> None:
     niveaux, terre = fiche["niveaux"], fiche["terre"]
     bibliotheque, fenetres = SOURCES / fiche["sources"]["bibliotheque"], SOURCES / fiche["sources"]["amers"]
     rectangle = shapely.box(*(fiche["emprise"][c] for c in ("x_min", "y_min", "x_max", "y_max")))
+    urbanisme = bati.zone_du_bati(fiche)   # le rectangle et l'emprise de l'urbanisme visible du navire
     shom = lire_shom(SHOM, rectangle.buffer(LOIN))
     au_maitre = {source(o): o for table in TERRE for o in maitre[table]}
     amers = [m | {"table": table} for couche, table in AMERS.items() for m in shom[couche]
@@ -548,6 +549,7 @@ def rapport(zone: str, fiche: dict, emprise, maitre: dict) -> None:
         return ("dans le patch" if emprise.contains(point) else
                 f"rectangle, {chez}" if chez and rectangle.contains(point) else
                 f"rectangle, hors du patch{' et des voisins' * bool(voisins)}" if rectangle.contains(point)
+                else "emprise de l'urbanisme, hors du rectangle" if urbanisme.contains(point)
                 else f"hors du rectangle, à {rectangle.distance(point):.0f} m" + (f", {chez}" if chez else ""))
 
     def modele_de(m: dict) -> str:
