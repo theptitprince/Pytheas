@@ -11,12 +11,14 @@ elle, il la donne, à reporter dans la fiche.
 
 Terre et mer : la terre du maître (LNDARE_A, base_terre.py) dans la fenêtre ; dans le liseré du rectangle hors de la
 fenêtre, la terre du trait de côte OSM refaite sur le rectangle par les mêmes fonctions (base_terre.lire_cote,
-squelette.terre_mer). Une maille est de terre si son centre y est.
+squelette.terre_mer), moins l'eau du fleuve si la fiche porte [eau].seine (base_terre.eau_de). Une maille est de terre
+si son centre y est. « Mer » ci-dessous : toute maille d'eau, fleuve compris.
 - Terre : RGE ALTI ([sources].relief, un dossier ou une liste), moyenne des altitudes de 5 m dont le centre tombe dans la maille de 25 m
   (rééchantillonnage « average » de GDAL, lu par blocs de BLOC mailles), moins le niveau moyen en IGN69 au point. Ce
   niveau est interpolé entre les sites des RAM rattachés à l'IGN69 ([sources].ram, ZH_Ref + NM) à moins de RAYON_RAM
   de la fenêtre, par l'inverse du carré de la distance : il redonne la valeur de chaque site.
-- Mer : MNT de façade du SHOM rapporté au niveau moyen ([sources].large), zéro du monde (§ 7.3.4), en bilinéaire.
+- Mer : MNT de façade du SHOM rapporté au niveau moyen ([sources].large), zéro du monde (§ 7.3.4), en bilinéaire ; il
+  couvre la Seine jusqu'à Rouen (fonds du fleuve).
 - Sans donnée : comblé depuis les mailles connues du même milieu (fonds.combler). Puis le trait de côte passe à la PM
   du coefficient 95 du lieu (maree/PM95.f32, § 7.6.4) : terre relevée à elle, eau rabaissée à elle.
 """
@@ -43,7 +45,7 @@ from maree.evaluation import surface   # noqa: E402
 from outils.chemins import BUILD, CONFIG, MAITRES, SOURCES   # noqa: E402
 from outils.monde_s57 import gabarit   # noqa: E402
 from outils.monde_s57.fonds import Grille, combler, epaisseur, lire, profil   # noqa: E402
-from outils.monde_s57.maitre_essai import ok   # noqa: E402
+from outils.monde_s57.maitre_essai import TOLERANCE_LIMITE, ok   # noqa: E402
 from outils.monde_socle import base_terre   # noqa: E402
 from pytheas.commun import geo   # noqa: E402
 
@@ -54,7 +56,8 @@ LISIERE = -20.0       # m : RGE ALTI, valeurs mêlées au sans-donnée au bord d
 RAYON_RAM = 20000.0   # m : ESTIME ; sites des RAM au plus à cette distance de la fenêtre (Fécamp à 1 km, Arromanches à
 #                       16 km ; Port-en-Bessin, 26 km, n'y entre pas)
 COMBLE_MAX = (0.01, 0.01)   # part ESTIME des mailles de terre, de mer comblées au-delà de laquelle l'outil s'arrête ;
-#                             mesuré : voir le rapport monde_base_mnt (bassins fermés et fleuve à terre, bord en mer)
+#                             mesuré : voir le rapport monde_base_mnt (bassins fermés et fleuve à terre, bord en mer) ;
+#                             une fiche peut donner les siennes ([mnt].comble_max : fenêtre dont l'eau est un fleuve étroit)
 TOLERANCE_POINT = 1.5  # m : ESTIME ; pente lue dans la dalle autour des points (≤ 2,4 m sur 30 m) × demi-diagonale de
 #                        maille (18 m)
 # Points connus : latitude, longitude, altitude NGF-IGN69 du pixel de 5 m du RGE ALTI qui les contient (lue dans la dalle
@@ -147,9 +150,12 @@ def terre_de(fiche: dict, grille: Grille, emprise, chemin) -> np.ndarray:
     """Mailles de terre : le maître dans la fenêtre, le trait de côte OSM sur le reste du rectangle."""
     rectangle = shapely.box(*grille.boite)
     terres = base_terre.terres_de(base_terre.lire_cote(fiche, rectangle), rectangle,
-                                  base_terre.fenetre_de(fiche).get("toute_terre", False))
+                                  base_terre.fenetre_de(fiche).get("toute_terre", False),
+                                  base_terre.eau_de(fiche, rectangle))
+    # Liseré pris jusqu'à TOLERANCE_LIMITE en deçà de la limite : un sommet de la coupe par la limite (le fleuve à 0°30' E)
+    # est sur la grille du maître, à quelques millimètres d'elle, et ne laisse ainsi aucune fente entre les deux terres.
     return grille.trame([*(o["geometry"] for o in lire(chemin, "LNDARE_A")),
-                         shapely.union_all(terres).difference(emprise)])
+                         shapely.union_all(terres).difference(emprise.buffer(-TOLERANCE_LIMITE))])
 
 
 def ecart_stats(ecart: np.ndarray) -> str:
@@ -297,9 +303,10 @@ def controler(fiche: dict, grille: Grille, chemin_mnt, terre, vide, pm95, sites,
     # Dans la fenêtre seulement : les dalles du RGE ALTI s'arrêtent à elle, le liseré du rectangle est comblé.
     parts = ((vide[0] & fenetre).sum() / max((terre & fenetre).sum(), 1),   # fenêtre du large : aucune terre
              (vide[1] & fenetre).sum() / max((~terre & fenetre).sum(), 1))
-    ok(parts[0] <= COMBLE_MAX[0] and parts[1] <= COMBLE_MAX[1],
-       f"comblé dans la fenêtre : {parts[0]:.2%} de la terre (seuil {COMBLE_MAX[0]:.0%}), {parts[1]:.2%} de la mer "
-       f"(seuil {COMBLE_MAX[1]:.0%}) ; hors de la fenêtre, {(vide[0] & ~fenetre).sum()} mailles de terre et "
+    seuils = fiche["mnt"].get("comble_max", COMBLE_MAX)
+    ok(parts[0] <= seuils[0] and parts[1] <= seuils[1],
+       f"comblé dans la fenêtre : {parts[0]:.2%} de la terre (seuil {seuils[0]:.0%}), {parts[1]:.2%} de la mer "
+       f"(seuil {seuils[1]:.0%}) ; hors de la fenêtre, {(vide[0] & ~fenetre).sum()} mailles de terre et "
        f"{(vide[1] & ~fenetre).sum()} de mer comblées")
     for nom, (lat, lon, altitude) in base_terre.relecture(fiche, "points", POINTS).items():
         x, y = geo.geo_vers_monde(np.array([lat]), np.array([lon]))

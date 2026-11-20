@@ -1,8 +1,11 @@
 # ETDEL © 2026 — fiche de la base, fenêtre T3 : Seine aval (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_256_174)
 # Base « basique » du reste de la tuile 9/256/174 à l'est de la baie de Seine (config/zones/base.toml), générée
-# automatiquement depuis les sources, comme base_fecamp : trait de côte OSM tel quel, aucun ouvrage. Terre/mer et MNT
-# seulement, pas de cellule (ni [echelles] ni [s57]). Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces
-# maree/ZH.f32 et maree/PM95.f32 (ESTIME dans le fleuve, voir [mnt]).
+# automatiquement depuis les sources, comme base_fecamp : trait de côte OSM tel quel, aucun ouvrage ; la Seine en eau
+# ([eau]). Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32, PM95 du fleuve
+# d'après les marégraphes de HAROPA (outils/monde_socle/maree_fleuve.py). Pas de cellule (ni [echelles] ni [s57]) : ses
+# niveaux le permettent désormais, mais l'exporteur s'arrête sur M_COVR (essai du 20/11/2026, XX3SAVAL) : le bord Sud,
+# borne de la tuile à 49,38237279° N, n'est pas sur la grille de 1e-7°, et ses sommets arrondis tombent à 2 unités du
+# côté, pour 1,5 admise (outils/monde_s57/exporteur.py, hors du socle).
 # Contient : la Seine de Tancarville à l'amont de Vatteville-la-Rue (Port-Jérôme, Quillebeuf, Aizier), le Roumois et
 # le pays de Caux jusqu'à 49°45' N ; au nord, base_dieppe ; à l'ouest, base.
 
@@ -18,10 +21,11 @@ ouest = 0.5
 sud = 49.38237278700955
 est = 0.703125
 nord = 49.75
-# Aucun trait de côte à moins de squelette.VOISINAGE : le trait de côte OSM (natural=coastline) ferme la Seine à
-# 0,3642° E (voie 307569543, de la rive Nord à 49,4436° N à la rive Sud à 49,4344° N, extrait du 02/11/2026, mesuré) ;
-# le fleuve en amont n'est pas de la mer pour OSM, et la base le tient à terre à 0°30' E (maître de base, mesuré). La
-# fenêtre est donc toute à terre (base_terre.terres_de).
+# Aucun trait de côte à moins de squelette.VOISINAGE : le trait de côte OSM (natural=coastline) ferme la Seine de
+# 0,3613 à 0,3642° E (voies 67487192 et 307569543, de rive à rive entre 49,4344 et 49,4436° N, extrait du 02/11/2026,
+# mesuré) ;
+# le fleuve en amont n'est pas de la mer pour OSM. La fenêtre est donc toute à terre, moins l'eau du fleuve ([eau] ;
+# base_terre.terres_de), raccordée à celle de base à 0°30' E.
 toute_terre = true
 
 [emprise]
@@ -52,17 +56,26 @@ contour = [
     [634905.44, 460787.11], [634300.60, 460772.17], [633695.77, 460757.29], [633090.93, 460742.48],
 ]
 
+[eau]
+# La Seine est de l'eau dans la base, avec sa marée (ETDEL, 20/11/2026 ; tâche monde_seine_eau_maree) : surfaces OSM de
+# [seine] (config/region_manche.toml), lues par outils/monde_socle/base_terre.py et base_fonds.py ; berges et îles
+# gardées. Fonds : MNT de façade du SHOM, qui couvre le fleuve ([sources].large) ; PM du coefficient 95 du fleuve :
+# maree/PM95.f32, refaite d'après les marégraphes de HAROPA (outils/monde_socle/maree_fleuve.py).
+seine = true
+
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
-# ESTIME : séparation terre/eau à la PM du coefficient 95 lue telle quelle à maree/PM95.f32 (et ZH à maree/ZH.f32),
-# qui ne valent rien dans le fleuve (ZH à −4,99 m partout, marée de Honfleur à plat ; journal monde_seine). Le fleuve
-# étant à terre ([fenetre].toute_terre), son eau est relevée à cette PM95 là où le RGE ALTI la met plus bas ; écart à
-# la plus haute eau mesurée par Hub'Eau : journal monde_base_256_174.
+# Parts de terre et d'eau comblées admises (base_fonds.COMBLE_MAX : 1 % et 1 %) : l'eau de la fenêtre n'est que le fleuve,
+# 250 à 500 m de large, et le MNT de façade (mailles de 0,001°, 70 × 110 m) n'a pas de valeur à ses bords ; mesuré le
+# 20/11/2026 : 3,72 % de l'eau comblée (662 mailles de 25 m, une à deux sur chaque berge). Seuil ESTIME.
+comble_max = [0.01, 0.05]
+# Séparation terre/eau à la PM du coefficient 95 de maree/PM95.f32, celle du fleuve d'après les marégraphes de HAROPA
+# (ESTIME, outils/monde_socle/maree_fleuve.py) ; ZH de maree/ZH.f32, la cote marine du Havre dans le fleuve.
 # SHA-256 du MNT de base (maitres/base_seine_aval/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
-# qui s'arrête s'il en diffère (première production, 20/11/2026).
-empreinte = "6d4382408c3b7e795bfc37a52754e016373f590b76a09a046e27c597ff2237d3"
+# qui s'arrête s'il en diffère (première production, 20/11/2026 ; refait le même jour, la Seine en eau).
+empreinte = "d3452c26f63753bcc61fb778a5a7ee7c4cd1eb2bb70de2975444cb2e3b4202f8"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -78,8 +91,8 @@ date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date des extraits (26
 relief = ["telechargements/ign_rge_alti/baie_de_seine", "telechargements/ign_rge_alti/base",
           "telechargements/ign_rge_alti_seine_aval_5m"]
 # SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
-# 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Il couvre la Seine jusqu'à Rouen, mais la fenêtre étant toute à
-# terre, il n'y entre pas au MNT (mesures seulement).
+# 15/11/2026, Licence Ouverte 2.0 : fonds du fleuve. Il couvre la Seine jusqu'à Rouen (mesuré : −8 à −15 m NM sur
+# l'axe de Honfleur à Caudebec).
 large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
 # Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
 large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
