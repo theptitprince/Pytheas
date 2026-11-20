@@ -37,7 +37,8 @@ dit rien.
   fiche lui donne, une étendue nouvelle en reçoit un neuf, aucun n'est réattribué. Un fond dragué du maître est à
   plat à sa cote, ZH − DRVAL1. Avec la clé [fonds].sondes_dans_dragues (Seine, estuaire) : les sondes de la carte
   priment dans l'étendue (hauts-fonds et fosses), la cote de la mention ne vaut qu'entre elles (cônes de rayon la
-  moitié de la distance à la sonde voisine), et DRVAL1 est la moins profonde de la cote et des sondes.
+  moitié de la distance à la sonde voisine), et DRVAL1 est la moins profonde de la cote et des sondes. Avec la clé
+  [fonds].raccord_dragues (pente) : hors des étendues, le fond moins profond est creusé en pente jusqu'à leur limite.
 - Fond de chaque maille en eau sous le relevé : interpolé (triangulation linéaire) entre les points semés tous les
   SEMIS le long des isobathes de la carte (à leur valeur : une isobathe de la carte est l'isobathe de même valeur
   du monde, sans les 0,17 m qui séparent les deux ZH) et des limites des fonds dragués (à leur cote), et les sondes
@@ -437,6 +438,26 @@ def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.nda
                 proche = dedans & (np.hypot(grille.X - p.x, grille.Y - p.y) < rayon)
                 poids = 1.0 - np.hypot(grille.X[proche] - p.x, grille.Y[proche] - p.y) / rayon
                 fond[proche] = cote + poids * (s["sonde"] + zh - zh_carte - cote)
+    if "raccord_dragues" in fiche["fonds"] and dragues:   # pente du raccord (m par m) ; Seine, estuaire
+        # Raccord aux fonds dragués (décision d'ETDEL du 20/11/2026) : l'étendue reste telle quelle jusqu'à sa limite ;
+        # hors d'elle, le fond moins profond est creusé en pente douce jusqu'à la profondeur de la limite, jamais
+        # comblé (un fond plus profond que la carte est admis, jamais un moins profond). Propagation du bord vers
+        # l'extérieur, de maille en maille (huit voisines), dans l'eau seulement.
+        pente, drague = fiche["fonds"]["raccord_dragues"], ou & grille.trame([o["geometry"] for o in dragues])
+        dehors, n0, n1 = ou & ~drague, *grille.forme
+        r = np.where(drague, fond, -np.inf)
+        while True:
+            b = np.pad(r, 1, constant_values=-np.inf)
+            v = np.maximum.reduce([b[1 + i:1 + i + n0, 1 + j:1 + j + n1] - grille.pas * np.hypot(i, j) * pente
+                                   for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j])
+            neuf = np.where(dehors, np.maximum(r, v), r)
+            if np.array_equal(neuf, r):
+                break
+            r = neuf
+        creuse = dehors & (r > fond)
+        print(f"  raccord aux fonds dragués, pente {pente:g} : {int(creuse.sum())} mailles creusées hors des étendues, "
+              f"de {np.max(r[creuse] - fond[creuse]) if creuse.any() else 0:.2f} m au plus")
+        fond = np.where(creuse, r, fond)
     z[ou] = (zh - fond)[ou]
     return ou
 

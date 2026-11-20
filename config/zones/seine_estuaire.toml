@@ -873,6 +873,12 @@ fermetures = []
 # Chenal de Rouen (décision d'ETDEL du 19/11/2026) : les sondes de la carte priment dans les étendues draguées, hauts-fonds
 # et fosses relevés restent ; la profondeur entretenue (6,3 m) ne vaut qu'entre les sondes (outils/monde_s57/fonds.py).
 sondes_dans_dragues = true
+# Raccord aux étendues draguées (décision d'ETDEL du 20/11/2026 : « se raccorder en douceur », hors de la partie à
+# profondeur entretenue) : pente du fond non dragué creusé jusqu'à la limite, m par m. ESTIME 1/10 : aucune valeur
+# chiffrée trouvée (PIANC, rapport 121, non consulté ; les talus des chenaux sont plus doux dans les sédiments fins
+# que dans les granulaires, National Research Council, Dredging Coastal Ports, 1985) ; plus doux que le talus
+# d'enrochement de releve_carte (PENTE 1/3), assez raide pour rester près de la limite (1,4 m de marche en 14 m).
+raccord_dragues = 0.1
 
 # Relevé de la carte marine du SHOM recalée (§ 7.4.2 : sous l'eau et sur l'estran la carte prime), pour toute l'eau du
 # patch. `source` : vues du 15/11/2026 au niveau 10 (1 m par pixel), 55 vues du tronçon et 13 de Port 2000
