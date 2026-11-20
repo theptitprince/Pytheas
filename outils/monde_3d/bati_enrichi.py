@@ -17,7 +17,11 @@ construit abaissé par bati.volume). Le LiDAR HD ne dit que la forme du toit, ch
                 pans ; hangars à travées), pignons ; jamais sur un toit-terrasse (classe « terrasse » du maître) ;
     paliers     terrasses à plusieurs niveaux lus au MNS (le plus bas à l'égout, le plus haut au faîtage) ; une bande du
                 niveau inférieur plus étroite que 2 × BORD_PALIER entre un palier et le mur passe au palier ;
-    cone        réservoir à toit conique, de l'égout au faîtage au centre.
+    cone        réservoir à toit conique, de l'égout au faîtage au centre ; toit fixe lu au MNS (`cuve`) : égout au
+                faîtage moins la flèche mesurée ;
+    flottant    réservoir à toit flottant lu au MNS (`cuve`) : robe ouverte jusqu'au faîtage du maître (le haut de la
+                robe), face intérieure, pont à plat à la cote du dedans au MNS (remplissage du
+                jour du relevé, ESTIME), sans couvercle. Une cuve ni fixe ni flottante au MNS garde le choix ci-dessous.
 Choix : l'écart quadratique moyen (EQM) au MNS des mailles à plus de DEDANS des murs ; une forme autre que celle de
 bati.py doit le réduire de GAIN au moins, sinon celle de bati.py reste (comptée). Sans assez de mailles de MNS, aucun
 enrichissement du toit.
@@ -68,6 +72,19 @@ SOUS_ZH = visibilite.SOUS_ZH   # eau navigable des planches, comme la visibilit�
 DEDANS = 1.0       # m : une maille de 1 m dont le centre est plus près d'un mur mêle toit et sol : écartée
 MAILLES_MIN = 12   # mailles de MNS au moins pour juger un toit (un toit de 4 × 3 m)
 GAIN = 0.25        # baisse relative de l'EQM qu'une autre forme doit apporter face à celle de bati.py
+# Toit d'une cuve lu au MNS (`cuve`) : centre (médiane du cœur à moins de max(0,15 r ; 1,5 m) du centre), bord (médiane du
+# cœur de 0,75 à 0,9 r), robe (p98 des mailles à moins de DEDANS du mur), pont (médiane du cœur à moins de 0,9 r).
+# Seuils tirés du classement des 36 cuves de Port 2000 bâties en cône avant le 20/11/2026 (Google Earth et profils du
+# LiDAR HD, journal monde_cuves_toits) : toits fixes, centre − bord de +1,35 à +3,33 m et robe − bord de −0,72 à
+# +0,08 m ; toits flottants, centre − bord ≤ +0,21 m (hors un pic au centre) et robe − bord de +3,6 à +19,6 m.
+FLECHE_FIXE = 0.5  # m : centre − bord au moins, et robe − bord au plus JANTE_FIXE : toit fixe (cône)
+JANTE_FIXE = 1.0   # m : robe − pont au-delà : toit flottant (robe ouverte, pont enfoncé)
+DIAMETRE_FLOTTANT = 25.0   # m au moins pour un toit flottant : ceux vus sur Google Earth (CIM, 0151, 0153, 0155) et
+                   # classés au MNS font 32 à 89 m ; les cuves de 12 à 20 m que la robe du MNS classait flottantes sont
+                   # des silos à toit fixe (PDM-SILTNK-0173 et 0174, centrale, Google Earth du 20/11/2026) ou pleines
+                   # (0205 : pont au faîtage, robe du MNS prise sur un voisin)
+PENTE_FIXE = 0.2   # mi-pente (médiane du cœur de 0,4 à 0,55 r) − bord, en part de centre − bord, au moins : un cône
+                   # en a 0,42 ; un pic au seul centre (PDM-SILTNK-0150, toit flottant plein) n'en a pas
 PAS_PALIER = 0.5   # m : classes de l'histogramme des cotes du toit
 SAUT = 2.0         # m : deux paliers plus proches n'en font qu'un (moins qu'un étage)
 PART_PALIER = 0.10   # part des mailles du toit qu'un palier doit porter ; et au moins
@@ -284,6 +301,17 @@ def cone(surface, bas, sol, egout, faitage, nom) -> dict:
     return {f"mur_{nom}": [murs, (p, nn, np.zeros((len(p), 2)), np.arange(len(p)).reshape(-1, 3))]}
 
 
+def flottant(surface, bas, sol, robe, pont, nom, toit) -> dict:
+    """Cuve à toit flottant : robe ouverte du bas des murs à `robe`, sa face intérieure du pont à `robe`, pont à plat
+    à la cote `pont` (matériau du toit-terrasse) ; pas de couvercle."""
+    dehors = bati.murs(surface, bas, sol, robe, 1.0, 1.0)
+    p, n, uv, t = bati.murs(surface, pont, sol, robe, 1.0, 1.0)
+    dessus = bati.faces(surface, pont)
+    if dessus is None:
+        raise ValueError("pont que sa triangulation ne couvre pas")
+    return {f"mur_{nom}": [dehors, (p, -n, uv, t[:, ::-1])], f"toit_{toit}": [dessus]}
+
+
 # --- toits tirés du LiDAR HD ------------------------------------------------------------------------------------------
 
 class Releve:
@@ -351,6 +379,33 @@ def paliers(emprise, X, Y, Z, coeur, pas, egout, faitage) -> list | None:
     return surfaces if len(surfaces) > 1 else None
 
 
+def cuve(emprise, X, Y, Z, coeur, faitage) -> dict | None:
+    """Toit d'une cuve d'après le MNS (seuils en tête du fichier) : fixe, {forme « cone », egout = faîtage − flèche
+    mesurée} ; flottant, {forme « flottant », pont : cote du dedans au MNS}, robe au faîtage du maître (le maître le
+    porte au haut de la robe) ; None ni l'un ni l'autre (dessin d'avant : choisir). `cuve` : l'inscription de bati.py
+    (`extras.cuves`, en tête de bati.py), sans le sommet construit."""
+    centre = shapely.get_coordinates(emprise.centroid)[0]
+    r = np.hypot(*(shapely.get_coordinates(emprise.exterior) - centre).T).max()
+    d = np.hypot(X - centre[0], Y - centre[1])
+    milieu, anneau, dedans = coeur & (d < max(0.15 * r, 1.5)), coeur & (d >= 0.75 * r) & (d < 0.9 * r), coeur & (d < 0.9 * r)
+    flanc = coeur & (d >= 0.4 * r) & (d < 0.55 * r)
+    if not (milieu.any() and anneau.any() and flanc.any() and (~coeur).any()):
+        return None
+    sommet, bord, robe = float(np.median(Z[milieu])), float(np.median(Z[anneau])), float(np.percentile(Z[~coeur], 98))
+    mesure = {"centre": round(sommet, 2), "bord": round(bord, 2), "robe_mns": round(robe, 2)}
+    if (sommet - bord >= FLECHE_FIXE and robe - bord <= JANTE_FIXE
+            and float(np.median(Z[flanc])) - bord >= PENTE_FIXE * (sommet - bord)):
+        egout = round(faitage - (sommet - bord), 2)
+        return {"forme": "cone", "egout": egout, "fleche": round(sommet - bord, 2),
+                "cuve": {"forme": "fixe", "robe": egout, "pont": None}} | mesure
+    # ESTIME : le pont est à la cote du remplissage du jour du relevé LiDAR HD, pas un état moyen de la cuve
+    pont = float(np.median(Z[dedans]))
+    if robe - pont > JANTE_FIXE and faitage - pont > JANTE_FIXE and 2 * r >= DIAMETRE_FLOTTANT:
+        pont = round(pont, 2)
+        return {"forme": "flottant", "pont": pont, "cuve": {"forme": "flottant", "robe": round(faitage, 2), "pont": pont}} | mesure
+    return None
+
+
 def choisir(emprise, egout, faitage, voulue, reservoir, terrasse, releve) -> dict:
     """Forme du toit d'une emprise (Lambert) : {forme, eqm (par forme essayée), mailles, angle | paliers}."""
     mesure = releve.mailles(emprise)
@@ -363,6 +418,8 @@ def choisir(emprise, egout, faitage, voulue, reservoir, terrasse, releve) -> dic
     coeur = shapely.distance(points, emprise.boundary) >= DEDANS
     if coeur.sum() < MAILLES_MIN:
         return {"forme": voulue, "motif": f"{int(coeur.sum())} mailles de MNS"}
+    if reservoir and (toit := cuve(emprise, X, Y, Z, coeur, faitage)):
+        return toit | {"mailles": int(coeur.sum())}
     zc = Z[coeur]
     h, tan_max = faitage - egout, math.tan(math.radians(bati.PENTE_MAX))
     eqm = lambda pred: float(np.sqrt(np.mean((zc - pred) ** 2)))
@@ -457,8 +514,10 @@ class Enrichir:
         mur, sol = self.palette["murs"][nom], bas + garde
         materiau = f"mur_{nom}" if reservoir else f"toit_{toit}"
         try:
-            if forme == "cone":
-                corps, detail = cone(local, bas, sol, egout, faitage, nom), {}
+            if forme == "cone":   # toit fixe : égout du maître, ou faîtage moins la flèche mesurée (cuve)
+                corps, detail = cone(local, bas, sol, choix.get("egout", egout), faitage, nom), {}
+            elif forme == "flottant":
+                corps, detail = flottant(local, bas, sol, faitage, choix["pont"], nom, toit), {}
             elif forme == "travees":
                 corps, detail = travees(local, bas, sol, egout, faitage, choix["angle"], choix["travees"], nom, mur,
                                         materiau, proche)

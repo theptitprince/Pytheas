@@ -7,7 +7,11 @@ façades est porté par l'image de son style de murs (`x3d_gabarit` = « murs/to
 d'une couleur unie, mesurée (palette : banque/bati/, outils/monde_3d/banque_bati.py). Les volumes d'une tuile sont
 collés dans un seul .glb, nœud « corps », une primitive par style de murs (« mur_<style> ») et une par couleur de toit
 (« toit_<classe> ») : sommets en mètres depuis le coin sud-ouest de la tuile, Y = cote au-dessus du niveau moyen
-(§ 7.3.3). Un bâtiment va dans la tuile de son centre et peut en déborder.
+(§ 7.3.3). Un bâtiment va dans la tuile de son centre et peut en déborder. Un style de murs à `variantes` (palette)
+donne à sa primitive « mur_<style> » une couleur de sommets (COLOR_0, octets normalisés RGBA, multiplicateur linéaire
+de l'image ≤ 1) : la teinte de chaque bâtiment, choisie d'après son id_monde (CRC-32), la même dans « corps » et
+« detail » ; sommets, triangles, matériaux et registre n'en dépendent pas. Un lecteur qui ignore COLOR_0 montre
+l'image seule, à la teinte la plus claire du style.
 
 Nœuds du .glb d'une tuile (contrat du monde, décision de l'orchestrateur du 18/11/2026 ; écrits aussi dans monde.json,
 clé « bati », par donnees_moteur.py ; lus par Phileas d'après leur nom, index et anneaux inchangés) :
@@ -57,12 +61,19 @@ comme outils/monde_s57/bati.py). Il n'est pas enrichi (le LiDAR HD le mesure en 
       `abaisse` : {id_monde: {"base": cote du pied en m NM, "hauteur": hauteur propre (faîtage − sol de la source) en
       m, "motif": MOTIF_POSE}}, l'une et l'autre au cm ;
     - bâtiment inscrit : plus haut sommet de ses faces = base + hauteur (− a s'il est aussi dans `abaisse`).
+Cuve dessinée d'après le MNS (bati_enrichi.cuve, toit fixe ou flottant), contrat de la recette (orchestrateur, 20/11/2026) :
+    - registre de construire, entrée `cuves`, et dans chaque .glb `extras.cuves` du nœud « corps » : {id_monde: {"forme":
+      "flottant" | "fixe", "robe": cote du haut de la robe, "pont": cote du pont ou None, "sommet": cote du plus haut
+      point construit}}, au cm ;
+    - sommet = HEIGHT + PM du coefficient 95 ; flottant : robe = sommet, pont < robe ; fixe : robe < sommet (pointe du
+      cône au faîtage du maître, robe et flèche d'après le MNS) ; une cuve ni fixe ni flottante n'est pas inscrite.
 Sans `sol_source` (generer.py, banque_bati.py, bati_enrichi --identite), un tel bâtiment n'est pas construit (motif
 « faîtage sous le sol du monde »), comme avant.
 """
 
 import json
 import struct
+import zlib
 
 import numpy as np
 import shapely
@@ -199,22 +210,24 @@ def lineaire(couleur) -> list[float]:
 
 
 def glb(parties: list[dict], generateur: str, detail: list[dict] = (), abaisse: dict | None = None,
-        pose_sol: dict | None = None) -> bytes:
+        pose_sol: dict | None = None, cuves: dict | None = None) -> bytes:
     """.glb à un nœud « corps » et un maillage, une primitive par partie : {nom (du matériau), couleur (sRGB sur 255,
     ou None : blanc), image (octets PNG, ou None), positions (Est, Nord, cote), normales, uv, triangles} ; avec
     `detail`, un second nœud « detail » de même forme, matériaux (et images) partagés par nom. glTF est « +Y up » :
     X = Est, Y = haut, −Z = Nord (§ 7.3.3). Sans `detail`, les octets sont ceux d'avant les nœuds. `abaisse`,
-    `pose_sol` : {id_monde: entrée du registre}, écrits dans `extras` du nœud « corps » (en tête du fichier)."""
-    extras = {k: v for k, v in (("abaisse", abaisse), ("pose_sol", pose_sol)) if v}
+    `pose_sol`, `cuves` : {id_monde: entrée du registre}, écrits dans `extras` du nœud « corps » (en tête du fichier)."""
+    extras = {k: v for k, v in (("abaisse", abaisse), ("pose_sol", pose_sol), ("cuves", cuves)) if v}
     vues, accesseurs, tampon = [], [], bytearray()
 
     def acces(valeurs: np.ndarray, cible: int, bornes: bool = False) -> int:
         tampon.extend(b"\0" * (-len(tampon) % 4))
         vues.append({"buffer": 0, "byteOffset": len(tampon), "byteLength": valeurs.nbytes, "target": cible})
         tampon.extend(valeurs.tobytes())
+        octet = valeurs.dtype == np.uint8   # couleur de sommets : octets normalisés
         accesseurs.append({"bufferView": len(vues) - 1, "count": len(valeurs),
-                           "componentType": 5125 if valeurs.dtype.kind == "u" else 5126,
-                           "type": {1: "SCALAR", 2: "VEC2", 3: "VEC3"}[valeurs.shape[1]],
+                           "componentType": 5121 if octet else 5125 if valeurs.dtype.kind == "u" else 5126,
+                           **({"normalized": True} if octet else {}),
+                           "type": {1: "SCALAR", 2: "VEC2", 3: "VEC3", 4: "VEC4"}[valeurs.shape[1]],
                            **({"min": valeurs.min(0).tolist(), "max": valeurs.max(0).tolist()} if bornes else {})})
         return len(accesseurs) - 1
 
@@ -228,7 +241,9 @@ def glb(parties: list[dict], generateur: str, detail: list[dict] = (), abaisse: 
             primitives.append({"attributes": {"POSITION": acces(y_haut(partie["positions"]), 34962, bornes=True),
                                               "NORMAL": acces(y_haut(partie["normales"]), 34962),
                                               **({"TEXCOORD_0": acces(partie["uv"].astype("<f4"), 34962)}
-                                                 if partie["image"] else {})},   # sans image : couleur unie
+                                                 if partie["image"] else {}),   # sans image : couleur unie
+                                              **({"COLOR_0": acces(partie["couleurs"], 34962)}
+                                                 if partie.get("couleurs") is not None else {})},
                                "indices": acces(partie["triangles"].astype("<u4").reshape(-1, 1), 34963),
                                "material": rangs.setdefault(partie["nom"], len(materiaux))})
             if rangs[partie["nom"]] < len(materiaux):   # matériau déjà écrit (par le corps)
@@ -262,15 +277,22 @@ def glb(parties: list[dict], generateur: str, detail: list[dict] = (), abaisse: 
             + struct.pack("<I4s", len(texte), b"JSON") + texte + struct.pack("<I4s", len(tampon), b"BIN\0") + tampon)
 
 
-def parties(morceaux: dict, palette: dict) -> list[dict]:
+def parties(morceaux: dict, palette: dict, teintes: dict | None = None) -> list[dict]:
     """Parties d'un .glb (glb) depuis {matériau: [(positions, normales, uv, triangles)]}, dans l'ordre des noms :
-    morceaux d'un même matériau collés, image et couleur prises à la palette."""
+    morceaux d'un même matériau collés, image et couleur prises à la palette. `teintes` : {matériau: [(sommets,
+    variante)]}, dans l'ordre des morceaux (construire) : couleur de sommets, la variante de la palette de chacun."""
     sortie = []
     for nom, liste in sorted(morceaux.items()):
         genre, cle = nom.split("_", 1)
         entree = palette[{"mur": "murs", "toit": "toits"}.get(genre, genre)][cle]   # « rdc » : bati_enrichi.py
         rangs = np.cumsum([0, *(len(m[0]) for m in liste)])
-        sortie.append({"nom": nom, "couleur": entree.get("couleur"),
+        couleurs = None
+        if teintes and nom in teintes:
+            octets = np.rint(np.asarray(entree["variantes"]) * 255).astype(np.uint8)
+            octets = np.column_stack([octets, np.full(len(octets), 255, np.uint8)])   # RGBA, alpha 1
+            couleurs = np.concatenate([np.repeat(octets[[k]], n, axis=0) for n, k in teintes[nom]])
+            assert len(couleurs) == rangs[-1], (nom, len(couleurs), rangs[-1])
+        sortie.append({"nom": nom, "couleur": entree.get("couleur"), "couleurs": couleurs,
                        "image": entree.get("octets") or ((PALETTE.parent / entree["image"]).read_bytes()
                                                          if entree.get("image") else None),
                        "positions": np.concatenate([m[0] for m in liste]),
@@ -301,7 +323,7 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
     if enrichir:
         palette = enrichir.preparer(palette)
     arbre = shapely.STRtree([g for _, _, g in remarquables])
-    morceaux, comptes, registre = {}, {}, {}
+    morceaux, comptes, registre, teintes = {}, {}, {}, {}
     for o in (o for couche in gabarit.BATI for o in maitre[couche]):
         emprise, style = o["geometry"], (o["x3d_gabarit"] or "").split("/")
         if o["HEIGHT"] is None or len(style) != 2 or style[0] not in palette["murs"] or style[1] not in palette["toits"]:
@@ -364,9 +386,17 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
                                             **({"retombe": voulue} if faite != voulue and not enrichi else {}),
                                             **({"mord": [round(couvert[0], 2), *couvert[1:]]} if couvert[0] > 0.1 else {}),
                                             **({"pose_sol": pose} if pose else {}),
-                                            **({"enrichi": note} if enrichi else {})}
+                                            **({"enrichi": note} if enrichi else {}),
+                                            **({"cuves": note["cuve"] | {"sommet": round(haut, 2)}}
+                                               if enrichi and "cuve" in note else {})}
+        variantes = mur.get("variantes")
+        # teinte du bâtiment : stable d'une production à l'autre (id_monde), sans le hash() de Python, qui varie
+        variante = zlib.crc32(o["id_monde"].encode()) % len(variantes) if variantes else None
         for noeud, plages, liste_m in (("corps", "plages", matieres), ("detail", "plages_detail", details)):
             for nom, liste in liste_m:
+                if liste and variante is not None and nom == f"mur_{style[0]}":
+                    teintes.setdefault((*cle, noeud), {}).setdefault(nom, []).append(
+                        (sum(len(m[0]) for m in liste), variante))
                 if liste:
                     debut = comptes.setdefault((*cle, noeud, nom), [0, 0])   # déjà dans cette primitive de ce nœud
                     sommets, triangles = sum(len(m[0]) for m in liste), sum(len(m[3]) for m in liste)
@@ -375,11 +405,12 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
                     debut[1] += triangles
                     morceaux.setdefault(cle, {}).setdefault(noeud, {}).setdefault(nom, []).extend(liste)
     generateur = "ETDEL, outils/monde_3d/bati.py"
-    inscrits = {"abaisse": {}, "pose_sol": {}}
+    inscrits = {"abaisse": {}, "pose_sol": {}, "cuves": {}}
     for i, e in sorted(registre.items()):
         for cle, par_tuile in inscrits.items():
             if cle in e:
                 par_tuile.setdefault(tuple(e["tuile"]), {})[i] = e[cle]
-    return {tuile: glb(parties(m["corps"], palette), generateur, parties(m.get("detail", {}), palette),
-                       inscrits["abaisse"].get(tuile), inscrits["pose_sol"].get(tuile))
+    return {tuile: glb(parties(m["corps"], palette, teintes.get((*tuile, "corps"))), generateur,
+                       parties(m.get("detail", {}), palette, teintes.get((*tuile, "detail"))),
+                       inscrits["abaisse"].get(tuile), inscrits["pose_sol"].get(tuile), inscrits["cuves"].get(tuile))
             for tuile, m in sorted(morceaux.items())}, registre

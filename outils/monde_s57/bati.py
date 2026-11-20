@@ -30,7 +30,7 @@ le 12/11/2026).
   murs : sur un toit à pans, au-dessus de la gouttière ; la BD TOPO plus basse est gardée) ; l'un et l'autre au moins
   au sol (`altitude_minimale_sol`, la même pour tous les maîtres ; à défaut le terrain du MNT maître le long des
   murs, ci-dessous), l'égout au plus au faîtage. Le MNS qui ne voit pas VU au-dessus de ce sol, ou dont le centile
-  CENTILE_FAITE de MNS − MNT du LiDAR HD sur le cœur est sous VU (bâtiment plus récent que le LiDAR, ou disparu,
+  CENTILE_FAITE ou la médiane de MNS − MNT du LiDAR HD sur le cœur est sous VU (bâtiment plus récent que le LiDAR, ou disparu,
   emprise fausse : ESTIME, le MNS ne mesure pas un bâtiment qu'il ne voit pas ; le sol de la BD TOPO peut être plus
   bas que le terrain, PDM-BUISGL-0024 ; décision d'ETDEL du 19/11/2026) ne corrige rien : le bâtiment est listé à
   relire, BD TOPO gardée. Dans l'autre sens (passe Google Earth du front de mer :
@@ -47,6 +47,12 @@ le 12/11/2026).
   sous les arbres, la fiche le nomme (`non_montes` : identifiant de la source et motif ; relu sur les vignettes de
   tous les bâtiments montés). Un bâtiment qui porte un amer des maîtres de la zone fine (point dans son emprise) n'est pas monté : l'amer et son
   modèle portent le haut (PDM-BUISGL-11003 sous la cheminée Nord de la centrale, LHV-BUISGL-1172 sous Saint-Joseph).
+  Réservoir à toit flottant (passe des panoramas du 19/11/2026, journal monde_cuves_toits) : la BD TOPO lui donne pour
+  égout et faîtage le pont, qui suit le remplissage, non le haut de la robe, que le marin voit. Quand le centile
+  CENTILE_ROBE des mailles du MNS du LiDAR HD à moins de JANTE du mur dépasse de plus de ECART_ROBE le faîtage de la BD
+  TOPO, égout et faîtage passent à ce centile (cylindre plat à la robe ; ESTIME), motif de tête ROBE. Mailles dans
+  l'emprise seulement (le dehors porte merlons, tuyauteries, voisins) ; « Réservoir industriel » de la BD TOPO d'au
+  moins AIRE_ROBE (un réservoir d'eau au sol, sous les arbres de Sainte-Adresse, prendrait leur cime).
   Registre : `ecart` et `ecart_motif` (cotes d'avant et d'après, tête RELEVE ou RELEVE_HAUT selon le
   sens) ; SORIND dit les deux sources (règle 9, décision de l'orchestrateur du 19/11/2026) : la BD TOPO en tête, pour
   l'emprise, puis LIDAR pour la hauteur. Ni les hauteurs de la fiche ni celles prises au MNS à 2 m ne sont touchées,
@@ -155,6 +161,12 @@ ECART_FAITE = 3.0    # m : ESTIME ; la BD TOPO est de 0,5 à 1,4 m au-dessus du 
 BANDE = 3.0        # m : ESTIME ; abords d'un bâtiment, de DEDANS à cela hors de ses murs : trottoir, cour, voisin bas
 RELEVE = "faîtage de la BD TOPO au-dessus du MNS"   # têtes du motif d'une hauteur reprise au LiDAR HD : trop haute,
 RELEVE_HAUT = "faîtage de la BD TOPO sous le MNS"   # trop basse
+ROBE = "faîtage de la BD TOPO sous la robe de la cuve"   # réservoir à toit flottant : tête du motif
+JANTE = 1.5     # m : ESTIME ; mailles du MNS à moins de cela du mur d'une cuve, dedans ou dehors : la robe (une maille et demie)
+CENTILE_ROBE = 98   # ESTIME : haut de la robe, garde-corps et échelles compris (journal monde_cuves_toits, 19/11/2026)
+ECART_ROBE = 1.0    # m : ESTIME ; robe au-dessus du faîtage de la BD TOPO de plus que cela : toit flottant enfoncé
+AIRE_ROBE = 314.0   # m² : ESTIME, 20 m de diamètre ; les toits flottants sont ceux des grands bacs d'hydrocarbures : en
+#                     deçà (cuves de 5 à 14 m à Port 2000), le centile prend un voisin ou une tuyauterie
 COULEURS = {"reconstruction": "red", "beton": "royalblue", "brique": "saddlebrown", "brique_apparente": "orangered",
             "pierre": "gold", "agglomere": "violet", "bois": "limegreen", "bardage": "cyan", "leger": "white",
             "reservoir": "black"}
@@ -397,6 +409,24 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
         return (float(np.percentile(coeur, CENTILE_FAITE)), float(np.median(bord if bord.size else coeur)),
                 float(np.median(coeur)), float(np.median(autour)) if autour.size else np.nan)
 
+    def robe(g) -> float | None:
+        """Centile CENTILE_ROBE du MNS du LiDAR HD (m NGF-IGN69) sur les mailles de l'emprise à moins de JANTE de son mur ;
+        None hors du LiDAR HD ou à moins de MAILLES_MIN mailles."""
+        anneau = g.buffer(JANTE)
+        carte = next((c for c in lidar if shapely.box(*c[1]).contains(anneau)), None)
+        if carte is None:
+            return None
+        if carte[3] is None:
+            carte[3] = squelette.mosaique(carte[0], "mns", carte[1], carte[2])[0]
+        (bx0, _, _, by1), pas, z = carte[1:4]
+        x0, y0, x1, y1 = anneau.bounds
+        c0, c1 = max(int((x0 - bx0) // pas), 0), min(int((x1 - bx0) // pas) + 1, z.shape[1])
+        r0, r1 = max(int((by1 - y1) // pas), 0), min(int((by1 - y0) // pas) + 1, z.shape[0])
+        x, y = np.meshgrid(bx0 + (np.arange(c0, c1) + 0.5) * pas, by1 - (np.arange(r0, r1) + 0.5) * pas)
+        z = z[r0:r1, c0:c1]
+        pres = (shapely.distance(shapely.points(x, y), g.boundary) < JANTE) & np.isfinite(z) & shapely.contains_xy(g, x, y)
+        return float(np.percentile(z[pres], CENTILE_ROBE)) if pres.sum() >= MAILLES_MIN else None
+
     def cotes(o: dict) -> bool:
         """Pose `sol`, `egout`, `faitage` (m NGF-IGN69), `mns` (hauteur prise au MNS) et `fiche` (motif des cotes que
         la fiche met à la place de celles de la source) ; faux : l'objet n'entre pas (sans hauteur, exclu, ou faîtage
@@ -445,12 +475,16 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
             # m NGF-IGN69 ; le sol de la BD TOPO, le même pour tous les maîtres (le MNT maître diffère de l'un à l'autre)
             plancher = o["sol"] if o["sol"] is not None else sol + nm
             # Le MNS ne voit rien au-dessus du MNT du LiDAR HD sur le cœur (centile CENTILE_FAITE de MNS − MNT sous VU) :
-            # il ne mesure pas le bâtiment, qui n'est pas abaissé (décision d'ETDEL du 19/11/2026, PDM-BUISGL-0024).
-            vide = not haut and (r := toit(o["geometry"], True)) is not None and r[0] < VU
+            # il ne mesure pas le bâtiment, qui n'est pas abaissé (décision d'ETDEL du 19/11/2026, PDM-BUISGL-0024). De
+            # même quand la médiane de MNS − MNT sur le cœur est sous VU : un arbre ou un mur voisin sur 5 % du cœur
+            # remonte le centile, la moitié du cœur au sol dit que le MNS ne voit pas le bâtiment (ESTIME ; panoramas du
+            # 19/11/2026 : LHV-BUISGL-8987, terminal croisières LHV-BUISGL-8584, plus récent que le LiDAR HD).
+            vide = not haut and (r := toit(o["geometry"], True)) is not None and min(r[0], r[2]) < VU
             if not haut and (faite - plancher < VU or vide):
                 relire.append(f"{nom} : faîtage {o['faitage'] - nm:.2f} m NM à la BD TOPO, MNS du LiDAR HD à "
                               f"{faite - plancher:.2f} m du sol de la BD TOPO ({faite - nm:.2f} m NM)"
-                              + (f", à {r[0]:.2f} m au-dessus du MNT du LiDAR HD" if vide else "") + " : BD TOPO gardée")
+                              + (f", centile {CENTILE_FAITE} et médiane du cœur à {r[0]:.2f} et {r[2]:.2f} m au-dessus du "
+                                 "MNT du LiDAR HD" if vide else "") + " : BD TOPO gardée")
             else:
                 avant = f"égout {o['egout'] - nm:.2f}, faîtage {o['faitage'] - nm:.2f}"
                 o["egout"] = min(max(o["egout"], bord) if haut else max(min(o["egout"], bord), plancher), faite)
@@ -459,6 +493,14 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
                                f"{CENTILE_FAITE} du MNS du LiDAR HD sur le cœur de l'emprise {faite - nm:.2f}, médiane "
                                f"{milieu - nm:.2f}, médiane de son bord {bord - nm:.2f} m NM ; égout "
                                f"{o['egout'] - nm:.2f}, faîtage {o['faitage'] - nm:.2f} m NM")
+        jante = (robe(o["geometry"]) if not (donne or o["mns"]) and o["nature"] == "Réservoir industriel"
+                 and o["aire"] >= AIRE_ROBE else None)
+        if jante is not None and jante - o["faitage"] > ECART_ROBE:   # toit flottant enfoncé : la robe
+            avant = f"égout {o['egout'] - nm:.2f}, faîtage {o['faitage'] - nm:.2f}"
+            o["egout"] = o["faitage"] = jante
+            o["releve"] = (f"{ROBE} : {avant} m NM à la BD TOPO (le pont) ; centile {CENTILE_ROBE} du MNS du LiDAR HD à "
+                           f"moins de {JANTE:g} m du mur {jante - nm:.2f} m NM ; égout {jante - nm:.2f}, faîtage "
+                           f"{jante - nm:.2f} m NM")
         faitage = round(o["faitage"] - nm, 2)
         if faitage <= sol:   # entre quand même : la 3D le pose sur son sol (décision d'ETDEL du 19/11/2026)
             sous_sol.append(f"{nom} : faîtage à {faitage:.2f} m NM, pas au-dessus du terrain du MNT maître le long de "
@@ -629,12 +671,12 @@ def controler(fiche: dict, emprise, chemin: Path, maitre: dict[str, list[dict]])
     liste("faîtage sous la PM du coefficient 95", [f"{nom(k)} : HEIGHT {batis[k]['HEIGHT']:g}"
                                                    for k in np.flatnonzero(faitages < niveaux["pm95"])])
     marques = [k for k in range(len(batis)) if batis[k]["ecart"]]
-    releves = [k for k in marques if batis[k]["ecart_motif"].startswith((RELEVE, RELEVE_HAUT))]
+    releves = [k for k in marques if batis[k]["ecart_motif"].startswith((RELEVE, RELEVE_HAUT, ROBE))]
     liste("écarts marqués par la fiche", [f"{nom(k)} : HEIGHT {batis[k]['HEIGHT']:g}, égout {egouts[k]:g} m NM ; "
                                           f"{batis[k]['ecart_motif']}" for k in marques if k not in releves])
     ecarts = {k: abs(float(batis[k]["ecart_motif"].split("faîtage ")[2].split(" ")[0]) - faitages[k])
               for k in releves}   # m : faîtage de la BD TOPO face à celui du maître
-    for tete_, sens in ((RELEVE, "baissé"), (RELEVE_HAUT, "monté")):
+    for tete_, sens in ((RELEVE, "baissé"), (RELEVE_HAUT, "monté"), (ROBE, "relevé")):
         ks = [k for k in releves if batis[k]["ecart_motif"].startswith(tete_ + " :")]
         print(f"  faîtages {sens}s au LiDAR HD, par écart : " + ", ".join(
             f"{a:g} à {b:g} m : {sum(a < ecarts[k] <= b for k in ks)}" for a, b in ((3, 5), (5, 10), (10, 20),

@@ -342,6 +342,23 @@ def defauts_bati(racine: Path, fiche_monde: dict, fiches: dict, index: dict, obj
     for i, d, sens in zip(seuls, (1.0, -1.0), ("haut", "bas")):
         defauts.append((f"base d'un bâtiment posé sur le sol 3D décalée de 1 m vers le {sens} (inscription comprise)",
                         f"{maitre_de[i]} : Bâti collé", f"{i} : base posée à", decaler_pose(i, *posees[i], d)))
+    def inscrire(nom, p, i, b, haut, **inscription):
+        """Injection : le bâtiment i, construit tel quel, inscrit à `cuves` (forme, robe, pont, sommet)."""
+        def injecter(copie):
+            chemin = copie / p["fichier"]
+            chemin.write_bytes(glb_extras(chemin.read_bytes(), {i: inscription}, "cuves"))
+        return injecter
+
+    # Pas de cuve inscrite dans le monde produit : trois bâtiments que le monde porte tels quels (toit au niveau du
+    # sommet, donc « couvercle » pour une cuve flottante) sont inscrits en cuves de défaut.
+    cuvables = [c for c in ordinaires[2:5]]
+    modeles = (("sommet d'une cuve flottante faussé de 1 m", "cuve : sommet inscrit", lambda h: dict(
+                   forme="flottant", robe=h + 1.0, pont=h - 3.0, sommet=h + 1.0)),
+               ("couvercle sur une cuve flottante", "couvercle", lambda h: dict(
+                   forme="flottant", robe=h, pont=h - 3.0, sommet=h)),
+               ("forme de cuve inconnue", "forme", lambda h: dict(forme="cylindre", robe=h, pont=None, sommet=h)))
+    for c, (nom, mot, fabrique) in zip(cuvables, modeles):
+        defauts.append((nom, f"{maitre_de[c[2]]} : Bâti collé", mot, inscrire(*c, **fabrique(c[4]))))
     if interieurs:
         c = interieurs[0]
         defauts.append(("faîte d'un bâtiment à pans levé : un pan à plus de 60°", "monde : Bâti collé et mobilier",

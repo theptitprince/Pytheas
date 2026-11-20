@@ -528,11 +528,13 @@ FACADES |= {
     "hangar_bardage": {"pixels": (128, 64), "travee_m": 8.0, "etage_m": None, "motif": {
         "fond": (234, 235, 232), "montants": (16, (212, 214, 212)), "bandes": [(0.0, 0.05, (190, 192, 192)),
                                                                               (0.88, 1.0, (200, 202, 200))]}},
-    # Usine Siemens Gamesa (OSM way/1189616297 « hangar ») : bardage nervuré anthracite presque noir (passe Google Earth
-    # des bassins, 19/11/2026, regardé seulement), ESTIME ; travée plus large (le hangar est haut).
+    # Usine Siemens Gamesa (OSM way/1189616297 « hangar ») : bardage nervuré gris ardoise bleuté, sombre sans être noir
+    # (passe Google Earth du 19/11/2026, façade Sud vue du quai, regardée seulement ; captures\monde_defauts_panoramas\
+    # google_earth\), ESTIME ; l'ancien fond (50, 52, 56), 3 % de réflectance, rendait la halle presque noire à
+    # l'écran (panoramas du 19/11/2026) ; travée plus large (le hangar est haut).
     "siemens_bardage": {"pixels": (128, 64), "travee_m": 12.0, "etage_m": None, "motif": {
-        "fond": (50, 52, 56), "montants": (16, (66, 68, 72)), "bandes": [(0.0, 0.05, (84, 86, 90)),
-                                                                        (0.88, 1.0, (40, 42, 46))]}},
+        "fond": (70, 78, 92), "montants": (16, (84, 92, 106)), "bandes": [(0.0, 0.05, (100, 106, 116)),
+                                                                         (0.88, 1.0, (58, 64, 76))]}},
 }
 # Immeuble à gradins de la digue Nord : un étage de 3 m par rang (MNS : 21,7 m du pied au toit de 27 m pour 6 niveaux
 # d'OSM et le rez-de-chaussée), bandeau blanc continu de garde-corps sur 40 % du rang, bande vitrée sombre. ESTIME :

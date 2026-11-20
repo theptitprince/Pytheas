@@ -1,6 +1,6 @@
 {
  "format": 1,
- "mesure": "zone le_havre, telechargements/ign_decor_baie_de_seine (IGN, BD ORTHO), médiane au pas de 1 m",
+ "mesure": "zone port_2000, telechargements/ign_decor_baie_de_seine (IGN, BD ORTHO), médiane au pas de 1 m",
  "murs": {
   "reconstruction": {
    "image": "reconstruction.png",
@@ -10,7 +10,41 @@
    ],
    "octets_video": 21845,
    "travee_m": 3.1,
-   "etage_m": 3.1
+   "etage_m": 3.1,
+   "teintes": [
+    [
+     202,
+     200,
+     192
+    ],
+    [
+     188,
+     187,
+     181
+    ],
+    [
+     198,
+     192,
+     180
+    ]
+   ],
+   "variantes": [
+    [
+     1.0,
+     1.0,
+     1.0
+    ],
+    [
+     0.8515,
+     0.8603,
+     0.8767
+    ],
+    [
+     0.9561,
+     0.9126,
+     0.8659
+    ]
+   ]
   },
   "beton": {
    "image": "beton.png",
@@ -20,7 +54,41 @@
    ],
    "octets_video": 21845,
    "travee_m": 3.0,
-   "etage_m": 2.8
+   "etage_m": 2.8,
+   "teintes": [
+    [
+     198,
+     199,
+     195
+    ],
+    [
+     171,
+     173,
+     169
+    ],
+    [
+     190,
+     186,
+     176
+    ]
+   ],
+   "variantes": [
+    [
+     1.0,
+     1.0,
+     1.0
+    ],
+    [
+     0.7211,
+     0.7317,
+     0.7271
+    ],
+    [
+     0.9118,
+     0.8597,
+     0.7957
+    ]
+   ]
   },
   "brique": {
    "image": "brique.png",
@@ -30,7 +98,51 @@
    ],
    "octets_video": 21845,
    "travee_m": 2.6,
-   "etage_m": 3.0
+   "etage_m": 3.0,
+   "teintes": [
+    [
+     230,
+     222,
+     204
+    ],
+    [
+     214,
+     204,
+     184
+    ],
+    [
+     222,
+     206,
+     178
+    ],
+    [
+     220,
+     216,
+     204
+    ]
+   ],
+   "variantes": [
+    [
+     1.0,
+     1.0,
+     1.0
+    ],
+    [
+     0.8497,
+     0.8266,
+     0.7938
+    ],
+    [
+     0.9232,
+     0.8449,
+     0.7373
+    ],
+    [
+     0.9045,
+     0.94,
+     1.0
+    ]
+   ]
   },
   "brique_apparente": {
    "image": "brique_apparente.png",
@@ -60,7 +172,41 @@
    ],
    "octets_video": 21845,
    "travee_m": 3.0,
-   "etage_m": 2.7
+   "etage_m": 2.7,
+   "teintes": [
+    [
+     236,
+     234,
+     228
+    ],
+    [
+     206,
+     206,
+     202
+    ],
+    [
+     232,
+     226,
+     212
+    ]
+   ],
+   "variantes": [
+    [
+     1.0,
+     1.0,
+     1.0
+    ],
+    [
+     0.7358,
+     0.7501,
+     0.7613
+    ],
+    [
+     0.9621,
+     0.9243,
+     0.8487
+    ]
+   ]
   },
   "bois": {
    "image": "bois.png",
@@ -80,7 +226,41 @@
    ],
    "octets_video": 21845,
    "travee_m": 6.0,
-   "etage_m": 4.0
+   "etage_m": 4.0,
+   "teintes": [
+    [
+     196,
+     200,
+     202
+    ],
+    [
+     160,
+     166,
+     170
+    ],
+    [
+     150,
+     160,
+     174
+    ]
+   ],
+   "variantes": [
+    [
+     1.0,
+     1.0,
+     1.0
+    ],
+    [
+     0.6368,
+     0.6601,
+     0.6807
+    ],
+    [
+     0.5525,
+     0.6086,
+     0.7167
+    ]
+   ]
   },
   "leger": {
    "image": "leger.png",
@@ -95,57 +275,57 @@
   "reservoir": {
    "couleur": [
     246,
-    249,
-    249
+    246,
+    244
    ],
-   "pixels_mesures": 55862
+   "pixels_mesures": 235808
   }
  },
  "toits": {
   "ardoise": {
    "couleur": [
-    110,
-    115,
-    120
+    108,
+    114,
+    118
    ],
-   "pixels_mesures": 173848,
-   "emprises": 5510
+   "pixels_mesures": 89013,
+   "emprises": 2368
   },
   "bac": {
    "couleur": [
-    158,
-    159,
-    158
+    144,
+    148,
+    147
    ],
-   "pixels_mesures": 271516,
-   "emprises": 4177
+   "pixels_mesures": 1273883,
+   "emprises": 3539
   },
   "terrasse": {
    "couleur": [
-    145,
-    144,
-    141
+    138,
+    139,
+    138
    ],
-   "pixels_mesures": 139361,
-   "emprises": 1126
+   "pixels_mesures": 86415,
+   "emprises": 499
   },
   "tuile": {
    "couleur": [
-    131,
-    118,
-    114
+    130,
+    120,
+    116
    ],
-   "pixels_mesures": 89838,
-   "emprises": 2369
+   "pixels_mesures": 36508,
+   "emprises": 982
   },
   "zinc": {
    "couleur": [
-    135,
-    138,
-    138
+    146,
+    152,
+    149
    ],
-   "pixels_mesures": 23114,
-   "emprises": 555
+   "pixels_mesures": 11752,
+   "emprises": 241
   }
  }
 }

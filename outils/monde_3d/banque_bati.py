@@ -14,7 +14,9 @@
    cette mesure : aucune image n'en est tirée.
 3. Sortie : banque/bati/<style>.png et banque/bati/palette.json, que lit outils/monde_3d/bati.py :
        {"format": 1, "mesure": zone et source des couleurs mesurées,
-        "murs": {style: {image, pixels, octets_video, travee_m, etage_m} ou {couleur, pixels_mesures}},
+        "murs": {style: {image, pixels, octets_video, travee_m, etage_m[, teintes, variantes]}
+                 ou {couleur, pixels_mesures}},  teintes en sRGB ; variantes : multiplicateurs linéaires de l'image,
+                                                 un par teinte (couleur de sommets, bati.construire)
         "toits": {classe: {couleur, pixels_mesures, emprises}}}      couleurs en sRGB sur 255
 4. Planche (banque_remarquables_blender.py, Blender en arrière-plan) : build/apercus/<zone>/bati_palette.png, un rang
    par style de murs : son image (deux travées sur deux étages), puis un immeuble type par toit que le maître lui
@@ -53,34 +55,53 @@ VITRAGE = (54, 63, 72)
 # bas) en fractions de l'image, cadre compris ; `bandeau` : (couleur, épaisseur en pixels en haut, à gauche) ;
 # `joints` : (couleur, nombre de joints verticaux par travée). Toute colonne de l'image entre le bandeau de gauche et
 # 0,25 est du mur nu : c'est là qu'est pris un pan aveugle (bati.AVEUGLE).
-# « reconstruction » : couleurs et fenêtre mesurées sur l'image ci-dessus ; travée et étage : médianes des pans de
-# ses quatre modèles Perret (3,06 m et 3,1 m ; fiche : « hauteur d'étage 3,1 m »). « beton » : couleurs de l'image de
-# façade de sa résidence de France (médiane, coin, haut). Tout le reste est ESTIME, sans mesure (aucune source ouverte
+# « reconstruction » : fenêtre mesurée sur l'image ci-dessus (couleurs : ESTIME, plus bas) ; travée et étage :
+# médianes des pans de ses quatre modèles Perret (3,06 m et 3,1 m ; fiche : « hauteur d'étage 3,1 m »). « beton » : sa
+# deuxième teinte est la couleur de l'image de façade de sa résidence de France (médiane), cadre et bandeau aussi (coin,
+# haut) ; les autres teintes ESTIME (le mot est aussi le défaut des bâtiments qui ne sont pas des logements : 30 % du
+# bâti vu de l'eau à moins de 1 km, vus surtout gris clair à blancs). Tout le reste est ESTIME, sans mesure (aucune source ouverte
 # ne donne la couleur ni la trame d'une façade) : teinte usuelle du parement, travée et hauteur
 # d'étage courantes du type de construction.
-# Enduit clair, ESTIME : teinte usuelle d'un enduit « ton pierre » ; les passes Google Earth du 19/11/2026 (regard
-# seulement) voient les façades de Sainte-Adresse, du front de mer et du coteau surtout enduites claires.
-ENDUIT = {"mur": (214, 208, 196), "cadre": (242, 240, 234)}
+# `teintes` : variantes de couleur du mur nu (charte, § 7.9.3 : « quelques variantes de couleur par modèle pour casser
+# la répétition ») ; l'image est dessinée à la plus claire, canal par canal (`mur`), et chaque bâtiment reçoit l'une
+# d'elles, choisie par bati.construire d'après son id_monde, en couleur de sommets (multiplicateur ≤ 1 de l'image).
+# Teintes ESTIME, sans mesure : teinte usuelle du matériau, famille vue de l'eau dans Google Earth le 20/11/2026
+# (regard seulement, captures\monde_teintes_ville\google_earth : passe vers Sainte-Adresse, front sud, Hève et
+# Sainte-Adresse, Port 2000 vers la ville, ville depuis le chenal). Vu : béton de la Reconstruction gris-blanc (non
+# beige) ; enduits du front de mer et de Sainte-Adresse blancs, crème, ton pierre ou gris clair, mêlés ; brique
+# apparente rare (aucune variante rouge ici : elle ne vient que du mot du maître) ; bâtiments du port bardés gris
+# clair ou blancs, quelques-uns bleu-gris.
 # « brique » dessinée enduite : le mot vient des gros murs des fichiers fonciers (Cerema, fiche DMATGM : matériau de la
-# structure, non du parement) ou de voisins et défauts qui l'héritent ; aucune source ouverte n'y dit la brique
-# apparente. Trame de la brique gardée. « brique_apparente » : mot du maître (parements de la fiche ou OSM
-# building:material=brick), image de la brique d'avant la tâche des teintes (couleurs ESTIME inchangées).
+# structure, non du parement), surtout des logements d'avant 1945 (89 % avant 1914), ou de voisins et défauts qui
+# l'héritent ; aucune source ouverte n'y dit la brique apparente. Trame de la brique gardée ; enduits anciens en tons
+# chauds. « agglomere » : enduits plus récents, blancs à gris clair. « brique_apparente » : mot du maître (parements
+# de la fiche ou OSM building:material=brick), image de la brique d'avant la tâche des teintes (couleurs ESTIME).
+# « reconstruction » : fenêtre et trame mesurées comme ci-dessus ; couleurs ESTIME, béton gris-blanc vu dans Google
+# Earth (front sud), à la place de celles de fen.jpg (beige-jaune, modèles d'ETDEL, gardés tels quels).
 STYLES = {
-    "reconstruction": {"travee_m": 3.1, "etage_m": 3.1, "mur": (185, 174, 146), "fenetre": (0.375, 0.20, 0.656, 0.875),
-                       "cadre": (229, 222, 204), "bandeau": ((204, 194, 167), 3, 3)},
-    "beton": {"travee_m": 3.0, "etage_m": 2.8, "mur": (171, 173, 169), "fenetre": (0.25, 0.28, 0.84, 0.74),
+    "reconstruction": {"travee_m": 3.1, "etage_m": 3.1, "fenetre": (0.375, 0.20, 0.656, 0.875),
+                       "teintes": [(202, 200, 192), (188, 187, 181), (198, 192, 180)],
+                       "cadre": (232, 231, 226), "bandeau": ((216, 214, 207), 3, 3)},
+    "beton": {"travee_m": 3.0, "etage_m": 2.8, "fenetre": (0.25, 0.28, 0.84, 0.74),
+              "teintes": [(198, 199, 195), (171, 173, 169), (190, 186, 176)],
               "cadre": (215, 212, 207), "bandeau": ((206, 205, 200), 3, 0)},
-    "brique": {"travee_m": 2.6, "etage_m": 3.0, **ENDUIT, "fenetre": (0.33, 0.22, 0.69, 0.82)},
+    "brique": {"travee_m": 2.6, "etage_m": 3.0, "fenetre": (0.33, 0.22, 0.69, 0.82), "cadre": (242, 240, 234),
+               "teintes": [(230, 222, 204), (214, 204, 184), (222, 206, 178), (220, 216, 204)]},
     "brique_apparente": {"travee_m": 2.6, "etage_m": 3.0, "mur": (158, 96, 76), "fenetre": (0.33, 0.22, 0.69, 0.82),
                          "cadre": (226, 216, 200), "bandeau": ((206, 190, 168), 2, 0)},
     "pierre": {"travee_m": 3.2, "etage_m": 3.4, "mur": (208, 198, 176), "fenetre": (0.35, 0.20, 0.67, 0.84),
                "cadre": (236, 229, 213), "bandeau": ((188, 178, 156), 2, 0)},
-    "agglomere": {"travee_m": 3.0, "etage_m": 2.7, **ENDUIT, "fenetre": (0.30, 0.28, 0.72, 0.76)},
+    "agglomere": {"travee_m": 3.0, "etage_m": 2.7, "fenetre": (0.30, 0.28, 0.72, 0.76), "cadre": (246, 245, 242),
+                  "teintes": [(236, 234, 228), (206, 206, 202), (232, 226, 212)]},
     "bois": {"travee_m": 2.5, "etage_m": 2.7, "mur": (128, 98, 70), "fenetre": (0.30, 0.28, 0.70, 0.76),
              "cadre": (236, 230, 220)},
-    "bardage": {"travee_m": 6.0, "etage_m": 4.0, "mur": (160, 166, 170), "joints": ((138, 144, 148), 4)},
+    "bardage": {"travee_m": 6.0, "etage_m": 4.0, "joints": ((138, 144, 148), 4),
+                "teintes": [(196, 200, 202), (160, 166, 170), (150, 160, 174)]},
     "leger": {"travee_m": 3.0, "etage_m": 2.5, "mur": (176, 172, 162), "bandeau": ((148, 144, 136), 3, 0)},
 }
+for _style in STYLES.values():   # image à la teinte la plus claire, canal par canal : multiplicateurs ≤ 1
+    if "teintes" in _style:
+        _style["mur"] = tuple(max(c) for c in zip(*_style["teintes"]))
 # ESTIME (lisibilité) : mise en page de la planche, à l'échelle d'un immeuble
 PLANCHE = {"pixels": 16.0, "marge": 3.0, "texte": 1.0}
 
@@ -161,7 +182,10 @@ def produire(zone: str) -> dict:
     for nom, style in STYLES.items():
         (bati.PALETTE.parent / f"{nom}.png").write_bytes(dessiner(style))
         murs[nom] = {"image": f"{nom}.png", "pixels": [PIXELS, PIXELS], "octets_video": video((PIXELS, PIXELS)),
-                     "travee_m": style["travee_m"], "etage_m": style["etage_m"]}
+                     "travee_m": style["travee_m"], "etage_m": style["etage_m"],
+                     **({"teintes": [list(t) for t in style["teintes"]],   # multiplicateur linéaire de chaque teinte
+                         "variantes": [[round(a / b, 4) for a, b in zip(bati.lineaire(t), bati.lineaire(style["mur"]))]
+                                       for t in style["teintes"]]} if "teintes" in style else {})}
     murs["reservoir"] = {"couleur": mesures["reservoir"][0], "pixels_mesures": mesures["reservoir"][1]}
     palette = {"format": FORMAT,
                "mesure": f"zone {zone}, {fiche['sources']['ortho']} (IGN, BD ORTHO), médiane au pas de {PAS_ORTHO:g} m",

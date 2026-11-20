@@ -219,6 +219,37 @@ def erreurs_pose(inscrit: dict, faite_maitre: float, sommet: float, sols: np.nda
     return erreurs
 
 
+FORMES_CUVE = ("flottant", "fixe")
+
+
+def erreurs_cuve(inscrit: dict, voulu: float, construit: float, couvert_au_sommet: float, aire: float) -> list[str]:
+    """Anomalies d'une cuve inscrite à `cuves` ({"forme", "robe", "pont", "sommet"}, contrat de bati.py) : forme connue ;
+    sommet = faîtage du maître (`voulu`) et = plus haut point construit de ses faces (`construit`), à TOL près ; flottant :
+    robe = sommet, pont sous la robe, sans couvercle (faces au niveau du sommet couvrant au moins la moitié de l'emprise,
+    `couvert_au_sommet` sur `aire`, règle de « construit ») ; fixe : robe sous le sommet."""
+    forme, robe, pont, sommet = (inscrit.get(k) for k in ("forme", "robe", "pont", "sommet"))
+    if forme not in FORMES_CUVE:
+        return [f"inscription `cuves` : forme {forme!r} inconnue (flottant ou fixe)"]
+    if not all(isinstance(v, (int, float)) for v in (robe, sommet)):
+        return [f"inscription `cuves` {inscrit} : robe et sommet attendus"]
+    erreurs = []
+    if not abs(sommet - voulu) <= TOL:
+        erreurs.append(f"cuve : sommet inscrit {sommet:.2f} m, faîtage du maître {voulu:.2f} m")
+    if not abs(sommet - construit) <= TOL:
+        erreurs.append(f"cuve : sommet inscrit {sommet:.2f} m, plus haut point construit {construit:.2f} m")
+    if forme == "flottant":
+        if not abs(robe - sommet) <= TOL:
+            erreurs.append(f"cuve flottante : robe à {robe:.2f} m, sommet à {sommet:.2f} m")
+        if not isinstance(pont, (int, float)) or not pont < robe:
+            erreurs.append(f"cuve flottante : pont {pont} non sous la robe ({robe:.2f} m)")
+        if couvert_au_sommet >= aire / 2:
+            erreurs.append(f"cuve flottante : couvercle, {couvert_au_sommet:.0f} m² de faces au niveau du sommet "
+                           f"sur {aire:.0f} m² d'emprise")
+    elif not robe < sommet:
+        erreurs.append(f"cuve fixe : robe à {robe:.2f} m, non sous le sommet ({sommet:.2f} m)")
+    return erreurs
+
+
 def ecart_faite(faite: float, voulu: float, inscrit: dict | None) -> tuple[float, str | None]:
     """(écart, anomalie ou None) du faîtage construit au faîtage du maître `voulu` (HEIGHT + PM95). Contrat de bati.py :
     construit = voulu, sauf un bâtiment inscrit à `abaisse` ({"m": a, "motif": MOTIF_ABAISSE}, a ≥ 0 : bati.py l'arrondit au cm), construit à
@@ -1187,6 +1218,9 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         anomalies, motifs, sur_carte, pire, construits = [], Counter(), Counter(), 0.0, 0
         abaisses, faits = abaisses_du_monde(godot), set()   # inscriptions `abaisse` des .glb, et leurs bâtiments construits
         poses_sol, posees = inscrits_du_monde(godot, "pose_sol"), 0   # inscriptions `pose_sol` (contrat de bati.py)
+        cuves, nb_cuves = inscrits_du_monde(godot, "cuves"), Counter()   # inscriptions `cuves`, comptées par forme
+        centres_tous, hauts_tous = faces_toutes(godot)
+        arbre_tous = shapely.STRtree(shapely.points(centres_tous))
 
         def sols_des_murs(forme):
             """Sol 3D affiché le long des murs construits (seule entrée de erreurs_pose) : emprise simplifiée comme
@@ -1224,6 +1258,19 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             i, forme = o["id_monde"], o["geom"]
             if i in ecartes:   # le même bâtiment d'un autre maître est construit à sa place (§ 7.8.1, étape 8)
                 motif = "doublons écartés"
+            elif i in cuves:   # cuve inscrite : sommet = faîtage du maître = plus haut point construit (murs compris)
+                faits.add(i)
+                propres = arbre_tous.query(forme, predicate="dwithin", distance=0.5)   # murs sur le bord de l'emprise
+                if not (couvert[k] >= forme.area / 2 and propres.size):
+                    anomalies.append(f"{i} : inscrite à `cuves`, et non construite")
+                else:
+                    nb_cuves[cuves[i].get("forme")] += 1
+                    sommet = cuves[i].get("sommet", math.nan)
+                    haut = (k_bat == k) & (hauts[k_toit] >= sommet - TOL)   # faces vers le haut au niveau du sommet
+                    anomalies += [f"{i} : {e}" for e in erreurs_cuve(
+                        cuves[i], float(voulu[k]), float(hauts_tous[propres].max()), float(aires[k_toit][haut].sum()),
+                        forme.area)]
+                continue
             elif i in poses_sol:   # faîtage sous le sol 3D, posé sur le sol 3D : contrôles de erreurs_pose
                 faits.add(i)
                 if not (couvert[k] >= forme.area / 2 and np.isfinite(sommets_tous[k])):
@@ -1273,7 +1320,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             sur_carte[motif] += forme.covered_by(contour)
         anomalies += [f"{i} : inscrit à `abaisse` d'un .glb, et non construit" for i in sorted(
             (set(abaisses) & {o["id_monde"] for o in batiments}) - faits)]   # les autres, d'un autre maître
-        return (f"{posees} bâtiments posés sur le sol 3D (`pose_sol`) ; {construits} bâtiments et réservoirs construits sur {len(batiments)}, faîtage à sa cote, ou abaissé "
+        return (f"{posees} bâtiments posés sur le sol 3D (`pose_sol`) ; cuves inscrites : "
+                f"{nb_cuves['flottant']} flottantes, {nb_cuves['fixe']} fixes ;{construits} bâtiments et réservoirs construits sur {len(batiments)}, faîtage à sa cote, ou abaissé "
                 f"comme l'inscrit `abaisse` ({len(abaisses)} bâtiments) (écart maximal {pire * 1000:.2f} mm ; {int((~propre).sum()) - sum(trop_hautes.values())} faces plus hautes, "
                 "d'un voisin mitoyen), "
                 "toits une fois sur leur emprise ; non construits : " + ", ".join(
@@ -1455,6 +1503,18 @@ def toits(racine: Path) -> tuple:
             hauts.append(s[haut, :, 2].max(axis=1))
             aires.append(aire[haut])
     return np.concatenate(centres), np.concatenate(hauts), np.concatenate(aires)
+
+
+@functools.cache
+def faces_toutes(racine: Path) -> tuple:
+    """Toutes les faces du bâti collé du monde, murs compris : centre (n, 2) et plus haut sommet (n) de chaque triangle."""
+    centres, hauts = [np.empty((0, 2))], [np.empty(0)]
+    for p in index_monde(racine)["placements"].values():
+        if p["modele"] == "bati" and (racine / p["fichier"]).is_file():
+            s = pose(racine / p["fichier"], True) + (p["x"], p["y"], 0.0)
+            centres.append(s[:, :, :2].mean(axis=1))
+            hauts.append(s[:, :, 2].max(axis=1))
+    return np.concatenate(centres), np.concatenate(hauts)
 
 
 @functools.cache
@@ -1747,6 +1807,9 @@ def bati_et_mobilier(racine: Path, objets: dict, bases: set):
     anomalies += [f"{i} : inscrit à `pose_sol` d'un .glb, bâtiment d'aucun maître" for i in sorted(
         set(inscrits_du_monde(racine, "pose_sol")) - {o["id_monde"] for m in objets for o in objets[m]
                                                       if o["couche"] in BATI})]
+    anomalies += [f"{i} : inscrit à `cuves` d'un .glb, bâtiment d'aucun maître" for i in sorted(
+        set(inscrits_du_monde(racine, "cuves")) - {o["id_monde"] for m in objets for o in objets[m]
+                                                   if o["couche"] in BATI})]
     sommets = [pose(racine / p["fichier"])[:, :2] + (p["x"], p["y"]) for p in poses["bati"].values()
                if (racine / p["fichier"]).is_file()]
     plan = np.unique(np.concatenate(sommets + [np.empty((0, 2))]), axis=0)
