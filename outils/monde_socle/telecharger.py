@@ -11,7 +11,7 @@ sources/registre.csv s'il n'y est pas, puis python -m outils.monde_socle.registr
 Trois genres de source :
 - fichier : l'adresse est celle du fichier ; une archive .7z est extraite dans extrait\\, en entier ou selon le motif
   donné en requête ;
-- wms : dalles de DALLE_PX pixels en Lambert-93 (EPSG:2154), sur une grille fixe (une emprise agrandie ne reprend que
+- wms : dalles de DALLE_PX pixels (ou de requete["px"]) en Lambert-93 (EPSG:2154), sur une grille fixe (une emprise agrandie ne reprend que
   les dalles nouvelles), nommées <x0>_<y0> d'après leur coin sud-ouest en mètres, chacune avec son géoréférencement
   (.hdr des altitudes en flottants 32 bits, .jgw des images) ;
 - overpass : la requête est envoyée à l'API, {boite} y vaut sud,ouest,nord,est.
@@ -20,16 +20,20 @@ script) ne se refont pas ici : les lignes wms les remplacent.
 """
 
 import csv
+import json
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import pyproj
+import shapely
 from pytheas.commun import geo
 
 from outils.chemins import CONFIG, REGISTRE, SOURCES
@@ -49,6 +53,31 @@ COINS_BASE = sorted({tuple(c) for f in (CONFIG / "zones").glob("base_*.toml") fo
 BASE = [pyproj.Transformer.from_crs(2154, 4326, always_xy=True).transform(x + 5000, y + 5000) * 2 for x, y in COINS_BASE]
 ANTIFER = [pyproj.Transformer.from_crs(2154, 4326, always_xy=True).transform(x + 200, y + 200) * 2 for x, y in tomllib.loads((CONFIG / "zones" / "antifer.toml").read_text(encoding="utf-8"))["sources"]["ortho_20cm_dalles"]]  # Antifer, de même
 SEINE_ESTUAIRE = [pyproj.Transformer.from_crs(2154, 4326, always_xy=True).transform(x + 200, y + 200) * 2 for x, y in tomllib.loads((CONFIG / "zones" / "seine_estuaire.toml").read_text(encoding="utf-8"))["sources"]["ortho_20cm_dalles"]]
+
+L93 = pyproj.Transformer.from_crs(2154, 4326, always_xy=True)
+_d = tomllib.loads((CONFIG / "dalles_rge_alti_manche.toml").read_text(encoding="utf-8"))
+MANCHE_25M = [L93.transform(*(int(v) + 5000 for v in c.split("_"))) * 2 for c in _d["dalles_25m"]]  # dalles de 10 km du RGE ALTI à 25 m (400 px), accord d'ETDEL du 20/11/2026
+SEINE_AVAL_5M = [L93.transform(*(int(v) + 5000 for v in c.split("_"))) * 2 for c in _d["dalles_5m_seine"]]  # fenêtre T3, 5 m (2000 px)
+AXE_SEINE = TELECHARGEMENTS / "osm_overpass_seine_axe" / "seine_axe.json"  # axe OSM « La Seine », demandé à Overpass avant le couloir
+COULOIR = (0.30, 0.567)  # 0°18' E à 0°34' E (accord d'ETDEL du 20/11/2026) ; le LiDAR HD de seine_estuaire s'arrête à 0,2985° E
+COULOIR_LARGEUR = 1600.0  # m ; # ESTIME d'après le journal monde_seine (couloir de 1,6 km)
+
+
+def couloir(pas: float, px: int, saut: Path | None = None) -> list[tuple[float, float]]:
+    """Centres WGS84 des dalles de pas et px donnés qui touchent le couloir de la Seine aval (vide tant que l'axe n'est pas téléchargé) ; saut : dossier dont les dalles de même nom sont déjà prises."""
+    if not AXE_SEINE.exists():
+        return []
+    vers_l93 = pyproj.Transformer.from_crs(4326, 2154, always_xy=True).transform
+    el = json.loads(AXE_SEINE.read_text(encoding="utf-8"))["elements"]
+    noeuds = {e["id"]: e for e in el if e["type"] == "node"}
+    axes = [shapely.LineString([vers_l93(noeuds[n]["lon"], noeuds[n]["lat"]) for n in w["nodes"] if n in noeuds]) for w in el if w["type"] == "way"]
+    coupe = shapely.Polygon([vers_l93(lon, lat) for lon, lat in ((COULOIR[0], 49.0), (COULOIR[1], 49.0), (COULOIR[1], 50.0), (COULOIR[0], 50.0))])
+    zone = shapely.unary_union(axes).buffer(COULOIR_LARGEUR / 2).intersection(coupe)
+    cote = round(px * pas)
+    x0, y0, x1, y1 = zone.bounds
+    return [L93.transform(x + cote / 2, y + cote / 2) * 2 for x in range(int(x0 // cote) * cote, int(x1) + 1, cote) for y in range(int(y0 // cote) * cote, int(y1) + 1, cote)
+            if zone.intersects(shapely.box(x, y, x + cote, y + cote)) and not (saut and (saut / f"{x}_{y}.jpg").exists())]
+
 
 SHOM = "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/{0}/prepackage/{1}/file/{1}.7z"
 IGN = "https://data.geopf.fr/telechargement/download/{0}/{1}/{1}.7z"
@@ -110,10 +139,35 @@ TABLE = [
     ("noaa_wmm2025", "fichier", "https://www.ncei.noaa.gov/sites/default/files/2024-12/WMM2025COF.zip", "", None, "noaa_wmm/WMM2025COF.zip"),
 ]
 
+# Accord d'ETDEL du 20/11/2026 : sources de la base de la Manche (niveaux 9 et 11) et de la Seine aval. Chaque jeu dans son dossier.
+OVERPASS = "https://overpass-api.de/api/interpreter"
+_OUEST = (-6.5, -5.0, -3.5, -2.0, -0.5, 1.0, 2.6)  # emprise de region_manche.toml en dix-huit requêtes (3 rangées, 6 colonnes) : taille raisonnable pour Overpass
+_SUD = (48.3, 49.3, 50.3, 51.3)
+TABLE += [
+    ("osm_geofabrik_bretagne", "fichier", "https://download.geofabrik.de/europe/france/bretagne/bretagne-261119.osm.pbf", "", None, "osm_geofabrik_bretagne/bretagne-261119.osm.pbf"),
+    *[("ign_rge_alti_manche_25m", "wms", WMS_IGN, {"couche": "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "format": ALTITUDES, "pas": 25.0, "px": 400}, centre, "ign_rge_alti_manche_25m") for centre in MANCHE_25M],
+    *[("ign_rge_alti_seine_aval_5m", "wms", WMS_IGN, {"couche": "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "format": ALTITUDES, "pas": 5.0}, centre, "ign_rge_alti_seine_aval_5m") for centre in SEINE_AVAL_5M],
+    ("os_terrain_50", "fichier", "https://api.os.uk/downloads/v1/products/Terrain50/downloads?area=GB&format=ASCII+Grid+and+GML+%28Grid%29&redirect", "", None, "os_terrain_50/terr50_gagg_gb.zip"),
+    *[("copernicus_dem_glo30_manche", "fichier", f"https://copernicus-dem-30m.s3.amazonaws.com/{d}/{d}.tif", "", None, f"copernicus_dem_glo30_manche/{d}.tif")
+      for d in (f"Copernicus_DSM_COG_10_{t}_DEM" for t in ("N48_00_W003_00", "N49_00_W003_00", "N49_00_W002_00", "N49_00_W007_00", "N51_00_E002_00"))],
+    ("emodnet_bathymetrie_ouest", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(48.30,50.30)&subset=Long(-6.50,-5.99)&format=image/tiff", "", None, "emodnet_bathymetrie_ouest/emodnet_ouest_6o.tif"),
+    *[("osm_overpass_manche", "overpass", OVERPASS, '[out:json][timeout:300];nwr["seamark:type"]({boite});out body;>;out skel qt;', (_OUEST[j], _SUD[i], _OUEST[j + 1], _SUD[i + 1]), f"osm_overpass_manche/seamark_{i}{j}.json")
+      for i in range(3) for j in range(6)],
+    ("osm_overpass_manche", "overpass", OVERPASS, '[out:json][timeout:300];(nwr["natural"="coastline"]({boite});nwr["man_made"="lighthouse"]({boite});nwr["seamark:type"]({boite}););out body;>;out skel qt;', (-6.5, 49.85, -6.1, 50.05), "osm_overpass_manche/scilly_cote.json"),
+    ("osm_overpass_seine_axe", "overpass", OVERPASS, '[out:json][timeout:120];way["waterway"="river"]["name"="La Seine"]({boite});out body;>;out skel qt;', (0.25, 49.38, 0.62, 49.55), "osm_overpass_seine_axe/seine_axe.json"),
+    *[("ign_lidar_hd_seine_aval", "wms", WMS_IGN, {"couche": f"IGNF_LIDAR-HD_{m.upper()}_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "format": ALTITUDES, "pas": 1.0, "px": 500}, centre, f"ign_lidar_hd_seine_aval/{m}")
+      for m in ("mnt", "mns") for centre in couloir(1.0, 500)],
+    *[("ign_bd_ortho_seine_aval", "wms", WMS_IGN, {"couche": "ORTHOIMAGERY.ORTHOPHOTOS", "format": "image/jpeg", "pas": 0.2}, centre, "ign_bd_ortho_seine_aval")
+      for centre in couloir(0.2, DALLE_PX, TELECHARGEMENTS / "ign_bd_ortho" / "seine_estuaire")],
+    # Hub'Eau Hydrométrie : hauteur d'eau (H) au pas de 5 min, un mois au plus (le service refuse plus), 11 marégraphes de HAROPA, de l'embouchure du Havre à Duclair.
+    *[("hubeau_maregraphes_haropa", "fichier", f"https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite={c}&grandeur_hydro=H&date_debut_obs=2026-10-21T18:00:00&date_fin_obs=2026-11-20T18:00:00&size=20000&sort=asc", "", None, f"hubeau_maregraphes_haropa/{c}.json")
+      for c in ("H704011001", "H722011001", "H700011001", "H514011001", "H512014001", "H512013001", "H512012001", "H512011001", "H510012001", "H510011001", "H505104001")],
+]
 
-def dalles(emprise, pas: float) -> list[tuple[int, int]]:
+
+def dalles(emprise, pas: float, px: int = DALLE_PX) -> list[tuple[int, int]]:
     """Coins sud-ouest, en mètres Lambert-93, des dalles de la grille fixe qui couvrent l'emprise WGS84."""
-    cote = round(DALLE_PX * pas)
+    cote = round(px * pas)
     x, y = pyproj.Transformer.from_crs(4326, 2154, always_xy=True).transform([emprise[0], emprise[2]] * 2, [emprise[1]] * 2 + [emprise[3]] * 2)
     return [(x0, y0) for x0 in range(int(min(x) // cote) * cote, int(max(x)) + 1, cote) for y0 in range(int(min(y) // cote) * cote, int(max(y)) + 1, cote)]
 
@@ -126,14 +180,15 @@ def pieces(ligne) -> list[tuple[Path, str, bytes | None]]:
     if genre == "overpass":
         boite = "{1},{0},{3},{2}".format(*emprise)
         return [(TELECHARGEMENTS / destination, adresse, urllib.parse.urlencode({"data": requete.format(boite=boite)}).encode())]
-    cote, extension = round(DALLE_PX * requete["pas"]), "jpg" if requete["format"] == "image/jpeg" else "bil"
+    px = requete.get("px", DALLE_PX)
+    cote, extension = round(px * requete["pas"]), "jpg" if requete["format"] == "image/jpeg" else "bil"
     return [(TELECHARGEMENTS / destination / f"{x0}_{y0}.{extension}", adresse + "?" + urllib.parse.urlencode({
         "SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "LAYERS": requete["couche"], "STYLES": "", "CRS": "EPSG:2154",
-        "BBOX": f"{x0},{y0},{x0 + cote},{y0 + cote}", "WIDTH": DALLE_PX, "HEIGHT": DALLE_PX, "FORMAT": requete["format"]}), None)
-        for x0, y0 in dalles(emprise, requete["pas"])]
+        "BBOX": f"{x0},{y0},{x0 + cote},{y0 + cote}", "WIDTH": px, "HEIGHT": px, "FORMAT": requete["format"]}), None)
+        for x0, y0 in dalles(emprise, requete["pas"], px)]
 
 
-def obtenir(adresse: str, destination: Path, corps: bytes | None = None) -> None:
+def obtenir(adresse: str, destination: Path, corps: bytes | None = None, px: int = DALLE_PX) -> None:
     """Télécharge vers un fichier provisoire, renommé une fois complet : un téléchargement coupé ne passe pas pour présent."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     provisoire = destination.with_name(destination.name + ".partiel")
@@ -141,18 +196,18 @@ def obtenir(adresse: str, destination: Path, corps: bytes | None = None) -> None
         shutil.copyfileobj(reponse, f)
     # Une dalle refusée arrive en XML : une dalle d'altitudes a une taille fixe, une image commence par FF D8.
     if destination.suffix == ".bil":
-        assert provisoire.stat().st_size == 4 * DALLE_PX**2, f"{destination.name} : {provisoire.read_bytes()[:300]!r}"
+        assert provisoire.stat().st_size == 4 * px**2, f"{destination.name} : {provisoire.read_bytes()[:300]!r}"
     if destination.suffix == ".jpg":
         assert provisoire.read_bytes()[:2] == b"\xff\xd8", f"{destination.name} : {provisoire.read_bytes()[:300]!r}"
     provisoire.replace(destination)
 
 
-def georeferencer(dalle: Path, pas: float) -> None:
+def georeferencer(dalle: Path, pas: float, px: int = DALLE_PX) -> None:
     """Écrit le .hdr (altitudes) ou le .jgw (image) qui rend la dalle lisible par GDAL, en Lambert-93."""
     x0, y0 = (int(v) for v in dalle.stem.split("_"))
-    ouest, nord = x0 + pas / 2, y0 + DALLE_PX * pas - pas / 2  # centre du pixel nord-ouest
+    ouest, nord = x0 + pas / 2, y0 + px * pas - pas / 2  # centre du pixel nord-ouest
     if dalle.suffix == ".bil":
-        dalle.with_suffix(".hdr").write_text(f"BYTEORDER I\nLAYOUT BIL\nNROWS {DALLE_PX}\nNCOLS {DALLE_PX}\nNBANDS 1\nNBITS 32\nPIXELTYPE FLOAT\n"
+        dalle.with_suffix(".hdr").write_text(f"BYTEORDER I\nLAYOUT BIL\nNROWS {px}\nNCOLS {px}\nNBANDS 1\nNBITS 32\nPIXELTYPE FLOAT\n"
                                              f"ULXMAP {ouest}\nULYMAP {nord}\nXDIM {pas}\nYDIM {pas}\nNODATA -99999\n", encoding="ascii")
     else:
         dalle.with_suffix(".jgw").write_text(f"{pas}\n0\n0\n{-pas}\n{ouest}\n{nord}\n", encoding="ascii")
@@ -168,10 +223,20 @@ def main() -> None:
         if jeu in demandes:
             for (destination, adresse, corps), ligne in manquants:
                 print(f"  {destination.relative_to(TELECHARGEMENTS).as_posix()}")
-                obtenir(adresse, destination, corps)
+                px = ligne[3].get("px", DALLE_PX) if ligne[1] == "wms" else DALLE_PX
+                for essai in range(6):  # les services publics (Overpass, WMS) répondent parfois (400 passager du WMS vu le 20/11/2026) 429, 502, 503 ou 504 : quelques reprises après une pause
+                    try:
+                        obtenir(adresse, destination, corps, px)
+                        break
+                    except urllib.error.HTTPError as e:
+                        if e.code not in (400, 429, 502, 503, 504) or essai == 5:
+                            raise
+                        time.sleep(60 * (essai + 1))
+                if ligne[1] == "overpass":
+                    time.sleep(20)  # pause entre deux requêtes à l'API publique
                 if ligne[1] == "wms":
-                    georeferencer(destination, ligne[3]["pas"])
-                if destination.suffix == ".7z":
+                    georeferencer(destination, ligne[3]["pas"], px)
+                if destination.suffix in (".7z", ".zip"):
                     subprocess.run([SEPT_ZIP, "x", "-y", f"-o{destination.parent / 'extrait'}", str(destination), *([ligne[3], "-r"] if ligne[3] else [])], check=True, stdout=subprocess.DEVNULL)
             manquants = []
         print(f"{jeu:38s} {'présent' if not manquants else 'à télécharger' if len(manquants) == total else 'incomplet'} ({total - len(manquants)}/{total})")
