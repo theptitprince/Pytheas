@@ -1466,8 +1466,8 @@ recoupement = "structure du SHOM 24 m ; haut de la robe (centile 98 du MNS à mo
 [terre.non_repris]
 chateau_eau_saint_jouin = "château d'eau du SHOM non admis hors du patch : ni la BD ORTHO, ni le LiDAR HD, ni la BD TOPO ne le voient à son point (carrefour) ; à trancher par ETDEL"
 
-# Port : aucune grue (OSM man_made=crane) ni aucun pont (OSM, BD TOPO) dans le rectangle ; l'eau du patch n'est pas
-# franchie.
+# Port : aucune grue (OSM man_made=crane) ni aucun pont (OSM) dans le rectangle ; l'extrait de la BD TOPO
+# ([sources].bati) n'a aucun tronçon de route sur Antifer, et la BD ORTHO à 20 cm ne montre aucun pont sur l'eau du patch.
 [terre.port_ecartes]
 "Bras de chargement de l'appontement pétrolier (BD ORTHO à 20 cm)" = "ni grue ni pont : décor de l'étape 10, aucune source ne les décrit"
 
