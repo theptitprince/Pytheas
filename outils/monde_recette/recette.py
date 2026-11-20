@@ -1869,7 +1869,7 @@ def bati_et_mobilier(racine: Path, objets: dict, bases: set):
             f"terre, {nombre['défenses']} défenses hors des terres"), anomalies
 
 
-def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: dict):
+def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: list, objets: dict):
     """Grilles du monde, toutes les mailles de toutes les tuiles (§ 7.5.1, § 7.12.1) : en-tête sur le réseau du
     niveau ; NaN hors des mailles de la tuile (centre dans son contour) ; chaque maille d'un niveau à une seule tuile,
     aucun jour dans l'union de leurs contours ; valeurs recalculées ici depuis les MNT, par la règle du § 7.12.1 : au
@@ -1888,22 +1888,58 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
             mnt[z] = (r.read(1)[::-1], r.bounds.left, r.bounds.bottom)
         contours[z] = shapely.Polygon(fiches[z]["emprise"]["contour"])
         shapely.prepare(contours[z])
-    (base,) = bases
-    with rasterio.open(MAITRES / base / "mnt_maitre.tif") as r:
-        zb32, bx0, by0, pb = r.read(1)[::-1].astype(np.float32), r.bounds.left, r.bounds.bottom, r.res[0]
+    # Base : une ou plusieurs fenêtres jointives (`base` de la zone, dans l'ordre de la fiche du monde) ; une maille de
+    # 25 m est à la fenêtre qui contient son centre, hors de toutes au premier MNT de la liste qui la couvre, NaN
+    # ailleurs. drval : DRVAL1 des DEPARE_A des dérivés de bande 3 de sa fenêtre (plancher, point 6), NaN sans carte.
+    lus, fiches_b, cartes = {}, {}, {}
+    for b in bases:
+        with rasterio.open(MAITRES / b / "mnt_maitre.tif") as r:
+            lus[b] = (r.read(1)[::-1].astype(np.float32), r.bounds.left, r.bounds.bottom, r.res[0])
+        fiches_b[b] = fiches.get(b) or tomllib.loads((CONFIG / "zones" / f"{b}.toml").read_text(encoding="utf-8"))
+        if "s57" in fiches_b[b]:   # DEPARE_A gravées par DRVAL1 croissant : la plus profonde reste
+            g, x0, y0, p = lus[b]
+            zones = sorted(((o["geom"], o["DRVAL1"]) for o in lire_couche(
+                BUILD / "derives" / b / "derives_u3.gpkg", "DEPARE_A") if o["DRVAL1"] is not None),
+                key=lambda zone: zone[1])
+            cartes[b] = rasterio.features.rasterize(zones, out_shape=g.shape, fill=np.nan, dtype="float64", transform=(
+                rasterio.transform.from_origin(x0, y0 + g.shape[0] * p, p, p)))[::-1]
+    pb = lus[bases[0]][3]
+    if any(v[3] != pb for v in lus.values()):
+        return "", [f"base : fenêtres de pas différents {sorted({v[3] for v in lus.values()})}"]
+    bx0, by0 = min(v[1] for v in lus.values()), min(v[2] for v in lus.values())
+    forme = (round((max(v[2] + pb * v[0].shape[0] for v in lus.values()) - by0) / pb),
+             round((max(v[1] + pb * v[0].shape[1] for v in lus.values()) - bx0) / pb))
+    zb32, drval = np.full(forme, np.nan, np.float32), np.full(forme, np.nan)
+    dans_base, terre_b, prise = np.zeros(forme, bool), np.zeros(forme, bool), np.zeros(forme, bool)
+    bcx, bcy = np.meshgrid(bx0 + pb * (np.arange(forme[1]) + 0.5), by0 + pb * (np.arange(forme[0]) + 0.5))
+    for lisere in (False, True):
+        for b in bases:
+            g, x0, y0, _ = lus[b]
+            f = (slice(round((y0 - by0) / pb), round((y0 - by0) / pb) + g.shape[0]),
+                 slice(round((x0 - bx0) / pb), round((x0 - bx0) / pb) + g.shape[1]))
+            if lisere:
+                prend = ~prise[f]
+            else:
+                prend = shapely.contains_xy(shapely.Polygon(fiches_b[b]["emprise"]["contour"]), bcx[f], bcy[f])
+                if (prend & prise[f]).any():
+                    return "", [f"base : fenêtre {b} sur une autre (chevauchement)"]
+                dans_base[f] |= prend
+                terre_b[f] |= prend & shapely.contains_xy(shapely.union_all(
+                    [o["geom"] for o in lire_couche(MAITRES / b / "maitre.gpkg", "LNDARE_A")]), bcx[f], bcy[f])
+            zb32[f][prend] = g[prend]
+            prise[f] |= prend
+            if b in cartes:
+                drval[f][prend] = cartes[b][prend]
     zb, couvert = zb32.astype(np.float64), np.zeros(zb32.shape, bool)   # couvert : mailles de 25 m d'une tuile de 9
     # PM95 des maîtres (égales d'un maître à l'autre : contrôle « Monde livré ») ; toute comparaison à la PM95 en
     # float32 (§ 7.12.1, toile, point 7)
     pm95 = np.float32(fiches[maitres[0]]["niveaux"]["pm95"])
-    # Mailles de 25 m de la base (toile, point 1) : en eau dans le contour de la base hors de ses LNDARE_A, ailleurs
+    # Mailles de 25 m de la base (toile, point 1) : en eau dans le contour de sa fenêtre hors de ses LNDARE_A, ailleurs
     # sous la PM95 du lieu ; en mer sous la PM95 du lieu. La base n'a pas de [niveaux] : PM95 du lieu = surface
     # maree/PM95.f32 au centre de la maille (comme son ZH, plus bas et dans fond()) ; un plan d'eau posé à sa PM95
     # n'est pas la mer.
-    bcx, bcy = np.meshgrid(bx0 + pb * (np.arange(zb.shape[1]) + 0.5), by0 + pb * (np.arange(zb.shape[0]) + 0.5))
-    dans_base = shapely.contains_xy(shapely.Polygon(fiches[base]["emprise"]["contour"]), bcx, bcy)
     mer_b = zb32 < surface("PM95", bcx, bcy)
-    eau_b = np.where(dans_base, ~shapely.contains_xy(shapely.union_all(
-        [o["geom"] for o in objets[base] if o["couche"] == "LNDARE_A"]), bcx, bcy), mer_b)
+    eau_b = np.where(dans_base, ~terre_b, mer_b)
     fins = shapely.union_all(list(contours.values()))
     shapely.prepare(fins)
     # Champ à 5 m des maîtres, sur la boîte de leurs MNT calée sur 200 m (le plus grand pas)
@@ -1945,10 +1981,13 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
         if pas <= 10:   # bilinéaire au centre, sans extrapoler au bord
             x, y = (i + 0.5) * pas, (j + 0.5) * pas
             dans = (x >= bx0) & (x <= bx0 + zb.shape[1] * pb) & (y >= by0) & (y <= by0 + zb.shape[0] * pb)
-            u, v = (x[dans] - bx0) / pb - 0.5, (y[dans] - by0) / pb - 0.5
-            c = np.clip(np.floor(u).astype(int), 0, zb.shape[1] - 2)
-            l = np.clip(np.floor(v).astype(int), 0, zb.shape[0] - 2)
-            fx, fy = np.clip(u - c, 0.0, 1.0), np.clip(v - l, 0.0, 1.0)
+            # repéré depuis l'origine de la première fenêtre (comme grilles.py) : mêmes bits qu'elle seule
+            ox, oy = lus[bases[0]][1], lus[bases[0]][2]
+            dc, dl = round((ox - bx0) / pb), round((oy - by0) / pb)
+            u, v = (x[dans] - ox) / pb - 0.5, (y[dans] - oy) / pb - 0.5
+            c = np.clip(np.floor(u).astype(int) + dc, 0, zb.shape[1] - 2)
+            l = np.clip(np.floor(v).astype(int) + dl, 0, zb.shape[0] - 2)
+            fx, fy = np.clip(u - (c - dc), 0.0, 1.0), np.clip(v - (l - dl), 0.0, 1.0)
             poids = np.stack([(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy])
             noeuds = np.stack([zb[l, c], zb[l, c + 1], zb[l + 1, c], zb[l + 1, c + 1]])
             # « eau seule » (toile, point 2) : si la maille de 25 m du nœud est en eau, seuls les coins en eau comptent
@@ -1981,12 +2020,7 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: set, objets: 
     longueur = np.maximum(50.0, np.abs(marche) / 0.01007)   # point 4 : 50 m et pente p75, ESTIME (§ 7.12.1)
     arbre = shapely.STRtree(shapely.points(xbord, ybord))   # indice dans l'arbre = rang
     dragages = shapely.union_all([o["geom"] for z in maitres for o in objets[z] if o["couche"] == "DRGARE_A"])
-    # Plancher (point 6) : DEPARE_A des dérivés de la base gravées par DRVAL1 croissant (la plus profonde reste)
-    zones = sorted(((o["geom"], o["DRVAL1"]) for o in lire_couche(BUILD / "derives" / base / "derives_u3.gpkg",
-                                                                  "DEPARE_A") if o["DRVAL1"] is not None),
-                   key=lambda zone: zone[1])
-    drval = rasterio.features.rasterize(zones, out_shape=zb.shape, fill=np.nan, dtype="float64", transform=(
-        rasterio.transform.from_origin(bx0, by0 + zb.shape[0] * pb, pb, pb)))[::-1]
+    # Plancher (point 6) : drval, DEPARE_A des dérivés de la fenêtre de la base, plus haut
 
     def toile(pas, i, j, v):
         """Nœuds touchés par la toile (points 5 et 6) parmi ceux de base v (float32, retouché sur place) : leurs
@@ -2131,7 +2165,7 @@ def controler_monde(racine: Path = BUILD / "monde") -> dict:
     "monde"}."""
     fiche_monde = tomllib.loads((CONFIG / "monde.toml").read_text(encoding="utf-8"))
     rangs = fiche_monde["maitres"]
-    bases = {b for zone in fiche_monde["zones"] for b in zone["base"]}
+    bases = list(dict.fromkeys(b for zone in fiche_monde["zones"] for b in zone["base"]))   # ordre de la fiche du monde
     ordre = sorted(rangs, key=rangs.get)
     fiches = {z: tomllib.loads((CONFIG / "zones" / f"{z}.toml").read_text(encoding="utf-8")) for z in ordre}
     objets = {z: objets_maitre(z) for z in ordre}

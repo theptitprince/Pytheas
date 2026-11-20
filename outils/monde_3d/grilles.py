@@ -14,6 +14,9 @@ base tel quel (mailles de 25 m dont le centre est dans la tuile, NaN ailleurs), 
   (pyramide.contour) ; son fichier est le rectangle des mailles qui touchent la boîte de son contour, NaN hors des siennes.
 - Champ à 5 m (F5) : centre dans le contour d'un maître → MNT de ce maître ; sinon rien (hors du contour d'un maître, la
   base fait foi, pas son MNT : ETDEL, 18/11/2026, § 7.5.2).
+- Base : une ou plusieurs fenêtres jointives (`base` de la fiche du monde), en une mosaïque de leurs MNT de 25 m : une
+  maille à la fenêtre qui contient son centre, hors de toutes à la première de la liste qui la couvre ; deux fenêtres
+  qui se chevauchent arrêtent ; empreinte, règle de la PM95 et carte (plancher de la toile) de chacune (_bases).
 - Eau de la base (maille de 25 m, à son centre) : comme sa carte, hors de LNDARE_A de son maître dans sa fenêtre ; dans
   le liseré hors de la fenêtre, sous la PM95 du lieu (maree/PM95, en float32). Mer : eau sous la PM95 du lieu (les plans
   d'eau posés à elle, bassins sans maître, n'en sont pas). Maîtres : eau si ≤ PM95 en float32.
@@ -61,6 +64,9 @@ LMIN_TOILE = 50.0   # m, largeur minimale de la toile : deux mailles de 25 m de 
 # en eau (≤ PM95) hors des contours des maîtres et à moins de 2 km de leur bord, embouchure de la Seine, 18/11/2026
 # (p50 0,52 %, p90 1,92 %) ; prise au bord des contours, d'où l'écart aux 0,85 % de l'étude (bord des MNT des maîtres)
 PENTE_TOILE = 0.01007
+# m : chevauchement admis entre deux fenêtres de base, un liseré plus mince que l'arrondi au cm de leurs sommets (base et
+# base_seine_aval, deux écritures du méridien de 0°30' E : 18,9 m² sur 40,9 km, moins de 2 mm de large, 20/11/2026)
+JOINT = 0.01
 
 
 def _fiche(nom):
@@ -93,24 +99,10 @@ def preparer(zone, monde):
         zh = fiches[m]["niveaux"]["zh"]
         S["drague"] += [(m, o["id_monde"], o["geometry"], np.float32(zh - o["DRVAL1"]))
                         for o in lire_maitre(MAITRES / m / "maitre.gpkg")["DRGARE_A"] if o["DRVAL1"] is not None]
-    (nom_base,) = zone["base"]
-    fiche_base = _fiche(nom_base)
-    assert hashlib.sha256((MAITRES / nom_base / "mnt_maitre.tif").read_bytes()).hexdigest() == \
-        fiche_base["mnt"]["empreinte"], "MNT de la base différent de l'empreinte de sa fiche"
-    zb, bb, pb = _mnt(nom_base)
-    assert pb == 25 and not np.isnan(zb).any() and all(v % 200 == 0 for v in bb), (bb, pb)
+    zb, bb, pm95_lieu, fenetre, terre, S["carte_base"] = _bases(zone["base"])
+    # bilinéaire repéré depuis l'origine de la première fenêtre, pas de la mosaïque : ses mailles gardent leurs bits
+    S["base_origine"] = tuple(_mnt(zone["base"][0])[1][:2])
     S["base"], S["base64"] = (zb, bb), zb.astype(np.float64)
-    # Eau ou terre d'une maille de 25 m de la base, à son centre, comme sa carte (derives.py : terre = LNDARE_A de son
-    # maître) : le niveau ne suffit pas, terre relevée et eau rabaissée valent toutes deux la PM95 du lieu (base_fonds.py).
-    # Dans le liseré hors de sa fenêtre (sans carte ; terre du trait de côte OSM, non relue ici) : eau sous la PM95 du
-    # lieu seulement. Mer (toile) : eau sous la PM95 du lieu, hors des plans d'eau posés à elle (bassins sans maître).
-    X, Y = np.meshgrid(bb[0] + 25 * (np.arange(zb.shape[1]) + 0.5), bb[1] + 25 * (np.arange(zb.shape[0]) + 0.5))
-    pm95_lieu = surface("PM95", X, Y).astype(np.float32)
-    terre = shapely.contains_xy(shapely.union_all(shapely.from_wkb(
-        pyogrio.raw.read(MAITRES / nom_base / "maitre.gpkg", layer="LNDARE_A")[2])), X, Y)
-    fenetre = shapely.contains_xy(shapely.Polygon(fiche_base["emprise"]["contour"]), X, Y)
-    assert not (fenetre & terre & (zb < pm95_lieu)).any() and not (fenetre & ~terre & (zb > pm95_lieu)).any(), \
-        "MNT de la base hors de sa règle : terre sous la PM95 du lieu ou eau au-dessus"
     S["base_mer"] = zb < pm95_lieu
     S["base_eau"] = S["base_mer"] | (fenetre & ~terre)
     S["base_agr"] = {p: _blocs(S["base64"], p // 25).mean(axis=2).astype(np.float32) for p in (50, 200)}
@@ -134,11 +126,74 @@ def preparer(zone, monde):
         pris[fen] |= libre
     S["f5"] = f5
     S["agr"] = {n: _agreger(S, PAS[n]) for n in (13, 11, 9)}
-    S["toile"] = _preparer_toile(S, nom_base)
+    S["toile"] = _preparer_toile(S)
     return S
 
 
-def _preparer_toile(S, nom_base):
+def _bases(noms):
+    """Base d'une zone, une ou plusieurs fenêtres jointives (`base` de la fiche du monde) : de chacune sur son rectangle,
+    MNT de 25 m (empreinte de sa fiche), PM95 du lieu, fenêtre, terre (LNDARE_A de son maître) et carte (DRVAL1 des
+    DEPARE_A de ses dérivés de bande 3 ; NaN pour une fenêtre sans [s57]) ; puis leur mosaïque sur la boîte des
+    rectangles : une maille de 25 m est à la fenêtre qui contient son centre, hors de toutes à la première de la liste
+    dont le rectangle la couvre (liseré), NaN ailleurs. Deux fenêtres qui se chevauchent arrêtent. Une seule fenêtre :
+    ses tableaux tels quels. Rend (zb, (x0, y0, x1, y1), pm95, fenetre, terre, carte)."""
+    lues = []
+    for nom in noms:
+        fiche = _fiche(nom)
+        assert hashlib.sha256((MAITRES / nom / "mnt_maitre.tif").read_bytes()).hexdigest() == \
+            fiche["mnt"]["empreinte"], f"MNT de {nom} différent de l'empreinte de sa fiche"
+        zb, bb, pb = _mnt(nom)
+        assert pb == 25 and not np.isnan(zb).any() and all(v % 200 == 0 for v in bb), (nom, bb, pb)
+        # Eau ou terre d'une maille de 25 m de la base, à son centre, comme sa carte (derives.py : terre = LNDARE_A de
+        # son maître) : le niveau ne suffit pas, terre relevée et eau rabaissée valent toutes deux la PM95 du lieu
+        # (base_fonds.py). Dans le liseré hors de sa fenêtre (sans carte ; terre du trait de côte OSM, non relue ici) :
+        # eau sous la PM95 du lieu seulement. Mer (toile) : eau sous la PM95 du lieu, hors des plans d'eau posés à elle.
+        X, Y = np.meshgrid(bb[0] + 25 * (np.arange(zb.shape[1]) + 0.5), bb[1] + 25 * (np.arange(zb.shape[0]) + 0.5))
+        pm95 = surface("PM95", X, Y).astype(np.float32)
+        terre = shapely.contains_xy(shapely.union_all(shapely.from_wkb(
+            pyogrio.raw.read(MAITRES / nom / "maitre.gpkg", layer="LNDARE_A")[2])), X, Y)
+        poly = shapely.Polygon(fiche["emprise"]["contour"])
+        fenetre = shapely.contains_xy(poly, X, Y)
+        assert not (fenetre & terre & (zb < pm95)).any() and not (fenetre & ~terre & (zb > pm95)).any(), \
+            f"MNT de {nom} hors de sa règle : terre sous la PM95 du lieu ou eau au-dessus"
+        # carte, plancher de la toile : DEPARE_A gravées aux centres des mailles de 25 m, la plus profonde en dernier
+        carte = np.full(zb.shape, np.nan)
+        if "s57" in fiche:
+            derives = BUILD / "derives" / nom / "derives_u3.gpkg"
+            if not derives.is_file():
+                sys.exit(f"dérivés de bande 3 de la base absents : {derives} (python -m outils.monde_s57.derives "
+                         f"--zone {nom}) ; la toile en tire son plancher")
+            meta, _, wkb, valeurs = pyogrio.raw.read(derives, layer="DEPARE_A")
+            drval1 = valeurs[list(meta["fields"]).index("DRVAL1")]
+            zones = sorted(((g, float(v)) for g, v in zip(shapely.from_wkb(wkb), drval1) if v == v), key=lambda z: z[1])
+            carte = rasterio.features.rasterize(zones, out_shape=zb.shape, fill=np.nan, dtype="float64",
+                                                transform=rasterio.transform.from_origin(bb[0], bb[3], 25, 25))[::-1]
+        lues.append((nom, poly, zb, bb, pm95, fenetre, terre, carte))
+    for k, a in enumerate(lues):
+        for b in lues[k + 1:]:   # un liseré de moins de JOINT de large n'est que l'arrondi des sommets
+            if not a[1].intersection(b[1]).buffer(-JOINT / 2).is_empty:
+                sys.exit(f"fenêtres de base {a[0]} et {b[0]} : chevauchement")
+    x0, y0 = min(l[3][0] for l in lues), min(l[3][1] for l in lues)
+    x1, y1 = max(l[3][2] for l in lues), max(l[3][3] for l in lues)
+    forme = (round((y1 - y0) / 25), round((x1 - x0) / 25))
+    sortie = (np.full(forme, np.nan, np.float32), np.full(forme, np.nan, np.float32), np.zeros(forme, bool),
+              np.zeros(forme, bool), np.full(forme, np.nan))   # zb, pm95, fenetre, terre, carte
+    pris = np.zeros(forme, bool)
+    for dans_fenetre in (True, False):   # fenêtres d'abord, puis le liseré dans l'ordre de la liste
+        for nom, _, zb, bb, pm95, fenetre, terre, carte in lues:
+            fen = (slice(round((bb[1] - y0) / 25), round((bb[1] - y0) / 25) + zb.shape[0]),
+                   slice(round((bb[0] - x0) / 25), round((bb[0] - x0) / 25) + zb.shape[1]))
+            prend = fenetre if dans_fenetre else ~pris[fen]
+            if dans_fenetre and (prend & pris[fen]).any():
+                sys.exit(f"fenêtre de base {nom} : mailles de 25 m déjà dans une autre fenêtre (chevauchement)")
+            for vers, de in zip(sortie, (zb, pm95, fenetre, terre, carte)):
+                vers[fen][prend] = de[prend]
+            pris[fen] |= prend
+    zb, pm95, fenetre, terre, carte = sortie
+    return zb, (x0, y0, x1, y1), pm95, fenetre, terre, carte
+
+
+def _preparer_toile(S):
     """Bord des contours (mailles de F5 dont un voisin sur un côté est hors des contours), marche et largeur de chaque
     maille de bord en eau, nœuds exclus (contours, fonds dragués), plancher de la carte de la base à 25 m."""
     X0, Y0 = S["boite"]
@@ -160,15 +215,8 @@ def _preparer_toile(S, nom_base):
     # plancher : comme la recette (carte ≤ fond), DEPARE_A gravées aux centres des mailles de 25 m, la plus profonde en
     # dernier, rien dans les contours des maîtres fins, ZH du lieu ; fond ≤ ZH − DRVAL1 ; +inf hors de la carte
     zb, (bx0, by0, bx1, by1) = S["base"]
-    derives = BUILD / "derives" / nom_base / "derives_u3.gpkg"
-    if not derives.is_file():
-        sys.exit(f"dérivés de bande 3 de la base absents : {derives} (python -m outils.monde_s57.derives --zone "
-                 f"{nom_base}) ; la toile en tire son plancher")
-    meta, _, wkb, valeurs = pyogrio.raw.read(derives, layer="DEPARE_A")
-    drval1 = valeurs[list(meta["fields"]).index("DRVAL1")]
-    zones = sorted(((g, float(v)) for g, v in zip(shapely.from_wkb(wkb), drval1) if v == v), key=lambda z: z[1])
     cadre = rasterio.transform.from_origin(bx0, by1, 25, 25)
-    carte = rasterio.features.rasterize(zones, out_shape=zb.shape, transform=cadre, fill=np.nan, dtype="float64")[::-1]
+    carte = S["carte_base"].copy()
     carte[rasterio.features.rasterize([(contours, 1)], out_shape=zb.shape, transform=cadre, dtype="uint8")[::-1] == 1]         = np.nan
     zh = surface("ZH", *np.meshgrid(bx0 + 25 * (np.arange(zb.shape[1]) + 0.5),
                                     by0 + 25 * (np.arange(zb.shape[0]) + 0.5))).astype(np.float64)
@@ -261,9 +309,11 @@ def _base(S, pas, i, j):
     if pas <= 10:
         x, y = (i + 0.5) * pas, (j + 0.5) * pas
         dedans = (x >= bx0) & (x <= bx1) & (y >= by0) & (y <= by1)
-        u, v = (x[dedans] - bx0) / 25 - 0.5, (y[dedans] - by0) / 25 - 0.5
-        c, l = np.clip(np.floor(u).astype(int), 0, zb.shape[1] - 2), np.clip(np.floor(v).astype(int), 0, zb.shape[0] - 2)
-        fx, fy = np.clip(u - c, 0.0, 1.0), np.clip(v - l, 0.0, 1.0)   # bord : valeur de la maille, sans extrapoler
+        (ox, oy), dc, dl = S["base_origine"], round((S["base_origine"][0] - bx0) / 25), round((S["base_origine"][1] - by0) / 25)
+        u, v = (x[dedans] - ox) / 25 - 0.5, (y[dedans] - oy) / 25 - 0.5
+        c = np.clip(np.floor(u).astype(int) + dc, 0, zb.shape[1] - 2)
+        l = np.clip(np.floor(v).astype(int) + dl, 0, zb.shape[0] - 2)
+        fx, fy = np.clip(u - (c - dc), 0.0, 1.0), np.clip(v - (l - dl), 0.0, 1.0)   # bord : valeur de la maille, sans extrapoler
         z = S["base64"]
         sortie[dedans] = ((1 - fx) * (1 - fy) * z[l, c] + fx * (1 - fy) * z[l, c + 1]
                           + (1 - fx) * fy * z[l + 1, c] + fx * fy * z[l + 1, c + 1])
@@ -409,10 +459,11 @@ def _base_point(S, cx, cy):
     zb, (bx0, by0, bx1, by1) = S["base"]
     if not (bx0 <= cx <= bx1 and by0 <= cy <= by1):
         return np.float32(np.nan)
-    u, v = (cx - bx0) / 25 - 0.5, (cy - by0) / 25 - 0.5
-    c = min(max(math.floor(u), 0), zb.shape[1] - 2)
-    l = min(max(math.floor(v), 0), zb.shape[0] - 2)
-    fx, fy = min(max(u - c, 0.0), 1.0), min(max(v - l, 0.0), 1.0)
+    (ox, oy), dc, dl = S["base_origine"], round((S["base_origine"][0] - bx0) / 25), round((S["base_origine"][1] - by0) / 25)
+    u, v = (cx - ox) / 25 - 0.5, (cy - oy) / 25 - 0.5
+    c = min(max(math.floor(u) + dc, 0), zb.shape[1] - 2)
+    l = min(max(math.floor(v) + dl, 0), zb.shape[0] - 2)
+    fx, fy = min(max(u - (c - dc), 0.0), 1.0), min(max(v - (l - dl), 0.0), 1.0)
     a, b, d, e = (float(zb[l, c]), float(zb[l, c + 1]), float(zb[l + 1, c]), float(zb[l + 1, c + 1]))
     E = S["base_eau"]
     if E[min(int((cy - by0) // 25), zb.shape[0] - 1), min(int((cx - bx0) // 25), zb.shape[1] - 1)]:
@@ -465,9 +516,8 @@ def controler(S, zone, ecrites):
           "toile, aucune dans un fond drague), aucune tiree d'un MNT de maitre")
     # 2b. toile au 15 et au 13 : bords et nœuds changés par elle en mer de la base, relue ici (centre de leur maille de
     # 25 m hors de LNDARE_A de son maître et sous la PM95 du lieu en float32), hors contours et fonds dragués
-    (nom_base,) = zone["base"]
-    terre = shapely.union_all(shapely.from_wkb(
-        pyogrio.raw.read(MAITRES / nom_base / "maitre.gpkg", layer="LNDARE_A")[2]))
+    terre = shapely.union_all([shapely.union_all(shapely.from_wkb(
+        pyogrio.raw.read(MAITRES / nom / "maitre.gpkg", layer="LNDARE_A")[2])) for nom in zone["base"]])
     zb, (bx0, by0, _, _) = S["base"]
 
     def en_mer(px, py):
@@ -546,15 +596,16 @@ def controler(S, zone, ecrites):
         dans = (c >= 0) & (c < zb.shape[1]) & (l >= 0) & (l < zb.shape[0])
         nombre[l[dans], c[dans]] += 1
         rebuilt[l[dans], c[dans]] = g[possede][dans]
-    # la base déborde de l'union des 3 tuiles de 9 (coin Sud-Ouest) : ces mailles n'ont pas de tuile, NaN dans rebuilt
+    # la base déborde de l'union des tuiles de 9 : ces mailles n'ont pas de tuile, NaN dans rebuilt
     jj, ii = np.nonzero(nombre == 0)
     union = shapely.union_all([rectangle(9, x, y)[0] for x, y in zone["tuiles_9"]])
     hors = ~shapely.contains_xy(union, bx0 + 25 * (ii + 0.5), by0 + 25 * (jj + 0.5))
     assert nombre.max() == 1 and hors.all(), (int(nombre.max()), int((~hors).sum()))
     sel = nombre == 1
     assert rebuilt[sel].tobytes() == zb[sel].tobytes(), "fonds_25 different du MNT de la base"
-    print(f"controle : fonds_25, {int(sel.sum())} mailles de la base chacune dans une seule tuile de 9, aucune manquante "
-          f"dans l'union des contours, egales au MNT au bit pres ; {int(hors.sum())} mailles de la base hors de toute tuile de 9")
+    print(f"controle : fonds_25, {int((sel & ~np.isnan(zb)).sum())} mailles de la base ({len(zone['base'])} fenetre(s)) "
+          "chacune dans une seule tuile de 9, aucune manquante dans l'union des contours, egales au MNT au bit pres ; "
+          f"{int((~np.isnan(zb[jj, ii]) & hors).sum())} mailles de la base hors de toute tuile de 9")
 
 
 def main():

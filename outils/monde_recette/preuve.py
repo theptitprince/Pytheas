@@ -419,7 +419,7 @@ def defauts_monde(racine: Path):
     zh = fiches["port_2000"]["niveaux"]["zh"]
     # sonde de la cellule de la base où ni le 15 ni le 13 ne répondent, hors des contours des maîtres fins : sa maille
     # de fonds_25 relevée à 10 cm au-dessus de la sonde (ZH du lieu au centre de la maille, comme la recette)
-    (base,) = {b for zone in fiche_monde["zones"] for b in zone["base"]}
+    base = fiche_monde["zones"][0]["base"][0]   # la première fenêtre de la base (la seule qui ait un rang : « base »)
     fins = shapely.union_all([shapely.Polygon(f["emprise"]["contour"]) for m, f in fiches.items() if m != base])
     bx, by, bp = next(s for s in sondes(base) if not fins.contains(shapely.Point(s[:2]))
                       and all(np.isnan(recette.valeurs_niveau(racine, z, [s[0]], [s[1]])[0]) for z in (15, 13))

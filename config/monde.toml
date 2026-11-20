@@ -22,7 +22,12 @@ nom = "embouchure_seine"
 # quais de Seine, S08, sas de Tancarville en entier, Honfleur (15/16406/11193), chenal ouest variante A, puis anneaux
 # et comblement par les règles de zone_fine.
 maitres = ["le_havre", "port_2000", "seine_estuaire"]   # ordre de priorité (le plus ancien d'abord)
-base = ["base"]   # fenêtre de la base employée : config/zones/base.toml, bord est x = 634000 (0°30' E) ; Port-Jérôme n'est pas couvert (§ 7.5.2, question de la Seine aval)
+# Fenêtres de la base, jointives (config/zones/<nom>.toml) : en chaque point la fenêtre qui le contient ; hors de toutes,
+# le liseré du premier MNT de la liste qui le couvre (grilles._bases). Les quatre couvrent la tuile 9/256/174 (20/11/2026) :
+# base (baie de Seine, jusqu'à 0°30' E et 49°45' N), base_fecamp et base_dieppe (au nord de 49°45' N, de part et
+# d'autre de 0°30' E), base_seine_aval (0°30' E à la borne Est de la tuile, Seine aval jusqu'à Port-Jérôme, toute à
+# terre). Seule `base` a un rang : les trois autres n'ont pas encore de [mentions] à leur fiche (paquet --monde).
+base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval"]
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -103,7 +108,11 @@ tuiles_13 = [
 
 # Niveau 11 : tuile de 11 qui porte chaque tuile de 13 et chacune de ses voisines (anneau, règle 2 ; inchangée par les
 #     ajouts de Honfleur du 19/11/2026 compris) (12) : y698: 1023-1027 ; y699: 1023-1027 ; y700: 1024-1025
+#   tuiles de 11 de la tuile 9/256/174 (pyramide.enfants) entrées avec ses quatre fenêtres de base (20/11/2026) ; 1024/696
+#       est toute en mer (8) : y696: 1024-1027 ; y697: 1024-1027
 tuiles_11 = [
+    [1024, 696], [1025, 696], [1026, 696], [1027, 696],
+    [1024, 697], [1025, 697], [1026, 697], [1027, 697],
     [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
     [1023, 699], [1024, 699], [1025, 699], [1026, 699], [1027, 699],
     [1024, 700], [1025, 700],
