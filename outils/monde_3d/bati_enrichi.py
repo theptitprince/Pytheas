@@ -24,7 +24,12 @@ construit abaissé par bati.volume). Le LiDAR HD ne dit que la forme du toit, ch
                 jour du relevé, ESTIME), sans couvercle. Une cuve ni fixe ni flottante au MNS garde le choix ci-dessous.
 Choix : l'écart quadratique moyen (EQM) au MNS des mailles à plus de DEDANS des murs ; une forme autre que celle de
 bati.py doit le réduire de GAIN au moins, sinon celle de bati.py reste (comptée). Sans assez de mailles de MNS, aucun
-enrichissement du toit.
+enrichissement du toit. Toit lourd (pans voulus de bati.py, hauteur d'au moins LOURD fois les murs au-dessus du sol le
+plus bas) que le MNS ne montre pas (part du cœur à mi-pente sous PENTE_VUE fois celle des pans) : pas de pans, la forme
+à dessus plats (plat, etage, paliers) d'EQM la plus faible, sans GAIN ; motif « pans absents du MNS ». Seulement si le
+MNS atteint la mi-hauteur des pans sur un quart du cœur au moins (centile 75) : sinon le faîtage du maître n'est pas vu
+(LHV-BUISGL-15733, garages : faîtage pris sur l'immeuble voisin), aucune forme ne passe par les cotes, le toit reste
+celui de bati.py et la correction est au maître.
 Rez-de-chaussée (corps, moins de DETAIL) : une découpe du mur lui-même (image dessinée par style, RDC ; étages comptés
 au-dessus), sur le plan du mur : il ne peut être dans un autre nœud. Vitrine seulement sous deux étages au moins
 (VITRINE_ETAGES). Détail (moins de DETAIL), hors de l'emprise seulement, rien sur un plan du corps : corniche en saillie
@@ -72,6 +77,13 @@ SOUS_ZH = visibilite.SOUS_ZH   # eau navigable des planches, comme la visibilit�
 DEDANS = 1.0       # m : une maille de 1 m dont le centre est plus près d'un mur mêle toit et sol : écartée
 MAILLES_MIN = 12   # mailles de MNS au moins pour juger un toit (un toit de 4 × 3 m)
 GAIN = 0.25        # baisse relative de l'EQM qu'une autre forme doit apporter face à celle de bati.py
+# Toit lourd que le MNS ne montre pas (toits pyramidaux sur base basse des panoramas du 20/11/2026 : PDM-BUISGL-10412 et
+# 10472, postes des ponts de l'écluse, toits plats à deux niveaux à Google Earth). Mi-pente : du quart aux trois quarts de
+# la hauteur des pans au-dessus de l'égout ; part du cœur qui y tombe, mesurée, rapportée à celle des pans de bati.py.
+LOURD = 0.5        # hauteur du toit sur hauteur des murs, au moins : 10412 1,10 et 10472 0,80 ; un toit bas sur un
+                   # immeuble (Reconstruction : 2 à 3 m sur 20 m de murs) n'est pas jugé, il ne domine pas la silhouette
+PENTE_VUE = 0.25   # rapport de mi-pente sous lequel le MNS ne montre pas de pans : 10412 0,22 et 10472 0,16 ; toits à
+                   # travées choisis au MNS (pans vus) : 3 sur 35 en dessous, médiane 0,84 (bâti vu à moins de 1 km)
 # Toit d'une cuve lu au MNS (`cuve`) : centre (médiane du cœur à moins de max(0,15 r ; 1,5 m) du centre), bord (médiane du
 # cœur de 0,75 à 0,9 r), robe (p98 des mailles à moins de DEDANS du mur), pont (médiane du cœur à moins de 0,9 r).
 # Seuils tirés du classement des 36 cuves de Port 2000 bâties en cône avant le 20/11/2026 (Google Earth et profils du
@@ -406,8 +418,9 @@ def cuve(emprise, X, Y, Z, coeur, faitage) -> dict | None:
     return None
 
 
-def choisir(emprise, egout, faitage, voulue, reservoir, terrasse, releve) -> dict:
-    """Forme du toit d'une emprise (Lambert) : {forme, eqm (par forme essayée), mailles, angle | paliers}."""
+def choisir(emprise, egout, faitage, voulue, reservoir, terrasse, releve, sol=None) -> dict:
+    """Forme du toit d'une emprise (Lambert) : {forme, eqm (par forme essayée), mailles, angle | paliers}. `sol` : le
+    plus bas le long des murs (m NM), pour le toit lourd (en tête du fichier)."""
     mesure = releve.mailles(emprise)
     if mesure is None:
         return {"forme": voulue, "motif": "hors du MNS"}
@@ -430,7 +443,8 @@ def choisir(emprise, egout, faitage, voulue, reservoir, terrasse, releve) -> dic
         essais["plat"] = eqm(faitage)
     elif voulue == "pans":   # hauteur bornée par la pente, comme bati.volume (à peu près : il borne chaque triangle)
         hp = min(h, tan_max * bati.RETRAIT_PANS * rayon)
-        essais["pans"] = eqm(egout + hp * np.minimum(1.0, dist / (bati.RETRAIT_PANS * rayon)))
+        pans = egout + hp * np.minimum(1.0, dist / (bati.RETRAIT_PANS * rayon))
+        essais["pans"] = eqm(pans)
     else:
         essais["etage"] = eqm(np.where(dist >= bati.RETRAIT_ETAGE * rayon, faitage, egout))
     choix = {"forme": voulue}
@@ -462,6 +476,13 @@ def choisir(emprise, egout, faitage, voulue, reservoir, terrasse, releve) -> dic
         if choix["forme"] == "travees":
             a, k = map(int, meilleure.split("_")[1:])
             choix |= {"angle": axes(emprise)[a], "travees": k}
+    mi_pente = lambda z: float(np.mean((z > egout + hp / 4) & (z < egout + 3 * hp / 4)))
+    if (choix["forme"] == "pans" and sol is not None and h >= LOURD * (egout - sol)
+            and mi_pente(zc) < PENTE_VUE * mi_pente(pans) and np.percentile(zc, 75) >= egout + hp / 2):
+        # toit lourd que le MNS ne montre pas, haut du toit vu (en tête du fichier) : dessus plats
+        essais |= {"plat": eqm(faitage), "etage": eqm(np.where(dist >= bati.RETRAIT_ETAGE * rayon, faitage, egout))}
+        choix |= {"forme": min(("plat", "etage", "paliers"), key=lambda f: essais.get(f, math.inf)),
+                  "motif": "pans absents du MNS"}
     return choix | {"eqm": {k: round(v, 2) for k, v in sorted(essais.items(), key=lambda e: e[1])[:4]},
                     "mailles": int(coeur.sum())}
 
@@ -504,7 +525,7 @@ class Enrichir:
         proche = vu <= DETAIL
         nom, toit = o["x3d_gabarit"].split("/")
         reservoir = nom == "reservoir"
-        choix = choisir(simple, egout, faitage, voulue, reservoir, toit == "terrasse", self.releve)
+        choix = choisir(simple, egout, faitage, voulue, reservoir, toit == "terrasse", self.releve, bas + garde)
         forme = choix["forme"]
         note = {k: v for k, v in choix.items() if k != "paliers"} | {"vu_m": round(vu, 1), "detail": proche}
         self.notes[o["id_monde"]] = note
