@@ -5088,3 +5088,260 @@ sans_voisines_hors_patch = true
 "pont de Normandie, en travers" = [[616300, 465500], [616300, 466480]]
 "axe du chenal" = [[603400, 465800], [612000, 465700], [618100, 465880]]
 
+# --- Étape 6, navigation (python -m outils.monde_s57.navigation seine_estuaire --repere <commit du gel 2 proposé>) ---
+[navigation]
+# Étape 6 (§ 7.8.1, § 7.6.5) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources, comme au pilote et à
+# Port 2000. Positions du balisage : SHOM, Balisage maritime (§ 7.4.1) ; attributs comparés à OpenSeaMap ; épaves et
+# obstructions : SHOM (CC BY-SA 4.0, usage interne, attribution dans SORIND).
+# PM de vives-eaux réelle, m au-dessus du niveau moyen : référence des hauteurs des sources ; même site des RAM que
+# Port 2000 et le pilote ([niveaux] : niveaux du site « Le Havre », décision d'ETDEL du 15/11/2026 ; RAM 2025, site
+# « Le Havre » : PMVE 8,00 − NM 4,96). Une hauteur du monde (au-dessus de la PM du coefficient 95) = hauteur source − 0,11.
+pm_carte = 3.04
+date_ortho = "20261115"   # BD ORTHO à 20 cm ([sources].ortho_20cm), date du téléchargement (registre)
+# Relevés de la fiche (premier jet : aucun ; à compléter après la lecture des aperçus) : ducs-d'Albe, postes et pontons
+# absents des sources ; feux contrôlés sur la Pub 114.
+ducs = []
+postes = []
+pontons = []
+pub114 = []
+
+# Aides hors du contour du patch qui servent dans la zone : feu « La Falaise des Fonds » (phare de Honfleur, modèle de la
+# bibliothèque d'ETDEL nommé dans journal/monde_notables_seine.md), Dir Fl(3)WRG.12s 15 m 17/13 M, sur son amer.
+# Les huit autres modèles de la bibliothèque n'ont pas de feu au SHOM (églises, phare de l'Hôpital, vigie, tour de
+# télécommunication) ou sont hors des tuiles de la zone (Harfleur, Fatouville, la Roque, Lillebonne) : étape 7.
+[navigation.hors_patch]
+"FR000002588100001" = "proposition du 20/11/2026, à valider par ETDEL : phare de Honfleur (bibliothèque d'ETDEL, modèle feu_la_falaise_des_fonds), à terre au Sud du patch (Honfleur hors de la zone), feu directionnel de l'accès à Honfleur ; position et feux du SHOM, amer à l'étape 7"
+"FR000004038900001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+"FR000004039000001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+"FR000004039100001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+"FR000004039200001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+"FR000004039300001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+"FR000004039400001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+
+# Balises en eau sans support au maître (plus de 20 m de tout ouvrage, § 7.6.3), admises une à une (identifiant SHOM,
+# motif) : position du SHOM gardée, sur leur propre structure ; propositions du 20/11/2026, à valider par ETDEL.
+[navigation.sans_support]
+"FR000004034400001" = "proposition, à valider : balise latérale (BCNSHP 1, perche) au pied de la rive Sud, en amont du pont, à 36 m de la rive du maître ; position du SHOM gardée, sa propre structure"
+"FR000004033800001" = "proposition, à valider : balise latérale (BCNSHP 1, perche) au pied de la rive Sud, en amont du pont, à 28 m de la rive du maître ; position du SHOM gardée, sa propre structure"
+"FR000014396100001" = "proposition, à valider : balise latérale (BCNSHP 4, treillis) au Nord du chenal en amont du pont, à 27 m de la digue Est du pont ; position du SHOM gardée, sa propre structure"
+"FR000013284900001" = "proposition, à valider : balise latérale (BCNSHP 1, perche) au pied de la rive Sud, en amont du pont, à 31 m de la rive du maître ; position du SHOM gardée, sa propre structure"
+"FR000002575300001" = "proposition, à valider : balise cardinale « A » (BCNSHP 5, pieu), signaux de marée, à 54 m de la digue du Ratier ; position du SHOM gardée, sa propre structure"
+"FR000002605800001" = "proposition, à valider : balise spéciale « A1 » (BCNSHP 5, pieu), à 30 m de la digue basse du Nord ; position du SHOM gardée, sa propre structure"
+"FR000014331100001" = "proposition, à valider : balise spéciale (BCNSHP 1, perche), à 53 m de la digue basse du Nord ; position du SHOM gardée, sa propre structure"
+
+# Feux sans portée ou sans hauteur au SHOM (le poste ne montre pas de nuit un feu sans portée ; un feu fixe exige sa
+# hauteur), propositions marquées `ecart`, comme à Port 2000 (édition 3, décision d'ETDEL du 15/11/2026).
+[navigation.propositions."SES-LIGHTS-0001"]   # No15
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0002"]   # No13
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0003"]   # No14
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0004"]   # No11
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0005"]   # No9
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0006"]   # No12
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0007"]   # No10
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0008"]   # No17
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0009"]   # No20
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0010"]   # No22
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0011"]   # No24
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0012"]   # No19
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0013"]   # No18
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0014"]   # No16, cardinale Sud
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0016"]   # FG 5 M, balise du quai en Seine
+HEIGHT = 5.89
+motif = "proposition du 20/11/2026, à valider par ETDEL : HEIGHT 5,89 m, hauteur absente au SHOM ; ESTIME : analogie, feux FG 5 M de la même file de balises (SES-LIGHTS-0020 et 0021, 6 m au SHOM, soit 5,89 m au-dessus de la PM95)"
+[navigation.propositions."SES-LIGHTS-0017"]   # FG 5 M, balise du quai en Seine
+HEIGHT = 5.89
+motif = "proposition du 20/11/2026, à valider par ETDEL : HEIGHT 5,89 m, hauteur absente au SHOM ; ESTIME : analogie, feux FG 5 M de la même file de balises (SES-LIGHTS-0020 et 0021, 6 m au SHOM, soit 5,89 m au-dessus de la PM95)"
+[navigation.propositions."SES-LIGHTS-0022"]   # FG à secteur, rive Sud en amont du pont
+VALNMR = 4.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM ; ESTIME : analogie, feux FG sur perche de la rive Sud à hauteur voisine (SES-LIGHTS-0018 et 0019 : 4,1 m, 4 M)"
+[navigation.propositions."SES-LIGHTS-0023"]   # FG à secteur, rive Sud en amont du pont
+VALNMR = 4.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM ; ESTIME : analogie, feux FG sur perche de la rive Sud à hauteur voisine (SES-LIGHTS-0018 et 0019 : 4,1 m, 4 M)"
+[navigation.propositions."SES-LIGHTS-0024"]   # FG, Appontements granulat
+VALNMR = 4.0
+HEIGHT = 4.39
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 4 M et HEIGHT 4,39 m, absents au SHOM ; ESTIME : analogie, feux FG sur perche voisins de la même rive (SES-LIGHTS-0022 et 0023 : 4,5 m au SHOM, soit 4,39 m ; portée de SES-LIGHTS-0018 et 0019)"
+[navigation.propositions."SES-LIGHTS-0025"]   # FG, rive Sud en amont du pont
+VALNMR = 4.0
+HEIGHT = 4.39
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 4 M et HEIGHT 4,39 m, absents au SHOM ; ESTIME : analogie, feux FG sur perche voisins de la même rive (SES-LIGHTS-0022 et 0023 : 4,5 m au SHOM, soit 4,39 m ; portée de SES-LIGHTS-0018 et 0019)"
+[navigation.propositions."SES-LIGHTS-0029"]   # FW sur balise spéciale jaune, avant-port de Honfleur
+VALNMR = 2.0
+HEIGHT = 5.89
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M et HEIGHT 5,89 m, absents au SHOM ; ESTIME : analogie, portée des autres feux (2 M, décision d'ETDEL du 15/11/2026 à Port 2000) et hauteur des balises voisines du quai en Seine (SES-LIGHTS-0020 et 0021)"
+
+# Attributs obligatoires absents à la source (App. B.1, § 3.5.2 ; UOC, § 12.8.1), propositions marquées `ecart`.
+[navigation.propositions."SES-BCNCAR-0002"]
+BCNSHP = 3
+motif = "proposition du 20/11/2026, à valider par ETDEL : BCNSHP 3 (tour), la source ne donne pas la forme ; ESTIME : feu à 9 à 10 m sur la jetée de Honfleur"
+[navigation.propositions."SES-BCNLAT-0001"]
+BCNSHP = 3
+motif = "proposition du 20/11/2026, à valider par ETDEL : BCNSHP 3 (tour), la source ne donne pas la forme ; ESTIME : feu à 9 à 10 m sur la jetée de Honfleur"
+[navigation.propositions."SES-BCNSPP-0001"]
+BCNSHP = 1
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : BCNSHP 1 (perche), la source ne donne pas la forme ; ESTIME : celle des balises voisines du quai en Seine (SES-BCNLAT-0002 à 0007) ; CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0002"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0003"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0004"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0005"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0006"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0007"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0008"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0009"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0010"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0011"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0012"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0013"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0014"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0015"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0016"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0017"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0018"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0019"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0020"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0021"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0022"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0023"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0024"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0025"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0026"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0027"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0028"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0029"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0030"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0031"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0032"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0033"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0034"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0035"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0036"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+
+# Sommet de l'amer porteur de feu (règle du pilote, § 7.6.5), m au-dessus du NM : phare de Honfleur, « La Falaise des
+# Fonds ». LiDAR HD (MNS et MNT à 0,5 m, 3 m autour de la position du SHOM) : sol à 8,5 m IGN69 (7,9 m NM), aucune
+# structure vue. ESTIME : foyer du SHOM (15 m au-dessus de la PMVE réelle, 3,04 m NM : 18,04 m NM) + 1 m, comme le
+# feu d'obstacle de la cheminée de Port 2000 ; proposition du 20/11/2026, à valider par ETDEL.
+[navigation.sommets."FR000002588100001"]
+cote = 19.04
+source = "ESTIME : foyer du SHOM (18,04 m NM) + 1 m ; IGN LiDAR HD : sol à 7,9 m NM, structure non vue"
+motif = "proposition du 20/11/2026, à valider par ETDEL : sommet ESTIME (foyer du SHOM + 1 m), le LiDAR HD ne voit pas la structure"
+
+[navigation.vues]
+# Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/seine_estuaire/navigation_<nom>.png) : x_min, y_min, x_max,
+# y_max en mètres Lambert Manche, puis le pas de l'image en mètres. ESTIME (cadrage). La BD ORTHO ne couvre que les terres
+# et les digues, et 100 m autour : le reste est noir.
+entree = [603300, 465300, 606300, 467100, 1.0]        # tête des digues, chenal de Rouen
+ratier = [606000, 465200, 609500, 467000, 1.0]        # digue du Ratier, îlot du Ratier
+deblais = [609300, 465200, 612500, 466900, 1.0]       # dépôt de déblais, fin des digues
+honfleur = [612000, 465200, 615200, 466500, 1.0]      # avant-port de Honfleur, quai en Seine
+pont = [615000, 465000, 618300, 467300, 1.0]          # pont de Normandie, limite Est
