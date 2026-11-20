@@ -14,3 +14,6 @@
 /.venv/
 __pycache__/
 *.pyc
+
+# MNT de la base : refait par script (outils/monde_socle/base_fonds.py), empreinte dans config/zones/base.toml.
+/maitres/base*/mnt_maitre.tif

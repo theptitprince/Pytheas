@@ -33,6 +33,7 @@ import pyogrio.raw
 import rasterio
 import shapely
 
+from maree.evaluation import surface
 from outils.chemins import BUILD, CONFIG, MAITRES
 from outils.monde_s57 import gabarit
 
@@ -237,15 +238,17 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # port de pêche y entrait ; or l'estran vient de la carte du SHOM et a été validé au gel 2. Seules les sondes et
     # les objets s'éclaircissent d'une bande à l'autre.
     echelle, rang = echelles[usage], 1
-    zh, pm95 = fiche["niveaux"]["zh"], fiche["niveaux"]["pm95"]
     groupe_1 = groupe_1_maitre(zone)
     emprise = couverture(fiche, groupe_1)
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
         pas, x_min, y_max = fichier.res[0], fichier.bounds.left, fichier.bounds.top
-        profondeur = zh - fichier.read(1).astype("float64")
+        mnt = fichier.read(1).astype("float64")
+    X, Y = np.meshgrid(x_min + pas * (np.arange(mnt.shape[1]) + 0.5), y_max - pas * (np.arange(mnt.shape[0]) + 0.5))
+    # ZH et PM95 : une valeur par patch ([niveaux] de la fiche) ; sinon ceux du lieu, en chaque maille (base, § 7.5.1).
+    niveaux = fiche.get("niveaux") or {n.lower(): surface(n, X, Y) for n in ("ZH", "PM95")}
+    zh, pm95 = niveaux["zh"], niveaux["pm95"]
+    profondeur = zh - mnt
     assert profondeur.max() < ISOBATHES[-1], "fond plus profond que la dernière isobathe : allonger ISOBATHES"
-    X, Y = np.meshgrid(x_min + pas * (np.arange(profondeur.shape[1]) + 0.5),
-                       y_max - pas * (np.arange(profondeur.shape[0]) + 0.5))
     # Les mailles de terre (surfaces du groupe 1 du maître qui ne sont pas des fonds : sans DRVAL1) et d'ouvrage en
     # surface (cales) ne comptent pas parmi les voisines : hautes, elles fabriquaient un estran d'une à deux mailles
     # au pied de chaque quai. Une maille d'ouvrage, en eau pour la carte, garde son propre fond. De même une terre
@@ -320,7 +323,10 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
             jointes = dict.fromkeys(np.flatnonzero(etroites), 0)
         for n, k in jointes.items():
             bande[n], etroites[n] = k, False
-    bornes = (float(np.floor(min(zh - pm95, profondeur[en_eau].min()) * 10.0) / 10.0), *ISOBATHES)
+    # Borne haute de l'estran, −H (UOC, § 5.4.3) : là où H varie (base), la plus grande sur l'eau de la zone, qui garde
+    # la carte jamais plus profonde que le fond.
+    bornes = (float(np.floor(min(np.where(en_eau, zh - pm95, np.inf).min(), profondeur[en_eau].min()) * 10.0) / 10.0),
+              *ISOBATHES)
     fixes = {tuple(s) for o in groupe_1 for s in shapely.get_coordinates(o["geometry"])}
     depare = [{"geometry": g, "DRVAL1": bornes[k], "DRVAL2": bornes[k + 1], "bande": k}
               for k in np.unique(bande) for g in shapely.get_parts(shapely.union_all(faces[bande == k]))]
