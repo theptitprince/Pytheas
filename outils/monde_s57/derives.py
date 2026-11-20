@@ -305,10 +305,6 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     etroites = np.ones(len(faces), bool)
     etroites[arbre.query(shapely.points(X[en_eau], Y[en_eau]), predicate="within")[1]] = False
     etroites |= shapely.is_empty(shapely.buffer(faces, -TOLERANCE_POSITION))
-    # Lanière plus étroite en moyenne (2 aire / périmètre) qu'une demi-maille du MNT, sous sa résolution : rejoint sa voisine
-    # comme une face étroite (Seine, estuaire, 20/11/2026 : isobathe 5 m le long du fond dragué raccordé en pente, à 0 à
-    # 2,4 m de sa limite, dont le pincement au millimètre faisait un trou au groupe 1 de la cellule). ESTIME : demi-maille.
-    etroites |= 2.0 * shapely.area(faces) / shapely.length(faces) < pas / 2.0
     while etroites.any():   # de proche en proche : une face étroite peut n'avoir d'abord que des voisines étroites
         jointes = {}
         for n in np.flatnonzero(etroites):
