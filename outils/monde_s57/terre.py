@@ -15,7 +15,9 @@ navigation.
 Méthode :
 - amers : SHOM, Balisage maritime (couches lndmrk et siltnk ; ses champs sont les acronymes S-57), à sa position, dans
   le contour du patch ; hors du contour, ceux-là seuls que la fiche admet ([terre.hors_patch]) ; un amer qui porte un
-  feu est à l'étape 6 (navigation.py), qui garde le modèle et le cap posés ici ;
+  feu est à l'étape 6 (navigation.py), qui garde le modèle et le cap posés ici ; amer de l'étape 6 au maître : support
+  d'un feu (même règle que navigation.py ; le SHOM ne lui donne pas toujours FUNCTN 33) ; un réservoir du SHOM sans
+  hauteur, que la fiche ne nomme pas, est du bâti (SILTNK_A de bati.py) ;
 - équipements : stations de signaux (SISTAT) et de radar (RADSTA) que le SHOM rattache à l'amer, écrites à sa position
   avec son identifiant (id_support) : ses esclaves dans la cellule (UOC, § 12.1.1 et 12.1.2) ;
 - hauteur (HEIGHT, au-dessus de la PM du coefficient 95) : jamais celle du SHOM, dont la référence verticale change
@@ -24,32 +26,38 @@ Méthode :
   en entier (moins de ENTIER de la hauteur de structure de sa source : le MNS perd les objets fins, flèches, mâts,
   lanternes), le sol mesuré (médiane du MNT dans la couronne ANNEAU) plus la hauteur de structure du SHOM (VERLEN),
   ESTIME ; quand le pied n'est pas le sol, le sommet que la fiche estime (`sommet` : pied et hauteur de structure,
-  avec leur source et un recoupement). Dans tous les cas la source est citée dans SORIND et l'amer marqué `ecart`,
+  avec leur source et un recoupement) ; un amer qu'aucune fenêtre à 0,5 m ne couvre se mesure sur le relief à 1 m de
+  la zone (`relief` de la fiche). Dans tous les cas la source est citée dans SORIND et l'amer marqué `ecart`,
   avec le `motif` que la fiche ajoute ; VERLEN reste celui du SHOM ;
 - nom (OBJNAM) : celui du SHOM, sauf celui que la fiche lui préfère (`objnam` : nom et source), dit dans le motif ;
+- attribut obligatoire que le SHOM ne donne pas : `attributs` de la fiche, avec le `motif` qui le propose ;
 - modèle (x3d_modele) : celui de la bibliothèque d'ETDEL que la fiche donne à l'amer ([terre.amers]) ; cap (x3d_cap) :
   relèvement vrai vers lequel regarde la façade du modèle, d'après sa fiche : l'azimut de son grand axe − 90°, le
   modèle à la charte ayant son grand axe sur X et sa façade vers −Z (§ 7.9.3, question ouverte 14) ; la fiche d'un
   modèle donne un axe, non une face : le cap vaut à 180° près, sauf `cap` de la fiche de zone ; nul sans axe ;
-- l'objet qui est à l'origine d'un modèle le nomme : la tour d'un feu (BCNLAT, étape 6) à laquelle la fiche donne un
+- l'objet qui est à l'origine d'un modèle le nomme : la tour d'un feu (BCNLAT ou BCNSPP, étape 6) à laquelle la fiche donne un
   modèle de la bibliothèque le prend à la place de celui de la banque de balisage, avec son cap, rien d'autre ; un
   amer que ce modèle représente déjà (`dans` de la fiche : id_monde de cet objet) le désigne (x3d_dans), sans modèle
   à lui, à moins de la portée du modèle (son point le plus éloigné de l'origine, lu dans le .glb) ;
 - `position = "modele"` de la fiche : l'amer est au point de son modèle et non à celui du SHOM, écart marqué ;
 - modèle de la bibliothèque sans amer dans les sources ([[terre.ajouts]]) : à la date de sa fiche, attributs de la
-  fiche de zone, marqué `ecart` avec son motif ; position calée sur une source ouverte : le centre de l'emprise
-  qu'OSM en dessine (`osm`), retenu s'il s'écarte du point de la fiche du modèle de plus de POSITION, cité dans
+  fiche de zone ; de même un modèle fait de zéro et entré dans la banque (NEUFS), à la date que donne la fiche de zone,
+  sa fiche n'en portant pas ; marqué `ecart` avec son motif ; position calée sur une source ouverte : le centre de
+  l'emprise qu'OSM en dessine (`osm`), retenu s'il s'écarte du point de la fiche du modèle de plus de POSITION, cité dans
   SORIND dans tous les cas ; sinon le point de la fiche du modèle, avec ce qui le recoupe (`position`) ; tout autre
   modèle positionné dans le rectangle de la zone est écarté par la fiche avec son motif ([terre.non_repris]), sinon
   l'outil s'arrête ;
 - port ([[terre.port]]) : grues (CRANES ; UOC, § 4.6.9.3) et ponts sur l'eau navigable du patch (BRIDGE ; UOC,
-  § 4.8.10), à la géométrie de leur nœud ou de leur voie fermée d'OSM, attributs et sources de la fiche ; une grue
+  § 4.8.10), à la géométrie de leur nœud ou de leur voie fermée d'OSM, ou, pour un pont qu'OSM ne dessine pas, au
+  tronçon de route hors sol de la BD TOPO élargi de sa chaussée (`bdtopo`), attributs et sources de la fiche ; une grue
   prend sommet (HEIGHT) et hauteur de structure (VERLEN) au MNS LiDAR HD comme un amer : fenêtres à 0,5 m, à défaut
   le relief à 1 m de la zone, qui écrête les objets fins (minorant) ; un pont qui déborde du contour est admis par
   la fiche comme un amer ([terre.hors_patch]) ; les ponts des ports sont mobiles et se dessinent ouverts (ordre
   d'ETDEL du 13/11/2026) : aucune hauteur libre, et pour la 3D le dessus du tablier (x3d_hauteur), médiane du MNS
   LiDAR HD à 1 m sur l'emprise ; ce qui n'entre pas est à la fiche avec son motif ([terre.port_ecartes]) et dans
-  l'inventaire.
+  l'inventaire ;
+- inventaire : où tombe chaque amer, dans le patch, dans celui d'une zone voisine ([terre].voisins : il est à son
+  maître) ou hors des deux ; ses références : [terre].references, sinon celles du pilote.
 Codes S-57 : catalogue OHI S-57 éd. 3.1, table livrée avec GDAL ; classes : UOC éd. 4.4.0, § 4.6.9.3, 4.8.10, 4.8.15,
 12.11.3 et 13.4.
 """
@@ -66,7 +74,7 @@ import numpy as np
 import pyogrio
 import shapely
 
-from outils.chemins import BUILD, CONFIG, MAITRES, RACINE, SOURCES
+from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, RACINE, SOURCES
 from outils.monde_s57 import bati, gabarit, navigation, squelette
 from outils.monde_s57.fonds import ecarts_au_gel, lire
 from outils.monde_s57.maitre_essai import admis_hors_patch, controler_maitre, ok
@@ -78,7 +86,8 @@ EQUIPEMENTS = {"sistat": "SISTAT_P", "radsta": "RADSTA_P"}   # champ où le SHOM
 PORT = ("CRANES_P", "BRIDGE_A")                              # grues et ponts de la fiche ([[terre.port]])
 TERRE = (*AMERS.values(), "BUISGL_P", *EQUIPEMENTS.values(), *PORT)
 POSE = ("x3d_modele", "x3d_cap", "x3d_dans")   # seuls champs que l'étape 7 écrit sur un objet de l'étape 6
-GEL = "{zone}-gel-3"   # repère git de la navigation gelée
+GEL = "{zone}-gel-3"   # repère git de la navigation gelée ; [gels].repere_3 de la fiche le remplace (gel proposé, non posé)
+TOURS = ("BCNLAT_P", "BCNSPP_P")   # tours des feux de l'étape 6 qui peuvent prendre un modèle de la bibliothèque
 RAYON = 5.0            # m : ESTIME, demi-largeur d'une tour et précision des positions du SHOM (posacc : 0,2 à 3,2 m)
 ANNEAU = (3.0, 12.0)   # m : couronne où se lit le sol, comme pour le pylône antérieur de l'alignement à l'étape 6
 VU = 5.0               # m : ESTIME ; au-dessus du sol, plus qu'un véhicule ou une armoire au pied de l'amer
@@ -90,6 +99,9 @@ SOMMET = 0.5           # m : écart admis du sommet du maître au sommet mesuré
 PROCHE = 20.0          # m : un modèle de la bibliothèque à moins de cela d'un amer des sources est le sien (§ 7.6.3)
 LOIN = 6000.0          # m : ESTIME, abords du rectangle de la zone où les amers sont listés, sans entrer au maître
 FLECHE = 25.0          # m : ESTIME, longueur de la flèche du cap sur les aperçus
+# Fiches des modèles faits de zéro (outils/monde_3d/banque_remarquables_neufs.py), versionnées à côté de leur .glb :
+# banque/remarquables/<nom>.json.
+NEUFS = BANQUE / "remarquables"
 
 
 def fr(valeur: float) -> str:
@@ -104,10 +116,17 @@ def dit(valeur) -> str:
 
 @functools.cache
 def modeles(dossier: Path) -> dict[str, dict]:
-    """Fiches des modèles positionnés de la bibliothèque : {nom: fiche, "xy": (x, y) Lambert Manche}."""
+    """Fiches des modèles positionnés de la bibliothèque : {nom: fiche, "xy": (x, y) Lambert Manche} ; puis ceux faits
+    de zéro et entrés dans la banque (banque/remarquables/<nom>.glb), d'après leur fiche versionnée (NEUFS) : nom, origine en
+    Lambert Manche, sources, et `origine`, la citation de SORIND ; sans date (la fiche de zone la donne)."""
     fiches = {c.stem: json.loads(c.read_text(encoding="utf-8")) for c in sorted(dossier.glob("*/*.json"))}
+    neufs = {c.stem: json.loads(c.read_text(encoding="utf-8")) for c in sorted(NEUFS.glob("*.json"))
+             if c.with_suffix(".glb").is_file()}
     return {nom: f | {"xy": tuple(np.round(geo.geo_vers_monde(f["position"]["lat"], f["position"]["lon"]), 2).tolist())}
-            for nom, f in fiches.items() if f.get("position") and (dossier / nom / f"{nom}.glb").is_file()}
+            for nom, f in fiches.items() if f.get("position") and (dossier / nom / f"{nom}.glb").is_file()} | {
+        nom: {"nom": f["objet"], "xy": tuple(f["origine"]["lambert_manche_m"]), "sources": f["sources"],
+              "origine": "ETDEL, modèle fait de zéro (outils/monde_3d/banque_remarquables_neufs.py, banque/remarquables)"}
+        for nom, f in neufs.items()}
 
 
 def source(o: dict) -> str:
@@ -164,6 +183,19 @@ def forme_osm(chemin: Path, element: str):
     return shapely.Point(xy[0]) if genre == "node" else shapely.Polygon(xy)
 
 
+def troncon(fiche: dict, cleabs: str) -> tuple:
+    """Tablier d'un pont que la BD TOPO porte seulement en tronçon de route hors sol (cleabs) : le tronçon élargi de
+    la moitié de sa largeur de chaussée de part et d'autre, bouts francs (ESTIME : minorant du tablier), au centimètre ;
+    avec sa citation et la date de l'extrait ([sources].bati)."""
+    dossier = SOURCES / fiche["sources"]["bati"]
+    rectangle = shapely.box(*(fiche["emprise"][c] for c in ("x_min", "y_min", "x_max", "y_max")))
+    o = next(o for o in bati.lire_source(dossier, "troncon_de_route", rectangle) if o["cleabs"] == cleabs)
+    forme = shapely.set_precision(o["geometry"].buffer(o["largeur_de_chaussee"] / 2, cap_style="flat"), 0.01)
+    date = tomllib.loads((dossier / "source.toml").read_text(encoding="utf-8"))["date_telechargement"]
+    return (forme, f"IGN BD TOPO {cleabs} (tronçon de route hors sol « {o['nom_collaboratif_gauche']} », élargi de sa "
+                   f"chaussée de {o['largeur_de_chaussee']:g} m, ESTIME)", date.replace("-", ""))
+
+
 @functools.cache
 def _fenetres(dossier: Path) -> dict:
     """Fichiers de relief d'un dossier, {nom: boîte, hauteur, largeur, genre (mns ou mnt)} : index.json des fenêtres
@@ -195,6 +227,13 @@ def mesurer(dossier: Path, xy, rayon: float, nm_ign69: float) -> tuple[float, fl
             float(np.median(mnt)) - nm_ign69 if mnt.size else np.nan)
 
 
+def porteurs(chemin: Path) -> set[str]:
+    """Amers de l'étape 6 (navigation.py, même règle) : ceux qui portent un feu, reconnus à leurs feux, et non à FUNCTN
+    33, que le SHOM ne leur donne pas toujours (« 32,33 » à une tour radar, rien à une cheminée)."""
+    return ({o["id_support"] for o in lire(chemin, "LIGHTS_P")}
+            if "LIGHTS_P" in set(pyogrio.list_layers(chemin)[:, 0]) else set())
+
+
 def mobile(pont: dict) -> bool:
     """Pont ouvrant : CATBRG, liste du catalogue S-57, porte 2 (« opening bridge » ; UOC, § 4.8.10, tableau 4.1)."""
     return "2" in str(pont["CATBRG"]).split(",")
@@ -212,7 +251,8 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
     shom, ids = lire_shom(SHOM, emprise, admis_hors_patch(fiche)), lire_ids(chemin)
     presentes = set(pyogrio.list_layers(chemin)[:, 0])
     au_maitre = {table: lire(chemin, table) if table in presentes else [] for table in TERRE}
-    feux = [o for o in au_maitre["LNDMRK_P"] if o["FUNCTN"] == "33"]   # à la navigation : seuls modèle et cap changent
+    lus = porteurs(chemin)
+    feux = [o for o in au_maitre["LNDMRK_P"] if o["id_monde"] in lus]   # à la navigation : seuls modèle et cap changent
     anciens = {(table, o["SORIND"].split(" ; ")[0]): o["id_monde"] for table in TERRE for o in au_maitre[table]}
     numeros = {}
     for i in ids:
@@ -233,8 +273,11 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
         return id_monde
 
     def amer(table: str, xy, source: str, date: str, entree: dict, valeurs: dict, motifs: list[str]) -> str:
-        """Amer à sa hauteur mesurée ou estimée ; `valeurs` : ses attributs de source, HEIGHT compris."""
-        sommet, sol = mesurer(fenetres, xy, entree.get("rayon", RAYON), niveaux["nm_ign69"])
+        """Amer à sa hauteur mesurée ou estimée ; `valeurs` : ses attributs de source, HEIGHT compris. `relief` de la
+        fiche : aucune fenêtre à 0,5 m ne le couvre, il se mesure sur le relief à 1 m de la zone, comme une grue."""
+        maille = " à 1 m" if entree.get("relief") else ""
+        sommet, sol = mesurer(SOURCES / fiche["sources"]["relief"] if maille else fenetres, xy,
+                              entree.get("rayon", RAYON), niveaux["nm_ign69"])
         donne = entree.get("sommet")   # la fiche estime le sommet : pied et hauteur de structure, avec leur source
         lue, structure = valeurs.pop("HEIGHT", None), valeurs.get("VERLEN")
         # Vu : le LiDAR HD voit l'amer, et en entier, soit ENTIER au moins de la hauteur de structure de sa source.
@@ -250,8 +293,9 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
             motifs = [*motifs, f"{dite} sommet estimé, le MNS LiDAR HD ne voyant l'amer que jusqu'à {fr(sommet)} m NM "
                                f": {donne['source']} = {fr(cote)} m NM ; {donne['recoupement']}"]
         elif vu:
-            cote, source = sommet, f"{source} ; HEIGHT IGN LiDAR HD (MNS) : sommet à {fr(sommet)} m au-dessus du NM"
-            motifs = [*motifs, f"{dite} sommet mesuré au MNS LiDAR HD ({fr(sommet)} m NM)"]
+            cote = sommet
+            source += f" ; HEIGHT IGN LiDAR HD (MNS{maille}) : sommet à {fr(sommet)} m au-dessus du NM"
+            motifs = [*motifs, f"{dite} sommet mesuré au MNS LiDAR HD{maille} ({fr(sommet)} m NM)"]
         elif structure is not None and np.isfinite(sol):
             cote = sol + float(structure)
             somme = f"sol IGN LiDAR HD (MNT), {fr(sol)} m NM, + structure de {structure:g} m (VERLEN)"
@@ -274,13 +318,16 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
     for couche, table in AMERS.items():
         champs = gabarit.SCHEMA[table][1]
         for m in shom[couche]:
-            if m.get("lights"):
+            # Réservoir du SHOM sans hauteur ni entrée de fiche : bâti (SILTNK_A de la BD TOPO), comme à l'inventaire.
+            if m.get("lights") or (couche == "siltnk" and nul(m.get("height")) and m["inspireid"] not in terre.get(
+                    "amers", {})):
                 continue
             entree = terre.get("amers", {}).get(m["inspireid"], {})
             ailleurs = entree.get("position") == "modele"
             porteur = amer(table, modeles(bibliotheque)[entree["modele"]]["xy"] if ailleurs else m["xy"],
                            f"SHOM Balisage maritime {m['inspireid']}", DATE_SHOM, entree,
-                           {c.upper(): v for c, v in m.items() if c.upper() in champs and not nul(v)},
+                           {c.upper(): v for c, v in m.items() if c.upper() in champs and not nul(v)}
+                           | entree.get("attributs", {}),   # attribut obligatoire que le SHOM ne donne pas : la fiche
                            [entree["motif"]] if "motif" in entree else [])
             for champ, station in EQUIPEMENTS.items():   # à la position de l'amer, qui les porte
                 for identifiant in filter(None, (m.get(champ) or "").split(",")):
@@ -302,15 +349,21 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
                 xy, motifs = centre, [*motifs, f"position : {calage}"]
             else:
                 calage = f"de la fiche du modèle, recoupée par {calage}"
-        amer(ajout["table"], xy, f"ETDEL, bibliothèque 3D : fiche {ajout['modele']} du {modele['date']}"
-             + (f" ; position {calage}" if calage else ""), modele["date"].replace("-", ""), ajout,
+        date = ajout.get("date") or modele["date"]   # un modèle fait de zéro : date de la fiche de zone
+        amer(ajout["table"], xy, f"{modele.get('origine', 'ETDEL, bibliothèque 3D')} : fiche {ajout['modele']} du {date}"
+             + (f" ; position {calage}" if calage else ""), date.replace("-", ""), ajout,
              {"OBJNAM": ajout["nom"]} | ajout.get("attributs", {}), motifs)
     # --- Port : grues et ponts de la fiche, à la géométrie de leur nœud ou de leur voie fermée d'OSM. Une grue prend
     # son sommet et sa hauteur de structure au MNS LiDAR HD comme un amer : fenêtres à 0,5 m, à défaut le relief à 1 m
     # de la zone, qui écrête les objets fins.
     # shortcut: une grue hors de tout LiDAR HD arrête l'outil ; lui donner alors sa hauteur à la fiche.
     for p in terre.get("port", ()):
-        forme, origine, attributs = forme_osm(SOURCES / fiche["sources"]["osm"], p["osm"]), f"OSM {p['osm']}", {}
+        if "bdtopo" in p:   # pont qu'OSM ne dessine pas : tronçon hors sol de la BD TOPO, élargi de sa chaussée
+            forme, origine, date = troncon(fiche, p["bdtopo"])
+        else:
+            forme, origine = forme_osm(SOURCES / fiche["sources"]["osm"], p["osm"]), f"OSM {p['osm']}"
+            date = _osm(SOURCES / fiche["sources"]["osm"])[1]
+        attributs = {}
         if p["table"] == "CRANES_P":
             for dossier, maille in ((fenetres, "0,5"), (SOURCES / fiche["sources"]["relief"], "1")):
                 sommet, sol = mesurer(dossier, forme.coords[0], RAYON, niveaux["nm_ign69"])
@@ -324,8 +377,7 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
             boite = (*np.floor(forme.bounds[:2]), *np.ceil(forme.bounds[2:]))
             mns = squelette.mosaique(SOURCES / fiche["sources"]["relief"], "mns", boite, bati.PAS)[0]
             attributs = {"x3d_hauteur": round(bati.mediane(mns, boite, forme) - niveaux["nm_ign69"], 2)}
-        objet(p["table"], forme, f"{origine} ; {p['source']}", _osm(SOURCES / fiche["sources"]["osm"])[1],
-              **attributs, **p.get("attributs", {}))
+        objet(p["table"], forme, f"{origine} ; {p['source']}", date, **attributs, **p.get("attributs", {}))
     # --- Amers porteurs de feu, de l'étape 6 : gardés tels quels, après les autres comme
     # navigation.py les écrit, avec le modèle et le cap que la fiche leur donne.
     for o in feux:
@@ -333,8 +385,9 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
     # --- Tours des feux, de l'étape 6 : celle à laquelle la fiche donne un modèle de la bibliothèque le prend, avec
     # son cap ; les autres gardent le modèle de la banque de balisage.
     donnes = {i: entree for i, entree in terre.get("amers", {}).items() if "modele" in entree}
-    objets["BCNLAT_P"] = [o | pose(bibliotheque, donnes[source(o)]) if source(o) in donnes else o
-                          for o in lire(chemin, "BCNLAT_P")]
+    for table in TOURS:
+        objets[table] = [o | pose(bibliotheque, donnes[source(o)]) if source(o) in donnes else o
+                         for o in lire(chemin, table)]
     return objets, mesures
 
 
@@ -369,10 +422,12 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
     ok(max(ecarts.values()) < POSITION, f"chacun à moins de {POSITION:g} m de sa position de source : "
                                          f"{max(ecarts.values()):.2f} m au plus")
     # Tours des feux (étape 6) auxquelles la fiche donne un modèle : leur pose se contrôle comme celle des amers.
-    tours = {o["id_monde"]: o for o in attendus["BCNLAT_P"] if "modele" in terre.get("amers", {}).get(source(o), {})}
+    tours = {o["id_monde"]: o for table in TOURS for o in attendus[table]
+             if "modele" in terre.get("amers", {}).get(source(o), {})}
     # Une tour que la fiche ne nomme plus reprend son modèle de balisage par `navigation --ecraser`, non ici.
     ok(all(texte(objets[i][c]) == texte(o.get(c)) for i, o in (voulus | tours).items() for c in POSE)
-       and not any(o["x3d_modele"] in modeles(bibliotheque) for o in maitre["BCNLAT_P"] if o["id_monde"] not in tours),
+       and not any(o["x3d_modele"] in modeles(bibliotheque) for table in TOURS for o in maitre[table]
+                   if o["id_monde"] not in tours),
        f"modèle et cap de la fiche : {sum(not nul(o['x3d_modele']) for o in amers.values())} amers à modèle de la "
        f"bibliothèque sur {len(amers)}, {sum(not nul(o['x3d_cap']) for o in amers.values())} à cap, les autres de "
        f"révolution ; {len(tours)} tours de feu à modèle de la bibliothèque, aucune autre : " + ", ".join(
@@ -389,11 +444,11 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
            f"{o['id_monde']} à {o['geometry'].distance(p['geometry']):.2f} m de {p['id_monde']} ({p['x3d_modele']}, "
            f"{portee(bibliotheque, p['x3d_modele']):.2f} m)" for o, p in contenus))
     employes = {o["x3d_modele"] for o in objets.values()} | set(terre.get("non_repris", {}))
-    rectangle = shapely.box(*(fiche["emprise"][c] for c in ("x_min", "y_min", "x_max", "y_max")))
-    oublies = [nom for nom, f in modeles(bibliotheque).items() if rectangle.contains(shapely.Point(f["xy"]))
+    zone_bati = bati.zone_du_bati(fiche)   # rectangle de la zone, et emprise de l'urbanisme visible du navire
+    oublies = [nom for nom, f in modeles(bibliotheque).items() if zone_bati.contains(shapely.Point(f["xy"]))
                and nom not in employes]
-    ok(not oublies, "chaque modèle positionné de la bibliothèque dans le rectangle de la zone est celui d'un objet du "
-                    "maître, ou écarté par la fiche ([terre.non_repris])"
+    ok(not oublies, "chaque modèle positionné de la bibliothèque dans le rectangle de la zone ou l'emprise de "
+                    "l'urbanisme est celui d'un objet du maître, ou écarté par la fiche ([terre.non_repris])"
                     + "".join(f" ; à traiter : {nom}" for nom in oublies))
     # Sommet du maître face au sommet mesuré ; un sommet estimé (amer que le LiDAR HD ne voit pas, ou pas en entier)
     # est un écart dit.
@@ -409,10 +464,14 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
        + ", ".join(i for i in mesures if i not in mesures_ok + sans)
        + f" ; {len(sans)} sans hauteur, ni sommet mesuré ni structure à la source : " + ", ".join(sans))
     feux = [(o, objets[o["id_support"]]) for o in maitre["LIGHTS_P"] if o["id_support"] in amers]
-    ok(all(feu["HEIGHT"] < porteur["HEIGHT"] for feu, porteur in feux),
-       f"{len(feux)} feux portés par un amer, chacun sous son sommet : " + ", ".join(
+    # Un feu ou un amer sans hauteur (feu d'obstacle, tour que le LiDAR HD ne voit pas) ne se compare pas : listé.
+    cotes_feux = [(f, p) for f, p in feux if not (nul(f["HEIGHT"]) or nul(p["HEIGHT"]))]
+    ok(all(feu["HEIGHT"] < porteur["HEIGHT"] for feu, porteur in cotes_feux),
+       f"{len(cotes_feux)} feux portés par un amer, chacun sous son sommet : " + ", ".join(
            f"{feu['id_monde']} {feu['HEIGHT']:g} m sous {porteur['id_monde']} {porteur['HEIGHT']:g} m"
-           for feu, porteur in feux))
+           for feu, porteur in cotes_feux) + "".join(
+           f" ; sans hauteur, non comparé : {feu['id_monde']} {dit(feu['HEIGHT'])} sur {porteur['id_monde']} "
+           f"{dit(porteur['HEIGHT'])}" for feu, porteur in feux if nul(feu["HEIGHT"]) or nul(porteur["HEIGHT"])))
     equipements = [o for table in EQUIPEMENTS.values() for o in maitre[table]]
     ok(all(o["id_support"] in amers and o["geometry"].equals(amers[o["id_support"]]["geometry"]) for o in equipements)
        and not any(nul(o["CATSIT"]) for o in maitre["SISTAT_P"]),
@@ -434,7 +493,7 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
 
     # Gel 3 : la navigation telle qu'au repère, hors les amers ajoutés ici et la pose (modèle, cap) des amers porteurs
     # de feu et des tours de feu que la fiche nomme.
-    gel = GEL.format(zone=zone)
+    gel = fiche.get("gels", {}).get("repere_3", GEL.format(zone=zone))
     ecarts_gel = ecarts_au_gel(zone, gel, NAVIGATION, chemin, lambda i, champ: i in mesures or (
         champ in POSE and (i in amers or i in tours)))
     ok(not ecarts_gel, f"navigation inchangée depuis {gel} ({len(NAVIGATION)} tables et identifiants), hors les "
@@ -477,6 +536,7 @@ def rapport(zone: str, fiche: dict, emprise, maitre: dict) -> None:
     niveaux, terre = fiche["niveaux"], fiche["terre"]
     bibliotheque, fenetres = SOURCES / fiche["sources"]["bibliotheque"], SOURCES / fiche["sources"]["amers"]
     rectangle = shapely.box(*(fiche["emprise"][c] for c in ("x_min", "y_min", "x_max", "y_max")))
+    urbanisme = bati.zone_du_bati(fiche)   # le rectangle et l'emprise de l'urbanisme visible du navire
     shom = lire_shom(SHOM, rectangle.buffer(LOIN))
     au_maitre = {source(o): o for table in TERRE for o in maitre[table]}
     amers = [m | {"table": table} for couche, table in AMERS.items() for m in shom[couche]
@@ -485,10 +545,18 @@ def rapport(zone: str, fiche: dict, emprise, maitre: dict) -> None:
     for i, entree in terre.get("amers", {}).items():
         donnes.setdefault(entree.get("modele"), []).append(i)
 
+    # Zones voisines ([terre].voisins) : un amer de leur patch est à leur maître, l'inventaire le dit.
+    voisins = {v: shapely.Polygon(tomllib.loads((CONFIG / "zones" / f"{v}.toml").read_text(encoding="utf-8"))
+                                  ["emprise"]["contour"]) for v in terre.get("voisins", ())}
+
     def lieu(xy) -> str:
         point = shapely.Point(xy)
-        return ("dans le patch" if emprise.contains(point) else "rectangle, hors du patch" if rectangle.contains(point)
-                else f"hors du rectangle, à {rectangle.distance(point):.0f} m")
+        chez = next((f"patch de {v}" for v, contour in voisins.items() if contour.contains(point)), None)
+        return ("dans le patch" if emprise.contains(point) else
+                f"rectangle, {chez}" if chez and rectangle.contains(point) else
+                f"rectangle, hors du patch{' et des voisins' * bool(voisins)}" if rectangle.contains(point)
+                else "emprise de l'urbanisme, hors du rectangle" if urbanisme.contains(point)
+                else f"hors du rectangle, à {rectangle.distance(point):.0f} m" + (f", {chez}" if chez else ""))
 
     def modele_de(m: dict) -> str:
         """Modèle de la fiche de zone, sinon le modèle positionné le plus proche à moins de PROCHE ; écart au SHOM."""
@@ -556,7 +624,9 @@ def rapport(zone: str, fiche: dict, emprise, maitre: dict) -> None:
                       f"{centre.y:.2f} | {attributs} | {o['SORIND']} |")
     lignes += ["", "Écartés par la fiche (`[terre.port_ecartes]`) :", ""]
     lignes += [f"- {quoi} : {motif}" for quoi, motif in terre.get("port_ecartes", {}).items()]
-    lignes += ["", "## Références", "", "### Documents utilisés", "",
+    lignes += ["", "## Références", "", "### Documents utilisés", ""]
+    # Sources propres à une zone ([terre].references), sinon celles du pilote, le Havre.
+    lignes += [f"- {ligne}" for ligne in terre["references"]] if "references" in terre else [
                "- OpenStreetMap, extrait de la baie de Seine (état du 02/11/2026) ; IGN, BD TOPO (routes hors sol), "
                "LiDAR HD à 1 m du relief de la zone : le port.",
                "- SHOM, Balisage maritime (révision 20260617) ; carte marine raster du Havre à 1 m et à 2,5 m par "
@@ -565,8 +635,8 @@ def rapport(zone: str, fiche: dict, emprise, maitre: dict) -> None:
                "ORTHO à 20 cm.",
                "- NGA, Pub 114 (capture du 14/09/2026) et Pub 191 (capture du 07/12/2024), consultées.",
                "- ETDEL, bibliothèque 3D (`sources/bibliotheque_3d_ancienne`) et sa liste "
-               "`sources/releves_amers/le_havre/LISTE_AMERS.md`.",
-               f"- `config/zones/{zone}.toml`, `[terre]` ; `docs/30_monde.md`, § 7.6.5, 7.8.1, 7.9.", "",
+               "`sources/releves_amers/le_havre/LISTE_AMERS.md`."]
+    lignes += [f"- `config/zones/{zone}.toml`, `[terre]` ; `docs/30_monde.md`, § 7.6.5, 7.8.1, 7.9.", "",
                "### Documents utiles", "",
                "- OHI, S-57 App. B.1 annexe A (UOC) éd. 4.4.0, § 4.5.2, 4.6.2, 4.6.6.4, 4.6.9.3, 4.8.10, 4.8.15, "
                "12.11.3, 13.4.", ""]
@@ -598,7 +668,7 @@ def tracer(axe, maitre: dict, convergence: float, noms: bool) -> None:
         for o in maitre[table]:
             axe.annotate(sigle, (o["geometry"].x, o["geometry"].y), xytext=(-14, 5), textcoords="offset points",
                          fontsize=6, color="darkmagenta", fontweight="bold")
-    for o in (o for table in (*AMERS.values(), "BUISGL_P", "BCNLAT_P") for o in maitre[table] if not nul(o["x3d_cap"])):
+    for o in (o for table in (*AMERS.values(), "BUISGL_P", *TOURS) for o in maitre[table] if not nul(o["x3d_cap"])):
         cap = np.radians(o["x3d_cap"] - convergence)   # relèvement vrai → grille (§ 4.7 : ψ_g = ψ − γ)
         axe.annotate("", (o["geometry"].x + FLECHE * np.sin(cap), o["geometry"].y + FLECHE * np.cos(cap)),
                      (o["geometry"].x, o["geometry"].y), arrowprops={"arrowstyle": "->", "color": "cyan", "lw": 1.2})
@@ -614,7 +684,7 @@ def main() -> None:
     fiche = tomllib.loads((CONFIG / "zones" / f"{arguments.zone}.toml").read_text(encoding="utf-8"))
     emprise, chemin = shapely.Polygon(fiche["emprise"]["contour"]), MAITRES / arguments.zone / "maitre.gpkg"
     mettre_au_gabarit(chemin)
-    if not arguments.ecraser and any(o["FUNCTN"] != "33" for o in lire(chemin, "LNDMRK_P")):
+    if not arguments.ecraser and {o["id_monde"] for o in lire(chemin, "LNDMRK_P")} - porteurs(chemin):
         print(f"Amers du maître gardés tels quels : {chemin} (--ecraser pour les refaire depuis les sources)")
     else:
         ecrire(chemin, dessiner(fiche, emprise, chemin)[0])

@@ -325,10 +325,11 @@ def controler_maitre(chemin, code: str, emprise, hors_patch=()) -> dict[str, lis
     limites = [g.boundary for g in formes_de("LNDARE_A", "DRGARE_A", "SLCONS_A")] + formes_de("SLCONS_L", "COALNE_L")
     ok(all(partage(a, b) for a, b in itertools.permutations(limites, 2)),
        "limites communes à sommets partagés : terres, ouvrages, trait de côte, fonds dragués")
-    terre = shapely.union_all(terres)
+    terre = shapely.union_all(terres) if terres else shapely.MultiPolygon()    # vide : bord vide, et non None
     # Contour terre : les segments du bord des terres qui ne longent pas la limite de la zone.
     bord = np.concatenate([shapely.linestrings(np.stack([c[:-1], c[1:]], axis=1))
-                           for c in map(shapely.get_coordinates, shapely.get_parts(terre.boundary))])
+                           for c in map(shapely.get_coordinates, shapely.get_parts(terre.boundary))]
+                          or [np.empty(0, object)])    # maître sans terre (fenêtre du large) : aucun bord
     contour = shapely.union_all(bord[~shapely.dwithin(shapely.line_interpolate_point(bord, 0.5, normalized=True),
                                                       emprise.boundary, TOLERANCE_LIMITE)])
     naturel, quais = shapely.union_all(formes_de("COALNE_L")), shapely.union_all(formes_de("SLCONS_L"))

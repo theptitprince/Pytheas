@@ -18,7 +18,8 @@ Méthode, dans le contour du patch (§ 7.4.1) :
   porté par une bouée n'a pas de hauteur (UOC, § 12.8.1) ; une limite de secteur de 360° est écrite 0° ;
 - amer dont la fiche donne le sommet ([navigation.sommets], m au-dessus du NM) : HEIGHT = sommet − PM du coefficient
   95, source citée dans SORIND, objet marqué `ecart` ;
-- OpenSeaMap (extrait Overpass) apparié au SHOM, par le nom puis au plus proche : tout désaccord est listé, la valeur
+- OpenSeaMap (extrait Overpass) apparié au SHOM, par le nom puis au plus proche, sur les abords du contour (les deux
+  sources, pour que le tracé du contour ne coupe aucune paire), pour les marques retenues : tout désaccord est listé, la valeur
   du SHOM est retenue ; un attribut que le SHOM n'a pas est pris à OpenSeaMap (SORIND le dit) ; réflecteurs radar
   d'après OpenSeaMap, seule source ouverte qui en parle ;
 - une balise prend pour support l'ouvrage du squelette ou le duc-d'Albe (du SHOM ou de la fiche) le plus proche, à
@@ -89,7 +90,8 @@ RAYON_COTE = 4.0       # m : ESTIME, demi-largeur d'une tête de duc-d'Albe et �
 COTE_MAX = 10.0        # m NM : ESTIME ; au-dessus, le MNS a vu un navire à quai, pas le duc-d'Albe
 PONTON_MIN = 5.0       # m : ESTIME, un ponton plus court en eau n'est qu'un bout de passerelle
 MARGE_OUVRAGE = 3.0    # m : ESTIME, TOLERANCE du squelette ; un ponton OSM qui longe un ouvrage du squelette est cet ouvrage
-ABORDS = 2000.0        # m : ESTIME, abords du contour où le SHOM est lu pour les aides que la fiche admet hors du patch
+ABORDS = 2000.0        # m : ESTIME, abords du contour où le SHOM est lu pour les aides que la fiche admet hors du patch,
+                       # et où le SHOM et OpenSeaMap se rapprochent (apparies)
 # Période d'un feu scintillant continu que la source laisse sans période, par LITCHR : Q, 60 éclats par minute ; VQ, 120
 # (AISM, recommandation R0110 éd. 5.0, juin 2021, table 2, classes 5 et 6 : la source de la séquence du moteur,
 # outils/monde_3d/donnees_moteur.py). SIGPER est obligatoire pour tout feu non fixe (App. B.1, § 3.5.2).
@@ -191,10 +193,11 @@ def selon_osm(e: dict) -> tuple[dict, dict, dict]:
     return marque, voyant, feu
 
 
-def rapprocher(shom: dict, epaves: dict, osm: list[dict]) -> tuple[dict[str, dict], list[str], list[str]]:
+def rapprocher(shom: dict, epaves: dict, osm: list[dict], gardes=None) -> tuple[dict[str, dict], list[str], list[str]]:
     """Marques du SHOM et d'OpenSeaMap appariées, par le nom puis au plus proche (voisins réciproques à moins de
     RAYON_M), par famille. Rend {inspireid: nœud OSM}, les écarts de position et les désaccords d'attributs ; un
-    attribut nul au SHOM et connu d'OpenSeaMap est noté dans le nœud (« pris ») pour être repris."""
+    attribut nul au SHOM et connu d'OpenSeaMap est noté dans le nœud (« pris ») pour être repris. `gardes` :
+    identifiants SHOM dont seuls les paires, écarts et désaccords sont rendus (toutes les marques sinon)."""
     familles = (([m for c in shom if c[:3] in ("boy", "bcn") for m in shom[c]]
                  + [m for m in shom["lndmrk"] if m["lights"]],
                  [e for e in osm if e["seamark:type"].split("_")[0] in ("buoy", "beacon", "light")]),
@@ -209,6 +212,9 @@ def rapprocher(shom: dict, epaves: dict, osm: list[dict]) -> tuple[dict[str, dic
         b = [e for e in d_osm if e["id"] not in {e["id"] for e in trouves.values()}]
         trouves |= {a[i]["inspireid"]: b[j] for i, j in apparier(np.array([m["xy"] for m in a]).reshape(-1, 2),
                                                                np.array([e["xy"] for e in b]).reshape(-1, 2), RAYON_M)}
+        if gardes is not None:
+            du_shom = [m for m in du_shom if m["inspireid"] in gardes]
+            trouves = {i: e for i, e in trouves.items() if i in gardes}
         for m in du_shom:
             nom = f"{m.get('objnam') or m.get('nom') or ''} {m['inspireid']} ({m['xy'][0]:.0f} / {m['xy'][1]:.0f})".strip()
             if (e := trouves.get(m["inspireid"])) is None:
@@ -241,6 +247,16 @@ def rapprocher(shom: dict, epaves: dict, osm: list[dict]) -> tuple[dict[str, dic
     return paires, positions, desaccords
 
 
+def apparies(fiche: dict, emprise, shom: dict, epaves: dict) -> tuple[dict[str, dict], list[str], list[str]]:
+    """rapprocher() pour les marques retenues (`shom`, `epaves`), fait sur les abords du contour (ABORDS) avec les deux
+    sources entières : l'appariement ne dépend pas du tracé du contour. Un nœud d'OSM juste hors du contour perdait sa
+    marque du SHOM, juste dedans (LHV-RADRFL-0002 : nœud à 0,41 m dehors depuis le sommet 5 recalé du 14/11/2026)."""
+    abords = emprise.buffer(ABORDS)
+    gardes = {m["inspireid"] for c in (*shom.values(), *epaves.values()) for m in c}
+    return rapprocher(lire_shom(SHOM, abords), lire_shom(EPAVES, abords),
+                      lire_osm(SOURCES / fiche["sources"]["osm"], abords)[0], gardes)
+
+
 # --- Dessin ----------------------------------------------------------------------------------------------------------
 
 def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
@@ -249,8 +265,8 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
     hauteur_monde = nav["pm_carte"] - niveaux["pm95"]    # à ajouter à une hauteur des sources
     sonde_monde = niveaux["zh"] - niveaux["zh_carte"]    # à ajouter à une profondeur des sources
     shom, epaves = lire_shom(SHOM, emprise, nav.get("hors_patch", ())), lire_shom(EPAVES, emprise)
-    osm, voies, date_osm = lire_osm(SOURCES / fiche["sources"]["osm"], emprise)
-    paires, _, _ = rapprocher(shom, epaves, osm)
+    _, voies, date_osm = lire_osm(SOURCES / fiche["sources"]["osm"], emprise)
+    paires, _, _ = apparies(fiche, emprise, shom, epaves)
     pris = {cle: (valeur, e["id"]) for e in paires.values() for cle, valeur in e.get("pris", {}).items()}
 
     # Identifiants : ceux du maître sont gardés (clé : couche, source première de SORIND, OBJNAM, rang), un nouveau
@@ -398,10 +414,13 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
                       CATWRK=5 if table == "WRECKS_P" and m["brassiage"] < 0 else None, ecart=enfouie,
                       ecart_motif=motif if enfouie else None)
 
-    # --- Postes : objets « berth » d'OSM (point au centre de la surface), puis ceux de la fiche.
+    # --- Postes : objets « berth » d'OSM (point au centre de la surface, ou au milieu d'une voie ouverte : ponton de
+    # plaisance), puis ceux de la fiche.
     for voie, (etiquettes, ligne) in voies.items():
         if etiquettes.get("seamark:type") == "berth" and emprise.contains(ligne.centroid):
-            objet("BERTHS_P", shapely.Point(np.round(shapely.Polygon(ligne).centroid.coords[0], 2)), f"OSM way/{voie}",
+            centre = (shapely.Polygon(ligne).centroid if ligne.is_closed and len(ligne.coords) >= 4
+                      else ligne.interpolate(0.5, normalized=True))
+            objet("BERTHS_P", shapely.Point(np.round(centre.coords[0], 2)), f"OSM way/{voie}",
                   date_osm, OBJNAM=etiquettes.get("seamark:name"),
                   INFORM=etiquettes.get("description") or etiquettes.get("note"))
     for p in nav["postes"]:
@@ -606,7 +625,7 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
     liste("écarts marqués", [f"{nom(o)} : {o['ecart_motif']}" for o in objets.values()
                              if o["table"] in NAVIGATION and o["ecart"]])
     shom, epaves = lire_shom(SHOM, emprise, admis), lire_shom(EPAVES, emprise)
-    _, positions, desaccords = rapprocher(shom, epaves, lire_osm(SOURCES / fiche["sources"]["osm"], emprise)[0])
+    _, positions, desaccords = apparies(fiche, emprise, shom, epaves)
     liste("écart de position SHOM ↔ OpenSeaMap", positions)
     liste("désaccords d'attributs SHOM ↔ OpenSeaMap", desaccords)
     du_shom = {m["inspireid"]: m for m in shom["lights"]}

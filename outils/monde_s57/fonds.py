@@ -10,7 +10,12 @@ depuis le relevé de la carte. Le squelette (gel 1) n'est jamais touché.
 
 Sources, chacune ramenée au niveau moyen par la fiche ([niveaux]) :
 - relief à terre : LiDAR HD ([sources].relief), altitude IGN69 − nm_ign69 ; à défaut le Litto3D, puis le RGE ALTI
-  ([sources].relief_large), mêmes altitudes, fondus sur FONDU_TERRE ;
+  ([sources].relief_large), mêmes altitudes, fondus sur FONDU_TERRE ; sous un ouvrage hors sol que le MNT « sol » du
+  LiDAR HD porte comme du sol (pylônes, haubans et tablier d'un pont), nommé par la fiche ([relief].exclus : voies
+  fermées d'OSM, élargies de [relief].exclus_marge), le relief est ignoré : la maille à terre prend le sol voisin,
+  comme une maille sans mesure ; sous un réservoir de la BD TOPO ([sources].bati), dont le LiDAR HD classe le toit en
+  sol, la maille à terre prend le sol de son pourtour s'il est plus bas (reservoirs : médiane sur un anneau autour de
+  l'emprise) ;
 - estran et petits fonds : Litto3D ([sources].fonds, facultatif), altitude IGN69 − nm_ign69 ;
 - large : MNT de façade ([sources].large), altitude au-dessus des PBMA + pbma_nm, fondu avec le Litto3D sur
   FONDU_MER ; il n'est pas employé dans les eaux abritées ([fonds].fermetures), où il interpole la terre ;
@@ -107,6 +112,8 @@ ILOT = 500.0       # m² : ESTIME, vingt mailles ; fond mesuré plus petit, isol
 MESURE_LOIN = 300.0   # m : ESTIME, moitié de l'espacement des sondes de plus de 20 m de la carte d'Antifer (plus
 #                       proche voisine : médiane 583 m, 12 sondes) ; en deçà, la sonde commande le fond
 MESURE_FONDU = 100.0  # m : ESTIME, une maille du MNT de façade (0,001° de latitude, 111 m)
+ANNEAU_CUVE = (5.0, 15.0)   # m : ESTIME ; pourtour d'un réservoir où se lit le sol, une maille au-delà du mur, puis
+#                             deux mailles de la cuvette de rétention (mesure robuste : médiane)
 ISOBATHES = (0, 2, 5, 10, 20)   # m sous le ZH : valeurs standard de l'UOC (§ 7.8.2)
 ORIGINES = ("sans mesure : interpolé", "LiDAR HD", "Litto3D", "MNT de façade à 100 m", "RGE ALTI",
             "maître : cote d'ouvrage", "maître : fond dragué", "carte : isobathes, sondes et talus")
@@ -254,6 +261,10 @@ class Milieux:
         voies, eaux, _, _ = squelette.lire_osm(SOURCES / fiche["sources"]["osm"])
         terres_osm, digues_osm, _, _ = squelette.terre_mer(voies, eaux, boite)
         dehors = shapely.union_all([*terres_osm, *(g for _, g in digues_osm)]).difference(self.emprise)
+        relief = fiche.get("relief", {})
+        self.exclus_voies = [voies[int(v.removeprefix("way/"))][1] for v in relief.get("exclus", [])]
+        self.exclus = grille.trame([shapely.Polygon(ligne).buffer(relief.get("exclus_marge", 0.0))
+                                    for ligne in self.exclus_voies])
         self.dedans = grille.trame([self.emprise])
         self.terre = grille.trame([self.terre_maitre, dehors])
         self.cale = grille.trame([o["geometry"] for o in self.cales])
@@ -280,12 +291,19 @@ def composer(fiche: dict, grille: Grille, milieux: Milieux) -> tuple[np.ndarray,
     fonds = np.where(m.abri & ~vrai, np.nan, fonds)   # eaux abritées : ni bateau, ni ponton, ni mur
     z = np.where(m.terre, fondre(lidar, fondre(litto, rge, FONDU_TERRE), FONDU_TERRE),
                  fondre(fonds, np.where(large, facade, np.nan), FONDU_MER))
+    if m.exclus_voies:   # [relief].exclus : la maille à terre prend le sol voisin (combler)
+        ok(all(ligne.is_closed for ligne in m.exclus_voies) and (m.terre & m.exclus).any(),
+           f"relief ignoré sous {len(m.exclus_voies)} ouvrage(s) de [relief].exclus : "
+           f"{int((m.terre & m.exclus).sum())} mailles à terre")
+        z = np.where(m.terre & m.exclus, np.nan, z)
     origine = np.where(m.terre, np.where(np.isfinite(lidar), 1, np.where(np.isfinite(litto), 2, 4)),
                        np.where(np.isfinite(fonds), 2, FACADE))
     origine = np.where(np.isfinite(z), origine, SANS_MESURE).astype("uint8")
     z = combler(combler(z, m.terre), ~m.terre)
     z = prolonger(z, m.pied, m.eau)
     ok(np.isfinite(z).all(), "sources : toute maille a une valeur, mesurée ou interpolée")
+    sous, sol = reservoirs(fiche, grille, m.terre, z)
+    z = np.where(sous, np.minimum(sol, z), z)   # le sol du pourtour ôte la cuve, il ne relève jamais le terrain
 
     z = np.where(m.eau, np.minimum(z, pm95), z)
     cote = np.full(grille.forme, np.nan)
@@ -301,6 +319,44 @@ def composer(fiche: dict, grille: Grille, milieux: Milieux) -> tuple[np.ndarray,
         z[dans] = o["x3d_hauteur"] + np.clip(t, 0.0, 1.0) * (bas - o["x3d_hauteur"])
     origine[(m.dedans & m.terre & np.isfinite(cote)) | m.cale] = OUVRAGE
     return z.astype("float32"), origine
+
+
+def reservoirs(fiche: dict, grille: Grille, terre: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Mailles à terre sous les réservoirs de la BD TOPO ([sources].bati, thème réservoir, centre dans le rectangle :
+    ceux que bati.py lit, entrés ou non) et le sol de leur pourtour, médiane de z sur l'anneau ANNEAU_CUVE autour de
+    l'emprise, à terre, hors de tout réservoir. Le MNT du LiDAR HD classe en sol le toit des cuves (passe Google Earth
+    des bassins, 19/11/2026 : 33 cuves sur 58 de la CIM jusqu'à 25,7 m NM) ; ESTIME : sous une cuve, le sol est celui
+    de sa cuvette de rétention, comme sous une dalle. Une maille touchée par l'emprise est sous la cuve : le MNT à 5 m
+    mêle au sol le mur de la cuve dans toute maille qu'il traverse. Le sol posé n'y relève jamais le MNT (composer :
+    le plus bas des deux) : une cuve basse, au niveau du sol ou en contrebas, ne passe pas sous le terrain
+    (PDM-SILTNK-0145, 8 m², sommet 4,74 m NM : le pourtour à 4,79 m l'enterrait)."""
+    from outils.monde_s57 import bati   # bati.py lit fonds.py : import à l'appel
+    sous, sol = np.zeros(grille.forme, bool), np.full(grille.forme, np.nan, "float32")
+    if "bati" not in fiche["sources"]:   # zone sans BD TOPO (seine_estuaire) : rien à poser
+        return sous, sol
+    formes = [o["geometry"] for o in bati.lire_source(SOURCES / fiche["sources"]["bati"], "reservoir",
+                                                       shapely.box(*grille.boite))]
+    if not formes:
+        return sous, sol
+
+    def touchees(g) -> np.ndarray:
+        return rasterio.features.rasterize([g], grille.forme, transform=grille.transformation,
+                                           all_touched=True).astype(bool)
+
+    toutes = rasterio.features.rasterize(formes, grille.forme, transform=grille.transformation,
+                                         all_touched=True).astype(bool)
+    ecarts = []
+    for g in formes:
+        dessous = touchees(g) & terre
+        anneau = grille.trame([g.buffer(ANNEAU_CUVE[1])]) & ~grille.trame([g.buffer(ANNEAU_CUVE[0])]) & terre & ~toutes
+        if dessous.any() and anneau.any():
+            sol[dessous], sous = float(np.median(z[anneau])), sous | dessous
+            ecarts.append(float(z[dessous].max() - sol[dessous][0]))
+    ecarts = np.array(ecarts)
+    print(f"  réservoirs : {len(formes)} de la BD TOPO, {len(ecarts)} posés sur le sol de leur pourtour "
+          f"({int(sous.sum())} mailles) ; MNT d'avant au-dessus de ce sol de plus de 2 m sous {int((ecarts > 2).sum())}, "
+          f"de {ecarts.max(initial=0.0):.2f} m au plus")
+    return sous, sol
 
 
 def pente(cale: dict, terre) -> tuple[np.ndarray, np.ndarray, float]:
@@ -320,6 +376,8 @@ def chenaux(fiche: dict, chemin: Path) -> list[dict]:
     """Fonds dragués d'après le relevé de la carte (carte_chenaux) : ses limites, la cote de sa mention, l'identifiant
     du fond dragué du maître qui correspond à l'étendue (aucun : identifiant neuf)."""
     zh, zh_carte, objets = fiche["niveaux"]["zh"], fiche["niveaux"]["zh_carte"], []
+    # Étendue de la fiche dont la profondeur est estimée (`estime` : sa méthode) : marquée écart, son motif est la méthode.
+    estimees = {c["id_monde"]: c["estime"] for c in fiche["fonds"]["carte"].get("chenaux", []) if "estime" in c}
     for c in lire(chemin, "carte_chenaux"):
         estime = c["tranche"] == 1   # champ nul : nan ; plan d'eau sans tirets ni lecture : coté par estime à la borne de sa tranche
         objets.append({
@@ -328,8 +386,9 @@ def chenaux(fiche: dict, chemin: Path) -> list[dict]:
             "INFORM": f"Carte : {c['mention']}, sous le ZH réel ({zh_carte:+.2f} m NM) ; ZH du monde {zh:+.2f} m NM : "
                       f"{zh - zh_carte + c['profondeur']:.2f} m, arrondi au décimètre vers le haut-fond ; limites : "
                       + ("isobathes de la carte, en retrait du talus" if estime else "tirets de la carte"),
-            "SORIND": c["SORIND"], "SORDAT": c["SORDAT"], "ecart": estime,
-            "ecart_motif": "cote estimée : plan d'eau sans lecture, borne profonde de sa tranche (§ 7.4.2)" if estime else None})
+            "SORIND": c["SORIND"], "SORDAT": c["SORDAT"], "ecart": estime or c["id_monde"] in estimees,
+            "ecart_motif": "cote estimée : plan d'eau sans lecture, borne profonde de sa tranche (§ 7.4.2)" if estime
+            else estimees.get(c["id_monde"])})
     return objets
 
 
@@ -404,15 +463,21 @@ def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.nda
 
 def ecrire_dragues(chemin: Path, code: str, objets: list[dict]) -> None:
     """Remplace les fonds dragués du maître, sans toucher aux autres couches. Un objet garde son id_monde ; un
-    nouveau prend le numéro et le FIDN qui suivent tous ceux déjà donnés, jamais réattribués."""
+    nouveau prend le numéro et le FIDN qui suivent tous ceux déjà donnés, jamais réattribués. Une étendue nouvelle dont
+    la fiche donne l'identifiant (qui n'est pas à la table ids) le garde, avec le FIDN qui suit ; un identifiant retiré
+    (à la table ids, sans objet au maître) ne se redonne pas."""
     with sqlite3.connect(chemin) as base:
+        avant = {i for (i,) in base.execute("SELECT id_monde FROM DRGARE_A")}
         base.execute("DELETE FROM DRGARE_A")
         connus = dict(base.execute("SELECT id_monde, fidn FROM ids"))
     base.close()
+    retires = {i for i in connus if i.startswith(f"{code}-DRGARE-")} - avant
+    if redonnes := sorted(o["id_monde"] for o in objets if o.get("id_monde") in retires):
+        raise ValueError(f"identifiants de fonds dragués retirés, redonnés par la fiche : {redonnes}")
     numero = max((int(i.rsplit("-", 1)[1]) for i in connus if i.startswith(f"{code}-DRGARE-")), default=0)
-    nouveaux = [o for o in objets if not o.get("id_monde")]
+    nouveaux = [o for o in objets if not o.get("id_monde") or o["id_monde"] not in connus]
     for rang, o in enumerate(nouveaux, 1):
-        o["id_monde"] = f"{code}-DRGARE-{numero + rang:04d}"
+        o["id_monde"] = o.get("id_monde") or f"{code}-DRGARE-{numero + rang:04d}"
     lignes = {"DRGARE_A": objets, "ids": [{"id_monde": o["id_monde"], "fidn": max(connus.values(), default=0) + rang}
                                           for rang, o in enumerate(nouveaux, 1)]}
     for table, objets_table in lignes.items():

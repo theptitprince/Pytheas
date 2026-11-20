@@ -41,7 +41,8 @@ Rien n'en sort du dépôt Monde.
 Relevé donné par la fiche (carte trop grossière pour ses teintes) : `bornes` (défaut BORNES) ; `isobathes` (valeur et
 ligne, sur l'axe du trait) et `etiquettes` (x, y, profondeur) : les tranches sont les faces de l'eau entre ces lignes et
 le bord, chacune de la tranche de ses étiquettes et sondes, sans lecture des teintes (tranches_donnees, contrôles
-bloquants) ; `teintes` (r, v, b, de, à) : teinte de la carte face aux tranches, listée ; `sorind` : source écrite.
+bloquants) ; `teintes` (r, v, b, de, à) : teinte de la carte face aux tranches, listée ; `sorind` : source écrite ;
+`cadre` : image portée à ce cadre, pour un contour qui sort de celle de `source` et que `secours` couvre.
 
 --cellule, après l'export : distance des isobathes de la cellule à celles du relevé, dans les deux sens, à plus
 d'ECART_BORD des terres et des bords ; estran du plan (teinte verte), du relevé et de la cellule par secteur
@@ -59,6 +60,7 @@ import pyogrio.raw
 import rasterio
 import rasterio.features
 import rasterio.plot
+import rasterio.transform
 import rasterio.warp
 import rasterio.windows
 import shapely
@@ -109,15 +111,27 @@ CONTREDIT = 0.05   # ESTIME : part des pixels d'une face dont la teinte contredi
 
 
 def lire_carte(carte: dict) -> tuple[np.ndarray, object]:
-    """Image de la carte (trois canaux et validité) : celle de `source`, à son pas, et celle de `secours` là où la
-    première manque."""
+    """Image de la carte (trois canaux et validité) : celle de `source`, à son pas, et celle de `secours` (un dossier,
+    ou une liste, prise dans l'ordre) là où la première manque ; avec `cadre` (x_min, y_min, x_max, y_max, sur la grille de la source), l'image est portée à ce
+    cadre, la source recopiée pixel pour pixel, et le secours y couvre ce que la source n'a pas."""
     with rasterio.open(SOURCES / carte["source"] / "carte.tif") as f:
         image, transformation, scr = f.read(), f.transform, f.crs
-    with rasterio.open(SOURCES / carte["secours"] / "carte.tif") as f:
-        secours = np.zeros_like(image)
-        rasterio.warp.reproject(f.read(), secours, src_transform=f.transform, src_crs=f.crs, dst_transform=transformation,
-                                dst_crs=scr, resampling=rasterio.warp.Resampling.nearest)
-    return np.where(image[3] == 255, image, secours).astype(np.int16), transformation
+    if "cadre" in carte:
+        x0, y0, x1, y1 = carte["cadre"]
+        cible = rasterio.transform.from_origin(x0, y1, transformation.a, -transformation.e)
+        col, lig = (round(v) for v in ~cible * (transformation.c, transformation.f))
+        assert cible * (col, lig) == (transformation.c, transformation.f), "cadre hors de la grille de la source"
+        grande = np.zeros((image.shape[0], round((y1 - y0) / -transformation.e), round((x1 - x0) / transformation.a)),
+                          image.dtype)
+        grande[:, lig:lig + image.shape[1], col:col + image.shape[2]] = image
+        image, transformation = grande, cible
+    for dossier in [carte["secours"]] if isinstance(carte["secours"], str) else carte["secours"]:   # dans l'ordre
+        with rasterio.open(SOURCES / dossier / "carte.tif") as f:
+            secours = np.zeros_like(image)
+            rasterio.warp.reproject(f.read(), secours, src_transform=f.transform, src_crs=f.crs,
+                                    dst_transform=transformation, dst_crs=scr, resampling=rasterio.warp.Resampling.nearest)
+        image = np.where(image[3] == 255, image, secours)
+    return image.astype(np.int16), transformation
 
 
 def compter(masque: np.ndarray, n: int) -> np.ndarray:
