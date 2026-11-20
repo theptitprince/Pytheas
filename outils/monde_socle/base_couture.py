@@ -7,7 +7,9 @@ Lit les deux maîtres, les deux MNT et les deux dérivés, ne modifie rien, et d
 limites ([emprise].contour des fiches) :
 - terres et côtes (bloquant) : chaque bout de côte posé sur le bord a son pendant de l'autre côté à SEUIL_COTE près ;
   entre ces bouts, le bord est à terre des deux côtés ou en eau des deux côtés ;
-- MNT, dans le recouvrement des deux rectangles, écart maille à maille (B − A) : en mer, bloquant au-delà de
+- MNT, dans le recouvrement des deux rectangles, sur les mailles des deux fenêtres à MARGE_RECTANGLE au plus du bord
+  (la marge que tout rectangle garantit ; au-delà, le liseré d'une fiche peut être comblé faute de dalles), écart maille
+  à maille (B − A) : en mer, bloquant au-delà de
   SEUIL_MER et de l'écart du transformateur approché (DEPLACEMENT_MER) ; à terre, médiane et maximum seulement (niveau moyen interpolé entre des sites des RAM différents) ;
 - carte, par bande commune (liste) : chaque isobathe qui arrive au bord et la distance au bout de même valeur de l'autre
   côté ; les tranches de profondeur (DRVAL1, DRVAL2) de part et d'autre, tronçon par tronçon, l'estran (DRVAL2 = 0)
@@ -28,8 +30,10 @@ import shapely
 from outils.chemins import CONFIG, MAITRES
 from outils.monde_s57.derives import TOLERANCE_POSITION, bandes, lire, sortie_derives
 from outils.monde_s57.maitre_essai import TOLERANCE_LIMITE, ok
+from outils.monde_socle.base_terre import MARGE_RECTANGLE
 
-SEUIL_COTE = 0.01     # m : ESTIME, la grille du maître (squelette.PRECISION) : un même point d'OSM, deux crans au plus
+SEUIL_COTE = 0.015    # m : ESTIME, chaque maître pose le même point d'OSM sur sa grille (squelette.PRECISION, 0,01 m) : un
+#                       cran au plus par axe, 14,1 mm en diagonale (base/base_fecamp : 10,0 mm, un cran en x)
 SEUIL_MER = 1e-5      # m : ESTIME, simple précision du MNT (derives.PRECISION_MNT) : même source, mêmes mailles
 # shortcut: fonds.Grille.projeter garde la tolérance par défaut de rasterio.warp.reproject (transformateur approché,
 # 0,125 pixel de la source) : chaque fenêtre lit le MNT de façade jusqu'à DEPLACEMENT_MER à côté du point juste, d'où
@@ -46,8 +50,11 @@ def fiche_de(zone: str) -> dict:
 
 
 def bord_commun(a: shapely.Polygon, b: shapely.Polygon) -> shapely.LineString:
-    """Côté commun des deux limites : leurs sommets partagés y sont égaux (base_terre.fenetre_lambert)."""
-    bord = shapely.line_merge(shapely.intersection(a.exterior, b.exterior))
+    """Côté commun des deux limites : leurs sommets partagés y sont égaux (base_terre.fenetre_lambert). Un coin de
+    l'une posé sur un côté de l'autre (jonction en T, fenêtre bornée sur une tuile) y est d'abord inséré, à
+    TOLERANCE_LIMITE près (le côté droit et le coin arrondis au centimètre)."""
+    a2 = shapely.snap(a.exterior, b.exterior, TOLERANCE_LIMITE)
+    bord = shapely.line_merge(shapely.intersection(a2, shapely.snap(b.exterior, a2, TOLERANCE_LIMITE)))
     ok(bord.geom_type == "LineString", f"bord commun d'un seul tenant : {bord.length:.2f} m, "
        f"{shapely.get_num_coordinates(bord)} sommets")
     return bord
@@ -75,8 +82,8 @@ def terres_cotes(bord, zones: dict, limites: dict) -> None:
                                        and (ecart.min(axis=0) <= SEUIL_COTE).all())
     print(f"  bouts de côte sur le bord : {za} {len(pa)}, {zb} {len(pb)} ; écart au pendant "
           + (", ".join(f"{1000 * e:.1f} mm" for e in ecart.min(axis=1)) if len(pa) and len(pb) else "—"))
-    ok(apparies, f"chaque bout de côte posé sur le bord a son pendant de l'autre côté à {SEUIL_COTE * 100:.0f} cm près")
-    s = np.unique(np.r_[0.0, shapely.line_locate_point(bord, np.r_[pa, pb]), bord.length])
+    ok(apparies, f"chaque bout de côte posé sur le bord a son pendant de l'autre côté à {SEUIL_COTE * 1000:.0f} mm près")
+    s = np.unique(np.r_[0.0, shapely.line_locate_point(bord, pa), bord.length])   # pb : leurs pendants, appariés
     milieux = (s[:-1] + s[1:]) / 2
     cote_a, cote_b = de_part_et_d_autre(bord, a, milieux)
     terre = [shapely.union_all([o["geometry"] for o in lire(MAITRES / z / "maitre.gpkg", "LNDARE_A")]) for z in zones]
@@ -88,7 +95,7 @@ def terres_cotes(bord, zones: dict, limites: dict) -> None:
        f"des deux côtés ({(~ta).sum()}), aucune terre face à de l'eau ; terre sur {np.diff(s)[ta].sum():.0f} m du bord")
 
 
-def mnt(zones: dict) -> None:
+def mnt(bord, zones: dict, limites: dict) -> None:
     za, zb = zones
     fichiers = [rasterio.open(MAITRES / z / "mnt_maitre.tif") for z in zones]
     fa, fb = fichiers
@@ -104,18 +111,22 @@ def mnt(zones: dict) -> None:
     transformation = rasterio.windows.transform(fenetres[0], fa.transform)
     terres = [o["geometry"] for z in zones for o in lire(MAITRES / z / "maitre.gpkg", "LNDARE_A")]
     terre = rasterio.features.rasterize(terres, za_.shape, transform=transformation).astype(bool)
+    x, y = transformation * np.meshgrid(np.arange(za_.shape[1]) + 0.5, np.arange(za_.shape[0]) + 0.5)
+    pres = shapely.dwithin(shapely.points(x, y), bord, MARGE_RECTANGLE) & np.logical_or.reduce(
+        [shapely.contains_xy(l, x, y) for l in limites.values()])
+    print(f"  MNT comparé sur {pres.sum()} mailles des deux fenêtres à {MARGE_RECTANGLE:.0f} m au plus du bord")
     for f in fichiers:
         f.close()
     ecart = zb_ - za_
-    for nom, m in (("mer", ~terre), ("terre", terre)):
+    for nom, m in (("mer", ~terre & pres), ("terre", terre & pres)):
         e = np.abs(ecart[m])
         print(f"  MNT {zb} − {za}, {nom} (terre : celle des deux maîtres) : {m.sum()} mailles, |écart| médiane "
               + (f"{np.median(e):.4f} m, maximum {e.max():.4f} m ; mailles à plus de 1 mm : {(e > 1e-3).sum()}"
                  if m.any() else "—"))
     pente = np.maximum(*(np.hypot(*np.gradient(z.astype("float64"), fa.res[0])) for z in (za_, zb_)))
     pente = np.lib.stride_tricks.sliding_window_view(np.pad(pente, 1, mode="edge"), (3, 3)).max(axis=(2, 3))
-    admis = (SEUIL_MER + 2 * DEPLACEMENT_MER * pente)[~terre]
-    e = np.abs(ecart[~terre])
+    admis = (SEUIL_MER + 2 * DEPLACEMENT_MER * pente)[~terre & pres]
+    e = np.abs(ecart[~terre & pres])
     ok(not e.size or (e <= admis).all(),
        f"MNT en mer : écart maille à maille au plus {SEUIL_MER:g} m + 2 × {DEPLACEMENT_MER:.1f} m × la pente voisine"
        + (f" (au plus {(e / admis).max():.0%} de l'admis)" if e.size else ""))
@@ -188,7 +199,7 @@ def main() -> None:
     bord = bord_commun(*limites.values())
     terres_cotes(bord, zones, limites)
     carte(bord, zones, limites)
-    mnt(zones)   # en dernier : ses listes viennent avant son seuil
+    mnt(bord, zones, limites)   # en dernier : ses listes viennent avant son seuil
 
 
 if __name__ == "__main__":

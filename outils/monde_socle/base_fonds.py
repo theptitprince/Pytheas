@@ -103,6 +103,13 @@ def dossiers_relief(fiche: dict) -> list:
     return [SOURCES / d for d in ([relief] if isinstance(relief, str) else relief)]
 
 
+def tolerance(fiche: dict) -> float:
+    """Erreur admise du transformateur de GDAL, en pixels de la source. [mnt].transformateur_exact : 0, transformateur
+    exact, deux fenêtres voisines donnent les mêmes mailles au bit près (mesuré à Bessin : journal monde_base_bessin,
+    § 3.2) ; sinon la valeur par défaut de rasterio (0,125), celle des MNT de base et base_bessin, gardés tels quels."""
+    return 0.0 if fiche["mnt"].get("transformateur_exact") else 0.125
+
+
 def relief(fiche: dict, grille: Grille) -> np.ndarray:
     """RGE ALTI en m NGF-IGN69 sur les mailles (nan sans donnée), moyenne des pixels de 5 m, bloc par bloc."""
     dalles = sorted(p for d in dossiers_relief(fiche) for p in d.glob("*.bil"))
@@ -120,7 +127,8 @@ def relief(fiche: dict, grille: Grille) -> np.ndarray:
             bloc = np.full((fenetre.height, fenetre.width), np.nan, "float32")
             rasterio.warp.reproject(source, bloc, src_transform=transformation, src_crs="EPSG:2154", src_nodata=np.nan,
                                     dst_transform=rasterio.windows.transform(fenetre, grille.transformation),
-                                    dst_crs=gabarit.scr(), dst_nodata=np.nan, resampling=rasterio.warp.Resampling.average)
+                                    dst_crs=gabarit.scr(), dst_nodata=np.nan, resampling=rasterio.warp.Resampling.average,
+                                    tolerance=tolerance(fiche))
             z[fenetre.toslices()] = bloc
     return z
 
@@ -138,7 +146,8 @@ def facade(chemin, boite) -> tuple[np.ndarray, rasterio.Affine]:
 def terre_de(fiche: dict, grille: Grille, emprise, chemin) -> np.ndarray:
     """Mailles de terre : le maître dans la fenêtre, le trait de côte OSM sur le reste du rectangle."""
     rectangle = shapely.box(*grille.boite)
-    terres = base_terre.terres_de(base_terre.lire_cote(fiche, rectangle), rectangle)
+    terres = base_terre.terres_de(base_terre.lire_cote(fiche, rectangle), rectangle,
+                                  base_terre.fenetre_de(fiche).get("toute_terre", False))
     return grille.trame([*(o["geometry"] for o in lire(chemin, "LNDARE_A")),
                          shapely.union_all(terres).difference(emprise)])
 
@@ -190,7 +199,7 @@ def mesures(fiche: dict, grille: Grille, emprise, z, terre, zh) -> None:
             print(f"    le long du contour, {milieu} : {ecart_stats(le_long[n])}")
     mer = ~terre
     print(f"  estran (fond au-dessus du ZH du lieu, en mer) : {(mer & (z > zh)).sum() * grille.pas ** 2 / 1e6:.2f} km² ; "
-          f"plus grande profondeur sous le ZH du lieu : {(zh - z)[mer].max():.2f} m")
+          f"plus grande profondeur sous le ZH du lieu : {(zh - z)[mer].max(initial=-np.inf):.2f} m")
 
 
 def apercus(dossier, fiche: dict, grille: Grille, emprise, chemin, z, origine, terre, zh, pm95) -> None:
@@ -322,8 +331,12 @@ def main() -> None:
         print(f"Niveau moyen en IGN69 (ESTIME, inverse du carré de la distance) depuis {len(sites)} sites des RAM : "
               + ", ".join(f"{s['SITE']} {s['nm_ign69']:.3f}" for s in sites)
               + f" ; sur la fenêtre de {nm[grille.trame([emprise])].min():.3f} à {nm[grille.trame([emprise])].max():.3f} m")
-    z = np.where(terre, relief(fiche, grille) - nm if terre.any() else np.nan, grille.projeter(*facade(fiche["sources"]["large"], grille.boite),
-                                                                     "EPSG:4326")).astype("float32")
+    fond, t = facade(fiche["sources"]["large"], grille.boite)
+    mer = np.full(grille.forme, np.nan, "float32")   # Grille.projeter, à la tolérance de la fiche
+    rasterio.warp.reproject(fond, mer, src_transform=t, src_crs="EPSG:4326", src_nodata=np.nan,
+                            dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
+                            resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
+    z = np.where(terre, relief(fiche, grille) - nm if terre.any() else np.nan, mer).astype("float32")
     vide = terre & np.isnan(z), ~terre & np.isnan(z)
     z = combler(combler(z, terre), ~terre).astype("float32")
     releve, rabaisse = terre & (z < pm95), ~terre & (z > pm95)

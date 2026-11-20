@@ -68,9 +68,13 @@ def fenetre_de(fiche: dict) -> dict:
 def fenetre_lambert(f: dict) -> tuple[list[list[float]], float]:
     """Contour de la fenêtre en Lambert Manche, sens horaire depuis le Nord-Ouest, sommets à 0,01 m (parallèle Nord
     d'Ouest en Est, méridien Est, parallèle Sud d'Est en Ouest, le méridien Ouest le ferme), et sa flèche en m : plus
-    grand écart, au milieu de chaque côté, entre le méridien ou le parallèle et le côté droit."""
-    n = round((f["est"] - f["ouest"]) / PAS_PARALLELE)
-    lon = np.linspace(f["ouest"], f["est"], n + 1)
+    grand écart, au milieu de chaque côté, entre le méridien ou le parallèle et le côté droit. Sommets des parallèles
+    sur les multiples de PAS_PARALLELE et aux deux bouts : une fenêtre bornée hors de ces multiples (bord de tuile, 0,703125°)
+    garde les sommets de sa voisine sur le bord commun."""
+    par_degre = round(1 / PAS_PARALLELE)
+    k = np.arange(np.floor(f["ouest"] * par_degre + 1e-6) + 1, np.ceil(f["est"] * par_degre - 1e-6))
+    lon = np.r_[f["ouest"], k / par_degre, f["est"]]
+    n = len(lon) - 1
     lat, lon = np.r_[np.full(n + 1, f["nord"]), np.full(n + 1, f["sud"])], np.r_[lon, lon[::-1]]
     sommets, suivant = np.column_stack(geo.geo_vers_monde(lat, lon)), np.r_[1:len(lat), 0]
     milieux = np.column_stack(geo.geo_vers_monde((lat + lat[suivant]) / 2, (lon + lon[suivant]) / 2))
@@ -126,18 +130,19 @@ def lire_cote(fiche: dict, emprise) -> dict[int, shapely.Geometry]:
     return voies
 
 
-def terres_de(voies: dict, emprise) -> list:
-    """Terres de squelette.terre_mer. Sans trait de côte à VOISINAGE de l'emprise, aucune : fenêtre toute en mer
-    (fenêtres du large, sans terre, mesuré : rapport monde_base_extension_preparation) ; terre_mer ne le prend pas."""
+def terres_de(voies: dict, emprise, toute_terre: bool = False) -> list:
+    """Terres de squelette.terre_mer. Sans trait de côte à VOISINAGE de l'emprise (terre_mer ne le prend pas) : aucune,
+    fenêtre toute en mer (fenêtres du large, mesuré : rapport monde_base_extension_preparation), ou toute l'emprise si
+    la fiche le dit ([fenetre].toute_terre : Seine aval, le trait de côte OSM fermant le fleuve en aval)."""
     if not shapely.intersects(list(voies.values()), emprise.buffer(squelette.VOISINAGE)).any():
-        return []
+        return [emprise] if toute_terre else []
     return squelette.terre_mer({v: ({"natural": "coastline"}, g) for v, g in voies.items()}, [], emprise)[0]
 
 
 def dessiner(fiche: dict, emprise, voies: dict) -> dict[str, list[dict]]:
     """Objets du maître par table, pour gabarit.creer."""
     code, date = fiche["zone"]["code"], fiche["sources"]["date_osm"]
-    terres = sorted(terres_de(voies, emprise), key=lambda g: -g.area)
+    terres = sorted(terres_de(voies, emprise, fenetre_de(fiche).get("toute_terre", False)), key=lambda g: -g.area)
     bord = squelette.segments(shapely.get_rings(terres)) if terres else np.empty(0, object)
     milieux = shapely.line_interpolate_point(bord, 0.5, normalized=True)
     cote = ~shapely.dwithin(milieux, emprise.boundary, TOLERANCE_LIMITE)
