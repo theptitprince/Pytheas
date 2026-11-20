@@ -114,6 +114,8 @@ MESURE_LOIN = 300.0   # m : ESTIME, moitié de l'espacement des sondes de plus d
 #                       proche voisine : médiane 583 m, 12 sondes) ; en deçà, la sonde commande le fond
 MESURE_FONDU = 100.0  # m : ESTIME, une maille du MNT de façade (0,001° de latitude, 111 m)
 ISOBATHES = (0, 2, 5, 10, 20)   # m sous le ZH : valeurs standard de l'UOC (§ 7.8.2)
+RACCORD_LARGEUR = 10.0   # m : ESTIME, deux mailles ; au-delà de la limite d'une étendue draguée, le raccord reste dans la
+#                          tranche de la carte (le recul des dérivés ramène l'isobathe de la cellule de deux mailles)
 ORIGINES = ("sans mesure : interpolé", "LiDAR HD", "Litto3D", "MNT de façade à 100 m", "RGE ALTI",
             "maître : cote d'ouvrage", "maître : fond dragué", "carte : isobathes, sondes et talus")
 SANS_MESURE, FACADE, OUVRAGE, DRAGUE, CARTE = 0, 3, 5, 6, 7
@@ -442,21 +444,34 @@ def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.nda
         # Raccord aux fonds dragués (décision d'ETDEL du 20/11/2026) : l'étendue reste telle quelle jusqu'à sa limite ;
         # hors d'elle, le fond moins profond est creusé en pente douce jusqu'à la profondeur de la limite, jamais
         # comblé (un fond plus profond que la carte est admis, jamais un moins profond). Propagation du bord vers
-        # l'extérieur, de maille en maille (huit voisines), dans l'eau seulement.
+        # l'extérieur, de maille en maille (huit voisines), dans l'eau seulement. Le raccord ne déplace aucune isobathe
+        # de la carte : au-delà de RACCORD_LARGEUR de la limite, une maille reste dans sa tranche de la carte ; en deçà,
+        # il y rejoint la borne profonde de la tranche, quitte à prendre une pente plus forte, listée (consigne du
+        # 20/11/2026 : l'isobathe 5 m de la cellule s'écartait de 155 m de celle de la carte, qui suit la limite).
         pente, drague = fiche["fonds"]["raccord_dragues"], ou & grille.trame([o["geometry"] for o in dragues])
         dehors, n0, n1 = ou & ~drague, *grille.forme
-        r = np.where(drague, fond, -np.inf)
-        while True:
-            b = np.pad(r, 1, constant_values=-np.inf)
-            v = np.maximum.reduce([b[1 + i:1 + i + n0, 1 + j:1 + j + n1] - grille.pas * np.hypot(i, j) * pente
-                                   for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j])
-            neuf = np.where(dehors, np.maximum(r, v), r)
-            if np.array_equal(neuf, r):
-                break
-            r = neuf
+
+        def propager(r: np.ndarray, cout: float) -> np.ndarray:
+            while True:
+                b = np.pad(r, 1, constant_values=-np.inf)
+                v = np.maximum.reduce([b[1 + i:1 + i + n0, 1 + j:1 + j + n1] - grille.pas * np.hypot(i, j) * cout
+                                       for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j])
+                neuf = np.where(dehors, np.maximum(r, v), r)
+                if np.array_equal(neuf, r):
+                    return r
+                r = neuf
+
+        r = propager(np.where(drague, fond, -np.inf), pente)
+        d = -propager(np.where(drague, 0.0, -np.inf), 1.0)   # distance à la limite, en chemin de mailles
+        borne = haut[np.maximum(rang, 0)]   # borne profonde de la tranche de la carte, moins MARCHE
+        bord = r + pente * d   # profondeur de l'étendue au point de départ
+        plafond = np.where(np.isfinite(borne), borne + np.clip(1.0 - d / RACCORD_LARGEUR, 0.0, 1.0) * (bord - borne), np.inf)
+        r = np.minimum(r, plafond)
         creuse = dehors & (r > fond)
+        raide = creuse & (plafond < r + 1e-6) & (d < RACCORD_LARGEUR)
         print(f"  raccord aux fonds dragués, pente {pente:g} : {int(creuse.sum())} mailles creusées hors des étendues, "
-              f"de {np.max(r[creuse] - fond[creuse]) if creuse.any() else 0:.2f} m au plus")
+              f"de {np.max(r[creuse] - fond[creuse]) if creuse.any() else 0:.2f} m au plus ; {int(raide.sum())} à pente plus "
+              f"forte, bornées par la tranche de la carte (jusqu'à {np.max((bord - borne)[raide] / RACCORD_LARGEUR) if raide.any() else 0:.2f})")
         fond = np.where(creuse, r, fond)
     z[ou] = (zh - fond)[ou]
     return ou
