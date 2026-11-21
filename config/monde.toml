@@ -8,12 +8,16 @@
 monde = "manche"
 
 [maitres]
-# Rang d'ancienneté : ne se réattribue jamais (ordre de « rien ne se crée deux fois », préfixe des FIDN). Antifer et les
-# fenêtres de la base étendue prendront les rangs suivants à leur entrée.
+# Rang d'ancienneté : ne se réattribue jamais (ordre de « rien ne se crée deux fois », préfixe des FIDN). Les trois
+# fenêtres de la base de la tuile 9/256/174 entrent le 20/11/2026, dans l'ordre de leur production (cellules XX3FECAM,
+# XX3DIEPP, XX3SAVAL) ; Antifer et les fenêtres suivantes prendront les rangs suivants à leur entrée.
 base = 1
 le_havre = 2
 port_2000 = 3
 seine_estuaire = 4
+base_fecamp = 5
+base_dieppe = 6
+base_seine_aval = 7
 
 [[zones]]
 nom = "embouchure_seine"
@@ -25,8 +29,8 @@ maitres = ["le_havre", "port_2000", "seine_estuaire"]   # ordre de priorité (le
 # Fenêtres de la base, jointives (config/zones/<nom>.toml) : en chaque point la fenêtre qui le contient ; hors de toutes,
 # le liseré du premier MNT de la liste qui le couvre (grilles._bases). Les quatre couvrent la tuile 9/256/174 (20/11/2026) :
 # base (baie de Seine, jusqu'à 0°30' E et 49°45' N), base_fecamp et base_dieppe (au nord de 49°45' N, de part et
-# d'autre de 0°30' E), base_seine_aval (0°30' E à la borne Est de la tuile, Seine aval jusqu'à Port-Jérôme, toute à
-# terre). Seule `base` a un rang : les trois autres n'ont pas encore de [mentions] à leur fiche (paquet --monde).
+# d'autre de 0°30' E), base_seine_aval (0°30' E à la borne Est de la tuile, Seine aval jusqu'à Port-Jérôme, la Seine
+# en eau avec sa marée). Chacune a son rang dans [maitres] et sa cellule dans ecdis/ENC_ROOT (paquet --monde).
 base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval"]
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
