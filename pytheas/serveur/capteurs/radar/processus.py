@@ -24,7 +24,8 @@ les rayons que l'antenne balaie de cet instantané au suivant (gisement tiré de
 heure × vitesse de rotation, phase nulle) sont calculés sur lui (`echos.py`) et partent en UDP (`video.py`). En retard,
 le processus ne prend que le dernier instantané reçu et calcule depuis lui les rayons manqués (un tour au plus) :
 l'image reste continue, au prix du déterminisme pendant la surcharge. En pause, aucun pas, aucun rayon : l'image du
-client reste figée. En veille, rien n'est émis.
+client reste figée. En veille, rien n'est émis. Marée d'un monde : envoyée avec l'exercice (fonction pure du temps),
+niveau de l'eau recalculé ici à l'instant du pas de chaque instantané (`grille_au_pas`).
 
 Deux émetteurs-récepteurs (TX A, TX B : `antenne.antennes_du_navire`) ; seul celui choisi par l'écran (réglage
 `emetteur`) est calculé, l'autre est arrêté. À la bascule, le nouveau part au premier lot suivant, avec l'échelle et
@@ -54,6 +55,7 @@ from typing import Any
 import numpy as np
 
 from pytheas.commun.aleas import creer_aleas, tirer_normale
+from pytheas.commun.maree import bilineaire
 from pytheas.serveur.capteurs.radar import fouillis
 from pytheas.serveur.capteurs.radar.antenne import (
     IMPULSIONS, MILLE, NOMBRE_CASES, PLAGE_ACCORD, RAYONS_PAR_TOUR, TEMPS_AFC, Antenne, antennes_du_navire,
@@ -242,7 +244,8 @@ class ServeurRadar:
         self._meteo = None
         self._noms = tuple(exercice.monde.etats)
         self._controle.put(("exercice", self._numero, {
-            "monde": monde_radar(exercice.zone), "navire": nom, "antennes": antennes, "graine": int(exercice.graine),
+            "monde": monde_radar(exercice.zone, getattr(exercice.monde, "environnement", None)),
+            "navire": nom, "antennes": antennes, "graine": int(exercice.graine),
             "pas_par_seconde": int(round(1.0 / float(exercice.monde.dt))),
             "navires": self._dimensions(exercice)}))
         if nom is not None:
@@ -440,8 +443,8 @@ def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float
         for tour in np.unique(tours):
             dans = tours == tour
             texture[dans] = _texture_tour(exercice, int(tour), portee, impulsion)[rayons[dans] % RAYONS_PAR_TOUR]
-    snr, diffus = snr_rayons(exercice.grille, antenne, portee, impulsion, n_a, e_a, cap, coques, diffuseurs, rayons,
-                             ciel, texture)
+    snr, diffus = snr_rayons(grille_au_pas(exercice, pas, n_a, e_a, portee), antenne, portee, impulsion, n_a, e_a,
+                             cap, coques, diffuseurs, rayons, ciel, texture)
     perte = perte_desaccord(antenne, impulsion, ecart)
     if perte != 1.0:                  # désaccord : échos et fouillis affaiblis, bruit inchangé
         snr = snr * perte
@@ -455,6 +458,27 @@ def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float
     indicateur = int(round(255.0 * perte))
     return [coder(int(m // RAYONS_PAR_TOUR), pas, heure, int(m % RAYONS_PAR_TOUR), cap_vrai, portee, impulsion,
                   DB_ZERO, DB_PAS, codes[k:k + 1], exercice.emetteur, indicateur) for k, m in enumerate(rayons)]
+
+
+def grille_au_pas(exercice: _Exercice, pas: int, n_a: float, e_a: float, portee: float) -> Any:
+    """Grille vue au pas `pas` : marée d'un monde recalculée ici (fonction pure du temps, instant du pas comme
+    `EnvironnementZone.instant`, niveau au-dessus du ZH comme `surelevation`) aux nœuds de sa grille couvrant la
+    portée autour de l'antenne, puis en bilinéaire en chaque point lu (en mer, la même valeur qu'au point : le niveau
+    est linéaire en les amplitudes, interpolées en bilinéaire sur ces nœuds) ; sans marée d'un monde, telle quelle."""
+    maree = exercice.donnees["monde"].get("maree_monde")
+    if maree is None or exercice.grille is None:
+        return exercice.grille
+    modele, debut_unix, dt = maree
+    t = debut_unix + pas * dt
+    p = modele.pas
+    # shortcut: bords des plans d'eau et des cours d'eau adoucis sur un pas de la grille de marée (1 500 m) ; le
+    # niveau point par point coûte 127 ms pour 10⁵ points : à reprendre si un bassin ou la Seine l'exigent à l'essai.
+    i = np.arange(math.floor((e_a - portee - modele.x0) / p), math.ceil((e_a + portee - modele.x0) / p) + 1)
+    j = np.arange(math.floor((n_a - portee - modele.y0) / p), math.ceil((n_a + portee - modele.y0) / p) + 1)
+    e_noeuds, n_noeuds = np.meshgrid(modele.x0 + i * p, modele.y0 + j * p)
+    noeuds = modele.niveau(t, n_noeuds, e_noeuds) - modele.zh
+    return exercice.grille.au_niveau(
+        lambda n, e: bilineaire(noeuds, (e - modele.x0) / p - i[0], (n - modele.y0) / p - j[0]))
 
 
 def ecart_accord(exercice: _Exercice, reglages: Reglages, heure: float) -> float:
