@@ -401,6 +401,7 @@ def placements(maitre, sol, niveaux: dict, boite=None) -> list[dict]:
     poses = []
     for _, o in a_modele(maitre, catalogue):
         if boite is not None and not shapely.box(*boite).contains(o["geometry"]):
+            print(f"  non posé, hors du MNT de la zone : {o['id_monde']} ({o['x3d_modele']})")
             continue
         x, y, entree = o["geometry"].x, o["geometry"].y, en_banque(o, o["x3d_modele"])
         absolue = entree["charte"].get("origine_ign69_m")
