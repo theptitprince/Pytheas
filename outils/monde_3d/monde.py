@@ -3,7 +3,7 @@
 pyramide, points 1, 2 et 6, tâche 5) :
 
     python -m outils.monde_3d.monde                                        # toutes les tuiles dont la grille existe
-    python -m outils.monde_3d.monde --tuile 15/16393/11186 --tuile 9/256/174   # ces tuiles seules, puis l'index
+    python -m outils.monde_3d.monde --tuile 15/16393/11186 --tuile 9/256/174   # ces tuiles et leurs dépendantes, l'index
     python -m outils.monde_3d.monde --tuile ... --controle                 # deux passes (mêmes SHA-256), contrôles
     python -m outils.monde_3d.monde --tuile ... --sortie <dossier>         # le monde écrit ailleurs que build/monde
 
@@ -78,7 +78,7 @@ import shapely
 from PIL import Image
 from pytheas.commun import geo
 
-from outils.chemins import MAITRES, RACINE
+from outils.chemins import BUILD, MAITRES
 from outils.monde_3d import banque_choisir, banque_portuaire, bati, bati_enrichi, decor, generer as gen, grilles, pyramide
 from outils.monde_3d import visibilite
 from outils.monde_3d import sol as habillage
@@ -99,7 +99,11 @@ REMARQUABLES = SORTIE.parent / "remarquables"
 GLB = ("terrain.glb", "ouvrages.glb", "flottants.glb")
 DOUBLON = 0.05   # m : deux objets de même classe plus proches sont le même (§ 7.8.1, étape 8)
 CLE = re.compile(r"\b(?:FR\d{6,}|[A-Z]{8}\d{16})\b")   # clé de source : SHOM Balisage maritime, cleabs de la BD TOPO
-ANCIEN = next(p for p in RACINE.parents if (p / "Pytheas" / "monde").is_dir()) / "Pytheas" / "monde"   # contrôle
+# Référence des contrôles : l'ancien découpage (tuiles de 1 km) refait des maîtres actuels, une zone à la fois :
+# `generer --zone <zone>` puis build/godot copié dans build/ancien_decoupage/<zone> (le_havre, port_2000). Celui livré à
+# Pytheas (monde/<zone>, édition 3 du 15/11/2026) n'est plus la référence : les maîtres sont en édition 4 et le pied
+# des ouvrages a changé avec generer.sol (départage, 19/11/2026).
+ANCIEN = BUILD / "ancien_decoupage"
 
 
 def dossier(z, x, y):
@@ -809,7 +813,7 @@ def mesure(g):
 
 def controler_ouvrages(S, tuiles):
     """Chaque id_monde construit une fois ; morceaux sommés égaux à l'objet ; Le Havre et Port 2000 : sommets à la
-    place de l'ancien découpage (Pytheas, monde/<zone>/tuiles/1000, lus en place), tous les objets en écart listés."""
+    place de l'ancien découpage (ANCIEN, <zone>/tuiles/1000, lus en place), tous les objets en écart listés."""
     polys = {t: emprise(*t) for t in tuiles if t[0] in (13, 15)}
     if not polys:
         return
@@ -905,7 +909,7 @@ def sommets(r):
 
 def controler_placements(resultats, complets, placements):
     """Chaque placement une fois, son fichier présent, chaque .glb de remarquables/ nommé par un placement ; Le Havre et
-    Port 2000 : remarquables et grues de l'ancien découpage (Pytheas, monde/<zone>/tuiles/1000, lus en place) à la
+    Port 2000 : remarquables et grues de l'ancien découpage (ANCIEN, <zone>/tuiles/1000, lus en place) à la
     même position (mm), au même cap, à la même cote (pied « sol » hors du contour de son maître : au terrain du monde),
     mêmes drapeaux, fichier aux mêmes octets, et aucun de plus que les amers de l'urbanisme, hors du rectangle de leur
     maître ; bâti : chaque bâtiment construit une fois dans le nœud « corps », son détail sur son emprise, sommets de
@@ -1053,7 +1057,7 @@ def controler_placements(resultats, complets, placements):
 
 
 def controler_habillage(resultats, placements):
-    """Décor et portiques de l'ancien découpage (Pytheas, monde/<zone>/tuiles/1000, lus en place) à la même position
+    """Décor et portiques de l'ancien découpage (ANCIEN, <zone>/tuiles/1000, lus en place) à la même position
     (mm), même cap, même cote, mêmes drapeaux, mêmes octets, aucun de plus ; mobilier collé : sommets à la même place,
     au mm, dans les deux sens, hors doublons et poses hors des tuiles écrites (listés) ; anneaux."""
     anciens, vieux, neufs, retires = {}, {}, {}, {}
@@ -1145,8 +1149,8 @@ def uni(img, l, c):
 def controler_sol(S, tuiles, index):
     """Image du sol dans terrain.glb seul (ouvrages.glb, flottants.glb : aucune), sur le seul « terrain_emerge »,
     coordonnées = position dans le carré `cadre` ; puis, en TIRAGE_SOL points tirés dans chaque maître habillé, couleur
-    du pixel du monde (tuile construite la plus fine qui a un terrain.glb) égale à celle de l'ancienne image (Pytheas,
-    monde/<maître>/tuiles/1000) au même point, sauf au bord d'une classe dans l'une des deux images."""
+    du pixel du monde (tuile construite la plus fine qui a un terrain.glb) égale à celle de l'ancienne image (ANCIEN,
+    <maître>/tuiles/1000) au même point, sauf au bord d'une classe dans l'une des deux images."""
     neuves, pire, lignes = {}, 0.0, []
     for t in (t for t in tuiles if (dossier(*t) / "terrain.glb").exists()):
         (cx, cy, cote), coin = cadre(*t), pyramide.coin_sud_ouest(*t)
@@ -1261,10 +1265,21 @@ def empreintes(tuiles):
         f"remarquables/{f.name}": hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(REMARQUABLES.iterdir())}
 
 
+def dependantes(demandees, listees):
+    """Tuiles écrites de la fiche du monde à refaire avec les demandées (--tuile), hors d'elles, triées par z, y, x :
+    terrain.glb d'une tuile lit les nœuds de ses huit voisines du même niveau (maillage au Nord et à l'Est, normales et
+    image du sol sur la marge), et une tuile de 13 coupe ses ouvrages hors de ses tuiles de 15 écrites (emprise)."""
+    autour = {(z, x + dx, y + dy) for z, x, y in demandees for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    meres = {(13, x // 4, y // 4) for z, x, y in demandees if z == 15}
+    return sorted((t for t in (autour | meres) - set(demandees) if t in listees and grille(*t) is not None),
+                  key=lambda t: (t[0], t[2], t[1]))
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--tuile", action="append", default=[], help="z/x/y (répétable) : ces tuiles seules, puis l'index")
+    ap.add_argument("--tuile", action="append", default=[], help="z/x/y (répétable) : ces tuiles, leurs huit voisines du "
+                    "même niveau et la mère de 13 d'une tuile de 15 écrites, puis l'index")
     ap.add_argument("--controle", action="store_true", help="deux passes (mêmes SHA-256), puis contrôles par assert")
     ap.add_argument("--sortie", type=Path, help="racine du monde où écrire, au lieu de build/monde (contrôle) : "
                     "les grilles de build/monde/tuiles y sont copiées d'abord")
@@ -1284,6 +1299,11 @@ def main():
     assert not demandees - set(listees), f"tuiles hors de la fiche du monde : {sorted(demandees - set(listees))}"
     sans = sorted(t for t in demandees if grille(*t) is None)
     assert not sans, f"tuiles sans grille (grilles.py d'abord) : {sans}"
+    plus = dependantes(demandees, listees)
+    if plus:
+        print(f"tuiles refaites avec les demandees (voisines du meme niveau, mere de 13 d'une tuile de 15) : "
+              f"{['/'.join(map(str, t)) for t in plus]}")
+    demandees |= set(plus)
     preparees, faites, placees, t0 = {}, [], [], time.perf_counter()
     for zone in monde["zones"]:
         tuiles = sorted((t for t, nom in listees.items() if nom == zone["nom"] and (not demandees or t in demandees)
@@ -1325,8 +1345,9 @@ def main():
         assert empreintes([t for _, tuiles, _ in faites for t in tuiles]) == premiere, "deux passes, octets differents"
         print(f"controle : deux passes, memes SHA-256 sur {len(premiere)} fichiers")
         controler_index(index)
+        for nom, S in preparees.items():   # bords : toutes les tuiles écrites de la zone, pas le seul lot (fente
+            controler_terrain(S, [t for t, n in listees.items() if n == nom and grille(*t) is not None])   # d'une périmée)
         for S, tuiles, _ in faites:
-            controler_terrain(S, tuiles)
             controler_ouvrages(S, tuiles)
         controler_placements(placees, [placer(S, True) for S, _, _ in faites], placements)
         controler_habillage(placees, placements)

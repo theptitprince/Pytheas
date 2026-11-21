@@ -22,7 +22,8 @@ Méthode :
   (boundary=administrative, admin_level=8, ref:INSEE ; extrait [habillage].osm de la fiche, ODbL). Seul le bâti dont le
   centre y est est candidat.
 - Terrain : celui du monde (grilles.py) : MNT du maître dont le contour contient la maille, par rang, sinon la base
-  (MNT de 25 m, bilinéaire aux centres des mailles de PAS) ; rééchantillonné à PAS au plus proche.
+  (mosaïque des MNT de 25 m de ses fenêtres, grilles._bases, bilinéaire aux centres des mailles de PAS) ;
+  rééchantillonné à PAS au plus proche.
 - Eau navigable : maille dont le fond est à plus de FOND sous le ZH de la fiche (MNT du maître dans son contour, maille
   de 25 m de la base ailleurs), hors bâti. Observateurs : ses mailles tous les PAS_OBS, à moins de PORTEE d'un bâtiment
   candidat (ville continue, centre hors des rectangles des maîtres), œil à OEIL au-dessus du NM.
@@ -58,7 +59,7 @@ import pyogrio.raw   # noqa: E402
 import shapely   # noqa: E402
 
 from outils.chemins import BUILD, CONFIG, MAITRES, SOURCES   # noqa: E402
-from outils.monde_3d import generer   # noqa: E402
+from outils.monde_3d import generer, grilles   # noqa: E402
 from outils.monde_s57 import bati, squelette, terre   # noqa: E402
 from pytheas.commun import geo   # noqa: E402
 
@@ -132,8 +133,7 @@ def terrain_du_monde(zone: dict, cadre, dossier: Path, zh: float):
     nc, nl = round((x1 - x0) / PAS), round((y1 - y0) / PAS)
     terrain = np.lib.format.open_memmap(dossier / "terrain.npy", "w+", "float32", (nl, nc))
     eau = np.lib.format.open_memmap(dossier / "eau.npy", "w+", "bool", (nl, nc))
-    with rasterio.open(MAITRES / zone["base"][0] / "mnt_maitre.tif") as f:
-        zb, (bx0, by0, bx1, by1) = f.read(1)[::-1].astype(np.float64), f.bounds   # ligne 0 au Sud
+    zb, (bx0, by0), (dl, dc) = grilles.base_mosaique(zone["base"])   # fenêtres dans l'ordre de la fiche, ligne 0 au Sud
     maitres, transformation = [], rasterio.transform.from_origin(x0, y1, PAS, PAS)
     for m in zone["maitres"]:
         with rasterio.open(MAITRES / m / "mnt_maitre.tif") as f:
@@ -149,13 +149,13 @@ def terrain_du_monde(zone: dict, cadre, dossier: Path, zh: float):
         X, Y = np.meshgrid(xs, ys)
         # base : bilinéaire aux centres des mailles de 25 m (grilles._base), maille la plus proche pour l'eau
         u, v = (X - bx0) / 25 - 0.5, (Y - by0) / 25 - 0.5
-        c = np.clip(np.floor(u).astype(int), 0, zb.shape[1] - 2)
-        l = np.clip(np.floor(v).astype(int), 0, zb.shape[0] - 2)
-        fx, fy = np.clip(u - c, 0, 1), np.clip(v - l, 0, 1)
+        c = np.clip(np.floor(u).astype(int) + dc, 0, zb.shape[1] - 2)
+        l = np.clip(np.floor(v).astype(int) + dl, 0, zb.shape[0] - 2)
+        fx, fy = np.clip(u - (c - dc), 0, 1), np.clip(v - (l - dl), 0, 1)
         t = ((1 - fx) * (1 - fy) * zb[l, c] + fx * (1 - fy) * zb[l, c + 1] + (1 - fx) * fy * zb[l + 1, c]
              + fx * fy * zb[l + 1, c + 1])
-        lm = np.clip(((Y - by0) // 25).astype(int), 0, zb.shape[0] - 1)
-        cm = np.clip(((X - bx0) // 25).astype(int), 0, zb.shape[1] - 1)
+        lm = np.clip(((Y - by0) // 25).astype(int) + dl, 0, zb.shape[0] - 1)
+        cm = np.clip(((X - bx0) // 25).astype(int) + dc, 0, zb.shape[1] - 1)
         e = zb[lm, cm] < zh - FOND
         for k, (z, b, pas) in enumerate(maitres):   # dans son contour
             dans = qui[r0:r0 + len(ys)] == k + 1

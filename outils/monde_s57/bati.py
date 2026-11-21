@@ -360,10 +360,9 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
                          for o in lire(voisin, t)]
     porteurs = shapely.union_all(porteurs)
     shapely.prepare(porteurs)
-    if "urbanisme" in regle:   # hors du MNT maître, la base de la zone fine : le terrain que le monde y pose
-        (nom_base,) = fine["base"]
-        with rasterio.open(MAITRES / nom_base / "mnt_maitre.tif") as fichier:   # ligne 0 au Sud, mailles de 25 m
-            base = fichier.read(1)[::-1].astype(np.float64), fichier.bounds[:2], fichier.res[0]
+    if "urbanisme" in regle:   # hors du MNT maître, la base de la zone fine (mosaïque de ses fenêtres, dans l'ordre
+        from outils.monde_3d import grilles   # de la fiche du monde) : le terrain que le monde y pose ; import à l'appel
+        base = grilles.base_mosaique(fine["base"])   # ligne 0 au Sud, mailles de 25 m
 
     def terrain(g) -> float:
         """Plus bas du terrain le long des murs, en m au-dessus du NM (interpolation bilinéaire) : MNT maître ; pour un
@@ -379,11 +378,11 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
         centre = (np.array(g.centroid.coords[0]) - (x0, y0)) / maille
         if base is not None and dehors.any() and not (0 <= centre[0] <= noeuds.shape[1] - 1
                                                        and 0 <= centre[1] <= noeuds.shape[0] - 1):
-            zb, (bx0, by0), pas = base
-            cb, lb = ((xy[dehors] - (bx0, by0)) / pas - 0.5).T
-            k = np.clip(np.floor(cb).astype(int), 0, zb.shape[1] - 2)
-            m = np.clip(np.floor(lb).astype(int), 0, zb.shape[0] - 2)
-            u, v = np.clip(cb - k, 0, 1), np.clip(lb - m, 0, 1)
+            zb, (bx0, by0), (dl, dc) = base
+            cb, lb = ((xy[dehors] - (bx0, by0)) / 25 - 0.5).T
+            k = np.clip(np.floor(cb).astype(int) + dc, 0, zb.shape[1] - 2)
+            m = np.clip(np.floor(lb).astype(int) + dl, 0, zb.shape[0] - 2)
+            u, v = np.clip(cb - (k - dc), 0, 1), np.clip(lb - (m - dl), 0, 1)
             z[dehors] = (zb[m, k] * (1 - u) * (1 - v) + zb[m, k + 1] * u * (1 - v) + zb[m + 1, k] * (1 - u) * v
                          + zb[m + 1, k + 1] * u * v)
         return float(z.min())

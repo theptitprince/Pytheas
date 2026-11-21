@@ -3,8 +3,8 @@
 `monde_front_de_mer_etude.md`, refaite à chaque production par outils/monde_3d/monde.py pour bati_enrichi.py).
 
 Grilles de PAS m sur la boîte du bâti élargie de la plus grande portée : terrain (MNT maître du maître dont le contour
-contient la maille, sinon la base comme le monde, sinon le premier maître qui y a une valeur, sinon FOND ; Sainte-Adresse,
-hors de tout MNT maître, est sur la base), bâti à son faîtage (le plus haut gagne),
+contient la maille, sinon la base comme le monde (mosaïque de ses fenêtres), sinon le premier maître qui y a une valeur,
+sinon FOND ; Sainte-Adresse, hors de tout MNT maître, est sur la base), bâti à son faîtage (le plus haut gagne),
 eau navigable (maille d'un contour de maître dont le MNT maître est à plus de SOUS_ZH sous le ZH, hors bâti).
 Observateurs : mailles d'eau navigable tous les `pas` m (réseau aligné sur des multiples de 50 m), à moins de la
 portée d'un bâtiment, œil à OEIL m NM ; rayons tous les 2π/NAZ, NAZ tel que l'arc au bout du rayon ne dépasse pas une
@@ -31,6 +31,7 @@ import shapely
 
 from outils.chemins import MAITRES
 from outils.monde_3d import pyramide
+from outils.monde_3d.grilles import base_mosaique
 from outils.monde_s57 import gabarit
 
 PAS = 2.0          # m : maille des grilles et pas le long d'un rayon (étude du front de mer)
@@ -56,7 +57,7 @@ def grilles(couches: dict, fiches: dict, pm95: float) -> dict:
     xs, ys = x0 + (np.arange(nc) + 0.5) * PAS, y1 - (np.arange(nl) + 0.5) * PAS
     terrain, pris = np.full((nl, nc), FOND, "float32"), np.zeros((nl, nc), bool)
     eau = np.zeros((nl, nc), bool)
-    def lire(nom):   # MNT d'un maître (ou de la base) aux mailles, NaN hors de lui
+    def lire(nom):   # MNT d'un maître aux mailles, NaN hors de lui
         v = np.full((nl, nc), np.nan, "float32")
         if not (MAITRES / nom / "mnt_maitre.tif").exists():
             return v
@@ -79,13 +80,20 @@ def grilles(couches: dict, fiches: dict, pm95: float) -> dict:
                                                  invert=True)
         maitres[m] = (dedans, v)
         eau |= dedans & (v < f["niveaux"]["zh"] - SOUS_ZH)
-    # comme le monde (§ 7.5.2) : dans un contour son maître, hors des contours la base (MNT de 25 m, au plus proche),
-    # sinon le premier maître qui a une valeur (borne de l'étude)
-    bases = sorted({b for zone in pyramide.lire_monde()["zones"] for b in zone["base"]})
+    # comme le monde (§ 7.5.2) : dans un contour son maître, hors des contours la base (mosaïque des fenêtres de 25 m dans
+    # l'ordre de la fiche du monde, grilles._bases ; au plus proche, comme lire), sinon le premier maître qui a une
+    # valeur (borne de l'étude)
+    zb, (ox, oy), (dl, dc) = base_mosaique(list(dict.fromkeys(
+        b for zone in pyramide.lire_monde()["zones"] for b in zone["base"])))
+    gauche, haut = ox - 25 * dc, oy + 25 * (zb.shape[0] - dl)
+    c, l = np.floor((xs - gauche) / 25).astype(int), np.floor((haut - ys) / 25).astype(int)   # ligne 0 au Nord
+    okc, okl = (c >= 0) & (c < zb.shape[1]), (l >= 0) & (l < zb.shape[0])
+    base = np.full((nl, nc), np.nan, "float32")
+    base[np.ix_(okl, okc)] = zb[::-1][np.ix_(l[okl], c[okc])]
     for dedans, v in maitres.values():
         prend = dedans & np.isfinite(v) & ~pris
         terrain[prend], pris[prend] = v[prend], True
-    for v in [lire(b) for b in bases] + [v for _, v in maitres.values()]:
+    for v in [base] + [v for _, v in maitres.values()]:
         prend = np.isfinite(v) & ~pris
         terrain[prend], pris[prend] = v[prend], True
     ordre = sorted(range(len(batiments)), key=lambda k: (batiments[k]["HEIGHT"], batiments[k]["id_monde"]))

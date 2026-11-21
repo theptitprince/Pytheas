@@ -193,6 +193,15 @@ def _bases(noms):
     return zb, (x0, y0, x1, y1), pm95, fenetre, terre, carte
 
 
+def base_mosaique(noms):
+    """Mosaïque de la base d'une zone (_bases, ligne 0 au Sud, float64), pour les outils qui la lisent hors des
+    grilles : (zb, (ox, oy), (dl, dc)) ; (ox, oy), origine de la première fenêtre, repère le bilinéaire comme dans
+    preparer (mêmes bits qu'avec elle seule) ; la maille (l, c) de ce repère est (l + dl, c + dc) dans zb."""
+    zb, (x0, y0, _, _) = _bases(noms)[:2]
+    ox, oy = _mnt(noms[0])[1][:2]
+    return zb.astype(np.float64), (ox, oy), (round((oy - y0) / 25), round((ox - x0) / 25))
+
+
 def _preparer_toile(S):
     """Bord des contours (mailles de F5 dont un voisin sur un côté est hors des contours), marche et largeur de chaque
     maille de bord en eau, nœuds exclus (contours, fonds dragués), plancher de la carte de la base à 25 m."""

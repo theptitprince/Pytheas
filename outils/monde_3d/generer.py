@@ -384,11 +384,12 @@ def sol_visible(maitre, noeuds: np.ndarray, pas: float, x0: float, y0: float):
     return lire
 
 
-def placements(maitre, sol, niveaux: dict) -> list[dict]:
+def placements(maitre, sol, niveaux: dict, boite=None) -> list[dict]:
     """Poses des objets ponctuels qui nomment un remarquable (format : en tête du fichier). L'origine du modèle va au
     sol du monde au point du maître (`sol` : sol_visible) ; celle d'un modèle dont la fiche la met ailleurs qu'au sol
     (`charte.origine_ign69_m` du catalogue), à cette altitude ramenée au niveau moyen. Arrêt si le modèle, ou sa
-    variante à l'échelle, n'est pas un remarquable de la banque : rien ne le livrerait."""
+    variante à l'échelle, n'est pas un remarquable de la banque : rien ne le livrerait. `boite` (x0, y0, x1, y1) :
+    objets hors d'elle ignorés (generer --zone : hors du MNT, dans aucune de ses tuiles ; amers de l'urbanisme)."""
     catalogue = json.loads((BANQUE / "catalogue.json").read_text(encoding="utf-8"))
 
     def en_banque(o: dict, modele: str) -> dict:
@@ -399,6 +400,8 @@ def placements(maitre, sol, niveaux: dict) -> list[dict]:
 
     poses = []
     for _, o in a_modele(maitre, catalogue):
+        if boite is not None and not shapely.box(*boite).contains(o["geometry"]):
+            continue
         x, y, entree = o["geometry"].x, o["geometry"].y, en_banque(o, o["x3d_modele"])
         absolue = entree["charte"].get("origine_ign69_m")
         cote = float(sol(np.array([x]), np.array([y]))[0]) if absolue is None else absolue - niveaux["nm_ign69"]
@@ -570,7 +573,7 @@ def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0
             + [o["geometry"] for o in maitre["BRIDGE_A"]], noeuds, pas, x0, y0)
         flancs = habillage.materiaux(maitre)
     sol_monde, tuiles, cales = sol_visible(maitre, noeuds, pas, x0, y0), [], pentes(maitre)
-    poses = placements(maitre, sol_monde, fiche["niveaux"])
+    poses = placements(maitre, sol_monde, fiche["niveaux"], (x0, y0, x0 + pas * z.shape[1], y0 + pas * z.shape[0]))
     catalogue, grues = banque_choisir.catalogue(), {o["id_monde"]: o for o in maitre["CRANES_P"]}
     modeles.mkdir(parents=True)
     for p in poses:
@@ -867,8 +870,9 @@ def controler(zone: str, fiche: dict, maitre: dict) -> None:
         vrai = (p["rotation_deg"] + proj.get_factors(lon, lat).meridian_convergence) % 360.0
         ecart_cap = max(ecart_cap, abs((vrai - (o["x3d_cap"] or 0.0) + 180.0) % 360.0 - 180.0))
         ici, de_fiche = float(sol(np.array([xy[0]]), np.array([xy[1]]))[0]), ""
-        if "bibliotheque" in fiche.get("sources", {}):   # zone sans bibliothèque : rien à quoi comparer
-            nom = entree.get("variante_de", modele)
+        nom = entree.get("variante_de", modele)
+        # zone sans bibliothèque, modèle fait de zéro (banque_remarquables_neufs) : rien à quoi comparer
+        if "bibliotheque" in fiche.get("sources", {}) and not catalogue[nom]["provenance"].startswith("modélisé de zéro"):
             source = SOURCES / fiche["sources"]["bibliotheque"] / nom / nom
             lieu = json.loads(source.with_suffix(".json").read_text(encoding="utf-8"))["position"]
             g, (binaire,) = lire_gltf(source.with_suffix(".glb"))
@@ -948,7 +952,9 @@ def controler(zone: str, fiche: dict, maitre: dict) -> None:
         dans_autre.append(f"{id_monde} dans {poses[hote][0]['modele']} ({hote}) : sommet du modèle à {sommet:.2f} m, à "
                           f"{distance:.2f} m du point du maître ; maître {o['HEIGHT'] + pm95:.2f} m "
                           f"({sommet - o['HEIGHT'] - pm95:+.2f})")
-    ok(set(poses) == {o["id_monde"] for _, o in a_modele(maitre, catalogue)} and ecart < ECART_MAX and all(
+    boite = shapely.box(*(fiche["emprise"][k] for k in ("x_min", "y_min", "x_max", "y_max")))   # le MNT (decouper)
+    ok(set(poses) == {o["id_monde"] for _, o in a_modele(maitre, catalogue) if boite.contains(o["geometry"])}
+       and ecart < ECART_MAX and all(
         (racine / p["fichier"]).read_bytes() == (BANQUE / p["fichier"]).read_bytes() for p, _ in poses.values()),
        f"{len(poses)} remarquables posés, ceux du maître, chacun à son point : écart max {ecart * 1000:.2f} mm ; "
        f"{len(nombre)} modèles livrés, identiques à ceux de la banque" + "".join("\n    " + l for l in lignes))
