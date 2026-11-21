@@ -63,6 +63,8 @@ MARGE = 50.0          # m : ESTIME, deux mailles ; plus que le débord d'une mai
 CARTE_SOUS = 5           # pixels de la carte par côté de maille (5 m, le pas du MNT maître) ; tranche à la majorité
 CARTE_NIVEAU_MIN = 14    # niveau des dalles le plus grossier pris en secours (6 m par pixel au sol, sous la maille)
 MARCHE_CARTE = 0.01      # m : comme fonds.MARCHE, aucune maille à la valeur même d'une isobathe
+SECTION = 25             # mailles : ESTIME, la section mesurée la plus proche d'une maille de rivière sans mesure : la
+#                          largeur du lit de l'Orne maritime (5 mailles) sur 5 rangs ; sa médiane écarte les berges
 DEMI_TOUR = math.pi * 6378137.0   # m : demi-circonférence de la sphère des dalles (EPSG:3857), comme carte_mbtiles
 LISIERE_L3D = -1000.0  # m : sans-donnée du Litto3D (−99999) ; aucune valeur entre −1000 et −50 m dans les dalles lues
 LISIERE = -20.0       # m : RGE ALTI, valeurs mêlées au sans-donnée au bord de la donnée (jusqu'à −1000 m, mesuré)
@@ -267,7 +269,9 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
     est, hors de l'estran, une étendue draguée à plat à cette cote (§ 7.6.4).
     Rivière dont la carte ne porte aucune sonde (plan d'eau lu à la teinte seule) : la carte ne dit que la tranche ; le
     fond mesuré (lu, Litto3D) y est ramené (§ 7.4.2 : la mesure donne le relief là où la carte ne dit rien, sans la
-    contredire) ; sans mesure, la borne profonde de la tranche (« plan d'eau sans lecture », ESTIME).
+    contredire) ; sans mesure (au-delà du levé, trou du lidar), la médiane des SECTION mailles mesurées les plus
+    proches de la même rivière, ramenée dans la tranche (ESTIME) ; rivière sans aucune mesure : la borne profonde
+    de la tranche (« plan d'eau sans lecture », ESTIME).
     Deux écarts à fonds.caler, dus à la maille de 25 m (une rivière de trois à huit mailles) : le trait de côte n'entre
     pas dans la triangulation (posé au bord des mailles, à une demi-maille de chaque centre, il portait tout le lit à la
     PM du coefficient 95 : sondes témoins de la Touques à 6,2 m en médiane, 7,7 m au plus ; il reste à la PM95 par les
@@ -288,12 +292,18 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
     fond = np.full(grille.forme, np.nan)
     sondes = c.get("sondes", [])
     if not sondes:
-        mesure = np.where(np.isfinite(lu), zh - lu, np.inf)   # sans mesure : la borne profonde de la tranche
+        mesure = np.where(np.isfinite(lu), zh - lu, np.inf)   # sans aucune mesure : la borne profonde de la tranche
+        connu, trou = ici & np.isfinite(lu), ici & ~np.isfinite(lu)
+        if connu.any() and trou.any():   # la borne profonde y creusait le lit de 3 m en amont du levé (Orne maritime)
+            loin = np.hypot(grille.X[trou][:, None] - grille.X[connu][None], grille.Y[trou][:, None] - grille.Y[connu][None])
+            k = min(SECTION, int(connu.sum()))
+            mesure[trou] = np.median(mesure[connu][np.argpartition(loin, k - 1, axis=1)[:, :k]], axis=1)
         fond[ici] = np.clip(mesure[ici], borne_b[ici], np.where(np.isfinite(borne_h), borne_h, borne_b + 1.0)[ici])
         if blanc is not None:
             fond[dragues] = drague[dragues]
         print(f"  {cle} : carte sans sonde, {ici.sum()} mailles teintes ({', '.join(f'{(ici & (rang == k)).sum()} en tranche {k}' for k in range(4))}), "
-              f"mesure ramenée dans la tranche de la carte ({(ici & np.isfinite(lu)).sum()} au Litto3D)")
+              f"mesure ramenée dans la tranche de la carte ({(ici & np.isfinite(lu)).sum()} au Litto3D, les autres à la "
+              f"médiane des {SECTION} mailles mesurées les plus proches, ESTIME)")
         return fond
     X, Y = grille.X, grille.Y
     points, valeurs, pour = [], [], []

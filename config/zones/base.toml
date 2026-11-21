@@ -173,7 +173,9 @@ sondes = [   # lu sur la carte
 # Tuile 9/255/175 (21/11/2026) : l'Orne, l'avant-port de Ouistreham et la Dives, même carte (04-LeHavre-Caen), ZH du lieu
 # −NM des RAM 2025 (Ouistreham 4,80 m ; Dives-sur-Mer 5,08 m). Les sondes de l'estuaire de l'Orne servent à ses deux
 # surfaces d'aval ; l'Orne maritime en amont de la Pointe de la Roque est en estran sans sonde (mesure ramenée à
-# l'estran) ; la Dives n'a pas de carte en amont de 49,283° N (aucune dalle du niveau 14 au niveau 17) : Litto3D.
+# l'estran ; sans mesure, en amont de 49,258° N où le levé s'arrête et dans ses trous, la médiane des 25 mailles
+# mesurées les plus proches, base_fonds.SECTION, ESTIME : tâche monde_raccord_255_175, 21/11/2026) ; la Dives n'a pas de
+# carte en amont de 49,283° N (aucune dalle du niveau 14 au niveau 17) : Litto3D.
 [eau.carte."relation/17985807"]   # l'Orne, embouchure (Pointe du Siège) : en estran sur la carte
 mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
 niveau = 16
@@ -230,8 +232,9 @@ transformateur_exact = true
 # qui s'arrête s'il en diffère (MNT validé par ETDEL le 15/11/2026, refait le 20/11/2026 : Seine en eau, transformateur
 # exact ; le 21/11/2026 : fonds des rivières au Litto3D, mer comblée depuis la seule mer, puis la Touques et
 # l'avant-port de Deauville d'après la carte du SHOM, puis l'Orne, l'avant-port de Ouistreham, la Dives et le canal,
-# puis la Dives amont au Litto3D, sans carte de secours).
-empreinte = "cc2388d69578c7a21ccb323e830b87392b3f6cd81757034549ad575d1b19d293"
+# puis la Dives amont au Litto3D, sans carte de secours, puis l'Orne maritime sans mesure à sa section mesurée la plus
+# proche).
+empreinte = "2fd2952d1a238d2c264161e2481b2741c1ac6b11e7b5039ddb88e8ed1b9e3fdf"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

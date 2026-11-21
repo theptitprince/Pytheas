@@ -121,8 +121,10 @@ largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
 biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8 }
 # Fonds de l'Orne (base_fonds.fonds_rivieres, recette du maître, § 7.4.2 et § 7.6.4, sans ouvrage ni port) : la carte du
 # SHOM de la collection d'ETDEL ([eau.carte] ci-dessous) la teinte en estran sans aucune sonde de Caen à la Pointe de la
-# Roque ; la mesure (Litto3D, [sources].litto3d) y est ramenée dans l'estran ; sans mesure (au sud de 6 910 km
-# Lambert-93), la borne profonde de l'estran, le ZH du lieu (plan d'eau sans lecture, § 7.4.2, ESTIME). Même relevé que
+# Roque ; la mesure (Litto3D, [sources].litto3d) y est ramenée dans l'estran ; sans mesure (en amont de 49,258° N, où
+# le levé s'arrête, dalles de 6 911 km Lambert-93), la médiane des 25 mailles mesurées les plus proches de la même
+# rivière (base_fonds.SECTION, ESTIME : −1,65 m NM, lit qui découvre de 3,1 m ; la borne profonde de l'estran, le ZH,
+# y creusait le lit de 3 m en amont du levé, tâche monde_raccord_255_175, 21/11/2026). Même relevé que
 # dans base.
 [eau.carte."way/4298362"]   # l'Orne maritime : estran sans sonde sur la carte
 mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
@@ -134,8 +136,9 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_caen/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
-# qui s'arrête s'il en diffère (première production, 21/11/2026, deux passes aux mêmes octets).
-empreinte = "a7d7b7e96f4724cf565aaa74377798a1bb18be131e4bee72ab689161d102bf12"
+# qui s'arrête s'il en diffère (première production, 21/11/2026 ; refait le même jour, l'Orne sans mesure à sa section mesurée
+# la plus proche ; deux passes aux mêmes octets).
+empreinte = "0b0fff1aa8ae7c7afa34fff0012ffb3468869492cdff9ef8167ef0d44cf56117"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
