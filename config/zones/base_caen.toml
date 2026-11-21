@@ -155,7 +155,7 @@ large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_H
 # Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
 large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
 # SHOM et IGN, Litto3D partie maritime Normandie et Hauts-de-France 2016-2018 (MNT de 5 m du levé lidar bathymétrique
-# S201700400 du SHOM, la seule sonde ouverte de ces rivières après 1970 ; Licence Ouverte 2.0) : fonds de l'Orne
+# S201700400 du SHOM, le plus récent des levés ouverts de l'Orne ; Licence Ouverte 2.0) : fonds de l'Orne
 # (base_fonds.fonds_rivieres).
 litto3d = "telechargements/shom_litto3d_nhdf/extrait"
 # SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen

@@ -83,13 +83,14 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 [s57]
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3SEINE.000 ; édition (§ 7.11.3).
 cellule = "SEINE"
-# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 6, jamais publiée (l'Orne, l'avant-port de Ouistreham, la
+# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 7, jamais publiée (la Dives en amont de 49,291° N au
+# Litto3D, sans la carte de secours, 21/11/2026 ; édition 6 : l'Orne, l'avant-port de Ouistreham, la
 # Dives et le canal de Caen à la mer en eau, fonds d'après la carte du SHOM, 21/11/2026 ; édition 5 : fonds de la
 # Touques et de l'avant-port de Deauville d'après la carte du SHOM, 21/11/2026 ; édition 4 : fonds de la Risle maritime, de la Touques et de
 # l'avant-port de Deauville au Litto3D, 21/11/2026 ; édition 3 : la Risle
 # maritime et la Touques en eau, 21/11/2026 ; édition 2 : la Seine en eau, 20/11/2026) ; la date fixée, deux passes de
 # l'exporteur donnent les mêmes octets.
-edition = 6
+edition = 7
 date = 2026-11-21
 
 [apercus]
@@ -125,12 +126,16 @@ seine = true
 # un seuil : des ports (§ 7.5.2, la base ignore les ports).
 # Fonds (base_fonds.fonds_rivieres ; recette du maître, § 7.4.2 et § 7.6.4, consigne d'ETDEL du 21/11/2026, sans ouvrage
 # ni port, § 7.5.2) : sous l'eau et sur l'estran, le relevé de la carte du SHOM ([eau.carte] ci-dessous : tranches lues
-# aux teintes, sondes lues à l'œil, triangulées tranche par tranche avec une sonde témoin sur cinq, trait de côte à la
-# PM du coefficient 95) ; la mesure seulement là où la carte ne dit rien : le Litto3D du SHOM et de l'IGN
-# ([sources].litto3d, MNT de 5 m du levé lidar bathymétrique S201700400 de 2016-2018), moins le niveau moyen en IGN69
-# au point ; une maille sans carte ni Litto3D prend le fond connu le plus proche de la même rivière (ESTIME), jamais
-# celui de la mer ou de la Seine. La Risle n'a pas de carte au disque (collection d'ETDEL, sources/etdel/cartes_shom :
-# aucune dalle sur la Risle maritime en amont du pont de Normandie, du niveau 12 au niveau 17) : elle reste au Litto3D.
+# aux teintes, estran, 0 à 5, 5 à 10 m et au-delà, l'isobathe de 2 m non lue ; sondes lues à l'œil, triangulées tranche
+# par tranche avec une sonde témoin sur cinq ; à 25 m, le trait de côte reste hors de la triangulation et à la PM95 par
+# les mailles de terre) ; la mesure seulement là où la carte ne dit rien (une rivière sans sonde : la mesure ramenée à la
+# tranche de la carte) : le Litto3D du SHOM et de l'IGN ([sources].litto3d, MNT de 5 m du levé lidar S201700400 de
+# 2016-2018), moins le niveau moyen en IGN69 au point ; une maille sans carte ni Litto3D prend le fond connu le plus
+# proche de la même rivière (ESTIME), jamais celui de la mer ou de la Seine. Levés ouverts du SHOM qui touchent ces
+# rivières (WFS LEVES_BATHY, interrogé le 21/11/2026) : ce lidar, le plus récent ; S198705400 (1985, sondeur), sur la
+# Dives et l'avant-port de Deauville, où la carte prime ; des levés au plomb de 1834 à 1913. La Risle n'a pas de plan au
+# disque (collection d'ETDEL, sources/etdel/cartes_shom : aucune dalle du niveau 13 au niveau 17 en amont du pont de
+# Normandie, une seule au niveau 12, carte à petite échelle) : elle reste au Litto3D.
 rivieres = ["relation/4107890", "way/65354628", "way/53825029", "relation/17985807", "way/158522059", "way/4298362",
             "way/11662339", "relation/17819705"]
 largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
@@ -205,6 +210,10 @@ blanc = 3.2   # lu sur la carte : mention sans tirets, pour tout l'avant-port ho
 [eau.carte."relation/17819705"]   # la Dives à Cabourg et Dives-sur-Mer : en estran sur la carte
 mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
 niveau = 17
+# Pas de secours : en amont de 49,291° N, les dalles des niveaux 14 à 16 (carte à plus petite échelle) teintent la
+# rivière en bleu (136 mailles « de 0 à 5 m » sous un lit qui découvre de 3 à 7 m) sans en dire la profondeur ; ces
+# mailles restent au Litto3D (mesuré le 21/11/2026).
+secours_min = 17
 zh_carte = -5.08
 sondes = [   # lu sur la carte
     [589535, 450250, -3.2], [589465, 450177, -3.7], [589556, 450185, -7.1], [589387, 450109, -3.1],
@@ -220,8 +229,9 @@ transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
 # qui s'arrête s'il en diffère (MNT validé par ETDEL le 15/11/2026, refait le 20/11/2026 : Seine en eau, transformateur
 # exact ; le 21/11/2026 : fonds des rivières au Litto3D, mer comblée depuis la seule mer, puis la Touques et
-# l'avant-port de Deauville d'après la carte du SHOM, puis l'Orne, l'avant-port de Ouistreham, la Dives et le canal).
-empreinte = "981243039b33cea7a4b902de07d5c8f6eb8c0a34c5dbcf5dced6dc262eac569e"
+# l'avant-port de Deauville d'après la carte du SHOM, puis l'Orne, l'avant-port de Ouistreham, la Dives et le canal,
+# puis la Dives amont au Litto3D, sans carte de secours).
+empreinte = "cc2388d69578c7a21ccb323e830b87392b3f6cd81757034549ad575d1b19d293"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

@@ -211,7 +211,8 @@ def carte_tranches(c: dict, grille: Grille, masque: np.ndarray) -> np.ndarray:
     """Tranche de la carte du SHOM (MBTiles de la collection d'ETDEL, c["mbtiles"] sous sources/, lu sans rien écrire) sur
     chaque maille de 25 m du masque : 0 estran, 1 de 0 à 5 m, 2 de 5 à 10 m, 3 au-delà (blanc) ; −1 sans carte ou sans
     teinte. La carte est prise au niveau c["niveau"] et, là où ses dalles manquent, aux niveaux au-dessous jusqu'à
-    CARTE_NIVEAU_MIN (secours) ; ramenée en Lambert Manche sur des pixels de 5 m calés sur les mailles (plus proche
+    CARTE_NIVEAU_MIN (secours ; c["secours_min"] le borne : une carte à plus petite échelle peut teinter une rivière
+    étroite en bleu sans dire sa profondeur) ; ramenée en Lambert Manche sur des pixels de 5 m calés sur les mailles (plus proche
     voisin) ; chaque pixel prend la teinte de référence la plus proche à TOLERANCE près (releve_carte.TEINTES, celles
     de la carte), sinon reste inconnu (texte, symbole, trait) ; la maille prend la tranche la plus fréquente de ses 25
     pixels connus."""
@@ -227,7 +228,7 @@ def carte_tranches(c: dict, grille: Grille, masque: np.ndarray) -> np.ndarray:
     o, s, e, n = rasterio.warp.transform_bounds(gabarit.scr(), "EPSG:3857",
                                                 *rasterio.windows.bounds(fenetre, grille.transformation))
     base = sqlite3.connect(f"file:{SOURCES / c['mbtiles']}?mode=ro", uri=True)
-    for niveau in range(c["niveau"], CARTE_NIVEAU_MIN - 1, -1):
+    for niveau in range(c["niveau"], c.get("secours_min", CARTE_NIVEAU_MIN) - 1, -1):
         pd = 2 * DEMI_TOUR / 2 ** niveau
         i0, i1 = int((o + DEMI_TOUR) // pd), int((e + DEMI_TOUR) // pd)
         j0, j1 = int((DEMI_TOUR - n) // pd), int((DEMI_TOUR - s) // pd)
@@ -277,6 +278,8 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
     # (§ 7.4.2) ; à 25 m, la teinte blanche du chenal (40 m de large) ne l'emporte dans aucune maille.
     dragues = ici & (rang >= 1) if blanc is not None else np.zeros(grille.forme, bool)
     rang = np.where(dragues, 1, rang)   # étendue draguée : dans la tranche de sa mention (0 à 5 m)
+    # Cote de la mention ramenée au ZH du monde, arrondie au décimètre vers le haut-fond (§ 7.6.4, comme fonds.caler).
+    drague = np.floor((blanc + zh - c["zh_carte"]) * 10.0) / 10.0 if blanc is not None else None
     bas = np.stack([zh - pm95, np.zeros_like(zh), np.full_like(zh, 5.0), np.full_like(zh, 10.0)]) + MARCHE_CARTE
     haut = np.array([0.0, 5.0, 10.0, np.inf]) - MARCHE_CARTE
     k_ici = np.clip(rang, 0, 3)
@@ -287,7 +290,8 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
     if not sondes:
         mesure = np.where(np.isfinite(lu), zh - lu, np.inf)   # sans mesure : la borne profonde de la tranche
         fond[ici] = np.clip(mesure[ici], borne_b[ici], np.where(np.isfinite(borne_h), borne_h, borne_b + 1.0)[ici])
-        fond[dragues] = blanc
+        if blanc is not None:
+            fond[dragues] = drague[dragues]
         print(f"  {cle} : carte sans sonde, {ici.sum()} mailles teintes ({', '.join(f'{(ici & (rang == k)).sum()} en tranche {k}' for k in range(4))}), "
               f"mesure ramenée dans la tranche de la carte ({(ici & np.isfinite(lu)).sum()} au Litto3D)")
         return fond
@@ -323,7 +327,8 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
         fond[cible] = matplotlib.tri.LinearTriInterpolator(triangles, np.clip(vk, lim_b, haut[k]))(
             X[cible], Y[cible]).filled(np.nan)
     fond = np.clip(combler_local(fond, ici), borne_b, borne_h)
-    fond[dragues] = blanc
+    if blanc is not None:
+        fond[dragues] = drague[dragues]
     # Contrôles (§ 7.6.4) : sondes témoins ; chaque sonde face au Litto3D de sa maille (une sonde n'est jamais corrigée
     # par le lidar : au-delà d'un mètre, elle est relue sur la carte).
     lc = np.clip(((grille.boite[3] - sy) // grille.pas).astype(int), 0, grille.forme[0] - 1)
