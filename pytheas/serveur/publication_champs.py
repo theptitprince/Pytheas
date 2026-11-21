@@ -24,18 +24,22 @@ Sans fournisseur d'environnement J12 (rejeu d'une session antérieure, essais) :
 
 from __future__ import annotations
 
+import json
 import math
+from functools import lru_cache
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from pytheas.commun.maree import extremes
+from pytheas.commun.maree import extremes, surface
 from pytheas.commun.protocole import (
     CHAMPS, CHAMPS_CASES_MAX, CHAMPS_PAS_MIN, EFFORTS, MAREES, MAREES_APRES, MAREES_AVANT, PAS_MAREES,
 )
 from pytheas.commun.types import Commandes
 from pytheas.serveur.environnement.champs import EnvironnementZone, donnees_maree
+from pytheas.serveur.environnement.maree_monde import PORT_DEFAUT, dossiers
 from pytheas.serveur.environnement.uniforme import convergence_navire
 
 if TYPE_CHECKING:
@@ -43,6 +47,8 @@ if TYPE_CHECKING:
     from pytheas.serveur.scenario.exercice import Exercice
 
 MENTION_NAVIGATION = "Ne pas utiliser pour la navigation."
+PORTS_MONDE_MAX = 8             # ESTIME : ordre des ports d'une zone J12 (3 à 8 constantes) ; les plus proches du navire
+PAS_EXTREMES_MONDE = 120.0      # s : grille de recherche des PM et BM du monde, sommet par parabole (PAS_MAREES multiple)
 
 
 def _fournisseur(exercice: Exercice) -> EnvironnementZone | None:
@@ -105,6 +111,8 @@ def message_champs(exercice: Exercice, instantane: Instantane, efforts: bool = T
         "coefficient": None, "ports": [], "navires": [], "sources": []}
     if fournisseur.atlas is not None:
         message["coefficient"] = round(fournisseur.atlas.reperages[0].reperer(t).coefficient, 1)
+    if fournisseur.monde is not None:
+        message["coefficient"] = round(fournisseur.monde.coefficient, 1)
     if fournisseur.maree is not None:
         hauteurs = fournisseur.maree.predicteur.hauteurs(t)
         apres = fournisseur.maree.predicteur.hauteurs(t + 60.0)
@@ -166,6 +174,8 @@ def _navire(exercice: Exercice, fournisseur: EnvironnementZone, nom: str, instan
 def message_marees(exercice: Exercice, instantane: Instantane) -> dict[str, Any] | None:
     """Message « marees » (voir l'en-tête), None sans marée harmonique."""
     fournisseur = _fournisseur(exercice)
+    if fournisseur is not None and fournisseur.monde is not None:
+        return _marees_monde(exercice, fournisseur, instantane)
     if fournisseur is None or fournisseur.maree is None:
         return None
     heure = float(instantane.heure)
@@ -194,6 +204,73 @@ def message_marees(exercice: Exercice, instantane: Instantane) -> dict[str, Any]
     if donnees is not None:
         message["sources"] = list(donnees.document.get("attributions", []))
     return message
+
+
+@lru_cache(maxsize=4)
+def _ports_monde(dossier: str) -> dict:
+    return json.loads((Path(dossier) / "ports.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=16)
+def _zh_ports(dossier: str, positions: tuple[tuple[float, float], ...], zh_zone: float) -> tuple[float, ...]:
+    """ZH de chaque port (m NM) : surface ZH du dossier de marée si elle y est, sinon ZH de la zone."""
+    try:
+        return tuple(float(z) for z in surface("ZH", np.array([p[0] for p in positions]),
+                                               np.array([p[1] for p in positions]), dossier))
+    except (OSError, KeyError, ValueError):
+        return (zh_zone,) * len(positions)
+
+
+def _marees_monde(exercice: Exercice, fournisseur: EnvironnementZone, instantane: Instantane) -> dict[str, Any] | None:
+    """Message « marees » d'une zone dont la marée vient du monde : ports de `maree/ports.json` dans l'emprise (les
+    PORTS_MONDE_MAX plus proches du navire), niveau du monde à leur position, au coefficient de l'exercice."""
+    zone, monde = exercice.zone, fournisseur.monde
+    trouve = dossiers(zone)
+    if trouve is None:
+        return None
+    dossier = str(trouve[0])
+    doc = _ports_monde(dossier)
+    dans = [p for p in doc.get("ports", ()) if zone.n_min <= p["y"] <= zone.n_max and zone.e_min <= p["x"] <= zone.e_max]
+    etat = next((instantane.etats[nom] for nom in exercice.navires if nom in instantane.etats), None)
+    if etat is not None and math.isfinite(float(etat.eta[0])) and math.isfinite(float(etat.eta[1])):
+        n0, e0 = float(etat.eta[0]), float(etat.eta[1])
+    else:
+        n0, e0 = 0.5 * (zone.n_min + zone.n_max), 0.5 * (zone.e_min + zone.e_max)
+    dans.sort(key=lambda p: (p["y"] - n0) ** 2 + (p["x"] - e0) ** 2)
+    dans = dans[:PORTS_MONDE_MAX]
+    heure = float(instantane.heure)
+    debut = heure - MAREES_AVANT
+    t0 = fournisseur.debut_unix + debut
+    nombre = int((MAREES_AVANT + MAREES_APRES) // PAS_MAREES) + 1
+    rapport = int(round(PAS_MAREES / PAS_EXTREMES_MONDE))
+    fine = t0 + PAS_EXTREMES_MONDE * np.arange((nombre - 1) * rapport + 1)
+    n, e = np.array([p["y"] for p in dans]), np.array([p["x"] for p in dans])
+    zh = np.array(_zh_ports(dossier, tuple((p["x"], p["y"]) for p in dans), float(monde.zh)))
+    niveaux = np.array([monde.niveau(t, n, e) for t in fine]).reshape(len(fine), len(dans)) - zh    # m au-dessus du ZH
+    nm_ign69 = zone.verticale.get("nm_ign69")
+    ports = []
+    for j, p in enumerate(dans):
+        h = niveaux[:, j]
+        d = np.diff(h)
+        i = np.nonzero(((d[:-1] > 0.0) & (d[1:] <= 0.0)) | ((d[:-1] < 0.0) & (d[1:] >= 0.0)))[0] + 1
+        extremes_p = []
+        for k in i:
+            a, b, c = h[k - 1], h[k], h[k + 1]
+            deno = a - 2.0 * b + c
+            dec = 0.5 * (a - c) / deno if deno != 0.0 else 0.0
+            extremes_p.append({"heure": round(float(t0 + PAS_EXTREMES_MONDE * (k + dec) - fournisseur.debut_unix), 0),
+                               "hauteur": round(float(b - 0.25 * (a - c) * dec), 2), "pleine": bool(d[k - 1] > 0.0)})
+        ports.append({"nom": p["nom"], "lat": p["latitude"], "lon": p["longitude"],
+                      "zh_ign69": None if nm_ign69 is None else round(float(nm_ign69) + float(zh[j]), 3),
+                      "hauteurs": [int(x) for x in np.round(h[::rapport] * 100.0).astype(np.int64)],
+                      "extremes": extremes_p})
+    # Brest (PORT_DEFAUT) : PM à origine + k × période (origine = heure-marée 0) ; coefficient de l'exercice, constant.
+    k0 = math.ceil((float(fine[0]) - 86400.0 - monde.origine) / monde.periode)
+    k1 = math.floor((float(fine[-1]) + 86400.0 - monde.origine) / monde.periode)
+    coefficients = [{"heure": round(monde.origine + k * monde.periode - fournisseur.debut_unix, 0),
+                     "coefficient": round(float(monde.coefficient), 0)} for k in range(k0, k1 + 1)]
+    return {"type": MAREES, "heure_debut": debut, "pas": PAS_MAREES, "ports": ports, "coefficients": coefficients,
+            "port_coefficient": PORT_DEFAUT, "sources": [str(v) for v in doc.get("source", {}).values()]}
 
 
 def heure_utc(exercice: Exercice, heure: float) -> str:
