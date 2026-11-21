@@ -779,7 +779,10 @@ def _charger_monde(chemin: Path) -> Zone:
     chemins_remarquables = sorted(f"remarquables/{f.name}" for f in (dossier / "remarquables").glob("*.glb"))
     secondaires = {c: _fichier_monde(dossier, c) for c in (*chemins_tuiles, *chemins_banque, *chemins_remarquables)
                    if c.startswith(PREFIXES_SECONDAIRES) and ".." not in c.split("/")}
-    employes = [_fichier_monde(dossier, c) for c in ("obstacles.json", *grilles)]
+    # 0.29.0 : marée et plans d'eau du monde, lus par le serveur (environnement.maree_monde), dans l'empreinte (rejeu).
+    maree = sorted(f"maree/{f.name}" for f in (dossier / "maree").glob("*") if f.is_file())
+    employes = [_fichier_monde(dossier, c) for c in ("obstacles.json", *grilles, *maree,
+                                                     *(["plans_eau.json"] if (dossier / "plans_eau.json").is_file() else []))]
     plan = PlanMonde(lat0, lon0)
     decor = None
     ouvrages = ()

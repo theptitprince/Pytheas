@@ -194,7 +194,11 @@ scénarios enregistrés par l'instructeur, `<enregistrements>/scenarios/<nom>.to
                    visibilite_milles (J12a : visibilité météorologique, milles, bornes du protocole, défaut 10) ;
                    nuages, pluie (0.15.1 : météo visuelle, de 0 à 1, défauts 0,4 et 0 ; affichage seul, clés gardées
                    seulement quand elles sont écrites) ; maree_m (0.19.0 : hauteur de la marée fixe, m au-dessus du
-                   zéro hydrographique, de MAREE_MIN à MAREE_MAX ; absente : celle de la zone, [maree] hauteur_m)
+                   zéro hydrographique, de MAREE_MIN à MAREE_MAX ; absente : celle de la zone, [maree] hauteur_m) ;
+                   0.29.0, marée d'un monde (sans maree_m ; gardées seulement quand elles sont écrites) :
+                   maree_coefficient (20 à 120, VE = 95, ME = 45 ; défaut 95), maree_port (port de maree/ports.json
+                   du monde, défaut "Brest"), maree_pm_h (heure de la PM de ce port, en heures depuis le début de
+                   l'exercice, de -MAREE_PM_MAX_H à MAREE_PM_MAX_H ; défaut 0)
     [[navires]]    au moins un, exactement un navire joué (J1b) :
                    nom (identifiant unique dans l'exercice), modele (navire de la bibliothèque), joue (booléen),
                    lat, lon (degrés), cap_vrai_deg ([0, 360[), vitesse_noeuds (≥ 0 : route droite établie à cette
@@ -245,6 +249,7 @@ from pytheas.commun.protocole import (
     lire_instruments,
 )
 from pytheas.commun.soleil import lire_date
+from pytheas.commun.maree import COEFFICIENT_MAX, COEFFICIENT_MIN
 from pytheas.commun.types import VISIBILITE_DEFAUT
 
 FORMAT_NAVIRE = 1
@@ -263,6 +268,10 @@ FICHIER_OUVRAGES_SCENE = "decor3d/ouvrages_scene.json"
 SECTIONS_ELEMENTS = ("terres", "balises", "feux", "amers", "batiments", "ouvrages", "alignements")
 MAREE_MIN = -5.0             # m au-dessus du ZH (bornes larges : marée de vive-eau exceptionnelle comprise)
 MAREE_MAX = 20.0
+# 0.29.0 : réglages de la marée d'un monde ([environnement]) ; la marée revient toutes les 12 h 25 (§ 7.7.5) : une PM
+# à plus d'une journée du début n'apporte rien.
+CLES_MAREE_MONDE = ("maree_coefficient", "maree_port", "maree_pm_h")
+MAREE_PM_MAX_H = 24.0
 # J12 (0.22.0) : modèles de marée d'une zone ([maree] modele) : fixe (hauteur_m, comme avant), synthétique (zone
 # d'essai : z0_m + amplitude_m·cos(2π·t/periode_h − phase_deg)), harmonique (constantes des ports du paquet).
 MAREE_FIXE = "fixe"
@@ -1583,7 +1592,8 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
 
     environnement = v.table("[environnement]", donnees.get("environnement", {}))
     v.inconnues("[environnement]", environnement, tuple(_CLES_ENVIRONNEMENT) + ("visibilite_milles", "nuages", "pluie",
-                                                                                "maree_m", "rafales", "zones"))
+                                                                                "maree_m", "rafales", "zones",
+                                                                                *CLES_MAREE_MONDE))
     if "rafales" in environnement:             # J12 (0.22.0) : facteur de rafale (rafale de 3 s / vent de 10 min)
         environnement["rafales"] = v.nombre("[environnement] rafales", environnement["rafales"], RAFALES_MIN,
                                             RAFALES_MAX)
@@ -1609,6 +1619,14 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
             environnement[cle] = v.nombre(f"[environnement] {cle}", environnement[cle], 0.0, 1.0)
     if "maree_m" in environnement:             # 0.19.0 (J11) : marée fixe de l'exercice, gardée si elle est écrite
         environnement["maree_m"] = v.nombre("[environnement] maree_m", environnement["maree_m"], MAREE_MIN, MAREE_MAX)
+    if "maree_coefficient" in environnement:   # 0.29.0 : marée d'un monde (port vérifié avec ports.json du monde)
+        environnement["maree_coefficient"] = v.nombre("[environnement] maree_coefficient",
+                                                      environnement["maree_coefficient"], COEFFICIENT_MIN, COEFFICIENT_MAX)
+    if "maree_port" in environnement:
+        environnement["maree_port"] = v.chaine("[environnement] maree_port", environnement["maree_port"])
+    if "maree_pm_h" in environnement:
+        environnement["maree_pm_h"] = v.nombre("[environnement] maree_pm_h", environnement["maree_pm_h"],
+                                               -MAREE_PM_MAX_H, MAREE_PM_MAX_H)
     donnees["environnement"] = environnement
 
     if "navires" not in donnees:

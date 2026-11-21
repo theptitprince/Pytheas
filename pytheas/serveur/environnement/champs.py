@@ -40,6 +40,10 @@ position du navire, comme `EnvironnementUniforme`) :
    (approximation usuelle du coefficient de flottaison, Schneekluth & Bertram 1998) ; compté comme une baisse de la
    hauteur d'eau sous le navire (hauteurs de carène et profil de berge), sans changer les coefficients hydrodynamiques.
 
+7. **Marée d'un monde** (0.29.0, `maree_monde.MareeMonde`, zone livrée par le monde qui livre `maree/`, sans
+   `maree_m` au scénario) : hauteur au-dessus du ZH de la zone (`niveaux.zh` de monde.json) et courant de marée
+   (axes de la grille, aux trois points de la coque) : mer VE et ME, cours d'eau, plans d'eau, masques.
+
 Sans marée variable, sans atlas, sans zone, sans rafale et sans densité variable, le calcul est celui
 d'`EnvironnementUniforme` au bit près (mêmes opérations), le profil de berge en plus.
 """
@@ -55,6 +59,7 @@ from typing import Any
 
 import numpy as np
 
+from pytheas.commun import geo
 from pytheas.commun.aleas import creer_aleas
 from pytheas.commun.maree import (
     ChampAtlas, ConstantesPort, Predicteur, etales_principales, extremes, hauteurs_serie, lire_champ_atlas,
@@ -376,12 +381,14 @@ class EnvironnementZone(EnvironnementUniforme):
     berges: dict = field(default_factory=dict)      # nom → (x, y) du profil de berge
     rafales: dict = field(default_factory=dict)     # nom → Rafales
     coques: dict = field(default_factory=dict)      # nom → (d, C_b) : enfoncement en eau douce
+    monde: Any = None                      # 0.29.0 : marée d'un monde (maree_monde.MareeMonde), sinon None
     _cache: dict = field(default_factory=dict, repr=False)
 
     # --- Construction -------------------------------------------------------------------------------------------
     @classmethod
     def depuis_zone_j12(cls, zone, debut: datetime, graine: int, dt: float = 0.02,
-                        rafales_actives: bool = True) -> EnvironnementZone:
+                        rafales_actives: bool = True, reglages_maree: dict | None = None) -> EnvironnementZone:
+        from pytheas.serveur.environnement.maree_monde import maree_monde
         from pytheas.serveur.physique.contact import IndexObstacles, obstacles_zone
 
         debut_unix = debut.replace(tzinfo=debut.tzinfo or timezone.utc).timestamp()
@@ -413,7 +420,9 @@ class EnvironnementZone(EnvironnementUniforme):
         return cls(zone.plan, float(zone.masse_volumique_eau), zone, obstacles=IndexObstacles(obstacles_zone(zone)),
                    debut_unix=float(debut_unix), dt=float(dt), graine=int(graine), mode=mode, maree=maree,
                    synthetique=synthetique, atlas=atlas, rafales_actives=bool(rafales_actives),
-                   masses_volumiques=tuple(masses), zh_reference=float(zone.verticale.get("zh_ign69", 0.0)))
+                   masses_volumiques=tuple(masses), zh_reference=float(zone.verticale.get("zh_ign69", 0.0)),
+                   # 0.29.0 : marée livrée par le monde, sauf marée fixe du scénario (maree_m)
+                   monde=None if zone.maree_forcee or mode != "fixe" else maree_monde(zone, debut_unix, reglages_maree))
 
     def declarer_navire(self, nom: str, Lpp: float, B: float, longueur_hors_tout: float | None = None,
                         d: float | None = None, C_b: float | None = None) -> dict:
@@ -450,11 +459,13 @@ class EnvironnementZone(EnvironnementUniforme):
 
     @property
     def maree_variable(self) -> bool:
-        return self.maree is not None or self.synthetique is not None
+        return self.maree is not None or self.synthetique is not None or self.monde is not None
 
     def surelevation(self, numero_pas: int, n, e) -> np.ndarray | float:
         """Hauteur de la marée au-dessus du ZH de référence de la zone (m) aux points (n, e) au pas ; la marée fixe
         de la zone sans marée variable."""
+        if self.monde is not None:
+            return self.monde.niveau(self.instant(numero_pas), n, e) - self.monde.zh
         if self.maree is not None:
             return self.maree.niveau(self._au_pas(numero_pas)["niveaux"], n, e) - self.zh_reference
         if self.synthetique is not None:
@@ -474,6 +485,8 @@ class EnvironnementZone(EnvironnementUniforme):
         if centre is not None and self.maree is not None:
             maree = self.maree.niveau_point(self._au_pas(numero_pas)["niveaux"], centre[0], centre[1]) \
                 - self.zh_reference
+        elif centre is not None and self.monde is not None:
+            maree = float(self.surelevation(numero_pas, np.array([centre[0]]), np.array([centre[1]]))[0])
         else:
             maree = self.surelevation(numero_pas, n, e)
         if zone.bathymetrie is not None:
@@ -504,6 +517,11 @@ class EnvironnementZone(EnvironnementUniforme):
     def courant_maree(self, numero_pas: int, n, e) -> tuple[np.ndarray, np.ndarray]:
         """Courant de marée (Nord vrai, Est vrai), m/s, aux points ; zéros sans atlas."""
         n = np.asarray(n, dtype=float)
+        if self.monde is not None:              # axes de la grille → vrais : rotation de +γ au point
+            _, cn, ce = self.monde.evaluer(self.instant(numero_pas), n, e)
+            gamma = np.radians(geo.convergence(np.asarray(e, dtype=float), n))
+            c, s = np.cos(gamma), np.sin(gamma)
+            return cn * c - ce * s, ce * c + cn * s
         if self.atlas is None:
             return np.zeros(n.shape), np.zeros(n.shape)
         u, v = self.atlas.courant_poids(self._au_pas(numero_pas)["atlas"], n, np.asarray(e, dtype=float))
@@ -616,7 +634,7 @@ class EnvironnementZone(EnvironnementUniforme):
             locaux = self.reglages_locaux(reglages, n, e) if reglages.zones else None
             gamma = None
             # Courant : marée aux trois points + courant réglé (zones comprises).
-            if self.atlas is not None or reglages.courant_vitesse != 0.0 or locaux is not None:
+            if self.atlas is not None or reglages.courant_vitesse != 0.0 or locaux is not None or self.monde is not None:
                 gamma = convergence_navire(self.plan, n, e)
                 if locaux is None:
                     courant = vecteur_courant(reglages, gamma)
@@ -630,6 +648,13 @@ class EnvironnementZone(EnvironnementUniforme):
                     est, nord = self.atlas.courant_point(self._au_pas(numero_pas)["atlas"], n, e)
                     c, s = math.cos(gamma), math.sin(gamma)
                     courants = courants + np.array([nord * c + est * s, est * c - nord * s, 0.0])
+                if self.monde is not None:
+                    # 0.29.0 : courant de marée du monde, déjà dans les axes de la grille, aux trois points de la coque
+                    # (POINTS_COURANT : avant, milieu, arrière ; masques et plans d'eau vus point par point).
+                    x = 0.5 * self.dimensions.get(nom, (0.0, 0.0))[0] * np.array([1.0, 0.0, -1.0])
+                    _, cn, ce = self.monde.evaluer(self.instant(numero_pas), n + x * math.cos(psi),
+                                                   e + x * math.sin(psi))
+                    courants = courants + np.column_stack((cn, ce, np.zeros(3)))
                 champs["courant"] = courants
             # Vent moyen (zones comprises) et rafale du navire.
             if reglages.vent_vitesse != 0.0 or locaux is not None:
@@ -650,9 +675,11 @@ class EnvironnementZone(EnvironnementUniforme):
         return EnvironnementLocal(masse_volumique_eau=rho, **champs)
 
 
-def fournisseur_j12(zone, debut: datetime, graine: int, dt: float = 0.02, rafales_actives: bool = True):
-    """Fournisseur d'environnement d'un exercice à partir de la 0.22.0 (voir l'en-tête)."""
-    return EnvironnementZone.depuis_zone_j12(zone, debut, graine, dt, rafales_actives)
+def fournisseur_j12(zone, debut: datetime, graine: int, dt: float = 0.02, rafales_actives: bool = True,
+                    reglages_maree: dict | None = None):
+    """Fournisseur d'environnement d'un exercice à partir de la 0.22.0 (voir l'en-tête) ; 0.29.0 : `reglages_maree`,
+    clés maree_coefficient, maree_port et maree_pm_h de [environnement] (marée d'un monde, `maree_monde`)."""
+    return EnvironnementZone.depuis_zone_j12(zone, debut, graine, dt, rafales_actives, reglages_maree)
 
 
 def lire_json(chemin: Path) -> dict:

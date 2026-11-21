@@ -325,13 +325,15 @@ class ConvergenceZone:
 
 
 def fournisseur_environnement(zone: Zone, debut: datetime | None = None, graine: int = 0,
-                              environnement_j12: bool = False) -> FournisseurEnvironnement:
+                              environnement_j12: bool = False, reglages_maree: dict | None = None
+                              ) -> FournisseurEnvironnement:
     """Fournisseur d'environnement d'un exercice dans cette zone (picklable, voir l'en-tête du module) ; J12 (0.22.0) :
     marée, courants de marée, zones, rafales et berges (`environnement.champs.EnvironnementZone`), sinon celui des
-    versions antérieures (rejeu d'une session antérieure à la 0.22.0)."""
+    versions antérieures (rejeu d'une session antérieure à la 0.22.0). 0.29.0 : `reglages_maree`, clés de marée
+    d'un monde de [environnement] (`bibliotheque.CLES_MAREE_MONDE`)."""
     if environnement_j12:
         return fournisseur_j12(zone, debut if debut is not None else lire_date(DEBUT_DEFAUT), int(graine),
-                               PAS_NOMINAL)
+                               PAS_NOMINAL, reglages_maree=reglages_maree)
     return EnvironnementUniforme.depuis_zone(zone)
 
 
@@ -424,7 +426,7 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
     debut = lire_date(simulation.get("debut", DEBUT_DEFAUT)) if debut is None else debut
     monde = Monde(dt=PAS_NOMINAL,
                   environnement=fournisseur_environnement(zone_exercice, debut, int(simulation["graine"]),
-                                                          environnement_j12),
+                                                          environnement_j12, donnees["environnement"]),
                   reglages_environnement=reglages_scenario(donnees["environnement"], environnement_j12))
     if environnement_j12:                              # J12 : zones d'environnement du scénario, sans rampe
         monde.zones_environnement = tuple(zone_environnement(z) for z in donnees["environnement"].get("zones", []))
