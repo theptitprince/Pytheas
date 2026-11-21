@@ -83,11 +83,12 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 [s57]
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3SEINE.000 ; édition (§ 7.11.3).
 cellule = "SEINE"
-# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 4, jamais publiée (fonds de la Risle maritime, de la
-# Touques et de l'avant-port de Deauville au Litto3D, 21/11/2026 ; édition 3 : la Risle
+# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 5, jamais publiée (fonds de la Touques et de l'avant-port
+# de Deauville d'après la carte du SHOM, 21/11/2026 ; édition 4 : fonds de la Risle maritime, de la Touques et de
+# l'avant-port de Deauville au Litto3D, 21/11/2026 ; édition 3 : la Risle
 # maritime et la Touques en eau, 21/11/2026 ; édition 2 : la Seine en eau, 20/11/2026) ; la date fixée, deux passes de
 # l'exporteur donnent les mêmes octets.
-edition = 4
+edition = 5
 date = 2026-11-21
 
 [apercus]
@@ -115,13 +116,42 @@ seine = true
 #   way/53825029     : avant-port de Deauville (tidal=yes), ouvert sur la mer.
 # Écartés : Port-Deauville (voie 53825034), bassin Morny et bassin des Yachts (voies 200909078 et 200909079), bassins
 # fermés par une écluse ou une porte : des ports (§ 7.5.2, la base ignore les ports).
-# Fonds (base_fonds.fonds_rivieres ; mesuré le 21/11/2026) : le Litto3D du SHOM et de l'IGN ([sources].litto3d, MNT de
-# 5 m du levé lidar bathymétrique S201700400 de 2016-2018, la seule sonde ouverte de ces rivières après 1970 : les levés
-# du WFS LEVES_BATHY qui les touchent sont ce lidar et trois levés au plomb de 1834, 1868 et 1880), moins le niveau moyen
-# en IGN69 au point ; une maille sans Litto3D prend le fond connu le plus proche de la même rivière (ESTIME), jamais
-# celui de la mer ou de la Seine. Le Litto3D couvre la Risle gardée, la Touques et l'avant-port de Deauville.
+# Fonds (base_fonds.fonds_rivieres ; recette du maître, § 7.4.2 et § 7.6.4, consigne d'ETDEL du 21/11/2026, sans ouvrage
+# ni port, § 7.5.2) : sous l'eau et sur l'estran, le relevé de la carte du SHOM ([eau.carte] ci-dessous : tranches lues
+# aux teintes, sondes lues à l'œil, triangulées tranche par tranche avec une sonde témoin sur cinq, trait de côte à la
+# PM du coefficient 95) ; la mesure seulement là où la carte ne dit rien : le Litto3D du SHOM et de l'IGN
+# ([sources].litto3d, MNT de 5 m du levé lidar bathymétrique S201700400 de 2016-2018), moins le niveau moyen en IGN69
+# au point ; une maille sans carte ni Litto3D prend le fond connu le plus proche de la même rivière (ESTIME), jamais
+# celui de la mer ou de la Seine. La Risle n'a pas de carte au disque (collection d'ETDEL, sources/etdel/cartes_shom :
+# aucune dalle sur la Risle maritime en amont du pont de Normandie, du niveau 12 au niveau 17) : elle reste au Litto3D.
 rivieres = ["relation/4107890", "way/65354628", "way/53825029"]
 largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
+
+# Relevé de la carte des rivières (base_fonds.carte_tranches et fonds_carte) : carte marine raster du SHOM de la
+# collection d'ETDEL (MBTiles, « Updated on 2025-11-11 »), non ouverte, jamais diffusée (§ 7.4.2) ; niveau le plus fin
+# qui porte la rivière. Sondes # lu sur la carte le 21/11/2026 : [x, y] en m Lambert Manche (position du chiffre, à la
+# grille de 50 et 100 m tracée sur la carte recalée, à ±5 m), profondeur sous le ZH de la carte, négative pour une
+# hauteur découvrante (chiffre souligné) ; zh_carte : ZH du lieu par rapport au niveau moyen, −NM des RAM 2025 du site
+# (Trouville-Deauville : NM 5,15 m au-dessus du ZH). Sondes entre parenthèses (hors position) notées, non employées :
+# Touques (2,7) vers 602477 458140, (1,8) vers 602590 458185, (1,7) vers 602650 458200.
+[eau.carte."way/65354628"]   # la Touques, port d'échouage de Trouville et Deauville : toute en estran sur la carte
+mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
+niveau = 17
+zh_carte = -5.15
+sondes = [   # lu sur la carte
+    [602264, 458319, -0.6], [602311, 458261, -1.1], [602375, 458160, -1.6], [602422, 458142, -2.9],
+    [602450, 458085, -2.6], [602624, 458177, -3.5], [602697, 458167, -2.7], [602715, 458105, -4.6],
+    [602770, 458086, -2.8], [602806, 458017, -4.4], [602867, 458005, -2.1], [602890, 457928, -4.9],
+    [602963, 457900, -2.9], [603015, 457810, -3.9],
+]
+[eau.carte."way/53825029"]   # avant-port de Deauville, entre les jetées : en estran sur la carte
+mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
+niveau = 17
+zh_carte = -5.15
+sondes = [   # lu sur la carte
+    [602050, 458452, -4.2], [602015, 458396, -1.5], [602097, 458394, -3.2], [602111, 458490, -2.7],
+    [602150, 458486, -1.7],
+]
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
@@ -130,8 +160,9 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
 # qui s'arrête s'il en diffère (MNT validé par ETDEL le 15/11/2026, refait le 20/11/2026 : Seine en eau, transformateur
-# exact ; le 21/11/2026 : fonds des rivières au Litto3D, mer comblée depuis la seule mer).
-empreinte = "8827afe0493b840d69e1013ecd50de56da7cb83e7b2a6ce484d2488a6f70c0e8"
+# exact ; le 21/11/2026 : fonds des rivières au Litto3D, mer comblée depuis la seule mer, puis la Touques et
+# l'avant-port de Deauville d'après la carte du SHOM).
+empreinte = "c71fa5acb9d5208c7c7e8d75b373c506dd6d7ce045270ff4111e725f7d7b7d00"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -174,5 +205,7 @@ registre = [
     "osm_overpass_seine_axe",          # maree/PM95.f32 dans la Seine : axe d'interpolation entre les marégraphes
     "shom_litto3d_nhdf",               # [sources].litto3d : fonds des rivières de [eau] (base_fonds.py)
 ]
-# Sources hors du registre, non ouvertes ou seulement consultées : aucune.
-autres = []
+# Sources hors du registre, non ouvertes ou seulement consultées.
+autres = [
+    "SHOM, carte marine raster de la collection d'ETDEL (04-LeHavre-Caen, MBTiles du 11/11/2025), lue le 21/11/2026 : fonds de la Touques et de l'avant-port de Deauville ; non diffusée",
+]

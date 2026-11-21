@@ -28,7 +28,10 @@ si son centre y est. « Mer » ci-dessous : toute maille d'eau, fleuve compris.
 
 import argparse
 import csv
+import io
 import hashlib
+import math
+import sqlite3
 import time
 import tomllib
 
@@ -36,24 +39,31 @@ import matplotlib
 
 matplotlib.use("Agg")   # aucune fenêtre
 import matplotlib.pyplot as plt   # noqa: E402
+import matplotlib.tri   # noqa: E402
 import numpy as np   # noqa: E402
 import rasterio   # noqa: E402
 import rasterio.merge   # noqa: E402
+import rasterio.transform   # noqa: E402
 import rasterio.warp   # noqa: E402
 import rasterio.windows   # noqa: E402
 import shapely   # noqa: E402
 from matplotlib.colors import BoundaryNorm, LightSource, ListedColormap   # noqa: E402
+from PIL import Image   # noqa: E402
 
 from maree.evaluation import surface   # noqa: E402
 from outils.chemins import BUILD, CONFIG, MAITRES, SOURCES   # noqa: E402
-from outils.monde_s57 import gabarit   # noqa: E402
-from outils.monde_s57.fonds import Grille, combler, epaisseur, lire, profil   # noqa: E402
+from outils.monde_s57 import gabarit, releve_carte   # noqa: E402
+from outils.monde_s57.fonds import TEMOIN, Grille, combler, epaisseur, lire, profil   # noqa: E402
 from outils.monde_s57.maitre_essai import TOLERANCE_LIMITE, ok   # noqa: E402
 from outils.monde_socle import base_terre   # noqa: E402
 from pytheas.commun import geo   # noqa: E402
 
 BLOC = 400            # mailles (10 km) : relief moyenné par blocs, les dalles de 5 m lues sur le bloc et MARGE autour
 MARGE = 50.0          # m : ESTIME, deux mailles ; plus que le débord d'une maille tournée de la convergence (< 2°)
+CARTE_SOUS = 5           # pixels de la carte par côté de maille (5 m, le pas du MNT maître) ; tranche à la majorité
+CARTE_NIVEAU_MIN = 14    # niveau des dalles le plus grossier pris en secours (6 m par pixel au sol, sous la maille)
+MARCHE_CARTE = 0.01      # m : comme fonds.MARCHE, aucune maille à la valeur même d'une isobathe
+DEMI_TOUR = math.pi * 6378137.0   # m : demi-circonférence de la sphère des dalles (EPSG:3857), comme carte_mbtiles
 LISIERE_L3D = -1000.0  # m : sans-donnée du Litto3D (−99999) ; aucune valeur entre −1000 et −50 m dans les dalles lues
 LISIERE = -20.0       # m : RGE ALTI, valeurs mêlées au sans-donnée au bord de la donnée (jusqu'à −1000 m, mesuré)
 #                       retirées en dessous, puis le pixel du bord (fonds.sources, même règle, appliquée ici à 5 m)
@@ -77,7 +87,7 @@ PROFILS = {"falaise du pays de Caux, au Nord d'Antifer": ((49.695, 0.10), (49.69
 PATCHS = ("le_havre", "port_2000")   # MNT maîtres comparés au MNT de base (tâche monde_base_mnt)
 ISOBATHES = (0, 2, 5, 10, 20, 30)   # m sous le ZH du lieu (tâche monde_base_mnt)
 ORIGINES = ("RGE ALTI", "MNT de façade", "comblé terre", "comblé mer", "relevé à la PM95", "rabaissé à la PM95",
-            "rivière, Litto3D", "rivière comblée", "bief")
+            "rivière, Litto3D", "rivière comblée", "bief", "rivière, carte du SHOM")
 
 
 def sites_ram(fiche: dict, emprise, rattaches: bool) -> list[dict]:
@@ -185,31 +195,180 @@ def litto3d(fiche: dict, grille: Grille, masque: np.ndarray) -> np.ndarray:
     return np.where(masque, z, np.nan)
 
 
-def fonds_rivieres(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarray, nm) -> tuple[np.ndarray, np.ndarray]:
+def carte_tranches(c: dict, grille: Grille, masque: np.ndarray) -> np.ndarray:
+    """Tranche de la carte du SHOM (MBTiles de la collection d'ETDEL, c["mbtiles"] sous sources/, lu sans rien écrire) sur
+    chaque maille de 25 m du masque : 0 estran, 1 de 0 à 5 m, 2 de 5 à 10 m, 3 au-delà (blanc) ; −1 sans carte ou sans
+    teinte. La carte est prise au niveau c["niveau"] et, là où ses dalles manquent, aux niveaux au-dessous jusqu'à
+    CARTE_NIVEAU_MIN (secours) ; ramenée en Lambert Manche sur des pixels de 5 m calés sur les mailles (plus proche
+    voisin) ; chaque pixel prend la teinte de référence la plus proche à TOLERANCE près (releve_carte.TEINTES, celles
+    de la carte), sinon reste inconnu (texte, symbole, trait) ; la maille prend la tranche la plus fréquente de ses 25
+    pixels connus."""
+    rang = np.full(grille.forme, -1, "int8")
+    lignes, colonnes = np.nonzero(masque)
+    if not lignes.size:
+        return rang
+    fenetre = rasterio.windows.Window(colonnes.min(), lignes.min(), colonnes.max() - colonnes.min() + 1,
+                                      lignes.max() - lignes.min() + 1)
+    cible = rasterio.windows.transform(fenetre, grille.transformation) * rasterio.Affine.scale(1 / CARTE_SOUS)
+    forme = (fenetre.height * CARTE_SOUS, fenetre.width * CARTE_SOUS)
+    image, valide = np.zeros((3, *forme), "uint8"), np.zeros(forme, bool)
+    o, s, e, n = rasterio.warp.transform_bounds(gabarit.scr(), "EPSG:3857",
+                                                *rasterio.windows.bounds(fenetre, grille.transformation))
+    base = sqlite3.connect(f"file:{SOURCES / c['mbtiles']}?mode=ro", uri=True)
+    for niveau in range(c["niveau"], CARTE_NIVEAU_MIN - 1, -1):
+        pd = 2 * DEMI_TOUR / 2 ** niveau
+        i0, i1 = int((o + DEMI_TOUR) // pd), int((e + DEMI_TOUR) // pd)
+        j0, j1 = int((DEMI_TOUR - n) // pd), int((DEMI_TOUR - s) // pd)
+        mos = np.zeros((4, (j1 - j0 + 1) * 256, (i1 - i0 + 1) * 256), "uint8")
+        for i in range(i0, i1 + 1):
+            for j in range(j0, j1 + 1):   # MBTiles compte ses rangées depuis le Sud
+                d = base.execute("select tile_data from tiles where zoom_level=? and tile_column=? and tile_row=?",
+                                 (niveau, i, 2 ** niveau - 1 - j)).fetchone()
+                if d:
+                    ll, cc = slice((j - j0) * 256, (j - j0 + 1) * 256), slice((i - i0) * 256, (i - i0 + 1) * 256)
+                    mos[:3, ll, cc] = np.asarray(Image.open(io.BytesIO(d[0])).convert("RGB")).transpose(2, 0, 1)
+                    mos[3, ll, cc] = 255
+        sortie = np.zeros((4, *forme), "uint8")
+        rasterio.warp.reproject(mos, sortie, src_transform=rasterio.transform.from_origin(
+            i0 * pd - DEMI_TOUR, DEMI_TOUR - j0 * pd, pd / 256, pd / 256), src_crs="EPSG:3857", dst_transform=cible,
+            dst_crs=gabarit.scr(), resampling=rasterio.warp.Resampling.nearest)
+        neuf = ~valide & (sortie[3] == 255)
+        image[:, neuf], valide = sortie[:3, neuf], valide | neuf
+    ecart = np.abs(image[None].astype(int) - np.array(releve_carte.TEINTES)[:, :, None, None]).max(axis=1)
+    classe = np.where(valide & (ecart.min(axis=0) <= releve_carte.TOLERANCE), ecart.argmin(axis=0), -1)
+    par_maille = classe.reshape(fenetre.height, CARTE_SOUS, fenetre.width, CARTE_SOUS).transpose(0, 2, 1, 3).reshape(
+        fenetre.height, fenetre.width, -1)
+    comptes = np.stack([(par_maille == k).sum(axis=2) for k in range(4)])
+    rang[fenetre.toslices()] = np.where(comptes.sum(axis=0) > 0, comptes.argmax(axis=0), -1)
+    return np.where(masque, rang, -1).astype("int8")
+
+
+def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terre: np.ndarray, zh, pm95, cle: str,
+                lu: np.ndarray) -> np.ndarray:
+    """Fond (m sous le ZH du monde) des mailles `ici` d'une rivière d'après le relevé de sa carte, comme fonds.caler
+    (§ 7.6.4) : triangulation linéaire, tranche par tranche, entre les isobathes de la carte (limites des tranches des
+    mailles, à leur valeur), le bord de l'estran sur la terre (à la PM du coefficient 95) et les sondes lues sur la carte
+    (c["sondes"] : x, y en m Lambert Manche, profondeur sous le ZH de la carte, négative pour une hauteur découvrante),
+    ramenées au ZH du monde (sonde + ZH du monde − c["zh_carte"]), quatre sur cinq, la cinquième témoin ; chaque valeur
+    ramenée dans la tranche de sa maille. La teinte blanche d'une rivière dont la fiche donne c["blanc"] est l'étendue
+    draguée de la mention de la carte, à plat à sa cote (§ 7.6.4).
+    Rivière dont la carte ne porte aucune sonde (plan d'eau lu à la teinte seule) : la carte ne dit que la tranche ; le
+    fond mesuré (lu, Litto3D) y est ramené (§ 7.4.2 : la mesure donne le relief là où la carte ne dit rien, sans la
+    contredire) ; sans mesure, la borne profonde de la tranche (« plan d'eau sans lecture », ESTIME).
+    Deux écarts à fonds.caler, dus à la maille de 25 m (une rivière de trois à huit mailles) : le trait de côte n'entre
+    pas dans la triangulation (posé au bord des mailles, à une demi-maille de chaque centre, il portait tout le lit à la
+    PM du coefficient 95 : sondes témoins de la Touques à 6,2 m en médiane, 7,7 m au plus ; il reste à la PM95 par les
+    mailles de terre, relevées à elle) ; le recul (RECUL, deux fois le plus profond des neuf voisines, pensé pour le pas
+    de 5 m) n'est pas appliqué : il porterait le fond du chenal jusqu'aux berges."""
+    blanc = c.get("blanc")
+    dragues = ici & (rang == 3) if blanc is not None else np.zeros(grille.forme, bool)
+    rang = np.where(dragues, 1, rang)   # étendue draguée : dans la tranche de sa mention (0 à 5 m)
+    bas = np.stack([zh - pm95, np.zeros_like(zh), np.full_like(zh, 5.0), np.full_like(zh, 10.0)]) + MARCHE_CARTE
+    haut = np.array([0.0, 5.0, 10.0, np.inf]) - MARCHE_CARTE
+    k_ici = np.clip(rang, 0, 3)
+    borne_b = np.take_along_axis(bas, k_ici[None].astype(int), 0)[0]
+    borne_h = haut[k_ici]
+    fond = np.full(grille.forme, np.nan)
+    sondes = c.get("sondes", [])
+    if not sondes:
+        mesure = np.where(np.isfinite(lu), zh - lu, np.inf)   # sans mesure : la borne profonde de la tranche
+        fond[ici] = np.clip(mesure[ici], borne_b[ici], np.where(np.isfinite(borne_h), borne_h, borne_b + 1.0)[ici])
+        fond[dragues] = blanc
+        print(f"  {cle} : carte sans sonde, {ici.sum()} mailles teintes ({', '.join(f'{(ici & (rang == k)).sum()} en tranche {k}' for k in range(4))}), "
+              f"mesure ramenée dans la tranche de la carte ({(ici & np.isfinite(lu)).sum()} au Litto3D)")
+        return fond
+    X, Y = grille.X, grille.Y
+    points, valeurs, pour = [], [], []
+    for axe in (0, 1):   # limites entre mailles voisines : isobathes de la carte ou bord de l'estran sur la terre
+        a = (slice(None, -1), slice(None)) if axe == 0 else (slice(None), slice(None, -1))
+        b = (slice(1, None), slice(None)) if axe == 0 else (slice(None), slice(1, None))
+        mx, my = (X[a] + X[b]) / 2, (Y[a] + Y[b]) / 2
+        ra, rb = np.where(ici[a], rang[a], -1), np.where(ici[b], rang[b], -1)
+        iso = (ra >= 0) & (rb >= 0) & (ra != rb)
+        points.append(np.column_stack([mx[iso], my[iso]]))
+        valeurs.append(np.array([0.0, 5.0, 10.0])[np.minimum(ra, rb)[iso]])
+        pour.append(np.full(iso.sum(), -1))
+    sx, sy, sv = (np.array([s[k] for s in sondes], float) for k in range(3))
+    attendu = sv - c["zh_carte"] + surface("ZH", sx, sy)
+    garde = np.arange(len(sondes)) % TEMOIN != 0
+    points.append(np.column_stack([sx[garde], sy[garde]]))
+    valeurs.append(attendu[garde])
+    pour.append(np.full(garde.sum(), -1))
+    points, valeurs, pour = np.concatenate(points), np.concatenate(valeurs), np.concatenate(pour)
+    for k in range(4):
+        cible = ici & (rang == k)
+        if not cible.any():
+            continue
+        p = (pour == -1) | (pour == k)
+        _, u = np.unique(points[p].round(2), axis=0, return_index=True)
+        pk, vk = points[p][u], valeurs[p][u]
+        triangles = matplotlib.tri.Triangulation(*pk.T)
+        a_, b_, c_ = (pk[triangles.triangles[:, i]] for i in range(3))
+        triangles.set_mask(np.abs((b_ - a_)[:, 0] * (c_ - a_)[:, 1] - (c_ - a_)[:, 0] * (b_ - a_)[:, 1]) < 2e-6)
+        lim_b = bas[k][cible].min()
+        fond[cible] = matplotlib.tri.LinearTriInterpolator(triangles, np.clip(vk, lim_b, haut[k]))(
+            X[cible], Y[cible]).filled(np.nan)
+    fond = np.clip(combler(fond, ici), borne_b, borne_h)
+    fond[dragues] = blanc
+    # Contrôles (§ 7.6.4) : sondes témoins ; chaque sonde face au Litto3D de sa maille (une sonde n'est jamais corrigée
+    # par le lidar : au-delà d'un mètre, elle est relue sur la carte).
+    lc = np.clip(((grille.boite[3] - sy) // grille.pas).astype(int), 0, grille.forme[0] - 1)
+    cc = np.clip(((sx - grille.boite[0]) // grille.pas).astype(int), 0, grille.forme[1] - 1)
+    temoin = ~garde & ici[lc, cc]
+    if temoin.any():
+        e = fond[lc, cc][temoin] - attendu[temoin]
+        print(f"  {cle} : {temoin.sum()} sondes témoins dans la rivière, écart médian {np.median(np.abs(e)):.2f} m, au plus "
+              f"{np.abs(e).max():.2f} m")
+    mesure = np.isfinite(lu[lc, cc]) & ici[lc, cc]
+    if mesure.any():
+        e = zh[lc, cc] - lu[lc, cc] - attendu
+        loin = mesure & (np.abs(e) > 1.0)
+        print(f"  {cle} : {mesure.sum()} sondes dans la rivière face au Litto3D de leur maille, écart médian "
+              f"{np.median(e[mesure]):+.2f} m (carte − mesure, en profondeur) ; plus d'un mètre : "
+              + (", ".join(f"{sx[k]:.0f} {sy[k]:.0f} ({sv[k]:+.1f} : {e[k]:+.1f})" for k in np.flatnonzero(loin)) or "aucune"))
+    print(f"  {cle} : {ici.sum()} mailles à la carte ({', '.join(f'{(ici & (rang == k)).sum()} en tranche {k}' for k in range(4))}"
+          f"{f', dont {dragues.sum()} draguées à {blanc} m' if dragues.any() else ''}), {len(sondes)} sondes lues")
+    return fond
+
+
+def fonds_rivieres(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarray, nm, zh, pm95
+                   ) -> tuple[np.ndarray, np.ndarray]:
     """Fonds des rivières à marée et des biefs de la fiche ([eau], § 7.5.2), sur les mailles d'eau dont le centre est
-    dans leur surface gardée (base_terre.eau_de) ; code par maille (ORIGINES : 6, 7, 8 ; 0 ailleurs).
-    - Rivière : Litto3D ([sources].litto3d) moins le niveau moyen en IGN69 au point (niveau_moyen, comme le relief) ;
-      sans donnée, comblé depuis les seules mailles Litto3D de la même rivière (fonds.combler, ESTIME : le fond connu le
-      plus proche, prolongé), jamais depuis la mer ni le fleuve (une rivière comblée depuis la Seine y prenait ses
-      fonds de −8 m). Une rivière sans aucune maille Litto3D arrête l'outil : sa cote est à donner dans la fiche.
-    - Bief ([eau].biefs.<clé> : niveau_ign69, mouillage) : fond plat au niveau tenu moins le mouillage (ESTIME de profil :
-      le mouillage publié sur toute la largeur)."""
+    dans leur surface gardée (base_terre.eau_de) ; code par maille (ORIGINES : 6 à 9 ; 0 ailleurs). La recette du
+    maître (§ 7.4.2, § 7.6.4), sans ouvrage ni port (§ 7.5.2) :
+    - rivière qui a sa carte ([eau.carte].<clé>) : le fond du relevé de la carte (fonds_carte) sur les mailles qu'elle
+      teinte ;
+    - le reste (carte absente ou sans teinte) : la mesure, Litto3D ([sources].litto3d) moins le niveau moyen en IGN69 au
+      point (niveau_moyen, comme le relief) ; sans mesure, le fond connu le plus proche de la même rivière
+      (fonds.combler, ESTIME), jamais celui de la mer ni du fleuve ;
+    - bief ([eau].biefs.<clé> : niveau_ign69, mouillage) : fond plat au niveau tenu moins le mouillage."""
     eau, code = fiche.get("eau", {}), np.zeros(grille.forme, "uint8")
     if not (eau.get("rivieres") or eau.get("biefs")):
         return z, code
     surfaces = base_terre.eau_de(fiche, shapely.box(*grille.boite))
+    cartes = eau.get("carte", {})
     for cle in [c for c in eau.get("rivieres", []) if c in surfaces]:
         m = grille.trame([surfaces[cle]]) & ~terre
         if not m.any():
             continue
         lu = litto3d(fiche, grille, m) - nm
-        connu = m & np.isfinite(lu)
-        ok(connu.any(), f"{cle} : {connu.sum()} mailles sur {m.sum()} au Litto3D")
-        z = combler(np.where(connu, lu, np.where(m, np.nan, z)).astype("float32"), m)
-        code[m] = np.where(connu[m], 6, 7)
-        print(f"  {cle} : {m.sum()} mailles, {connu.sum()} au Litto3D ({np.nanmin(lu[connu]):+.2f} à "
-              f"{np.nanmax(lu[connu]):+.2f} m NM, médiane {np.nanmedian(lu[connu]):+.2f}), {(m & ~connu).sum()} comblées "
-              "depuis elles (ESTIME)")
+        carte = np.zeros(grille.forme, bool)
+        if cle in cartes:
+            rang = carte_tranches(cartes[cle], grille, m)
+            carte = m & (rang >= 0)
+            if carte.any():
+                z = np.where(carte, zh - fonds_carte(cartes[cle], grille, carte, rang, terre, zh, pm95, cle, lu),
+                             z).astype("float32")
+                code[carte] = 9
+        reste = m & ~carte
+        connu = reste & np.isfinite(lu)
+        ok(carte.any() or connu.any(), f"{cle} : {carte.sum()} mailles à la carte, {connu.sum()} au Litto3D sur {m.sum()}")
+        z = combler(np.where(connu, lu, np.where(reste, np.nan, z)).astype("float32"), m)
+        code[reste] = np.where(connu[reste], 6, 7)
+        mesure = lu[connu]
+        print(f"  {cle} : {m.sum()} mailles, {carte.sum()} à la carte, {connu.sum()} au Litto3D"
+              + (f" ({mesure.min():+.2f} à {mesure.max():+.2f} m NM, médiane {np.median(mesure):+.2f})" if mesure.size else "")
+              + f", {(reste & ~connu).sum()} comblées depuis la même rivière (ESTIME)")
     for cle, b in eau.get("biefs", {}).items():
         m = grille.trame([surfaces[cle]]) & ~terre if cle in surfaces else np.zeros(grille.forme, bool)
         if m.any():
@@ -217,7 +376,7 @@ def fonds_rivieres(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarray
             z = np.where(m, fond, z).astype("float32")
             code[m] = 8
             print(f"  {cle} (bief) : {m.sum()} mailles, fond {fond[m].min():+.2f} à {fond[m].max():+.2f} m NM "
-                  f"(niveau {b['niveau_ign69']:.2f} m IGN69, mouillage {b['mouillage']:.1f} m ; ESTIME de profil)")
+                  f"(niveau {b['niveau_ign69']:.2f} m IGN69, mouillage {b['mouillage']:.1f} m)")
     return z.astype("float32"), code
 
 
@@ -334,7 +493,7 @@ def apercus(dossier, fiche: dict, grille: Grille, emprise, chemin, z, origine, t
         plt.close(figure)
 
     figure, axe = plt.subplots(figsize=(13, 11))
-    couleurs = ListedColormap(["tan", "skyblue", "red", "magenta", "yellowgreen", "navy", "teal", "orange", "purple"])
+    couleurs = ListedColormap(["tan", "skyblue", "red", "magenta", "yellowgreen", "navy", "teal", "orange", "purple", "gold"])
     image = axe.imshow(origine, extent=etendue, cmap=couleurs, vmin=-0.5, vmax=len(ORIGINES) - 0.5,
                        interpolation="nearest")
     figure.colorbar(image, ax=axe, shrink=0.5, ticks=range(len(ORIGINES))).ax.set_yticklabels(ORIGINES)
@@ -422,7 +581,7 @@ def main() -> None:
                             dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
                             resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
     z = np.where(terre, relief(fiche, grille) - nm if terre.any() else np.nan, mer).astype("float32")
-    z, riviere = fonds_rivieres(fiche, grille, z, terre, nm if terre.any() else None)
+    z, riviere = fonds_rivieres(fiche, grille, z, terre, nm if terre.any() else None, zh, pm95)
     vide = terre & np.isnan(z), (~terre & np.isnan(z)) | (riviere == 7)   # rivière comblée : comptée comme comblée
     # Mer comblée depuis la seule mer : les rivières (fonds_rivieres, déjà pleines) ne sont ni comblées ni sources.
     z = combler(combler(z, terre), ~terre & (riviere == 0)).astype("float32")
