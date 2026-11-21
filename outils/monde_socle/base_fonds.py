@@ -195,6 +195,18 @@ def litto3d(fiche: dict, grille: Grille, masque: np.ndarray) -> np.ndarray:
     return np.where(masque, z, np.nan)
 
 
+def combler_local(z: np.ndarray, milieu: np.ndarray) -> np.ndarray:
+    """fonds.combler sur le seul rectangle des mailles du milieu (et deux mailles autour) : ses sources sont toutes dans
+    le milieu, donc dans le rectangle ; sur toute la grille de la fenêtre, huit rivières prenaient 25 minutes."""
+    lignes, colonnes = np.nonzero(milieu)
+    if not lignes.size:
+        return z
+    r = (slice(max(lignes.min() - 2, 0), lignes.max() + 3), slice(max(colonnes.min() - 2, 0), colonnes.max() + 3))
+    sortie = z.copy()
+    sortie[r] = combler(z[r], milieu[r])
+    return sortie
+
+
 def carte_tranches(c: dict, grille: Grille, masque: np.ndarray) -> np.ndarray:
     """Tranche de la carte du SHOM (MBTiles de la collection d'ETDEL, c["mbtiles"] sous sources/, lu sans rien écrire) sur
     chaque maille de 25 m du masque : 0 estran, 1 de 0 à 5 m, 2 de 5 à 10 m, 3 au-delà (blanc) ; −1 sans carte ou sans
@@ -250,8 +262,8 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
     mailles, à leur valeur), le bord de l'estran sur la terre (à la PM du coefficient 95) et les sondes lues sur la carte
     (c["sondes"] : x, y en m Lambert Manche, profondeur sous le ZH de la carte, négative pour une hauteur découvrante),
     ramenées au ZH du monde (sonde + ZH du monde − c["zh_carte"]), quatre sur cinq, la cinquième témoin ; chaque valeur
-    ramenée dans la tranche de sa maille. La teinte blanche d'une rivière dont la fiche donne c["blanc"] est l'étendue
-    draguée de la mention de la carte, à plat à sa cote (§ 7.6.4).
+    ramenée dans la tranche de sa maille. Une rivière dont la fiche donne c["blanc"] (mention sans tirets de la carte)
+    est, hors de l'estran, une étendue draguée à plat à cette cote (§ 7.6.4).
     Rivière dont la carte ne porte aucune sonde (plan d'eau lu à la teinte seule) : la carte ne dit que la tranche ; le
     fond mesuré (lu, Litto3D) y est ramené (§ 7.4.2 : la mesure donne le relief là où la carte ne dit rien, sans la
     contredire) ; sans mesure, la borne profonde de la tranche (« plan d'eau sans lecture », ESTIME).
@@ -261,7 +273,9 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
     mailles de terre, relevées à elle) ; le recul (RECUL, deux fois le plus profond des neuf voisines, pensé pour le pas
     de 5 m) n'est pas appliqué : il porterait le fond du chenal jusqu'aux berges."""
     blanc = c.get("blanc")
-    dragues = ici & (rang == 3) if blanc is not None else np.zeros(grille.forme, bool)
+    # Mention sans tirets d'un plan d'eau (« Avant-port 3,2 m ») : elle vaut pour tout le plan d'eau hors de l'estran
+    # (§ 7.4.2) ; à 25 m, la teinte blanche du chenal (40 m de large) ne l'emporte dans aucune maille.
+    dragues = ici & (rang >= 1) if blanc is not None else np.zeros(grille.forme, bool)
     rang = np.where(dragues, 1, rang)   # étendue draguée : dans la tranche de sa mention (0 à 5 m)
     bas = np.stack([zh - pm95, np.zeros_like(zh), np.full_like(zh, 5.0), np.full_like(zh, 10.0)]) + MARCHE_CARTE
     haut = np.array([0.0, 5.0, 10.0, np.inf]) - MARCHE_CARTE
@@ -308,7 +322,7 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
         lim_b = bas[k][cible].min()
         fond[cible] = matplotlib.tri.LinearTriInterpolator(triangles, np.clip(vk, lim_b, haut[k]))(
             X[cible], Y[cible]).filled(np.nan)
-    fond = np.clip(combler(fond, ici), borne_b, borne_h)
+    fond = np.clip(combler_local(fond, ici), borne_b, borne_h)
     fond[dragues] = blanc
     # Contrôles (§ 7.6.4) : sondes témoins ; chaque sonde face au Litto3D de sa maille (une sonde n'est jamais corrigée
     # par le lidar : au-delà d'un mètre, elle est relue sur la carte).
@@ -363,7 +377,7 @@ def fonds_rivieres(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarray
         reste = m & ~carte
         connu = reste & np.isfinite(lu)
         ok(carte.any() or connu.any(), f"{cle} : {carte.sum()} mailles à la carte, {connu.sum()} au Litto3D sur {m.sum()}")
-        z = combler(np.where(connu, lu, np.where(reste, np.nan, z)).astype("float32"), m)
+        z = combler_local(np.where(connu, lu, np.where(reste, np.nan, z)).astype("float32"), m)
         code[reste] = np.where(connu[reste], 6, 7)
         mesure = lu[connu]
         print(f"  {cle} : {m.sum()} mailles, {carte.sum()} à la carte, {connu.sum()} au Litto3D"

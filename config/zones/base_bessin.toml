@@ -156,3 +156,19 @@ large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTI
 # SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
 # en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen.
 ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources], comme pour base_fecamp ; relevé le 21/11/2026, à
+# l'entrée de la fenêtre au monde (tâche monde_base_255_175) ; ni [niveaux], ni [habillage], ni [navigation].
+registre = [
+    "osm_geofabrik_basse_normandie",   # [sources].osm : trait de côte (SORIND « OSM … »)
+    "ign_rge_alti_baie_de_seine",      # [sources].relief : relief à terre du MNT de base (base_fonds.py)
+    "ign_rge_alti_base",               # [sources].relief : relief à terre du MNT de base, dalles de l'extension
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds en mer, rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "shom_ram",                        # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
+    "copernicus_maree",                # maree/PM95.f32 : PM du coefficient 95 du lieu, terre relevée et eau rabaissée à elle (base_fonds.py)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : aucune.
+autres = []

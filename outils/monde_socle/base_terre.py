@@ -234,15 +234,30 @@ def au_dehors(sommets: np.ndarray, emprise) -> np.ndarray:
     de la coupe du fleuve par la limite y va au plus proche des quatre points de grille qui l'entourent hors de la
     fenêtre (au plus 1,4 cm, sous TOLERANCE_LIMITE) : arrondi au plus près, le côté de la fenêtre s'enfonçait de
     quelques millimètres dans la terre, et la maille de 25 m dont le centre y tombait (0°30' E, 49,651° N) passait à
-    l'eau."""
+    l'eau. Exception : un point dehors à deux unités de coordonnée S-57 (1e-7°, § 7.3.5) ou plus de la fenêtre en
+    latitude ou en longitude (sommet de coupe au milieu d'un côté parallèle, où la corde est déjà au-dessus de l'arc :
+    canal de Caen à 49°15' N, base_caen, refusé par l'exporteur sur M_COVR) : le point de grille le plus proche, au plus
+    à 7 mm, la terre n'y laissant au bord qu'un filet d'eau plus mince que la tolérance de position."""
     pas, sortie = squelette.PRECISION, sommets.copy()
+    lat, lon = geo.monde_vers_geo(*np.array(emprise.exterior.coords).T)
+    bornes = (round(lat.min(), 7), round(lat.max(), 7), round(lon.min(), 7), round(lon.max(), 7))
+
+    def ecart(c) -> int:   # unités de 1e-7° hors de la fenêtre, après arrondi S-57
+        la, lo = (float(v[0]) for v in geo.monde_vers_geo(np.array([c[0]]), np.array([c[1]])))
+        la, lo = round(la * 1e7), round(lo * 1e7)
+        s, n, o, e = (round(v * 1e7) for v in bornes)
+        return max(s - la, la - n, o - lo, lo - e, 0)
+
     for k, (x, y) in enumerate(sommets):
         if abs(x / pas - round(x / pas)) < 1e-6 and abs(y / pas - round(y / pas)) < 1e-6:
             sortie[k] = (round(x / pas) * pas, round(y / pas) * pas)
             continue
         coins = [(np.floor(x / pas + a) * pas, np.floor(y / pas + b) * pas) for a in (0, 1) for b in (0, 1)]
         dehors = [c for c in coins if not emprise.contains(shapely.Point(c))]
-        sortie[k] = min(dehors or coins, key=lambda c: (c[0] - x) ** 2 + (c[1] - y) ** 2)
+        choix = min(dehors or coins, key=lambda c: (c[0] - x) ** 2 + (c[1] - y) ** 2)
+        if ecart(choix) >= 2:
+            choix = min(coins, key=lambda c: (c[0] - x) ** 2 + (c[1] - y) ** 2)
+        sortie[k] = choix
     return sortie
 
 

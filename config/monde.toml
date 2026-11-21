@@ -10,8 +10,9 @@ monde = "manche"
 [maitres]
 # Rang d'ancienneté : ne se réattribue jamais (ordre de « rien ne se crée deux fois », préfixe des FIDN). Les trois
 # fenêtres de la base de la tuile 9/256/174 entrent le 20/11/2026, dans l'ordre de leur production (cellules XX3FECAM,
-# XX3DIEPP, XX3SAVAL) ; les deux de la tuile 9/256/175 le 21/11/2026 (XX3PAUGE, XX3RISLE) ; Antifer et les fenêtres
-# suivantes prendront les rangs suivants à leur entrée.
+# XX3DIEPP, XX3SAVAL) ; les deux de la tuile 9/256/175 le 21/11/2026 (XX3PAUGE, XX3RISLE) ; les deux de la tuile
+# 9/255/175 le 21/11/2026 : base_bessin (XX3BESIN, pilote du 15/11/2026, la plus ancienne) puis base_caen (XX3PCAEN) ;
+# Antifer et les fenêtres suivantes prendront les rangs suivants à leur entrée.
 base = 1
 le_havre = 2
 port_2000 = 3
@@ -21,6 +22,8 @@ base_dieppe = 6
 base_seine_aval = 7
 base_auge = 8
 base_risle = 9
+base_bessin = 10
+base_caen = 11
 
 [[zones]]
 nom = "embouchure_seine"
@@ -36,8 +39,11 @@ maitres = ["le_havre", "port_2000", "seine_estuaire"]   # ordre de priorité (le
 # en eau avec sa marée). Le reste de la tuile 9/256/175, tout à terre (21/11/2026) : base_auge (0° à 0°30' E, de la
 # borne Sud de la tuile à 49°15' N) et base_risle (0°30' E à la borne Est de la tuile, sous base_seine_aval). Chacune a
 # son rang dans [maitres] et sa cellule dans ecdis/ENC_ROOT (paquet --monde), sauf base_auge et base_risle, sans [s57]
-# tant que monde_s57/derives.py s'arrête sur une fenêtre sans eau.
-base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "base_risle"]
+# tant que monde_s57/derives.py s'arrête sur une fenêtre sans eau. La tuile 9/255/175 (21/11/2026) : base (Ouistreham,
+# l'Orne, Cabourg et la Dives, de 0°24' O à 0°), base_bessin (Courseulles et Arromanches, à l'ouest de 0°24' O) et
+# base_caen (au sud de 49°15' N : Caen, l'Orne maritime et le canal de Caen à la mer, en eau), chacune avec sa cellule
+# (XX3BESIN, XX3PCAEN).
+base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "base_risle", "base_bessin", "base_caen"]
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -123,16 +129,21 @@ tuiles_13 = [
 #   tuile 9/256/175 (21/11/2026) : sa seule tuile de 11 côtière, 1024/700 (Villers-sur-Mer à Trouville, la côte et
 #       l'eau de la tuile y sont toutes, mesuré sur le maître de base), est déjà dans la liste ; les quatorze autres sont
 #       dans les terres et restent au 9 (aucune ajoutée)
+#   tuile 9/255/175 (21/11/2026) : les quatre tuiles de 11 de la côte, d'Arromanches à Cabourg (y700: 1020-1023), et
+#       1022/701, qui porte l'Orne maritime et le canal de Caen à la mer jusqu'à Caen (1,8 km² d'eau : au niveau 9, la
+#       majorité de 200 m les effacerait) ; les onze autres, toutes à terre (mesuré sur les maîtres base, base_bessin et
+#       base_caen), restent au 9 (5) : y700: 1020-1023 ; y701: 1022
 tuiles_11 = [
     [1024, 696], [1025, 696], [1026, 696], [1027, 696],
     [1024, 697], [1025, 697], [1026, 697], [1027, 697],
     [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
     [1023, 699], [1024, 699], [1025, 699], [1026, 699], [1027, 699],
-    [1024, 700], [1025, 700],
+    [1020, 700], [1021, 700], [1022, 700], [1023, 700], [1024, 700], [1025, 700],
+    [1022, 701],
 ]
 
-# Niveau 9 : tuiles porteuses des tuiles de 11 (inchangé par les ajouts) (3) : y174: 255-256 ; y175: 256
+# Niveau 9 : tuiles porteuses des tuiles de 11 (4) : y174: 255-256 ; y175: 255-256 (9/255/175 le 21/11/2026)
 tuiles_9 = [
     [255, 174], [256, 174],
-    [256, 175],
+    [255, 175], [256, 175],
 ]

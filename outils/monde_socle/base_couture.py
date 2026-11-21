@@ -30,6 +30,7 @@ import shapely
 from outils.chemins import CONFIG, MAITRES
 from outils.monde_s57.derives import TOLERANCE_POSITION, bandes, lire, sortie_derives
 from outils.monde_s57.maitre_essai import TOLERANCE_LIMITE, ok
+from outils.monde_socle import base_terre
 from outils.monde_socle.base_terre import MARGE_RECTANGLE
 
 SEUIL_COTE = 0.015    # m : ESTIME, chaque maître pose le même point d'OSM sur sa grille (squelette.PRECISION, 0,01 m) : un
@@ -118,15 +119,21 @@ def mnt(bord, zones: dict, limites: dict) -> None:
     for f in fichiers:
         f.close()
     ecart = zb_ - za_
-    for nom, m in (("mer", ~terre & pres), ("terre", terre & pres)):
+    # Rivières à marée et biefs des fiches ([eau].rivieres, [eau].biefs) : leurs fonds (Litto3D, carte, bief) sont ramenés
+    # au niveau moyen interpolé par fenêtre entre des sites des RAM différents, comme la terre : comparés à part, sans seuil.
+    rivieres = [g for z, f in zones.items() for k, g in base_terre.eau_de(f, shapely.box(*boite)).items()
+                if k in f.get("eau", {}).get("rivieres", []) or k in f.get("eau", {}).get("biefs", {})]
+    riviere = rasterio.features.rasterize(rivieres, za_.shape, transform=transformation).astype(bool) if rivieres         else np.zeros(za_.shape, bool)
+    terre &= ~riviere
+    for nom, m in (("mer", ~terre & ~riviere & pres), ("rivières et biefs", riviere & pres), ("terre", terre & pres)):
         e = np.abs(ecart[m])
         print(f"  MNT {zb} − {za}, {nom} (terre : celle des deux maîtres) : {m.sum()} mailles, |écart| médiane "
               + (f"{np.median(e):.4f} m, maximum {e.max():.4f} m ; mailles à plus de 1 mm : {(e > 1e-3).sum()}"
                  if m.any() else "—"))
     pente = np.maximum(*(np.hypot(*np.gradient(z.astype("float64"), fa.res[0])) for z in (za_, zb_)))
     pente = np.lib.stride_tricks.sliding_window_view(np.pad(pente, 1, mode="edge"), (3, 3)).max(axis=(2, 3))
-    admis = (SEUIL_MER + 2 * DEPLACEMENT_MER * pente)[~terre & pres]
-    e = np.abs(ecart[~terre & pres])
+    admis = (SEUIL_MER + 2 * DEPLACEMENT_MER * pente)[~terre & ~riviere & pres]
+    e = np.abs(ecart[~terre & ~riviere & pres])
     ok(not e.size or (e <= admis).all(),
        f"MNT en mer : écart maille à maille au plus {SEUIL_MER:g} m + 2 × {DEPLACEMENT_MER:.1f} m × la pente voisine"
        + (f" (au plus {(e / admis).max():.0%} de l'admis)" if e.size else ""))

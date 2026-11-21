@@ -1,0 +1,184 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/255/175 : plaine de Caen (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_255_175)
+# Base « basique » du reste de la tuile 9/255/175 au sud de la baie de Seine (config/zones/base.toml) et de Barfleur et
+# Bessin (config/zones/base_bessin.toml), générée automatiquement depuis les sources, comme base_auge : lot = tuile de 9
+# (choix C2 du plan monde_base_par_lot_plan), là où base et base_bessin existent elles restent, la fenêtre ne fait que
+# le reste. Trait de côte OSM tel quel, aucun ouvrage. Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces
+# maree/ZH.f32 et maree/PM95.f32.
+# Contient : Caen, l'Orne maritime de Caen à Bénouville, le canal de Caen à la mer jusqu'à 49°15' N, la Dives en amont
+# de Cabourg (à terre, sous la maille), le Bessin intérieur (Bayeux) ; au nord, base_bessin et base ; à l'est, base_auge.
+
+[zone]
+code = "BCAE"   # identifiants BCAE-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, plaine de Caen"
+
+[fenetre]
+# Borne Ouest de la tuile 9/255/175 (0,703125° O) à sa borne Est (0°), de sa borne Sud à 49°15' N (au nord, base_bessin
+# et base) ; degrés décimaux WGS84, bornes de la tuile par outils/monde_3d/pyramide.bornes(9, 255, 175). Lue par
+# outils/monde_socle/base_terre.py et base_fonds.py. Bord Sud : celui de base_auge (borne de la tuile portée sur la
+# grille des coordonnées S-57 de 1e-7°, § 7.3.5, arrondie vers le Sud).
+ouest = -0.703125
+sud = 48.9224992
+est = 0.0
+nord = 49.25
+# Aucun trait de côte à moins de squelette.VOISINAGE (1,5 km) du contour ni dans le rectangle (OSM natural=coastline des
+# extraits du 02/11/2026 ; la côte la plus proche, à Ouistreham, est à 3,3 km au nord, dans base) : la fenêtre est la
+# terre moins l'eau de [eau].
+toute_terre = true
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 171 m au plus près) : tuiles i = 545 à 597, j = 408 à 445 ; coins
+# 48,92105° N 0,71929° O au Sud-Ouest, 49,25651° N 0,01310° E au Nord-Est.
+x_min = 545000
+x_max = 598000
+y_min = 408000
+y_max = 446000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,5 mm) : sommets
+# communs avec base_bessin et base sur le bord Nord (le coin Nord-Ouest posé sur le côté Sud de base_bessin, jonction en
+# T) et avec base_auge sur le bord Est. Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [545877.60, 444589.26], [546105.09, 444591.17], [546711.72, 444596.32], [547318.35, 444601.54],
+    [547924.98, 444606.83], [548531.61, 444612.18], [549138.24, 444617.60], [549744.86, 444623.09],
+    [550351.49, 444628.65], [550958.12, 444634.27], [551564.75, 444639.96], [552171.37, 444645.72],
+    [552778.00, 444651.55], [553384.62, 444657.44], [553991.25, 444663.40], [554597.87, 444669.43],
+    [555204.49, 444675.52], [555811.11, 444681.68], [556417.73, 444687.91], [557024.35, 444694.21],
+    [557630.97, 444700.57], [558237.59, 444707.00], [558844.21, 444713.50], [559450.83, 444720.07],
+    [560057.45, 444726.70], [560664.06, 444733.40], [561270.68, 444740.17], [561877.29, 444747.01],
+    [562483.90, 444753.91], [563090.52, 444760.88], [563697.13, 444767.92], [564303.74, 444775.02],
+    [564910.35, 444782.19], [565516.96, 444789.43], [566123.57, 444796.74], [566730.18, 444804.12],
+    [567336.79, 444811.56], [567943.39, 444819.07], [568550.00, 444826.64], [569156.60, 444834.29],
+    [569763.21, 444842.00], [570369.81, 444849.77], [570976.41, 444857.62], [571583.02, 444865.53],
+    [572189.62, 444873.51], [572796.22, 444881.56], [573402.81, 444889.68], [574009.41, 444897.86],
+    [574616.01, 444906.11], [575222.61, 444914.42], [575829.20, 444922.81], [576435.79, 444931.26],
+    [577042.39, 444939.78], [577648.98, 444948.37], [578255.57, 444957.02], [578862.16, 444965.74],
+    [579468.75, 444974.53], [580075.34, 444983.38], [580681.93, 444992.31], [581288.51, 445001.30],
+    [581895.10, 445010.36], [582501.68, 445019.48], [583108.27, 445028.67], [583714.85, 445037.93],
+    [584321.43, 445047.26], [584928.01, 445056.65], [585534.59, 445066.12], [586141.17, 445075.65],
+    [586747.75, 445085.24], [587354.32, 445094.91], [587960.90, 445104.64], [588567.47, 445114.44],
+    [589174.04, 445124.30], [589780.62, 445134.23], [590387.19, 445144.23], [590993.76, 445154.30],
+    [591600.32, 445164.44], [592206.89, 445174.64], [592813.46, 445184.91], [593420.02, 445195.25],
+    [594026.59, 445205.65], [594633.15, 445216.12], [595239.71, 445226.66], [595846.27, 445237.27],
+    [596452.83, 445247.94], [597059.39, 445258.68], [597706.24, 408844.76], [597095.64, 408833.94],
+    [596485.04, 408823.20], [595874.44, 408812.52], [595263.83, 408801.91], [594653.23, 408791.37],
+    [594042.62, 408780.90], [593432.01, 408770.49], [592821.40, 408760.15], [592210.79, 408749.88],
+    [591600.18, 408739.68], [590989.57, 408729.54], [590378.96, 408719.48], [589768.34, 408709.48],
+    [589157.73, 408699.55], [588547.11, 408689.68], [587936.49, 408679.89], [587325.88, 408670.16],
+    [586715.26, 408660.50], [586104.64, 408650.90], [585494.01, 408641.38], [584883.39, 408631.92],
+    [584272.77, 408622.53], [583662.14, 408613.21], [583051.52, 408603.96], [582440.89, 408594.77],
+    [581830.26, 408585.65], [581219.63, 408576.60], [580609.00, 408567.62], [579998.37, 408558.71],
+    [579387.74, 408549.86], [578777.11, 408541.08], [578166.47, 408532.37], [577555.84, 408523.73],
+    [576945.20, 408515.15], [576334.56, 408506.64], [575723.93, 408498.20], [575113.29, 408489.83],
+    [574502.65, 408481.53], [573892.01, 408473.29], [573281.37, 408465.12], [572670.72, 408457.02],
+    [572060.08, 408448.98], [571449.44, 408441.02], [570838.79, 408433.12], [570228.15, 408425.29],
+    [569617.50, 408417.53], [569006.85, 408409.83], [568396.20, 408402.21], [567785.55, 408394.65],
+    [567174.90, 408387.16], [566564.25, 408379.73], [565953.60, 408372.38], [565342.95, 408365.09],
+    [564732.29, 408357.87], [564121.64, 408350.72], [563510.98, 408343.63], [562900.33, 408336.62],
+    [562289.67, 408329.67], [561679.01, 408322.79], [561068.36, 408315.97], [560457.70, 408309.23],
+    [559847.04, 408302.55], [559236.38, 408295.94], [558625.72, 408289.40], [558015.06, 408282.93],
+    [557404.39, 408276.52], [556793.73, 408270.18], [556183.07, 408263.91], [555572.40, 408257.71],
+    [554961.74, 408251.57], [554351.07, 408245.50], [553740.40, 408239.50], [553129.74, 408233.57],
+    [552519.07, 408227.71], [551908.40, 408221.91], [551297.73, 408216.18], [550687.06, 408210.52],
+    [550076.39, 408204.93], [549465.72, 408199.40], [548855.05, 408193.95], [548244.37, 408188.56],
+    [547633.70, 408183.23], [547023.03, 408177.98], [546412.35, 408172.79], [546183.35, 408170.87],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3PCAEN.000 ; édition (§ 7.11.3).
+cellule = "PCAEN"
+# Édition 1, jamais publiée ; date (EDTN, UADT et ISDT) : celle de la première cellule (21/11/2026).
+edition = 1
+date = 2026-11-21
+
+[eau]
+# Fleuves et rivières à marée dans la base (§ 7.5.2, règle d'ETDEL du 20/11/2026), comme dans base : surfaces d'eau OSM
+# (natural=water, extraits du 02/11/2026) gardées là où elles sont plus larges que la maille du niveau 11 et d'un seul
+# tenant avec la mer (base_terre.rivieres_de, qui lit la chaîne jusqu'à la côte de proche en proche ; les deux surfaces
+# d'aval, dans base, sont nommées pour qu'elle se trouve d'ici). Mesuré le 21/11/2026 :
+#   way/4298362       : l'Orne maritime (water=river), de Caen (49,1755° N) à l'estuaire, gardée sur 84,8 ha de 127,7 ;
+#   way/158522059     : l'Orne, estuaire en aval de Ranville (dans base) ;
+#   relation/17985807 : l'Orne, embouchure (dans base).
+# La Dives (relation/17819705) est sous la maille en amont de 49,277° N : à terre ici.
+rivieres = ["relation/17985807", "way/158522059", "way/4298362"]
+largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
+# Biefs : plans d'eau à niveau tenu derrière une écluse, pas des fleuves à marée (base_terre.biefs_de, base_fonds).
+# Canal de Caen à la mer (way/28590322, water=canal, 146,7 ha, 102 m de large en moyenne) : niveau tenu par les écluses
+# de Ouistreham (« le canal ne subit pas les marées », Wikipédia, article Canal de Caen à la mer, lu le 21/11/2026).
+#   niveau_ign69 : 3,40 m IGN69, plan d'eau du RGE ALTI (IGN, dalles de 5 m, ign_rge_alti_baie_de_seine), le même sur
+#                  tout le canal (47 273 pixels de Caen à Ouistreham, 5 % et 95 % à 3,40 m ; mesuré le 21/11/2026) ;
+#                  recoupement : « la côte du plan d'eau de canal est portée à 7,74 m » (même article, travaux de 1958 à
+#                  1964, référence non dite), soit 3,66 m IGN69 si c'est une cote marine de Ouistreham (ZH −4,08 m IGN69,
+#                  RAM 2025) : 26 cm au-dessus du plan d'eau au relevé du RGE ALTI.
+#   mouillage    : 9,8 m, « Profondeur entretenue 9,8 m (voir note) » lu sur la carte du SHOM (collection d'ETDEL,
+#                  04-LeHavre-Caen, le long du canal, le 21/11/2026 ; Wikipédia donne 10 m) ; fond plat à niveau −
+#                  mouillage sur toute la largeur, comme une étendue draguée à sa cote (§ 7.6.4 ; la note de la carte,
+#                  hors de la vue, n'est pas lue).
+# Écartés, comme ports (§ 7.5.2, la base ignore les ports) : bassins de Calix, d'Hérouville et Nouveau Bassin (voies
+# 866949229, 866942719 et 866916011, seamark:type=harbour_basin).
+biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8 }
+# Fonds de l'Orne (base_fonds.fonds_rivieres, recette du maître, § 7.4.2 et § 7.6.4, sans ouvrage ni port) : la carte du
+# SHOM de la collection d'ETDEL ([eau.carte] ci-dessous) la teinte en estran sans aucune sonde de Caen à la Pointe de la
+# Roque ; la mesure (Litto3D, [sources].litto3d) y est ramenée dans l'estran ; sans mesure (au sud de 6 910 km
+# Lambert-93), la borne profonde de l'estran, le ZH du lieu (plan d'eau sans lecture, § 7.4.2, ESTIME). Même relevé que
+# dans base.
+[eau.carte."way/4298362"]   # l'Orne maritime : estran sans sonde sur la carte
+mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
+niveau = 16
+zh_carte = -4.80
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_caen/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
+# qui s'arrête s'il en diffère (première production, 21/11/2026, deux passes aux mêmes octets).
+empreinte = "a7d7b7e96f4724cf565aaa74377798a1bb18be131e4bee72ab689161d102bf12"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait Geofabrik de basse Normandie du 02/11/2026, ODbL 1.0 : trait de côte (natural=coastline,
+# § 7.4.1), aucun ici ; surfaces d'eau de l'Orne et du canal ; noms des villes des aperçus.
+osm = ["telechargements/osm_geofabrik/basse-normandie-261102.osm.pbf"]
+date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date des extraits (261102 dans leur nom)
+# Étape du MNT (outils/monde_socle/base_fonds.py) :
+# IGN, RGE ALTI, dalles de 10 km de la grille fixe, Lambert-93, altitudes NGF-IGN69, Licence Ouverte 2.0 : relief à
+# terre. À 5 m sur les dalles de la baie de Seine (ign_rge_alti/baie_de_seine) et de Bessin (ign_rge_alti/base), à 25 m
+# ailleurs (ign_rge_alti_manche_25m, liste config/dalles_rge_alti_manche.toml) ; base_fonds lit tout en pixels de 5 m.
+relief = ["telechargements/ign_rge_alti/baie_de_seine", "telechargements/ign_rge_alti/base",
+          "telechargements/ign_rge_alti_manche_25m"]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer ; lu par base_fonds, aucune valeur sur le rectangle (tout à terre).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM et IGN, Litto3D partie maritime Normandie et Hauts-de-France 2016-2018 (MNT de 5 m du levé lidar bathymétrique
+# S201700400 du SHOM, la seule sonde ouverte de ces rivières après 1970 ; Licence Ouverte 2.0) : fonds de l'Orne
+# (base_fonds.fonds_rivieres).
+litto3d = "telechargements/shom_litto3d_nhdf/extrait"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief, le Litto3D et le
+# niveau du canal au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources], comme pour base_auge ; relevé le 21/11/2026.
+registre = [
+    "osm_geofabrik_basse_normandie",   # [sources].osm : terre de la fenêtre, surfaces d'eau de l'Orne et du canal
+    "ign_rge_alti_baie_de_seine",      # [sources].relief : relief à terre à 5 m ; niveau du canal
+    "ign_rge_alti_base",               # [sources].relief : relief à terre à 5 m, Bessin
+    "ign_rge_alti_manche_25m",         # [sources].relief : relief à terre à 25 m
+    "shom_homonim_atlantique_nm",      # [sources].large : lu, aucune valeur sur le rectangle
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "shom_litto3d_nhdf",               # [sources].litto3d : fonds de l'Orne
+    "shom_ram",                        # [sources].ram : niveau moyen en IGN69 des sites
+    "copernicus_maree",                # maree/PM95.f32 : PM du coefficient 95 du lieu, terre relevée et eau rabaissée à elle (base_fonds.py)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées.
+autres = [
+    "SHOM, carte marine raster de la collection d'ETDEL (04-LeHavre-Caen, MBTiles du 11/11/2025), lue le 21/11/2026 : tranche de l'Orne maritime, mouillage du canal de Caen à la mer ; non diffusée",
+    "Wikipédia, article « Canal de Caen à la mer », consulté le 21/11/2026 : cote du plan d'eau du canal (recoupement)",
+]

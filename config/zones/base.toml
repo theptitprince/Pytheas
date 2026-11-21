@@ -83,12 +83,13 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 [s57]
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3SEINE.000 ; édition (§ 7.11.3).
 cellule = "SEINE"
-# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 5, jamais publiée (fonds de la Touques et de l'avant-port
-# de Deauville d'après la carte du SHOM, 21/11/2026 ; édition 4 : fonds de la Risle maritime, de la Touques et de
+# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 6, jamais publiée (l'Orne, l'avant-port de Ouistreham, la
+# Dives et le canal de Caen à la mer en eau, fonds d'après la carte du SHOM, 21/11/2026 ; édition 5 : fonds de la
+# Touques et de l'avant-port de Deauville d'après la carte du SHOM, 21/11/2026 ; édition 4 : fonds de la Risle maritime, de la Touques et de
 # l'avant-port de Deauville au Litto3D, 21/11/2026 ; édition 3 : la Risle
 # maritime et la Touques en eau, 21/11/2026 ; édition 2 : la Seine en eau, 20/11/2026) ; la date fixée, deux passes de
 # l'exporteur donnent les mêmes octets.
-edition = 5
+edition = 6
 date = 2026-11-21
 
 [apercus]
@@ -113,9 +114,15 @@ seine = true
 #                      moyenne ; relation 8029633 à Pont-Audemer, 19 m, dans base_risle) : sous la maille, à terre ;
 #   way/65354628     : la Touques, de la mer à 0,090° E (11,7 ha sur 16,8, Trouville et Deauville) ; en amont (voie
 #                      688736443, 22 m) : à terre ;
-#   way/53825029     : avant-port de Deauville (tidal=yes), ouvert sur la mer.
-# Écartés : Port-Deauville (voie 53825034), bassin Morny et bassin des Yachts (voies 200909078 et 200909079), bassins
-# fermés par une écluse ou une porte : des ports (§ 7.5.2, la base ignore les ports).
+#   way/53825029     : avant-port de Deauville (tidal=yes), ouvert sur la mer ;
+# tuile 9/255/175 (tâche monde_base_255_175, 21/11/2026) :
+#   relation/17985807, way/158522059 : l'Orne, embouchure et estuaire jusqu'à Ranville (water=river), en entier ;
+#   way/4298362      : l'Orne maritime, de l'estuaire à Caen (84,8 ha gardés sur 127,7 ; au sud de 49°15' N dans base_caen) ;
+#   way/11662339     : avant-port de Ouistreham (water=canal, tidal=yes), des jetées aux écluses ;
+#   relation/17819705 : la Dives, de la mer à 49,277° N (47,3 ha sur 72,5, Cabourg et Dives-sur-Mer) ; en amont, à terre.
+# Écartés : Port-Deauville (voie 53825034), bassin Morny et bassin des Yachts (voies 200909078 et 200909079), port de
+# plaisance de Ouistreham (voie 107457044), Port-Guillaume (voie 34411777), bassins fermés par une écluse, une porte ou
+# un seuil : des ports (§ 7.5.2, la base ignore les ports).
 # Fonds (base_fonds.fonds_rivieres ; recette du maître, § 7.4.2 et § 7.6.4, consigne d'ETDEL du 21/11/2026, sans ouvrage
 # ni port, § 7.5.2) : sous l'eau et sur l'estran, le relevé de la carte du SHOM ([eau.carte] ci-dessous : tranches lues
 # aux teintes, sondes lues à l'œil, triangulées tranche par tranche avec une sonde témoin sur cinq, trait de côte à la
@@ -124,8 +131,13 @@ seine = true
 # au point ; une maille sans carte ni Litto3D prend le fond connu le plus proche de la même rivière (ESTIME), jamais
 # celui de la mer ou de la Seine. La Risle n'a pas de carte au disque (collection d'ETDEL, sources/etdel/cartes_shom :
 # aucune dalle sur la Risle maritime en amont du pont de Normandie, du niveau 12 au niveau 17) : elle reste au Litto3D.
-rivieres = ["relation/4107890", "way/65354628", "way/53825029"]
+rivieres = ["relation/4107890", "way/65354628", "way/53825029", "relation/17985807", "way/158522059", "way/4298362",
+            "way/11662339", "relation/17819705"]
 largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
+# Biefs : plans d'eau à niveau tenu derrière une écluse (base_terre.biefs_de, base_fonds.fonds_rivieres). Canal de Caen
+# à la mer (way/28590322), d'Ouistreham à 49°15' N (au sud, base_caen) : niveau 3,40 m IGN69, plan d'eau du RGE ALTI ;
+# mouillage 9,8 m, « Profondeur entretenue 9,8 m » lu sur la carte du SHOM ; sources et méthode : base_caen.toml, [eau].
+biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8 }
 
 # Relevé de la carte des rivières (base_fonds.carte_tranches et fonds_carte) : carte marine raster du SHOM de la
 # collection d'ETDEL (MBTiles, « Updated on 2025-11-11 »), non ouverte, jamais diffusée (§ 7.4.2) ; niveau le plus fin
@@ -153,6 +165,53 @@ sondes = [   # lu sur la carte
     [602150, 458486, -1.7],
 ]
 
+# Tuile 9/255/175 (21/11/2026) : l'Orne, l'avant-port de Ouistreham et la Dives, même carte (04-LeHavre-Caen), ZH du lieu
+# −NM des RAM 2025 (Ouistreham 4,80 m ; Dives-sur-Mer 5,08 m). Les sondes de l'estuaire de l'Orne servent à ses deux
+# surfaces d'aval ; l'Orne maritime en amont de la Pointe de la Roque est en estran sans sonde (mesure ramenée à
+# l'estran) ; la Dives n'a pas de carte en amont de 49,283° N (aucune dalle du niveau 14 au niveau 17) : Litto3D.
+[eau.carte."relation/17985807"]   # l'Orne, embouchure (Pointe du Siège) : en estran sur la carte
+mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
+niveau = 16
+zh_carte = -4.80
+sondes = [   # lu sur la carte
+    [580545, 448410, -6.5], [580547, 448308, -0.8], [580528, 448175, -3.4], [580545, 448072, -1.7],
+    [580487, 447705, -1.6], [580370, 448345, -2.2], [580290, 448250, -2.7], [580190, 448365, -2.1],
+    [580585, 447612, -3.5], [580285, 447605, -6.8], [580393, 447402, -2.4], [580205, 447192, -2.8],
+    [580403, 447200, -4.8], [580605, 447210, -6.8], [580305, 447100, -4.9], [580135, 447040, -4.5],
+    [580010, 447045, -3.9], [580320, 446898, -6.8], [580705, 447115, -7.1], [579985, 447240, -7.0],
+    [579330, 446840, -7.9],
+]
+[eau.carte."way/158522059"]   # l'Orne, estuaire (baie de Sallenelles) : en estran sur la carte ; mêmes sondes
+mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
+niveau = 16
+zh_carte = -4.80
+sondes = [   # lu sur la carte
+    [580545, 448410, -6.5], [580547, 448308, -0.8], [580528, 448175, -3.4], [580545, 448072, -1.7],
+    [580487, 447705, -1.6], [580370, 448345, -2.2], [580290, 448250, -2.7], [580190, 448365, -2.1],
+    [580585, 447612, -3.5], [580285, 447605, -6.8], [580393, 447402, -2.4], [580205, 447192, -2.8],
+    [580403, 447200, -4.8], [580605, 447210, -6.8], [580305, 447100, -4.9], [580135, 447040, -4.5],
+    [580010, 447045, -3.9], [580320, 446898, -6.8], [580705, 447115, -7.1], [579985, 447240, -7.0],
+    [579330, 446840, -7.9],
+]
+[eau.carte."way/4298362"]   # l'Orne maritime, de la Pointe de la Roque à Caen : estran sans sonde sur la carte
+mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
+niveau = 16
+zh_carte = -4.80
+[eau.carte."way/11662339"]   # avant-port de Ouistreham : mention « Avant-port 3,2 m », teinte blanche = étendue draguée
+mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
+niveau = 16
+zh_carte = -4.80
+blanc = 3.2   # lu sur la carte : mention sans tirets, pour tout l'avant-port hors de l'estran
+[eau.carte."relation/17819705"]   # la Dives à Cabourg et Dives-sur-Mer : en estran sur la carte
+mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
+niveau = 17
+zh_carte = -5.08
+sondes = [   # lu sur la carte
+    [589535, 450250, -3.2], [589465, 450177, -3.7], [589556, 450185, -7.1], [589387, 450109, -3.1],
+    [589452, 450072, -7.2], [589327, 449950, -3.5], [589350, 449835, -7.3], [589265, 449794, -4.3],
+    [589672, 450212, -7.1],
+]
+
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance), comme les fenêtres voisines : question 49, refait avec la Seine en
@@ -161,8 +220,8 @@ transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
 # qui s'arrête s'il en diffère (MNT validé par ETDEL le 15/11/2026, refait le 20/11/2026 : Seine en eau, transformateur
 # exact ; le 21/11/2026 : fonds des rivières au Litto3D, mer comblée depuis la seule mer, puis la Touques et
-# l'avant-port de Deauville d'après la carte du SHOM).
-empreinte = "c71fa5acb9d5208c7c7e8d75b373c506dd6d7ce045270ff4111e725f7d7b7d00"
+# l'avant-port de Deauville d'après la carte du SHOM, puis l'Orne, l'avant-port de Ouistreham, la Dives et le canal).
+empreinte = "981243039b33cea7a4b902de07d5c8f6eb8c0a34c5dbcf5dced6dc262eac569e"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -207,5 +266,6 @@ registre = [
 ]
 # Sources hors du registre, non ouvertes ou seulement consultées.
 autres = [
-    "SHOM, carte marine raster de la collection d'ETDEL (04-LeHavre-Caen, MBTiles du 11/11/2025), lue le 21/11/2026 : fonds de la Touques et de l'avant-port de Deauville ; non diffusée",
+    "SHOM, carte marine raster de la collection d'ETDEL (04-LeHavre-Caen, MBTiles du 11/11/2025), lue le 21/11/2026 : fonds de la Touques, de l'avant-port de Deauville, de l'Orne, de l'avant-port de Ouistreham et de la Dives, mouillage du canal de Caen à la mer ; non diffusée",
+    "Wikipédia, article « Canal de Caen à la mer », consulté le 21/11/2026 : cote du plan d'eau du canal (recoupement)",
 ]
