@@ -18,6 +18,9 @@ simplification, aux coordonnées de la grille du maître (squelette.PRECISION, 0
 - fleuve : si la fiche porte [eau].seine, l'eau de la Seine ([seine] de config/region_manche.toml, surfaces OSM) est de
   l'eau, passée à squelette.terre_mer avec le trait de côte, qui la garde si elle communique avec la mer ; une fenêtre
   sans trait de côte ([fenetre].toute_terre) est la terre moins cette eau. Berges et îles restent des terres ;
+- rivières à marée : si la fiche porte [eau].rivieres (surfaces d'eau OSM), chacune est de l'eau comme le fleuve, là
+  où elle est plus large que [eau].largeur_rivieres (la maille du niveau 11) et d'un seul tenant avec la mer ou le
+  fleuve (rivieres_de) ; en amont, plus étroite, elle reste à terre et attend le détail des ports ;
 - terres (LNDARE_A) : la fenêtre moins la mer ; une terre de moins de squelette.AIRE_MIN (100 m²) est rendue à la mer
   (règle de terre_mer, gardée telle quelle) ; numérotées de la plus grande à la plus petite ;
 - côte (COALNE_L) : le bord des terres hors des côtés de la fenêtre, sommets partagés avec les terres (§ 7.6.3), un
@@ -136,13 +139,38 @@ def lire_cote(fiche: dict, emprise) -> dict[int, shapely.Geometry]:
 
 
 def eau_de(fiche: dict, emprise) -> dict:
-    """{relation/<n> : surface} de l'eau de la Seine qui touche l'emprise élargie de squelette.VOISINAGE, si la fiche
-    porte [eau].seine ; sinon rien."""
-    if not fiche.get("eau", {}).get("seine"):
+    """{relation/<n> ou way/<n> : surface} de l'eau de la Seine qui touche l'emprise élargie de squelette.VOISINAGE, si
+    la fiche porte [eau].seine, et des rivières à marée de [eau].rivieres ; sinon rien."""
+    eaux = {}
+    if fiche.get("eau", {}).get("seine"):
+        x0, y0, x1, y1 = emprise.buffer(squelette.VOISINAGE).bounds
+        lat, lon = geo.monde_vers_geo(np.array([x0, x0, x1, x1]), np.array([y0, y1, y0, y1]))
+        eaux = maree_fleuve.eau_seine((lon.min(), lat.min(), lon.max(), lat.max()))
+    return eaux | rivieres_de(fiche, emprise, eaux)
+
+
+def rivieres_de(fiche: dict, emprise, fleuve: dict) -> dict:
+    """{relation/<n> ou way/<n> : surface} des rivières à marée de la fiche ([eau].rivieres, surfaces d'eau OSM), gardées
+    là où elles sont plus larges que [eau].largeur_rivieres : la surface à moins d'une demi-largeur de son ouverture
+    (érosion puis dilatation d'une demi-largeur), donc coupée 25 m au plus en amont de la première section plus étroite.
+    Seuls restent les morceaux d'un seul tenant avec le trait de côte ou le fleuve, de proche en proche : un élargissement
+    isolé en amont reste à terre (terre_mer ne garde que l'eau qui communique avec la mer)."""
+    cles = fiche.get("eau", {}).get("rivieres", [])
+    if not cles:
         return {}
-    x0, y0, x1, y1 = emprise.buffer(squelette.VOISINAGE).bounds
-    lat, lon = geo.monde_vers_geo(np.array([x0, x0, x1, x1]), np.array([y0, y1, y0, y1]))
-    return maree_fleuve.eau_seine((lon.min(), lat.min(), lon.max(), lat.max()))
+    rayon = fiche["eau"]["largeur_rivieres"] / 2
+    filtre = " OR ".join(f"osm_{'id' if c.startswith('relation/') else 'way_id'} = '{c.split('/')[1]}'" for c in cles)
+    lues = {f"relation/{c['osm_id']}" if c["osm_id"] else f"way/{c['osm_way_id']}": en_lambert(g)
+            for c, g in lire(fiche, emprise, "multipolygons", f"natural = 'water' AND ({filtre})")}
+    reste = [(c, m) for c in sorted(lues) for m in squelette.morceaux(shapely.set_precision(shapely.intersection(
+        lues[c], lues[c].buffer(-rayon).buffer(2 * rayon)), squelette.PRECISION), 2)]
+    reperes, gardes = [*lire_cote(fiche, emprise).values(), *fleuve.values()], {}
+    while pris := [k for k, (_, m) in enumerate(reste) if shapely.dwithin(m, reperes, SONDE).any()]:
+        for k in pris:
+            gardes.setdefault(reste[k][0], []).append(reste[k][1])
+            reperes.append(reste[k][1])
+        reste = [r for k, r in enumerate(reste) if k not in pris]
+    return {c: shapely.union_all(gardes[c]) for c in sorted(gardes)}
 
 
 def terres_de(voies: dict, emprise, toute_terre: bool = False, eaux: dict | None = None) -> list:

@@ -83,10 +83,11 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 [s57]
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3SEINE.000 ; édition (§ 7.11.3).
 cellule = "SEINE"
-# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 2, jamais publiée (la Seine en eau, 20/11/2026) ; la
-# date fixée, deux passes de l'exporteur donnent les mêmes octets.
-edition = 2
-date = 2026-11-20
+# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 3, jamais publiée (la Risle maritime et la Touques en
+# eau, 21/11/2026 ; édition 2 : la Seine en eau, 20/11/2026) ; la date fixée, deux passes de l'exporteur donnent les
+# mêmes octets.
+edition = 3
+date = 2026-11-21
 
 [apercus]
 # Vues de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base/cellule_u3_<vue>.png) : x_min,
@@ -102,6 +103,24 @@ ouistreham_orne = [573676, 444894, 583958, 451714]
 # gardées. Fonds : MNT de façade du SHOM, qui couvre le fleuve ([sources].large) ; PM du coefficient 95 du fleuve :
 # maree/PM95.f32, refaite d'après les marégraphes de HAROPA (outils/monde_socle/maree_fleuve.py).
 seine = true
+# Rivières à marée (règle d'ETDEL pour la Seine : un fleuve à marée est de l'eau avec sa marée, comme la mer ; tâche
+# monde_raccord_256_175, 21/11/2026) : surfaces d'eau OSM (natural=water, extraits du 02/11/2026), en eau là où elles
+# sont plus larges que la maille du niveau 11 et d'un seul tenant avec la mer ou la Seine (base_terre.rivieres_de) ;
+# plus étroite, la rivière reste à terre et attend le détail des ports. Mesuré le 21/11/2026 :
+#   relation/4107890 : la Risle maritime, de la Seine à 0,399° E (17,4 ha sur 24,3) ; en amont (voie 842341233, 27 m en
+#                      moyenne ; relation 8029633 à Pont-Audemer, 19 m, dans base_risle) : sous la maille, à terre ;
+#   way/65354628     : la Touques, de la mer à 0,090° E (11,7 ha sur 16,8, Trouville et Deauville) ; en amont (voie
+#                      688736443, 22 m) : à terre ;
+#   way/53825029     : avant-port de Deauville (tidal=yes), ouvert sur la mer.
+# Écartés : Port-Deauville (voie 53825034), bassin Morny et bassin des Yachts (voies 200909078 et 200909079), bassins
+# fermés par une écluse ou une porte : des ports (§ 7.5.2, la base ignore les ports).
+# Fonds (base_fonds, règle inchangée ; mesuré le 21/11/2026) : aucune sonde au disque. Risle : le MNT de façade n'a de
+# valeur que sous 30 mailles sur 292, les autres comblées depuis les mailles d'eau connues de la Seine (fonds.combler,
+# ESTIME) : −8,4 à +1,3 m NM, médiane −2,4. Touques et avant-port : le MNT de façade (0,001°) y porte des cotes de
+# terre ; 172 mailles sur 264 sont rabaissées à la PM du coefficient 95 du lieu (+3,13 m NM), les autres de −1,3 à
+# +3,1 m NM : en eau sur la carte (estran), presque jamais mouillée. À reprendre avec les sondes de la carte du SHOM.
+rivieres = ["relation/4107890", "way/65354628", "way/53825029"]
+largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
@@ -111,7 +130,7 @@ transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
 # qui s'arrête s'il en diffère (MNT validé par ETDEL le 15/11/2026, refait le 20/11/2026 : Seine en eau, transformateur
 # exact).
-empreinte = "649e6279d253536ed08338a6dc7722f95f4efabbe07ce77a083f10afb6523991"
+empreinte = "de7e479d5921755f4761cc84e2f100a8cfa3f265e04687a5aca641a997d61fe5"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
