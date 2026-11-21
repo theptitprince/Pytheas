@@ -169,8 +169,13 @@ def maree_monde(zone, debut_unix: float, reglages: Mapping[str, Any] | None = No
     trouve = dossiers(zone)
     if trouve is None:
         return None
-    dossier, chemin_plans = trouve
-    reglages = reglages or {}
+    try:
+        return _construire(zone, debut_unix, reglages or {}, *trouve)
+    except (OSError, KeyError, TypeError, IndexError) as panne:     # fichier absent ou incomplet : refus avec motif
+        raise ErreurMaree(f"{trouve[0]} : marée du monde illisible ({type(panne).__name__} : {panne})") from panne
+
+
+def _construire(zone, debut_unix: float, reglages: Mapping[str, Any], dossier: Path, chemin_plans: Path) -> MareeMonde:
     coefficient = verifier_coefficient(float(reglages.get("maree_coefficient", COEFFICIENT_DEFAUT)))
     sc = _scenarios(dossier)
     c_me, c_ve = sc["coefficients"]
