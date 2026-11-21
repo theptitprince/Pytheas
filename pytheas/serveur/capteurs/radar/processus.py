@@ -462,23 +462,36 @@ def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float
 
 def grille_au_pas(exercice: _Exercice, pas: int, n_a: float, e_a: float, portee: float) -> Any:
     """Grille vue au pas `pas` : marée d'un monde recalculée ici (fonction pure du temps, instant du pas comme
-    `EnvironnementZone.instant`, niveau au-dessus du ZH comme `surelevation`) aux nœuds de sa grille couvrant la
-    portée autour de l'antenne, puis en bilinéaire en chaque point lu (en mer, la même valeur qu'au point : le niveau
-    est linéaire en les amplitudes, interpolées en bilinéaire sur ces nœuds) ; sans marée d'un monde, telle quelle."""
+    `EnvironnementZone.instant`, niveau au-dessus du ZH comme `surelevation`), en chaque point lu : la mer seule aux
+    nœuds de sa grille couvrant la portée autour de l'antenne, puis en bilinéaire (la même valeur qu'au point : le
+    niveau est linéaire en les amplitudes, interpolées en bilinéaire sur ces nœuds) ; dans la boîte d'un plan d'eau
+    ou d'un cours d'eau, le modèle complet au point (127 ms pour 10⁵ points : pas partout). Sans marée d'un monde,
+    telle quelle."""
     maree = exercice.donnees["monde"].get("maree_monde")
     if maree is None or exercice.grille is None:
         return exercice.grille
     modele, debut_unix, dt = maree
     t = debut_unix + pas * dt
     p = modele.pas
-    # shortcut: bords des plans d'eau et des cours d'eau adoucis sur un pas de la grille de marée (1 500 m) ; le
-    # niveau point par point coûte 127 ms pour 10⁵ points : à reprendre si un bassin ou la Seine l'exigent à l'essai.
-    i = np.arange(math.floor((e_a - portee - modele.x0) / p), math.ceil((e_a + portee - modele.x0) / p) + 1)
-    j = np.arange(math.floor((n_a - portee - modele.y0) / p), math.ceil((n_a + portee - modele.y0) / p) + 1)
+    mer = replace(modele,fleuves=(), plans=(), masques=())     # les masques ne touchent que le courant
+    boites = [(g.n.min(), g.n.max(), g.e.min(), g.e.max()) for g in (plan.geometrie for plan in modele.plans)]
+    boites += [(f.y.min() - 2.0 * f.demi_largeur.max(), f.y.max() + 2.0 * f.demi_largeur.max(),
+                f.x.min() - 2.0 * f.demi_largeur.max(), f.x.max() + 2.0 * f.demi_largeur.max())
+               for f in modele.fleuves]
+    i = np.arange(math.floor((e_a - portee - p - modele.x0) / p), math.ceil((e_a + portee + p - modele.x0) / p) + 1)
+    j = np.arange(math.floor((n_a - portee - p - modele.y0) / p), math.ceil((n_a + portee + p - modele.y0) / p) + 1)
     e_noeuds, n_noeuds = np.meshgrid(modele.x0 + i * p, modele.y0 + j * p)
-    noeuds = modele.niveau(t, n_noeuds, e_noeuds) - modele.zh
-    return exercice.grille.au_niveau(
-        lambda n, e: bilineaire(noeuds, (e - modele.x0) / p - i[0], (n - modele.y0) / p - j[0]))
+    noeuds = mer.niveau(t, n_noeuds, e_noeuds) - modele.zh
+
+    def niveau(n: np.ndarray, e: np.ndarray) -> np.ndarray:
+        valeur = bilineaire(noeuds, (e - modele.x0) / p - i[0], (n - modele.y0) / p - j[0])
+        for n0, n1, e0, e1 in boites:
+            dans = (n >= n0) & (n <= n1) & (e >= e0) & (e <= e1)
+            if dans.any():
+                valeur[dans] = modele.niveau(t, n[dans], e[dans]) - modele.zh
+        return valeur
+
+    return exercice.grille.au_niveau(niveau)
 
 
 def ecart_accord(exercice: _Exercice, reglages: Reglages, heure: float) -> float:
