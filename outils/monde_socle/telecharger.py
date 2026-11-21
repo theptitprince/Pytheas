@@ -85,7 +85,8 @@ WMS_IGN = "https://data.geopf.fr/wms-r/wms"
 ALTITUDES = "image/x-bil;bits=32"  # flottants 32 bits petit-boutistes, altitudes IGN69, lignes du nord au sud
 LITTO3D = [("shom_litto3d_nhdf", "fichier", SHOM.format("L3D_MAR_NHDF_2016_2018_PACK_DL", bloc), "*MNT5m*", None, f"shom_litto3d_nhdf/{bloc}.7z")
            for bloc in ("0500_6930", "0500_6935", "0505_6930", "0505_6935", "0510_6930", "0510_6935", "0515_6935",  # estuaire, présents
-                        "0485_6935", "0490_6935", "0485_6940", "0490_6940")]  # Le Havre ; un bloc XXXX_YYYY va de XXXX à XXXX + 5 km et de YYYY − 5 à YYYY km
+                        "0485_6935", "0490_6935", "0485_6940", "0490_6940",  # Le Havre
+                        "0485_6925", "0460_6915", "0465_6915", "0470_6915", "0470_6920")]  # Touques et Deauville, Orne, avant-port et canal à Ouistreham, Dives (tâche monde_base_255_175 ; blocs tirés des bornes des surfaces gardées, 0460_6910 et au sud absents du service, 404) ; un bloc XXXX_YYYY va de XXXX à XXXX + 5 km et de YYYY − 5 à YYYY km
 
 # jeu, genre, adresse, requête, emprise (None : produit entier), destination sous sources\telechargements
 TABLE = [

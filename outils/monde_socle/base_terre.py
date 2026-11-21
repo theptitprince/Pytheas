@@ -21,6 +21,8 @@ simplification, aux coordonnées de la grille du maître (squelette.PRECISION, 0
 - rivières à marée : si la fiche porte [eau].rivieres (surfaces d'eau OSM), chacune est de l'eau comme le fleuve, là
   où elle est plus large que [eau].largeur_rivieres (la maille du niveau 11) et d'un seul tenant avec la mer ou le
   fleuve (rivieres_de) ; en amont, plus étroite, elle reste à terre et attend le détail des ports ;
+- biefs : si la fiche porte [eau].biefs (plan d'eau à niveau tenu derrière une écluse), chacun est de l'eau là où il est
+  plus large que [eau].largeur_rivieres, sans condition de communication avec la mer (biefs_de) ;
 - terres (LNDARE_A) : la fenêtre moins la mer ; une terre de moins de squelette.AIRE_MIN (100 m²) est rendue à la mer
   (règle de terre_mer, gardée telle quelle) ; numérotées de la plus grande à la plus petite ;
 - côte (COALNE_L) : le bord des terres hors des côtés de la fenêtre, sommets partagés avec les terres (§ 7.6.3), un
@@ -51,6 +53,8 @@ from pytheas.commun import geo
 PAS_PARALLELE = 1 / 120   # degré (0,5') : pas de longitude des parallèles du contour, flèche contrôlée sous FLECHE
 FLECHE = 0.01             # m : écart maximal entre un parallèle et le contour (tâche monde_base_terre_mer)
 SONDE = 0.05              # m : ESTIME, sous la largeur de toute terre d'OSM ; contrôle de la mer à droite du trait
+FERMETURE = 1.0           # m : ESTIME, écart admis entre un segment du trait de côte qui ferme une rivière et sa surface
+#                           OSM (0,17 m mesurés à l'embouchure de l'Orne) ; contrôle seulement
 MARGE_RECTANGLE = 100.0   # m : au moins quatre mailles de 25 m entre la fenêtre et le bord du rectangle (plan validé par
 #                           ETDEL le 15/11/2026, rapport monde_base_extension_preparation) ; redonne le rectangle de base
 # Aperçus : (ouest, sud, est, nord) en degrés WGS84, pas du graticule en minutes. Fenêtre entière, puis agrandissements
@@ -140,13 +144,37 @@ def lire_cote(fiche: dict, emprise) -> dict[int, shapely.Geometry]:
 
 def eau_de(fiche: dict, emprise) -> dict:
     """{relation/<n> ou way/<n> : surface} de l'eau de la Seine qui touche l'emprise élargie de squelette.VOISINAGE, si
-    la fiche porte [eau].seine, et des rivières à marée de [eau].rivieres ; sinon rien."""
+    la fiche porte [eau].seine, des rivières à marée de [eau].rivieres et des biefs de [eau].biefs ; sinon rien."""
     eaux = {}
     if fiche.get("eau", {}).get("seine"):
         x0, y0, x1, y1 = emprise.buffer(squelette.VOISINAGE).bounds
         lat, lon = geo.monde_vers_geo(np.array([x0, x0, x1, x1]), np.array([y0, y1, y0, y1]))
         eaux = maree_fleuve.eau_seine((lon.min(), lat.min(), lon.max(), lat.max()))
-    return eaux | rivieres_de(fiche, emprise, eaux)
+    return eaux | rivieres_de(fiche, emprise, eaux) | biefs_de(fiche, emprise)
+
+
+def surfaces(fiche: dict, emprise, cles) -> dict:
+    """{clé : surface d'eau OSM en Lambert Manche} des clés relation/<n> ou way/<n> qui touchent l'emprise élargie."""
+    filtre = " OR ".join(f"osm_{'id' if c.startswith('relation/') else 'way_id'} = '{c.split('/')[1]}'" for c in cles)
+    return {f"relation/{c['osm_id']}" if c["osm_id"] else f"way/{c['osm_way_id']}": en_lambert(g)
+            for c, g in lire(fiche, emprise, "multipolygons", f"natural = 'water' AND ({filtre})")}
+
+
+def ouverture(surface, rayon: float) -> list:
+    """Morceaux de la surface plus larges que 2 × rayon (érosion puis dilatation, recoupée par la surface)."""
+    return squelette.morceaux(shapely.set_precision(shapely.intersection(
+        surface, surface.buffer(-rayon).buffer(2 * rayon)), squelette.PRECISION), 2)
+
+
+def biefs_de(fiche: dict, emprise) -> dict:
+    """{way/<n> : surface} des biefs de la fiche ([eau].biefs : plans d'eau à niveau tenu derrière une écluse, canal de
+    Caen à la mer), plus larges que [eau].largeur_rivieres comme les rivières, sans condition de communication avec la
+    mer : l'écluse les en sépare. Ils restent de l'eau même isolés (terres_de les retire des terres)."""
+    cles = list(fiche.get("eau", {}).get("biefs", {}))
+    if not cles:
+        return {}
+    rayon = fiche["eau"]["largeur_rivieres"] / 2
+    return {c: shapely.union_all(ouverture(g, rayon)) for c, g in sorted(surfaces(fiche, emprise, cles).items())}
 
 
 def rivieres_de(fiche: dict, emprise, fleuve: dict) -> dict:
@@ -154,17 +182,21 @@ def rivieres_de(fiche: dict, emprise, fleuve: dict) -> dict:
     là où elles sont plus larges que [eau].largeur_rivieres : la surface à moins d'une demi-largeur de son ouverture
     (érosion puis dilatation d'une demi-largeur), donc coupée 25 m au plus en amont de la première section plus étroite.
     Seuls restent les morceaux d'un seul tenant avec le trait de côte ou le fleuve, de proche en proche : un élargissement
-    isolé en amont reste à terre (terre_mer ne garde que l'eau qui communique avec la mer)."""
+    isolé en amont reste à terre (terre_mer ne garde que l'eau qui communique avec la mer). Les surfaces et le trait de
+    côte se lisent sur l'emprise agrandie de proche en proche aux surfaces lues : une fenêtre loin de la côte (plaine de
+    Caen, l'Orne vers Caen) trouve ainsi la chaîne qui mène sa rivière à la mer, la même que sa voisine côtière."""
     cles = fiche.get("eau", {}).get("rivieres", [])
     if not cles:
         return {}
-    rayon = fiche["eau"]["largeur_rivieres"] / 2
-    filtre = " OR ".join(f"osm_{'id' if c.startswith('relation/') else 'way_id'} = '{c.split('/')[1]}'" for c in cles)
-    lues = {f"relation/{c['osm_id']}" if c["osm_id"] else f"way/{c['osm_way_id']}": en_lambert(g)
-            for c, g in lire(fiche, emprise, "multipolygons", f"natural = 'water' AND ({filtre})")}
-    reste = [(c, m) for c in sorted(lues) for m in squelette.morceaux(shapely.set_precision(shapely.intersection(
-        lues[c], lues[c].buffer(-rayon).buffer(2 * rayon)), squelette.PRECISION), 2)]
-    reperes, gardes = [*lire_cote(fiche, emprise).values(), *fleuve.values()], {}
+    rayon, zone = fiche["eau"]["largeur_rivieres"] / 2, emprise
+    while True:
+        lues = surfaces(fiche, zone, cles)
+        plus = shapely.box(*shapely.union_all([zone, *lues.values()]).bounds)
+        if shapely.covers(zone, plus):
+            break
+        zone = shapely.union_all([zone, plus])
+    reste = [(c, m) for c in sorted(lues) for m in ouverture(lues[c], rayon)]
+    reperes, gardes = [*lire_cote(fiche, zone).values(), *fleuve.values()], {}
     while pris := [k for k, (_, m) in enumerate(reste) if shapely.dwithin(m, reperes, SONDE).any()]:
         for k in pris:
             gardes.setdefault(reste[k][0], []).append(reste[k][1])
@@ -173,11 +205,21 @@ def rivieres_de(fiche: dict, emprise, fleuve: dict) -> dict:
     return {c: shapely.union_all(gardes[c]) for c in sorted(gardes)}
 
 
-def terres_de(voies: dict, emprise, toute_terre: bool = False, eaux: dict | None = None) -> list:
+def terres_de(voies: dict, emprise, toute_terre: bool = False, eaux: dict | None = None, biefs=()) -> list:
     """Terres de squelette.terre_mer, l'eau du fleuve passée avec le trait de côte. Sans trait de côte à VOISINAGE de
     l'emprise (terre_mer ne le prend pas) : aucune, fenêtre toute en mer (fenêtres du large, mesuré : rapport
     monde_base_extension_preparation), ou toute l'emprise moins l'eau du fleuve si la fiche le dit
-    ([fenetre].toute_terre : Seine aval, le trait de côte OSM fermant le fleuve en aval)."""
+    ([fenetre].toute_terre : Seine aval, le trait de côte OSM fermant le fleuve en aval). Les biefs (clés de eaux) sont
+    retirés des terres après coup : terre_mer ne garderait pas un plan d'eau que l'écluse sépare de la mer."""
+    terres = _terres(voies, emprise, toute_terre, eaux)
+    retires = [g for k, g in (eaux or {}).items() if k in biefs]
+    if not retires:
+        return terres
+    reste = shapely.difference(shapely.union_all(terres), shapely.union_all(retires), grid_size=squelette.PRECISION)
+    return [g for g in squelette.morceaux(reste, 2) if g.area >= squelette.AIRE_MIN]
+
+
+def _terres(voies: dict, emprise, toute_terre: bool = False, eaux: dict | None = None) -> list:
     eaux = list((eaux or {}).values())
     if not shapely.intersects(list(voies.values()), emprise.buffer(squelette.VOISINAGE)).any():
         if not (toute_terre and eaux):
@@ -213,7 +255,8 @@ def dessiner(fiche: dict, emprise, voies: dict) -> dict[str, list[dict]]:
     """Objets du maître par table, pour gabarit.creer."""
     code, date = fiche["zone"]["code"], fiche["sources"]["date_osm"]
     eaux = eau_de(fiche, emprise)
-    terres = sorted(terres_de(voies, emprise, fenetre_de(fiche).get("toute_terre", False), eaux), key=lambda g: -g.area)
+    terres = sorted(terres_de(voies, emprise, fenetre_de(fiche).get("toute_terre", False), eaux,
+                              fiche.get("eau", {}).get("biefs", {})), key=lambda g: -g.area)
     bord = squelette.segments(shapely.get_rings(terres)) if terres else np.empty(0, object)
     milieux = shapely.line_interpolate_point(bord, 0.5, normalized=True)
     cote = ~shapely.dwithin(milieux, emprise.boundary, TOLERANCE_LIMITE)
@@ -318,7 +361,10 @@ def controler(chemin, fiche: dict, emprise, voies: dict) -> None:
     milieu, normale = (a + b) / 2, (b - a)[:, ::-1] * (-1.0, 1.0) / np.hypot(*(b - a).T)[:, None]
     loin = shapely.contains_xy(emprise.buffer(-1.0), *milieu.T)
     # Un segment qui ferme le fleuve (voies 67487192 et 307569543, 0,361 à 0,364° E) a son eau à gauche : écarté du contrôle.
-    fermeture = loin & shapely.contains_xy(fleuve, *(milieu + SONDE * normale).T)
+    # La surface OSM d'une rivière peut s'arrêter à quelques décimètres du trait de côte qui la ferme (embouchure de l'Orne,
+    # voies 158761851 et 794381972 : 0,17 m) : sonde de gauche en eau à FERMETURE au plus de la rivière, écartée aussi.
+    gauche_eau = ~shapely.contains_xy(terre, *(milieu + SONDE * normale).T)
+    fermeture = loin & gauche_eau & shapely.dwithin(shapely.points(milieu + SONDE * normale), fleuve, FERMETURE)
     loin &= ~fermeture
     gauche, droite = (shapely.contains_xy(terre, *(milieu[loin] + s * SONDE * normale[loin]).T) for s in (1, -1))
     ok(gauche.all() and not droite.any(),

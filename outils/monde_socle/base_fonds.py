@@ -20,6 +20,8 @@ si son centre y est. « Mer » ci-dessous : toute maille d'eau, fleuve compris.
   de la fenêtre, par l'inverse du carré de la distance : il redonne la valeur de chaque site.
 - Mer : MNT de façade du SHOM rapporté au niveau moyen ([sources].large), zéro du monde (§ 7.3.4), en bilinéaire ; il
   couvre la Seine jusqu'à Rouen (fonds du fleuve).
+- Rivières à marée et biefs de la fiche ([eau].rivieres, [eau].biefs) : Litto3D du SHOM et de l'IGN, à défaut prolongé
+  depuis la même rivière, ou fond du bief au niveau tenu moins le mouillage (fonds_rivieres).
 - Sans donnée : comblé depuis les mailles connues du même milieu (fonds.combler). Puis le trait de côte passe à la PM
   du coefficient 95 du lieu (maree/PM95.f32, § 7.6.4) : terre relevée à elle, eau rabaissée à elle.
 """
@@ -52,6 +54,7 @@ from pytheas.commun import geo   # noqa: E402
 
 BLOC = 400            # mailles (10 km) : relief moyenné par blocs, les dalles de 5 m lues sur le bloc et MARGE autour
 MARGE = 50.0          # m : ESTIME, deux mailles ; plus que le débord d'une maille tournée de la convergence (< 2°)
+LISIERE_L3D = -1000.0  # m : sans-donnée du Litto3D (−99999) ; aucune valeur entre −1000 et −50 m dans les dalles lues
 LISIERE = -20.0       # m : RGE ALTI, valeurs mêlées au sans-donnée au bord de la donnée (jusqu'à −1000 m, mesuré)
 #                       retirées en dessous, puis le pixel du bord (fonds.sources, même règle, appliquée ici à 5 m)
 RAYON_RAM = 20000.0   # m : ESTIME ; sites des RAM au plus à cette distance de la fenêtre (Fécamp à 1 km, Arromanches à
@@ -73,7 +76,8 @@ PROFILS = {"falaise du pays de Caux, au Nord d'Antifer": ((49.695, 0.10), (49.69
            "travers de l'estuaire, du Havre à Honfleur": ((49.48, 0.18), (49.40, 0.18))}
 PATCHS = ("le_havre", "port_2000")   # MNT maîtres comparés au MNT de base (tâche monde_base_mnt)
 ISOBATHES = (0, 2, 5, 10, 20, 30)   # m sous le ZH du lieu (tâche monde_base_mnt)
-ORIGINES = ("RGE ALTI", "MNT de façade", "comblé terre", "comblé mer", "relevé à la PM95", "rabaissé à la PM95")
+ORIGINES = ("RGE ALTI", "MNT de façade", "comblé terre", "comblé mer", "relevé à la PM95", "rabaissé à la PM95",
+            "rivière, Litto3D", "rivière comblée", "bief")
 
 
 def sites_ram(fiche: dict, emprise, rattaches: bool) -> list[dict]:
@@ -149,12 +153,80 @@ def facade(chemin, boite) -> tuple[np.ndarray, rasterio.Affine]:
         return np.where(valeurs < -9999.0, np.nan, valeurs), f.window_transform(fenetre)
 
 
+def litto3d(fiche: dict, grille: Grille, masque: np.ndarray) -> np.ndarray:
+    """Litto3D, partie maritime ([sources].litto3d : dalles de 1 km du MNT de 5 m, Lambert-93, m IGN69, levé lidar
+    bathymétrique du SHOM S201700400 mis en grille par le SHOM et l'IGN), moyenne des pixels de 5 m qui tombent dans
+    chaque maille de 25 m du masque (« average » de GDAL, comme le relief) ; nan ailleurs et sans donnée."""
+    z = np.full(grille.forme, np.nan, "float32")
+    lignes, colonnes = np.nonzero(masque)
+    if not lignes.size or "litto3d" not in fiche["sources"]:
+        return z
+    fenetre = rasterio.windows.Window(colonnes.min(), lignes.min(), colonnes.max() - colonnes.min() + 1,
+                                      lignes.max() - lignes.min() + 1)
+    o, s, e, n = rasterio.warp.transform_bounds(gabarit.scr(), "EPSG:2154",
+                                                *rasterio.windows.bounds(fenetre, grille.transformation))
+    o, s, e, n = o - MARGE, s - MARGE, e + MARGE, n + MARGE
+    dalles = []
+    for chemin in sorted((SOURCES / fiche["sources"]["litto3d"]).glob("*/*/MNT5m/*.asc")):
+        with rasterio.open(chemin) as f:
+            b = f.bounds
+        if b.left < e and b.right > o and b.bottom < n and b.top > s:
+            dalles.append(chemin)
+    if not dalles:
+        return z
+    source, transformation = rasterio.merge.merge(dalles, bounds=(o, s, e, n), nodata=-99999.0)
+    source = np.where(source[0] > LISIERE_L3D, source[0], np.nan).astype("float32")
+    bloc = np.full((fenetre.height, fenetre.width), np.nan, "float32")
+    rasterio.warp.reproject(source, bloc, src_transform=transformation, src_crs="EPSG:2154", src_nodata=np.nan,
+                            dst_transform=rasterio.windows.transform(fenetre, grille.transformation),
+                            dst_crs=gabarit.scr(), dst_nodata=np.nan, resampling=rasterio.warp.Resampling.average,
+                            tolerance=tolerance(fiche))
+    z[fenetre.toslices()] = bloc
+    return np.where(masque, z, np.nan)
+
+
+def fonds_rivieres(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarray, nm) -> tuple[np.ndarray, np.ndarray]:
+    """Fonds des rivières à marée et des biefs de la fiche ([eau], § 7.5.2), sur les mailles d'eau dont le centre est
+    dans leur surface gardée (base_terre.eau_de) ; code par maille (ORIGINES : 6, 7, 8 ; 0 ailleurs).
+    - Rivière : Litto3D ([sources].litto3d) moins le niveau moyen en IGN69 au point (niveau_moyen, comme le relief) ;
+      sans donnée, comblé depuis les seules mailles Litto3D de la même rivière (fonds.combler, ESTIME : le fond connu le
+      plus proche, prolongé), jamais depuis la mer ni le fleuve (une rivière comblée depuis la Seine y prenait ses
+      fonds de −8 m). Une rivière sans aucune maille Litto3D arrête l'outil : sa cote est à donner dans la fiche.
+    - Bief ([eau].biefs.<clé> : niveau_ign69, mouillage) : fond plat au niveau tenu moins le mouillage (ESTIME de profil :
+      le mouillage publié sur toute la largeur)."""
+    eau, code = fiche.get("eau", {}), np.zeros(grille.forme, "uint8")
+    if not (eau.get("rivieres") or eau.get("biefs")):
+        return z, code
+    surfaces = base_terre.eau_de(fiche, shapely.box(*grille.boite))
+    for cle in [c for c in eau.get("rivieres", []) if c in surfaces]:
+        m = grille.trame([surfaces[cle]]) & ~terre
+        if not m.any():
+            continue
+        lu = litto3d(fiche, grille, m) - nm
+        connu = m & np.isfinite(lu)
+        ok(connu.any(), f"{cle} : {connu.sum()} mailles sur {m.sum()} au Litto3D")
+        z = combler(np.where(connu, lu, np.where(m, np.nan, z)).astype("float32"), m)
+        code[m] = np.where(connu[m], 6, 7)
+        print(f"  {cle} : {m.sum()} mailles, {connu.sum()} au Litto3D ({np.nanmin(lu[connu]):+.2f} à "
+              f"{np.nanmax(lu[connu]):+.2f} m NM, médiane {np.nanmedian(lu[connu]):+.2f}), {(m & ~connu).sum()} comblées "
+              "depuis elles (ESTIME)")
+    for cle, b in eau.get("biefs", {}).items():
+        m = grille.trame([surfaces[cle]]) & ~terre if cle in surfaces else np.zeros(grille.forme, bool)
+        if m.any():
+            fond = b["niveau_ign69"] - nm - b["mouillage"]
+            z = np.where(m, fond, z).astype("float32")
+            code[m] = 8
+            print(f"  {cle} (bief) : {m.sum()} mailles, fond {fond[m].min():+.2f} à {fond[m].max():+.2f} m NM "
+                  f"(niveau {b['niveau_ign69']:.2f} m IGN69, mouillage {b['mouillage']:.1f} m ; ESTIME de profil)")
+    return z.astype("float32"), code
+
+
 def terre_de(fiche: dict, grille: Grille, emprise, chemin) -> np.ndarray:
     """Mailles de terre : le maître dans la fenêtre, le trait de côte OSM sur le reste du rectangle."""
     rectangle = shapely.box(*grille.boite)
     terres = base_terre.terres_de(base_terre.lire_cote(fiche, rectangle), rectangle,
                                   base_terre.fenetre_de(fiche).get("toute_terre", False),
-                                  base_terre.eau_de(fiche, rectangle))
+                                  base_terre.eau_de(fiche, rectangle), fiche.get("eau", {}).get("biefs", {}))
     # Liseré pris jusqu'à TOLERANCE_LIMITE en deçà de la limite : un sommet de la coupe par la limite (le fleuve à 0°30' E)
     # est sur la grille du maître, à quelques millimètres d'elle, et ne laisse ainsi aucune fente entre les deux terres.
     return grille.trame([*(o["geometry"] for o in lire(chemin, "LNDARE_A")),
@@ -262,7 +334,7 @@ def apercus(dossier, fiche: dict, grille: Grille, emprise, chemin, z, origine, t
         plt.close(figure)
 
     figure, axe = plt.subplots(figsize=(13, 11))
-    couleurs = ListedColormap(["tan", "skyblue", "red", "magenta", "yellowgreen", "navy"])
+    couleurs = ListedColormap(["tan", "skyblue", "red", "magenta", "yellowgreen", "navy", "teal", "orange", "purple"])
     image = axe.imshow(origine, extent=etendue, cmap=couleurs, vmin=-0.5, vmax=len(ORIGINES) - 0.5,
                        interpolation="nearest")
     figure.colorbar(image, ax=axe, shrink=0.5, ticks=range(len(ORIGINES))).ax.set_yticklabels(ORIGINES)
@@ -350,14 +422,16 @@ def main() -> None:
                             dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
                             resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
     z = np.where(terre, relief(fiche, grille) - nm if terre.any() else np.nan, mer).astype("float32")
-    vide = terre & np.isnan(z), ~terre & np.isnan(z)
-    z = combler(combler(z, terre), ~terre).astype("float32")
+    z, riviere = fonds_rivieres(fiche, grille, z, terre, nm if terre.any() else None)
+    vide = terre & np.isnan(z), (~terre & np.isnan(z)) | (riviere == 7)   # rivière comblée : comptée comme comblée
+    # Mer comblée depuis la seule mer : les rivières (fonds_rivieres, déjà pleines) ne sont ni comblées ni sources.
+    z = combler(combler(z, terre), ~terre & (riviere == 0)).astype("float32")
     releve, rabaisse = terre & (z < pm95), ~terre & (z > pm95)
     print(f"  terre relevée à la PM95 : {releve.sum() * grille.pas ** 2 / 1e6:.1f} km², de {(pm95 - z)[releve].mean():.2f} m "
           f"en moyenne, {(pm95 - z)[releve].max(initial=0.0):.2f} m au plus ; eau rabaissée : "
           f"{rabaisse.sum() * grille.pas ** 2 / 1e6:.2f} km², de {(z - pm95)[rabaisse].max(initial=0.0):.2f} m au plus")
     z = np.where(terre, np.maximum(z, pm95), np.minimum(z, pm95))
-    origine = np.select([rabaisse, releve, vide[1], vide[0], ~terre], [5, 4, 3, 2, 1], 0).astype("uint8")
+    origine = np.select([rabaisse, releve, riviere > 0, vide[1], vide[0], ~terre], [5, 4, riviere.astype("int64"), 3, 2, 1], 0).astype("uint8")
 
     chemin_mnt = chemin.with_name("mnt_maitre.tif")
     with rasterio.open(chemin_mnt, "w", driver="GTiff", height=grille.forme[0], width=grille.forme[1], count=1,

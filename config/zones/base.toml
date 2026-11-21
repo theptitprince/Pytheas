@@ -83,10 +83,11 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 [s57]
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3SEINE.000 ; édition (§ 7.11.3).
 cellule = "SEINE"
-# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 3, jamais publiée (la Risle maritime et la Touques en
-# eau, 21/11/2026 ; édition 2 : la Seine en eau, 20/11/2026) ; la date fixée, deux passes de l'exporteur donnent les
-# mêmes octets.
-edition = 3
+# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 4, jamais publiée (fonds de la Risle maritime, de la
+# Touques et de l'avant-port de Deauville au Litto3D, 21/11/2026 ; édition 3 : la Risle
+# maritime et la Touques en eau, 21/11/2026 ; édition 2 : la Seine en eau, 20/11/2026) ; la date fixée, deux passes de
+# l'exporteur donnent les mêmes octets.
+edition = 4
 date = 2026-11-21
 
 [apercus]
@@ -114,11 +115,11 @@ seine = true
 #   way/53825029     : avant-port de Deauville (tidal=yes), ouvert sur la mer.
 # Écartés : Port-Deauville (voie 53825034), bassin Morny et bassin des Yachts (voies 200909078 et 200909079), bassins
 # fermés par une écluse ou une porte : des ports (§ 7.5.2, la base ignore les ports).
-# Fonds (base_fonds, règle inchangée ; mesuré le 21/11/2026) : aucune sonde au disque. Risle : le MNT de façade n'a de
-# valeur que sous 30 mailles sur 292, les autres comblées depuis les mailles d'eau connues de la Seine (fonds.combler,
-# ESTIME) : −8,4 à +1,3 m NM, médiane −2,4. Touques et avant-port : le MNT de façade (0,001°) y porte des cotes de
-# terre ; 172 mailles sur 264 sont rabaissées à la PM du coefficient 95 du lieu (+3,13 m NM), les autres de −1,3 à
-# +3,1 m NM : en eau sur la carte (estran), presque jamais mouillée. À reprendre avec les sondes de la carte du SHOM.
+# Fonds (base_fonds.fonds_rivieres ; mesuré le 21/11/2026) : le Litto3D du SHOM et de l'IGN ([sources].litto3d, MNT de
+# 5 m du levé lidar bathymétrique S201700400 de 2016-2018, la seule sonde ouverte de ces rivières après 1970 : les levés
+# du WFS LEVES_BATHY qui les touchent sont ce lidar et trois levés au plomb de 1834, 1868 et 1880), moins le niveau moyen
+# en IGN69 au point ; une maille sans Litto3D prend le fond connu le plus proche de la même rivière (ESTIME), jamais
+# celui de la mer ou de la Seine. Le Litto3D couvre la Risle gardée, la Touques et l'avant-port de Deauville.
 rivieres = ["relation/4107890", "way/65354628", "way/53825029"]
 largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
 
@@ -129,8 +130,8 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
 # qui s'arrête s'il en diffère (MNT validé par ETDEL le 15/11/2026, refait le 20/11/2026 : Seine en eau, transformateur
-# exact).
-empreinte = "de7e479d5921755f4761cc84e2f100a8cfa3f265e04687a5aca641a997d61fe5"
+# exact ; le 21/11/2026 : fonds des rivières au Litto3D, mer comblée depuis la seule mer).
+empreinte = "8827afe0493b840d69e1013ecd50de56da7cb83e7b2a6ce484d2488a6f70c0e8"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -151,6 +152,9 @@ large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTI
 # SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
 # en IGN69 des sites rattachés (ZH_Ref + NM), pour ramener le relief au niveau moyen.
 ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+# SHOM et IGN, Litto3D partie maritime Normandie et Hauts-de-France 2016-2018 (MNT de 5 m, Lambert-93, IGN69 ; Licence
+# Ouverte 2.0) : fonds des rivières de [eau] (base_fonds.fonds_rivieres).
+litto3d = "telechargements/shom_litto3d_nhdf/extrait"
 
 [mentions]
 # Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
@@ -168,6 +172,7 @@ registre = [
     "copernicus_maree",                # maree/PM95.f32 : PM du coefficient 95 du lieu, terre relevée et eau rabaissée à elle (base_fonds.py)
     "hubeau_maregraphes_haropa",       # maree/PM95.f32 dans la Seine (maree_fleuve.py) : PM du coefficient 95 du fleuve
     "osm_overpass_seine_axe",          # maree/PM95.f32 dans la Seine : axe d'interpolation entre les marégraphes
+    "shom_litto3d_nhdf",               # [sources].litto3d : fonds des rivières de [eau] (base_fonds.py)
 ]
 # Sources hors du registre, non ouvertes ou seulement consultées : aucune.
 autres = []
