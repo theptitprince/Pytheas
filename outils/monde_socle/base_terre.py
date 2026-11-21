@@ -191,7 +191,8 @@ def dessiner(fiche: dict, emprise, voies: dict) -> dict[str, list[dict]]:
     cote = ~shapely.dwithin(milieux, emprise.boundary, TOLERANCE_LIMITE)
     lignes = voies | {k: g.boundary for k, g in eaux.items()}   # berge du fleuve : le bord de sa surface OSM
     cles = np.array(list(lignes), dtype=object)
-    bord, voie = bord[cote], cles[shapely.STRtree(list(lignes.values())).nearest(milieux[cote])]
+    # Fenêtre toute à terre sans fleuve (pays d'Auge) : aucune côte, aucune ligne où la chercher.
+    bord, voie = bord[cote], (cles[shapely.STRtree(list(lignes.values())).nearest(milieux[cote])] if cote.any() else cles[:0])
     cotes = sorted(((v, g) for v in sorted(set(voie), key=ordre)
                     for g in squelette.morceaux(shapely.line_merge(shapely.multilinestrings(bord[voie == v])), 1)),
                    key=lambda c: (ordre(c[0]), *shapely.get_coordinates(c[1])[0]))

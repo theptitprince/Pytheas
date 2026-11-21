@@ -10,7 +10,8 @@ monde = "manche"
 [maitres]
 # Rang d'ancienneté : ne se réattribue jamais (ordre de « rien ne se crée deux fois », préfixe des FIDN). Les trois
 # fenêtres de la base de la tuile 9/256/174 entrent le 20/11/2026, dans l'ordre de leur production (cellules XX3FECAM,
-# XX3DIEPP, XX3SAVAL) ; Antifer et les fenêtres suivantes prendront les rangs suivants à leur entrée.
+# XX3DIEPP, XX3SAVAL) ; les deux de la tuile 9/256/175 le 21/11/2026 (XX3PAUGE, XX3RISLE) ; Antifer et les fenêtres
+# suivantes prendront les rangs suivants à leur entrée.
 base = 1
 le_havre = 2
 port_2000 = 3
@@ -18,6 +19,8 @@ seine_estuaire = 4
 base_fecamp = 5
 base_dieppe = 6
 base_seine_aval = 7
+base_auge = 8
+base_risle = 9
 
 [[zones]]
 nom = "embouchure_seine"
@@ -30,8 +33,11 @@ maitres = ["le_havre", "port_2000", "seine_estuaire"]   # ordre de priorité (le
 # le liseré du premier MNT de la liste qui le couvre (grilles._bases). Les quatre couvrent la tuile 9/256/174 (20/11/2026) :
 # base (baie de Seine, jusqu'à 0°30' E et 49°45' N), base_fecamp et base_dieppe (au nord de 49°45' N, de part et
 # d'autre de 0°30' E), base_seine_aval (0°30' E à la borne Est de la tuile, Seine aval jusqu'à Port-Jérôme, la Seine
-# en eau avec sa marée). Chacune a son rang dans [maitres] et sa cellule dans ecdis/ENC_ROOT (paquet --monde).
-base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval"]
+# en eau avec sa marée). Le reste de la tuile 9/256/175, tout à terre (21/11/2026) : base_auge (0° à 0°30' E, de la
+# borne Sud de la tuile à 49°15' N) et base_risle (0°30' E à la borne Est de la tuile, sous base_seine_aval). Chacune a
+# son rang dans [maitres] et sa cellule dans ecdis/ENC_ROOT (paquet --monde), sauf base_auge et base_risle, sans [s57]
+# tant que monde_s57/derives.py s'arrête sur une fenêtre sans eau.
+base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "base_risle"]
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -114,6 +120,9 @@ tuiles_13 = [
 #     ajouts de Honfleur du 19/11/2026 compris) (12) : y698: 1023-1027 ; y699: 1023-1027 ; y700: 1024-1025
 #   tuiles de 11 de la tuile 9/256/174 (pyramide.enfants) entrées avec ses quatre fenêtres de base (20/11/2026) ; 1024/696
 #       est toute en mer (8) : y696: 1024-1027 ; y697: 1024-1027
+#   tuile 9/256/175 (21/11/2026) : sa seule tuile de 11 côtière, 1024/700 (Villers-sur-Mer à Trouville, la côte et
+#       l'eau de la tuile y sont toutes, mesuré sur le maître de base), est déjà dans la liste ; les quatorze autres sont
+#       dans les terres et restent au 9 (aucune ajoutée)
 tuiles_11 = [
     [1024, 696], [1025, 696], [1026, 696], [1027, 696],
     [1024, 697], [1025, 697], [1026, 697], [1027, 697],

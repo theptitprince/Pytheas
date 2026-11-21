@@ -13,7 +13,8 @@ Terre et mer : la terre du maître (LNDARE_A, base_terre.py) dans la fenêtre ; 
 fenêtre, la terre du trait de côte OSM refaite sur le rectangle par les mêmes fonctions (base_terre.lire_cote,
 squelette.terre_mer), moins l'eau du fleuve si la fiche porte [eau].seine (base_terre.eau_de). Une maille est de terre
 si son centre y est. « Mer » ci-dessous : toute maille d'eau, fleuve compris.
-- Terre : RGE ALTI ([sources].relief, un dossier ou une liste), moyenne des altitudes de 5 m dont le centre tombe dans la maille de 25 m
+- Terre : RGE ALTI ([sources].relief, un dossier ou une liste ; dalles de 5 m, ou de 25 m recopiées en pixels de 5 m),
+  moyenne des altitudes de 5 m dont le centre tombe dans la maille de 25 m
   (rééchantillonnage « average » de GDAL, lu par blocs de BLOC mailles), moins le niveau moyen en IGN69 au point. Ce
   niveau est interpolé entre les sites des RAM rattachés à l'IGN69 ([sources].ram, ZH_Ref + NM) à moins de RAYON_RAM
   de la fenêtre, par l'inverse du carré de la distance : il redonne la valeur de chaque site.
@@ -124,7 +125,9 @@ def relief(fiche: dict, grille: Grille) -> np.ndarray:
                                                         *rasterio.windows.bounds(fenetre, grille.transformation))
             bornes = (5 * np.floor((o - MARGE) / 5), 5 * np.floor((s - MARGE) / 5),   # calées sur les pixels des dalles
                       5 * np.ceil((e + MARGE) / 5), 5 * np.ceil((n + MARGE) / 5))
-            source, transformation = rasterio.merge.merge(dalles, bounds=bornes, nodata=-99999.0)
+            # Pixels de 5 m quelle que soit la dalle : une dalle de 25 m (ign_rge_alti_manche_25m) y est recopiée, chaque
+            # pixel en 5 × 5 (calée sur le même réseau de 5 m) ; sans res, merge prendrait celui de la première dalle.
+            source, transformation = rasterio.merge.merge(dalles, bounds=bornes, res=5.0, nodata=-99999.0)
             source = np.where(source[0] > LISIERE, source[0], np.nan)
             source = np.where(epaisseur(np.isfinite(source), 2) == 2, source, np.nan)
             bloc = np.full((fenetre.height, fenetre.width), np.nan, "float32")
@@ -172,9 +175,12 @@ def mesures(fiche: dict, grille: Grille, emprise, z, terre, zh) -> None:
     lon, lat = t * tuple(np.meshgrid(np.arange(nm.shape[1]) + 0.5, np.arange(nm.shape[0]) + 0.5))
     dans = (f["ouest"] <= lon) & (lon <= f["est"]) & (f["sud"] <= lat) & (lat <= f["nord"]) & np.isfinite(nm + pbma)
     d = (nm - pbma)[dans]
-    print(f"  MNT de façade, NM − PBMA sur la fenêtre : de {d.min():+.3f} à {d.max():+.3f} m ({dans.sum()} mailles)")
     connu = np.argwhere(np.isfinite(nm + pbma))
-    for s in sites_ram(fiche, emprise, False):   # site à terre dans le MNT de façade : la maille en eau la plus proche
+    if not connu.size:   # rectangle tout à terre (Pays d'Auge, Risle) : le MNT de façade n'y a aucune valeur
+        print("  MNT de façade : aucune valeur sur le rectangle")
+    elif d.size:
+        print(f"  MNT de façade, NM − PBMA sur la fenêtre : de {d.min():+.3f} à {d.max():+.3f} m ({dans.sum()} mailles)")
+    for s in sites_ram(fiche, emprise, False) if connu.size else []:   # site à terre dans le MNT de façade : la maille en eau la plus proche
         ligne, colonne = connu[np.hypot(*(connu - rasterio.transform.rowcol(
             t, float(s["LONGITUDE"]), float(s["LATITUDE"]))).T).argmin()]
         print(f"    {s['SITE']} : NM − PBMA du MNT {nm[ligne, colonne] - pbma[ligne, colonne]:+.2f} m (maille à "

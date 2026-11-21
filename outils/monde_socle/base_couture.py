@@ -134,6 +134,10 @@ def mnt(bord, zones: dict, limites: dict) -> None:
 
 def carte(bord, zones: dict, limites: dict) -> None:
     (za, a), (zb, _) = limites.items()
+    sans = [z for z, f in zones.items() if "s57" not in f]
+    if sans:   # fenêtre sans cellule (pas de table [s57], donc pas de dérivés) : rien à comparer sur la carte
+        print(f"  carte : aucune, pas de table [s57] dans la fiche de {', '.join(sans)}")
+        return
     for bande in sorted(set(bandes(zones[za])) & set(bandes(zones[zb])), reverse=True):
         derives = {z: {t: lire(sortie_derives(z, bande), t) for t in ("DEPARE_A", "DEPCNT_L", "SOUNDG_P")}
                    for z in zones}
@@ -185,9 +189,11 @@ def carte(bord, zones: dict, limites: dict) -> None:
               f"{discordant:.0f} m ({len(debuts)} tronçons)")
         for z in zones:
             sondes = [o for o in derives[z]["SOUNDG_P"]]
+            if not sondes:   # fenêtre sans eau en carré de sondes (XX3SAVAL) : rien à mesurer
+                print(f"    {z} : aucune sonde")
+                continue
             d = shapely.distance(shapely.points([shapely.get_coordinates(o["geometry"])[0] for o in sondes]), bord)
-            print(f"    sonde de {z} la plus proche du bord : à {d.min():.0f} m ({sondes[d.argmin()]['sonde']:g} m)"
-                  if sondes else f"    {z} : aucune sonde")
+            print(f"    sonde de {z} la plus proche du bord : à {d.min():.0f} m ({sondes[d.argmin()]['sonde']:g} m)")
 
 
 def main() -> None:

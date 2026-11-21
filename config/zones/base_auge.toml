@@ -1,0 +1,134 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/256/175 : pays d'Auge (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_256_175)
+# Base « basique » du reste de la tuile 9/256/175 au sud de la baie de Seine (config/zones/base.toml), générée
+# automatiquement depuis les sources, comme base_seine_aval : lot = tuile de 9 (choix C2 du plan monde_base_par_lot_plan),
+# là où base existe elle reste, la fenêtre ne fait que le reste. Trait de côte OSM tel quel, aucun ouvrage. Pas de
+# [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32.
+# Cellule côtière XX3PAUGE à venir (sous [echelles]).
+# Contient : le pays d'Auge (Lisieux, la Touques en amont de Pont-l'Évêque) et le Lieuvin, de 0° à 0°30' E ; au nord,
+# base ; à l'est, base_risle.
+
+[zone]
+code = "BAUG"   # identifiants BAUG-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, pays d'Auge"
+
+[fenetre]
+# Borne Ouest de la tuile 9/256/175 (0°) à 0°30' E, de sa borne Sud à 49°15' N (au nord, base) ; degrés décimaux WGS84,
+# bornes de la tuile par outils/monde_3d/pyramide.bornes(9, 256, 175). Lue par outils/monde_socle/base_terre.py et
+# base_fonds.py. Bord Sud : la borne de la tuile (48,92249926375824° N) portée sur la grille des coordonnées S-57 (1e-7°,
+# § 7.3.5), arrondie vers le Sud (7 mm plus loin) pour que la fenêtre couvre toute la tuile (même règle que le bord Sud
+# de base_seine_aval : un côté hors de la grille arrêtait l'exporteur sur M_COVR).
+ouest = 0.0
+sud = 48.9224992
+est = 0.5
+nord = 49.25
+# Aucun trait de côte à moins de squelette.VOISINAGE (1,5 km) du contour ni dans le rectangle (OSM natural=coastline des
+# extraits du 02/11/2026, mesuré le 21/11/2026 : la côte la plus proche, à Villers-sur-Mer, est dans base) : la fenêtre
+# est toute à terre.
+toute_terre = true
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 660 m au plus près) : tuiles i = 596 à 634, j = 408 à 446 ; coins
+# 48,91517° N 0,02348° O au Sud-Ouest, 49,25841° N 0,52161° E au Nord-Est.
+x_min = 596000
+x_max = 635000
+y_min = 408000
+y_max = 447000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,5 mm) : sommets
+# communs avec base sur le bord Nord ; coin Nord-Est (celui de base) posé sur le côté Ouest de base_risle (jonction en
+# T). Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [597059.39, 445258.68], [597665.94, 445269.49], [598272.50, 445280.37], [598879.05, 445291.31],
+    [599485.61, 445302.32], [600092.16, 445313.40], [600698.71, 445324.54], [601305.26, 445335.76],
+    [601911.81, 445347.04], [602518.36, 445358.38], [603124.90, 445369.80], [603731.45, 445381.28],
+    [604337.99, 445392.83], [604944.53, 445404.45], [605551.07, 445416.13], [606157.61, 445427.88],
+    [606764.15, 445439.70], [607370.68, 445451.58], [607977.22, 445463.54], [608583.75, 445475.56],
+    [609190.29, 445487.65], [609796.82, 445499.80], [610403.35, 445512.02], [611009.88, 445524.31],
+    [611616.40, 445536.67], [612222.93, 445549.10], [612829.45, 445561.59], [613435.98, 445574.15],
+    [614042.50, 445586.77], [614649.02, 445599.47], [615255.54, 445612.23], [615862.05, 445625.06],
+    [616468.57, 445637.95], [617075.09, 445650.92], [617681.60, 445663.95], [618288.11, 445677.04],
+    [618894.62, 445690.21], [619501.13, 445703.44], [620107.64, 445716.74], [620714.14, 445730.11],
+    [621320.65, 445743.54], [621927.15, 445757.04], [622533.65, 445770.61], [623140.15, 445784.25],
+    [623746.65, 445797.95], [624353.15, 445811.72], [624959.64, 445825.56], [625566.13, 445839.47],
+    [626172.63, 445853.44], [626779.12, 445867.48], [627385.61, 445881.59], [627992.09, 445895.76],
+    [628598.58, 445910.01], [629205.06, 445924.32], [629811.55, 445938.69], [630418.03, 445953.14],
+    [631024.51, 445967.65], [631630.98, 445982.23], [632237.46, 445996.88], [632843.94, 446011.59],
+    [633450.41, 446026.37], [634339.79, 409617.56], [633729.27, 409602.68], [633118.76, 409587.87],
+    [632508.24, 409573.12], [631897.72, 409558.45], [631287.20, 409543.84], [630676.68, 409529.30],
+    [630066.15, 409514.82], [629455.62, 409500.42], [628845.10, 409486.08], [628234.57, 409471.81],
+    [627624.04, 409457.61], [627013.50, 409443.48], [626402.97, 409429.41], [625792.43, 409415.41],
+    [625181.90, 409401.48], [624571.36, 409387.62], [623960.82, 409373.82], [623350.28, 409360.10],
+    [622739.73, 409346.44], [622129.19, 409332.85], [621518.64, 409319.32], [620908.09, 409305.87],
+    [620297.54, 409292.48], [619686.99, 409279.16], [619076.44, 409265.90], [618465.89, 409252.72],
+    [617855.33, 409239.60], [617244.78, 409226.55], [616634.22, 409213.57], [616023.66, 409200.66],
+    [615413.10, 409187.81], [614802.53, 409175.03], [614191.97, 409162.32], [613581.41, 409149.68],
+    [612970.84, 409137.10], [612360.27, 409124.60], [611749.70, 409112.16], [611139.13, 409099.78],
+    [610528.56, 409087.48], [609917.98, 409075.24], [609307.41, 409063.08], [608696.83, 409050.98],
+    [608086.26, 409038.94], [607475.68, 409026.98], [606865.10, 409015.08], [606254.52, 409003.25],
+    [605643.93, 408991.49], [605033.35, 408979.80], [604422.76, 408968.17], [603812.18, 408956.61],
+    [603201.59, 408945.12], [602591.00, 408933.70], [601980.41, 408922.34], [601369.82, 408911.06],
+    [600759.22, 408899.84], [600148.63, 408888.68], [599538.03, 408877.60], [598927.44, 408866.58],
+    [598316.84, 408855.64], [597706.24, 408844.76],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
+
+# Pas encore de [s57] (cellule côtière XX3PAUGE, édition 1, à venir) : outils/monde_s57/derives.py s'arrête sur une
+# fenêtre sans aucune eau (l. 324, profondeur[en_eau].min() sur un tableau vide ; 21/11/2026). La fenêtre entre au
+# monde sans cellule, comme base_seine_aval avant XX3SAVAL (paquet --monde la liste « pas de table [s57] »). À poser
+# quand les dérivés passeront :
+#   [s57]
+#   cellule = "PAUGE"
+#   edition = 1
+#   date = <date de la première cellule>
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_auge/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
+# qui s'arrête s'il en diffère (première production, 21/11/2026, deux passes aux mêmes octets).
+empreinte = "770a5c5a9cf0e8885e4f21b1b202f837418ea6cf1ebfe0c398683917f56fb7cd"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extraits Geofabrik de basse et haute Normandie du 02/11/2026, ODbL 1.0 : trait de côte
+# (natural=coastline, § 7.4.1), aucun ici ; noms des villes des aperçus.
+osm = ["telechargements/osm_geofabrik/basse-normandie-261102.osm.pbf",
+       "telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf"]
+date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date des extraits (261102 dans leur nom)
+# Étape du MNT (outils/monde_socle/base_fonds.py) :
+# IGN, RGE ALTI, dalles de 10 km de la grille fixe, Lambert-93, altitudes NGF-IGN69, Licence Ouverte 2.0 : relief à
+# terre. Rééchantillonné à 25 m par le WMS de la Géoplateforme (ign_rge_alti_manche_25m, téléchargé le 20/11/2026, liste
+# config/dalles_rge_alti_manche.toml) sur 13 dalles, à 5 m (ign_rge_alti/baie_de_seine) sur les 5 qui touchent la
+# fenêtre base ; base_fonds lit les deux en pixels de 5 m. Contrôle du 21/11/2026 sur les 23 dalles de 25 m des
+# deux fenêtres de la tuile : aucune valeur −99999 ni sous −20 m (aucun bord de donnée), aucun trou.
+relief = ["telechargements/ign_rge_alti/baie_de_seine", "telechargements/ign_rge_alti_manche_25m"]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer ; lu par base_fonds, aucune valeur sur le rectangle (tout à terre).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen ;
+# deux ici (Honfleur, Ouistreham ; mesuré le 21/11/2026).
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources], comme pour base_fecamp ; relevé le 21/11/2026 sur
+# [sources] et sur les SORIND du maître ; ni [niveaux], ni [habillage], ni [navigation].
+registre = [
+    "osm_geofabrik_basse_normandie",   # [sources].osm : terre de la fenêtre (SORIND « OSM natural=coastline »), aucun trait de côte
+    "osm_geofabrik_haute_normandie",   # [sources].osm : idem, partie de la fenêtre dans l'Eure
+    "ign_rge_alti_baie_de_seine",      # [sources].relief : relief à terre du MNT de base, à 5 m (base_fonds.py)
+    "ign_rge_alti_manche_25m",         # [sources].relief : relief à terre du MNT de base, à 25 m (base_fonds.py)
+    "shom_homonim_atlantique_nm",      # [sources].large : lu, aucune valeur sur le rectangle (tout à terre)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "shom_ram",                        # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
+    "copernicus_maree",                # maree/PM95.f32 : PM du coefficient 95 du lieu, terre relevée à elle (base_fonds.py)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : aucune.
+autres = []
