@@ -172,11 +172,11 @@ alpha_decrochage_deg = 35.0
 # au-dessus de la flottaison. C : centre de A_L en avant du milieu de L_OA, H_C : sa hauteur au-dessus de la flottaison.
 methode = "fujiwara_2005"
 L_OA = 24.0
-A_F = 30.4576
-A_L = 73.536
-A_OD = 54.7456
-C = 1.53185
-H_C = 2.051231
+A_F = 30.3168
+A_L = 73.3504
+A_OD = 54.56
+C = 1.510287
+H_C = 2.046388
 H_BR = 5.0
 x_milieu_L_OA = 0.0
 
