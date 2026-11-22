@@ -97,8 +97,8 @@ edition = 1
 date = 2026-11-20
 
 # Classement des cours d'eau (§ 7.5.2 ; règle et forme des barrières : base.toml, [eau.classement]) de la tuile 9/256/173
-# (tâche monde_base_256_173, 22/11/2026), en commentaire comme la Seulles dans base.toml : rien n'est en eau dans la
-# fenêtre (pas de table [eau]). La Durdent, à Veulettes-sur-Mer (surface OSM way/117848693, water=river, sans boat,
+# (tâche monde_base_256_173, 22/11/2026), en commentaire comme la Seulles dans base.toml : aucun cours d'eau n'est en eau
+# dans la fenêtre ([eau] ne porte que le classement des ports, plus bas). La Durdent, à Veulettes-sur-Mer (surface OSM way/117848693, water=river, sans boat,
 # ship ni CEMT ; extrait du 02/11/2026) : décor. Ni port ni quai : la carte du SHOM de la collection d'ETDEL
 # (03-LaHeve-StValery, dalles du niveau 14, lue le 22/11/2026) la trace d'un trait qui débouche sur la plage, sans
 # ouvrage ; la Pub 191 de la NGA (20e éd., 2022, § 6.5) ne nomme pas Veulettes entre Saint-Pierre-en-Port et Paluel.
@@ -107,6 +107,73 @@ date = 2026-11-20
 # l'aval de la surface, vers [49.8552, 0.6081], le jour où elle est en eau. Aucun autre cours d'eau sur la côte de la
 # tuile ; le port de Saint-Valery-en-Caux (voie 124786044, 0,70998 à 0,71314° E ; « used by small coasters », Pub 191,
 # § 6.5) est dans la tuile 9/257/173.
+
+# Classement des ports et des cours d'eau de la tuile 9/257/173 (§ 7.5.2, règle des bassins d'un port ; tâche
+# monde_base_257_173, 22/11/2026). La base ignore les ports (§ 7.5.1) : rien n'est changé à la terre ni à l'eau du maître
+# (pas de clé rivieres ni biefs : maître, MNT et cellule aux mêmes octets) ; seule l'eau est classée, pour la zone fine.
+# Simulé : ce que naviguent en commerce des navires de 50 m, jusqu'à un poste à quai de commerce ; le reste en décor,
+# derrière une barrière invisible. Sources consultées le 22/11/2026 : NGA, Sailing Directions (Enroute) Pub 191, English
+# Channel, 20e éd., 2022 (§ 6.5, 6.7 et 6.9) ; carte du SHOM de la collection d'ETDEL (02-StValery-LeTreport, niveau 16 ;
+# 03-LaHeve-StValery, niveau 14), non ouverte, jamais diffusée ; OSM haute Normandie (Geofabrik, 02/11/2026) ; Figaro
+# Nautisme et Seine-Maritime Tourisme, fiches des ports de Saint-Valery-en-Caux et du Tréport (résumés de recherche).
+# barriere : [latitude, longitude] WGS84, le contact (plus de 5 m) entre la surface gardée en décor et l'eau voisine,
+# mesuré sur les surfaces OSM et le maître le 22/11/2026, ou la ligne des musoirs quand l'eau en décor est la mer du
+# trait de côte. Défaut de mise en œuvre (§ 7.5.2) : face de contact sans maillage, montrée au seul poste instructeur.
+# Dans la base : les avant-ports de Dieppe (89 % de relation/4496726) et de Saint-Valery-en-Caux sont en eau par le
+# trait de côte OSM ; l'avant-port du Tréport l'est en partie ; tous les bassins à flot sont à terre (ports, § 7.5.1).
+# Cours d'eau, tous à terre (sous la maille du niveau 11, aucun contact de plus de 5 m avec l'eau du maître), en décor :
+# l'Arques à Dieppe (relation/14187306, 40 à 50 m de large, le long du bassin de Paris, sans contact avec lui), la
+# Béthune et l'Eaulne (affluents de l'Arques en amont d'Arques-la-Bataille, dans les terres), la Saâne à Quiberville
+# (way/1060871319, une dizaine de mètres ; étangs voisins fermés), le Dun à Veules-les-Roses (way/1236538343), la Bresle
+# au Tréport (canal maritime, ci-dessous ; en amont dans base_mers et au-delà de la tuile).
+# Bassins simulés tenus par une écluse ou une porte, à porter dans un [[plans_eau]] (§ 7.6.6) avec la zone fine : les
+# bassins du Canada et de Paris à Dieppe (écluse), le port du Commerce du Tréport (porte) ; positions des portes ci-dessous.
+[eau.classement.port_de_dieppe]   # chenal, avant-port et arrière-port de Dieppe
+surfaces = ["relation/4496726"]
+regime = "simule"
+# Terminal transmanche (rouliers et passagers, 6 m le long du quai) et terminal multivrac (quai de 100 m, 6 m) dans
+# l'avant-port ; poste roulier au quai Guynemer dans l'arrière-port, entré par une passe de 37 m sous un pont tournant ;
+# navires jusqu'à 164 m (Pub 191, § 6.7). Pas de barrière.
+[eau.classement.bassins_canada_paris]   # bassins du Canada et de Paris, Dieppe
+surfaces = ["relation/14187305", "relation/14187304"]
+regime = "simule"
+# Quais de Norvège et du Maroc (marchandises diverses, vrac, produits pétroliers), poste roulier, 6,5 m dans le bassin de
+# Paris (Pub 191, § 6.7). Bassin à flot : écluse de 23 m entre l'arrière-port et le bassin du Canada, ouverte de 2 h
+# avant à 1 h après la PM ; porte côté marée au contact des surfaces OSM (27 m) : [49.92329, 1.08687] → [49.92317, 1.08655].
+[eau.classement.bassin_duquesne]   # bassin Duquesne et sas Jehan Ango, Dieppe
+surfaces = ["relation/4497236", "relation/14194861"]
+regime = "decor"
+# « used by recreational craft and fishing vessels », écluse de 15 m (Pub 191, § 6.7). Aucun poste de commerce.
+barriere = [[49.92649, 1.08117], [49.92649, 1.08139]]   # entrée du sas Jehan Ango sur l'avant-port (16 m)
+[eau.classement.avant_port_le_treport]   # chenal et avant-port du Tréport (mer du trait de côte, aucune surface OSM)
+regime = "simule"
+# Accès au port du Commerce ; l'avant-port assèche, ses quais assèchent de 4 à 5 m (Pub 191, § 6.9). Pas de barrière.
+[eau.classement.port_du_commerce_le_treport]   # port du Commerce du Tréport
+surfaces = ["way/403365515"]
+regime = "simule"
+# « Port de commerce » (4,5 m) sur la carte du SHOM, quais Nord et Sud ; vrac et marchandises diverses, navires jusqu'à
+# 115 m et 7 000 t de port en lourd (Pub 191, § 6.9). Bassin à flot : porte de 19 m, seuil à 2 m, au bout Nord-Est de
+# l'avant-port ; porte au contact de la surface OSM et du maître (20 m) : [50.06179, 1.37726] → [50.06196, 1.37723].
+[eau.classement.port_peche_plaisance_le_treport]   # port de pêche et de plaisance du Tréport
+surfaces = ["way/403365797"]
+regime = "decor"
+# « used by fishing vessels and recreational craft », écluse de 9,5 m (Pub 191, § 6.9) ; pêche (4,5 m) et plaisance
+# (3,7 et 2,5 m) sur la carte. Aucun poste de commerce.
+barriere = [[50.06032, 1.37669], [50.06022, 1.37668]]   # écluse, sur l'avant-port (12 m)
+[eau.classement.canal_maritime_le_treport]   # canal maritime du Tréport à Eu (la Bresle canalisée)
+surfaces = ["way/403365523", "way/49015401"]
+regime = "decor"
+# Ni quai ni poste sur la carte au-delà du port du Commerce ; non cité par la Pub 191. Aucun poste de commerce.
+barriere = [[50.06157, 1.38510], [50.06149, 1.38508]]   # pont au bout Est du port du Commerce (11 m)
+[eau.classement.port_saint_valery]   # avant-port et bassin à flot de Saint-Valery-en-Caux
+surfaces = ["way/124786044"]
+regime = "decor"
+# Choix : décor. La Pub 191 (§ 6.5) dit le port « used by small coasters, fishing boats, and recreational craft » et
+# admet au bassin à flot (porte de 9 m) des navires de 50 m ; mais le bassin est « mostly used as a marina » (même
+# paragraphe), la carte du SHOM n'y porte que le symbole d'un port de plaisance, OSM le marque marina (maxlength 20) et
+# les fiches actuelles du port (plaisance, plus de 400 bateaux, gestion du Syndicat mixte des ports de la Seine-Maritime
+# depuis 2025) ne citent aucun trafic de commerce. L'avant-port, en eau dans la base, est donc aussi en décor.
+barriere = [[49.87355, 0.70877], [49.87331, 0.71002]]   # entre les musoirs, sur le trait de côte du maître (94 m)
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)

@@ -30,6 +30,11 @@ base_large_barfleur = 12
 # Voie nord (règles des voies, 21/11/2026 : rangs 20 à 29) : base_large_caux, le reste de la tuile 9/256/173 au nord de
 # 50°15' N, tout en mer (XX3LCAUX), le 22/11/2026.
 base_large_caux = 20
+# Voie nord, tuile 9/257/173 (22/11/2026) : base_mers (XX3MERSB), la bande de 1°24' E à la borne Est de la tuile, au sud
+# de 50°15' N (Mers-les-Bains) ; puis base_large_dieppe (XX3LDIEP), le large au nord de 50°15' N, de 0,703125° E à
+# 1,40625° E, tout en mer.
+base_mers = 21
+base_large_dieppe = 22
 
 [[zones]]
 nom = "embouchure_seine"
@@ -51,7 +56,9 @@ maitres = ["le_havre", "port_2000", "seine_estuaire"]   # ordre de priorité (le
 # (XX3BESIN, XX3PCAEN).
 base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "base_risle", "base_bessin", "base_caen",
         "base_large_barfleur",   # voie sud, 22/11/2026 : tuile 9/255/174, le large au nord de 49°45' N et à l'ouest de 0°24' O (XX3LBARF)
-        "base_large_caux"]       # voie nord, 22/11/2026 : tuile 9/256/173, le large au nord de 50°15' N (XX3LCAUX)
+        "base_large_caux",       # voie nord, 22/11/2026 : tuile 9/256/173, le large au nord de 50°15' N (XX3LCAUX)
+        "base_mers",             # voie nord, 22/11/2026 : tuile 9/257/173, 1°24' E à la borne Est, au sud de 50°15' N (XX3MERSB)
+        "base_large_dieppe"]     # voie nord, 22/11/2026 : tuile 9/257/173, le large au nord de 50°15' N (XX3LDIEP)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -146,8 +153,16 @@ tuiles_13 = [
 #   tuile 9/256/173 (22/11/2026, voie nord) : sa seule tuile de 11 côtière, 1027/695 (Les Petites-Dalles à
 #       Saint-Valery-en-Caux, 26,2 km² de terre et 13,7 km de côte, mesuré sur les maîtres base_fecamp et base_dieppe) ;
 #       les quinze autres sont toutes en mer (1026/695 à 695 m de la côte) et restent au 9 (1) : y695: 1027
+#   tuile 9/257/173 (22/11/2026, voie nord) : les six tuiles de 11 qui portent la côte, mesurées sur les maîtres
+#       base_dieppe, base_mers et base_large_dieppe : 1028/695 (Saint-Valery-en-Caux, Veules-les-Roses ; 15,0 km de côte),
+#       1029/695 (Quiberville, pointe d'Ailly, Pourville ; 13,5 km), 1030/695 (Dieppe et son port ; 13,0 km), 1030/694
+#       (Belleville, Penly ; 10,2 km), 1031/694 (Criel-sur-Mer, Le Tréport ; 16,4 km), 1031/693 (Le Tréport, Mers-les-Bains
+#       ; 3,4 km, 2,15 km² de terre) ; les dix autres restent au 9 : neuf en mer (1029/694 à 2,5 km de la côte, les autres
+#       à 5,8 km au moins), et 1031/695, toute à terre, à 3,0 km de la côte (6) : y693: 1031 ; y694: 1030-1031 ; y695: 1028-1030
 tuiles_11 = [
-    [1027, 695],
+    [1031, 693],
+    [1030, 694], [1031, 694],
+    [1027, 695], [1028, 695], [1029, 695], [1030, 695],
     [1024, 696], [1025, 696], [1026, 696], [1027, 696],
     [1024, 697], [1025, 697], [1026, 697], [1027, 697],
     [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
@@ -159,8 +174,10 @@ tuiles_11 = [
 # Niveau 9 : tuiles porteuses des tuiles de 11 (4) : y174: 255-256 ; y175: 255-256 (9/255/175 le 21/11/2026)
 #   tuile 9/256/173 le 22/11/2026 (voie nord) : côte du pays de Caux de la tuile dans base_fecamp et base_dieppe, le
 #       large au nord de 50°15' N dans base_large_caux (1) : y173: 256
+#   tuile 9/257/173 le 22/11/2026 (voie nord) : côte de Saint-Valery-en-Caux au Tréport dans base_dieppe, la bande de
+#       1°24' E à la borne Est dans base_mers, le large au nord de 50°15' N dans base_large_dieppe (1) : y173: 257
 tuiles_9 = [
-    [256, 173],
+    [256, 173], [257, 173],
     [255, 174], [256, 174],
     [255, 175], [256, 175],
 ]
