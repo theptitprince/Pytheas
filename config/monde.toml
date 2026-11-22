@@ -24,6 +24,9 @@ base_auge = 8
 base_risle = 9
 base_bessin = 10
 base_caen = 11
+# Voie sud (rangs 12 à 19), tuile 9/255/174 (22/11/2026) : base_large_barfleur (XX3LBARF, pilote du 15/11/2026, refaite
+# au transformateur exact), le large de Barfleur au nord de 49°45' N.
+base_large_barfleur = 12
 
 [[zones]]
 nom = "embouchure_seine"
@@ -43,7 +46,8 @@ maitres = ["le_havre", "port_2000", "seine_estuaire"]   # ordre de priorité (le
 # l'Orne, Cabourg et la Dives, de 0°24' O à 0°), base_bessin (Courseulles et Arromanches, à l'ouest de 0°24' O) et
 # base_caen (au sud de 49°15' N : Caen, l'Orne maritime et le canal de Caen à la mer, en eau), chacune avec sa cellule
 # (XX3BESIN, XX3PCAEN).
-base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "base_risle", "base_bessin", "base_caen"]
+base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "base_risle", "base_bessin", "base_caen",
+        "base_large_barfleur"]   # voie sud, 22/11/2026 : tuile 9/255/174, le large au nord de 49°45' N et à l'ouest de 0°24' O (XX3LBARF)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -133,6 +137,8 @@ tuiles_13 = [
 #       1022/701, qui porte l'Orne maritime et le canal de Caen à la mer jusqu'à Caen (1,8 km² d'eau : au niveau 9, la
 #       majorité de 200 m les effacerait) ; les onze autres, toutes à terre (mesuré sur les maîtres base, base_bessin et
 #       base_caen), restent au 9 (5) : y700: 1020-1023 ; y701: 1022
+#   tuile 9/255/174 (22/11/2026, voie sud) : toute en mer (base, base_bessin, base_fecamp et base_large_barfleur, aucune
+#       terre dans la tuile), aucune tuile de 11 (aucune ajoutée)
 tuiles_11 = [
     [1024, 696], [1025, 696], [1026, 696], [1027, 696],
     [1024, 697], [1025, 697], [1026, 697], [1027, 697],
