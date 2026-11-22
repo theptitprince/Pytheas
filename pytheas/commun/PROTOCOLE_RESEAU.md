@@ -1631,6 +1631,7 @@ Chaque navire :
 | vitesse_fond | nombre ou null | obligatoire | m/s |
 | route_fond | nombre ou null | obligatoire | rad, vraie ; `null` sous `VITESSE_ROUTE_MIN` |
 | vitesse_surface | nombre ou null | obligatoire | m/s, norme de la vitesse relative à l'eau (u_r, v_r) |
+| u_eau | nombre ou null | facultatif | m/s, vitesse longitudinale relative à l'eau (u_r), > 0 en avant |
 | v_avant, v_arriere | nombres ou null | facultatifs (`null`) | m/s, vitesses fond transversales (0.4.0), voir ci-dessous |
 | gite | nombre ou null | facultatif (`0.0`) | (0.9.0) rad, gîte φ, > 0 sur tribord ; publiée pour un navire en 4DDL (roulis couplé) seulement ; (0.18.0) et pour tout PNJ (roulis illustratif, avec `p`) |
 | tangage, pilonnement | nombres ou null | facultatifs (`0.0`) | (0.18.0) PNJ cinématique : tangage (rad, > 0 l'avant se lève) et pilonnement (m, > 0 vers le haut) illustratifs, pseudo-aléatoires selon le vent (vue 3D) ; publiés seulement s'ils ne sont pas nuls. Un PNJ publie aussi `barre_ordonnee` et `regime_ordonne` nuls, `barres` et `regimes` vides (ni barre ni hélice) |

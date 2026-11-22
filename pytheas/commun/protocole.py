@@ -1485,6 +1485,7 @@ _SCHEMA_NAVIRE_ETAT = {
     **{cle: (_NOMBRE_OU_NULL, _OBLIGATOIRE)
        for cle in ("n", "e", "lat", "lon", "cap_grille", "cap_vrai", "u", "v", "r", "vitesse_fond", "route_fond",
                    "vitesse_surface")},
+    "u_eau": (_NOMBRE_OU_NULL, None),     # 0.31.0 : u_r signée (m/s, > 0 en avant), vérité du poste tout-en-un
     "v_avant": (_NOMBRE_OU_NULL, None),
     "v_arriere": (_NOMBRE_OU_NULL, None),
     # J3 (0.9.0) : gîte φ (rad, > 0 sur tribord) et vitesse de roulis p (rad/s) d'un navire en 4DDL ; 0 sinon.
