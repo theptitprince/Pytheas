@@ -484,8 +484,12 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
 
     @functools.cache
     def fond_niveau() -> tuple[np.ndarray, np.ndarray]:
-        """Monde : cote et niveau qui répond au centre de chaque maille du cadre du MNT maître."""
-        return altitude_monde(godot, *centres())
+        """Monde : cote et niveau qui répond au centre de chaque maille du cadre du MNT maître ; NaN et 0 hors du monde,
+        même dans une maille de 200 m qui déborde du bord du monde (hors_du_monde)."""
+        cote, niveau = altitude_monde(godot, *centres())
+        dehors = hors_du_monde(godot, *centres())
+        cote[dehors], niveau[dehors] = np.nan, 0
+        return cote, niveau
 
     def quinze():
         """Mailles du cadre où le niveau 15 répond : celles où une cote se juge à plat (§ 7.5.1) ; partout hors du
@@ -1025,8 +1029,10 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                                  f"{np.nanmax(carte - profondeur):.2f} m" + (" (niveau qui répond : " + ", ".join(
                                      f"{'fonds_25' if z == FONDS_25 else z} : {k}" for z, k in sorted(Counter(fond_niveau()[1][faux].tolist()).items(),
                                                                      reverse=True)) + ")" if monde else ""))
+            hors = []   # sous un fond NaN : hors du monde, non jugés (autour : une maille NaN des neuf suffit)
             for quoi, points, sous in (("sondes", sondes, profondeur), ("points d'isobathe", isobathes, autour)):
                 exces = points[:, 2] - sous[maille(e, points[:, 0], points[:, 1])]
+                hors.append(int(np.isnan(exces).sum()))
                 if (n := int((exces > PRECISION).sum())):
                     k = int(np.where(np.isnan(exces), -np.inf, exces).argmax())   # hors du monde : NaN
                     anomalies.append(f"{nom} : {n} {quoi} plus profonds que le fond, jusqu'à {exces[k]:.2f} m en "
@@ -1036,7 +1042,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 f" ({int(np.sum(pres))} à moins de {limite * 1000:.1f} mm d'une limite, non jugées)" if limite else "")
                 + f", {len(sondes)} "
                            f"sondes, {len(isobathes)} points d'isobathe dont {au_pied} jugés sur une maille voisine"
-                + (f" ; hors des contours des autres maîtres fins ; {dehors} mailles hors du monde, non jugées"
+                + (f" ; hors des contours des autres maîtres fins ; {dehors} mailles, {hors[0]} sondes et {hors[1]} "
+                   "points d'isobathe hors du monde, non jugés"
                    if monde else ""))
 
         def semer(lignes):
@@ -1467,6 +1474,16 @@ def sol_monde_autour(racine: Path, x: float, y: float) -> np.ndarray:
     pas = PAS_LECTURE.get(int(altitude_monde(racine, [x], [y])[1][0]), 5.0)   # hors du monde : niveau 0
     X, Y = np.meshgrid(x + np.array([-pas, 0.0, pas]), y + np.array([-pas, 0.0, pas]))
     return altitude_monde(racine, X.ravel(), Y.ravel())[0]
+
+
+def hors_du_monde(racine: Path, x, y) -> np.ndarray:
+    """Points hors de l'union des tuiles de 9 écrites : hors du monde (§ 7.12.1), même là où une maille dont le centre est
+    dans une tuile déborde du bord (jusqu'à 100 m au niveau 9), que altitude_monde lit encore."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    monde = union_tuiles(racine, 9)
+    if not x.size or monde.contains(shapely.box(x.min(), y.min(), x.max(), y.max())):   # cadre tout dans le monde
+        return np.zeros(x.shape, bool)
+    return ~shapely.intersects_xy(monde, x, y)
 
 
 def altitude_monde(racine: Path, x, y) -> tuple[np.ndarray, np.ndarray]:
