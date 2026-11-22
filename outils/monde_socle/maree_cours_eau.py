@@ -84,7 +84,7 @@ ECARTEE = "Aizier"                      # station de contrôle, hors de l'ajuste
 #   (calage ci-dessous) : 26/10 : 95 et 98 (sommet de vives-eaux ; 27/10 : 99 et 100) ; 02/11 au soir 47, 03/11 48
 #   (creux de mortes-eaux ; la journée du 02/11 après midi, 47 et 47, a une part lente de 27 cm à Le Havre embouchure,
 #   contre 14 cm le 03/11) ;
-# - débit du fleuve : Hub'Eau Hydrométrie, débit moyen journalier (QmnJ) de La Seine à Vernon (H3200001, station
+# - débit du fleuve : source « hubeau_debit_vernon » du registre, Hub'Eau Hydrométrie, débit moyen journalier (QmnJ) de La Seine à Vernon (H3200001, station
 #   débitmétrique H320000104), https://hubeau.eaufrance.fr/api/v2/hydrometrie/obs_elab?code_entite=H3200001&
 #   grandeur_hydro_elab=QmnJ, lu le 21/11/2026 : 26/10 190,492 m³/s (bonne, pré-validée), 02/11 137,584 m³/s (non
 #   qualifiée, corrigée), 03/11 139,498 m³/s (idem) ; La Seine à Poses (H3220110) n'a pas de débit au service. Les affluents entre Vernon et la
