@@ -165,6 +165,11 @@ TABLE += [
       for c in ("H704011001", "H722011001", "H700011001", "H514011001", "H512014001", "H512013001", "H512012001", "H512011001", "H510012001", "H510011001", "H505104001")],
     # Hub'Eau Hydrométrie : débit moyen journalier (QmnJ) de La Seine à Vernon, même période (débit du fleuve de maree_cours_eau.py).
     ("hubeau_debit_vernon", "fichier", "https://hubeau.eaufrance.fr/api/v2/hydrometrie/obs_elab?code_entite=H3200001&grandeur_hydro_elab=QmnJ&date_debut_obs_elab=2026-10-21&date_fin_obs_elab=2026-11-20&size=100", "", None, "hubeau_debit_vernon/H3200001_QmnJ.json"),
+    # Litto3D de la baie des Veys (voie sud, tâche monde_base_254_175, 22/11/2026) : la Vire de la pointe du Grouin à
+    # 49,29° N et le canal de Carentan, rivières en eau de base_bessin ; blocs tirés des bornes des surfaces gardées
+    # (0400_6920 absent du service, 404). Dossier à part : shom_litto3d_nhdf garde ses fichiers et son empreinte.
+    *[("shom_litto3d_veys", "fichier", SHOM.format("L3D_MAR_NHDF_2016_2018_PACK_DL", bloc), "*MNT5m*", None, f"shom_litto3d_veys/{bloc}.7z")
+      for bloc in ("0390_6925", "0395_6925", "0400_6925", "0395_6920")],
 ]
 
 
