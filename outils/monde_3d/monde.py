@@ -136,7 +136,8 @@ def preparer(zone, monde):
             S["couleurs"] |= {f"{nom}_{m}": [*bati.lineaire(palette[classe]["couleur"]), 1.0]
                               for nom, classe in UNIES if classe in palette}
     assert HORS in S["habillage"], f"{HORS} sans [habillage] : pas de couleurs pour le sol hors des maîtres"
-    fiche = S["habillage"][HORS][2]   # sol lointain sur les tuiles de la zone, plus 1 km (le cadre déborde d'un pas)
+    fiche = S["habillage"][HORS][2]   # classes du sol lointain sur les tuiles de la zone, plus 1 km (le cadre déborde
+    # d'un pas) ; palette mesurée sur les dalles de la BD ORTHO de la fiche, indépendante des tuiles (sol.lointain)
     coins_ = np.concatenate([pyramide.contour(n, x, y) for n in (15, 13, 11, 9) for x, y in zone[f"tuiles_{n}"]])
     S["lointain"] = habillage.lointain((*(coins_.min(axis=0) - 1000), *(coins_.max(axis=0) + 1000)),
                                        fiche["sources"]["ortho"], S["pm95"] + fiche["niveaux"]["nm_ign69"],
