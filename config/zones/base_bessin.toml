@@ -93,8 +93,9 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3BESIN.000 ; édition (§ 7.11.3).
 cellule = "BESIN"
 # Édition 1 du 15/11/2026, au monde depuis le 21/11/2026 ; édition 2 du 22/11/2026 : MNT au transformateur exact (tâche
-# monde_base_254_175, remède du raccord de 9/255/174). Date (EDTN, UADT et ISDT) : celle de l'édition.
-edition = 2
+# monde_base_254_175, remède du raccord de 9/255/174) ; édition 3 du 22/11/2026 : la Vire et le canal de Carentan en eau
+# ([eau]). Date (EDTN, UADT et ISDT) : celle de l'édition.
+edition = 3
 date = 2026-11-22
 
 [apercus]
@@ -124,6 +125,106 @@ profils."baie des Veys, du large aux marais de Carentan" = [[49.43, -1.12], [49.
 profils."falaise de la Pointe du Hoc" = [[49.415, -0.99], [49.385, -0.99]]
 profils."estran de Saint-Vaast, de Tatihou à la Hougue" = [[49.58, -1.22], [49.58, -1.285]]
 
+[eau]
+# Rivières à marée (§ 7.5.2 ; règle d'ETDEL du 20/11/2026, rivières comprises le 21/11/2026 ; tâche monde_base_254_175,
+# 22/11/2026) : surfaces d'eau OSM (natural=water, extrait du 02/11/2026), en eau là où elles sont plus larges que la
+# maille du niveau 11 et d'un seul tenant avec la mer (base_terre.rivieres_de). Mesuré le 22/11/2026 :
+#   way/227955023    : la Vire, de la pointe du Grouin (où le trait de côte OSM la ferme) à 49,293° N, 62,6 ha, largeur
+#                      moyenne 89 m (2 × aire / périmètre), gardée en entier ; c'est le chenal « between two dikes, 85m
+#                      wide » de la Pub 191 (§ 5.5) en aval du confluent de l'Aure ;
+#   way/219400262    : la Vire en amont, de 49,293 à 49,289° N (2,8 ha plus larges que 50 m sur 27,1) : écartée, ni carte
+#                      (hors des dalles du niveau 14) ni Litto3D (hors du levé), base_fonds s'arrête sur une rivière sans
+#                      aucune des deux ; décor de toute façon (vire_amont) : à terre ;
+#   relation/2821099 : le canal de Carentan (la Douve et la Taute réunies), du bout du trait de côte OSM (49,333° N) au
+#                      port de Carentan, 18,1 ha gardés sur 30,9.
+# Restent à terre, plus étroites que 50 m : l'Aure jusqu'à Isigny (way/1161540819, 28 m en moyenne), la Douve
+# (relation/2888192, 38 m) et la Taute (relation/2809447, 31 m) en amont de Carentan, le canal des Espagnols
+# (relation/2429224, 37 m). Écartés : le port de plaisance de Carentan (way/176794059, bassin à flot derrière l'écluse) et
+# les bassins de Grandcamp, de Port-en-Bessin et de Saint-Vaast, des ports (§ 7.5.2, la base ignore les ports).
+# Fonds (base_fonds.fonds_rivieres ; recette du maître, § 7.4.2 et § 7.6.4, consigne d'ETDEL du 21/11/2026) : la carte
+# du SHOM ([eau.carte] ci-dessous) teinte la Vire et le canal de Carentan en bleu (0 à 5 m) entre leurs digues, sans
+# aucune sonde ; la carte ne disant que la tranche, la mesure y est ramenée (§ 7.4.2) : Litto3D du SHOM et de l'IGN
+# ([sources].litto3d, MNT de 5 m du levé lidar S201700400 de 2016-2018, blocs de la baie des Veys téléchargés le
+# 22/11/2026), moins le niveau moyen en IGN69 au point ; sans mesure, la médiane des mailles mesurées les plus proches de
+# la même rivière (base_fonds.SECTION, ESTIME).
+rivieres = ["way/227955023", "relation/2821099"]
+largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
+
+# Relevé de la carte des rivières (base_fonds.carte_tranches et fonds_carte) : carte marine raster du SHOM de la
+# collection d'ETDEL (MBTiles 05-Ouistreham-StVaast, « Updated on 2025-11-11 »), non ouverte, jamais diffusée (§ 7.4.2) ;
+# niveau 14, le plus fin qui porte ces rivières (aucune dalle des niveaux 15 à 17 sur la baie des Veys, relevé le
+# 22/11/2026). Aucune sonde dans les rivières. zh_carte : ZH du lieu par rapport au niveau moyen, −NM des RAM 2025 au
+# site le plus proche, « Grandcamp (Entrée chenal de Carentan) » (NM 4,40 m au-dessus du ZH).
+[eau.carte."way/227955023"]   # la Vire : bleue (0 à 5 m) entre les digues, du Grouin au confluent de l'Aure et au-delà
+mbtiles = "etdel/cartes_shom/05-Ouistreham-StVaast-SHOM.mbtiles"
+niveau = 14
+zh_carte = -4.40
+[eau.carte."relation/2821099"]   # le canal de Carentan : bleu (0 à 5 m), balisé, jusqu'au port
+mbtiles = "etdel/cartes_shom/05-Ouistreham-StVaast-SHOM.mbtiles"
+niveau = 14
+zh_carte = -4.40
+
+# Classement des cours d'eau (§ 7.5.2, règle des bassins d'un port ; méthode, forme des barrières et sources générales :
+# base.toml, [eau.classement] ; tâche monde_base_254_175, 22/11/2026) : simulé là où des navires de 50 m le naviguent en
+# commerce, jusqu'à un poste à quai de commerce accessible ; sinon décor, derrière une barrière invisible. Source : NGA,
+# Sailing Directions (Enroute) Pub 191, English Channel, 20e édition, 2022 (msi_nga_pub191 au registre), § 5.3 à 5.7.
+# barriere : [latitude, longitude] en degrés WGS84, de rive à rive, mesurée sur le maître et les surfaces gardées le
+# 22/11/2026. Grandcamp, Saint-Vaast et Barfleur sont dans cette fenêtre mais hors de la tuile 9/254/175 (au nord de
+# 49,3824° N, tuile 9/254/174) : classés ici, à reprendre avec leur tuile.
+[eau.classement.vire]   # la Vire, de la pointe du Grouin au confluent de l'Aure : accès des quais d'Isigny
+surfaces = ["way/227955023"]
+regime = "simule"
+# Isigny « is used by small coasters, fishing vessels, and pleasure craft […] The inner part of this channel leads
+# between two dikes and is 85m wide. […] Vessels up to 55m in length and 12m beam can be accommodated » (Pub 191,
+# § 5.5) : poste à quai de commerce accessible à un navire de 50 m, d'où simulé. Pas de barrière en aval (la passe
+# d'Isigny est la mer). Limite amont : la barrière de vire_amont.
+[eau.classement.aure]   # l'Aure, du confluent aux quais d'Isigny
+surfaces = []   # à terre dans la base (28 m de large, sous la maille du niveau 11) : attend le détail du port
+regime = "simule"
+# Les quais d'Isigny, sur l'Aure (Pub 191, § 5.5, ci-dessus) : simulée le jour où elle est en eau.
+[eau.classement.vire_amont]   # la Vire en amont du confluent de l'Aure
+surfaces = ["way/227955023"]
+regime = "decor"
+# Aucun poste de commerce en amont d'Isigny (Pub 191 n'en nomme aucun) ; carte : ni feu ni balisage au-delà du
+# confluent. Barrière en travers de la Vire, 20 m en amont de la pointe du confluent (contact de l'Aure, 516010 452900
+# en Lambert Manche), perpendiculaire au bras amont (105 m).
+barriere = [[49.32608, -1.11320], [49.32678, -1.11418]]
+[eau.classement.canal_de_carentan]   # le canal de Carentan, avec la Douve et la Taute
+surfaces = ["relation/2821099"]
+regime = "decor"
+# « a small harbor with a wet basin […] used by fishing vessels and pleasure craft. Passe de Carentan, the entrance
+# channel, dries 3.2m […] The entrance lock is 30m long and 9m wide » (Pub 191, § 5.5) : aucun poste de commerce. La
+# Douve et la Taute en amont, plus étroites, restent à terre (décor le jour où elles sont en eau). Barrière au contact
+# de la surface et de la mer du trait de côte OSM (125 m).
+barriere = [[49.33419, -1.20496], [49.33311, -1.20455]]
+[eau.classement.port_en_bessin]   # avant-port de Port-en-Bessin (bassins à flot fermés, en terre dans le maître)
+surfaces = []   # l'avant-port est la mer du trait de côte OSM
+regime = "decor"
+# « a small harbor, is used by fishing vessels and pleasure craft […] Entry to the wet basins is provided by a passage,
+# 10.5m wide, with a gate » (Pub 191, § 5.7) : port de pêche, aucun poste de commerce. Barrière entre les musoirs des
+# jetées (104 m).
+barriere = [[49.35314, -0.75708], [49.35236, -0.75629]]
+[eau.classement.grandcamp]   # Grandcamp-Maisy (bassin à flot fermé, en terre dans le maître)
+surfaces = []
+regime = "decor"
+# « used by fishing vessels and yachts […] The wet basin is entered through a gated passage, 14.3m wide » (Pub 191,
+# § 5.5). Port fermé par le trait de côte OSM : pas de barrière aujourd'hui ; barrière future entre les jetées, vers
+# [49.389, -1.049] (surface OSM way/228075675).
+[eau.classement.saint_vaast]   # Saint-Vaast-la-Hougue (bassin à flot fermé, en terre dans le maître)
+surfaces = []
+regime = "decor"
+# « The harbor is used by fishing vessels and pleasure craft […] A gate, 16m wide, provides entry to the wet basin »
+# (Pub 191, § 5.3). Port fermé dans le maître : barrière future à l'entrée de l'avant-port, à tracer avec la tuile
+# 9/254/174.
+[eau.classement.barfleur]   # port de Barfleur (ouvert dans le maître)
+surfaces = []   # le port est la mer du trait de côte OSM
+regime = "decor"
+# « a small drying harbor […] used by fishing vessels, small coasters, and pleasure craft. The harbor […] can accommodate
+# small vessels with drafts up to 4m » ; quais qui assèchent de 2 à 4 m (Pub 191, § 5.3) : caboteurs cités sans
+# longueur, aucun navire de 50 m attesté ; décor par défaut, à revoir avec la tuile 9/254/174 si une source donne un
+# trafic de 50 m. Barrière entre les musoirs (95 m).
+barriere = [[49.67244, -1.25891], [49.67203, -1.25776]]
+
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont
@@ -131,8 +232,8 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # MNT d'avant, au transformateur approché : ae04792a…c47ef, première production du 15/11/2026).
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_bessin/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
-# qui s'arrête s'il en diffère (transformateur exact, 22/11/2026).
-empreinte = "77f81e6fd3aa8bbf0a9339fb8bac238a64f827ddd2ae488f93440bd552243957"
+# qui s'arrête s'il en diffère (transformateur exact, 22/11/2026 : 77f81e6f… ; rivières en eau, 22/11/2026).
+empreinte = "fdb60bace2f3d75429595cc63d850d87d2b54b0fae332f74a6287172d48f6a96"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -161,6 +262,9 @@ large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTI
 # SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
 # en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen.
 ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+# SHOM et IGN, Litto3D partie maritime Normandie et Hauts-de-France 2016-2018, blocs de la baie des Veys (MNT de 5 m,
+# Lambert-93, IGN69 ; Licence Ouverte 2.0), téléchargés le 22/11/2026 : fonds des rivières de [eau] (base_fonds.fonds_rivieres).
+litto3d = "telechargements/shom_litto3d_veys/extrait"
 
 [mentions]
 # Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
@@ -174,6 +278,9 @@ registre = [
     "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
     "shom_ram",                        # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
     "copernicus_maree",                # maree/PM95.f32 : PM du coefficient 95 du lieu, terre relevée et eau rabaissée à elle (base_fonds.py)
+    "shom_litto3d_veys",               # [sources].litto3d : fonds de la Vire et du canal de Carentan (base_fonds.py ; 22/11/2026)
 ]
-# Sources hors du registre, non ouvertes ou seulement consultées : aucune.
-autres = []
+# Sources hors du registre, non ouvertes ou seulement consultées.
+autres = [
+    "SHOM, carte marine raster de la collection d'ETDEL (05-Ouistreham-StVaast, MBTiles du 11/11/2025), lue le 22/11/2026 : tranches de la Vire et du canal de Carentan ; non diffusée",
+]

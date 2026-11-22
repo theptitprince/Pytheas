@@ -27,6 +27,10 @@ base_caen = 11
 # Voie sud (rangs 12 à 19), tuile 9/255/174 (22/11/2026) : base_large_barfleur (XX3LBARF, pilote du 15/11/2026, refaite
 # au transformateur exact), le large de Barfleur au nord de 49°45' N.
 base_large_barfleur = 12
+# Voie sud, tuile 9/254/175 (22/11/2026) : base_saint_lo puis base_douve, fenêtres toutes à terre bornées sur la tuile,
+# sans cellule (au sud de 49°15' N, et à l'ouest de 1°18' O jusqu'à la borne Nord de la tuile).
+base_saint_lo = 13
+base_douve = 14
 
 [[zones]]
 nom = "embouchure_seine"
@@ -47,7 +51,8 @@ maitres = ["le_havre", "port_2000", "seine_estuaire"]   # ordre de priorité (le
 # base_caen (au sud de 49°15' N : Caen, l'Orne maritime et le canal de Caen à la mer, en eau), chacune avec sa cellule
 # (XX3BESIN, XX3PCAEN).
 base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "base_risle", "base_bessin", "base_caen",
-        "base_large_barfleur"]   # voie sud, 22/11/2026 : tuile 9/255/174, le large au nord de 49°45' N et à l'ouest de 0°24' O (XX3LBARF)
+        "base_large_barfleur",   # voie sud, 22/11/2026 : tuile 9/255/174, le large au nord de 49°45' N et à l'ouest de 0°24' O (XX3LBARF)
+        "base_saint_lo", "base_douve"]   # voie sud, 22/11/2026 : tuile 9/254/175, au sud de 49°15' N et à l'ouest de 1°18' O, toutes à terre
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -139,17 +144,23 @@ tuiles_13 = [
 #       base_caen), restent au 9 (5) : y700: 1020-1023 ; y701: 1022
 #   tuile 9/255/174 (22/11/2026, voie sud) : toute en mer (base, base_bessin, base_fecamp et base_large_barfleur, aucune
 #       terre dans la tuile), aucune tuile de 11 (aucune ajoutée)
+#   tuile 9/254/175 (22/11/2026, voie sud) : ses trois tuiles de 11 côtières, mesurées sur les maîtres base_bessin,
+#       base_douve et base_saint_lo : 1017/700 (baie des Veys, la Vire et le canal de Carentan en eau ; 16,2 km² d'eau,
+#       22,6 km de côte), 1018/700 (Grandcamp à Vierville au sud de la borne de la tuile ; 1,5 km² d'eau, 2,6 km de côte),
+#       1019/700 (Omaha et Port-en-Bessin ; 39,0 km² d'eau, 16,4 km de côte) ; les treize autres, toutes à terre, restent
+#       au 9 (3) : y700: 1017-1019
 tuiles_11 = [
     [1024, 696], [1025, 696], [1026, 696], [1027, 696],
     [1024, 697], [1025, 697], [1026, 697], [1027, 697],
     [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
     [1023, 699], [1024, 699], [1025, 699], [1026, 699], [1027, 699],
-    [1020, 700], [1021, 700], [1022, 700], [1023, 700], [1024, 700], [1025, 700],
+    [1017, 700], [1018, 700], [1019, 700], [1020, 700], [1021, 700], [1022, 700], [1023, 700], [1024, 700], [1025, 700],
     [1022, 701],
 ]
 
 # Niveau 9 : tuiles porteuses des tuiles de 11 (4) : y174: 255-256 ; y175: 255-256 (9/255/175 le 21/11/2026)
+#   tuile 9/254/175 (22/11/2026, voie sud) (1) : y175: 254 ; cinq tuiles de 9 en tout
 tuiles_9 = [
     [255, 174], [256, 174],
-    [255, 175], [256, 175],
+    [254, 175], [255, 175], [256, 175],
 ]
