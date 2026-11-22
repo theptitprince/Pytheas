@@ -81,6 +81,14 @@ static func nombre(valeur: float, decimales: int) -> String:
 	return texte if a_bord else texte.replace(".", ",")
 
 
+## Flèche de sens d'une vitesse longitudinale (m/s, > 0 en avant) : « ▲ » avant, « ▼ » arrière, suivie d'une espace ;
+## "" à vitesse nulle (sous 0,05 nœud, seuil d'affichage de l'ECDIS) ou sans mesure. La valeur affichée reste sans signe.
+static func fleche_longitudinale(vitesse: float) -> String:
+	if is_nan(vitesse) or absf(noeuds(vitesse)) < 0.05:
+		return ""
+	return "▲ " if vitesse > 0.0 else "▼ "
+
+
 ## Cap, route ou relèvement (rad) : « 005,3° », dans [0, 360[ ; NaN : « ---,-° ».
 static func texte_cap(angle: float) -> String:
 	if is_nan(angle) or is_inf(angle):
