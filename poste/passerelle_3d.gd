@@ -286,6 +286,7 @@ var _glisser := false
 var _regards := {}                     # poste → Vector2(lacet, site) mémorisés en le quittant
 ## 0.15.1 : yeux au bordé des plages avant (x) et arrière (y) tirés de la coque du modèle 3D (NAN : publiés ou inconnus).
 var _plages_coque := Vector2(NAN, NAN)
+var _fractions_penche := {}            # plage → fraction admise du penché (PostesVue.fractions_penche)
 ## 0.17.0 (J9b) : vue panoramique : écrans de vue de ce PC (vide : vue normale), et pour chaque écran après le premier,
 ## pivot (enfant de la tête, tourné de l'azimut grossi), fenêtre et caméra ; partie de la fenêtre principale où la 3D
 ## est dessinée (rectangle normalisé), écran principal réglé (tangentes grossies et recadrées).
@@ -736,6 +737,7 @@ func afficher_navires(navires: Protocole.Navires, navire_joue: String) -> void:
 	_modele.add_child(_interieur.racine)
 	_interieur.regler_nuit(maxf(_nuit, 0.0))
 	_plages_coque = plages_de_la_coque(passerelle_de(_description), _modele)
+	_fractions_penche = PostesVue.fractions_penche(passerelle_de(_description), _modele, _plages_coque)
 	_placer_tete()                      # poste et regard gardés (nouveau navire, même session)
 
 
@@ -1077,7 +1079,7 @@ func _placer_tete() -> void:
 func _orienter_camera() -> void:
 	if _tete == null:
 		return
-	var oeil := position_oeil() + penche(poste, lacet, site)
+	var oeil := position_oeil() + penche(poste, lacet, site) * float(_fractions_penche.get(poste, 1.0))
 	_tete.position = Vector3(oeil.y, oeil.z, -oeil.x)
 	_tete.rotation = Vector3(deg_to_rad(site), -deg_to_rad(lacet), 0.0)
 	_regler_mire()
