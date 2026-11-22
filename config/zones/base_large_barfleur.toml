@@ -2,7 +2,9 @@
 # Base « basique » d'une fenêtre de l'extension de Cherbourg à Dunkerque, générée automatiquement depuis les sources,
 # comme celle de la baie de Seine (config/zones/base.toml) : elle ignore les ports (§ 7.5.1), trait de côte OSM tel
 # quel, aucun ouvrage. Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32.
-# Contient : le large de Barfleur, toute en mer.
+# Contient : le large de Barfleur, toute en mer. Entrée au monde avec la tuile 9/255/174 (22/11/2026, rang 12) ; la
+# fenêtre pilote est gardée telle quelle (lot = tuile de 9, choix C2 : une fenêtre existante reste) et déborde de la
+# tuile à l'ouest (9/254/174 et 9/254/173, de 1°18' O à 0°42,19' O) et au nord (9/255/173, de 49°50,28' N à 50°15' N).
 # Pavage (fenêtres de 0°54' × 0°30' calées sur la baie de Seine, fenêtre B2), noms et bornes : rapport
 # journal/monde_base_extension_preparation.md, plan validé par ETDEL le 15/11/2026.
 
@@ -92,14 +94,20 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 [s57]
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3LBARF.000 ; édition (§ 7.11.3).
 cellule = "LBARF"
-# Édition 1, jamais publiée ; date (EDTN, UADT et ISDT) : celle de la fiche, à reporter au jour de la première cellule.
+# Édition 1, jamais publiée ; date (EDTN, UADT et ISDT) : celle de la première cellule au monde (22/11/2026 ; la
+# cellule pilote du 15/11/2026, au transformateur approché, n'est jamais entrée au monde).
 edition = 1
-date = 2026-11-15
+date = 2026-11-22
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
-# empreinte : SHA-256 du MNT de base, donnée par outils/monde_socle/base_fonds.py à la première production (15/11/2026).
-empreinte = "6bb9da7192fa1ba69066ec67fc7786c55060c840872ce964972c725568a3cd5c"
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont
+# (entrée au monde, 22/11/2026 ; le pilote du 15/11/2026, au transformateur approché, avait l'empreinte 6bb9da71…cd5c,
+# refaite au bit le 22/11/2026 avant le changement).
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_large_barfleur/mnt_maitre.tif), hors du dépôt : refait par
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (transformateur exact, 22/11/2026).
+empreinte = "61ab1bfa17e0340c76e85110e194dd5d7854f503a0a3e1750c414e259de432d1"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -117,3 +125,18 @@ large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTI
 # SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
 # en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen.
 ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources], comme pour base_bessin ; relevé le 22/11/2026, à
+# l'entrée de la fenêtre au monde (tâche monde_base_255_174) ; ni [niveaux], ni [habillage], ni [navigation]. Fenêtre
+# toute en mer : l'extrait OSM, lu, n'y a aucun trait de côte, et le relief est vide (aucune dalle du RGE ALTI).
+registre = [
+    "osm_geofabrik_basse_normandie",   # [sources].osm : trait de côte lu, aucun dans la fenêtre
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds en mer, rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "shom_ram",                        # [sources].ram : sites lus pour la mesure NM − PBMA (aucun relief à ramener)
+    "copernicus_maree",                # maree/ZH.f32 et PM95.f32 : ZH et PM du coefficient 95 du lieu (base_fonds.py, derives.py)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : aucune.
+autres = []
