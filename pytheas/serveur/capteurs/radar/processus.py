@@ -27,6 +27,12 @@ l'image reste continue, au prix du déterminisme pendant la surcharge. En pause,
 client reste figée. En veille, rien n'est émis. Marée d'un monde : envoyée avec l'exercice (fonction pure du temps),
 niveau de l'eau recalculé ici à l'instant du pas de chaque instantané (`grille_au_pas`).
 
+Fenêtre fine : quand la grille de la zone dépasse PAS_MIN (monde en tuiles), une fenêtre au pas de PAS_MIN autour de
+l'antenne (`fenetre_voulue`, `construire_fenetre` : grille et repères de la marée) est lue là où elle couvre, la grille
+grossière ailleurs. Son centre est un nœud d'un réseau fixe du plan (côté / MAILLES_FENETRE, origine 0) : son contenu
+ne dépend que de sa position. Elle est construite dans un thread du processus (« radar-fenetre »), une à la fois ;
+l'ancienne sert jusqu'à ce que la nouvelle soit prête.
+
 Deux émetteurs-récepteurs (TX A, TX B : `antenne.antennes_du_navire`) ; seul celui choisi par l'écran (réglage
 `emetteur`) est calculé, l'autre est arrêté. À la bascule, le nouveau part au premier lot suivant, avec l'échelle et
 l'impulsion en cours, au gisement que lui donne l'heure (sa vitesse de rotation propre) ; son AFC repart du désaccord
@@ -62,7 +68,7 @@ from pytheas.serveur.capteurs.radar.antenne import (
     impulsion_choisie, perte_desaccord,
 )
 from pytheas.serveur.capteurs.radar.echos import DB_PAS, DB_ZERO, Coques, Diffuseurs, snr_rayons, video
-from pytheas.serveur.capteurs.radar.grille import construire_grille, monde_radar
+from pytheas.serveur.capteurs.radar.grille import CASES_MAX, PAS_MIN, Superposee, construire_grille, monde_radar
 from pytheas.serveur.capteurs.radar.video import coder
 
 PAS_PAR_INSTANTANE = 5               # 0,1 s simulée à 20 ms
@@ -82,6 +88,12 @@ RAPPORT_SOMMET = 0.124
 # Diffuseurs d'une coque : espacés d'un tiers d'ouverture horizontale à leur distance, entre 1 et DIFFUSEURS_MAX.
 DIFFUSEURS_MAX = 64
 PORTEE_DEFAUT = 6.0                  # milles
+# Fenêtre fine : centre sur un réseau de maille c = côté / MAILLES_FENETRE ; reconstruite quand l'antenne s'écarte de
+# plus de c du centre (en n ou en e), vers le nœud le plus proche (à c/2 au plus). L'antenne a donc toujours un disque
+# de rayon côté/2 − 3c/2 dans la fenêtre en service, la dernière demi-maille servant à la route faite pendant la
+# construction (c/2 = 1,1 km pour un côté de 17,8 km : 87 s de construction à 25 nœuds). Choix de conception : 8, à mi-
+# chemin entre une fenêtre plus grande (plus de 4 c de marge) et des reconstructions plus fréquentes.
+MAILLES_FENETRE = 8
 
 
 def sigma_navire(deplacement_kt: float, frequence: float) -> float:
@@ -322,7 +334,10 @@ class ServeurRadar:
             texte += (f" ; processus : {bilan['lots']} lots, {bilan['rayons']} rayons envoyés en "
                       f"{bilan['octets'] / 1e6:.1f} Mo, calcul moyen {bilan['calcul_moyen'] * 1e3:.1f} ms par lot "
                       f"({bilan['calcul_max'] * 1e3:.1f} ms au plus), {bilan['sautes']} instantanés sautés, "
-                      f"{bilan['erreurs']} erreurs d'envoi, grille {bilan['grille']}")
+                      f"{bilan['erreurs']} erreurs d'envoi, grille {bilan['grille']} ; fenêtre fine : "
+                      f"{bilan['fenetres']} construites ({bilan['fenetre_duree']:.1f} s au plus), pendant les "
+                      f"constructions {bilan['sautes_fenetre']} instantanés sautés et calcul de "
+                      f"{bilan['calcul_max_fenetre'] * 1e3:.1f} ms au plus")
         return texte
 
 
@@ -342,6 +357,9 @@ class _Exercice:
     afc: tuple[float, float] | None = (0.0, 0.0)
     # Marée d'un monde : repères par case de chaque cours d'eau et plan d'eau (`reperes_maree`), None : à la volée.
     reperes: list | None = None
+    cote: float | None = None         # côté de la fenêtre fine (m), None : pas de fenêtre (`cote_fenetre`)
+    fenetre: tuple | None = None      # fenêtre fine en service : (centre, grille, repères) de `construire_fenetre`
+    position: tuple | None = None     # antenne (n, e) au dernier lot calculé
 
     @property
     def antenne(self) -> Antenne | None:
@@ -429,6 +447,7 @@ def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float
     n, e, cap, *_ = poses[noms.index(navire)]
     n_a = n + antenne.x * math.cos(cap) - antenne.y * math.sin(cap)
     e_a = e + antenne.x * math.sin(cap) + antenne.y * math.cos(cap)
+    exercice.position = (n_a, e_a)
     portee = reglages.portee_milles * MILLE
     impulsion = impulsion_choisie(reglages.portee_milles, reglages.impulsion)
     coques, diffuseurs = cibles(exercice, noms, poses, n_a, e_a)
@@ -509,17 +528,18 @@ def reperes_maree(modele: Any, grille: Any) -> list:
     return caches
 
 
-def _reperes_cases(exercice: _Exercice, objets: list, i: np.ndarray, j: np.ndarray) -> tuple[tuple, np.ndarray]:
-    """Repères de la marée (`MareeMonde.reperes`, sans masques) au centre des cases (i, j) : du cache de l'exercice,
-    sinon calculés ici (mêmes valeurs au bit près) ; et les cases dans un objet."""
+def _reperes_cases(grille: Any, cache: list | None, objets: list, i: np.ndarray, j: np.ndarray
+                   ) -> tuple[tuple, np.ndarray]:
+    """Repères de la marée (`MareeMonde.reperes`, sans masques) au centre des cases (i, j) de `grille` : de son cache
+    (`reperes_maree`), sinon calculés ici (mêmes valeurs au bit près) ; et les cases dans un objet."""
     fleuves, plans = [], []
     tous = np.zeros(i.shape, bool)
     for k, (objet, _, i0, i1, j0, j1) in enumerate(objets):
         dans = (i >= i0) & (i < i1) & (j >= j0) & (j < j1)
-        if exercice.reperes is None:
-            valeurs = _reperes_objet(objet, exercice.grille, i[dans], j[dans])
+        if cache is None:
+            valeurs = _reperes_objet(objet, grille, i[dans], j[dans])
         else:
-            valeurs = tuple(a[i[dans] - i0, j[dans] - j0] for a in exercice.reperes[k])
+            valeurs = tuple(a[i[dans] - i0, j[dans] - j0] for a in cache[k])
         dedans = np.zeros(i.shape, bool)
         dedans[dans] = valeurs[0]
         tous |= dedans
@@ -539,46 +559,91 @@ def grille_au_pas(exercice: _Exercice, pas: int, n_a: float, e_a: float, portee:
     nœuds de sa grille couvrant la portée autour de l'antenne, puis en bilinéaire (la même valeur qu'au point : le
     niveau est linéaire en les amplitudes, interpolées en bilinéaire sur ces nœuds) ; dans un plan d'eau ou un cours
     d'eau, le modèle complet au centre de la case lue (la hauteur de la grille est par case), une fois par case
-    distincte, avec l'appartenance et le repérage calculés une fois par exercice (`reperes_maree`). Sans marée d'un
-    monde, telle quelle."""
+    distincte, avec l'appartenance et le repérage calculés une fois par grille (`reperes_maree`). Fenêtre fine en
+    service : même calcul sur ses cases, là où elle couvre (`Superposee`). Sans marée d'un monde, telle quelle."""
     maree = exercice.donnees["monde"].get("maree_monde")
+    fine = None if exercice.fenetre is None else exercice.fenetre[1:]
     if maree is None or exercice.grille is None:
-        return exercice.grille
+        return exercice.grille if fine is None else Superposee(fine[0], exercice.grille)
     modele, debut_unix, dt = maree
     t = debut_unix + pas * dt
     p = modele.pas
     mer = replace(modele, fleuves=(), plans=(), masques=())
     eau = replace(modele, masques=())
-    objets = objets_maree(modele, exercice.grille)
     i = np.arange(math.floor((e_a - portee - p - modele.x0) / p), math.ceil((e_a + portee + p - modele.x0) / p) + 1)
     j = np.arange(math.floor((n_a - portee - p - modele.y0) / p), math.ceil((n_a + portee + p - modele.y0) / p) + 1)
     e_noeuds, n_noeuds = np.meshgrid(modele.x0 + i * p, modele.y0 + j * p)
     noeuds = mer.niveau(t, n_noeuds, e_noeuds) - modele.zh
 
-    def niveau(n: np.ndarray, e: np.ndarray) -> np.ndarray:
-        valeur = bilineaire(noeuds, (e - modele.x0) / p - i[0], (n - modele.y0) / p - j[0])
-        g = exercice.grille
-        ci = np.floor((n - g.n0) / g.pas).astype(np.int64)        # la case d'`echantillonner`
-        cj = np.floor((e - g.e0) / g.pas).astype(np.int64)
-        boites = np.zeros(n.shape, bool)
-        for _, _, i0, i1, j0, j1 in objets:
-            boites |= (ci >= i0) & (ci < i1) & (cj >= j0) & (cj < j1)
-        if not boites.any():
-            return valeur
-        nj = g.hauteur.shape[1]
-        cases, rang = np.unique(ci[boites] * nj + cj[boites], return_inverse=True)
-        reperes, dedans = _reperes_cases(exercice, objets, cases // nj, cases % nj)
-        if dedans.any():                                 # une évaluation par case distincte, en son centre
-            choisis = (tuple(tuple(a[dedans] for a in r) for r in reperes[0]), tuple(d[dedans] for d in reperes[1]), ())
-            c_i, c_j = cases[dedans] // nj, cases[dedans] % nj
-            niveaux = eau.niveau(t, g.n0 + (c_i + 0.5) * g.pas, g.e0 + (c_j + 0.5) * g.pas, choisis) - modele.zh
-            rang = rang.ravel()
-            sous = valeur[boites]
-            sous[dedans[rang]] = niveaux[(np.cumsum(dedans) - 1)[rang[dedans[rang]]]]
-            valeur[boites] = sous
-        return valeur
+    def au_niveau(g: Any, cache: list | None) -> Any:
+        objets = objets_maree(modele, g)
 
-    return exercice.grille.au_niveau(niveau)
+        def niveau(n: np.ndarray, e: np.ndarray) -> np.ndarray:
+            valeur = bilineaire(noeuds, (e - modele.x0) / p - i[0], (n - modele.y0) / p - j[0])
+            ci = np.floor((n - g.n0) / g.pas).astype(np.int64)        # la case d'`echantillonner`
+            cj = np.floor((e - g.e0) / g.pas).astype(np.int64)
+            boites = np.zeros(n.shape, bool)
+            for _, _, i0, i1, j0, j1 in objets:
+                boites |= (ci >= i0) & (ci < i1) & (cj >= j0) & (cj < j1)
+            if not boites.any():
+                return valeur
+            nj = g.hauteur.shape[1]
+            cases, rang = np.unique(ci[boites] * nj + cj[boites], return_inverse=True)
+            reperes, dedans = _reperes_cases(g, cache, objets, cases // nj, cases % nj)
+            if dedans.any():                                 # une évaluation par case distincte, en son centre
+                choisis = (tuple(tuple(a[dedans] for a in r) for r in reperes[0]),
+                           tuple(d[dedans] for d in reperes[1]), ())
+                c_i, c_j = cases[dedans] // nj, cases[dedans] % nj
+                niveaux = eau.niveau(t, g.n0 + (c_i + 0.5) * g.pas, g.e0 + (c_j + 0.5) * g.pas, choisis) - modele.zh
+                rang = rang.ravel()
+                sous = valeur[boites]
+                sous[dedans[rang]] = niveaux[(np.cumsum(dedans) - 1)[rang[dedans[rang]]]]
+                valeur[boites] = sous
+            return valeur
+
+        return g.au_niveau(niveau)
+
+    grossiere = au_niveau(exercice.grille, exercice.reperes)
+    return grossiere if fine is None else Superposee(au_niveau(*fine), grossiere)
+
+
+def cote_fenetre(antennes: tuple[Antenne, ...] | None) -> float | None:
+    """Côté (m) de la fenêtre fine : celle de la plus grande portée des émetteurs dont le disque, autour de l'antenne
+    où qu'elle soit (rayon côté/2 − 3c/2, `MAILLES_FENETRE`), tient dans CASES_MAX cases de PAS_MIN ; côté multiple de
+    MAILLES_FENETRE × PAS_MIN (maille et origines entières, cases de deux fenêtres confondues). None sans émetteur ou
+    si aucune portée ne tient."""
+    if not antennes:
+        return None
+    multiple = MAILLES_FENETRE * PAS_MIN
+    rapport = 2.0 * MAILLES_FENETRE / (MAILLES_FENETRE - 3)          # côté / rayon couvert
+    cotes = [math.ceil(rapport * p * MILLE / multiple) * multiple for a in antennes for p in a.portees_milles]
+    tenant = [c for c in cotes if (c / PAS_MIN) ** 2 <= CASES_MAX]
+    return max(tenant) if tenant else None
+
+
+def fenetre_voulue(exercice: _Exercice) -> tuple[int, int] | None:
+    """Centre (en mailles, n et e) de la fenêtre fine à construire, None si celle en service convient (antenne à
+    moins d'une maille de son centre) ou sans fenêtre."""
+    if exercice.cote is None or exercice.position is None:
+        return None
+    maille = exercice.cote / MAILLES_FENETRE
+    n, e = exercice.position
+    if exercice.fenetre is not None:
+        kn, ke = exercice.fenetre[0]
+        if max(abs(n - kn * maille), abs(e - ke * maille)) <= maille:
+            return None
+    return round(n / maille), round(e / maille)
+
+
+def construire_fenetre(donnees: dict, centre: tuple[int, int], cote: float) -> tuple:
+    """(centre, grille au pas de PAS_MIN de côté `cote` centrée sur le nœud `centre`, repères de la marée d'un monde
+    sur cette grille ou None) ; fonction pure de la position, coûteuse (secondes)."""
+    maille = cote / MAILLES_FENETRE
+    n, e, demi = centre[0] * maille, centre[1] * maille, cote / 2.0
+    monde = donnees["monde"]
+    grille = construire_grille({**monde, "emprise": (n - demi, n + demi, e - demi, e + demi)}, PAS_MIN)
+    maree = monde.get("maree_monde")
+    return centre, grille, None if maree is None else reperes_maree(maree[0], grille)
 
 
 def ecart_accord(exercice: _Exercice, reglages: Reglages, heure: float) -> float:
@@ -604,7 +669,9 @@ def preparer_exercice(numero: int, donnees: dict) -> _Exercice:
     grille = None if vide else construire_grille(monde)
     maree = monde.get("maree_monde")
     reperes = None if maree is None or grille is None else reperes_maree(maree[0], grille)
-    return _Exercice(numero, donnees, grille, donnees["antennes"], dict(donnees["navires"]), reperes=reperes)
+    cote = cote_fenetre(donnees["antennes"]) if grille is not None and grille.pas > PAS_MIN else None
+    return _Exercice(numero, donnees, grille, donnees["antennes"], dict(donnees["navires"]), reperes=reperes,
+                     cote=cote)
 
 
 def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[str, int], reglages: Reglages) -> None:
@@ -612,10 +679,29 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
     prise = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     exercice: _Exercice | None = None
     bilan = {"lots": 0, "rayons": 0, "octets": 0, "calcul_moyen": 0.0, "calcul_max": 0.0, "sautes": 0,
-             "erreurs": 0, "grille": "aucune"}
+             "erreurs": 0, "grille": "aucune", "fenetres": 0, "fenetre_duree": 0.0, "sautes_fenetre": 0,
+             "calcul_max_fenetre": 0.0}
     calcul_total = 0.0
+    travail = None                    # fenêtre fine en construction : (exercice, fil, sortie, début)
+    en_retard = False                 # le dernier lot a sauté des instantanés : aucune construction lancée
     try:
         while True:
+            if travail is not None and not travail[1].is_alive():      # construite : en service au lot suivant
+                pour, _, sortie, debut = travail
+                travail = None
+                if not sortie:
+                    pour.cote = None                                  # panne (dite par le thread) : grille seule
+                elif pour is exercice:
+                    exercice.fenetre = tuple(sortie)
+                    bilan["fenetres"] += 1
+                    bilan["fenetre_duree"] = max(bilan["fenetre_duree"], time.perf_counter() - debut)
+            centre = None if travail is not None or exercice is None or en_retard else fenetre_voulue(exercice)
+            if centre is not None:
+                sortie: list = []
+                fil = threading.Thread(target=lambda s, *a: s.extend(construire_fenetre(*a)), name="radar-fenetre",
+                                       args=(sortie, exercice.donnees, centre, exercice.cote), daemon=True)
+                travail = (exercice, fil, sortie, time.perf_counter())
+                fil.start()
             fin = False
             while True:                                   # messages de commande, dans l'ordre
                 try:
@@ -647,12 +733,15 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
                 dernier = entree.get(timeout=0.05)
             except queue.Empty:
                 continue
+            en_retard = False
             while True:                                   # en retard : seul le dernier instantané compte
                 try:
                     suivant = entree.get_nowait()
                 except queue.Empty:
                     break
                 bilan["sautes"] += 1
+                bilan["sautes_fenetre"] += travail is not None
+                en_retard = True
                 dernier = suivant
             numero, pas, heure, noms, poses, meteo = dernier
             if exercice is None or numero != exercice.numero:
@@ -672,6 +761,8 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
                 calcul_total += duree
                 bilan["calcul_max"] = max(bilan["calcul_max"], duree)
                 bilan["calcul_moyen"] = calcul_total / bilan["lots"]
+                if travail is not None:
+                    bilan["calcul_max_fenetre"] = max(bilan["calcul_max_fenetre"], duree)
     finally:
         prise.close()
         resultats.put(bilan)
