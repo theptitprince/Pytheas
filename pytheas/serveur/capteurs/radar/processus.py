@@ -442,12 +442,12 @@ def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float
     debut = rayons_a(pas, antenne, pps) if exercice.dernier is None else exercice.dernier
     debut = max(debut, fin - RAYONS_PAR_TOUR)
     exercice.dernier = max(fin, debut)
-    if fin <= debut or not reglages.emission:
-        return []
     n, e, cap, *_ = poses[noms.index(navire)]
     n_a = n + antenne.x * math.cos(cap) - antenne.y * math.sin(cap)
     e_a = e + antenne.x * math.sin(cap) + antenne.y * math.cos(cap)
-    exercice.position = (n_a, e_a)
+    exercice.position = (n_a, e_a)              # aussi en veille : la fenêtre fine suit le navire
+    if fin <= debut or not reglages.emission:
+        return []
     portee = reglages.portee_milles * MILLE
     impulsion = impulsion_choisie(reglages.portee_milles, reglages.impulsion)
     coques, diffuseurs = cibles(exercice, noms, poses, n_a, e_a)
