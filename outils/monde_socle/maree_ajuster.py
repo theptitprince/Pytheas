@@ -137,7 +137,7 @@ def ecrire(dossier: Path, nom: str, tableau: np.ndarray, entete: dict) -> None:
     tableau.tofile(dossier / f"{nom}.f32")
     forme = [*tableau.shape, 2] if np.iscomplexobj(tableau) else list(tableau.shape)
     (dossier / f"{nom}.json").write_text(json.dumps({**entete, "donnees": f"{nom}.f32", "type": "<f4", "forme": forme},
-                                                    ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                                                    ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def produire(dossier: Path, g: dict, journees: dict, origine: dict) -> None:
