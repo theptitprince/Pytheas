@@ -1531,9 +1531,7 @@ sud = [606600, 489000, 609000, 490600, 1.5]           # Saint-Jouin-Bruneval et 
 seuil = 3.0
 
 [gels]
-# Repère de la navigation gelée face auquel terre.py contrôle le maître : le gel 3 est proposé, non validé par ETDEL ;
-# le repère antifer-gel-3 n'est pas posé. Commit du gel 3 proposé (4a3a145, 20/11/2026).
-repere_3 = "4a3a145"
+# Gels 3 et 4 validés par ETDEL le 22/11/2026, repères antifer-gel-3 et antifer-gel-4 posés.
 
 # Objets entrés au maître après un gel, sur ordre (fonds.ecarts_au_gel) : clé id_monde, ou « id_monde | champ ». Aucun.
 [gels.admis]
