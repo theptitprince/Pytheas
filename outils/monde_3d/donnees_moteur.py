@@ -451,6 +451,10 @@ def _boite(entetes: list[dict]) -> dict:
             "y_max": max(h["origine"]["y"] + h["lignes"] * h["pas_m"] for h in entetes)}
 
 
+MAREE_LIVREE = tuple(f"{n}.{e}" for n in ("VE", "ME", "ZH", "PM95") for e in ("json", "f32")) + ("ports.json",
+                                                                                               "fleuves.json")
+
+
 def maitres_du_monde() -> list[tuple[int, str]]:
     """[(rang, maître)] des maîtres des zones de config/monde.toml, du plus ancien au plus récent."""
     from outils.monde_3d import pyramide
@@ -498,7 +502,8 @@ def unir(maitres: list[tuple[int, str]]) -> tuple[dict, dict, dict, list, list[s
 
 
 def monde() -> None:
-    """Écrit à la racine de build/monde/ : balisage.json, obstacles.json, banque/, monde.json, manifeste.json."""
+    """Écrit à la racine de build/monde/ : balisage.json, obstacles.json, banque/, monde.json, maree/, plans_eau.json,
+    manifeste.json."""
     maitres = maitres_du_monde()
     balisage, obstacles, modeles, doublons, remarques = unir(maitres)
     modeles = {m: modeles[m] for m in sorted({e["modele"] for e in balisage.values()} - {None})}
@@ -523,6 +528,12 @@ def monde() -> None:
         "tuiles": {"index": "tuiles/index.json"},
         # nœuds des .glb de bâti et distance (m) au-delà de laquelle chacun se cache, null : jamais (en tête de bati.py)
         "bati": {"noeuds": bati.DISTANCES}}))
+    # Marée du monde (§ 7.12.1) : maree/ du dépôt telle quelle (outils/monde_socle/maree_*.py), plans d'eau à la racine.
+    shutil.rmtree(MONDE / "maree", ignore_errors=True)
+    (MONDE / "maree").mkdir()
+    for nom in MAREE_LIVREE:
+        shutil.copyfile(RACINE / "maree" / nom, MONDE / "maree" / nom)
+    shutil.copyfile(RACINE / "maree" / "plans_eau.json", MONDE / "plans_eau.json")
     generer.sceller(MONDE)
     print(f"Écrit dans {MONDE} : balisage.json ({len(balisage)} objets, {len(modeles)} modèles de la banque), "
           f"obstacles.json ({len(obstacles)}), monde.json")
@@ -570,6 +581,10 @@ def controler_monde() -> None:
     ok(len({json.dumps(_fiche(m)["niveaux"], sort_keys=True) for _, m in maitres}) == 1
        and all(fiche["niveaux"][k] == v for _, m in maitres for k, v in _fiche(m)["niveaux"].items()),
        "niveaux de monde.json égaux à ceux de chaque maître")
+    ok(sorted(f.name for f in (MONDE / "maree").iterdir()) == sorted(MAREE_LIVREE)
+       and all((MONDE / "maree" / n).read_bytes() == (RACINE / "maree" / n).read_bytes() for n in MAREE_LIVREE)
+       and (MONDE / "plans_eau.json").read_bytes() == (RACINE / "maree" / "plans_eau.json").read_bytes(),
+       f"maree/ ({len(MAREE_LIVREE)} fichiers) et plans_eau.json aux octets de maree/ du dépôt")
     generer.controler_manifeste(MONDE, ok)
     avant = (MONDE / "manifeste.json").read_bytes(), (MONDE / "monde.json").read_bytes()
     monde()

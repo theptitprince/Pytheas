@@ -314,6 +314,9 @@ def _controler_racine(cellules: list[dict]) -> None:
     ok("paquet.json" not in manifeste and "mentions.md" in manifeste and "ecdis/ENC_ROOT/CATALOG.031" in manifeste
        and all(f"ecdis/ENC_ROOT/{n}.000" in manifeste for n in relues),
        "paquet.json absent du manifeste ; mentions.md et ecdis/ dedans")
+    from outils.monde_3d.donnees_moteur import MAREE_LIVREE
+    ok(all(f"maree/{n}" in manifeste for n in MAREE_LIVREE) and "plans_eau.json" in manifeste,
+       f"maree/ ({len(MAREE_LIVREE)} fichiers) et plans_eau.json au manifeste (§ 7.12.1)")
     generer.controler_manifeste(racine, ok)
 
 
