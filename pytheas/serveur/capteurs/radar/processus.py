@@ -28,8 +28,10 @@ client reste figée. En veille, rien n'est émis. Marée d'un monde : envoyée a
 niveau de l'eau recalculé ici à l'instant du pas de chaque instantané (`grille_au_pas`).
 
 Fenêtre fine : quand la grille de la zone dépasse PAS_MIN (monde en tuiles), une fenêtre au pas de PAS_MIN autour de
-l'antenne (`fenetre_voulue`, `construire_fenetre` : grille et repères de la marée) est lue là où elle couvre, la grille
-grossière ailleurs. Son centre est un nœud d'un réseau fixe du plan (côté / MAILLES_FENETRE, origine 0) : son contenu
+l'antenne (`fenetre_voulue`, `construire_fenetre` : grille et appartenance de ses cases aux plans et cours d'eau) est
+lue là où elle couvre, la grille grossière ailleurs. Marée d'un monde dans la fenêtre : mer au point, plan d'eau à son
+niveau (un calcul par plan et par lot), cours d'eau à sa loi au centre de la case grossière (un calcul par case
+grossière distincte). Son centre est un nœud d'un réseau fixe du plan (côté / MAILLES_FENETRE, origine 0) : son contenu
 ne dépend que de sa position. Elle est construite dans un thread du processus (« radar-fenetre »), une à la fois ;
 l'ancienne sert jusqu'à ce que la nouvelle soit prête.
 
@@ -68,7 +70,9 @@ from pytheas.serveur.capteurs.radar.antenne import (
     impulsion_choisie, perte_desaccord,
 )
 from pytheas.serveur.capteurs.radar.echos import DB_PAS, DB_ZERO, Coques, Diffuseurs, snr_rayons, video
-from pytheas.serveur.capteurs.radar.grille import CASES_MAX, PAS_MIN, Superposee, construire_grille, monde_radar
+from pytheas.serveur.capteurs.radar.grille import (
+    CASES_MAX, PAS_MIN, Superposee, _remplir_anneaux, construire_grille, monde_radar,
+)
 from pytheas.serveur.capteurs.radar.video import coder
 
 PAS_PAR_INSTANTANE = 5               # 0,1 s simulée à 20 ms
@@ -94,6 +98,8 @@ PORTEE_DEFAUT = 6.0                  # milles
 # construction (c/2 = 1,1 km pour un côté de 17,8 km : 87 s de construction à 25 nœuds). Choix de conception : 8, à mi-
 # chemin entre une fenêtre plus grande (plus de 4 c de marge) et des reconstructions plus fréquentes.
 MAILLES_FENETRE = 8
+# Appartenance au couloir d'un cours d'eau : blocs de 8 × 8 cases fines (40 m) écartés d'un coup (`appartenance_fenetre`).
+BLOC_COULOIR = 8
 
 
 def sigma_navire(deplacement_kt: float, frequence: float) -> float:
@@ -528,6 +534,43 @@ def reperes_maree(modele: Any, grille: Any) -> list:
     return caches
 
 
+def appartenance_fenetre(modele: Any, grille: Any) -> list:
+    """Appartenance de chaque case de la fenêtre fine (par son centre) à chaque objet de `objets_maree`, sur sa boîte,
+    en tableaux booléens (i1 − i0, j1 − j0) : plan d'eau par balayage des lignes (`grille._remplir_anneaux`, règle
+    pair-impair de `poids_zone_points` sans bordure) ; cours d'eau par `Fleuve.reperer`, seulement dans les blocs de
+    BLOC_COULOIR² cases qu'une capsule d'un segment peut toucher (distance du centre du bloc au segment, moins la
+    demi-diagonale du bloc et 1 m pour les arrondis, au plus la plus grande demi-largeur des deux nœuds : la distance
+    est 1-lipschitzienne et la demi-largeur interpolée en reste en deçà) ; ailleurs hors du couloir, sans calcul."""
+    caches = []
+    for objet, _, i0, i1, j0, j1 in objets_maree(modele, grille):
+        if objet.plans:
+            geometrie = objet.plans[0].geometrie
+            masque = np.zeros(grille.hauteur.shape, bool)
+            _remplir_anneaux(masque, [np.column_stack((geometrie.n, geometrie.e))], grille.n0, grille.e0, grille.pas)
+            caches.append(masque[i0:i1, j0:j1].copy())
+            continue
+        f = objet.fleuves[0]
+        dedans = np.zeros((i1 - i0, j1 - j0), bool)
+        x0, y0, dx, dy = f.x[:-1], f.y[:-1], np.diff(f.x), np.diff(f.y)
+        portee = np.maximum(f.demi_largeur[:-1], f.demi_largeur[1:])
+        rayon = BLOC_COULOIR * grille.pas / math.sqrt(2.0) + 1.0
+        debuts = np.arange(j0, j1, BLOC_COULOIR)
+        x = grille.e0 + (debuts + BLOC_COULOIR / 2.0) * grille.pas
+        for a in range(i0, i1, BLOC_COULOIR):
+            y = grille.n0 + (a + BLOC_COULOIR / 2.0) * grille.pas
+            u = np.clip(((x[:, None] - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy), 0.0, 1.0)
+            proches = (np.hypot(x[:, None] - (x0 + u * dx), y - (y0 + u * dy)) - rayon <= portee).any(axis=1)
+            if not proches.any():
+                continue
+            colonnes = np.arange(j0, j1)[np.repeat(proches, BLOC_COULOIR)[:j1 - j0]]
+            lignes = np.arange(a, min(i1, a + BLOC_COULOIR))
+            ii, jj = np.repeat(lignes, colonnes.size), np.tile(colonnes, lignes.size)
+            dedans[ii - i0, jj - j0] = f.reperer(grille.e0 + (jj + 0.5) * grille.pas,
+                                                 grille.n0 + (ii + 0.5) * grille.pas)[0]
+        caches.append(dedans)
+    return caches
+
+
 def _reperes_cases(grille: Any, cache: list | None, objets: list, i: np.ndarray, j: np.ndarray
                    ) -> tuple[tuple, np.ndarray]:
     """Repères de la marée (`MareeMonde.reperes`, sans masques) au centre des cases (i, j) de `grille` : de son cache
@@ -560,7 +603,8 @@ def grille_au_pas(exercice: _Exercice, pas: int, n_a: float, e_a: float, portee:
     niveau est linéaire en les amplitudes, interpolées en bilinéaire sur ces nœuds) ; dans un plan d'eau ou un cours
     d'eau, le modèle complet au centre de la case lue (la hauteur de la grille est par case), une fois par case
     distincte, avec l'appartenance et le repérage calculés une fois par grille (`reperes_maree`). Fenêtre fine en
-    service : même calcul sur ses cases, là où elle couvre (`Superposee`). Sans marée d'un monde, telle quelle."""
+    service, là où elle couvre (`Superposee`) : appartenance par case fine, niveau par régime (`niveau_fenetre`). Sans
+    marée d'un monde, telle quelle."""
     maree = exercice.donnees["monde"].get("maree_monde")
     fine = None if exercice.fenetre is None else exercice.fenetre[1:]
     if maree is None or exercice.grille is None:
@@ -604,7 +648,59 @@ def grille_au_pas(exercice: _Exercice, pas: int, n_a: float, e_a: float, portee:
         return g.au_niveau(niveau)
 
     grossiere = au_niveau(exercice.grille, exercice.reperes)
-    return grossiere if fine is None else Superposee(au_niveau(*fine), grossiere)
+    if fine is None:
+        return grossiere
+    # Fenêtre fine : appartenance par case fine, niveau par régime (voir `niveau_fenetre`).
+    g, cache = fine
+    G = exercice.grille
+    objets = objets_maree(modele, g)
+    niveaux_plans = {}
+    for objet, *_ in objets:
+        for plan in objet.plans:                     # comme `MareeMonde.evaluer` : uniforme dans le plan
+            niveau = plan.niveau
+            if plan.porte is not None:
+                pn, pe = plan.porte
+                niveau = max(float(eau._eau_libre(t, np.array([pe]), np.array([pn]))[0][0]), niveau)
+            niveaux_plans[id(objet)] = niveau - modele.zh
+
+    def niveau_fenetre(n: np.ndarray, e: np.ndarray) -> np.ndarray:
+        """Mer au point ; dans un plan d'eau, son niveau ; dans un cours d'eau, sa loi (raccord à la mer compris) au
+        centre de la case grossière qui contient le centre de la case fine. Appartenance de la case fine par son
+        centre (cache de `appartenance_fenetre`, sinon `MareeMonde.reperes` : mêmes valeurs)."""
+        valeur = bilineaire(noeuds, (e - modele.x0) / p - i[0], (n - modele.y0) / p - j[0])
+        ci = np.floor((n - g.n0) / g.pas).astype(np.int64)
+        cj = np.floor((e - g.e0) / g.pas).astype(np.int64)
+        for k, (objet, _, i0, i1, j0, j1) in enumerate(objets):     # cours d'eau puis plans, comme `evaluer`
+            dans = (ci >= i0) & (ci < i1) & (cj >= j0) & (cj < j1)
+            if not dans.any():
+                continue
+            if cache is None:
+                nj = g.hauteur.shape[1]
+                cases, rang = np.unique(ci[dans] * nj + cj[dans], return_inverse=True)
+                membres = _reperes_objet(objet, g, cases // nj, cases % nj)[0][rang.ravel()]
+            else:
+                membres = cache[k][ci[dans] - i0, cj[dans] - j0]
+            dedans = np.zeros(n.shape, bool)
+            dedans[dans] = membres
+            if not dedans.any():
+                continue
+            if objet.plans:
+                valeur[dedans] = niveaux_plans[id(objet)]
+                continue
+            # shortcut: un cours d'eau remplace la valeur (pas de mélange de deux cours d'eau qui se recouvrent :
+            # un seul, la Seine, en 0.29.0) ; à revoir avec un second cours d'eau.
+            gi = np.floor((g.n0 + (ci[dedans] + 0.5) * g.pas - G.n0) / G.pas).astype(np.int64)
+            gj = np.floor((g.e0 + (cj[dedans] + 0.5) * g.pas - G.e0) / G.pas).astype(np.int64)
+            j_min = int(gj.min())
+            nj = int(gj.max()) - j_min + 1
+            cases, rang = np.unique(gi * nj + (gj - j_min), return_inverse=True)
+            cn, ce = G.n0 + (cases // nj + 0.5) * G.pas, G.e0 + (cases % nj + j_min + 0.5) * G.pas
+            _, s, f, w = objet.fleuves[0].reperer(ce, cn)
+            reperes = (((np.ones(cases.size, bool), s, f, w),), (), ())
+            valeur[dedans] = (objet.niveau(t, cn, ce, reperes) - modele.zh)[rang.ravel()]
+        return valeur
+
+    return Superposee(g.au_niveau(niveau_fenetre), grossiere)
 
 
 def cote_fenetre(antennes: tuple[Antenne, ...] | None) -> float | None:
@@ -636,14 +732,14 @@ def fenetre_voulue(exercice: _Exercice) -> tuple[int, int] | None:
 
 
 def construire_fenetre(donnees: dict, centre: tuple[int, int], cote: float) -> tuple:
-    """(centre, grille au pas de PAS_MIN de côté `cote` centrée sur le nœud `centre`, repères de la marée d'un monde
-    sur cette grille ou None) ; fonction pure de la position, coûteuse (secondes)."""
+    """(centre, grille au pas de PAS_MIN de côté `cote` centrée sur le nœud `centre`, appartenance de ses cases aux
+    plans et cours d'eau de la marée d'un monde ou None) ; fonction pure de la position, coûteuse (secondes)."""
     maille = cote / MAILLES_FENETRE
     n, e, demi = centre[0] * maille, centre[1] * maille, cote / 2.0
     monde = donnees["monde"]
     grille = construire_grille({**monde, "emprise": (n - demi, n + demi, e - demi, e + demi)}, PAS_MIN)
     maree = monde.get("maree_monde")
-    return centre, grille, None if maree is None else reperes_maree(maree[0], grille)
+    return centre, grille, None if maree is None else appartenance_fenetre(maree[0], grille)
 
 
 def ecart_accord(exercice: _Exercice, reglages: Reglages, heure: float) -> float:
