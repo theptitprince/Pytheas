@@ -41,7 +41,7 @@
 # plus que la RFC et lit une part des nombres à quelques unités du dernier rang du double le plus proche : mesures
 # dans json_strict.gd). Tous les nombres sont des flottants : les entiers du protocole (pas, id, numéros, ports)
 # sont vérifiés entiers de 0 à ENTIER_MAX, puis convertis.
-# J6a (0.13.0, protocole 1, incompatible) : rôles (cabine, instructeur avec sa clé secrète), navire demandé et rôle
+# J6a (0.13.0, protocole 1, incompatible) : rôles (cabine, instructeur), navire demandé et rôle
 # de la fenêtre dans bonjour ; bienvenue.role ; messages cabine, preparation, exercice, liberer, scenario (client) et
 # salle (serveur) ; accuse.navire ; etat.navires[].fige (navire figé par un contact : cause et objet touché).
 # J7 (0.14.0, ajouts compatibles) : rôles de fenêtre des onglets du conning (sondeur, feux, signaux, vue), regroupables
@@ -306,8 +306,11 @@ const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objet
 const ACTION_LIVREE := "livree"
 const ACTIONS_PNJ: Array[String] = [ACTION_AJOUTER, ACTION_RETIRER, ACTION_LIVREE]
 const LIVREE_HASARD := "hasard"
+## 0.31.0 : « a_quai » (le dernier) à la création seulement, refusé à un point de route (STATUTS_POINT_ROUTE).
 const STATUTS_TRAFIC: Array[String] = ["route", "mouillage", "non_maitre", "manoeuvre_restreinte", "tirant_eau", "peche",
-		"echoue"]
+		"echoue", "a_quai"]
+const STATUTS_POINT_ROUTE: Array[String] = ["route", "mouillage", "non_maitre", "manoeuvre_restreinte", "tirant_eau",
+		"peche", "echoue"]
 ## 0.22.0 (J12) : zones d'environnement de l'instructeur (client) ; champs de l'environnement et courbes de marée
 ## (serveur, au poste qui les demande par bonjour.champs).
 const ZONES := "zones"
@@ -347,7 +350,7 @@ const ALARMES_MACHINE: Array[String] = [AIR_BAS, LANCEMENT_REFUSE]
 
 ## Identité de ce client dans le message bonjour.
 const CLIENT := "phileas"
-## J6a : rôles d'une session (bonjour.role) ; le poste instructeur présente la clé secrète du serveur.
+## J6a : rôles d'une session (bonjour.role) ; le poste instructeur n'a pas de clé (§ 4.4 : serveur jamais exposé).
 const ROLE_CABINE := "cabine"
 const ROLE_INSTRUCTEUR := "instructeur"
 const ROLES: Array[String] = [ROLE_CABINE, ROLE_INSTRUCTEUR]
@@ -1727,16 +1730,14 @@ static func decoder(octets: PackedByteArray, lecteur: Lecteur) -> Dictionary:
 
 # --- Messages du client ------------------------------------------------------------------------
 
-## bonjour : premier message de la session (J6a : rôle, clé de l'instructeur, navire demandé, rôle de la fenêtre) ;
+## bonjour : premier message de la session (J6a : rôle, navire demandé, rôle de la fenêtre) ;
 ## 0.13.2 : `sans_navire` envoie navire "" (écran d'accueil : aucun navire avant le choix par le message cabine).
 ## 0.16.0 : identité de la fenêtre : `poste` (nom du PC, envoyé s'il n'est pas vide) et `numero` (rang de la fenêtre
 ## sur ce PC, envoyé s'il n'est pas le défaut 1 : le serveur lit les mêmes défauts).
-static func bonjour(version: String, role := ROLE_CABINE, cle := "", navire := "", fenetre := FENETRE_DEFAUT,
+static func bonjour(version: String, role := ROLE_CABINE, navire := "", fenetre := FENETRE_DEFAUT,
 		sans_navire := false, poste := "", numero := 1, vue_liee := false, champs := false) -> Dictionary:
 	var message := {"type": BONJOUR, "protocole": PROTOCOLE, "client": CLIENT, "version": version, "role": role,
 			"fenetre": fenetre}
-	if not cle.is_empty():
-		message["cle"] = cle
 	if not navire.is_empty():
 		message["navire"] = navire
 	elif sans_navire:
@@ -2611,7 +2612,7 @@ static func _canonique_bonjour(m: Dictionary, l: Lecteur) -> Dictionary:
 		l.echouer("protocole", "protocole %d non pris en charge (protocole %d attendu)" % [protocole, PROTOCOLE])
 	return {"type": BONJOUR, "protocole": float(protocole), "client": l.texte_facultatif(m, "client", ""),
 			"version": l.texte_facultatif(m, "version", ""), "role": l.texte_facultatif(m, "role", ROLE_CABINE),
-			"cle": _texte_ou_null(m, "cle", l), "navire": _texte_ou_null(m, "navire", l),
+			"navire": _texte_ou_null(m, "navire", l),
 			"fenetre": l.texte_facultatif(m, "fenetre", FENETRE_DEFAUT),
 			# 0.16.0 : identité de la fenêtre (PC, rang sur ce PC).
 			"poste": l.texte_facultatif(m, "poste", ""),
@@ -2870,8 +2871,8 @@ static func _canonique_route(r: Dictionary, chemin: String, l: Lecteur) -> Dicti
 		# 0.26.0 : statut pris au passage du point ; null ou absent : inchangé, absent de la forme canonique.
 		var statut: Variant = o.get("statut")
 		if l.valide() and statut != null:
-			if typeof(statut) != TYPE_STRING or not STATUTS_TRAFIC.has(statut):
-				l.echouer(ch + "statut", "statut parmi %s, ou null, attendu" % ", ".join(STATUTS_TRAFIC))
+			if typeof(statut) != TYPE_STRING or not STATUTS_POINT_ROUTE.has(statut):
+				l.echouer(ch + "statut", "statut parmi %s, ou null, attendu" % ", ".join(STATUTS_POINT_ROUTE))
 			else:
 				p["statut"] = statut
 		points.append(p)

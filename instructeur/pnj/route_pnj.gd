@@ -27,7 +27,7 @@ const LIBELLES_PHASE := {"depart": "attend le départ", "route": "vers le point 
 ## 0.26.0 : statuts de navigation du trafic (Protocole.STATUTS_TRAFIC ; "" : par défaut), en clair au poste instructeur.
 const LIBELLES_STATUT := {"": "Par défaut", "route": "En route", "mouillage": "Au mouillage",
 		"non_maitre": "Non maître de sa manœuvre", "manoeuvre_restreinte": "Capacité de manœuvre restreinte",
-		"tirant_eau": "Handicapé par son tirant d'eau", "peche": "En pêche", "echoue": "Échoué"}
+		"tirant_eau": "Handicapé par son tirant d'eau", "peche": "En pêche", "echoue": "Échoué", "a_quai": "À quai"}
 ## Bornes de l'éditeur : vitesse de 0 à 30 nœuds (celle des vitesses de départ de la préparation), rayon et barre de
 ## giration (choix d'interface : 0,01 à 5 M ; 1 à 45° de barre, au-delà de la barre maximale des navires de la
 ## bibliothèque).

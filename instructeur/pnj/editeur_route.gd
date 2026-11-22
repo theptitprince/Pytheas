@@ -197,7 +197,7 @@ func _construire() -> void:
 	_statut_point.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_statut_point.clip_text = true
 	_statut_point.add_item("Inchangé")
-	for statut: String in Protocole.STATUTS_TRAFIC:
+	for statut: String in Protocole.STATUTS_POINT_ROUTE:
 		_statut_point.add_item(RoutePnj.texte_statut(statut))
 	_statut_point.tooltip_text = "Statut de navigation (feux, marques, AIS) que le navire prend en passant ce point"
 	_statut_point.item_selected.connect(func(_i: int) -> void: _changer_point())
@@ -376,7 +376,7 @@ func _changer_point() -> void:
 			else deg_to_rad(_valeur_giration.value)
 	RoutePnj.regler_giration(p, mode, valeur)
 	if _statut_point.selected > 0:
-		p["statut"] = Protocole.STATUTS_TRAFIC[_statut_point.selected - 1]
+		p["statut"] = Protocole.STATUTS_POINT_ROUTE[_statut_point.selected - 1]
 	else:
 		p.erase("statut")
 	_modifier()
@@ -456,7 +456,7 @@ func _afficher() -> void:
 	elif mode == RoutePnj.GIRATION_BARRE:
 		valeur = rad_to_deg(float(p["barre"]))
 	_regler_bornes_giration(mode, valeur)
-	_statut_point.select(Protocole.STATUTS_TRAFIC.find(str(p.get("statut", ""))) + 1)
+	_statut_point.select(Protocole.STATUTS_POINT_ROUTE.find(str(p.get("statut", ""))) + 1)
 	_motif_refus.text = "Refusé : " + refus
 	_motif_refus.visible = not refus.is_empty()
 	# États des boutons et des contrôles.

@@ -1,9 +1,8 @@
 # ETDEL © 2026 — poste instructeur de Pytheas (J6a) : préparation et suivi de l'exercice, en vérité, sans conduite
 #
 # Application à part (scène instructeur/instructeur.tscn du projet Phileas, exportée en Pytheas-Instructeur.exe),
-# ouverte par le serveur lui-même au démarrage : il lui remet sa clé secrète par un fichier local (--cle-fichier), et
-# seul le client qui la présente obtient le rôle instructeur. Le poste instructeur paramètre et suit l'exercice ; il ne
-# conduit jamais un navire (aucune commande de barre, de machine ni de propulseur ; le serveur refuserait ses ordres).
+# ouverte par le serveur lui-même au démarrage ou lancée seule (sans clé). Le poste instructeur paramètre et suit
+# l'exercice ; il ne conduit jamais un navire (aucune commande de barre, de machine ni de propulseur ; le serveur refuserait ses ordres).
 #
 # Disposition : bandeau en haut (connexion, état de l'exercice, heure de simulation, Lancer, Pause ou Reprise,
 # accélération, Arrêter) ; carte 2D en vérité à gauche (poste/carte_2d.gd, la même que celle de Phileas : tous les
@@ -14,7 +13,7 @@
 # (ajout depuis la bibliothèque, retrait, cap et vitesse initiale, cabine attribuée ; un clic gauche sur la carte place
 # le navire choisi pendant la préparation), navires figés (Libérer) et cabines connectées.
 # 0.13.2 (décisions d'ETDEL) : fermer ce poste n'arrête plus le serveur (l'exercice continue ; le serveur le rouvre sur
-# Entrée dans sa console, avec une nouvelle clé) ; le bouton « Arrêter le serveur » (bandeau, à droite), après
+# Entrée dans sa console) ; le bouton « Arrêter le serveur » (bandeau, à droite), après
 # confirmation, demande l'arrêt du serveur (message arret_serveur) ; le poste se ferme quand le serveur s'arrête à sa
 # demande. Un seul poste instructeur à la fois : un second est refusé par le serveur, et le bandeau le dit. Les
 # scénarios enregistrés vont dans enregistrements/scenarios (jamais dans la bibliothèque, qu'une mise à jour remplace).
@@ -94,7 +93,7 @@
 # la table de la cabine (entrees/touches.gd) : Ctrl + et Ctrl − (ou + et − du pavé) d'un cran (75 % à 200 %), Ctrl 0
 # celle de l'écran ; gardée dans user://affichage.cfg du poste instructeur ; sans effet pendant la saisie dans un champ.
 #
-# Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --cle-fichier, --capture, --capture-apres,
+# Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --meteo-essai (ciel à 7/8 et pluie modérée) ; captures : --onglet cabines, ou trafic, environnement (page du panneau
 # de droite), --navire NOM (navire choisi au départ).
@@ -123,6 +122,7 @@ const RoutePnj := preload("res://instructeur/pnj/route_pnj.gd")
 const CarteMarine := preload("res://socle/carte_s57/carte_s57.gd")
 const PanneauEnvironnement := preload("res://instructeur/environnement/panneau_environnement.gd")
 const RegardsVues := preload("res://instructeur/regards_vues.gd")
+const PriseNavire := preload("res://instructeur/prise_navire.gd")
 
 ## 0.16.0 : libellés courts des instruments (cases de la préparation) et des rôles de fenêtre (liste des fenêtres).
 ## 0.31.0 : deux GPS et deux gyros (§ 6.5).
@@ -329,20 +329,31 @@ func _ready() -> void:
 	panneau_pnj.pnj_choisi.connect(choisir_navire)
 	panneau_pnj.statut_change.connect(_changer_statut)   # 0.26.0
 	panneau_pnj.cap_change.connect(_changer_cap)         # ETDEL, 14/11/2026 : cap initial du trafic
+	panneau_pnj.vitesse_change.connect(_changer_vitesse)
 	client.navires_recus.connect(panneau_pnj.actualiser_navires)
 	# 0.22.0 : page Environnement (couche des champs, zones, marée) ; ses gestes passent avant ceux des PNJ.
 	panneau_environnement.brancher(client, carte)
 	panneau_environnement.notifier = notifier
 	var souris_pnj: Callable = carte.intercepteur_souris
+	var prise := PriseNavire.new()                # clic : choisit un navire ; glissé : le déplace (préparation)
+	prise.name = "PriseNavire"
+	prise.actif = _prise_active
+	prise.navires = _navires_prenables
+	prise.plan_vers_ecran = func(plan: Vector2) -> Vector2: return carte.ecran_depuis_plan(plan.x, plan.y)
+	prise.ecran_vers_plan = func(px: Vector2) -> Vector2: return carte.plan_depuis_ecran(px)
+	prise.echelle = carte.echelle_px_par_m
+	prise.choisi = _choisir_depuis_carte
+	prise.courant = func() -> String: return navire_choisi
+	prise.fini = _deposer_navire
+	carte.ajouter_couche(prise)
 	carte.intercepteur_souris = func(event: InputEventMouse) -> bool:
-		return panneau_environnement.souris(event) or (souris_pnj.is_valid() and bool(souris_pnj.call(event)))
+		return (panneau_environnement.souris(event) or (souris_pnj.is_valid() and bool(souris_pnj.call(event)))
+				or prise.souris(event))
 	if arguments.onglet == "cabines":
 		choisir_onglet(ONGLET_CABINES)
 	elif arguments.onglet in ["trafic", "environnement"]:
 		choisir_page(PAGE_PNJ if arguments.onglet == "trafic" else PAGE_ENVIRONNEMENT)
 	navire_choisi = arguments.navire
-	if connexion_automatique:
-		client.cle = arguments.lire_cle()
 	for erreur in arguments.erreurs:
 		print("INSTRUCTEUR option ignorée : " + erreur)
 	print("INSTRUCTEUR %s — serveur %s, port TCP %d" % [
@@ -384,6 +395,20 @@ func _ajuster_bandeau() -> void:
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quitter()
+
+
+## Virgule décimale acceptée (ETDEL, 17/11/2026). Un nombre tapé dans un champ numérique est pris en compte au clic suivant, sans Entrée : la SpinBox de Godot
+## n'applique son texte qu'à Entrée ou à la perte du focus, et boutons, listes et carte ne le prennent pas.
+## Une seule ligne pour tous les champs de toutes les pages ; _input passe avant le traitement du clic.
+func _input(event: InputEvent) -> void:
+	var champ := get_viewport().gui_get_focus_owner() as LineEdit
+	if champ == null or not champ.get_parent() is SpinBox:
+		return
+	var touche := event as InputEventKey
+	var entree := touche != null and touche.pressed and touche.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_TAB]
+	if entree or (event is InputEventMouseButton and event.pressed):
+		champ.text = champ.text.replace(",", ".")      # virgule décimale : « 2,5 » vaut « 2.5 » (ETDEL, 17/11/2026)
+		(champ.get_parent() as SpinBox).apply()
 
 
 ## Touches de l'échelle du texte (celles de la cabine) ; un champ en cours de saisie les garde (texte tapé).
@@ -583,6 +608,7 @@ func _construire() -> void:
 	panneau_pnj = PanneauPnj.new()
 	panneau_pnj.name = "PanneauPnj"
 	panneau_pnj.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panneau_pnj.size_flags_vertical = Control.SIZE_EXPAND_FILL      # la liste du trafic prend la hauteur de la colonne
 	defilement_pnj.add_child(panneau_pnj)
 	var defilement_environnement := ScrollContainer.new()
 	defilement_environnement.name = "DefilementEnvironnement"
@@ -657,7 +683,7 @@ func _construire() -> void:
 	_liste_navires.focus_mode = Control.FOCUS_NONE
 	_liste_navires.item_selected.connect(func(i: int) -> void: choisir_navire(_nom_de_ligne(i)))
 	colonne.add_child(_liste_navires)
-	_aide_placement = _etiquette("Clic gauche sur la carte : place le navire choisi (préparation).")
+	_aide_placement = _etiquette("Préparation : clic sur un navire de la carte : le choisit ; bouton enfoncé et glissé : le déplace.")
 	_aide_placement.theme_type_variation = &"Legende"
 	_aide_placement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	colonne.add_child(_aide_placement)
@@ -1114,6 +1140,7 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 func _sur_salle(nouvelle: Protocole.Salle) -> void:
 	salle = nouvelle
 	preparation = preparation_depuis_salle(nouvelle)
+	_verifier_depot(nouvelle)
 	panneau_pnj.actualiser_salle(nouvelle)        # 0.18.0
 	panneau_environnement.actualiser_salle(nouvelle)   # 0.22.0
 	# 0.18.0 : un PNJ ajouté en direct n'est pas dans la préparation : il reste choisi tant qu'il est publié.
@@ -1141,6 +1168,7 @@ func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
 	if erreur.id == _id_eclairage and _id_eclairage >= 0:
 		_eclairage_en_attente = false
 		_eclairage_accuse = false
+	_depot = {}
 	# 0.24.0 : la copie de travail revient à ce que le serveur a gardé (zone refusée, en cours de copie).
 	if salle != null and preparation_modifiable():
 		preparation = preparation_depuis_salle(salle)
@@ -1240,11 +1268,12 @@ func noms_cabines() -> Array[String]:
 			noms.append(nom)
 	if noms.is_empty():
 		noms.append(CABINE_DEFAUT)
-	noms.sort()
+	noms.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)   # Cabine 2 avant Cabine 10
 	return noms
 
 
-## Première cabine libre (aucun navire de la préparation ne l'a), "" s'il n'y en a plus.
+## Première cabine libre (aucun navire de la préparation ne l'a) ; s'il n'y en a plus, « Cabine k » nommée d'office,
+## k le premier entier ≥ 1 dont le nom n'est pas pris.
 func cabine_libre() -> String:
 	for cabine in noms_cabines():
 		var prise := false
@@ -1252,7 +1281,31 @@ func cabine_libre() -> String:
 			prise = prise or nv["cabine"] == cabine
 		if not prise:
 			return cabine
-	return ""
+	var k := 1
+	while noms_cabines().has("Cabine %d" % k):
+		k += 1
+	return "Cabine %d" % k
+
+
+## Point de pose d'un nouveau navire : le centre de la carte, décalé vers l'Est de L tant qu'il serait à moins de 2 L d'un
+## navire de la préparation (vingt essais au plus, puis le centre). L : Lpp d'un navire publié du même modèle, sinon
+## 300 m. # ESTIME : simple écart de pose, sans portée nautique (le serveur refuse tout contact au départ).
+func _pose_libre(centre: Vector2, modele: String) -> Vector2:
+	var longueur := 300.0
+	if client != null and client.navires != null:
+		for d in client.navires.liste:
+			if d.modele == modele and d.Lpp > 0.0:
+				longueur = d.Lpp
+	for k in 21:
+		var point := centre + Vector2(0.0, k * longueur)
+		var libre := true
+		for nv: Dictionary in preparation.get("navires", []):
+			if Vector2(nv["n"], nv["e"]).distance_to(point) < 2.0 * longueur:
+				libre = false
+				break
+		if libre:
+			return point
+	return centre
 
 
 ## Ajoute le navire de la bibliothèque choisi (ou `modele`), au centre de la carte, cap 000, stoppé, à la première
@@ -1268,13 +1321,14 @@ func ajouter_navire(modele := "") -> String:
 	for m: Dictionary in salle.modeles:
 		if m["modele"] == modele:
 			titre = m["titre"]
-	var centre := carte.centre_plan()
+	var centre := _pose_libre(carte.centre_plan(), modele)
 	var nom := nom_libre(modele)
+	var d_office := cabine_libre() not in noms_cabines()
 	var cabine := cabine_libre()
 	(preparation["navires"] as Array).append({"nom": nom, "modele": modele, "titre": titre, "cabine": cabine,
 			"n": centre.x, "e": centre.y, "cap": 0.0, "vitesse": 0.0, "instruments": instruments_ordonnes(Protocole.INSTRUMENTS)})
-	if cabine.is_empty():
-		notifier("Aucune cabine libre : « %s » ajouté au trafic (page « Trafic et routes »)" % nom)
+	if d_office:
+		notifier("« %s » en attente de cabine (%s)" % [nom, cabine])
 	navire_choisi = nom
 	envoyer_preparation()
 	_rafraichir()
@@ -1295,20 +1349,76 @@ func retirer_navire() -> void:
 	_rafraichir()
 
 
-## Clic gauche sur la carte (n, e en m) : pendant la préparation, place le navire choisi à ce point ; exercice en cours,
-## en pause ou non (§ 10.2), l'y déplace (deplacer_navire).
+## Clic gauche sur la carte (n, e en m) : exercice en cours, en pause ou non (§ 10.2), déplace le navire choisi
+## (deplacer_navire). En préparation, un clic ne déplace rien : navire pris par PriseNavire (clic : choisi, glissé : déplacé).
 func placer_navire(n: float, e: float) -> void:
 	if deplacement_possible():
 		deplacer_navire(n, e)
+
+
+## Préparation : la carte peut prendre un navire (aucun mode armé : placement d'un PNJ, traçage, dessin de zone).
+func _prise_active() -> bool:
+	return (preparation_modifiable() and not deplacement_possible() and not panneau_pnj.placement
+			and not panneau_pnj.editeur.tracer and not panneau_environnement.editeur.dessin_actif)
+
+
+## Navires de la préparation pour la prise sur la carte : nom, position, cap, longueur (inconnue : 0, rayon minimal).
+func _navires_prenables() -> Array:
+	var liste := []
+	for nv: Dictionary in preparation.get("navires", []):
+		var description = client.navires.navire(str(nv["nom"])) if client != null and client.navires != null else null
+		var lpp: float = description.Lpp if description != null else 0.0     # même source que Carte2D (Protocole.Navires)
+		liste.append({"nom": nv["nom"], "n": nv["n"], "e": nv["e"], "cap": nv["cap"], "lpp": lpp})
+	return liste
+
+
+## Clic sur un navire de la carte : il devient le navire choisi, et la page qui le règle (Général pour un navire joué,
+## Trafic et routes pour le trafic) s'affiche si l'une des deux est ouverte.
+func _choisir_depuis_carte(nom: String) -> void:
+	choisir_navire(nom)
+	if page == PAGE_ENVIRONNEMENT:
 		return
-	if not preparation_modifiable() or navire_choisi.is_empty():
+	var voulue := PAGE_GENERAL if not str(navire_prepare(nom).get("cabine", "")).is_empty() else PAGE_PNJ
+	if page != voulue:
+		choisir_page(voulue)
+
+
+var _depot := {}                       # dernier dépôt par glissé, en attente de la préparation publiée : {nom, avant, apres}
+
+
+## Préparation publiée après un dépôt par glissé : si le serveur y marque le navire invalide, il revient à sa position
+## d'avant le glissé (second envoi) et le motif est notifié. Une salle qui n'a pas encore la position déposée attend.
+func _verifier_depot(publiee: Protocole.Salle) -> void:
+	if _depot.is_empty():
 		return
-	var nv := navire_prepare(navire_choisi)
-	if nv.is_empty():
+	var nv := publiee.preparation.navire(str(_depot["nom"]))
+	if nv == null:
+		_depot = {}
 		return
-	nv["n"] = n
-	nv["e"] = e
-	print("INSTRUCTEUR navire %s placé en n=%.1f e=%.1f" % [navire_choisi, n, e])
+	if Vector2(nv.n, nv.e).distance_to(_depot["apres"]) > 1.0:
+		return
+	var depot := _depot
+	_depot = {}
+	if nv.motif.is_empty() or not preparation_modifiable():
+		return
+	var copie := navire_prepare(nv.nom)
+	if copie.is_empty():
+		return
+	copie["n"] = (depot["avant"] as Vector2).x
+	copie["e"] = (depot["avant"] as Vector2).y
+	notifier("Déplacement annulé : " + nv.motif)
+	envoyer_preparation()
+
+
+## Glissé relâché sur la carte : la position du navire part au serveur, une fois (cap et vitesse inchangés).
+func _deposer_navire(nom: String, plan: Vector2) -> void:
+	var nv := navire_prepare(nom)
+	if nv.is_empty() or not preparation_modifiable():
+		return
+	_depot = {"nom": nom, "avant": Vector2(nv["n"], nv["e"]), "apres": plan}
+	nv["n"] = plan.x
+	nv["e"] = plan.y
+	print("INSTRUCTEUR navire %s placé en n=%.1f e=%.1f" % [nom, plan.x, plan.y])
 	envoyer_preparation()
 
 
@@ -1395,11 +1505,11 @@ func _changer_navire() -> void:
 	nv["cap"] = deg_to_rad(_cap.value)
 	nv["vitesse"] = _vitesse.value * Unites.METRES_PAR_SECONDE_PAR_NOEUD
 	var cabine := _cabine.get_item_text(_cabine.selected) if _cabine.selected > 0 else ""
-	# Une cabine ne conduit qu'un navire : celui qui l'avait la perd.
+	# Une cabine ne conduit qu'un navire : celui qui l'avait prend l'ancienne cabine du navire choisi (échange).
 	if not cabine.is_empty():
 		for autre: Dictionary in preparation["navires"]:
 			if autre["nom"] != navire_choisi and autre["cabine"] == cabine:
-				autre["cabine"] = ""
+				autre["cabine"] = nv["cabine"]
 		nv.erase("route")                      # 0.18.0 : un navire de cabine n'a pas de route (PNJ seulement)
 		nv.erase("statut")                     # 0.26.0 : ni de statut de trafic
 	elif not str(nv["cabine"]).is_empty():
@@ -1425,6 +1535,23 @@ func _changer_cap(nom: String, cap: float) -> void:
 		return
 	nv["cap"] = cap
 	print("INSTRUCTEUR cap initial de %s : %03d°" % [nom, roundi(rad_to_deg(cap)) % 360])
+	envoyer_preparation()
+
+
+## Vitesse (m/s) d'un navire de trafic sans route, page « Trafic et routes » : vitesse de départ en préparation ; en
+## exercice, message deplacer sur place (position et cap publiés, la vitesse change).
+func _changer_vitesse(nom: String, vitesse: float) -> void:
+	if deplacement_possible():
+		var etat := dernier_etat.navire(nom) if dernier_etat != null else null
+		if etat != null:
+			client.deplacer(nom, etat.n, etat.e, etat.cap_vrai, vitesse)
+			print("INSTRUCTEUR vitesse de %s : %s nd (sur place)" % [nom, Unites.nombre(vitesse / Unites.METRES_PAR_SECONDE_PAR_NOEUD, 1)])
+		return
+	var nv := navire_prepare(nom)
+	if nv.is_empty() or not preparation_modifiable() or not str(nv["cabine"]).is_empty():
+		return
+	nv["vitesse"] = vitesse
+	print("INSTRUCTEUR vitesse de %s au départ : %s nd" % [nom, Unites.nombre(vitesse / Unites.METRES_PAR_SECONDE_PAR_NOEUD, 1)])
 	envoyer_preparation()
 
 
@@ -1911,7 +2038,7 @@ func _rafraichir_boutons() -> void:
 	for controle: Control in [_cap_deplacement, _vitesse_deplacement, _bouton_sur_place]:
 		_activer(controle, deplacement)
 	if preparation_modifiable():
-		_aide_placement.text = "Clic gauche sur la carte : place le navire choisi."
+		_aide_placement.text = "Clic sur un navire de la carte : le choisit ; bouton enfoncé et glissé : le déplace."
 	elif deplacement and affiche == LANCE:
 		_aide_placement.text = ("Exercice lancé, temps figé : clic gauche sur la carte : déplace le navire choisi " +
 				"(ci-dessous) ; Déclencher pour faire partir le temps.")

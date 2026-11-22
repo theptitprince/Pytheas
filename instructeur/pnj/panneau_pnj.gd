@@ -15,8 +15,9 @@
 # l'ajout ; navire choisi : livrée changée en place (message pnj « livree », préparation ou en direct) et, en
 # préparation, statut au départ (signal statut_change : le poste change sa préparation) ; en cours d'exercice, le statut
 # ne change qu'au passage d'un point de route (editeur_route.gd). ETDEL, 14/11/2026 : à côté, cap vrai initial du navire
-# choisi, changé en place en préparation (signal cap_change) ; en cours, cap vrai publié, grisé ; la vitesse au départ
-# reste celle de l'éditeur de route. Liste : statut en vigueur (vérité de l'état ; statut de la préparation avant le
+# choisi, changé en place en préparation (signal cap_change) ; en cours, cap vrai publié, grisé ; vitesse du navire sans
+# route à côté (signal vitesse_change : préparation, ou message deplacer sur place en cours) ; avec une route, la
+# vitesse est celle de l'éditeur de route. Liste : statut en vigueur (vérité de l'état ; statut de la préparation avant le
 # lancement) et livrée appliquée ; navire invalide de la préparation en rouge, motif en infobulle.
 extends VBoxContainer
 
@@ -33,6 +34,8 @@ signal pnj_choisi(nom: String)
 signal statut_change(nom: String, statut: String)
 ## Cap vrai initial (rad) du navire `nom` choisi en préparation ; le poste change sa préparation.
 signal cap_change(nom: String, cap: float)
+## Vitesse (m/s) du navire `nom` choisi, sans route ; le poste la change (préparation) ou le déplace sur place (exercice).
+signal vitesse_change(nom: String, vitesse: float)
 
 const NOEUD := Unites.METRES_PAR_SECONDE_PAR_NOEUD
 ## Vitesse proposée pour un PNJ ajouté et pour une nouvelle route (10 nœuds proposés : § 10.2).
@@ -58,6 +61,7 @@ var _statut: OptionButton
 var _livree_choisi: OptionButton      # navire choisi : livrée changée en place
 var _statut_choisi: OptionButton      # navire choisi : statut au départ (préparation), statut en vigueur (exercice)
 var _cap_choisi: SpinBox              # navire choisi : cap vrai initial (préparation), cap vrai publié (exercice)
+var _vitesse_choisi: SpinBox          # navire choisi sans route : vitesse (préparation), vitesse fond publiée (exercice)
 var _cap: SpinBox
 var _vitesse: SpinBox
 var _bouton_placer: Button
@@ -121,7 +125,8 @@ func _construire() -> void:
 	add_child(_titre("TRAFIC"))
 	_liste = ItemList.new()
 	_liste.name = "ListePnj"
-	_liste.custom_minimum_size = Vector2(0, 88)
+	_liste.custom_minimum_size = Vector2(0, 8 * 28)      # huit lignes au moins ; au-delà, la hauteur libre de la colonne
+	_liste.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_liste.focus_mode = Control.FOCUS_NONE
 	_liste.item_selected.connect(func(i: int) -> void: choisir(noms[i] if i >= 0 and i < noms.size() else "", true))
 	add_child(_liste)
@@ -148,6 +153,14 @@ func _construire() -> void:
 			if not choisi.is_empty():
 				cap_change.emit(choisi, deg_to_rad(valeur)))
 	ligne_choisi.add_child(_cap_choisi)
+	_vitesse_choisi = _spin(0.0, RoutePnj.VITESSE_MAX_NOEUDS, 0.5)
+	_vitesse_choisi.name = "VitesseChoisi"
+	_vitesse_choisi.suffix = "nd"
+	_vitesse_choisi.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_vitesse_choisi.value_changed.connect(func(valeur: float) -> void:
+			if not choisi.is_empty():
+				vitesse_change.emit(choisi, valeur * NOEUD))
+	ligne_choisi.add_child(_vitesse_choisi)
 	_bouton_retirer = _bouton("Retirer le navire", func() -> void: retirer())
 	_bouton_retirer.name = "BoutonRetirerPnj"
 	_bouton_retirer.tooltip_text = "Retirer le navire de trafic choisi (préparation, ou en direct)"
@@ -155,7 +168,10 @@ func _construire() -> void:
 	editeur = EditeurRoute.new()
 	editeur.name = "EditeurRoute"
 	editeur.vitesse_defaut = VITESSE_DEFAUT_NOEUDS * NOEUD
-	editeur.change.connect(_maj_trace)
+	editeur.change.connect(func() -> void:
+			if editeur.tracer and placement:
+				regler_placement(false)      # un seul mode armé : « Tracer » désarme « Placer »
+			_maj_trace())
 	add_child(editeur)
 	_afficher()
 
@@ -176,8 +192,7 @@ func brancher(client_pytheas: Node, carte_2d: Control) -> void:
 		editeur.recevoir_accuse(accuse.id)
 		if accuse.id == _id_ajout and _id_ajout >= 0:
 			_id_ajout = -1
-			print("INSTRUCTEUR TRAFIC %s ajouté (accusé)" % _nom_ajoute)
-			regler_placement(false))
+			print("INSTRUCTEUR TRAFIC %s ajouté (accusé)" % _nom_ajoute))      # le mode reste armé : navires de suite
 	client.connect("erreur_recue", func(erreur: Protocole.ErreurServeur) -> void:
 		editeur.recevoir_erreur(erreur)
 		if erreur.id == _id_ajout and _id_ajout >= 0:
@@ -530,6 +545,9 @@ func texte_ligne(nom: String) -> String:
 	var statut := statut_de(nom)
 	if not statut.is_empty():
 		morceaux.append(RoutePnj.texte_statut(statut))
+	var vitesse := vitesse_de(nom) if not en_cours() else NAN      # exercice : la liste ne suit pas la vitesse (10 Hz)
+	if is_finite(vitesse):
+		morceaux.append(Unites.nombre(vitesse / NOEUD, 1) + " nd")
 	morceaux.append(RoutePnj.resume(route_en_vigueur(nom)))
 	var livree := livree_de(nom)
 	if not livree.is_empty():
@@ -560,7 +578,8 @@ func _afficher() -> void:
 			_liste.add_item(lignes[i])
 			_liste.set_item_tooltip(i, lignes[i])
 			if not motifs[i].is_empty():          # 0.31.0 : navire invalide de la préparation, gardé sans être construit
-				_liste.set_item_custom_fg_color(i, Habillage.ALERTE)
+				# choisi : rouge éclairci, lisible sur la surbrillance
+				_liste.set_item_custom_fg_color(i, Habillage.ALERTE.lightened(0.55) if noms[i] == choisi else Habillage.ALERTE)
 				_liste.set_item_tooltip(i, "Invalide, non chargé : " + motifs[i])
 			if noms[i] == choisi:
 				_liste.select(i)
@@ -607,7 +626,23 @@ func _afficher_choisi(possible: bool) -> void:
 		_cap_choisi.set_value_no_signal(fposmod(roundf(rad_to_deg(cap)), 360.0))
 	_cap_choisi.editable = possible and not choisi.is_empty() and not en_cours()
 	_cap_choisi.tooltip_text = ("Cap vrai en vigueur (vérité)" if en_cours()
-			else "Cap vrai initial du navire choisi (préparation) ; vitesse au départ : éditeur de route")
+			else "Cap vrai initial du navire choisi (préparation)")
+	var vitesse := vitesse_de(choisi) if not choisi.is_empty() else NAN
+	if is_finite(vitesse) and not _vitesse_choisi.get_line_edit().has_focus():
+		_vitesse_choisi.set_value_no_signal(roundf(vitesse / NOEUD * 10.0) / 10.0)
+	# Sans route seulement : avec une route, la vitesse est celle de ses segments (éditeur de route).
+	_vitesse_choisi.editable = possible and not choisi.is_empty() and RoutePnj.nombre_points(route_en_vigueur(choisi)) == 0
+	_vitesse_choisi.tooltip_text = ("Vitesse du navire choisi sans route (exercice : il est déplacé sur place à cette vitesse)"
+			if en_cours() else "Vitesse au départ du navire choisi sans route (préparation)")
+
+
+## Vitesse fond (m/s) d'un navire : publiée (vérité de l'état) pendant l'exercice, de départ (préparation) avant ; NAN inconnue.
+func vitesse_de(nom: String) -> float:
+	var etat_navire := etat.navire(nom) if etat != null and en_cours() else null
+	if etat_navire != null:
+		return etat_navire.vitesse_fond
+	var prepare := salle.preparation.navire(nom) if salle != null and not en_cours() else null
+	return prepare.vitesse if prepare != null else NAN
 
 
 ## Cap vrai (rad) d'un navire : publié (vérité de l'état) pendant l'exercice, initial (préparation) avant ; NAN inconnu.
