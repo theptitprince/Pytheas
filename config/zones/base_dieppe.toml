@@ -96,6 +96,18 @@ cellule = "DIEPP"
 edition = 1
 date = 2026-11-20
 
+# Classement des cours d'eau (§ 7.5.2 ; règle et forme des barrières : base.toml, [eau.classement]) de la tuile 9/256/173
+# (tâche monde_base_256_173, 22/11/2026), en commentaire comme la Seulles dans base.toml : rien n'est en eau dans la
+# fenêtre (pas de table [eau]). La Durdent, à Veulettes-sur-Mer (surface OSM way/117848693, water=river, sans boat,
+# ship ni CEMT ; extrait du 02/11/2026) : décor. Ni port ni quai : la carte du SHOM de la collection d'ETDEL
+# (03-LaHeve-StValery, dalles du niveau 14, lue le 22/11/2026) la trace d'un trait qui débouche sur la plage, sans
+# ouvrage ; la Pub 191 de la NGA (20e éd., 2022, § 6.5) ne nomme pas Veulettes entre Saint-Pierre-en-Port et Paluel.
+# Sous la maille du niveau 11 : 20 à 30 m de large (ouverture de 15 m de rayon vide, mesurée le 22/11/2026), et sa
+# surface OSM s'arrête à 114 m du trait de côte (galets de la plage) : à terre, aucun fond à donner. Barrière future à
+# l'aval de la surface, vers [49.8552, 0.6081], le jour où elle est en eau. Aucun autre cours d'eau sur la côte de la
+# tuile ; le port de Saint-Valery-en-Caux (voie 124786044, 0,70998 à 0,71314° E ; « used by small coasters », Pub 191,
+# § 6.5) est dans la tuile 9/257/173.
+
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
