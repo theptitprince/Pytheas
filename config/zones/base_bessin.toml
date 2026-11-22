@@ -181,13 +181,12 @@ regime = "decor"
 # au raccord de la tuile (tâche monde_raccord_254_175, 22/11/2026) sur deux sources d'aujourd'hui, qui ne donnent aucun
 # poste de commerce : le site du port (portsducalvados.fr/ports/isigny-sur-mer, lu le 22/11/2026 : « 60 anneaux de
 # plaisance et 2 anneaux visiteurs », « 1 bassin et 1 bassin à l'échouage », « Autrefois […] port de pêche ») et le
-# mémento 2023 de la DDTM du Calvados (calvados.gouv.fr, « Les ports de commerce et les transports maritimes » :
-# Caen-Ouistreham seul). La phrase de la Pub 191, déjà dans une copie de 2012 (sea-seek.com, vue en résumé de recherche), dit un gabarit d'accès,
-# non un trafic d'aujourd'hui (comme pour Deauville, base.toml) : décor.
-# De plus, dans la base, aucun navire de 50 m n'atteint la rivière : le MNT de façade ferme la passe d'Isigny (que la
-# carte teinte de 0 à 5 m, sondes 0,5 et 0,6 m) par un seuil de +5,35 à +5,65 m au-dessus du ZH devant le Grouin
-# (1,5 m d'eau à la PM du coefficient 95). Barrière au contact de la surface et de la mer du trait de côte OSM, à la
-# pointe du Grouin, mesurée sur le maître et la surface gardée le 22/11/2026 (217 m).
+# mémento 2023 de la DDTM du Calvados (calvados.gouv.fr, « Les ports de commerce et les transports maritimes » : il ne
+# chiffre que Caen-Ouistreham ; appui seulement, ce n'est pas un inventaire). La Pub 191 dit un usage par de petits
+# caboteurs, le site du port, source nommée par la règle (§ 7.5.2), ne montre que plaisance et échouage : sur ce
+# désaccord, jugé décor, le site du port étant la source d'aujourd'hui (phrase de la Pub 191 déjà dans une copie de
+# 2012, sea-seek.com, vue en résumé de recherche). Barrière au contact de la surface et de la mer du trait de côte OSM,
+# à la pointe du Grouin, mesurée sur le maître et la surface gardée le 22/11/2026 (217 m).
 barriere = [[49.34497, -1.11804], [49.34516, -1.11506]]
 [eau.classement.aure]   # l'Aure, du confluent aux quais d'Isigny
 surfaces = []   # à terre dans la base (28 m de large, sous la maille du niveau 11) : attend le détail du port
