@@ -1,0 +1,23 @@
+{
+  "description": "0.31.0 : navire de trafic ajouté au statut « à quai » (aucun feu de navigation, éclairage des ponts, AIS 5)",
+  "trame": "{\"type\":\"pnj\",\"id\":22,\"action\":\"ajouter\",\"navire\":{\"nom\":\"ferry_quai\",\"modele\":\"ferry_hiroshima\",\"n\":-820.0,\"e\":8150.0,\"cap\":1.5708,\"vitesse\":0.0,\"statut\":\"a_quai\"}}",
+  "lu": {
+    "action": "ajouter",
+    "id": 22.0,
+    "livree": null,
+    "navire": {
+      "cap": 1.5708,
+      "e": 8150.0,
+      "livree": "",
+      "modele": "ferry_hiroshima",
+      "n": -820.0,
+      "nom": "ferry_quai",
+      "route": null,
+      "statut": "a_quai",
+      "titre": "ferry_hiroshima",
+      "vitesse": 0.0
+    },
+    "nom": null,
+    "type": "pnj"
+  }
+}

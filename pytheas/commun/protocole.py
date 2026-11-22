@@ -11,7 +11,7 @@ fichier ; le jeu de trames d'exemple commun à Python et à GDScript est dans `e
 - les lecteurs des messages des clients dont se sert le serveur (`lire_bonjour`, `lire_ordres`, `lire_simulation`,
   `lire_environnement`, `lire_abonnement`), qui appliquent exactement les mêmes règles que `lire_message` ;
 - le bornage des réglages d'environnement et leur forme publiée (`borner_environnement`, `message_reglages`) ;
-- J6a (protocole 1) : rôles des sessions (cabine, instructeur avec sa clé), rôle de la fenêtre d'une cabine, messages
+- J6a (protocole 1) : rôles des sessions (cabine, instructeur), rôle de la fenêtre d'une cabine, messages
   de l'instructeur (preparation, exercice, liberer, scenario ; 0.13.2 : arret_serveur) et de la cabine (cabine),
   message salle du serveur, navire figé (etat.navires[].fige), propulseurs en service (commande commune des
   propulseurs d'étrave) ; 0.13.2 : fenêtres qui conduisent (FENETRES_CONDUITE), fenêtre sondeur ;
@@ -269,8 +269,11 @@ ACTIONS_PNJ = (ACTION_AJOUTER, ACTION_RETIRER, ACTION_LIVREE)
 LIVREE_HASARD = "hasard"
 # 0.26.0 : statut de navigation d'un navire de trafic (§ 9.3 : feux, marques et statut AIS qui en découlent,
 # `feux_navire.STATUTS`), donné à sa création et changé au passage d'un point de route ; "" : par défaut (pêche pour
-# un navire de pêche, en route sinon).
-STATUTS_TRAFIC = ("route", "mouillage", "non_maitre", "manoeuvre_restreinte", "tirant_eau", "peche", "echoue")
+# un navire de pêche, en route sinon). 0.31.0 : « a_quai » (le dernier ; décision d'ETDEL du 17/11/2026) à la création
+# seulement : refusé à un point de route (STATUTS_POINT_ROUTE ; accostage en fin de route : jalon Amarrage).
+STATUTS_TRAFIC = ("route", "mouillage", "non_maitre", "manoeuvre_restreinte", "tirant_eau", "peche", "echoue",
+                  "a_quai")
+STATUTS_POINT_ROUTE = STATUTS_TRAFIC[:-1]
 MODE_CONFIGURATION = "configuration"
 MODE_SIMULATION = "simulation"
 MODES_ECRAN = (MODE_CONFIGURATION, MODE_SIMULATION)
@@ -293,8 +296,8 @@ POSES_ECRAN = (POSE_DEBOUT, POSE_PLAT)
 # borne des vitesses de départ de la préparation).
 VITESSE_DEPLACEMENT_MAX = 30.0 * 1852.0 / 3600.0
 
-# Rôles d'une session (J6a, bonjour.role) : une cabine conduit un navire ; le poste instructeur, ouvert par le serveur
-# avec sa clé secrète, prépare et suit l'exercice sans conduire aucun navire.
+# Rôles d'une session (J6a, bonjour.role) : une cabine conduit un navire ; le poste instructeur (un seul connecté à la
+# fois) prépare et suit l'exercice sans conduire aucun navire.
 ROLE_CABINE = "cabine"
 ROLE_INSTRUCTEUR = "instructeur"
 ROLES = (ROLE_CABINE, ROLE_INSTRUCTEUR)
@@ -502,8 +505,6 @@ ACTION_SUPPRIMER = "supprimer"            # 0.31.0 : scénario enregistré (jama
 ACTIONS_SCENARIO = (ACTION_CHARGER, ACTION_ENREGISTRER, ACTION_SUPPRIMER)
 # Causes du figeage d'un navire par un contact (etat.navires[].fige.cause ; docs/10 § 5.10).
 CAUSES_FIGEAGE = ("echouage", "abordage", "defense", "ouvrage")
-# Longueur d'une clé d'instructeur : 32 chiffres hexadécimaux (128 bits), comme un jeton de session.
-LONGUEUR_CLE = 32
 TYPES_UDP = (ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX)
 # J7 : couleurs des feux de navigation d'un navire (navires[].feux[].couleur) ; « projecteur » : éclairage des ponts
 # (RIPAM, règle 30 c), sans secteur ni portée.
@@ -1384,8 +1385,8 @@ def _statut_trafic(valeur: Any, lieu: str) -> str:
 
 
 def _statut_au_point(valeur: Any, lieu: str) -> str | None:
-    if valeur is not None and valeur not in STATUTS_TRAFIC:
-        raise _defaut(lieu, f"statut parmi {', '.join(STATUTS_TRAFIC)}, ou null, attendu")
+    if valeur is not None and valeur not in STATUTS_POINT_ROUTE:
+        raise _defaut(lieu, f"statut parmi {', '.join(STATUTS_POINT_ROUTE)}, ou null, attendu")
     return valeur
 
 
@@ -1484,6 +1485,7 @@ _SCHEMA_NAVIRE_ETAT = {
     **{cle: (_NOMBRE_OU_NULL, _OBLIGATOIRE)
        for cle in ("n", "e", "lat", "lon", "cap_grille", "cap_vrai", "u", "v", "r", "vitesse_fond", "route_fond",
                    "vitesse_surface")},
+    "u_eau": (_NOMBRE_OU_NULL, None),     # 0.31.0 : u_r signée (m/s, > 0 en avant), vérité du poste tout-en-un
     "v_avant": (_NOMBRE_OU_NULL, None),
     "v_arriere": (_NOMBRE_OU_NULL, None),
     # J3 (0.9.0) : gîte φ (rad, > 0 sur tribord) et vitesse de roulis p (rad/s) d'un navire en 4DDL ; 0 sinon.
@@ -1747,7 +1749,7 @@ def _table_de_routes(valeur: Any, lieu: str) -> dict[str, Any]:
 # Schéma de chaque type de message (hors "type") et contraintes entre ses champs.
 _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, Any], str], None] | None]] = {
     BONJOUR: ({"protocole": (_protocole, _OBLIGATOIRE), "client": (_chaine, ""), "version": (_chaine, ""),
-               "role": (_chaine, ROLE_CABINE), "cle": (_CHAINE_OU_NULL, None), "navire": (_CHAINE_OU_NULL, None),
+               "role": (_chaine, ROLE_CABINE), "navire": (_CHAINE_OU_NULL, None),
                "fenetre": (_chaine, FENETRE_DEFAUT),
                # 0.16.0 : identité de la fenêtre : nom du PC qui la porte, numéro de la fenêtre sur ce PC.
                "poste": (_chaine, ""), "numero": (_entier, 1.0),
@@ -2088,7 +2090,7 @@ def lire_bonjour(message: Mapping[str, Any]) -> tuple[str, str]:
 
 
 def lire_bonjour_complet(message: Mapping[str, Any]) -> dict[str, Any]:
-    """Forme canonique d'un bonjour conforme (J6a : role, cle, navire, fenetre) ; ErreurProtocole sinon."""
+    """Forme canonique d'un bonjour conforme (J6a : role, navire, fenetre) ; ErreurProtocole sinon."""
     if message.get("type") != BONJOUR:
         raise ErreurProtocole(f"premier message attendu : {BONJOUR}")
     return _lire_client(message, BONJOUR)

@@ -1,5 +1,5 @@
 {
   "description": "0.26.0 : navire de trafic ajouté avec un statut inconnu",
-  "trame": "{\"type\":\"pnj\",\"id\":16,\"action\":\"ajouter\",\"navire\":{\"nom\":\"x\",\"modele\":\"kvlcc2\",\"n\":0.0,\"e\":0.0,\"cap\":0.0,\"vitesse\":0.0,\"statut\":\"a_quai\"}}",
+  "trame": "{\"type\":\"pnj\",\"id\":16,\"action\":\"ajouter\",\"navire\":{\"nom\":\"x\",\"modele\":\"kvlcc2\",\"n\":0.0,\"e\":0.0,\"cap\":0.0,\"vitesse\":0.0,\"statut\":\"ancre\"}}",
   "motif": "statut"
 }

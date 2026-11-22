@@ -318,14 +318,15 @@ def sifflet_navire(longueur: float) -> dict[str, float]:
 # (échouage), non maître de sa manœuvre sans erre (abordage, défense, ouvrage). « En erre » : vitesse non nulle (un
 # navire de trafic stoppé l'est exactement) ; une règle qui ne dépend que de l'erre dans l'eau est appliquée à la
 # vitesse fond, le trafic n'ayant pas de dérive (§ 9.1).
-# Nuit : soleil sous l'horizon, hauteur du centre sous HAUTEUR_COUCHER (coucher et lever au sens des éphémérides :
-# bord supérieur à l'horizon, réfraction comprise ; Meeus 1998, ch. 15). Visibilité réduite : sous VISIBILITE_REDUITE.
-HAUTEUR_COUCHER = math.radians(-0.8333)         # rad (Meeus 1998, ch. 15 : −0°50′)
+# Nuit des feux du trafic : hauteur du centre du soleil sous HAUTEUR_COUCHER, bascule nette. Entre 0° et −6° le navire
+# porte ses marques et aucun feu. Écart voulu au RIPAM r. 20 b (décision ETDEL, 17/11/2026). Visibilité réduite : sous
+# VISIBILITE_REDUITE.
+HAUTEUR_COUCHER = math.radians(-6.0)            # rad (décision ETDEL, 17/11/2026 : fin du crépuscule civil)
 # ESTIME : visibilité réduite sous 2 milles (le RIPAM ne la chiffre pas ; seuil courant des consignes de passerelle
 # pour allumer les feux et commencer les signaux de brume), à confirmer par ETDEL.
 VISIBILITE_REDUITE = 2.0 * MILLE                # m
 (STATUT_ROUTE, STATUT_MOUILLAGE, STATUT_NON_MAITRE, STATUT_MANOEUVRE_RESTREINTE, STATUT_TIRANT_EAU, STATUT_PECHE,
- STATUT_ECHOUE) = STATUTS_TRAFIC
+ STATUT_ECHOUE, STATUT_A_QUAI) = STATUTS_TRAFIC
 _ROUTE = ("mat_avant", "mat_arriere", "cote_babord", "cote_tribord", "poupe")
 _COTES_POUPE = ("cote_babord", "cote_tribord", "poupe")
 # Statut → (feux, feux de plus en erre, marques de haut en bas, état de navigation AIS). Un feu que le navire n'a pas
@@ -340,6 +341,9 @@ STATUTS = {
     # sous 20 m, non représenté) ; chalutier : feu de mât (26 b ii, facultatif sous 50 m ; § 9.3), ajouté par feux_pnj.
     STATUT_PECHE: (NOMS_FEUX_PECHE, _COTES_POUPE, "VH", 7),
     STATUT_ECHOUE: (("rouge_1", "rouge_3", "mouillage_avant", "mouillage_arriere"), (), "BBB", 6),   # r. 30 d
+    # 0.31.0, à quai (décision d'ETDEL du 17/11/2026) : aucun feu de navigation ni marque, éclairage des ponts ; AIS 5
+    # (« moored »).
+    STATUT_A_QUAI: (("ponts",), (), "", 5),
 }
 
 

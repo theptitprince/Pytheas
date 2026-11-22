@@ -140,6 +140,28 @@ function LireLigne([string]$programme, [string[]]$arguments) {
     }
 }
 
+function PoserConsoles {
+    # Consoles de la timonerie (modeles_tiers\passerelles\<nom> : console.glb et source.toml seulement) posees a cote de
+    # Pytheas.exe, ou Phileas les cherche. Un fichier identique est laisse ; un different est remplace (produit de la chaine).
+    # Rend le nombre de fichiers poses.
+    $posees = 0
+    $origine = Join-Path $racine 'modeles_tiers\passerelles'
+    if (-not (Test-Path -LiteralPath $origine -PathType Container)) { return 0 }
+    foreach ($dossier in Get-ChildItem -LiteralPath $origine -Directory) {
+        foreach ($nom in 'console.glb', 'source.toml') {
+            $source = Join-Path $dossier.FullName $nom
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { continue }
+            $cible = Join-Path $sortie "modeles_tiers\passerelles\$($dossier.Name)\$nom"
+            if ((Test-Path -LiteralPath $cible -PathType Leaf) -and
+                (Get-FileHash -LiteralPath $source).Hash -eq (Get-FileHash -LiteralPath $cible).Hash) { continue }
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $cible) | Out-Null
+            Copy-Item -LiteralPath $source -Destination $cible -Force
+            $posees++
+        }
+    }
+    return $posees
+}
+
 function CopierBibliotheque {
     # 0.24.0 : simulateur livré vide : ni navire, ni zone, ni scénario (ETDEL, 04/11/2026). Copie les exemples de cabines et
     # le modèle de configuration locale, crée monde\ et navires\ avec leur mode d'emploi. Rend le résumé.
@@ -159,7 +181,8 @@ function CopierBibliotheque {
     Copy-Item -LiteralPath (Join-Path $racine 'config_locale.exemple.toml') -Destination $sortie -Force
     $zones = @(Get-ChildItem -LiteralPath (Join-Path $sortie 'monde') -Directory).Count
     $navires = @(Get-ChildItem -LiteralPath (Join-Path $sortie 'navires') -Directory).Count
-    return "$navires navire(s), $zones zone(s) installes, config_locale.exemple.toml, NOTICE_ZONES_NAVIRES.md"
+    $consoles = PoserConsoles
+    return "$navires navire(s), $zones zone(s) installes, $consoles fichier(s) de console poses, config_locale.exemple.toml, NOTICE_ZONES_NAVIRES.md"
 }
 
 function ExporterGodot([string]$godot, [string]$preset, [string]$cible) {
@@ -356,7 +379,7 @@ try {
         $configGardee = [IO.File]::ReadAllBytes($configLocale)
     }
     $gardes = @()
-    foreach ($dossier in 'enregistrements', 'monde', 'navires') {
+    foreach ($dossier in 'enregistrements', 'monde', 'navires', 'modeles_tiers') {
         $place = Join-Path $sortie $dossier
         $garde = Join-Path $dist "$dossier.garde"
         if (Test-Path -LiteralPath $garde) {

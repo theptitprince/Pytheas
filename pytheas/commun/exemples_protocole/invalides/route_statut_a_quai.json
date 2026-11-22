@@ -1,0 +1,5 @@
+{
+  "description": "0.31.0 : statut « a_quai » à un point de route (à la création seulement ; accostage en fin de route : jalon Amarrage)",
+  "trame": "{\"type\":\"route\",\"id\":23,\"navire\":\"chalut_1\",\"route\":{\"points\":[{\"n\":0.0,\"e\":0.0,\"statut\":\"a_quai\"}],\"vitesse\":3.0}}",
+  "motif": "statut"
+}

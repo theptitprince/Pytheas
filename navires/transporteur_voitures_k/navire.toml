@@ -93,7 +93,7 @@ r2_prime = 1.4
 type = "regime_constant"
 
 [machine.dynamique]
-# Machine du jeu : deux-temps lent réversible à prise directe. Puissance et régime : [estimation] ; le reste : KVLCC2 (machine.py, séquence MAN), inertie en D⁵, régimes au prorata du MCR, ESTIME. Limiteur de couple : forme du KVLCC2, au moins 1,1 fois le couple de l'hélice au point fixe sous 60 % du régime (§ 5.4). Air de freinage admis sous 34% du MCR : régime de moulinet à 60% de la vitesse de service (J 1.08 de couple nul), ESTIME.
+# Machine du jeu : deux-temps lent réversible à prise directe. Puissance et régime : [estimation] ; le reste : KVLCC2 (machine.py, séquence MAN ; consigne en manœuvre et programme de charge en fraction du MCR, WinGD, MIM RT-flex58T-E, tableau 5-2, LU), inertie en D⁵, régimes au prorata du MCR, ESTIME. Limiteur de couple : forme du KVLCC2, au moins 1,1 fois le couple de l'hélice au point fixe sous 60 % du régime (§ 5.4). Air de freinage admis sous 34% du MCR : régime de moulinet à 60% de la vitesse de service (J 1.08 de couple nul), ESTIME.
 type = "deux_temps_reversible"
 puissance_MCR_kW = 14000.0
 regime_MCR_tr_min = 100.0
@@ -103,9 +103,9 @@ regime_arriere_max_tr_min = 90.0
 fraction_air_freinage = 0.343
 fraction_combustible = 0.1
 duree_stabilisation_s = 7.0
-constante_temps_consigne_s = 50.0
-fraction_debut_programme = 0.9
-duree_programme_charge_s = 1800.0
+plages_manoeuvre = [[0.25, 0.35, 0.0], [0.35, 0.45, 0.0], [0.45, 0.55, 6.0], [0.6, 0.7, 30.0]]
+fraction_temps_descente = 0.5
+programme_charge = [[0.7, 0.92, 900.0], [0.92, 1.0, 1920.0]]
 inertie_kg_m2 = 468000.0
 frottement_fraction_MCR = 0.03
 regulateur_pulsation_rad_s = 1.0

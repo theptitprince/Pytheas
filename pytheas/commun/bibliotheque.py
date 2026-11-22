@@ -245,7 +245,8 @@ from pytheas.commun.protocole import (
     ALTITUDE_TERRE_DEFAUT, COULEURS_FEUX, COURANT_MAX, GENRES_BALISES, HELICE_PAS_FIXE, HELICE_PAS_VARIABLE,
     INSTRUMENTS, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
     RAFALES_MAX, RAFALES_MIN, ZONE_POINTS_MAX,
-    FIN_ROUTE_DEFAUT, FINS_ROUTE, ROUTE_ATTENTE_MAX, ROUTE_POINTS_MAX, STATUTS_TRAFIC, VITESSE_DEPLACEMENT_MAX,
+    FIN_ROUTE_DEFAUT, FINS_ROUTE, ROUTE_ATTENTE_MAX, ROUTE_POINTS_MAX, STATUTS_POINT_ROUTE, STATUTS_TRAFIC,
+    VITESSE_DEPLACEMENT_MAX,
     lire_instruments,
 )
 from pytheas.commun.soleil import lire_date
@@ -1738,8 +1739,8 @@ def _verifier_route(v: _Verification, lieu: str, route: Any) -> None:
             raise v.erreur(f"{ici} rayon_m : nombre > 0 attendu")
         if "barre_deg" in point and not 0.0 < v.nombre(f"{ici} barre_deg", point["barre_deg"], 0.0, 90.0):
             raise v.erreur(f"{ici} barre_deg : nombre > 0 attendu")
-        if "statut" in point and point["statut"] not in STATUTS_TRAFIC:
-            raise v.erreur(f"{ici} statut = {point['statut']!r} : l'un de {', '.join(STATUTS_TRAFIC)} attendu")
+        if "statut" in point and point["statut"] not in STATUTS_POINT_ROUTE:          # 0.31.0 : pas « a_quai »
+            raise v.erreur(f"{ici} statut = {point['statut']!r} : l'un de {', '.join(STATUTS_POINT_ROUTE)} attendu")
 
 
 def _verifier_table_de_noms(v: _Verification, lieu: str, table: Any, bas: float | None, haut: float | None,
