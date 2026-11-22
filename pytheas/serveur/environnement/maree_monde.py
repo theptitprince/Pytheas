@@ -1,0 +1,231 @@
+# ETDEL © 2026 — marée et courant d'un monde : mer (VE et ME), cours d'eau, plans d'eau à régime propre, masques
+"""Marée d'une zone livrée par le monde (0.29.0 ; docs/10_physique.md, § 5.8 ; docs/30_monde.md, § 7.7 et § 7.12.1).
+
+Fichiers lus (rien d'autre) :
+- `maree/VE` et `maree/ME` (format « maree_harmoniques ») : hauteur au-dessus du NM et courant (axes de la grille) ;
+- `maree/ports.json` (« maree_ports ») : décalage de la PM d'un port sur celle de Brest, pour `maree_port` ;
+- `maree/fleuves.json` (« maree_fleuves », facultatif) : nœuds sur l'axe de la partie simulée d'un cours d'eau
+  (`pytheas.commun.maree.Fleuve`) ;
+- `plans_eau.json` (format 1, facultatif) : plans d'eau à régime propre et masques d'atténuation du courant.
+
+Le dossier `maree/` est celui du monde ; à défaut, pour les essais seulement, celui que donne la variable
+d'environnement VARIABLE_ESSAI (VE, ME, ports.json, et s'il y a lieu fleuves.json et plans_eau.json, tous dans ce
+dossier). Jamais écrit dans un fichier versionné.
+
+Réglages de l'exercice ([environnement] du scénario, journalisés et rejoués avec lui) : `maree_coefficient` (20 à
+120 ; VE = 95, ME = 45 ; défaut 95), `maree_port` (port de `ports.json`, défaut Brest) et `maree_pm_h` (heure de la PM
+de ce port, en heures depuis le début de l'exercice, défaut 0) : heure-marée τ = t − (début + maree_pm_h − décalage).
+
+En un point, dans cet ordre :
+1. mer : bilinéaire des amplitudes au coefficient (grille de 1 500 m ; aucun traitement du bord de l'eau : Monde a
+   prolongé hauteur et courant vers la terre de proche en proche, sauf 997 nœuds à courant nul) ;
+2. cours d'eau : dans son couloir, la loi de ses nœuds, raccordée à la mer sur le premier segment (poids linéaire, 0 au
+   premier nœud, 1 au deuxième) ; courant le long de l'axe (tangente interpolée entre les nœuds) ;
+3. masques : courant de marée multiplié par 1 − w·(1 − facteur), w poids du polygone (raccord linéaire sur
+   `bordure_m`, comme une zone de l'instructeur) ;
+4. plan d'eau à régime propre : niveau fixe (`niveau_m`, m NM) ou écluse (niveau de la marée à la porte, mais jamais
+   sous la PM du cycle à la porte moins MARGE_ECLUSE), courant de marée nul.
+
+Fonction pure du temps : coefficient, origine des temps et PM des écluses sont fixés à la construction.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import os
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Mapping
+
+import numpy as np
+
+from pytheas.commun.maree import ErreurMaree, Fleuve, bilineaire, charger, decalage_pm, verifier_coefficient
+from pytheas.serveur.environnement.champs import GeometrieZone, poids_zone_points
+
+VARIABLE_ESSAI = "PYTHEAS_MAREE_ESSAI"
+COEFFICIENT_DEFAUT = 95.0       # VE (docs/10_physique.md, § 5.8 : défaut de la tâche du 21/11/2026)
+PORT_DEFAUT = "Brest"           # origine des temps des scénarios (§ 7.7.1)
+# Écluse : ouverte tant que la marée est à moins de 50 cm sous la PM, bassin tenu à PM − 50 cm (§ 5.8, ETDEL).
+MARGE_ECLUSE = 0.50
+PAS_PM_ECLUSE = 60.0            # s : PM du cycle cherchée au pas d'une minute, comme ZH et PM95 chez Monde
+REGIMES = ("maree", "niveau_fixe", "ecluse")
+
+_CACHE: dict[str, tuple[tuple, dict]] = {}
+
+
+@dataclass(frozen=True, eq=False)
+class PlanEau:
+    geometrie: GeometrieZone
+    regime: str
+    niveau: float                  # niveau fixe, ou plancher de l'écluse (PM − MARGE_ECLUSE), m NM
+    porte: tuple[float, float] | None = None     # (n, e) : côté marée de l'écluse
+
+
+@dataclass(frozen=True, eq=False)
+class Masque:
+    geometrie: GeometrieZone
+    facteur: float
+    bordure: float
+
+
+@dataclass(frozen=True, eq=False)
+class MareeMonde:
+    coefficient: float
+    origine: float                 # s Unix : PM de Brest, heure-marée 0
+    periode: float
+    rangs: np.ndarray              # rangs de la mer
+    x0: float
+    y0: float
+    pas: float
+    amplitudes: np.ndarray         # (3, rangs, ny, nx) complexes, au coefficient
+    zh: float                      # ZH de la zone (m NM) : surélévation = niveau − zh
+    fleuves: tuple[Fleuve, ...] = ()
+    plans: tuple[PlanEau, ...] = ()
+    masques: tuple[Masque, ...] = ()
+
+    def _phase(self, t: float, rangs: np.ndarray) -> np.ndarray:
+        return np.exp(2j * np.pi * rangs * (float(t) - self.origine) / self.periode)
+
+    def reperes(self, n, e) -> tuple:
+        """Ce qui, dans `evaluer`, ne dépend que de la position des points (n, e), par les mêmes calculs : par cours
+        d'eau (dedans, s, f, w) de `Fleuve.reperer`, par plan d'eau l'appartenance, par masque son poids. À redonner
+        à `evaluer(..., reperes=)` pour les mêmes points : mêmes valeurs au bit près, sans les recalculer."""
+        n = np.atleast_1d(np.asarray(n, dtype=float)).ravel()
+        e = np.atleast_1d(np.asarray(e, dtype=float)).ravel()
+        return (tuple(fleuve.reperer(e, n) for fleuve in self.fleuves),
+                tuple(poids_zone_points(plan.geometrie, n, e, 0.0) > 0.0 for plan in self.plans),
+                tuple(poids_zone_points(masque.geometrie, n, e, masque.bordure) for masque in self.masques))
+
+    def _eau_libre(self, t: float, x: np.ndarray, y: np.ndarray, reperes: tuple | None = None):
+        """Mer et cours d'eau : hauteur (m NM), courant vers l'Est et vers le Nord grille (m/s)."""
+        a = bilineaire(self.amplitudes, (x - self.x0) / self.pas, (y - self.y0) / self.pas)
+        h, u, v = np.einsum("gkp,k->gp", a, self._phase(t, self.rangs)).real
+        for k, fleuve in enumerate(self.fleuves):
+            dedans, s, f, w = fleuve.reperer(x, y) if reperes is None else reperes[k]
+            if dedans.any():
+                hf, uf, vf = fleuve.valeurs(s[dedans], f[dedans], self._phase(t, fleuve.rangs))
+                w = w[dedans]
+                h[dedans] += w * (hf - h[dedans])
+                u[dedans] += w * (uf - u[dedans])
+                v[dedans] += w * (vf - v[dedans])
+        return h, u, v
+
+    def evaluer(self, t: float, n, e, reperes: tuple | None = None):
+        """(hauteur au-dessus du NM, courant vers le Nord grille, courant vers l'Est grille) aux points (n, e) du plan
+        de calcul (= (y, x) du Lambert Manche), à l'instant t (s Unix) ; tableaux de la forme de n. `reperes` :
+        `self.reperes(n, e)` déjà calculé (processus radar : une fois par case), sinon calculé ici."""
+        forme = np.shape(n)
+        n = np.atleast_1d(np.asarray(n, dtype=float)).ravel()
+        e = np.atleast_1d(np.asarray(e, dtype=float)).ravel()
+        h, u, v = self._eau_libre(t, e, n, None if reperes is None else reperes[0])
+        for k, masque in enumerate(self.masques):
+            w = poids_zone_points(masque.geometrie, n, e, masque.bordure) if reperes is None else reperes[2][k]
+            attenuation = 1.0 - w * (1.0 - masque.facteur)
+            u, v = u * attenuation, v * attenuation
+        for k, plan in enumerate(self.plans):
+            dedans = poids_zone_points(plan.geometrie, n, e, 0.0) > 0.0 if reperes is None else reperes[1][k]
+            if dedans.any():
+                niveau = plan.niveau
+                if plan.porte is not None:
+                    pn, pe = plan.porte
+                    niveau = max(float(self._eau_libre(t, np.array([pe]), np.array([pn]))[0][0]), niveau)
+                h, u, v = np.where(dedans, niveau, h), np.where(dedans, 0.0, u), np.where(dedans, 0.0, v)
+        return h.reshape(forme), v.reshape(forme), u.reshape(forme)
+
+    def niveau(self, t: float, n, e, reperes: tuple | None = None):
+        return self.evaluer(t, n, e, reperes)[0]
+
+
+def dossiers(zone) -> tuple[Path, Path] | None:
+    """(dossier de la marée, fichier des plans d'eau) d'une zone du monde ; None sans marée livrée (voir l'en-tête)."""
+    if getattr(zone, "cote_terre", None) is None or not getattr(zone, "paquet", None):
+        return None
+    racine = Path(zone.paquet["dossier"])
+    if (racine / "maree" / "VE.json").is_file():
+        return racine / "maree", racine / "plans_eau.json"
+    essai = os.environ.get(VARIABLE_ESSAI)
+    if essai and (Path(essai) / "VE.json").is_file():
+        return Path(essai), Path(essai) / "plans_eau.json"
+    return None
+
+
+def _scenarios(dossier: Path) -> dict:
+    """Scénarios ME et VE du dossier, gardés tant que leurs fichiers ne changent pas (partagés entre exercices)."""
+    fichiers = [dossier / f"{r}.{s}" for r in ("ME", "VE") for s in ("json", "f32")]
+    try:
+        signature = tuple((f.stat().st_mtime_ns, f.stat().st_size) for f in fichiers)
+    except OSError as panne:
+        raise ErreurMaree(f"{dossier} : scénarios de marée incomplets ({panne})") from panne
+    deja = _CACHE.get(str(dossier))
+    if deja is None or deja[0] != signature:
+        deja = (signature, charger(dossier))
+        _CACHE[str(dossier)] = deja
+    return deja[1]
+
+
+def _lire(chemin: Path) -> dict:
+    return json.loads(chemin.read_text(encoding="utf-8"))
+
+
+def _geometrie(contour) -> GeometrieZone:
+    points = np.array(contour, dtype=float).reshape(-1, 2)       # (x, y) Lambert Manche → (n, e) = (y, x)
+    if len(points) < 3:
+        raise ErreurMaree("plans_eau.json : contour de moins de trois points")
+    return GeometrieZone(points[:, 1].copy(), points[:, 0].copy())
+
+
+def maree_monde(zone, debut_unix: float, reglages: Mapping[str, Any] | None = None) -> MareeMonde | None:
+    """Marée de l'exercice dans une zone du monde (voir l'en-tête), None si le monde n'en livre pas."""
+    trouve = dossiers(zone)
+    if trouve is None:
+        return None
+    try:
+        return _construire(zone, debut_unix, reglages or {}, *trouve)
+    except (OSError, KeyError, TypeError, IndexError) as panne:     # fichier absent ou incomplet : refus avec motif
+        raise ErreurMaree(f"{trouve[0]} : marée du monde illisible ({type(panne).__name__} : {panne})") from panne
+
+
+def _construire(zone, debut_unix: float, reglages: Mapping[str, Any], dossier: Path, chemin_plans: Path) -> MareeMonde:
+    coefficient = verifier_coefficient(float(reglages.get("maree_coefficient", COEFFICIENT_DEFAUT)))
+    sc = _scenarios(dossier)
+    c_me, c_ve = sc["coefficients"]
+    a = sc["amplitudes"]
+    amplitudes = a[0] + np.complex64((coefficient - c_me) / (c_ve - c_me)) * (a[1] - a[0])
+    port = str(reglages.get("maree_port", PORT_DEFAUT))
+    decalage = 0.0
+    if port != PORT_DEFAUT:
+        decalage = decalage_pm(_lire(dossier / "ports.json"), port, coefficient)
+    fleuves = ()
+    if (dossier / "fleuves.json").is_file():
+        doc = _lire(dossier / "fleuves.json")
+        if doc.get("format") != "maree_fleuves" or float(doc["periode_s"]) != float(sc["periode_s"]):
+            raise ErreurMaree(f"{dossier / 'fleuves.json'} : format « maree_fleuves » et période des scénarios attendus")
+        coefficients = (float(doc["coefficients"]["ME"]), float(doc["coefficients"]["VE"]))
+        fleuves = tuple(Fleuve.depuis_dict(f, doc["harmoniques"], coefficients, coefficient) for f in doc["fleuves"])
+    modele = MareeMonde(coefficient, float(debut_unix) + 3600.0 * float(reglages.get("maree_pm_h", 0.0)) - decalage,
+                        float(sc["periode_s"]), np.asarray(sc["harmoniques"], dtype=int), float(sc["x0"]),
+                        float(sc["y0"]), float(sc["pas"]), amplitudes, float(zone.verticale["zh"]), fleuves)
+    if not chemin_plans.is_file():
+        return modele
+    doc = _lire(chemin_plans)
+    if doc.get("format") != 1:
+        raise ErreurMaree(f"{chemin_plans} : format {doc.get('format')!r} inconnu")
+    plans, masques = [], []
+    for p in doc.get("plans", ()):
+        if p.get("regime") not in REGIMES:
+            raise ErreurMaree(f"{chemin_plans} : plan {p.get('id')!r}, régime {p.get('regime')!r} (attendus : {REGIMES})")
+        if p["regime"] == "niveau_fixe":
+            plans.append(PlanEau(_geometrie(p["contour"]), "niveau_fixe", float(p["niveau_m"])))
+        elif p["regime"] == "ecluse":
+            px, py = (float(c) for c in p["porte"])
+            tau = modele.origine + np.arange(0.0, modele.periode, PAS_PM_ECLUSE)
+            pm = max(float(modele._eau_libre(t, np.array([px]), np.array([py]))[0][0]) for t in tau)
+            plans.append(PlanEau(_geometrie(p["contour"]), "ecluse", pm - MARGE_ECLUSE, (py, px)))
+        # « maree » : suit la marée, comme hors de tout plan.
+    for m in doc.get("masques", ()):
+        facteur = float(m.get("facteur", 0.0))
+        if not 0.0 <= facteur <= 1.0:
+            raise ErreurMaree(f"{chemin_plans} : masque {m.get('id')!r}, facteur {facteur} hors de [0, 1]")
+        masques.append(Masque(_geometrie(m["contour"]), facteur, float(m.get("bordure_m", 0.0))))
+    return dataclasses.replace(modele, plans=tuple(plans), masques=tuple(masques))

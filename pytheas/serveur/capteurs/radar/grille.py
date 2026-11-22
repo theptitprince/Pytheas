@@ -11,6 +11,11 @@ hydrographique moins la marée de la zone (§ 4.7 : hauteur au-dessus de l'eau).
 d'abord depuis la grille des fonds (`relief`, cotes au ZH positives vers le bas : terre où −cote − marée > 0, à cette
 hauteur), puis bâti et amers des cellules par-dessus (le plus haut du sol et du sommet).
 
+Marée d'un monde (0.29.0, `environnement.maree_monde`, zone sans `maree_m`) : la grille garde les cotes signées
+au-dessus du ZH (plancher FOND) et la classe de la matière ; le processus radar recalcule à chaque balayage le niveau
+de l'eau à l'instant de son pas (`processus.grille_au_pas`) et `echantillonner` le retranche : case à hauteur nulle ou
+négative = eau. Estran, bancs et ouvrages submersibles découvrent et couvrent avec la marée. Marée fixe : inchangé.
+
 Pas de la grille : 5 m, agrandi pour tenir dans CASES_MAX cases (zone d'essai, 24 km : 5 m). La grille du monde
 (Monde, § 7.9.4, tuiles avec classe radar de la banque) la remplacera.
 """
@@ -18,7 +23,7 @@ Pas de la grille : 5 m, agrandi pour tenir dans CASES_MAX cases (zone d'essai, 2
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -27,12 +32,18 @@ CASES_MAX = 24_000_000        # ≈ 72 Mo (float16 + uint8)
 CLASSE_EAU, CLASSE_TERRE, CLASSE_BATI = 0, 1, 2
 LIGNES_BLOC = 256             # lignes de la grille calculées ensemble (relief d'une zone du monde)
 RAYON_AMER = 5.0              # m, ESTIME : emprise d'un amer ponctuel (tour, château d'eau, clocher)
+FOND = -1000.0                # m au-dessus du ZH : case jamais découverte (marée d'un monde), en float16 sans perte
 
 
-def monde_radar(zone) -> dict:
-    """Ce que le radar lit de la zone (`pytheas.commun.zone.Zone`), en types simples et tableaux numpy."""
+def monde_radar(zone, environnement=None) -> dict:
+    """Ce que le radar lit de la zone (`pytheas.commun.zone.Zone`), en types simples et tableaux numpy ;
+    `environnement` (fournisseur de l'exercice) : sa marée d'un monde (`maree_monde.MareeMonde`, fonction pure du
+    temps, picklable) et ce qu'il faut pour l'instant d'un pas (`instant` : début + pas × dt), s'il en a une."""
     decor = zone.decor or {}
+    maree_monde = getattr(environnement, "monde", None)
     return {
+        "maree_monde": None if maree_monde is None else (maree_monde, float(environnement.debut_unix),
+                                                         float(environnement.dt)),
         "nom": zone.nom,
         "plan": zone.plan,
         "emprise": (float(zone.n_min), float(zone.n_max), float(zone.e_min), float(zone.e_max)),
@@ -59,8 +70,14 @@ class Grille:
     n0: float
     e0: float
     pas: float
-    hauteur: np.ndarray           # (ni, nj) float16, m au-dessus de l'eau
-    classe: np.ndarray            # (ni, nj) uint8
+    hauteur: np.ndarray           # (ni, nj) float16, m au-dessus de l'eau (marée d'un monde : cote au-dessus du ZH)
+    classe: np.ndarray            # (ni, nj) uint8 (marée d'un monde : matière, l'eau se décide à l'échantillonnage)
+    # Marée d'un monde : niveau de l'eau au-dessus du ZH au balayage, fonction (n, e) → m, posée par `au_niveau`.
+    niveau: object = None
+
+    def au_niveau(self, niveau) -> Grille:
+        """La même grille (tableaux partagés) vue avec l'eau au niveau `niveau(n, e)` (m au-dessus du ZH)."""
+        return replace(self, niveau=niveau)
 
     def echantillonner(self, n: np.ndarray, e: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Hauteur (float32) et classe aux points (n, e) ; eau hors de la grille."""
@@ -72,6 +89,10 @@ class Grille:
         j = np.where(dedans, j, 0)
         hauteur = np.where(dedans, self.hauteur[i, j].astype(np.float32), np.float32(0.0))
         classe = np.where(dedans, self.classe[i, j], np.uint8(CLASSE_EAU))
+        if self.niveau is not None:       # marée d'un monde : au-dessus de l'eau du balayage, sinon eau (hauteur 0)
+            hauteur = hauteur - np.asarray(self.niveau(n, e), dtype=np.float32)
+            classe = np.where(hauteur > 0.0, classe, np.uint8(CLASSE_EAU))
+            hauteur = np.maximum(hauteur, np.float32(0.0))
         return hauteur, classe
 
 
@@ -121,25 +142,27 @@ def construire_grille(monde: dict) -> Grille:
     pas = max(PAS_MIN, math.sqrt(surface / CASES_MAX))
     ni = max(1, int(math.ceil((n_max - n_min) / pas)))
     nj = max(1, int(math.ceil((e_max - e_min) / pas)))
-    hauteur = np.zeros((ni, nj), dtype=np.float32)
+    # Marée d'un monde : cotes signées au-dessus du ZH (plancher FOND : jamais découvert), l'eau retranchée au balayage.
+    plancher = FOND if monde.get("maree_monde") is not None else 0.0
+    maree = 0.0 if monde.get("maree_monde") is not None else monde["maree"]
+    hauteur = np.full((ni, nj), plancher, dtype=np.float32)
     classe = np.zeros((ni, nj), dtype=np.uint8)
-    maree = monde["maree"]
     masque = np.zeros((ni, nj), dtype=bool)
     if monde.get("relief") is not None:      # terre : −cote − marée > 0 au centre de la case, par blocs de lignes
         axe_e = e_min + (np.arange(nj) + 0.5) * pas
         for i0 in range(0, ni, LIGNES_BLOC):
             axe_n = n_min + (np.arange(i0, min(ni, i0 + LIGNES_BLOC)) + 0.5) * pas
             h = -monde["relief"].cotes(axe_n[:, None], axe_e[None, :]) - maree
-            hauteur[i0:i0 + len(axe_n)] = np.maximum(h, 0.0)
-            classe[i0:i0 + len(axe_n)] = np.where(h > 0.0, CLASSE_TERRE, CLASSE_EAU)
+            hauteur[i0:i0 + len(axe_n)] = np.maximum(h, plancher)
+            classe[i0:i0 + len(axe_n)] = np.where(h > plancher, CLASSE_TERRE, CLASSE_EAU)
 
     def poser(fenetre: tuple | None, sommet: float, genre: int) -> None:
         if fenetre is None:
             return
         i0, i1, j0, j1 = fenetre
         m = masque[i0:i1, j0:j1]
-        h = max(sommet - maree, 0.0)
-        np.maximum(hauteur[i0:i1, j0:j1], np.where(m, h, 0.0), out=hauteur[i0:i1, j0:j1])
+        h = max(sommet - maree, plancher)
+        np.maximum(hauteur[i0:i1, j0:j1], np.where(m, h, plancher), out=hauteur[i0:i1, j0:j1])
         np.maximum(classe[i0:i1, j0:j1], np.where(m, genre, 0).astype(np.uint8), out=classe[i0:i1, j0:j1])
         m[:] = False
 

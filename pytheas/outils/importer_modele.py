@@ -89,7 +89,7 @@ from pytheas.commun.bibliotheque import ErreurBibliotheque, chemin_navire, lire_
 from pytheas.commun.chemins import RACINE
 from pytheas.outils import modele3d_scene as sc
 from pytheas.outils.modele3d_collada import lire_collada
-from pytheas.outils.modele3d_gltf import Lot, NoeudEcrit, ecrire_glb, lire_gltf
+from pytheas.outils.modele3d_gltf import Lot, NoeudEcrit, ecrire_glb, ecrire_fichier, lire_gltf
 from pytheas.outils.modele3d_scene import Materiau, Objet, Scene3D, Soupe
 
 DOSSIER_MODELES = "modeles_tiers"
@@ -182,6 +182,11 @@ class Options:
     distances_lod: tuple[float, ...] = ()
     faces_retournees: bool = False
     repeindre_zones: tuple[dict, ...] = ()
+    # 0.28.0 (ETDEL, 18/11/2026 : batayole du chalutier de 20 m) : pièces (triangles soudés) entièrement dans une boîte [x0, x1, y0, y1, z0, z1]
+    # du repère navire (x avant, y tribord, z au-dessus de la flottaison) et toutes de la matière `retirer_pieces_matiere` : retirées
+    # (une pièce d'un objet qui en porte d'autres, que `retirer` ne sépare pas).
+    retirer_pieces: tuple[tuple[float, ...], ...] = ()
+    retirer_pieces_matiere: str = ""
 
 
 @dataclass
@@ -922,6 +927,27 @@ def _prisme(centre: np.ndarray, axes: np.ndarray, bas: np.ndarray, haut: np.ndar
     return Soupe(np.array(positions), np.array(normales), np.tile(uv, (m, 3, 1)), np.tile(couleur, (m, 3, 1)), np.full(m, groupe, dtype=np.asarray(0).dtype))
 
 
+def retirer_pieces(soupe: Soupe, materiaux: list[Materiau], boites, matiere: str, rapport: Rapport) -> Soupe:
+    """Soupe sans les pièces entièrement dans une des `boites` (repère navire) et toutes de la matière `matiere` (Options.retirer_pieces)."""
+    numeros = composantes_soupe(soupe.positions)
+    ordre = np.argsort(numeros, kind="stable")
+    bornes = np.concatenate([[0], np.cumsum(np.unique(numeros, return_counts=True)[1])])
+    garder = np.ones(len(soupe), dtype=bool)
+    de_la_matiere = np.array([m.nom == matiere for m in materiaux], dtype=bool)[soupe.groupe]
+    for k in range(len(bornes) - 1):
+        idx = ordre[bornes[k]:bornes[k + 1]]
+        if not de_la_matiere[idx].all():
+            continue
+        v = soupe.positions[idx].reshape(-1, 3)
+        lo = np.array([(-v[:, 2]).min(), v[:, 0].min(), v[:, 1].min()])
+        hi = np.array([(-v[:, 2]).max(), v[:, 0].max(), v[:, 1].max()])
+        if any(np.all(lo >= b[0::2]) and np.all(hi <= b[1::2]) for b in np.asarray(boites, dtype=float)):
+            garder[idx] = False
+            rapport.dire(f"pièce retirée ({matiere}, retirer_pieces) : {len(idx)} triangles, x {lo[0]:.2f} à {hi[0]:.2f} m, "
+                         f"y {lo[1]:.2f} à {hi[1]:.2f} m, z {lo[2]:.2f} à {hi[2]:.2f} m")
+    return soupe.extraire(garder)
+
+
 def simplifier_details(soupe: Soupe, fiche: dict, materiaux: list[Materiau], mats: tuple[tuple[float, float], ...], rapport: Rapport) -> Soupe:
     """Soupe sans ses petits détails (voir plus haut). Repère du modèle : X tribord, Y haut, Z vers l'arrière."""
     L = float(fiche["L_OA"])
@@ -1396,6 +1422,8 @@ def importer(navire: str, fichier: Path, options: Options) -> dict[str, Any]:
     if remplacer:
         retires_passerelle = retirer_passerelle(scene, boite, rapport)
     soupe, materiaux, stats_mat = lots_sortie(scene, rapport)
+    if options.retirer_pieces:
+        soupe = retirer_pieces(soupe, materiaux, options.retirer_pieces, options.retirer_pieces_matiere, rapport)
     if options.details == "simplifier":
         soupe = simplifier_details(soupe, fiche, materiaux, options.mats, rapport)
     # Niveaux de détail.
@@ -1474,7 +1502,7 @@ def importer(navire: str, fichier: Path, options: Options) -> dict[str, Any]:
         "alertes": rapport.alertes,
     }
     texte = json.dumps(_json(manifeste), ensure_ascii=False, indent=1)
-    (dossier / FICHIER_MANIFESTE).write_text(texte + "\n", encoding="utf-8", newline="\n")
+    ecrire_fichier(dossier / FICHIER_MANIFESTE, (texte + "\n").encode("utf-8"))
     manifeste["fichiers"] = {"glb": str(dossier / FICHIER_GLB), "manifeste": str(dossier / FICHIER_MANIFESTE)}
     return manifeste
 
@@ -1633,6 +1661,8 @@ def options_recette(recette: dict, sortie: Path) -> tuple[Path, Options]:
     options = Options(retirer=tuple(recette.get("retirer", ())), garder=tuple(recette.get("garder", ())), seulement=tuple(recette.get("seulement", ())),
                       repeindre_boites=tuple(tuple(float(v) for v in b) for b in recette.get("repeindre_boites", ())),
                       repeindre_matiere=str(recette.get("repeindre_matiere", "")),
+                      retirer_pieces=tuple(tuple(float(v) for v in b) for b in recette.get("retirer_pieces", ())),
+                      retirer_pieces_matiere=str(recette.get("retirer_pieces_matiere", "")),
                       haut=str(recette.get("haut", "auto")), etrave=str(recette.get("etrave", "auto")), lacet=float(recette.get("lacet", 0.0)),
                       echelle=str(recette.get("echelle", "uniforme")), sans_carene=bool(recette.get("sans_carene", False)),
                       decalage_vertical=float(recette.get("decalage_vertical", 0.0)), passerelle=str(recette.get("passerelle", "separer")), details=str(recette.get("details", "simplifier")),

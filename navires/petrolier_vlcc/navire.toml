@@ -256,14 +256,19 @@ type_navire = 80
 x = -114.2     # m, ESTIME : façade de la timonerie du modèle, à hauteur des yeux, moins 1,20 m
 y_aileron = 20.0     # m, ESTIME : bout de l'aileron du modèle
 hauteur_oeil = 23.2     # m au-dessus de la flottaison, ESTIME : plancher de la timonerie du modèle + 1,70 m
-x_plage_avant = 142.4     # m, ESTIME : sur le modèle
-hauteur_plage_avant = 7.9     # m : pont du modèle + 1,70 m
-x_borde_plage_avant = 142.4     # m
-y_borde_plage_avant = 19.7     # m : 0,3 m en dedans du bord du pont du modèle
-x_plage_arriere = -147.2     # m, ESTIME : sur le modèle
-hauteur_plage_arriere = 7.9     # m : pont du modèle + 1,70 m
-x_borde_plage_arriere = -147.2     # m
-y_borde_plage_arriere = 12.9     # m : 0,3 m en dedans du bord du pont du modèle
+# Plages de manœuvre (ESTIME, règle d'ETDEL du 19/11/2026, docs/40_navires.md § 8.6) : points au bordé aux coins
+# extrêmes, mesurés sur le modèle reçu (lancers verticaux sur modele_importe.glb) ; plage dans l'axe à la même
+# abscisse, yeux 1,70 m au-dessus du pont à cet endroit.
+# Avant : sur le gaillard (8,80 m), contre l'étrave.
+# Arrière : coin du tableau (tableau du modèle étroit : ±4,04 m).
+x_plage_avant = 159.85     # m, ESTIME : coin avant mesuré sur le modèle (demi-largeur du pont ≥ 1,0 m)
+hauteur_plage_avant = 10.50     # m : pont du modèle à ce point (8,80 m) + 1,70 m
+x_borde_plage_avant = 159.85     # m
+y_borde_plage_avant = 1.66     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m
+x_plage_arriere = -159.72     # m, ESTIME : coin arrière mesuré sur le modèle (0,3 m en dedans du tableau)
+hauteur_plage_arriere = 7.90     # m : pont du modèle à ce point (6,20 m) + 1,70 m
+x_borde_plage_arriere = -159.72     # m
+y_borde_plage_arriere = 3.74     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m
 
 [silhouette]
 L_OA = 320.0                  # m

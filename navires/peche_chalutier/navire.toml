@@ -384,17 +384,22 @@ type_navire = 30
 x = 4.7                        # m
 y_aileron = 1.7                # m
 hauteur_oeil = 5.0             # m au-dessus de la flottaison
-# Plages, ESTIME : avant sur le pont du shelter (gaillard), devant la timonerie ; arrière sur le pont de travail, devant
-# le portique (yeux à 1,70 m du pont, hauteur du pont du modèle 3D, tonture comprise : 3,44 et 1,2 m).
-x_plage_avant = 6.9            # m
-hauteur_plage_avant = 5.14     # m au-dessus de la flottaison
-x_plage_arriere = -5.0         # m
+# Plages, ESTIME : avant sur le pont du shelter (gaillard), devant la timonerie ; arrière sur le pont de travail, au
+# tableau. Points au bordé aux coins extrêmes (ESTIME, règle d'ETDEL du 19/11/2026, docs/40_navires.md § 8.6), mesurés
+# sur la coque du modèle 3D (Phileas, navires3d/coque.gd et pièces de gabarits.gd, sans fenêtre) ; homme contre le
+# pavois, yeux 0,3 m en dedans du livet, 1,70 m au-dessus du pont à cet endroit ; plage dans l'axe à la même abscisse
+# (la hauteur du shelter du modèle se déduit de ce point, tonture comprise : inchangée à 3 mm près) :
+# - avant : point le plus en avant où les yeux restent au-dessus du pont et non du pavois qui se referme (livet 1,82 m
+#   à x = 6,85 m), pont relevé par la tonture à 3,43 m ; bitte à moins de 1 m ;
+# - arrière : 0,37 m en avant du tableau (x = −7,97 m), livet 3,08 m ; bitte, portique et garde-corps à moins de 1 m.
+x_plage_avant = 6.85           # m
+hauteur_plage_avant = 5.13     # m au-dessus de la flottaison
+x_plage_arriere = -7.6         # m
 hauteur_plage_arriere = 2.9    # m au-dessus de la flottaison
-# Points de vue au bordé (homme contre le pavois, yeux 0,3 m en dedans du bordé du modèle 3D).
-x_borde_plage_avant = 6.9      # m
-y_borde_plage_avant = 1.45     # m
-x_borde_plage_arriere = -5.0   # m
-y_borde_plage_arriere = 3.15   # m
+x_borde_plage_avant = 6.85     # m
+y_borde_plage_avant = 1.52     # m
+x_borde_plage_arriere = -7.6   # m
+y_borde_plage_arriere = 2.78   # m
 
 [silhouette]
 # ESTIME (voir [postes_de_vue]) : coque hors tout centrée sur Lpp ; château = shelter et timonerie, de l'arrière du

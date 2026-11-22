@@ -35,7 +35,9 @@ sont gardées en mémoire (une zone réelle met plusieurs secondes à se lire), 
 
 Zone livrée par le projet Monde (0.28.0, contrat du § 7.12.1), repérée par son `monde.json`, à côté du format zone.toml
 (`_charger_monde`) : plan de calcul = Lambert Manche (`geo.PlanMonde`, (n, e) = (y, x)) ; fonds
-par la grille `bathy/` (altitudes au niveau moyen ramenées en cotes au ZH de `niveaux.zh`) ; marée fixe du scénario
+par la grille `bathy/` (altitudes au niveau moyen ramenées en cotes au ZH de `niveaux.zh`) ; 0.29.0, monde en pyramide
+(index des tuiles au format 2) : fonds par les grilles des tuiles `z/x/y` (`BathymetrieNiveaux`), emprise = présence
+d'une grille, eau profonde hors du monde ; marée fixe du scénario
 comptée depuis ce ZH ; à terre : cote de la grille au-dessus de la PM du coefficient 95 (`niveaux.pm95`) ; balises
 tirées de `balisage.json` ; obstacles de `obstacles.json` gardés tels quels (`obstacles_monde`) ; `monde.json`,
 `balisage.json`, l'index des tuiles et le catalogue de la banque (`banque/catalogue.json`) publiés aux postes, les
@@ -63,7 +65,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pytheas.commun.bathymetrie import Bathymetrie, BathymetrieGrille, Chenal, Plateau
+from pytheas.commun.bathymetrie import Bathymetrie, BathymetrieGrille, BathymetrieNiveaux, Chenal, Plateau
 from pytheas.commun.bibliotheque import (
     FICHIER_MONDE, FICHIER_OUVRAGES_SCENE, PROFONDEUR_BATHYMETRIE, PROFONDEUR_GRILLE, PROFONDEUR_INFINIE, ErreurBibliotheque, chemin_zone,
     dossier_paquet,
@@ -284,7 +286,10 @@ class Zone:
         object.__setattr__(self, "attributions", tuple(self.attributions))
 
     def dans_emprise(self, n: float, e: float) -> bool:
-        """Point (n, e) dans le rectangle de l'emprise, bords compris."""
+        """Point (n, e) dans le rectangle de l'emprise, bords compris ; monde en pyramide (0.29.0) : dans une grille
+        de fonds (`BathymetrieNiveaux.present`)."""
+        if isinstance(self.bathymetrie, BathymetrieNiveaux):
+            return self.bathymetrie.present(n, e)
         return self.n_min <= n <= self.n_max and self.e_min <= e <= self.e_max
 
     def a_terre(self, n: float, e: float) -> bool:
@@ -674,15 +679,35 @@ def _bathymetrie_monde(fichier: Path, zh: float, emprise: dict, pm95: float) -> 
         altitudes = np.fromfile(fichier.with_name(str(entete["fichier"])), dtype="<f4")
         if altitudes.size != lignes * colonnes:
             raise ValueError(f"{altitudes.size} valeurs pour {lignes} lignes de {colonnes} colonnes")
-        pas_message = pas
-        while ((math.ceil((emprise["n_max"] - emprise["n_min"]) / pas_message) + 1)
-               * (math.ceil((emprise["e_max"] - emprise["e_min"]) / pas_message) + 1)) > COTES_MESSAGE_MAX:
-            pas_message *= 2.0
         return BathymetrieGrille.depuis_monde(altitudes.reshape(lignes, colonnes), float(entete["origine"]["x"]),
                                               float(entete["origine"]["y"]), pas, zh, **emprise,
-                                              pas_grille_message=pas_message, isobathes=(), cote_terre=zh - pm95)
+                                              pas_grille_message=_pas_message(pas, emprise), isobathes=(),
+                                              cote_terre=zh - pm95)
     except (OSError, ValueError, TypeError) as panne:
         raise ErreurBibliotheque(f"{fichier} : grille de fonds illisible ({panne})") from panne
+
+
+def _pas_message(pas: float, emprise: dict) -> float:
+    """Pas de la grille du message « zone » : `pas` doublé jusqu'à COTES_MESSAGE_MAX cotes au plus sur l'emprise."""
+    while ((math.ceil((emprise["n_max"] - emprise["n_min"]) / pas) + 1)
+           * (math.ceil((emprise["e_max"] - emprise["e_min"]) / pas) + 1)) > COTES_MESSAGE_MAX:
+        pas *= 2.0
+    return pas
+
+
+def _bathymetrie_pyramide(dossier: Path, zh: float, emprise: dict, pm95: float) -> BathymetrieNiveaux:
+    """0.29.0 : fonds d'un monde en pyramide (§ 7.12.1) : grilles des tuiles `<dossier>/<z>/<x>/<y>/altitude.*`, la
+    plus fine présente répond ; terre au-dessus de la PM du coefficient 95 ; hors de toute grille (bord du monde,
+    § 7.12.5) : eau profonde, jamais « à terre »."""
+    try:
+        fonds = BathymetrieNiveaux.depuis_tuiles(dossier, zh, 0.0, **emprise, pas_grille_message=0.0, isobathes=(),
+                                                 cote_terre=zh - pm95)
+        # ESTIME (méthode) : l'eau profonde hors du monde prend la cote la plus profonde du niveau le plus grossier
+        # (9) lue dans ses grilles au chargement, faute de valeur fixée (docs/30_monde.md § 7.12.5, À faire 0.29.0).
+        return dataclasses.replace(fonds, cote_hors_monde=float(np.nanmax(fonds.niveaux[-1].grille)),
+                                   pas_grille_message=_pas_message(fonds.pas, emprise))
+    except (OSError, ValueError, TypeError, KeyError) as panne:
+        raise ErreurBibliotheque(f"{dossier} : grilles de fonds illisibles ({panne})") from panne
 
 
 def _charger_monde(chemin: Path) -> Zone:
@@ -700,12 +725,36 @@ def _charger_monde(chemin: Path) -> Zone:
         raise ErreurBibliotheque(f"{chemin} : « emprise » et « niveaux » : nombres attendus ({panne})") from panne
     lat0, lon0 = monde_vers_geo(0.5 * (emprise["e_min"] + emprise["e_max"]),
                                 0.5 * (emprise["n_min"] + emprise["n_max"]))
-    # shortcut: une seule grille de fonds par zone, l'index des grilles (large à 50 m, patchs à 5 m) n'étant pas encore
-    # livré (§ 7.12.5) ; à reprendre quand le monde le livre. Noms triés : jamais l'ordre d'un listage.
-    entetes = sorted(fichier.name for fichier in (dossier / "bathy").glob("*.json"))
-    if len(entetes) != 1:
-        raise ErreurBibliotheque(f"{dossier / 'bathy'} : une grille de fonds et une seule attendue (lu : {entetes})")
-    bathymetrie = _bathymetrie_monde(dossier / "bathy" / entetes[0], zh, emprise, pm95)
+    index = str(monde["tuiles"]["index"])
+    racine = index.rpartition("/")[0]
+    # 0.29.0 : l'index au format 2 aiguille vers le monde en pyramide (tuiles z/x/y, fonds dans les tuiles, § 7.12.1) ;
+    # au format 1 (ancien découpage : le_havre, port_2000), le chemin d'avant, inchangé.
+    tuiles = lire_json_monde(dossier / index, {}, formats=(1, 2))
+    pyramide = tuiles["format"] == 2
+    cle = "tuiles" if pyramide else "niveaux"
+    if cle not in tuiles:
+        raise ErreurBibliotheque(f"{dossier / index} : clé « {cle} » absente : la zone est à relivrer (projet Monde)")
+    try:
+        if pyramide:
+            chemins_tuiles = [f"{racine}/{t['z']}/{t['x']}/{t['y']}/{fichier}" for t in tuiles["tuiles"]
+                              for fichier in t["fichiers"]]
+        else:
+            chemins_tuiles = [f"{racine}/{tuile['dossier']}/{fichier}" for niveau in sorted(tuiles["niveaux"])
+                              for tuile in tuiles["niveaux"][niveau] for fichier in tuile["fichiers"]]
+    except (KeyError, TypeError) as panne:
+        raise ErreurBibliotheque(f"{dossier / index} : tuile sans « {'z, x, y' if pyramide else 'dossier'} » ou "
+                                 f"« fichiers » ({panne})") from panne
+    if pyramide:
+        bathymetrie = _bathymetrie_pyramide(dossier / racine, zh, emprise, pm95)
+        grilles = [c for c in chemins_tuiles if c.rpartition("/")[2] in ("altitude.json", "altitude.bin")]
+    else:
+        # shortcut: une seule grille de fonds par zone à l'ancien découpage ; le monde en pyramide lit celles des tuiles.
+        # Noms triés : jamais l'ordre d'un listage.
+        entetes = sorted(fichier.name for fichier in (dossier / "bathy").glob("*.json"))
+        if len(entetes) != 1:
+            raise ErreurBibliotheque(f"{dossier / 'bathy'} : une grille de fonds et une seule attendue (lu : {entetes})")
+        bathymetrie = _bathymetrie_monde(dossier / "bathy" / entetes[0], zh, emprise, pm95)
+        grilles = [f"bathy/{entetes[0]}", f"bathy/{Path(entetes[0]).with_suffix('.bin').name}"]
     position = ("classe", "x", "y", "lat", "lon")
     balisage = lire_json_monde(dossier / "balisage.json", {"objets": ()}, (*position, "attributs"))["objets"]
     obstacles = lire_json_monde(dossier / "obstacles.json", {"objets": ()}, position)["objets"]
@@ -714,14 +763,6 @@ def _charger_monde(chemin: Path) -> Zone:
     balises = tuple(Balise(identifiant, genre, float(objet["y"]), float(objet["x"]), float(objet["lat"]),
                            float(objet["lon"]))
                     for identifiant, objet in sorted(balisage.items()) if (genre := _genre_balise(objet)) is not None)
-    index = str(monde["tuiles"]["index"])
-    tuiles = lire_json_monde(dossier / index, {"niveaux": ()})["niveaux"]
-    racine = index.rpartition("/")[0]
-    try:
-        chemins_tuiles = [f"{racine}/{tuile['dossier']}/{fichier}" for niveau in sorted(tuiles)
-                          for tuile in tuiles[niveau] for fichier in tuile["fichiers"]]
-    except (KeyError, TypeError) as panne:
-        raise ErreurBibliotheque(f"{dossier / index} : tuile sans « dossier » ou « fichiers » ({panne})") from panne
     # 0.29.0 : modèles de la banque employés par balisage.json, chemins relatifs au dossier du catalogue.
     banque = lire_json_monde(dossier / FICHIER_BANQUE, {"modeles": ()})["modeles"]
     try:
@@ -738,8 +779,10 @@ def _charger_monde(chemin: Path) -> Zone:
     chemins_remarquables = sorted(f"remarquables/{f.name}" for f in (dossier / "remarquables").glob("*.glb"))
     secondaires = {c: _fichier_monde(dossier, c) for c in (*chemins_tuiles, *chemins_banque, *chemins_remarquables)
                    if c.startswith(PREFIXES_SECONDAIRES) and ".." not in c.split("/")}
-    employes = [_fichier_monde(dossier, c) for c in ("obstacles.json", f"bathy/{entetes[0]}",
-                                                     f"bathy/{Path(entetes[0]).with_suffix('.bin').name}")]
+    # 0.29.0 : marée et plans d'eau du monde, lus par le serveur (environnement.maree_monde), dans l'empreinte (rejeu).
+    maree = sorted(f"maree/{f.name}" for f in (dossier / "maree").glob("*") if f.is_file())
+    employes = [_fichier_monde(dossier, c) for c in ("obstacles.json", *grilles, *maree,
+                                                     *(["plans_eau.json"] if (dossier / "plans_eau.json").is_file() else []))]
     plan = PlanMonde(lat0, lon0)
     decor = None
     ouvrages = ()

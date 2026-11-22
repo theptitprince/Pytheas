@@ -268,14 +268,21 @@ type_navire = 70
 x = 71.3     # m, ESTIME : façade de la timonerie du modèle, à hauteur des yeux, moins 1,20 m
 y_aileron = 16.5     # m, ESTIME : bout de l'aileron du modèle
 hauteur_oeil = 28.8     # m au-dessus de la flottaison, ESTIME : plancher de la timonerie du modèle + 1,70 m
-x_plage_avant = 89.0     # m, ESTIME : sur le modèle
-hauteur_plage_avant = 26.19     # m : pont du modèle + 1,70 m
-x_borde_plage_avant = 89.0     # m
-y_borde_plage_avant = 17.1     # m : 0,3 m en dedans du bord du pont du modèle
-x_plage_arriere = -92.0     # m, ESTIME : sur le modèle
-hauteur_plage_arriere = 26.19     # m : pont du modèle + 1,70 m
-x_borde_plage_arriere = -92.0     # m
-y_borde_plage_arriere = 11.0     # m : 0,3 m en dedans du bord du pont du modèle
+# Plages de manœuvre (ESTIME, règle d'ETDEL du 19/11/2026, docs/40_navires.md § 8.6) : points au bordé aux coins
+# extrêmes, mesurés sur le modèle reçu (lancers verticaux sur modele_importe.glb) ; plage dans l'axe à la même
+# abscisse, yeux 1,70 m au-dessus du pont à cet endroit.
+# Avant : pont supérieur bordé d'un rebord arrondi d'environ 2,5 m : l'œil ne voit pas par-dessus (question ouverte,
+# docs/40_navires.md) ; plus en avant, le rebord passe à moins de 0,25 m de l'œil.
+# Arrière : pont échancré à tribord par la rampe de quartier : point au tableau près de l'axe (bord tribord 2,06 m),
+# valable des deux bords ; le coin bâbord (x = -98,4 m, y = 17,5 m) n'a pas de pendant à tribord.
+x_plage_avant = 92.23     # m, ESTIME : coin avant mesuré sur le modèle (demi-largeur du pont ≥ 1,0 m)
+hauteur_plage_avant = 26.19     # m : pont du modèle à ce point (24,49 m) + 1,70 m
+x_borde_plage_avant = 92.23     # m
+y_borde_plage_avant = 13.99     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m
+x_plage_arriere = -97.92     # m, ESTIME : coin arrière mesuré sur le modèle (0,3 m en dedans du tableau)
+hauteur_plage_arriere = 26.18     # m : pont du modèle à ce point (24,48 m) + 1,70 m
+x_borde_plage_arriere = -97.92     # m
+y_borde_plage_arriere = 1.76     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m
 
 [silhouette]
 L_OA = 200.0                  # m

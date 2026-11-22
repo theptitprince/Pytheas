@@ -67,7 +67,7 @@ from typing import Any, Callable, Collection, Mapping, Sequence
 
 from pytheas.commun import chemins
 from pytheas.commun.bibliotheque import (
-    DEBUT_DEFAUT, FICHIER_MONDE, NOEUD, REGIME_AUTOPROPULSION, ErreurBibliotheque, chemin_navire, chemin_scenario, chemin_zone,
+    CLES_MAREE_MONDE, DEBUT_DEFAUT, FICHIER_MONDE, NOEUD, REGIME_AUTOPROPULSION, ErreurBibliotheque, chemin_navire, chemin_scenario, chemin_zone,
     dossier_paquet, dossier_scenarios_enregistres, lire_scenario, lister_navires, lister_scenarios,
     lister_scenarios_bibliotheque, lister_zones, navire_joue,
 )
@@ -275,7 +275,9 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
             "zones": _zones_scenario(donnees["environnement"]),
             "_graine": int(simulation["graine"]), "_description": donnees["identite"].get("description", ""),
             # 0.19.0 (J11) : marée fixe du scénario (None : celle de la zone), gardée tant que la zone ne change pas.
-            "_maree": donnees["environnement"].get("maree_m")}
+            "_maree": donnees["environnement"].get("maree_m"),
+            # 0.29.0 : réglages de la marée d'un monde écrits au scénario (coefficient, port et heure de PM).
+            "_maree_monde": {c: donnees["environnement"][c] for c in CLES_MAREE_MONDE if c in donnees["environnement"]}}
 
 
 def zone_de_depart() -> str:
@@ -405,7 +407,8 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
             "navires": navires, "zones": [dict(z) for z in recue.get("zones", [])],
             "_graine": (precedente or {}).get("_graine", GRAINE_DEFAUT),
             "_description": (precedente or {}).get("_description", ""),
-            "_maree": (precedente or {}).get("_maree") if (precedente or {}).get("zone") == zone_nom else None}
+            "_maree": (precedente or {}).get("_maree") if (precedente or {}).get("zone") == zone_nom else None,
+            "_maree_monde": (precedente or {}).get("_maree_monde", {})}
 
 
 def navires_valides(preparation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -477,6 +480,7 @@ def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
         identite["description"] = preparation["_description"]
     if preparation.get("_maree") is not None:               # 0.19.0 (J11) : marée fixe du scénario
         environnement["maree_m"] = float(preparation["_maree"])
+    environnement.update(preparation.get("_maree_monde") or {})     # 0.29.0
     # J12 : facteur de rafale (écrit s'il diffère du défaut), zones d'environnement de l'instructeur.
     from pytheas.serveur.environnement.rafales import FACTEUR_RAFALE_DEFAUT
     from pytheas.serveur.scenario.exercice import table_zone_environnement
@@ -532,7 +536,7 @@ def exercice_vide(preparation: Mapping[str, Any]):
     debut = lire_date(preparation["debut"])
     # J12 : environnement de la zone (marée, courants) pour les champs du poste instructeur, et zones préparées.
     monde = Monde(dt=PAS_NOMINAL, environnement=fournisseur_environnement(zone, debut, int(preparation.get("_graine", 0)),
-                                                                          True),
+                                                                          True, preparation.get("_maree_monde")),
                   reglages_environnement=reglages)
     monde.zones_environnement = zones_preparation(preparation)
     return Exercice(nom=preparation["nom"], titre=preparation["titre"], graine=int(preparation.get("_graine", 0)),
