@@ -129,6 +129,106 @@ static func penche(nom: String, lacet_regard: float, site_regard: float, retrait
 	var part := vers_dehors * bas
 	return Vector3(0.0, cote * (retrait + PENCHE_DEHORS) * part, -PENCHE_BAISSE * part)
 
+## Penché borné (décision d'ETDEL du 22/11/2026 ; docs/40_navires.md § 8.6, question 8) : caméra à DEGAGEMENT_PENCHE au
+## moins de toute face du navire affiché (ESTIME : plan proche de la caméra de la passerelle 3D, 0,2 m, plus 0,05 m de
+## marge). MARGE_PENCHE : au-delà, une face ne compte pas (tri des faces, m).
+const DEGAGEMENT_PENCHE := 0.25
+const MARGE_PENCHE := 0.5
+
+## Fraction admise du penché de chaque plage au bordé ({nom: 0 à 1}, à appliquer au déplacement de `penche`) : premier
+## contact, sur la droite des yeux droits aux yeux penchés au plus fort, d'une sphère de rayon DEGAGEMENT_PENCHE avec les
+## faces de `modele` (nœud du navire, à l'identité sous celui des yeux ; pièces visibles de près, LOD0 des modèles reçus).
+## Une fois au chargement du modèle. 0 : yeux droits déjà trop près (fiche à revoir), rien ne bouge.
+static func fractions_penche(p: Protocole.Passerelle, modele: Node3D, plages_coque := Vector2(NAN, NAN)) -> Dictionary:
+	var resultat := {}
+	if p == null or modele == null:
+		return resultat
+	var departs: Array[Vector3] = []
+	var deplacements: Array[Vector3] = []
+	var boites: Array[AABB] = []
+	var faces: Array[PackedVector3Array] = []
+	for nom in PLAGES:
+		var o := position_poste(p, nom, plages_coque)
+		var d := penche(nom, 90.0 if nom.ends_with("tribord") else -90.0, PENCHE_PLEIN)
+		departs.append(Vector3(o.y, o.z, -o.x))          # repère Godot du nœud du navire (socle/repere.gd)
+		deplacements.append(Vector3(d.y, d.z, -d.x))
+		boites.append(AABB(departs[-1], Vector3.ZERO).expand(departs[-1] + deplacements[-1]) \
+				.grow(DEGAGEMENT_PENCHE + MARGE_PENCHE))
+		faces.append(PackedVector3Array())
+	for piece: Array in pieces_visibles(modele):
+		var instance: MeshInstance3D = piece[0]
+		var place: Transform3D = piece[1]
+		var dans := place * instance.get_aabb()
+		if not boites.any(func(b: AABB) -> bool: return b.intersects(dans)):
+			continue
+		var f := place * instance.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var boite := AABB(f[i], Vector3.ZERO).expand(f[i + 1]).expand(f[i + 2])
+			for k in boites.size():
+				if boites[k].intersects(boite):
+					faces[k].append(f[i])
+					faces[k].append(f[i + 1])
+					faces[k].append(f[i + 2])
+	for k in PLAGES.size():
+		resultat[PLAGES[k]] = _premier_contact(departs[k], deplacements[k], faces[k])
+	return resultat
+
+## Pièces de `noeud` visibles de près et leur place dans son repère : [[MeshInstance3D, Transform3D], …] ; nœuds cachés
+## et niveaux de détail lointains (visibility_range_begin > 0) écartés. Transformations cumulées à la main (nœud hors de
+## l'arbre possible).
+static func pieces_visibles(noeud: Node3D, repere := Transform3D.IDENTITY) -> Array:
+	var liste := []
+	for enfant in noeud.get_children():
+		var n := enfant as Node3D
+		if n == null or not n.visible:
+			continue
+		var t := repere * n.transform
+		var instance := n as MeshInstance3D
+		if instance != null and instance.mesh != null and instance.visibility_range_begin <= 0.0:
+			liste.append([instance, t])
+		liste.append_array(pieces_visibles(n, t))
+	return liste
+
+## Fraction de `deplacement` parcourue depuis `depart` avant qu'une sphère de rayon DEGAGEMENT_PENCHE touche `faces`
+## (avance sûre : la distance aux faces varie au plus comme le chemin parcouru) ; arrêt à 1 mm du contact.
+static func _premier_contact(depart: Vector3, deplacement: Vector3, faces: PackedVector3Array) -> float:
+	var longueur := deplacement.length()
+	if longueur < 1e-6:
+		return 1.0
+	var t := 0.0
+	for _i in 500:
+		var marge := minf(distance_faces(depart + deplacement * t, faces), MARGE_PENCHE + DEGAGEMENT_PENCHE) \
+				- DEGAGEMENT_PENCHE
+		if marge < 0.001:                         # contact (marge < 0 : yeux droits déjà trop près, t = 0)
+			return t
+		t += marge / longueur
+		if t >= 1.0:
+			return 1.0
+	return t
+
+## Distance de `q` à la plus proche des faces (triangles à plat : a, b, c, …) ; INF sans face. Calcul relatif à `q`
+## (flottants simples) ; Geometry3D.get_triangle_barycentric_coords écarté : faux sur les triangles très effilés.
+static func distance_faces(q: Vector3, faces: PackedVector3Array) -> float:
+	var meilleure := INF
+	for i in range(0, faces.size(), 3):
+		var a := faces[i] - q
+		var b := faces[i + 1] - q
+		var c := faces[i + 2] - q
+		var n := (b - a).cross(c - a)
+		var n2 := n.length_squared()
+		var d := INF
+		if n2 > 1e-12:
+			var h := n * (n.dot(a) / n2)            # pied de q sur le plan du triangle
+			if (b - a).cross(h - a).dot(n) >= 0.0 and (c - b).cross(h - b).dot(n) >= 0.0 					and (a - c).cross(h - c).dot(n) >= 0.0 					and AABB(a, Vector3.ZERO).expand(b).expand(c).grow(0.001).has_point(h):
+				d = h.length()
+		if d == INF:
+			d = minf(Geometry3D.get_closest_point_to_segment(Vector3.ZERO, a, b).length(),
+					minf(Geometry3D.get_closest_point_to_segment(Vector3.ZERO, b, c).length(),
+					Geometry3D.get_closest_point_to_segment(Vector3.ZERO, c, a).length()))
+		meilleure = minf(meilleure, d)
+	return meilleure
+
+
 ## J7 : poste de la passerelle 3D d'un nom du protocole (message vue) ; "" s'il est inconnu. 0.15.1 : les anciens noms
 ## des plages dans l'axe (POSTES_VUE_ANCIENS) donnent le point au bordé tribord.
 static func poste_du_protocole(nom: String) -> String:
