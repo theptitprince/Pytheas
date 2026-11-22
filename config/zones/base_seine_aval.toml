@@ -65,9 +65,16 @@ contour = [
 # maree/PM95.f32, refaite d'après les marégraphes de HAROPA (outils/monde_socle/maree_fleuve.py).
 seine = true
 # Classement (§ 7.5.2 ; tâche monde_cours_eau_classement, 21/11/2026 ; règle et sources : base.toml, [eau.classement]) :
-# la Seine est simulée jusqu'au bord Est de la fenêtre et de la tuile 9/256/174 (0,703125° E) ; navigation maritime de
-# commerce jusqu'à Rouen (HAROPA, chenal de 120 km de Honfleur à Rouen) : pas de barrière, le fleuve continue hors du monde.
-classement.seine = { regime = "simule" }
+# la Seine est simulée jusqu'au premier coude après Port-Jérôme, fin du tronçon T3, vers le PK 323 (ETDEL, 22/11/2026,
+# § 7.5.2) ; en amont, vers Rouen, elle est du décor (quoique naviguée en commerce, chenal de 120 km de Honfleur à Rouen,
+# HAROPA), derrière la barrière invisible ci-dessous (tâche monde_base_258_173, 22/11/2026).
+# barriere : [latitude, longitude] WGS84, de rive à rive, à l'abscisse 33 km de l'axe OSM de la Seine comptée depuis
+# Honfleur (fin du T3 : « la première courbe, à gauche, de 137° à 48° entre 28 et 34 km », journal monde_seine, § 1 et
+# tronçons ; PK ≈ 356,4 − abscisse = 323,4 ; cap grille de l'axe 49° : sortie de la courbe), en amont d'Aizier (S16, PK
+# 323,5 à 324,4 ; abscisse 31,8 km). Coupe normale à l'axe (outils/monde_socle/maree_fleuve.axe) sur la surface d'eau
+# OSM relation/4107891, 373 m ; bouts à 0,4 et 0,02 m des berges OSM (mesuré le 22/11/2026). Défaut de mise en œuvre
+# (§ 7.5.2) : face de contact sans maillage, montrée au seul poste instructeur.
+classement.seine = { regime = "simule", barriere = [[49.43280, 0.62608], [49.43540, 0.62284]] }
 
 [echelles]
 u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
