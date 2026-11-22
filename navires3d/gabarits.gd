@@ -138,10 +138,12 @@ static func forme(gabarit: String, d: Protocole.DescriptionNavire, p: Protocole.
 			# Proportions : navire.toml ([postes_de_vue], [silhouette]), ESTIME.
 			var x_tonture := p.chateau_avant
 			var tonture := 0.6
-			var shelter := 2.1
-			if not is_nan(p.plage_avant_hauteur):
-				var u := clampf((p.plage_avant_x - x_tonture) / maxf(av - x_tonture, 1.0), 0.0, 1.0)
-				shelter = maxf(p.plage_avant_hauteur - HAUTEUR_YEUX - fb - tonture * u * u, 1.0)
+			# Le pont du shelter est le plancher de la timonerie (yeux − HAUTEUR_YEUX) ; il commence en avant de la plage
+			# arrière, dont le plancher reste sur le pont de travail.
+			var shelter := maxf(p.hauteur_oeil - HAUTEUR_YEUX - fb, 0.0)
+			var x_shelter := p.chateau_arriere
+			if not is_nan(p.plage_arriere_x):
+				x_shelter = maxf(x_shelter, p.plage_arriere_x + 1.0)
 			f.merge({"rayon_bouchain": 0.3 * B, "x_epaule_av": 0.05 * Lpp, "x_epaule_ar": -0.2 * Lpp,
 					"p_av_bas": 1.4, "p_av_haut": 4.0, "q_av": 0.75, "p_ar": 2.2,
 					"tableau_haut": 0.86, "tableau_bas": 0.12, "h_tableau": T + 0.25,
@@ -150,7 +152,7 @@ static func forme(gabarit: String, d: Protocole.DescriptionNavire, p: Protocole.
 					"profil_arriere": PackedVector2Array([Vector2(0.0, pp_ar + 0.02 * Lpp),
 						Vector2(0.5 * T, pp_ar - 0.01 * Lpp), Vector2(T + 0.25, ar + 0.15), Vector2(H + 0.2, ar)]),
 					"tonture_av": tonture, "x_tonture_av": x_tonture,
-					"gaillard": {"x": p.chateau_arriere, "dh": shelter}})
+					"gaillard": {"x": x_shelter, "dh": shelter}})
 		_:
 			# Roulier à passagers : avant fin à fort dévers, bulbe, bouchain vif ; arrière à tableau large et
 			# légèrement immergé (lignes d'arbres d'un bi-hélice).
@@ -953,6 +955,16 @@ static func petrolier(c: Chantier) -> void:
 
 # --- Chalutier côtier de 16 m (0.18.0) ---------------------------------------------------------------------------
 
+## Hauteurs des pavois du chalutier : x pont de travail, y pont du shelter. 1,1 m (appui d'un homme debout, comme
+## PAVOIS_PLAGES : ESTIME), réduits pour que l'œil de la timonerie dépasse le haut du pavois de l'étrave et l'œil de la plage
+## arrière celui du pont de travail d'au moins 0,5 m (ESTIME : hauteur d'appui d'un pavois de chalutier, vue dégagée dessus).
+static func pavois_peche(p: Protocole.Passerelle, k: Coque) -> Vector2:
+	var travail := 1.1
+	if not is_nan(p.plage_arriere_hauteur):
+		travail = minf(travail, p.plage_arriere_hauteur - 0.5 - k.hauteur_pont(p.plage_arriere_x))
+	return Vector2(maxf(travail, 0.3), maxf(minf(1.1, p.hauteur_oeil - 0.5 - k.hauteur_pont(k.x_av)), 0.3))
+
+
 ## Chalutier côtier de 16 m (chalutier coquillier de la Manche, navire.toml peche_chalutier) : pont de travail à
 ## l'arrière entre deux pavois, shelter fermé à l'avant, timonerie courte posée sur le shelter (vitres tout autour, sans
 ## aileron : postes de côté contre les vitres latérales), mât sur le toit (feux de mât, de pêche, de mouillage et colonne
@@ -962,6 +974,7 @@ static func petrolier(c: Chantier) -> void:
 ## chalutiers côtiers de 16 m (pas de plan publié du navire type ; Baird Maritime : treuils de chalut, enrouleurs) :
 ## ESTIME.
 static func peche(c: Chantier) -> void:
+	var pavois_h := pavois_peche(c.p, c.coque)
 	var a := c.a
 	var p := c.p
 	var k := c.coque
@@ -973,7 +986,7 @@ static func peche(c: Chantier) -> void:
 	var toit := plancher + 2.8
 	var demi_timo := 0.3 * B
 	# Timonerie : façade 1,2 m devant les yeux (comme les autres gabarits), fond 0,2 m en avant de l'arrière du shelter.
-	var fond := clampf(p.x - (p.chateau_arriere + 0.2), 1.5, 5.0)
+	var fond := clampf(p.x - (k.gaillard["x"] + 0.2), 1.5, 5.0)
 	timonerie(c, demi_timo, blanc, false, true, false, fond)
 	var x_mat := p.x - 0.6
 	# Mât sur le toit de la timonerie (feux : pytheas/serveur/feux_navire.py, petit navire), vergue au-dessus du feu de
@@ -995,7 +1008,7 @@ static func peche(c: Chantier) -> void:
 	a.cylindre(Vector3(x_echappement, y_echappement, toit + 0.6), Vector3(x_echappement, y_echappement, toit + 1.0),
 			0.16, 0.14, 10)
 	# Shelter : porte dans sa cloison arrière, garde-corps de son pont au-dessus du pont de travail.
-	var x_cloison := p.chateau_arriere
+	var x_cloison: float = k.gaillard["x"]
 	a.etiquette = "porte_shelter"
 	a.regler(Color(0.3, 0.32, 0.33), "peinture", Atelier.DETAIL_MOYEN)
 	a.boite(Vector3(x_cloison - 0.12, -0.35 * B, fb + 0.95), Vector3(0.24, 0.7, 1.9))
@@ -1013,9 +1026,9 @@ static func peche(c: Chantier) -> void:
 	var x_manche := 0.5 * (p.x + 1.2 + k.x_av)
 	for cote: float in [-1.0, 1.0]:
 		manche(c, x_manche, cote * 0.12 * B, k.hauteur_pont(x_manche), 0.7, 0.12)
-	# Pavois de 1,1 m : pont de travail et pont du shelter ; lisse du tableau.
-	pavois(c, k.x_ar, x_cloison + 0.2, 1.1)
-	pavois(c, x_cloison + 0.2, k.x_av, 1.1)
+	# Pavois (1,1 m au plus, voir pavois_peche) : pont de travail et pont du shelter ; lisse du tableau.
+	pavois(c, k.x_ar, x_cloison + 0.2, pavois_h.x)
+	pavois(c, x_cloison + 0.2, k.x_av, pavois_h.y)
 	garde_corps_tableau(c)
 	# Flanc du shelter à sa cloison arrière : le livet y monte d'un coup et les pavois, posés sur des points du livet
 	# espacés de 0,8 m, laissent un vide triangulaire ; tôle verticale au bordé, du pont de travail au haut du pavois du
@@ -1023,14 +1036,14 @@ static func peche(c: Chantier) -> void:
 	a.etiquette = "flanc_shelter"
 	var x0_flanc := x_cloison - 0.9
 	var x1_flanc := x_cloison + 0.9
-	var haut_flanc := k.hauteur_pont(x1_flanc) + 1.1
+	var haut_flanc := k.hauteur_pont(x1_flanc) + pavois_h.y
 	for cote: float in [-1.0, 1.0]:
 		var y0 := cote * k.demi_largeur(x0_flanc, fb - 0.05)
 		var y1 := cote * k.demi_largeur(x1_flanc, fb - 0.05)
 		var dehors := Atelier.v(0.0, cote, 0.0)
 		var b0 := Atelier.p(x0_flanc, y0, fb - 0.05)
 		var b1 := Atelier.p(x1_flanc, y1, fb - 0.05)
-		var h0 := Atelier.p(x0_flanc, y0, fb + 1.1)
+		var h0 := Atelier.p(x0_flanc, y0, fb + pavois_h.x)
 		var h1 := Atelier.p(x1_flanc, y1, haut_flanc)
 		a.regler(Color.WHITE, "coque")
 		a.quad(b0, b1, h1, h0, dehors)
