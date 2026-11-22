@@ -164,7 +164,7 @@ func _feu(id: String, entree: Dictionary) -> Node3D:
 		feu.secteurs = [[deg_to_rad(float(secteur[0])), deg_to_rad(float(secteur[1])), feu.couleur]]
 	var noeud: MeshInstance3D = creer_feu.call()
 	feux.append({"feu": feu, "noeud": noeud, "materiau": noeud.material_override, "intensite": Feux.intensite(feu.portee),
-			"sequence": str(donnees.get("sequence", "1"))})
+			"sequence": str(donnees.get("sequence", "1")), "exhibition": donnees.get("exhibition")})
 	return noeud
 
 

@@ -205,8 +205,9 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 func afficher_etat(etat: Protocole.EtatNavire) -> void:
 	_ecrire(_cap, Unites.texte_cap(etat.cap_vrai))
 	_ecrire(_route, Unites.texte_cap(etat.route_fond))
-	_ecrire(_vitesse_fond, Unites.texte_vitesse(etat.vitesse_fond))
-	_ecrire(_vitesse_surface, Unites.texte_vitesse(etat.vitesse_surface))
+	# Sens : fond d'après u (loch, fond), surface d'après u_eau (loch) ; les valeurs restent sans signe.
+	_ecrire(_vitesse_fond, Unites.fleche_longitudinale(etat.u) + Unites.texte_vitesse(etat.vitesse_fond))
+	_ecrire(_vitesse_surface, Unites.fleche_longitudinale(etat.u_eau()) + Unites.texte_vitesse(etat.vitesse_surface))
 	_ecrire(_giration, Unites.texte_giration(etat.r))
 	_ecrire(_gite, Unites.texte_gite(etat.gite))
 	_jauge_giration.valeur = Unites.degres_par_minute(etat.r)

@@ -73,6 +73,18 @@ static func construire_navire(description: Protocole.DescriptionNavire, niveau_r
 	return Navire3D.construire(description, niveau_rendu, apparence, opts)
 
 
+## Racines possibles du dépôt Pytheas pour un projet lancé par godot --path, dans l'ordre : la copie Pytheas voisine d'un
+## chantier `<nom>_phileas` (`../<nom>`), le dépôt voisin (`../Pytheas`), le dépôt de `_SIMU` depuis `chantiers/` (`../../Pytheas`).
+static func racines_pytheas() -> PackedStringArray:
+	var projet := ProjectSettings.globalize_path("res://").simplify_path().trim_suffix("/")
+	var liste := PackedStringArray()
+	if projet.get_file().ends_with("_phileas"):
+		liste.append(projet.path_join("../" + projet.get_file().trim_suffix("_phileas")).simplify_path())
+	liste.append(projet.path_join("../Pytheas").simplify_path())
+	liste.append(projet.path_join("../../Pytheas").simplify_path())
+	return liste
+
+
 ## Dossiers où chercher les modèles reçus et les consoles, dans l'ordre : `navires` puis `modeles_tiers` de chaque racine (voir l'en-tête).
 static func dossiers() -> PackedStringArray:
 	var racines := PackedStringArray()
@@ -83,7 +95,7 @@ static func dossiers() -> PackedStringArray:
 		for d: String in [exe, exe.path_join(".."), exe.path_join("../Pytheas"), exe.path_join("../..")]:
 			racines.append(d)
 	else:
-		racines.append(ProjectSettings.globalize_path("res://").path_join("../Pytheas"))   # _SIMU/Phileas à côté de _SIMU/Pytheas
+		racines.append_array(racines_pytheas())
 	var liste := PackedStringArray()
 	for racine in racines:
 		liste.append(racine.path_join(DOSSIER_NAVIRES).simplify_path())

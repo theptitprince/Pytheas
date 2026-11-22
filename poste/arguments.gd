@@ -32,7 +32,6 @@
 #   --pupitre              (J6a) essais : pupitre vu du haut affiché au départ, sans changer le réglage gardé
 #   --accueil              (J6a) écran d'accueil même avec d'autres options (essais, captures)
 #   --sans-reglages        (J6a) aucun réglage de l'utilisateur écrit dans user:// (impliqué par --capture)
-#   --cle-fichier FICHIER  (J6a, poste instructeur) fichier où le serveur a écrit la clé secrète (première ligne)
 #   --meteo-essai[=N,P]    (0.15.1, essais) poste instructeur : envoie nuages N et pluie P (0 à 1 ; défaut 0,875 et
 #                          0,6) à l'ouverture ; passerelle 3D de la cabine (chantier B) : remplace la météo publiée
 #   --seuil-hsq M          seuil par défaut de l'alarme de petits fonds du sondeur (FE-700 et onglet ECHO SOUNDER),
@@ -100,7 +99,6 @@ var navire := ""                       # J6a : "" : le premier navire attribué
 var sans_reglages := false             # J6a
 var accueil := false                   # J6a
 var pupitre := false                   # J6a
-var cle_fichier := ""                  # J6a, poste instructeur
 var meteo_essai := false               # 0.15.1 : essais : nuages et pluie
 var meteo_essai_valeurs := ""          # 0.15.1 : « N,P » de --meteo-essai=N,P ; "" : valeurs par défaut
 ## J6a : vrai si la ligne de commande ne porte aucun argument (écran d'accueil de Phileas).
@@ -188,7 +186,7 @@ func lire(arguments: PackedStringArray) -> void:
 			"--relance":
 				relance = true
 			"--serveur", "--port-tcp", "--port-udp", "--quitter-apres", "--seuil-hsq", "--vue", "--regard", "--site", \
-					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--cle-fichier", "--onglet", \
+					"--capture", "--capture-apres", "--capture-heure", "--role", "--navire", "--onglet", \
 					"--rendu", "--champ", "--ecdis-essai", "--port-radar", "--radar-essai", \
 					"--poste", "--numero", "--application", "--ecran", "--panorama", "--arc-panorama":
 				if not valeur_jointe:
@@ -306,11 +304,6 @@ func _appliquer(option: String, valeur: String) -> void:
 				erreurs.append("--navire : nom vide")
 			else:
 				navire = valeur
-		"--cle-fichier":
-			if valeur.is_empty():
-				erreurs.append("--cle-fichier : chemin vide")
-			else:
-				cle_fichier = valeur
 		"--capture-heure":
 			if not valeur.is_valid_float() or valeur.to_float() < 0.0:
 				erreurs.append("--capture-heure : heure de simulation en secondes attendue (reçu « %s »)" % valeur)
@@ -356,19 +349,3 @@ static func ecrire_panorama(ecrans: Array) -> String:
 		morceaux.append("%d:%.4f:%.5f:%.5f:%.5f:%.5f" % [int(e.get("ecran", 0)), rad_to_deg(float(e["azimut"])),
 				float(e["gauche"]), float(e["droite"]), float(e["bas"]), float(e["haut"])])
 	return ";".join(morceaux)
-
-
-## J6a : clé secrète de l'instructeur, première ligne du fichier --cle-fichier (espaces retirés) ; "" si elle n'a pas
-## pu être lue (le motif est ajouté aux erreurs).
-func lire_cle() -> String:
-	if cle_fichier.is_empty():
-		erreurs.append("--cle-fichier absent : le serveur refusera le rôle instructeur")
-		return ""
-	var fichier := FileAccess.open(cle_fichier, FileAccess.READ)
-	if fichier == null:
-		erreurs.append("--cle-fichier %s illisible (erreur %d)" % [cle_fichier, FileAccess.get_open_error()])
-		return ""
-	var cle := fichier.get_line().strip_edges()
-	if cle.is_empty():
-		erreurs.append("--cle-fichier %s : clé vide" % cle_fichier)
-	return cle

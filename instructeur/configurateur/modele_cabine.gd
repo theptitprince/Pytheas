@@ -41,7 +41,10 @@ const CHOIX_ONGLETS := "onglets"
 const CHOIX_CONNING := "conning"
 const CHOIX_ECDIS := "ecdis"
 const CHOIX_RADAR := "radar"
-const CHOIX: Array[String] = [CHOIX_VUE3D, CHOIX_VUE_CONNING, CHOIX_ONGLETS, CHOIX_CONNING, CHOIX_ECDIS, CHOIX_RADAR]
+const CHOIX: Array[String] = [CHOIX_VUE3D, CHOIX_VUE_CONNING, CHOIX_ONGLETS, CHOIX_CONNING]
+## Radar et ECDIS ne sont pas à choisir (Phileas-Radar et Phileas-ECDIS ne font que cela : la place les prend d'office,
+## 11.11) ; ils restent des rôles de place, montrés à titre indicatif.
+const CHOIX_FIXES: Array[String] = [CHOIX_ECDIS, CHOIX_RADAR]
 const LIBELLES_CHOIX := {CHOIX_VUE3D: "Vue 3D", CHOIX_VUE_CONNING: "Vue et conning", CHOIX_ONGLETS: "Onglets au choix",
 		CHOIX_CONNING: "Conning complet", CHOIX_ECDIS: "ECDIS", CHOIX_RADAR: "Radar"}
 ## Onglets proposés aux écrans d'instruments (demande d'ETDEL : choix libre), dans l'ordre des cases ; tous dans
@@ -60,6 +63,7 @@ const LIBELLES_ONGLETS := {"conduite": "Conduite", "pilote": "Pilote", "sondeur"
 		"fe700": "Sondeur FE-700", "ds80": "Loch DS-80", "gp170": "GPS GP-170", "fa170": "AIS FA-170",
 		"rd33": "Anémo RD-33", "indicateurs": "Indicateurs barre et giration",
 		"zoellner": "Automate de signaux", "mosaique": "Côte à côte (pupitre)"}
+const LIBELLES_APPLICATIONS := {"vue": "Vue", "instruments": "Instruments", "radar": "Radar", "ecdis": "ECDIS"}
 const LIBELLES_INSTRUMENTS := {"gps1": "GPS 1", "gps2": "GPS 2", "gyro1": "Gyro 1", "gyro2": "Gyro 2",
 		"magnetique": "Compas", "loch": "Loch", "sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino",
 		"ais": "AIS"}
@@ -206,7 +210,7 @@ static func conduit(roles: String) -> bool:
 ## Rôles d'une place depuis le choix de la liste et les onglets cochés (« onglets » : dans l'ordre de ONGLETS_LIBRES).
 static func roles_depuis(choix: String, onglets: Array) -> String:
 	if choix != CHOIX_ONGLETS:
-		return choix if CHOIX.has(choix) else ""
+		return choix if CHOIX.has(choix) or CHOIX_FIXES.has(choix) else ""
 	var retenus := PackedStringArray()
 	for onglet in ONGLETS_LIBRES:
 		if onglets.has(onglet):
@@ -219,7 +223,7 @@ static func choix_de(roles: String) -> Dictionary:
 	var liste := Protocole.roles_fenetre(roles) if not roles.is_empty() else PackedStringArray()
 	if liste.has(CHOIX_CONNING):
 		return {"choix": CHOIX_CONNING, "onglets": []}
-	if liste.size() == 1 and CHOIX.has(liste[0]) and liste[0] != CHOIX_ONGLETS:
+	if liste.size() == 1 and (CHOIX.has(liste[0]) or CHOIX_FIXES.has(liste[0])) and liste[0] != CHOIX_ONGLETS:
 		return {"choix": liste[0], "onglets": []}
 	var onglets := []
 	for onglet in ONGLETS_LIBRES:
@@ -239,9 +243,25 @@ static func texte_roles(roles: String) -> String:
 	return ", ".join(noms) if not noms.is_empty() else "aucun rôle"
 
 
-## Rôles proposés à un écran déposé : vue 3D pour Phileas Vue, conning complet sinon.
+## Place qui devient écran de vue : debout, face à l'œil, centrée à hauteur de l'œil (le serveur refuse une vue à plat).
+static func devenir_vue(disposition: Dictionary, place: Dictionary) -> void:
+	place["pose"] = Protocole.POSE_DEBOUT
+	place["orientation"] = orientation_vers_oeil(centre(place), position_oeil(disposition))
+	place["bas"] = maxf(float(disposition["oeil"]["hauteur"]) - 0.5 * float(place["hauteur"]), 0.0)
+
+
+## Vrai si les rôles de la place sont radar ou ECDIS (type fixé par l'application, pas à choisir).
+static func est_fixe(roles: String) -> bool:
+	return CHOIX_FIXES.has(roles)
+
+
+## Rôles proposés à un écran déposé : radar ou ECDIS pour leur application, vue 3D pour Phileas Vue, conning complet
+## sinon.
 static func roles_par_defaut(ecran: Dictionary) -> String:
-	return CHOIX_VUE3D if str(ecran.get("application", "")) == "vue" else CHOIX_CONNING
+	var application := str(ecran.get("application", ""))
+	if CHOIX_FIXES.has(application):
+		return application
+	return CHOIX_VUE3D if application == "vue" else CHOIX_CONNING
 
 
 # --- Écrans annoncés (message cabines) ------------------------------------------------------------------------
@@ -307,10 +327,11 @@ static func diagonale_pouces(ecran: Dictionary) -> float:
 	return mm.length() / 25.4 if mm.x > 0.0 and mm.y > 0.0 else 0.0
 
 
-## Description d'un écran : « écran 1 · 1920×1080 · 27″ · vue » ; numéro d'écran compté à partir de 1, comme sur
+## Description d'un écran : « Vue · écran 1 · 1920×1080 · 27″ » (application en tête : on lit le type avant de placer) ; numéro d'écran compté à partir de 1, comme sur
 ## l'écran de configuration (le message ecran le compte à partir de 0). 0.31.0 : taille de la fenêtre si elle diffère.
 static func texte_ecran(ecran: Dictionary) -> String:
-	var morceaux := PackedStringArray(["écran %d" % (int(ecran.get("ecran", 0)) + 1),
+	var morceaux := PackedStringArray([str(LIBELLES_APPLICATIONS.get(str(ecran.get("application", "")), "Phileas")),
+			"écran %d" % (int(ecran.get("ecran", 0)) + 1),
 			"%d×%d" % [int(ecran.get("largeur", 0)), int(ecran.get("hauteur", 0))]])
 	var fenetre := Vector2i(int(ecran.get("fenetre_largeur", 0)), int(ecran.get("fenetre_hauteur", 0)))
 	if fenetre.x > 0 and fenetre.y > 0 and fenetre != Vector2i(int(ecran.get("largeur", 0)), int(ecran.get("hauteur", 0))):
@@ -318,8 +339,6 @@ static func texte_ecran(ecran: Dictionary) -> String:
 	var pouces := diagonale_pouces(ecran)
 	if pouces > 0.0:
 		morceaux.append("%d″" % roundi(pouces))
-	var application := str(ecran.get("application", ""))
-	morceaux.append(application if not application.is_empty() else "phileas")
 	if bool(ecran.get("libre", false)):
 		morceaux.append("libre")
 	return " · ".join(morceaux)
@@ -497,6 +516,12 @@ static func attribuer(disposition: Dictionary, ecran: Dictionary, position: Vect
 			place["ident"] = ""
 	if rang >= 0:
 		places[rang]["ident"] = ident
+		# Radar et ECDIS : le rôle suit l'application de l'écran, dans les deux sens.
+		var roles := str(places[rang].get("roles", ""))
+		if est_fixe(roles_par_defaut(ecran)) or est_fixe(roles):
+			places[rang]["roles"] = roles_par_defaut(ecran)
+			if est_vue(places[rang]["roles"]) and not est_vue(roles):
+				devenir_vue(disposition, places[rang])
 		return rang
 	places.append(nouvelle_place(disposition, ecran, position))
 	return places.size() - 1

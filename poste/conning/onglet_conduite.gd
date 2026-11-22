@@ -381,9 +381,9 @@ func _bloc_vitesses(cadre: Rect2) -> void:
 	groupe(cadre, "SPEED")
 	var e := etat
 	var lignes := [
-		["SOG", Unites.nombre(Unites.noeuds(e.vitesse_fond if e != null else NAN), 1), "kn"],
+		["SOG", Unites.fleche_longitudinale(e.u if e != null else NAN) + Unites.nombre(Unites.noeuds(e.vitesse_fond if e != null else NAN), 1), "kn"],
 		["COG", Unites.texte_cap(e.route_fond if e != null else NAN), ""],
-		["STW", Unites.nombre(Unites.noeuds(e.vitesse_surface if e != null else NAN), 1), "kn"],
+		["STW", Unites.fleche_longitudinale(e.u_eau() if e != null else NAN) + Unites.nombre(Unites.noeuds(e.vitesse_surface if e != null else NAN), 1), "kn"],
 		["HEEL", texte_gite(e.gite if e != null else NAN), ""],
 	]
 	for i in lignes.size():

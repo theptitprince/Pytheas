@@ -17,9 +17,8 @@
 #   4. ordres, réglages de la simulation et de l'environnement (vent et courant uniformes, 0.4.0), accusés
 #      (valeurs retenues par le serveur) et erreurs, en TCP ;
 #   5. au_revoir à la déconnexion ; fin envoyé par le serveur à son arrêt.
-# J6a (protocole 1) : le client se présente avec un rôle (role : cabine par défaut, ou instructeur avec la clé secrète
-# du serveur, cle), le navire demandé (navire) et le rôle de sa fenêtre (fenetre). Après navires, le serveur envoie
-# salle (état de l'exercice, préparation, cabines) ; quand la préparation change, il renvoie zone, navires et salle en
+# J6a (protocole 1) : le client se présente avec un rôle (role : cabine par défaut, ou instructeur), le navire demandé
+# (navire) et le rôle de sa fenêtre (fenetre). Après navires, le serveur envoie salle (état de l'exercice, préparation, cabines) ; quand la préparation change, il renvoie zone, navires et salle en
 # cours de session : ils sont acceptés et réémis (zone_recue, navires_recus, salle_recue). Une cabine change de navire
 # par choisir_navire (message cabine ; l'accusé porte le navire retenu, navire_conduit le suit) ; l'instructeur envoie
 # preparation, exercice, liberer, scenario ; 0.13.2 : arret_serveur ; 0.15.2 : deplacer ; une cabine acquitte une
@@ -141,10 +140,9 @@ var navires: Protocole.Navires = null
 var dernier_etat: Protocole.Etat = null
 var salle: Protocole.Salle = null
 
-## J6a : présentation de la session (à régler avant connecter) : rôle, clé de l'instructeur, navire demandé, rôle de la
+## J6a : présentation de la session (à régler avant connecter) : rôle, navire demandé, rôle de la
 ## fenêtre.
 var role := Protocole.ROLE_CABINE
-var cle := ""
 var navire_demande := ""
 var fenetre := Protocole.FENETRE_DEFAUT
 ## 0.13.2 : écran d'accueil ouvert : le bonjour demande « aucun navire » (navire "") et la fenêtre choisit ensuite son
@@ -933,7 +931,7 @@ func _commencer_presentation() -> void:
 	_reinitialiser_session()
 	_echeance_ms = Time.get_ticks_msec() + roundi(DELAI_PRESENTATION * 1000.0)
 	_changer_etat(PRESENTATION, "présentation à %s…" % _cible())
-	_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.bonjour(version, role, cle, navire_demande, fenetre,
+	_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.bonjour(version, role, navire_demande, fenetre,
 			sans_navire, poste_fenetre, numero_fenetre, vue_liee, champs_voulus)))
 	_vider_envoi()
 
