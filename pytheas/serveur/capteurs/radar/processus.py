@@ -66,6 +66,7 @@ from pytheas.serveur.capteurs.radar.grille import construire_grille, monde_radar
 from pytheas.serveur.capteurs.radar.video import coder
 
 PAS_PAR_INSTANTANE = 5               # 0,1 s simulée à 20 ms
+POINTS_BLOC = 4_000_000              # repères de la marée : points × sommets par bloc (≈ 32 Mo par tableau en float64)
 # Vent et pluie relus toutes les secondes simulées (choix de conception : ils varient en dizaines de secondes, rampes
 # de 60 s ; relire les zones de l'instructeur coûte une trentaine de µs au thread physique).
 PAS_PAR_METEO = 50
@@ -339,6 +340,8 @@ class _Exercice:
     emetteur: int = 0                 # émetteur calculé (TX A : 0)
     # AFC : (heure de départ, désaccord de départ en Hz), None : à reprendre au prochain lot ; accordé au départ.
     afc: tuple[float, float] | None = (0.0, 0.0)
+    # Marée d'un monde : repères par case de chaque cours d'eau et plan d'eau (`reperes_maree`), None : à la volée.
+    reperes: list | None = None
 
     @property
     def antenne(self) -> Antenne | None:
@@ -460,24 +463,93 @@ def calculer_lot(exercice: _Exercice, reglages: Reglages, pas: int, heure: float
                   DB_ZERO, DB_PAS, codes[k:k + 1], exercice.emetteur, indicateur) for k, m in enumerate(rayons)]
 
 
+def objets_maree(modele: Any, grille: Any) -> list:
+    """Cours d'eau puis plans d'eau d'une marée d'un monde, chacun en (modèle réduit à lui seul et sans masques,
+    sommets, i0, i1, j0, j1) : cases [i0, i1[ × [j0, j1[ de la grille dont le centre est dans sa boîte (un cours d'eau :
+    ses nœuds à deux demi-largeurs près ; hors de la boîte, jamais dedans)."""
+    eau = replace(modele, masques=())                  # les masques ne touchent que le courant
+    boites = [(replace(eau, plans=(), fleuves=(f,)), f.x.size - 1, f.y.min() - 2.0 * f.demi_largeur.max(),
+               f.y.max() + 2.0 * f.demi_largeur.max(), f.x.min() - 2.0 * f.demi_largeur.max(),
+               f.x.max() + 2.0 * f.demi_largeur.max()) for f in eau.fleuves]
+    boites += [(replace(eau, fleuves=(), plans=(p,)), p.geometrie.n.size, p.geometrie.n.min(), p.geometrie.n.max(),
+                p.geometrie.e.min(), p.geometrie.e.max()) for p in eau.plans]
+    ni, nj = grille.hauteur.shape
+    objets = []
+    for objet, sommets, n0, n1, e0, e1 in boites:
+        i0 = max(0, math.ceil((n0 - grille.n0) / grille.pas - 0.5))
+        i1 = max(i0, min(ni, math.floor((n1 - grille.n0) / grille.pas - 0.5) + 1))
+        j0 = max(0, math.ceil((e0 - grille.e0) / grille.pas - 0.5))
+        j1 = max(j0, min(nj, math.floor((e1 - grille.e0) / grille.pas - 0.5) + 1))
+        objets.append((objet, sommets, i0, i1, j0, j1))
+    return objets
+
+
+def _reperes_objet(objet: Any, grille: Any, i: np.ndarray, j: np.ndarray) -> tuple:
+    """Repères du seul objet (`MareeMonde.reperes`) aux centres des cases (i, j) : (dedans, s, f) d'un cours d'eau,
+    (dedans,) d'un plan d'eau."""
+    fleuves, plans, _ = objet.reperes(grille.n0 + (i + 0.5) * grille.pas, grille.e0 + (j + 0.5) * grille.pas)
+    return fleuves[0][:3] if fleuves else plans
+
+
+def reperes_maree(modele: Any, grille: Any) -> list:
+    """Repères de chaque objet de `objets_maree` sur sa boîte, en tableaux (i1 − i0, j1 − j0), une fois par exercice
+    (ils ne dépendent que de la case) ; calculés par blocs de lignes d'au plus POINTS_BLOC points × sommets."""
+    caches = []
+    for objet, sommets, i0, i1, j0, j1 in objets_maree(modele, grille):
+        colonnes = np.arange(j0, j1)
+        lignes = max(1, POINTS_BLOC // max(1, colonnes.size * sommets))
+        blocs = []
+        for a in range(i0, i1, lignes) or [i0]:
+            rang = np.arange(a, min(i1, a + lignes))
+            blocs.append(_reperes_objet(objet, grille, np.repeat(rang, colonnes.size), np.tile(colonnes, rang.size)))
+        cache = [np.concatenate([b[k] for b in blocs]).reshape(i1 - i0, j1 - j0) for k in range(len(blocs[0]))]
+        if len(cache) == 3:
+            cache[1] = cache[1].astype(np.int16)        # segment : un indice de nœud
+        caches.append(tuple(cache))
+    return caches
+
+
+def _reperes_cases(exercice: _Exercice, objets: list, i: np.ndarray, j: np.ndarray) -> tuple[tuple, np.ndarray]:
+    """Repères de la marée (`MareeMonde.reperes`, sans masques) au centre des cases (i, j) : du cache de l'exercice,
+    sinon calculés ici (mêmes valeurs au bit près) ; et les cases dans un objet."""
+    fleuves, plans = [], []
+    tous = np.zeros(i.shape, bool)
+    for k, (objet, _, i0, i1, j0, j1) in enumerate(objets):
+        dans = (i >= i0) & (i < i1) & (j >= j0) & (j < j1)
+        if exercice.reperes is None:
+            valeurs = _reperes_objet(objet, exercice.grille, i[dans], j[dans])
+        else:
+            valeurs = tuple(a[i[dans] - i0, j[dans] - j0] for a in exercice.reperes[k])
+        dedans = np.zeros(i.shape, bool)
+        dedans[dans] = valeurs[0]
+        tous |= dedans
+        if objet.fleuves:
+            s = np.zeros(i.shape, np.int64)
+            f = np.zeros(i.shape)
+            s[dans], f[dans] = valeurs[1], valeurs[2]
+            fleuves.append((dedans, s, f, np.where(s == 0, f, 1.0)))    # poids de `Fleuve.reperer`
+        else:
+            plans.append(dedans)
+    return (tuple(fleuves), tuple(plans), ()), tous
+
+
 def grille_au_pas(exercice: _Exercice, pas: int, n_a: float, e_a: float, portee: float) -> Any:
     """Grille vue au pas `pas` : marée d'un monde recalculée ici (fonction pure du temps, instant du pas comme
     `EnvironnementZone.instant`, niveau au-dessus du ZH comme `surelevation`), en chaque point lu : la mer seule aux
     nœuds de sa grille couvrant la portée autour de l'antenne, puis en bilinéaire (la même valeur qu'au point : le
-    niveau est linéaire en les amplitudes, interpolées en bilinéaire sur ces nœuds) ; dans la boîte d'un plan d'eau
-    ou d'un cours d'eau, le modèle complet au point (127 ms pour 10⁵ points : pas partout). Sans marée d'un monde,
-    telle quelle."""
+    niveau est linéaire en les amplitudes, interpolées en bilinéaire sur ces nœuds) ; dans un plan d'eau ou un cours
+    d'eau, le modèle complet au centre de la case lue (la hauteur de la grille est par case), une fois par case
+    distincte, avec l'appartenance et le repérage calculés une fois par exercice (`reperes_maree`). Sans marée d'un
+    monde, telle quelle."""
     maree = exercice.donnees["monde"].get("maree_monde")
     if maree is None or exercice.grille is None:
         return exercice.grille
     modele, debut_unix, dt = maree
     t = debut_unix + pas * dt
     p = modele.pas
-    mer = replace(modele,fleuves=(), plans=(), masques=())     # les masques ne touchent que le courant
-    boites = [(g.n.min(), g.n.max(), g.e.min(), g.e.max()) for g in (plan.geometrie for plan in modele.plans)]
-    boites += [(f.y.min() - 2.0 * f.demi_largeur.max(), f.y.max() + 2.0 * f.demi_largeur.max(),
-                f.x.min() - 2.0 * f.demi_largeur.max(), f.x.max() + 2.0 * f.demi_largeur.max())
-               for f in modele.fleuves]
+    mer = replace(modele, fleuves=(), plans=(), masques=())
+    eau = replace(modele, masques=())
+    objets = objets_maree(modele, exercice.grille)
     i = np.arange(math.floor((e_a - portee - p - modele.x0) / p), math.ceil((e_a + portee + p - modele.x0) / p) + 1)
     j = np.arange(math.floor((n_a - portee - p - modele.y0) / p), math.ceil((n_a + portee + p - modele.y0) / p) + 1)
     e_noeuds, n_noeuds = np.meshgrid(modele.x0 + i * p, modele.y0 + j * p)
@@ -485,10 +557,25 @@ def grille_au_pas(exercice: _Exercice, pas: int, n_a: float, e_a: float, portee:
 
     def niveau(n: np.ndarray, e: np.ndarray) -> np.ndarray:
         valeur = bilineaire(noeuds, (e - modele.x0) / p - i[0], (n - modele.y0) / p - j[0])
-        for n0, n1, e0, e1 in boites:
-            dans = (n >= n0) & (n <= n1) & (e >= e0) & (e <= e1)
-            if dans.any():
-                valeur[dans] = modele.niveau(t, n[dans], e[dans]) - modele.zh
+        g = exercice.grille
+        ci = np.floor((n - g.n0) / g.pas).astype(np.int64)        # la case d'`echantillonner`
+        cj = np.floor((e - g.e0) / g.pas).astype(np.int64)
+        boites = np.zeros(n.shape, bool)
+        for _, _, i0, i1, j0, j1 in objets:
+            boites |= (ci >= i0) & (ci < i1) & (cj >= j0) & (cj < j1)
+        if not boites.any():
+            return valeur
+        nj = g.hauteur.shape[1]
+        cases, rang = np.unique(ci[boites] * nj + cj[boites], return_inverse=True)
+        reperes, dedans = _reperes_cases(exercice, objets, cases // nj, cases % nj)
+        if dedans.any():                                 # une évaluation par case distincte, en son centre
+            choisis = (tuple(tuple(a[dedans] for a in r) for r in reperes[0]), tuple(d[dedans] for d in reperes[1]), ())
+            c_i, c_j = cases[dedans] // nj, cases[dedans] % nj
+            niveaux = eau.niveau(t, g.n0 + (c_i + 0.5) * g.pas, g.e0 + (c_j + 0.5) * g.pas, choisis) - modele.zh
+            rang = rang.ravel()
+            sous = valeur[boites]
+            sous[dedans[rang]] = niveaux[(np.cumsum(dedans) - 1)[rang[dedans[rang]]]]
+            valeur[boites] = sous
         return valeur
 
     return exercice.grille.au_niveau(niveau)
@@ -515,7 +602,9 @@ def preparer_exercice(numero: int, donnees: dict) -> _Exercice:
     vide = not (monde["terres"] or monde["batiments"] or monde["amers"] or monde["ouvrages"]
                 or monde.get("relief") is not None)
     grille = None if vide else construire_grille(monde)
-    return _Exercice(numero, donnees, grille, donnees["antennes"], dict(donnees["navires"]))
+    maree = monde.get("maree_monde")
+    reperes = None if maree is None or grille is None else reperes_maree(maree[0], grille)
+    return _Exercice(numero, donnees, grille, donnees["antennes"], dict(donnees["navires"]), reperes=reperes)
 
 
 def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[str, int], reglages: Reglages) -> None:

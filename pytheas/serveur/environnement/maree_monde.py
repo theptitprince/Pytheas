@@ -87,12 +87,22 @@ class MareeMonde:
     def _phase(self, t: float, rangs: np.ndarray) -> np.ndarray:
         return np.exp(2j * np.pi * rangs * (float(t) - self.origine) / self.periode)
 
-    def _eau_libre(self, t: float, x: np.ndarray, y: np.ndarray):
+    def reperes(self, n, e) -> tuple:
+        """Ce qui, dans `evaluer`, ne dépend que de la position des points (n, e), par les mêmes calculs : par cours
+        d'eau (dedans, s, f, w) de `Fleuve.reperer`, par plan d'eau l'appartenance, par masque son poids. À redonner
+        à `evaluer(..., reperes=)` pour les mêmes points : mêmes valeurs au bit près, sans les recalculer."""
+        n = np.atleast_1d(np.asarray(n, dtype=float)).ravel()
+        e = np.atleast_1d(np.asarray(e, dtype=float)).ravel()
+        return (tuple(fleuve.reperer(e, n) for fleuve in self.fleuves),
+                tuple(poids_zone_points(plan.geometrie, n, e, 0.0) > 0.0 for plan in self.plans),
+                tuple(poids_zone_points(masque.geometrie, n, e, masque.bordure) for masque in self.masques))
+
+    def _eau_libre(self, t: float, x: np.ndarray, y: np.ndarray, reperes: tuple | None = None):
         """Mer et cours d'eau : hauteur (m NM), courant vers l'Est et vers le Nord grille (m/s)."""
         a = bilineaire(self.amplitudes, (x - self.x0) / self.pas, (y - self.y0) / self.pas)
         h, u, v = np.einsum("gkp,k->gp", a, self._phase(t, self.rangs)).real
-        for fleuve in self.fleuves:
-            dedans, s, f, w = fleuve.reperer(x, y)
+        for k, fleuve in enumerate(self.fleuves):
+            dedans, s, f, w = fleuve.reperer(x, y) if reperes is None else reperes[k]
             if dedans.any():
                 hf, uf, vf = fleuve.valeurs(s[dedans], f[dedans], self._phase(t, fleuve.rangs))
                 w = w[dedans]
@@ -101,19 +111,20 @@ class MareeMonde:
                 v[dedans] += w * (vf - v[dedans])
         return h, u, v
 
-    def evaluer(self, t: float, n, e):
+    def evaluer(self, t: float, n, e, reperes: tuple | None = None):
         """(hauteur au-dessus du NM, courant vers le Nord grille, courant vers l'Est grille) aux points (n, e) du plan
-        de calcul (= (y, x) du Lambert Manche), à l'instant t (s Unix) ; tableaux de la forme de n."""
+        de calcul (= (y, x) du Lambert Manche), à l'instant t (s Unix) ; tableaux de la forme de n. `reperes` :
+        `self.reperes(n, e)` déjà calculé (processus radar : une fois par case), sinon calculé ici."""
         forme = np.shape(n)
         n = np.atleast_1d(np.asarray(n, dtype=float)).ravel()
         e = np.atleast_1d(np.asarray(e, dtype=float)).ravel()
-        h, u, v = self._eau_libre(t, e, n)
-        for masque in self.masques:
-            w = poids_zone_points(masque.geometrie, n, e, masque.bordure)
+        h, u, v = self._eau_libre(t, e, n, None if reperes is None else reperes[0])
+        for k, masque in enumerate(self.masques):
+            w = poids_zone_points(masque.geometrie, n, e, masque.bordure) if reperes is None else reperes[2][k]
             attenuation = 1.0 - w * (1.0 - masque.facteur)
             u, v = u * attenuation, v * attenuation
-        for plan in self.plans:
-            dedans = poids_zone_points(plan.geometrie, n, e, 0.0) > 0.0
+        for k, plan in enumerate(self.plans):
+            dedans = poids_zone_points(plan.geometrie, n, e, 0.0) > 0.0 if reperes is None else reperes[1][k]
             if dedans.any():
                 niveau = plan.niveau
                 if plan.porte is not None:
@@ -122,8 +133,8 @@ class MareeMonde:
                 h, u, v = np.where(dedans, niveau, h), np.where(dedans, 0.0, u), np.where(dedans, 0.0, v)
         return h.reshape(forme), v.reshape(forme), u.reshape(forme)
 
-    def niveau(self, t: float, n, e):
-        return self.evaluer(t, n, e)[0]
+    def niveau(self, t: float, n, e, reperes: tuple | None = None):
+        return self.evaluer(t, n, e, reperes)[0]
 
 
 def dossiers(zone) -> tuple[Path, Path] | None:
