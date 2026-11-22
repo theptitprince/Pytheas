@@ -134,7 +134,7 @@ profils."estran de Saint-Vaast, de Tatihou à la Hougue" = [[49.58, -1.22], [49.
 #                      wide » de la Pub 191 (§ 5.5) en aval du confluent de l'Aure ;
 #   way/219400262    : la Vire en amont, de 49,293 à 49,289° N (2,8 ha plus larges que 50 m sur 27,1) : écartée, ni carte
 #                      (hors des dalles du niveau 14) ni Litto3D (hors du levé), base_fonds s'arrête sur une rivière sans
-#                      aucune des deux ; décor de toute façon (vire_amont) : à terre ;
+#                      aucune des deux ; décor de toute façon (vire) : à terre ;
 #   relation/2821099 : le canal de Carentan (la Douve et la Taute réunies), du bout du trait de côte OSM (49,333° N) au
 #                      port de Carentan, 18,1 ha gardés sur 30,9.
 # Restent à terre, plus étroites que 50 m : l'Aure jusqu'à Isigny (way/1161540819, 28 m en moyenne), la Douve
@@ -167,28 +167,32 @@ zh_carte = -4.40
 # Classement des cours d'eau (§ 7.5.2, règle des bassins d'un port ; méthode, forme des barrières et sources générales :
 # base.toml, [eau.classement] ; tâche monde_base_254_175, 22/11/2026) : simulé là où des navires de 50 m le naviguent en
 # commerce, jusqu'à un poste à quai de commerce accessible ; sinon décor, derrière une barrière invisible. Source : NGA,
-# Sailing Directions (Enroute) Pub 191, English Channel, 20e édition, 2022 (msi_nga_pub191 au registre), § 5.3 à 5.7.
+# Sailing Directions (Enroute) Pub 191, English Channel, 20e édition, 2022 (msi_nga_pub191 au registre), § 5.3 à 5.7 ;
+# pour Isigny, le site du port et le mémento 2023 de la DDTM du Calvados (consultés le 22/11/2026, [eau.classement.vire]).
 # barriere : [latitude, longitude] en degrés WGS84, de rive à rive, mesurée sur le maître et les surfaces gardées le
 # 22/11/2026. Grandcamp, Saint-Vaast et Barfleur sont dans cette fenêtre mais hors de la tuile 9/254/175 (au nord de
 # 49,3824° N, tuile 9/254/174) : classés ici, à reprendre avec leur tuile.
-[eau.classement.vire]   # la Vire, de la pointe du Grouin au confluent de l'Aure : accès des quais d'Isigny
-surfaces = ["way/227955023"]
-regime = "simule"
-# Isigny « is used by small coasters, fishing vessels, and pleasure craft […] The inner part of this channel leads
-# between two dikes and is 85m wide. […] Vessels up to 55m in length and 12m beam can be accommodated » (Pub 191,
-# § 5.5) : poste à quai de commerce accessible à un navire de 50 m, d'où simulé. Pas de barrière en aval (la passe
-# d'Isigny est la mer). Limite amont : la barrière de vire_amont.
-[eau.classement.aure]   # l'Aure, du confluent aux quais d'Isigny
-surfaces = []   # à terre dans la base (28 m de large, sous la maille du niveau 11) : attend le détail du port
-regime = "simule"
-# Les quais d'Isigny, sur l'Aure (Pub 191, § 5.5, ci-dessus) : simulée le jour où elle est en eau.
-[eau.classement.vire_amont]   # la Vire en amont du confluent de l'Aure
+[eau.classement.vire]   # la Vire, de la pointe du Grouin au confluent de l'Aure et au-delà : accès d'Isigny
 surfaces = ["way/227955023"]
 regime = "decor"
-# Aucun poste de commerce en amont d'Isigny (Pub 191 n'en nomme aucun) ; carte : ni feu ni balisage au-delà du
-# confluent. Barrière en travers de la Vire, 20 m en amont de la pointe du confluent (contact de l'Aure, 516010 452900
-# en Lambert Manche), perpendiculaire au bras amont (105 m).
-barriere = [[49.32608, -1.11320], [49.32678, -1.11418]]
+# Classée simulée le 22/11/2026 sur la seule Pub 191 (§ 5.5 : « It is used by small coasters, fishing vessels, and
+# pleasure craft […] The inner part of this channel leads between two dikes and is 85m wide. The alongside berths dry
+# up to 3m. Vessels up to 55m in length and 12m beam can be accommodated with drafts up to 4.2m at springs ») ; revue
+# au raccord de la tuile (tâche monde_raccord_254_175, 22/11/2026) sur deux sources d'aujourd'hui, qui ne donnent aucun
+# poste de commerce : le site du port (portsducalvados.fr/ports/isigny-sur-mer, lu le 22/11/2026 : « 60 anneaux de
+# plaisance et 2 anneaux visiteurs », « 1 bassin et 1 bassin à l'échouage », « Autrefois […] port de pêche ») et le
+# mémento 2023 de la DDTM du Calvados (calvados.gouv.fr, « Les ports de commerce et les transports maritimes » :
+# Caen-Ouistreham seul). La phrase de la Pub 191, déjà dans une copie de 2012 (sea-seek.com, vue en résumé de recherche), dit un gabarit d'accès,
+# non un trafic d'aujourd'hui (comme pour Deauville, base.toml) : décor.
+# De plus, dans la base, aucun navire de 50 m n'atteint la rivière : le MNT de façade ferme la passe d'Isigny (que la
+# carte teinte de 0 à 5 m, sondes 0,5 et 0,6 m) par un seuil de +5,35 à +5,65 m au-dessus du ZH devant le Grouin
+# (1,5 m d'eau à la PM du coefficient 95). Barrière au contact de la surface et de la mer du trait de côte OSM, à la
+# pointe du Grouin, mesurée sur le maître et la surface gardée le 22/11/2026 (217 m).
+barriere = [[49.34497, -1.11804], [49.34516, -1.11506]]
+[eau.classement.aure]   # l'Aure, du confluent aux quais d'Isigny
+surfaces = []   # à terre dans la base (28 m de large, sous la maille du niveau 11) : attend le détail du port
+regime = "decor"
+# Les quais d'Isigny, sur l'Aure : plaisance et échouage (site du port, ci-dessus) ; derrière la barrière de la Vire.
 [eau.classement.canal_de_carentan]   # le canal de Carentan, avec la Douve et la Taute
 surfaces = ["relation/2821099"]
 regime = "decor"
