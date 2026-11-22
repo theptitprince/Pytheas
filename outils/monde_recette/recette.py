@@ -45,6 +45,7 @@ from outils.monde_3d.generer import lire_maitre, non_construits   # ce que le g�
 from outils.monde_3d.bati import (AIRE_PENTE, DISTANCES as DISTANCES_BATI, PENTE_MAX,
                                   TOLERANCE as TOLERANCE_BATI)   # contrat du bâti collé
 from outils.monde_3d.bati_enrichi import SAILLIE as SAILLIE_DETAIL   # saillie du nœud « detail » du bâti
+from outils.monde_3d.donnees_moteur import MAREE_LIVREE   # fichiers de maree/ livrés au monde (§ 7.12.1)
 
 REGION = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
 COTE = REGION["tuiles"]["pas_m"]   # m : côté d'une tuile (§ 7.5.2)
@@ -1663,7 +1664,8 @@ def monde_livre(racine: Path, fiche_monde: dict, rangs: dict, fiches: dict, base
                *(f"tuiles/{t['z']}/{t['x']}/{t['y']}/{f}" for t in tuiles for f in t["fichiers"]),
                *(p["fichier"] for p in index["placements"].values()),
                *(f"banque/{e['chemin']}" for e in catalogue.values()),
-               *(f"ecdis/ENC_ROOT/{c}.000" for c in paquet.get("cellules", {}))}
+               *(f"ecdis/ENC_ROOT/{c}.000" for c in paquet.get("cellules", {})),
+               *(f"maree/{n}" for n in MAREE_LIVREE), "plans_eau.json"}   # marée du moteur (§ 7.12.1)
     presents = {f.relative_to(racine).as_posix(): f for f in racine.rglob("*") if f.is_file()}
     anomalies += [f"{f} : appelé, absent" for f in sorted(appeles - set(presents))]
     anomalies += [f"{f} : livré, appelé par aucun fichier du monde" for f in sorted(set(presents) - appeles)]
