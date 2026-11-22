@@ -89,8 +89,10 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 [s57]
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3PCAEN.000 ; édition (§ 7.11.3).
 cellule = "PCAEN"
-# Édition 1, jamais publiée ; date (EDTN, UADT et ISDT) : celle de la première cellule (21/11/2026).
-edition = 1
+# Édition 2, jamais publiée (le canal de Caen à la mer sondé au zéro du port de Ouistreham et d'un seul tenant de 2 à
+# 5 m, sans l'estran que le recul des dérivés posait au bord de la fenêtre, derives.plans_plats, 21/11/2026 ; édition 1 :
+# première cellule) ; date (EDTN, UADT et ISDT) : 21/11/2026.
+edition = 2
 date = 2026-11-21
 
 [eau]
@@ -116,9 +118,15 @@ largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
 #                  04-LeHavre-Caen, le long du canal, le 21/11/2026 ; Wikipédia donne 10 m) ; fond plat à niveau −
 #                  mouillage sur toute la largeur, comme une étendue draguée à sa cote (§ 7.6.4 ; la note de la carte,
 #                  hors de la vue, n'est pas lue).
+#   zero_ign69   : −4,08 m IGN69, zéro hydrographique (cote marine, CM) du port de Ouistreham : RAM 2025 du SHOM, site
+#                  « Ouistreham », ZH_Ref (rattachement IGN 1987). Le canal est sondé à ce zéro, comme un bassin (§ 7.5.2 ;
+#                  derives.plans_plats) : sonde 9,8 − (3,40 + 4,08) = 2,32 m ; il l'était au ZH de la mer du monde
+#                  (maree/ZH.f32, 2,35 à 2,39 m), sans autre effet sur la cellule (zone de 2 à 5 m, aucune sonde au
+#                  1:180 000). Les cotes « m CM » du port s'y rapportent (procès-verbal de la grande commission nautique de
+#                  Ouistreham du 14/06/2018, SHOM).
 # Écartés, comme ports (§ 7.5.2, la base ignore les ports) : bassins de Calix, d'Hérouville et Nouveau Bassin (voies
 # 866949229, 866942719 et 866916011, seamark:type=harbour_basin).
-biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8 }
+biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8, zero_ign69 = -4.08 }
 # Fonds de l'Orne (base_fonds.fonds_rivieres, recette du maître, § 7.4.2 et § 7.6.4, sans ouvrage ni port) : la carte du
 # SHOM de la collection d'ETDEL ([eau.carte] ci-dessous) la teinte en estran sans aucune sonde de Caen à la Pointe de la
 # Roque ; la mesure (Litto3D, [sources].litto3d) y est ramenée dans l'estran ; sans mesure (en amont de 49,258° N, où
@@ -130,6 +138,16 @@ biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8 }
 mbtiles = "etdel/cartes_shom/04-LeHavre-Caen-SHOM.mbtiles"
 niveau = 16
 zh_carte = -4.80
+
+# Classement des cours d'eau (§ 7.5.2 ; tâche monde_cours_eau_classement, 21/11/2026 ; sources, règle et forme des
+# barrières : base.toml, [eau.classement]). L'Orne maritime, en décor, n'a pas d'entrée dans cette fenêtre : sa barrière
+# est à l'embouchure (base.toml). Le canal, simulé, n'en a pas.
+[eau.classement.orne]
+surfaces = ["way/4298362"]
+regime = "decor"
+[eau.classement.canal_de_caen]
+surfaces = ["way/28590322"]
+regime = "simule"
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)

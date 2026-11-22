@@ -64,6 +64,10 @@ contour = [
 # gardées. Fonds : MNT de façade du SHOM, qui couvre le fleuve ([sources].large) ; PM du coefficient 95 du fleuve :
 # maree/PM95.f32, refaite d'après les marégraphes de HAROPA (outils/monde_socle/maree_fleuve.py).
 seine = true
+# Classement (§ 7.5.2 ; tâche monde_cours_eau_classement, 21/11/2026 ; règle et sources : base.toml, [eau.classement]) :
+# la Seine est simulée jusqu'au bord Est de la fenêtre et de la tuile 9/256/174 (0,703125° E) ; navigation maritime de
+# commerce jusqu'à Rouen (HAROPA, chenal de 120 km de Honfleur à Rouen) : pas de barrière, le fleuve continue hors du monde.
+classement.seine = { regime = "simule" }
 
 [echelles]
 u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)

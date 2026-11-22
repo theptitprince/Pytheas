@@ -83,14 +83,16 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 [s57]
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3SEINE.000 ; édition (§ 7.11.3).
 cellule = "SEINE"
-# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 7, jamais publiée (la Dives en amont de 49,291° N au
+# Édition et sa date (EDTN, UADT et ISDT ; § 7.11.3) : édition 8, jamais publiée (l'avant-port de Ouistreham à sa
+# cote de 3,2 m, hors de l'estran où le recul des dérivés le portait, et le canal de Caen à la mer sondé au zéro du port
+# de Ouistreham, derives.plans_plats, 21/11/2026 ; édition 7 : la Dives en amont de 49,291° N au
 # Litto3D, sans la carte de secours, 21/11/2026 ; édition 6 : l'Orne, l'avant-port de Ouistreham, la
 # Dives et le canal de Caen à la mer en eau, fonds d'après la carte du SHOM, 21/11/2026 ; édition 5 : fonds de la
 # Touques et de l'avant-port de Deauville d'après la carte du SHOM, 21/11/2026 ; édition 4 : fonds de la Risle maritime, de la Touques et de
 # l'avant-port de Deauville au Litto3D, 21/11/2026 ; édition 3 : la Risle
 # maritime et la Touques en eau, 21/11/2026 ; édition 2 : la Seine en eau, 20/11/2026) ; la date fixée, deux passes de
 # l'exporteur donnent les mêmes octets.
-edition = 7
+edition = 8
 date = 2026-11-21
 
 [apercus]
@@ -141,8 +143,9 @@ rivieres = ["relation/4107890", "way/65354628", "way/53825029", "relation/179858
 largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
 # Biefs : plans d'eau à niveau tenu derrière une écluse (base_terre.biefs_de, base_fonds.fonds_rivieres). Canal de Caen
 # à la mer (way/28590322), d'Ouistreham à 49°15' N (au sud, base_caen) : niveau 3,40 m IGN69, plan d'eau du RGE ALTI ;
-# mouillage 9,8 m, « Profondeur entretenue 9,8 m » lu sur la carte du SHOM ; sources et méthode : base_caen.toml, [eau].
-biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8 }
+# mouillage 9,8 m, « Profondeur entretenue 9,8 m » lu sur la carte du SHOM ; zéro du port de Ouistreham ; sources et
+# méthode : base_caen.toml, [eau].
+biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8, zero_ign69 = -4.08 }
 
 # Relevé de la carte des rivières (base_fonds.carte_tranches et fonds_carte) : carte marine raster du SHOM de la
 # collection d'ETDEL (MBTiles, « Updated on 2025-11-11 »), non ouverte, jamais diffusée (§ 7.4.2) ; niveau le plus fin
@@ -222,6 +225,67 @@ sondes = [   # lu sur la carte
     [589452, 450072, -7.2], [589327, 449950, -3.5], [589350, 449835, -7.3], [589265, 449794, -4.3],
     [589672, 450212, -7.1],
 ]
+
+# Classement des cours d'eau (§ 7.5.2, règle des bassins d'un port ; tâche monde_cours_eau_classement, 21/11/2026) :
+# simulé (fonds, marée, courant, contacts) là où des navires de 50 m le naviguent en commerce, jusqu'à un poste à quai de
+# commerce accessible ; sinon décor, derrière une barrière invisible tracée à l'entrée. Les fonds actuels ne changent pas
+# (un décor n'a pas besoin de fonds détaillés). Sources consultées le 21/11/2026 : carte du SHOM de la collection d'ETDEL
+# (04-LeHavre-Caen) ; OSM Normandie (Geofabrik, 02/11/2026) ; procès-verbal de la grande commission nautique de
+# Ouistreham du 14/06/2018 (SHOM, shom.fr) ; annuaire des marées 2026 du port de Caen-Ouistreham (CCI Caen Normandie,
+# caen.port.fr) ; Figaro Nautisme, « Ports du Calvados : 7 ports de plaisance » (29/04/2026 : Deauville-Trouville et
+# Dives-Cabourg-Houlgate parmi les ports départementaux de plaisance, gérés par la SEMOP Ports du Calvados) ; Wikipédia,
+# Port of Deauville ; HAROPA, « Chenal de Rouen ». Instructions nautiques du SHOM (IN C21, de la frontière belge au cap de La Hague) : vendues
+# (diffusion.shom.fr, 68,59 € HT), sans texte libre, non lues ; Sailing Directions Pub 191 de la NGA : serveur indisponible
+# (HTTP 503) ce jour, non lue.
+# barriere : ligne de l'entrée, [latitude, longitude] en degrés WGS84, de rive à rive : le contact de la surface d'eau
+# gardée en décor avec l'eau simulée (trait de côte OSM qui ferme l'embouchure, ou limite des surfaces), mesuré sur les
+# surfaces de base_terre.eau_de, sommets aux rives ; aucune maille draguée ni aucun plan d'eau simulé n'est coupé.
+# La chaîne de la base n'a aucun moyen de porter une barrière (ni maître ni cellule ni donnée du moteur : la base ignore
+# les ports et les ouvrages, § 7.5.2) : le tracé est seulement écrit ici ; défaut de sa mise en œuvre (§ 7.5.2) : face de
+# contact sans maillage, montrée au seul poste instructeur.
+[eau.classement.orne]   # l'Orne : embouchure, estuaire, Orne maritime (et dans base_caen)
+surfaces = ["relation/17985807", "way/158522059", "way/4298362"]
+regime = "decor"
+# Aucun poste de commerce : la carte la teinte en estran de l'embouchure à Caen (aucune sonde en amont de la Pointe de la
+# Roque) ; « fonds naturels de l'Orne au débouché dans la zone d'évitage de 0,00 à +2,00 m CM » (PV de 2018) ; le
+# commerce de Caen passe par le canal (annuaire 2026). OSM : tidal=yes, ni boat ni CEMT.
+barriere = [[49.27790, -0.22954], [49.28103, -0.22791]]   # embouchure, Pointe du Siège (369 m)
+[eau.classement.avant_port_ouistreham]   # avant-port de Ouistreham, de la zone d'évitage aux écluses
+surfaces = ["way/11662339"]
+regime = "simule"
+# Accès au canal et aux quais de commerce de Caen : écluse Ouest « généralement utilisée pour le trafic de commerce »
+# (annuaire 2026) ; environ 100 navires de commerce par an et trois rotations de ferry par jour (PV de 2018 : postes
+# transmanche T1 et T2 au bord de la zone d'évitage, au débouché de l'avant-port). Pas de barrière.
+[eau.classement.canal_de_caen]   # canal de Caen à la mer (bief, et dans base_caen)
+surfaces = ["way/28590322"]
+regime = "simule"
+# Quais de commerce le long du canal : terminal de Blainville (vrac, bois), bassin d'Hérouville et quai de Calix (roulier
+# « à niveau d'eau constant »), Nouveau Bassin (paquebots de croisière) (annuaire 2026). Pas de barrière.
+[eau.classement.dives]   # la Dives, Cabourg et Dives-sur-Mer
+surfaces = ["relation/17819705"]
+regime = "decor"
+# Plaisance seulement : Port-Guillaume, bassin à seuil (écarté, port) ; OSM boat=yes jusqu'au pont Brigade Piron, ship=no
+# au-delà ; en estran sur la carte. Aucun poste de commerce.
+barriere = [[49.29576, -0.08981], [49.29490, -0.08975]]   # embouchure (98 m)
+[eau.classement.touques]   # la Touques, avec l'avant-port de Deauville
+surfaces = ["way/65354628", "way/53825029"]
+regime = "decor"
+# Pêche et plaisance : port d'échouage de Trouville (chalutiers), bassins de Deauville à porte (Morny, des Yachts,
+# Port-Deauville, écartés : navires de 15 m au plus, Wikipédia) ; en estran sur la carte (« Port d'échouage ») ; OSM
+# boat=yes jusqu'au pont des Belges. Aucun poste de commerce.
+barriere = [[49.36871, 0.07234], [49.36741, 0.07374], [49.36755, 0.07410]]   # entre les jetées (210 m)
+[eau.classement.risle]   # la Risle maritime
+surfaces = ["relation/4107890"]
+regime = "decor"
+# Ni port, ni ponton, ni boat dans OSM ; pas de plan au disque. Aucun poste de commerce.
+barriere = [[49.43904, 0.37149], [49.43989, 0.37379]]   # confluent avec la Seine (193 m)
+[eau.classement.seine]   # la Seine (et dans base_seine_aval)
+regime = "simule"
+# Chenal de navigation maritime de Honfleur à Rouen, 120 km (HAROPA, « Chenal de Rouen ») : simulée dans toute la base,
+# jusqu'au bord Est de la tuile 9/256/174 (0,703125° E, base_seine_aval). Pas de barrière dans la base.
+# La Seulles (Courseulles, base_bessin) reste à terre (entrée de moins de 35 m, sous la maille du niveau 11) ; plaisance,
+# OSM boat=yes, ship=no : décor le jour où elle est en eau, barrière future entre les jetées, vers [49.340, -0.457]
+# (journal monde_raccord_255_175).
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
