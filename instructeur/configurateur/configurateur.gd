@@ -292,11 +292,7 @@ func regler_roles(choix: String, onglets: Array) -> int:
 		return -1
 	place["roles"] = roles
 	if Modele.est_vue(roles) and not Modele.est_vue(anciens):
-		# Devenu écran de vue : debout, face à l'œil, centré à hauteur de l'œil.
-		place["pose"] = Protocole.POSE_DEBOUT
-		var oeil := Modele.position_oeil(disposition)
-		place["orientation"] = Modele.orientation_vers_oeil(Modele.centre(place), oeil)
-		place["bas"] = maxf(float(disposition["oeil"]["hauteur"]) - 0.5 * float(place["hauteur"]), 0.0)
+		Modele.devenir_vue(disposition, place)
 	_rafraichir()
 	return envoyer_disposition()
 
@@ -929,8 +925,9 @@ func _roles_depuis_controles() -> void:
 	for onglet in Modele.ONGLETS_LIBRES:
 		if (_cases_onglets[onglet] as CheckBox).button_pressed:
 			onglets.append(onglet)
-	var choix := Modele.CHOIX[maxi(_choix_role.selected, 0)]
-	regler_roles(choix, onglets)
+	if _choix_role.selected >= Modele.CHOIX.size():     # radar ou ECDIS : rien à réécrire
+		return
+	regler_roles(Modele.CHOIX[maxi(_choix_role.selected, 0)], onglets)
 
 
 func _panneau(largeur: float) -> VBoxContainer:
@@ -1221,7 +1218,12 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	else:
 		_ecran_place.text = ident + " · absent"
 	var choix := Modele.choix_de(str(place.get("roles", "")))
-	_choix_role.select(Modele.CHOIX.find(str(choix["choix"])))
+	# Radar et ECDIS : élément indicatif ajouté pour cette place seulement (la liste inactive l'affiche).
+	_choix_role.item_count = Modele.CHOIX.size()
+	if Modele.est_fixe(str(choix["choix"])):
+		_choix_role.add_item(str(Modele.LIBELLES_CHOIX[choix["choix"]]))
+	_choix_role.select(Modele.CHOIX.size() if Modele.est_fixe(str(choix["choix"])) else Modele.CHOIX.find(str(choix["choix"])))
+	_activer(_choix_role, modifiable and not Modele.est_fixe(str(choix["choix"])))
 	var plat := Modele.est_plat(place)
 	_pose.select(Protocole.POSES_ECRAN.find(Protocole.POSE_PLAT if plat else Protocole.POSE_DEBOUT))
 	_pose.set_item_disabled(Protocole.POSES_ECRAN.find(Protocole.POSE_PLAT),
