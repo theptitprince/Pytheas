@@ -27,7 +27,9 @@ Route canonique (interfaces de J10 § 1, protocole) :
 
 Statut de navigation (§ 9.3) : `discrets["statut"]` (absent : par défaut), posé à la création ; quand le navire
 passe un point qui porte un `statut` (événement « point »), il le prend (événement « statut »). Feux, marques et
-statut AIS en découlent (`feux_navire.STATUTS`).
+statut AIS en découlent (`feux_navire.STATUTS`). 0.31.0 : un navire « a_quai » (posé contre sa face par
+`exercice.accoster`, `discrets["quai"]`) repasse « route » dès qu'il prend de l'erre (u > 0, événement « statut ») ;
+`quai` est retiré au premier point de route passé ; ses mouvements illustratifs ne changent pas.
 
 Vitesse
 -------
@@ -114,7 +116,7 @@ from typing import Any, Mapping
 import numpy as np
 
 from pytheas.commun.aleas import creer_aleas, tirer_uniforme
-from pytheas.commun.protocole import FIN_ROUTE_DEFAUT, FINS_ROUTE, PHASES_ROUTE, ROUTE_POINTS_MAX
+from pytheas.commun.protocole import FIN_ROUTE_DEFAUT, FINS_ROUTE, PHASES_ROUTE, ROUTE_POINTS_MAX, STATUTS_TRAFIC
 from pytheas.commun.types import EtatNavire
 
 DEGRE = math.pi / 180.0
@@ -128,6 +130,8 @@ GENRE_EVENEMENT = "route"
 CLE_ETAT = "route"                            # EtatNavire.discrets["route"]
 CLE_MOUVEMENTS = "mouvements"                 # EtatNavire.discrets["mouvements"]
 CLE_STATUT = "statut"                         # EtatNavire.discrets["statut"] ; clé « statut » d'un point de route
+CLE_QUAI = "quai"                             # 0.31.0 : EtatNavire.discrets["quai"], navire posé à quai
+STATUT_ROUTE, STATUT_A_QUAI = STATUTS_TRAFIC[0], STATUTS_TRAFIC[-1]
 SOUS_SYSTEME = "mouvements"                   # générateur des mouvements illustratifs de chaque PNJ (§ 4.8)
 
 # --- Vitesse (ESTIME) ---------------------------------------------------------------------------------------------
@@ -752,12 +756,18 @@ def avancer_pnj(etat: EtatNavire, parametres: ParametresCinematiques, heure: flo
     if sortie.route is not None:
         discrets[CLE_ETAT] = sortie.route
         for evenement in sortie.evenements:          # statut pris au passage d'un point qui en porte un
+            if evenement["quoi"] == "point":         # 0.31.0 : premier point passé, il n'est plus à quai
+                discrets.pop(CLE_QUAI, None)
             statut = (sortie.route["route"]["points"][evenement["point"]].get(CLE_STATUT)
                       if evenement["quoi"] == "point" else None)
             if statut is not None and statut != discrets.get(CLE_STATUT):
                 discrets[CLE_STATUT] = statut
                 evenements.append({"genre": GENRE_EVENEMENT, "quoi": "statut", "point": evenement["point"],
                                    "statut": statut})
+    if discrets.get(CLE_STATUT) == STATUT_A_QUAI and sortie.u > 0.0:     # 0.31.0 : à quai, il prend de l'erre
+        discrets[CLE_STATUT] = STATUT_ROUTE
+        point = {} if sortie.route is None else {"point": int(sortie.route["point"])}
+        evenements.append({"genre": GENRE_EVENEMENT, "quoi": "statut", **point, "statut": STATUT_ROUTE})
     z = phi = theta = w = p = q = 0.0
     mouvements = discrets.get(CLE_MOUVEMENTS)
     if mouvements is not None:

@@ -11,8 +11,8 @@ Déroulement d'une mesure :
    d'essai, 800 m les uns des autres, chacun attribué à sa cabine (« Cabine k ») ; ou le scénario `--scenario` (nom de
    la bibliothèque ou chemin), dont les navires attribués à une cabine servent dans l'ordre ;
 2. le serveur est lancé en sous-processus (`python -m pytheas.serveur --scenario … --port-tcp 0 --port-udp 0`, ports
-   libres choisis par le système, lus sur la ligne PRET ; `--port-tcp`/`--port-udp` pour imposer des ports), avec une
-   clé de poste instructeur (`--cle-fichier`) et, sauf `--sans-journaux`, un dossier d'enregistrements temporaire :
+   libres choisis par le système, lus sur la ligne PRET ; `--port-tcp`/`--port-udp` pour imposer des ports), avec,
+   sauf `--sans-journaux`, un dossier d'enregistrements temporaire :
    les journaux de session font partie de la charge réelle et montrent ce qui est journalisé ; sans sortie NMEA vers
    les cabines (`--sans-nmea`, pour ne rien envoyer à un OpenCPN ouvert sur ce PC ; `--sortie-nmea` la garde) ;
 3. N cabines × M fenêtres simulées s'y connectent : vrais clients du protocole 1 (bonjour avec `role` cabine, `navire`,
@@ -446,15 +446,14 @@ def ecrire_scenario(dossier: Path, navires: int) -> Path:
 class ServeurMesure:
     """Serveur Pytheas lancé en sous-processus ; sa sortie est lue par un thread (lignes gardées)."""
 
-    def __init__(self, scenario: Path | str, port_tcp: int, port_udp: int, cle: Path,
+    def __init__(self, scenario: Path | str, port_tcp: int, port_udp: int,
                  enregistrements: Path | None, sortie_nmea: bool) -> None:
         commande = [sys.executable, "-m", "pytheas.serveur", "--scenario", str(scenario), "--port-tcp", str(port_tcp),
-                    "--port-udp", str(port_udp), "--cle-fichier", str(cle), "--ecoute", "127.0.0.1"]
+                    "--port-udp", str(port_udp), "--ecoute", "127.0.0.1"]
         commande += ["--sans-journaux"] if enregistrements is None else ["--enregistrements", str(enregistrements)]
         if not sortie_nmea:
             commande.append("--sans-nmea")
         self.commande = commande
-        self.cle = cle
         self.lignes: list[str] = []
         self.port_tcp = self.port_udp = 0
         self.dossier_session: Path | None = None
@@ -482,9 +481,6 @@ class ServeurMesure:
     def attendre_pret(self, delai: float = DELAI_PRET) -> bool:
         self._pret.wait(delai)
         return self.port_tcp > 0 and self.processus.poll() is None
-
-    def lire_cle(self) -> str:
-        return self.cle.read_text(encoding="ascii").split()[0]
 
     def arreter(self) -> dict[str, Any]:
         """Arrêt propre (Ctrl+Break sous Windows, SIGINT ailleurs), sinon forcé ; rend {code, force, arbre_vivant}."""
@@ -604,15 +600,13 @@ class Fenetre:
     def roles(self) -> list[str]:
         return [nom for nom in self.fenetre.split(SEPARATEUR_FENETRES) if nom]
 
-    def ouvrir(self, adresse: str, port_tcp: int, cle: str | None = None) -> bool:
+    def ouvrir(self, adresse: str, port_tcp: int) -> bool:
         self.adresse = adresse
         self.tcp = socket.create_connection((adresse, port_tcp), timeout=DELAI_TCP)
         self.tcp.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         bonjour: dict[str, Any] = {"type": "bonjour", "protocole": PROTOCOLE, "client": "mesure_charge",
                                    "version": pytheas.__version__, "role": self.role}
-        if self.role == "instructeur":
-            bonjour["cle"] = cle
-        else:
+        if self.role != "instructeur":
             bonjour.update(navire=self.navire_demande, fenetre=self.fenetre, poste=self.poste, numero=self.numero)
         self.tcp.sendall(encoder_ligne(bonjour))
         self.bienvenue = self._ligne_bloquante()
@@ -980,8 +974,7 @@ def mesurer(config: Configuration, journal: Callable[[str], None] | None = None)
         resultat["configuration"]["navires"] = navires if config.scenario is None else None
         enregistrements = dossier / "enregistrements" if config.journaux else None
         dire(f"serveur : {scenario}")
-        serveur = ServeurMesure(scenario, config.port_tcp, config.port_udp, dossier / "cle.txt", enregistrements,
-                                config.sortie_nmea)
+        serveur = ServeurMesure(scenario, config.port_tcp, config.port_udp, enregistrements, config.sortie_nmea)
         if not serveur.attendre_pret():
             resultat["complete"] = False
             resultat["anomalies"].append("serveur non prêt : " + " | ".join(serveur.lignes[-5:]))
@@ -991,7 +984,7 @@ def mesurer(config: Configuration, journal: Callable[[str], None] | None = None)
         # Fenêtres : poste instructeur, puis chaque cabine (navire attribué : « Cabine k » → k-ième navire).
         if config.instructeur and config.cabines > 0:
             instructeur = Fenetre("instructeur", "instructeur", "", 0, None, "instructeur", 1)
-            if instructeur.ouvrir("127.0.0.1", serveur.port_tcp, serveur.lire_cle()):
+            if instructeur.ouvrir("127.0.0.1", serveur.port_tcp):
                 fenetres.append(instructeur)
             else:
                 resultat["anomalies"].append(f"poste instructeur refusé : {instructeur.refus}")
