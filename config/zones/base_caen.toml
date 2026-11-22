@@ -123,7 +123,10 @@ largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
 #                  derives.plans_plats) : sonde 9,8 − (3,40 + 4,08) = 2,32 m ; il l'était au ZH de la mer du monde
 #                  (maree/ZH.f32, 2,35 à 2,39 m), sans autre effet sur la cellule (zone de 2 à 5 m, aucune sonde au
 #                  1:180 000). Les cotes « m CM » du port s'y rapportent (procès-verbal de la grande commission nautique de
-#                  Ouistreham du 14/06/2018, SHOM).
+#                  Ouistreham du 14/06/2018, SHOM) ; « The canal is dredged to a depth of 2m below chart datum, which
+#                  provides a fresh water depth of 9.8m » (NGA, Pub 191, 16e éd., 2010, § 5.9) : le canal se sonde bien au
+#                  zéro des cartes du port ; 2 m au lieu de 2,32 m, soit un plan d'eau à 7,8 m CM (3,72 m IGN69) au lieu
+#                  du relevé du RGE ALTI (3,40 m IGN69), gardé.
 # Écartés, comme ports (§ 7.5.2, la base ignore les ports) : bassins de Calix, d'Hérouville et Nouveau Bassin (voies
 # 866949229, 866942719 et 866916011, seamark:type=harbour_basin).
 biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8, zero_ign69 = -4.08 }
