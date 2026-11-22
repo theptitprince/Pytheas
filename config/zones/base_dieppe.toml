@@ -134,7 +134,7 @@ regime = "simule"
 # Terminal transmanche (rouliers et passagers, 6 m le long du quai) et terminal multivrac (quai de 100 m, 6 m) dans
 # l'avant-port ; poste roulier au quai Guynemer dans l'arrière-port, entré par une passe de 37 m sous un pont tournant ;
 # navires jusqu'à 164 m (Pub 191, § 6.7). Pas de barrière. La relation OSM contient aussi le bassin Duquesne et le sas
-# Jehan Ango (3,54 et 0,20 ha, les 11 % qui ne sont pas en eau au maître ; mesuré le 22/11/2026, raccord de la tuile) :
+# Jehan Ango (3,54 ha, sas de 0,20 ha compris : les 11 % qui ne sont pas en eau au maître ; mesuré le 22/11/2026) :
 # ils sont en décor (bassin_duquesne, ci-dessous) ; est simulée la relation moins ces deux surfaces, jusqu'à leur barrière.
 [eau.classement.bassins_canada_paris]   # bassins du Canada et de Paris, Dieppe
 surfaces = ["relation/14187305", "relation/14187304"]
