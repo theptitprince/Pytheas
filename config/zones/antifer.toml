@@ -1535,3 +1535,33 @@ seuil = 3.0
 
 # Objets entrés au maître après un gel, sur ordre (fonds.ecarts_au_gel) : clé id_monde, ou « id_monde | champ ». Aucun.
 [gels.admis]
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) dont une donnée est entrée au maître, au MNT maître ou au monde 3D, ou
+# l'a contrôlée ; attribution et licence sont celles du registre. Relevé le 23/11/2026 sur [sources], [niveaux],
+# [fonds.carte], [navigation], [terre] et les SORIND du maître. Pas de Litto3D (décision d'ETDEL du 15/11/2026) ; la
+# fiche n'a pas d'[habillage] : le sol lointain de ses tuiles est celui du monde (jeux de la fiche du Havre).
+registre = [
+    "osm_extrait_baie_de_seine",        # [sources].osm : trait de côte, plans d'eau, plage, appontement (SORIND « OSM … »)
+    "ign_lidar_hd_antifer",             # [sources].relief : relief du patch, cotes des ouvrages (SORIND « cote ign_lidar_hd_antifer/mnt »)
+    "ign_lidar_hd_antifer_rectangle",   # [sources].relief_large : relief hors du contour, faîtages du bâti
+    "ign_lidar_hd_amers",               # [sources].amers : sommet et sol des amers à 0,5 m
+    "ign_bd_ortho_antifer",             # [sources].ortho_20cm : relevés de la fiche (SORIND « IGN BD ORTHO 20 cm »)
+    "ign_decor_baie_de_seine",          # [sources].ortho, .bati : BD ORTHO à 1 m, BD TOPO (bâti, réservoirs), MNS à 2 m
+    "shom_homonim_atlantique",          # [sources].large : fonds du large et entre les isobathes de la carte
+    "shom_balisage",                    # SORIND « SHOM Balisage maritime » : balisage, feux, amers
+    "shom_epaves",                      # SORIND « SHOM Épaves et obstructions »
+    "shom_reglementation",              # SORIND « SHOM Réglementation de la navigation » : route recommandée, alignement
+    "shom_ram",                         # [niveaux] : rattachement des sources au niveau moyen (site Le Havre-Antifer)
+    "copernicus_maree",                 # [niveaux].zh, .pm95 : surfaces des scénarios de marée (maree/ZH.f32, PM95.f32)
+    "msi_nga_pub114",                   # [navigation], SORIND « NGA Pub 114 » : noms, contrôle des feux
+    "msi_nga_pub191",                   # [navigation] : postes de l'appontement ; [niveaux] : contrôle du NM
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : nommées ici, jamais diffusées. Comme au Havre et à
+# Port 2000 (§ 7.4.2), de la carte n'entrent au maître que les valeurs lues (fonds, étendues draguées, mentions) ; ses
+# tables de relevé (carte_*) ne sont pas exportées et son image ne va ni au monde ni au paquet.
+autres = [
+    "SHOM, carte marine raster de la collection d'ETDEL (03-LaHeve-StValery, niveau 14, 6,2 m par pixel), recalée le 15/11/2026 : fonds, étendues draguées, contrôle du squelette et du balisage ; non diffusée",
+    "ETDEL, bibliothèque 3D : modèles et caps des amers ; non diffusée",
+]
