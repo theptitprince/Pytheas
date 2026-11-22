@@ -206,13 +206,13 @@ func _charger_pyramide(donnees_monde: Dictionary, index_tuiles: Dictionary, doss
 	var presentes := {}
 	for t: Dictionary in index_tuiles["tuiles"]:
 		var fichiers: Array = t.get("fichiers", [])
-		if fichiers.is_empty() or str(fichiers[0]) != "terrain.glb":
+		if not fichiers.has("terrain.glb"):     # cherché dans la liste : l'ordre n'est pas un contrat de lecture
 			continue
 		var z := int(t["z"])
 		var dossier_tuile := "tuiles/%d/%d/%d/" % [z, int(t["x"]), int(t["y"])]
 		var autres: Array = []
-		for fichier: String in fichiers.slice(1):
-			if fichier.ends_with(".glb"):
+		for fichier: String in fichiers:
+			if fichier.ends_with(".glb") and fichier != "terrain.glb":
 				autres.append(dossier_tuile + fichier)
 		var coins: Array = t["coins"]
 		var e_0 := float(coins[0][0])
@@ -893,6 +893,9 @@ func _masquer() -> void:
 		var nombre := 0
 		for f: Dictionary in affichees.values():
 			var zf := int(f["z"])
+			# shortcut: au-delà de MASQUES_MAX, non masquée ; dépassé seulement au milieu des retraits d'un même choix (mère retirée
+			# avant ses filles, refait au retrait suivant, aucune image entre-temps) ; au plus 16 en régime sur l'index du
+			# 22/11/2026 ; à agrandir (et masques[] de tuiles.gdshader) si un index en demande plus.
 			if zf <= zc or nombre >= MASQUES_MAX \
 					or "%d_%d_%d" % [zc, int(f["x"]) >> (zf - zc), int(f["y"]) >> (zf - zc)] != cle:
 				continue

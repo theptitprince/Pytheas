@@ -273,7 +273,8 @@ static func _materiau_terrain(noeud: Node) -> ShaderMaterial:
 ## manche_eflexer_maquette : chaque tuile à terrain chargée si et seulement si son quadrilatère est sous le rayon de son niveau,
 ## posée à coins[0], ses maillages dans la boîte de ses coins, chaque nœud de ses .glb retrouvé ; masques : centre d'une tuile
 ## fine écarté sous sa mère affichée, bande d'un bord sans voisine (moitié du retrait) gardée ; chaque placement de son anneau
-## posé à x, y, cote et cap, aucun autre ; navire à 100 km : aucune tuile, seuls les placements « toujours ».
+## posé à x, y, cote et cap, aucun autre ; toutes les tuiles à terrain chargées une fois (navire au centre de chacune) ; navire
+## hors de l'emprise et de l'anneau lointain : aucune tuile, seuls les placements « toujours ».
 func _verifier_pyramide(dossier: String, monde: Dictionary, index: Dictionary) -> bool:
 	# Départ du scénario manche_eflexer_maquette (compte rendu pytheas_monde_pyramide : n 471 802,58, e 602 157,03), hors d'un
 	# nombre rond.
@@ -295,6 +296,7 @@ func _verifier_pyramide(dossier: String, monde: Dictionary, index: Dictionary) -
 		decor.mettre_a_jour(n, e, (Time.get_ticks_msec() - debut) / 1000.0)
 	decor.mettre_a_jour(n, e, DELAI)
 	var duree := (Time.get_ticks_msec() - debut) / 1000.0
+	print("verifier_tuiles_monde : mémoire statique au départ %.0f Mo" % (OS.get_static_memory_usage() / 1048576.0))
 	var niveau := MAREE + float(monde["niveaux"]["zh"])
 	var juste: bool = is_equal_approx(decor.racine.position.y, -niveau) and decor.racine.top_level
 	var par_niveau := {}
@@ -305,7 +307,7 @@ func _verifier_pyramide(dossier: String, monde: Dictionary, index: Dictionary) -
 	var masques_justes := 0
 	var masques_faux := PackedStringArray()
 	for t: Dictionary in index["tuiles"]:
-		if t["fichiers"].is_empty() or t["fichiers"][0] != "terrain.glb":
+		if not t["fichiers"].has("terrain.glb"):
 			continue
 		var z := int(t["z"])
 		var cle := "%d_%d_%d" % [z, int(t["x"]), int(t["y"])]
@@ -404,8 +406,43 @@ func _verifier_pyramide(dossier: String, monde: Dictionary, index: Dictionary) -
 	juste = juste and poses == attendus and pire < ECART_PLACEMENT and pire_cap < ECART_CAP
 	print("verifier_tuiles_monde : placements posés %d sur %d attendus dans leur anneau (%d dans l'index), écart maximal %.4f m et %.4f° ; %s"
 			% [poses, attendus, index.get("placements", {}).size(), pire, pire_cap, "conforme" if juste else "ECHEC"])
-	# Retrait : navire à 100 km au Nord.
-	decor.mettre_a_jour(n + 1.0e5, e, DELAI + 1.0)
+	# Toutes les tuiles à terrain de l'index : navire posé au centre de chacune, des plus fines aux plus grossières (index trié
+	# par z, y, x : voisines à la suite), chacune vue chargée au moins une fois ; mémoire statique (seule mesurable sans écran ;
+	# sans image entre deux pas, les tuiles retirées ne sont pas encore libérées : majorant).
+	var vues := {}
+	var debut_tout := Time.get_ticks_msec()
+	var memoire_max := 0
+	var a_voir: Array = index["tuiles"].filter(func(t: Dictionary) -> bool: return t["fichiers"].has("terrain.glb"))
+	a_voir.reverse()
+	for t: Dictionary in a_voir:
+		var cle := "%d_%d_%d" % [int(t["z"]), int(t["x"]), int(t["y"])]
+		if vues.has(cle):
+			continue
+		var entree: Dictionary = decor.tuiles[cle]["entree"]
+		var q: PackedVector2Array = entree["quad"]
+		var centre := (q[0] + q[1] + q[2] + q[3]) / 4.0
+		var pas := Time.get_ticks_msec()
+		decor._n = NAN                          # choix refait au premier appel (sinon au_repos avant tout choix)
+		while true:
+			decor.mettre_a_jour(float(entree["n_0"]) + centre.y, float(entree["e_0"]) + centre.x, DELAI + (Time.get_ticks_msec() - debut) / 1000.0)
+			if decor.au_repos() or Time.get_ticks_msec() - pas > DELAI * 1000.0:
+				break
+			OS.delay_msec(20)
+		for k: String in decor.tuiles:
+			if decor.tuiles[k]["noeud"] != null:
+				vues[k] = true
+		memoire_max = maxi(memoire_max, OS.get_static_memory_usage())
+	var manquantes := a_voir.map(func(t: Dictionary) -> String: return "%d_%d_%d" % [int(t["z"]), int(t["x"]), int(t["y"])]) \
+			.filter(func(cle: String) -> bool: return not vues.has(cle))
+	juste = juste and manquantes.is_empty()
+	print("verifier_tuiles_monde : toutes les tuiles à terrain : %d chargées sur %d en %.1f s (%d sans terrain.glb ignorées) ; jamais chargées : %s ; mémoire statique au plus %.0f Mo (pic du processus %.0f Mo) ; %s"
+			% [vues.size(), a_voir.size(), (Time.get_ticks_msec() - debut_tout) / 1000.0, index["tuiles"].size() - a_voir.size(),
+			manquantes, memoire_max / 1048576.0, OS.get_static_memory_peak_usage() / 1048576.0, "conforme" if juste else "ECHEC"])
+	# Retrait : navire au Nord de l'emprise, au-delà de l'anneau lointain (la tuile de 9 la plus au Nord va à 562 km : 100 km
+	# au Nord du départ ne suffisent plus).
+	var n_loin := float(monde["emprise"]["y_max"]) + 2.0 * DecorTuiles.RAYON_LOINTAIN
+	decor._n = NAN
+	decor.mettre_a_jour(n_loin, e, DELAI + (Time.get_ticks_msec() - debut) / 1000.0 + 1.0)
 	var tenues: int = decor.tuiles.values().filter(func(t: Dictionary) -> bool: return t["noeud"] != null).size()
 	var restants: int = decor.placements.values().filter(func(pl: Dictionary) -> bool: return pl["noeud"] != null).size()
 	var toujours: int = index.get("placements", {}).values().filter(func(p: Dictionary) -> bool: return p["anneau"] == "toujours").size()
@@ -413,8 +450,8 @@ func _verifier_pyramide(dossier: String, monde: Dictionary, index: Dictionary) -
 	for enfant: Node in decor._racine_placements.get_children():
 		vivants += int(not enfant.is_queued_for_deletion())
 	juste = juste and tenues == 0 and restes(decor) == 1 and restants == toujours and vivants == toujours
-	print("verifier_tuiles_monde : navire à 100 km : %d tuiles tenues, %d nœuds affichés sous la racine (Placements), %d placements gardés pour %d « toujours » ; %s"
-			% [tenues, restes(decor), vivants, toujours, "conforme" if juste else "ECHEC"])
+	print("verifier_tuiles_monde : navire en n %.0f (hors de l'emprise et de l'anneau lointain) : %d tuiles tenues, %d nœuds affichés sous la racine (Placements), %d placements gardés pour %d « toujours » ; %s"
+			% [n_loin, tenues,restes(decor), vivants, toujours, "conforme" if juste else "ECHEC"])
 	decor.vider()
 	parent.free()
 	return juste
