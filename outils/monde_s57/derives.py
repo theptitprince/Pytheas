@@ -20,7 +20,8 @@ ainsi du côté des hauts-fonds, que le fond 3D soit lu maille par maille ou int
 Les isobathes sont les lignes de niveau de ce fond, interpolé linéairement sur les deux triangles de chaque carré de
 quatre centres de mailles. Un triangle que touche une zone de profondeur a un sommet où le fond de la carte atteint
 la borne de la zone : les neuf mailles du MNT autour de ce sommet, dont les quatre du carré, sont donc au moins aussi
-profondes que cette borne.
+profondes que cette borne. Dans une fenêtre de base, un plan d'eau à cote plate (étendue draguée d'une rivière, bief)
+ne prend ses voisines que chez lui, et un bief est sondé au zéro de son port (plans_plats).
 La commande se termine par ses contrôles (§ 7.10.1) et s'arrête à la première anomalie.
 """
 
@@ -229,6 +230,42 @@ def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float) -> np.ndarray:
     return np.concatenate(segments)
 
 
+def plans_plats(fiche: dict, X: np.ndarray, Y: np.ndarray, profondeur: np.ndarray, eau: np.ndarray
+                ) -> tuple[np.ndarray, np.ndarray]:
+    """Plans d'eau à cote plate d'une fenêtre de base ([eau] de la fiche, § 7.5.2 ; les patchs n'en ont pas) : numéro
+    par maille (0 ailleurs) et profondeur, sur les mailles en eau (`eau`) dont le centre est dans leur surface OSM.
+    - Étendue draguée d'une rivière : la mention sans tirets de sa carte ([eau.carte].<clé>.blanc, base_fonds.fonds_carte),
+      soit ses mailles hors de l'estran. Comme un fond dragué du maître (DRGARE, hors des zones de profondeur), elle
+      garde sa cote : sans cela, le recul du fond de la carte (deux mailles de 25 m) la portait toute en estran (avant-port
+      de Ouistreham, 79 mailles à 3,2 m, tâche monde_cours_eau_classement).
+    - Bief ([eau].biefs.<clé>) : plan d'eau tenu par une écluse, sondé au zéro du port comme un bassin (§ 7.5.2), non au
+      ZH de la mer ; fond plat au niveau tenu moins le mouillage (base_fonds.fonds_rivieres), d'où la sonde : mouillage −
+      (niveau − zéro du port), en m IGN69 (zero_ign69).
+    Une maille d'un plan d'eau n'a pour voisines que les siennes (libres, dans deriver) : la carte n'y est pas plus
+    profonde que le fond, qu'elle suit à plat ; elle l'est entre son centre et celui d'une maille voisine moins profonde
+    hors du plan d'eau, comme au bord d'un fond dragué du maître."""
+    e = fiche.get("eau", {})
+    biefs = e.get("biefs", {})
+    cles = [*biefs, *(c for c in e.get("rivieres", []) if "blanc" in e.get("carte", {}).get(c, {}))]
+    plan = np.zeros(X.shape, "int16")
+    if not cles:
+        return plan, profondeur
+    from outils.monde_socle import base_terre   # base seule
+    lues = base_terre.surfaces(fiche, shapely.box(X.min(), Y.min(), X.max(), Y.max()), cles)
+    profondeur = profondeur.copy()
+    for n, cle in enumerate(sorted(lues), 1):
+        m = shapely.contains_xy(lues[cle], X, Y) & eau
+        if cle in biefs:
+            b = biefs[cle]
+            profondeur[m] = b["mouillage"] - (b["niveau_ign69"] - b["zero_ign69"])
+        else:
+            m &= profondeur >= 0.0
+        plan[m] = n
+        print(f"  {cle} : {m.sum()} mailles à cote plate" + (f", sonde {profondeur[m].max():.2f} m au zéro du port"
+                                                              if cle in biefs and m.any() else ""))
+    return plan, profondeur
+
+
 def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
@@ -265,6 +302,7 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
                                                   + voisines), X, Y)
     ouvrage = ~terre & shapely.contains_xy(shapely.union_all(
         [o["geometry"] for o in lire(MAITRES / zone / "maitre.gpkg", "SLCONS_A")]), X, Y)
+    plan, profondeur = plans_plats(fiche, X, Y, profondeur, ~terre & ~ouvrage)
     en_mer = np.where(terre | ouvrage, np.inf, profondeur)
     x0, y0 = x_min - pas / 2, y_max + pas / 2    # nœud du coin Nord-Ouest du fond de la carte
     # Deux mailles en eau que sépare une terre ou un ouvrage (digue plus étroite qu'une maille, en biais) ne sont pas
@@ -278,6 +316,11 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     libres = [~shapely.contains_xy(solide, XN + (j - 1) * pas / 2, YN - (i - 1) * pas / 2)
               & ~a_terre[i:i + XN.shape[0], j:j + XN.shape[1]] for i in range(3) for j in range(3)]
     libres[4] = np.ones(XN.shape, bool)   # la maille elle-même
+    if plan.any():   # une maille d'un plan d'eau à cote plate n'a pour voisines que les siennes (plans_plats)
+        p = np.pad(plan, 2)
+        propre = p[1:-1, 1:-1]
+        libres = [libre & ((propre == 0) | (p[k // 3:k // 3 + propre.shape[0], k % 3:k % 3 + propre.shape[1]] == propre))
+                  for k, libre in enumerate(libres)]
     carte = fond_carte(en_mer, libres)
     for _ in range(rang - 1):    # le moins profond à `rang` mailles près, de proche en proche entre mailles voisines
         carte = fond_carte(carte, [np.pad(l, 1, mode="edge") for l in libres])[1:-1, 1:-1]

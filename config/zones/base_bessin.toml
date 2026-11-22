@@ -1,0 +1,289 @@
+# ETDEL © 2026 — fiche de la base, fenêtre B1 : Barfleur et Bessin (docs/30_monde.md, § 7.5.1 ; tâche monde_base_extension_outils)
+# Base « basique » d'une fenêtre de l'extension de Cherbourg à Dunkerque, générée automatiquement depuis les sources,
+# comme celle de la baie de Seine (config/zones/base.toml) : elle ignore les ports (§ 7.5.1), trait de côte OSM tel
+# quel, aucun ouvrage. Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32.
+# Contient : Gatteville, Barfleur, Saint-Vaast, baie des Veys, Grandcamp, Port-en-Bessin, Arromanches.
+# Pavage (fenêtres de 0°54' × 0°30' calées sur la baie de Seine, fenêtre B1), noms et bornes : rapport
+# journal/monde_base_extension_preparation.md, plan validé par ETDEL le 15/11/2026.
+
+[zone]
+code = "BBES"   # identifiants BBES-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, Barfleur et Bessin"
+
+[fenetre]
+# 1°18' O à 0°24' O, 49°15' N à 49°45' N ; degrés décimaux WGS84. Lue par outils/monde_socle/base_terre.py et base_fonds.py.
+ouest = -1.3
+sud = 49.25
+est = -0.4
+nord = 49.75
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 397 m au plus près) : tuiles i = 502 à 568, j = 444 à 500 ; coins
+# 49,24643° N 1,30586° O au Sud-Ouest, 49,75503° N 0,37564° O au Nord-Est.
+x_min = 502000
+x_max = 569000
+y_min = 444000
+y_max = 501000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés tous les 0,5' de longitude (flèche 8,4 mm) : sommets communs avec les
+# fenêtres voisines sur les bords partagés. Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [502401.92, 500000.53], [503002.40, 500000.83], [503602.88, 500001.20], [504203.36, 500001.63],
+    [504803.84, 500002.13], [505404.32, 500002.70], [506004.80, 500003.33], [506605.28, 500004.03],
+    [507205.76, 500004.80], [507806.24, 500005.63], [508406.72, 500006.53], [509007.20, 500007.50],
+    [509607.68, 500008.53], [510208.16, 500009.63], [510808.64, 500010.80], [511409.12, 500012.03],
+    [512009.60, 500013.33], [512610.08, 500014.70], [513210.56, 500016.13], [513811.03, 500017.63],
+    [514411.51, 500019.20], [515011.99, 500020.83], [515612.47, 500022.53], [516212.95, 500024.30],
+    [516813.42, 500026.13], [517413.90, 500028.03], [518014.38, 500030.00], [518614.86, 500032.03],
+    [519215.33, 500034.13], [519815.81, 500036.30], [520416.29, 500038.53], [521016.76, 500040.83],
+    [521617.24, 500043.20], [522217.71, 500045.63], [522818.19, 500048.13], [523418.66, 500050.70],
+    [524019.14, 500053.33], [524619.61, 500056.03], [525220.09, 500058.79], [525820.56, 500061.63],
+    [526421.03, 500064.53], [527021.51, 500067.49], [527621.98, 500070.53], [528222.45, 500073.63],
+    [528822.92, 500076.79], [529423.40, 500080.03], [530023.87, 500083.33], [530624.34, 500086.69],
+    [531224.81, 500090.13], [531825.28, 500093.62], [532425.75, 500097.19], [533026.22, 500100.82],
+    [533626.69, 500104.52], [534227.16, 500108.29], [534827.62, 500112.12], [535428.09, 500116.02],
+    [536028.56, 500119.99], [536629.03, 500124.02], [537229.49, 500128.12], [537829.96, 500132.29],
+    [538430.42, 500136.52], [539030.89, 500140.82], [539631.35, 500145.19], [540231.82, 500149.62],
+    [540832.28, 500154.12], [541432.74, 500158.69], [542033.21, 500163.32], [542633.67, 500168.02],
+    [543234.13, 500172.78], [543834.59, 500177.62], [544435.05, 500182.52], [545035.51, 500187.48],
+    [545635.97, 500192.52], [546236.43, 500197.61], [546836.89, 500202.78], [547437.34, 500208.01],
+    [548037.80, 500213.31], [548638.26, 500218.68], [549238.71, 500224.11], [549839.17, 500229.61],
+    [550439.62, 500235.18], [551040.08, 500240.81], [551640.53, 500246.51], [552240.98, 500252.28],
+    [552841.44, 500258.11], [553441.89, 500264.01], [554042.34, 500269.97], [554642.79, 500276.01],
+    [555243.24, 500282.11], [555843.69, 500288.27], [556444.13, 500294.50], [557044.58, 500300.80],
+    [557645.03, 500307.17], [558245.47, 500313.60], [558845.92, 500320.10], [559446.36, 500326.67],
+    [560046.81, 500333.30], [560647.25, 500340.00], [561247.69, 500346.77], [561848.13, 500353.60],
+    [562448.58, 500360.50], [563049.02, 500367.46], [563649.45, 500374.50], [564249.89, 500381.60],
+    [564850.33, 500388.76], [565450.77, 500395.99], [566051.20, 500403.29], [566651.64, 500410.66],
+    [567252.07, 500418.09], [567943.39, 444819.07], [567336.79, 444811.56], [566730.18, 444804.12],
+    [566123.57, 444796.74], [565516.96, 444789.43], [564910.35, 444782.19], [564303.74, 444775.02],
+    [563697.13, 444767.92], [563090.52, 444760.88], [562483.90, 444753.91], [561877.29, 444747.01],
+    [561270.68, 444740.17], [560664.06, 444733.40], [560057.45, 444726.70], [559450.83, 444720.07],
+    [558844.21, 444713.50], [558237.59, 444707.00], [557630.97, 444700.57], [557024.35, 444694.21],
+    [556417.73, 444687.91], [555811.11, 444681.68], [555204.49, 444675.52], [554597.87, 444669.43],
+    [553991.25, 444663.40], [553384.62, 444657.44], [552778.00, 444651.55], [552171.37, 444645.72],
+    [551564.75, 444639.96], [550958.12, 444634.27], [550351.49, 444628.65], [549744.86, 444623.09],
+    [549138.24, 444617.60], [548531.61, 444612.18], [547924.98, 444606.83], [547318.35, 444601.54],
+    [546711.72, 444596.32], [546105.09, 444591.17], [545498.45, 444586.09], [544891.82, 444581.07],
+    [544285.19, 444576.12], [543678.56, 444571.24], [543071.92, 444566.42], [542465.29, 444561.67],
+    [541858.65, 444556.99], [541252.02, 444552.38], [540645.38, 444547.83], [540038.74, 444543.36],
+    [539432.11, 444538.94], [538825.47, 444534.60], [538218.83, 444530.32], [537612.19, 444526.12],
+    [537005.55, 444521.97], [536398.92, 444517.90], [535792.28, 444513.89], [535185.64, 444509.95],
+    [534578.99, 444506.08], [533972.35, 444502.27], [533365.71, 444498.54], [532759.07, 444494.87],
+    [532152.43, 444491.26], [531545.78, 444487.73], [530939.14, 444484.26], [530332.50, 444480.86],
+    [529725.85, 444477.53], [529119.21, 444474.26], [528512.57, 444471.06], [527905.92, 444467.93],
+    [527299.27, 444464.86], [526692.63, 444461.87], [526085.98, 444458.94], [525479.34, 444456.08],
+    [524872.69, 444453.28], [524266.04, 444450.55], [523659.40, 444447.89], [523052.75, 444445.30],
+    [522446.10, 444442.77], [521839.45, 444440.32], [521232.80, 444437.93], [520626.16, 444435.60],
+    [520019.51, 444433.35], [519412.86, 444431.16], [518806.21, 444429.04], [518199.56, 444426.98],
+    [517592.91, 444425.00], [516986.26, 444423.08], [516379.61, 444421.22], [515772.96, 444419.44],
+    [515166.31, 444417.72], [514559.66, 444416.07], [513953.01, 444414.49], [513346.35, 444412.97],
+    [512739.70, 444411.53], [512133.05, 444410.15], [511526.40, 444408.83], [510919.75, 444407.59],
+    [510313.10, 444406.41], [509706.44, 444405.30], [509099.79, 444404.25], [508493.14, 444403.28],
+    [507886.49, 444402.37], [507279.83, 444401.53], [506673.18, 444400.75], [506066.53, 444400.04],
+    [505459.88, 444399.40], [504853.22, 444398.83], [504246.57, 444398.33], [503639.92, 444397.89],
+    [503033.27, 444397.52], [502426.61, 444397.22],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3BESIN.000 ; édition (§ 7.11.3).
+cellule = "BESIN"
+# Édition 1 du 15/11/2026, au monde depuis le 21/11/2026 ; édition 2 du 22/11/2026 : MNT au transformateur exact (tâche
+# monde_base_254_175, remède du raccord de 9/255/174) ; édition 3 du 22/11/2026 : la Vire et le canal de Carentan en eau
+# ([eau]). Date (EDTN, UADT et ISDT) : celle de l'édition.
+edition = 3
+date = 2026-11-22
+
+[apercus]
+# Vues de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base_bessin/cellule_u3_<vue>.png) : x_min,
+# y_min, x_max, y_max en mètres Lambert Manche ; la fenêtre entière est cellule_u3.png. Cadrages de [relecture].apercus,
+# rectangle des quatre coins convertis.
+baie_des_veys_grandcamp = [508220, 449963, 525696, 464474]
+saint_vaast_barfleur = [501682, 477759, 508924, 496671]
+port_en_bessin_arromanches = [537278, 452309, 556943, 458038]
+
+[relecture]
+# Tables lues par outils/monde_socle/base_terre.py et base_fonds.py (base_terre.relecture).
+# Agrandissements des aperçus terre/mer et MNT : [[ouest, sud, est, nord] en degrés WGS84, pas du graticule en minutes] ;
+# cadrages ESTIME, choisis sur la carte (tâche monde_base_bessin).
+apercus.baie_des_veys_grandcamp = [[-1.22, 49.30, -0.98, 49.43], 2]
+apercus.saint_vaast_barfleur = [[-1.31, 49.55, -1.21, 49.72], 2]
+apercus.port_en_bessin_arromanches = [[-0.82, 49.32, -0.55, 49.37], 2]
+# Points connus : [latitude, longitude, altitude NGF-IGN69 du pixel de 5 m du RGE ALTI qui les contient, lue dans la
+# dalle le 15/11/2026] ; positions OSM, choisies sur terrain plat (moins de 1,7 m d'écart dans 30 m autour, lu dans la
+# dalle) : node/1434181619 (Gatteville-Phare, dalle 390000_6960000), node/11359068080 (carrefour de la Pointe du Hoc,
+# 410000_6920000), node/10796680781 (batterie allemande de Longues-sur-Mer, 430000_6920000).
+points."Gatteville-Phare" = [49.68672, -1.28273, 13.96]
+points."carrefour de la Pointe du Hoc" = [49.38917, -0.99207, 34.24]
+points."batterie de Longues-sur-Mer" = [49.34378, -0.69324, 73.29]
+# Profils terre-mer : [[latitude, longitude] en mer, [latitude, longitude] à terre] ; tracés ESTIME, choisis sur la carte.
+profils."baie des Veys, du large aux marais de Carentan" = [[49.43, -1.12], [49.31, -1.12]]
+profils."falaise de la Pointe du Hoc" = [[49.415, -0.99], [49.385, -0.99]]
+profils."estran de Saint-Vaast, de Tatihou à la Hougue" = [[49.58, -1.22], [49.58, -1.285]]
+
+[eau]
+# Rivières à marée (§ 7.5.2 ; règle d'ETDEL du 20/11/2026, rivières comprises le 21/11/2026 ; tâche monde_base_254_175,
+# 22/11/2026) : surfaces d'eau OSM (natural=water, extrait du 02/11/2026), en eau là où elles sont plus larges que la
+# maille du niveau 11 et d'un seul tenant avec la mer (base_terre.rivieres_de). Mesuré le 22/11/2026 :
+#   way/227955023    : la Vire, de la pointe du Grouin (où le trait de côte OSM la ferme) à 49,293° N, 62,6 ha, largeur
+#                      moyenne 89 m (2 × aire / périmètre), gardée en entier ; c'est le chenal « between two dikes, 85m
+#                      wide » de la Pub 191 (§ 5.5) en aval du confluent de l'Aure ;
+#   way/219400262    : la Vire en amont, de 49,293 à 49,289° N (2,8 ha plus larges que 50 m sur 27,1) : écartée, ni carte
+#                      (hors des dalles du niveau 14) ni Litto3D (hors du levé), base_fonds s'arrête sur une rivière sans
+#                      aucune des deux ; décor de toute façon (vire) : à terre ;
+#   relation/2821099 : le canal de Carentan (la Douve et la Taute réunies), du bout du trait de côte OSM (49,333° N) au
+#                      port de Carentan, 18,1 ha gardés sur 30,9.
+# Restent à terre, plus étroites que 50 m : l'Aure jusqu'à Isigny (way/1161540819, 28 m en moyenne), la Douve
+# (relation/2888192, 38 m) et la Taute (relation/2809447, 31 m) en amont de Carentan, le canal des Espagnols
+# (relation/2429224, 37 m). Écartés : le port de plaisance de Carentan (way/176794059, bassin à flot derrière l'écluse) et
+# les bassins de Grandcamp, de Port-en-Bessin et de Saint-Vaast, des ports (§ 7.5.2, la base ignore les ports).
+# Fonds (base_fonds.fonds_rivieres ; recette du maître, § 7.4.2 et § 7.6.4, consigne d'ETDEL du 21/11/2026) : la carte
+# du SHOM ([eau.carte] ci-dessous) teinte la Vire et le canal de Carentan en bleu (0 à 5 m) entre leurs digues, sans
+# aucune sonde ; la carte ne disant que la tranche, la mesure y est ramenée (§ 7.4.2) : Litto3D du SHOM et de l'IGN
+# ([sources].litto3d, MNT de 5 m du levé lidar S201700400 de 2016-2018, blocs de la baie des Veys téléchargés le
+# 22/11/2026), moins le niveau moyen en IGN69 au point ; sans mesure, la médiane des mailles mesurées les plus proches de
+# la même rivière (base_fonds.SECTION, ESTIME).
+rivieres = ["way/227955023", "relation/2821099"]
+largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
+
+# Relevé de la carte des rivières (base_fonds.carte_tranches et fonds_carte) : carte marine raster du SHOM de la
+# collection d'ETDEL (MBTiles 05-Ouistreham-StVaast, « Updated on 2025-11-11 »), non ouverte, jamais diffusée (§ 7.4.2) ;
+# niveau 14, le plus fin qui porte ces rivières (aucune dalle des niveaux 15 à 17 sur la baie des Veys, relevé le
+# 22/11/2026). Aucune sonde dans les rivières. zh_carte : ZH du lieu par rapport au niveau moyen, −NM des RAM 2025 au
+# site le plus proche, « Grandcamp (Entrée chenal de Carentan) » (NM 4,40 m au-dessus du ZH).
+[eau.carte."way/227955023"]   # la Vire : bleue (0 à 5 m) entre les digues, du Grouin au confluent de l'Aure et au-delà
+mbtiles = "etdel/cartes_shom/05-Ouistreham-StVaast-SHOM.mbtiles"
+niveau = 14
+zh_carte = -4.40
+[eau.carte."relation/2821099"]   # le canal de Carentan : bleu (0 à 5 m), balisé, jusqu'au port
+mbtiles = "etdel/cartes_shom/05-Ouistreham-StVaast-SHOM.mbtiles"
+niveau = 14
+zh_carte = -4.40
+
+# Classement des cours d'eau (§ 7.5.2, règle des bassins d'un port ; méthode, forme des barrières et sources générales :
+# base.toml, [eau.classement] ; tâche monde_base_254_175, 22/11/2026) : simulé là où des navires de 50 m le naviguent en
+# commerce, jusqu'à un poste à quai de commerce accessible ; sinon décor, derrière une barrière invisible. Source : NGA,
+# Sailing Directions (Enroute) Pub 191, English Channel, 20e édition, 2022 (msi_nga_pub191 au registre), § 5.3 à 5.7 ;
+# pour Isigny, le site du port et le mémento 2023 de la DDTM du Calvados (consultés le 22/11/2026, [eau.classement.vire]).
+# barriere : [latitude, longitude] en degrés WGS84, de rive à rive, mesurée sur le maître et les surfaces gardées le
+# 22/11/2026. Grandcamp, Saint-Vaast et Barfleur sont dans cette fenêtre mais hors de la tuile 9/254/175 (au nord de
+# 49,3824° N, tuile 9/254/174) : classés ici, à reprendre avec leur tuile.
+[eau.classement.vire]   # la Vire, de la pointe du Grouin au confluent de l'Aure et au-delà : accès d'Isigny
+surfaces = ["way/227955023"]
+regime = "decor"
+# Classée simulée le 22/11/2026 sur la seule Pub 191 (§ 5.5 : « It is used by small coasters, fishing vessels, and
+# pleasure craft […] The inner part of this channel leads between two dikes and is 85m wide. The alongside berths dry
+# up to 3m. Vessels up to 55m in length and 12m beam can be accommodated with drafts up to 4.2m at springs ») ; revue
+# au raccord de la tuile (tâche monde_raccord_254_175, 22/11/2026) sur deux sources d'aujourd'hui, qui ne donnent aucun
+# poste de commerce : le site du port (portsducalvados.fr/ports/isigny-sur-mer, lu le 22/11/2026 : « 60 anneaux de
+# plaisance et 2 anneaux visiteurs », « 1 bassin et 1 bassin à l'échouage », « Autrefois […] port de pêche ») et le
+# mémento 2023 de la DDTM du Calvados (calvados.gouv.fr, « Les ports de commerce et les transports maritimes » : il ne
+# chiffre que Caen-Ouistreham ; appui seulement, ce n'est pas un inventaire). La Pub 191 dit un usage par de petits
+# caboteurs, le site du port, source nommée par la règle (§ 7.5.2), ne montre que plaisance et échouage : sur ce
+# désaccord, jugé décor, le site du port étant la source d'aujourd'hui (phrase de la Pub 191 déjà dans une copie de
+# 2012, sea-seek.com, vue en résumé de recherche). Barrière au contact de la surface et de la mer du trait de côte OSM,
+# à la pointe du Grouin, mesurée sur le maître et la surface gardée le 22/11/2026 (217 m).
+barriere = [[49.34497, -1.11804], [49.34516, -1.11506]]
+[eau.classement.aure]   # l'Aure, du confluent aux quais d'Isigny
+surfaces = []   # à terre dans la base (28 m de large, sous la maille du niveau 11) : attend le détail du port
+regime = "decor"
+# Les quais d'Isigny, sur l'Aure : plaisance et échouage (site du port, ci-dessus) ; derrière la barrière de la Vire.
+[eau.classement.canal_de_carentan]   # le canal de Carentan, avec la Douve et la Taute
+surfaces = ["relation/2821099"]
+regime = "decor"
+# « a small harbor with a wet basin […] used by fishing vessels and pleasure craft. Passe de Carentan, the entrance
+# channel, dries 3.2m […] The entrance lock is 30m long and 9m wide » (Pub 191, § 5.5) : aucun poste de commerce. La
+# Douve et la Taute en amont, plus étroites, restent à terre (décor le jour où elles sont en eau). Barrière au contact
+# de la surface et de la mer du trait de côte OSM (125 m).
+barriere = [[49.33419, -1.20496], [49.33311, -1.20455]]
+[eau.classement.port_en_bessin]   # avant-port de Port-en-Bessin (bassins à flot fermés, en terre dans le maître)
+surfaces = []   # l'avant-port est la mer du trait de côte OSM
+regime = "decor"
+# « a small harbor, is used by fishing vessels and pleasure craft […] Entry to the wet basins is provided by a passage,
+# 10.5m wide, with a gate » (Pub 191, § 5.7) : port de pêche, aucun poste de commerce. Barrière entre les musoirs des
+# jetées (104 m).
+barriere = [[49.35314, -0.75708], [49.35236, -0.75629]]
+[eau.classement.grandcamp]   # Grandcamp-Maisy (bassin à flot fermé, en terre dans le maître)
+surfaces = []
+regime = "decor"
+# « used by fishing vessels and yachts […] The wet basin is entered through a gated passage, 14.3m wide » (Pub 191,
+# § 5.5). Port fermé par le trait de côte OSM : pas de barrière aujourd'hui ; barrière future entre les jetées, vers
+# [49.389, -1.049] (surface OSM way/228075675).
+[eau.classement.saint_vaast]   # Saint-Vaast-la-Hougue (bassin à flot fermé, en terre dans le maître)
+surfaces = []
+regime = "decor"
+# « The harbor is used by fishing vessels and pleasure craft […] A gate, 16m wide, provides entry to the wet basin »
+# (Pub 191, § 5.3). Port fermé dans le maître : barrière future à l'entrée de l'avant-port, à tracer avec la tuile
+# 9/254/174.
+[eau.classement.barfleur]   # port de Barfleur (ouvert dans le maître)
+surfaces = []   # le port est la mer du trait de côte OSM
+regime = "decor"
+# « a small drying harbor […] used by fishing vessels, small coasters, and pleasure craft. The harbor […] can accommodate
+# small vessels with drafts up to 4m » ; quais qui assèchent de 2 à 4 m (Pub 191, § 5.3) : caboteurs cités sans
+# longueur, aucun navire de 50 m attesté ; décor par défaut, à revoir avec la tuile 9/254/174 si une source donne un
+# trafic de 50 m. Barrière entre les musoirs (95 m).
+barriere = [[49.67244, -1.25891], [49.67203, -1.25776]]
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont
+# (22/11/2026, remède du raccord de 9/255/174 : la couture XX3LBARF/XX3BESIN décalait les isobathes de 50 m de 14,7 m ;
+# MNT d'avant, au transformateur approché : ae04792a…c47ef, première production du 15/11/2026).
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_bessin/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
+# qui s'arrête s'il en diffère (transformateur exact, 22/11/2026 : 77f81e6f… ; rivières en eau, 22/11/2026).
+empreinte = "fdb60bace2f3d75429595cc63d850d87d2b54b0fae332f74a6287172d48f6a96"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extraits Geofabrik (basse Normandie), ODbL 1.0 : trait de côte (natural=coastline, § 7.4.1).
+osm = ["telechargements/osm_geofabrik/basse-normandie-261102.osm.pbf"]
+date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date des extraits (261102 dans leur nom)
+# Étape du MNT (outils/monde_socle/base_fonds.py) :
+# IGN, RGE ALTI rééchantillonné à 5 m par le WMS de la Géoplateforme, dalles de 10 km, Lambert-93, altitudes NGF-IGN69,
+# −99999 sans donnée, Licence Ouverte 2.0 : relief à terre. Dalles de la baie de Seine (téléchargées le 15/11/2026) et
+# de l'extension (ign_rge_alti_base, accord d'ETDEL du 15/11/2026).
+relief = ["telechargements/ign_rge_alti/baie_de_seine", "telechargements/ign_rge_alti/base"]
+# Coin Sud-Ouest (m Lambert-93) de chaque dalle de 10 km de la grille fixe (outils/monde_socle/telecharger.py, dalles)
+# qui touche la terre française de la fenêtre (tuiles de 1 km sans valeur du MNT de façade, méthode du rapport de
+# préparation), hors des 49 de ign_rge_alti/baie_de_seine : 23 dalles. Lu par outils/monde_socle/telecharger.py.
+relief_dalles = [
+    [380000, 6910000], [380000, 6920000], [380000, 6930000], [380000, 6940000], [380000, 6950000], [380000, 6960000],
+    [390000, 6910000], [390000, 6920000], [390000, 6930000], [390000, 6940000], [390000, 6950000], [390000, 6960000],
+    [400000, 6910000], [400000, 6920000], [400000, 6940000], [410000, 6910000], [410000, 6920000], [420000, 6910000],
+    [420000, 6920000], [430000, 6910000], [430000, 6920000], [440000, 6910000], [440000, 6920000],
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+# SHOM et IGN, Litto3D partie maritime Normandie et Hauts-de-France 2016-2018, blocs de la baie des Veys (MNT de 5 m,
+# Lambert-93, IGN69 ; Licence Ouverte 2.0), téléchargés le 22/11/2026 : fonds des rivières de [eau] (base_fonds.fonds_rivieres).
+litto3d = "telechargements/shom_litto3d_veys/extrait"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources], comme pour base_fecamp ; relevé le 21/11/2026, à
+# l'entrée de la fenêtre au monde (tâche monde_base_255_175) ; ni [niveaux], ni [habillage], ni [navigation].
+registre = [
+    "osm_geofabrik_basse_normandie",   # [sources].osm : trait de côte (SORIND « OSM … »)
+    "ign_rge_alti_baie_de_seine",      # [sources].relief : relief à terre du MNT de base (base_fonds.py)
+    "ign_rge_alti_base",               # [sources].relief : relief à terre du MNT de base, dalles de l'extension
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds en mer, rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "shom_ram",                        # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
+    "copernicus_maree",                # maree/PM95.f32 : PM du coefficient 95 du lieu, terre relevée et eau rabaissée à elle (base_fonds.py)
+    "shom_litto3d_veys",               # [sources].litto3d : fonds de la Vire et du canal de Carentan (base_fonds.py ; 22/11/2026)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées.
+autres = [
+    "SHOM, carte marine raster de la collection d'ETDEL (05-Ouistreham-StVaast, MBTiles du 11/11/2025), lue le 22/11/2026 : tranches de la Vire et du canal de Carentan ; non diffusée",
+]

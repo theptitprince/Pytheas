@@ -5,7 +5,9 @@
 # jusqu'à 150 m de la digue basse du Nord ; au Nord, le plan d'eau de marée (bassins Théophile Ducrocq, René Coty et du
 # Pacifique, jusqu'à la porte aval de l'écluse François Ier), la presqu'île de la CIM, le sas Quinette de Rochemont et
 # le bassin Bellot (décisions d'ETDEL du 13/11/2026), puis le bassin de l'Eure jusqu'au pont du bassin Vauban (décision
-# d'ETDEL du 14/11/2026). Les portiques seront du décor de l'étape 10, hors du maître
+# d'ETDEL du 14/11/2026), enfin, en décor, la chambre du sas de la Citadelle, les bassins de la Citadelle, de la Barre,
+# Vauban et Paul Vatine et le bassin fluvial (décision d'ETDEL du 18/11/2026). Les portiques seront du décor de l'étape
+# 10, hors du maître
 # (décision d'ETDEL du 13/11/2026). Tables des étapes 1 à 3 ; celles des étapes suivantes viendront avec elles.
 
 [zone]
@@ -39,10 +41,23 @@ y_max = 473000
 # plus près du bassin de la Citadelle (au sommet du pilote 605 160 / 471 600, hors de
 # tout patch, comme ses ouvrages), à 77 m de la forme de radoub n° 3, à 132 m du sas de la Citadelle.
 # Motif de chaque sommet : OSM (extrait du 02/11/2026), BD ORTHO, LiDAR HD (MNT à 1 m, cote au-dessus du niveau moyen).
-# Surface 2 588 ha : eau et estran 1 882 ha, terre 692 ha, digue 13 ha (trait de côte et plans d'eau OSM ; eau : celle
+# Bassins en décor entrés le 18/11/2026 (décision d'ETDEL, plan du 18/11/2026) : chambre du sas de la Citadelle (depuis sa
+# porte Ouest, limite commune avec le pilote), bassins de la Citadelle, de la Barre et Vauban et leurs passages, bassin
+# Paul Vatine et son pertuis, bassin fluvial (« Garage » du plan) ; plaisance comprise : la décision du 14/11/2026
+# (« plaisance exclue, Eure arrêtée au pont ») est levée pour ces bassins, navigables tant que la barrière invisible
+# n'existe pas. Un seul plan d'eau à flot avec l'Eure (surface de l'eau au LiDAR HD de +1,56 à +1,61 m NM). Bande de
+# terre derrière eux : 35 m au plus, jamais au-delà de la mi-distance d'une eau d'aucun maître (ESTIME, plan validé),
+# tracée au mètre puis simplifiée à 2,5 m, une langue de terre de moins de 30 m laissée à la base jointe au maître, comme
+# toute terre que les bandes et le contour d'avant enferment (un contour n'a qu'un anneau) : entre la Citadelle, la Barre
+# et l'Eure 6,1 ha (jusqu'à 84 m des bassins entrés), môle entre le bassin fluvial et Bellot 1,1 ha, entre la Barre et le
+# pilote 0,5 ha ; d'où 50,6 ha ajoutés au lieu des 42,4 ha du plan. Cote des sommets à terre : IGN LiDAR HD, MNT à 1 m,
+# ramené au NM. Classement (§ 7.5.2) : commerce, la darse, les bassins de
+# marée du Nord, Bellot et l'Eure ; décor, les bassins entrés le 18/11/2026.
+# Surface 2 638 ha : eau et estran 1 902 ha, terre 724 ha, digue 13 ha (trait de côte et plans d'eau OSM ; eau : celle
 # qui communique avec la mer, jusqu'à 1,5 km au-delà du contour). Aucune surface commune avec le patch le_havre ;
-# 2 951 m de limite commune (2 940 m avant le sommet 5 recalé, décision d'ETDEL du 14/11/2026) : y = 470 000 de x = 603 300
-# à 603 800, x = 603 800, puis les côtés du pilote de 603 800 / 470 400 à 605 160 / 471 600 (neuf sommets).
+# 3 262 m de limite commune (2 951 m avant les bassins en décor) : y = 470 000 de x = 603 300 à 603 800, x = 603 800, puis
+# les côtés du pilote de 603 800 / 470 400 à 605 160 / 471 600 (neuf sommets), puis de 605 160 / 471 600 à 604 925 /
+# 471 760 autour de la forme de radoub n° 3 et le long de la porte Ouest du sas de la Citadelle.
 # Fermetures du plan d'eau (OSM natural=water et waterway=dock à moins de 30 m des bassins, vues sur la BD ORTHO) :
 # - avant-port (au pilote) : côté du pilote 604 141,62 / 470 905,98 – 604 240,99 / 471 064,46, puis l'axe de l'éperon du
 #   terminal de croisière jusqu'à son pied (604 260,39 / 471 096,67 ; décision d'ETDEL du 14/11/2026) ;
@@ -50,17 +65,14 @@ y_max = 473000
 # - écluse François Ier : à sa porte aval (way/911351314) ;
 # - forme de radoub n° 7 (way/74175004, dock=drydock) : à sa porte, sommets OSM du bateau-porte ; la forme reste hors du
 #   patch, la limite à 25 à 35 m de ses bajoyers (comme le pilote à 26 m du bajoyer du sas Quinette) ;
-# - passage vers le bassin Vauban (way/48502080, sous le pont routier qui mène au port de plaisance) : de rive à rive au
-#   pied Sud du pont, 21 m (limite OSM commune, son bout Ouest pris 1,7 m plus au Nord, au nœud de l'angle du quai, pour
-#   que la limite ne coupe pas l'angle du quai : 17 m² du passage dans le patch) ; tablier à 15 m au Nord (BD ORTHO) ;
-# - bassin Paul Vatine (way/202292357) : limite OSM commune (47 m), à l'entrée Ouest du pertuis, 15 à 25 m avant le pont
-#   routier qui le franchit (BD ORTHO) ;
+# - sas de la Citadelle : sur sa porte Ouest (way/1300045595, ses trois nœuds), limite commune avec le pilote, qui garde
+#   la tête Ouest (décision d'ETDEL du 18/11/2026) ;
+# - forme de radoub n° 3 (way/74156769), hors des deux maîtres, porte fermée en tout temps : la limite suit le bord de la
+#   forme, bateau-porte compris, comme aux formes n° 4 à 6 ;
 # - formes de radoub n° 4 (way/74164187), n° 6 (way/74089824) et n° 5 (way/74081250), hors du patch, porte fermée en tout
 #   temps (décision d'ETDEL du 14/11/2026) : la limite suit le côté de chaque forme sur son bateau-porte (sommets OSM, côté
 #   forme : le bateau-porte, bande de 2,5 à 4 m entre la forme et le bassin de l'Eure, reste au patch) et passe d'une
 #   porte à l'autre en travers de la tête du môle qui les sépare, 9 à 19 m derrière sa face sur le bassin ;
-# - bassin fluvial (way/163067876), hors du patch par défaut : limite OSM commune (66 m), de rive à rive, en pleine eau,
-#   sans pont, porte ni pertuis (BD ORTHO à 20 cm : entrée de 62 m de quai à quai, un ponton amarré à 10 m en dedans) ;
 # - sas Vétillart : limite OSM commune (32 m), au pied Ouest du pont qui le franchit (BD ORTHO) ;
 # - ancien bassin aux Pétroles : limite OSM commune (83 m), sur la rangée de caissons ronds qui le ferme (BD ORTHO).
 # Aucun autre sas, pertuis ni canal ne touche le bassin Bellot ni le bassin de l'Eure (OSM : eaux et docks à moins de 60 m
@@ -87,22 +99,90 @@ contour = [
     [604781.00, 471360.00],   # sommet du pilote : terre-plein au Nord du sas, 4,7 m
     [605060.00, 471360.00],   # sommet du pilote : môle du sas, 26 m au Nord de son bajoyer, 5,7 m
     [605060.00, 471440.00],   # sommet du pilote : 27 m à l'Ouest du bassin Bellot, 5,9 m
-    [605160.00, 471600.00],   # sommet du pilote : stationnements du terminal transmanche, 4,55 m ; 29 m du bassin de la
-                              # Citadelle, plus près point de la limite neuve ; le côté suivant s'en écarte (29 à 111 m)
-    [605300.00, 471620.00],   # files d'embarquement du terminal transmanche, 65 m du bassin de l'Eure, 111 m du bassin de
-                              # la Citadelle, 4,6 m ; le côté suivant passe de 65 à 42 m derrière le quai Ouest de l'Eure
-                              # (72 m de l'angle Sud-Est de la Citadelle), en travers d'un bâtiment
-    [605440.00, 472000.00],   # chaussée au Nord du bâtiment de l'angle Nord-Ouest de l'Eure, 51 m du bassin, 44 m du
-                              # bassin Vauban, 5,1 m
-    [605497.70, 471996.50],   # nœud OSM de l'angle Nord-Ouest du bassin de l'Eure, au pied Sud-Ouest du pont qui mène au
-                              # port de plaisance (BD ORTHO) ; le côté suivant ferme le passage vers le bassin Vauban
-    [605517.50, 472003.50],   # nœud OSM commun au bassin de l'Eure et au passage (way/48502080), pied Sud-Est du pont
-    [605530.00, 472038.00],   # culée Est du pont, chaussée, 28 m de l'Eure, 24 m du bassin Vauban, 26 m du passage, 5,4 m
+    [605160.00, 471600.00],   # sommet du pilote : stationnements du terminal transmanche, 4,55 m ; le côté suivant, commun
+                              # avec le pilote, longe la forme de radoub n° 3 jusqu'à la porte Ouest du sas de la Citadelle
+    [605090.00, 471588.00],   # sommet de le_havre (11 m au Sud de la pointe du bassin de la Citadelle) ; sommet commun
+                              # avec le_havre
+    [605069.00, 471584.80],   # sur le côté d'avant 604 985 / 471 572 – 605 090 / 471 588 (exact au centimètre), au
+                              # droit de l'angle Sud-Est de la forme n° 3, 4,5 m NM ; sommet commun avec le_havre
+    [605072.35, 471607.42],   # à 0,05 m du nœud OSM 877199025 de la forme de radoub n° 3 (way/74156769) : écarte le
+                              # côté d'un centre de maille de 5 m (§ 7.6.3) ; sommet commun avec le_havre
+    [605072.72, 471608.97],   # nœud OSM 877198948 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605076.25, 471610.44],   # nœud OSM 877199121 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605074.52, 471611.83],   # à 0,21 m du nœud OSM 877198915 de la forme de radoub n° 3 (way/74156769) : écarte le
+                              # côté d'un centre de maille de 5 m (§ 7.6.3)
+    [605070.32, 471623.01],   # nœud OSM 877199080 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605070.56, 471625.86],   # nœud OSM 877199003 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605065.69, 471625.58],   # nœud OSM 877198928 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [604997.63, 471599.00],   # nœud OSM 877198947 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [604993.96, 471590.57],   # nœud OSM 877198957 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [604988.99, 471585.82],   # nœud OSM 877198824 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6 ;
+                              # sommet commun avec le_havre
+    [604976.83, 471585.82],   # sur le prolongement de la porte Ouest, au droit de l'angle Sud-Ouest de la forme n° 3,
+                              # 5,2 m NM ; sommet commun avec le_havre
+    [604959.05, 471641.91],   # nœud OSM 847879052 de la porte Ouest du sas de la Citadelle (way/1300045595) : la limite
+                              # commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec le_havre
+    [604952.51, 471649.16],   # nœud OSM 880924629 de la porte Ouest du sas de la Citadelle (way/1300045595) : la limite
+                              # commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec le_havre
+    [604953.61, 471659.07],   # nœud OSM 12041945768 de la porte Ouest du sas de la Citadelle (way/1300045595) : la
+                              # limite commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec
+                              # le_havre
+    [604952.71, 471662.57],   # sommet de plus, à 0,20 m du prolongement de la porte Ouest : écarte le côté d'un centre
+                              # de maille de 5 m (§ 7.6.3) ; sommet commun avec le_havre
+    [604925.00, 471749.32],   # croisement du côté x = 604 925 d'avant et du prolongement de la porte Ouest (droite de
+                              # ses nœuds extrêmes), 5,3 m NM ; sommet commun avec le_havre
+    [604925.00, 471760.00],   # sommet de le_havre (entre le port de pêche et le bassin de la Barre) ; sommet commun
+                              # avec le_havre
+    [604905.95, 471826.95],   # en terre : 36 m du bassin de la Barre, 101 m du bassin de la Manche, 4,0 m NM
+    [604893.00, 471847.00],   # en terre : 35 m du bassin de la Barre, 115 m du bassin de la Manche, 3,9 m NM
+    [604895.00, 471870.00],   # en terre : 36 m du bassin de la Barre, 122 m du passage Citadelle-Barre, 3,3 m NM
+    [604948.02, 471947.20],   # en terre : 35 m du bassin de la Barre, 128 m du bassin du Commerce, 3,7 m NM
+    [605011.00, 472041.00],   # en terre : 36 m du bassin de la Barre, 36 m du bassin du Commerce, 4,0 m NM
+    [605042.00, 472069.00],   # en terre : 34 m du bassin du Commerce, 35 m du bassin de la Barre, 4,4 m NM
+    [605078.00, 472063.00],   # en terre : 35 m du bassin de la Barre, 68 m du bassin du Commerce, 4,1 m NM
+    [605114.00, 472063.00],   # en terre : 35 m du bassin de la Barre, 102 m du bassin du Commerce, 5,1 m NM
+    [605214.00, 472102.95],   # en terre : 35 m du bassin de la Barre, 60 m du passage Barre-Vauban, 5,0 m NM
+    [605272.90, 472103.10],   # en terre : 35 m du bassin Vauban, 43 m du passage Barre-Vauban, 5,0 m NM
+    [605345.00, 472131.00],   # en terre : 34 m du bassin Vauban, 103 m du passage Barre-Vauban, 4,6 m NM
+    [605359.00, 472142.60],   # en terre : 37 m du bassin Vauban, 121 m du passage Barre-Vauban, 6,2 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [606048.00, 472418.20],   # en terre : 35 m du bassin Vauban, 336 m du bassin Paul Vatine, 4,2 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [606071.00, 472420.00],   # en terre : 35 m du bassin Vauban, 329 m du bassin Paul Vatine, 4,4 m NM
+    [606090.00, 472407.00],   # en terre : 36 m du bassin Vauban, 310 m du bassin Paul Vatine, 4,3 m NM
+    [606140.00, 472283.00],   # en terre : 35 m du bassin Vauban, 176 m du bassin Paul Vatine, 4,1 m NM
+    [606139.00, 472266.00],   # en terre : 36 m du bassin Vauban, 161 m du bassin Paul Vatine, 4,1 m NM
+    [606126.00, 472248.00],   # en terre : 36 m du bassin Vauban, 149 m du bassin Paul Vatine, 4,3 m NM
+    [606084.00, 472232.00],   # en terre : 36 m du bassin Vauban, 150 m du bassin Paul Vatine, 4,3 m NM
+    [606037.00, 472230.80],   # en terre : 36 m du bassin Vauban, 167 m du bassin Paul Vatine, 4,3 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [605597.00, 472054.80],   # en terre : 34 m du bassin Vauban, 39 m du bassin de l'Eure, 4,6 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
     [605595.00, 472050.00],   # chaussée entre l'Eure (34 m) et le bassin Vauban (37 m), 4,6 m
     [605670.00, 471960.00],   # esplanade entre l'Eure (59 m) et le bassin Paul Vatine (53 m), 4,4 m
-    [605635.40, 471888.60],   # nœud OSM commun au bassin de l'Eure et au bassin Paul Vatine (way/202292357), entrée du
-                              # pertuis ; le côté suivant le ferme (limite OSM commune, 47 m)
-    [605653.10, 471844.60],   # nœud OSM, autre bout de cette limite
+    [605676.67, 471952.15],   # en terre : 43 m du bassin Paul Vatine, 62 m du bassin de l'Eure, 4,3 m NM
+    [605703.00, 471954.20],   # en terre : 35 m du bassin Paul Vatine, 87 m du bassin de l'Eure, 4,4 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [606198.00, 472152.20],   # en terre : 34 m du bassin Paul Vatine, 155 m du bassin Vauban, 4,3 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [606219.00, 472152.00],   # en terre : 36 m du bassin Paul Vatine, 169 m du bassin Vauban, 4,4 m NM
+    [606234.80, 472139.00],   # en terre : 35 m du bassin Paul Vatine, 189 m du bassin Vauban, 4,3 m NM
+    [606271.00, 472048.00],   # en terre : 35 m du bassin Paul Vatine, 283 m du bassin Vauban, 4,2 m NM
+    [606267.00, 472028.00],   # en terre : 36 m du bassin Paul Vatine, 297 m du bassin Vauban, 4,3 m NM
+    [606249.00, 472010.60],   # en terre : 37 m du bassin Paul Vatine, 303 m du bassin Vauban, 4,4 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [605737.00, 471805.80],   # en terre : 35 m du bassin Paul Vatine, 92 m du bassin de l'Eure, 4,4 m NM ; côté sur une
+                              # droite de pente 2/5, à 0,46 m au moins de tout centre de maille de 5 m
+    [605676.72, 471802.00],   # sur le côté d'avant 605 653,10 / 471 844,60 – 605 700 / 471 760 : la bande neuve en
+                              # part, 4,7 m NM
     [605700.00, 471760.00],   # terre-plein derrière le quai Est de l'Eure, 71 m de l'eau, 80 m du bassin Paul Vatine, 4,9 m
     [605607.80, 471641.50],   # nœud OSM de la forme de radoub n° 4 (way/74164187), angle Nord de son bateau-porte, côté
                               # forme ; le côté suivant ferme la forme à sa porte
@@ -115,12 +195,23 @@ contour = [
     [605567.20, 471521.60],   # nœud OSM, angle Sud du bateau-porte de la forme n° 5
     [605558.00, 471492.00],   # terre-plein entre la forme n° 5 (29 m), le bassin fluvial (30 m) et l'Eure (22 m), 4,6 m ;
                               # le côté qui y mène descend perpendiculairement au bajoyer de la forme
-    [605531.20, 471479.20],   # nœud OSM commun au bassin de l'Eure et au bassin fluvial (way/163067876) ; le côté suivant
-                              # ferme l'entrée du bassin fluvial (limite OSM commune, 66 m)
-    [605510.40, 471416.60],   # nœud OSM, autre bout de cette limite
-    [605550.00, 471357.00],   # môle Nord du bassin Bellot, à mi-distance de ses quais et de ceux du bassin fluvial (54 et
-                              # 55 m), 4,9 m
-    [605950.00, 471297.00],   # môle, mi-distance (64 m de chaque bassin), 4,8 m
+    [605564.00, 471483.95],   # en terre : 30 m du bassin de l'Eure, 33 m du bassin fluvial, 4,8 m NM
+    [605599.00, 471480.90],   # en terre : 26 m de la forme de radoub n° 5, 27 m du bassin fluvial, 4,7 m NM
+    [605706.00, 471453.00],   # en terre : 17 m du bassin fluvial, 18 m de la forme de radoub n° 5, 4,5 m NM
+    [605759.00, 471453.00],   # en terre : 26 m du bassin fluvial, 27 m de la forme de radoub n° 5, 4,6 m NM
+    [605777.00, 471460.00],   # en terre : 36 m du bassin fluvial, 38 m de la forme de radoub n° 5, 4,5 m NM
+    [605825.00, 471453.00],   # en terre : 35 m du bassin fluvial, 85 m de la forme de radoub n° 5, 5,0 m NM
+    [605844.00, 471440.00],   # en terre : 34 m du bassin fluvial, 107 m de la forme de radoub n° 5, 4,8 m NM
+    [605885.00, 471440.00],   # en terre : 36 m du bassin fluvial, 147 m de la forme de radoub n° 5, 4,4 m NM
+    [605899.00, 471435.00],   # en terre : 34 m du bassin fluvial, 162 m de la forme de radoub n° 5, 4,4 m NM
+    [606058.00, 471409.95],   # en terre : 35 m du bassin fluvial, 196 m du bassin Bellot, 5,0 m NM
+    [606074.00, 471399.00],   # en terre : 34 m du bassin fluvial, 191 m du bassin Bellot, 5,1 m NM
+    [606078.00, 471389.00],   # en terre : 28 m du bassin fluvial, 184 m du bassin Bellot, 5,2 m NM
+    [606069.00, 471323.00],   # en terre : 28 m du bassin fluvial, 122 m du bassin Bellot, 5,4 m NM
+    [606064.00, 471315.00],   # en terre : 35 m du bassin fluvial, 113 m du bassin Bellot, 5,5 m NM
+    [606052.00, 471311.00],   # en terre : 36 m du bassin fluvial, 103 m du bassin Bellot, 5,1 m NM
+    [606039.72, 471281.00],   # sur le côté d'avant 605 950 / 471 297 – 606 550 / 471 190 : la bande neuve en part, 5,0
+                              # m NM
     [606550.00, 471190.00],   # môle, mi-distance (62 m de chaque bassin), 4,8 m
     [606620.00, 471160.00],   # terre-plein entre le bassin fluvial (79 m), le sas Vétillart (49 m) et le bassin Bellot
                               # (57 m), 4,9 m
@@ -180,8 +271,44 @@ u4 = 45000   # approche
 cellule = "P2000"
 cellule_u4 = "P2APP"   # XX4P2APP.000
 # Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
-edition = 1
-date = 2026-11-13
+# Édition 3 de Port 2000 (15/11/2026) : portée des feux, feux d'obstacle, tour radar, titres. Édition 4 : bassins en décor
+# entrés au contour (chambre du sas de la Citadelle, bassins de la Citadelle, de la Barre, Vauban, Paul Vatine, bassin
+# fluvial ; décision d'ETDEL du 18/11/2026).
+edition = 4
+date = 2026-11-18
+# Titre de chaque cellule (COMT du DSID, ASCII), suivi de l'échelle et de « NOT FOR NAVIGATION - simulation » ;
+# facultatif (le pilote n'en a pas : ses cellules portent la mention seule). Décision d'ETDEL du 15/11/2026.
+titre = "Port 2000"
+titre_u4 = "Port 2000, approche"
+
+[mentions]
+# Mentions de source du paquet de zone (outils/monde_s57/paquet.py ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) dont une donnée est entrée au maître, au MNT maître ou au monde 3D, ou
+# l'a contrôlée ; attribution et licence sont celles du registre. Relevé le 15/11/2026 sur [sources], [niveaux],
+# [habillage], [navigation], [terre] et les SORIND du maître (comme au pilote).
+registre = [
+    "osm_extrait_baie_de_seine",       # [sources].osm : trait de côte, plans d'eau, digues, ouvrages
+    "osm_geofabrik_haute_normandie",   # [habillage].osm : sol dessiné du monde 3D
+    "ign_lidar_hd_port_2000",          # [sources].relief : relief, cotes des quais, sommets des amers à 1 m
+    "ign_lidar_hd_amers",              # [sources].amers : sommet et sol des amers à 0,5 m
+    "ign_decor_baie_de_seine",         # [sources].ortho, .relief_large, .bati : BD ORTHO, RGE ALTI, BD TOPO (bâti)
+    "ign_bd_ortho_port_2000",          # [sources].ortho_20cm : relevés de la fiche (ducs-d'Albe, postes, portiques)
+    "shom_litto3d_nhdf",               # [sources].fonds : estran et petits fonds du MNT maître (fonds.py)
+    "shom_homonim_atlantique",         # [sources].large : fonds du large du MNT maître (fonds.py)
+    "shom_balisage",                   # SORIND « SHOM Balisage maritime » : balisage, feux, amers
+    "shom_epaves",                     # SORIND « SHOM Épaves et obstructions » : PDM-OBSTRN-0001, -0002
+    "shom_ram",                        # [niveaux] : rattachement des sources au niveau moyen
+    "copernicus_maree",                # [niveaux].zh, .pm95 : surfaces des scénarios de marée (comme au pilote)
+    "msi_nga_pub114",                  # [navigation], SORIND : contrôle des feux
+    "msi_nga_pub191",                  # [terre] : lectures des amers (§ 5.10 et 5.12)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : nommées ici, jamais diffusées.
+autres = [
+    "SHOM, plan du port du Havre à 1 m par pixel (service RasterMarine d'Esri France, niveau 10), vues des 13 et 14/11/2026 : fonds, étendues draguées, balisage et amers contrôlés ; non diffusé",
+    "ETDEL, bibliothèque 3D : modèles et positions de fiche des amers ; non diffusée",
+    "3D Warehouse, portique du Havre, déposé et adapté par ETDEL (licence générale 3D Warehouse, telle que la cite sa source) : portiques à conteneurs de l'habillage ; non diffusé",
+    "Ville du Havre (lehavre.fr, page du 03/11/2016), citée par Wikipédia, consulté le 12/11/2026 : hauteur de l'église Saint-Vincent-de-Paul",
+]
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6) : 1 400 × 1 400 mailles
@@ -288,6 +415,11 @@ bati = "telechargements/ign_decor_baie_de_seine"
 # [603900, 467800, 610000, 470850], bassin Nord [603880, 467790, 610100, 471700].
 boite = [603880, 467790, 610100, 472150]
 pas_m = 1.0
+# Extension au Nord (décision d'ETDEL du 18/11/2026 : bassins Vauban, de la Barre, de la Citadelle et Paul Vatine
+# entrés en décor) : terres ajoutées au contour, élargies de 100 m, de y = 472 100 à 472 530 ; téléchargée par
+# python -m outils.monde_s57.telecharger_lidar port_2000 nord (accord permanent d'ETDEL) dans le même dossier, ses
+# dalles en tête de source.toml : celles du 14/11/2026 l'emportent là où elles couvrent, rien n'y change.
+extensions.nord = [604790, 472100, 606400, 472530]
 
 [apercus]
 # Vues pour la relecture (build/apercus/port_2000/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas
@@ -317,13 +449,17 @@ fermetures = [[[604485.00, 469567.84], [604293.88, 469339.57]]]
 # outils/monde_s57/fonds.py les fonds dragués et le fond du MNT maître. `source` : plan du port au niveau 10 du service
 # RasterMarine d'Esri France, 1 m par pixel, 84 vues prises les 13 et 14/11/2026 (date de la dernière), assemblées par
 # outils/monde_s57/carte_shom.py (md5 6d82ce0bbf2e7614653379ba22e44418) ; il couvre toute l'eau et tout l'estran du
-# contour (1 880,7 ha, manque 0,000 m²) : `secours` est le même plan, sans carte de niveau 9. Ce que l'outil ne tire pas
-# seul de l'image est ici, lu sur des extraits de carte.tif à grille Lambert Manche. Profondeurs en mètres sous le ZH de
-# la carte ; sondes et mentions des bassins à flot (Bellot, Eure, chambre du sas) au même zéro, celui du port (décision
-# d'ETDEL du 14/11/2026). Jamais diffusé.
+# contour du 14/11/2026 (1 880,7 ha, manque 0,000 m²). Au Nord de y = 472 300 (bassin Vauban et ses terres, entrés en
+# décor le 18/11/2026), l'image est portée au `cadre` et le `secours` est le plan du pilote, le même plan au niveau 10
+# (vues du 11/11/2026, x ≤ 606 100), puis sa carte au niveau 9 (2,5 m, pour la pointe Nord-Est du bassin Vauban, de x =
+# 606 100 à 606 105) : ils ne servent que là où la source manque, hors de l'eau du contour d'avant. Ce que
+# l'outil ne tire pas seul de l'image est ici, lu sur des extraits de carte.tif à grille Lambert Manche. Profondeurs en
+# mètres sous le ZH de la carte ; sondes et mentions des bassins à flot (Bellot, Eure, chambre du sas) au même zéro,
+# celui du port (décision d'ETDEL du 14/11/2026). Jamais diffusé.
 [fonds.carte]
 source = "telechargements/shom_raster_marine_port_2000_1m"
-secours = "telechargements/shom_raster_marine_port_2000_1m"
+secours = ["telechargements/shom_raster_marine_le_havre_1m", "telechargements/shom_raster_marine_le_havre"]
+cadre = [603200, 466600, 610400, 472500]   # source (603 200 à 610 400, 466 600 à 472 300) portée à y = 472 500
 date = "20261114"
 # Un trait magenta (limite à barbules, étoile) ou vert (limite « MR », feu) qui croise une isobathe l'interrompt comme un
 # trait noir : sans cela les fonds de 0 à 2 m et de 2 à 5 m de l'estuaire se rejoignaient (mesuré le 14/11/2026).
@@ -445,10 +581,11 @@ s7_entree_nord = [[604141, 470906], [604241, 471064], [604261, 471097], [604781,
 
 # Bassins à flot (chambre du sas Quinette, bassins Bellot et de l'Eure) : teinte de 0 à 5 m sans isobathe 2 m ni sonde ;
 # mentions 4,8, 4,0, 3,0 et 2,0 m, toutes de la tranche de 2 à 5 m : tranche posée. Contour : celui du plan d'eau
-# PDM-PLANS-0001 de la fiche ([[plans_eau]]).
+# PDM-PLANS-0001 de la fiche ([[plans_eau]]), porté avec lui à y = 472 500 (bassins en décor du même plan d'eau, même
+# teinte, décision d'ETDEL du 18/11/2026).
 [[fonds.carte.retouches]]
 profondeur = 3.0
-contour = [[604788.80, 471298.30], [604801.00, 471313.30], [604788.60, 471328.10], [604788.60, 472200.00], [606800, 472200], [606800, 470790], [605100, 471080], [604788.80, 471260.00]]   # lu sur la carte : mentions du plan
+contour = [[604788.80, 471298.30], [604801.00, 471313.30], [604788.60, 471328.10], [604788.60, 472500.00], [606800, 472500], [606800, 470790], [605100, 471080], [604788.80, 471260.00]]   # lu sur la carte : mentions du plan
 
 # Isobathe 2 m de l'estuaire sous la rose des vents : coupée par ses graduations, le chiffre « 300 » et le texte vertical de la
 # déclinaison (605 600 et 606 340) ; trait mesuré par coupes tous les 40 m, bande de 6 m du côté de 0 à 2 m (au Sud).
@@ -915,6 +1052,56 @@ contour = [
     [605200, 470200],   # lu sur la carte
 ]
 
+# Bassins en décor entrés au contour (décision d'ETDEL du 18/11/2026 : fonds à plat à 2,0 m sous le ZH, ESTIME par analogie avec
+# la mention « 2,0m » du bassin Paul Vatine, sauf Paul Vatine : sa mention). Teinte de 0 à 5 m sans isobathe 2 m ni sonde,
+# comme l'Eure : tranche de 2 à 5 m (retouche des bassins à flot, portée à y = 472 500). Contours ESTIME : les bassins OSM
+# élargis de 12 m sur leurs terres (onglets), hors du bassin de l'Eure et à 8 m au moins des étendues PDM-DRGARE-0016 et
+# 0017, qu'ils ne touchent pas (leur contour lu, hors du patch d'avant, prend l'entrée du passage, du pertuis et du bassin
+# fluvial : l'étendue de 0017 ou de 0016 s'y prolonge, à sa cote) ; sommets à terre ou hors du patch, la terre ferme
+# l'étendue ; aucun tiret sur ces côtés.
+[[fonds.carte.chenaux]]
+nom = "Chambre du sas de la Citadelle, bassins de la Citadelle, de la Barre et Vauban"
+id_monde = "PDM-DRGARE-0024"
+profondeur = 2.0   # ESTIME (ci-dessus)
+mention = "ni tirets, ni sonde, ni mention dans ces bassins (teinte de 0 à 5 m) ; ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+estime = "ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+contour = [   # à terre ou hors du patch : la terre ferme l'étendue (contour ESTIME, ci-dessus)
+    [604941.9, 471662.0], [604935.9, 471690.8], [605024.0, 471723.0], [605010.2, 471758.2], [605023.4, 471763.2],
+    [605007.2, 471805.4], [604997.8, 471792.8], [604910.8, 471852.3], [605044.5, 472048.1], [605089.0, 472037.0],
+    [605109.9, 472037.1], [605232.1, 472084.9], [605240.2, 472061.7], [605254.3, 472067.3], [605254.6, 472073.7],
+    [605354.3, 472110.5], [605353.1, 472113.1], [606067.8, 472401.6], [606120.7, 472269.6], [606070.6, 472251.8],
+    [606063.8, 472267.1], [605521.2, 472047.4], [605498.3, 472074.4], [605474.7, 472027.3], [605469.7, 472025.3],
+    [605464.4, 472024.1], [605422.5, 472044.2], [605348.2, 472014.4], [605310.1, 472045.9], [605271.4, 472032.1],
+    [605269.4, 472034.8], [605252.4, 472028.1], [605262.4, 472001.7], [605107.2, 471940.3], [605028.0, 471833.4],
+    [605051.3, 471774.0], [605231.7, 471843.7], [605279.8, 471718.4], [605177.9, 471679.7], [605175.8, 471674.4],
+    [605186.9, 471647.1], [605176.8, 471625.8], [605078.4, 471582.7], [605072.8, 471597.1], [605066.4, 471595.2],
+    [605065.2, 471610.8], [605054.2, 471632.1], [605058.6, 471633.9], [605051.1, 471649.5], [604967.7, 471615.1],
+    [604954.9, 471625.8], [604940.0, 471645.1],
+]
+[[fonds.carte.chenaux]]
+nom = "Bassin Paul Vatine"
+id_monde = "PDM-DRGARE-0025"
+profondeur = 2.0   # lu sur la carte
+mention = "« 2,0m », dans le bassin"
+contour = [   # à terre ou hors du patch : la terre ferme l'étendue (contour ESTIME, ci-dessus)
+    [605655.5, 471898.8], [605675.5, 471895.3], [605682.9, 471898.8], [605675.5, 471917.7], [606203.6, 472131.5],
+    [606213.8, 472130.4], [606251.3, 472038.4], [605714.4, 471821.3], [605701.2, 471851.0], [605690.8, 471846.8],
+    [605649.1, 471896.2],
+]
+[[fonds.carte.chenaux]]
+nom = "Bassin fluvial"
+id_monde = "PDM-DRGARE-0026"
+profondeur = 2.0   # ESTIME (ci-dessus)
+mention = "ni tirets, ni sonde, ni mention dans le bassin (teinte de 0 à 5 m) ; ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+estime = "ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+contour = [   # à terre ou hors du patch : la terre ferme l'étendue (contour ESTIME, ci-dessus)
+    [605575.8, 471470.0], [605827.0, 471429.3], [605831.1, 471416.9], [605864.2, 471412.9], [605867.8, 471419.2],
+    [606057.6, 471387.1], [606061.0, 471378.0], [606074.7, 471375.7], [606068.3, 471336.4], [606054.1, 471338.5],
+    [606047.7, 471334.1], [606039.7, 471334.0], [605856.2, 471363.7], [605857.1, 471370.4], [605824.4, 471377.3],
+    [605822.6, 471366.5], [605815.4, 471353.1], [605544.8, 471400.6], [605548.6, 471441.4], [605521.0, 471447.0],
+    [605547.5, 471526.9], [605542.7, 471473.9], [605545.9, 471466.9], [605573.8, 471460.4],
+]
+
 [derives]
 # Aucune maille du MNT maître hors du patch ne compte dans les voisinages des dérivés (outils/monde_s57/derives.py) :
 # hors du patch il ne porte le fond d'aucune carte (radier des formes de radoub n° 4 à 6, barges du bassin fluvial, tête
@@ -953,6 +1140,108 @@ maquette_sommet_5_est = [604503.0, 470996.0, 25.0, 604241.0, 471064.5, 3.0]
 # Bassin Bellot : de son centre (PDM-DRGARE-0014) vers la tête Est du sas Quinette, puis vers le bassin de l'Eure.
 maquette_sas_quinette = [605548.0, 471179.0, 25.0, 604790.0, 471300.0, 3.0]
 maquette_eure = [605400.0, 471300.0, 25.0, 605547.0, 471865.0, 0.0]
+# Étape 8, amers et bâti vus de l'eau. ESTIME (cadrage) : œil au milieu d'un [profils] ou au centre d'un fond dragué du
+# maître ; cible au point d'un amer du maître, ou entre deux pour les tenir dans le champ (39,6° de large).
+# Centrale et ses deux cheminées (PDM-BUISGL-0001, PDM-LNDMRK-0001 et -0010), du milieu du profil « bassin René Coty » ;
+# cible relevée pour que les sommets des cheminées (245 m NM, à 950 m) restent dans l'image.
+production_centrale = [608200.0, 470150.0, 25.0, 607400.0, 470540.0, 115.0]
+# Silos (PDM-SILTNK-0001) et ville jusqu'à l'hôtel de ville (PDM-LNDMRK-0007), du centre de la zone d'évitage du bassin
+# Théophile Ducrocq (PDM-DRGARE-0018), visée au 357° grille, entre les deux.
+production_silos_ville = [605214.0, 470311.0, 25.0, 605109.0, 472308.0, 60.0]
+# Poste central de commande (PDM-LNDMRK-0009), du centre du bassin du Pacifique (PDM-DRGARE-0013).
+production_poste_central = [608862.0, 470152.0, 25.0, 609216.7, 470715.0, 15.0]
+# Quai du Havre, postes 4 à 6, des deux tiers du profil « darse, en travers au poste 4 » vers le poste 5 (PDM-BERTHS-0005).
+production_quai_du_havre = [606500.0, 468540.0, 25.0, 606954.0, 468950.0, 10.0]
+# Étape 10, habillage. ESTIME (cadrage). Portiques du quai du Havre (havre_12 à -18) depuis la darse, au Sud-Ouest.
+habillage_portiques = [607300.0, 468560.0, 25.0, 607850.0, 468760.0, 40.0]
+# Zone d'évitage : de son centre (aperçu « cercle ») vers les portiques havre_04 à -11 et le quai du Havre, au Nord-Est.
+habillage_evitage = [607700.0, 468320.0, 25.0, 608300.0, 468620.0, 30.0]
+# Quai de l'Atlantique et ses portiques, du bassin René Coty (milieu de son profil).
+habillage_atlantique = [608200.0, 470150.0, 25.0, 607700.0, 470250.0, 20.0]
+
+[habillage]
+# Habillage 3D (§ 7.8.1 étape 10 ; outils/monde_3d/sol.py, decor.py et generer.py), comme au pilote le_havre : couleurs
+# du sol et décor que la carte ne porte pas. Rien ici n'entre au maître ni ne déplace un objet cartographié.
+# Sol dessiné : chaussées, voies ferrées, parcs, pelouses, plages et bassins d'OpenStreetMap, extrait Geofabrik de la
+# Haute-Normandie, état du 02/11/2026 21:21 UTC, ODbL 1.0 (celui dont est tiré [sources].osm, qui ne les a pas gardés).
+osm = "telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf"
+# Niveau de l'eau sur la BD ORTHO ([sources].ortho) de Port 2000, en mètres au-dessus du niveau moyen. Lu le 15/11/2026
+# comme au pilote, à la marche de la couleur médiane du sol par tranche de 0,5 m du MNT maître, hors des terres du
+# maître, des plages et des plans d'eau d'OSM, sur le rectangle de la zone : (62, 87, 81) de −1,5 à −1 m, (68, 91, 85)
+# de −0,5 à 0 m, (72, 93, 87) de 0 à 0,5 m, (77, 97, 91) de 0,5 à 1 m, puis (90, 103, 97) de 1 à 1,5 m, (102, 110, 101)
+# de 1,5 à 2 m, (117, 121, 115) de 2 à 2,5 m, (134, 134, 127) de 2,5 à 3 m. Couleur d'eau jusqu'à 1 m : autre prise de
+# vue que celle du pilote (0,5 m).
+niveau_ortho = 1.0
+# Image du sol d'une tuile d'une seule classe (12 tuiles de mer sur 48 au premier tirage, 5,6 Mo de mémoire vidéo
+# chacune pour une couleur unie) : 4 pixels de côté, même couleur, rendu identique. ESTIME (petite image carrée, assez
+# pour ses niveaux de réduction ; non essayée à l'écran).
+unie_px = 4
+
+# Mobilier des quais (outils/monde_3d/decor.py) : bollards (espacement ESTIME de l'outil) et défenses le long des quais
+# d'accostage. Quai d'accostage : ligne SLCONS de CATSLC 6 du maître à 20 m au plus d'un de ses 56 postes (BERTHS), posés
+# à 19 m de l'arête dans l'eau à l'étape 6 ([[navigation.postes]]) ; mesuré le 15/11/2026 : toutes ces lignes sont à 13,1
+# à 19,0 m d'un poste, les autres à 70 m au moins (sas Quinette, quai de l'Asie, bassin de l'Eure, formes de radoub).
+accostage_m = 20.0
+# Défenses : une tous les 26,9 m, médiane des 18 intervalles entre les défenses rouges du quai de l'Atlantique (quartiles
+# 26,6 et 27,3 m), lues sur la BD ORTHO à 20 cm ([sources].ortho_20cm) le 15/11/2026 (quai Pierre Callet : 25,3 m) ;
+# ESTIME ailleurs (quai du Havre : défenses non vues, sombres ou cachées par les navires).
+defenses_m = 26.9
+
+# Portiques à conteneurs (décision d'ETDEL du 13/11/2026 : décor de l'étape 10, tirés de sa bibliothèque ; § 7.9.3, le
+# décor non cartographié se place librement ; rien au maître). Modèles génériques de la bibliothèque d'ETDEL
+# ([sources].bibliotheque), « portique du Havre » de 3D Warehouse adapté par ETDEL (licence générale 3D Warehouse),
+# remis à la charte par banque_remarquables.py : portique_conteneurs_a (flèche basse, au-dessus de l'eau) et
+# portique_conteneurs_b (flèche relevée), selon ce que montre la BD ORTHO pour chacun. Emprise des pieds 33,0 m le long
+# du quai sur 38,1 m en travers, la même pour les deux (banque_remarquables.py).
+# Relevé du 15/11/2026, ESTIME (méthode) : les 36 portiques comptés à l'étape 7 sur la BD ORTHO à 20 cm
+# ([sources].ortho_20cm), lus dans des bandes de l'image tirées le long de l'arête du maître (PDM-SLCONS-0082 puis -0081
+# depuis le bout Est du quai du Havre ; -0074 depuis le Nord ; -0075 depuis l'Est) : abscisse du milieu du bas des
+# jambes côté eau, à ± 2 m (la BD ORTHO couche vers le Nord ce qui est haut, pas le pied ; le LiDAR HD, d'une autre
+# date, montre les portiques ailleurs le long des rails). En travers : bas des jambes côté eau à 1,5 m de l'arête (lu de
+# même, à ± 1 m), origine au centre de l'emprise des pieds, 20,5 m en retrait de l'arête. `cap` : cap grille de la façade (côté
+# de l'eau), perpendiculaire à l'arête du maître. Hauteurs (aucune mise à l'échelle) : sommet du LiDAR HD à 1 m
+# ([sources].relief) 79,9 m NM pour les flèches basses (modèle : 83,9 à 84,7 m, pied au sol du monde de 4,5 à 5,3 m)
+# et 103,6 m NM pour les relevées (modèle : 106,2 à 107,0 m) ; écart de 3 à 6 %, sous le seuil de variante de
+# generer.ECART_ECHELLE.
+# En commentaire : abscisse le long de l'arête, flèche.
+portiques = [
+    { nom = "havre_01", modele = "portique_conteneurs_b", position = [609519.51, 468428.20], cap = 190.92 },   # 80 m, flèche relevée
+    { nom = "havre_02", modele = "portique_conteneurs_b", position = [609383.03, 468454.52], cap = 190.92 },   # 219 m, flèche relevée
+    { nom = "havre_03", modele = "portique_conteneurs_b", position = [609349.64, 468460.96], cap = 190.92 },   # 253 m, flèche relevée
+    { nom = "havre_04", modele = "portique_conteneurs_a", position = [609290.73, 468472.33], cap = 190.92 },   # 313 m, flèche basse
+    { nom = "havre_05", modele = "portique_conteneurs_a", position = [609193.52, 468491.07], cap = 190.92 },   # 412 m, flèche basse
+    { nom = "havre_06", modele = "portique_conteneurs_a", position = [609092.38, 468510.58], cap = 190.92 },   # 515 m, flèche basse
+    { nom = "havre_07", modele = "portique_conteneurs_a", position = [609023.65, 468523.83], cap = 190.92 },   # 585 m, flèche basse
+    { nom = "havre_08", modele = "portique_conteneurs_a", position = [608718.27, 468582.72], cap = 190.92 },   # 896 m, flèche basse
+    { nom = "havre_09", modele = "portique_conteneurs_b", position = [608517.96, 468621.35], cap = 190.92 },   # 1100 m, flèche relevée
+    { nom = "havre_10", modele = "portique_conteneurs_b", position = [608365.77, 468650.70], cap = 190.92 },   # 1255 m, flèche relevée
+    { nom = "havre_11", modele = "portique_conteneurs_b", position = [608173.32, 468687.82], cap = 190.92 },   # 1451 m, flèche relevée
+    { nom = "havre_12", modele = "portique_conteneurs_a", position = [607994.61, 468722.29], cap = 190.92 },   # 1633 m, flèche basse
+    { nom = "havre_13", modele = "portique_conteneurs_a", position = [607928.82, 468734.97], cap = 190.92 },   # 1700 m, flèche basse
+    { nom = "havre_14", modele = "portique_conteneurs_a", position = [607824.74, 468755.05], cap = 190.92 },   # 1806 m, flèche basse
+    { nom = "havre_15", modele = "portique_conteneurs_a", position = [607764.84, 468766.60], cap = 190.92 },   # 1867 m, flèche basse
+    { nom = "havre_16", modele = "portique_conteneurs_a", position = [607691.20, 468780.81], cap = 190.92 },   # 1942 m, flèche basse
+    { nom = "havre_17", modele = "portique_conteneurs_a", position = [607652.91, 468788.19], cap = 190.92 },   # 1981 m, flèche basse
+    { nom = "havre_18", modele = "portique_conteneurs_b", position = [607616.58, 468795.20], cap = 190.92 },   # 2018 m, flèche relevée
+    { nom = "havre_19", modele = "portique_conteneurs_b", position = [607383.86, 468840.08], cap = 190.92 },   # 2255 m, flèche relevée
+    { nom = "havre_20", modele = "portique_conteneurs_b", position = [607326.91, 468851.06], cap = 190.92 },   # 2313 m, flèche relevée
+    { nom = "havre_21", modele = "portique_conteneurs_a", position = [607049.03, 468904.65], cap = 190.92 },   # 2596 m, flèche basse
+    { nom = "havre_22", modele = "portique_conteneurs_b", position = [606789.81, 468954.64], cap = 190.92 },   # 2860 m, flèche relevée
+    { nom = "havre_23", modele = "portique_conteneurs_a", position = [606577.72, 468995.55], cap = 190.92 },   # 3076 m, flèche basse
+    { nom = "havre_24", modele = "portique_conteneurs_a", position = [606474.62, 469015.43], cap = 190.92 },   # 3181 m, flèche basse
+    { nom = "havre_25", modele = "portique_conteneurs_b", position = [606272.35, 469054.44], cap = 190.92 },   # 3387 m, flèche relevée
+    { nom = "havre_26", modele = "portique_conteneurs_b", position = [606156.48, 469076.78], cap = 190.92 },   # 3505 m, flèche relevée
+    { nom = "havre_27", modele = "portique_conteneurs_b", position = [606123.10, 469083.22], cap = 190.92 },   # 3539 m, flèche relevée
+    { nom = "atlantique_01", modele = "portique_conteneurs_a", position = [607830.85, 470372.53], cap = 143.33 },   # 241 m, flèche basse
+    { nom = "atlantique_02", modele = "portique_conteneurs_a", position = [607715.34, 470286.54], cap = 143.33 },   # 385 m, flèche basse
+    { nom = "atlantique_03", modele = "portique_conteneurs_b", position = [607462.67, 470098.43], cap = 143.33 },   # 700 m, flèche relevée
+    { nom = "atlantique_04", modele = "portique_conteneurs_b", position = [607434.60, 470077.53], cap = 143.33 },   # 735 m, flèche relevée
+    { nom = "ameriques_01", modele = "portique_conteneurs_b", position = [608807.90, 470643.18], cap = 172.86 },   # 19 m, flèche relevée
+    { nom = "ameriques_02", modele = "portique_conteneurs_a", position = [608637.23, 470621.79], cap = 172.86 },   # 191 m, flèche basse
+    { nom = "ameriques_03", modele = "portique_conteneurs_a", position = [608578.69, 470614.45], cap = 172.86 },   # 250 m, flèche basse
+    { nom = "ameriques_04", modele = "portique_conteneurs_a", position = [608534.04, 470608.86], cap = 172.86 },   # 295 m, flèche basse
+    { nom = "ameriques_05", modele = "portique_conteneurs_b", position = [608371.31, 470588.46], cap = 172.86 },   # 459 m, flèche relevée
+]
 
 # Étape 3, squelette terre/mer (outils/monde_s57/squelette.py ; § 7.6.3, § 7.8.1) : premier jet d'OSM (extrait du
 # 02/11/2026), corrigé par les tables qui suivent ; tout ce qui s'écarte d'OSM est marqué `ecart` au maître, avec son
@@ -1618,6 +1907,17 @@ classe = "SLCONS"
 catslc = 6
 source = "IGN BD ORTHO 20 cm et LiDAR HD (MNT à 1 m) : arête mesurée ; premier jet OSM"
 motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
+[[squelette.corrections]]
+quoi = "Bassin Paul Vatine, rive Sud du pertuis (décor, décision d'ETDEL du 18/11/2026) : cote donnée"
+# Premier jet OSM (way/202292357), de l'entrée du pertuis à l'angle Sud-Ouest du bassin, 56 et 32 m : la règle du quai
+# (MNT de 4 à 12 m en retrait) y lit l'eau, 1,6 m (LiDAR HD : la terre d'OSM, de y = 471 846 à 471 867, est de l'eau
+# du bassin à flot, sauf un ouvrage de 7 à 10 m au milieu ; rive vue à y = 471 840 environ). Cote ESTIME : terre-plein
+# au Sud de la rive, médiane du MNT LiDAR HD de y = 471 810 à 471 835 (4,3 à 4,8 m), soit 4,40 m.
+zone = [[605650, 471835], [605650, 471872], [605730, 471872], [605730, 471835]]
+classe = "SLCONS"
+cote = 4.40   # ESTIME : terre-plein voisin (LiDAR HD), la rive d'OSM étant dans l'eau
+source = "premier jet OSM way/202292357 ; cote ESTIME : terre-plein voisin, IGN LiDAR HD (MNT à 1 m)"
+motif = "rive d'OSM sur l'eau du LiDAR HD (pertuis Paul Vatine) : cote non mesurable, celle du terre-plein voisin (ESTIME)"
 
 # Plans d'eau à régime propre (§ 7.6.6 ; couche plans_eau du maître, gelée avec le squelette) : `nom`, `voie` (plan d'eau
 # OSM) ou `zone` (contour, m Lambert Manche) : le polygone est l'eau du squelette qui s'y trouve ; `regime` (« maree »,
@@ -1633,12 +1933,17 @@ motif = "quai droit : arête redressée sur la BD ORTHO à 20 cm et le LiDAR HD"
 # sommets à terre ou hors du patch (bande de terre entre le sas et le bassin Bellot au Nord, le bassin Théophile Ducrocq
 # au Sud : 77 m au moins de chaque rive), qui ne coupent aucune autre eau du patch. `niveau` laissé vide : pas de cote
 # fixe. La porte Est du sas (way/1341503806) est dans le plan d'eau : chambre et bassins au même niveau.
-nom = "Bassins Bellot et de l'Eure"
+# Décision d'ETDEL du 18/11/2026 : les bassins en décor entrés au contour sont du même plan d'eau (surface de l'eau au
+# LiDAR HD de +1,56 à +1,61 m NM dans l'Eure, Vauban, la Barre, la Citadelle, le bassin fluvial et Paul Vatine, le même
+# jour) : chambre du sas de la Citadelle (fermée sur sa porte Ouest, limite commune avec le_havre), bassins de la
+# Citadelle, de la Barre, Vauban, Paul Vatine et bassin fluvial. Zone portée au Nord de y = 472 200 à 472 500, sans
+# autre eau du patch.
+nom = "Bassins à flot : Bellot, Eure, Citadelle, Barre, Vauban, Paul Vatine et bassin fluvial"
 zone = [[604788.80, 471298.30], [604801.00, 471313.30], [604788.60, 471328.10],   # porte Ouest du sas, nœuds OSM
-        [604788.60, 472200.00], [606800.00, 472200.00], [606800.00, 470790.00], [605100.00, 471080.00],
+        [604788.60, 472500.00], [606800.00, 472500.00], [606800.00, 470790.00], [605100.00, 471080.00],
         [604788.80, 471260.00]]
 regime = "ecluse"
-source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte way/1341503805 ; régime : décisions d'ETDEL des 13 et 14/11/2026"
+source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte way/1341503805 ; bassins en décor : way/74543521, 48502079, 48501594, 48502077, 48500950, 48502078, 48502080, 202292357, 719028786, 163067876 ; régime : décisions d'ETDEL des 13, 14 et 18/11/2026"
 
 [terre_pleins]
 # Cote du dessus de chaque terre-plein (bande de quai) et de chaque digue, en mètres par rapport au niveau moyen ; clé :
@@ -1738,9 +2043,9 @@ source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte 
 "PDM-LNDARE-0093" = 4.40   # Bassin de l'Eure, quai de la Guinée
 "PDM-LNDARE-0094" = 4.35   # Bassin de l'Eure, quai du Cameroun
 "PDM-LNDARE-0095" = 3.95   # Bassin de l'Eure, quai Nord
-"PDM-LNDARE-0096" = 4.40   # Bassin de l'Eure, quai Nord
+"PDM-LNDARE-0096" = 4.45   # Bassin de l'Eure, quai Nord
 "PDM-LNDARE-0097" = 4.30   # Bassin de l'Eure, quai de Marseille
-"PDM-LNDARE-0098" = 4.35   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
+"PDM-LNDARE-0098" = 4.40   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
 "PDM-LNDARE-0099" = 4.55   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
 "PDM-LNDARE-0100" = 4.50   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
 "PDM-LNDARE-0101" = 4.35   # Bassin de l'Eure, têtes des môles des formes de radoub et môle au Nord du bassin fluvial : quai
@@ -1748,3 +2053,1631 @@ source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte 
 "PDM-LNDARE-0103" = 4.35   # Bassin de l'Eure, quai Est, partie Sud
 "PDM-LNDARE-0104" = 5.45   # Digue François le Chevalier
 "PDM-LNDARE-0105" = 6.05   # Digue Port 2000
+
+# Bassins en décor entrés au contour (décision d'ETDEL du 18/11/2026) : premier jet OSM, cotes de l'outil, bassin le
+# plus proche en commentaire. Changées par eux : 0096 (4,40 → 4,45) et 0098 (4,35 → 4,40), bandes recoupées au passage
+# Vauban-Eure et à l'entrée du bassin fluvial.
+"PDM-LNDARE-0107" = 4.30   # Bassin Vauban
+"PDM-LNDARE-0108" = 3.90   # Bassin Vauban
+"PDM-LNDARE-0109" = 4.40   # Bassin Vauban
+"PDM-LNDARE-0110" = 5.55   # Bassin de la Barre
+"PDM-LNDARE-0111" = 4.70   # Bassin de la Barre
+"PDM-LNDARE-0112" = 4.40   # Bassin de la Barre
+"PDM-LNDARE-0113" = 4.00   # Bassin de la Barre
+"PDM-LNDARE-0114" = 4.60   # passage Citadelle-Barre
+"PDM-LNDARE-0115" = 4.40   # Bassin de la Barre
+"PDM-LNDARE-0116" = 4.55   # passage Vauban-Eure
+"PDM-LNDARE-0117" = 4.35   # Bassin fluvial
+"PDM-LNDARE-0118" = 4.35   # Bassin Paul Vatine
+"PDM-LNDARE-0119" = 4.40   # Bassin Paul Vatine
+
+[navigation]
+# Étape 6 (§ 7.8.1) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources, sur le modèle du pilote
+# (config/zones/le_havre.toml). Positions du balisage : SHOM, Balisage maritime (§ 7.4.1) ; attributs comparés à
+# OpenSeaMap ; épaves et obstructions : SHOM (CC BY-SA 4.0, usage interne, attribution dans SORIND). Lectures du plan du
+# SHOM à 1 m ([fonds.carte].source, vues du 14/11/2026) : extraits à grille Lambert Manche de carte.tif, jamais diffusés.
+# PM de vives-eaux réelle, m au-dessus du niveau moyen : référence des hauteurs des sources ; même site des RAM que le
+# pilote (« un port, un zéro », décision d'ETDEL du 13/11/2026 ; RAM 2025, site « Le Havre » : PMVE 8,00 − NM 4,96).
+# Une hauteur du monde (au-dessus de la PM du coefficient 95) = hauteur source − 0,11.
+pm_carte = 3.04
+date_ortho = "20261114"   # BD ORTHO à 20 cm ([sources].ortho_20cm), date du dernier téléchargement
+
+# Alignements dont les deux feux sont dans le patch, établis sur le plan du SHOM à 1 m : chaque ligne y porte son
+# orientation (`orient`, lue sur la carte), contrôlée par l'outil sur le relèvement vrai mesuré d'un feu à l'autre
+# (grille + convergence, à 0,1° près). Feux : identifiants SHOM des supports (feu antérieur CATLIT 4,12, postérieur
+# 4,13). `debut` : bout du tracé du plan côté large, lu sur la carte (ESTIME à 3 m), ramené sur l'axe ; la route
+# recommandée va de là au bord de l'eau du maître, ou au feu antérieur quand il est en eau ; la ligne de navigation de
+# là au feu postérieur. Relèvements mesurés au premier jet : 153,08° (No1), 153,62° (No2), 168,83° (feux rouges),
+# 140,71° (No3), 157,19° et 335,87° (bassin René Coty). Les deux du bassin René Coty sont tracés en tirets longs, sans
+# trait plein : leur route recommandée (CATTRK 1) est un choix, à valider.
+# Non écrits (sources contradictoires ou feu hors du patch) : LH21 → feu directionnel (le SHOM les dit feux antérieur
+# et postérieur, OSM porte une route de 133° ; relevé mesuré 133,70°, hors du secteur blanc du feu, 132,5–133,3° ; le
+# plan ne trace que les limites de secteurs, sans ligne ni orientation) ; 106,8° (feu antérieur au pilote) ; 124,2°
+# du bassin du Pacifique, 101,7° du fond de la darse et 067,3° de l'écluse François Ier (feu postérieur, ou les deux,
+# hors du contour).
+[[navigation.alignement]]   # bassin aux pétroles No1, « 153,1° », 2F.G
+feu_avant = "FR000002647500001"
+feu_arriere = "FR000002647700001"
+orient = 153.1
+debut = [604652.0, 470645.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+[[navigation.alignement]]   # bassin aux pétroles No2, « 153,7° », 2F.G
+feu_avant = "FR000002648700001"
+feu_arriere = "FR000002648900001"
+orient = 153.7
+debut = [605008.0, 470444.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+[[navigation.alignement]]   # bassin aux pétroles No2, « 168,8° », 2F.R
+feu_avant = "FR000002649100001"
+feu_arriere = "FR000002649300001"
+orient = 168.8
+debut = [605256.0, 470347.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+[[navigation.alignement]]   # bassin aux pétroles No3, « 140,8° », 2F.G
+feu_avant = "FR000002650100001"
+feu_arriere = "FR000002650300001"
+orient = 140.8
+debut = [605401.0, 470212.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+[[navigation.alignement]]   # bassin René Coty, « 157,2° », F.G (départ sur la ligne de 067,3°)
+feu_avant = "FR000002575500001"
+feu_arriere = "FR000002575700001"
+orient = 157.2
+debut = [607900.0, 470172.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+[[navigation.alignement]]   # bassin René Coty, « 335,8° », F.R ; feu antérieur au bout d'un appontement absent du maître
+feu_avant = "FR000002576300001"
+feu_arriere = "FR000002576500001"
+orient = 335.8
+debut = [608190.0, 470242.0]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : orientation et début du tracé"
+date = "20261114"
+
+# Aides hors du contour du patch qui servent dans la zone, admises par ETDEL (liste au compte rendu de l'étape 6).
+# Cheminée Nord de la centrale (34 m hors du contour, dans le rectangle) et son feu d'obstacle : décision d'ETDEL du
+# 15/11/2026, gel 3 rouvert ([gels.admis]).
+[navigation.hors_patch]
+"FR000002576700001" = "amer visible de la zone, admis par ETDEL le 15/11/2026 : cheminée Nord de la centrale"
+"FR000010160100003" = "feu d'obstacle de la cheminée Nord (FR000002576700001), son esclave, admis par ETDEL le 15/11/2026"
+
+# Balises en eau sans support au maître, admises une à une (identifiant SHOM, motif) : vues sur le plan du SHOM à 1 m
+# et la BD ORTHO à 20 cm.
+[navigation.sans_support]
+"FR000014320700001" = "LH21, cardinale Nord sur pieu (BCNSHP 5) isolée dans l'eau, à 312 m de la digue : sa propre structure"
+"FR000002648500001" = "feu F.Vi sur tourelle (BCNSHP 3) isolée dans l'eau, bassin aux pétroles No2 : sa propre structure (BD ORTHO : tête ronde de 3 m ; OSM node/1748683323 la dit duc-d'Albe)"
+"FR000002576300001" = "feu antérieur F.R de l'alignement de 335,8° au bout d'un appontement étroit (35 m) du bassin René Coty, absent du maître (BD ORTHO et plan) : support à entrer avec les appontements, sur décision"
+
+# Sommet de l'amer porteur de feu, en m au-dessus du NM (règle du pilote, § 7.6.5) : pylône postérieur de l'alignement
+# d'entrée de 106,8°, entré aussi au pilote (LHV-LNDMRK-0002, même source, même mesure). Remesuré ici : plus haute maille
+# du MNS LiDAR HD à 0,5 m (fenêtre feu_arriere_munier), 82,84 m à moins de 2 m de la position du SHOM.
+[navigation.sommets."FR000002585800001"]
+cote = 82.84
+source = "IGN LiDAR HD (MNS) : sommet à 82,84 m au-dessus du NM"
+motif = "hauteur du SHOM (87 m) rapportée au zéro hydrographique et non à la pleine mer : remplacée par le sommet mesuré au MNS LiDAR HD (82,84 m NM)"
+# Cheminées de la centrale (décisions d'ETDEL du 15/11/2026, gel 3 rouvert). Nord : plus haute maille du MNS LiDAR HD à
+# 0,5 m (fenêtre cheminees_edf) à moins de 5 m du point du SHOM. Sud : le LiDAR HD ne la voit pas (29,9 m NM au plus à
+# 15 m), le MNS à 2 m la voit jusqu'à 118,43 m NM, la BD ORTHO à 20 cm la montre debout avec son ombre ; ESTIME : sol
+# mesuré (médiane du MNT LiDAR HD à 0,5 m de 3 à 12 m du point, 5,03 m NM) + structure du SHOM (VERLEN 240 m).
+[navigation.sommets."FR000002576700001"]
+cote = 246.00
+source = "IGN LiDAR HD (MNS) : sommet à 246,00 m au-dessus du NM"
+motif = "hauteur du SHOM (250 m) remplacée par le sommet mesuré au MNS LiDAR HD (246,00 m NM)"
+[navigation.sommets."FR000002577300001"]
+cote = 245.03
+source = "ESTIME : sol IGN LiDAR HD (MNT), 5,03 m NM, + structure de 240 m (VERLEN du SHOM)"
+motif = "confirmée debout par ETDEL le 15/11/2026 (BD ORTHO à 20 cm) ; le LiDAR HD ne la voit pas : hauteur du SHOM (250 m) remplacée par le sommet estimé, sol 5,03 m NM + structure de 240 m = 245,03 m NM"
+# Tour radar de Port 2000 (PDM-LNDMRK-0002), sans hauteur au SHOM, structure non vue au LiDAR HD : édition 3, décision
+# d'ETDEL du 15/11/2026, sommet un mètre au-dessus du foyer de ses cinq feux (HEIGHT 30,89 + PM95 = 34,04 m NM).
+[navigation.sommets."FR000014321700001"]
+cote = 35.0
+source = "ESTIME : analogie, décision d'ETDEL du 15/11/2026 : sommet à 35,0 m au-dessus du NM, un mètre au-dessus du foyer de ses feux (34,04 m NM)"
+motif = "décision d'ETDEL du 15/11/2026 : hauteur absente au SHOM, structure non vue au LiDAR HD ; sommet estimé à 35,0 m NM, un mètre au-dessus du foyer de ses feux"
+
+# Attributs obligatoires (App. B.1, § 3.5.2) que les sources ne donnent pas : propositions du 15/11/2026, à soumettre à
+# ETDEL. L'outil les écrit au maître et marque l'objet `ecart` avec ce motif (QGIS : filtre ecart = vrai). Clé : id_monde.
+[navigation.propositions."PDM-BCNSPP-0004"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (feu F.Vi d'appontement)"
+[navigation.propositions."PDM-BCNSPP-0007"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (support du feu « Dir Oc.WRG.4s »)"
+[navigation.propositions."PDM-BCNSPP-0008"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (feu F.Vi d'appontement)"
+[navigation.propositions."PDM-BCNSPP-0012"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (feu F.Vi d'appontement)"
+[navigation.propositions."PDM-BCNSPP-0016"]
+CATSPM = "52"
+COLOUR = "7"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu) et COLOUR 7 (gris), la source ne donne ni catégorie ni couleur (feu Fl.5s « par brume ») ; ESTIME : gris des autres supports de feu de quai du SHOM dans le port (605 354 / 469 213, 609 406 / 469 842)"
+[navigation.propositions."PDM-BCNSPP-0017"]
+CATSPM = "52"
+motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (support du feu Q.WRG du renflement)"
+[navigation.propositions."PDM-BCNSPP-0005"]
+BCNSHP = 1
+motif = "proposition du 15/11/2026, à valider par ETDEL : BCNSHP 1 (perche, poteau), la source ne donne pas la forme ; ESTIME : forme que le SHOM donne aux autres supports de feux d'alignement des bassins aux pétroles"
+[navigation.propositions."PDM-BCNSPP-0006"]
+BCNSHP = 1
+motif = "proposition du 15/11/2026, à valider par ETDEL : BCNSHP 1 (perche, poteau), la source ne donne pas la forme ; ESTIME : forme que le SHOM donne aux autres supports de feux d'alignement des bassins aux pétroles"
+[navigation.propositions."PDM-BCNSPP-0022"]
+BCNSHP = 1
+motif = "proposition du 15/11/2026, à valider par ETDEL : BCNSHP 1 (perche, poteau), la source ne donne pas la forme ; ESTIME : celle que le SHOM donne au feu antérieur du même alignement (PDM-BCNSPP-0009)"
+# Édition 3 (décision d'ETDEL du 15/11/2026, gel 3 rouvert) : portée des feux qui n'en ont pas au SHOM (sans elle, le
+# poste ne les montre pas de nuit) ; bouées de la série LH 3 M comme LH17 et LH18 du pilote, autres bouées et tout autre
+# feu 2 M comme LH13 à LH16 du pilote (maître de le_havre, VALNMR du SHOM).
+[navigation.propositions."PDM-LIGHTS-0001"]   # AW
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0002"]   # LH25
+VALNMR = 3.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 3 M, portée absente au SHOM ; ESTIME : analogie, portée de LH17 et LH18 du pilote (bouées de la même série)"
+[navigation.propositions."PDM-LIGHTS-0003"]   # bouée sans nom
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0004"]   # PA2
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0005"]   # LH23
+VALNMR = 3.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 3 M, portée absente au SHOM ; ESTIME : analogie, portée de LH17 et LH18 du pilote (bouées de la même série)"
+[navigation.propositions."PDM-LIGHTS-0006"]   # PA4
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0007"]   # LH19
+VALNMR = 3.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 3 M, portée absente au SHOM ; ESTIME : analogie, portée de LH17 et LH18 du pilote (bouées de la même série)"
+[navigation.propositions."PDM-LIGHTS-0008"]   # MCS
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0009"]   # LH20
+VALNMR = 3.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 3 M, portée absente au SHOM ; ESTIME : analogie, portée de LH17 et LH18 du pilote (bouées de la même série)"
+[navigation.propositions."PDM-LIGHTS-0010"]   # MCO
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0011"]   # MCN
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote (bouées lumineuses)"
+[navigation.propositions."PDM-LIGHTS-0015"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0017"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0020"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0022"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0025"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0026"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0028"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0029"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0034"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0035"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0036"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0038"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0039"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+[navigation.propositions."PDM-LIGHTS-0051"]
+VALNMR = 2.0
+motif = "décision d'ETDEL du 15/11/2026 : VALNMR 2 M, portée absente au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, donnée à tout feu sans portée"
+# Édition 3 : portée et cote du foyer des deux feux d'obstacle (décision d'ETDEL du 15/11/2026) ; HEIGHT au-dessus de la
+# PM du coefficient 95, un mètre sous le sommet de la cheminée au maître (HEIGHT 241,88 au Sud, 242,85 au Nord).
+[navigation.propositions."PDM-LIGHTS-0052"]
+LITCHR = 1
+VALNMR = 2.0
+HEIGHT = 240.88
+motif = "proposition du 15/11/2026, à valider par ETDEL : LITCHR 1 (fixe) ; SHOM : feu d'obstacle aérien rouge de faible intensité (CATLIT 6, LITVIS 2) sans rythme, plan « (R Lts) » ; ESTIME : OACI, Annexe 14, feux de faible intensité de types A et B fixes rouges (le type E, rouge à éclats, existe aussi). Décision d'ETDEL du 15/11/2026 : VALNMR 2 M et HEIGHT 240,88 m, portée et hauteur absentes au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, foyer un mètre sous le sommet de la cheminée (241,88 m)"
+[navigation.propositions."PDM-LIGHTS-0062"]   # feu d'obstacle de la cheminée Nord, admise le 15/11/2026
+LITCHR = 1
+VALNMR = 2.0
+HEIGHT = 241.85
+motif = "proposition du 15/11/2026, à valider par ETDEL : LITCHR 1 (fixe) ; SHOM : feu d'obstacle aérien rouge sans rythme, plan « (R Lts) » ; ESTIME : comme PDM-LIGHTS-0052, OACI, Annexe 14, feux de faible intensité de types A et B fixes rouges. Décision d'ETDEL du 15/11/2026 : VALNMR 2 M et HEIGHT 241,85 m, portée et hauteur absentes au SHOM ; ESTIME : analogie, portée de LH13 à LH16 du pilote, foyer un mètre sous le sommet de la cheminée (242,85 m)"
+[navigation.propositions."PDM-LIGHTS-0056"]
+SIGPER = 4.0
+motif = "proposition du 15/11/2026, à valider par ETDEL : SIGPER 4 s, aucune source (SHOM sans période, plan « Dir WRG », Pub 114 muette) ; ESTIME : période des deux autres feux directionnels du port au SHOM (Dir Oc.WRG.4s) ; valeur à prendre au Livre des feux du SHOM"
+[navigation.propositions."PDM-LIGHTS-0057"]
+SIGPER = 4.0
+motif = "proposition du 15/11/2026, à valider par ETDEL : SIGPER 4 s, aucune source (SHOM sans période, plan « Dir WRG », Pub 114 muette) ; ESTIME : période des deux autres feux directionnels du port au SHOM (Dir Oc.WRG.4s) ; valeur à prendre au Livre des feux du SHOM"
+# Rangée de pieux de 61 m au 100° (SHOM : « brassiage inconnu ») sur l'estran du plan, mention « Pieux » : UOC 4.4.0,
+# § 6.2.2, tableau 6.3, WATLEV 3 ou 4, QUASOU 2, VALSOU vide ; l'export exigeant une valeur, VALSOU = cote de l'estran du
+# relevé de la carte à son point (fonds.py : −0,01 et −2,47 m), arrondie au décimètre vers le haut (les pieux ne sont
+# pas plus bas que l'estran, et le MNT maître ne change pas), EXPSOU 1 (dans la tranche qui l'entoure), WATLEV 4.
+[navigation.propositions."PDM-OBSTRN-0001"]
+VALSOU = -0.1
+WATLEV = 4
+EXPSOU = 1
+motif = "proposition du 15/11/2026, à valider par ETDEL : brassiage inconnu à la source ; WATLEV 4 (sur l'estran du plan), VALSOU −0,1 (cote de l'estran de la carte, −0,01 m, arrondie vers le haut) et EXPSOU 1, l'UOC voulant VALSOU vide, que l'export refuse"
+[navigation.propositions."PDM-OBSTRN-0002"]
+VALSOU = -2.5
+WATLEV = 4
+EXPSOU = 1
+motif = "proposition du 15/11/2026, à valider par ETDEL : brassiage inconnu à la source ; WATLEV 4 (sur l'estran du plan), VALSOU −2,5 (cote de l'estran de la carte, −2,47 m, arrondie vers le haut) et EXPSOU 1, l'UOC voulant VALSOU vide, que l'export refuse"
+[navigation.propositions."PDM-RECTRC-0001"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+[navigation.propositions."PDM-RECTRC-0002"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+[navigation.propositions."PDM-RECTRC-0003"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+[navigation.propositions."PDM-RECTRC-0004"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+[navigation.propositions."PDM-RECTRC-0005"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+[navigation.propositions."PDM-RECTRC-0006"]
+TRAFIC = 4
+motif = "proposition du 15/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+
+[navigation.vues]
+# Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/port_2000/navigation_<nom>.png) : x_min, y_min, x_max, y_max
+# en mètres Lambert Manche, puis le pas de l'image en mètres. ESTIME (cadrage). La BD ORTHO ne couvre que les terres et
+# 100 m autour : le reste est noir.
+entree = [604000, 469100, 604800, 469800, 0.5]
+quai_ouest = [605250, 469100, 605700, 469300, 0.25]   # ducs-d'Albe de la face Ouest du quai du Havre
+petroles = [604550, 469800, 605900, 470700, 0.5]       # bassins aux pétroles No1 à No3
+ducrocq_nord = [605500, 469800, 607100, 470600, 0.5]   # quai Mazeline, terminaux pétrolier et minéralier, CIM 8
+rene_coty = [607200, 469650, 608400, 470650, 0.5]      # poste 10 de la CIM, quai de l'Atlantique, alignements
+ecluse = [608400, 469650, 609500, 470700, 0.5]         # écluse François Ier, bassin du Pacifique
+bellot = [604750, 470850, 606700, 471450, 0.5]         # sas Quinette de Rochemont, bassin Bellot
+fond_darse = [608900, 467900, 609700, 468550, 0.5]     # Boluda, alignement du fond de la darse
+
+# Ducs-d'Albe absents du SHOM, lus au centre de leur symbole sur le plan du SHOM à 1 m (extraits à 10 pixels par
+# mètre), contrôlés sur la BD ORTHO à 20 cm, sur OSM et sur le MNS LiDAR HD à 1 m ; CATMOR 1 (« Dn » du plan). Le plan
+# donne aussi leur nombre. La BD ORTHO met leur tête de 3 à 4 m à l'Est (et 8 à 11 m au Nord à CIM 8) du symbole.
+# `cote` : MNS LiDAR HD quand il les voit (outil), sinon aucune (liste « sans cote »).
+[[navigation.ducs]]   # face Ouest du quai du Havre, duc extérieur, sous le feu Fl.R.4s ; BD ORTHO 605 352 / 469 217 (passerelle) ; LiDAR HD : rien (plus ancien)
+point = [605355.0, 469218.0]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # face Ouest du quai du Havre, duc intérieur ; BD ORTHO 605 376 / 469 212 ; LiDAR HD : rien
+point = [605378.0, 469215.0]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # bassin Théophile Ducrocq, au Nord du quai Mazeline ; BD ORTHO 605 746 / 470 500 ; OSM node/1393830072 ; LiDAR 4,72 m
+point = [605742.0, 470499.5]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # bout Ouest du ponton du môle central ; BD ORTHO 606 163 / 470 522 ; LiDAR 4,40 m
+point = [606159.5, 470522.5]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # terminal minéralier, Ouest du poste 4 ; BD ORTHO 606 279 / 470 132 ; OSM node/1393880696 ; LiDAR 4,36 m
+point = [606275.0, 470130.5]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # CIM 8, « Dns », Ouest ; absent de la BD ORTHO et du LiDAR HD
+point = [605980.5, 469881.0]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # CIM 8, « Dns », milieu ; BD ORTHO 605 997 / 469 886
+point = [606002.5, 469876.0]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+[[navigation.ducs]]   # CIM 8, « Dns », Est ; BD ORTHO 606 022 / 469 881
+point = [606023.0, 469873.0]
+catmor = 1
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : centre du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+
+# Ponton flottant absent des pontons flottants d'OSM : base des remorqueurs du fond de la darse (OSM way/690916254,
+# man_made=pier, name=Boluda, sans floating). Flottant : le MNS LiDAR HD le voit de −2,2 à −1,2 m NM, 1,5 à 2,5 m
+# au-dessus de l'eau du jour du levé (−3,7 m NM), quand un ouvrage fixe serait au niveau des terre-pleins ; une longue
+# passerelle le relie à la rive. Axe lu au milieu du rectangle du plan du SHOM à 1 m (38 m) ; BD ORTHO à 3 m près.
+[[navigation.pontons]]
+lieu = "Boluda, fond Est de la darse (OSM way/690916254, man_made=pier)"
+ligne = [[609114.5, 468204.0], [609120.5, 468241.5]]
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : axe du symbole, relevé de la fiche (ESTIME)"
+date = "20261114"
+
+# Postes : numéro et quai lus sur le plan du SHOM à 1 m (cercle magenta ; AME1 et AME2 : texte), centre du symbole lu
+# sur un extrait ou détecté ; un symbole à terre (le plan les met derrière le trait de quai) est ramené au droit de
+# lui-même, à 19 m du bord de l'eau du maître dans l'eau (règle du pilote, Terminal d'Irlande). Point ESTIME (3 à 5 m).
+[[navigation.postes]]   # symbole 605588 / 469189 ; symbole à terre à 23.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605580.0, 469147.7]
+[[navigation.postes]]   # symbole 605928 / 469122 ; symbole à terre à 21.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605920.3, 469082.1]
+[[navigation.postes]]   # symbole 606262 / 469058 ; symbole à terre à 22.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606254.2, 469017.7]
+[[navigation.postes]]   # symbole 606610 / 468994 ; symbole à terre à 25.1 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 4"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606601.6, 468950.7]
+[[navigation.postes]]   # symbole 606962 / 468925 ; symbole à terre à 24.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 5"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606953.9, 468882.8]
+[[navigation.postes]]   # symbole 607300 / 468860 ; symbole à terre à 24.2 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 6"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607291.8, 468817.6]
+[[navigation.postes]]   # symbole 607642 / 468798 ; symbole à terre à 28.1 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 7"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607633.1, 468751.8]
+[[navigation.postes]]   # symbole 607970 / 468732 ; symbole à terre à 25.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 8"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607961.6, 468688.4]
+[[navigation.postes]]   # symbole 608298 / 468670 ; symbole à terre à 26.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 9"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [608289.4, 468625.2]
+[[navigation.postes]]   # symbole 608653 / 468607 ; symbole à terre à 32.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 10"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [608643.3, 468556.9]
+[[navigation.postes]]   # symbole 608973 / 468550 ; symbole à terre à 36.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 11"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [608962.5, 468495.4]
+[[navigation.postes]]   # symbole 609374 / 468475.5 ; symbole à terre à 39.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Havre, poste 12"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [609362.9, 468418.2]
+[[navigation.postes]]   # symbole 604805 / 470306 ; symbole en eau, à 54.7 m du bord
+nom = "Bassin aux pétroles No1, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604805.0, 470306.0]
+[[navigation.postes]]   # symbole 604833.5 / 470342 ; symbole en eau, à 61.2 m du bord
+nom = "Bassin aux pétroles No1, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604833.5, 470342.0]
+[[navigation.postes]]   # symbole 605125 / 470178.5 ; symbole en eau, à 65.1 m du bord
+nom = "Bassin aux pétroles No2, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605125.0, 470178.5]
+[[navigation.postes]]   # symbole 605212 / 470094 ; symbole en eau, à 78.3 m du bord
+nom = "Bassin aux pétroles No2, poste 4"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605212.0, 470094.0]
+[[navigation.postes]]   # symbole 605278.5 / 470105.5 ; symbole en eau, à 112.6 m du bord
+nom = "Bassin aux pétroles No2, poste 5"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605278.5, 470105.5]
+[[navigation.postes]]   # symbole 605435 / 469971.5 ; symbole à terre à 27.3 m du bord ; point à 19 m dans l'eau
+nom = "Bassin aux pétroles No3, poste 6"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605471.0, 470000.6]
+[[navigation.postes]]   # symbole 605649.5 / 469976.5 ; symbole en eau, à 112.5 m du bord
+nom = "Bassin aux pétroles No3, poste 7"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605649.5, 469976.5]
+[[navigation.postes]]   # symbole 606127.5 / 469880.5 ; symbole en eau, à 72.8 m du bord
+nom = "CIM, poste 8"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606127.5, 469880.5]
+[[navigation.postes]]   # symbole 607712.5 / 469772 ; symbole en eau, à 116.0 m du bord
+nom = "CIM, poste 10"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607712.5, 469772.0]
+[[navigation.postes]]   # symbole 605843 / 470502.5 ; symbole en eau, à 91.5 m du bord
+nom = "Quai Mazeline, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605843.0, 470502.5]
+[[navigation.postes]]   # symbole 605997.5 / 470461.5 ; symbole en eau, à 79.0 m du bord
+nom = "Quai Mazeline, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605997.5, 470461.5]
+[[navigation.postes]]   # symbole 606017.5 / 470182.5 ; symbole en eau, à 75.4 m du bord
+nom = "Terminal pétrolier, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606017.5, 470182.5]
+[[navigation.postes]]   # symbole 606370.5 / 470085 ; symbole en eau, à 107.3 m du bord
+nom = "Terminal minéralier, poste 4"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606370.5, 470085.0]
+[[navigation.postes]]   # symbole 606299 / 470237 ; symbole à terre à 28.4 m du bord ; point à 19 m dans l'eau
+nom = "Terminal minéralier, poste 5"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606290.0, 470190.5]
+[[navigation.postes]]   # symbole 606937 / 470024 ; symbole en eau, à 79.9 m du bord
+nom = "Terminal minéralier, poste 6"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606937.0, 470024.0]
+[[navigation.postes]]   # symbole 604345 / 471095 ; symbole à terre à 23.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Pierre Callet, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604332.4, 471054.2]
+[[navigation.postes]]   # symbole 604577 / 471020 ; symbole à terre à 20.3 m du bord ; point à 19 m dans l'eau
+nom = "Quai Pierre Callet, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604565.4, 470982.5]
+[[navigation.postes]]   # symbole 604760 / 470962 ; symbole à terre à 18.7 m du bord ; point à 19 m dans l'eau
+nom = "Quai Pierre Callet, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604748.9, 470925.9]
+[[navigation.postes]]   # symbole 604917 / 470927 ; symbole à terre à 21.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [604910.2, 470887.0]
+[[navigation.postes]]   # symbole 605088 / 470900 ; symbole à terre à 23.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605080.9, 470858.0]
+[[navigation.postes]]   # symbole 605267 / 470870 ; symbole à terre à 24.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605259.8, 470827.6]
+[[navigation.postes]]   # symbole 605448.5 / 470836 ; symbole à terre à 26.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 4"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605440.8, 470791.1]
+[[navigation.postes]]   # symbole 605659 / 470798.5 ; symbole à terre à 25.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 5"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605651.5, 470754.8]
+[[navigation.postes]]   # symbole 605953 / 470750 ; symbole à terre à 20.7 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 6"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605946.4, 470710.9]
+[[navigation.postes]]   # symbole 606208.5 / 470705.5 ; symbole à terre à 19.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Joannes Couvert, poste 7"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606202.0, 470667.5]
+[[navigation.postes]]   # symbole 607468 / 470108 ; symbole à terre à 25.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai de l'Atlantique, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607494.3, 470072.7]
+[[navigation.postes]]   # symbole 607687 / 470268 ; symbole à terre à 22.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai de l'Atlantique, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607711.8, 470234.7]
+[[navigation.postes]]   # symbole 607930 / 470450 ; symbole à terre à 23.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai de l'Atlantique, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [607955.3, 470416.0]
+[[navigation.postes]]   # symbole 608460 / 470600 ; symbole à terre à 20.9 m du bord ; point à 19 m dans l'eau
+nom = "Quai des Amériques, poste AME1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [608465.0, 470560.4]
+[[navigation.postes]]   # symbole 608740 / 470635 ; symbole à terre à 20.8 m du bord ; point à 19 m dans l'eau
+nom = "Quai des Amériques, poste AME2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [608745.0, 470595.5]
+[[navigation.postes]]   # symbole 605545 / 471327.5 ; symbole à terre à 25.5 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Brésil, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605537.5, 471283.6]
+[[navigation.postes]]   # symbole 605737.5 / 471290 ; symbole à terre à 20.8 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Brésil, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605730.8, 471250.8]
+[[navigation.postes]]   # symbole 605890 / 471262.5 ; symbole à terre à 19.3 m du bord ; point à 19 m dans l'eau
+nom = "Quai du Brésil, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605883.6, 471224.8]
+[[navigation.postes]]   # symbole 605122.5 / 471127.5 ; symbole à terre à 24.8 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605129.9, 471170.7]
+[[navigation.postes]]   # symbole 605280 / 471100 ; symbole à terre à 25.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605287.5, 471143.8]
+[[navigation.postes]]   # symbole 605453.75 / 471072.5 ; symbole à terre à 23.4 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605460.9, 471114.3]
+[[navigation.postes]]   # symbole 605686 / 471032.5 ; symbole à terre à 33.0 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 4"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605656.8, 471075.5]
+[[navigation.postes]]   # symbole 605919 / 470992.5 ; symbole à terre à 24.2 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 5"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [605926.2, 471035.1]
+[[navigation.postes]]   # symbole 606110 / 470962.5 ; symbole à terre à 21.7 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 6"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606116.8, 471002.6]
+[[navigation.postes]]   # symbole 606284 / 470934 ; symbole à terre à 20.6 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 7"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606290.6, 470973.0]
+[[navigation.postes]]   # symbole 606462 / 470910 ; symbole à terre à 14.3 m du bord ; point à 19 m dans l'eau
+nom = "Quai Hermann du Pasquier, poste 8"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606467.6, 470942.9]
+[[navigation.postes]]   # symbole 606191 / 471212.5 ; symbole à terre à 22.9 m du bord ; point à 19 m dans l'eau
+nom = "Quai J. Reinhart, poste 1"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606184.0, 471171.2]
+[[navigation.postes]]   # symbole 606344 / 471184 ; symbole à terre à 20.5 m du bord ; point à 19 m dans l'eau
+nom = "Quai J. Reinhart, poste 2"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606337.4, 471145.1]
+[[navigation.postes]]   # symbole 606510 / 471155 ; symbole à terre à 19.7 m du bord ; point à 19 m dans l'eau
+nom = "Quai J. Reinhart, poste 3"
+source = "SHOM, carte marine raster (plan du port à 1 m par pixel) : numéro du poste et nom du quai ; point ESTIME"
+date = "20261114"
+point = [606503.5, 471116.8]
+
+# Contrôle des feux sur la NGA Pub 114 (capture du 14/09/2026, § 7.4.2 : caractéristiques seulement), comme au pilote :
+# elle ne liste aucun feu propre à Port 2000 ; seuls ceux que le pilote contrôlait et qui sont dans ce patch (feu
+# postérieur de l'alignement d'entrée, feu directionnel du bassin René Coty) : numéro, identifiant SHOM du feu, puis
+# rythme, groupe, période (s), couleur, hauteur (m), portée (M). N° 8702 : la Pub 114 donne 11 M aux secteurs vert et
+# rouge, le SHOM et son plan 8 M (écart connu du pilote).
+[[navigation.pub114]]
+numero = "8636 Munier Quai d'Escale, range rear"
+feu = "FR000003825200001"
+attendu = [1, "", 0.0, "1", 78.0, 24.0]
+[[navigation.pub114]]
+numero = "8702 Digue Charles Laroche, Dir. Lt., W."
+feu = "FR000003835600001"
+attendu = [8, "(1)", 4.0, "1", 8.0, 12.0]
+[[navigation.pub114]]
+numero = "8702 Digue Charles Laroche, Dir. Lt., G."
+feu = "FR000003835500001"
+attendu = [8, "(1)", 4.0, "4", 8.0, 11.0]
+[[navigation.pub114]]
+numero = "8702 Digue Charles Laroche, Dir. Lt., R."
+feu = "FR000003835700001"
+attendu = [8, "(1)", 4.0, "3", 8.0, 11.0]
+
+[terre]
+# Étape 7 (§ 7.8.1) : amers, bâti, port ; outils/monde_s57/terre.py et bati.py, mêmes règles qu'au pilote le_havre.
+# Sources : SHOM, Balisage maritime (amers lndmrk et siltnk, stations de signaux et de radar) ; IGN LiDAR HD à 0,5 m
+# ([sources].amers : sommet et sol mesurés, d'où HEIGHT), à défaut le relief à 1 m de la zone (`relief` d'une entrée) ;
+# bibliothèque 3D d'ETDEL ([sources].bibliotheque : modèle et axe, d'où le cap). La hauteur du SHOM n'est jamais reprise.
+# Lectures du 15/11/2026 : plan du SHOM à 1 m ([fonds.carte], six vues de 2,4 km et une par amer), Pub 191, Pub 114,
+# liste des amers d'ETDEL (sources/releves_amers/le_havre/LISTE_AMERS.md), OSM ; pour l'inventaire
+# (build/rapports/port_2000_amers.md).
+# Zone voisine : un amer du patch du pilote est à son maître et n'entre pas ici ; l'inventaire dit où chacun tombe.
+voisins = ["le_havre"]
+autres = [
+    "plan du SHOM : « Centrale thermique EDF » et deux « (R Lts)(250) CHY » (cheminées, feux d'obstacle) ; « Usine », « Réservoirs » (Môle Nord), « Silo (71) », « Tr radar », « SS(INT) » des sas Quinette de Rochemont et Vétillard et des deux têtes de l'écluse François Ier, « Ra » au poste central de l'écluse",
+    "plan du SHOM : réservoirs (cercles quadrillés) sur la digue Ouest, la presqu'île de la CIM, le Môle central et autour de la centrale : bâti (SILTNK_A de la BD TOPO)",
+    "plan du SHOM : balise en treillis « W » près de « Usine », 606 435 / 470 412 : BCNSPP du SHOM FR000002650700001, étape 6 ; « Mur de conteneurs / Wall of containers » au Nord du quai du Havre : ligne, ni amer ni ouvrage du port",
+    "SHOM, pylône FR000065282800003 (classe pylons, 604 734 / 472 109) : à 22 m du centre de la passerelle suspendue François Le Chevalier (OSM way/639106321), sans doute son pylône ; hors des deux patchs, non repris",
+    "Pub 191 § 5.10 : « Two conspicuous chimneys, 250m high » près de la centrale (CONVIS 1 au SHOM) ; § 5.12 : « numerous prominent oil tanks » sur la digue Ouest, vigie « prominent signal station » (pilote)",
+    "Pub 114 : aucun amer ; à Port 2000, seuls les feux n° 8636 (feu postérieur de 106,8°, PDM-LNDMRK-0003) et 8702 (journal de l'étape 6)",
+    "liste des amers d'ETDEL, § 3 : génériques tour_radar_port (tours radar Ducrocq et Port 2000) et mat_signaux_port (mâts des sas Quinette et Vétillard), sans position : non posés, l'outil et la remise à la charte ne prennent que des modèles positionnés ; § 4 : cheminées et centrale gardées (décision d'ETDEL du 08/11/2026), poste de tête de Port 2000 « de la déco »",
+    "OSM : mâts de télécommunication de l'ANFR (dont node/7817547323, 27 m, au point de la tour radar Ducrocq) et d'éclairage, ni à la carte ni au SHOM : non repris",
+]
+references = [
+    "SHOM, Balisage maritime (révision 20260617) ; plan du port à 1 m par pixel, `telechargements/shom_raster_marine_port_2000_1m` (vues des 13 et 14/11/2026), consulté.",
+    "IGN, LiDAR HD : MNS et MNT à 0,5 m, fenêtres des amers (07 et 08/11/2026) ; MNS et MNT à 1 m de la zone (`ign_lidar_hd_port_2000`, 14/11/2026) ; MNS à 2 m et BD TOPO (bâtiment, réservoir, tronçons de route), extrait du 03/11/2026 ; BD ORTHO à 20 cm (13 et 14/11/2026).",
+    "OpenStreetMap, extrait de la baie de Seine (état du 02/11/2026).",
+    "NGA, Pub 114 (capture du 14/09/2026) et Pub 191 (capture du 07/12/2024, § 5.10 et 5.12), consultées.",
+    "ETDEL, bibliothèque 3D (`sources/bibliotheque_3d_ancienne`) et sa liste `sources/releves_amers/le_havre/LISTE_AMERS.md`.",
+]
+
+# Amers du rectangle hors des deux patchs que la bibliothèque sait représenter : admis comme au pilote (même motif).
+# Hôtel de ville et Saint-Vincent-de-Paul sont aussi au maître du pilote (LHV-LNDMRK-0008 et -0009), admis de même :
+# deux maîtres, chacun se chargeant seul. Non admis, listés à l'inventaire : la tour de la tête aval de l'écluse
+# François Ier (FR000002653700001) et le mât du sas Vétillard (FR100002612700001), sans modèle positionné. La cheminée
+# Nord (FR000002576700001), qui porte un feu, est une aide de l'étape 6 : admise par [navigation.hors_patch] (ETDEL,
+# 15/11/2026).
+[terre.hors_patch]
+"FR000002610200001" = "amer visible de la zone : tour de l'hôtel de ville"
+"FR000002580300001" = "amer visible de la zone : église Saint-Vincent-de-Paul"
+"FR000002653300001" = "amer visible de la zone : poste central de commande de l'écluse François Ier"
+"FR000029955900003" = "station de signaux du poste central de commande (FR000002653300001), son esclave"
+# Modèles faits de zéro de la ligne d'horizon du Havre ([[terre.ajouts]]), hors des deux patchs, à 42 à 62 m de celui-ci
+# et à 511 à 994 m de celui du pilote : à ce maître seul (clé : le nom du modèle, cité dans SORIND).
+"horizon_360_le_havre" = "amer de la ligne d'horizon du Havre : tour Horizon 360°, 42 m au Nord du contour"
+"cma_cgm_le_havre" = "amer de la ligne d'horizon du Havre : siège CMA CGM, 46 m au Nord du contour"
+"docks_vauban" = "amer de la ligne d'horizon du Havre : Docks Vauban, 62 m au Nord du contour"
+# Modèles notables vus de l'eau (19/11/2026), hors des deux patchs, au patch de ce maître le plus proche ([[terre.ajouts]]).
+"bains_des_docks_le_havre" = "amer des modèles notables vus de l'eau : Les Bains des Docks, 23 m hors du contour"
+"cci_seine_estuaire_le_havre" = "amer des modèles notables vus de l'eau : Chambre de commerce et d'industrie Seine Estuaire, 6 m hors du contour"
+"docks_oceane" = "amer des modèles notables vus de l'eau : Docks Océane, 61 m hors du contour"
+"ehpad_villa_saint_nicolas" = "amer des modèles notables vus de l'eau : EHPAD Villa Saint-Nicolas, 150 m hors du contour"
+"em_normandie_le_havre" = "amer des modèles notables vus de l'eau : Campus du Havre d'EM Normandie, 35 m hors du contour"
+"gare_le_havre" = "amer des modèles notables vus de l'eau : Gare du Havre, 146 m hors du contour"
+"gymnase_lucien_nollent" = "amer des modèles notables vus de l'eau : Gymnase Lucien Nollent (ancien BCMO), 225 m hors du contour"
+"hangar_81_aux_cotons" = "amer des modèles notables vus de l'eau : Hangar 81, dit hangar aux cotons, 724 m hors du contour"
+"hotel_dubocage_de_bleville" = "amer des modèles notables vus de l'eau : Hôtel Dubocage de Bléville, 84 m hors du contour"
+"immeuble_50_52_rue_dauphine" = "amer des modèles notables vus de l'eau : Immeubles, 50 et 52 rue Dauphine, 77 m hors du contour"
+"immeuble_86_rue_de_bretagne" = "amer des modèles notables vus de l'eau : Immeuble, 86 rue de Bretagne, 46 m hors du contour"
+"immeuble_89_91_rue_dauphine" = "amer des modèles notables vus de l'eau : Immeuble, 89 et 91 rue Dauphine, 51 m hors du contour"
+"immeubles_gradins_paul_vatine" = "amer des modèles notables vus de l'eau : Immeubles à gradins de la pointe Paul Vatine, 22 m hors du contour"
+"novotel_le_havre" = "amer des modèles notables vus de l'eau : Novotel Le Havre Centre Gare, 26 m hors du contour"
+"soget_le_havre" = "amer des modèles notables vus de l'eau : Siège de la SOGET, anciens abattoirs, 104 m hors du contour"
+"tour_elithis_le_havre" = "amer des modèles notables vus de l'eau : Tour Elithis, 375 m hors du contour"
+# Par amer du SHOM, ce que la fiche ajoute (clés : tête de [terre] de le_havre.toml).
+[terre.amers."FR000002653100001"]   # tour radar du bassin Théophile Ducrocq, sans hauteur ni structure au SHOM
+lu = "plan : tour à ondes (radar), sans nom, sur la jetée des bassins aux pétroles"
+# Sommet estimé : le MNS LiDAR HD à 0,5 m (fenêtre radar_ducrocq) ne voit rien au-dessus de 7,95 m NM à 15 m du point
+# (3,45 m au-dessus du sol à 5 m) : objet fin. `pied` : sol mesuré, médiane du MNT LiDAR HD à 0,5 m de 3 à 12 m du
+# point (l'outil, comme pour tout amer). `structure` : OSM node/7817547323 (man_made=mast, communication:radar=yes,
+# height=27, ref:FR:ANFR=515260, source data.gouv.fr:ANFR 2023-01), à 0,5 m du point du SHOM. ESTIME : 4,34 + 27.
+[terre.amers."FR000002653100001".sommet]
+pied = 4.34
+structure = 27.0
+source = "sol IGN LiDAR HD (MNT à 0,5 m), 4,34 m NM, + mât de 27 m (OSM node/7817547323, hauteur ANFR 515260)"
+recoupement = "aucun : le SHOM ne donne ni hauteur ni structure, le LiDAR HD ne voit pas le mât"
+[terre.amers."FR100002611900001"]   # mât du sas Quinette de Rochemont, station de signaux (CATSIT 3,6)
+lu = "plan : « SS (INT) », rond de mât ; liste d'ETDEL : générique mat_signaux_port, non posé"
+[terre.amers."FR100002653400001"]   # mât sans hauteur ni structure au SHOM, tête aval de l'écluse François Ier
+lu = "plan : étoile du feu F.G au même point (PDM-BCNLAT-0006, pieu de l'étape 6), aucun symbole de mât"
+[terre.amers."FR000002612600001"]   # silos, dans le patch ; aussi au maître du pilote (LHV-SILTNK-0001)
+modele = "silos_le_havre"
+rayon = 60.0   # ESTIME, comme au pilote : demi-longueur de la file des quatre cylindres (BD ORTHO)
+# Décision d'ETDEL du 08/11/2026 (LISTE_AMERS.md, § 4), comme au pilote : les silos actuels, le point du SHOM étant en
+# retard.
+position = "modele"
+motif = "position : silos actuels, 137 m à l'Est du point du SHOM (605 270,01 / 471 007,63), où le LiDAR HD et la BD ORTHO montrent un terre-plein nu (décision d'ETDEL du 08/11/2026)"
+lu = "plan : « Silo (71) », rond de position au point du SHOM ; deux gros points à l'Est"
+[terre.amers."FR000002585800001"]   # pylône postérieur de l'alignement (PDM-LNDMRK-0003, étape 6) : modèle seulement
+modele = "feu_arriere_munier"
+lu = "plan : « Dir F.78m24M », étoile ; Pub 114 n° 8636 : « Grey tower, green top », 253 ft"
+[terre.amers."FR000002577300001"]   # cheminée Sud (PDM-LNDMRK-0001, étape 6) : modèle seulement
+# Décision d'ETDEL du 15/11/2026 : modèle de la cheminée posé sur les deux (« Oui, les deux »).
+modele = "cheminee_edf_le_havre"   # une cheminée ; de révolution : cap nul
+lu = "plan : « (250) CHY », symbole de cheminée ; Pub 191 § 5.10 : « Two conspicuous chimneys, 250m high »"
+[terre.amers."FR000014321700001"]   # tour radar de Port 2000 (PDM-LNDMRK-0002, étape 6) : sans modèle positionné
+lu = "plan : « Dir WRG », « Tr radar », étoile ; liste d'ETDEL : générique tour_radar_port, non posé"
+[terre.amers."FR000002653300001"]   # poste central de commande de l'écluse François Ier, hors du patch
+modele = "poste_central_le_havre"
+lu = "plan : « SS(INT) ⊙ Ra »"
+[terre.amers."FR000002610200001"]   # tour de l'hôtel de ville, hors des deux patchs (comme au pilote)
+modele = "hotel_de_ville_le_havre"
+objnam = { nom = "Hôtel de ville", source = "la carte marine du SHOM, décision d'ETDEL du 12/11/2026" }
+lu = "plan à 1 m : hors de l'image ; au pilote, carte à 2,5 m par pixel : « Tr(85) Hôtel de ville »"
+[terre.amers."FR000002580300001"]   # église Saint-Vincent-de-Paul, hors des deux patchs (comme au pilote)
+modele = "saint_vincent_de_paul"
+motif = "tour-lanterne à la croisée : structure de 61 m au SHOM, de 60 m dans la liste des amers d'ETDEL, de 59 m pour la Ville du Havre (lehavre.fr, page du 03/11/2016, citée par l'article « Église Saint-Vincent-de-Paul du Havre » de Wikipédia, consulté le 12/11/2026)"
+lu = "plan à 1 m : hors de l'image ; au pilote : « Sp(72) St-Vincent-de-Paul »"
+[terre.amers."FR000002576700001"]   # cheminée Nord (étape 6, admise hors du patch par ETDEL le 15/11/2026) : modèle seulement
+modele = "cheminee_edf_le_havre"   # une cheminée, posée deux fois dans la liste d'ETDEL ; de révolution : cap nul
+lu = "plan : « (R Lts)(250) CHY » ; LiDAR HD : sommet à 246,00 m NM ; origine du modèle cheminee_edf_le_havre"
+[terre.amers."FR000002653700001"]   # tour de contrôle de la tête aval de l'écluse François Ier, hors du patch
+lu = "plan : « ⊙ SS(INT) » ; sans modèle positionné : listée"
+[terre.amers."FR100002612700001"]   # mât du sas Vétillard, hors du patch
+lu = "plan : « SS(INT) », rond de mât ; liste d'ETDEL : générique mat_signaux_port, non posé"
+
+# Modèle de la bibliothèque sans amer dans les sources, dans le patch : centrale thermique EDF (plan : « Centrale
+# thermique EDF », bâti). Fiche du modèle : origine « sur le site », axe 56,5° (d'où le cap, 326,5°), 102,3 m aux
+# chaudières ; centrale arrêtée en 2021, déconstruction en cours, gardée par ETDEL (LISTE_AMERS.md, § 4). Position :
+# point de la fiche, sur la salle des machines (BD ORTHO à 20 cm), dans l'emprise du bâtiment
+# BATIMENT0000000241153740 de la BD TOPO (23 205 m²) ; l'origine n'est pas un centre d'emprise : aucun calage à OSM.
+# Hauteur : aucune fenêtre à 0,5 m (`relief`) ; plus haute maille du MNS LiDAR HD à 1 m à moins de 60 m (ESTIME :
+# les chaudières sont à 33 m du point, les cheminées à 128 et 201 m).
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Centrale thermique EDF"
+modele = "centrale_edf_le_havre"
+position = "de la fiche du modèle, sur la salle des machines, recoupée par IGN BD TOPO BATIMENT0000000241153740 (emprise qui le contient) et la BD ORTHO à 20 cm"
+relief = true
+rayon = 60.0
+attributs = { FUNCTN = "17", CONVIS = 2 }
+motif = "absent du SHOM : modèle de la bibliothèque d'ETDEL (centrale EDF du Havre, arrêtée en 2021, gardée par ETDEL le 08/11/2026), à valider par ETDEL ; FUNCTN 17 (centrale électrique) et CONVIS 2 proposés"
+
+# ENSM (demande d'ETDEL du 17/11/2026 : amer de la vigie au même titre que les immeubles Perret ; § 7.8.1, étape 7) :
+# modèle fait de zéro, banque/remarquables/ensm_le_havre.glb, fiche build/banque_neufs/ensm_le_havre.json (sortie de
+# outils/monde_3d/banque_remarquables_neufs.py), entré avec l'édition 4. Nom : `objet` de la fiche. Position : origine
+# du modèle, 605 450,85 / 471 936,88 (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002000407621, au
+# sol) ; elle est dans ce patch, à 445 m du contour de le_havre. Cap : `cap.x3d_cap_vrai_deg` de la fiche (normale
+# sortante de la façade principale), 109,5 vrai. Date : celle de la production du modèle, 17/11/2026 (la fiche n'en
+# porte pas), comme le MuMa. Sommet : MNS LiDAR HD à 1 m de la zone (`relief`, aucune fenêtre de [sources].amers ne la
+# couvre) ; fiche : sommet 32,68 m NM, MNS 32,97. Son bâtiment de la BD TOPO sort du maître ([terre.bati.exclus]).
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "École nationale supérieure maritime (ENSM), site du Havre"
+modele = "ensm_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002000407621)"
+date = "2026-11-17"
+cap = 109.5
+relief = true
+rayon = 30.0   # ESTIME : à vérifier sur le sommet lu (fiche : 32,68 m NM au volume haut)
+attributs = { CONVIS = 2 }
+motif = "demande d'ETDEL du 17/11/2026 : amer de la vigie, modèle fait de zéro validé sur planche, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour les immeubles Perret et le MuMa"
+
+# Ligne d'horizon du Havre (huit modèles faits de zéro le 18/11/2026 par outils/monde_3d/banque_remarquables_neufs.py,
+# banque/remarquables/<nom>.glb et sa fiche <nom>.json ; journal monde_modeles_horizon) : sept à ce maître, la
+# cathédrale à celui du pilote. Pour chacun : nom, `objet` de la fiche ; position, son origine (centroïde de l'emprise
+# principale de la BD TOPO, au sol, recalculé le 18/11/2026 à 0,02 m près ; Haropa : de la lame et du corps sans l'aile) ; cap, `cap.x3d_cap_vrai_deg` (normale sortante de la façade principale) ; date,
+# la production du modèle, la fiche n'en portant pas ; aucune fenêtre de [sources].amers ne les couvre (`relief`).
+# Sommet : plus haute maille du MNS LiDAR HD à 1 m de la zone à moins de `rayon` (relevé du 18/11/2026, de 10 à 300 m,
+# et dans l'emprise des toits du modèle posée), sauf Docks Vauban et terminal croisières, où un cercle prend un voisin
+# (bâtiment de 24 m au bord Est des docks ; grues à 60 m et plus du terminal) avant le faîte : `sommet` de la fiche du
+# modèle. Leurs bâtiments de la BD TOPO sortent des deux maîtres ([terre.bati.exclus]).
+# Siège d'Haropa : sommet 43,76 m NM à 20 m et au-delà jusqu'à 300 m (fiche : 43,64, édicule) ; 41,86 hors de son
+# emprise à moins de 60 m.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Siège d'Haropa Port au Havre"
+modele = "haropa_le_havre"
+position = "de la fiche du modèle (centroïde de la lame et du corps de la BD TOPO, BATIMENT0000000241150334, -315 et -305, sans l'aile -333)"
+date = "2026-11-18"
+cap = 160.3
+relief = true
+rayon = 20.0   # ESTIME : sommet de la lame (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+# Cloche des Dockers : sommet 32,36 m NM de 10 à 300 m (fiche : 32,24, pointe) ; 21,49 hors de son emprise à 120 m.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Cloche des Dockers"
+modele = "cloche_des_dockers"
+position = "de la fiche du modèle (centroïde de l'emprise de la BD TOPO, BATIMENT0000000338716802)"
+date = "2026-11-18"
+cap = 24.4
+relief = true
+rayon = 10.0   # ESTIME : la pointe est à 1 m de l'origine (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+# Usine Siemens Gamesa : sommet 25,86 m NM jusqu'à 100 m, 34,62 de 120 à 300 m, sur la rive haute du modèle (plus haute
+# maille du MNS dans l'emprise des toits, 34,57, à 128 m de l'origine ; 24,64 hors d'elle à moins de 120 m) ; fiche
+# du modèle : 34,20 (rive haute à plat, ESTIME).
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Usine Siemens Gamesa du Havre"
+modele = "siemens_gamesa_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002275765093)"
+date = "2026-11-18"
+cap = 190.6
+relief = true
+rayon = 120.0   # ESTIME : la rive haute est à 120 à 130 m de l'origine (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+# Terminal croisières : le MNS ne donne que 14,94 m NM à moins de 50 m (hangar), puis 25,86 à 60 m et 56,48 à 100 m
+# (grues et navires du quai) ; plus haute maille dans l'emprise des toits du modèle : 20,85, le mât de 21,5 m que la
+# fiche écarte. Sommet de la fiche du modèle : lanterneaux, 90e centile du MNS sur leur faîtage.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Terminal croisières du Havre, pointe de Floride"
+modele = "terminal_croisieres_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241150306)"
+date = "2026-11-18"
+cap = 198.1
+relief = true
+rayon = 50.0   # ESTIME : ce que le MNS donne avant les grues, cité dans le motif
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+[terre.ajouts.sommet]
+pied = 5.17
+structure = 10.99
+source = "fiche du modèle terminal_croisieres_le_havre : pied 5,17 m NM (médiane du MNT LiDAR HD sous l'emprise) et faîtage des lanterneaux 16,16 m NM (90e centile du MNS LiDAR HD)"
+recoupement = "MNS au sommet du modèle : 16,48 m NM (fiche)"
+# Hors des deux patchs, admis ([terre.hors_patch]).
+# Tour Horizon 360° : sommet 59,01 m NM de 20 à 300 m (fiche : 58,96, édicule) ; 30,94 hors de son emprise à 120 m.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Tour Horizon 360°"
+modele = "horizon_360_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise de la BD TOPO, BATIMENT0000002336032831)"
+date = "2026-11-18"
+cap = 181.2
+relief = true
+rayon = 20.0   # ESTIME : édicule de la tour (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4, 42 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+# Siège CMA CGM : sommet 30,83 m NM de 30 à 100 m (fiche : 30,80, édicule) ; 38,07 à 120 m, hors de lui.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Siège CMA CGM du Havre"
+modele = "cma_cgm_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise de la BD TOPO, BATIMENT0000000064079350)"
+date = "2026-11-18"
+cap = 182.5
+relief = true
+rayon = 30.0   # ESTIME : édicule (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4, 46 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+# Docks Vauban : le MNS donne 20,48 m NM à moins de 50 m, 24,45 à 80 m, au bâtiment voisin de 24 m du bord Est (fiche du
+# modèle : sommet jugé contre lui) ; sommet de la fiche : faîte le plus haut des trois pavillons, médiane du MNS sur sa
+# bande de 1 m.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Docks Vauban"
+modele = "docks_vauban"
+position = "de la fiche du modèle (centroïde de l'emprise de la BD TOPO, BATIMENT0000000241138347)"
+date = "2026-11-18"
+cap = 159.0
+relief = true
+rayon = 50.0   # ESTIME : ce que le MNS donne avant le bâtiment voisin, cité dans le motif
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4, 62 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+[terre.ajouts.sommet]
+pied = 4.44
+structure = 19.48
+source = "fiche du modèle docks_vauban : pied 4,44 m NM (médiane du MNT LiDAR HD sous l'emprise) et faîte 23,92 m NM (médiane du MNS LiDAR HD sur la bande du faîte)"
+recoupement = "MNS à 80 m : 24,45 m NM, bâtiment voisin de 24 m au bord Est"
+
+# Modèles notables vus de l'eau (24 modèles faits de zéro le 19/11/2026 par outils/monde_3d/banque_remarquables_neufs.py,
+# banque/remarquables/<nom>.glb et sa fiche <nom>.json ; journal monde_modeles_notables), entrés comme ceux de la
+# ligne d'horizon : au maître du patch où tombe leur origine, sinon, hors des deux patchs, au maître du patch le plus
+# proche ([terre.hors_patch]). Nom : `objet` de la fiche ; position : son origine ; cap : `cap.x3d_cap_vrai_deg` ;
+# date : la production du modèle ; aucune fenêtre de [sources].amers ne les couvre (`relief`). Sommet : plus haute
+# maille du MNS LiDAR HD à 1 m de la zone à moins de `rayon`, rayon le plus petit qui atteint le sommet du modèle à
+# 1 m près (relevé de 5 à 150 m du 19/11/2026, en commentaire) ; sinon `sommet` de la fiche du modèle. Leurs
+# bâtiments de la BD TOPO sortent des deux maîtres ([terre.bati.exclus]).
+# Hangar 21, quai de la Citadelle : sommet 18,66 m NM à 10 m (fiche : 18,60, MNS du modèle 18,66) ; 18,66 au rayon suivant ; à 150 m, 43,76.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hangar 21, quai de la Citadelle"
+modele = "hangar_21_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241150448)"
+date = "2026-11-19"
+cap = 160.1
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Hangar 26, quai de l'Eure : sommet 15,80 m NM à 10 m (fiche : 15,70, MNS du modèle 15,79) ; 15,80 au rayon suivant ; à 150 m, 29,28.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hangar 26, quai de l'Eure"
+modele = "hangar_26_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241150417)"
+date = "2026-11-19"
+cap = 109.4
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Les Bains des Docks : sommet 17,81 m NM à 20 m (fiche : 17,30, MNS du modèle 17,74) ; 17,81 au rayon suivant ; à 150 m, 25,69.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Les Bains des Docks"
+modele = "bains_des_docks_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000220005648)"
+date = "2026-11-19"
+cap = 338.9
+relief = true
+rayon = 20.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 23 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Chambre de commerce et d'industrie Seine Estuaire : sommet 31,18 m NM à 10 m (fiche : 30,66, MNS du modèle 31,00) ; 31,18 au rayon suivant ; à 150 m, 33,46.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Chambre de commerce et d'industrie Seine Estuaire"
+modele = "cci_seine_estuaire_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241137391)"
+date = "2026-11-19"
+cap = 249.3
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 6 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Docks Océane : sommet 22,00 m NM à 10 m (fiche : 21,80, MNS du modèle 22,24) ; 22,00 au rayon suivant ; à 150 m, 31,03.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Docks Océane"
+modele = "docks_oceane"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241136888)"
+date = "2026-11-19"
+cap = 338.7
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 61 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# EHPAD Villa Saint-Nicolas : sommet 19,61 m NM à 10 m (fiche : 19,45, MNS du modèle 19,73) ; 19,61 au rayon suivant ; à 150 m, 34,72.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "EHPAD Villa Saint-Nicolas"
+modele = "ehpad_villa_saint_nicolas"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000220005617)"
+date = "2026-11-19"
+cap = 183.6
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 150 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Campus du Havre d'EM Normandie : sommet 39,73 m NM à 5 m (fiche : 39,30, MNS du modèle 39,68) ; 39,73 au rayon suivant ; à 150 m, 48,26.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Campus du Havre d'EM Normandie"
+modele = "em_normandie_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002223757927, BATIMENT0000002223757928)"
+date = "2026-11-19"
+cap = 159.4
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 35 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Gare du Havre : sommet 24,43 m NM à 15 m (fiche : 24,10, MNS du modèle 24,45) ; 24,43 au rayon suivant ; à 150 m, 39,21.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Gare du Havre"
+modele = "gare_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241156866)"
+date = "2026-11-19"
+cap = 160.8
+relief = true
+rayon = 15.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 146 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Gymnase Lucien Nollent (ancien BCMO) : sommet 17,35 m NM à 5 m (fiche : 17,10, MNS du modèle 17,33) ; 17,35 au rayon suivant ; à 150 m, 35,69.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Gymnase Lucien Nollent (ancien BCMO)"
+modele = "gymnase_lucien_nollent"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241156204)"
+date = "2026-11-19"
+cap = 193.2
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 225 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Hangar 81, dit hangar aux cotons : sommet 14,57 m NM à 15 m (fiche : 14,20, MNS du modèle 14,56) ; 14,57 au rayon suivant ; à 150 m, 21,83.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hangar 81, dit hangar aux cotons"
+modele = "hangar_81_aux_cotons"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000064090852)"
+date = "2026-11-19"
+cap = 157.2
+relief = true
+rayon = 15.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 724 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Hôtel Dubocage de Bléville : sommet 17,88 m NM à 5 m (fiche : 17,40, MNS du modèle 17,79) ; 21,96 au rayon suivant ; à 150 m, 27,86.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hôtel Dubocage de Bléville"
+modele = "hotel_dubocage_de_bleville"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239669143)"
+date = "2026-11-19"
+cap = 199.7
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 84 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Immeubles, 50 et 52 rue Dauphine : sommet 21,34 m NM à 5 m (fiche : 20,90, MNS du modèle 21,32) ; 21,62 au rayon suivant ; à 150 m, 27,86.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeubles, 50 et 52 rue Dauphine"
+modele = "immeuble_50_52_rue_dauphine"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668748)"
+date = "2026-11-19"
+cap = 19.0
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 77 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Immeuble, 86 rue de Bretagne : le MNS donne 18,91 m NM dès 5 m (fiche : 16,80, MNS du modèle 17,02), au toit de l'immeuble
+# voisin (emprise de 46 m², 4 m de rayon) ; 25,72 à 15 m ; à 150 m, 27,86. Sommet de la fiche du modèle, comme les Docks Vauban.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeuble, 86 rue de Bretagne"
+modele = "immeuble_86_rue_de_bretagne"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668646)"
+date = "2026-11-19"
+cap = 109.1
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 46 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+[terre.ajouts.sommet]
+pied = 3.26
+structure = 13.54
+source = "fiche du modèle immeuble_86_rue_de_bretagne : pied 3,26 m NM (médiane du MNT LiDAR HD sous l'emprise) et sommet 16,80 m NM (toit aux médianes du MNS LiDAR HD)"
+recoupement = "MNS du modèle 17,02 m NM (fiche) ; MNS à 5 m : 18,91 m NM, immeuble voisin"
+
+# Immeuble, 89 et 91 rue Dauphine : sommet 22,91 m NM à 5 m (fiche : 22,86, MNS du modèle 22,98) ; 23,15 au rayon suivant ; à 150 m, 27,86.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeuble, 89 et 91 rue Dauphine"
+modele = "immeuble_89_91_rue_dauphine"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668687)"
+date = "2026-11-19"
+cap = 109.8
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 51 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Immeubles à gradins de la pointe Paul Vatine : sommet 48,26 m NM à 30 m (fiche : 47,90, MNS du modèle 48,25) ; 48,26 au rayon suivant ; à 150 m, 48,26.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeubles à gradins de la pointe Paul Vatine"
+modele = "immeubles_gradins_paul_vatine"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002276294418)"
+date = "2026-11-19"
+cap = 160.5
+relief = true
+rayon = 30.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 22 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Novotel Le Havre Centre Gare : sommet 30,18 m NM à 5 m (fiche : 30,16, MNS du modèle 30,16) ; 30,18 au rayon suivant ; à 150 m, 32,00.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Novotel Le Havre Centre Gare"
+modele = "novotel_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241156839)"
+date = "2026-11-19"
+cap = 159.2
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 26 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Siège de la SOGET, anciens abattoirs : sommet 16,51 m NM à 5 m (fiche : 16,40, MNS du modèle 16,52) ; 16,53 au rayon suivant ; à 150 m, 25,14.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Siège de la SOGET, anciens abattoirs"
+modele = "soget_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000241156142, BATIMENT0000000241156145, BATIMENT0000000241156147)"
+date = "2026-11-19"
+cap = 196.2
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 104 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Tour Elithis : sommet 53,05 m NM à 5 m (fiche : 52,95, MNS du modèle 52,95) ; 53,05 au rayon suivant ; à 150 m, 53,05.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Tour Elithis"
+modele = "tour_elithis_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002493739025)"
+date = "2026-11-19"
+cap = 184.1
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 375 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Modèles positionnés du rectangle qui ne sont le modèle d'aucun objet de ce maître, et pourquoi.
+[terre.non_repris]
+catene_de_containers = "dans le patch de le_havre : modèle d'un objet de son maître"
+colonne_champignon_port = "dans le patch de le_havre : modèle d'objets de son maître"
+feu_avant_munier = "dans le patch de le_havre : modèle d'un objet de son maître"
+feu_digue_nord = "dans le patch de le_havre : modèle d'un objet de son maître"
+feu_digue_sud = "dans le patch de le_havre : modèle d'un objet de son maître"
+perret_avenue_foch = "dans le patch de le_havre : modèle d'un objet de son maître"
+perret_front_ouest = "dans le patch de le_havre : modèle d'un objet de son maître"
+perret_front_sud = "dans le patch de le_havre : modèle d'un objet de son maître"
+perret_porte_oceane = "dans le patch de le_havre : modèle d'un objet de son maître"
+residence_de_france = "dans le patch de le_havre : modèle d'un objet de son maître"
+saint_joseph_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître"
+vigie_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître"
+poste_de_tete_port_2000 = "décor (ETDEL, LISTE_AMERS.md § 4 : « de la déco juste ») : place supposée par sa fiche, le MNS LiDAR HD à 1 m ne voit rien de plus de 2 m à 15 m de son point ; étape 10"
+muma_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître (amer du maître du Havre depuis son édition 4)"
+cathedrale_notre_dame_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître (ligne d'horizon, 18/11/2026)"
+# Modèles notables vus de l'eau (19/11/2026) : modèles d'objets du maître voisin ([[terre.ajouts]] de sa fiche).
+immeuble_gradins_digue_nord = "dans le patch de le_havre : modèle d'un objet de son maître"
+museum_le_havre = "dans le patch de le_havre : modèle d'un objet de son maître"
+hotel_de_brocques = "hors des deux patchs, à 22 m de celui de le_havre : modèle d'un objet de son maître ([terre.hors_patch])"
+hotel_homberg_le_havre = "hors des deux patchs, à 22 m de celui de le_havre : modèle d'un objet de son maître ([terre.hors_patch])"
+ilot_v40_v41_le_havre = "hors des deux patchs, à 107 m de celui de le_havre : modèle d'un objet de son maître ([terre.hors_patch])"
+tour_alta_le_havre = "hors des deux patchs, à 18 m de celui de le_havre : modèle d'un objet de son maître ([terre.hors_patch])"
+# Port. Grue : OSM man_made=crane, seul nœud du patch. Ponts : aucune voie d'OSM (man_made=bridge) sur l'eau du patch ;
+# la BD TOPO y porte deux tronçons de route hors sol, sur le sas Quinette de Rochemont, entrés à leur tronçon élargi de
+# sa chaussée (`bdtopo`). Ponts des ports mobiles, dessinés ouverts, sans hauteur libre (ordre d'ETDEL du 13/11/2026) ;
+# x3d_hauteur : médiane du MNS LiDAR HD à 1 m sur l'emprise, mesurée par l'outil.
+# Grue du quai Nord du bassin Théophile Ducrocq, au bord du quai : BD ORTHO à 20 cm, grue à flèche sur portique, verte,
+# au nœud d'OSM ; MNS LiDAR HD à 1 m : masse de 8 m sur 12 jusqu'à 24,2 m NM. Aucune catégorie sûre (CATCRN 4, grue
+# roulante, si elle est sur rails : non vu) : vide.
+[[terre.port]]
+table = "CRANES_P"
+osm = "node/3897013888"
+source = "en place sur IGN BD ORTHO 20 cm (grue à flèche sur portique) et au MNS LiDAR HD"
+# Pont Quinette de Rochemont, bout Est du sas : tablier sur la BD ORTHO à 20 cm ; BD TOPO, restriction de hauteur
+# 2,6 m (structure au-dessus de la chaussée ?). Type de pont mobile : aucune source ; CATBRG 2 (pont ouvrant).
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000059618031"
+attributs = { OBJNAM = "Pont Quinette de Rochemont", CATBRG = "2" }
+source = "OBJNAM IGN BD TOPO (nom de la voie) ; CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu ; pont fermé (ETDEL, 15/11/2026)"
+# Pont du bout Ouest du sas (chaussée Amiral Durand-Viel, BD TOPO à 20 m de précision) : la BD ORTHO à 20 cm montre
+# son tablier pivoté le long de la rive Sud, pont ouvert : pont tournant, CATBRG 2,3. Nom du pont : aucune source.
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000059618037"
+attributs = { CATBRG = "2,3" }
+source = "CATBRG 2,3 (pont ouvrant, tournant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles) et IGN BD ORTHO 20 cm (tablier vu pivoté le long de la rive Sud) ; pont ouvert (ETDEL, 15/11/2026)"
+
+# Bassins entrés en décor (décision d'ETDEL du 18/11/2026) : ponts sur leur eau, tronçons de route hors sol de la BD TOPO
+# ou voie fermée d'OSM (passerelles) ; un pont sur un passage est mobile, dessiné ouvert (ordre d'ETDEL du 13/11/2026),
+# type non connu : CATBRG 2 (pont ouvrant) ; nom : celui du pont à la BD TOPO, aucun quand elle ne donne que la voie
+# (quai Frissard, chaussée Lamandé) ; passerelles de piétons : CATBRG 9 (OSM man_made=bridge, BD TOPO sentier),
+# Daniel Colliard mobile (OSM bridge=movable). Dessus du tablier mesuré par l'outil.
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000059613500"
+attributs = { CATBRG = "2" }
+source = "CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu ; passage du bassin Vauban au bassin de l'Eure (voie : quai Frissard)"
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000059613719"
+attributs = { OBJNAM = "Pont Vauban", CATBRG = "2" }
+source = "OBJNAM IGN BD TOPO (nom de la voie) ; CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu"
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000002327277571"
+attributs = { CATBRG = "2" }
+source = "CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu ; passage du bassin de la Citadelle au bassin de la Barre (voie : chaussée Lamandé)"
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000222530229"
+attributs = { OBJNAM = "Pont des Docks", CATBRG = "2" }
+source = "OBJNAM IGN BD TOPO (nom de la voie) ; CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu ; pertuis du bassin Paul Vatine"
+[[terre.port]]
+table = "BRIDGE_A"
+osm = "way/639101014"
+attributs = { OBJNAM = "Passerelle Hubert Raoul Duval", CATBRG = "9" }
+source = "OBJNAM OSM ; CATBRG 9 (passerelle) : OSM man_made=bridge, IGN BD TOPO TRONROUT0000000357554973 (sentier)"
+[[terre.port]]
+table = "BRIDGE_A"
+osm = "way/1160703391"
+attributs = { OBJNAM = "Passerelle Daniel Colliard", CATBRG = "9,2" }
+source = "OBJNAM OSM ; CATBRG 9,2 (passerelle, ouvrante) : OSM man_made=bridge, bridge=movable, IGN BD TOPO TRONROUT0000002341191278 (sentier)"
+
+[terre.port_ecartes]
+"Portiques à conteneurs, 36 (BD ORTHO à 20 cm, comptés le 15/11/2026)" = "décor de l'étape 10, tiré de la bibliothèque d'ETDEL (décision d'ETDEL du 13/11/2026) : quai du Havre 27 (postes 1 à 12 ; OSM way/1267132044, voie de roulement), quai de l'Atlantique 4 (way/1267132047), quai des Amériques 5 (way/1267132046) ; Terminal de Normandie : aucun"
+"OSM node/1398241821 à 1398241824 et 1398242549, portiques et grue (Terminal de l'Europe)" = "hors du patch (609 276 à 609 859 / 470 902 à 471 734) : décor de l'étape 10"
+"IGN BD TOPO TRONROUT0000000059622361, pont Vétillart" = "la limite du patch passe à son pied Ouest (fiche) : à 29 m de l'eau du patch ; bassin Bellot fermé au pont (décision d'ETDEL)"
+"IGN BD TOPO TRONROUT0000000059626421, pont aval de l'écluse François Ier" = "hors du patch, à 23 m de son eau (limite à la porte aval)"
+"OSM way/639106321, way/1567042902, way/1089085621, ponts et passerelles" = "hors du patch, à 62 m et plus (way/1160703391 et way/639101014 entrés avec les bassins en décor, décision d'ETDEL du 18/11/2026)"
+"Appontements sur pieux (18, journal de l'étape 6)" = "non entrés : pas de décision d'ETDEL (SLCONS, gel 1)"
+
+[terre.vues]
+# Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/port_2000/terre_<nom>.png) : x_min, y_min, x_max, y_max en
+# mètres Lambert Manche, puis le pas en mètres. ESTIME (cadrage). La BD ORTHO de la zone ne couvre que ses terres et
+# 100 m autour : hôtel de ville et Saint-Vincent-de-Paul se regardent sur les vues du pilote.
+radar_ducrocq = [604850, 470405, 604930, 470480, 0.1]
+quinette = [604760, 471220, 605120, 471400, 0.2]   # mât et station de signaux du sas, ses deux ponts
+ecluse = [608860, 470430, 608990, 470520, 0.1]     # mât FR100002653400001 et tour de la tête aval (listée)
+poste_central = [609170, 470670, 609260, 470760, 0.1]
+centrale = [607100, 470300, 607650, 470750, 0.5]   # centrale et cheminées
+radar_port2000 = [605470, 468410, 605580, 468490, 0.1]
+alignement_arriere = [605710, 470800, 605780, 470855, 0.1]
+silos = [605220, 470920, 605500, 471070, 0.25]
+grue_ducrocq = [605800, 470690, 605960, 470810, 0.2]
+
+# Bâti (seconde partie, outils/monde_s57/bati.py) : règle du pilote (le_havre.toml, [terre.bati]). Le rectangle de
+# Port 2000 recouvre celui du pilote sur neuf tuiles (i = 603 à 605, j = 470 à 472) : leur bâti entre dans les deux
+# maîtres, chacun se chargeant seul.
+[terre.bati]
+# Années de la reconstruction de la ville (consigne de l'étape 7 au pilote : 1945-1965) : même ville, mêmes tuiles.
+reconstruction = [1945, 1965]
+
+[terre.bati.vues]
+# Aperçus du bâti teinté par style de murs sur la BD ORTHO à 1 m ([sources].ortho ; build/apercus/port_2000/bati_<nom>.png).
+ensemble = [603000, 466000, 610000, 473000, 3.0]
+ville = [603000, 470000, 606000, 473000, 1.0]     # les neuf tuiles communes avec le pilote
+est = [606000, 469800, 610000, 472800, 1.2]       # centrale, Bellot, Eure, écluse François Ier
+darse = [604500, 467800, 610000, 469800, 1.2]     # CIM, Port 2000
+
+# Bâtiments de la BD TOPO qui n'entrent pas au maître (clé : cleabs). Repris du pilote là où le motif vaut ici aussi.
+[terre.bati.exclus]
+"BATIMENT0000000241150272" = "portique de passerelle sur l'eau (terminal de Grande-Bretagne, au pilote) : modèle du port, pas un bâtiment"
+"BATIMENT0000000239663884" = "bloc de digue (digue Sud, 613 m²) : ouvrage du port, pas un bâtiment de ville"
+"BATIMENT0000000239663947" = "bloc de digue (digue Sud) : ouvrage du port, pas un bâtiment de ville"
+"BATIMENT0000000239663964" = "bloc du musoir Sud : ouvrage du port (modèle feu_digue_sud au maître du pilote)"
+"BATIMENT0000000239663965" = "bloc du musoir Sud : ouvrage du port (modèle feu_digue_sud au maître du pilote)"
+"BATIMENT0000000239663966" = "bloc de digue (digue Sud) : ouvrage du port, pas un bâtiment de ville"
+"BATIMENT0000000239663967" = "bloc du musoir Sud : ouvrage du port (modèle feu_digue_sud au maître du pilote)"
+"BATIMENT0000000239663968" = "bloc de digue (digue Sud) : ouvrage du port, pas un bâtiment de ville"
+"BATIMENT0000000239663969" = "bloc du musoir Nord : ouvrage du port (modèle feu_digue_nord au maître du pilote)"
+"BATIMENT0000000239663970" = "fort du musoir Nord : ouvrage du port (modèle feu_digue_nord au maître du pilote)"
+"BATIMENT0000000239670045" = "aile de l'hôtel de ville : déjà dans le modèle hotel_de_ville_le_havre"
+"BATIMENT0000000239670048" = "aile de l'hôtel de ville : déjà dans le modèle hotel_de_ville_le_havre"
+"BATIMENT0000000241150243" = "annexe des silos : déjà dans le modèle silos_le_havre"
+"BATIMENT0000000241150246" = "annexe des silos : déjà dans le modèle silos_le_havre"
+"BATIMENT0000000241150247" = "annexe des silos : déjà dans le modèle silos_le_havre"
+"BATIMENT0000002000407621" = "École nationale supérieure maritime (PDM-BUISGL-15518) : déjà dans le modèle ensm_le_havre"
+# MuMa et immeubles Perret du front de mer ouest : leurs bâtiments de la BD TOPO sont aussi au maître du Havre, qui les exclut pour le modèle.
+"BATIMENT0000000239663944" = "aile basse du MuMa (PDM-BUISGL-0163) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
+"BATIMENT0000000239663953" = "sculpture « Le Signal » du MuMa (PDM-BUISGL-0169) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
+"BATIMENT0000000239668593" = "emprise principale du MuMa (PDM-BUISGL-2146) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
+"BATIMENT0000000239668594" = "emprise principale du MuMa (PDM-BUISGL-2147) : déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre"
+"BATIMENT0000000239665176" = "immeuble du front de mer ouest (PDM-BUISGL-1201) : déjà dans le modèle perret_front_ouest, exclu de même au maître du Havre"
+"BATIMENT0000000239665177" = "immeuble du front de mer ouest (PDM-BUISGL-1202) : déjà dans le modèle perret_front_ouest, exclu de même au maître du Havre"
+# Ligne d'horizon du Havre (18/11/2026) : `bdtopo_remplaces` de la fiche de chaque modèle, sortis aussi du maître du
+# Havre quand ils y sont (tous sauf ceux de Siemens Gamesa, hors de son rectangle). Emprise des toits de chaque modèle
+# posée (triangles à plus de 1 m, sans la boîte de collision) : ces bâtiments couverts de 43 à 100 %, et un seul autre
+# à 1 % (BATIMENT0000002501505704, sous Siemens Gamesa, gardé).
+"BATIMENT0000000241150305" = "siège d'Haropa (PDM-BUISGL-10421) : déjà dans le modèle haropa_le_havre"
+"BATIMENT0000000241150315" = "siège d'Haropa (PDM-BUISGL-10429) : déjà dans le modèle haropa_le_havre"
+"BATIMENT0000000241150333" = "aile du siège d'Haropa (PDM-BUISGL-10438) : déjà dans le modèle haropa_le_havre"
+"BATIMENT0000000241150334" = "lame du siège d'Haropa (PDM-BUISGL-10439) : déjà dans le modèle haropa_le_havre"
+"BATIMENT0000000338716802" = "Cloche des Dockers (PDM-BUISGL-15498) : déjà dans le modèle cloche_des_dockers"
+"BATIMENT0000002275765092" = "halle Ouest de Siemens Gamesa (PDM-BUISGL-15638) : déjà dans le modèle siemens_gamesa_le_havre"
+"BATIMENT0000002275765093" = "halle de Siemens Gamesa (PDM-BUISGL-15639) : déjà dans le modèle siemens_gamesa_le_havre"
+"BATIMENT0000000241150306" = "grand hangar du terminal croisières (PDM-BUISGL-10422) : déjà dans le modèle terminal_croisieres_le_havre"
+"BATIMENT0000000241150318" = "petit hangar du terminal croisières (PDM-BUISGL-10430) : déjà dans le modèle terminal_croisieres_le_havre"
+"BATIMENT0000002336032831" = "tour Horizon 360° (PDM-BUISGL-15677) : déjà dans le modèle horizon_360_le_havre"
+"BATIMENT0000000064079350" = "siège CMA CGM (PDM-BUISGL-0015) : déjà dans le modèle cma_cgm_le_havre"
+"BATIMENT0000000241138347" = "Docks Vauban (PDM-BUISGL-9123) : déjà dans le modèle docks_vauban"
+"BATIMENT0000000239669060" = "tour de la cathédrale Notre-Dame (PDM-BUISGL-2595) : déjà dans le modèle cathedrale_notre_dame_le_havre, objet du maître du Havre"
+"BATIMENT0000000239669061" = "nef de la cathédrale Notre-Dame (PDM-BUISGL-2596) : déjà dans le modèle cathedrale_notre_dame_le_havre, objet du maître du Havre"
+# Modèles notables vus de l'eau (19/11/2026) : `bdtopo_remplaces` de la fiche de chaque modèle, présents à ce maître ;
+# emprise des toits de chaque modèle posée : couverts de 71 à 100 %, et quatre autres de 1 à 5 % (voisins de l'hôtel
+# Homberg, gardés : sous le seuil de 20 % des exclusions).
+"BATIMENT0000002221718463" = "Immeuble à gradins de la digue Nord (Le Havre) (PDM-BUISGL-15555) : déjà dans le modèle immeuble_gradins_digue_nord, objet du maître de le_havre"
+"BATIMENT0000000239668943" = "Muséum d'histoire naturelle du Havre (PDM-BUISGL-2487) : déjà dans le modèle museum_le_havre, objet du maître de le_havre"
+"BATIMENT0000000239669121" = "Hôtel de Brocques (PDM-BUISGL-2649) : déjà dans le modèle hotel_de_brocques, objet du maître de le_havre"
+"BATIMENT0000000239668668" = "Hôtel Homberg, ancienne infirmerie Saint-Louis (PDM-BUISGL-2219) : déjà dans le modèle hotel_homberg_le_havre, objet du maître de le_havre"
+"BATIMENT0000000239670509" = "Barre de l'îlot V40-V41 (ISAI) (PDM-BUISGL-3933) : déjà dans le modèle ilot_v40_v41_le_havre, objet du maître de le_havre"
+"BATIMENT0000002336032883" = "Tour Alta (PDM-BUISGL-15698) : déjà dans le modèle tour_alta_le_havre, objet du maître de le_havre"
+"BATIMENT0000000241150448" = "Hangar 21, quai de la Citadelle (PDM-BUISGL-10467) : déjà dans le modèle hangar_21_le_havre"
+"BATIMENT0000000241150417" = "Hangar 26, quai de l'Eure (PDM-BUISGL-10445) : déjà dans le modèle hangar_26_le_havre"
+"BATIMENT0000000220005648" = "Les Bains des Docks (PDM-BUISGL-0054) : déjà dans le modèle bains_des_docks_le_havre"
+"BATIMENT0000000241137391" = "Chambre de commerce et d'industrie Seine Estuaire (PDM-BUISGL-8547) : déjà dans le modèle cci_seine_estuaire_le_havre"
+"BATIMENT0000000241136888" = "Docks Océane (PDM-BUISGL-8176) : déjà dans le modèle docks_oceane"
+"BATIMENT0000000220005617" = "EHPAD Villa Saint-Nicolas (PDM-BUISGL-0046) : déjà dans le modèle ehpad_villa_saint_nicolas"
+"BATIMENT0000002223757927" = "Campus du Havre d'EM Normandie (PDM-BUISGL-15636) : déjà dans le modèle em_normandie_le_havre"
+"BATIMENT0000002223757928" = "Campus du Havre d'EM Normandie (PDM-BUISGL-15637) : déjà dans le modèle em_normandie_le_havre"
+"BATIMENT0000000241156866" = "Gare du Havre (PDM-BUISGL-13198) : déjà dans le modèle gare_le_havre"
+"BATIMENT0000000241156204" = "Gymnase Lucien Nollent (ancien BCMO) (PDM-BUISGL-12687) : déjà dans le modèle gymnase_lucien_nollent"
+"BATIMENT0000000064090852" = "Hangar 81, dit hangar aux cotons (PDM-BUISGL-0022) : déjà dans le modèle hangar_81_aux_cotons"
+"BATIMENT0000000239669143" = "Hôtel Dubocage de Bléville (PDM-BUISGL-2668) : déjà dans le modèle hotel_dubocage_de_bleville"
+"BATIMENT0000000239668748" = "Immeubles, 50 et 52 rue Dauphine (PDM-BUISGL-2299) : déjà dans le modèle immeuble_50_52_rue_dauphine"
+"BATIMENT0000000239668646" = "Immeuble, 86 rue de Bretagne (PDM-BUISGL-2197) : déjà dans le modèle immeuble_86_rue_de_bretagne"
+"BATIMENT0000000239668687" = "Immeuble, 89 et 91 rue Dauphine (PDM-BUISGL-2238) : déjà dans le modèle immeuble_89_91_rue_dauphine"
+"BATIMENT0000002276294418" = "Immeubles à gradins de la pointe Paul Vatine (PDM-BUISGL-15645) : déjà dans le modèle immeubles_gradins_paul_vatine"
+"BATIMENT0000000241156839" = "Novotel Le Havre Centre Gare (PDM-BUISGL-13185) : déjà dans le modèle novotel_le_havre"
+"BATIMENT0000000241156142" = "Siège de la SOGET, anciens abattoirs (PDM-BUISGL-12635) : déjà dans le modèle soget_le_havre"
+"BATIMENT0000000241156145" = "Siège de la SOGET, anciens abattoirs (PDM-BUISGL-12638) : déjà dans le modèle soget_le_havre"
+"BATIMENT0000000241156147" = "Siège de la SOGET, anciens abattoirs (PDM-BUISGL-12640) : déjà dans le modèle soget_le_havre"
+"BATIMENT0000002493739025" = "Tour Elithis (PDM-BUISGL-15862) : déjà dans le modèle tour_elithis_le_havre"
+# Au sol (suite 5, 19/11/2026) : rien de bâti à la BD ORTHO (motif) et MNS du LiDAR HD au sol sur le cœur.
+"BATIMENT0000000241139087" = "PDM-BUISGL-9739 (254 m²) : au sol, rien de bâti au-dessus : parking et arbres à la BD ORTHO à 1 m (extrait du 03/11/2026) ; médiane du MNS du LiDAR HD sur le coeur à 0,00 m du sol dehors ; hauteur de la BD TOPO (13,82 m NM) sans volume vu"
+# Au sol (suite 4, 19/11/2026) : médiane du MNS du LiDAR HD sur le cœur à moins de 1 m du sol dehors (ESTIME) et rien
+# de bâti sur les planches (captures/monde_maitres_mns_mediane) : la BD TOPO lui donne la hauteur d'un voisin.
+"BATIMENT0000000239670053" = "PDM-BUISGL-3486 (27 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,11 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (17,11 m NM) pris sur un voisin"
+"BATIMENT0000000239671060" = "PDM-BUISGL-4457 (179 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,22 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (13,82 m NM) pris sur un voisin"
+"BATIMENT0000000239671421" = "PDM-BUISGL-4766 (172 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à -0,08 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (26,61 m NM) pris sur un voisin"
+"BATIMENT0000000241155286" = "PDM-BUISGL-11911 (60 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,13 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (10,61 m NM) pris sur un voisin"
+"BATIMENT0000000241156023" = "PDM-BUISGL-12536 (35 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,17 m du sol dehors ; BD ORTHO à 1 m (extrait du 03/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (12,41 m NM) pris sur un voisin"
+"BATIMENT0000000241156027" = "PDM-BUISGL-12540 (86 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,99 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (10,02 m NM) pris sur un voisin"
+"BATIMENT0000000241156072" = "PDM-BUISGL-12578 (89 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,44 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (20,71 m NM) pris sur un voisin"
+
+# Parements nommés par une source, « brique_apparente » (bati.py, décision de l'orchestrateur du 19/11/2026 ; clés : tête
+# de [terre.bati.parements] de le_havre.toml). Vide tant qu'aucune source ne nomme un bâtiment ; OSM
+# building:material=brick ([habillage].osm) est lu par l'outil.
+[terre.bati.parements]
+
+# Hauteurs mesurées à la place de celles de la BD TOPO (règle des deux MNS, le_havre.toml [terre.bati.hauteurs]).
+# Douze des quatorze du pilote (mesures du 13/11/2026, LiDAR HD à 1 m et MNS à 2 m), mêmes bâtiments ; les deux autres
+# sont retirés comme au pilote (l'outil les reprend au LiDAR HD à 0,5 m près).
+[terre.bati.hauteurs]
+"BATIMENT0000000239665190" = { egout = 8.03, faitage = 8.03, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 8,03 m NM ; MNS IGN à 2 m : 7,70 m NM" }
+"BATIMENT0000000239665545" = { egout = 12.94, faitage = 12.94, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 12,94 m NM ; MNS IGN à 2 m : 12,45 m NM" }
+"BATIMENT0000000239668837" = { egout = 18.99, faitage = 18.99, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 18,99 m NM ; MNS IGN à 2 m : 21,49 m NM" }
+"BATIMENT0000000239668838" = { egout = 9.97, faitage = 9.97, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 9,97 m NM ; MNS IGN à 2 m : 11,00 m NM" }
+"BATIMENT0000000239668839" = { egout = 11.65, faitage = 11.65, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 11,65 m NM ; MNS IGN à 2 m : 11,72 m NM" }
+"BATIMENT0000000239668873" = { egout = 11.82, faitage = 11.82, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 11,82 m NM ; MNS IGN à 2 m : 11,95 m NM" }
+"BATIMENT0000000239669158" = { egout = 8.18, faitage = 8.18, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 8,18 m NM ; MNS IGN à 2 m : 8,36 m NM" }
+"BATIMENT0000000239669159" = { egout = 8.16, faitage = 8.16, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 8,16 m NM ; MNS IGN à 2 m : 7,68 m NM" }
+"BATIMENT0000000239669160" = { egout = 4.76, faitage = 4.76, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 4,76 m NM ; MNS IGN à 2 m : 6,09 m NM" }
+"BATIMENT0000000239670220" = { egout = 9.07, faitage = 9.07, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 9,07 m NM ; MNS IGN à 2 m : 10,47 m NM" }
+"BATIMENT0000000239670844" = { egout = 4.73, faitage = 4.73, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 4,73 m NM ; MNS IGN à 2 m : 4,92 m NM" }
+"BATIMENT0000000239671461" = { egout = 6.07, faitage = 6.07, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 6,07 m NM ; MNS IGN à 2 m : 5,40 m NM" }
+# Les dix de Port 2000 (mesures du 15/11/2026, liste « à relire » de l'outil : LiDAR HD à 1 m de [sources].relief et
+# MNS à 2 m s'accordent à 3 m près, la BD TOPO les dépasse de plus de 10 m). En commentaire : objet, cotes BD TOPO.
+"RESERVOI0000000241139596" = { egout = 8.17, faitage = 8.17, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 8,17 m NM ; MNS IGN à 2 m : 8,19 m NM" }   # PDM-SILTNK-0156, 4441 m², 608248 / 469597 ; égout 24,11
+"BATIMENT0000000220005549" = { egout = 15.01, faitage = 15.01, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 15,01 m NM ; MNS IGN à 2 m : 15,16 m NM" }   # PDM-BUISGL-0041, 1185 m², 608168 / 469047 ; égout 30,32
+"BATIMENT0000002222911645" = { egout = 5.44, faitage = 5.44, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 5,44 m NM ; MNS IGN à 2 m : 5,61 m NM" }   # PDM-BUISGL-15609, 319 m², 606393 / 472014 ; égout 20,61 (bâtiment peut-être plus récent que les deux MNS)
+"BATIMENT0000002222911673" = { egout = 5.46, faitage = 5.46, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 5,46 m NM ; MNS IGN à 2 m : 5,57 m NM" }   # PDM-BUISGL-15613, 854 m², 606379 / 472047 ; égout 20,41 (idem)
+"RESERVOI0000000241151942" = { egout = 10.04, faitage = 10.04, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 10,04 m NM ; MNS IGN à 2 m : 10,62 m NM" }   # PDM-SILTNK-0241, 4499 m², 607773 / 469482 ; égout 24,81
+"BATIMENT0000000220005551" = { egout = 14.70, faitage = 14.70, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 14,70 m NM ; MNS IGN à 2 m : 14,77 m NM" }   # PDM-BUISGL-0043, 2071 m², 608085 / 469049 ; égout 28,71
+"BATIMENT0000002501505693" = { egout = 13.09, faitage = 13.09, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 13,09 m NM ; MNS IGN à 2 m : 13,13 m NM" }   # PDM-BUISGL-16001, 1476 m², 606550 / 471457 ; égout 26,71
+"BATIMENT0000000241157516" = { egout = 10.21, faitage = 10.21, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 10,21 m NM ; MNS IGN à 2 m : 8,47 m NM" }   # PDM-BUISGL-13692, 26 m², 607516 / 472139 ; égout 21,11
+"BATIMENT0000002222911549" = { egout = 46.10, faitage = 46.10, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 46,10 m NM ; MNS IGN à 2 m : 48,21 m NM" }   # PDM-BUISGL-15580, 1001 m², 605441 / 470987, sous le modèle des silos ; égout 62,41
+"BATIMENT0000000239668866" = { egout = 28.15, faitage = 28.15, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 28,15 m NM ; MNS IGN à 2 m : 27,51 m NM" }   # PDM-BUISGL-2412, 18 m², 604271 / 471552 (tuile commune : non corrigé au pilote) ; égout 40,81
+# Médiane du MNS du LiDAR HD au sol sur le cœur (règle de bati.py, 19/11/2026 ; journal monde_maitres_integration_1,
+# suite 4) et bâtiment vu bas sur les planches (captures/monde_maitres_mns_mediane) : la BD TOPO lui donne la hauteur
+# d'un voisin. Toit plat à la médiane du MNS sur le cœur, mailles à 1 m des murs au moins (ESTIME : ce que le LiDAR HD
+# mesure, sans la pyramide qu'un bord haut donnait au centile 95) ; seuil : médiane à 1 m au moins du sol dehors.
+"BATIMENT0000000239665459" = { egout = 11.52, faitage = 11.52, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 11,52 m NM, 2,53 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (24,81 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-1460, 35 m²
+"BATIMENT0000000239669007" = { egout = 7.83, faitage = 7.83, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 7,83 m NM, 2,33 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (17,02 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-2548, 114 m²
+"BATIMENT0000000239670132" = { egout = 5.50, faitage = 5.50, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,50 m NM, 1,41 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (18,02 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-3563, 144 m²
+"BATIMENT0000000239670209" = { egout = 5.18, faitage = 5.18, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,18 m NM, 2,52 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (23,41 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-3640, 146 m²
+"BATIMENT0000000239670366" = { egout = 6.32, faitage = 6.32, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 6,32 m NM, 1,87 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (22,02 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-3794, 111 m²
+"BATIMENT0000000239670369" = { egout = 5.63, faitage = 5.63, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,63 m NM, 2,29 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (14,41 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-3797, 175 m²
+"BATIMENT0000000239670827" = { egout = 5.60, faitage = 5.60, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,60 m NM, 1,76 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (16,81 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-4241, 461 m²
+"BATIMENT0000000239671464" = { egout = 4.85, faitage = 4.85, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 4,85 m NM, 2,35 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (15,41 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-4806, 309 m²
+"BATIMENT0000000239677039" = { egout = 5.35, faitage = 5.35, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,35 m NM, 1,64 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (15,61 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-6229, 129 m²
+"BATIMENT0000000239677092" = { egout = 5.28, faitage = 5.28, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,28 m NM, 1,65 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (13,52 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-6281, 55 m²
+"BATIMENT0000000239677852" = { egout = 5.72, faitage = 5.72, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,72 m NM, 1,98 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (16,41 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-6948, 71 m²
+"BATIMENT0000002222911690" = { egout = 5.28, faitage = 5.28, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,28 m NM, 1,89 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; hauteur de la BD TOPO prise sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-15617, 38 m²
+"BATIMENT0000000241153343" = { egout = 4.95, faitage = 4.95, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 4,95 m NM, 1,29 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (12,61 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # PDM-BUISGL-10700, 39 m²
+# Centile 95 du MNS du LiDAR HD au sol sur le cœur (règle de la suite 3, 19/11/2026), bâtiment vu bas ou peu lisible
+# sur les planches (captures/monde_maitres_mns_mediane/suite5_*) : toit plat à la médiane du MNS sur le cœur (ESTIME,
+# comme plus haut ; dans le doute, le bâtiment reste, en toit bas : demande d'ETDEL du 19/11/2026).
+"BATIMENT0000000239665538" = { egout = 6.13, faitage = 6.13, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 6,13 m NM, 0,24 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (13,41 m NM) ; toit bas en cour d'îlot à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-1525, 73 m²
+"BATIMENT0000000239669114" = { egout = 5.88, faitage = 5.88, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,88 m NM, 2,44 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (9,21 m NM) ; bande bâtie basse le long de l'immeuble à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-2643, 209 m²
+"BATIMENT0000000239676346" = { egout = 4.60, faitage = 4.60, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 4,60 m NM, 2,29 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (9,21 m NM) ; bande basse en cour d'îlot à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-5581, 103 m²
+"BATIMENT0000000239677048" = { egout = 5.67, faitage = 5.67, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,67 m NM, 1,53 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (11,82 m NM) ; toits bas en cour d'îlot à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-6237, 384 m²
+"BATIMENT0000002000407486" = { egout = 3.81, faitage = 3.81, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 3,81 m NM, 0,06 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (14,61 m NM) ; bande étroite sur les voies (passerelle ou auvent ?) à la BD ORTHO à 1 m (extrait du 03/11/2026), peu lisible" }   # PDM-BUISGL-15509, 159 m²
+"BATIMENT0000000241138683" = { egout = 3.22, faitage = 3.22, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 3,22 m NM, 0,23 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (12,11 m NM) ; construction à l'angle de rue à la BD ORTHO à 1 m (extrait du 03/11/2026), peu lisible" }   # PDM-BUISGL-9387, 48 m²
+"BATIMENT0000000064091084" = { egout = 4.36, faitage = 4.36, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 4,36 m NM, -0,47 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (10,41 m NM) ; structure basse du poste électrique (jeu de barres ou canalisations) à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # PDM-BUISGL-0024, 230 m²
+
+
+# Bâtiment élancé (décision d'ETDEL du 15/11/2026, gel 4 rouvert ; outils/monde_s57/bati.py) : sans hauteur à la BD
+# TOPO, hauteur prise au MNS, élancement de son îlot au-delà du seuil : il n'entre pas, il est listé. Le pilote n'a pas
+# cette clé. Seuil ESTIME, sur l'échantillon du 15/11/2026 (135 bâtiments vus sur la BD ORTHO à 20 cm et le MNS − MNT
+# LiDAR HD à 1 m, planches build/apercus/port_2000/elance_echantillon_*.png) : au-dessus de 3, portiques et grues
+# (3,30 à 6,51 ; PDM-BUISGL-15832, 6,51, la tour vue par ETDEL), arbres, mâts, liserés pris au MNS d'un immeuble voisin
+# et petites cuves dont le MNS double la hauteur ; vrai édifice le plus élancé en dessous : immeuble de 47,6 m
+# (BATIMENT0000002493739025, 2,31 ; LiDAR HD 47,6 m). Le seul vrai édifice au-dessus est gardé ci-dessous.
+[terre.bati.elancement]
+seuil = 3.0
+[terre.bati.elancement.gardes]
+"BATIMENT0000000241150238" = "pylône du feu arrière (PDM-LNDMRK-0003, « Tour, donjon » à la BD TOPO), élancement 6,45 : vrai édifice, LiDAR HD 74,5 m au-dessus du sol sur l'emprise"
+
+# Écarts admis aux gels (outils/monde_s57/fonds.py, ecarts_au_gel : id_monde, ou « id_monde | champ », et l'ordre qui
+# l'admet ; tout autre écart arrête les outils ; les repères ne bougent pas). Gel 3 rouvert par ETDEL le 15/11/2026.
+[gels.admis]
+"PDM-LNDMRK-0010" = "décision d'ETDEL du 15/11/2026 : cheminée Nord admise hors du patch"
+"PDM-LIGHTS-0062" = "décision d'ETDEL du 15/11/2026 : feu de la cheminée Nord, admis avec elle"
+"PDM-LNDMRK-0001 | HEIGHT" = "décision d'ETDEL du 15/11/2026 : cheminée Sud, sommet estimé (sol + structure)"
+"PDM-LNDMRK-0001 | SORIND" = "décision d'ETDEL du 15/11/2026 : cheminée Sud, sommet estimé (sol + structure)"
+"PDM-LNDMRK-0001 | ecart" = "décision d'ETDEL du 15/11/2026 : cheminée Sud, sommet estimé (sol + structure)"
+"PDM-LNDMRK-0001 | ecart_motif" = "décision d'ETDEL du 15/11/2026 : cheminée Sud, sommet estimé (sol + structure)"
+"PDM-LNDMRK-0001 | x3d_modele" = "décision d'ETDEL du 15/11/2026 : modèle de la cheminée posé sur les deux"
+# Édition 3 (décision d'ETDEL du 15/11/2026, gels 3 et 4 rouverts) : portée des feux, feux d'obstacle des cheminées,
+# sommet de la tour radar ; un champ par clé, les 85 écarts que cela fait aux deux repères.
+"PDM-LIGHTS-0001 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0001 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0001 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0002 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0002 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0002 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0003 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0003 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0003 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0004 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0004 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0004 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0005 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0005 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0005 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0006 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0006 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0006 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0007 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0007 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0007 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0008 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0008 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0008 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0009 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0009 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0009 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0010 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0010 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0010 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0011 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0011 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0011 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0015 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0015 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0015 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0017 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0017 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0017 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0020 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0020 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0020 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0022 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0022 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0022 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0025 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0025 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0025 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0026 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0026 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0026 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0028 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0028 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0028 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0029 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0029 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0029 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0034 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0034 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0034 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0035 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0035 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0035 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0036 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0036 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0036 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0038 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0038 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0038 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0039 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0039 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0039 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0051 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0051 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0051 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) donnée au feu qui n'en a pas au SHOM"
+"PDM-LIGHTS-0052 | HEIGHT" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LIGHTS-0052 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LIGHTS-0052 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LIGHTS-0062 | HEIGHT" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LIGHTS-0062 | VALNMR" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LIGHTS-0062 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : portée (VALNMR) et cote du foyer (HEIGHT) du feu d'obstacle, un mètre sous le sommet de sa cheminée"
+"PDM-LNDMRK-0002 | HEIGHT" = "décision d'ETDEL du 15/11/2026, édition 3 : sommet de la tour radar de Port 2000 à 35,0 m NM ([navigation.sommets])"
+"PDM-LNDMRK-0002 | SORIND" = "décision d'ETDEL du 15/11/2026, édition 3 : sommet de la tour radar de Port 2000 à 35,0 m NM ([navigation.sommets])"
+"PDM-LNDMRK-0002 | ecart" = "décision d'ETDEL du 15/11/2026, édition 3 : sommet de la tour radar de Port 2000 à 35,0 m NM ([navigation.sommets])"
+"PDM-LNDMRK-0002 | ecart_motif" = "décision d'ETDEL du 15/11/2026, édition 3 : sommet de la tour radar de Port 2000 à 35,0 m NM ([navigation.sommets])"
+# Édition 4 (décision d'ETDEL du 18/11/2026 : bassins en décor entrés au contour) : objets neufs et champs changés
+# sur eux et à leurs jonctions, tels que les outils les listent face aux repères des gels 1, 2 et 3.
+"PDM-BERTHS-0057" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-BERTHS-0058" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-BERTHS-0059" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-BERTHS-0060" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-BERTHS-0061" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-BERTHS-0062" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-DRGARE-0016 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-DRGARE-0017 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-DRGARE-0024" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-DRGARE-0025" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-DRGARE-0026" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0004 | ecart" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0004 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0004 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0005 | ecart" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0005 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0005 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0006 | objet" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0007 | ecart" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0007 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0007 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0009 | ecart" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0009 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0009 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0094 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0096 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0096 | x3d_hauteur" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0097 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0098 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0098 | x3d_hauteur" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0102 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0103 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0106" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0107" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0108" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0109" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0110" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0111" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0112" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0113" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0114" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0115" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0116" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0117" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0118" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-LNDARE-0119" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | SORIND" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | ecart" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | nom" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0003" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0004" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0005" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0006" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0007" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0008" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0009" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0010" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PONTON-0011" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0085 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0087 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0087 | x3d_hauteur" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0088 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0089 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0089 | x3d_hauteur" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0096 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0102" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0103" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0104" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0105" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0106" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0107" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0108" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0109" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0110" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0111" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0112" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0113" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-SLCONS-0114" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"

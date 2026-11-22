@@ -17,7 +17,19 @@ remarquables/mobilier_<i>_<j>.glb (placement « mobilier_<i>_<j> », modèle « 
               (deux points d'une même ligne de quai du maître : le front est la ligne du maître entre eux), plaquée
               au parement, dessus à la cote du quai ; ou une par duc-d'Albe de
               `ducs`, sur sa face au cap grille `face` (côté du navire), dessus à la cote de sa tête.
-Rien n'est posé ailleurs : là où ni la carte ni la fiche ne disent qu'un navire accoste, pas de mobilier.
+Rien n'est posé ailleurs : là où ni la carte ni la fiche ne disent qu'un navire accoste, pas de mobilier. Clés de
+[habillage] (Port 2000) : `accostage_m`, un quai de CATSLC 6 n'est d'accostage qu'à cette distance au plus d'un poste
+(BERTHS) du maître ; `defenses_m`, une défense tous les tant de mètres le long de chaque quai d'accostage.
+Portiques à conteneurs, [[habillage.portiques]] de la fiche (`portiques`) : modèle générique de la bibliothèque d'ETDEL
+remis à la charte dans la banque (banque_remarquables.py), un placement par portique, `id_monde` « portique_<nom> »,
+à `position`, façade (côté de l'eau) au cap grille `cap`, pied au sol du monde, sans collision ; rien au maître.
+Modèles de la fiche d'un maître sans [habillage], [decor_lointain].poses (ponts de la Seine, vus de loin) : mêmes
+placements que les portiques, avec les clés `cote` (m NM : pied à cette cote absolue, au lieu du sol du monde) et
+`anneau` (anneau de chargement, « toujours » : vu de loin) ; la table [habillage] n'y est pas : elle
+mettrait le sol dessiné, le mobilier et les défenses du maître au programme (monde.py).
+Tuile d'un placement (`cote`) : côté d'une tuile carrée de l'ancien découpage (clé i, j), ou, pour le monde en pyramide
+(outils/monde_3d/monde.py), fonction (x, y) → (clé de la tuile, coin sud-ouest), comme bati.construire ; clé None :
+hors des tuiles écrites, mobilier non posé (monde.py le liste).
 """
 
 import numpy as np
@@ -82,8 +94,17 @@ def mobilier(fiche: dict, maitre: dict, sol, ducs: dict, rayon: float) -> list[t
     def au_sol(x: float, y: float) -> float:
         return float(sol(np.array([x]), np.array([y]))[0])
 
-    poses, fronts = [], [o["geometry"] for o in maitre["SLCONS_L"] if o["CATSLC"] == 6]
-    for poste in fiche["habillage"].get("ferry", []):
+    habillage, postes = fiche["habillage"], shapely.multipoints([o["geometry"] for o in maitre["BERTHS_P"]])
+    poses, fronts = [], [o["geometry"] for o in maitre["SLCONS_L"] if o["CATSLC"] == 6 and (
+        "accostage_m" not in habillage or shapely.distance(o["geometry"], postes) <= habillage["accostage_m"])]
+    if "defenses_m" in habillage:   # défenses le long de tout quai d'accostage du maître
+        epaisseur = banque_portuaire.MODELES["defense"]["boites"][0][3]
+        for front in fronts:
+            for p, n, cap in le_long(front, habillage["defenses_m"]):
+                # en angle, au bout d'un quai, la normale peut tomber sur la terre : pas de défense tournée vers elle
+                if not shapely.contains_xy(terres, *(p + epaisseur / 2 * n)):
+                    poses.append(("defense", *p, au_sol(*(p - 0.5 * n)) - haut, cap))
+    for poste in habillage.get("ferry", []):
         if "front" in poste:
             bouts = shapely.points(poste["front"])
             quai = min((o["geometry"] for o in maitre["SLCONS_L"]), key=lambda g: shapely.distance(bouts, g).max())
@@ -105,17 +126,49 @@ def mobilier(fiche: dict, maitre: dict, sol, ducs: dict, rayon: float) -> list[t
     return poses
 
 
-def construire(fiche: dict, maitre: dict, sol, palette: dict, ducs: dict, rayon: float, cote: int) -> tuple:
-    """Décor et mobilier de la zone : [(i, j de la tuile, placement, octets du .glb)] et registre de ce qui est
+def _tuile(cote):
+    """(x, y) → (clé de la tuile, coin sud-ouest) : `cote` lui-même s'il est une fonction, sinon tuile carrée (i, j)."""
+    if callable(cote):
+        return cote
+    return lambda x, y: ((int(x // cote), int(y // cote)), (int(x // cote) * cote, int(y // cote) * cote))
+
+
+def portiques(fiche: dict, sol, cote) -> list[tuple]:
+    """(clé de la tuile…, placement) des portiques de [[habillage.portiques]] et des poses de [decor_lointain] (vide si la
+    fiche n'a ni l'un ni l'autre). `sol` : fonction (x, y) → cote du sol."""
+    tuile, poses = _tuile(cote), []
+    for p in [*fiche.get("habillage", {}).get("portiques", []), *fiche.get("decor_lointain", {}).get("poses", [])]:
+        x, y = p["position"]
+        cle, coin = tuile(x, y)
+        poses.append((*cle, {"id_monde": f"portique_{p['nom']}", "modele": p["modele"],
+                             "fichier": f"remarquables/{p['modele']}.glb", "position": [x - coin[0], y - coin[1]],
+                             "rotation_deg": float(p["cap"]),
+                             "reference_cote": "sol" if "cote" not in p else "absolue",
+                             "cote": float(sol(np.array([x]), np.array([y]))[0]) if "cote" not in p else float(p["cote"]),
+                             "collision": False, "radar": True, "epouse_terrain": False,
+                             **({"anneau": p["anneau"]} if "anneau" in p else {})}))
+    return poses
+
+
+def _livrer(sorties: list, registre: dict, cle, coin, nom: str, modele: str, origine, parties: list[dict],
+            **note) -> None:
+    sorties.append((*cle, {"id_monde": nom, "modele": modele, "fichier": f"remarquables/{nom}.glb",
+                           "position": [origine[0] - coin[0], origine[1] - coin[1]], **POSE},
+                    bati.glb(parties, "ETDEL, outils/monde_3d/decor.py")))
+    registre[nom] = {"triangles": sum(len(p["triangles"]) for p in parties), **note}
+
+
+def construire(fiche: dict, maitre: dict, sol, palette: dict, ducs: dict, rayon: float, cote) -> tuple:
+    """Décor et mobilier de la zone : [(clé de la tuile…, placement, octets du .glb)] et registre de ce qui est
     construit, pour le contrôle : {id_monde du placement: {triangles, boite ou poses}}. `cote` : côté d'une tuile."""
-    sorties, registre, generateur = [], {}, "ETDEL, outils/monde_3d/decor.py"
+    sorties, registre = modeles(fiche, palette, cote)
+    colles, notes = coller(mobilier(fiche, maitre, sol, ducs, rayon), cote)
+    return sorties + colles, registre | notes
 
-    def livrer(i: int, j: int, nom: str, modele: str, origine, parties: list[dict], **note) -> None:
-        sorties.append((i, j, {"id_monde": nom, "modele": modele, "fichier": f"remarquables/{nom}.glb",
-                               "position": [origine[0] - i * cote, origine[1] - j * cote], **POSE},
-                        bati.glb(parties, generateur)))
-        registre[nom] = {"triangles": sum(len(p["triangles"]) for p in parties), **note}
 
+def modeles(fiche: dict, palette: dict, cote) -> tuple:
+    """Décor de [[habillage.decor]] : ([(clé de la tuile…, placement, octets)], registre), comme construire."""
+    tuile, sorties, registre = _tuile(cote), [], {}
     for d in fiche["habillage"].get("decor", []):
         ox, oy = d["origine"]
         matieres = {}
@@ -127,16 +180,23 @@ def construire(fiche: dict, maitre: dict, sol, palette: dict, ducs: dict, rayon:
         parties = [partie(f"decor_{m}", ACIER if m == "acier" else palette[m]["couleur"], morceaux)
                    for m, morceaux in sorted(matieres.items())]
         tout = np.concatenate([p["positions"] for p in parties]) + (ox, oy, 0.0)
-        livrer(int(ox // cote), int(oy // cote), f"decor_{d['nom']}", "decor", (ox, oy), parties,
-               boite=[*tout.min(0).tolist(), *tout.max(0).tolist()], paves=len(d["paves"]))
-    par_tuile = {}
-    for pose in mobilier(fiche, maitre, sol, ducs, rayon):
-        par_tuile.setdefault((int(pose[1] // cote), int(pose[2] // cote)), []).append(pose)
-    for (i, j), poses in sorted(par_tuile.items()):
+        _livrer(sorties, registre, *tuile(ox, oy), f"decor_{d['nom']}", "decor", (ox, oy), parties,
+                boite=[*tout.min(0).tolist(), *tout.max(0).tolist()], paves=len(d["paves"]))
+    return sorties, registre
+
+
+def coller(poses: list[tuple], cote) -> tuple:
+    """Mobilier (poses de `mobilier`) collé par tuile : ([(clé de la tuile…, placement, octets)], registre)."""
+    tuile, sorties, registre, par_tuile = _tuile(cote), [], {}, {}
+    for pose in poses:
+        cle, coin = tuile(pose[1], pose[2])
+        if cle is not None:
+            par_tuile.setdefault((cle, coin), []).append(pose)
+    for (cle, coin), ici in sorted(par_tuile.items()):
         parties = [partie(f"mobilier_{modele}", banque_portuaire.MODELES[modele]["couleur"],
-                          [m for mo, x, y, z, cap in poses if mo == modele
-                           for m in exemplaire(modele, x - i * cote, y - j * cote, z, cap)])
-                   for modele in sorted({p[0] for p in poses})]
-        livrer(i, j, f"mobilier_{i}_{j}", "mobilier", (i * cote, j * cote), parties,
-               poses=[[m, float(x), float(y), float(z), float(cap)] for m, x, y, z, cap in poses])
+                          [m for mo, x, y, z, cap in ici if mo == modele
+                           for m in exemplaire(modele, x - coin[0], y - coin[1], z, cap)])
+                   for modele in sorted({p[0] for p in ici})]
+        _livrer(sorties, registre, cle, coin, "mobilier_" + "_".join(map(str, cle)), "mobilier", coin, parties,
+                poses=[[m, float(x), float(y), float(z), float(cap)] for m, x, y, z, cap in ici])
     return sorties, registre

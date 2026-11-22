@@ -64,14 +64,15 @@ import tomllib
 from pathlib import Path
 
 import numpy as np
+import pyogrio.errors
 import pyogrio.raw
 import pyproj
 import rasterio
 import shapely
 from pytheas.commun import geo
 
-from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES
-from outils.monde_3d import banque_choisir, generer
+from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, RACINE
+from outils.monde_3d import banque_choisir, bati, generer
 from outils.monde_3d.generer import BLENDER, ECART_MAX, balise, tetes_ducs
 from outils.monde_s57 import gabarit
 
@@ -143,6 +144,11 @@ def sequence(o: dict) -> str:
                       for eclipse, duree in re.findall(r"(\(?)(\d+(?:\.\d+)?)", o["SIGSEQ"]))
     elif caractere == 1:     # F
         seq, n = "1", 1
+    elif caractere == 28:    # Al : toujours allumé, ce sont les couleurs qui alternent (R0110, classe 11)
+        # shortcut: l'alternance n'est pas livrée (la séquence ne dit qu'allumé ou éteint : le poste montre la première
+        # couleur), à ajouter au contrat du § 7.12.1 quand un feu alterné devra se voir alterner.
+        n = max(n, 1)
+        seq = "1" * n
     elif caractere == 7:     # Iso : l = d (R0110, classe 3)
         seq = ("1" * (n // 2)).ljust(n, "0")
     elif caractere in RAPIDE:
@@ -166,7 +172,10 @@ def sequence(o: dict) -> str:
     return seq
 
 
-def produire(zone: str) -> None:
+def calculer(zone: str) -> tuple:
+    """Balisage, obstacles et modèles de la banque d'un maître, calculés sans rien écrire ; appelée par `produire`
+    (une zone, build/godot/) et par `monde` (le monde, build/monde/). Rend aussi le MNT et son calage, et les trois
+    listes de remarques (marques approchées, balises en l'air, aides hors du terrain)."""
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     zh, pm95 = fiche["niveaux"]["zh"], fiche["niveaux"]["pm95"]
     # ESTIME : le maître ne donne pas d'étendue à un obstacle ponctuel ; rayon pris égal au pas de la grille physique
@@ -251,9 +260,14 @@ def produire(zone: str) -> None:
                     "secteur_vrai": secteur,
                     "secteur_grille": secteur and [(s - gamma) % 360.0 for s in secteur],
                     "sequence": sequence(o)}
+    modeles = {m: catalogue[m] for m in sorted({e["modele"] for e in balisage.values()} - {None})}
+    return balisage, obstacles, modeles, mnt, t, approches, en_l_air, hors_terrain
+
+
+def produire(zone: str) -> None:
+    balisage, obstacles, modeles, mnt, t, approches, en_l_air, hors_terrain = calculer(zone)
     shutil.rmtree(SORTIE / "bathy", ignore_errors=True)   # une seule grille : celle de la zone produite (le moteur
     (SORTIE / "bathy").mkdir(parents=True)                # refuse un monde à deux grilles, faute d'index, § 7.12.5)
-    modeles = {m: catalogue[m] for m in sorted({e["modele"] for e in balisage.values()} - {None})}
     shutil.rmtree(SORTIE / "banque", ignore_errors=True)
     (SORTIE / "banque").mkdir()   # catalogue livré même sans modèle (maître sans balisage)
     for entree in modeles.values():
@@ -334,7 +348,7 @@ def controler(zone: str) -> None:
         lumiere = seq.count("1") * 2 - len(seq)    # > 0 : plus de lumière que d'obscurité
         if abs(len(seq) * PAS - o.get("SIGPER", len(seq) * PAS)) > 1e-6:
             return False
-        if o["LITCHR"] == 1:
+        if o["LITCHR"] in (1, 28):   # fixe ; alterné : jamais éteint
             return "0" not in seq
         if o["LITCHR"] == 7:
             return eclats == 1 and abs(lumiere) <= 1
@@ -413,10 +427,185 @@ def apercus(zone: str) -> None:
     print(f"Vues de contrôle avec le balisage : {BUILD / 'apercus' / zone}")
 
 
+PYTHEAS_MONDE = RACINE.parents[1] / "Pytheas" / "monde"   # monde livré, lu en place seulement
+MONDE = BUILD / "monde"   # le monde en pyramide de tuiles (docs/30_monde.md, § 7.5.2, § 7.8.1 étape 8)
+
+
+def _nombre(v: float):
+    return int(v) if float(v).is_integer() else v
+
+
+def _lire(chemin: Path):
+    return json.loads(chemin.read_text(encoding="utf-8"))
+
+
+def _fiche(nom: str) -> dict:
+    return tomllib.loads((CONFIG / "zones" / f"{nom}.toml").read_text(encoding="utf-8"))
+
+
+def _boite(entetes: list[dict]) -> dict:
+    """Boîte des grilles d'après leurs en-têtes (coin Sud-Ouest, colonnes, lignes, pas)."""
+    return {"x_min": min(h["origine"]["x"] for h in entetes),
+            "x_max": max(h["origine"]["x"] + h["colonnes"] * h["pas_m"] for h in entetes),
+            "y_min": min(h["origine"]["y"] for h in entetes),
+            "y_max": max(h["origine"]["y"] + h["lignes"] * h["pas_m"] for h in entetes)}
+
+
+MAREE_LIVREE = tuple(f"{n}.{e}" for n in ("VE", "ME", "ZH", "PM95") for e in ("json", "f32")) + ("ports.json",
+                                                                                               "fleuves.json")
+
+
+def maitres_du_monde() -> list[tuple[int, str]]:
+    """[(rang, maître)] des maîtres des zones de config/monde.toml, du plus ancien au plus récent."""
+    from outils.monde_3d import pyramide
+    fiche = pyramide.lire_monde()
+    return sorted((fiche["maitres"][m], m) for m in {m for z in fiche["zones"] for m in z["maitres"]})
+
+
+def unir(maitres: list[tuple[int, str]]) -> tuple[dict, dict, dict, list, list[str]]:
+    """Union des maîtres (balisage, obstacles, modèles employés, doublons, remarques). Doublon : même classe et, au
+    choix, même clé de source dans SORIND (`CLE` de monde.py) ou à moins de `DOUBLON` ; gardé celui du maître dont le
+    contour contient l'objet, sinon celui du plus ancien. Un maître sans tables est dit et ne donne rien."""
+    from outils.monde_3d.monde import CLE, DOUBLON   # seules constantes prises à monde.py
+    garde, doublons, remarques, modeles = {}, [], [], {}   # garde : {id: (maître, entrée, chez lui)}
+    for rang, nom in maitres:
+        try:
+            balisage, obstacles, ses_modeles, *_ = calculer(nom)
+        except (FileNotFoundError, pyogrio.errors.DataLayerError) as erreur:
+            remarques.append(f"{nom} : rien repris, tables du maître absentes ({erreur})")
+            continue
+        if not balisage and not obstacles:
+            remarques.append(f"{nom} : aucun balisage ni obstacle au maître")
+        for m, e in ses_modeles.items():
+            if modeles.setdefault(m, e) != e:
+                raise SystemExit(f"catalogue : modèle {m} différent d'un maître à l'autre ({nom})")
+        contour = shapely.Polygon(_fiche(nom)["emprise"]["contour"])
+        for id_monde, e in sorted((balisage | obstacles).items()):
+            if id_monde in garde:
+                raise SystemExit(f"{id_monde} : même identifiant dans deux maîtres")
+            cles = set(CLE.findall(str(e["attributs"].get("SORIND", ""))))
+            chez_lui = contour.covers(shapely.Point(e["x"], e["y"]))
+            autre = next((i for i, (n, a, _) in garde.items() if n != nom and a["classe"] == e["classe"] and (
+                cles & set(CLE.findall(str(a["attributs"].get("SORIND", ""))))
+                or math.dist((a["x"], a["y"]), (e["x"], e["y"])) <= DOUBLON)), None)
+            if autre is None:
+                garde[id_monde] = (nom, e, chez_lui)
+            elif chez_lui and not garde[autre][2]:   # le nouveau est dans son contour, l'ancien non
+                doublons.append((autre, id_monde, "contour"))
+                del garde[autre]
+                garde[id_monde] = (nom, e, chez_lui)
+            else:
+                doublons.append((id_monde, autre, "contour" if garde[autre][2] and not chez_lui else "rang"))
+    tout = {i: e for i, (_, e, _) in sorted(garde.items())}
+    return ({i: e for i, e in tout.items() if e["classe"] not in OBSTACLES},
+            {i: e for i, e in tout.items() if e["classe"] in OBSTACLES}, modeles, doublons, remarques)
+
+
+def monde() -> None:
+    """Écrit à la racine de build/monde/ : balisage.json, obstacles.json, banque/, monde.json, maree/, plans_eau.json,
+    manifeste.json."""
+    maitres = maitres_du_monde()
+    balisage, obstacles, modeles, doublons, remarques = unir(maitres)
+    modeles = {m: modeles[m] for m in sorted({e["modele"] for e in balisage.values()} - {None})}
+    niveaux = {json.dumps(_fiche(nom)["niveaux"], sort_keys=True) for _, nom in maitres}
+    if len(niveaux) != 1:
+        raise SystemExit(f"niveaux (site, ZH, PM95) différents entre maîtres : {sorted(niveaux)}")
+    entetes = [_lire(f) for f in (MONDE / "tuiles").glob("*/*/*/altitude.json")]
+    if not entetes:
+        raise SystemExit(f"aucune grille sous {MONDE / 'tuiles'} : les tuiles d'abord")
+    shutil.rmtree(MONDE / "banque", ignore_errors=True)
+    (MONDE / "banque").mkdir()
+    for entree in modeles.values():
+        (MONDE / "banque" / entree["chemin"]).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(BANQUE / entree["chemin"], MONDE / "banque" / entree["chemin"])
+    (MONDE / "banque" / "catalogue.json").write_bytes(texte({"format": FORMAT, "modeles": modeles}))
+    (MONDE / "balisage.json").write_bytes(texte({"format": FORMAT, "objets": balisage}))
+    (MONDE / "obstacles.json").write_bytes(texte({"format": FORMAT, "objets": obstacles}))
+    (MONDE / "monde.json").write_bytes(texte({
+        "format": FORMAT, "zone": "manche", "nom": "Manche", "version": "", "projection": generer.REGION["projection"],
+        "emprise": {k: _nombre(v) for k, v in _boite(entetes).items()},
+        "niveaux": {"reference": "niveau moyen", **json.loads(next(iter(niveaux)))},
+        "tuiles": {"index": "tuiles/index.json"},
+        # nœuds des .glb de bâti et distance (m) au-delà de laquelle chacun se cache, null : jamais (en tête de bati.py)
+        "bati": {"noeuds": bati.DISTANCES}}))
+    # Marée du monde (§ 7.12.1) : maree/ du dépôt telle quelle (outils/monde_socle/maree_*.py), plans d'eau à la racine.
+    shutil.rmtree(MONDE / "maree", ignore_errors=True)
+    (MONDE / "maree").mkdir()
+    for nom in MAREE_LIVREE:
+        shutil.copyfile(RACINE / "maree" / nom, MONDE / "maree" / nom)
+    shutil.copyfile(RACINE / "maree" / "plans_eau.json", MONDE / "plans_eau.json")
+    generer.sceller(MONDE)
+    print(f"Écrit dans {MONDE} : balisage.json ({len(balisage)} objets, {len(modeles)} modèles de la banque), "
+          f"obstacles.json ({len(obstacles)}), monde.json")
+    for titre, lignes in (("doublons ôtés (ôté, gardé, raison)", [" ".join(d) for d in doublons]),
+                          ("remarques sur les maîtres", remarques)):
+        print(f"  {titre} : {len(lignes)}" + "".join("\n    " + ligne for ligne in lignes))
+
+
+def controler_monde() -> None:
+    """Relit build/monde/ et arrête à la première anomalie : union, banque, monde.json, manifeste, deux passes."""
+    def ok(condition, libelle: str) -> None:
+        if not condition:
+            raise AssertionError(libelle)
+        print("  ok :", libelle)
+
+    maitres = maitres_du_monde()
+    balisage, obstacles = _lire(MONDE / "balisage.json")["objets"], _lire(MONDE / "obstacles.json")["objets"]
+    otes = {d[0] for d in unir(maitres)[3]}
+    for nom in ("le_havre", "port_2000"):   # édition livrée, lue en place
+        for fichier, monde_ in (("balisage.json", balisage), ("obstacles.json", obstacles)):
+            attendu = _lire(PYTHEAS_MONDE / nom / fichier)["objets"]
+            ok(all(monde_.get(i) == e for i, e in attendu.items() if i not in otes),
+               f"{fichier} : les {len(attendu)} entrées de {nom} livré, champ pour champ dans le monde, moins "
+               f"{len(otes & set(attendu))} doublon(s)")
+    sources = set()
+    for _, nom in maitres:
+        try:
+            sources |= set(calculer(nom)[0]) | set(calculer(nom)[1])
+        except (FileNotFoundError, pyogrio.errors.DataLayerError):
+            pass
+    ok(set(balisage) | set(obstacles) == sources - otes,
+       f"le monde : les {len(sources)} objets des maîtres, moins les {len(otes)} doublons, et eux seuls")
+    catalogue = _lire(MONDE / "banque" / "catalogue.json")["modeles"]
+    ok(set(catalogue) == {e["modele"] for e in balisage.values()} - {None}
+       and {f.relative_to(MONDE / "banque").as_posix() for f in (MONDE / "banque").rglob("*.glb")}
+       == {m["chemin"] for m in catalogue.values()}
+       and all((MONDE / "banque" / m["chemin"]).read_bytes() == (BANQUE / m["chemin"]).read_bytes()
+               and m == banque_choisir.catalogue()[i] for i, m in catalogue.items()),
+       f"banque : les {len(catalogue)} modèles nommés par balisage.json, aux octets de la banque, et eux seuls")
+    fiche = _lire(MONDE / "monde.json")
+    entetes = [_lire(f) for f in (MONDE / "tuiles").glob("*/*/*/altitude.json")]
+    ok(fiche["emprise"] == {k: _nombre(v) for k, v in _boite(entetes).items()} and fiche["zone"] == "manche"
+       and fiche["tuiles"] == {"index": "tuiles/index.json"} and fiche["bati"] == {"noeuds": bati.DISTANCES},
+       f"monde.json : boîte des {len(entetes)} grilles recalculée, {fiche['emprise']}, sans contour")
+    ok(len({json.dumps(_fiche(m)["niveaux"], sort_keys=True) for _, m in maitres}) == 1
+       and all(fiche["niveaux"][k] == v for _, m in maitres for k, v in _fiche(m)["niveaux"].items()),
+       "niveaux de monde.json égaux à ceux de chaque maître")
+    ok(sorted(f.name for f in (MONDE / "maree").iterdir()) == sorted(MAREE_LIVREE)
+       and all((MONDE / "maree" / n).read_bytes() == (RACINE / "maree" / n).read_bytes() for n in MAREE_LIVREE)
+       and (MONDE / "plans_eau.json").read_bytes() == (RACINE / "maree" / "plans_eau.json").read_bytes(),
+       f"maree/ ({len(MAREE_LIVREE)} fichiers) et plans_eau.json aux octets de maree/ du dépôt")
+    generer.controler_manifeste(MONDE, ok)
+    avant = (MONDE / "manifeste.json").read_bytes(), (MONDE / "monde.json").read_bytes()
+    monde()
+    ok(avant == ((MONDE / "manifeste.json").read_bytes(), (MONDE / "monde.json").read_bytes()),
+       "deuxième passe : mêmes octets, même version")
+
+
 def main() -> None:
     arguments = argparse.ArgumentParser(description="balisage.json, obstacles.json et bathy/ d'une zone, du maître")
-    arguments.add_argument("--zone", required=True, help="nom de la zone : config/zones/<zone>.toml, maitres/<zone>/")
-    zone = arguments.parse_args().zone
+    arguments.add_argument("--zone", help="nom de la zone : config/zones/<zone>.toml, maitres/<zone>/")
+    arguments.add_argument("--monde", action="store_true", help="la racine de build/monde/, union des maîtres")
+    arguments.add_argument("--controle", action="store_true", help="avec --monde : relit et contrôle")
+    a = arguments.parse_args()
+    if a.monde == bool(a.zone):
+        arguments.error("--zone ou --monde")
+    if a.monde:
+        monde()
+        if a.controle:
+            controler_monde()
+        return
+    zone = a.zone
     produire(zone)
     controler(zone)
     apercus(zone)

@@ -1,0 +1,73 @@
+{
+ "format": 1,
+ "nom": "gare_le_havre",
+ "objet": "Gare du Havre",
+ "origine": {
+  "lambert_manche_m": [
+   605639.94,
+   472412.5
+  ],
+  "wgs84_deg": [
+   49.4927006,
+   0.1250915
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 160.8,
+  "grille_deg": 159.69,
+  "convergence_deg": 1.113,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 3.85,
+  "ign69_m": 4.435,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 24.1,
+  "ign69_m": 24.69,
+  "height_s57_m": 21.0,
+  "mns_nm_m": 24.45,
+  "ecart_m": -0.35,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000241156866"
+ ],
+ "controles": {
+  "hausdorff_m": 0.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "faite",
+    "toit_modele_nm": 24.1,
+    "mns_nm": 23.2,
+    "ecart_m": -0.9,
+    "mailles": 1953
+   },
+   {
+    "volume": "hall",
+    "toit_modele_nm": 21.05,
+    "mns_nm": 21.05,
+    "ecart_m": -0.0,
+    "mailles": 805
+   },
+   {
+    "volume": "ailes",
+    "toit_modele_nm": 12.61,
+    "mns_nm": 12.61,
+    "ecart_m": -0.0,
+    "mailles": 10745
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241156866",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après OSM way/70988024 ; ACR (label 2001) (ESTIME)"
+ ]
+}

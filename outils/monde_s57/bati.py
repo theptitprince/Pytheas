@@ -33,7 +33,12 @@ le 12/11/2026).
   CENTILE_FAITE ou la médiane de MNS − MNT du LiDAR HD sur le cœur est sous VU (bâtiment plus récent que le LiDAR, ou disparu,
   emprise fausse : ESTIME, le MNS ne mesure pas un bâtiment qu'il ne voit pas ; le sol de la BD TOPO peut être plus
   bas que le terrain, PDM-BUISGL-0024 ; décision d'ETDEL du 19/11/2026) ne corrige rien : le bâtiment est listé à
-  relire, BD TOPO gardée. Dans l'autre sens (passe Google Earth du front de mer :
+  relire, BD TOPO gardée.
+  Toit vu à plat (trop haut seulement) : quand le centile CENTILE_PLAT du cœur reste dans le quart bas (QUART) de
+  l'écart entre l'égout ainsi tiré et le centile CENTILE_FAITE (un toit à pans le met aux trois quarts), ce centile
+  est pris sur un voisin qui déborde sur l'emprise (LHV-BUISGL-15733,
+  garages au pied d'un immeuble ; journal monde_toits_bas, 20/11/2026) : égout et faîtage à la médiane du cœur
+  (ESTIME). Dans l'autre sens (passe Google Earth du front de mer :
   LHV-BUISGL-8513, tour de 61 m NM sur un îlot que la BD TOPO cote au socle, 13 m) : quand la médiane du cœur dépasse
   de plus de ECART_FAITE le faîtage de la BD TOPO, faîtage au même centile CENTILE_FAITE ; égout au plus haut de
   celui de la BD TOPO et de la médiane du bord, au plus au faîtage. ESTIME : la médiane déclenche (plus de la moitié
@@ -158,6 +163,9 @@ CENTILE_FAITE = 95   # ESTIME : garde le faîte d'un toit à pans (la pente met 
                      # écarte les pics de moins de 5 % de l'aire (antenne, cheminée, maille mêlée au mur d'une tour)
 ECART_FAITE = 3.0    # m : ESTIME ; la BD TOPO est de 0,5 à 1,4 m au-dessus du MNS sur les toits plats (prototype du bâti
                      # enrichi, journal monde_bati_enrichi_prototype) et sa précision altimétrique va jusqu'à 2,5 m (PLAT)
+CENTILE_PLAT = 75  # ESTIME : un toit vu à plat sur les trois quarts du cœur (journal monde_toits_bas, 20/11/2026)
+QUART = 0.25       # ESTIME : sous un toit à pans, les hauteurs du cœur couvrent la pente, le centile 75 aux trois quarts ;
+                   # sous un toit plat que déborde un voisin, il reste dans le quart bas de l'écart égout-faîtage
 BANDE = 3.0        # m : ESTIME ; abords d'un bâtiment, de DEDANS à cela hors de ses murs : trottoir, cour, voisin bas
 RELEVE = "faîtage de la BD TOPO au-dessus du MNS"   # têtes du motif d'une hauteur reprise au LiDAR HD : trop haute,
 RELEVE_HAUT = "faîtage de la BD TOPO sous le MNS"   # trop basse
@@ -341,7 +349,7 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
         if "relief" in f and "relief" in f.get("sources", {}):
             lidar += [[SOURCES / f["sources"]["relief"], tuple(b), f["relief"]["pas_m"], None, None]
                       for b in (f["relief"]["boite"], *f["relief"].get("extensions", {}).values())]
-        if "boite_large" in f["relief"]:   # LiDAR HD à 1 m du rectangle ([sources].relief_large), après les autres (Antifer)
+        if "boite_large" in f.get("relief", {}):   # LiDAR HD à 1 m du rectangle ([sources].relief_large), après les autres (Antifer)
             lidar.append([SOURCES / f["sources"]["relief_large"], tuple(f["relief"]["boite_large"]), f["relief"]["pas_m"], None, None])
     # Amers des maîtres de la zone fine (un bâtiment de deux maîtres est jugé pareil) : le haut d'un bâtiment qui en porte
     # un. Le maître écrit garde ses amers d'abord (terre.py) ; celui d'un voisin est relu tel quel.
@@ -354,10 +362,9 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
                          for o in lire(voisin, t)]
     porteurs = shapely.union_all(porteurs)
     shapely.prepare(porteurs)
-    if "urbanisme" in regle:   # hors du MNT maître, la base de la zone fine : le terrain que le monde y pose
-        (nom_base,) = fine["base"]
-        with rasterio.open(MAITRES / nom_base / "mnt_maitre.tif") as fichier:   # ligne 0 au Sud, mailles de 25 m
-            base = fichier.read(1)[::-1].astype(np.float64), fichier.bounds[:2], fichier.res[0]
+    if "urbanisme" in regle:   # hors du MNT maître, la base de la zone fine (mosaïque de ses fenêtres, dans l'ordre
+        from outils.monde_3d import grilles   # de la fiche du monde) : le terrain que le monde y pose ; import à l'appel
+        base = grilles.base_mosaique(fine["base"])   # ligne 0 au Sud, mailles de 25 m
 
     def terrain(g) -> float:
         """Plus bas du terrain le long des murs, en m au-dessus du NM (interpolation bilinéaire) : MNT maître ; pour un
@@ -373,18 +380,18 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
         centre = (np.array(g.centroid.coords[0]) - (x0, y0)) / maille
         if base is not None and dehors.any() and not (0 <= centre[0] <= noeuds.shape[1] - 1
                                                        and 0 <= centre[1] <= noeuds.shape[0] - 1):
-            zb, (bx0, by0), pas = base
-            cb, lb = ((xy[dehors] - (bx0, by0)) / pas - 0.5).T
-            k = np.clip(np.floor(cb).astype(int), 0, zb.shape[1] - 2)
-            m = np.clip(np.floor(lb).astype(int), 0, zb.shape[0] - 2)
-            u, v = np.clip(cb - k, 0, 1), np.clip(lb - m, 0, 1)
+            zb, (bx0, by0), (dl, dc) = base
+            cb, lb = ((xy[dehors] - (bx0, by0)) / 25 - 0.5).T
+            k = np.clip(np.floor(cb).astype(int) + dc, 0, zb.shape[1] - 2)
+            m = np.clip(np.floor(lb).astype(int) + dl, 0, zb.shape[0] - 2)
+            u, v = np.clip(cb - (k - dc), 0, 1), np.clip(lb - (m - dl), 0, 1)
             z[dehors] = (zb[m, k] * (1 - u) * (1 - v) + zb[m, k + 1] * u * (1 - v) + zb[m + 1, k] * (1 - u) * v
                          + zb[m + 1, k + 1] * u * v)
         return float(z.min())
 
-    def toit(g, relatif: bool = False) -> tuple[float, float, float, float] | None:
-        """Centile CENTILE_FAITE du MNS du LiDAR HD sur le cœur de l'emprise, médiane du bord du cœur, médiane du cœur
-        et médiane des abords, en m NGF-IGN69 (au-dessus du MNT du LiDAR HD si `relatif`) ; None hors du LiDAR HD ou à
+    def toit(g, relatif: bool = False) -> tuple[float, float, float, float, float] | None:
+        """Centile CENTILE_FAITE du MNS du LiDAR HD sur le cœur de l'emprise, médiane du bord du cœur, médiane du cœur,
+        médiane des abords et centile CENTILE_PLAT du cœur, en m NGF-IGN69 (au-dessus du MNT du LiDAR HD si `relatif`) ; None hors du LiDAR HD ou à
         moins de MAILLES_MIN mailles."""
         carte = next((c for c in lidar if shapely.box(*c[1]).contains(g)), None)
         if carte is None:
@@ -409,7 +416,8 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
         e = shapely.distance(shapely.points(x[dehors], y[dehors]), g)
         autour = z[dehors][(e >= DEDANS) & (e <= BANDE)]
         return (float(np.percentile(coeur, CENTILE_FAITE)), float(np.median(bord if bord.size else coeur)),
-                float(np.median(coeur)), float(np.median(autour)) if autour.size else np.nan)
+                float(np.median(coeur)), float(np.median(autour)) if autour.size else np.nan,
+                float(np.percentile(coeur, CENTILE_PLAT)))
 
     def robe(g) -> float | None:
         """Centile CENTILE_ROBE du MNS du LiDAR HD (m NGF-IGN69) sur les mailles de l'emprise à moins de JANTE de son mur ;
@@ -473,7 +481,7 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
                 and (r := toit(o["geometry"], True)) is not None
                 and r[2] - r[3] > ECART_FAITE)   # dressé au-dessus de ses abords
         if mesure and (o["faitage"] - mesure[0] > ECART_FAITE or haut):   # faîtage de la BD TOPO faux : LiDAR HD
-            faite, bord, milieu, _ = mesure
+            faite, bord, milieu, _, trois_quarts = mesure
             # m NGF-IGN69 ; le sol de la BD TOPO, le même pour tous les maîtres (le MNT maître diffère de l'un à l'autre)
             plancher = o["sol"] if o["sol"] is not None else sol + nm
             # Le MNS ne voit rien au-dessus du MNT du LiDAR HD sur le cœur (centile CENTILE_FAITE de MNS − MNT sous VU) :
@@ -491,10 +499,18 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
                 avant = f"égout {o['egout'] - nm:.2f}, faîtage {o['faitage'] - nm:.2f}"
                 o["egout"] = min(max(o["egout"], bord) if haut else max(min(o["egout"], bord), plancher), faite)
                 o["faitage"] = faite
+                # Toit plat vu sur les trois quarts du cœur : le centile CENTILE_FAITE est pris sur un voisin qui
+                # déborde (LHV-BUISGL-15733, garages au pied d'un immeuble) ; toit plat à la médiane du cœur.
+                plat = (not haut and faite - o["egout"] >= PLAT   # en deçà de PLAT, le toit est déjà plat (styles)
+                        and trois_quarts - o["egout"] < QUART * (faite - o["egout"]))
+                if plat:
+                    o["egout"] = o["faitage"] = milieu
                 o["releve"] = (f"{RELEVE_HAUT if haut else RELEVE} : {avant} m NM à la BD TOPO, centile "
                                f"{CENTILE_FAITE} du MNS du LiDAR HD sur le cœur de l'emprise {faite - nm:.2f}, médiane "
-                               f"{milieu - nm:.2f}, médiane de son bord {bord - nm:.2f} m NM ; égout "
-                               f"{o['egout'] - nm:.2f}, faîtage {o['faitage'] - nm:.2f} m NM")
+                               f"{milieu - nm:.2f}, médiane de son bord {bord - nm:.2f} m NM"
+                               + (f", centile {CENTILE_PLAT} {trois_quarts - nm:.2f} m NM, dans le quart bas de "
+                                  "l'écart égout-faîtage (voisin qui déborde) : toit plat à la médiane" if plat else "")
+                               + f" ; égout {o['egout'] - nm:.2f}, faîtage {o['faitage'] - nm:.2f} m NM")
         jante = (robe(o["geometry"]) if not (donne or o["mns"]) and o["nature"] == "Réservoir industriel"
                  and o["aire"] >= AIRE_ROBE else None)
         if jante is not None and jante - o["faitage"] > ECART_ROBE:   # toit flottant enfoncé : la robe

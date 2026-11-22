@@ -1,0 +1,89 @@
+# ETDEL © 2026 — fiche de la base, fenêtre F4 : Dunkerque (docs/30_monde.md, § 7.5.1 ; tâche monde_base_extension_outils)
+# Base « basique » d'une fenêtre de l'extension de Cherbourg à Dunkerque, générée automatiquement depuis les sources,
+# comme celle de la baie de Seine (config/zones/base.toml) : elle ignore les ports (§ 7.5.1), trait de côte OSM tel
+# quel, aucun ouvrage. Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32.
+# Contient : Dunkerque (port Est), Bray-Dunes, jusqu'à la frontière (2°33,4' E à la côte).
+# Pavage (fenêtres de 0°54' × 0°30' calées sur la baie de Seine, fenêtre F4), noms et bornes : rapport
+# journal/monde_base_extension_preparation.md, plan validé par ETDEL le 15/11/2026.
+
+[zone]
+code = "BDUN"   # identifiants BDUN-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, Dunkerque"
+
+[fenetre]
+# 2°18' E à 2°34' E, 50°45' N à 51°15' N ; degrés décimaux WGS84. Lue par outils/monde_socle/base_terre.py et base_fonds.py.
+ouest = 2.3
+sud = 50.75
+est = 2.5666666666666664
+nord = 51.25
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 430 m au plus près) : tuiles i = 753 à 775, j = 617 à 674 ; coins
+# 50,74758° N 2,25264° E au Sud-Ouest, 51,25784° N 2,62133° E au Nord-Est.
+x_min = 753000
+x_max = 776000
+y_min = 617000
+y_max = 675000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés tous les 0,5' de longitude (flèche 8,2 mm) : sommets communs avec les
+# fenêtres voisines sur les bords partagés. Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [753634.34, 672995.10], [754215.62, 673023.28], [754796.89, 673051.54], [755378.16, 673079.86],
+    [755959.42, 673108.24], [756540.68, 673136.69], [757121.94, 673165.20], [757703.20, 673193.77],
+    [758284.45, 673222.41], [758865.70, 673251.12], [759446.94, 673279.89], [760028.19, 673308.72],
+    [760609.43, 673337.62], [761190.66, 673366.58], [761771.90, 673395.61], [762353.13, 673424.70],
+    [762934.35, 673453.86], [763515.57, 673483.08], [764096.79, 673512.37], [764678.01, 673541.72],
+    [765259.22, 673571.13], [765840.44, 673600.61], [766421.64, 673630.16], [767002.85, 673659.76],
+    [767584.05, 673689.44], [768165.24, 673719.17], [768746.44, 673748.98], [769327.63, 673778.84],
+    [769908.81, 673808.77], [770490.00, 673838.77], [771071.18, 673868.83], [771652.36, 673898.95],
+    [772233.53, 673929.14], [775122.45, 618373.73], [774535.10, 618343.22], [773947.76, 618312.78],
+    [773360.41, 618282.40], [772773.06, 618252.08], [772185.71, 618221.83], [771598.35, 618191.65],
+    [771010.99, 618161.53], [770423.62, 618131.48], [769836.25, 618101.49], [769248.88, 618071.57],
+    [768661.51, 618041.71], [768074.13, 618011.92], [767486.75, 617982.19], [766899.36, 617952.53],
+    [766311.98, 617922.93], [765724.59, 617893.40], [765137.19, 617863.94], [764549.79, 617834.54],
+    [763962.39, 617805.20], [763374.99, 617775.93], [762787.58, 617746.72], [762200.17, 617717.58],
+    [761612.76, 617688.51], [761025.34, 617659.50], [760437.92, 617630.56], [759850.50, 617601.68],
+    [759263.07, 617572.86], [758675.64, 617544.11], [758088.21, 617515.43], [757500.77, 617486.81],
+    [756913.33, 617458.26], [756325.89, 617429.77],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3DUNKE.000 ; édition (§ 7.11.3).
+cellule = "DUNKE"
+# Édition 1, jamais publiée ; date (EDTN, UADT et ISDT) : celle de la fiche, à reporter au jour de la première cellule.
+edition = 1
+date = 2026-11-15
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# empreinte : SHA-256 du MNT de base, donnée par outils/monde_socle/base_fonds.py à la première production.
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extraits Geofabrik (Nord-Pas-de-Calais), ODbL 1.0 : trait de côte (natural=coastline, § 7.4.1).
+osm = ["telechargements/osm_geofabrik/nord-pas-de-calais-261102.osm.pbf"]
+date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date des extraits (261102 dans leur nom)
+# Étape du MNT (outils/monde_socle/base_fonds.py) :
+# IGN, RGE ALTI rééchantillonné à 5 m par le WMS de la Géoplateforme, dalles de 10 km, Lambert-93, altitudes NGF-IGN69,
+# −99999 sans donnée, Licence Ouverte 2.0 : relief à terre. Dalles de la baie de Seine (téléchargées le 15/11/2026) et
+# de l'extension (ign_rge_alti_base, accord d'ETDEL du 15/11/2026).
+relief = ["telechargements/ign_rge_alti/baie_de_seine", "telechargements/ign_rge_alti/base"]
+# Coin Sud-Ouest (m Lambert-93) de chaque dalle de 10 km de la grille fixe (outils/monde_socle/telecharger.py, dalles)
+# qui touche la terre française de la fenêtre (tuiles de 1 km sans valeur du MNT de façade, méthode du rapport de
+# préparation), hors des 49 de ign_rge_alti/baie_de_seine : 9 dalles. Lu par outils/monde_socle/telecharger.py.
+relief_dalles = [
+    [650000, 7070000], [650000, 7080000], [650000, 7090000], [650000, 7100000], [660000, 7070000], [660000, 7080000],
+    [660000, 7090000], [660000, 7100000], [660000, 7110000],
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"

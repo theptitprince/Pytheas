@@ -28,6 +28,7 @@
       "pm_reference": "2026-06-16T04:24:23Z"
     }
   },
+  "fleuve": "Seine en amont de Honfleur : gardé, cote marine du Havre (zéro des cartes du fleuve), à 4 cm près ; outils/monde_socle/maree_fleuve.py",
   "donnees": "ZH.f32",
   "type": "<f4",
   "forme": [

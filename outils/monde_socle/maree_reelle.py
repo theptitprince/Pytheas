@@ -402,7 +402,7 @@ def main() -> None:
         "positions": "latitude et longitude WGS84 en degrés ; x, y en mètres Lambert Manche",
         "source": {"ports": "SHOM, Références Altimétriques Maritimes, édition 2025 (sites de l'emprise à moins de %g m de la mer du modèle)" % DISTANCE_MAX,
                    "decalages": "scénarios maree/ME et maree/VE"},
-        "ports": liste}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        "ports": liste}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"maree/ports.json : {len(liste)} ports ; {len(ports) - len(liste)} sites RAM de l'emprise écartés (à plus de {DISTANCE_MAX / 1000:g} km de la mer du modèle) : "
           + ", ".join(s for s, p in ports.items() if p["distance"] > DISTANCE_MAX))
 

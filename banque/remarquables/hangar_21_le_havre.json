@@ -1,0 +1,80 @@
+{
+ "format": 1,
+ "nom": "hangar_21_le_havre",
+ "objet": "Hangar 21, quai de la Citadelle",
+ "origine": {
+  "lambert_manche_m": [
+   605079.56,
+   471805.85
+  ],
+  "wgs84_deg": [
+   49.487344,
+   0.1171953
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 160.1,
+  "grille_deg": 158.96,
+  "convergence_deg": 1.107,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 4.75,
+  "ign69_m": 5.335,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 18.6,
+  "ign69_m": 19.19,
+  "height_s57_m": 15.5,
+  "mns_nm_m": 18.66,
+  "ecart_m": -0.06,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000241150448"
+ ],
+ "controles": {
+  "hausdorff_m": 0.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "pan_1",
+    "toit_modele_nm": 11.54,
+    "mns_nm": 11.53,
+    "ecart_m": -0.01,
+    "mailles": 2326
+   },
+   {
+    "volume": "pan_3",
+    "toit_modele_nm": 16.93,
+    "mns_nm": 17.02,
+    "ecart_m": 0.07,
+    "mailles": 2635
+   },
+   {
+    "volume": "pan_4",
+    "toit_modele_nm": 16.85,
+    "mns_nm": 16.9,
+    "ecart_m": 0.04,
+    "mailles": 2633
+   },
+   {
+    "volume": "pan_6",
+    "toit_modele_nm": 11.58,
+    "mns_nm": 11.5,
+    "ecart_m": -0.09,
+    "mailles": 2116
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241150448",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; OSM way/69986085 (ESTIME)"
+ ]
+}

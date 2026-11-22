@@ -1,0 +1,94 @@
+{
+ "format": 1,
+ "nom": "docks_oceane",
+ "objet": "Docks Océane",
+ "origine": {
+  "lambert_manche_m": [
+   606172.96,
+   472209.69
+  ],
+  "wgs84_deg": [
+   49.4907839,
+   0.1323937
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 338.7,
+  "grille_deg": 337.54,
+  "convergence_deg": 1.119,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 4.37,
+  "ign69_m": 4.955,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 21.8,
+  "ign69_m": 22.39,
+  "height_s57_m": 18.7,
+  "mns_nm_m": 22.24,
+  "ecart_m": -0.44,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000241136888"
+ ],
+ "controles": {
+  "hausdorff_m": 0.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "bout_ouest",
+    "toit_modele_nm": 18.67,
+    "mns_nm": 18.67,
+    "ecart_m": -0.0,
+    "mailles": 2551
+   },
+   {
+    "volume": "shed_1",
+    "toit_modele_nm": 19.85,
+    "mns_nm": 19.94,
+    "ecart_m": 0.08,
+    "mailles": 2273
+   },
+   {
+    "volume": "shed_2",
+    "toit_modele_nm": 19.85,
+    "mns_nm": 19.97,
+    "ecart_m": 0.07,
+    "mailles": 2270
+   },
+   {
+    "volume": "shed_3",
+    "toit_modele_nm": 19.85,
+    "mns_nm": 19.95,
+    "ecart_m": 0.07,
+    "mailles": 2269
+   },
+   {
+    "volume": "shed_4",
+    "toit_modele_nm": 19.85,
+    "mns_nm": 19.9,
+    "ecart_m": 0.06,
+    "mailles": 2267
+   },
+   {
+    "volume": "bout_est",
+    "toit_modele_nm": 18.66,
+    "mns_nm": 18.66,
+    "ecart_m": -0.0,
+    "mailles": 2163
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241136888",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après OSM way/70406101 ; Wikidata Q3033479 (ESTIME)"
+ ]
+}

@@ -59,3 +59,18 @@ echelle = 12000
 bande = 6
 usage = "poste"
 echelle = 4000
+
+[seine]
+# La Seine en eau dans la base, avec sa marée (ETDEL, 20/11/2026 ; tâche monde_seine_eau_maree). Surfaces d'eau du
+# fleuve, lues par outils/monde_socle/base_terre.py (fenêtres dont la fiche porte [eau].seine) et maree_fleuve.py.
+# OpenStreetMap, extrait Geofabrik de haute Normandie du 02/11/2026, ODbL 1.0 (déjà au registre).
+osm = "telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf"
+boite = [0.30, 49.38, 0.85, 49.56]   # ° : ouest, sud, est, nord de la lecture, autour des deux surfaces (mesuré)
+# natural=water + water=river que traverse l'axe OSM « La Seine » (osm_overpass_seine_axe), en amont du trait de côte
+# (qui ferme le fleuve de 0,361 à 0,364° E, voies 67487192 et 307569543) : relation 4107891 (0,361 à 0,634° E, 12,4 km²,
+# « boat=yes », jointive à la mer sur ces deux voies) et relation 12043191 (0,631 à 0,820° E, 9,1 km², « tidal=yes »).
+# Écartées (mesuré le 20/11/2026) : voie 1344997276 (0,227 à 0,364° E), toute dans la mer du trait de côte ; relation
+# 4107890 (0,24 km², 0,367 à 0,412° E), accolée à la relation 4107891 au sud et prolongée à l'est par la voie 842341233
+# (0,412 à 0,477° E) : la Risle, affluent, que l'axe ne traverse pas ; relation 1742700, canal du Havre à Tancarville
+# (water=river), canal à écluses ; voie 42255677, la Grand-Mare, étang.
+eau = ["relation/4107891", "relation/12043191"]

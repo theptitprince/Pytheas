@@ -1,6 +1,7 @@
 # ETDEL © 2026 — fiche de la zone pilote Le Havre (docs/30_monde.md, § 7.8.1, étape 1 ; § 7.13.2)
 # Emprise réduite : avant-port, digues Nord et Sud, chenal d'accès proche, terminal transmanche. Les bassins à flot,
-# les bassins de marée du Sud (Théophile Ducrocq, René Coty) et Port 2000 viendront plus tard.
+# les bassins de marée du Sud (Théophile Ducrocq, René Coty) et Port 2000 viendront plus tard. Entrés en décor le
+# 18/11/2026 (décision d'ETDEL) : l'anse Notre-Dame, le bassin du Roy et la tête Ouest du sas de la Citadelle.
 # Squelette gelé (gel 1) et fonds gelés (gel 2 ; à l'intérieur des digues, cotes lues sur la carte SHOM). Étape 5,
 # maquette grise : la cellule de port se tire du maître gelé par outils/monde_s57 (derives, exporteur, apercu).
 
@@ -18,21 +19,74 @@ y_min = 470000
 y_max = 473000
 # Limite du patch (§ 7.5.1), dans le sens des aiguilles d'une montre depuis le Nord-Ouest : en pleine eau ou en
 # terrain plat, jamais le long d'un quai ; elle ne traverse l'eau du port que de rive à rive, aux fermetures que
-# donne OSM (état du 02/11/2026). Choix de tracé ESTIME (lecture de la BD ORTHO et du RGE ALTI), sommet par sommet :
+# donne OSM (état du 02/11/2026). Choix de tracé ESTIME (lecture de la BD ORTHO et du RGE ALTI), sommet par sommet.
+# Bassins et classement (§ 7.5.2 ; décision d'ETDEL du 18/11/2026, plan du 18/11/2026) : commerce, l'avant-port, le
+# bassin de la Manche et ses terminaux ; décor, le port de plaisance (anses de Joinville et des Régates), l'anse
+# Notre-Dame, le bassin du Roy (aucun poste de commerce au plan du SHOM, petites embarcations sur la BD ORTHO) et la
+# tête Ouest du sas de la Citadelle. Un bassin en décor entre en entier : surface d'eau au LiDAR HD de −3,25 m NM à
+# l'anse et de −2,0 m au Roy (marée), le bassin de la Manche à −3,68 m. Fermetures neuves : passage du bassin du Roy au
+# bassin du Commerce (13,8 m sous le quai Lamblardie, porte non identifiée, saut de niveau de 2,7 m au LiDAR HD : le
+# Commerce reste hors du patch) ; porte Ouest du sas de la Citadelle, limite commune avec port_2000, qui prend la chambre ;
+# forme de radoub n° 3, porte fermée en tout temps, hors des deux maîtres (limite sur son bord). Bande de terre derrière
+# les bassins ajoutés : 35 m au plus, jamais au-delà de la mi-distance d'une eau d'aucun maître (ESTIME, plan validé),
+# tracée au mètre puis simplifiée à 2,5 m, une langue de terre de moins de 30 m laissée à la base jointe au maître ;
+# cote des sommets à terre : IGN LiDAR HD, MNT à 1 m, ramené au NM.
 contour = [
     [600000.00, 473000.00],   # large, Nord-Ouest : 3,1 km de chenal avant les musoirs, portes LH13-LH14 et LH15-LH16
     [602800.00, 473000.00],   # large, 230 m devant la plage ; la limite descend vers la ville basse
     [603400.00, 472650.00],   # plage franchie en 603 112 / 472 818 ; au Nord de y = 472 750 le sol monte (13 à 34 m)
     [603900.00, 472650.00],   # ville basse, 5 à 8 m IGN69
     [604560.00, 471760.00],   # ville basse, 110 m au Nord du bassin de la Manche, à l'Ouest de l'anse Notre-Dame
-    [604670.00, 471708.00],   # culée Ouest du pont de l'anse Notre-Dame
-    [604700.00, 471708.00],   # anse Notre-Dame traversée à son goulet, sous le pont, 3 m au Nord de sa limite OSM
-    [604745.00, 471714.00],   # culée Est du pont
+    [604612.00, 471735.42],   # sur le côté d'avant 604 560 / 471 760 – 604 670 / 471 708 : la bande neuve en part, 4,9
+                              # m NM
+    [604611.95, 471774.95],   # en terre : 35 m de l'anse Notre-Dame, 63 m du bassin du Roy, 4,5 m NM
+    [604601.10, 471792.85],   # en terre : 36 m de l'anse Notre-Dame, 52 m du bassin du Roy, 4,3 m NM
+    [604595.00, 471836.00],   # en terre : 35 m du bassin du Roy, 37 m de l'anse Notre-Dame, 4,8 m NM
+    [604580.05, 471852.05],   # en terre : 36 m du bassin du Roy, 55 m de l'anse Notre-Dame, 4,6 m NM
+    [604500.00, 471969.00],   # en terre : 36 m du bassin du Roy, 120 m du bassin du Commerce, 4,4 m NM
+    [604489.00, 471992.00],   # en terre : 35 m du bassin du Roy, 97 m du bassin du Commerce, 4,3 m NM
+    [604490.00, 472007.00],   # en terre : 36 m du bassin du Roy, 82 m du bassin du Commerce, 4,4 m NM
+    [604497.15, 472019.80],   # en terre : 35 m du bassin du Roy, 69 m du bassin du Commerce, 4,7 m NM
+    [604546.05, 472050.95],   # en terre : 34 m du bassin du Roy, 37 m du bassin du Commerce, 4,8 m NM
+    [604583.21, 472086.44],   # nœud OSM 10054469071 du bassin du Roy, sur sa limite avec le bassin du Commerce (passage
+                              # de 13,8 m sous le quai Lamblardie, porte inconnue, saut de niveau de 2,7 m au LiDAR HD)
+                              # : la limite ferme le passage
+    [604596.97, 472086.34],   # nœud OSM 10054469070 du bassin du Roy, sur sa limite avec le bassin du Commerce (passage
+                              # de 13,8 m sous le quai Lamblardie, porte inconnue, saut de niveau de 2,7 m au LiDAR HD)
+                              # : la limite ferme le passage
+    [604627.90, 472056.95],   # en terre : 30 m du bassin du Roy, 31 m du bassin du Commerce, 4,4 m NM
+    [604646.00, 472053.00],   # en terre : 35 m du bassin du Commerce, 35 m du bassin du Roy, 4,5 m NM
+    [604657.00, 472040.00],   # en terre : 36 m du bassin du Roy, 48 m du bassin du Commerce, 4,4 m NM
+    [604670.80, 471889.95],   # en terre : 34 m du bassin du Roy, 55 m de l'anse Notre-Dame, 4,3 m NM
+    [604677.00, 471861.00],   # en terre : 34 m du bassin du Roy, 35 m de l'anse Notre-Dame, 4,2 m NM
+    [604704.00, 471837.00],   # en terre : 36 m de l'anse Notre-Dame, 56 m du bassin du Roy, 4,1 m NM
+    [604762.85, 471754.85],   # en terre : 35 m de l'anse Notre-Dame, 45 m du bassin de la Manche, 3,7 m NM
     [604790.00, 471760.00],   # derrière le quai du port de pêche
     [604925.00, 471760.00],   # entre le port de pêche et le bassin de la Barre
-    [604925.00, 471675.00],   # rive Nord de l'entrée du sas de la Citadelle
-    [604945.00, 471610.00],   # entrée du sas traversée 15 à 25 m avant sa porte Ouest
-    [604985.00, 471572.00],   # entre la forme de radoub n° 3 (hors patch) et la gare maritime
+    [604925.00, 471749.32],   # croisement du côté x = 604 925 d'avant et du prolongement de la porte Ouest (droite de
+                              # ses nœuds extrêmes), 5,3 m NM ; sommet commun avec port_2000
+    [604952.71, 471662.57],   # sommet de plus, à 0,20 m du prolongement de la porte Ouest : écarte le côté d'un centre
+                              # de maille de 5 m (§ 7.6.3) ; sommet commun avec port_2000
+    [604953.61, 471659.07],   # nœud OSM 12041945768 de la porte Ouest du sas de la Citadelle (way/1300045595) : la
+                              # limite commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec
+                              # port_2000
+    [604952.51, 471649.16],   # nœud OSM 880924629 de la porte Ouest du sas de la Citadelle (way/1300045595) : la limite
+                              # commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec port_2000
+    [604959.05, 471641.91],   # nœud OSM 847879052 de la porte Ouest du sas de la Citadelle (way/1300045595) : la limite
+                              # commune suit la porte (décision d'ETDEL du 18/11/2026) ; sommet commun avec port_2000
+    [604976.83, 471585.82],   # sur le prolongement de la porte Ouest, au droit de l'angle Sud-Ouest de la forme n° 3,
+                              # 5,2 m NM ; sommet commun avec port_2000
+    [604988.99, 471585.82],   # nœud OSM 877198824 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6 ;
+                              # sommet commun avec port_2000
+    [605004.13, 471580.99],   # nœud OSM 877198896 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605032.23, 471590.64],   # nœud OSM 877198882 de la forme de radoub n° 3 (way/74156769), porte fermée en tout temps
+                              # : la forme reste hors des maîtres, la limite sur son bord comme aux formes n° 4 à 6
+    [605072.35, 471607.42],   # à 0,05 m du nœud OSM 877199025 de la forme de radoub n° 3 (way/74156769) : écarte le
+                              # côté d'un centre de maille de 5 m (§ 7.6.3) ; sommet commun avec port_2000
+    [605069.00, 471584.80],   # sur le côté d'avant 604 985 / 471 572 – 605 090 / 471 588 (exact au centimètre), au
+                              # droit de l'angle Sud-Est de la forme n° 3, 4,5 m NM ; sommet commun avec port_2000
     [605090.00, 471588.00],   # 11 m au Sud de la pointe du bassin de la Citadelle
     [605160.00, 471600.00],   # stationnements du terminal transmanche
     [605060.00, 471440.00],   # 27 m à l'Ouest du bassin Bellot
@@ -79,9 +133,11 @@ cellule_u4 = "LHAPP"
 # Édition des cellules de la zone, la même pour toutes, et sa date (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à
 # chaque régénération publiée (§ 7.11.3). Édition 1 : cellule de port des gels 1 à 4, jamais publiée ; édition 2,
 # étape 12 de la recette : première édition du paquet de zone (outils/monde_s57/paquet.py) ; édition 3 : sommet 5 de la
-# limite commune avec port_2000 recalé sur l'éperon du terminal de croisière (décision d'ETDEL du 14/11/2026).
-edition = 3
-date = 2026-11-14
+# limite commune avec port_2000 recalé sur l'éperon du terminal de croisière (décision d'ETDEL du 14/11/2026) ; édition 4 :
+# anse Notre-Dame, bassin du Roy et tête Ouest du sas de la Citadelle entrés au contour en décor (décision d'ETDEL du
+# 18/11/2026).
+edition = 4
+date = 2026-11-18
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6)
@@ -170,6 +226,18 @@ autres = [
 # Boîte du relief téléchargé, en mètres Lambert Manche : les terres du patch ; pas en mètres.
 boite = [603000, 470600, 605200, 472850]
 pas_m = 1.0
+# Extensions à l'urbanisme visible du navire ([terre.bati].urbanisme, décision d'ETDEL du 18/11/2026) : les terres de
+# l'urbanisme hors de la boîte, élargies de 60 m (emprises des bâtiments) et arrondies à 250 m ; `est` déborde de 250 m
+# sur le rectangle de port_2000 (dossier à part, sans effet). Téléchargées par python -m outils.monde_s57.telecharger_lidar
+# le_havre <nom> (accord permanent d'ETDEL) dans le même dossier, leurs dalles en tête de source.toml : celles du
+# 10/11/2026 l'emportent là où elles couvrent. Le MNT maître ne change pas dans le contour (0 maille sur 498 908) ;
+# il change à 94,7 m au moins hors du contour, sur 3 881 mailles de 5 m (x 603 050 à 606 000, y 472 915 à 473 000,
+# 2,24 m au plus) : la boîte en latitude-longitude de chaque dalle déborde au Sud de y = 473 000, où la dalle
+# remplace le RGE ALTI. Elles donnent aux bâtiments de l'urbanisme leur toit au LiDAR HD (bati_enrichi.py).
+extensions.ville = [601250, 473000, 609750, 474250]
+extensions.sainte_adresse = [601250, 474000, 603500, 476000]
+extensions.cap = [605500, 474250, 606500, 475000]
+extensions.est = [609750, 470750, 610750, 473250]
 
 [apercus]
 # Vues pour la relecture (build/apercus/le_havre/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas
@@ -462,6 +530,56 @@ tranche = true
 contour = [[603189, 471791], [603330, 472195], [603330, 472300], [603800, 472300], [603700, 471690], [603302, 471812],
            [603272, 471735]]
 
+# Bassins entrés en décor (décision d'ETDEL du 18/11/2026) : anse Notre-Dame et bassin du Roy (amas 1), tête Ouest du sas
+# de la Citadelle (amas 2). Teinte de 0 à 5 m sans isobathe 2 m ni sonde ni mention : tranche de 2 à 5 m posée, et fond à
+# plat à 2,0 m sous le ZH (ESTIME, par analogie avec la mention « 2,0m » du bassin Paul Vatine). Contour de chaque
+# retouche et de chaque étendue : la surface que l'amas ajoute au contour (côtés du contour neuf et côtés du contour
+# d'avant, devenus intérieurs, qui séparent l'eau d'avant de l'eau ajoutée) ; aucun tiret sur ces côtés.
+[[fonds.carte.retouches]]   # anse Notre-Dame et bassin du Roy
+profondeur = 3.0
+contour = [
+    [604611.95, 471774.95], [604601.10, 471792.85], [604595.00, 471836.00], [604580.05, 471852.05],
+    [604500.00, 471969.00], [604489.00, 471992.00], [604490.00, 472007.00], [604497.15, 472019.80],
+    [604546.05, 472050.95], [604583.21, 472086.44], [604596.97, 472086.34], [604627.90, 472056.95],
+    [604646.00, 472053.00], [604657.00, 472040.00], [604670.80, 471889.95], [604677.00, 471861.00],
+    [604704.00, 471837.00], [604762.85, 471754.85], [604790.00, 471760.00], [604745.00, 471714.00],
+    [604700.00, 471708.00], [604670.00, 471708.00], [604612.00, 471735.42],
+]
+[[fonds.carte.retouches]]   # tête Ouest du sas de la Citadelle
+profondeur = 3.0
+contour = [
+    [604952.71, 471662.57], [604953.61, 471659.07], [604952.51, 471649.16], [604959.05, 471641.91],
+    [604976.83, 471585.82], [604988.99, 471585.82], [605004.13, 471580.99], [605032.23, 471590.64],
+    [605072.35, 471607.42], [605069.00, 471584.80], [604985.00, 471572.00], [604945.00, 471610.00],
+    [604925.00, 471675.00], [604925.00, 471749.32],
+]
+[[fonds.carte.chenaux]]
+nom = "Anse Notre-Dame et bassin du Roy"
+id_monde = "LHV-DRGARE-0009"   # 0006 et 0008, retirés, ne se redonnent pas
+profondeur = 2.0   # ESTIME (ci-dessus)
+mention = "ni tirets, ni sonde, ni mention dans ces bassins (teinte de 0 à 5 m) ; ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+estime = "ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+contour = [   # surface ajoutée par l'amas 1 (ci-dessus)
+    [604611.95, 471774.95], [604601.10, 471792.85], [604595.00, 471836.00], [604580.05, 471852.05],
+    [604500.00, 471969.00], [604489.00, 471992.00], [604490.00, 472007.00], [604497.15, 472019.80],
+    [604546.05, 472050.95], [604583.21, 472086.44], [604596.97, 472086.34], [604627.90, 472056.95],
+    [604646.00, 472053.00], [604657.00, 472040.00], [604670.80, 471889.95], [604677.00, 471861.00],
+    [604704.00, 471837.00], [604762.85, 471754.85], [604790.00, 471760.00], [604745.00, 471714.00],
+    [604700.00, 471708.00], [604670.00, 471708.00], [604612.00, 471735.42],
+]
+[[fonds.carte.chenaux]]
+nom = "Tête Ouest du sas de la Citadelle"
+id_monde = "LHV-DRGARE-0010"
+profondeur = 2.0   # ESTIME (ci-dessus)
+mention = "ni tirets, ni sonde, ni mention (teinte de 0 à 5 m) ; ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+estime = "ESTIME : 2,0 m sous le ZH du port, par analogie avec la mention « 2,0m » du bassin Paul Vatine (décision d'ETDEL du 18/11/2026)"
+contour = [   # surface ajoutée par l'amas 2 (ci-dessus)
+    [604952.71, 471662.57], [604953.61, 471659.07], [604952.51, 471649.16], [604959.05, 471641.91],
+    [604976.83, 471585.82], [604988.99, 471585.82], [605004.13, 471580.99], [605032.23, 471590.64],
+    [605072.35, 471607.42], [605069.00, 471584.80], [604985.00, 471572.00], [604945.00, 471610.00],
+    [604925.00, 471675.00], [604925.00, 471749.32],
+]
+
 [derives]
 # Terres rendues par la limite du patch à une zone voisine, comptées comme terre pour les voisinages des dérivés
 # (outils/monde_s57/derives.py ; § 7.8.2), hors du patch : la surface que le sommet 5 recalé (décision d'ETDEL du
@@ -639,6 +757,19 @@ amers = ["Clocher de l'église Saint-Joseph", "Phare de la Hève", "Feu de la di
 # en viennent (gel 3), sont à 7 à 9 m au Nord de la ligne, le pieu du coude à 1,8 m. Cote : dessus mesuré sur la travée
 # du pieu au premier duc-d'Albe (médiane des plus hautes mailles à 1,5 m de l'axe : 7,51 m, garde-corps compris) ; de
 # 8,2 à 8,6 m plus à l'Ouest : cote la plus basse.
+# Anse Notre-Dame, bassin du Roy et tête Ouest du sas de la Citadelle, entrés en décor (décision d'ETDEL du
+# 18/11/2026) : premier jet OSM, cotes de l'outil, bassin le plus proche en commentaire ; sous les deux ponts (0044,
+# 0046), cote ESTIME du quai voisin de l'anse (le LiDAR HD n'y voit pas le dessus).
+"LHV-LNDARE-0043" = 4.20   # Bassin du Roy
+"LHV-LNDARE-0044" = 4.05   # Anse Notre-Dame
+"LHV-LNDARE-0045" = 4.05   # Anse Notre-Dame
+"LHV-LNDARE-0046" = 4.05   # Anse Notre-Dame
+"LHV-LNDARE-0047" = 4.05   # Anse Notre-Dame
+"LHV-LNDARE-0048" = 4.25   # Bassin du Roy
+"LHV-LNDARE-0049" = 4.95   # Bassin du Roy
+"LHV-LNDARE-0050" = 5.50   # tête Ouest du sas de la Citadelle
+"LHV-LNDARE-0051" = 3.85   # tête Ouest du sas de la Citadelle
+
 [[squelette.ouvrages]]
 id = "LHV-SLCONS-0041"
 terre = "LHV-LNDARE-0035"
@@ -730,6 +861,41 @@ ligne = [[604890.0, 471532.2], [604883.5, 471529.5], [604857.0, 471516.5], [6048
 "LHV-LNDARE-0004 | ecart_motif" = "décision d'ETDEL du 14/11/2026 : sommet 5 recalé"
 "LHV-LNDARE-0021 | geometry" = "décision d'ETDEL du 14/11/2026 : sommet 5 recalé"
 "LHV-LNDARE-0021 | ecart_motif" = "décision d'ETDEL du 14/11/2026 : sommet 5 recalé"
+# Édition 4 (décision d'ETDEL du 18/11/2026 : bassins en décor entrés au contour) : objets neufs et champs changés
+# sur eux et à leurs jonctions, tels que les outils les listent face aux repères des gels 1, 2 et 3.
+"LHV-DRGARE-0009" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-DRGARE-0010" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0039" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0040" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0041" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0042" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0043" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0044" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0045" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0046" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0047" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0048" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0049" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0050" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-LNDARE-0051" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0047" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0048" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0049" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0050" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0051" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0052" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0053" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0054" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"LHV-SLCONS-0055" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+# Gel 3 : amers porteurs de feu du cap de la Hève et leurs feux ([navigation.hors_patch]), entrés le 19/11/2026.
+"LHV-LNDMRK-0017" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : pylône du cap de la Hève"
+"LHV-LNDMRK-0018" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : second pylône du cap de la Hève"
+"LHV-LNDMRK-0019" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : phare du cap de la Hève"
+"LHV-LNDMRK-0020" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : tour radar du cap de la Hève"
+"LHV-LIGHTS-0032" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : feu du pylône"
+"LHV-LIGHTS-0033" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : feu du second pylône"
+"LHV-LIGHTS-0034" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : feu du phare"
+"LHV-LIGHTS-0035" = "décision d'ETDEL du 18/11/2026 (modèles du cap de la Hève au maître), tâche du 19/11/2026 : feu de la tour radar"
 
 [navigation]
 # Étape 6 (§ 7.8.1) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources. Positions du balisage : SHOM,
@@ -757,6 +923,20 @@ date_ortho = "20261110"   # BD ORTHO à 20 cm ([sources] du registre : ign_bd_or
 "FR000003835500001" = "feu directionnel du bassin René Coty : secteur vert, 118-119°"
 "FR000003835600001" = "feu directionnel du bassin René Coty : secteur blanc, 119-120°"
 "FR000003835700001" = "feu directionnel du bassin René Coty : secteur rouge, 120-121°"
+# Cap de la Hève, dans l'emprise de l'urbanisme visible du navire (décision d'ETDEL du 18/11/2026 : ses modèles entrent
+# au maître ; tâche de l'orchestrateur du 19/11/2026, monde_maitres_integration_1) : amers porteurs de feu, donc de
+# l'étape 6, entrés avec leurs feux, à 1,6 à 2,0 km du contour. Lequel est lequel (SHOM, Balisage maritime, recoupé
+# par les fiches des modèles de la bibliothèque d'ETDEL, dont l'origine est au point du SHOM à moins de 0,1 m) : tour
+# radar, FUNCTN 32 et VERLEN 40, au point de tour_radar_heve (41 m) ; pylônes, FUNCTN 29 et VERLEN 44, au point de
+# pylone_heve (42 m) et 20 m plus loin.
+"FR000002584400001" = "amer de l'urbanisme visible du navire : phare du cap de la Hève (La Hève)"
+"FR000003804800001" = "feu du phare du cap de la Hève (FR000002584400001), son esclave"
+"FR000002604800001" = "amer de l'urbanisme visible du navire : tour radar du cap de la Hève"
+"FR000010159700003" = "feu d'obstacle de la tour radar du cap de la Hève (FR000002604800001), son esclave"
+"FR000002603000001" = "amer de l'urbanisme visible du navire : pylône du cap de la Hève, près du sémaphore"
+"FR000010159900003" = "feu d'obstacle du pylône FR000002603000001, son esclave"
+"FR000002602800001" = "amer de l'urbanisme visible du navire : second pylône du cap de la Hève, 20 m au Nord-Nord-Est du premier"
+"FR000010159800003" = "feu d'obstacle du pylône FR000002602800001, son esclave"
 
 # Sommet des deux amers de l'alignement, en m au-dessus du NM (décision du 12/11/2026). Le `height` que le SHOM leur
 # donne (45 et 87 m) vaut VERLEN + 10 m, la cote du terre-plein au-dessus du zéro hydrographique (5,2 m NM) : il est
@@ -773,6 +953,30 @@ motif = "hauteur du SHOM (87 m) rapportée au zéro hydrographique et non à la 
 cote = 40.29
 source = "ESTIME : sol IGN LiDAR HD (MNT), 5,24 m NM, + structure de 35,05 m (NGA Pub 114 n° 8632)"
 motif = "hauteur du SHOM (45 m) rapportée au zéro hydrographique et non à la pleine mer : remplacée par le sommet estimé, sol au LiDAR HD (5,24 m NM) + structure de 35,05 m (Pub 114 n° 8632) = 40,29 m NM"
+# Cap de la Hève (19/11/2026). Mesures : IGN LiDAR HD à 0,5 m (fenêtres des amers, [sources].amers), plus haute maille
+# du MNS à moins de 5 m du point du SHOM, sol médiane du MNT de 3 à 12 m (terre.mesurer). Phare : MNS 125,99 m NM, sol
+# 95,33 ; le foyer du SHOM (123 m au-dessus de la PMVE réelle, 126,04 m NM) est au-dessus du MNS, qui perd le haut de
+# la lanterne : ESTIME, sol + structure du SHOM (VERLEN 32 m). Second pylône : le LiDAR HD ne le voit pas (MNS 99,25 m
+# NM à 5 m, sol 96,89) ; non retiré sans décision d'ETDEL (§ 7.6.5). ESTIME : sol + hauteur mesurée de son jumeau
+# (FR000002603000001, même VERLEN 44 au SHOM et même modèle pylone_heve, 42 m) : 139,22 − 96,86 = 42,36 m. Le VERLEN
+# du SHOM (44 m) dépasse de 1,6 m ce que le LiDAR HD mesure sur le jumeau : pris tel quel, il mettait le feu proposé
+# (1 m sous le sommet) au-dessus du modèle posé (recette du monde du 19/11/2026).
+[navigation.sommets."FR000002584400001"]   # phare du cap de la Hève
+cote = 127.33
+source = "ESTIME : sol IGN LiDAR HD (MNT), 95,33 m NM, + structure de 32 m (VERLEN du SHOM)"
+motif = "hauteur du SHOM (123 m, celle du foyer) remplacée par le sommet estimé, le MNS LiDAR HD ne voyant le phare que jusqu'à 125,99 m NM, sous le foyer (126,04 m NM) : sol 95,33 m NM + structure de 32 m = 127,33 m NM"
+[navigation.sommets."FR000002604800001"]   # tour radar du cap de la Hève
+cote = 139.45
+source = "IGN LiDAR HD (MNS) : sommet à 139,45 m au-dessus du NM"
+motif = "hauteur du SHOM (139 m) remplacée par le sommet mesuré au MNS LiDAR HD (139,45 m NM)"
+[navigation.sommets."FR000002603000001"]   # pylône du cap de la Hève
+cote = 139.22
+source = "IGN LiDAR HD (MNS) : sommet à 139,22 m au-dessus du NM"
+motif = "hauteur du SHOM (138 m) remplacée par le sommet mesuré au MNS LiDAR HD (139,22 m NM)"
+[navigation.sommets."FR000002602800001"]   # second pylône du cap de la Hève, que le LiDAR HD ne voit pas
+cote = 139.25
+source = "ESTIME : sol IGN LiDAR HD (MNT), 96,89 m NM, + 42,36 m, hauteur au MNS LiDAR HD du pylône jumeau FR000002603000001"
+motif = "le LiDAR HD ne voit pas ce pylône (MNS 99,25 m NM à 5 m du point) : hauteur du SHOM (140 m) remplacée par le sommet estimé, sol 96,89 m NM + 42,36 m (hauteur mesurée du pylône jumeau, même VERLEN 44 au SHOM) = 139,25 m NM ; à confirmer debout par ETDEL"
 
 # Attributs obligatoires (App. B.1, § 3.5.2) que les sources ne donnent pas : propositions du 12/11/2026, à soumettre
 # à ETDEL à la relecture. L'outil les écrit au maître et marque l'objet `ecart` avec ce motif (dans QGIS : filtre
@@ -786,6 +990,24 @@ motif = "proposition du 12/11/2026, à valider par ETDEL : CATSPM 52 (but inconn
 [navigation.propositions."LHV-RECTRC-0001"]
 TRAFIC = 4
 motif = "proposition du 12/11/2026, à valider par ETDEL : TRAFIC 4 (double sens), aucune source ne donne le sens de la route"
+# Feux d'obstacle du cap de la Hève (19/11/2026) : SHOM, feu aérien rouge (CATLIT 6, LITVIS 2) sans rythme, portée ni
+# hauteur ; comme ceux des cheminées de Port 2000 (port_2000.toml, PDM-LIGHTS-0052 et -0062, décision d'ETDEL du
+# 15/11/2026) : fixe, 2 M, foyer un mètre sous le sommet de l'amer au maître ([navigation.sommets]).
+[navigation.propositions."LHV-LIGHTS-0032"]   # pylône FR000002603000001, sommet 139,22 m NM
+LITCHR = 1
+VALNMR = 2.0
+HEIGHT = 135.07
+motif = "proposition du 19/11/2026, à valider par ETDEL : LITCHR 1 (fixe), VALNMR 2 M et HEIGHT 135,07 m, absents au SHOM (feu d'obstacle aérien rouge sans rythme) ; ESTIME : comme les feux d'obstacle des cheminées de Port 2000 (décision d'ETDEL du 15/11/2026), OACI, Annexe 14, feux de faible intensité fixes rouges, foyer un mètre sous le sommet du pylône (139,22 m NM)"
+[navigation.propositions."LHV-LIGHTS-0033"]   # second pylône FR000002602800001, sommet estimé 139,25 m NM
+LITCHR = 1
+VALNMR = 2.0
+HEIGHT = 135.10
+motif = "proposition du 19/11/2026, à valider par ETDEL : LITCHR 1 (fixe), VALNMR 2 M et HEIGHT 135,10 m, absents au SHOM (feu d'obstacle aérien rouge sans rythme) ; ESTIME : comme les feux d'obstacle des cheminées de Port 2000 (décision d'ETDEL du 15/11/2026), OACI, Annexe 14, feux de faible intensité fixes rouges, foyer un mètre sous le sommet estimé du pylône (139,25 m NM)"
+[navigation.propositions."LHV-LIGHTS-0035"]   # tour radar FR000002604800001, sommet 139,45 m NM
+LITCHR = 1
+VALNMR = 2.0
+HEIGHT = 135.30
+motif = "proposition du 19/11/2026, à valider par ETDEL : LITCHR 1 (fixe), VALNMR 2 M et HEIGHT 135,30 m, absents au SHOM (feu d'obstacle aérien rouge sans rythme) ; ESTIME : comme les feux d'obstacle des cheminées de Port 2000 (décision d'ETDEL du 15/11/2026), OACI, Annexe 14, feux de faible intensité fixes rouges, foyer un mètre sous le sommet de la tour (139,45 m NM)"
 
 [navigation.vues]
 # Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/le_havre/navigation_<nom>.png) : x_min, y_min, x_max, y_max
@@ -945,9 +1167,28 @@ autres = [
 "FR000002610200001" = "amer visible de la zone : tour de l'hôtel de ville"
 "FR000002580300001" = "amer visible de la zone : église Saint-Vincent-de-Paul"
 "FR000002612600001" = "amer visible de la zone : silos"
+# Amers de l'emprise de l'urbanisme visible du navire ([terre.bati].urbanisme), hors du rectangle : Sainte-Adresse et
+# le cap de la Hève (décision d'ETDEL du 18/11/2026 : leurs modèles de la bibliothèque entrent au maître).
+"FR000002610400001" = "amer de l'urbanisme visible du navire : le Pain de Sucre (Sainte-Adresse)"
+"FR000002610600001" = "amer de l'urbanisme visible du navire : chapelle Notre-Dame-des-Flots (Sainte-Adresse)"
+"FR000002619000001" = "amer de l'urbanisme visible du navire : église de Sainte-Adresse"
+"FR100002584600001" = "amer de l'urbanisme visible du navire : sémaphore du cap de la Hève"
+"FR000002619200001" = "amer de l'urbanisme visible du navire : pylône (137) de Sainte-Adresse"
+"FR000002611200001" = "amer de l'urbanisme visible du navire : château d'eau de Sainte-Adresse"
+"FR000002577700001" = "amer de l'urbanisme visible du navire : château d'eau (113) de Sainte-Adresse"
+# Modèles de Sainte-Adresse sans amer au SHOM ([[terre.ajouts]]) : clé, le nom du modèle, cité dans SORIND.
+"sainte_adresse_immeubles" = "modèle de l'urbanisme visible du navire : immeubles de Sainte-Adresse vus de l'eau"
+"immeuble_dufayel" = "modèle de l'urbanisme visible du navire : immeuble Dufayel (Sainte-Adresse)"
+"palais_des_regates" = "modèle de l'urbanisme visible du navire : Palais des Régates (Sainte-Adresse)"
 # Pont sur l'eau navigable du patch, à cheval sur son contour (clé : sa voie d'OSM, citée dans SORIND) : [[terre.port]].
-"way/1300045597" = "pont Docteur Paul Denis, sur le goulet de l'anse Notre-Dame : 56 m² de son tablier sont sur l'eau du patch, le reste hors du contour"
-
+"way/1300045597" = "pont Docteur Paul Denis, sur le goulet de l'anse Notre-Dame : dans le contour depuis l'entrée de l'anse (décision d'ETDEL du 18/11/2026), admis tant qu'il en déborde"
+"TRONROUT0000000059613718" = "pont Lamblardie, sur le passage du bassin du Roy au bassin du Commerce : à cheval sur le contour, qui ferme le passage"
+"way/1300045594" = "pont de la Manche, sur la tête Ouest du sas de la Citadelle, contre la limite commune avec port_2000 : admis s'il en déborde"
+# Modèles notables vus de l'eau (19/11/2026), hors des deux patchs, au patch de ce maître le plus proche ([[terre.ajouts]]).
+"hotel_de_brocques" = "amer des modèles notables vus de l'eau : Hôtel de Brocques, 22 m hors du contour"
+"hotel_homberg_le_havre" = "amer des modèles notables vus de l'eau : Hôtel Homberg, ancienne infirmerie Saint-Louis, 22 m hors du contour"
+"ilot_v40_v41_le_havre" = "amer des modèles notables vus de l'eau : Barre de l'îlot V40-V41 (ISAI), 107 m hors du contour"
+"tour_alta_le_havre" = "amer des modèles notables vus de l'eau : Tour Alta, 18 m hors du contour"
 # Par amer du SHOM (clé : son identifiant), ce que la fiche ajoute. `modele` : modèle de la bibliothèque qui le
 # représente (sa fiche donne l'azimut de son grand axe, d'où le cap ; aucun axe : objet de révolution, cap nul) ;
 # `rayon` : rayon en mètres où chercher le sommet d'un amer étendu ; `position = "modele"` : amer placé au point de son
@@ -1028,10 +1269,42 @@ rayon = 60.0   # ESTIME : demi-longueur de la file des quatre cylindres (BD ORTH
 position = "modele"
 motif = "position : silos actuels, 137 m à l'Est du point du SHOM (605 270,01 / 471 007,63), où le LiDAR HD et la BD ORTHO montrent un terre-plein nu (décision d'ETDEL du 08/11/2026)"
 lu = "plan : « Silo (71) », rond de position et bâtiment au point du SHOM ; deux gros points à l'Est (deux des quatre cylindres actuels)"
+# Sainte-Adresse et le cap de la Hève (décision d'ETDEL du 18/11/2026), hors du rectangle, dans l'emprise de
+# l'urbanisme : modèles de la bibliothèque d'ETDEL (LISTE_AMERS.md, § 1), au point du SHOM ; cap d'après l'azimut du
+# grand axe de la fiche du modèle, nul pour un objet de révolution. Calage vérifié le 18/11/2026 : l'origine de chaque
+# modèle est à moins de 0,1 m du point du SHOM, et son emprise au sol recouvre le bâtiment de la BD TOPO qui le porte
+# (église 96 %, château d'eau 100 %, Notre-Dame-des-Flots 50 %, Pain de Sucre 34 %, château d'eau (113) 38 %, sémaphore
+# 57 % : le modèle déborde de l'emprise de la BD TOPO, plus petite que lui) ; sommet au LiDAR HD par l'outil.
+[terre.amers."FR000002610400001"]   # le Pain de Sucre
+modele = "pain_de_sucre"
+[terre.amers."FR000002610600001"]   # chapelle Notre-Dame-des-Flots
+modele = "notre_dame_des_flots"
+[terre.amers."FR000002619000001"]   # église de Sainte-Adresse
+modele = "eglise_sainte_adresse"
+[terre.amers."FR100002584600001"]   # sémaphore du cap de la Hève
+modele = "semaphore_heve"
+[terre.amers."FR000002619200001"]   # pylône (137) de Sainte-Adresse
+modele = "pylone_137_sainte_adresse"
+[terre.amers."FR000002611200001"]   # château d'eau de Sainte-Adresse
+modele = "chateau_eau_sainte_adresse"
+[terre.amers."FR000002577700001"]   # château d'eau (113) de Sainte-Adresse
+modele = "chateau_eau_113_sainte_adresse"
 [terre.amers."FR100002611900001"]   # mât du sas Quinette de Rochemont, station de signaux : 68 m hors du patch, non repris
 lu = "plan : « SS(INT) », rond de mât, feu"
 [terre.amers."FR000002653100001"]   # tour radar du bassin Théophile Ducrocq : hors du patch, non reprise
 lu = "plan : tour à ondes (radar), sans nom"
+# Cap de la Hève (19/11/2026) : amers porteurs de feu, entrés à l'étape 6 ([navigation.hors_patch], sommets dans
+# [navigation.sommets]) ; ici leur modèle seulement, de la bibliothèque d'ETDEL, dont la fiche met l'origine au point du
+# SHOM (à moins de 0,1 m). Le phare a un axe (19°, d'où le cap 289°, à 180° près) ; tour et pylônes sont de révolution.
+# Le second pylône, que le LiDAR HD ne voit pas, prend le même modèle (« deux pylônes » dans la fiche de pylone_heve).
+[terre.amers."FR000002584400001"]   # phare du cap de la Hève : modèle seulement
+modele = "phare_de_la_heve"
+[terre.amers."FR000002604800001"]   # tour radar du cap de la Hève : modèle seulement
+modele = "tour_radar_heve"
+[terre.amers."FR000002603000001"]   # pylône du cap de la Hève : modèle seulement
+modele = "pylone_heve"
+[terre.amers."FR000002602800001"]   # second pylône du cap de la Hève : modèle seulement, seconde pose
+modele = "pylone_heve"
 
 # Modèles de la bibliothèque sans amer dans les sources : ils entrent au maître à la date de leur fiche, marqués
 # `ecart` avec ce motif, pour la relecture d'ETDEL. `attributs` : attributs S-57 que la fiche du modèle ne donne pas,
@@ -1104,10 +1377,195 @@ position = "de la fiche du modèle (centre d'un groupe de 15 immeubles), non rec
 cap = 0.0
 attributs = { CONVIS = 2 }
 motif = "décision d'ETDEL du 12/11/2026 : front caractéristique du Havre"
+# MuMa (demande d'ETDEL du 17/11/2026 : amer de la vigie au même titre que les immeubles Perret ; § 7.8.1, étape 7) :
+# modèle fait de zéro, banque/remarquables/muma_le_havre.glb, fiche build/banque_neufs/muma_le_havre.json (sortie de
+# outils/monde_3d/banque_remarquables_neufs.py), entré avec l'édition 4. Nom : `objet` de la fiche. Position : origine
+# du modèle, 604 035,99 / 471 522,34 (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668593, au
+# sol). Cap : `cap.x3d_cap_vrai_deg` de la fiche (normale sortante de la façade principale), soit 238,13° grille
+# + 1,096° de convergence = 239,226, que la fiche arrondit au dixième. Date : celle de la fiche du modèle, qui n'en
+# porte pas : sa production du 17/11/2026 (commit f8aaa6a).
+# Sommet au MNS LiDAR HD à 1 m de la zone (`relief`, aucune fenêtre de [sources].amers ne le couvre) : 19,92 m NM à
+# moins de 30 m, sur l'emprise principale, 0,05 m au-dessus du sommet de la fiche (édicule, 19,87) ; à 20 m, 19,55 ; à
+# 35 m, 20,93, hors du musée. Ses quatre bâtiments de la BD TOPO sortent du maître ([terre.bati.exclus]).
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Musée d'art moderne André Malraux (MuMa)"
+modele = "muma_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668593)"
+date = "2026-11-17"
+cap = 239.2
+relief = true
+rayon = 30.0   # ESTIME : le plus haut point du MNS à moins de ce rayon est sur l'emprise du musée (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "demande d'ETDEL du 17/11/2026 : amer de la vigie, modèle fait de zéro validé sur planche, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour les immeubles Perret"
+# Ligne d'horizon du Havre (huit modèles faits de zéro le 18/11/2026 par outils/monde_3d/banque_remarquables_neufs.py,
+# banque/remarquables/<nom>.glb et sa fiche <nom>.json ; journal monde_modeles_horizon) : chacun au maître du patch où
+# tombe son origine ; Horizon 360°, CMA CGM et Docks Vauban, hors des deux patchs, à 42 à 62 m de celui de port_2000,
+# sont à son maître ([terre.hors_patch] de port_2000.toml) ; les quatre autres que la cathédrale sont dans son patch
+# ([terre.non_repris] ci-dessous) ; le petit hangar du terminal croisières (BATIMENT0000000241150318) est dans le
+# contour de ce patch-ci, mais le modèle est un objet de port_2000, où tombe son origine. Leurs bâtiments de la BD TOPO sortent des deux maîtres ([terre.bati.exclus]).
+# Cathédrale Notre-Dame : nom, `objet` de la fiche ; position, origine du modèle, 604 413,79 / 471 744,23 (centroïde de
+# l'emprise de la tour, BATIMENT0000000239669060, au sol) ; cap, `cap.x3d_cap_vrai_deg` de la fiche (normale sortante
+# de la façade principale), 184,3 vrai ; date, production du modèle (la fiche n'en porte pas). Sommet au MNS LiDAR HD
+# à 1 m de la zone (`relief`) : 39,69 m NM de 10 à 100 m de rayon (la flèche, à 2 m de l'origine), 43,62 à 120 m, hors
+# de la cathédrale ; fiche du modèle : 39,55 (flèche).
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Cathédrale Notre-Dame du Havre"
+modele = "cathedrale_notre_dame_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise de la tour, BD TOPO BATIMENT0000000239669060)"
+date = "2026-11-18"
+cap = 184.3
+relief = true
+rayon = 20.0   # ESTIME : la flèche est à 2 m de l'origine ; rien de plus haut à moins de 100 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "ligne d'horizon du Havre : modèle fait de zéro le 18/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour le MuMa"
 
-# Modèles positionnés de la bibliothèque dans le rectangle de la zone qui ne sont le modèle d'aucun objet du maître, et
-# pourquoi. Aucun depuis les décisions d'ETDEL du 12/11/2026 (musoirs et fronts Perret posés).
+# Sainte-Adresse, vue de l'eau (décision d'ETDEL du 18/11/2026 : les modèles de Sainte-Adresse de sa bibliothèque
+# entrent au maître comme les fronts Perret ; LISTE_AMERS.md, § 1, « Vu de l'eau ») : groupes d'immeubles tirés des
+# emprises de la BD TOPO, au point de leur fiche (« centre du groupe »), non recalés ; cap nul (fiche : « u : est »).
+# Calage vérifié le 18/11/2026 sur la BD TOPO : l'emprise au sol de chaque modèle, posée, est recouverte par celles des
+# bâtiments qu'elle reprend (immeubles 94 % par 249 bâtiments, Dufayel 100 % par 2, Palais des Régates 100 % par 1),
+# exclus du bâti ([terre.bati.exclus]). Sans HEIGHT si aucune fenêtre de [sources].amers ne couvre leur point.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeubles de Sainte-Adresse vus de l'eau"
+modele = "sainte_adresse_immeubles"
+position = "de la fiche du modèle (centre d'un groupe de 202 immeubles), non recalée ; emprise recouverte à 94 % par la BD TOPO"
+cap = 0.0
+attributs = { CONVIS = 2 }
+motif = "décision d'ETDEL du 18/11/2026 : Sainte-Adresse vue de l'eau, modèle de sa bibliothèque"
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeuble Dufayel"
+modele = "immeuble_dufayel"
+position = "de la fiche du modèle (centre du groupe de 2 immeubles), non recalée ; emprise recouverte à 100 % par la BD TOPO"
+cap = 0.0
+attributs = { CONVIS = 2 }
+motif = "décision d'ETDEL du 18/11/2026 : Sainte-Adresse vue de l'eau, modèle de sa bibliothèque"
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Palais des Régates"
+modele = "palais_des_regates"
+position = "de la fiche du modèle (un immeuble), non recalée ; emprise recouverte à 100 % par la BD TOPO"
+cap = 0.0
+attributs = { CONVIS = 2 }
+motif = "décision d'ETDEL du 18/11/2026 : Sainte-Adresse vue de l'eau, modèle de sa bibliothèque"
+
+# Modèles notables vus de l'eau (24 modèles faits de zéro le 19/11/2026 par outils/monde_3d/banque_remarquables_neufs.py,
+# banque/remarquables/<nom>.glb et sa fiche <nom>.json ; journal monde_modeles_notables), entrés comme ceux de la
+# ligne d'horizon : au maître du patch où tombe leur origine, sinon, hors des deux patchs, au maître du patch le plus
+# proche ([terre.hors_patch]). Nom : `objet` de la fiche ; position : son origine ; cap : `cap.x3d_cap_vrai_deg` ;
+# date : la production du modèle ; aucune fenêtre de [sources].amers ne les couvre (`relief`). Sommet : plus haute
+# maille du MNS LiDAR HD à 1 m de la zone à moins de `rayon`, rayon le plus petit qui atteint le sommet du modèle à
+# 1 m près (relevé de 5 à 150 m du 19/11/2026, en commentaire) ; sinon `sommet` de la fiche du modèle. Leurs
+# bâtiments de la BD TOPO sortent des deux maîtres ([terre.bati.exclus]).
+# Immeuble à gradins de la digue Nord (Le Havre) : sommet 29,10 m NM à 15 m (fiche : 28,79, MNS du modèle 29,09) ; 29,10 au rayon suivant ; à 150 m, 45,97.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Immeuble à gradins de la digue Nord (Le Havre)"
+modele = "immeuble_gradins_digue_nord"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002221718463)"
+date = "2026-11-19"
+cap = 255.3
+relief = true
+rayon = 15.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Muséum d'histoire naturelle du Havre : sommet 25,87 m NM à 10 m (fiche : 25,40, MNS du modèle 25,78) ; 25,91 au rayon suivant ; à 150 m, 61,43.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Muséum d'histoire naturelle du Havre"
+modele = "museum_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668943)"
+date = "2026-11-19"
+cap = 74.9
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4 ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Hôtel de Brocques : sommet 17,58 m NM à 5 m (fiche : 17,60, MNS du modèle 17,95) ; 20,66 au rayon suivant ; à 150 m, 29,77.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hôtel de Brocques"
+modele = "hotel_de_brocques"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239669121)"
+date = "2026-11-19"
+cap = 288.5
+relief = true
+rayon = 5.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 22 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Hôtel Homberg, ancienne infirmerie Saint-Louis : sommet 26,65 m NM à 30 m (fiche : 26,20, MNS du modèle 26,62) ; 26,65 au rayon suivant ; à 150 m, 29,77.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hôtel Homberg, ancienne infirmerie Saint-Louis"
+modele = "hotel_homberg_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239668668)"
+date = "2026-11-19"
+cap = 19.2
+relief = true
+rayon = 30.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 22 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Barre de l'îlot V40-V41 (ISAI) : sommet 20,92 m NM à 15 m (fiche : 20,58, MNS du modèle 20,88) ; 25,45 au rayon suivant ; à 150 m, 45,48.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Barre de l'îlot V40-V41 (ISAI)"
+modele = "ilot_v40_v41_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000000239670509)"
+date = "2026-11-19"
+cap = 182.4
+relief = true
+rayon = 15.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 107 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Tour Alta : sommet 60,20 m NM à 10 m (fiche : 59,88, MNS du modèle 60,35) ; 60,84 au rayon suivant ; à 150 m, 61,43.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Tour Alta"
+modele = "tour_alta_le_havre"
+position = "de la fiche du modèle (centroïde de l'emprise principale de la BD TOPO, BATIMENT0000002336032883)"
+date = "2026-11-19"
+cap = 60.9
+relief = true
+rayon = 10.0   # ESTIME : relevé de 5 à 150 m (voir plus haut)
+attributs = { CONVIS = 2 }
+motif = "modèles notables vus de l'eau : modèle fait de zéro le 19/11/2026, entré avec l'édition 4, 18 m hors du patch ; CONVIS 2 proposé, comme pour l'ENSM"
+
+# Modèles positionnés de la bibliothèque, ou faits de zéro et entrés dans la banque, dans le rectangle de la zone qui
+# ne sont le modèle d'aucun objet du maître, et pourquoi.
 [terre.non_repris]
+# ENSM : son origine (605 450,85 / 471 936,88) est à 445 m hors du contour du patch, dans celui de port_2000 : l'amer
+# est au maître de port_2000 ([[terre.ajouts]], édition 4 ; un amer du patch d'une zone voisine est à son maître,
+# [terre].voisins de port_2000), posé en 3D par son objet.
+ensm_le_havre = "dans le patch de port_2000 : modèle d'un objet de son maître"
+# Ligne d'horizon (18/11/2026) : modèles d'objets du maître de port_2000 ([[terre.ajouts]] de port_2000.toml).
+haropa_le_havre = "dans le patch de port_2000 : modèle d'un objet de son maître"
+cloche_des_dockers = "dans le patch de port_2000 : modèle d'un objet de son maître"
+terminal_croisieres_le_havre = "dans le patch de port_2000 : modèle d'un objet de son maître"
+horizon_360_le_havre = "hors des deux patchs, à 42 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+cma_cgm_le_havre = "hors des deux patchs, à 46 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+docks_vauban = "hors des deux patchs, à 62 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+# Modèles notables vus de l'eau (19/11/2026) : modèles d'objets du maître voisin ([[terre.ajouts]] de sa fiche).
+hangar_21_le_havre = "dans le patch de port_2000 : modèle d'un objet de son maître"
+hangar_26_le_havre = "dans le patch de port_2000 : modèle d'un objet de son maître"
+bains_des_docks_le_havre = "hors des deux patchs, à 23 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+em_normandie_le_havre = "hors des deux patchs, à 35 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+gare_le_havre = "hors des deux patchs, à 146 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+hotel_dubocage_de_bleville = "hors des deux patchs, à 84 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+immeuble_50_52_rue_dauphine = "hors des deux patchs, à 77 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+immeuble_86_rue_de_bretagne = "hors des deux patchs, à 46 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+immeuble_89_91_rue_dauphine = "hors des deux patchs, à 51 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+immeubles_gradins_paul_vatine = "hors des deux patchs, à 22 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"
+novotel_le_havre = "hors des deux patchs, à 26 m de celui de port_2000 : modèle d'un objet de son maître ([terre.hors_patch])"# Cap de la Hève : phare, tour radar et pylônes entrés le 19/11/2026 avec leurs feux ([navigation.hors_patch]) ; le
+# rapprochement SHOM ↔ OpenSeaMap se fait depuis le 18/11/2026 sur les abords du contour (navigation.apparies), ce qui
+# garde le réflecteur radar LHV-RADRFL-0002 (OSM node/1543870430, sur LHV-BCNLAT-0005) à `navigation --ecraser`.
 
 # Port (étape 7 ; outils/monde_s57/terre.py) : grues et ponts sur l'eau navigable du patch, à la géométrie de leur nœud
 # (point) ou de leur voie fermée (surface) d'OSM ; `attributs` : attributs S-57, leur source dans `source`. Classes :
@@ -1141,12 +1599,31 @@ osm = "way/1300045597"
 attributs = { OBJNAM = "Pont Docteur Paul Denis", CATBRG = "2,3" }
 source = "OBJNAM IGN BD TOPO TRONROUT0000000059618036 ; CATBRG 2,3 (pont ouvrant, tournant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles) et Structurae, fiche Docteur Paul Denis Bridge (swing bridge), structurae.net/en/structures/docteur-paul-denis-bridge, consultée le 13/11/2026"
 
+# Bassins entrés en décor (décision d'ETDEL du 18/11/2026) : ponts sur leur eau, tronçons de route hors sol de la BD TOPO
+# (pont Notre Dame, pont Lamblardie) ou voie d'OSM (pont de la Manche) ; mobiles, dessinés ouverts (ordre d'ETDEL du
+# 13/11/2026), type non connu : CATBRG 2 (pont ouvrant) ; nom : celui de la voie à la BD TOPO ; dessus du tablier mesuré
+# par l'outil. Le pont Lamblardie déborde du contour sur le passage vers le bassin du Commerce ([terre.hors_patch]).
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000059618035"
+attributs = { OBJNAM = "Pont Notre Dame", CATBRG = "2" }
+source = "OBJNAM IGN BD TOPO (nom de la voie) ; CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu"
+[[terre.port]]
+table = "BRIDGE_A"
+bdtopo = "TRONROUT0000000059613718"
+attributs = { OBJNAM = "Pont Lamblardie", CATBRG = "2" }
+source = "OBJNAM IGN BD TOPO (nom de la voie) ; CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu"
+[[terre.port]]
+table = "BRIDGE_A"
+osm = "way/1300045594"
+attributs = { OBJNAM = "Pont de la Manche", CATBRG = "2" }
+source = "OBJNAM IGN BD TOPO TRONROUT0000000222530126 et 0127 (nom de la voie) ; CATBRG 2 (pont ouvrant) : ordre d'ETDEL du 13/11/2026 (ponts des ports mobiles), type non connu"
+
 # Ce qui a été regardé pour le port et n'entre pas au maître, avec le motif (inventaire : build/rapports).
 [terre.port_ecartes]
 "Terminal de Grande-Bretagne, portique de la tête et tour du bout" = "ni amers ni objets de la carte (ordre d'ETDEL du 13/11/2026) : rien au maître, modèles du port ; MNS LiDAR HD à 1 m : portique à 21,3 m NM au plus haut, sur la tête (LHV-SLCONS-0041) ; tour de 12 m sur 11 autour de 604 869 / 471 527, sommet à 25,6 m NM, jointe à la passerelle de piétons par une passerelle d'embarquement qui monte de 14,9 à 18,7 m NM"
 "Terminal d'Irlande" = "rien sur l'eau entre le quai et le navire (IGN BD ORTHO 20 cm, plan du SHOM à 1 m, BD TOPO, OSM) : quai nu et son décrochement, déjà au maître (LHV-SLCONS-0011)"
-"OSM way/1300045594, pont de la Manche (IGN BD TOPO TRONROUT0000000222530126 et 0127)" = "sur l'entrée du sas de la Citadelle, à 1,6 m hors du contour : ne touche pas l'eau du patch ; patch des bassins à flot"
-"OSM way/1341503805, way/1341503806, way/1300045595 et way/1300045593, portes d'écluse (GATCON, UOC § 4.6.6.4)" = "sas Quinette de Rochemont et sas de la Citadelle, à 8, 27, 19 et 93 m hors du contour : patch des bassins à flot"
+"OSM way/1341503805, way/1341503806, way/1300045595 et way/1300045593, portes d'écluse (GATCON, UOC § 4.6.6.4)" = "sas Quinette de Rochemont, à 8 et 27 m hors du contour ; sas de la Citadelle : sa porte Ouest est la limite commune avec port_2000 (décision d'ETDEL du 18/11/2026), sa porte Est dans port_2000 ; aucune porte d'écluse au maître (GATCON non dessiné, décor)"
 "OSM node/3897013888, grue" = "à 1 018 m du contour du patch"
 
 [terre.vues]
@@ -1184,11 +1661,156 @@ alignement_arriere = [605710, 470800, 605780, 470855, 0.1]
 # l'étape 7 : 1945-1965).
 reconstruction = [1945, 1965]
 
+# Urbanisme visible du navire (décision d'ETDEL du 18/11/2026, docs/30_monde.md § 7.5.2, « Port d'une ville » : « quand
+# on fait le port d'une ville, il faudrait faire tout l'urbanisme collé au port, visible du navire » ; « urbanisme du
+# Havre… et tout ce qui est collé au Havre (donc jusqu'à Sainte-Adresse compris) », cap de la Hève inclus). Le bâti de
+# la BD TOPO dont le centre est dans ces surfaces entre au maître comme celui du rectangle ; il n'est pas dans la
+# cellule (hors de la zone à données) et ne change pas le contour du patch. Surfaces tirées par
+# `python -m outils.monde_s57.urbanisme le_havre` (méthode en tête de l'outil), sommets en mètres Lambert Manche,
+# recopiées telles quelles ; on ne les retouche pas, on relance l'outil. Critère et chiffres du 18/11/2026 :
+# - ville du port : bâti continu avec le port (coupure de plus de 200 m : INSEE, unité urbaine) et centre dans les
+#   communes du Havre (INSEE 76351) et de Sainte-Adresse (76552), limites d'OSM (extrait de [habillage].osm), hors des
+#   rectangles des maîtres de l'embouchure : 62 109 bâtiments, 51 763 avec une hauteur à la BD TOPO ;
+# - vu : au moins 10 m² de façade (ESTIME) vus d'un œil à 25 m au-dessus du NM (ESTIME : passerelle d'un ferry), à
+#   3 km au plus, d'un des 2 804 points d'eau navigable (fond à plus de 2 m sous le ZH ; MNT des maîtres dans leur
+#   contour, base ailleurs) tous les 100 m ; masques : terrain du monde et bâti à son faîtage : 5 582 vus ;
+# - surfaces : les vus fermés de 200 m (dilatés de 100 m puis érodés d'autant), trous comblés, plus l'emprise des
+#   modèles de la bibliothèque d'ETDEL à Sainte-Adresse (cap de la Hève compris), moins les rectangles de le_havre et
+#   des autres maîtres de l'embouchure (port_2000, seine_estuaire), simplifiées à 5 m : 13 surfaces, 5,92 km² ;
+#   21 393 bâtiments et réservoirs de la source y ont leur centre. Carte : build/apercus/le_havre/urbanisme.png.
+urbanisme = [
+    [[601514, 474755], [601542, 474709], [601609, 474658], [601609, 474545], [601638, 474494], [601666, 474468],
+     [601702, 474456], [601739, 474458], [601817, 474505], [601858, 474554], [602015, 474522], [602076, 474486],
+     [602053, 474447], [602045, 474395], [602053, 474356], [602077, 474325], [602113, 474305], [602147, 474301],
+     [602180, 474310], [602208, 474329], [602228, 474358], [602239, 474400], [602234, 474446], [602258, 474480],
+     [602292, 474491], [602334, 474530], [602427, 474523], [602497, 474542], [602525, 474571], [602539, 474606],
+     [602561, 474603], [602562, 474590], [602524, 474549], [602513, 474508], [602526, 474416], [602537, 474390],
+     [602532, 474337], [602513, 474292], [602487, 474191], [602494, 474124], [602470, 474114], [602443, 474087],
+     [602428, 474051], [602429, 474013], [602445, 473977], [602473, 473951], [602508, 473938], [602546, 473940],
+     [602580, 473957], [602604, 473985], [602617, 474021], [602614, 474062], [602641, 474075], [602677, 474121],
+     [602724, 474151], [602774, 474222], [602783, 474255], [602767, 474323], [602808, 474357], [602825, 474400],
+     [602891, 474420], [602920, 474444], [602951, 474488], [602958, 474522], [602953, 474556], [602936, 474586],
+     [602882, 474641], [602864, 474776], [602849, 474807], [602769, 474873], [602738, 474883], [602711, 474903],
+     [602638, 474925], [602604, 475012], [602567, 475070], [602570, 475077], [602576, 475083], [602610, 475075],
+     [602643, 475079], [602707, 475119], [602727, 475079], [602755, 475053], [602791, 475040], [602829, 475043],
+     [602888, 475069], [602911, 475091], [602933, 475140], [602958, 475132], [602995, 475098], [603070, 475079],
+     [603057, 475048], [602986, 475054], [602954, 475039], [602930, 475014], [602916, 474982], [602917, 474937],
+     [602885, 474905], [602869, 474869], [602866, 474813], [602882, 474777], [602911, 474751], [602965, 474732],
+     [602983, 474702], [603013, 474679], [603050, 474668], [603093, 474675], [603114, 474670], [603080, 474566],
+     [603042, 474544], [603020, 474511], [603012, 474473], [603021, 474435], [603045, 474403], [603123, 474368],
+     [603129, 474300], [603150, 474262], [603176, 474241], [603207, 474230], [603268, 474227], [603291, 474212],
+     [603291, 474200], [603257, 474185], [603231, 474156], [603215, 474089], [603223, 474028], [603240, 474000],
+     [603265, 473980], [603334, 473962], [603355, 473920], [603351, 473907], [603309, 473917], [603273, 473913],
+     [603240, 473895], [603199, 473929], [603154, 473938], [603116, 473929], [603054, 473889], [603027, 473866],
+     [603010, 473835], [603005, 473800], [603020, 473740], [603053, 473701], [603048, 473682], [603054, 473650],
+     [603098, 473591], [603136, 473481], [603159, 473457], [603189, 473442], [603274, 473432], [603338, 473456],
+     [603366, 473478], [603383, 473508], [603389, 473554], [603439, 473571], [603468, 473599], [603483, 473637],
+     [603473, 473743], [603564, 473818], [603584, 473854], [603595, 473901], [603673, 473895], [603685, 473857],
+     [603710, 473828], [603745, 473812], [603798, 473810], [603845, 473826], [603874, 473853], [603895, 473913],
+     [603965, 473929], [603973, 473927], [603973, 473909], [603923, 473882], [603894, 473829], [603887, 473793],
+     [603893, 473756], [603913, 473725], [603943, 473704], [603979, 473697], [604015, 473703], [604039, 473716],
+     [604068, 473734], [604090, 473761], [604101, 473804], [604124, 473812], [604157, 473811], [604177, 473782],
+     [604167, 473717], [604120, 473695], [604095, 473667], [604082, 473631], [604081, 473570], [604058, 473570],
+     [604023, 473554], [603989, 473532], [603963, 473496], [603929, 473486], [603899, 473466], [603879, 473436],
+     [603871, 473401], [603877, 473365], [603895, 473334], [603963, 473273], [604002, 473265], [604041, 473273],
+     [604073, 473297], [604101, 473353], [604156, 473402], [604173, 473436], [604170, 473498], [604195, 473499],
+     [604217, 473435], [604241, 473408], [604273, 473392], [604309, 473389], [604444, 473431], [604472, 473454],
+     [604502, 473500], [604513, 473502], [604561, 473473], [604598, 473469], [604637, 473481], [604681, 473522],
+     [604749, 473515], [604835, 473545], [604873, 473589], [604977, 473630], [605004, 473656], [605019, 473691],
+     [605020, 473737], [605072, 473753], [605100, 473776], [605118, 473808], [605125, 473845], [605305, 473823],
+     [605377, 473852], [605430, 473818], [605469, 473812], [605506, 473821], [605535, 473843], [605557, 473842],
+     [605589, 473814], [605635, 473791], [605673, 473729], [605712, 473707], [605734, 473671], [605763, 473651],
+     [605798, 473643], [605833, 473648], [605886, 473675], [606073, 473712], [606265, 473725], [606325, 473764],
+     [606349, 473790], [606367, 473839], [606376, 473846], [606432, 473822], [606474, 473819], [606534, 473831],
+     [606561, 473825], [606681, 473828], [606716, 473841], [606756, 473876], [606798, 473859], [606853, 473862],
+     [606904, 473840], [606947, 473844], [606979, 473860], [607017, 473832], [607069, 473821], [607096, 473801],
+     [607127, 473791], [607161, 473792], [607221, 473813], [607247, 473840], [607263, 473885], [607309, 473902],
+     [607336, 473930], [607350, 473964], [607361, 473967], [607429, 473969], [607499, 473943], [607536, 473945],
+     [607570, 473961], [607595, 473987], [607617, 473989], [607649, 473958], [607704, 473938], [607754, 473902],
+     [607789, 473893], [607824, 473897], [607900, 473942], [607957, 473921], [607994, 473922], [608027, 473938],
+     [608052, 473964], [608065, 473998], [608066, 474072], [608077, 474078], [608089, 474076], [608093, 473989],
+     [608110, 473954], [608167, 473916], [608189, 473871], [608217, 473848], [608251, 473836], [608288, 473839],
+     [608321, 473855], [608361, 473889], [608402, 473900], [608431, 473922], [608450, 473953], [608458, 474002],
+     [608590, 474017], [608641, 473974], [608632, 473933], [608633, 473896], [608722, 473734], [608726, 473697],
+     [608740, 473666], [608757, 473646], [608770, 473607], [608791, 473581], [608819, 473565], [608864, 473555],
+     [608894, 473525], [608928, 473511], [608965, 473511], [609018, 473540], [609091, 473552], [609260, 473548],
+     [609288, 473517], [609314, 473503], [609329, 473473], [609359, 473440], [609401, 473424], [609447, 473418],
+     [609448, 473405], [609261, 473415], [609212, 473389], [609074, 473376], [609063, 473378], [609016, 473421],
+     [608973, 473430], [608929, 473423], [608900, 473405], [608879, 473377], [608869, 473344], [608872, 473309],
+     [608887, 473278], [608937, 473229], [608946, 473095], [608935, 473067], [608908, 473053], [608811, 473049],
+     [608787, 473057], [608735, 473091], [608697, 473101], [608656, 473094], [608622, 473070], [608598, 473024],
+     [608540, 473007], [608486, 473025], [608380, 473013], [608337, 472995], [608243, 472995], [608210, 473041],
+     [608177, 473060], [608147, 473066], [608117, 473112], [608085, 473130], [608048, 473136], [607982, 473111],
+     [607957, 473085], [607944, 473052], [607945, 473012], [607902, 472995], [607887, 472995], [607871, 473033],
+     [607844, 473059], [607809, 473073], [607770, 473072], [607716, 473058], [607603, 473007], [607523, 473002],
+     [607505, 473019], [607482, 473067], [607516, 473043], [607555, 473036], [607648, 473062], [607692, 473095],
+     [607707, 473126], [607711, 473159], [607705, 473190], [607713, 473234], [607703, 473272], [607679, 473302],
+     [607584, 473362], [607537, 473366], [607500, 473360], [607467, 473341], [607445, 473310], [607437, 473273],
+     [607466, 473095], [607480, 473070], [607448, 473095], [607384, 473105], [607296, 473085], [607250, 473092],
+     [607185, 473084], [607151, 473079], [607083, 473051], [607048, 473049], [606957, 473070], [606940, 473099],
+     [606912, 473123], [606877, 473134], [606722, 473125], [606684, 473122], [606651, 473104], [606627, 473075],
+     [606617, 473040], [606618, 473002], [606536, 472995], [606531, 473047], [606514, 473080], [606485, 473103],
+     [606436, 473116], [606402, 473144], [606363, 473154], [606324, 473147], [606291, 473125], [606270, 473091],
+     [606263, 473039], [606254, 473031], [606239, 473019], [606168, 472996], [606109, 473004], [606060, 472997],
+     [606020, 473011], [605986, 473011], [605949, 472995], [605838, 472996], [605823, 473007], [605849, 473065],
+     [605849, 473119], [605827, 473168], [605746, 473235], [605708, 473248], [605668, 473244], [605633, 473224],
+     [605586, 473154], [605570, 473166], [605533, 473174], [605484, 473166], [605445, 473150], [605416, 473118],
+     [605405, 473074], [605396, 473071], [605327, 473096], [605290, 473090], [605130, 473039], [605103, 473020],
+     [605058, 473029], [605016, 473022], [604971, 473038], [604903, 473041], [604779, 473011], [604744, 473031],
+     [604706, 473035], [604627, 473012], [604550, 473028], [604513, 473020], [604484, 473004], [604421, 472995],
+     [604362, 473004], [604317, 472997], [604282, 473012], [604150, 472995], [603960, 472995], [603939, 473009],
+     [603897, 473019], [603726, 472997], [603653, 473010], [603594, 472996], [603538, 473002], [603498, 472996],
+     [603191, 472995], [603170, 473011], [603103, 473019], [603095, 473043], [603102, 473084], [603093, 473124],
+     [602944, 473302], [602843, 473389], [602791, 473394], [602698, 473419], [602617, 473426], [602528, 473502],
+     [602431, 473532], [602419, 473527], [602229, 473590], [602169, 473636], [602127, 473646], [601968, 473726],
+     [601842, 473777], [601810, 473776], [601789, 473796], [601758, 473804], [601720, 473828], [601646, 473847],
+     [601645, 473879], [601630, 473919], [601547, 474019], [601535, 474066], [601560, 474106], [601575, 474112],
+     [601608, 474109], [601642, 474127], [601666, 474157], [601675, 474189], [601661, 474193], [601659, 474207],
+     [601680, 474215], [601686, 474235], [601683, 474274], [601699, 474312], [601697, 474350], [601681, 474384],
+     [601653, 474410], [601605, 474424], [601571, 474449], [601535, 474460], [601489, 474454], [601449, 474430],
+     [601439, 474439], [601440, 474454], [601467, 474476], [601489, 474509], [601495, 474549], [601465, 474667],
+     [601441, 474694], [601399, 474716], [601394, 474797], [601409, 474820]],
+    [[610008, 471178], [609995, 471235], [609999, 471356], [610042, 471444], [610076, 471560], [610138, 471586],
+     [610162, 471613], [610174, 471648], [610172, 471684], [610147, 471740], [610167, 471776], [610173, 471809],
+     [610167, 471843], [610150, 471872], [610105, 471903], [610108, 471918], [610113, 471929], [610131, 471924],
+     [610149, 471889], [610178, 471865], [610214, 471854], [610251, 471858], [610304, 471889], [610333, 471834],
+     [610372, 471810], [610454, 471782], [610441, 471708], [610452, 471672], [610475, 471643], [610553, 471611],
+     [610621, 471528], [610653, 471511], [610643, 471470], [610637, 471459], [610618, 471463], [610513, 471513],
+     [610481, 471538], [610445, 471549], [610408, 471546], [610345, 471514], [610323, 471492], [610305, 471458],
+     [610259, 471436], [610234, 471405], [610225, 471367], [610231, 471329], [610286, 471249], [610345, 471211],
+     [610351, 471190], [610344, 471139], [610355, 471102], [610392, 471051], [610384, 471024], [610342, 470999],
+     [610301, 470935], [610287, 470933], [610238, 470948], [610182, 470981], [610161, 471012], [610131, 471033],
+     [610078, 471050], [610042, 471080], [609999, 471098]],
+    [[601415, 474957], [601405, 474968], [601431, 475013], [601458, 475143], [601482, 475164], [601502, 475202],
+     [601515, 475314], [601498, 475376], [601590, 475451], [601604, 475487], [601602, 475527], [601581, 475566],
+     [601592, 475612], [601617, 475645], [601640, 475733], [601689, 475760], [601735, 475670], [601776, 475641],
+     [601779, 475586], [601798, 475553], [601829, 475530], [601883, 475512], [601871, 475459], [601878, 475421],
+     [601900, 475389], [601938, 475362], [601952, 475259], [601910, 475199], [601906, 475100], [601915, 475055],
+     [601870, 475025], [601852, 474999], [601838, 474933], [601813, 474885], [601755, 474912], [601735, 474930],
+     [601718, 474961], [601712, 475046], [601694, 475079], [601664, 475103], [601628, 475113], [601522, 475107],
+     [601490, 475090], [601467, 475062], [601450, 474998]],
+    [[610035, 472958], [610053, 473007], [610128, 473035], [610223, 473020], [610268, 473004], [610318, 473006],
+     [610344, 472923], [610214, 472859], [610159, 472850], [610127, 472834], [610071, 472779], [610018, 472750],
+     [610010, 472768], [610020, 472802], [610017, 472842], [609995, 472881], [610008, 472931]],
+    [[610469, 472508], [610509, 472463], [610476, 472408], [610465, 472318], [610416, 472347], [610392, 472381]],
+    [[605608, 474407], [605623, 474409], [605755, 474347], [605776, 474333], [605774, 474326], [605759, 474323],
+     [605612, 474394]],
+    [[605619, 473049], [605650, 473031], [605677, 472995], [605630, 472995], [605607, 473015]],
+    [[606320, 474848], [606330, 474856], [606345, 474855], [606354, 474845], [606353, 474830], [606342, 474821],
+     [606328, 474822], [606318, 474833]],
+    [[603225, 473769], [603244, 473740], [603235, 473732], [603214, 473752]],
+    [[610369, 472036], [610351, 472028], [610345, 472048], [610374, 472056]],
+    [[602398, 474602], [602419, 474602], [602419, 474581], [602398, 474581]],
+    [[601540, 474394], [601522, 474397], [601525, 474415], [601542, 474413]],
+    [[610455, 472145], [610439, 472135], [610440, 472143]],
+]
+
 [terre.bati.vues]
 # Aperçus du bâti teinté par style de murs sur la BD ORTHO ([sources].ortho ; build/apercus/le_havre/bati_<nom>.png) :
 # x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas de l'image en mètres. ESTIME (cadrage).
 ensemble = [603000, 470000, 606000, 473000, 1.5]   # les terres du rectangle, des musoirs au bord Est
 centre = [603400, 471450, 604750, 472700, 0.5]     # le centre reconstruit, du front de mer sud à l'hôtel de ville
+sainte_adresse = [601300, 472900, 603900, 475000, 1.0]   # urbanisme visible : Sainte-Adresse et le cap de la Hève
 
 # Bâtiments de la BD TOPO qui n'entrent pas au maître, et pourquoi (décision de conception du 13/11/2026, au
 # gel 4 validé par ETDEL le 13/11/2026) ; clé : identifiant de la BD TOPO (cleabs). L'outil les liste avec ce motif ; une clé
@@ -1217,6 +1839,338 @@ centre = [603400, 471450, 604750, 472700, 0.5]     # le centre reconstruit, du f
 "BATIMENT0000000241150247" = "annexe des silos (LHV-BUISGL-8185) : déjà dans le modèle silos_le_havre"
 "BATIMENT0000000239665176" = "immeuble du front de mer ouest (LHV-BUISGL-1160) : déjà dans le modèle perret_front_ouest"
 "BATIMENT0000000239665177" = "immeuble du front de mer ouest (LHV-BUISGL-1161) : déjà dans le modèle perret_front_ouest"
+# MuMa et ENSM, modélisés de zéro (banque/remarquables/) : sortis du maître à l'édition 4 ; le MuMa y est un amer
+# ([[terre.ajouts]]), l'ENSM est un amer du maître de port_2000 ([terre.non_repris]). Fiches :
+# build/banque_neufs/<nom>.json, champ bdtopo_remplaces.
+"BATIMENT0000000239668593" = "emprise principale du MuMa (LHV-BUISGL-2131) : déjà dans le modèle muma_le_havre"
+"BATIMENT0000000239668594" = "emprise principale du MuMa (LHV-BUISGL-2132) : déjà dans le modèle muma_le_havre"
+"BATIMENT0000000239663944" = "aile basse du MuMa (LHV-BUISGL-0112) : déjà dans le modèle muma_le_havre"
+"BATIMENT0000000239663953" = "sculpture « Le Signal » du MuMa (LHV-BUISGL-0119) : déjà dans le modèle muma_le_havre"
+"BATIMENT0000002000407621" = "École nationale supérieure maritime (LHV-BUISGL-8442) : déjà dans le modèle ensm_le_havre"
+# Ligne d'horizon (18/11/2026) : `bdtopo_remplaces` de la fiche de chaque modèle, présents à ce maître (bâti de son
+# rectangle), sortis aussi de celui de port_2000. Emprise des toits de chaque modèle posée (triangles à plus de 1 m,
+# sans la boîte de collision) : ces bâtiments couverts de 43 à 100 %, aucun autre à 1 % ou plus.
+"BATIMENT0000000239669060" = "tour de la cathédrale Notre-Dame (LHV-BUISGL-2581) : déjà dans le modèle cathedrale_notre_dame_le_havre"
+"BATIMENT0000000239669061" = "nef de la cathédrale Notre-Dame (LHV-BUISGL-2582) : déjà dans le modèle cathedrale_notre_dame_le_havre"
+"BATIMENT0000002336032831" = "tour Horizon 360° (LHV-BUISGL-8504) : déjà dans le modèle horizon_360_le_havre, objet du maître de port_2000"
+"BATIMENT0000000064079350" = "siège CMA CGM (LHV-BUISGL-0014) : déjà dans le modèle cma_cgm_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241138347" = "Docks Vauban (LHV-BUISGL-8138) : déjà dans le modèle docks_vauban, objet du maître de port_2000"
+"BATIMENT0000000241150305" = "siège d'Haropa (LHV-BUISGL-8206) : déjà dans le modèle haropa_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241150315" = "siège d'Haropa (LHV-BUISGL-8214) : déjà dans le modèle haropa_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241150333" = "aile du siège d'Haropa (LHV-BUISGL-8223) : déjà dans le modèle haropa_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241150334" = "lame du siège d'Haropa (LHV-BUISGL-8224) : déjà dans le modèle haropa_le_havre, objet du maître de port_2000"
+"BATIMENT0000000338716802" = "Cloche des Dockers (LHV-BUISGL-8435) : déjà dans le modèle cloche_des_dockers, objet du maître de port_2000"
+"BATIMENT0000000241150306" = "grand hangar du terminal croisières (LHV-BUISGL-8207) : déjà dans le modèle terminal_croisieres_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241150318" = "petit hangar du terminal croisières (LHV-BUISGL-8215) : déjà dans le modèle terminal_croisieres_le_havre, objet du maître de port_2000"
+# Modèles notables vus de l'eau (19/11/2026) : `bdtopo_remplaces` de la fiche de chaque modèle, présents à ce maître ;
+# emprise des toits de chaque modèle posée : couverts de 71 à 100 %, et quatre autres de 1 à 5 % (voisins de l'hôtel
+# Homberg, gardés : sous le seuil de 20 % des exclusions).
+"BATIMENT0000002221718463" = "Immeuble à gradins de la digue Nord (Le Havre) (LHV-BUISGL-8454) : déjà dans le modèle immeuble_gradins_digue_nord"
+"BATIMENT0000000239668943" = "Muséum d'histoire naturelle du Havre (LHV-BUISGL-2472) : déjà dans le modèle museum_le_havre"
+"BATIMENT0000000239669121" = "Hôtel de Brocques (LHV-BUISGL-2635) : déjà dans le modèle hotel_de_brocques"
+"BATIMENT0000000239668668" = "Hôtel Homberg, ancienne infirmerie Saint-Louis (LHV-BUISGL-2204) : déjà dans le modèle hotel_homberg_le_havre"
+"BATIMENT0000000239670509" = "Barre de l'îlot V40-V41 (ISAI) (LHV-BUISGL-3951) : déjà dans le modèle ilot_v40_v41_le_havre"
+"BATIMENT0000002336032883" = "Tour Alta (LHV-BUISGL-8513) : déjà dans le modèle tour_alta_le_havre"
+"BATIMENT0000000241150448" = "Hangar 21, quai de la Citadelle (LHV-BUISGL-8252) : déjà dans le modèle hangar_21_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241150417" = "Hangar 26, quai de l'Eure (LHV-BUISGL-8230) : déjà dans le modèle hangar_26_le_havre, objet du maître de port_2000"
+"BATIMENT0000000220005648" = "Les Bains des Docks (LHV-BUISGL-0025) : déjà dans le modèle bains_des_docks_le_havre, objet du maître de port_2000"
+"BATIMENT0000002223757927" = "Campus du Havre d'EM Normandie (LHV-BUISGL-8490) : déjà dans le modèle em_normandie_le_havre, objet du maître de port_2000"
+"BATIMENT0000002223757928" = "Campus du Havre d'EM Normandie (LHV-BUISGL-8491) : déjà dans le modèle em_normandie_le_havre, objet du maître de port_2000"
+"BATIMENT0000000241156866" = "Gare du Havre (LHV-BUISGL-8397) : déjà dans le modèle gare_le_havre, objet du maître de port_2000"
+"BATIMENT0000000239669143" = "Hôtel Dubocage de Bléville (LHV-BUISGL-2654) : déjà dans le modèle hotel_dubocage_de_bleville, objet du maître de port_2000"
+"BATIMENT0000000239668748" = "Immeubles, 50 et 52 rue Dauphine (LHV-BUISGL-2284) : déjà dans le modèle immeuble_50_52_rue_dauphine, objet du maître de port_2000"
+"BATIMENT0000000239668646" = "Immeuble, 86 rue de Bretagne (LHV-BUISGL-2182) : déjà dans le modèle immeuble_86_rue_de_bretagne, objet du maître de port_2000"
+"BATIMENT0000000239668687" = "Immeuble, 89 et 91 rue Dauphine (LHV-BUISGL-2223) : déjà dans le modèle immeuble_89_91_rue_dauphine, objet du maître de port_2000"
+"BATIMENT0000002276294418" = "Immeubles à gradins de la pointe Paul Vatine (LHV-BUISGL-8493) : déjà dans le modèle immeubles_gradins_paul_vatine, objet du maître de port_2000"
+"BATIMENT0000000241156839" = "Novotel Le Havre Centre Gare (LHV-BUISGL-8384) : déjà dans le modèle novotel_le_havre, objet du maître de port_2000"
+
+# Sous les modèles de Sainte-Adresse et du cap de la Hève (décision d'ETDEL du 18/11/2026 : rien de construit deux
+# fois ni sous un modèle) : bâtiments de la BD TOPO dont l'emprise au sol d'un modèle, posé au point de sa fiche,
+# couvre 20 % de l'aire ou plus (ESTIME : seuil des exclusions du 13/11/2026) ; le phare de la Hève, entré le
+# 19/11/2026, couvre le sien à 87 % (tour radar et pylônes : aucun) ; 143 autres en sont touchés à moins de 20 %, au
+# bord, et restent. Calcul : emprise des triangles du modèle vus de dessus, tournée de la convergence.
+"BATIMENT0000000240300713" = "sous le modèle phare_de_la_heve (87 % de l'emprise ; 601556 / 474527, 198 m²)"
+# Au sol (suite 4, 19/11/2026) : médiane du MNS du LiDAR HD sur le cœur à moins de 1 m du sol dehors (ESTIME) et rien
+# de bâti sur les planches (captures/monde_maitres_mns_mediane) : la BD TOPO lui donne la hauteur d'un voisin.
+"BATIMENT0000000239670053" = "LHV-BUISGL-3504 (27 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,11 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (17,11 m NM) pris sur un voisin"
+"BATIMENT0000000239671060" = "LHV-BUISGL-4480 (179 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,22 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (13,82 m NM) pris sur un voisin"
+"BATIMENT0000000239671421" = "LHV-BUISGL-4801 (172 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à -0,08 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (26,61 m NM) pris sur un voisin"
+"BATIMENT0000000241137784" = "LHV-BUISGL-20875 (439 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,08 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (12,82 m NM) pris sur un voisin"
+"BATIMENT0000000241138258" = "LHV-BUISGL-20975 (132 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,18 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (11,11 m NM) pris sur un voisin"
+"BATIMENT0000000241144394" = "LHV-BUISGL-23305 (72 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,35 m du sol dehors ; BD ORTHO à 1 m (extrait du 03/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (34,21 m NM) pris sur un voisin"
+"BATIMENT0000000241145697" = "LHV-BUISGL-24113 (81 m²) : au sol, rien de bâti au-dessus : médiane du MNS du LiDAR HD sur le cœur à 0,97 m du sol dehors ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026) : cour, dalle ou terre-plein ; faîtage de la BD TOPO (21,61 m NM) pris sur un voisin"
+"BATIMENT0000000064079553" = "sous le modèle sainte_adresse_immeubles (88 % de l'emprise ; 601903 / 474249, 403 m²)"
+"BATIMENT0000000064079588" = "sous le modèle sainte_adresse_immeubles (78 % de l'emprise ; 601581 / 474075, 551 m²)"
+"BATIMENT0000000064079596" = "sous le modèle sainte_adresse_immeubles (80 % de l'emprise ; 601681 / 473987, 229 m²)"
+"BATIMENT0000000220006273" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 602228 / 473898, 181 m²)"
+"BATIMENT0000000239663988" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602895 / 473367, 612 m²)"
+"BATIMENT0000000239663989" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602907 / 473373, 361 m²)"
+"BATIMENT0000000239665572" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602930 / 473333, 128 m²)"
+"BATIMENT0000000239665988" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 603371 / 473081, 147 m²)"
+"BATIMENT0000000239665990" = "sous le modèle sainte_adresse_immeubles (23 % de l'emprise ; 603362 / 473078, 5 m²)"
+"BATIMENT0000000239665992" = "sous le modèle sainte_adresse_immeubles (35 % de l'emprise ; 603363 / 473082, 15 m²)"
+"BATIMENT0000000239666249" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 603279 / 473005, 165 m²)"
+"BATIMENT0000000239666280" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603408 / 473090, 165 m²)"
+"BATIMENT0000000239666286" = "sous le modèle sainte_adresse_immeubles (45 % de l'emprise ; 603405 / 473096, 1 m²)"
+"BATIMENT0000000239666303" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603096 / 473149, 157 m²)"
+"BATIMENT0000000239666314" = "sous le modèle sainte_adresse_immeubles (30 % de l'emprise ; 603434 / 473036, 22 m²)"
+"BATIMENT0000000239666319" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603436 / 473042, 138 m²)"
+"BATIMENT0000000239666321" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603417 / 473022, 179 m²)"
+"BATIMENT0000000239666417" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602994 / 473266, 203 m²)"
+"BATIMENT0000000239666419" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603008 / 473249, 198 m²)"
+"BATIMENT0000000239666422" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602981 / 473281, 173 m²)"
+"BATIMENT0000000239666424" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603024 / 473232, 308 m²)"
+"BATIMENT0000000239666430" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603071 / 473202, 922 m²)"
+"BATIMENT0000000239666545" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 603192 / 473023, 164 m²)"
+"BATIMENT0000000239666546" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 603185 / 473032, 183 m²)"
+"BATIMENT0000000239666547" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603198 / 473013, 134 m²)"
+"BATIMENT0000000239666552" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603204 / 473004, 125 m²)"
+"BATIMENT0000000239666860" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603848 / 473502, 194 m²)"
+"BATIMENT0000000239666889" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603725 / 473501, 224 m²)"
+"BATIMENT0000000239666925" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 603862 / 473471, 250 m²)"
+"BATIMENT0000000239666935" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603224 / 473349, 754 m²)"
+"BATIMENT0000000239667042" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603549 / 473445, 294 m²)"
+"BATIMENT0000000239667201" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603668 / 473176, 5 m²)"
+"BATIMENT0000000239667202" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603671 / 473183, 207 m²)"
+"BATIMENT0000000239667277" = "sous le modèle sainte_adresse_immeubles (85 % de l'emprise ; 603556 / 473062, 131 m²)"
+"BATIMENT0000000239667331" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603564 / 473097, 160 m²)"
+"BATIMENT0000000239667335" = "sous le modèle sainte_adresse_immeubles (35 % de l'emprise ; 603556 / 473104, 14 m²)"
+"BATIMENT0000000239667500" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603777 / 473217, 388 m²)"
+"BATIMENT0000000239667502" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 603767 / 473220, 4 m²)"
+"BATIMENT0000000239667506" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 603522 / 473226, 135 m²)"
+"BATIMENT0000000239667507" = "sous le modèle sainte_adresse_immeubles (46 % de l'emprise ; 603521 / 473221, 4 m²)"
+"BATIMENT0000000239667508" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 603710 / 473248, 157 m²)"
+"BATIMENT0000000239667520" = "sous le modèle sainte_adresse_immeubles (85 % de l'emprise ; 603603 / 473252, 187 m²)"
+"BATIMENT0000000239667607" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603248 / 473154, 134 m²)"
+"BATIMENT0000000239667613" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 603218 / 473166, 259 m²)"
+"BATIMENT0000000239667614" = "sous le modèle sainte_adresse_immeubles (39 % de l'emprise ; 603211 / 473172, 22 m²)"
+"BATIMENT0000000239667619" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 603327 / 473134, 160 m²)"
+"BATIMENT0000000239667652" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603148 / 473103, 321 m²)"
+"BATIMENT0000000239667671" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603265 / 473071, 264 m²)"
+"BATIMENT0000000239667690" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 603346 / 473028, 149 m²)"
+"BATIMENT0000000239667708" = "sous le modèle sainte_adresse_immeubles (23 % de l'emprise ; 603337 / 473034, 14 m²)"
+"BATIMENT0000000239667718" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603204 / 473109, 214 m²)"
+"BATIMENT0000000239667732" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 603236 / 473128, 170 m²)"
+"BATIMENT0000000239667733" = "sous le modèle sainte_adresse_immeubles (24 % de l'emprise ; 603223 / 473124, 25 m²)"
+"BATIMENT0000000239667740" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 603260 / 473194, 145 m²)"
+"BATIMENT0000000239667820" = "sous le modèle sainte_adresse_immeubles (54 % de l'emprise ; 603270 / 473133, 3 m²)"
+"BATIMENT0000000239667822" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603276 / 473133, 157 m²)"
+"BATIMENT0000000239667823" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603290 / 473131, 147 m²)"
+"BATIMENT0000000239667824" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603298 / 473119, 162 m²)"
+"BATIMENT0000000239667831" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603327 / 473101, 121 m²)"
+"BATIMENT0000000239667842" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603322 / 473098, 4 m²)"
+"BATIMENT0000000239667843" = "sous le modèle sainte_adresse_immeubles (71 % de l'emprise ; 603321 / 473095, 4 m²)"
+"BATIMENT0000000239667900" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 603166 / 473184, 121 m²)"
+"BATIMENT0000000239667927" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 603392 / 473114, 121 m²)"
+"BATIMENT0000000239667928" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603382 / 473120, 122 m²)"
+"BATIMENT0000000239667930" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603164 / 473139, 246 m²)"
+"BATIMENT0000000239668016" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603667 / 473262, 348 m²)"
+"BATIMENT0000000239668017" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603581 / 473297, 4 m²)"
+"BATIMENT0000000239668018" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603594 / 473303, 593 m²)"
+"BATIMENT0000000239668019" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603593 / 473315, 4 m²)"
+"BATIMENT0000000239668020" = "sous le modèle sainte_adresse_immeubles (88 % de l'emprise ; 603575 / 473279, 149 m²)"
+"BATIMENT0000000239668021" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 603561 / 473253, 618 m²)"
+"BATIMENT0000000239668040" = "sous le modèle sainte_adresse_immeubles (23 % de l'emprise ; 603250 / 473265, 10 m²)"
+"BATIMENT0000000239668041" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 603252 / 473270, 228 m²)"
+"BATIMENT0000000239668045" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 603279 / 473261, 220 m²)"
+"BATIMENT0000000239668047" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 603230 / 473275, 123 m²)"
+"BATIMENT0000000239668048" = "sous le modèle sainte_adresse_immeubles (21 % de l'emprise ; 603223 / 473271, 13 m²)"
+"BATIMENT0000000239668057" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 603668 / 473310, 155 m²)"
+"BATIMENT0000000239668065" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603716 / 473293, 8 m²)"
+"BATIMENT0000000239668066" = "sous le modèle sainte_adresse_immeubles (81 % de l'emprise ; 603722 / 473311, 305 m²)"
+"BATIMENT0000000239668067" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 603721 / 473278, 577 m²)"
+"BATIMENT0000000239668068" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 603715 / 473311, 39 m²)"
+"BATIMENT0000000239668071" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603773 / 473277, 394 m²)"
+"BATIMENT0000000239668074" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 603762 / 473281, 4 m²)"
+"BATIMENT0000000239668077" = "sous le modèle sainte_adresse_immeubles (83 % de l'emprise ; 603558 / 473298, 166 m²)"
+"BATIMENT0000000239668092" = "sous le modèle sainte_adresse_immeubles (24 % de l'emprise ; 603575 / 473320, 35 m²)"
+"BATIMENT0000000239668093" = "sous le modèle sainte_adresse_immeubles (76 % de l'emprise ; 603586 / 473331, 157 m²)"
+"BATIMENT0000000239668107" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603043 / 473291, 568 m²)"
+"BATIMENT0000000239668110" = "sous le modèle sainte_adresse_immeubles (78 % de l'emprise ; 603807 / 473318, 308 m²)"
+"BATIMENT0000000239668263" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 603715 / 473067, 333 m²)"
+"BATIMENT0000000239668264" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 603701 / 473065, 5 m²)"
+"BATIMENT0000000239668266" = "sous le modèle sainte_adresse_immeubles (88 % de l'emprise ; 603688 / 473076, 158 m²)"
+"BATIMENT0000000239668281" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 603782 / 473073, 123 m²)"
+"BATIMENT0000000239668284" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 603806 / 473076, 123 m²)"
+"BATIMENT0000000239668303" = "sous le modèle sainte_adresse_immeubles (83 % de l'emprise ; 603814 / 473021, 205 m²)"
+"BATIMENT0000000239668325" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603803 / 473167, 191 m²)"
+"BATIMENT0000000239668328" = "sous le modèle sainte_adresse_immeubles (83 % de l'emprise ; 603815 / 473166, 198 m²)"
+"BATIMENT0000000239668332" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 603837 / 473076, 206 m²)"
+"BATIMENT0000000239668333" = "sous le modèle sainte_adresse_immeubles (57 % de l'emprise ; 603840 / 473070, 7 m²)"
+"BATIMENT0000000239668576" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603314 / 473293, 451 m²)"
+"BATIMENT0000000239668577" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603272 / 473296, 517 m²)"
+"BATIMENT0000000239686664" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603028 / 473995, 322 m²)"
+"BATIMENT0000000239686721" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603006 / 474087, 422 m²)"
+"BATIMENT0000000239688831" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602976 / 474158, 417 m²)"
+"BATIMENT0000000239688833" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603021 / 474183, 421 m²)"
+"BATIMENT0000000239689037" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602992 / 474034, 315 m²)"
+"BATIMENT0000000239689107" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603048 / 474051, 318 m²)"
+"BATIMENT0000000239689113" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603133 / 474067, 322 m²)"
+"BATIMENT0000000240300527" = "sous le modèle sainte_adresse_immeubles (20 % de l'emprise ; 601872 / 473820, 25 m²)"
+"BATIMENT0000000240300528" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 601867 / 473814, 153 m²)"
+"BATIMENT0000000240300533" = "sous le modèle sainte_adresse_immeubles (76 % de l'emprise ; 601812 / 473793, 154 m²)"
+"BATIMENT0000000240300537" = "sous le modèle sainte_adresse_immeubles (87 % de l'emprise ; 601861 / 473783, 252 m²)"
+"BATIMENT0000000240300553" = "sous le modèle sainte_adresse_immeubles (66 % de l'emprise ; 601767 / 473822, 15 m²)"
+"BATIMENT0000000240300554" = "sous le modèle sainte_adresse_immeubles (85 % de l'emprise ; 601757 / 473822, 247 m²)"
+"BATIMENT0000000240300596" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 601877 / 473884, 127 m²)"
+"BATIMENT0000000240300600" = "sous le modèle sainte_adresse_immeubles (75 % de l'emprise ; 601842 / 473901, 143 m²)"
+"BATIMENT0000000240300602" = "sous le modèle sainte_adresse_immeubles (81 % de l'emprise ; 601856 / 473893, 146 m²)"
+"BATIMENT0000000240300603" = "sous le modèle sainte_adresse_immeubles (78 % de l'emprise ; 601839 / 473858, 159 m²)"
+"BATIMENT0000000240300647" = "sous le modèle sainte_adresse_immeubles (77 % de l'emprise ; 601713 / 473884, 145 m²)"
+"BATIMENT0000000240300651" = "sous le modèle sainte_adresse_immeubles (77 % de l'emprise ; 601711 / 473845, 161 m²)"
+"BATIMENT0000000240300664" = "sous le modèle sainte_adresse_immeubles (78 % de l'emprise ; 601736 / 473899, 122 m²)"
+"BATIMENT0000000240300666" = "sous le modèle semaphore_heve (82 % de l'emprise ; 601696 / 474162, 41 m²)"
+"BATIMENT0000000240300667" = "sous le modèle semaphore_heve (38 % de l'emprise ; 601695 / 474169, 14 m²)"
+"BATIMENT0000000240300668" = "sous le modèle sainte_adresse_immeubles (80 % de l'emprise ; 601741 / 473869, 128 m²)"
+"BATIMENT0000000240300684" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 601729 / 473943, 159 m²)"
+"BATIMENT0000000240300692" = "sous le modèle sainte_adresse_immeubles (79 % de l'emprise ; 601757 / 473862, 175 m²)"
+"BATIMENT0000000240300985" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602606 / 473667, 171 m²)"
+"BATIMENT0000000240300991" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602618 / 473663, 131 m²)"
+"BATIMENT0000000240300995" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602399 / 473552, 806 m²)"
+"BATIMENT0000000240301010" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602258 / 473599, 788 m²)"
+"BATIMENT0000000240301015" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 601985 / 473728, 128 m²)"
+"BATIMENT0000000240301062" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602564 / 473607, 294 m²)"
+"BATIMENT0000000240301075" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 602045 / 473744, 154 m²)"
+"BATIMENT0000000240301197" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602752 / 473433, 244 m²)"
+"BATIMENT0000000240301226" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 602792 / 473423, 173 m²)"
+"BATIMENT0000000240301229" = "sous le modèle sainte_adresse_immeubles (22 % de l'emprise ; 602798 / 473418, 2 m²)"
+"BATIMENT0000000240301237" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 602534 / 473654, 172 m²)"
+"BATIMENT0000000240301244" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602640 / 473638, 141 m²)"
+"BATIMENT0000000240301272" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 602479 / 473638, 169 m²)"
+"BATIMENT0000000240301277" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602524 / 473608, 183 m²)"
+"BATIMENT0000000240301278" = "sous le modèle sainte_adresse_immeubles (32 % de l'emprise ; 602528 / 473610, 10 m²)"
+"BATIMENT0000000240301286" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 602462 / 473644, 140 m²)"
+"BATIMENT0000000240301320" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602323 / 473576, 800 m²)"
+"BATIMENT0000000240301327" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 602573 / 473584, 276 m²)"
+"BATIMENT0000000240301333" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602541 / 473597, 131 m²)"
+"BATIMENT0000000240301340" = "sous le modèle palais_des_regates (100 % de l'emprise ; 602487 / 473528, 497 m²)"
+"BATIMENT0000000240301365" = "sous le modèle notre_dame_des_flots (83 % de l'emprise ; 602522 / 473732, 127 m²)"
+"BATIMENT0000000240301366" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 602016 / 473785, 137 m²)"
+"BATIMENT0000000240301379" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602452 / 473679, 591 m²)"
+"BATIMENT0000000240301380" = "sous le modèle immeuble_dufayel (99 % de l'emprise ; 602418 / 473697, 588 m²)"
+"BATIMENT0000000240301381" = "sous le modèle immeuble_dufayel (100 % de l'emprise ; 602384 / 473714, 589 m²)"
+"BATIMENT0000000240301395" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602147 / 473780, 231 m²)"
+"BATIMENT0000000240301404" = "sous le modèle eglise_sainte_adresse (85 % de l'emprise ; 602740 / 473866, 873 m²)"
+"BATIMENT0000000240301411" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602221 / 473798, 245 m²)"
+"BATIMENT0000000240301415" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 602075 / 473808, 165 m²)"
+"BATIMENT0000000240301429" = "sous le modèle sainte_adresse_immeubles (64 % de l'emprise ; 601964 / 473773, 3 m²)"
+"BATIMENT0000000240301430" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 601963 / 473777, 142 m²)"
+"BATIMENT0000000240301434" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602045 / 473814, 266 m²)"
+"BATIMENT0000000240301435" = "sous le modèle sainte_adresse_immeubles (39 % de l'emprise ; 601949 / 473744, 43 m²)"
+"BATIMENT0000000240301436" = "sous le modèle sainte_adresse_immeubles (79 % de l'emprise ; 601947 / 473750, 128 m²)"
+"BATIMENT0000000240301457" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602665 / 473539, 169 m²)"
+"BATIMENT0000000240301459" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602652 / 473542, 249 m²)"
+"BATIMENT0000000240301460" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602641 / 473548, 120 m²)"
+"BATIMENT0000000240301465" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602593 / 473625, 613 m²)"
+"BATIMENT0000000240301466" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602633 / 473618, 717 m²)"
+"BATIMENT0000000240301468" = "sous le modèle sainte_adresse_immeubles (29 % de l'emprise ; 602660 / 473615, 3 m²)"
+"BATIMENT0000000240301483" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602740 / 473604, 273 m²)"
+"BATIMENT0000000240301487" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602660 / 473580, 188 m²)"
+"BATIMENT0000000240301488" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602618 / 473564, 163 m²)"
+"BATIMENT0000000240301490" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 602615 / 473593, 137 m²)"
+"BATIMENT0000000240301498" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602762 / 473484, 132 m²)"
+"BATIMENT0000000240301500" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 602745 / 473497, 138 m²)"
+"BATIMENT0000000240301510" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 602730 / 473532, 185 m²)"
+"BATIMENT0000000240301521" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602675 / 473497, 122 m²)"
+"BATIMENT0000000240301547" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 602718 / 473456, 210 m²)"
+"BATIMENT0000000240301585" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602846 / 473444, 161 m²)"
+"BATIMENT0000000240301611" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602894 / 473499, 125 m²)"
+"BATIMENT0000000240301613" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602806 / 473507, 710 m²)"
+"BATIMENT0000000240301623" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602896 / 473476, 214 m²)"
+"BATIMENT0000000240301692" = "sous le modèle pain_de_sucre (100 % de l'emprise ; 602582 / 473664, 20 m²)"
+"BATIMENT0000000240301742" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 602109 / 473670, 530 m²)"
+"BATIMENT0000000240301746" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602913 / 473479, 208 m²)"
+"BATIMENT0000000240301748" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602929 / 473476, 262 m²)"
+"BATIMENT0000000240301752" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603072 / 473592, 208 m²)"
+"BATIMENT0000000240301753" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 603067 / 473604, 220 m²)"
+"BATIMENT0000000240301769" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603101 / 473544, 172 m²)"
+"BATIMENT0000000240301770" = "sous le modèle sainte_adresse_immeubles (92 % de l'emprise ; 603066 / 473502, 130 m²)"
+"BATIMENT0000000240301775" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 603119 / 473472, 187 m²)"
+"BATIMENT0000000240301777" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603048 / 473472, 195 m²)"
+"BATIMENT0000000240301781" = "sous le modèle sainte_adresse_immeubles (54 % de l'emprise ; 603119 / 473429, 8 m²)"
+"BATIMENT0000000240301782" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 603121 / 473437, 191 m²)"
+"BATIMENT0000000240301783" = "sous le modèle sainte_adresse_immeubles (43 % de l'emprise ; 603115 / 473442, 9 m²)"
+"BATIMENT0000000240301787" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 603067 / 473337, 135 m²)"
+"BATIMENT0000000240301789" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603078 / 473412, 1082 m²)"
+"BATIMENT0000000240301798" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 603055 / 473382, 163 m²)"
+"BATIMENT0000000240301808" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603032 / 473633, 128 m²)"
+"BATIMENT0000000240301810" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602983 / 473639, 158 m²)"
+"BATIMENT0000000240301815" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602974 / 473594, 128 m²)"
+"BATIMENT0000000240301819" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603011 / 473715, 1061 m²)"
+"BATIMENT0000000240301840" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602952 / 473542, 218 m²)"
+"BATIMENT0000000240301846" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 603019 / 473498, 185 m²)"
+"BATIMENT0000000240301904" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602930 / 473557, 207 m²)"
+"BATIMENT0000000240301907" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602983 / 473535, 244 m²)"
+"BATIMENT0000000240301926" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602996 / 473475, 179 m²)"
+"BATIMENT0000000240301928" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602999 / 473494, 184 m²)"
+"BATIMENT0000000240301929" = "sous le modèle sainte_adresse_immeubles (24 % de l'emprise ; 603000 / 473486, 6 m²)"
+"BATIMENT0000000240301943" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602985 / 473357, 123 m²)"
+"BATIMENT0000000240301948" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602971 / 473348, 144 m²)"
+"BATIMENT0000000240301953" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 603013 / 473377, 124 m²)"
+"BATIMENT0000000240301974" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602981 / 473794, 123 m²)"
+"BATIMENT0000000240302012" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603054 / 473408, 215 m²)"
+"BATIMENT0000000240302014" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 603110 / 473506, 235 m²)"
+"BATIMENT0000000240302016" = "sous le modèle sainte_adresse_immeubles (94 % de l'emprise ; 603041 / 473599, 237 m²)"
+"BATIMENT0000000240302358" = "sous le modèle sainte_adresse_immeubles (66 % de l'emprise ; 601882 / 473879, 8 m²)"
+"BATIMENT0000000240302414" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602217 / 473958, 319 m²)"
+"BATIMENT0000000240302451" = "sous le modèle sainte_adresse_immeubles (90 % de l'emprise ; 602123 / 474006, 399 m²)"
+"BATIMENT0000000240302483" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 602203 / 474017, 422 m²)"
+"BATIMENT0000000240302570" = "sous le modèle sainte_adresse_immeubles (84 % de l'emprise ; 602131 / 473960, 123 m²)"
+"BATIMENT0000000240302600" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602032 / 474085, 279 m²)"
+"BATIMENT0000000240302602" = "sous le modèle sainte_adresse_immeubles (83 % de l'emprise ; 602020 / 474101, 277 m²)"
+"BATIMENT0000000240302604" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602026 / 474105, 8 m²)"
+"BATIMENT0000000240302605" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602029 / 474099, 6 m²)"
+"BATIMENT0000000240302606" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 602023 / 474111, 7 m²)"
+"BATIMENT0000000240302608" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602033 / 474095, 6 m²)"
+"BATIMENT0000000240302609" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602037 / 474090, 8 m²)"
+"BATIMENT0000000240302610" = "sous le modèle sainte_adresse_immeubles (81 % de l'emprise ; 602042 / 474086, 7 m²)"
+"BATIMENT0000000240302614" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 602053 / 474060, 277 m²)"
+"BATIMENT0000000240302616" = "sous le modèle sainte_adresse_immeubles (95 % de l'emprise ; 602073 / 474059, 278 m²)"
+"BATIMENT0000000240302620" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602055 / 474067, 9 m²)"
+"BATIMENT0000000240302621" = "sous le modèle sainte_adresse_immeubles (64 % de l'emprise ; 602061 / 474066, 6 m²)"
+"BATIMENT0000000240302622" = "sous le modèle sainte_adresse_immeubles (63 % de l'emprise ; 602048 / 474070, 7 m²)"
+"BATIMENT0000000240302754" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602133 / 473875, 306 m²)"
+"BATIMENT0000000240302760" = "sous le modèle sainte_adresse_immeubles (85 % de l'emprise ; 602063 / 473911, 133 m²)"
+"BATIMENT0000000240303455" = "sous le modèle sainte_adresse_immeubles (82 % de l'emprise ; 602019 / 473984, 153 m²)"
+"BATIMENT0000000240303467" = "sous le modèle sainte_adresse_immeubles (85 % de l'emprise ; 601932 / 473863, 183 m²)"
+"BATIMENT0000000240303468" = "sous le modèle sainte_adresse_immeubles (48 % de l'emprise ; 601937 / 473856, 12 m²)"
+"BATIMENT0000000240303469" = "sous le modèle sainte_adresse_immeubles (53 % de l'emprise ; 601942 / 473861, 17 m²)"
+"BATIMENT0000000240303480" = "sous le modèle sainte_adresse_immeubles (81 % de l'emprise ; 601946 / 473957, 132 m²)"
+"BATIMENT0000000240303929" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602869 / 474117, 496 m²)"
+"BATIMENT0000000240303933" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 602847 / 474160, 483 m²)"
+"BATIMENT0000000240303981" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602889 / 474030, 827 m²)"
+"BATIMENT0000000240304402" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 602893 / 473929, 1330 m²)"
+"BATIMENT0000000240304406" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602844 / 474006, 739 m²)"
+"BATIMENT0000000240305245" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602927 / 473951, 989 m²)"
+"BATIMENT0000000323845665" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 602186 / 473822, 469 m²)"
+"BATIMENT0000000323845676" = "sous le modèle sainte_adresse_immeubles (83 % de l'emprise ; 601655 / 473980, 323 m²)"
+"BATIMENT0000002329002103" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 602043 / 473920, 136 m²)"
+"BATIMENT0000002329002187" = "sous le modèle sainte_adresse_immeubles (93 % de l'emprise ; 602125 / 474066, 354 m²)"
+"BATIMENT0000002329002188" = "sous le modèle sainte_adresse_immeubles (100 % de l'emprise ; 602133 / 474063, 8 m²)"
+"BATIMENT0000002329002189" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602146 / 474054, 257 m²)"
+"BATIMENT0000002329002190" = "sous le modèle sainte_adresse_immeubles (86 % de l'emprise ; 602158 / 473983, 142 m²)"
+"BATIMENT0000002329002192" = "sous le modèle sainte_adresse_immeubles (91 % de l'emprise ; 602192 / 473977, 409 m²)"
+"BATIMENT0000002336032791" = "sous le modèle sainte_adresse_immeubles (97 % de l'emprise ; 603124 / 473317, 520 m²)"
+"BATIMENT0000002336032793" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603094 / 473321, 454 m²)"
+"BATIMENT0000002336032821" = "sous le modèle sainte_adresse_immeubles (99 % de l'emprise ; 602904 / 473410, 500 m²)"
+"BATIMENT0000002488745605" = "sous le modèle sainte_adresse_immeubles (98 % de l'emprise ; 603116 / 473358, 1731 m²)"
+"BATIMENT0000002501501800" = "sous le modèle sainte_adresse_immeubles (96 % de l'emprise ; 602191 / 473833, 478 m²)"
+"BATIMENT0000002501501847" = "sous le modèle sainte_adresse_immeubles (89 % de l'emprise ; 602210 / 474002, 163 m²)"
+"RESERVOI0000000240304714" = "sous le modèle chateau_eau_113_sainte_adresse (100 % de l'emprise ; 602307 / 474481, 43 m²)"
+"RESERVOI0000002000470855" = "sous le modèle chateau_eau_sainte_adresse (92 % de l'emprise ; 603115 / 474263, 260 m²)"
+
+# Parements nommés par une source (bati.py, décision de l'orchestrateur du 19/11/2026) : « brique » est le code 4 des
+# fichiers fonciers, les gros murs, non la façade ; un bâtiment n'est en « brique_apparente » que si une source le nomme :
+# ici, clé : identifiant de la BD TOPO (cleabs), `mot` et `source` ; ou OSM building:material=brick ([habillage].osm),
+# que l'outil lit seul. Vide tant qu'aucune source ne nomme un bâtiment : aucun parement au jugé.
+[terre.bati.parements]
+
+# Bâtiments dont le faîtage n'est pas monté au MNS du LiDAR HD (bati.py, faîtage de la BD TOPO sous le MNS), et
+# pourquoi ; clé : identifiant de la BD TOPO (cleabs). Relu le 19/11/2026 sur les vignettes BD ORTHO et MNS des 27
+# bâtiments montés (captures/monde_hauteurs_mns) : sous les arbres, que ni la médiane du cœur ni ses abords n'écartent.
+[terre.bati.non_montes]
+"BATIMENT0000000064080363" = "LHV-BUISGL-8609, Sainte-Adresse (602536 / 473902) : frondaison sur l'emprise et ses abords (abords à 17,8 m au-dessus du MNT du LiDAR HD), le MNS ne voit pas le toit"
+"BATIMENT0000000241141931" = "LHV-BUISGL-22112 (608606 / 473675) : maison à 7 m au-dessus du MNT sous un arbre qui la surplombe ; le 95e centile prendrait l'arbre (69,95 m NM)"
 
 # Hauteurs mesurées à la place de celles de la BD TOPO ; clé : identifiant de la BD TOPO (cleabs) ; `egout` et
 # `faitage` en mètres au-dessus du niveau moyen, `source` : la mesure. L'objet est marqué `ecart`, son motif garde
@@ -1226,11 +2180,11 @@ centre = [603400, 471450, 604750, 472700, 0.5]     # le centre reconstruit, du f
 # s'accorde à 3 m près avec celle du MNS à 2 m et où la BD TOPO dépasse les deux de plus de 10 m : toit plat à la
 # médiane du LiDAR HD. Mesures du 13/11/2026 ; en commentaire, l'objet du maître et les cotes de la BD TOPO (m NM).
 # Les autres restent tels quels et dans la liste : MNS au-dessus de la BD TOPO (arbres, tour sur corps bas), MNS en
-# désaccord entre eux, emprise hors du LiDAR HD. Le premier est la capitainerie, à laquelle la BD TOPO donne la
-# hauteur de la vigie.
+# désaccord entre eux, emprise hors du LiDAR HD. Depuis le 19/11/2026, l'outil reprend lui-même au LiDAR HD les
+# faîtages de la BD TOPO trop hauts (bati.py) : la capitainerie (BATIMENT0000000064078488, à laquelle la BD TOPO donne
+# la hauteur de la vigie) et BATIMENT0000000239664505, qu'il donne à 0,5 m près, sont retirés d'ici ; restent ceux
+# qu'il ne reprend pas (moins de 12 mailles de cœur) ou reprend autrement (centile pris sur le mur d'une tour voisine).
 [terre.bati.hauteurs]
-"BATIMENT0000000064078488" = { egout = 14.38, faitage = 14.38, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 14,38 m NM ; MNS IGN à 2 m : 14,32 m NM" }   # LHV-BUISGL-0008, 582 m², 604060 / 471436 ; BD TOPO : égout 55,21, faîtage 55,21
-"BATIMENT0000000239664505" = { egout = 9.04, faitage = 9.04, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 9,04 m NM ; MNS IGN à 2 m : 9,32 m NM" }   # LHV-BUISGL-0546, 35 m², 603756 / 472557 ; BD TOPO : égout 19,91, faîtage 24,41
 "BATIMENT0000000239665190" = { egout = 8.03, faitage = 8.03, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 8,03 m NM ; MNS IGN à 2 m : 7,70 m NM" }   # LHV-BUISGL-1174, 297 m², 603942 / 472187 ; BD TOPO : égout 19,31, faîtage 19,31
 "BATIMENT0000000239665545" = { egout = 12.94, faitage = 12.94, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 12,94 m NM ; MNS IGN à 2 m : 12,45 m NM" }   # LHV-BUISGL-1497, 27 m², 603521 / 472572 ; BD TOPO : égout 23,61, faîtage 23,61
 "BATIMENT0000000239668837" = { egout = 18.99, faitage = 18.99, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 18,99 m NM ; MNS IGN à 2 m : 21,49 m NM" }   # LHV-BUISGL-2369, 9 m², 604482 / 471654 ; BD TOPO : égout 37,21, faîtage 39,41
@@ -1243,6 +2197,56 @@ centre = [603400, 471450, 604750, 472700, 0.5]     # le centre reconstruit, du f
 "BATIMENT0000000239670220" = { egout = 9.07, faitage = 9.07, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 9,07 m NM ; MNS IGN à 2 m : 10,47 m NM" }   # LHV-BUISGL-3669, 35 m², 604515 / 472227 ; BD TOPO : égout 20,81, faîtage 28,02
 "BATIMENT0000000239670844" = { egout = 4.73, faitage = 4.73, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 4,73 m NM ; MNS IGN à 2 m : 4,92 m NM" }   # LHV-BUISGL-4276, 7 m², 604842 / 472483 ; BD TOPO : égout 16,41, faîtage 18,41
 "BATIMENT0000000239671461" = { egout = 6.07, faitage = 6.07, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 6,07 m NM ; MNS IGN à 2 m : 5,40 m NM" }   # LHV-BUISGL-4839, 127 m², 604132 / 472515 ; BD TOPO : égout 20,02, faîtage 26,81
+# Médiane du MNS du LiDAR HD au sol sur le cœur (règle de bati.py, 19/11/2026 ; journal monde_maitres_integration_1,
+# suite 4) et bâtiment vu bas sur les planches (captures/monde_maitres_mns_mediane) : la BD TOPO lui donne la hauteur
+# d'un voisin. Toit plat à la médiane du MNS sur le cœur, mailles à 1 m des murs au moins (ESTIME : ce que le LiDAR HD
+# mesure, sans la pyramide qu'un bord haut donnait au centile 95) ; seuil : médiane à 1 m au moins du sol dehors.
+"BATIMENT0000000239665459" = { egout = 11.52, faitage = 11.52, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 11,52 m NM, 2,53 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (24,81 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-1424, 35 m²
+"BATIMENT0000000239666428" = { egout = 9.86, faitage = 9.86, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 9,86 m NM, 2,23 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (27,81 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-8987, 418 m²
+"BATIMENT0000000239666431" = { egout = 9.88, faitage = 9.88, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 9,88 m NM, 2,95 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (27,61 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-8989, 393 m²
+"BATIMENT0000000239666503" = { egout = 51.49, faitage = 51.49, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 51,49 m NM, 2,76 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (57,02 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-9053, 84 m²
+"BATIMENT0000000239669007" = { egout = 7.83, faitage = 7.83, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 7,83 m NM, 2,33 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (17,02 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-2534, 114 m²
+"BATIMENT0000000239670132" = { egout = 5.50, faitage = 5.50, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,50 m NM, 1,41 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (18,02 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-3581, 144 m²
+"BATIMENT0000000239670209" = { egout = 5.18, faitage = 5.18, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,18 m NM, 2,52 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (23,41 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-3658, 146 m²
+"BATIMENT0000000239670366" = { egout = 6.32, faitage = 6.32, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 6,32 m NM, 1,87 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (22,02 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-3812, 111 m²
+"BATIMENT0000000239670369" = { egout = 5.63, faitage = 5.63, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,63 m NM, 2,29 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (14,41 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-3815, 175 m²
+"BATIMENT0000000239670827" = { egout = 5.60, faitage = 5.60, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,60 m NM, 1,76 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (16,81 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-4259, 461 m²
+"BATIMENT0000000239671464" = { egout = 4.85, faitage = 4.85, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 4,85 m NM, 2,35 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (15,41 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-4842, 309 m²
+"BATIMENT0000000239673798" = { egout = 83.78, faitage = 83.78, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 83,78 m NM, 2,17 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (88,42 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-11086, 33 m²
+"BATIMENT0000000239675356" = { egout = 84.87, faitage = 84.87, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 84,87 m NM, 2,65 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (98,22 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-11615, 137 m²
+"BATIMENT0000000239675632" = { egout = 39.57, faitage = 39.57, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 39,57 m NM, 5,40 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (53,81 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-11677, 185 m²
+"BATIMENT0000000239677039" = { egout = 5.35, faitage = 5.35, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,35 m NM, 1,64 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (15,61 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-6285, 129 m²
+"BATIMENT0000000239677092" = { egout = 5.28, faitage = 5.28, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,28 m NM, 1,65 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (13,52 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-6337, 55 m²
+"BATIMENT0000000239677852" = { egout = 5.72, faitage = 5.72, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,72 m NM, 1,98 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (16,41 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-7004, 71 m²
+"BATIMENT0000000239680256" = { egout = 82.53, faitage = 82.53, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 82,53 m NM, 2,35 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (89,02 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-12015, 57 m²
+"BATIMENT0000000239681828" = { egout = 16.56, faitage = 16.56, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 16,56 m NM, 1,26 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (28,52 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-12773, 86 m²
+"BATIMENT0000000239683951" = { egout = 21.13, faitage = 21.13, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 21,13 m NM, 3,56 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (27,81 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-14102, 42 m²
+"BATIMENT0000000239684376" = { egout = 100.71, faitage = 100.71, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 100,71 m NM, 2,35 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (104,82 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-14440, 65 m²
+"BATIMENT0000000240302482" = { egout = 42.60, faitage = 42.60, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 42,60 m NM, 2,91 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (51,21 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-16093, 104 m²
+"BATIMENT0000000240303534" = { egout = 85.28, faitage = 85.28, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 85,28 m NM, 3,26 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (89,12 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-16597, 51 m²
+"BATIMENT0000000241133747" = { egout = 18.22, faitage = 18.22, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 18,22 m NM, 3,04 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (22,21 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-18928, 58 m²
+"BATIMENT0000000241135990" = { egout = 52.43, faitage = 52.43, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 52,43 m NM, 1,69 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (62,91 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-20363, 33 m²
+"BATIMENT0000000241146982" = { egout = 10.47, faitage = 10.47, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 10,47 m NM, 2,62 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (18,21 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-24921, 72 m²
+"BATIMENT0000000241148652" = { egout = 5.39, faitage = 5.39, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,39 m NM, 1,73 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (19,31 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-26158, 135 m²
+"BATIMENT0000000241149211" = { egout = 5.01, faitage = 5.01, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,01 m NM, 1,01 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (14,71 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-26580, 35 m²
+"BATIMENT0000000241156764" = { egout = 6.44, faitage = 6.44, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 6,44 m NM, 1,68 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (20,02 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-27577, 167 m²
+"BATIMENT0000000241159913" = { egout = 5.11, faitage = 5.11, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,11 m NM, 1,08 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (10,52 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-27646, 45 m²
+"BATIMENT0000002222911690" = { egout = 5.28, faitage = 5.28, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,28 m NM, 1,89 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; hauteur de la BD TOPO prise sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-8480, 38 m²
+"BATIMENT0000002322195277" = { egout = 40.41, faitage = 40.41, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 40,41 m NM, 2,97 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (44,81 m NM) pris sur un voisin ; BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-27841, 58 m²
+"BATIMENT0000000239666432" = { egout = 14.17, faitage = 14.17, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 14,17 m NM, 3,06 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; faîtage de la BD TOPO (23,81 m NM) pris sur un voisin ; BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-8990, 270 m²
+# Centile 95 du MNS du LiDAR HD au sol sur le cœur (règle de la suite 3, 19/11/2026), bâtiment vu bas ou peu lisible
+# sur les planches (captures/monde_maitres_mns_mediane/suite5_*) : toit plat à la médiane du MNS sur le cœur (ESTIME,
+# comme plus haut ; dans le doute, le bâtiment reste, en toit bas : demande d'ETDEL du 19/11/2026).
+"BATIMENT0000000239672224" = { egout = 34.32, faitage = 34.32, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 34,32 m NM, 2,73 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (40,62 m NM) ; construction basse à l'angle de rue à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-10683, 44 m²
+"BATIMENT0000000239673705" = { egout = 84.75, faitage = 84.75, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 84,75 m NM, 1,68 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (98,62 m NM) ; petite construction contre l'immeuble à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026), peu lisible" }   # LHV-BUISGL-11023, 48 m²
+"BATIMENT0000000239673898" = { egout = 82.50, faitage = 82.50, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 82,50 m NM, 1,25 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (87,92 m NM) ; petite construction contre l'immeuble à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026), peu lisible" }   # LHV-BUISGL-11182, 34 m²
+"BATIMENT0000000239665538" = { egout = 6.13, faitage = 6.13, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 6,13 m NM, 0,24 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (13,41 m NM) ; toit bas en cour d'îlot à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-1490, 73 m²
+"BATIMENT0000000241131786" = { egout = 62.94, faitage = 62.94, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 62,94 m NM, 2,44 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (67,22 m NM) ; petite construction entre les maisons à la BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-17768, 32 m²
+"BATIMENT0000000241142739" = { egout = 11.03, faitage = 11.03, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 11,03 m NM, 2,45 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (18,81 m NM) ; petite construction en cour à la BD ORTHO à 1 m (extrait du 03/11/2026)" }   # LHV-BUISGL-22707, 38 m²
+"BATIMENT0000000239669114" = { egout = 5.88, faitage = 5.88, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,88 m NM, 2,44 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (9,21 m NM) ; bande bâtie basse le long de l'immeuble à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-2629, 209 m²
+"BATIMENT0000000239676346" = { egout = 4.60, faitage = 4.60, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 4,60 m NM, 2,29 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (9,21 m NM) ; bande basse en cour d'îlot à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-5637, 103 m²
+"BATIMENT0000000239677048" = { egout = 5.67, faitage = 5.67, source = "IGN LiDAR HD (MNS à 1 m), médiane sur le coeur : 5,67 m NM, 1,53 m au-dessus du sol dehors (MNT, 2 à 8 m des murs) ; le MNS ne voit pas la hauteur de la BD TOPO (11,82 m NM) ; toits bas en cour d'îlot à la BD ORTHO 20 cm (extraits des 10 et 13/11/2026)" }   # LHV-BUISGL-6293, 384 m²
+
 
 [habillage]
 # Habillage 3D (§ 7.8.1 étape 10 ; outils/monde_3d/sol.py et generer.py) : couleurs du sol et décor que la carte ne

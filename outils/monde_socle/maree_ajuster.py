@@ -4,7 +4,8 @@
     python -m outils.monde_socle.maree_ajuster
 
 Entrée : sources\\telechargements\\copernicus_maree\\ (python -m outils.monde_socle.maree_telecharger), maree/journees.toml.
-Sortie, dans maree/ : VE et ME (amplitudes), ZH et PM95 (surfaces du § 7.7.4), chacun en .json (en-tête) et .f32.
+Sortie, dans maree/ : VE et ME (amplitudes), ZH et PM95 (surfaces du § 7.7.4), chacun en .json (en-tête) et .f32 ; la PM95
+de la Seine est refaite ensuite par maree_fleuve.py, appelé en fin de course.
 
 Par journée : 1. moindres carrés en chaque point de la grille du produit, sur deux cycles : constante, pente, onde
 diurne et les termes K de 12 h 25 ; constante, pente et onde diurne (niveau moyen du jour, surcote lente, dérive
@@ -136,7 +137,7 @@ def ecrire(dossier: Path, nom: str, tableau: np.ndarray, entete: dict) -> None:
     tableau.tofile(dossier / f"{nom}.f32")
     forme = [*tableau.shape, 2] if np.iscomplexobj(tableau) else list(tableau.shape)
     (dossier / f"{nom}.json").write_text(json.dumps({**entete, "donnees": f"{nom}.f32", "type": "<f4", "forme": forme},
-                                                    ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                                                    ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def produire(dossier: Path, g: dict, journees: dict, origine: dict) -> None:
@@ -194,6 +195,8 @@ def main() -> None:
         print(f"{reference['port']}, coefficient {coefficient:g} : PM {pm:+.2f} m (SHOM {reference['pm_' + suffixe] - nm:+.2f}),"
               f" BM {bm:+.2f} m (SHOM {reference['bm_' + suffixe] - nm:+.2f}), par rapport au niveau moyen")
     print(f"écrit dans {dossier} : VE, ME, ZH, PM95 ; grille {g['nx']} × {g['ny']} au pas de {g['pas']:g} m")
+    from outils.monde_socle import maree_fleuve   # PM95 de la Seine ; importé ici : maree_fleuve importe ce module
+    maree_fleuve.main()
 
 
 if __name__ == "__main__":

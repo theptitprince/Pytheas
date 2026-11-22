@@ -28,6 +28,7 @@
       "pm_reference": "2026-06-16T04:24:23Z"
     }
   },
+  "fleuve": "Seine en amont de Honfleur : PM95 d'après les marégraphes Hub'Eau de HAROPA (écart de PM à Honfleur au coefficient 95, interpolé le long de l'axe OSM), ZH gardé (cote marine du Havre) ; outils/monde_socle/maree_fleuve.py",
   "donnees": "PM95.f32",
   "type": "<f4",
   "forme": [
