@@ -92,9 +92,10 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 [s57]
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3BESIN.000 ; édition (§ 7.11.3).
 cellule = "BESIN"
-# Édition 1, jamais publiée ; date (EDTN, UADT et ISDT) : celle de la fiche, à reporter au jour de la première cellule.
-edition = 1
-date = 2026-11-15
+# Édition 1 du 15/11/2026, au monde depuis le 21/11/2026 ; édition 2 du 22/11/2026 : MNT au transformateur exact (tâche
+# monde_base_254_175, remède du raccord de 9/255/174). Date (EDTN, UADT et ISDT) : celle de l'édition.
+edition = 2
+date = 2026-11-22
 
 [apercus]
 # Vues de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base_bessin/cellule_u3_<vue>.png) : x_min,
@@ -125,9 +126,13 @@ profils."estran de Saint-Vaast, de Tatihou à la Hougue" = [[49.58, -1.22], [49.
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont
+# (22/11/2026, remède du raccord de 9/255/174 : la couture XX3LBARF/XX3BESIN décalait les isobathes de 50 m de 14,7 m ;
+# MNT d'avant, au transformateur approché : ae04792a…c47ef, première production du 15/11/2026).
+transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_bessin/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
-# qui s'arrête s'il en diffère (première production, 15/11/2026).
-empreinte = "ae04792a9a22e4efba44b71790d635ffb86b870ba73edf343c16152a568c47ef"
+# qui s'arrête s'il en diffère (transformateur exact, 22/11/2026).
+empreinte = "77f81e6fd3aa8bbf0a9339fb8bac238a64f827ddd2ae488f93440bd552243957"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
