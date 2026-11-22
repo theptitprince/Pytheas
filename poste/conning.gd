@@ -180,7 +180,7 @@ func afficher_navire(description: Protocole.DescriptionNavire) -> void:
 	_jauge_barre.regler(-barre_max, barre_max, 5.0, 10.0 if barre_max <= 40.0 else 20.0)
 	var regime_max := Unites.tours_par_minute(description.regime_max)
 	var regime_min := Unites.tours_par_minute(description.regime_min)
-	var etiquette := 10.0 if regime_max <= 120.0 else 50.0
+	var etiquette := Unites.pas_etiquette_regime(regime_min, regime_max)
 	_jauge_regime.regler(regime_min, maxf(regime_max, regime_min + 1.0), etiquette / 2.0, etiquette)
 	_pas_variable = Commandes.a_pas_variable(description)
 	_description_air = description.air_lancement

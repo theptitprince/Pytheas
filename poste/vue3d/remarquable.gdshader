@@ -22,7 +22,7 @@ void fragment() {
 	if (avec_texture > 0.5) {
 		c *= texture(texture_sol, UV);
 	}
-	ALBEDO = c.rgb;
+	ALBEDO = c.rgb * COLOR.rgb;         // COLOR_0 du bâti du monde (teinte par bâtiment, multiplicateur ≤ 1) ; sans COLOR_0 Godot donne du blanc
 	ROUGHNESS = rugosite;
 	METALLIC = metal;
 	ALPHA = c.a;

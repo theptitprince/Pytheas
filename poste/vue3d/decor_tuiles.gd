@@ -26,6 +26,12 @@
 # 0.29.0 : remarquables (amers ; § 7.8.4, format de mobilier.json en tête de outils/monde_3d/generer.py de Monde) : chaque placement
 # de la tuile (tuiles[cle]["mobilier"]) est une instance de son modèle (`fichier`, lu une fois quel que soit le nombre de placements),
 # enfant de la tuile et retirée avec elle, ses images gardées (remarquable.gdshader).
+# Monde en pyramide (index au format 2, docs/30_monde.md § 7.5.3 et § 7.12.1) : une tuile z/x/y par terrain.glb, posée à coins[0]
+# (axes Lambert, rien n'est projeté), chargée quand la distance du navire à son quadrilatère est sous le rayon de son niveau.
+# Une tuile reste affichée sous les plus fines et en écarte ses fragments par leurs quadrilatères (tuiles.gdshader, `masques`),
+# rentrés d'une maille de leur niveau sur les bords sans voisine du même niveau : le terrain fin s'y arrête aux derniers
+# centres de ses mailles, la tuile grossière reste visible dans cette bande. Placements de l'index chargés selon leur anneau,
+# posés à x, y absolus, indépendamment des tuiles. Grilles altitude.* jamais demandées.
 extends RefCounted
 
 const Rendu := preload("res://socle/rendu.gd")
@@ -53,10 +59,24 @@ const TAILLE_OBSTACLE_PX := 5.0
 const TEXTURE_MAX_COMPATIBILITE := 1024
 ## 0.25.0 : textures d'une tuile de scène : côté maximal (px) au niveau compatibilité.
 const TEXTURE_MAX_SCENE := 8192
-## m : monde au contrat : tuiles affichées jusqu'à l'horizon (anneau lointain, docs/30_monde.md § 7.5.3).
-# shortcut: seul le niveau le plus fin de l'index est chargé, jusqu'à l'horizon ; anneaux de 3, 10 et 40 km quand Monde
-# livrera les niveaux de 2, 4 et 8 km.
-const HORIZON_MONDE := 40000.0
+## m : anneau lointain, jusqu'à l'horizon (docs/30_monde.md § 7.5.3) ; monde au format 1 : toutes ses tuiles jusque-là.
+const RAYON_LOINTAIN := 40000.0
+## m : rayon de chargement d'une tuile selon son niveau z (docs/30_monde.md § 7.5.3).
+const RAYONS_NIVEAUX := {9: RAYON_LOINTAIN, 11: RAYON_LOINTAIN, 13: 10000.0, 15: 3000.0, 16: 3000.0}
+## m : rayon de chargement d'un placement selon son anneau (docs/30_monde.md § 7.5.3) ; « toujours » : aucun.
+const RAYONS_ANNEAUX := {"proche": 3000.0, "moyen": 10000.0, "toujours": INF}
+## m : retrait du masque d'une tuile sur un bord sans voisine du même niveau, où son terrain s'arrête aux derniers centres de
+## ses mailles. ESTIME : 1,2 maille de son niveau (pas du § 7.5.1 : 5, 10, 50, 200 m ; 16 : aucune grille aujourd'hui, celle du
+## 15) ; bande non couverte mesurée sur le monde manche du 17/11/2026 : 5,15 m au plus au bord 15/13, 10,4 m au 13/11, au-delà
+## d'une maille sur 1 % des points : une maille juste laisserait un jour de quelques décimètres.
+const RETRAITS := {9: 240.0, 11: 60.0, 13: 12.0, 15: 6.0, 16: 6.0}
+## Tuiles plus fines masquées au plus sous une tuile (tableau `masques` de tuiles.gdshader : 4 bords chacune).
+const MASQUES_MAX := 16
+## m : côté des cases où le bâti à distance de visibilité est découpé (`_niveaux_bati`). ESTIME : demi-diagonale horizontale 35 m (6 % de
+## la distance de 600 m du détail, un détail d'un pixel à cette distance) pour peu de cases et d'instances par tuile.
+const CASE_BATI := 50.0
+## m : marge de visibility_range_end du bâti (hystérésis de Godot, sans fondu) ; ESTIME : un à-coup d'affichage au passage de la limite.
+const HYSTERESIS_BATI := 10.0
 
 var parent: Node3D
 var racine: Node3D
@@ -97,6 +117,11 @@ var _prochain_choix := 0.0
 var _attente := 0                       # tuiles à charger non lancées au dernier choix (fils occupés, fichier attendu)
 var _n := NAN
 var _e := NAN
+var _pyramide := false                  # monde en pyramide (index au format 2)
+## Pyramide : placements de l'index, identifiant → {p (entrée de l'index), noeud (instance affichée ou null)}.
+var placements := {}
+var _racine_placements: Node3D
+var _debut_chargement := 0              # ms : chargement du monde en pyramide en cours depuis (0 : fini ; −1 : pas commencé)
 
 
 func _init(noeud: Node3D) -> void:
@@ -123,6 +148,9 @@ func charger_index(donnees: Dictionary, dossier := "", donnees_monde := {}) -> b
 	racine.position.y = -(maree + zh)
 	parent.add_child(racine)
 	for entree: Dictionary in donnees["tuiles"]:
+		if entree.has("cle"):                  # pyramide : « z_x_y »
+			tuiles[entree["cle"]] = {"entree": entree, "voulu": -1, "affiche": -1, "noeud": null, "en_cours": -1}
+			continue
 		var cle := "%d_%d_%s" % [int(entree["i"]), int(entree["j"]), str(entree.get("source", "ouvert"))]
 		tuiles[cle] = {"entree": entree, "voulu": -1, "affiche": -1, "noeud": null, "en_cours": -1}
 		_colonnes = maxi(_colonnes, int(entree["j"]) + 1)
@@ -142,6 +170,8 @@ func charger_index(donnees: Dictionary, dossier := "", donnees_monde := {}) -> b
 ## 0.28.0 : monde au contrat : `donnees_monde` = monde.json, `index_tuiles` = tuiles/index.json ; `dossier` : dossier local
 ## du monde (sinon les fichiers, chemins relatifs à ce dossier, sont demandés par `demandeur`). Rend faux si illisible.
 func charger_monde(donnees_monde: Dictionary, index_tuiles: Dictionary, dossier := "") -> bool:
+	if int(index_tuiles.get("format", 0)) == 2:
+		return _charger_pyramide(donnees_monde, index_tuiles, dossier)
 	var niveaux: Variant = index_tuiles.get("niveaux")
 	if int(donnees_monde.get("format", 0)) != 1 or int(index_tuiles.get("format", 0)) != 1 \
 			or typeof(niveaux) != TYPE_DICTIONARY or (niveaux as Dictionary).is_empty():
@@ -162,8 +192,57 @@ func charger_monde(donnees_monde: Dictionary, index_tuiles: Dictionary, dossier 
 		entrees.append({"i": int(t["i"]), "j": int(t["j"]), "source": str(t.get("source", "base")),
 				"e_0": float(t["i"]) * taille, "n_0": float(t["j"]) * taille,
 				"e_c": (float(t["i"]) + 0.5) * taille, "n_c": (float(t["j"]) + 0.5) * taille,
-				"niveaux": [{"chemin": chemins[0], "autres": chemins.slice(1), "distance_max": HORIZON_MONDE}]})
+				"niveaux": [{"chemin": chemins[0], "autres": chemins.slice(1), "distance_max": RAYON_LOINTAIN}]})
 	return charger_index({"format": 1, "tuiles": entrees, "taille_tuile": taille}, dossier, donnees_monde)
+
+
+## Monde en pyramide (index au format 2, docs/30_monde.md § 7.12.1) : une entrée par tuile à terrain.glb (une tuile d'eau n'a
+## que sa grille), quadrilatère `coins` relatif à coins[0] (origine de ses fichiers), retrait du masque par bord (sud, est,
+## nord, ouest : y croît vers le Sud) ; placements gardés pour _choisir_placements.
+func _charger_pyramide(donnees_monde: Dictionary, index_tuiles: Dictionary, dossier: String) -> bool:
+	if int(donnees_monde.get("format", 0)) != 1 or typeof(index_tuiles.get("tuiles")) != TYPE_ARRAY:
+		return false
+	var entrees := []
+	var presentes := {}
+	for t: Dictionary in index_tuiles["tuiles"]:
+		var fichiers: Array = t.get("fichiers", [])
+		if fichiers.is_empty() or str(fichiers[0]) != "terrain.glb":
+			continue
+		var z := int(t["z"])
+		var dossier_tuile := "tuiles/%d/%d/%d/" % [z, int(t["x"]), int(t["y"])]
+		var autres: Array = []
+		for fichier: String in fichiers.slice(1):
+			if fichier.ends_with(".glb"):
+				autres.append(dossier_tuile + fichier)
+		var coins: Array = t["coins"]
+		var e_0 := float(coins[0][0])
+		var n_0 := float(coins[0][1])
+		var quad := PackedVector2Array()
+		for coin: Array in coins:
+			quad.append(Vector2(float(coin[0]) - e_0, float(coin[1]) - n_0))   # différence en double, puis float
+		var cle := "%d_%d_%d" % [z, int(t["x"]), int(t["y"])]
+		presentes[cle] = true
+		entrees.append({"cle": cle, "z": z, "x": int(t["x"]), "y": int(t["y"]), "e_0": e_0, "n_0": n_0, "quad": quad,
+				"niveaux": [{"chemin": dossier_tuile + "terrain.glb", "autres": autres,
+						"distance_max": float(RAYONS_NIVEAUX.get(z, RAYON_LOINTAIN))}]})
+	for entree: Dictionary in entrees:
+		var retraits := PackedFloat32Array()
+		for voisine: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]:
+			var cle := "%d_%d_%d" % [entree["z"], int(entree["x"]) + voisine.x, int(entree["y"]) + voisine.y]
+			retraits.append(0.0 if presentes.has(cle) else float(RETRAITS.get(int(entree["z"]), 0.0)))
+		entree["retraits"] = retraits
+	if not charger_index({"format": 1, "tuiles": entrees}, dossier, donnees_monde):
+		return false
+	_pyramide = true
+	_debut_chargement = -1                  # posé au premier mettre_a_jour : la vue cachée n'appelle pas
+	_racine_placements = Node3D.new()
+	_racine_placements.name = "Placements"
+	racine.add_child(_racine_placements)
+	var donnees: Variant = index_tuiles.get("placements", {})
+	if typeof(donnees) == TYPE_DICTIONARY:
+		for id: String in donnees:
+			placements[id] = {"p": donnees[id], "noeud": null}
+	return true
 
 
 ## Tout retirer (nouvelle zone, nouvel index).
@@ -181,6 +260,10 @@ func vider() -> void:
 		racine.queue_free()
 	racine = null
 	_lointain = null
+	_racine_placements = null
+	_pyramide = false
+	_debut_chargement = 0
+	placements.clear()
 	tuiles.clear()
 	lampes.clear()
 	materiaux_fenetres.clear()
@@ -214,6 +297,13 @@ func regler_lune(valeur: float) -> void:
 ## Vrai si le point (n, e) du plan est sous une tuile du décor ouvert (décor simple à y retirer).
 func sous_tuile(n: float, e: float) -> bool:
 	if index.is_empty():
+		return false
+	if _pyramide:                           # quadrilatères des tuiles affichées
+		for t: Dictionary in tuiles.values():
+			var entree: Dictionary = t["entree"]
+			if t["noeud"] != null and Geometry2D.is_point_in_polygon(
+					Vector2(e - float(entree["e_0"]), n - float(entree["n_0"])), entree["quad"]):
+				return true
 		return false
 	var i := int(floor((n - _n_min) / _taille))
 	var j := int(floor((e - _e_min) / _taille))
@@ -256,11 +346,16 @@ func recevoir_fichier(chemin: String, local: String) -> void:
 func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 	if index.is_empty():
 		return
+	if _debut_chargement < 0:
+		_debut_chargement = Time.get_ticks_msec()
 	_recolter()
 	if not monde.is_empty():
 		for t: Dictionary in tuiles.values():
 			if t["noeud"] != null:
 				_placer(t["noeud"], t["entree"], n, e)
+		for pl: Dictionary in placements.values():
+			if pl["noeud"] != null:
+				_placer_placement(pl["noeud"], pl["p"], n, e)
 	if maintenant < _prochain_choix and not is_nan(_n):
 		return
 	_prochain_choix = maintenant + PERIODE_CHOIX
@@ -270,7 +365,8 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 	for cle: String in tuiles:
 		var t: Dictionary = tuiles[cle]
 		var entree: Dictionary = t["entree"]
-		var d := Vector2(float(entree["e_c"]) - e, float(entree["n_c"]) - n).length()
+		var d := distance_quadrilatere(Vector2(e - float(entree["e_0"]), n - float(entree["n_0"])), entree["quad"]) \
+				if _pyramide else Vector2(float(entree["e_c"]) - e, float(entree["n_c"]) - n).length()
 		var voulu := niveau_voulu(entree["niveaux"], d, int(t["affiche"]), niveau_rendu)
 		t["voulu"] = voulu
 		if voulu < 0:
@@ -278,9 +374,18 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 				_retirer(cle)
 			continue
 		if voulu != int(t["affiche"]) and int(t["en_cours"]) != voulu:
-			candidats.append([d, cle, voulu])
-	candidats.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+			candidats.append([d, cle, voulu, int(entree.get("z", 0))])
+	# Les plus proches d'abord ; à égalité (navire dans plusieurs tuiles), la plus grossière, qui couvre le plus.
+	candidats.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[3] < b[3]))
 	_attente = candidats.size()
+	if _pyramide:
+		_attente += _choisir_placements(n, e)
+		# Mesure du premier chargement autour du navire (avant sa position, aucune tuile n'est voulue).
+		if _debut_chargement > 0 and _taches.is_empty() and _attente == 0 and not _par_niveau().is_empty():
+			print("PHILEAS décor : tuiles affichées par niveau %s, %d placements, chargés en %.1f s" % [_par_niveau(),
+					placements.values().filter(func(pl: Dictionary) -> bool: return pl["noeud"] != null).size(),
+					(Time.get_ticks_msec() - _debut_chargement) / 1000.0])
+			_debut_chargement = 0
 	for c: Array in candidats:
 		if _taches.size() >= simultanes:
 			break
@@ -298,6 +403,64 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 ## Monde : tuile posée par son coin sud-ouest par rapport au navire ; soustraction en double avant le Vector3.
 static func _placer(noeud: Node3D, entree: Dictionary, n: float, e: float) -> void:
 	noeud.position = Vector3(float(entree["e_0"]) - e, 0.0, -(float(entree["n_0"]) - n))
+
+
+## Distance (m) du point `p` au quadrilatère convexe `quad` (même repère) ; 0 dedans.
+static func distance_quadrilatere(p: Vector2, quad: PackedVector2Array) -> float:
+	if Geometry2D.is_point_in_polygon(p, quad):
+		return 0.0
+	var d := INF
+	for k in quad.size():
+		d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, quad[k], quad[(k + 1) % quad.size()])))
+	return d
+
+
+## Pyramide : placement posé à x, y absolus (m Lambert) par rapport au navire, pied à sa cote ; soustraction en double.
+static func _placer_placement(noeud: Node3D, p: Dictionary, n: float, e: float) -> void:
+	noeud.position = Repere.position_godot(float(p["y"]) - n, float(p["x"]) - e, -float(p["cote"]))
+
+
+## Pyramide : placements chargés selon leur anneau (RAYONS_ANNEAUX, hystérésis HYSTERESIS), indépendamment des tuiles ; façade
+## (−Z) au cap grille `rotation_deg`, pied à `cote` (au NM, comme ceux de mobilier.json). Rend le nombre de modèles attendus.
+func _choisir_placements(n: float, e: float) -> int:
+	var attendus := 0
+	for id: String in placements:
+		var pl: Dictionary = placements[id]
+		var p: Dictionary = pl["p"]
+		var d := Vector2(float(p["x"]) - e, float(p["y"]) - n).length()
+		var rayon := float(RAYONS_ANNEAUX.get(str(p.get("anneau", "")), RAYONS_ANNEAUX["proche"]))
+		if pl["noeud"] != null and d > rayon + HYSTERESIS:
+			(pl["noeud"] as Node).queue_free()
+			pl["noeud"] = null
+		elif pl["noeud"] == null and d <= rayon and not str(p.get("fichier", "")).is_empty():
+			var gabarit := _gabarit(str(p["fichier"]))
+			if gabarit == null:
+				attendus += int(not _gabarits.has(str(p["fichier"])))   # illisible : rien n'est attendu
+				continue
+			var instance := gabarit.duplicate() as Node3D
+			instance.name = id
+			instance.basis = Repere.basis_godot(deg_to_rad(float(p["rotation_deg"])), 0.0, 0.0)
+			instance.visible = true
+			_placer_placement(instance, p, n, e)
+			_racine_placements.add_child(instance)
+			pl["noeud"] = instance
+	return attendus
+
+
+## Modèle d'un remarquable lu une fois, caché sous la racine, à dupliquer ; null s'il n'est pas encore là (demandé) ou illisible.
+func _gabarit(chemin: String) -> Node3D:
+	if not _gabarits.has(chemin):
+		var local := _obtenir(chemin, "", 0)
+		if local.is_empty():
+			return null
+		var bati: Variant = monde.get("bati", {})
+		var noeuds: Variant = bati.get("noeuds", {}) if typeof(bati) == TYPE_DICTIONARY else {}
+		_gabarits[chemin] = _remarquable(local, noeuds if typeof(noeuds) == TYPE_DICTIONARY else {})
+		if _gabarits[chemin] == null:
+			push_warning("décor 3D : modèle illisible (%s)" % local)
+		else:
+			racine.add_child(_gabarits[chemin])
+	return _gabarits[chemin]
 
 
 ## Niveau voulu d'une tuile à la distance `d` (m) : le plus fin dont distance_max couvre d (hystérésis de HYSTERESIS
@@ -409,17 +572,9 @@ func _poser(t: Dictionary) -> void:
 		var chemin := str(p.get("fichier", ""))     # sans `fichier` (monde d'avant les remarquables) : aucun modèle livré, rien à poser
 		if chemin.is_empty() or tuile.has_node(str(p["id_monde"])):
 			continue
-		if not _gabarits.has(chemin):
-			var local := _obtenir(chemin, "", 0)
-			if local.is_empty():
-				continue
-			_gabarits[chemin] = _remarquable(local)
-			if _gabarits[chemin] == null:
-				push_warning("décor 3D : modèle illisible (%s)" % local)
-			else:
-				racine.add_child(_gabarits[chemin])
-		if _gabarits[chemin] != null:
-			var instance := (_gabarits[chemin] as Node3D).duplicate() as Node3D
+		var gabarit := _gabarit(chemin)
+		if gabarit != null:
+			var instance := gabarit.duplicate() as Node3D
 			instance.name = str(p["id_monde"])
 			instance.transform = Repere.transform_godot(float(p["position"][1]), float(p["position"][0]), -float(p["cote"]),
 					deg_to_rad(float(p["rotation_deg"])), 0.0, 0.0)
@@ -431,7 +586,7 @@ func _poser(t: Dictionary) -> void:
 ## leur métal et leur image (une texture par image du fichier).
 # shortcut: lu dans le fil principal, comme les modèles du balisage (ici 10 à 160 ko) ; à passer dans le fil de la tuile si la mesure
 # de cadence montre un à-coup.
-static func _remarquable(local: String) -> Node3D:
+static func _remarquable(local: String, distances := {}) -> Node3D:
 	var modele := modele_glb(local)
 	if modele == null:
 		return null
@@ -454,8 +609,109 @@ static func _remarquable(local: String) -> Node3D:
 					m.set_shader_parameter("texture_sol", textures[image])
 					m.set_shader_parameter("avec_texture", 1.0)
 			instance.mesh.surface_set_material(s, m)
+	_niveaux_bati(modele, distances)
 	modele.visible = false
 	return modele
+
+
+## Niveaux de détail du bâti (monde.json, `bati.noeuds` : nom du nœud → distance en m au-delà de laquelle il est caché, null : jamais).
+## Godot juge visibility_range_end depuis le centre de la boîte du nœud (non vérifiable sans fenêtre : le rendu factice de --headless ne
+## cull pas) et un nœud couvre toute la tuile (jusqu'à 2,3 km au niveau 13) : chaque nœud à distance est donc découpé en cases de
+## CASE_BATI m, une instance par case, posée à son centre (origine = centre de la boîte : même mesure quelle que soit la lecture de
+## Godot), cachée à `distance` du centre : l'écart à la distance de chaque triangle est d'une demi-diagonale au plus (≈ 40 m pour
+## 600 m, un détail d'un pixel) ; à 500 m d'un triangle sa case est affichée, à 700 m elle est cachée.
+static func _niveaux_bati(modele: Node3D, distances: Dictionary) -> void:
+	for nom: String in distances:
+		var fin: Variant = distances[nom]
+		var noeud := modele.get_node_or_null(nom) as MeshInstance3D
+		if (typeof(fin) != TYPE_FLOAT and typeof(fin) != TYPE_INT) or noeud == null or noeud.mesh == null:
+			continue
+		var parent := noeud.get_parent()
+		for case_bati: MeshInstance3D in _cases(noeud, CASE_BATI):
+			case_bati.visibility_range_end = float(fin)
+			case_bati.visibility_range_end_margin = HYSTERESIS_BATI
+			parent.add_child(case_bati)
+		parent.remove_child(noeud)
+		noeud.free()
+
+
+## Cases carrées de `cote` m (plan horizontal du nœud : X, Z) d'un nœud maillé : un MeshInstance3D par case non vide, ses sommets
+## ramenés au centre de leur boîte, matériaux copiés. Surface sans index : gardée entière dans la case de son premier sommet.
+static func _cases(noeud: MeshInstance3D, cote: float) -> Array[MeshInstance3D]:
+	var par_case := {}           # (i, j) → {surface → liste de sommets d'indices}
+	var mesh := noeud.mesh
+	var surfaces_mesh := []                  # surface → tableaux, lus une fois
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		surfaces_mesh.append(a)
+		var sommets: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if indices.is_empty():
+			indices = PackedInt32Array(range(sommets.size()))
+		for t in range(0, indices.size() - 2, 3):
+			var c := (sommets[indices[t]] + sommets[indices[t + 1]] + sommets[indices[t + 2]]) / 3.0
+			var k := Vector2i(floori(c.x / cote), floori(c.z / cote))
+			if not par_case.has(k):
+				par_case[k] = {}
+			if not par_case[k].has(s):
+				par_case[k][s] = []                  # Array : ajout en place (un Packed*Array du dictionnaire serait recopié)
+			par_case[k][s].append_array([indices[t], indices[t + 1], indices[t + 2]])
+	var resultat: Array[MeshInstance3D] = []
+	for k: Vector2i in par_case:
+		var nouveau := ArrayMesh.new()
+		var boite := AABB()
+		var premiere := true
+		for s: int in par_case[k]:
+			var origine: PackedVector3Array = surfaces_mesh[s][Mesh.ARRAY_VERTEX]
+			for i: int in par_case[k][s]:
+				var v := origine[i]
+				boite = AABB(v, Vector3.ZERO) if premiere else boite.expand(v)
+				premiere = false
+		var centre := boite.get_center()
+		var surfaces: Array = par_case[k].keys()
+		for s: int in surfaces:
+			var a: Array = surfaces_mesh[s]
+			var liste: Array = par_case[k][s]
+			var neuf := []
+			neuf.resize(Mesh.ARRAY_MAX)
+			var table := {}
+			var indices_neufs := PackedInt32Array()
+			var sommets := PackedVector3Array()
+			var normales := PackedVector3Array()
+			var uv := PackedVector2Array()
+			var couleurs := PackedColorArray()
+			var origine_s: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var origine_n: Variant = a[Mesh.ARRAY_NORMAL]
+			var origine_uv: Variant = a[Mesh.ARRAY_TEX_UV]
+			var origine_c: Variant = a[Mesh.ARRAY_COLOR]
+			for i: int in liste:
+				if not table.has(i):
+					table[i] = sommets.size()
+					sommets.append(origine_s[i] - centre)
+					if origine_n != null:
+						normales.append(origine_n[i])
+					if origine_uv != null:
+						uv.append(origine_uv[i])
+					if origine_c != null:
+						couleurs.append(origine_c[i])
+				indices_neufs.append(table[i])
+			neuf[Mesh.ARRAY_VERTEX] = sommets
+			neuf[Mesh.ARRAY_INDEX] = indices_neufs
+			if origine_n != null:
+				neuf[Mesh.ARRAY_NORMAL] = normales
+			if origine_uv != null:
+				neuf[Mesh.ARRAY_TEX_UV] = uv
+			if origine_c != null:
+				neuf[Mesh.ARRAY_COLOR] = couleurs
+			nouveau.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, neuf)
+			nouveau.surface_set_material(nouveau.get_surface_count() - 1, mesh.surface_get_material(s))
+		var instance := MeshInstance3D.new()
+		instance.name = "%s_%d_%d" % [noeud.name, k.x, k.y]
+		instance.mesh = nouveau
+		instance.transform = noeud.transform * Transform3D(Basis.IDENTITY, centre)
+		instance.cast_shadow = noeud.cast_shadow
+		resultat.append(instance)
+	return resultat
 
 
 ## Fil de travail, monde : les .glb de la tuile sous un même nœud, sans leurs « -colonly » (collisions simplifiées que
@@ -568,7 +824,7 @@ func _recolter() -> void:
 		if monde.is_empty():
 			noeud.position = Vector3(float(entree["e_c"]), 0.0, -float(entree["n_c"]))
 		else:
-			noeud.name = "%d_%d" % [int(entree["i"]), int(entree["j"])]
+			noeud.name = str(entree["cle"]) if _pyramide else "%d_%d" % [int(entree["i"]), int(entree["j"])]
 			t["mobilier"] = tache.get("mobilier", [])
 			_placer(noeud, entree, _n, _e)
 		racine.add_child(noeud)
@@ -578,6 +834,7 @@ func _recolter() -> void:
 		_inscrire_nuit(noeud, cle)
 		_ajouter_feux(noeud, cle)
 		_marquer(entree, true)                  # 0.25.0 : scène comprise, le lointain ne passe plus au-dessus
+		_masquer()
 
 
 ## 0.25.0 : matériaux de scène d'une tuile (réglés sur « nuit » comme les fenêtres), mis au réglage en cours ; fil principal.
@@ -604,7 +861,10 @@ func _retirer(cle: String) -> void:
 		noeud.queue_free()
 	t["noeud"] = null
 	t["affiche"] = -1
-	_marquer(t["entree"], _case_affichee(t["entree"]))
+	if _pyramide:
+		_masquer()
+	else:
+		_marquer(t["entree"], _case_affichee(t["entree"]))
 
 
 ## Vrai si une tuile de cette case, de n'importe quelle source, est encore affichée.
@@ -613,6 +873,49 @@ func _case_affichee(entree: Dictionary) -> bool:
 		if t["noeud"] != null and int(t["entree"]["i"]) == int(entree["i"]) and int(t["entree"]["j"]) == int(entree["j"]):
 			return true
 	return false
+
+
+## Pyramide : chaque tuile affichée écarte ses fragments sous ses descendantes affichées les plus proches (aucune tuile affichée
+## d'un niveau intermédiaire ne les contient : celle-ci masque déjà) ; filiation par z/x/y (une tuile se coupe en quatre).
+## Bords de chacune dans le repère de la tuile masquée (origine à son coins[0]), rentrés de leur retrait (RETRAITS).
+func _masquer() -> void:
+	if not _pyramide:
+		return
+	var affichees := {}
+	for cle: String in tuiles:
+		if tuiles[cle]["noeud"] != null:
+			affichees[cle] = tuiles[cle]["entree"]
+	for cle: String in affichees:
+		var c: Dictionary = affichees[cle]
+		var zc := int(c["z"])
+		var bords := PackedVector4Array()
+		bords.resize(4 * MASQUES_MAX)
+		var nombre := 0
+		for f: Dictionary in affichees.values():
+			var zf := int(f["z"])
+			if zf <= zc or nombre >= MASQUES_MAX \
+					or "%d_%d_%d" % [zc, int(f["x"]) >> (zf - zc), int(f["y"]) >> (zf - zc)] != cle:
+				continue
+			var couverte := false
+			for za in range(zc + 1, zf):
+				couverte = couverte or affichees.has("%d_%d_%d" % [za, int(f["x"]) >> (zf - za), int(f["y"]) >> (zf - za)])
+			if couverte:
+				continue
+			var decalage := Vector2(float(f["e_0"]) - float(c["e_0"]), float(f["n_0"]) - float(c["n_0"]))
+			var quad: PackedVector2Array = f["quad"]
+			for k in 4:
+				var a := quad[k] + decalage
+				var b := quad[(k + 1) % 4] + decalage
+				var sens := (b - a).normalized()
+				var dedans := Vector2(-sens.y, sens.x)    # coins dans le sens trigonométrique : intérieur à gauche
+				bords[4 * nombre + k] = Vector4(dedans.x, dedans.y, -dedans.dot(a) - float(f["retraits"][k]), 0.0)
+			nombre += 1
+		for instance: MeshInstance3D in (tuiles[cle]["noeud"] as Node).find_children("*", "MeshInstance3D", true, false):
+			for s in instance.mesh.get_surface_count():
+				var m := instance.mesh.surface_get_material(s) as ShaderMaterial
+				if m != null and m.shader == SHADER_TUILES:
+					m.set_shader_parameter("masques", bords)
+					m.set_shader_parameter("nombre_masques", nombre)
 
 
 func _marquer(entree: Dictionary, affichee: bool) -> void:
@@ -743,6 +1046,15 @@ func _ajouter_feux(noeud: Node, cle: String) -> void:
 		lampe.visible = false
 		support.add_child(lampe)
 		lampes.append({"noeud": lampe, "materiau": mat, "couleur": COULEUR_OBSTACLE, "portee": portee, "cle": cle})
+
+
+## Pyramide : nombre de tuiles affichées par z.
+func _par_niveau() -> Dictionary:
+	var resultat := {}
+	for t: Dictionary in tuiles.values():
+		if t["noeud"] != null:
+			resultat[t["entree"]["z"]] = int(resultat.get(t["entree"]["z"], 0)) + 1
+	return resultat
 
 
 ## Nombre de tuiles affichées par niveau (bilan, essais) : {niveau: nombre}.

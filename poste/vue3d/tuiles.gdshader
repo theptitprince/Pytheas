@@ -24,6 +24,10 @@ uniform vec2 origine_masque = vec2(0.0);  // (e_min, n_min) de la grille des tui
 uniform float taille_tuile = 2000.0;
 uniform vec2 dimensions_masque = vec2(1.0);  // (colonnes j, lignes i)
 uniform float eau = 0.0;                // hauteur du monde de la surface de l'eau (bas mouillé au-dessous)
+// Monde en pyramide (decor_tuiles.gd, _masquer) : tuiles plus fines affichées au-dessus, 4 bords chacune (nx, ny, c, 0) dans
+// le repère de la tuile (x Est, y Nord) ; un fragment dont les quatre nx·x + ny·y + c sont positifs est sous l'une d'elles.
+uniform int nombre_masques = 0;
+uniform vec4 masques[64];               // 4 × MASQUES_MAX de decor_tuiles.gd
 
 varying vec3 local;
 varying vec3 normale_monde;
@@ -37,6 +41,13 @@ void vertex() {
 }
 
 void fragment() {
+	vec4 p = vec4(local.x, -local.z, 1.0, 0.0);
+	for (int k = 0; k < nombre_masques; k++) {
+		if (dot(masques[4 * k], p) >= 0.0 && dot(masques[4 * k + 1], p) >= 0.0
+				&& dot(masques[4 * k + 2], p) >= 0.0 && dot(masques[4 * k + 3], p) >= 0.0) {
+			discard;
+		}
+	}
 	if (lointain > 0.5) {
 		vec2 ij = floor(vec2((local.x - origine_masque.x) / taille_tuile, (-local.z - origine_masque.y) / taille_tuile));
 		if (ij.x >= 0.0 && ij.y >= 0.0 && ij.x < dimensions_masque.x && ij.y < dimensions_masque.y) {
