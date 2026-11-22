@@ -1222,9 +1222,9 @@ GROUPES = tuple(dict.fromkeys(d.groupe for d in DEFINITIONS))
 
 
 def definitions(navire: str, groupes) -> list[DefinitionEssai]:
-    if "estimation" in donnees(navire):
-        return [d for d in definitions_estimees(navire) if d.groupe in groupes]
-    return [d for d in DEFINITIONS if d.navire == navire and d.groupe in groupes]
+    from pytheas.banc_essais import deux_temps      # E4-17 : importe ce module
+    base = definitions_estimees(navire) if "estimation" in donnees(navire) else [d for d in DEFINITIONS if d.navire == navire]
+    return [d for d in base + deux_temps.definitions(navire) if d.groupe in groupes]
 
 
 def executer(d: DefinitionEssai) -> ResultatEssai:

@@ -515,6 +515,39 @@ E4_8_MONTEE_90_100_S = 30.0 * 60.0     # LU : MAN fig. 16.01.08a, environ 30 min
 E4_8_FRACTION_MONTEE = 0.995           # convention du banc : 100 % « atteint » à 0,5 % près
 E4_8_REGIME_LANCEMENT_TR_MIN = 26.0    # cran le plus lent (note J4 § 6.1, symétrique des crans avant)
 
+# E4-17 : deux-temps réversible à hélice à pas fixe, consigne de régime par plage (décisions d'ETDEL du 17/11/2026,
+# docs/10_physique.md, question ouverte 8), d'après WinGD, Marine Installation Manual RT-flex58T-E (2020-06) et
+# RT-flex50DF (2020-07), § 5.4.2, tableau 5-2 (pas fixe) et figure 5-5 (mêmes crans en arrière) ; note
+# docs/recherches/rtflex_manoeuvre.md. Fractions du régime MCR spécifié (CMCR du manuel, défaut de la question 8).
+# Plages de montée (bas, haut, temps en s, nom) : LU, Half 45–55 % en 0,1 min ; Full de manœuvre 60–70 % en 0,5 min ;
+# 55–60 %, que le tableau ne couvre pas : pente de Full, soit 15 s (défaut de la question 8).
+E4_17_PLAGES = ((0.45, 0.55, 6.0, "Half"), (0.55, 0.60, 15.0, "hors tableau, pente de Full"),
+                (0.60, 0.70, 30.0, "Full de manœuvre"))
+# LU : Dead slow 25–35 % et Slow 35–45 %, temps 0. Le tableau donne ses temps à 0,1 min près : « 0 » veut dire moins de
+# 0,05 min, soit 3 s. En descente vers le cran le plus lent (34,1 % sur les sept navires), plage 45 → 35 %.
+E4_17_SANS_ATTENTE = (0.25, 0.45)
+E4_17_SANS_ATTENTE_DESCENTE = (0.35, 0.45)
+E4_17_SANS_ATTENTE_MAX_S = 3.0
+E4_17_RAPPORT_DESCENTE = 0.5     # LU (§ 5.4.2) : une baisse de charge peut se faire en moitié moins de temps
+E4_17_DEBUT_PROGRAMME = 0.70     # décision d'ETDEL du 17/11/2026 (question 8) ; manuel : au-dessus de Full de manœuvre
+# Programme de charge (décision d'ETDEL du 17/11/2026, question 8) : celui du RT-flex58T-E, tableau 5-2, LU : Full
+# (70 %) → Full sea 1 (92 %) en 15 min, puis → Full sea 2 (100 %) en 32 min ; en baisse au-dessus de 70 %, le même à
+# l'envers en moitié moins de temps (E4_17_RAPPORT_DESCENTE). Cran : (bas, haut, temps en s, nom).
+E4_17_PROGRAMME = ((0.70, 0.92, 900.0, "Full → Full sea 1"), (0.92, 1.00, 1920.0, "Full sea 1 → Full sea 2"))
+# Part mesurée de chaque cran, (bas, haut) en montée (True) et en descente (False), temps attendu au prorata (programme
+# linéaire en régime dans un cran, ESTIME du banc) : en montée, 100 % « atteint » à 0,5 % près (convention d'E4-8) ;
+# en descente, depuis 96 %, sous le départ des sept navires établis à la vitesse d'essai (96,8 à 97,6 %, relevé E4-17).
+E4_17_PROGRAMME_MESURE = {True: ((0.70, 0.92), (0.92, E4_8_FRACTION_MONTEE)), False: ((0.70, 0.92), (0.92, 0.96))}
+E4_17_ECART_FIN = 1.0 - E4_8_FRACTION_MONTEE   # arrière : sommet de la consigne « atteint » à 0,5 point près
+E4_17_TOLERANCE = E4_8_TOLERANCE  # ±10 % sur les durées, convention du banc pour la machine (E4-8)
+E4_17_NIVEAUX_SUIVI = (0.55, 0.70)   # relevés du retard du régime réel (haut de Half et de Full de manœuvre)
+# Durées des manœuvres (ESTIME du banc) : montée, lancement et plages de manœuvre (environ 1 min) plus le programme
+# (47 min) et 2 min de marge ; descente, programme à l'envers depuis 97,6 % au plus (environ 19 min) plus les plages
+# et 3 min de marge, aussi en arrière si la règle y joue ; arrière tenu 5 min avant la descente.
+E4_17_MONTEE_DUREE_S = 50 * 60.0
+E4_17_DESCENTE_DUREE_S = 22 * 60.0
+E4_17_ARRIERE_TENUE_S = 300.0
+
 # E4-10 : pas variable de l'E-Flexer. Tolérance ±10 %.
 # § 5.13 et § 5.4 (décision ETDEL du 11/11/2026 : c'est le pas qui cède à la charge, le régime reste ; mêmes règles en avant
 # et en arrière) : navire libre, mode manœuvre, En avant toute établi → En arrière toute, puis En arrière toute établi →
@@ -600,12 +633,14 @@ ECARTS_CONSIGNES: dict[object, EcartConsigne] = {
     ("kvlcc2", "diametre_tactique", +1): EcartConsigne(3.544, 0.0005, "annexe A : D′_T = 3,544 (−4,5 %)"),
     "E4-4 t_s": EcartConsigne(1.15 * E4_4_CIBLES["t_s"], 0.005 * E4_4_CIBLES["t_s"], "§ 5.13 : t_s +15 %"),   # s
     "E4-4 y_s/L": EcartConsigne(0.0, 0.005, "§ 5.13 : y_s/L 0,00 (modèle symétrique à barre 0)"),
-    "E4-5 course": EcartConsigne(18.4, 0.05, "§ 5.13 : 18,4 L"),
+    # E4-5 et E4-8 « possibles » : valeurs relevées avec la loi du deux-temps du 17/11/2026 (question ouverte 8 ; 18,19 L
+    # et 4,96 ; 18,42 L et 5,08 avant), même bande, reportées au § 5.13 par l'agent principal.
+    "E4-5 course": EcartConsigne(18.2, 0.05, "§ 5.13 : 18,2 L"),
     "E4-6 X/L": EcartConsigne(4.67, 0.005, "§ 5.13 : X/L 4,67"),
     "E4-6 Y/L": EcartConsigne(0.99, 0.005, "§ 5.13 : Y/L 0,99"),
     "E4-8 moulinet": EcartConsigne(13.7, 0.05, "§ 5.13 : chute au moulinet en 13,7 s"),
     "E4-8 lancements": EcartConsigne(5.0, 0.0, "§ 5.13 : 5 lancements sur 12"),
-    "E4-8 possibles": EcartConsigne(5.1, 0.05, "§ 5.13 : 5,1 lancements possibles de 30 à 10 bar"),
+    "E4-8 possibles": EcartConsigne(5.0, 0.05, "§ 5.13 : 5,0 lancements possibles de 30 à 10 bar"),
     "E4-8 montee": EcartConsigne(72.1, 0.05, "§ 5.13 : montée en charge plafonnée à 72,1 tr/min"),
     # E5-5 : le § 5.13 consigne l'écart sans le chiffrer ; valeurs relevées au banc le 12/11/2026, après le facteur de
     # 1 − t_P d'Amin & Hasegawa rapporté à l'eau profonde (÷ 1,0074 pour la maquette : vitesse −0,37 %).
