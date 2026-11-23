@@ -135,8 +135,13 @@ Travail vers 0.28.0, 0.29.0, 0.30.0 et 0.31.0, livré à la clôture de son jalo
 - **Consoles de la timonerie** posées dans le dossier d'essai par `construire.ps1`.
 - **Plages de manœuvre aux coins extrêmes** : points au bordé des 16 fiches à plages repris d'après les modèles 3D.
   Chalutiers de 20 m et usé calés sur leur modèle reçu (dimensions, hélice, safran), gabarit « pêche » de la vue 3D.
-- **Homme penché aux plages** (Phileas, fusion en cours) : le déplacement des yeux est borné pour garder 0,25 m
+- **Homme penché aux plages** (Phileas) : le déplacement des yeux est borné pour garder 0,25 m
   (ESTIME) entre la caméra et le modèle affiché, calculé au chargement du modèle.
+- **Quatre-temps en mode combiné** (E-Flexer, Barfleur, Côte d'Opale, Pride of Kent, Coraggio) : charge de 0,10 à
+  0,50 en 50 s puis à 1,0 en 180 s, urgence à 0,018/s, décharge de 30 s (MaK VM 43 C Propulsion 08.2012 § 2.4 ;
+  palier à 0,50 estimé) ; le levier est retenu par le load control, le pas ne recule plus sur un coup de fouet navire
+  libre. 95 % de la poussée d'En avant toute en 182 s depuis Stop, navire tenu (369 s avant). Banc : essai E4-18 et
+  décharge minimale de E4-10 à 30 s ; banc complet, 262 essais, aucune non-conformité.
 
 ---
 

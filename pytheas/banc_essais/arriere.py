@@ -187,7 +187,7 @@ class Serie:
 
 
 # Limiteur de charge du pas variable (§ 5.4) : bornes avant et arrière du pas (fractions de P_D_max), drapeau.
-SONDES_LIMITEUR = ("pas_limite", "pas_limite_arriere", "limite_charge")
+SONDES_LIMITEUR = ("pas_limite", "pas_limite_arriere", "limite_charge", "puissance")   # puissance (W) : E4-18
 
 
 def simuler(modele: ModeleNavire, etat: EtatNavire, programme: Sequence[tuple[float, Mapping]] = (),

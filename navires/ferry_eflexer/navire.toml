@@ -261,23 +261,29 @@ combinateur_levier = [-1.0, -0.4, 0.0, 0.3, 0.5, 0.7, 0.8, 0.86, 0.9, 1.0]
 combinateur_regime = [1.0, 0.7, 0.7, 0.7, 0.8, 0.9, 0.95, 0.98, 1.0, 1.0]
 combinateur_pas = [-0.62, -0.62, 0.0, 0.6713, 0.7679, 0.8531, 0.8919, 0.9137, 0.9282, 1.0]
 # Programme de pas normal en avant, mode combiné (ESTIME, exemple de réglage Berg ERC3000, note § 5.4) : 50 % du pas en
-# 8 s, 80 % en 16 s, 95 % en 25 s, 100 % en 40 s ; décharge en 15 s au moins (Wärtsilä 46F, § 2.2.1) ; en arrière et en
-# urgence, vitesse hydraulique seule ([[helices]] vitesse_pas_P_D_s ; réglage « emergency manoeuvre » de Coastal
-# Inspiration). Mode manœuvre : vitesse hydraulique seule dans les deux sens (décision ETDEL, § 5.4).
+# 8 s, 80 % en 16 s, 95 % en 25 s, 100 % en 40 s ; décharge (baisse normale, et retour de l'arrière vers le pas nul) en
+# 30 s au moins de 100 à 0 % du pas (MaK VM 43 C Propulsion 08.2012 § 2.4, combinateur, descente normale 5 → 1 : 30 s,
+# LU ; appliquée à la course du pas, ESTIME) ; en arrière et en urgence, vitesse hydraulique seule ([[helices]]
+# vitesse_pas_P_D_s ; réglage « emergency manoeuvre » de Coastal Inspiration ; descente d'urgence MaK 10 s non
+# appliquée : la vitesse du servomoteur la borne). Mode manœuvre : vitesse hydraulique seule dans les deux sens
+# (décision ETDEL, § 5.4).
 programme_pas_fractions = [0.0, 0.5, 0.8, 0.95, 1.0]
 programme_pas_temps_s = [0.0, 8.0, 16.0, 25.0, 40.0]
-duree_decharge_min_s = 15.0
+duree_decharge_min_s = 30.0
 # ESTIME : urgence sur un grand déplacement du levier de l'avant vers l'arrière (W46F), de ≥ +0,5 à ≤ −0,5 en 5 s au
 # plus, en un ordre ou levier glissé (machine.FENETRE_URGENCE_S, méthode dans machine.py).
 seuil_urgence_levier = 0.5
-# Programme de charge, mode combiné seulement (ESTIME, MAN 48/60CR, fig. 16, lecture, note § 4.4) : 10 → 60 % en 45 s,
-# puis 60 → 100 % en 7,5 min (5 à 10 min) ; urgence : 10 → 100 % en 1 min. Enveloppe de la puissance admise au-dessus
-# de la charge réelle : marge de 10 % (charge de départ du programme), retour vers la charge réelle en 10 s (ESTIME).
+# Programme de charge, mode combiné seulement, moteur à température de service (une seule rampe, ETDEL) : MaK VM 43 C
+# Propulsion 08.2012 § 2.4 (tableau, exemple 16 M 43 C, combinateur ; LU) : point 1 → point 2 en 50 s, point 2 →
+# point 5 (100 %) en 180 s ; urgence 1 → 5 en 50 s, soit 0,90 en 50 s = 0,018/s. Départ 0,10 (marge de charge) ;
+# palier 0,50 ESTIME (point 2 lu à environ 52 % sur l'étiquette du tableau, ± 5 %). Le load control retient la montée
+# du levier : régime et pas suivent le combinateur sous l'enveloppe (machine.py). Enveloppe de la puissance admise
+# au-dessus de la charge réelle : marge de 10 %, retour vers la charge réelle en 10 s (ESTIME).
 # Mode manœuvre (décision ETDEL du 15/11/2026) : ni programme ni pente d'urgence, la régulation de charge seule
 # (machine.py) ; régime constant, poussée plus prompte qu'en combiné (note J4 § 5.1).
-programme_charge_fractions = [0.10, 0.60, 1.0]
-programme_charge_durees_s = [45.0, 450.0]
-pente_charge_urgence_s = 0.015
+programme_charge_fractions = [0.10, 0.50, 1.0]   # 0,50 ESTIME (point 2 du tableau MaK, ± 5 %)
+programme_charge_durees_s = [50.0, 180.0]        # LU, MaK VM 43 C Propulsion 08.2012 § 2.4
+pente_charge_urgence_s = 0.018                   # LU, MaK VM 43 C Propulsion 08.2012 § 2.4 : 1 → 5 en 50 s
 marge_charge = 0.10
 tau_charge_s = 10.0
 # Mise en drapeau ou sortie du drapeau et embrayage : 90 s (ESTIME, Queen of Coquitlam, TSB M11W0199 ; question 11).

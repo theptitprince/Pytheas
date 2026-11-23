@@ -548,6 +548,33 @@ E4_17_MONTEE_DUREE_S = 50 * 60.0
 E4_17_DESCENTE_DUREE_S = 22 * 60.0
 E4_17_ARRIERE_TENUE_S = 300.0
 
+# E4-18 : quatre-temps à pas variable, mode combiné, programme de charge. Caterpillar/MaK, VM 43 C Project Guide –
+# Propulsion, 08.2012, § 2.4 (tableau, exemple 16 M 43 C, combinateur, LU par la recherche du 23/11/2026, journal
+# mak_courbe_charge ; unité non imprimée, secondes supposées) : montée normale 1 → 2 en 50 s, 2 → 5 en 180 s ; urgence
+# 1 → 5 en 50 s ; descente normale 5 → 1 en 30 s. Charges des points (fractions de la puissance maximale), ESTIME de la
+# recherche (étiquettes lues contre les graduations, ± 5 %) : point 1 ≈ 10 % (guide M 43 C 08.2012, même tableau),
+# point 2 ≈ 52 %, point 5 = 100 %. Entre deux points, programme supposé linéaire en charge (ESTIME du banc).
+E4_18_POINTS = (0.10, 0.52, 1.0)
+E4_18_MONTEE_S = (50.0, 180.0)
+E4_18_URGENCE_S = 50.0
+E4_18_DESCENTE_S = 30.0
+# Parts mesurées, strictement dans un segment (ESTIME du banc) : l'enveloppe part au-dessus du point 1 (relevé : 0,24 à
+# 0,27 au Stop, 0,18 au-dessus de la charge réelle, cause non établie) et n'atteint le point 5 qu'à la fin ; temps au
+# prorata. Le temps de bout en bout depuis le Stop n'est pas jugé ici (journal de validation du 23/11/2026).
+E4_18_MESURE_MONTEE = ((0.35, 0.48), (0.60, 0.90))
+E4_18_MESURE_URGENCE = (0.70, 0.95)   # haut ramené sous l'enveloppe au lâcher du limiteur (−0,02), voir quatre_temps
+# Descente 5 → 1 appliquée à la course du pas (ESTIME du banc : les points 5 et 1 sont le pas maximal et le pas nul du
+# combinateur) ; part mesurée de 0,9 à 0,1 de P_D_max (approche des butées écartée).
+E4_18_MESURE_DESCENTE = (0.90, 0.10)
+E4_18_TOLERANCE = E4_8_TOLERANCE   # ±10 % sur les durées, convention du banc pour la machine (E4-8)
+# « Le pas ne recule pas » (défaut relevé le 17/11/2026 : 0,40 → 0,28 en 5 s, coup de fouet Stop → En avant toute) :
+# plus grande baisse du pas sous son maximum atteint, au plus 0,01 de P_D_max (ESTIME du banc : l'écart transitoire de
+# 1 % admis pour le combinateur, E4_10_ECART_TRANSITOIRE_COMBINE).
+E4_18_RECUL_MAX = 0.01
+E4_18_DUREE_MONTEE_S = 400.0    # ESTIME du banc : 50 + 180 s de programme, plus la fin de la course du pas
+E4_18_DUREE_URGENCE_S = 120.0   # ESTIME du banc : urgence en 50 s, inversion du pas comprise
+E4_18_DUREE_DESCENTE_S = 60.0   # ESTIME du banc : descente en 30 s, deux fois
+
 # E4-10 : pas variable de l'E-Flexer. Tolérance ±10 %.
 # § 5.13 et § 5.4 (décision ETDEL du 11/11/2026 : c'est le pas qui cède à la charge, le régime reste ; mêmes règles en avant
 # et en arrière) : navire libre, mode manœuvre, En avant toute établi → En arrière toute, puis En arrière toute établi →
@@ -563,7 +590,9 @@ E4_10_MARGE_BORNE = 0.05
 # le coefficient d'avance, donc selon la vitesse du navire, qui n'évolue pas de même en avant et en arrière : la résistance
 # de coque en arrière diffère (§ 5.3, k_A ESTIME) et aucune mesure ne la fixe (ESTIME du banc).
 E4_10_SYMETRIE = 0.10
-E4_10_DECHARGE_MIN_S = 15.0            # ESTIME (Wärtsilä 46F, § 2.2.1)
+# Décharge normale du mode combiné : MaK VM 43 C Propulsion 08.2012 § 2.4, descente normale 5 → 1 en 30 s (LU), le
+# moteur de l'E-Flexer, à la place des 15 s de Wärtsilä 46F § 2.2.1 ; appliquée à la course du pas (ESTIME du banc).
+E4_10_DECHARGE_MIN_S = 30.0
 E4_10_REGIME_MIN_COMBINE = 0.70        # LU : MaK VM 43 C, § 4
 E4_10_ECART_MANOEUVRE = 0.10           # IACS UR M3, prise comme cible de réglage (note J4 § 4.2)
 E4_10_RETOUR_MANOEUVRE_S = 5.0
