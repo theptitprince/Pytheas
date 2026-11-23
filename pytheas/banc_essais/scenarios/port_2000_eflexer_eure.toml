@@ -1,24 +1,24 @@
 # ETDEL © 2026 — scénario de la maquette grise de Port 2000 : ferry classe E-Flexer arrêté dans le bassin de l'Eure
 # Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
-# Zone : monde\port_2000 (livrable de Monde, hors git : copie de son build\godot, contrat du § 7.12.1 ; maquette grise,
-# docs/30_monde.md § 7.8.1 étape 5, maître au gel 2). Port 2000 se charge seul : le pilote (Le Havre) n'y est pas.
+# Zone : monde\manche (monde en pyramide de tuiles livré par Monde, hors git, § 7.12.1) ; ancienne zone port_2000 retirée, positions inchangées.
 
 [identite]
 nom = "Port 2000, maquette grise — ferry classe E-Flexer dans le bassin de l'Eure"
 format = 1
-description = "Ferry classe E-Flexer (estimé) arrêté au milieu du chenal de 4,0 m du bassin de l'Eure, dans son axe, étrave vers le fond du bassin ; mer plate, sans vent ni courant, niveau à mi-marée (niveau moyen). Monde en maquette grise : squelette et fonds, sans balisage."
+description = "Ferry classe E-Flexer (estimé) arrêté au milieu du chenal de 4,0 m du bassin de l'Eure, dans son axe, étrave vers le fond du bassin ; mer plate, sans vent ; marée du monde, vives-eaux, pleine mer du Havre au début. Monde en maquette grise : squelette et fonds, sans balisage."
 
 [simulation]
-zone = "port_2000"
+zone = "manche"
 graine = 20261115
 acceleration = 1.0
 pause = false
 
 [environnement]
-# Marée fixe comptée depuis le zéro hydrographique de monde.json (niveaux.zh = −4,79 m) : 4,79 m = niveau moyen,
-# soit 4,1 + 4,79 = 8,89 m d'eau dans le chenal du bassin (PDM-DRGARE-0015, 4,1 m sous le ZH), 2,5 m sous la quille
-# au tirant d'eau de 6,4 m. Le bassin à flot est ici au niveau de la mer : son plan d'eau propre n'existe pas encore.
-maree_m = 4.79
+# Marée du monde (maree/ du monde manche : scénarios VE et ME, Seine, plans d'eau) ; maree_monde.py.
+# Choix d'exercice, à régler par l'instructeur : vives-eaux (coefficient 95, scénario VE de Monde), PM du Havre au début de l'exercice.
+maree_coefficient = 95.0
+maree_port = "Le Havre"
+maree_pm_h = 0.0
 vent_noeuds = 0.0
 vent_direction_deg = 0.0
 # Demande d'ETDEL du 15/11/2026 pour les scénarios d'essai : ciel dégagé et visibilité maximale (bornes du protocole).

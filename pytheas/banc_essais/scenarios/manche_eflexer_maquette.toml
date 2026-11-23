@@ -6,7 +6,7 @@
 [identite]
 nom = "Manche (pyramide), Le Havre — ferry classe E-Flexer dans le chenal d'accès"
 format = 1
-description = "Ferry classe E-Flexer (estimé) à 8 nœuds dans le chenal d'accès du Havre, sur son axe, 1 km avant les musoirs, cap sur la passe ; mer plate, sans vent ni courant, niveau à mi-marée (niveau moyen). Monde en maquette grise : squelette et fonds, sans balisage."
+description = "Ferry classe E-Flexer (estimé) à 8 nœuds dans le chenal d'accès du Havre, sur son axe, 1 km avant les musoirs, cap sur la passe ; mer plate, sans vent ; marée du monde, vives-eaux, pleine mer du Havre au début. Monde en maquette grise : squelette et fonds, sans balisage."
 
 [simulation]
 zone = "manche"
@@ -15,9 +15,11 @@ acceleration = 1.0
 pause = false
 
 [environnement]
-# Marée fixe comptée depuis le zéro hydrographique de monde.json (niveaux.zh = −4,79 m) : 4,79 m = niveau moyen,
-# soit 15,1 + 4,79 = 19,89 m d'eau dans le chenal dragué (LHV-DRGARE-0001, 15,1 m sous le ZH).
-maree_m = 4.79
+# Marée du monde (maree/ du monde manche : scénarios VE et ME, Seine, plans d'eau) ; maree_monde.py.
+# Choix d'exercice, à régler par l'instructeur : vives-eaux (coefficient 95, scénario VE de Monde), PM du Havre au début de l'exercice.
+maree_coefficient = 95.0
+maree_port = "Le Havre"
+maree_pm_h = 0.0
 vent_noeuds = 0.0
 vent_direction_deg = 0.0
 # Demande d'ETDEL du 15/11/2026 pour les scénarios d'essai : ciel dégagé et visibilité maximale (bornes du protocole).
