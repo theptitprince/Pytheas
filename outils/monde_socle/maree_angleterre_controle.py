@@ -7,8 +7,13 @@ Lit sources\\telechargements\\ea_maregraphes_manche (API flood-monitoring de l'E
 et écrit le tableau sur la sortie standard et les figures dans captures\\maree_angleterre\\ (jamais publiées). Ne modifie rien du modèle.
 
 Méthode (ESTIME : choix de l'outil, seuils compris) :
-- Temps : chaque journée est datée comme celle de la Seine (maree_cours_eau.calage : PM de Brest calée sur la grille à Le Havre
-  embouchure) ; l'écart d'heure mesuré ici est donc relatif à ce calage, qui est un décalage commun à tous les ports.
+- Temps : la PM de Brest de chaque journée (origine des temps du modèle) est calée par moindres carrés sur toute la courbe de la
+  journée (2 cycles de 12 h 25, part lente ôtée, niveau moyen ôté) du marégraphe HAROPA du Havre embouchure (déjà téléchargé pour la
+  Seine), décalage de ±90 min au pas de 1 min, à partir du calage de maree_cours_eau.calage (phase de la fondamentale) : écart donné.
+  L'écart de PM des stations est donc relatif à ce calage, commun à tous les ports.
+- Phase par station : décalage temporel (modèle − mesure, + : modèle en retard) qui minimise l'écart quadratique sur la même fenêtre
+  (±90 min, pas de 1 min, niveaux moyens ôtés), et gain ajusté (amplitude du modèle / mesure au meilleur décalage), à côté de
+  l'écart d'heure des PM.
 - Coefficient : celui du SHOM pour la journée (moyenne des deux PM de Brest : VE 95 et 98, ME 47 et 48, maree.info).
 - Hauteurs : la part lente (pente et onde de 24 h 50, maree_cours_eau.ajuster) est ôtée de la mesure, comme pour la Seine ; le
   zéro (ODN contre niveau moyen) est le niveau moyen de la journée : écart moyen modèle − mesure, donné à part et retiré des
@@ -76,9 +81,39 @@ def extremes(t: np.ndarray, h: np.ndarray) -> list[tuple[float, float, int]]:
     return sorties
 
 
+def modele(sc, x, y, coefficient: float, tau: np.ndarray) -> np.ndarray:
+    """Hauteur du modèle (m NM) en un point, pour des heures-marée tau (s) : même formule que evaluation.maree."""
+    a = evaluation.amplitudes(sc, x, y, coefficient)[0].reshape(-1)
+    return np.real(a * np.exp(2j * np.pi * np.outer(tau, sc["harmoniques"]) / sc["periode_s"])).sum(1)
+
+
+def phase_ls(sc, x, y, coefficient: float, pm: float, tt: np.ndarray, hm: np.ndarray):
+    """Décalage s (min, +: modèle en retard), gain et rms (m) minimisant l'écart quadratique modèle(t − s) − mesure, niveaux moyens ôtés."""
+    y0 = hm - hm.mean()
+    meilleur = None
+    for dec in range(-90, 91):
+        mod = modele(sc, x, y, coefficient, tt - dec * 60.0 - pm)
+        mod = mod - mod.mean()
+        e = float(np.sqrt(np.mean((mod - y0) ** 2)))
+        if meilleur is None or e < meilleur[2]:
+            meilleur = (dec, float(mod @ y0 / (y0 @ y0)), e)
+    return meilleur
+
+
 def main() -> None:
     sc = evaluation.charger(RACINE / "maree")
     jours = mc.calage(sc)["jours"]
+    t_h, h_h, lat_h, lon_h = mc.mf.serie(mc.mf.REFERENCE)                    # Le Havre embouchure, HAROPA (Hub'Eau)
+    xh, yh = geo.geo_vers_monde(np.array([lat_h]), np.array([lon_h]))
+    shom = {"VE": float(np.datetime64("2026-10-26T03:47:00", "s").astype("int64"))}   # PM de Brest du SHOM (journal monde_maree_seine) ; ME inconnue
+    for regime, j in jours.items():
+        b, _, _, c = mc.ajuster(t_h, h_h, j["t0"])
+        m = (t_h >= j["t0"]) & (t_h < j["t0"] + 2 * mc.PERIODE)
+        dec, gain, rms = phase_ls(sc, xh, yh, COEF_SHOM[regime], j["pm_brest"], t_h[m], h_h[m] - mc.lente(c, t_h[m] - j["t0"]))
+        ancien = j["pm_brest"]
+        j["pm_brest"] = ancien + dec * 60.0
+        ref = f" ; SHOM {(shom[regime] - j['pm_brest']) / 60:+.0f} min" if regime in shom else ""
+        print(f"Calage {regime} : PM de Brest {np.datetime64(int(j['pm_brest']), 's')} UTC, {dec:+d} min sur le calage de la Seine, gain {gain:.3f}, rms {100 * rms:.1f} cm au Havre{ref}")
     SORTIE.mkdir(parents=True, exist_ok=True)
     lignes, resume = [], {}
     fig_all, axes = plt.subplots(len(STATIONS), 2, figsize=(14, 3 * len(STATIONS)), sharex="col")
@@ -105,6 +140,7 @@ def main() -> None:
             a = evaluation.amplitudes(sc, x, y, COEF_SHOM[regime])[0].reshape(-1)        # hauteur, harmoniques 1 à 6 (même formule que evaluation.maree)
             hmod = np.real(a * np.exp(2j * np.pi * np.outer(ts - j["pm_brest"], sc["harmoniques"]) / sc["periode_s"])).sum(1)
             ecart_moyen = float(np.mean(np.interp(tt, ts, hmod) - hm))
+            dls, gain, rms_ls = phase_ls(sc, x, y, COEF_SHOM[regime], j["pm_brest"], tt, hm)
             em = extremes(tt, hm)
             eo = extremes(ts, hmod)
             paires = []
@@ -131,12 +167,12 @@ def main() -> None:
                      dh_pm=float(np.mean(d_pm)), dh_pm_max=float(np.max(np.abs(d_pm), initial=0.0)), dh_bm=float(np.mean(d_bm)),
                      mar_cm=100 * float(np.mean(e_mar)), mar_pct=100 * float(np.mean(e_mar)) / mar_moy, marnage=mar_moy,
                      pm_cm=100 * float(np.mean(e_pm)), bm_cm=100 * float(np.mean(e_bm)), zero=ecart_moyen,
-                     trou_min=trou, lente_cm=100 * float(np.abs(mc.lente(c, tt - t0)).max()))
+                     dls=dls, gain=gain, rms=100 * rms_ls, trou_min=trou, lente_cm=100 * float(np.abs(mc.lente(c, tt - t0)).max()))
             lignes.append(r)
             ax = axes[k, col]
             ax.plot((tt - t0) / 3600, hm, "k.-", ms=3, lw=0.8, label="mesure (part lente ôtée)")
             ax.plot((ts - t0) / 3600, hmod - ecart_moyen, "r-", lw=1, label=f"modèle (écart moyen {ecart_moyen:+.2f} m ôté)")
-            ax.set_title(f"{nom} {regime} coef. {COEF_SHOM[regime]:g} : PM {r['dh_pm']:+.0f} min, marnage {r['mar_cm']:+.0f} cm", fontsize=9)
+            ax.set_title(f"{nom} {regime} coef. {COEF_SHOM[regime]:g} : PM {r['dh_pm']:+.0f} min, décalage {dls:+d} min, gain {gain:.2f}, marnage {r['mar_cm']:+.0f} cm", fontsize=8)
             ax.grid(alpha=.3)
             ax.legend(fontsize=7, loc="upper right")
             ax.set_ylabel("m")
@@ -163,10 +199,10 @@ def main() -> None:
         fs.tight_layout()
         fs.savefig(SORTIE / f"{k + 1:02d}_{f}.png", dpi=110)
         plt.close(fs)
-    print(f"{'station':12s} {'rég':3s} {'nPM':>3s} {'PM min':>7s} {'(max)':>6s} {'BM min':>7s} {'marn m':>6s} {'écart cm':>8s} {'%':>6s} {'PM cm':>6s} {'BM cm':>6s} {'zéro m':>7s} {'lente cm':>8s}")
+    print(f"{'station':12s} {'rég':3s} {'nPM':>3s} {'PM min':>7s} {'(max)':>6s} {'BM min':>7s} {'marn m':>6s} {'écart cm':>8s} {'%':>6s} {'PM cm':>6s} {'BM cm':>6s} {'zéro m':>7s} {'lente cm':>8s} {'LS min':>6s} {'gain':>5s} {'rms cm':>6s}")
     for r in lignes:
         print(f"{r['station']:12s} {r['regime']:3s} {r['n_pm']:3d} {r['dh_pm']:+7.1f} {r['dh_pm_max']:6.1f} {r['dh_bm']:+7.1f} {r['marnage']:6.2f} "
-              f"{r['mar_cm']:+8.1f} {r['mar_pct']:+6.1f} {r['pm_cm']:+6.1f} {r['bm_cm']:+6.1f} {r['zero']:+7.2f} {r['lente_cm']:8.1f}")
+              f"{r['mar_cm']:+8.1f} {r['mar_pct']:+6.1f} {r['pm_cm']:+6.1f} {r['bm_cm']:+6.1f} {r['zero']:+7.2f} {r['lente_cm']:8.1f} {r['dls']:+6d} {r['gain']:5.3f} {r['rms']:6.1f}")
 
 
 if __name__ == "__main__":
