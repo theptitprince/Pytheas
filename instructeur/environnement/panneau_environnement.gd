@@ -14,7 +14,9 @@
 #     au serveur (message zones), en préparation comme pendant l'exercice. Zones montrées : celles de la préparation
 #     (salle.preparation.zones) en préparation, celles en vigueur (champs.zones) pendant l'exercice, la copie de
 #     travail tant qu'elle n'est pas envoyée.
-#   - Marée : courbe d'un port au choix (message marees, courbe_maree.gd), pleines et basses mers, coefficient.
+#   - Marée : courbe d'un port au choix (message marees, courbe_maree.gd), pleines et basses mers, coefficient ;
+#     réglage du coefficient, du port de référence et de l'heure de sa PM (UTC), avant et pendant l'exercice (message
+#     environnement, objet maree) : la page se met à jour par les messages champs et marees du serveur.
 #   - Sources des données de marée et de courant (champs.sources, marees.sources) et « Ne pas utiliser pour la
 #     navigation ».
 extends VBoxContainer
@@ -80,6 +82,14 @@ var _courbes: EffortsModules.Courbes
 var _heure := NAN                       # heure de simulation du dernier état (courbes des efforts)
 var _efforts_directs := false          # 0.31.0 : message efforts reçu (labo) : les courbes ne suivent que lui
 var _ports: OptionButton
+var _coefficient: SpinBox               # réglage de la marée du monde (message environnement, objet maree)
+var _port_reference: OptionButton
+var _pm_heure: LineEdit                 # heure de la PM du port de référence, hh:mm UTC
+var _bouton_maree: Button
+var _texte_maree: Label
+var _id_maree := -1
+var _statut_maree := ""
+var _maree_modifiee := false            # saisie en cours : les valeurs publiées ne l'écrasent pas
 var _extremes: Label
 var _sources: Label
 
@@ -182,6 +192,7 @@ func recevoir_champs(nouveaux: Dictionary) -> void:
 		_afficher_zones()
 	_afficher_navire()
 	_afficher_sources()
+	_remplir_reglage_maree()
 	if _vecteurs != null and not _vecteurs.efforts.is_empty() and not _efforts_directs:
 		_courbes.ajouter(_heure, _vecteurs.efforts)
 
@@ -206,9 +217,10 @@ func recevoir_marees(nouvelles: Dictionary) -> void:
 		_ports.add_item(str(p["nom"]))
 		if str(p["nom"]) == avant:
 			_ports.select(_ports.item_count - 1)
-	if _ports.selected < 0 and _ports.item_count > 0:
-		_ports.select(0)
+	if avant.is_empty() and _ports.item_count > 0:
+		_ports.select(0)                        # le serveur publie d'abord le port de référence de la marée
 	courbe.port = _ports.selected
+	_remplir_reglage_maree()
 	_afficher_marees()
 	_afficher_sources()
 
@@ -225,6 +237,12 @@ func choisir_port(nom: String) -> bool:
 
 
 func recevoir_accuse(accuse: Protocole.Accuse) -> void:
+	if _id_maree >= 0 and accuse.id == _id_maree:
+		_id_maree = -1
+		_maree_modifiee = false
+		_statut_maree = "Marée réglée sur le serveur."
+		_remplir_reglage_maree()
+		return
 	if accuse.id != _id_zones or _id_zones < 0:
 		return
 	_id_zones = -1
@@ -236,6 +254,11 @@ func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 
 
 func recevoir_erreur(erreur: Protocole.ErreurServeur) -> void:
+	if _id_maree >= 0 and erreur.id == _id_maree:
+		_id_maree = -1
+		_statut_maree = "Refusé par le serveur : " + erreur.message
+		_texte_maree.text = _statut_maree
+		return
 	if erreur.id != _id_zones or _id_zones < 0:
 		return
 	_id_zones = -1
@@ -489,12 +512,133 @@ func _construire() -> void:
 	_extremes.name = "ExtremesMaree"
 	_extremes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_extremes)
+	var reglage := GridContainer.new()
+	reglage.name = "ReglageMaree"
+	reglage.columns = 2
+	reglage.add_theme_constant_override("h_separation", 6)
+	add_child(reglage)
+	reglage.add_child(_etiquette("Coefficient", &""))
+	_coefficient = _spin(20.0, 120.0, 1.0, "")
+	_coefficient.name = "CoefficientMaree"
+	_coefficient.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_coefficient.value_changed.connect(func(_v: float) -> void: _saisie_maree())
+	reglage.add_child(_coefficient)
+	reglage.add_child(_etiquette("Port de référence", &""))
+	_port_reference = OptionButton.new()
+	_port_reference.name = "PortReferenceMaree"
+	_port_reference.focus_mode = Control.FOCUS_NONE
+	_port_reference.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_port_reference.item_selected.connect(func(_rang: int) -> void: _saisie_maree())
+	reglage.add_child(_port_reference)
+	reglage.add_child(_etiquette("Heure de PM (UTC)", &""))
+	_pm_heure = LineEdit.new()
+	_pm_heure.name = "HeurePmMaree"
+	_pm_heure.placeholder_text = "hh:mm"
+	_pm_heure.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pm_heure.text_changed.connect(func(_t: String) -> void: _saisie_maree())
+	_pm_heure.text_submitted.connect(func(_t: String) -> void: appliquer_maree())
+	reglage.add_child(_pm_heure)
+	_bouton_maree = _bouton("Appliquer", appliquer_maree)
+	_bouton_maree.name = "BoutonAppliquerMaree"
+	add_child(_bouton_maree)
+	_texte_maree = _etiquette("", &"Legende")
+	_texte_maree.name = "TexteReglageMaree"
+	_texte_maree.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_texte_maree)
 
 	_sources = _etiquette("", &"Legende")
 	_sources.name = "SourcesEnvironnement"
 	_sources.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sources.custom_minimum_size = Vector2(380.0, 0.0)
 	add_child(_sources)
+
+
+# --- Réglage de la marée ------------------------------------------------------------------------------------
+
+func _saisie_maree() -> void:
+	if _maj:
+		return
+	_maree_modifiee = true
+	_bouton_maree.disabled = false
+
+
+## Heure « hh:mm » en heures décimales ; NAN si la saisie n'est pas une heure de 00:00 à 23:59.
+static func lire_heure(texte: String) -> float:
+	var parties := texte.strip_edges().split(":")
+	if parties.size() != 2 or not parties[0].is_valid_int() or not parties[1].is_valid_int():
+		return NAN
+	var h := parties[0].to_int()
+	var m := parties[1].to_int()
+	return h + m / 60.0 if h >= 0 and h < 24 and m >= 0 and m < 60 else NAN
+
+
+## Initialise les champs sur ce que le serveur publie (coefficient des champs, ports et PM des marées), sauf saisie en
+## cours ; grisés quand la zone est à marée fixe (aucun coefficient publié) ou sans courbes.
+func _remplir_reglage_maree() -> void:
+	if _coefficient == null:
+		return
+	var publie: Variant = champs.get("coefficient")
+	var actif := publie != null and _ports.item_count > 0
+	_coefficient.editable = actif
+	_pm_heure.editable = actif
+	_port_reference.disabled = not actif
+	_bouton_maree.disabled = not actif or not _maree_modifiee
+	if not actif:
+		_texte_maree.text = "Marée fixe de la zone : pas de coefficient à régler." if publie == null else ""
+		return
+	_texte_maree.text = _statut_maree
+	if _maree_modifiee:
+		return
+	_maj = true
+	_coefficient.value = clampf(float(publie), 20.0, 120.0)
+	var avant := _port_reference.get_item_text(_port_reference.selected) if _port_reference.selected >= 0 else ""
+	_port_reference.clear()
+	for k in _ports.item_count:
+		_port_reference.add_item(_ports.get_item_text(k))
+	var rang := 0
+	for k in _port_reference.item_count:
+		if _port_reference.get_item_text(k) == avant:
+			rang = k
+	_port_reference.select(rang)
+	var pm := _heure_pm(rang)
+	var minutes := roundi(pm * 60.0) % 1440 if is_finite(pm) else -1
+	_pm_heure.text = "" if minutes < 0 else "%02d:%02d" % [minutes / 60, minutes % 60]
+	_maj = false
+
+
+## Heure UTC (h décimales) de la pleine mer publiée la plus proche de l'heure de l'exercice, pour le port de rang `rang`.
+func _heure_pm(rang: int) -> float:
+	var ports: Array = marees.get("ports", [])
+	if rang < 0 or rang >= ports.size() or not is_finite(courbe.debut_unix):
+		return NAN
+	var meilleur := NAN
+	var ecart := INF
+	for x: Dictionary in ports[rang].get("extremes", []):
+		if bool(x["pleine"]) and absf(float(x["heure"]) - courbe.heure) < ecart:
+			ecart = absf(float(x["heure"]) - courbe.heure)
+			meilleur = fposmod((courbe.debut_unix + float(x["heure"])) / 3600.0, 24.0)
+	return meilleur
+
+
+## Envoie le réglage de la marée (message environnement, objet maree) ; rend l'id du message, ou −1.
+func appliquer_maree() -> int:
+	if client == null or _port_reference.selected < 0 or not client.call("session_etablie"):
+		return -1
+	var pm := lire_heure(_pm_heure.text)
+	if is_nan(pm):
+		_statut_maree = "Heure de PM : hh:mm, de 00:00 à 23:59."
+		_texte_maree.text = _statut_maree
+		return -1
+	var maree := {"coefficient": roundi(_coefficient.value), "port": _port_reference.get_item_text(_port_reference.selected)}
+	_id_maree = int(client.call("regler_maree", int(maree["coefficient"]), str(maree["port"]), pm))
+	if _id_maree < 0:
+		_statut_maree = "Réglage non envoyé (hors session ou valeur refusée)."
+		_texte_maree.text = _statut_maree
+		return -1
+	_statut_maree = "Envoi au serveur…"
+	_texte_maree.text = _statut_maree
+	print("INSTRUCTEUR marée envoyée (id %d) : %s" % [_id_maree, maree])
+	return _id_maree
 
 
 ## Ligne de réglage d'une zone : case (réglage actif), libellé, une ou deux saisies.

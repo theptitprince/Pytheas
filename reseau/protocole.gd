@@ -1952,7 +1952,7 @@ static func simulation(id: int, pause: Variant, acceleration: Variant) -> Dictio
 ## d'où il vient, le courant vers où il porte) ; null pour ne pas changer l'un des deux ; visibilité (J12a, m), NAN
 ## pour ne pas la changer (au moins un des trois présent).
 static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := NAN, nuages := NAN,
-		pluie := NAN, rafales := NAN) -> Dictionary:
+		pluie := NAN, rafales := NAN, maree := {}) -> Dictionary:
 	var message := {"type": ENVIRONNEMENT, "id": id}
 	if vent != null:
 		message["vent"] = vent.message()
@@ -1968,6 +1968,9 @@ static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := 
 	# 0.22.0 : facteur de rafale (NAN : inchangé ; borné par le serveur).
 	if not is_nan(rafales):
 		message["rafales"] = rafales
+	# Marée du monde, objet facultatif au niveau du message : {coefficient (20 à 120), port, pm_h (UTC, [0 ; 24[)}.
+	if not maree.is_empty():
+		message["maree"] = maree
 	return message
 
 
@@ -2995,12 +2998,24 @@ static func _canonique_environnement(m: Dictionary, l: Lecteur) -> Dictionary:
 	var pluie: Variant = l.nombre_ou_null_facultatif(m, "pluie")
 	# 0.22.0 : facteur de rafale (nombre ou null, borné par le serveur).
 	var rafales: Variant = l.nombre_ou_null_facultatif(m, "rafales")
+	# Marée du monde : coefficient entier de 20 à 120, port (nom), pm_h (UTC, 0 inclus à 24 exclu).
+	var maree: Variant = null
+	if m.get("maree") != null:
+		var o := l.objet(m, "maree")
+		var coefficient := l.entier(o, "coefficient", "maree.")
+		var port := l.texte(o, "port", "maree.")
+		var pm_h := l.nombre(o, "pm_h", "maree.")
+		if l.valide() and (coefficient < 20 or coefficient > 120):
+			l.echouer("maree.coefficient", "entier de 20 à 120 attendu")
+		if l.valide() and (port.is_empty() or pm_h < 0.0 or pm_h >= 24.0):
+			l.echouer("maree", "port non vide et pm_h dans [0 ; 24[ attendus")
+		maree = {"coefficient": float(coefficient), "port": port, "pm_h": pm_h}
 	if l.valide() and vent == null and courant == null and visibilite == null and nuages == null and pluie == null \
-			and rafales == null:
+			and rafales == null and maree == null:
 		l.echouer("environnement",
-				"ni « vent » ni « courant » ni « visibilite » ni « nuages » ni « pluie » ni « rafales »")
+				"ni « vent » ni « courant » ni « visibilite » ni « nuages » ni « pluie » ni « rafales » ni « maree »")
 	return {"type": ENVIRONNEMENT, "id": id, "vent": vent, "courant": courant, "visibilite": visibilite,
-			"nuages": nuages, "pluie": pluie, "rafales": rafales}
+			"nuages": nuages, "pluie": pluie, "rafales": rafales, "maree": maree}
 
 
 static func _canonique_bienvenue(m: Dictionary, l: Lecteur) -> Dictionary:
