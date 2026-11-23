@@ -10,20 +10,12 @@ résultat, quel que soit le thread qui appelle — monde, publication, capteurs)
 Grandeurs (conventions du § 4.7 ; directions vraies des réglages ramenées au repère de calcul par la convergence γ à la
 position du navire, comme `EnvironnementUniforme`) :
 
-1. **Marée** (`ModeleMaree`) : niveau de la mer en IGN69 aux points voulus, tiré de la prédiction harmonique des ports
-   de la zone (`pytheas.commun.maree.Predicteur`, constantes du paquet `maree/constantes.json`, rôle « hauteurs »),
-   interpolée entre les ports par l'inverse du carré de la distance aux VOISINS ports les plus proches (ESTIME :
-   aucune surface de marée ouverte entre les marégraphes ; poids calculés une fois sur une grille de PAS_POIDS m, puis
-   interpolés bilinéairement), dans une référence commune (IGN69 : hauteur au-dessus du ZH du port + cote du ZH du
-   port, RAM du SHOM). Hauteur d'eau = cote au ZH de référence de la zone (`BathymetrieGrille.cotes`) + niveau IGN69 −
-   cote IGN69 du ZH de référence, au moins 0 : la physique et les sondeurs voient la vraie marée, la carte garde ses
-   sondes au ZH local de chaque secteur. Marée synthétique de la zone d'essai ([maree] modele = "synthetique") :
-   z0 + a·cos(2π·t/T − φ), la même partout. Marée fixe ([maree] modele absent ou « fixe », scénario `maree_m`) : la
-   hauteur fixe de la zone, exactement comme avant J12.
-2. **Courant** : courant de marée des atlas du SHOM (`ChampAtlas`, paquet `maree/champ_atlas.npz` : u Est vrai, v
-   Nord vrai, repérés sur l'étale du port de référence et le coefficient ; nul hors des atlas) + courant réglé de
-   l'exercice (uniforme, rampe du monde), remplacé dans une zone de l'instructeur qui règle le sien ; aux trois points
-   POINTS_COURANT (l'intégrateur lit celui du milieu).
+1. **Marée fixe** (zone.toml [maree] hauteur_m, scénario `maree_m`) : la hauteur fixe de la zone, la même partout ;
+   hauteur d'eau = cote au ZH de la zone + marée, au moins 0. Une zone qui demande une marée de zone ([maree] modele
+   autre que « fixe ») est refusée : la marée variable vient du monde (point 7).
+2. **Courant** : courant de marée du monde (point 7) + courant réglé de l'exercice (uniforme, rampe du monde),
+   remplacé dans une zone de l'instructeur qui règle le sien ; aux trois points POINTS_COURANT (l'intégrateur lit
+   celui du milieu).
 3. **Vent** : vent réglé (uniforme), remplacé dans une zone qui règle le sien, plus la **rafale** du navire
    (`rafales.Rafales`, graine propre au navire, facteur de rafale réglé ou de la zone) dans `EnvironnementLocal.rafale`.
 4. **Zones de l'instructeur** (`ZoneEnvironnement`, réglages effectifs `zones`) : poids = intensité (rampe du monde) ×
@@ -34,8 +26,7 @@ position du navire, comme `EnvironnementUniforme`) :
    `EnvironnementLocal.profil_berge` ; None sans fond.
 6. **Masse volumique de l'eau** : celle de la zone, ou (section [[eau.masses_volumiques]] de zone.toml) interpolée par
    l'inverse du carré de la distance aux points déclarés et à l'eau de la zone, placée à RAYON_MASSE_VOLUMIQUE
-   (Seine : eau douce à saumâtre).
-   Ports rattachés de la Seine ([[maree.rattaches]], PortRattache) : marée de Fatouville décalée et déformée. Enfoncement en eau moins dense
+   (Seine : eau douce à saumâtre). Enfoncement en eau moins dense
    que l'eau de la zone (ESTIME, question 233) : ΔT = d·(C_b/C_wp)·(ρ_zone/ρ − 1), C_wp ≈ (1 + 2·C_b)/3
    (approximation usuelle du coefficient de flottaison, Schneekluth & Bertram 1998) ; compté comme une baisse de la
    hauteur d'eau sous le navire (hauteurs de carène et profil de berge), sans changer les coefficients hydrodynamiques.
@@ -44,27 +35,22 @@ position du navire, comme `EnvironnementUniforme`) :
    `maree_m` au scénario) : hauteur au-dessus du ZH de la zone (`niveaux.zh` de monde.json) et courant de marée
    (axes de la grille, aux trois points de la coque) : mer VE et ME, cours d'eau, plans d'eau, masques.
 
-Sans marée variable, sans atlas, sans zone, sans rafale et sans densité variable, le calcul est celui
+Sans marée du monde, sans zone, sans rafale et sans densité variable, le calcul est celui
 d'`EnvironnementUniforme` au bit près (mêmes opérations), le profil de berge en plus.
 """
 
 from __future__ import annotations
 
-import json
 import math
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from pytheas.commun import geo
 from pytheas.commun.aleas import creer_aleas
-from pytheas.commun.maree import (
-    ChampAtlas, ConstantesPort, Predicteur, etales_principales, extremes, hauteurs_serie, lire_champ_atlas,
-    lire_constantes,
-)
+from pytheas.commun.maree import ErreurMaree
 from pytheas.commun.types import (
     FACTEUR_RAFALE_NUL, POINTS_COURANT, EnvironnementLocal, EtatNavire, ReglagesEnvironnement, ZoneEnvironnement,
 )
@@ -72,238 +58,10 @@ from pytheas.serveur.environnement.uniforme import (
     EnvironnementUniforme, convergence_navire, points_carene, vecteur_courant, vecteur_vent,
 )
 
-PAS_POIDS = 500.0           # m : grille des poids d'interpolation de la marée entre les ports (champ lisse)
-VOISINS = 3                 # ports pris pour l'interpolation (ESTIME : les plus proches, inverse du carré)
-MARGE_TABLE_AVANT = 86400.0          # s : étales de référence des atlas tabulées avant le début de l'exercice
-DUREE_TABLE = 8 * 86400.0            # s : et après (au-delà, calcul direct, plus lent)
 EXTINCTION = -math.log(0.05)         # Koschmieder : σ·V = −ln 0,05 (seuil de contraste de 5 %, OMM)
 # ESTIME (aucune source) : distance (m) à laquelle l'eau de la zone pèse autant qu'un point de masse volumique déclaré
 # ([[eau.masses_volumiques]], inverse du carré de la distance) : les points de la Seine n'adoucissent pas toute la baie.
 RAYON_MASSE_VOLUMIQUE = 5000.0
-
-
-# --- Marée ---------------------------------------------------------------------------------------------------------
-@dataclass(frozen=True, eq=False)
-class PortRattache:
-    """Port rattaché (J12, Seine en amont de Fatouville) : marée tirée de celle d'un port de référence à constantes
-    harmoniques par la méthode des concordances (ports rattachés) : chaque pleine mer (basse mer) principale du port
-    de référence, d'heure t et de hauteur h, donne celle du port rattaché à t + Δt et h + Δh, Δt et Δh interpolés
-    linéairement entre la classe de morte-eau et celle de vive-eau selon le marnage du port de référence (de la BM qui
-    précède à la PM, ou de la PM à la BM) ; entre deux étales, la courbe du port de référence est reprise à la même
-    fraction du temps et de la hauteur entre ses deux étales (forme de l'onde conservée : tenue du plein comprise) ;
-    retards de PM et de BM différents : l'onde se déforme (montée plus courte en amont). Hauteurs au-dessus du ZH du
-    port rattaché ; les valeurs (zone.toml [[maree.rattaches]]) sont sourcées dans la note de recherche J12."""
-
-    nom: str
-    lat: float
-    lon: float
-    zh_ign69: float
-    reference: int                      # indice du port de référence dans ModeleMaree.ports
-    marnages: tuple[float, float]       # marnage du port de référence des classes (ME, VE), m
-    retard_pm: tuple[float, float]      # s
-    retard_bm: tuple[float, float]
-    ecart_pm: tuple[float, float]       # m : hauteur du port rattaché − hauteur du port de référence, à la PM
-    ecart_bm: tuple[float, float]
-    t: np.ndarray = field(repr=False, default=None)        # étales du port de référence (s Unix), alternées
-    h: np.ndarray = field(repr=False, default=None)        # leurs hauteurs
-    t_r: np.ndarray = field(repr=False, default=None)      # étales du port rattaché
-    h_r: np.ndarray = field(repr=False, default=None)
-
-    @staticmethod
-    def depuis_table(table: dict, reference: int, constantes: ConstantesPort, t0: float, t1: float) -> PortRattache:
-        def couple(cle, facteur=1.0):
-            me, ve = table[cle]
-            return float(me) * facteur, float(ve) * facteur
-
-        ref_pm, ref_bm = couple("reference_pm_m"), couple("reference_bm_m")
-        h_pm, h_bm = couple("hauteur_pm_m"), couple("hauteur_bm_m")
-        port = PortRattache(str(table["nom"]), float(table["lat"]), float(table["lon"]), float(table["zh_ign69"]),
-                            reference, couple("marnages_reference_m"), couple("retard_pm_min", 60.0),
-                            couple("retard_bm_min", 60.0), (h_pm[0] - ref_pm[0], h_pm[1] - ref_pm[1]),
-                            (h_bm[0] - ref_bm[0], h_bm[1] - ref_bm[1]))
-        return port._tabuler(constantes, t0, t1)
-
-    def _tabuler(self, constantes: ConstantesPort, t0: float, t1: float) -> PortRattache:
-        ext = extremes(constantes, t0, t1, pas=600.0)
-        pm = etales_principales(ext, pleine=True, niveau_moyen=constantes.z0)
-        bm = etales_principales(ext, pleine=False, niveau_moyen=constantes.z0)
-        instants = np.concatenate((pm, bm))
-        pleine = np.concatenate((np.ones(pm.size, bool), np.zeros(bm.size, bool)))
-        ordre = np.argsort(instants)
-        instants, pleine = instants[ordre], pleine[ordre]
-        garde = np.concatenate(([True], pleine[1:] != pleine[:-1]))      # alternance PM / BM
-        instants, pleine = instants[garde], pleine[garde]
-        hauteurs = hauteurs_serie(constantes, instants)
-        t_r, h_r = instants.copy(), hauteurs.copy()
-        for k in range(instants.size):
-            voisin = k - 1 if k > 0 else min(k + 1, instants.size - 1)
-            marnage = abs(hauteurs[k] - hauteurs[voisin])
-            w = (marnage - self.marnages[0]) / (self.marnages[1] - self.marnages[0])
-            retard = self.retard_pm if pleine[k] else self.retard_bm
-            ecart = self.ecart_pm if pleine[k] else self.ecart_bm
-            t_r[k] = instants[k] + retard[0] + w * (retard[1] - retard[0])
-            h_r[k] = hauteurs[k] + ecart[0] + w * (ecart[1] - ecart[0])
-        object.__setattr__(self, "t", instants)
-        object.__setattr__(self, "h", hauteurs)
-        object.__setattr__(self, "t_r", t_r)
-        object.__setattr__(self, "h_r", h_r)
-        return self
-
-    def hauteur(self, t_unix: float, hauteur_reference) -> float:
-        """Hauteur au-dessus du ZH du port rattaché à t ; `hauteur_reference(τ)` : hauteur du port de référence."""
-        k = int(np.searchsorted(self.t_r, t_unix, side="right")) - 1
-        k = min(max(k, 0), self.t_r.size - 2)
-        s = (t_unix - self.t_r[k]) / (self.t_r[k + 1] - self.t_r[k])
-        tau = self.t[k] + s * (self.t[k + 1] - self.t[k])
-        r = (hauteur_reference(tau) - self.h[k]) / (self.h[k + 1] - self.h[k])
-        return float(self.h_r[k] + r * (self.h_r[k + 1] - self.h_r[k]))
-
-
-@dataclass(frozen=True, eq=False)
-class ModeleMaree:
-    """Niveau de la mer (m IGN69) d'une zone réelle : ports à constantes harmoniques interpolés (voir l'en-tête)."""
-
-    ports: tuple[ConstantesPort, ...]
-    zh_ign69: tuple[float, ...]          # cote IGN69 du ZH de chaque port
-    n_ports: np.ndarray                  # positions des ports dans le plan
-    e_ports: np.ndarray
-    predicteur: Predicteur
-    n0: float
-    e0: float
-    pas: float
-    poids: np.ndarray = field(repr=False)     # (lignes, colonnes, ports + rattachés)
-    rattaches: tuple[PortRattache, ...] = ()
-
-    @classmethod
-    def construire(cls, ports: list[ConstantesPort], zh: list[float], plan, emprise: tuple[float, float, float, float],
-                   t_ref: float, rattaches: list[dict] = ()) -> ModeleMaree:
-        noms = [p.nom for p in ports]
-        lies = tuple(PortRattache.depuis_table(table, noms.index(table["reference"]),
-                                               ports[noms.index(table["reference"])],
-                                               t_ref - MARGE_TABLE_AVANT - 2 * 86400.0,
-                                               t_ref + DUREE_TABLE + 2 * 86400.0)
-                     for table in rattaches if table.get("reference") in noms)
-        positions = [(p.lat, p.lon) for p in ports] + [(r.lat, r.lon) for r in lies]
-        n_p, e_p = plan.vers_plan(np.array([x[0] for x in positions]), np.array([x[1] for x in positions]))
-        n_p, e_p = np.atleast_1d(n_p).astype(float), np.atleast_1d(e_p).astype(float)
-        n_min, n_max, e_min, e_max = emprise
-        lignes = int(math.ceil((n_max - n_min) / PAS_POIDS)) + 1
-        colonnes = int(math.ceil((e_max - e_min) / PAS_POIDS)) + 1
-        N, E = np.meshgrid(n_min + PAS_POIDS * np.arange(lignes), e_min + PAS_POIDS * np.arange(colonnes),
-                           indexing="ij")
-        d2 = (N[..., None] - n_p) ** 2 + (E[..., None] - e_p) ** 2
-        d2 = np.maximum(d2, 1.0)
-        voisins = min(VOISINS, len(positions))
-        seuil = np.sort(d2, axis=-1)[..., voisins - 1:voisins]
-        w = np.where(d2 <= seuil, 1.0 / d2, 0.0)
-        w /= w.sum(axis=-1, keepdims=True)
-        return cls(tuple(ports), tuple(float(z) for z in zh) + tuple(r.zh_ign69 for r in lies), n_p, e_p,
-                   Predicteur(t_ref, ports), float(n_min), float(e_min), PAS_POIDS, w, lies)
-
-    def niveaux_ports(self, t_unix: float) -> np.ndarray:
-        """Niveau de la mer à chaque port, ports rattachés compris à la suite (m IGN69)."""
-        hauteurs = self.predicteur.hauteurs(t_unix)
-        if self.rattaches:
-            supplement = [r.hauteur(t_unix, lambda tau, j=r.reference: float(self.predicteur.hauteurs(tau)[j]))
-                          for r in self.rattaches]
-            hauteurs = np.concatenate((hauteurs, supplement))
-        return hauteurs + np.asarray(self.zh_ign69)
-
-    def niveau_point(self, niveaux_ports: np.ndarray, n: float, e: float) -> float:
-        """Comme `niveau` pour un seul point (milieu d'un navire, à chaque pas)."""
-        lignes, colonnes = self.poids.shape[:2]
-        fi = min(max((float(n) - self.n0) / self.pas, 0.0), lignes - 1.0)
-        fj = min(max((float(e) - self.e0) / self.pas, 0.0), colonnes - 1.0)
-        i = min(int(math.floor(fi)), lignes - 2)
-        j = min(int(math.floor(fj)), colonnes - 2)
-        di, dj = fi - i, fj - j
-        w = ((1.0 - di) * ((1.0 - dj) * self.poids[i, j] + dj * self.poids[i, j + 1])
-             + di * ((1.0 - dj) * self.poids[i + 1, j] + dj * self.poids[i + 1, j + 1]))
-        return float(w @ niveaux_ports)
-
-    def niveau(self, niveaux_ports: np.ndarray, n, e) -> np.ndarray:
-        """Niveau (m IGN69) aux points (n, e), à partir des niveaux des ports à l'instant voulu."""
-        n = np.asarray(n, dtype=float)
-        e = np.asarray(e, dtype=float)
-        lignes, colonnes = self.poids.shape[:2]
-        fi = np.clip((n - self.n0) / self.pas, 0.0, lignes - 1.0)
-        fj = np.clip((e - self.e0) / self.pas, 0.0, colonnes - 1.0)
-        i = np.minimum(np.floor(fi).astype(np.intp), lignes - 2)
-        j = np.minimum(np.floor(fj).astype(np.intp), colonnes - 2)
-        di, dj = (fi - i)[..., None], (fj - j)[..., None]
-        w = ((1.0 - di) * ((1.0 - dj) * self.poids[i, j] + dj * self.poids[i, j + 1])
-             + di * ((1.0 - dj) * self.poids[i + 1, j] + dj * self.poids[i + 1, j + 1]))
-        return w @ niveaux_ports
-
-
-@dataclass(frozen=True)
-class MareeSynthetique:
-    """Marée synthétique uniforme de la zone d'essai ([maree] modele = "synthetique", sans donnée réelle) : hauteur
-    au-dessus du ZH z0 + a·cos(2π·(t − t0)/T − φ), t0 = 1er janvier 2000 0 h UTC."""
-
-    z0: float
-    amplitude: float
-    periode: float
-    phase: float
-
-    def hauteur(self, t_unix: float) -> float:
-        return self.z0 + self.amplitude * math.cos(2.0 * math.pi * (t_unix - 946684800.0) / self.periode
-                                                   - self.phase)
-
-
-@dataclass(frozen=True)
-class DonneesMaree:
-    """Marée chargée d'un paquet de zone (constantes des ports, atlas des courants) : partagée entre exercices."""
-
-    constantes: tuple[ConstantesPort, ...]
-    document: dict
-    chemin_atlas: Path | None
-
-
-_CACHE_DONNEES: dict[str, tuple[tuple, DonneesMaree]] = {}
-
-
-def donnees_maree(zone) -> DonneesMaree | None:
-    """Constantes et atlas du paquet de la zone (`paquet/maree/`), ou None si l'atelier ne les a pas construits."""
-    paquet = getattr(zone, "paquet", None)
-    if not paquet:
-        return None
-    dossier = Path(paquet["dossier"]) / "maree"
-    fichier = dossier / "constantes.json"
-    try:
-        signature = (fichier.stat().st_mtime_ns, fichier.stat().st_size)
-    except OSError:
-        return None
-    cle = str(fichier)
-    deja = _CACHE_DONNEES.get(cle)
-    if deja is not None and deja[0] == signature:
-        return deja[1]
-    constantes, document = lire_constantes(fichier)
-    atlas = document.get("champ_atlas")
-    donnees = DonneesMaree(tuple(constantes), document,
-                           (dossier / atlas) if atlas and (dossier / atlas).is_file() else None)
-    _CACHE_DONNEES[cle] = (signature, donnees)
-    return donnees
-
-
-def mode_maree(zone) -> str:
-    """« harmonique », « synthetique » ou « fixe » ([maree] modele de zone.toml ; « fixe » sans modèle)."""
-    return str(getattr(zone, "maree_modele", {}).get("modele", "fixe"))
-
-
-def zh_ports(zone, constantes: tuple[ConstantesPort, ...]) -> list[float]:
-    """Cote IGN69 du ZH de chaque port ; à défaut ([maree.ports] zh_ign69 de zone.toml, puis ZH de référence)."""
-    declares = {p.get("nom"): p for p in getattr(zone, "maree_modele", {}).get("ports", [])}
-    reference = float(zone.verticale.get("zh_ign69", 0.0))
-    cotes = []
-    for c in constantes:
-        if c.zh_ign69 is not None:
-            cotes.append(float(c.zh_ign69))
-        elif declares.get(c.nom, {}).get("zh_ign69") is not None:
-            cotes.append(float(declares[c.nom]["zh_ign69"]))
-        else:
-            cotes.append(reference)
-    return cotes
 
 
 # --- Zones de l'instructeur ---------------------------------------------------------------------------------------------
@@ -371,13 +129,8 @@ class EnvironnementZone(EnvironnementUniforme):
     debut_unix: float = 0.0
     dt: float = 0.02
     graine: int = 0
-    mode: str = "fixe"
-    maree: ModeleMaree | None = None
-    synthetique: MareeSynthetique | None = None
-    atlas: ChampAtlas | None = None
     rafales_actives: bool = True
     masses_volumiques: tuple = ()          # ((n, e, ρ), …) : [[eau.masses_volumiques]] de zone.toml
-    zh_reference: float = 0.0              # cote IGN69 du ZH de référence de la zone
     berges: dict = field(default_factory=dict)      # nom → (x, y) du profil de berge
     rafales: dict = field(default_factory=dict)     # nom → Rafales
     coques: dict = field(default_factory=dict)      # nom → (d, C_b) : enfoncement en eau douce
@@ -392,37 +145,19 @@ class EnvironnementZone(EnvironnementUniforme):
         from pytheas.serveur.physique.contact import IndexObstacles, obstacles_zone
 
         debut_unix = debut.replace(tzinfo=debut.tzinfo or timezone.utc).timestamp()
-        mode = mode_maree(zone) if zone.maree_variable else "fixe"
-        maree = atlas = synthetique = None
-        modele = getattr(zone, "maree_modele", {})
-        if mode == "harmonique":
-            donnees = donnees_maree(zone)
-            if donnees is None:
-                mode = "fixe"            # paquet sans marée : marée fixe de la zone (rapport de l'atelier)
-            else:
-                hauteurs = [c for c, p in zip(donnees.constantes, donnees.document["ports"])
-                            if p.get("role", "hauteurs") == "hauteurs"]
-                maree = ModeleMaree.construire(hauteurs, zh_ports(zone, tuple(hauteurs)), zone.plan,
-                                               (zone.n_min, zone.n_max, zone.e_min, zone.e_max), debut_unix,
-                                               list(modele.get("rattaches", [])))
-                if donnees.chemin_atlas is not None:
-                    atlas = lire_champ_atlas(donnees.chemin_atlas, list(donnees.constantes),
-                                             debut_unix - MARGE_TABLE_AVANT, debut_unix + DUREE_TABLE)
-        elif mode == "synthetique":
-            synthetique = MareeSynthetique(float(modele.get("z0_m", zone.maree)),
-                                           float(modele.get("amplitude_m", 0.0)),
-                                           float(modele.get("periode_h", 12.4206012)) * 3600.0,
-                                           math.radians(float(modele.get("phase_deg", 0.0))))
+        if zone.maree_variable:
+            raise ErreurMaree(f"zone {zone.nom} : [maree] modele = {zone.maree_modele.get('modele')!r} n'est plus "
+                              "servi (marée de zone retirée) ; marée fixe ([maree] hauteur_m, ou maree_m du scénario) "
+                              "ou marée du monde")
         masses = []
         for point in getattr(zone, "masses_volumiques", ()):
             n, e = zone.plan.vers_plan(float(point["lat"]), float(point["lon"]))
             masses.append((float(n), float(e), float(point["masse_volumique"])))
         return cls(zone.plan, float(zone.masse_volumique_eau), zone, obstacles=IndexObstacles(obstacles_zone(zone)),
-                   debut_unix=float(debut_unix), dt=float(dt), graine=int(graine), mode=mode, maree=maree,
-                   synthetique=synthetique, atlas=atlas, rafales_actives=bool(rafales_actives),
-                   masses_volumiques=tuple(masses), zh_reference=float(zone.verticale.get("zh_ign69", 0.0)),
+                   debut_unix=float(debut_unix), dt=float(dt), graine=int(graine),
+                   rafales_actives=bool(rafales_actives), masses_volumiques=tuple(masses),
                    # 0.29.0 : marée livrée par le monde, sauf marée fixe du scénario (maree_m)
-                   monde=None if zone.maree_forcee or mode != "fixe" else maree_monde(zone, debut_unix, reglages_maree))
+                   monde=None if zone.maree_forcee else maree_monde(zone, debut_unix, reglages_maree))
 
     def declarer_navire(self, nom: str, Lpp: float, B: float, longueur_hors_tout: float | None = None,
                         d: float | None = None, C_b: float | None = None) -> dict:
@@ -445,31 +180,15 @@ class EnvironnementZone(EnvironnementUniforme):
         """Instant UTC (s Unix) du pas : début de l'exercice + pas × dt (l'heure d'éclairage n'y entre pas)."""
         return self.debut_unix + numero_pas * self.dt
 
-    def _au_pas(self, numero_pas: int) -> dict:
-        """Grandeurs du pas communes à tous les navires (niveaux des ports, repérage des atlas), en cache."""
-        cache = self._cache.get("pas")
-        if cache is not None and cache["pas"] == numero_pas:
-            return cache
-        t = self.instant(numero_pas)
-        cache = {"pas": numero_pas, "t": t,
-                 "niveaux": None if self.maree is None else self.maree.niveaux_ports(t),
-                 "atlas": None if self.atlas is None else self.atlas.poids(t)}
-        self._cache["pas"] = cache
-        return cache
-
     @property
     def maree_variable(self) -> bool:
-        return self.maree is not None or self.synthetique is not None or self.monde is not None
+        return self.monde is not None
 
     def surelevation(self, numero_pas: int, n, e) -> np.ndarray | float:
         """Hauteur de la marée au-dessus du ZH de référence de la zone (m) aux points (n, e) au pas ; la marée fixe
         de la zone sans marée variable."""
         if self.monde is not None:
             return self.monde.niveau(self.instant(numero_pas), n, e) - self.monde.zh
-        if self.maree is not None:
-            return self.maree.niveau(self._au_pas(numero_pas)["niveaux"], n, e) - self.zh_reference
-        if self.synthetique is not None:
-            return self.synthetique.hauteur(self.instant(numero_pas))
         return float(self.zone.maree) if self.zone is not None else 0.0
 
     def hauteurs_points(self, numero_pas: int, n, e, centre: tuple[float, float] | None = None) -> np.ndarray:
@@ -482,20 +201,13 @@ class EnvironnementZone(EnvironnementUniforme):
             return np.full(n.shape, math.inf)
         if not self.maree_variable:
             return zone.hauteurs_eau(n, e)
-        if centre is not None and self.maree is not None:
-            maree = self.maree.niveau_point(self._au_pas(numero_pas)["niveaux"], centre[0], centre[1]) \
-                - self.zh_reference
-        elif centre is not None and self.monde is not None:
+        if centre is not None and self.monde is not None:
             maree = float(self.surelevation(numero_pas, np.array([centre[0]]), np.array([centre[1]]))[0])
         else:
             maree = self.surelevation(numero_pas, n, e)
         if zone.bathymetrie is not None:
             return np.maximum(zone.bathymetrie.cotes(n, e) + maree, 0.0)
         return np.full(n.shape, zone.profondeur) + maree
-
-    def niveau_ign69(self, numero_pas: int, n: float, e: float) -> float:
-        """Niveau de la mer (m IGN69) au point : décor 3D (quais, défenses) à la bonne hauteur relative."""
-        return float(np.ravel(self.surelevation(numero_pas, np.array([n]), np.array([e])))[0]) + self.zh_reference
 
     def masse_volumique(self, n: float, e: float) -> float:
         if not self.masses_volumiques:
@@ -515,17 +227,14 @@ class EnvironnementZone(EnvironnementUniforme):
 
     # --- Courant et zones ------------------------------------------------------------------------------------------
     def courant_maree(self, numero_pas: int, n, e) -> tuple[np.ndarray, np.ndarray]:
-        """Courant de marée (Nord vrai, Est vrai), m/s, aux points ; zéros sans atlas."""
+        """Courant de marée (Nord vrai, Est vrai), m/s, aux points ; zéros sans marée du monde."""
         n = np.asarray(n, dtype=float)
         if self.monde is not None:              # axes de la grille → vrais : rotation de +γ au point
             _, cn, ce = self.monde.evaluer(self.instant(numero_pas), n, e)
             gamma = np.radians(geo.convergence(np.asarray(e, dtype=float), n))
             c, s = np.cos(gamma), np.sin(gamma)
             return cn * c - ce * s, ce * c + cn * s
-        if self.atlas is None:
-            return np.zeros(n.shape), np.zeros(n.shape)
-        u, v = self.atlas.courant_poids(self._au_pas(numero_pas)["atlas"], n, np.asarray(e, dtype=float))
-        return v, u
+        return np.zeros(n.shape), np.zeros(n.shape)
 
     def _geometrie(self, zone: ZoneEnvironnement) -> GeometrieZone:
         cles = self._cache.setdefault("zones", {})
@@ -634,7 +343,7 @@ class EnvironnementZone(EnvironnementUniforme):
             locaux = self.reglages_locaux(reglages, n, e) if reglages.zones else None
             gamma = None
             # Courant : marée aux trois points + courant réglé (zones comprises).
-            if self.atlas is not None or reglages.courant_vitesse != 0.0 or locaux is not None or self.monde is not None:
+            if reglages.courant_vitesse != 0.0 or locaux is not None or self.monde is not None:
                 gamma = convergence_navire(self.plan, n, e)
                 if locaux is None:
                     courant = vecteur_courant(reglages, gamma)
@@ -642,12 +351,6 @@ class EnvironnementZone(EnvironnementUniforme):
                     cn, ce = _grille(*locaux["courant"], gamma)
                     courant = np.array([cn, ce, 0.0])
                 courants = np.tile(courant, (len(POINTS_COURANT), 1))
-                if self.atlas is not None:
-                    # Courant de marée au milieu, le même aux trois points (l'intégrateur lit celui du milieu ; le
-                    # champ de l'atlas, au pas de 250 à 500 m, ne varie guère sur la longueur d'un navire).
-                    est, nord = self.atlas.courant_point(self._au_pas(numero_pas)["atlas"], n, e)
-                    c, s = math.cos(gamma), math.sin(gamma)
-                    courants = courants + np.array([nord * c + est * s, est * c - nord * s, 0.0])
                 if self.monde is not None:
                     # 0.29.0 : courant de marée du monde, déjà dans les axes de la grille, aux trois points de la coque
                     # (POINTS_COURANT : avant, milieu, arrière ; masques et plans d'eau vus point par point).
@@ -680,8 +383,3 @@ def fournisseur_j12(zone, debut: datetime, graine: int, dt: float = 0.02, rafale
     """Fournisseur d'environnement d'un exercice à partir de la 0.22.0 (voir l'en-tête) ; 0.29.0 : `reglages_maree`,
     clés maree_coefficient, maree_port et maree_pm_h de [environnement] (marée d'un monde, `maree_monde`)."""
     return EnvironnementZone.depuis_zone_j12(zone, debut, graine, dt, rafales_actives, reglages_maree)
-
-
-def lire_json(chemin: Path) -> dict:
-    with open(chemin, encoding="utf-8") as f:
-        return json.load(f)

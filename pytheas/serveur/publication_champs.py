@@ -4,18 +4,16 @@ instantané, sans rien lire de ce qui évolue dans le monde (comme `publication`
 
 - **champs** (vérité, poste instructeur ; fenêtres de cabine en mode labo) : affichage façon Windy des champs de
   l'exercice sur une grille régulière du plan de calcul couvrant l'emprise (pas choisi pour tenir en
-  CHAMPS_CASES_MAX cases, au moins CHAMPS_PAS_MIN m) : courant (marée des atlas + courant réglé, zones de
+  CHAMPS_CASES_MAX cases, au moins CHAMPS_PAS_MIN m) : courant (marée du monde + courant réglé, zones de
   l'instructeur comprises ; cm/s entiers, Nord vrai puis Est vrai, sens « vers où il porte »), vent moyen (dm/s
-  entiers, Nord vrai puis Est vrai, sens « vers où va l'air »), marée (cm au-dessus du ZH de référence de la zone) ;
-  hauteur de la marée aux ports (m au-dessus du ZH de chaque port, montante ou descendante), coefficient (échelle des
-  atlas, 45 à 95 en marée moyenne) ; par navire : courant et vent au navire (vitesse m/s, direction vraie : courant
-  vers où il porte, vent d'où il vient), vent instantané rafale comprise (m/s), marée au navire (m au-dessus du ZH de
+  entiers, Nord vrai puis Est vrai, sens « vers où va l'air »), marée (cm au-dessus du ZH de la zone) ; coefficient
+  de la marée du monde ; « ports » et « sources » vides ; par navire : courant et vent au navire (vitesse m/s,
+  direction vraie : courant vers où il porte, vent d'où il vient), vent instantané rafale comprise (m/s), marée au navire (m au-dessus du ZH de
   référence), visibilité locale (m), masse volumique de l'eau, efforts de chaque module (X, Y, N en N et N·m : mode
-  labo) ; mentions de source.
-- **marees** (poste instructeur, au lancement puis toutes les PERIODE_MAREES s de l'exercice) : courbe de marée de
-  chaque port à hauteurs (rôle « hauteurs » des constantes du paquet), de MAREES_AVANT avant à MAREES_APRES après
-  l'heure de l'exercice, au pas PAS_MAREES (cm au-dessus du ZH du port), pleines et basses mers, coefficients des PM
-  du port du coefficient.
+  labo).
+- **marees** (poste instructeur, au lancement puis toutes les PERIODE_MAREES s de l'exercice ; marée du monde
+  seulement) : courbe de marée des ports de marée du monde, de MAREES_AVANT avant à MAREES_APRES après l'heure de
+  l'exercice, au pas PAS_MAREES (cm au-dessus du ZH du port), pleines et basses mers, coefficient aux PM de Brest.
 - **efforts** (mode labo, mêmes destinataires que champs, toutes les PERIODE_EFFORTS s) : efforts de chaque module
   par navire, pour les courbes en direct.
 
@@ -33,12 +31,12 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from pytheas.commun.maree import extremes, surface
+from pytheas.commun.maree import surface
 from pytheas.commun.protocole import (
     CHAMPS, CHAMPS_CASES_MAX, CHAMPS_PAS_MIN, EFFORTS, MAREES, MAREES_APRES, MAREES_AVANT, PAS_MAREES,
 )
 from pytheas.commun.types import Commandes
-from pytheas.serveur.environnement.champs import EnvironnementZone, donnees_maree
+from pytheas.serveur.environnement.champs import EnvironnementZone
 from pytheas.serveur.environnement.maree_monde import PORT_DEFAUT, dossiers
 from pytheas.serveur.environnement.uniforme import convergence_navire
 
@@ -113,19 +111,8 @@ def message_champs(exercice: Exercice, instantane: Instantane, efforts: bool = T
         "vent": [int(x) for x in np.round(vent * 10.0).astype(np.int64).ravel()],
         "maree": [int(x) for x in np.round(maree * 100.0).astype(np.int64)] if fournisseur.maree_variable else [],
         "coefficient": None, "ports": [], "navires": [], "sources": []}
-    if fournisseur.atlas is not None:
-        message["coefficient"] = round(fournisseur.atlas.reperages[0].reperer(t).coefficient, 1)
     if fournisseur.monde is not None:
         message["coefficient"] = round(fournisseur.monde.coefficient, 1)
-    if fournisseur.maree is not None:
-        hauteurs = fournisseur.maree.predicteur.hauteurs(t)
-        apres = fournisseur.maree.predicteur.hauteurs(t + 60.0)
-        for port, h, h2 in zip(fournisseur.maree.ports, hauteurs, apres):
-            message["ports"].append({"nom": port.nom, "lat": port.lat, "lon": port.lon,
-                                     "hauteur": round(float(h), 2), "montante": bool(h2 >= h)})
-        donnees = donnees_maree(exercice.zone)
-        if donnees is not None:
-            message["sources"] = list(donnees.document.get("attributions", []))
     message["navires"] = [_navire(exercice, fournisseur, nom, instantane, efforts) for nom in exercice.navires
                           if nom in instantane.etats]
     return message
@@ -176,38 +163,11 @@ def _navire(exercice: Exercice, fournisseur: EnvironnementZone, nom: str, instan
 
 
 def message_marees(exercice: Exercice, instantane: Instantane) -> dict[str, Any] | None:
-    """Message « marees » (voir l'en-tête), None sans marée harmonique."""
+    """Message « marees » (voir l'en-tête), None sans marée du monde."""
     fournisseur = _fournisseur(exercice)
     if fournisseur is not None and fournisseur.monde is not None:
         return _marees_monde(exercice, fournisseur, instantane)
-    if fournisseur is None or fournisseur.maree is None:
-        return None
-    heure = float(instantane.heure)
-    debut = heure - MAREES_AVANT
-    t0 = fournisseur.debut_unix + debut
-    instants = t0 + PAS_MAREES * np.arange(int((MAREES_AVANT + MAREES_APRES) // PAS_MAREES) + 1)
-    hauteurs = np.array([fournisseur.maree.predicteur.hauteurs(t) for t in instants])      # (instants, ports)
-    ports = []
-    for j, port in enumerate(fournisseur.maree.ports):
-        ext = extremes(port, float(instants[0]), float(instants[-1]), pas=PAS_MAREES)
-        ports.append({"nom": port.nom, "lat": port.lat, "lon": port.lon, "zh_ign69": fournisseur.maree.zh_ign69[j],
-                      "hauteurs": [int(x) for x in np.round(hauteurs[:, j] * 100.0).astype(np.int64)],
-                      "extremes": [{"heure": round(float(t) - fournisseur.debut_unix, 0), "hauteur": round(float(h), 2),
-                                    "pleine": bool(p)} for t, h, p in zip(ext.t, ext.hauteurs, ext.pleine_mer)]})
-    message: dict[str, Any] = {"type": MAREES, "heure_debut": debut, "pas": PAS_MAREES, "ports": ports,
-                               "coefficients": [], "port_coefficient": "", "sources": []}
-    if fournisseur.atlas is not None:
-        reperage = fournisseur.atlas.reperages[0]
-        tpm, coefficients = reperage.coefficients_du_port(
-            extremes(reperage.port_coefficient, float(instants[0]) - 86400.0, float(instants[-1]) + 86400.0, 600.0))
-        message["port_coefficient"] = reperage.port_coefficient.nom
-        message["coefficients"] = [{"heure": round(float(t) - fournisseur.debut_unix, 0),
-                                    "coefficient": round(float(c), 0)} for t, c in zip(tpm, coefficients)
-                                   if instants[0] - 86400.0 <= t <= instants[-1] + 86400.0]
-    donnees = donnees_maree(exercice.zone)
-    if donnees is not None:
-        message["sources"] = list(donnees.document.get("attributions", []))
-    return message
+    return None
 
 
 @lru_cache(maxsize=4)
