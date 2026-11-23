@@ -103,7 +103,10 @@ Pas variable dynamique (type = "pas_variable_dynamique", E-Flexer) — ordres :
   pendant une course change la pente, jamais le pas.
   Charge, en mode combiné : enveloppe charge_admise qui monte selon le programme (urgence : pente d'urgence) et
   redescend vers la charge réelle + marge ; la puissance admise (ctx["puissance_max"]) en découle, bornée par la
-  régulation de charge ci-dessous. En mode manœuvre (décision ETDEL du 15/11/2026) : ni programme ni pente
+  régulation de charge ci-dessous. Load control (hors urgence) : tant que l'enveloppe borne plus que la régulation, le
+  levier est retenu : pas visé borné au pas du combinateur au régime de consigne (`pas_combinateur_retenu`), consigne
+  de régime en attente du pas ; régime et pas montent ensemble sur le combinateur et le pas ne recule pas quand le
+  régime monte (coup de fouet Stop → En avant toute). En mode manœuvre (décision ETDEL du 15/11/2026) : ni programme ni pente
   d'urgence, la régulation de charge seule borne la puissance ; l'enveloppe suit la charge réelle + marge (constante
   de temps TAU_SUIVI_ENVELOPPE) pour qu'un passage en mode combiné reparte de la charge du moment. Le module hélices
   borne le pas à la puissance admise (en arrière : fraction_puissance_arriere). Publie aussi ctx["pas_consigne"].
@@ -343,6 +346,17 @@ FENETRE_URGENCE_S = 5.0
 # puissance par seconde (E-Flexer, point fixe, levier 0 → +100 %, pas à la vitesse hydraulique) : τ = 0,2 s donne 3 %,
 # et reste 10 fois le pas de 20 ms (RK4 loin de sa limite de stabilité).
 TAU_SUIVI_ENVELOPPE = 0.2
+# ESTIME : retenue du levier par le load control en mode combiné (`pas_combinateur_retenu`). Méthode : bornes numériques
+# et non réglages, petites devant les courses (pas de 0 à 1, régime de 70 à 100 %). Le pas visé est borné au pas du
+# combinateur au régime de consigne + MARGE_RETENUE_REGIME (fraction du régime nominal : la consigne rejoint l'ordre
+# au premier ordre de TAU_SUIVI_CONSIGNE et la borne doit lâcher avant, sans toucher un pas établi) ; la consigne de
+# régime monte à pleine pente quand le pas atteint cette borne (ou le pas du levier, s'il est plus bas), ne monte plus
+# à BANDE_RETENUE_PAS (fraction de P_D_max) en dessous, linéairement entre les deux (sans commutation au pas de 20 ms).
+# La retenue lâche quand la capacité de la régulation de charge (couple du limiteur moins frottement, au régime réel)
+# passe sous l'enveloppe, linéairement sur BANDE_RETENUE_PUISSANCE (fraction de la puissance maximale).
+MARGE_RETENUE_REGIME = 0.005
+BANDE_RETENUE_PAS = 0.02
+BANDE_RETENUE_PUISSANCE = 0.02
 
 
 def _sens(x: float) -> int:
@@ -902,6 +916,19 @@ class ParametresPasVariableDynamique:
                 return (p1 - p0) / (t1 - t0)
         return (self.programme_pas[-1] - self.programme_pas[-2]) / (self.programme_temps[-1] - self.programme_temps[-2])
 
+    def pas_combinateur_retenu(self, regime: float) -> float:
+        """Plus grand pas en avant que le combinateur donne à un régime au plus égal à `regime` (fraction de
+        n_nominal ; borné en bas au régime minimal du combinateur) : pas du levier retenu par le load control."""
+        avant = [(r, pas) for x, r, pas in zip(self.levier, self.regime_combine, self.pas_combine) if x >= 0.0]
+        regime = max(regime, avant[0][0])
+        retenu = avant[0][1]
+        for (r0, p0), (r1, p1) in zip(avant, avant[1:]):
+            if r1 <= regime:
+                retenu = max(retenu, p1)
+            elif r0 <= regime:
+                retenu = max(retenu, p0 + (p1 - p0) * (regime - r0) / (r1 - r0))
+        return retenu
+
     def pente_charge(self, charge_admise: float, urgence: bool) -> float:
         if charge_admise >= 1.0:
             return 0.0
@@ -1005,9 +1032,27 @@ class MachinePasVariableDynamique(ModuleBase):
             pas = actionneurs[ligne.variable]
             h = helices[i]
             urgence = ligne_d["urgence"]
+            # Load control (mode combiné, hors urgence) : le levier est retenu tant que l'enveloppe du programme de
+            # charge borne la puissance plus que la régulation de charge : le pas visé ne dépasse pas le pas du
+            # combinateur au régime de consigne, et la consigne de régime attend que le pas y soit (pas d'abord, puis
+            # régime et pas ensemble sur le combinateur) ; le pas ne recule donc pas quand le régime monte.
+            retenu = 1.0
+            if v["mode"] == MODE_COMBINE and not urgence:
+                retenu = p.pas_combinateur_retenu(c / p.n_nominal + MARGE_RETENUE_REGIME)
+                n_pos = max(n, 0.0)
+                programme = min(max(actionneurs[f"{PREFIXE_CHARGE_ADMISE}{i}"], 0.0), 1.0) * p.puissance_max
+                # capacité de la régulation sans le terme de retard du régulateur (sinon la montée de la consigne,
+                # en creusant le retard, lâcherait elle-même la retenue) ; lâchée sur BANDE_RETENUE_PUISSANCE
+                capacite = 2.0 * math.pi * n_pos * p.couple_disponible(n_pos, n_pos)
+                lache = min(max((programme - capacite) / (BANDE_RETENUE_PUISSANCE * p.puissance_max), 0.0), 1.0)
             # Régime : consigne à pente bornée, régulateur PI, arbre.
             if v["embraye"]:
-                dc.append(min(max((v["regime_vise"] - c) / TAU_SUIVI_CONSIGNE, -p.pente_consigne), p.pente_consigne))
+                dc_i = min(max((v["regime_vise"] - c) / TAU_SUIVI_CONSIGNE, -p.pente_consigne), p.pente_consigne)
+                if retenu < 1.0 and dc_i > 0.0:
+                    cible = min(retenu, v["pas_consigne"])
+                    suit = min(max((pas - cible + BANDE_RETENUE_PAS) / BANDE_RETENUE_PAS, 0.0), 1.0)
+                    dc_i *= suit + (1.0 - suit) * lache
+                dc.append(dc_i)
             else:   # ligne débrayée : la consigne suit l'arbre, qui reprend son régime à la pente de consigne
                 dc.append((n - c) / TAU_SUIVI_CONSIGNE)
             if v["embraye"]:
@@ -1019,7 +1064,7 @@ class MachinePasVariableDynamique(ModuleBase):
                 horloge_en_marche |= ligne_d["embrayage"] in (MISE_EN_DRAPEAU, SORTIE_DRAPEAU)
             # Pas : consigne du levier bornée par le limiteur de charge ; programmes de pas en mode combiné seulement.
             consigne = min(max(v["pas_consigne"], h.get("pas_limite_arriere", ligne.pas_arriere)),
-                           h.get("pas_limite", 1.0))
+                           h.get("pas_limite", 1.0), retenu)
             hydraulique = ligne.vitesse_pas
             if urgence or v["mode"] == MODE_MANOEUVRE:
                 montee = descente = hydraulique
