@@ -100,8 +100,8 @@ date = 2026-11-23
 # Bassins dont les fonds suivent le relevé de la carte du SHOM (§ 7.4.2) au lieu du MNT de façade (base_terre.rivieres_de,
 # base_fonds.fonds_rivieres, comme les rivières de base.toml). Un seul (mesuré le 23/11/2026) : way/1425308941, Grand
 # Bassin Général de Gaulle (Port Calais 2015, natural=water, water=basin, 179,6 ha), en mer dans la base par le trait de
-# côte OSM. Le MNT de façade du SHOM (HOMONIM, 2015) y est antérieur au port : il y donnait l'ancien estran, jusqu'à 7 m
-# au-dessus du ZH là où la carte entretient 8,50 m. Puis relation/8760146, Bassin Henri Ravisse et partie Est de
+# côte OSM. Le MNT de façade du SHOM (HOMONIM, 2015) y est antérieur au port : il y donnait l'ancien fond de 1 à 2 m
+# sous le ZH (1,4 m à la zone d'évitage, 1,9 m à l'Est) là où la carte entretient 8 et 8,50 m. Puis relation/8760146, Bassin Henri Ravisse et partie Est de
 # l'avant-port (41,0 ha) : le MNT de façade y était à moins d'un mètre de la carte (9,77 m sous le ZH contre 9,0 m
 # entretenus) mais y laissait une tache de 10 à 20 m de 0,76 ha, dont la zone de profondeur se pinçait à 1,2 cm d'elle-même
 # et que la cellule, au centimètre (1e-7°), rendait invalide (paquet --monde, 23/11/2026) ; la carte la lève. L'arrière-port
@@ -112,15 +112,18 @@ largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
 # Relevé de la carte (base_fonds.carte_tranches et fonds_carte) : carte marine raster du SHOM de la collection d'ETDEL
 # (01-LeTreport-Belgique, MBTiles « Updated on 2025-11-11 »), non ouverte, jamais diffusée (§ 7.4.2), niveau 17.
 # Sondes # lu sur la carte le 23/11/2026 : [x, y] en m Lambert Manche (position du chiffre des mètres, à la grille de
-# 50 m tracée sur la carte recalée, à ±5 m), profondeur sous le ZH de la carte ; zh_carte : ZH du lieu par rapport au
-# niveau moyen, −NM des RAM 2025 du site Calais (NM 4,03 m au-dessus du ZH).
+# 10 à 50 m tracée sur la carte recalée, contrôlée en reportant les sondes sur la carte, à ±10 m), profondeur sous le ZH
+# de la carte ; zh_carte : ZH du lieu par rapport au niveau moyen, −NM des RAM 2025 du site Calais (NM 4,03 m
+# au-dessus du ZH).
 # Étendue draguée : la carte porte « Profondeur entretenue 8,50 m » (partie Ouest), « 8 m » (partie Est) et « Zone
 # d'évitage 8,0 m », dans des contours tiretés que la teinte ne dit pas. La mention vaut ici pour la seule teinte de 5 à
 # 10 m (blanc_tranches, base_fonds.fonds_carte) : la bande de 0 à 5 m du Sud (sondes de 0,6 à 4,1 m), l'estran et
 # l'entrée de plus de 10 m (sonde de 10,3 m) gardent leurs sondes et isobathes. ESTIME : la moins profonde des deux
 # mentions (8,0 m) pour toute la teinte de 5 à 10 m, du côté des hauts-fonds ; quelques sondes naturelles de cette
 # teinte hors des contours tiretés, le long de la digue des Ridens et à l'entrée (5,4 ; 6,4 ; 6,5 ; 7,8 ; 7,9 m), y sont
-# couvertes par la mention, jusqu'à 2,6 m plus profondes que la carte sur une bande d'une à deux mailles. Sans la
+# couvertes par la mention, jusqu'à 2,6 m plus profondes que la carte sur une bande d'une à deux mailles ; au bord de la
+# teinte, une maille de 25 m où la teinte de 5 à 10 m l'emporte prend aussi 8,0 m sur une sonde de la bande de 0 à 5 m
+# (témoin de 3,2 m : 4,8 m d'écart, base_fonds le 23/11/2026). Sans la
 # mention, la teinte prenait l'isobathe de 5 m pour tout fond (5,0 m au poste d'évitage, mesuré le 23/11/2026). Dans la
 # cellule, l'étendue n'est pas un plan à cote plate (derives.plans_plats) : elle prend ses voisines comme la mer, la
 # carte y restant moins profonde que le fond (l'estran lu au pied de la digue des Ridens la bordant).
@@ -131,10 +134,10 @@ zh_carte = -4.03
 blanc = 8.0              # lu sur la carte : « Profondeur entretenue 8 m » et « Zone d'évitage 8,0 m » (8,50 m à l'Ouest)
 blanc_tranches = [2]     # la teinte de 5 à 10 m seule
 sondes = [   # lu sur la carte
-    [723306, 640928, 3.2], [723455, 640956, 2.7], [723466, 640889, 0.9], [723352, 640836, 0.6], [723562, 641035, 4.1],
+    [723269, 640930, 3.2], [723434, 640961, 2.7], [723428, 640887, 0.9], [723312, 640840, 0.6], [723524, 641037, 4.1],
     [723634, 640956, 1.5], [723845, 640999, 1.0], [723919, 641066, 1.4], [723988, 641138, 1.8], [723786, 641127, 3.7],
     [723972, 641190, 3.2], [724101, 641200, 2.7], [724143, 641079, 1.8], [724285, 641114, 1.8], [724360, 641199, 2.8],
-    [724510, 641143, 1.6], [723131, 641039, 10.3], [723505, 641438, 4.8], [723430, 641373, 5.4], [724490, 641827, 3.4],
+    [724510, 641143, 1.6], [723072, 641045, 10.3], [723505, 641438, 4.8], [723430, 641373, 5.4], [724490, 641827, 3.4],
     [725079, 641810, 2.7], [725178, 641786, 0.5], [725148, 641662, 6.5], [723851, 641657, 7.8], [724068, 641718, 7.9],
     [724260, 641766, 6.4],
 ]
@@ -142,7 +145,8 @@ sondes = [   # lu sur la carte
 # entretenue 9,0 m », teinte de 5 à 10 m et blanc (poste en eau profonde de 11,5 m, couvert par la mention, du côté des
 # hauts-fonds) ; la bande de 0 à 5 m au pied de la jetée Est et au poste NGV garde ses sondes, dont cinq lues juste à
 # l'ouest de la surface, dans la même eau (0,3 à 2,7 m). Postes à 8,0 m du quai Sud : couverts par la mention (ESTIME,
-# jusqu'à 1 m plus profonds que la carte au pied du quai ; détail des postes : zone fine, § 7.5.2, règle 4).
+# jusqu'à 1 m plus profonds que la carte au pied du quai ; détail des postes : zone fine, § 7.5.2, règle 4). Témoin de
+# 4,6 m au poste NGV dans une maille de la teinte de 5 à 10 m : 4,3 m d'écart (même effet qu'au Grand Bassin).
 [eau.carte."relation/8760146"]   # Bassin Henri Ravisse (Bassin Est) et partie Est de l'avant-port de Calais
 mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
 niveau = 17
@@ -151,7 +155,7 @@ blanc = 9.0              # lu sur la carte : « Profondeur entretenue 9,0 m » (
 blanc_tranches = [2, 3]  # teintes de 5 à 10 m et au-delà
 sondes = [   # lu sur la carte
     [723255, 640616, 2.7], [723306, 640640, 1.9], [723378, 640603, 0.5], [723418, 640558, 0.9], [723478, 640542, 0.3],
-    [724930, 640467, 4.6], [724845, 640529, 6.8],
+    [724922, 640505, 4.6], [724774, 640535, 6.8],
 ]
 
 # Classement des eaux (§ 7.5.2 ; modèle : base_flandre.toml) : simulé ce que les navires de commerce de 50 m naviguent
@@ -203,15 +207,16 @@ regime = "simule"
 # future fenêtre de 9/258/172). Pas de barrière.
 [eau.classement.aa_gravelines]   # l'Aa côté Ouest : chenal entre les jetées, Grand-Fort-Philippe (et dans base_flandre)
 regime = "decor"
-# Choix de base_flandre (question 56) gardé : aucune source plus récente que la carte du SHOM (2025) ne le tranche. En
+# Choix de base_flandre (question 56) gardé : le site de la ville (ville-gravelines.fr, « le port de plaisance »,
+# consulté par recherche le 23/11/2026) présente le bassin Vauban en port de plaisance, comme la carte du SHOM. En
 # eau dans la base entre les jetées ; barrière entre les musoirs (têtes des jetées Ouest et Est, sommets du trait de
 # côte, 162 m), qui remplace la barrière provisoire de base_flandre sur le méridien de 2,109375° E.
-barriere = [[51.01561, 2.09168], [51.01553, 2.09399]]
+barriere = [[51.0156106, 2.0916829], [51.0155268, 2.0939881]]   # au 1e-7° (§ 7.3.5) : sépare 22,3 ha de décor
 [eau.classement.slack_ambleteuse]   # la Slack à Ambleteuse
 regime = "decor"
 # Estuaire d'échouage, sans poste (carte ; Pub 191, § 6.16 : Ambleteuse, un repère de la côte). L'estuaire est en eau
 # dans la base (trait de côte OSM), la rivière en amont à terre. Barrière à l'embouchure (41 m, sommets du trait de côte).
-barriere = [[50.80571, 1.60227], [50.80537, 1.60203]]
+barriere = [[50.805709, 1.6022726], [50.805369, 1.6020341]]   # au 1e-7° : sépare 14,0 ha de décor
 [eau.classement.petits_lieux]   # Wissant, Audresselles, Wimereux, Sangatte, Oye-Plage
 regime = "decor"
 # Plages d'échouage et embouchures de ruisseaux, sans poste ni plan d'eau (carte ; Pub 191, § 6.16). Le Wimereux, le
@@ -227,7 +232,7 @@ transformateur_exact = true
 # qui s'arrête s'il en diffère (première production, 23/11/2026 ; RGE ALTI 26,8 % des mailles, MNT de façade 63,3 %,
 # carte du SHOM 0,08 % (Grand Bassin, Bassin Henri Ravisse), terre relevée à la PM95 9,7 % : 267 km², polders du
 # Calaisis et marais de Guînes, fonds des carrières de Marquise ; mer comblée 0,04 % de la fenêtre).
-empreinte = "9889e9a636acf869a32cfba02bd6dbf95e2ca7d5885580ad0081a37f46a06e0b"
+empreinte = "88cb835c0abb131763bd910695dfd835439760b203a13566c9858e20dd762729"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
