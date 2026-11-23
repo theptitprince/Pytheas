@@ -214,12 +214,9 @@ void fragment() {
 	NORMAL = normalize(normale_vue + normalize(-VERTEX) * 0.3 * smoothstep(150.0, 3000.0, loin));
 	vec3 couleur = couleur_profonde.rgb;
 	if (avec_fonds > 0.5) {
-		vec2 uv = (position_absolue - origine_fonds) / taille_fonds;
-		if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
-			float profondeur = texture(profondeurs, uv).r + maree_fonds;
-			couleur = mix(couleur, couleur_peu_profonde.rgb, 1.0 - smoothstep(3.0, 15.0, profondeur));
-			couleur = mix(couleur, couleur_sable.rgb, 1.0 - smoothstep(0.5, 3.0, profondeur));
-		}
+		float profondeur = profondeur_fonds(position_absolue);   // 1 000 m hors de la grille : couleur inchangée
+		couleur = mix(couleur, couleur_peu_profonde.rgb, 1.0 - smoothstep(3.0, 15.0, profondeur));
+		couleur = mix(couleur, couleur_sable.rgb, 1.0 - smoothstep(0.5, 3.0, profondeur));
 	}
 	// --- Écume ---
 	// Moutons : crêtes raides (jacobien bas, ou écume accumulée de l'océan FFT), au-dessus du niveau moyen, découpées

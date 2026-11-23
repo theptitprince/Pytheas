@@ -43,6 +43,9 @@ uniform sampler2D profondeurs : filter_linear, repeat_disable;
 uniform vec2 origine_fonds = vec2(0.0);
 uniform vec2 taille_fonds = vec2(1.0);
 uniform float avec_fonds = 0.0;
+// 0.29.0 : cote = valeur lue · x + y ; (1, 0) pour la grille publiée ; mer d'un monde (avec_masque = 2) : codes des
+// pièces de carte/mer/ (vue3d/abri.gd), x = 255·pas_cote, y = cote_origine − pas_cote ; ils font aussi le masque.
+uniform vec2 codes_fonds = vec2(1.0, 0.0);
 // 0.22.0 : marée au navire suivi (m au-dessus du ZH) : hauteur d'eau = cote + marée.
 uniform float maree_fonds = 0.0;
 // Coques : (x, z) du centre dans la scène, (cos, sin) du cap grille ; (demi-longueur, demi-largeur, marge).
@@ -60,10 +63,19 @@ float profondeur_fonds(vec2 pa) {
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
 		return 1000.0;
 	}
-	return texture(profondeurs, uv).r + maree_fonds;
+	return texture(profondeurs, uv).r * codes_fonds.x + codes_fonds.y + maree_fonds;
 }
 
 float terre_en(vec2 pa) {
+	if (avec_masque > 1.5) {
+		// Mer d'un monde : terre (code 0) ou maille découverte à la marée du moment.
+		vec2 uv = (pa - origine_fonds) / taille_fonds;
+		if (uv.x < 0.0 || uv.x >= 1.0 || uv.y < 0.0 || uv.y >= 1.0) {
+			return 0.0;
+		}
+		float r = texelFetch(profondeurs, ivec2(uv * vec2(textureSize(profondeurs, 0))), 0).r;
+		return (r < 0.5 / 255.0 || r * codes_fonds.x + codes_fonds.y + maree_fonds <= 0.0) ? 1.0 : 0.0;
+	}
 	vec2 uv = (pa - origine_masque) / taille_masque;
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
 		return 0.0;

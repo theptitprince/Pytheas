@@ -1132,7 +1132,7 @@ func _preparer_paquet(z: Protocole.Zone) -> void:
 				or (fichier.role == Protocole.ROLE_FICHIER_CARTE_S57 and cartes_s57_voulues) \
 				or ((fichier.role == Protocole.ROLE_FICHIER_DECOR3D or fichier.role == Protocole.ROLE_FICHIER_OBJETS3D) and decor3d_voulu) \
 				or (fichier.role == Protocole.ROLE_FICHIER_CARTE_TUILES and carte_tuiles_voulues) 				or (fichier.role in [Protocole.ROLE_FICHIER_MONDE, Protocole.ROLE_FICHIER_TUILES, Protocole.ROLE_FICHIER_BALISAGE,
-						Protocole.ROLE_FICHIER_BANQUE] and decor3d_voulu)
+						Protocole.ROLE_FICHIER_BANQUE, Protocole.ROLE_FICHIER_MER] and decor3d_voulu)
 		if not voulu or paquet_zone.deja_livre(z.paquet, fichier):
 			continue
 		var local := PaquetZone.chemin_local(z.nom, z.paquet, fichier)
@@ -1247,7 +1247,8 @@ func _livrer_fichier(nom_zone: String, empreinte: String, fichier: Protocole.Fic
 		carte_s57_recue.emit(fichier, donnees as Dictionary)
 	elif fichier.role in [Protocole.ROLE_FICHIER_DECOR3D, Protocole.ROLE_FICHIER_CARTE_TUILES, Protocole.ROLE_FICHIER_OBJETS3D,
 			Protocole.ROLE_FICHIER_MONDE, Protocole.ROLE_FICHIER_TUILES,    # 0.28.0 : monde.json et index des tuiles du monde
-			Protocole.ROLE_FICHIER_BALISAGE, Protocole.ROLE_FICHIER_BANQUE]: # 0.29.0 : balisage.json et catalogue de la banque
+			Protocole.ROLE_FICHIER_BALISAGE, Protocole.ROLE_FICHIER_BANQUE, # 0.29.0 : balisage.json et catalogue de la banque,
+			Protocole.ROLE_FICHIER_MER]:                                    # index de la mer du monde
 		var index: Variant = JSON.parse_string(texte)
 		if typeof(index) != TYPE_DICTIONARY:
 			_defaut("index %s illisible" % fichier.chemin)
