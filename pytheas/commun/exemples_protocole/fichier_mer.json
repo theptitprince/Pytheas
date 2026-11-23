@@ -1,0 +1,9 @@
+{
+  "description": "0.29.0 : demande d'une pièce de la mer du monde (fichier secondaire listé par carte/mer/index.json)",
+  "trame": "{\"type\":\"fichier\",\"id\":33,\"chemin\":\"carte/mer/42_44.bin\"}",
+  "lu": {
+    "type": "fichier",
+    "id": 33.0,
+    "chemin": "carte/mer/42_44.bin"
+  }
+}

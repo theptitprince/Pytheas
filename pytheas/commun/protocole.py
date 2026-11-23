@@ -257,8 +257,12 @@ ROLE_FICHIER_TUILES = "tuiles"
 # 0.29.0 : catalogue de la banque 3D livrée avec le monde (banque/catalogue.json : modèles du balisage), dont les
 # modèles (banque/<chemin de l'entrée>) sont secondaires.
 ROLE_FICHIER_BANQUE = "banque"
+# 0.29.0 : mer d'un monde en pyramide (carte/mer/index.json : masque terre-mer et cote des fonds au pas de 25 m, pour
+# l'abri et la teinte de la vue 3D ; `pytheas.commun.mer`), dont les pièces (carte/mer/<colonne>_<ligne>.bin) sont
+# secondaires.
+ROLE_FICHIER_MER = "mer"
 # 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
-PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/")
+PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/", "carte/mer/")
 ROUTE_POINTS_MAX = 50
 FIN_CONTINUER, FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = (
     "continuer", "stopper", "boucler", "disparaitre", "mouiller")
