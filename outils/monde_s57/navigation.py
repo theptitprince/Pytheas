@@ -252,7 +252,10 @@ def apparies(fiche: dict, emprise, shom: dict, epaves: dict) -> tuple[dict[str, 
     sources entières : l'appariement ne dépend pas du tracé du contour. Un nœud d'OSM juste hors du contour perdait sa
     marque du SHOM, juste dedans (LHV-RADRFL-0002 : nœud à 0,41 m dehors depuis le sommet 5 recalé du 14/11/2026)."""
     abords = emprise.buffer(ABORDS)
-    gardes = {m["inspireid"] for c in (*shom.values(), *epaves.values()) for m in c}
+    # Les aides admises hors du patch ne sont pas appariées : leurs attributs et leur réflecteur d'OSM n'ont pas la
+    # source SHOM que le contrôle du maître exige hors du contour (A21 : OSM node/671277998 ; maître d'Antifer du gel 3).
+    gardes = {m["inspireid"] for c in (*shom.values(), *epaves.values()) for m in c
+              if emprise.contains(shapely.Point(m["xy"]))}
     return rapprocher(lire_shom(SHOM, abords), lire_shom(EPAVES, abords),
                       lire_osm(SOURCES / fiche["sources"]["osm"], abords)[0], gardes)
 

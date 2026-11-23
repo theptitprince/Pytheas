@@ -1093,10 +1093,11 @@ maquette_terminal = [606500.0, 490700.0, 25.0, 607500.0, 490850.0, 20.0]
 # Vers le large depuis l'appontement : du carrefour vers la tête de la digue.
 maquette_digue_depuis_appontement = [605740.0, 491700.0, 25.0, 604757.0, 491240.0, 10.0]
 # Étape 6. Alignement : du départ du scénario de la maquette vers le feu antérieur (SHOM FR000002603200001, foyer
-# 112,99 + 3,24 = 116,2 m NM ; le postérieur est 433 m derrière, au 127,5° vrai). Entrée : œil sur l'axe 800 m avant le
+# 106,58 + 3,24 = 109,8 m NM, ESTIME, [navigation.propositions."ANT-LIGHTS-0030"] ; le postérieur est 433 m derrière,
+# au 127,5° vrai). Entrée : œil sur l'axe 800 m avant le
 # travers de A26 (rouge, 281 m à bâbord) et A25 (verte, 263 m à tribord), cible le travers. Appontement : ducs-d'Albe
 # d'accostage du SHOM et plates-formes d'amarrage de la passerelle Sud, vus du Sud-Ouest et du Sud-Est.
-navigation_alignement = [602554.6, 492137.7, 25.0, 607263.0, 488667.7, 116.2]
+navigation_alignement = [602554.6, 492137.7, 25.0, 607263.0, 488667.7, 109.8]
 navigation_entree = [603604.1, 491365.0, 25.0, 604247.7, 490889.8, 0.0]
 navigation_appontement_sud_ouest = [605550.0, 491300.0, 25.0, 605740.0, 491560.0, 8.0]
 navigation_appontement_sud_est = [605950.0, 491350.0, 25.0, 605760.0, 491580.0, 8.0]
@@ -1257,6 +1258,12 @@ motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconn
 [navigation.propositions."ANT-BCNSPP-0009"]
 CATSPM = "52"
 motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (perche blanche à voyant cône blanc de la digue)"
+[navigation.propositions."ANT-LIGHTS-0029"]   # feu postérieur FR000003800600001
+HEIGHT = 124.88
+motif = "correction du 23/11/2026 (gel 3 rouvert, question 63) : valeur publiée 135 m (SHOM, carte et Balisage maritime ; NGA Pub 114 n° 8727.1) au-dessus du sommet de la tour (sommet 128,61 m NM au modèle posé, 128,58 au MNS du LiDAR HD, qui prime) ; ESTIME : foyer au centre de la vitre de lampe du modèle de la tour, 0,5 m sous son sommet, soit 128,12 m NM, HEIGHT = foyer - PM95 3,24 m ; écart 10,1 m ; portée géographique à l'œil de 15 m : 32,2 M à 31,3 M, au-dessus des 26 M nominaux, donc portée visible inchangée"
+[navigation.propositions."ANT-LIGHTS-0030"]   # feu antérieur FR000019385400003
+HEIGHT = 106.58
+motif = "correction du 23/11/2026 (gel 3 rouvert, question 63) : valeur publiée 113 m (SHOM, carte et Balisage maritime ; NGA Pub 114 n° 8727) au-dessus du sommet de la tour (sommet 110,32 m NM au modèle posé, 110,44 au MNS du LiDAR HD, qui prime) ; ESTIME : foyer au centre de la vitre de lampe du modèle de la tour, 0,5 m sous son sommet, soit 109,82 m NM, HEIGHT = foyer - PM95 3,24 m ; écart 6,4 m ; portée géographique à l'œil de 15 m : 30,2 M à 29,5 M, au-dessus des 26 M nominaux, donc portée visible inchangée"
 [navigation.propositions."ANT-OBSTRN-0001"]
 VALSOU = 24.2
 WATLEV = 3
@@ -1533,8 +1540,15 @@ seuil = 3.0
 [gels]
 # Gels 3 et 4 validés par ETDEL le 22/11/2026, repères antifer-gel-3 et antifer-gel-4 posés.
 
-# Objets entrés au maître après un gel, sur ordre (fonds.ecarts_au_gel) : clé id_monde, ou « id_monde | champ ». Aucun.
+# Objets entrés au maître après un gel, sur ordre (fonds.ecarts_au_gel) : clé id_monde, ou « id_monde | champ ».
 [gels.admis]
+"ANT-LIGHTS-0029 | HEIGHT" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0029"]'
+"ANT-LIGHTS-0029 | ecart" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0029"]'
+"ANT-LIGHTS-0029 | ecart_motif" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0029"]'
+"ANT-LIGHTS-0030 | HEIGHT" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0030"]'
+"ANT-LIGHTS-0030 | ecart" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0030"]'
+"ANT-LIGHTS-0030 | ecart_motif" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0030"]'
+"ANT-OBSTRN-0002 | VALSOU" = "même sonde, 16,23 m ; réécrite en 32 bits par navigation --ecraser (16,2299995), sans effet sur la cellule"
 
 [mentions]
 # Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
