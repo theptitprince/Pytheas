@@ -31,6 +31,11 @@ base_large_barfleur = 12
 # sans cellule (au sud de 49°15' N, et à l'ouest de 1°18' O jusqu'à la borne Nord de la tuile).
 base_saint_lo = 13
 base_douve = 14
+# Voie sud, tuile 9/254/174 (22/11/2026) : base_val_de_saire (XX3VSAIR), la bande de 1,40625° O à 1°18' O, de la borne
+# Nord de base_douve à 49°45' N (côte de Lestre à Quinéville et de Gattemare à Cosqueville) ; puis base_large_cosqueville
+# (XX3LCOSQ), la même bande au nord de 49°45' N, toute en mer.
+base_val_de_saire = 15
+base_large_cosqueville = 16
 # Voie nord (règles des voies, 21/11/2026 : rangs 20 à 29) : base_large_caux, le reste de la tuile 9/256/173 au nord de
 # 50°15' N, tout en mer (XX3LCAUX), le 22/11/2026.
 base_large_caux = 20
@@ -39,6 +44,10 @@ base_large_caux = 20
 # 1,40625° E, tout en mer.
 base_mers = 21
 base_large_dieppe = 22
+# Voie nord, tuile 9/258/173 (22/11/2026) : base_baie_somme (XX3BSOMM), toute la tuile en une fenêtre, de la borne Ouest
+# (bord Est de base_mers et de base_large_dieppe) à la borne Est : Ault, Cayeux, la baie de Somme, le Marquenterre ; le
+# rang 24 n'est pas employé (pas de coupe à 50°15' N : aucun site des RAM à moins de 20 km de la bande au nord).
+base_baie_somme = 23
 # Rangs en ordre croissant (pyramide.py l'exige ; remis en ordre à la fusion de chantier/manche_large, 23/11/2026).
 # Voie du large (rangs 50 à 59 ; ETDEL, 22/11/2026), tuile 9/255/173 (22/11/2026) : base_large_havre (XX3LHAVR), le reste
 # de la tuile au nord de 50°15' N, de 0,703125° O à 0°, tout en mer.
@@ -74,6 +83,8 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_mers",             # voie nord, 22/11/2026 : tuile 9/257/173, 1°24' E à la borne Est, au sud de 50°15' N (XX3MERSB)
         "base_large_dieppe",     # voie nord, 22/11/2026 : tuile 9/257/173, le large au nord de 50°15' N (XX3LDIEP)
         "base_saint_lo", "base_douve",   # voie sud, 22/11/2026 : tuile 9/254/175, au sud de 49°15' N et à l'ouest de 1°18' O, toutes à terre
+        "base_val_de_saire", "base_large_cosqueville",   # voie sud, 22/11/2026 : tuile 9/254/174, à l'ouest de 1°18' O, de part et d'autre de 49°45' N (XX3VSAIR, XX3LCOSQ)
+        "base_baie_somme",       # voie nord, 22/11/2026 : tuile 9/258/173, toute la tuile (XX3BSOMM)
         "base_large_havre",   # voie du large, 22/11/2026 : tuile 9/255/173, le large au nord de 50°15' N (XX3LHAVR)
         "base_large_sussex",   # voie du large, 23/11/2026 : tuile 9/255/172 entière, le large du Sussex (XX3LSUSX)
         "base_large_berck"]    # voie du large, 23/11/2026 : tuile 9/257/172 entière, le large de Berck (XX3LBERK)
@@ -184,6 +195,19 @@ tuiles_13 = [
 #       au 9 (3) : y700: 1017-1019
 #   tuile 9/255/173 (22/11/2026, voie du large) : toute en mer (base_large_barfleur, base_fecamp et base_large_havre,
 #       aucune terre dans la tuile ; trait de côte OSM le plus proche à 20,1 km, en France), aucune tuile de 11 (aucune ajoutée)
+#   tuile 9/254/174 (22/11/2026, voie sud) : ses sept tuiles de 11 qui portent une côte, mesurées sur les maîtres
+#       base_bessin, base_large_barfleur, base_val_de_saire et base_large_cosqueville : 1016/697 (Barfleur, Gatteville,
+#       côte Nord jusqu'à Cosqueville ; 113,3 km² de terre, 27,7 km de côte), 1017/697 (1,8 km de côte, 0,18 km² de terre
+#       au bord Ouest), 1016/698 (Saint-Vaast, Tatihou, Réville, Quinéville ; 108,5 km², 26,5 km), 1017/698 (îles
+#       Saint-Marcouf ; 0,11 km², 1,9 km), 1016/699 (Montebourg, côte de Ravenoville ; 156,8 km², 4,6 km),
+#       1017/699 (Utah, entrée de la baie des Veys ; 30,8 km², 14,8 km), 1018/699 (Grandcamp, Maisy ; 13,7 km², 14,2 km) ;
+#       les neuf autres, toutes en mer, restent au 9 (1019/699 à 1,2 km de la côte, 1016/696 à 2,0 km, les autres à 4 km
+#       au moins) (7) : y697: 1016-1017 ; y698: 1016-1017 ; y699: 1016-1018
+#   tuile 9/258/173 (22/11/2026, voie nord) : les quatre tuiles de 11 qui portent la côte, mesurées sur le maître
+#       base_baie_somme : 1032/692 (pointe du Hourdel, entrée de la baie, Marquenterre au nord ; 28,5 km de côte, 126,3 km²
+#       d'eau), 1033/692 (fond de la baie, Le Crotoy ; 32,5 km, 31,5 km²), 1032/693 (Ault, Cayeux ; 12,9 km, 40,1 km²),
+#       1033/693 (Saint-Valery-sur-Somme ; 2,9 km, 0,46 km²) ; les douze autres, toutes à terre (1032/694 à 1,9 km de la
+#       côte, les autres à 4,9 km au moins), restent au 9 (4) : y692: 1032-1033 ; y693: 1032-1033
 #   tuile 9/255/172 (23/11/2026, voie du large) : toute en mer (base_large_sussex, aucune terre dans la tuile) ; ses seize
 #       tuiles de 11 sont à 4,0 km au moins de la côte anglaise (1020/688, Selsey ; trait OSM de l'extrait Overpass
 #       osm_overpass_etendue), aucune tuile de 11 (aucune ajoutée)
@@ -192,13 +216,14 @@ tuiles_13 = [
 #       Nord-Pas-de-Calais) et à 15,0 km au moins de la côte anglaise (1028/688 ; extrait Overpass osm_overpass_etendue),
 #       aucune tuile de 11 (aucune ajoutée)
 tuiles_11 = [
-    [1031, 693],
+    [1032, 692], [1033, 692],
+    [1031, 693], [1032, 693], [1033, 693],
     [1030, 694], [1031, 694],
     [1027, 695], [1028, 695], [1029, 695], [1030, 695],
     [1024, 696], [1025, 696], [1026, 696], [1027, 696],
-    [1024, 697], [1025, 697], [1026, 697], [1027, 697],
-    [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
-    [1023, 699], [1024, 699], [1025, 699], [1026, 699], [1027, 699],
+    [1016, 697], [1017, 697], [1024, 697], [1025, 697], [1026, 697], [1027, 697],
+    [1016, 698], [1017, 698], [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
+    [1016, 699], [1017, 699], [1018, 699], [1023, 699], [1024, 699], [1025, 699], [1026, 699], [1027, 699],
     [1017, 700], [1018, 700], [1019, 700], [1020, 700], [1021, 700], [1022, 700], [1023, 700], [1024, 700], [1025, 700],
     [1022, 701],
 ]
@@ -211,12 +236,14 @@ tuiles_11 = [
 #   tuile 9/254/175 (22/11/2026, voie sud) (1) : y175: 254 ; cinq tuiles de 9 en tout
 #   tuile 9/255/173 (22/11/2026, voie du large) : le large au nord de la baie de Seine, dans base_large_barfleur et
 #       base_fecamp jusqu'à 50°15' N, au-delà dans base_large_havre (1) : y173: 255
+#   tuile 9/254/174 (22/11/2026, voie sud) : la côte de Grandcamp à Barfleur et Gatteville dans base_bessin, la bande de
+#       1,40625° O à 1°18' O dans base_val_de_saire et base_large_cosqueville, le large dans base_large_barfleur (1) : y174: 254
+#   tuile 9/258/173 le 22/11/2026 (voie nord) : toute la tuile dans base_baie_somme (1) : y173: 258
 #   tuile 9/255/172 (23/11/2026, voie du large) : le large du Sussex, toute dans base_large_sussex (1) : y172: 255
 #   tuile 9/257/172 (23/11/2026, voie du large) : le large de Berck, toute dans base_large_berck (1) : y172: 257
 tuiles_9 = [
     [255, 172], [257, 172],
-    [255, 173],
-    [256, 173], [257, 173],
-    [255, 174], [256, 174],
+    [255, 173], [256, 173], [257, 173], [258, 173],
+    [254, 174], [255, 174], [256, 174],
     [254, 175], [255, 175], [256, 175],
 ]
