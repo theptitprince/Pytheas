@@ -152,9 +152,9 @@ regime = "decor"
 # fishing vessels », et la carte porte au bassin Vauban le seul symbole d'un port de plaisance, l'avant-port asséchant
 # (vue du 23/11/2026). Les mailles de l'Aa sans MNT de façade (94) sont comblées depuis la mer voisine (ESTIME).
 # En eau dans la base (21,1 ha) ; son embouchure est
-# à l'ouest de 2,109375° E, dans la tuile 9/258/171 : barrière provisoire sur le côté Ouest de la fenêtre, à porter
-# entre les musoirs au raccord.
-barriere = [[51.00105, 2.109375], [51.00303, 2.109375]]
+# à l'ouest de 2,109375° E, dans la tuile 9/258/171 : sa barrière est entre les musoirs, dans base_opale.toml
+# ([eau.classement.aa_gravelines], 23/11/2026) ; la barrière provisoire sur le côté Ouest de la fenêtre est retirée
+# (de l'eau en décor des deux côtés du méridien).
 [eau.classement.yser_nieuport]   # l'Yser et le port de Nieuport (Belgique)
 regime = "decor"
 # Aucun port belge simulé (question 57). À terre dans la base : le trait de côte OSM passe devant l'embouchure. Sa

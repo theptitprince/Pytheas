@@ -308,8 +308,12 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
     blanc = c.get("blanc")
     # Mention sans tirets d'un plan d'eau (« Avant-port 3,2 m ») : elle vaut pour tout le plan d'eau hors de l'estran
     # (§ 7.4.2) ; à 25 m, la teinte blanche du chenal (40 m de large) ne l'emporte dans aucune maille.
-    dragues = ici & (rang >= 1) if blanc is not None else np.zeros(grille.forme, bool)
-    rang = np.where(dragues, 1, rang)   # étendue draguée : dans la tranche de sa mention (0 à 5 m)
+    # c["blanc_tranches"] : teintes de la carte où vaut la mention (Grand Bassin de Calais : la teinte de 5 à 10 m seule, la
+    # bande de 0 à 5 m gardant ses sondes) ; défaut : toute l'eau hors de l'estran.
+    dragues = (ici & np.isin(rang, c.get("blanc_tranches", [1, 2, 3])) if blanc is not None
+               else np.zeros(grille.forme, bool))
+    # étendue draguée : dans la tranche de sa mention (0 à 5 m pour 3,2 m, 5 à 10 m pour 8,0 m)
+    rang = np.where(dragues, int(np.searchsorted([5.0, 10.0], blanc, side="right")) + 1 if blanc is not None else 1, rang)
     # Cote de la mention ramenée au ZH du monde, arrondie au décimètre vers le haut-fond (§ 7.6.4, comme fonds.caler).
     drague = np.floor((blanc + zh - c["zh_carte"]) * 10.0) / 10.0 if blanc is not None else None
     bas = np.stack([zh - pm95, np.zeros_like(zh), np.full_like(zh, 5.0), np.full_like(zh, 10.0)]) + MARCHE_CARTE

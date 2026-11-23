@@ -42,6 +42,9 @@ base_douve = 14
 # Voie de l'extrême nord (rangs 70 à 79), tuile 9/259/171 (22/11/2026) : base_flandre (XX3FLAND), fenêtre bornée sur toute
 # la tuile, de Gravelines à la frontière et la côte belge jusqu'à Nieuport (partie belge : question 57).
 base_flandre = 70
+# Voie de l'extrême nord, tuile 9/258/171 (23/11/2026) : base_opale (XX3OPALE), fenêtre bornée sur toute la tuile, de
+# Boulogne (nord de la rade) à Calais et à l'Aa, côté Est sur le côté Ouest de base_flandre.
+base_opale = 71
 
 [[zones]]
 nom = "embouchure_seine"
@@ -67,7 +70,8 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_mers",             # voie nord, 22/11/2026 : tuile 9/257/173, 1°24' E à la borne Est, au sud de 50°15' N (XX3MERSB)
         "base_large_dieppe",     # voie nord, 22/11/2026 : tuile 9/257/173, le large au nord de 50°15' N (XX3LDIEP)
         "base_saint_lo", "base_douve",   # voie sud, 22/11/2026 : tuile 9/254/175, au sud de 49°15' N et à l'ouest de 1°18' O, toutes à terre
-        "base_flandre"]   # voie de l'extrême nord, 22/11/2026 : tuile 9/259/171 entière, Dunkerque et la côte belge (XX3FLAND)
+        "base_flandre",   # voie de l'extrême nord, 22/11/2026 : tuile 9/259/171 entière, Dunkerque et la côte belge (XX3FLAND)
+        "base_opale"]     # voie de l'extrême nord, 23/11/2026 : tuile 9/258/171 entière, Calais, les caps, l'Aa côté Ouest (XX3OPALE)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -182,9 +186,21 @@ tuiles_13 = [
 #       5 cm au-dessus du ZH (choix réversible : au pied de la lettre, le critère de 11/1029/694, aucune maille au-dessus
 #       du ZH, la ferait passer au 11), et neuf toutes à terre (1039/685, y686 et y687)
 #       (6) : y684: 1037-1039 ; y685: 1036-1038
+#   tuile 9/258/171 (23/11/2026, voie de l'extrême nord) : les huit tuiles de 11 qui portent la côte ou un estran au-dessus du
+#       ZH, mesurées sur le maître et le MNT de base_opale : 1034/685 (Calais, Port Calais 2015 ; 25,9 km de côte), 1035/685
+#       (Marck, Oye-Plage, l'Aa ; 23,2 km), 1032/686 (cap Gris-Nez ; 2,7 km), 1033/686 (Wissant, Blanc-Nez, Sangatte ;
+#       16,4 km), 1034/686 (Sangatte, Blériot-Plage ; 3,4 km), 1033/687 (Audresselles, Ambleteuse, Wimereux ; 16,8 km),
+#       1032/687, toute en mer mais à 59 m de la terre, avec 457 mailles de 25 m d'estran (Wimereux, rade de Boulogne), et
+#       1032/684, toute en mer, avec 142 mailles d'estran du Kent (8,9 ha au plus à 1,4 m au-dessus du ZH, le long de la
+#       borne Ouest ; au niveau 9, la majorité de 200 m les effacerait) ; les huit autres restent au 9 : cinq en mer sans
+#       maille au-dessus du ZH (1033/685 à 1,0 km de la terre, les autres à 5,9 km au moins) et trois toutes à terre
+#       (1035/686, 1034/687, 1035/687)
+#       (8) : y684: 1032 ; y685: 1034-1035 ; y686: 1032-1034 ; y687: 1032-1033
 tuiles_11 = [
-    [1037, 684], [1038, 684], [1039, 684],
-    [1036, 685], [1037, 685], [1038, 685],
+    [1032, 684], [1037, 684], [1038, 684], [1039, 684],
+    [1034, 685], [1035, 685], [1036, 685], [1037, 685], [1038, 685],
+    [1032, 686], [1033, 686], [1034, 686],
+    [1032, 687], [1033, 687],
     [1031, 693],
     [1030, 694], [1031, 694],
     [1027, 695], [1028, 695], [1029, 695], [1030, 695],
@@ -204,8 +220,10 @@ tuiles_11 = [
 #   tuile 9/254/175 (22/11/2026, voie sud) (1) : y175: 254 ; cinq tuiles de 9 en tout
 #   tuile 9/259/171 (22/11/2026, voie de l'extrême nord) : toute la tuile dans base_flandre, sans voisine encore faite (1) :
 #       y171: 259
+#   tuile 9/258/171 (23/11/2026, voie de l'extrême nord) : toute la tuile dans base_opale, côté Est sur base_flandre (1) :
+#       y171: 258
 tuiles_9 = [
-    [259, 171],
+    [258, 171], [259, 171],
     [256, 173], [257, 173],
     [255, 174], [256, 174],
     [254, 175], [255, 175], [256, 175],

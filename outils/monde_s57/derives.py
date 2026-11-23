@@ -246,7 +246,10 @@ def plans_plats(fiche: dict, X: np.ndarray, Y: np.ndarray, profondeur: np.ndarra
     hors du plan d'eau, comme au bord d'un fond dragué du maître."""
     e = fiche.get("eau", {})
     biefs = e.get("biefs", {})
-    cles = [*biefs, *(c for c in e.get("rivieres", []) if "blanc" in e.get("carte", {}).get(c, {}))]
+    # Une mention bornée à des teintes (blanc_tranches : bassins de Calais) n'est pas un plan : la bande
+    # de 0 à 5 m et l'estran au pied des digues le bordent, et le recul de deux mailles n'y touche que le bord.
+    cles = [*biefs, *(c for c in e.get("rivieres", []) if "blanc" in (k := e.get("carte", {}).get(c, {}))
+                      and "blanc_tranches" not in k)]
     plan = np.zeros(X.shape, "int16")
     if not cles:
         return plan, profondeur
