@@ -179,7 +179,8 @@ tuiles_13 = [
 #       19,9 km), 1038/685 (Zuydcoote, Bray-Dunes ; 1,1 km, 0,21 km² d'eau), et 1037/684, toute en mer mais à 390 m de la
 #       terre, avec 21 ha de bancs au-dessus du ZH (340 mailles de 25 m ; au niveau 9, la majorité de 200 m les
 #       effacerait) ; les dix autres restent au 9 : 1036/684, en mer, à 2,2 km de la terre, une seule maille à moins de
-#       5 cm au-dessus du ZH (critères de 11/1026/695 et 11/1029/694), et neuf toutes à terre (1039/685, y686 et y687)
+#       5 cm au-dessus du ZH (choix réversible : au pied de la lettre, le critère de 11/1029/694, aucune maille au-dessus
+#       du ZH, la ferait passer au 11), et neuf toutes à terre (1039/685, y686 et y687)
 #       (6) : y684: 1037-1039 ; y685: 1036-1038
 tuiles_11 = [
     [1037, 684], [1038, 684], [1039, 684],

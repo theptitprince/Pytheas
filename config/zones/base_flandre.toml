@@ -103,7 +103,8 @@ surfaces = ["relation/10626829", "relation/14049039", "way/1426756848"]
 regime = "simule"
 # Bassin de marée : entrée de 450 m, chenal dragué à 20 m, 17 m dans le bassin de l'Atlantique ; terminal pétrolier,
 # quai de Flandre (conteneurs, rouliers), quais de Lorraine, d'Alsace et de Ramsgate (transmanche) ; navires jusqu'à
-# 360 m (Pub 191, § 6.22). En eau dans la base (trait de côte OSM). Pas de barrière.
+# 360 m (Pub 191, § 6.22). En eau dans la base (trait de côte OSM). Pas de barrière. Le MNT de façade n'a pas de
+# valeur dans les bassins : 479 mailles y sont comblées depuis la mer voisine (ESTIME), fonds à reprendre au détail.
 [eau.classement.avant_port_est_dunkerque]   # Dunkerque, port Est : avant-port et chenal de Trystram (mer du trait de côte)
 regime = "simule"
 # Avant-port dragué à 13,5 m jusqu'à l'écluse Charles-de-Gaulle ; chenal de l'écluse Watier à 8 m ; chenal de Trystram
@@ -148,7 +149,9 @@ regime = "decor"
 # Choix : décor, comme Saint-Valery-en-Caux et Isigny (question 56). La Pub 191 (§ 6.20) dit le port « used by fishing
 # vessels, coasters, and pleasure craft » et admet au bassin Vauban (écluse de 28 × 10 m, 0,6 m sur le seuil) des
 # caboteurs de 70 m ; mais le bassin « provides facilities for pleasure craft », le quai de l'avant-port « is used by
-# fishing vessels », et la carte n'y porte que pêche et plaisance. En eau dans la base (21,1 ha) ; son embouchure est
+# fishing vessels », et la carte porte au bassin Vauban le seul symbole d'un port de plaisance, l'avant-port asséchant
+# (vue du 23/11/2026). Les mailles de l'Aa sans MNT de façade (94) sont comblées depuis la mer voisine (ESTIME).
+# En eau dans la base (21,1 ha) ; son embouchure est
 # à l'ouest de 2,109375° E, dans la tuile 9/258/171 : barrière provisoire sur le côté Ouest de la fenêtre, à porter
 # entre les musoirs au raccord.
 barriere = [[51.00105, 2.109375], [51.00303, 2.109375]]
