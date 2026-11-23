@@ -107,7 +107,8 @@ def mer_monde(dossier: Path, fonds, version: str) -> tuple[dict, dict[str, dict]
         octets = fichier_index.read_bytes()
         index = json.loads(octets)
         if (version and index.get("format") == FORMAT_MER and index.get("monde") == version
-                and all((dossier / p["chemin"]).stat().st_size == p["taille"] for p in index["pieces"])):
+                and all(p["chemin"].startswith(f"{DOSSIER_MER}/") and ".." not in p["chemin"].split("/")
+                        and (dossier / p["chemin"]).stat().st_size == p["taille"] for p in index["pieces"])):
             return _entree(INDEX_MER, octets), {p["chemin"]: {c: p[c] for c in ("chemin", "taille", "sha256")}
                                                  for p in index["pieces"]}
     except (OSError, ValueError, KeyError, TypeError):
