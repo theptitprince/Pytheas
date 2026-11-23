@@ -528,6 +528,22 @@ func regler_environnement(vent: Protocole.Fluide, courant: Protocole.Fluide, vis
 	return _envoyer_avec_id(Protocole.environnement(_prochain_id, vent, courant, visibilite, nuages, pluie, rafales))
 
 
+## Règle la marée du monde (instructeur) : coefficient entier de 20 à 120, port de référence (nom publié dans marees),
+## heure UTC de sa PM (h décimales, [0 ; 24[) ; rend l'id du message, ou −1 s'il n'est pas envoyé (hors session ou
+## valeur illisible selon le protocole). Le serveur refuse avec un motif (marée fixe, port inconnu).
+func regler_maree(coefficient: int, port: String, pm_h: float) -> int:
+	if not session_etablie():
+		return -1
+	var message := Protocole.environnement(_prochain_id, null, null, NAN, NAN, NAN, NAN,
+			{"coefficient": coefficient, "port": port, "pm_h": pm_h})
+	var lecteur := Protocole.Lecteur.new()
+	Protocole.lire_message(Protocole.encoder(message), lecteur)
+	if not lecteur.valide():
+		_journal("marée non envoyée : " + lecteur.erreur)
+		return -1
+	return _envoyer_avec_id(message)
+
+
 ## 0.22.0 (J12), instructeur : envoie le jeu complet des zones d'environnement (forme du message zones ; [] : aucune) ;
 ## rend l'id du message, ou −1 s'il n'est pas envoyé (hors session, plus de ZONES_MAX zones, ou message illisible
 ## selon le protocole : il est relu avant l'envoi).
