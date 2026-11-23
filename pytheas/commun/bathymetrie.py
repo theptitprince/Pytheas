@@ -111,35 +111,32 @@ def _distance_aux_terres(terres: tuple[np.ndarray, ...], n: np.ndarray, e: np.nd
     return distance
 
 
-def _bilineaire(grille: np.ndarray, n0: float, e0: float, pas: float, n: np.ndarray, e: np.ndarray) -> np.ndarray:
+def _coins(grille, n0: float, e0: float, pas: float, n: np.ndarray, e: np.ndarray) -> tuple:
+    """Interpolation bilinéaire en (n, e) sur la grille (nœuds aux indices entiers, origine (n0, e0)) : valeurs des
+    quatre coins (i0, j0), (i0, j0 + 1), (i0 + 1, j0), (i0 + 1, j0 + 1) et fractions fi, fj ; indices bornés à la
+    grille (au-delà, la valeur du bord tient)."""
     lignes, colonnes = grille.shape
     i = np.clip((n - n0) / pas, 0.0, lignes - 1.0)
     j = np.clip((e - e0) / pas, 0.0, colonnes - 1.0)
     i0 = np.minimum(np.floor(i).astype(int), lignes - 2)
     j0 = np.minimum(np.floor(j).astype(int), colonnes - 2)
-    fi, fj = i - i0, j - j0
-    return ((1.0 - fi) * ((1.0 - fj) * grille[i0, j0] + fj * grille[i0, j0 + 1])
-            + fi * ((1.0 - fj) * grille[i0 + 1, j0] + fj * grille[i0 + 1, j0 + 1]))
+    return (grille[i0, j0], grille[i0, j0 + 1], grille[i0 + 1, j0], grille[i0 + 1, j0 + 1]), i - i0, j - j0
 
 
-def _bilineaire_eau(grille: np.ndarray, n0: float, e0: float, pas: float, n: np.ndarray, e: np.ndarray,
-                    cote_terre: float) -> np.ndarray:
-    """`_bilineaire`, sauf dans un carré qui mêle des mailles de terre (cote < `cote_terre`) et des mailles en eau :
-    un point du côté de l'eau (valeur brute ≥ `cote_terre`) y prend le plus profond de la valeur brute et de
-    l'interpolation sur les seules mailles en eau (poids bilinéaires renormalisés). Le mur d'un quai reste vertical au
-    lieu de s'étaler en rampe sur une maille ; « à terre » ne change jamais (la cote ne fait que croître côté eau)."""
-    brute = _bilineaire(grille, n0, e0, pas, n, e)
-    lignes, colonnes = grille.shape
-    i = np.clip((n - n0) / pas, 0.0, lignes - 1.0)
-    j = np.clip((e - e0) / pas, 0.0, colonnes - 1.0)
-    i0 = np.minimum(np.floor(i).astype(int), lignes - 2)
-    j0 = np.minimum(np.floor(j).astype(int), colonnes - 2)
-    fi, fj = i - i0, j - j0
+def _interpoler(coins: tuple, fi: np.ndarray, fj: np.ndarray, cote_terre: float | None = None) -> np.ndarray:
+    """Bilinéaire sur les coins de `_coins` ; avec `cote_terre`, dans un carré qui mêle des mailles de terre
+    (cote < `cote_terre`) et des mailles en eau, un point du côté de l'eau (valeur brute ≥ `cote_terre`) prend le plus
+    profond de la valeur brute et de l'interpolation sur les seules mailles en eau (poids bilinéaires renormalisés) :
+    le mur d'un quai reste vertical au lieu de s'étaler en rampe sur une maille ; « à terre » ne change jamais (la
+    cote ne fait que croître côté eau)."""
+    c00, c01, c10, c11 = coins
+    brute = (1.0 - fi) * ((1.0 - fj) * c00 + fj * c01) + fi * ((1.0 - fj) * c10 + fj * c11)
+    if cote_terre is None:
+        return brute
     poids = somme = 0.0
     terre = False
-    for coin, w in (((i0, j0), (1.0 - fi) * (1.0 - fj)), ((i0, j0 + 1), (1.0 - fi) * fj),
-                    ((i0 + 1, j0), fi * (1.0 - fj)), ((i0 + 1, j0 + 1), fi * fj)):
-        c = grille[coin].astype(float)          # comparé en float64, comme « à terre »
+    for c, w in ((c00, (1.0 - fi) * (1.0 - fj)), (c01, (1.0 - fi) * fj), (c10, fi * (1.0 - fj)), (c11, fi * fj)):
+        c = c.astype(float)          # comparé en float64, comme « à terre »
         eau = c >= cote_terre
         terre = terre | ~eau
         poids = poids + np.where(eau, w, 0.0)
@@ -147,6 +144,16 @@ def _bilineaire_eau(grille: np.ndarray, n0: float, e0: float, pas: float, n: np.
     melange = terre & (brute >= cote_terre) & (poids > 0.0)
     eau_seule = somme / np.where(melange, poids, 1.0)
     return np.where(melange, np.maximum(eau_seule, brute), brute)
+
+
+def _bilineaire(grille: np.ndarray, n0: float, e0: float, pas: float, n: np.ndarray, e: np.ndarray) -> np.ndarray:
+    return _interpoler(*_coins(grille, n0, e0, pas, n, e))
+
+
+def _bilineaire_eau(grille: np.ndarray, n0: float, e0: float, pas: float, n: np.ndarray, e: np.ndarray,
+                    cote_terre: float) -> np.ndarray:
+    """`_bilineaire` avec le pied des ouvrages (`_interpoler`, `cote_terre`)."""
+    return _interpoler(*_coins(grille, n0, e0, pas, n, e), cote_terre)
 
 
 _CACHE_GRILLES: dict[str, np.ndarray] = {}
@@ -381,10 +388,36 @@ class BathymetrieGrille:
         }
 
 
+BITS_BLOC = 7
+TAILLE_BLOC = 1 << BITS_BLOC   # 128 mailles par côté d'un bloc de mosaïque (64 Ko en float32)
+
+
+@dataclass(frozen=True, eq=False)
+class _Blocs:
+    """Mosaïque d'un niveau rangée par blocs de TAILLE_BLOC × TAILLE_BLOC mailles : seuls les blocs où une tuile donne
+    une maille sont gardés, la mémoire suit la surface couverte et non la boîte du niveau. Lue comme un tableau
+    (`shape`, `grille[i, j]` aux indices entiers de la mosaïque entière) par `_coins` : mêmes valeurs, mêmes calculs
+    qu'une mosaïque pleine."""
+    shape: tuple[int, int]
+    table: np.ndarray          # (ligne de bloc, colonne de bloc) → rang dans `blocs` ; 0 : bloc vide (tout NaN)
+    blocs: np.ndarray          # (rang, TAILLE_BLOC, TAILLE_BLOC) float32, cotes au ZH ; blocs[0] tout NaN
+
+    def __getitem__(self, indices):
+        i, j = indices                 # entiers positifs : décalages et masques au lieu de // et %, plus rapides
+        rang = self.table[i >> BITS_BLOC, j >> BITS_BLOC]
+        masque = TAILLE_BLOC - 1
+        return self.blocs.reshape(-1)[(rang << 2 * BITS_BLOC) | ((i & masque) << BITS_BLOC) | (j & masque)]
+
+    def dense(self) -> np.ndarray:
+        """La mosaïque pleine (contrôles et essais seulement)."""
+        i, j = np.indices(self.shape)
+        return self[i, j]
+
+
 class _Mosaique(NamedTuple):
     """Un niveau de la pyramide : cotes au ZH (float32, NaN hors des tuiles), nœuds aux centres de maille."""
     z: int
-    grille: np.ndarray
+    grille: _Blocs
     n0: float
     e0: float
     pas: float
@@ -439,36 +472,57 @@ class BathymetrieNiveaux:
         object.__setattr__(self, "cote_hors_monde", float(self.cote_hors_monde))
 
     @classmethod
-    def depuis_tuiles(cls, dossier: Path | str, zh: float, cote_hors_monde: float, **reste) -> BathymetrieNiveaux:
-        """Grilles `<dossier>/<z>/<x>/<y>/altitude.json` et `fonds_25.json` (tuiles de 9 : un niveau de plus, de pas
-        25, pour le moteur seulement) ; pas d'index : les grilles présentes font foi. Altitudes au niveau moyen
-        ramenées au ZH comme `BathymetrieGrille.depuis_monde` (cote = zh − altitude, float32). `reste` : emprise, pas
-        du message, isobathes, cote_terre."""
-        # shortcut: mosaïque par niveau, à découper en blocs quand le monde couvrira toute la Manche
+    def depuis_tuiles(cls, entetes, zh: float, cote_hors_monde: float, **reste) -> BathymetrieNiveaux:
+        """Grilles dont les en-têtes `<z>/<x>/<y>/altitude.json` et `fonds_25.json` (tuiles de 9 : un niveau de plus, de
+        pas 25, pour le moteur seulement) sont listés par `entetes` (ceux de l'index du monde : rien d'autre n'est lu).
+        Altitudes au niveau moyen ramenées au ZH comme `BathymetrieGrille.depuis_monde` (cote = zh − altitude,
+        float32). `reste` : emprise, pas du message, isobathes, cote_terre."""
+        # shortcut: blocs gardés en mémoire (surface couverte) ; à lire à la demande si la Manche entière ne tient plus.
         par_z: dict[tuple[str, int], list] = {}
-        for nom in ("altitude.json", "fonds_25.json"):
-            for entete in Path(dossier).glob(f"*/*/*/{nom}"):
-                z, x, y = (int(p) for p in entete.parts[-4:-1])
-                par_z.setdefault((nom, z), []).append(((y, x), *_lire_tuile(entete)))
+        for entete in map(Path, entetes):
+            z, x, y = (int(p) for p in entete.parts[-4:-1])
+            tete = json.loads(entete.read_text(encoding="utf-8"))
+            par_z.setdefault((entete.name, z), []).append(
+                ((y, x), float(tete["origine"]["x"]), float(tete["origine"]["y"]), float(tete["pas_m"]),
+                 (int(tete["lignes"]), int(tete["colonnes"])), entete))
         niveaux = []
         for (nom, z), tuiles in sorted(par_z.items()):
             tuiles.sort(key=lambda t: t[0])                  # jamais l'ordre d'un listage
             pas = tuiles[0][3]
             if any(t[3] != pas or t[1] % pas or t[2] % pas for t in tuiles):
-                raise ValueError(f"{dossier} : niveau {z} ({nom}) : pas différents ou origine hors du réseau")
+                raise ValueError(f"niveau {z} ({nom}) : pas différents ou origine hors du réseau")
             x0, y0 = min(t[1] for t in tuiles), min(t[2] for t in tuiles)
-            lignes = round((max(t[2] + pas * t[4].shape[0] for t in tuiles) - y0) / pas)
-            colonnes = round((max(t[1] + pas * t[4].shape[1] for t in tuiles) - x0) / pas)
-            grille = np.full((lignes, colonnes), np.nan, dtype=np.float32)
-            for (y, x), xt, yt, _, altitudes in tuiles:
+            lignes = round((max(t[2] + pas * t[4][0] for t in tuiles) - y0) / pas)
+            colonnes = round((max(t[1] + pas * t[4][1] for t in tuiles) - x0) / pas)
+            B = TAILLE_BLOC
+            table = np.zeros((-(-lignes // B), -(-colonnes // B)), dtype=np.int64)
+            blocs = [np.full((B, B), np.nan, dtype=np.float32)]             # rang 0 : bloc vide
+            for (y, x), _, _, _, _, entete in tuiles:                      # une tuile en mémoire à la fois
+                xt, yt, _, altitudes = _lire_tuile(entete)
                 i, j = round((yt - y0) / pas), round((xt - x0) / pas)
-                bloc = grille[i:i + altitudes.shape[0], j:j + altitudes.shape[1]]
+                h, w = altitudes.shape
                 fini = ~np.isnan(altitudes)
-                if np.any(fini & ~np.isnan(bloc)):
-                    raise ValueError(f"{dossier} : tuile {z}/{x}/{y} ({nom}) : maille déjà donnée par une voisine")
-                bloc[fini] = np.float32(zh) - altitudes[fini]
-            grille.setflags(write=False)
-            niveaux.append(_Mosaique(z, grille, y0 + 0.5 * pas, x0 + 0.5 * pas, pas, nom == "altitude.json"))
+                cotes = np.float32(zh) - altitudes
+                for bi in range(i // B, (i + h - 1) // B + 1):
+                    for bj in range(j // B, (j + w - 1) // B + 1):
+                        r0, r1 = max(i, bi * B), min(i + h, (bi + 1) * B)
+                        c0, c1 = max(j, bj * B), min(j + w, (bj + 1) * B)
+                        ici = fini[r0 - i:r1 - i, c0 - j:c1 - j]
+                        if not ici.any():
+                            continue
+                        if table[bi, bj] == 0:
+                            table[bi, bj] = len(blocs)
+                            blocs.append(np.full((B, B), np.nan, dtype=np.float32))
+                        bloc = blocs[table[bi, bj]][r0 - bi * B:r1 - bi * B, c0 - bj * B:c1 - bj * B]
+                        if np.any(ici & ~np.isnan(bloc)):
+                            raise ValueError(f"tuile {z}/{x}/{y} ({nom}) : maille déjà donnée par une voisine")
+                        bloc[ici] = cotes[r0 - i:r1 - i, c0 - j:c1 - j][ici]
+            pile = np.stack(blocs)
+            del blocs
+            pile.setflags(write=False)
+            table.setflags(write=False)
+            niveaux.append(_Mosaique(z, _Blocs((lignes, colonnes), table, pile), y0 + 0.5 * pas, x0 + 0.5 * pas, pas,
+                                     nom == "altitude.json"))
         return cls(tuple(niveaux), cote_hors_monde=cote_hors_monde, **reste)
 
     @property
@@ -479,24 +533,25 @@ class BathymetrieNiveaux:
     @property
     def fond(self) -> float:
         """Cote la plus profonde des grilles (hors du monde non compris)."""
-        return float(max(np.nanmax(m.grille) for m in self.niveaux))
+        return float(max(np.nanmax(m.grille.blocs) for m in self.niveaux))
 
     @property
     def cote_min(self) -> float:
         """Cote la plus haute (la plus négative : estran, terre) des grilles."""
-        return float(min(np.nanmin(m.grille) for m in self.niveaux))
+        return float(min(np.nanmin(m.grille.blocs) for m in self.niveaux))
 
     @staticmethod
-    def _repond(m: _Mosaique, n: np.ndarray, e: np.ndarray) -> np.ndarray:
-        """Vrai où les quatre nœuds de `_bilineaire` (mêmes indices) sont dans la mosaïque et finis."""
+    def _repond(m: _Mosaique, n: np.ndarray, e: np.ndarray) -> tuple:
+        """(coins, fi, fj, ok) de `_coins` sur le niveau ; ok : vrai où les quatre nœuds sont dans la mosaïque et
+        finis (le niveau répond) ; coins non lus si aucun point n'est dans la boîte du niveau."""
         lignes, colonnes = m.grille.shape
         i, j = (n - m.n0) / m.pas, (e - m.e0) / m.pas
         dedans = (i >= 0.0) & (i <= lignes - 1.0) & (j >= 0.0) & (j <= colonnes - 1.0)
-        i0 = np.minimum(np.floor(np.clip(i, 0.0, lignes - 1.0)).astype(int), lignes - 2)
-        j0 = np.minimum(np.floor(np.clip(j, 0.0, colonnes - 1.0)).astype(int), colonnes - 2)
-        g = m.grille
-        return dedans & ~(np.isnan(g[i0, j0]) | np.isnan(g[i0, j0 + 1]) | np.isnan(g[i0 + 1, j0])
-                          | np.isnan(g[i0 + 1, j0 + 1]))
+        if not dedans.any():
+            return None, None, None, dedans
+        coins, fi, fj = _coins(m.grille, m.n0, m.e0, m.pas, n, e)
+        ok = dedans & ~(np.isnan(coins[0]) | np.isnan(coins[1]) | np.isnan(coins[2]) | np.isnan(coins[3]))
+        return coins, fi, fj, ok
 
     def _cotes(self, n, e, cote_terre: float | None, carte: bool = False) -> np.ndarray:
         n, e = np.broadcast_arrays(np.asarray(n, dtype=float), np.asarray(e, dtype=float))
@@ -508,14 +563,10 @@ class BathymetrieNiveaux:
                 break
             if carte and not m.carte:
                 continue
-            ok = self._repond(m, n[reste], e[reste])
-            pris = reste[ok]
-            if pris.size == 0:
+            coins, fi, fj, ok = self._repond(m, n[reste], e[reste])   # coins lus une fois par niveau
+            if not ok.any():
                 continue
-            if cote_terre is None:
-                cotes[pris] = _bilineaire(m.grille, m.n0, m.e0, m.pas, n[pris], e[pris])
-            else:
-                cotes[pris] = _bilineaire_eau(m.grille, m.n0, m.e0, m.pas, n[pris], e[pris], cote_terre)
+            cotes[reste[ok]] = _interpoler(tuple(c[ok] for c in coins), fi[ok], fj[ok], cote_terre)
             reste = reste[~ok]
         return cotes.reshape(forme)
 
@@ -532,4 +583,4 @@ class BathymetrieNiveaux:
     def present(self, n: float, e: float) -> bool:
         """Vrai si un niveau répond en (n, e) : le point est dans le monde."""
         n, e = np.array([float(n)]), np.array([float(e)])
-        return any(bool(self._repond(m, n, e)[0]) for m in self.niveaux)
+        return any(bool(self._repond(m, n, e)[3][0]) for m in self.niveaux)

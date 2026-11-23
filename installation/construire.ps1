@@ -12,7 +12,8 @@
 #   Pytheas-Instructeur.exe      poste instructeur exporté par Godot (même projet que Phileas, préréglage
 #                                « Pytheas Instructeur », scène instructeur/instructeur.tscn), ouvert par le serveur
 #   _internal\                   Python et les bibliothèques (PyInstaller, mode onedir)
-#   monde\, navires\             vides (0.24.0) : un dossier par zone et par navire, à poser (NOTICE_ZONES_NAVIRES.md)
+#   monde\, navires\             un dossier par zone et par navire, à poser (0.24.0, NOTICE_ZONES_NAVIRES.md) ;
+#                                monde\manche copié de monde\manche de Pytheas (0.29.0, miroir de ce seul dossier)
 #   bibliotheque\                exemples de cabines
 #   config_locale.exemple.toml   à copier en config_locale.toml pour régler ce poste
 # _SIMU_ESSAI\Phileas\ : les cabines élèves seules (0.16.0 : deux applications du même projet Godot ; plusieurs PC par cabine,
@@ -415,6 +416,16 @@ try {
     # --- 3. Bibliothèque ----------------------------------------------------------------------
     Write-Host "`nCopie de la bibliothèque..."
     $bibliotheque = CopierBibliotheque
+    # 0.29.0 : le monde manche, miroir de monde\manche de Pytheas, ce seul dossier (les autres dossiers de monde\ restent) ;
+    # carte\ (rendus S-57 du serveur, refaits par cellule d'après son SHA-256 et le code) n'est ni copié ni effacé.
+    $mondeSource = Join-Path $racine 'monde\manche'
+    $mondeCible = Join-Path $sortie 'monde\manche'
+    if (Test-Path -LiteralPath $mondeSource -PathType Container) {
+        $code = Executer 'robocopy' @($mondeSource, $mondeCible, '/MIR', '/XD', (Join-Path $mondeSource 'carte'),
+                                     (Join-Path $mondeCible 'carte'), '/NFL', '/NDL', '/NJH', '/NP')
+        if ($code -ge 8) { throw "Copie du monde manche vers $mondeCible echouee (robocopy, code $code)." }
+        $bibliotheque += ", monde\manche copie"
+    }
 
     # --- 4. Contrôle de l'exécutable ----------------------------------------------------------
     $versionPytheas = LireLigne $pytheasExe @('--version')

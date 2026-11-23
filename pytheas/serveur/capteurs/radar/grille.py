@@ -16,8 +16,10 @@ au-dessus du ZH (plancher FOND) et la classe de la matière ; le processus radar
 de l'eau à l'instant de son pas (`processus.grille_au_pas`) et `echantillonner` le retranche : case à hauteur nulle ou
 négative = eau. Estran, bancs et ouvrages submersibles découvrent et couvrent avec la marée. Marée fixe : inchangé.
 
-Pas de la grille : 5 m, agrandi pour tenir dans CASES_MAX cases (zone d'essai, 24 km : 5 m). La grille du monde
-(Monde, § 7.9.4, tuiles avec classe radar de la banque) la remplacera.
+Pas de la grille : 5 m, agrandi pour tenir dans CASES_MAX cases (zone d'essai, 24 km : 5 m ; monde manche : 36 m).
+Au-delà de 5 m, le processus radar ajoute une fenêtre fine au pas de 5 m autour du navire (`processus.fenetre_voulue`),
+lue là où elle couvre, la grille grossière ailleurs (`Superposee`). La grille du monde (Monde, § 7.9.4, tuiles avec
+classe radar de la banque) la remplacera.
 """
 
 from __future__ import annotations
@@ -96,6 +98,29 @@ class Grille:
         return hauteur, classe
 
 
+@dataclass(frozen=True, eq=False)
+class Superposee:
+    """Fenêtre fine lue là où elle couvre (sa case d'`echantillonner`), grille grossière ailleurs."""
+
+    fine: Grille
+    grossiere: Grille
+
+    def echantillonner(self, n: np.ndarray, e: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        f = self.fine
+        ni, nj = f.hauteur.shape
+        i = np.floor((n - f.n0) / f.pas)
+        j = np.floor((e - f.e0) / f.pas)
+        dans = (i >= 0) & (i < ni) & (j >= 0) & (j < nj)
+        hauteur = np.empty(n.shape, np.float32)
+        classe = np.empty(n.shape, np.uint8)
+        if dans.any():
+            hauteur[dans], classe[dans] = f.echantillonner(n[dans], e[dans])
+        if not dans.all():
+            hors = ~dans
+            hauteur[hors], classe[hors] = self.grossiere.echantillonner(n[hors], e[hors])
+        return hauteur, classe
+
+
 def _remplir_anneaux(masque: np.ndarray, anneaux: list[np.ndarray], n0: float, e0: float, pas: float) -> tuple | None:
     """Cases dont le centre est dans les anneaux (règle pair-impair sur tous les anneaux ensemble) mises à vrai.
     Croisements des côtés avec chaque ligne de centres, triés par ligne, réunis deux à deux (un nombre pair par ligne
@@ -135,11 +160,12 @@ def _remplir_anneaux(masque: np.ndarray, anneaux: list[np.ndarray], n0: float, e
     return i_min, i_max, j_min, j_max
 
 
-def construire_grille(monde: dict) -> Grille:
-    """Grille 2,5D de la zone décrite par `monde_radar`."""
+def construire_grille(monde: dict, pas: float | None = None) -> Grille:
+    """Grille 2,5D de la zone décrite par `monde_radar`, sur son emprise ; `pas` imposé (fenêtre fine) ou, None, le
+    plus fin qui tienne dans CASES_MAX cases."""
     n_min, n_max, e_min, e_max = monde["emprise"]
     surface = (n_max - n_min) * (e_max - e_min)
-    pas = max(PAS_MIN, math.sqrt(surface / CASES_MAX))
+    pas = pas or max(PAS_MIN, math.sqrt(surface / CASES_MAX))
     ni = max(1, int(math.ceil((n_max - n_min) / pas)))
     nj = max(1, int(math.ceil((e_max - e_min) / pas)))
     # Marée d'un monde : cotes signées au-dessus du ZH (plancher FOND : jamais découvert), l'eau retranchée au balayage.

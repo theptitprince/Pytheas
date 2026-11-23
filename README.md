@@ -76,7 +76,7 @@ navire joué : ferry classe E-Flexer.
 | **J5 Petits fonds** | Corrections h/d de la coque, du sillage, de la succion et de la résistance (Kijima, Ankudinov, Amin et Hasegawa, Lackenby), squat de Barrass ; zone d'essai : chenal dragué balisé et petits fonds ; sonde, hauteur sous quille et squat au conning, isobathes et sondes sur la carte | **livré (0.10.0)**, à valider : KVLCC2 plus stable de route et au diamètre tactique doublé à h/T = 1,2, giration du ferry d'Hiroshima en petits fonds à ±10 % du calcul publié ; écart consigné sur la perte de vitesse |
 | **J12a Passerelle 3D (zone d'essai)** | Vue 3D de la timonerie et des ailerons, regard sur 360°, jour, crépuscule, nuit, brume ; feux selon leur rythme et leur portée, bouées, amers, alignement ; port fictif de la zone d'essai ; mini-carte et pupitre en incrustation | **livré (0.11.0)**, à valider |
 | **J5b Fiches des navires** | Une fiche PDF de manœuvre par navire joué (KVLCC2, ferry d'Hiroshima, E-Flexer), générée par le banc d'essais : résumé façon affiche de timonerie, puis livret de manœuvre (vitesses par position, machine, girations, arrêts, zig-zags, petits fonds, squat) ; valeurs du simulateur, estimations marquées | **livré (0.12.0)**, à valider ; vent de travers limite non calculé |
-| **J6a Poste instructeur et cabines** | Pytheas (serveur et poste instructeur qu'il ouvre lui-même, avec une clé secrète) séparé de Phileas (cabine élève) ; l'instructeur choisit la zone, place les navires d'un clic sur la carte, les attribue aux cabines, règle l'environnement et l'heure de début, lance, met en pause, arrête, enregistre ou charge un scénario ; plusieurs navires joués, une cabine par navire, plusieurs fenêtres par cabine (tout-en-un, conning, vue 3D ; ECDIS et radar à venir) ; contacts : échouage, abordage, défense surchargée ou ouvrage heurté figent le navire, libéré par l'instructeur ; défenses physiques, ducs-d'Albe et bassin d'évitage au Port de la Rade ; propulseurs d'étrave à commande commune ; construction en deux dossiers | **livré (0.13.0)**, à valider |
+| **J6a Poste instructeur et cabines** | Pytheas (serveur et poste instructeur qu'il ouvre lui-même, sans clé) séparé de Phileas (cabine élève) ; l'instructeur choisit la zone, place les navires d'un clic sur la carte, les attribue aux cabines, règle l'environnement et l'heure de début, lance, met en pause, arrête, enregistre ou charge un scénario ; plusieurs navires joués, une cabine par navire, plusieurs fenêtres par cabine (tout-en-un, conning, vue 3D ; ECDIS et radar à venir) ; contacts : échouage, abordage, défense surchargée ou ouvrage heurté figent le navire, libéré par l'instructeur ; défenses physiques, ducs-d'Albe et bassin d'évitage au Port de la Rade ; propulseurs d'étrave à commande commune ; construction en deux dossiers | **livré (0.13.0)**, à valider |
 | **J7 Conning et onglets** | Conning compact à cadrans ronds (cap sur rose, giration, régime et pas de chaque ligne, jauge de charge), rangée d'états et d'alarmes et commandes du pupitre, thème sombre et thème clair ; onglets Sondeur (profondeurs, historique du fond, alarmes réglées par l'élève), Feux (tableau des feux de navigation, état publié par le serveur), Signaux (sifflet et signaux du RIPAM, entendus par toutes les cabines selon la distance), Vue (point de vue et regard de la vue 3D, même sur un autre PC), Mouillage et Amarrage à venir ; chaque onglet est aussi une fenêtre, et une fenêtre peut en regrouper plusieurs ; plages de manœuvre avant et arrière | **livré (0.14.0)**, à valider |
 | **J8 Navires réalistes et vue 3D améliorée** | Navires générés à l'échelle de leur description (coque à formes réelles, superstructures, cheminées, mâts, apparaux, fenêtres) : E-Flexer, KVLCC2, ferry de 100 m, aux couleurs de livrées sans nom ni logo ; feux de navigation des navires en 3D (secteurs, portée, feu de manœuvre avec le sifflet) ; trois niveaux de rendu (compatibilité par défaut, standard, élevé) ; mer refaite, sillage, ciel à nuages, lune et étoiles ; relief, quais, bâtiments et amers détaillés ; balisage AISM à taille réelle ; jumelles ; mini-carte déplaçable ; timonerie meublée | **livré (0.15.0)**, à valider |
 | Retouches de J7 et J8 | Ferry classe E-Flexer refait d'après la classe réelle (ailerons fermés), noms et logos retirés des navires, marques de jour en 3D, cohérence des modèles revue pièce par pièce ; eau par spectre selon le vent et le courant (océan FFT aux niveaux standard et élevé), moutons, écume, couleur selon le temps, pluie ; conning en synoptique (boutons lumineux sans texte, alarmes par onglet), onglet Feux refait, pilote automatique, propulseurs d'étrave au choix (en mode manœuvre seulement sur l'E-Flexer), safrans couplés ou découplés, sondeur avant et arrière ; ECDIS provisoire (carte 2D du navire propre) ; points de vue au bordé des plages de manœuvre ; réglages de rendu dans la cabine ; adresse du serveur au poste instructeur | **livré (0.15.1)**, à valider |
@@ -164,11 +164,13 @@ Les deux exécutables Godot demandent les modèles d'export de Godot (`installer
 ## 5. Utilisation
 
 **Préparer l'exercice : le poste instructeur** (0.13.0) — double-cliquer sur `lancer_pytheas.bat` (ou
-`_SIMU_ESSAI\Pytheas\Pytheas.exe`) : le serveur démarre et ouvre lui-même le **poste instructeur**, qui reçoit de lui une
-clé secrète (aucune autre fenêtre ne peut prendre ce rôle). L'instructeur paramètre et suit l'exercice, en vérité
+`_SIMU_ESSAI\Pytheas\Pytheas.exe`) : le serveur démarre et ouvre lui-même le **poste instructeur** (aucune clé : le poste se ferme et se rouvre à volonté,
+sur tout PC). L'instructeur paramètre et suit l'exercice, en vérité
 (tous les navires) ; il ne conduit aucun navire :
 - **zone** ; **navires** de la bibliothèque ajoutés, placés **d'un clic sur la carte**, cap et vitesse initiale,
   **attribués à une cabine** (Cabine 1 à 4) ou laissés sans cabine ; retirés ;
+  un navire ajouté sans cabine libre prend une cabine d'attente (« Cabine k »), signalée au configurateur ; un clic sur
+  un navire le choisit, le glisser le déplace ;
 - **environnement** (vent, courant, visibilité) et **date et heure de début** (UTC, réglées avant le lancement) ;
 - **Lancer**, **Pause**, accélération ×1 à ×20, **Arrêter** (retour à la situation de départ) ; vent, courant et
   visibilité se règlent aussi à chaud pendant l'exercice ;
@@ -177,7 +179,7 @@ clé secrète (aucune autre fenêtre ne peut prendre ce rôle). L'instructeur pa
 - **libérer** un navire figé (voir Contacts) : il repart à Stop, barre et propulseurs à zéro ; liste des cabines et de
   leurs fenêtres connectées.
 
-Un seul poste instructeur à la fois. Le fermer n'arrête pas le serveur : l'exercice continue, et **Entrée** dans la
+Un seul poste instructeur à la fois : un second attend que le premier se ferme, puis entre. Le fermer n'arrête pas le serveur : l'exercice continue, et **Entrée** dans la
 console de Pytheas le rouvre. Pour tout arrêter : bouton **Arrêter le serveur** du poste instructeur, ou Ctrl+C dans la
 console.
 
@@ -405,7 +407,7 @@ python -m pytheas.serveur --scenario mon_exercice --port-tcp 0 --port-udp 0 --ac
 Le serveur écrit `PRET tcp=<port> udp=<port>` quand il accepte les postes (ports 47300 et 47301 par défaut,
 0 : port libre) et s'arrête par Ctrl+C. Codes de sortie : 0 normal, 1 boucle physique en erreur, 2 options,
 scénario ou port invalides. `--preparation [scénario]` : exercice en préparation, que le poste instructeur prépare et
-lance ; `--instructeur` : le serveur ouvre le poste instructeur avec sa clé et s'arrête quand il se ferme. Sans
+lance ; `--instructeur` : le serveur ouvre le poste instructeur et s'arrête quand il se ferme. Sans
 `--scenario`, `--preparation` ni `--instructeur`, il garde le mode du jalon J0 (monde d'essai et tenue du pas).
 `--sans-journaux` n'écrit aucun dossier de session.
 Il n'écoute que ce PC (127.0.0.1) ; pour des postes sur le réseau, `--ecoute 0.0.0.0`, et Windows demande
