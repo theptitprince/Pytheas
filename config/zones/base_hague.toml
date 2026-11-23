@@ -159,8 +159,8 @@ barriere = [[49.70630, -1.83291], [49.70341, -1.83286]]
 surfaces = []   # la mer du trait de côte OSM, derrière la jetée (terre au maître)
 regime = "decor"
 # « This harbor dries and is only used by local small craft » (Pub 191, § 4.31). Barrière du musoir de la jetée au
-# sommet du trait de côte en face, à l'angle Est du port (OSM landuse=harbour way/843877062) : 72 m.
-barriere = [[49.71449, -1.94510], [49.71498, -1.94443]]
+# sommet du trait de côte en face, à l'angle Est du port (OSM landuse=harbour way/843877062), en eau au maître : 68 m.
+barriere = [[49.71453, -1.94502], [49.71491, -1.94428]]
 [eau.classement.dielette]   # port de Diélette (avant-port et bassin de plaisance)
 surfaces = []   # la mer du trait de côte OSM : avant-port et bassin (OSM leisure=marina way/232761348) en eau au maître
 regime = "decor"
