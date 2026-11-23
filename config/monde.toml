@@ -27,6 +27,10 @@ base_caen = 11
 # Voie sud (rangs 12 à 19), tuile 9/255/174 (22/11/2026) : base_large_barfleur (XX3LBARF, pilote du 15/11/2026, refaite
 # au transformateur exact), le large de Barfleur au nord de 49°45' N.
 base_large_barfleur = 12
+# Voie sud, tuile 9/254/175 (22/11/2026) : base_saint_lo puis base_douve, fenêtres toutes à terre bornées sur la tuile,
+# sans cellule (au sud de 49°15' N, et à l'ouest de 1°18' O jusqu'à la borne Nord de la tuile).
+base_saint_lo = 13
+base_douve = 14
 # Voie nord (règles des voies, 21/11/2026 : rangs 20 à 29) : base_large_caux, le reste de la tuile 9/256/173 au nord de
 # 50°15' N, tout en mer (XX3LCAUX), le 22/11/2026.
 base_large_caux = 20
@@ -35,10 +39,10 @@ base_large_caux = 20
 # 1,40625° E, tout en mer.
 base_mers = 21
 base_large_dieppe = 22
-# Voie sud, tuile 9/254/175 (22/11/2026) : base_saint_lo puis base_douve, fenêtres toutes à terre bornées sur la tuile,
-# sans cellule (au sud de 49°15' N, et à l'ouest de 1°18' O jusqu'à la borne Nord de la tuile).
-base_saint_lo = 13
-base_douve = 14
+# Rangs en ordre croissant (pyramide.py l'exige ; remis en ordre à la fusion de chantier/manche_large, 23/11/2026).
+# Voie du large (rangs 50 à 59 ; ETDEL, 22/11/2026), tuile 9/255/173 (22/11/2026) : base_large_havre (XX3LHAVR), le reste
+# de la tuile au nord de 50°15' N, de 0,703125° O à 0°, tout en mer.
+base_large_havre = 50
 
 [[zones]]
 nom = "embouchure_seine"
@@ -63,7 +67,8 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_large_caux",       # voie nord, 22/11/2026 : tuile 9/256/173, le large au nord de 50°15' N (XX3LCAUX)
         "base_mers",             # voie nord, 22/11/2026 : tuile 9/257/173, 1°24' E à la borne Est, au sud de 50°15' N (XX3MERSB)
         "base_large_dieppe",     # voie nord, 22/11/2026 : tuile 9/257/173, le large au nord de 50°15' N (XX3LDIEP)
-        "base_saint_lo", "base_douve"]   # voie sud, 22/11/2026 : tuile 9/254/175, au sud de 49°15' N et à l'ouest de 1°18' O, toutes à terre
+        "base_saint_lo", "base_douve",   # voie sud, 22/11/2026 : tuile 9/254/175, au sud de 49°15' N et à l'ouest de 1°18' O, toutes à terre
+        "base_large_havre"]   # voie du large, 22/11/2026 : tuile 9/255/173, le large au nord de 50°15' N (XX3LHAVR)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -169,6 +174,8 @@ tuiles_13 = [
 #       22,6 km de côte), 1018/700 (Grandcamp à Vierville au sud de la borne de la tuile ; 1,5 km² d'eau, 2,6 km de côte),
 #       1019/700 (Omaha et Port-en-Bessin ; 39,0 km² d'eau, 16,4 km de côte) ; les treize autres, toutes à terre, restent
 #       au 9 (3) : y700: 1017-1019
+#   tuile 9/255/173 (22/11/2026, voie du large) : toute en mer (base_large_barfleur, base_fecamp et base_large_havre,
+#       aucune terre dans la tuile ; trait de côte OSM le plus proche à 20,1 km, en France), aucune tuile de 11 (aucune ajoutée)
 tuiles_11 = [
     [1031, 693],
     [1030, 694], [1031, 694],
@@ -187,7 +194,10 @@ tuiles_11 = [
 #   tuile 9/257/173 le 22/11/2026 (voie nord) : côte de Saint-Valery-en-Caux au Tréport dans base_dieppe, la bande de
 #       1°24' E à la borne Est dans base_mers, le large au nord de 50°15' N dans base_large_dieppe (1) : y173: 257
 #   tuile 9/254/175 (22/11/2026, voie sud) (1) : y175: 254 ; cinq tuiles de 9 en tout
+#   tuile 9/255/173 (22/11/2026, voie du large) : le large au nord de la baie de Seine, dans base_large_barfleur et
+#       base_fecamp jusqu'à 50°15' N, au-delà dans base_large_havre (1) : y173: 255
 tuiles_9 = [
+    [255, 173],
     [256, 173], [257, 173],
     [255, 174], [256, 174],
     [254, 175], [255, 175], [256, 175],
