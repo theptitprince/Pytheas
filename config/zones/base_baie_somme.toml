@@ -95,15 +95,18 @@ contour = [
 # dans sa tranche (base_fonds.fonds_mer_carte) : la tranche de chaque maille de 25 m est celle que la carte teinte
 # (vert : estran, de la PM95 au ZH ; bleu : de 0 à 10 m ; blanc : plus de 10 m), le relief dans la tranche est celui du
 # MNT de façade du SHOM ([sources].large, au niveau moyen), ramené dans la tranche là où il la contredit. Mesuré le
-# 22/11/2026 sur le contour ci-dessous, hors du bassin de chasse et de ses deux mailles autour (217 095 mailles de mer) :
-# 187 091 teintes par la carte (129 466 en estran, 57 625 en bleu), 30 004 sans teinte (textes, symboles, dalles absentes :
-# la mesure telle quelle) ; le MNT de façade était déjà dans la tranche de la carte sur toutes les mailles teintes sauf
-# 6 699 (médiane de l'écart 0,69 m, 3,79 m au plus), dont 608 relevées de plus de 2 m, presque toutes l'estran de la
-# plage des bas-champs, de Cayeux à la pointe du Hourdel (1,48° E, 2,1 à 2,8 m sous le ZH au MNT de façade, découvrant
-# sur la carte). Les cotes de la carte (hauteurs découvrantes soulignées) ne sont pas lues : le relief dans l'estran est
+# 23/11/2026 (raccord de la tuile, carte lue au niveau 14) sur le contour ci-dessous, hors du bassin de chasse et de ses
+# deux mailles autour (217 095 mailles de mer) : 214 253 teintes par la carte (137 333 en estran, 76 920 en bleu), 2 842
+# sans teinte (textes, symboles : la mesure telle quelle) ; le MNT de façade était déjà dans la tranche de la carte sur
+# toutes les mailles teintes sauf 8 286 (médiane de l'écart 0,66 m ; 3,79 m au plus une fois la mesure rabaissée à la
+# PM95, 25,86 m pour des mailles de mer que le MNT de façade met au-dessus de la PM95, au pied des falaises d'Ault),
+# dont 671 relevées de plus de 2 m, presque toutes l'estran de la plage des bas-champs, d'Ault à la pointe du Hourdel
+# (de Cayeux au Hourdel, 1,48° E : 2,1 à 2,8 m sous le ZH au MNT de façade, découvrant sur la carte ; d'Ault à Cayeux :
+# 1 516 mailles relevées, de 0,54 m en médiane, 3,44 m au plus) ; 7 609 mailles d'estran (5,5 %) forment un palier à
+# ZH + 0,01 m. Les cotes de la carte (hauteurs découvrantes soulignées) ne sont pas lues : le relief dans l'estran est
 # celui du MNT de façade.
 # Carte : carte marine raster du SHOM de la collection d'ETDEL (MBTiles « 01-LeTreport-Belgique »), non ouverte, jamais
-# diffusée (§ 7.4.2) ; niveau 15 là où il existe, 14 puis 13 en secours (la carte au niveau 13 couvre toute la baie).
+# diffusée (§ 7.4.2) ; niveau 14, qui couvre tout le contour, 13 en secours.
 # Teintes lues sur la carte (lu sur la carte, 22/11/2026) : un seul bleu de 0 à 10 m (sondes de 5 à 9 m dans le bleu,
 # isobathe de 5 m tracée sans teinte), le blanc (240, 246, 252), pris par carte_tranches pour sa teinte 2, au-delà de
 # 10 m (sondes de 10 à 13 m) ; teinte 3 (blanc pur) absente de la mer de la carte.
@@ -114,7 +117,10 @@ contour = [
 # où la carte relève l'estran de 2 à 2,8 m au-dessus du MNT de façade (mesuré le 22/11/2026).
 contour = [[50.09, 1.43], [50.30, 1.47], [50.30, 1.80], [50.09, 1.80]]
 mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
-niveau = 15
+# Niveau 14, non 15 (raccord de la tuile, 23/11/2026) : dans le contour, les dalles du niveau 15 n'existent qu'au sud de
+# 50,177° N et y sont vides (PNG de 334 octets, alpha nul) ; carte_tranches les compte comme lues, sans secours : au
+# niveau 15, les 27 162 mailles d'Ault à Cayeux restaient à la mesure, alors que la carte les teinte au niveau 14.
+niveau = 14
 secours_min = 13
 tranches = [[0.0, 10.0], [10.0, 1000.0], [10.0, 1000.0]]   # m sous le ZH : teintes 1 (bleu), 2 (blanc), 3 (absente)
 # Bassin de chasse du Crotoy (way/1118300711, water=basin, intermittent ; 44 ha, en mer pour le trait de côte OSM) : bleu
@@ -156,8 +162,10 @@ barriere = [[50.18300, 1.64389], [50.18300, 1.64536]]
 surfaces = ["way/233438900", "way/49202778"]
 regime = "decor"
 # « small port of Abbeville », canal ouvert aux navires de 45 m, 8 m de large, 3,4 m de tirant d'eau (Pub 191, § 6.12) :
-# sous les 50 m ; OSM : CEMT I, boat=yes (navigation de plaisance). Aucun poste de commerce de 50 m. Contact du sas
-# (way/49202778, écluse de Saint-Valery) avec la mer du maître (55 m).
+# sous les 50 m ; OSM : CEMT I, boat=yes (navigation de plaisance). Aucun poste de commerce de 50 m. Le sas
+# (way/49202778, écluse de Saint-Valery) est à terre dans le maître, derrière la barrière de Saint-Valery : son contour
+# longe la mer du maître à moins de 5 m sur 55 m, en trois morceaux ; la barrière en joint les deux bouts (34 m), à 5 m
+# de la mer du maître, et n'est pas une coupe de rive à rive (mesuré le 23/11/2026, raccord de la tuile).
 barriere = [[50.17724, 1.64789], [50.17704, 1.64753]]
 [eau.classement.le_crotoy]   # port du Crotoy (marina, way/116080468)
 surfaces = ["way/116080468"]
@@ -170,7 +178,15 @@ barriere = [[50.21754, 1.63185], [50.21728, 1.63220], [50.21614, 1.63030], [50.2
 surfaces = ["way/1118300711"]
 regime = "decor"
 # Réservoir de chasse, ni port ni poste (carte, OSM) ; en mer pour le trait de côte OSM (43,8 ha) : barrière fermée sur
-# son contour OSM (way/1118300711), toute au contact de la mer du maître (2 959 m).
+# son contour OSM (way/1118300711, 3 070 m, simplifié à 5 m), dont 2 163 m dans la mer du maître, le reste sur la rive
+# (mesuré le 23/11/2026, raccord de la tuile).
+barriere = [[50.21819, 1.64398], [50.21791, 1.64548], [50.21713, 1.64874], [50.21674, 1.64983], [50.21606, 1.65017],
+            [50.21554, 1.64954], [50.21471, 1.64795], [50.21346, 1.64372], [50.21317, 1.64199], [50.21307, 1.63932],
+            [50.21316, 1.63812], [50.21360, 1.63639], [50.21406, 1.63557], [50.21492, 1.63466], [50.21604, 1.63395],
+            [50.21639, 1.63418], [50.21665, 1.63360], [50.21710, 1.63337], [50.21753, 1.63340], [50.21793, 1.63317],
+            [50.21794, 1.63364], [50.21767, 1.63407], [50.21693, 1.63454], [50.21685, 1.63628], [50.21687, 1.63872],
+            [50.21700, 1.64011], [50.21731, 1.64089], [50.21761, 1.64251], [50.21800, 1.64306], [50.21817, 1.64359],
+            [50.21819, 1.64398]]
 [eau.classement.le_hourdel]   # port du Hourdel
 regime = "decor"
 # « The basin dries and is used by recreational craft and fishing boats » (Pub 191, § 6.12). Aucun poste de commerce.
@@ -203,11 +219,11 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_baie_somme/mnt_maitre.tif), hors du dépôt : refait par
-# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (production du 22/11/2026 ; RGE ALTI 86,75 %,
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (production du 23/11/2026 ; RGE ALTI 86,75 %,
 # relevé à la PM95 4,90 % (bas-champs de Cayeux, Marquenterre, basse vallée de la Somme : 137,7 km², 0,64 m en
-# moyenne), MNT de façade 4,17 %, tranche de la carte 4,16 %, comblé mer 0,01 % ; niveau moyen du seul site des RAM
+# moyenne), MNT de façade 3,57 %, tranche de la carte 4,77 %, comblé mer 0,01 % ; niveau moyen du seul site des RAM
 # « Le Tréport » : 0,518 m IGN69).
-empreinte = "4e8b1f4903e6125e3b52c274ba8c768696e971b443cfafd10518084e3ba0d5dd"
+empreinte = "c81fcec22709b1c5485d1097002bcfa5809fc5313789ad3501169ae3d662bfd7"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
