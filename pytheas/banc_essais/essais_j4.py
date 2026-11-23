@@ -1201,7 +1201,7 @@ DEFINITIONS: tuple[DefinitionEssai, ...] = (
                     "§ 5.13 et § 5.4 (décision ETDEL du 11/11/2026) ; mesure ETDEL (pas arrière −1,0) ; " + _S_NOTE,
                     essai_E4_10_avant_arriere),
     DefinitionEssai(EFLEXER, "E4-10", "modes", "Modes combiné et manœuvre, régulation de charge, décharge",
-                    "MaK VM 43 C § 4 ; Wärtsilä 46F § 2.2.1 ; IACS UR M3 ; " + _S_NOTE, essai_E4_10_modes),
+                    "MaK VM 43 C § 4 ; MaK VM 43 C Propulsion 08.2012 § 2.4 ; IACS UR M3 ; " + _S_NOTE, essai_E4_10_modes),
     DefinitionEssai(EFLEXER, "E4-9", "evitage", "Évitage sur place aux trois propulseurs",
                     _S_NOTE, lambda: essai_E4_9("eflexer_propulseurs")),
     DefinitionEssai(EFLEXER, "E4-9", "evitage", "Évitage sur place, propulseurs et hélices opposées",
@@ -1222,9 +1222,9 @@ GROUPES = tuple(dict.fromkeys(d.groupe for d in DEFINITIONS))
 
 
 def definitions(navire: str, groupes) -> list[DefinitionEssai]:
-    from pytheas.banc_essais import deux_temps      # E4-17 : importe ce module
+    from pytheas.banc_essais import deux_temps, quatre_temps      # E4-17 et E4-18 : importent ce module
     base = definitions_estimees(navire) if "estimation" in donnees(navire) else [d for d in DEFINITIONS if d.navire == navire]
-    return [d for d in base + deux_temps.definitions(navire) if d.groupe in groupes]
+    return [d for d in base + deux_temps.definitions(navire) + quatre_temps.definitions(navire) if d.groupe in groupes]
 
 
 def executer(d: DefinitionEssai) -> ResultatEssai:
