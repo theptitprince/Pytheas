@@ -50,8 +50,10 @@ Fichiers (UTF-8, fins de ligne LF) :
   (prise de commande) et `{"pas", "genre": "declenchement"}` (déclenchement du temps) ; 0.18.0 : PNJ ajoutés ou
   retirés en direct `{"pas", "genre": "pnj", "action", "description"}` (`Monde.journal_pnj` : pour un ajout, le
   navire du message pnj, son état de départ complet et ses ordres) et routes des PNJ `{"pas", "genre": "route",
-  "navire", "route"}` (`Monde.journal_routes`, route canonique ou null), redéposés par le rejeu. Nombres écrits par repr : relus
-  exactement.
+  "navire", "route"}` (`Monde.journal_routes`, route canonique ou null), redéposés par le rejeu ; marée d'un monde
+  réglée par l'instructeur `{"pas", "genre": "maree", "reglages": {"maree_coefficient", "maree_port", "maree_pm_h"}}`
+  (`Monde.journal_maree`, réglages convertis), que le rejeu reconstruit par la même fabrique. Nombres écrits par repr :
+  relus exactement.
 - `trace_etats.csv` : une ligne par navire et par seconde de simulation (pas multiples de PERIODE_TRACE / dt), plus
   l'état de départ (pas 0) et l'état final ; colonnes COLONNES_TRACE (unités dans leur nom). Séparateur virgule, point
   décimal, nombres écrits par repr (relus exactement) ; valeur non finie : champ vide ; plusieurs safrans, hélices ou
@@ -675,6 +677,7 @@ class JournauxSession:
         self._vus_ordres = 0
         self._vus_environnement = 0
         self._vus_zones = 0                 # J12 : zones d'environnement de l'instructeur
+        self._vus_maree = 0                 # marée d'un monde réglée par l'instructeur
         self._vus_liberations = 0
         self._vus_deplacements = 0
         self._vus_acquittements = 0
@@ -809,6 +812,15 @@ class JournauxSession:
                 self._vus_zones = len(zones)
         except Exception as panne:
             self._panne_releve("relevé des zones d'environnement", panne)
+        try:            # marée d'un monde réglée par l'instructeur (reconstruite par le rejeu)
+            marees = getattr(monde, "journal_maree", ())
+            if len(marees) != self._vus_maree:
+                debut = self._vus_maree if len(marees) > self._vus_maree else len(marees)
+                for pas, reglages in marees[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "maree", "reglages": reglages}))
+                self._vus_maree = len(marees)
+        except Exception as panne:
+            self._panne_releve("relevé des réglages de la marée", panne)
         try:            # J6a : libérations (journal des ordres) et événements de contact (anomalies)
             liberations = getattr(monde, "journal_liberations", ())
             if len(liberations) != self._vus_liberations:

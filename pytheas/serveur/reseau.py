@@ -51,6 +51,9 @@ bornées (`protocole.borner_environnement`) à partir des derniers réglages acc
 déposées dans le monde et rendues complètes dans l'accusé : c'est la cible retenue. Depuis la 0.6.0, le monde y mène
 le vent et le courant effectifs en `monde.RAMPE_ENVIRONNEMENT_S` s de temps simulé (rampe, `pytheas.serveur.monde`) ;
 l'état publie les valeurs effectives. Chaque réglage accepté est journalisé (nœuds et degrés vrais, la cible).
+Marée d'un monde (`maree` du message) : coefficient, port et heure UTC de la PM convertis en réglages du scénario et
+fournisseur neuf construit ici (`environnement.maree_monde.reglage_instructeur`) ; refus avec motif (port inconnu,
+marée fixe, cours d'eau trop espacés) : rien du message n'est appliqué ; courbes `marees` renvoyées au changement.
 
 UDP
 ---
@@ -201,7 +204,8 @@ from pytheas.commun.protocole import (
     ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
     FICHIER, FICHIER_MORCEAU, TAILLE_MORCEAU,
     LONGUEUR_COPIE, PERIODE_EFFORTS, ACTION_SUPPRIMER, ACTION_RETIRER, ACTION_LIVREE,
-    PERIODE_CHAMPS, PERIODE_MAREES, ZONES, lire_rafales, lire_zones, message_zone_environnement, zones_retenues,
+    PERIODE_CHAMPS, PERIODE_MAREES, ZONES, lire_maree, lire_rafales, lire_zones, message_zone_environnement,
+    zones_retenues,
     ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
     fenetre_admise, lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres,
     lire_simulation, message_reglages, motif_fenetre, refus, roles_fenetre,
@@ -223,6 +227,7 @@ from pytheas.serveur.flux import (
     instantane_mesure,
 )
 from pytheas.serveur.monde import Monde
+from pytheas.serveur.environnement.maree_monde import reglage_instructeur
 from pytheas.serveur.publication_champs import message_champs, message_efforts, message_marees
 from pytheas.serveur.pilote import (
     borner_reglage, etat_public, pilote_initial, regler as regler_pilote, source_retenue,
@@ -362,7 +367,7 @@ class ServeurReseau:
         self._prochains_champs = 0.0
         self._prochains_efforts = 0.0              # 0.31.0 : message efforts (mode labo) et pas du dernier envoyé
         self._pas_efforts = -1
-        self._cle_marees: tuple[int, int] | None = None
+        self._cle_marees: tuple | None = None
         # 0.31.0 : dernier regard relayé de chaque navire (message vue complet), envoyé au poste instructeur qui arrive.
         self._regards: dict[str, dict[str, Any]] = {}
         self._marees_envoyees: set = set()
@@ -1097,12 +1102,34 @@ class ServeurReseau:
 
     def _environnement(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """Vent, courant et visibilité (J12a) bornés, déposés pour le pas suivant ; accusé avec les réglages retenus,
-        complets."""
+        complets. Marée d'un monde (`maree`) : fournisseur neuf construit ici, hors du fil de la physique, avant tout
+        dépôt (refus avec son motif : rien du message n'est appliqué) ; en cours d'exercice, il remplace l'ancien au
+        début du pas suivant ; en préparation, il remplace celui de l'aperçu et ses réglages vont au scénario."""
         vent, courant, visibilite = lire_environnement(message)
         nuages, pluie = lire_meteo(message)                 # 0.15.1
-        retenus = borner_environnement(self._environnement_accepte, vent, courant, visibilite, nuages, pluie,
-                                       lire_rafales(message))                 # J12 : facteur de rafale
-        if self.salle.etat == EXERCICE_EN_COURS:
+        rafales = lire_rafales(message)                     # J12 : facteur de rafale
+        maree = lire_maree(message)
+        en_cours = self.salle.etat == EXERCICE_EN_COURS
+        if maree is not None:
+            monde = self.boucle.monde if en_cours else self.exercice.monde
+            fournisseur, reglages_maree = reglage_instructeur(monde.environnement, maree["coefficient"], maree["port"],
+                                                              maree["pm_h"], monde.numero_pas if en_cours else 0)
+            if en_cours:
+                monde.regler_maree(fournisseur, reglages_maree)
+            else:
+                self.salle.preparation["_maree_monde"] = reglages_maree
+                monde.environnement = fournisseur
+            self._journal(f"{session.nom} : marée : coefficient {reglages_maree['maree_coefficient']:g}, "
+                          f"PM de {reglages_maree['maree_port']} à {maree['pm_h']:.2f} h UTC "
+                          f"(maree_pm_h {reglages_maree['maree_pm_h']:.4f})")
+        if all(v is None for v in (vent, courant, visibilite, nuages, pluie, rafales)):
+            self.statistiques.environnements += 1
+            if not en_cours:
+                self._instantane = instantane_initial(self.exercice.monde)
+                asyncio.get_running_loop().create_task(self.diffuser_salle())
+            return {"type": ACCUSE, "id": id_message, "environnement": message_reglages(self._environnement_accepte)}
+        retenus = borner_environnement(self._environnement_accepte, vent, courant, visibilite, nuages, pluie, rafales)
+        if en_cours:
             self.boucle.monde.regler_environnement(retenus)
         else:
             # J6a, préparation : environnement de départ de la préparation (sans rampe au lancement), et aperçu.
@@ -1153,7 +1180,9 @@ class ServeurReseau:
             ligne = encoder_ligne(champs)
             asyncio.get_running_loop().create_task(self._envoyer_a(destinataires, ligne))
             instructeurs = [s for s in destinataires if s.role == ROLE_INSTRUCTEUR]
-            cle = (self.numero_exercice, int(instantane.heure // PERIODE_MAREES))
+            # Le fournisseur retenu est dans la clé : une marée réglée (fournisseur remplacé) renvoie les courbes.
+            cle = (self.numero_exercice, int(instantane.heure // PERIODE_MAREES),
+                   self.exercice.monde.environnement_retenu())
             if instructeurs and (cle != self._cle_marees or any(s not in self._marees_envoyees for s in instructeurs)):
                 marees = message_marees(self.exercice, instantane)
                 if marees is not None:

@@ -422,12 +422,13 @@ réglage devient l'environnement de départ de la préparation (sans rampe au la
 | nuages | nombre ou null | facultatif (`null` : inchangé) | (0.15.1) couverture du ciel, de 0 (clair) à 1 (couvert) ; bornée à [0, 1] et arrondie au millième (`DECIMALES_METEO`) ; rampe linéaire de 60 s ; affichage seul |
 | pluie | nombre ou null | facultatif (`null` : inchangée) | (0.15.1) intensité de la pluie : 0 aucune, 0,3 faible, 0,6 modérée, 1 forte ; mêmes bornes, arrondi et rampe ; affichage seul (la pluie ne réduit pas la visibilité d'elle-même : l'instructeur règle les deux) |
 | rafales | nombre ou null | facultatif (`null` : inchangé) | (0.22.0, J12) facteur de rafale : rafale de 3 s sur vent moyen de 10 min (OMM) ; borné à [`RAFALES_MIN`, `RAFALES_MAX`] et arrondi au millième ; 1 : aucune rafale ; rampe linéaire de 60 s ; agit sur le vent de chaque navire (rafales tirées de la graine du navire, reproductibles au bit près, § 8) |
+| maree | objet ou null | facultatif (`null` : inchangée) | marée d'un monde réglée par l'instructeur, avant ou pendant l'exercice (une seule marée, pas par zone) : `coefficient` (entier de `COEFFICIENT_MAREE_MIN` 20 à `COEFFICIENT_MAREE_MAX` 120), `port` (chaîne : nom exact d'un port de `maree/ports.json` du monde), `pm_h` (heure UTC de la PM de ce port, heures décimales, de 0 inclus à 24 exclu), tous obligatoires ; le serveur refuse (`erreur`, avec le motif, rien du message n'est appliqué) un port inconnu, un exercice à marée fixe et des cours d'eau trop espacés au nouveau coefficient ; la PM retenue est celle du jour le plus proche de l'heure de l'exercice ; appliquée au début du pas suivant, journalisée et rejouée ; `champs.coefficient` et `marees` suivent |
 
 ```json
 {"type": "environnement", "id": 47, "nuages": 0.875, "pluie": 0.6}
 ```
 
-Au moins l'un de `vent`, `courant`, `visibilite`, `nuages`, `pluie` et `rafales` n'est pas `null` ; un vecteur présent remplace à la fois la vitesse et la
+Au moins l'un de `vent`, `courant`, `visibilite`, `nuages`, `pluie`, `rafales` et `maree` n'est pas `null` ; un vecteur présent remplace à la fois la vitesse et la
 direction. Hors bornes, une valeur est ramenée dans ses bornes et l'accusé rend les valeurs retenues : vitesse du
 vent dans [0, `VENT_MAX`], du courant dans [0, `COURANT_MAX`], direction quelconque ramenée dans [0, 2π[.
 Accepté au début du pas suivant et journalisé (la cible) avec son numéro, comme les ordres. Depuis la 0.6.0, ce
