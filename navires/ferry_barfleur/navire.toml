@@ -90,6 +90,7 @@ puissance_max_kW = 5995.0
 
 [machine.dynamique]
 # Machine du jeu : pas variable à modes (machine.py), tables et durées de l'E-Flexer ; puissance et régime de [estimation] ; inertie en D⁵, ESTIME. Propulseurs indépendants du mode.
+# Programme de charge du mode combiné, pente d'urgence et décharge : MaK VM 43 C Propulsion 08.2012 § 2.4, LU ; palier 0,5 ESTIME (fiche E-Flexer).
 type = "pas_variable_dynamique"
 puissance_max_kW = 5995.0
 regime_nominal_tr_min = 177.1
@@ -107,11 +108,11 @@ combinateur_regime = [1.0, 0.7, 0.7, 0.7, 0.8, 0.9, 0.95, 0.98, 1.0, 1.0]
 combinateur_pas = [-0.62, -0.62, 0.0, 0.6713, 0.7679, 0.8531, 0.8919, 0.9137, 0.9282, 1.0]
 programme_pas_fractions = [0.0, 0.5, 0.8, 0.95, 1.0]
 programme_pas_temps_s = [0.0, 8.0, 16.0, 25.0, 40.0]
-duree_decharge_min_s = 30.0   # MaK VM 43 C Propulsion 08.2012 § 2.4 (fiche E-Flexer)
+duree_decharge_min_s = 30.0
 seuil_urgence_levier = 0.5
-programme_charge_fractions = [0.1, 0.5, 1.0]   # 0,5 ESTIME (fiche E-Flexer)
-programme_charge_durees_s = [50.0, 180.0]   # MaK VM 43 C Propulsion 08.2012 § 2.4 (fiche E-Flexer)
-pente_charge_urgence_s = 0.018   # MaK VM 43 C Propulsion 08.2012 § 2.4 (fiche E-Flexer)
+programme_charge_fractions = [0.1, 0.5, 1.0]
+programme_charge_durees_s = [50.0, 180.0]
+pente_charge_urgence_s = 0.018
 marge_charge = 0.1
 tau_charge_s = 10.0
 duree_drapeau_s = 90.0
@@ -352,7 +353,7 @@ mats = [[47.1, 28.0], [-23.6, 32.6]]   # têtes de mât du modèle, x et z en m,
 etrave_plus = false   # sens de l'axe long, vu en images (revue du 07/11/2026) : le score de l'import, souvent proche de zéro, ne décide plus
 
 [pilote]
-# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-11), grille gain × contre-barre
+# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-23), grille gain × contre-barre
 # puis affinage ; barre la plus calme (course la plus petite) qui tient les critères du § 6.9 : dépassement < 2°,
 # écart résiduel < 0,5°, cap tenu à ±0,5° moins de 2 min après le virage ; changements de cap de ±30° et ±90° à
 # 19,5 nœuds, sans vent et avec vent de 30 nœuds du travers tribord du cap à suivre.
