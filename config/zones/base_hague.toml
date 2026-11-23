@@ -1,0 +1,223 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/253/174 : Cherbourg et la Hague, au sud de 49°45' N (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_253_174)
+# Base « basique » de la tuile 9/253/174 au sud de 49°45' N, générée automatiquement depuis les sources, comme base_mers
+# et base_douve : lot = tuile de 9 (choix C2 du plan monde_base_par_lot_plan), fenêtre bornée sur la tuile. Trait de côte
+# OSM tel quel, aucun ouvrage (la base ignore les ports, § 7.5.1). Pas de [niveaux] : ZH et PM du coefficient 95 lus aux
+# surfaces maree/ZH.f32 et maree/PM95.f32.
+# Contient : Cherbourg (grande et petite rade, port militaire, port de commerce), Querqueville, Omonville-la-Rogue, le
+# cap de la Hague et Goury, le raz Blanchard, la côte Ouest du Cotentin de Vauville à Diélette et Flamanville jusqu'au
+# bord Sud de la tuile (vers le Rozel), et la mer. Au nord de 49°45' N : base_large_hague ; à l'est de 1,40625° O : la
+# tuile 9/254/174 (voie sud).
+# Les fiches pilotes base_cherbourg (A1 : 2°06' O à 1°18' O, 49°20' à 49°45' N) et base_large_cherbourg (A2) ne sont
+# pas produites : base_cherbourg déborde dans 9/254/174 et recouvre base_douve (grilles._bases s'arrête sur un
+# chevauchement), et toutes deux sortent des tuiles du monde à l'ouest et au sud.
+
+[zone]
+code = "BHAG"   # identifiants BHAG-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, Cherbourg et la Hague"
+
+[fenetre]
+# Borne Ouest de la tuile 9/253/174 (2,109375° O) à sa borne Est (1,40625° O), de sa borne Sud à 49°45' N ; degrés
+# décimaux WGS84, bornes de la tuile par outils/monde_3d/pyramide.bornes(9, 253, 174). Lue par
+# outils/monde_socle/base_terre.py et base_fonds.py. Bord Sud : la borne de la tuile (49,38237278700955° N) portée sur la
+# grille des coordonnées S-57 (1e-7°, § 7.3.5), arrondie vers le Sud (8 mm plus loin) pour que la fenêtre couvre toute
+# la tuile (même règle que base_auge et base_saint_lo). Bord Est : le méridien 1,40625° O, droit en Lambert Manche, côté
+# Ouest des fenêtres de la tuile 9/254/174, sans recouvrement. Bord Nord : 49°45' N, sommets communs avec
+# base_large_hague (et avec ceux de la fiche pilote base_cherbourg sur les multiples de 0,5').
+ouest = -2.109375
+sud = 49.3823727
+est = -1.40625
+nord = 49.75
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 120 m au plus près, au Sud) : tuiles i = 443 à 494, j = 459 à 500 ;
+# coins 49,37864° N 2,11839° O au Sud-Ouest, 49,75897° N 1,40274° O au Nord-Est.
+x_min = 443000
+x_max = 495000
+y_min = 459000
+y_max = 501000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,4 mm). Calculée et
+# contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [444081.26, 500289.05], [444156.31, 500288.27], [444756.76, 500282.11], [445357.21, 500276.01],
+    [445957.66, 500269.97], [446558.11, 500264.01], [447158.56, 500258.11], [447759.02, 500252.28],
+    [448359.47, 500246.51], [448959.92, 500240.81], [449560.38, 500235.18], [450160.83, 500229.61],
+    [450761.29, 500224.11], [451361.74, 500218.68], [451962.20, 500213.31], [452562.66, 500208.01],
+    [453163.11, 500202.78], [453763.57, 500197.61], [454364.03, 500192.52], [454964.49, 500187.48],
+    [455564.95, 500182.52], [456165.41, 500177.62], [456765.87, 500172.78], [457366.33, 500168.02],
+    [457966.79, 500163.32], [458567.26, 500158.69], [459167.72, 500154.12], [459768.18, 500149.62],
+    [460368.65, 500145.19], [460969.11, 500140.82], [461569.58, 500136.52], [462170.04, 500132.29],
+    [462770.51, 500128.12], [463370.97, 500124.02], [463971.44, 500119.99], [464571.91, 500116.02],
+    [465172.38, 500112.12], [465772.84, 500108.29], [466373.31, 500104.52], [466973.78, 500100.82],
+    [467574.25, 500097.19], [468174.72, 500093.62], [468775.19, 500090.13], [469375.66, 500086.69],
+    [469976.13, 500083.33], [470576.60, 500080.03], [471177.08, 500076.79], [471777.55, 500073.63],
+    [472378.02, 500070.53], [472978.49, 500067.49], [473578.97, 500064.53], [474179.44, 500061.63],
+    [474779.91, 500058.79], [475380.39, 500056.03], [475980.86, 500053.33], [476581.34, 500050.70],
+    [477181.81, 500048.13], [477782.29, 500045.63], [478382.76, 500043.20], [478983.24, 500040.83],
+    [479583.71, 500038.53], [480184.19, 500036.30], [480784.67, 500034.13], [481385.14, 500032.03],
+    [481985.62, 500030.00], [482586.10, 500028.03], [483186.58, 500026.13], [483787.05, 500024.30],
+    [484387.53, 500022.53], [484988.01, 500020.83], [485588.49, 500019.20], [486188.97, 500017.63],
+    [486789.44, 500016.13], [487389.92, 500014.70], [487990.40, 500013.33], [488590.88, 500012.03],
+    [489191.36, 500010.80], [489791.84, 500009.63], [490392.32, 500008.53], [490992.80, 500007.50],
+    [491593.28, 500006.53], [492193.76, 500005.63], [492794.24, 500004.80], [493394.72, 500004.03],
+    [493995.20, 500003.33], [494595.68, 500002.70], [494745.80, 500002.55], [494706.09, 459119.74],
+    [494554.83, 459119.89], [493949.81, 459120.53], [493344.79, 459121.23], [492739.78, 459122.01],
+    [492134.76, 459122.85], [491529.74, 459123.75], [490924.72, 459124.73], [490319.70, 459125.77],
+    [489714.68, 459126.87], [489109.67, 459128.05], [488504.65, 459129.29], [487899.63, 459130.60],
+    [487294.61, 459131.98], [486689.60, 459133.42], [486084.58, 459134.93], [485479.56, 459136.51],
+    [484874.55, 459138.16], [484269.53, 459139.87], [483664.51, 459141.65], [483059.50, 459143.50],
+    [482454.48, 459145.41], [481849.47, 459147.39], [481244.45, 459149.44], [480639.44, 459151.56],
+    [480034.42, 459153.74], [479429.41, 459155.99], [478824.39, 459158.31], [478219.38, 459160.69],
+    [477614.36, 459163.14], [477009.35, 459165.66], [476404.34, 459168.25], [475799.32, 459170.90],
+    [475194.31, 459173.62], [474589.30, 459176.41], [473984.29, 459179.26], [473379.27, 459182.18],
+    [472774.26, 459185.17], [472169.25, 459188.23], [471564.24, 459191.35], [470959.23, 459194.54],
+    [470354.22, 459197.80], [469749.21, 459201.13], [469144.20, 459204.52], [468539.19, 459207.98],
+    [467934.18, 459211.50], [467329.17, 459215.10], [466724.17, 459218.76], [466119.16, 459222.48],
+    [465514.15, 459226.28], [464909.15, 459230.14], [464304.14, 459234.07], [463699.13, 459238.07],
+    [463094.13, 459242.13], [462489.12, 459246.26], [461884.12, 459250.46], [461279.12, 459254.72],
+    [460674.11, 459259.05], [460069.11, 459263.45], [459464.11, 459267.92], [458859.10, 459272.45],
+    [458254.10, 459277.05], [457649.10, 459281.72], [457044.10, 459286.46], [456439.10, 459291.26],
+    [455834.10, 459296.13], [455229.10, 459301.07], [454624.11, 459306.07], [454019.11, 459311.14],
+    [453414.11, 459316.28], [452809.11, 459321.48], [452204.12, 459326.76], [451599.12, 459332.10],
+    [450994.13, 459337.50], [450389.13, 459342.98], [449784.14, 459348.52], [449179.15, 459354.12],
+    [448574.16, 459359.80], [447969.16, 459365.54], [447364.17, 459371.35], [446759.18, 459377.23],
+    [446154.19, 459383.17], [445549.20, 459389.18], [444944.22, 459395.26], [444339.23, 459401.41],
+    [443734.24, 459407.62], [443658.62, 459408.40],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3HAGUE.000 ; édition (§ 7.11.3).
+cellule = "HAGUE"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 22/11/2026.
+edition = 1
+date = 2026-11-22
+
+[apercus]
+# Vue de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base_hague/cellule_u3_<vue>.png) : x_min,
+# y_min, x_max, y_max en mètres Lambert Manche ; la fenêtre entière est cellule_u3.png. Cadrage ESTIME : la rade de
+# Cherbourg, de 49,635° N 1,69° O à 49,685° N 1,57° O, coins convertis par le module géo.
+rade_de_cherbourg = [474239, 487272, 482924, 492798]
+
+# Classement des ports et des cours d'eau de la tuile 9/253/174 (§ 7.5.2, règle des bassins d'un port ; tâche
+# monde_base_253_174, 22/11/2026). La base ignore les ports (§ 7.5.1) : rien n'est changé à la terre ni à l'eau du maître
+# (pas de clé rivieres ni biefs : maître, MNT et cellule n'en dépendent pas) ; seule l'eau est classée, pour la zone fine.
+# Simulé : ce que naviguent en commerce des navires de 50 m, jusqu'à un poste à quai de commerce ; le reste en décor,
+# derrière une barrière invisible. Sources consultées le 22/11/2026 : NGA, Sailing Directions (Enroute) Pub 191, English
+# Channel, 20e éd., 2022 (msi_nga_pub191 au registre), § 3.44, 4.31 à 4.33 ; OSM basse Normandie (Geofabrik,
+# 02/11/2026) ; pour le bassin du Commerce, les fiches de port de Figaro Nautisme (« Port du bassin du Commerce »,
+# figaronautisme.meteoconsult.fr) et le guide d'escale des ports de Cherbourg (cherbourg.fr), vus en résumé de recherche.
+# barriere : [latitude, longitude] WGS84, la ligne des musoirs ou de l'entrée, sur les sommets du trait de côte du maître,
+# mesurée le 22/11/2026. Défaut de mise en œuvre (§ 7.5.2) : face de contact sans maillage, montrée au seul poste
+# instructeur. Aucun cours d'eau n'est en eau dans la fenêtre : la Divette (Cherbourg) et
+# les ruisseaux de la Hague et de la côte Ouest sont sous la maille du niveau 11 (50 m) : à terre, en décor.
+# Bassins simulés tenus par une écluse ou une porte, à porter dans un [[plans_eau]] (§ 7.6.6) : aucun. Le bassin du
+# Commerce de Cherbourg (porte et pont tournant) est en décor ; les bassins du port militaire (Charles X, Napoléon III)
+# sont ouverts sur l'avant-port militaire au maître (OSM) et la Pub 191 n'y cite aucune porte : à vérifier sur la carte
+# du SHOM avec la zone fine.
+[eau.classement.rades_de_cherbourg]   # grande rade et petite rade de Cherbourg, entre les digues
+surfaces = []   # la mer du trait de côte OSM ; les digues (Querqueville, Centrale, de l'Est, du Homet) sont des terres au maître
+regime = "simule"
+# « The port of Cherbourg is both a naval and a commercial port » ; passe de l'Ouest draguée à 11 m, poste pétrolier sur
+# la digue de Querqueville (navires de 180 m), cercle d'évitage dragué à 11 m dans la petite rade (Pub 191, § 4.33). Pas
+# de barrière.
+[eau.classement.port_de_commerce_cherbourg]   # darse Transatlantique, darse des Mielles, quai des Flamands
+surfaces = []   # la mer du trait de côte OSM, d'un seul tenant avec la petite rade
+regime = "simule"
+# Quai de France (600 m, 13 m), quai de Normandie (500 m, 11 m), quai des Mielles (300 m, 4,5 m), terminal du quai des
+# Flamands (360 m, 13 m), cinq postes rouliers de 6 à 11 m, lignes de transbordeurs quotidiennes (Pub 191, § 4.33).
+# Pas de barrière.
+[eau.classement.port_militaire_cherbourg]   # port militaire : avant-port militaire, bassins Charles X et Napoléon III
+surfaces = []   # la mer du trait de côte OSM, ouverte sur la petite rade au maître
+regime = "simule"
+# Navigable ; « Five berths located along the S side of Digue de Homet are available to commercial vessels », formes de
+# radoub pour navires de commerce, la plus grande de 206,4 m (Pub 191, § 4.33). Eau simulée, sans poste au détail (règle
+# de la tâche). Pas de barrière.
+[eau.classement.chantereyne_bassin_du_commerce]   # port de Chantereyne, avant-port et bassin du Commerce, la Divette
+surfaces = []   # en terre au maître : le trait de côte OSM ferme Chantereyne et le chenal de l'avant-port vers 49,648° N
+regime = "decor"
+# Chantereyne : « a yacht basin » ; avant-port du Commerce : « used by fishing vessels and small craft » (Pub 191,
+# § 4.33). Bassin du Commerce : la Pub 191 y admet par une porte des navires de 110 m et donne 1 000 m de quais, mais
+# c'est un gabarit d'accès, sans trafic de commerce dit ; les sources d'aujourd'hui n'y montrent que la plaisance : 3
+# pontons et 33 places, yachts de plus de 25 m au quai Alexandre III, entrée par le pont tournant d'une heure avant à
+# une heure après la PM (guide d'escale des ports de Cherbourg, cherbourg.fr ; Figaro Nautisme : bassin réservé aux
+# résidents ; vus en résumé de recherche le 22/11/2026) : décor, comme le bassin à flot de Saint-Valery-en-Caux
+# (base_dieppe). La Divette (OSM way/84359809, à marée, une
+# dizaine de mètres) débouche dans l'avant-port : à terre, en décor. Port fermé dans le maître : pas de barrière
+# aujourd'hui ; barrières futures à l'entrée de Chantereyne (vers [49.6484, -1.6225]) et du chenal de l'avant-port (vers
+# [49.6480, -1.6188], contact de la surface OSM way/984780192 et du trait de côte).
+[eau.classement.omonville]   # port d'Omonville-la-Rogue
+surfaces = []   # la mer du trait de côte OSM ; la jetée (OSM way/293184845, man_made=pier) n'est pas une terre du maître
+regime = "decor"
+# « partly dries and is used by local small craft » (Pub 191, § 4.32). Barrière du musoir de la jetée (bout de la voie
+# OSM 293184845) au sommet du trait de côte du maître le plus proche au sud (321 m).
+barriere = [[49.70630, -1.83291], [49.70341, -1.83286]]
+[eau.classement.goury]   # port de Goury
+surfaces = []   # la mer du trait de côte OSM, derrière la jetée (terre au maître)
+regime = "decor"
+# « This harbor dries and is only used by local small craft » (Pub 191, § 4.31). Barrière du musoir de la jetée au
+# sommet du trait de côte en face, à l'angle Est du port (OSM landuse=harbour way/843877062) : 72 m.
+barriere = [[49.71449, -1.94510], [49.71498, -1.94443]]
+[eau.classement.dielette]   # port de Diélette (avant-port et bassin de plaisance)
+surfaces = []   # la mer du trait de côte OSM : avant-port et bassin (OSM leisure=marina way/232761348) en eau au maître
+regime = "decor"
+# « a small drying harbor […] used by small craft and fishing vessels » (Pub 191, § 3.44) ; pontons de plaisance
+# (OSM). Barrière entre les musoirs des jetées Ouest et Nord (sommets du trait de côte du maître) : 77 m.
+barriere = [[49.55298, -1.86365], [49.55355, -1.86307]]
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_hague/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
+# qui s'arrête s'il en diffère (première production, 22/11/2026, deux passes aux mêmes octets ; RGE ALTI 49,5 %, MNT de
+# façade 50,2 %, comblé 0,07 % ; niveau moyen de 0,233 m IGN69 à Goury à 0,714 m, neuf sites des RAM).
+empreinte = "beecda8f559f5f020e2ebb24cc6fc2e1aff00cbb541c1176da46eeccd3e20c1b"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait Geofabrik de basse Normandie du 02/11/2026, ODbL 1.0 : trait de côte (natural=coastline,
+# § 7.4.1). Aurigny (2°09,4' O au plus à l'Est, journal monde_base_extension_preparation) est hors de la tuile.
+osm = ["telechargements/osm_geofabrik/basse-normandie-261102.osm.pbf"]
+date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date des extraits (261102 dans leur nom)
+# Étape du MNT (outils/monde_socle/base_fonds.py) : IGN, RGE ALTI, dalles de 10 km, Lambert-93, NGF-IGN69, Licence
+# Ouverte 2.0 : relief à terre, à 5 m (ign_rge_alti/base, accord d'ETDEL du 15/11/2026). Les dalles de 25 m
+# (ign_rge_alti_manche_25m) n'y ajoutent rien (mesuré le 22/11/2026 : 1 761 530 mailles de relief avec ou sans elles,
+# aux mêmes valeurs) : non employées.
+relief = ["telechargements/ign_rge_alti/base"]
+# Coin Sud-Ouest (m Lambert-93) de chaque dalle de 10 km de la grille fixe (outils/monde_socle/telecharger.py, dalles)
+# qui touche la terre française de la fenêtre : celles de la fiche pilote base_cherbourg (relevé du rapport de
+# préparation, de 49°20' N et 1°18' O), toutes au disque (vérifié le 22/11/2026), aucun téléchargement.
+relief_dalles = [
+    [340000, 6930000], [340000, 6940000], [340000, 6950000], [340000, 6960000], [340000, 6970000], [350000, 6920000],
+    [350000, 6930000], [350000, 6940000], [350000, 6950000], [350000, 6960000], [360000, 6920000], [360000, 6930000],
+    [360000, 6940000], [360000, 6950000], [360000, 6960000], [370000, 6920000], [370000, 6930000], [370000, 6940000],
+    [370000, 6950000], [370000, 6960000], [380000, 6920000], [380000, 6930000], [380000, 6940000], [380000, 6950000],
+    [380000, 6960000],
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources], comme pour base_douve ; relevé le 22/11/2026.
+registre = [
+    "osm_geofabrik_basse_normandie",   # [sources].osm : trait de côte (SORIND « OSM … »)
+    "ign_rge_alti_base",               # [sources].relief : relief à terre du MNT de base, à 5 m (base_fonds.py)
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "shom_ram",                        # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
+    "copernicus_maree",                # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : aucune (le classement cite la Pub 191, au registre,
+# et des fiches de port consultées, qui ne fournissent aucune donnée au monde).
+autres = []
