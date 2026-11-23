@@ -105,6 +105,11 @@ Travail vers 0.28.0, 0.29.0 et 0.31.0, livré à la clôture de son jalon :
   côté terre de chaque face se décide sur la grille des fonds ; une face indécise serait écartée et signalée. Le
   Havre : 6 quais, 1,6 km ; Port 2000 : 26 quais, 13,5 km. Le message « zone » et la carte des postes ne changent pas ;
   le radar ne dessine pas ces faces sans hauteur (le relief porte déjà le quai).
+- **Quatre-temps en mode combiné** (E-Flexer, Barfleur, Côte d'Opale, Pride of Kent, Coraggio) : charge de 0,10 à
+  0,50 en 50 s puis à 1,0 en 180 s, urgence à 0,018/s, décharge de 30 s (MaK VM 43 C Propulsion 08.2012 § 2.4 ;
+  palier à 0,50 estimé) ; le levier est retenu par le load control, le pas ne recule plus sur un coup de fouet navire
+  libre. 95 % de la poussée d'En avant toute en 182 s depuis Stop, navire tenu (369 s avant). Banc : essai E4-18 et
+  décharge minimale de E4-10 à 30 s ; banc complet, 262 essais, aucune non-conformité.
 
 ---
 
