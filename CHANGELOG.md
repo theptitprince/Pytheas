@@ -19,7 +19,7 @@ dans `Phileas/project.godot` (dépôt voisin), dans les deux README et ici.
 
 ## En cours
 
-Travail vers 0.28.0, 0.29.0 et 0.31.0, livré à la clôture de son jalon :
+Travail vers 0.28.0, 0.29.0, 0.30.0 et 0.31.0, livré à la clôture de son jalon :
 - **Module géo Lambert Manche** (0.28.0) : plan de calcul conique conforme sur WGS84 commun à toute la Manche
   (§ 4.7), convergence du méridien comprise ; une zone du monde est calculée dans ce plan, n = y et e = x. Champ
   facultatif `zone.plan` du protocole (`{nom, proj}`) ; Phileas convertit WGS84 et plan dans les deux sens, en
@@ -105,6 +105,38 @@ Travail vers 0.28.0, 0.29.0 et 0.31.0, livré à la clôture de son jalon :
   côté terre de chaque face se décide sur la grille des fonds ; une face indécise serait écartée et signalée. Le
   Havre : 6 quais, 1,6 km ; Port 2000 : 26 quais, 13,5 km. Le message « zone » et la carte des postes ne changent pas ;
   le radar ne dessine pas ces faces sans hauteur (le relief porte déjà le quai).
+- **Monde en pyramide de tuiles** (0.28.0 et 0.29.0) : le serveur charge le monde `manche` (tuiles par niveau de
+  détail) ; marée d'un monde (mer, cours d'eau, plans d'eau, masques de courant) évaluée par le serveur, rejouée au
+  bit près, vue par le radar ; coefficient et hauteurs d'eau aux ports publiés au poste instructeur. Protocole inchangé.
+- **Poste instructeur sans clé** (0.30.0) : le champ `cle` du `bonjour` est retiré (version du protocole inchangée ;
+  un ancien poste qui l'envoie encore est admis). Le poste se ferme et se rouvre à volonté sur un serveur qui tourne,
+  sur tout PC ; un seul à la fois : le second attend, essaie toutes les 2 s et entre dès que le premier est fermé.
+  Un serveur lancé seul admet un poste instructeur.
+- **Navire joué en attente de cabine** (0.31.0) : un navire ajouté sans cabine libre prend une cabine nommée d'office
+  (« Cabine k »), visible au configurateur avec l'avertissement « aucun écran de conduite présent » ; la préparation
+  s'enregistre ainsi. Clic sur un navire pour le choisir, glissé pour le déplacer.
+- **Trafic** (0.31.0) : route hors zone refusée en préparation, nombre tapé pris sans Entrée, virgule décimale admise,
+  vitesse d'un navire sans route, « Placer » et « Tracer » exclusifs. Nouveau statut **à quai** (`a_quai`, AIS 5) :
+  le serveur colle le navire à la face du quai posé à moins d'une largeur de navire (écart de 5 m au plus, sinon
+  refusé), il tient sa position, sans feu de navigation, éclairage des ponts la nuit ; il s'échoue à basse mer.
+- **Feux du trafic et du balisage** : allumés seulement soleil sous −6° (bascule nette ; écart voulu au RIPAM r. 20 b),
+  par visibilité de moins de 2 milles pour le trafic ; les feux de jour ou permanents (`exhibition` 1 et 2) restent
+  allumés ; entre 0° et −6°, le navire porte ses marques sans feu. Feux du navire joué non concernés.
+- **Configurateur** (0.31.0) : radar et ECDIS hors de la liste des contenus d'un écran ; l'écran radar ou ECDIS porte
+  son type d'office, affiché à titre indicatif.
+- **Deux-temps en manœuvre** (0.30.0) : la consigne de régime suit le tableau 5-2 de WinGD (RT-flex58T-E, § 5.4.2) par
+  plage de régime : sans attente jusqu'à 45 % du MCR, 6 s pour Half, 30 s pour Full de manœuvre, puis programme de
+  charge de 70 à 100 % (15 min jusqu'à 92 %, 32 min jusqu'à 100 %) ; une baisse en moitié moins de temps. Valable
+  pour les sept deux-temps réversibles. Essai E4-17 du banc (20 critères par navire, conformes sur les sept) ;
+  écarts consignés du KVLCC2 repris : arrêt d'urgence 18,2 L, 5,0 lancements possibles de 30 à 10 bar.
+- **Conning** : flèche ▲ ▼ du sens de la vitesse longitudinale (fond et surface), valeur sans signe ; champ
+  facultatif `u_eau` au message `etat` (version du protocole inchangée) ; pas des étiquettes de la jauge de régime
+  adapté à l'étendue (chalutier de 20 m).
+- **Consoles de la timonerie** posées dans le dossier d'essai par `construire.ps1`.
+- **Plages de manœuvre aux coins extrêmes** : points au bordé des 16 fiches à plages repris d'après les modèles 3D.
+  Chalutiers de 20 m et usé calés sur leur modèle reçu (dimensions, hélice, safran), gabarit « pêche » de la vue 3D.
+- **Homme penché aux plages** (Phileas, fusion en cours) : le déplacement des yeux est borné pour garder 0,25 m
+  (ESTIME) entre la caméra et le modèle affiché, calculé au chargement du modèle.
 
 ---
 
