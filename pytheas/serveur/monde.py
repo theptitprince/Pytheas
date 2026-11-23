@@ -166,6 +166,9 @@ l'acquittement est une nouvelle alarme, à acquitter).
   préparé (modèle, état de départ, ordres initiaux, paramètres, géométrie des contacts) et `retirer_en_direct` un
   retrait, appliqués au tout début du pas suivant et journalisés dans `journal_pnj` (pas, action, description : pour
   un ajout, la description du navire et son état de départ complet, relus tels quels par le rejeu, au bit près).
+- Marée d'un monde réglée par l'instructeur : `regler_maree` dépose un fournisseur neuf (construit hors du fil de la
+  physique, `environnement.maree_monde.fournisseur_regle`) qui remplace `environnement` au début du pas suivant, après
+  les zones ; journalisé dans `journal_maree` (pas, réglages convertis), le rejeu reconstruit le même fournisseur.
 Trafic et vectorisation multi-navires viendront avec leurs jalons.
 """
 
@@ -446,6 +449,10 @@ class Monde:
     transitions_zones: tuple[TransitionZone, ...] = ()
     journal_zones: list[tuple[int, tuple[ZoneEnvironnement, ...]]] = field(default_factory=list)
     _zones_en_attente: list[tuple[ZoneEnvironnement, ...]] = field(default_factory=list, repr=False)
+    # Marée d'un monde réglée par l'instructeur : journal (pas, réglages convertis : maree_coefficient, maree_port,
+    # maree_pm_h) et dépôts en attente (fournisseur neuf, réglages), appliqués au début du pas suivant.
+    journal_maree: list[tuple[int, dict]] = field(default_factory=list)
+    _maree_en_attente: list[tuple[Any, dict]] = field(default_factory=list, repr=False)
     # J6a : examinateur des contacts (`contacts.ControleurContacts`, None : aucun), événements de contact, libérations
     # journalisées (pas, navire) et en attente du pas suivant.
     contacts: Any = None
@@ -991,6 +998,21 @@ class Monde:
         with self._verrou_environnement:
             self._zones_en_attente.append(zones)
 
+    def regler_maree(self, environnement: FournisseurEnvironnement, reglages: Mapping[str, Any]) -> None:
+        """Marée d'un monde réglée : le fournisseur neuf (`maree_monde.fournisseur_regle`, construit hors du fil de la
+        physique) remplace l'actuel au début du prochain pas, journalisé avec son numéro et les réglages ; tout
+        thread."""
+        with self._verrou_environnement:
+            self._maree_en_attente.append((environnement, dict(reglages)))
+
+    def environnement_retenu(self) -> FournisseurEnvironnement:
+        """Fournisseur retenu : le dernier déposé par `regler_maree` (appliqué au prochain pas) s'il y en a, sinon
+        celui en vigueur ; ce que la publication montre pendant la pause, comme `reglages_retenus`."""
+        with self._verrou_environnement:
+            if self._maree_en_attente:
+                return self._maree_en_attente[-1][0]
+        return self.environnement
+
     def zones_retenues(self) -> tuple[ZoneEnvironnement, ...]:
         """J12 : dernier jeu de zones déposé, sinon celui en vigueur."""
         with self._verrou_environnement:
@@ -1172,6 +1194,11 @@ class Monde:
         for zones in zones_deposees:
             self._accepter_zones(zones, self.numero_pas)
             self.journal_zones.append((self.numero_pas, zones))
+        with self._verrou_environnement:            # marée d'un monde : le fournisseur est remplacé, jamais modifié
+            marees, self._maree_en_attente = self._maree_en_attente, []
+        for environnement, reglages in marees:
+            self.environnement = environnement
+            self.journal_maree.append((self.numero_pas, reglages))
 
         self._clore_rampes(self.numero_pas)
         reglages = self.environnement_effectif()
@@ -1253,6 +1280,7 @@ class Monde:
             liberations_en_attente = list(self._liberations_en_attente)
             deplacements_en_attente = list(self._deplacements_en_attente)
             zones_en_attente = list(self._zones_en_attente)
+            maree_en_attente = list(self._maree_en_attente)
         with self._verrou_environnement:
             feux_en_attente = copy.deepcopy(self._feux_en_attente)
             marques_en_attente = list(self._marques_en_attente)
@@ -1297,6 +1325,8 @@ class Monde:
             "transitions_zones": self.transitions_zones,
             "zones_en_attente": zones_en_attente,
             "environnement_en_attente": environnement_en_attente,
+            "environnement": self.environnement,                         # fournisseur (marée réglée), immuable
+            "maree_en_attente": maree_en_attente,
         }
 
     def restaurer(self, instantane: dict) -> None:
@@ -1326,6 +1356,7 @@ class Monde:
         with self._verrou_environnement:
             self._zones_en_attente = list(instantane.get("zones_en_attente", ()))
             self._environnement_en_attente = list(instantane["environnement_en_attente"])
+            self._maree_en_attente = list(instantane.get("maree_en_attente", ()))
             self._liberations_en_attente = list(instantane.get("liberations_en_attente", ()))
             self._deplacements_en_attente = list(instantane.get("deplacements_en_attente", ()))
             self._feux_en_attente = copy.deepcopy(list(instantane.get("feux_en_attente", ())))
@@ -1355,3 +1386,5 @@ class Monde:
         self.journal_environnement = [entree for entree in self.journal_environnement
                                       if entree[0] < self.numero_pas]
         self.journal_zones = [entree for entree in self.journal_zones if entree[0] < self.numero_pas]
+        self.environnement = instantane.get("environnement", self.environnement)
+        self.journal_maree = [entree for entree in self.journal_maree if entree[0] < self.numero_pas]

@@ -11,7 +11,7 @@ Côté serveur (`ServeurRadar`) :
   pas (0,1 s simulée), il ajoute à une `collections.deque` bornée (ajout atomique, sans verrou ni appel système) un
   instantané léger (numéro de l'exercice, numéro du pas, heure, nom, pose et vitesses de chaque navire du monde, trafic
   compris ; vent vrai moyen au navire porteur, zones comprises, et pluie de l'environnement effectif, relus toutes les
-  PAS_PAR_METEO pas) ; un thread du serveur (« radar-envoi ») le passe à la file `multiprocessing` du processus. File
+  PAS_PAR_METEO pas ; version de la marée d'un monde) ; un thread du serveur (« radar-envoi ») le passe à la file `multiprocessing` du processus. File
   pleine : les plus vieux sont jetés et comptés ; la physique n'attend jamais, le radar ne rétroagit jamais sur elle ;
 - `installer(exercice, boucle)`, ajouté à `Salle.installations` : données fixes d'un nouvel exercice (zone vue par le
   radar, antenne du navire désigné, dimensions et σ des navires, graine), envoyées une fois ; le radar repart de zéro ;
@@ -25,7 +25,12 @@ heure × vitesse de rotation, phase nulle) sont calculés sur lui (`echos.py`) e
 le processus ne prend que le dernier instantané reçu et calcule depuis lui les rayons manqués (un tour au plus) :
 l'image reste continue, au prix du déterminisme pendant la surcharge. En pause, aucun pas, aucun rayon : l'image du
 client reste figée. En veille, rien n'est émis. Marée d'un monde : envoyée avec l'exercice (fonction pure du temps),
-niveau de l'eau recalculé ici à l'instant du pas de chaque instantané (`grille_au_pas`).
+niveau de l'eau recalculé ici à l'instant du pas de chaque instantané (`grille_au_pas`). Réglée par l'instructeur
+(`Monde.regler_maree`) : `rappel` envoie le modèle neuf (message « maree », version suivante) au premier instantané
+déposé après son application, et chaque instantané porte sa version ; le lot prend la marée de cette version, attendue
+si elle n'est pas encore arrivée (`changer_maree`). Un réglage appliqué au pas N sert donc aux lots des pas > N ; le lot
+du pas N lui-même (N multiple de PAS_PAR_INSTANTANE) garde l'ancienne marée : son instantané est déposé à la fin du pas
+N − 1, avant l'application.
 
 Fenêtre fine : quand la grille de la zone dépasse PAS_MIN (monde en tuiles), une fenêtre au pas de PAS_MIN autour de
 l'antenne (`fenetre_voulue`, `construire_fenetre` : grille et appartenance de ses cases aux plans et cours d'eau) est
@@ -203,6 +208,8 @@ class ServeurRadar:
         self._exercice: Any = None
         self._noms: tuple[str, ...] = ()
         self._meteo: tuple[float, float, float] | None = None
+        self._maree: Any = None                        # marée d'un monde envoyée en dernier (modèle)
+        self._version_maree = 0                        # marées envoyées depuis l'exercice (0 : celle de l'exercice)
         self._processus: Any = None
         # Files créées tout de suite (rapide) : installer et commander servent avant que le processus ne tourne.
         contexte = multiprocessing.get_context("spawn")
@@ -245,7 +252,7 @@ class ServeurRadar:
 
     def installer(self, exercice: Any, boucle: Any = None) -> None:
         """Nouvel exercice servi : données fixes envoyées une fois, radar remis à zéro."""
-        self._numero += 1
+        numero = self._numero + 1
         nom = self.navire if self.navire in exercice.navires else next(
             (n for n, navire in exercice.navires.items() if navire.modele_bibliotheque == self.navire), None)
         if nom is None and exercice.navires:
@@ -259,14 +266,19 @@ class ServeurRadar:
                 nom = None
         self.nom_navire = nom
         self.antennes = antennes
-        self._exercice = exercice
-        self._meteo = None
-        self._noms = tuple(exercice.monde.etats)
-        self._controle.put(("exercice", self._numero, {
-            "monde": monde_radar(exercice.zone, getattr(exercice.monde, "environnement", None)),
+        environnement = getattr(exercice.monde, "environnement", None)
+        self._controle.put(("exercice", numero, {
+            "monde": monde_radar(exercice.zone, environnement),
             "navire": nom, "antennes": antennes, "graine": int(exercice.graine),
             "pas_par_seconde": int(round(1.0 / float(exercice.monde.dt))),
             "navires": self._dimensions(exercice)}))
+        # Exercice publié au thread physique après le message : un « maree » ne précède jamais son « exercice ».
+        self._maree = getattr(environnement, "monde", None)
+        self._version_maree = 0
+        self._meteo = None
+        self._noms = tuple(exercice.monde.etats)
+        self._numero = numero
+        self._exercice = exercice
         if nom is not None:
             emetteurs = ", ".join(f"TX {chr(65 + k)} ({a.bande}, {a.nom}) à {a.hauteur:.1f} m, x = {a.x:.1f} m"
                                   for k, a in enumerate(antennes))
@@ -300,9 +312,20 @@ class ServeurRadar:
                 vn, ve = locaux(env, float(porteur.eta[0]), float(porteur.eta[1]))["vent"]   # vers où il va
                 vent, direction = math.hypot(vn, ve), math.atan2(-ve, -vn) % (2.0 * math.pi)
             self._meteo = (float(vent), float(direction), float(env.pluie))
+        modele = getattr(monde.environnement, "monde", None)
+        # shortcut: réglage appliqué au pas N multiple de PAS_PAR_INSTANTANE : l'instantané N, déposé à la fin du pas
+        # N − 1, garde l'ancienne marée (déterministe, rejeu compris) ; retenir l'instantané un pas de plus si besoin.
+        if modele is not self._maree:       # marée réglée par l'instructeur (`Monde.regler_maree`), déjà appliquée
+            self._maree = modele
+            self._version_maree += 1
+            journal = monde.journal_maree
+            self._controle.put(("maree", self._numero, (modele, float(monde.environnement.debut_unix),
+                                                        float(monde.environnement.dt)),
+                                journal[-1][0] if journal else int(monde.numero_pas)))
         if len(self._depots) == TAILLE_FILE:
             self.jetes += 1                  # le plus vieux part à l'ajout
-        self._depots.append((self._numero, int(monde.numero_pas), float(monde.heure), noms, poses, self._meteo))
+        self._depots.append((self._numero, int(monde.numero_pas), float(monde.heure), noms, poses, self._meteo,
+                             self._version_maree))
         duree = time.perf_counter() - debut
         self.depots += 1
         self.duree_totale += duree
@@ -366,6 +389,9 @@ class _Exercice:
     cote: float | None = None         # côté de la fenêtre fine (m), None : pas de fenêtre (`cote_fenetre`)
     fenetre: tuple | None = None      # fenêtre fine en service : (centre, grille, repères) de `construire_fenetre`
     position: tuple | None = None     # antenne (n, e) au dernier lot calculé
+    # Marées d'un monde reçues, par version (0 : celle de l'exercice) ; version en service dans `donnees`.
+    marees: list = field(default_factory=list)
+    version: int = 0
 
     @property
     def antenne(self) -> Antenne | None:
@@ -767,7 +793,16 @@ def preparer_exercice(numero: int, donnees: dict) -> _Exercice:
     reperes = None if maree is None or grille is None else reperes_maree(maree[0], grille)
     cote = cote_fenetre(donnees["antennes"]) if grille is not None and grille.pas > PAS_MIN else None
     return _Exercice(numero, donnees, grille, donnees["antennes"], dict(donnees["navires"]), reperes=reperes,
-                     cote=cote)
+                     cote=cote, marees=[maree])
+
+
+def changer_maree(exercice: _Exercice, version: int) -> None:
+    """Marée d'un monde de la version `version` (reçue) mise en service. Repères en cache, fenêtre fine et grille
+    gardés : ils ne dépendent que de la géométrie des plans et cours d'eau, la même à tout coefficient (fleuves.json,
+    plans_eau.json) ; le niveau d'écluse (PM − marge), porté par le modèle, change avec lui."""
+    monde = {**exercice.donnees["monde"], "maree_monde": exercice.marees[version]}
+    exercice.donnees = {**exercice.donnees, "monde": monde}
+    exercice.version = version
 
 
 def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[str, int], reglages: Reglages) -> None:
@@ -780,6 +815,32 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
     calcul_total = 0.0
     travail = None                    # fenêtre fine en construction : (exercice, fil, sortie, début)
     en_retard = False                 # le dernier lot a sauté des instantanés : aucune construction lancée
+
+    def traiter(message: tuple) -> bool:
+        """Un message de commande ; vrai pour « fin »."""
+        nonlocal exercice, reglages
+        genre = message[0]
+        if genre == "fin":
+            return True
+        if genre == "exercice":
+            debut = time.perf_counter()
+            exercice = preparer_exercice(message[1], message[2])
+            g = exercice.grille
+            bilan["grille"] = ("aucune" if g is None else
+                               f"{g.hauteur.shape[0]}×{g.hauteur.shape[1]} au pas de {g.pas:g} m en "
+                               f"{time.perf_counter() - debut:.2f} s")
+        elif genre == "navires" and exercice is not None and message[1] == exercice.numero:
+            exercice.navires = dict(message[2])
+        elif genre == "maree" and exercice is not None and message[1] == exercice.numero:
+            exercice.marees.append(message[2])            # en service aux instantanés qui la demandent
+        elif genre == "reglages":
+            try:
+                reglages = appliquer_reglages(reglages, message[1],
+                                              exercice.antennes if exercice is not None else None)
+            except ValueError as panne:
+                print(f"radar : {panne}", file=sys.stderr, flush=True)
+        return False
+
     try:
         while True:
             if travail is not None and not travail[1].is_alive():      # construite : en service au lot suivant
@@ -799,30 +860,11 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
                 travail = (exercice, fil, sortie, time.perf_counter())
                 fil.start()
             fin = False
-            while True:                                   # messages de commande, dans l'ordre
+            while not fin:                                # messages de commande, dans l'ordre
                 try:
-                    message = controle.get_nowait()
+                    fin = traiter(controle.get_nowait())
                 except queue.Empty:
                     break
-                genre = message[0]
-                if genre == "fin":
-                    fin = True
-                    break
-                if genre == "exercice":
-                    debut = time.perf_counter()
-                    exercice = preparer_exercice(message[1], message[2])
-                    g = exercice.grille
-                    bilan["grille"] = ("aucune" if g is None else
-                                       f"{g.hauteur.shape[0]}×{g.hauteur.shape[1]} au pas de {g.pas:g} m en "
-                                       f"{time.perf_counter() - debut:.2f} s")
-                elif genre == "navires" and exercice is not None and message[1] == exercice.numero:
-                    exercice.navires = dict(message[2])
-                elif genre == "reglages":
-                    try:
-                        reglages = appliquer_reglages(reglages, message[1],
-                                                      exercice.antennes if exercice is not None else None)
-                    except ValueError as panne:
-                        print(f"radar : {panne}", file=sys.stderr, flush=True)
             if fin:
                 break
             try:
@@ -839,10 +881,23 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
                 bilan["sautes_fenetre"] += travail is not None
                 en_retard = True
                 dernier = suivant
-            numero, pas, heure, noms, poses, meteo = dernier
+            numero, pas, heure, noms, poses, meteo, version = dernier
             if exercice is None or numero != exercice.numero:
                 continue
             debut = time.perf_counter()
+            # Marée de l'instantané : attendue si elle n'est pas encore là (deux files, sans ordre entre elles).
+            # shortcut: aucune issue si le modèle n'arrive jamais (radar muet) ; à revoir si l'envoi peut échouer.
+            while not fin and exercice.numero == numero and len(exercice.marees) <= version:
+                try:
+                    fin = traiter(controle.get(timeout=1.0))
+                except queue.Empty:
+                    pass
+            if fin:
+                break
+            if exercice.numero != numero:                 # nouvel exercice reçu pendant l'attente
+                continue
+            if version != exercice.version:
+                changer_maree(exercice, version)
             datagrammes = calculer_lot(exercice, reglages, pas, heure, noms, poses, meteo)
             for datagramme in datagrammes:
                 try:

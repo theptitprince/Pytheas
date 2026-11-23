@@ -1,0 +1,5 @@
+{
+  "description": "marée sans port",
+  "trame": "{\"type\":\"environnement\",\"id\":25,\"maree\":{\"coefficient\":95,\"pm_h\":10.5}}",
+  "motif": "port : chaîne obligatoire"
+}
