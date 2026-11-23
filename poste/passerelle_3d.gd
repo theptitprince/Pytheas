@@ -201,6 +201,7 @@ var _texture_fonds: ImageTexture
 # 0.29.0 : mer d'un monde (rôle « mer ») : index, pièces voulues (bloc de 3 × 3 autour du navire joué : chemin → entrée de
 # l'index), codes reçus (chemin → 512 × 512 octets ; vide : pièce illisible, mer du large), pièce au centre du bloc.
 var _index_mer := {}
+var _empreinte_mer := ""               # empreinte du paquet de l'index ("" : reçu avant sa zone)
 var _mer_voulues := {}
 var _pieces_mer := {}
 const BLOC_AUCUN := Vector2i(-1000000, -1000000)
@@ -410,10 +411,14 @@ static func _empreinte(zone: Protocole.Zone) -> String:
 
 ## Nouvelle zone : décor reconstruit (vue3d/decor_zone.gd), feux, profondeurs de la mer (petits fonds).
 func _construire_zone(zone: Protocole.Zone) -> void:
-	if zone == null or _zone == null or zone.nom != _zone.nom or _empreinte(zone) != _empreinte(_zone):
-		_index_mer = {}                        # 0.29.0 : autre paquet, autre mer ; même paquet : bloc refait (_suivre_mer)
-		_mer_voulues = {}
-		_pieces_mer = {}
+	# 0.29.0 : mer d'un monde gardée pour son paquet (index reçu avant la zone : brancher_decor3d), bloc refait.
+	if zone != null and not _index_mer.is_empty():
+		if _empreinte_mer.is_empty():
+			_empreinte_mer = _empreinte(zone)
+		elif _empreinte(zone) != _empreinte_mer:
+			_index_mer = {}
+			_mer_voulues = {}
+			_pieces_mer = {}
 	_bloc_mer = BLOC_AUCUN
 	for racine: Node3D in [_decor, _decor_flottant]:
 		for enfant in racine.get_children():
@@ -569,6 +574,7 @@ func _charger_mer(index: Dictionary) -> void:
 		push_warning("PHILEAS mer du monde : index illisible")
 		return
 	_index_mer = index
+	_empreinte_mer = _empreinte(_zone) if _zone != null else ""
 	_mer_voulues = {}
 	_pieces_mer = {}
 	_bloc_mer = BLOC_AUCUN
@@ -619,6 +625,11 @@ func _construire_mer() -> void:
 		var piece := Image.create_from_data(n, n, false, Image.FORMAT_R8, octets)
 		image.blit_rect(piece, Rect2i(0, 0, n, n), Vector2i((roundi(float(p["x"]) / taille) - _bloc_mer.x + 1) * n,
 				(roundi(float(p["y"]) / taille) - _bloc_mer.y + 1) * n))   # lignes du Sud vers le Nord, comme l'image
+	if _abri == null or not _abri.mer:
+		# Premier bloc : la mer, établie jusque-là avec le fetch de la haute mer, l'est de nouveau d'emblée (etat_mer.gd)
+		# avec son fetch ; une pièce qui n'arrive pas laisse la mer du large.
+		_etat_mer = EtatMer.new()
+		_mer_annoncee = false
 	_abri = Abri.new()
 	_abri.construire_mer(image, Vector2(_bloc_mer - Vector2i.ONE) * taille, float(_index_mer["pas_m"]),
 			float(_index_mer["cote_origine"]), float(_index_mer["pas_cote"]), taille)
@@ -1591,8 +1602,7 @@ func _animer_mer(decalage: Vector2) -> void:
 	# La mer attend la position du navire joué (le fetch se mesure depuis lui) : avant, elle serait établie d'emblée
 	# avec le fetch d'un autre point (origine de la zone) et ne s'en remettrait qu'en TAU_MER.
 	_suivre_mer()
-	# 0.29.0 : de même, la mer d'un monde attend le masque de son bloc.
-	if _vent_connu and _pose_connue and (_mer_voulues.is_empty() or (_abri != null and _abri.mer)):
+	if _vent_connu and _pose_connue:
 		var direction := _vent_vrai.y - _convergence
 		# Fetch effectif au navire, recalculé quand le navire a fait 200 m, que le vent a tourné de 3° ou (mer d'un
 		# monde) que la marée a couvert ou découvert des mailles.
