@@ -39,6 +39,11 @@ base_large_dieppe = 22
 # sans cellule (au sud de 49°15' N, et à l'ouest de 1°18' O jusqu'à la borne Nord de la tuile).
 base_saint_lo = 13
 base_douve = 14
+# Voie sud, tuile 9/254/174 (22/11/2026) : base_val_de_saire (XX3VSAIR), la bande de 1,40625° O à 1°18' O, de la borne
+# Nord de base_douve à 49°45' N (côte de Lestre à Quinéville et de Gattemare à Cosqueville) ; puis base_large_cosqueville
+# (XX3LCOSQ), la même bande au nord de 49°45' N, toute en mer.
+base_val_de_saire = 15
+base_large_cosqueville = 16
 
 [[zones]]
 nom = "embouchure_seine"
@@ -63,7 +68,8 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_large_caux",       # voie nord, 22/11/2026 : tuile 9/256/173, le large au nord de 50°15' N (XX3LCAUX)
         "base_mers",             # voie nord, 22/11/2026 : tuile 9/257/173, 1°24' E à la borne Est, au sud de 50°15' N (XX3MERSB)
         "base_large_dieppe",     # voie nord, 22/11/2026 : tuile 9/257/173, le large au nord de 50°15' N (XX3LDIEP)
-        "base_saint_lo", "base_douve"]   # voie sud, 22/11/2026 : tuile 9/254/175, au sud de 49°15' N et à l'ouest de 1°18' O, toutes à terre
+        "base_saint_lo", "base_douve",   # voie sud, 22/11/2026 : tuile 9/254/175, au sud de 49°15' N et à l'ouest de 1°18' O, toutes à terre
+        "base_val_de_saire", "base_large_cosqueville"]   # voie sud, 22/11/2026 : tuile 9/254/174, à l'ouest de 1°18' O, de part et d'autre de 49°45' N (XX3VSAIR, XX3LCOSQ)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -169,14 +175,22 @@ tuiles_13 = [
 #       22,6 km de côte), 1018/700 (Grandcamp à Vierville au sud de la borne de la tuile ; 1,5 km² d'eau, 2,6 km de côte),
 #       1019/700 (Omaha et Port-en-Bessin ; 39,0 km² d'eau, 16,4 km de côte) ; les treize autres, toutes à terre, restent
 #       au 9 (3) : y700: 1017-1019
+#   tuile 9/254/174 (22/11/2026, voie sud) : ses sept tuiles de 11 qui portent une côte, mesurées sur les maîtres
+#       base_bessin, base_large_barfleur, base_val_de_saire et base_large_cosqueville : 1016/697 (Barfleur, Gatteville,
+#       côte Nord jusqu'à Cosqueville ; 113,3 km² de terre, 27,7 km de côte), 1017/697 (1,8 km de côte, 0,18 km² de terre
+#       au bord Ouest), 1016/698 (Saint-Vaast, Tatihou, Réville, Quinéville ; 108,5 km², 26,5 km), 1017/698 (îles
+#       Saint-Marcouf ; 0,11 km², 1,9 km), 1016/699 (Montebourg, côte de Ravenoville ; 156,8 km², 4,6 km),
+#       1017/699 (Utah, entrée de la baie des Veys ; 30,8 km², 14,8 km), 1018/699 (Grandcamp, Maisy ; 13,7 km², 14,2 km) ;
+#       les neuf autres, toutes en mer, restent au 9 (1019/699 à 1,2 km de la côte, 1016/696 à 2,0 km, les autres à 4 km
+#       au moins) (7) : y697: 1016-1017 ; y698: 1016-1017 ; y699: 1016-1018
 tuiles_11 = [
     [1031, 693],
     [1030, 694], [1031, 694],
     [1027, 695], [1028, 695], [1029, 695], [1030, 695],
     [1024, 696], [1025, 696], [1026, 696], [1027, 696],
-    [1024, 697], [1025, 697], [1026, 697], [1027, 697],
-    [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
-    [1023, 699], [1024, 699], [1025, 699], [1026, 699], [1027, 699],
+    [1016, 697], [1017, 697], [1024, 697], [1025, 697], [1026, 697], [1027, 697],
+    [1016, 698], [1017, 698], [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
+    [1016, 699], [1017, 699], [1018, 699], [1023, 699], [1024, 699], [1025, 699], [1026, 699], [1027, 699],
     [1017, 700], [1018, 700], [1019, 700], [1020, 700], [1021, 700], [1022, 700], [1023, 700], [1024, 700], [1025, 700],
     [1022, 701],
 ]
@@ -187,8 +201,10 @@ tuiles_11 = [
 #   tuile 9/257/173 le 22/11/2026 (voie nord) : côte de Saint-Valery-en-Caux au Tréport dans base_dieppe, la bande de
 #       1°24' E à la borne Est dans base_mers, le large au nord de 50°15' N dans base_large_dieppe (1) : y173: 257
 #   tuile 9/254/175 (22/11/2026, voie sud) (1) : y175: 254 ; cinq tuiles de 9 en tout
+#   tuile 9/254/174 (22/11/2026, voie sud) : la côte de Grandcamp à Barfleur et Gatteville dans base_bessin, la bande de
+#       1,40625° O à 1°18' O dans base_val_de_saire et base_large_cosqueville, le large dans base_large_barfleur (1) : y174: 254
 tuiles_9 = [
     [256, 173], [257, 173],
-    [255, 174], [256, 174],
+    [254, 174], [255, 174], [256, 174],
     [254, 175], [255, 175], [256, 175],
 ]

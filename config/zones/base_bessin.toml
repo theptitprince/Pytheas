@@ -170,8 +170,10 @@ zh_carte = -4.40
 # Sailing Directions (Enroute) Pub 191, English Channel, 20e édition, 2022 (msi_nga_pub191 au registre), § 5.3 à 5.7 ;
 # pour Isigny, le site du port et le mémento 2023 de la DDTM du Calvados (consultés le 22/11/2026, [eau.classement.vire]).
 # barriere : [latitude, longitude] en degrés WGS84, de rive à rive, mesurée sur le maître et les surfaces gardées le
-# 22/11/2026. Grandcamp, Saint-Vaast et Barfleur sont dans cette fenêtre mais hors de la tuile 9/254/175 (au nord de
-# 49,3824° N, tuile 9/254/174) : classés ici, à reprendre avec leur tuile.
+# 22/11/2026. Grandcamp, Saint-Vaast, Barfleur, la Sinope et la Saire sont dans cette fenêtre, dans la tuile 9/254/174
+# (au nord de 49,3824° N) : classés avec elle (tâche monde_base_254_174, 22/11/2026), tous en décor. Un port fermé par
+# le trait de côte OSM (bassin en terre dans le maître) n'a pas d'eau à barrer aujourd'hui : sa barrière est écrite au
+# contact de sa surface OSM et de la mer du maître (mesuré le 22/11/2026), pour le jour où il sera en eau.
 [eau.classement.vire]   # la Vire, de la pointe du Grouin au confluent de l'Aure et au-delà : accès d'Isigny
 surfaces = ["way/227955023"]
 regime = "decor"
@@ -211,22 +213,41 @@ barriere = [[49.35314, -0.75708], [49.35236, -0.75629]]
 surfaces = []
 regime = "decor"
 # « used by fishing vessels and yachts […] The wet basin is entered through a gated passage, 14.3m wide » (Pub 191,
-# § 5.5). Port fermé par le trait de côte OSM : pas de barrière aujourd'hui ; barrière future entre les jetées, vers
-# [49.389, -1.049] (surface OSM way/228075675).
+# § 5.5) : port de pêche et de plaisance, aucun poste de commerce. Port fermé par le trait de côte OSM (surface
+# way/228075675, 3,8 ha, toute en terre dans le maître) : barrière à la passe du bassin, au contact de la surface et de
+# la mer du maître (20 m, tâche monde_base_254_174).
+barriere = [[49.38969, -1.04826], [49.38972, -1.04799]]
 [eau.classement.saint_vaast]   # Saint-Vaast-la-Hougue (bassin à flot fermé, en terre dans le maître)
 surfaces = []
 regime = "decor"
 # « The harbor is used by fishing vessels and pleasure craft […] A gate, 16m wide, provides entry to the wet basin »
-# (Pub 191, § 5.3). Port fermé dans le maître : barrière future à l'entrée de l'avant-port, à tracer avec la tuile
-# 9/254/174.
+# (Pub 191, § 5.3) : aucun poste de commerce. Port fermé par le trait de côte OSM (surface way/115766499, 6,8 ha, toute
+# en terre dans le maître) : barrière à la porte du bassin, au contact de la surface et de la mer du maître (17 m, tâche
+# monde_base_254_174). Bassin à porte, mais en décor : pas de [[plans_eau]].
+barriere = [[49.58629, -1.26196], [49.58644, -1.26191]]
 [eau.classement.barfleur]   # port de Barfleur (ouvert dans le maître)
 surfaces = []   # le port est la mer du trait de côte OSM
 regime = "decor"
-# « a small drying harbor […] used by fishing vessels, small coasters, and pleasure craft. The harbor […] can accommodate
-# small vessels with drafts up to 4m » ; quais qui assèchent de 2 à 4 m (Pub 191, § 5.3) : caboteurs cités sans
-# longueur, aucun navire de 50 m attesté ; décor par défaut, à revoir avec la tuile 9/254/174 si une source donne un
-# trafic de 50 m. Barrière entre les musoirs (95 m).
+# Tranché avec la tuile 9/254/174 (22/11/2026). La Pub 191 (§ 5.3) : « a small drying harbor […] used by fishing
+# vessels, small coasters, and pleasure craft. The harbor […] can accommodate small vessels with drafts up to 4m » ;
+# quais qui assèchent de 2 à 4 m ; caboteurs cités sans longueur. Le Département de la Manche, autorité portuaire,
+# rapport d'activité 2024 du port au conseil portuaire du 23/05/2025 (manche.fr, lu le 22/11/2026) : la délégation de
+# service public porte sur « l'exploitation du port de plaisance, de pêche et de commerce », mais « Le port de Barfleur
+# est consacré à la pêche et à la plaisance » (12 navires de pêche à quai, 112 de plaisance en 2024 ; aucun trafic de
+# commerce dit). Aucun poste de commerce accessible à un navire de 50 m : décor. Barrière entre les musoirs (95 m).
 barriere = [[49.67244, -1.25891], [49.67203, -1.25776]]
+[eau.classement.sinope]   # la Sinope, à Quinéville (et le petit port d'échouage de Quinéville, en terre dans le maître)
+surfaces = []   # surface OSM way/218091023 de 33 m de large en moyenne, sous la maille du niveau 11 : à terre
+regime = "decor"
+# Ruisseau côtier (OSM waterway=river) ; le port de Quinéville est une marina d'OSM (way/218090408, 1,2 ha, en terre
+# dans le maître) ; aucun poste de commerce (classement sur OSM seul, comme la Risle). Barrière au contact de sa surface et de la mer du maître (75 m), mesurée le 22/11/2026.
+barriere = [[49.51873, -1.28806], [49.51857, -1.28906]]
+[eau.classement.saire]   # la Saire, à Réville
+surfaces = []   # surface OSM way/223451147 de 16 m de large en moyenne : à terre en amont de son estuaire d'estran
+regime = "decor"
+# Rivière côtière, fermée à la navigation dans OSM (« boat=no »), aucun poste (classement sur OSM seul, comme la Risle).
+# Barrière au contact de sa surface et de la mer du maître, le long de l'estuaire (280 m), mesurée le 22/11/2026.
+barriere = [[49.61220, -1.25373], [49.61196, -1.25758]]
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
