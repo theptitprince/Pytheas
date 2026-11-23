@@ -85,10 +85,11 @@ def preparer(zone, monde):
     """Sources d'une zone de la fiche du monde : MNT des maîtres, contours, fonds dragués, base, F5 et ses agrégats."""
     S = {"maitres": sorted(zone["maitres"], key=lambda m: monde["maitres"][m])}
     fiches = {m: _fiche(m) for m in S["maitres"]}
-    pm95 = {fiches[m]["niveaux"]["pm95"] for m in S["maitres"]}
-    assert len(pm95) == 1, f"PM du coefficient 95 différente d'un maître à l'autre : {pm95}"
-    S["pm95"] = pm95.pop()
+    # niveaux du maître qui fournit la maille (§ 7.3.4, un port, un zéro : décision du 23/11/2026) ; PM95 de référence
+    # de la zone : celle du maître le plus ancien (monde.json, sol hors des maîtres)
+    S["pm95"] = fiches[S["maitres"][0]]["niveaux"]["pm95"]
     S["pm95_32"] = np.float32(S["pm95"])   # les MNT sont en float32 : une maille à f32(3,15) est à la PM95, en eau
+    S["pm95_maitre"] = {m: np.float32(fiches[m]["niveaux"]["pm95"]) for m in S["maitres"]}
     S["mnt"], S["contour"], S["drague"] = {}, {}, []
     for m in S["maitres"]:
         z, b, pas = _mnt(m)
@@ -115,6 +116,7 @@ def preparer(zone, monde):
     S["boite"] = (X0, Y0)
     f5 = np.full((round((Y1 - Y0) / 5), round((X1 - X0) / 5)), np.nan, dtype=np.float32)
     pris = np.zeros(f5.shape, dtype=bool)
+    pm5 = np.full(f5.shape, np.nan, dtype=np.float32)   # PM95 du maître de la maille, en float32 comme F5
     for m in S["maitres"]:   # dans son contour seulement, par rang (hors des contours, la base : ETDEL, 18/11/2026)
         z, (x0, y0, _, _) = S["mnt"][m]
         l, c = round((y0 - Y0) / 5), round((x0 - X0) / 5)
@@ -123,8 +125,9 @@ def preparer(zone, monde):
         ys = y0 + 2.5 + 5 * np.arange(z.shape[0])
         libre = ~pris[fen] & shapely.contains_xy(S["contour"][m], *np.meshgrid(xs, ys))
         f5[fen][libre] = z[libre]
+        pm5[fen][libre] = S["pm95_maitre"][m]
         pris[fen] |= libre
-    S["f5"] = f5
+    S["f5"], S["pm5"] = f5, pm5
     S["agr"] = {n: _agreger(S, PAS[n]) for n in (13, 11, 9)}
     S["toile"] = _preparer_toile(S)
     return S
@@ -214,7 +217,7 @@ def _preparer_toile(S):
     bas = _base(S, 5, i, j).astype(np.float64)   # la base au même lieu que la maille de bord : l'autre côté du bord
     # bord de la mer seulement, sous la PM95 des deux côtés : maille de maître sous la PM95 (une maille posée à elle n'est
     # pas la mer), maille de 25 m de la base en mer (ni LNDARE_A, ni plan d'eau à la PM95 du lieu)
-    eau = (fin < S["pm95_32"]) & ~np.isnan(bas) & S["base_mer"][_maille25(S, (i + 0.5) * 5, (j + 0.5) * 5)]
+    eau = (fin < S["pm5"][l, c]) & ~np.isnan(bas) & S["base_mer"][_maille25(S, (i + 0.5) * 5, (j + 0.5) * 5)]
     xy = np.column_stack(((i[eau] + 0.5) * 5, (j[eau] + 0.5) * 5)).astype(np.float64)
     marche = (fin - bas)[eau]
     largeur = np.maximum(LMIN_TOILE, np.abs(marche) / PENTE_TOILE)
@@ -294,7 +297,7 @@ def _agreger(S, pas):
     X0, Y0 = S["boite"]
     b = _blocs(S["f5"].astype(np.float64), pas // 5)
     complet = ~np.isnan(b).any(axis=2)
-    terre = b > S["pm95_32"]
+    terre = b > _blocs(S["pm5"].astype(np.float64), pas // 5)   # PM95 du maître de chaque maille de 5 m
     nt, n = terre.sum(axis=2), b.shape[2]
     est_terre = 2 * nt > n   # égalité → eau
     cote = np.where(est_terre[..., None], terre, ~terre)
@@ -443,15 +446,16 @@ def _attendue(S, z, i, j):
             return cote
     k = pas // 5
     xs, ys = [a.ravel() for a in np.meshgrid(i * pas + 2.5 + 5 * np.arange(k), j * pas + 2.5 + 5 * np.arange(k))]
-    vals = [None] * len(xs)
+    vals, pms = [None] * len(xs), [None] * len(xs)
     for m in S["maitres"]:
         zm, (x0, y0, _, _) = S["mnt"][m]
         for q in np.flatnonzero(shapely.contains_xy(S["contour"][m], xs, ys)):
             if vals[q] is None:
                 vals[q] = float(zm[int((ys[q] - y0) // 5), int((xs[q] - x0) // 5)])
+                pms[q] = S["pm95_maitre"][m]   # PM95 du maître de la maille
     if all(v is not None for v in vals):
-        haut = [v for v in vals if v > S["pm95_32"]]
-        bas = [v for v in vals if not v > S["pm95_32"]]
+        haut = [v for v, pm in zip(vals, pms) if v > pm]
+        bas = [v for v, pm in zip(vals, pms) if not v > pm]
         choix = haut if len(haut) > len(bas) else bas
         return np.float32(math.fsum(choix) / len(choix))
     zb, (bx0, by0, bx1, by1) = S["base"]

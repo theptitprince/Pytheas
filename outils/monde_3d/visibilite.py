@@ -44,7 +44,7 @@ PASSES = ((25.0, 300.0), (50.0, 1000.0))   # (pas des observateurs, portée) en 
 ALIGNE = 50.0      # m : la boîte des grilles commence sur un multiple de ce pas, réseau des observateurs fixe
 
 
-def grilles(couches: dict, fiches: dict, pm95: float) -> dict:
+def grilles(couches: dict, fiches: dict, pm95: float | dict) -> dict:
     """Grilles de l'étude sur la boîte du bâti élargie de la plus grande portée : toit, terrain, bid (rang + 1 du
     bâtiment, 0 sans bâti), egout (par rang + 1), eau, origine (x0, y1) du coin nord-ouest, ids."""
     batiments = [o for c in gabarit.BATI for o in couches[c]]
@@ -101,7 +101,7 @@ def grilles(couches: dict, fiches: dict, pm95: float) -> dict:
                                       fill=0, dtype="int32")
     haut, egout = np.zeros(len(batiments) + 1, "float32"), np.zeros(len(batiments) + 1, "float32")
     for k, o in enumerate(batiments, 1):
-        haut[k] = o["HEIGHT"] + pm95
+        haut[k] = o["HEIGHT"] + (pm95[o["id_monde"]] if isinstance(pm95, dict) else pm95)   # {id_monde: PM95 de son maître}
         egout[k] = haut[k] if o["x3d_hauteur"] is None else o["x3d_hauteur"]
     toit = np.where(bid > 0, np.maximum(haut[bid], terrain), terrain).astype("float32")
     return {"toit": toit, "terrain": terrain, "bid": bid, "egout": egout, "eau": eau & (bid == 0),
@@ -145,7 +145,7 @@ def _lot(args) -> np.ndarray:
     return dmin
 
 
-def distances(couches: dict, fiches: dict, pm95: float, processus: int | None = None) -> dict:
+def distances(couches: dict, fiches: dict, pm95: float | dict, processus: int | None = None) -> dict:
     """{id_monde: distance (m) au plus proche observateur d'où il est vu}, pour les bâtiments vus à moins de la plus
     grande portée ; les autres n'y sont pas."""
     g = grilles(couches, fiches, pm95)

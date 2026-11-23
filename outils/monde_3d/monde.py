@@ -115,9 +115,9 @@ def preparer(zone, monde):
     le maître de chaque maille de 5 m (bits : 1 << rang dans la zone), et les pièces des maîtres sans doublon."""
     S = grilles.preparer(zone, monde)
     fiches = {m: grilles._fiche(m) for m in S["maitres"]}
-    zh = {f["niveaux"]["zh"] for f in fiches.values()}
-    assert len(zh) == 1, f"ZH différent d'un maître à l'autre : {zh}"
-    S["zh"], sols, objets, sorind, S["cales"] = zh.pop(), {}, [], {}, {}
+    # ZH de référence de la zone, celui du maître le plus ancien (décision du 23/11/2026) : coupe des matériaux du
+    # terrain et tuile d'eau ; chaque maître convertit ses données à ses propres niveaux
+    S["zh"], sols, objets, sorind, S["cales"] = fiches[S["maitres"][0]]["niveaux"]["zh"], {}, [], {}, {}
     S["habillage"], S["flancs"], S["couleurs"] = {}, {}, {}
     for m in S["maitres"]:
         maitre = gen.lire_maitre(MAITRES / m / "maitre.gpkg")
@@ -548,8 +548,6 @@ def placer(S, jumeaux=False):
         poses[m] = gen.placements(maitres[m], soles[m], fiches[m]["niveaux"])
         sorind |= {o["id_monde"]: o.get("SORIND") or "" for c in maitres[m].values() for o in c}
         objets += [(m, p["id_monde"], None, None, shapely.Point(*p["position"]), None, None) for p in poses[m]]
-    pm95 = {f["niveaux"]["pm95"] for f in fiches.values()}
-    assert len(pm95) == 1, f"PM du coefficient 95 différente d'un maître à l'autre : {pm95}"
     gardes, doublons = dedoublonner(S, objets, sorind)
     ecartes = {e for _, e in doublons}
     placements, fichiers, maitre = {}, {}, {}
@@ -583,7 +581,8 @@ def placer(S, jumeaux=False):
     couches = {c: [o for o in objs if o["id_monde"] not in sans] for c, objs in couches.items()}
     sols = {o["id_monde"]: soles[m] for m in S["maitres"] for c in gabarit.BATI for o in maitres[m][c]}
     grues = {i for m in S["maitres"] for i in (o["id_monde"] for o in maitres[m]["CRANES_P"])}
-    pm95 = pm95.pop()
+    pm95 = {o["id_monde"]: fiches[m]["niveaux"]["pm95"] for m in S["maitres"] for c in gabarit.BATI
+            for o in maitres[m][c]}   # faîtage : HEIGHT sur la PM95 du maître qui fournit le bâtiment
     enrichir = None
     if not jumeaux:
         cle = tuple(S["maitres"])
