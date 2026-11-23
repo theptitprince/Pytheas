@@ -39,6 +39,10 @@ base_large_dieppe = 22
 # sans cellule (au sud de 49°15' N, et à l'ouest de 1°18' O jusqu'à la borne Nord de la tuile).
 base_saint_lo = 13
 base_douve = 14
+# Voie nord, tuile 9/258/173 (22/11/2026) : base_baie_somme (XX3BSOMM), toute la tuile en une fenêtre, de la borne Ouest
+# (bord Est de base_mers et de base_large_dieppe) à la borne Est : Ault, Cayeux, la baie de Somme, le Marquenterre ; le
+# rang 24 n'est pas employé (pas de coupe à 50°15' N : aucun site des RAM à moins de 20 km de la bande au nord).
+base_baie_somme = 23
 
 [[zones]]
 nom = "embouchure_seine"
@@ -63,7 +67,8 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_large_caux",       # voie nord, 22/11/2026 : tuile 9/256/173, le large au nord de 50°15' N (XX3LCAUX)
         "base_mers",             # voie nord, 22/11/2026 : tuile 9/257/173, 1°24' E à la borne Est, au sud de 50°15' N (XX3MERSB)
         "base_large_dieppe",     # voie nord, 22/11/2026 : tuile 9/257/173, le large au nord de 50°15' N (XX3LDIEP)
-        "base_saint_lo", "base_douve"]   # voie sud, 22/11/2026 : tuile 9/254/175, au sud de 49°15' N et à l'ouest de 1°18' O, toutes à terre
+        "base_saint_lo", "base_douve",   # voie sud, 22/11/2026 : tuile 9/254/175, au sud de 49°15' N et à l'ouest de 1°18' O, toutes à terre
+        "base_baie_somme"]     # voie nord, 22/11/2026 : tuile 9/258/173, toute la tuile (XX3BSOMM)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -169,8 +174,14 @@ tuiles_13 = [
 #       22,6 km de côte), 1018/700 (Grandcamp à Vierville au sud de la borne de la tuile ; 1,5 km² d'eau, 2,6 km de côte),
 #       1019/700 (Omaha et Port-en-Bessin ; 39,0 km² d'eau, 16,4 km de côte) ; les treize autres, toutes à terre, restent
 #       au 9 (3) : y700: 1017-1019
+#   tuile 9/258/173 (22/11/2026, voie nord) : les quatre tuiles de 11 qui portent la côte, mesurées sur le maître
+#       base_baie_somme : 1032/692 (pointe du Hourdel, entrée de la baie, Marquenterre au nord ; 28,5 km de côte, 126,3 km²
+#       d'eau), 1033/692 (fond de la baie, Le Crotoy ; 32,5 km, 31,5 km²), 1032/693 (Ault, Cayeux ; 12,9 km, 40,1 km²),
+#       1033/693 (Saint-Valery-sur-Somme ; 2,9 km, 0,46 km²) ; les douze autres, toutes à terre (1032/694 à 1,9 km de la
+#       côte, les autres à 4,9 km au moins), restent au 9 (4) : y692: 1032-1033 ; y693: 1032-1033
 tuiles_11 = [
-    [1031, 693],
+    [1032, 692], [1033, 692],
+    [1031, 693], [1032, 693], [1033, 693],
     [1030, 694], [1031, 694],
     [1027, 695], [1028, 695], [1029, 695], [1030, 695],
     [1024, 696], [1025, 696], [1026, 696], [1027, 696],
@@ -187,8 +198,9 @@ tuiles_11 = [
 #   tuile 9/257/173 le 22/11/2026 (voie nord) : côte de Saint-Valery-en-Caux au Tréport dans base_dieppe, la bande de
 #       1°24' E à la borne Est dans base_mers, le large au nord de 50°15' N dans base_large_dieppe (1) : y173: 257
 #   tuile 9/254/175 (22/11/2026, voie sud) (1) : y175: 254 ; cinq tuiles de 9 en tout
+#   tuile 9/258/173 le 22/11/2026 (voie nord) : toute la tuile dans base_baie_somme (1) : y173: 258
 tuiles_9 = [
-    [256, 173], [257, 173],
+    [256, 173], [257, 173], [258, 173],
     [255, 174], [256, 174],
     [254, 175], [255, 175], [256, 175],
 ]
