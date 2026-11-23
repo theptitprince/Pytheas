@@ -78,6 +78,10 @@ DECIMALES_METEO = 3
 # quand il diffère de 1, à DECIMALES_METEO décimales.
 RAFALES_MIN = 1.0
 RAFALES_MAX = 2.0
+# Réglage de la marée d'un monde par l'instructeur (environnement.maree) : coefficient entier, bornes de la procédure du
+# monde (docs/30_monde.md § 7.7.2, comme pytheas.commun.maree.COEFFICIENT_MIN et COEFFICIENT_MAX).
+COEFFICIENT_MAREE_MIN = 20
+COEFFICIENT_MAREE_MAX = 120
 # J12 : zones d'environnement de l'instructeur (message zones) : nombre de zones, sommets d'une zone, largeur de la
 # bordure (m) ; longueur d'un nom de zone.
 ZONES_MAX = 16
@@ -1015,6 +1019,20 @@ def _rafales(valeur: Any, lieu: str) -> float:
     return nombre
 
 
+def _coefficient_maree(valeur: Any, lieu: str) -> float:
+    nombre = _entier(valeur, lieu)
+    if not COEFFICIENT_MAREE_MIN <= nombre <= COEFFICIENT_MAREE_MAX:
+        raise _defaut(lieu, f"entier de {COEFFICIENT_MAREE_MIN} à {COEFFICIENT_MAREE_MAX} attendu")
+    return nombre
+
+
+def _heure_du_jour(valeur: Any, lieu: str) -> float:
+    nombre = _nombre(valeur, lieu)
+    if not 0.0 <= nombre < 24.0:
+        raise _defaut(lieu, "heure de 0 inclus à 24 exclu attendue")
+    return nombre
+
+
 def _latitude(valeur: Any, lieu: str) -> float:
     nombre = _nombre(valeur, lieu)
     if not -90.0 <= nombre <= 90.0:
@@ -1214,6 +1232,10 @@ _REGLAGES = _objet({"vent": (_VECTEUR, _OBLIGATOIRE), "courant": (_VECTEUR, _OBL
                     "nuages": (_fraction, NUAGES_DEFAUT), "pluie": (_fraction, PLUIE_DEFAUT),
                     # J12 : facteur de rafale, facultatif (1 : aucune rafale).
                     "rafales": (_rafales, RAFALES_MIN)})
+# Réglage de la marée d'un monde (message environnement) : coefficient, port de maree/ports.json du monde (le serveur
+# refuse un port inconnu), heure UTC de la PM de ce port (h décimales).
+_REGLAGE_MAREE = _objet({"coefficient": (_coefficient_maree, _OBLIGATOIRE), "port": (_chaine, _OBLIGATOIRE),
+                         "pm_h": (_heure_du_jour, _OBLIGATOIRE)})
 _CALME = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0},
           "visibilite": VISIBILITE_DEFAUT, "nuages": NUAGES_DEFAUT, "pluie": PLUIE_DEFAUT, "rafales": RAFALES_MIN}
 # J12 (0.22.0) : zone d'environnement de l'instructeur : nom, polygone (sommets [lat, lon] WGS84), réglages facultatifs
@@ -1874,8 +1896,10 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
                      # 0.15.1 : météo visuelle (nombres, bornés par le serveur à [0, 1]).
                      "nuages": (_NOMBRE_OU_NULL, None), "pluie": (_NOMBRE_OU_NULL, None),
                      # J12 : facteur de rafale (nombre, borné par le serveur à [RAFALES_MIN, RAFALES_MAX]).
-                     "rafales": (_NOMBRE_OU_NULL, None)},
-                    _au_moins_un("vent", "courant", "visibilite", "nuages", "pluie", "rafales")),
+                     "rafales": (_NOMBRE_OU_NULL, None),
+                     # Marée d'un monde réglée par l'instructeur (au niveau du message : une seule marée, pas par zone).
+                     "maree": (_ou_null(_REGLAGE_MAREE), None)},
+                    _au_moins_un("vent", "courant", "visibilite", "nuages", "pluie", "rafales", "maree")),
     # 0.31.0 : efforts X, Y, N (N, N·m) de chaque module, par navire (mode labo).
     EFFORTS: ({"pas": (_entier, _OBLIGATOIRE), "heure": (_nombre, _OBLIGATOIRE),
                "navires": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "efforts": (_table_de_listes, {})})),
@@ -2130,6 +2154,12 @@ def lire_environnement(message: Mapping[str, Any]) -> tuple[Vecteur | None, Vect
 def lire_rafales(message: Mapping[str, Any]) -> float | None:
     """J12 : facteur de rafale d'un message environnement (None : inchangé), à borner par `borner_environnement`."""
     return _lire_client(message, ENVIRONNEMENT)["rafales"]
+
+
+def lire_maree(message: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Réglage de la marée d'un monde d'un message environnement ({coefficient, port, pm_h}), None : inchangée ; le
+    port est contrôlé par le serveur."""
+    return _lire_client(message, ENVIRONNEMENT)["maree"]
 
 
 def lire_zones(message: Mapping[str, Any]) -> list[dict[str, Any]]:

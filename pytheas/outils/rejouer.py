@@ -97,8 +97,9 @@ GENRES_JOURNAL = ("ordres", "environnement", "liberation", "feux", *GENRES_CABIN
                   "deplacement", "acquittement", *GENRES_SANS_EFFET, "reglage", "eclairage",
                   # 0.18.0 : PNJ ajoutés ou retirés en direct, routes des PNJ (redéposés).
                   "pnj", "route",
-                  # J12 (0.22.0) : zones d'environnement de l'instructeur (redéposées).
-                  "zones")
+                  # J12 (0.22.0) : zones d'environnement de l'instructeur (redéposées) ; marée d'un monde réglée par
+                  # l'instructeur (reconstruite par la fabrique du chargement).
+                  "zones", "maree")
 CHAMPS_DEPLACEMENT = ("n", "e", "cap_grille", "vitesse")
 
 IDENTIQUE, ECART, ILLISIBLE, EXCEPTION_REPRODUITE = 0, 1, 2, 3
@@ -455,6 +456,8 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
     from pytheas.commun.types import ReglagesEnvironnement
     from pytheas.serveur.publication import Instantane, instantane_initial, prendre_instantane
     from pytheas.serveur.commandes import noms_feux
+    from pytheas.commun.maree import ErreurMaree
+    from pytheas.serveur.environnement.maree_monde import fournisseur_regle
     from pytheas.serveur.scenario.exercice import charger_exercice, pnj_depuis_journal, regler_modules_desactives
 
     debut = time.perf_counter()
@@ -581,6 +584,12 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
                     monde.regler_route(entree["navire"], entree["route"])
                 elif entree["genre"] == "zones":            # J12
                     monde.regler_zones(zones_retenues(lire_zones({"type": "zones", "zones": entree["zones"]})))
+                elif entree["genre"] == "maree":            # marée d'un monde : même fabrique qu'en direct
+                    try:
+                        neuf = fournisseur_regle(monde.environnement, entree["reglages"])
+                    except ErreurMaree as erreur:
+                        raise ErreurRejeu(f"pas {pas} : marée réglée impossible à reconstruire : {erreur}") from erreur
+                    monde.regler_maree(neuf, entree["reglages"])
                 else:
                     monde.regler_environnement(ReglagesEnvironnement(**entree["reglages"]))
             try:

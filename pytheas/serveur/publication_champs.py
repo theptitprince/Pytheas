@@ -52,7 +52,11 @@ PAS_EXTREMES_MONDE = 120.0      # s : grille de recherche des PM et BM du monde,
 
 
 def _fournisseur(exercice: Exercice) -> EnvironnementZone | None:
-    fournisseur = getattr(getattr(exercice, "monde", None), "environnement", None)
+    """Fournisseur J12 de l'exercice : celui d'une marée réglée et pas encore appliquée (pause, temps pas encore
+    déclenché) s'il y en a un, comme les autres réglages déposés, sinon celui en vigueur."""
+    monde = getattr(exercice, "monde", None)
+    retenu = getattr(monde, "environnement_retenu", None)
+    fournisseur = retenu() if retenu is not None else getattr(monde, "environnement", None)
     return fournisseur if isinstance(fournisseur, EnvironnementZone) else None
 
 
@@ -222,8 +226,9 @@ def _zh_ports(dossier: str, positions: tuple[tuple[float, float], ...], zh_zone:
 
 
 def _marees_monde(exercice: Exercice, fournisseur: EnvironnementZone, instantane: Instantane) -> dict[str, Any] | None:
-    """Message « marees » d'une zone dont la marée vient du monde : ports de `maree/ports.json` dans l'emprise (les
-    PORTS_MONDE_MAX plus proches du navire), niveau du monde à leur position, au coefficient de l'exercice."""
+    """Message « marees » d'une zone dont la marée vient du monde : ports de `maree/ports.json` dans l'emprise (le port
+    de référence des réglages, puis les plus proches du navire, PORTS_MONDE_MAX au plus), niveau du monde à leur
+    position, au coefficient de l'exercice."""
     zone, monde = exercice.zone, fournisseur.monde
     trouve = dossiers(zone)
     if trouve is None:
@@ -236,7 +241,9 @@ def _marees_monde(exercice: Exercice, fournisseur: EnvironnementZone, instantane
         n0, e0 = float(etat.eta[0]), float(etat.eta[1])
     else:
         n0, e0 = 0.5 * (zone.n_min + zone.n_max), 0.5 * (zone.e_min + zone.e_max)
-    dans.sort(key=lambda p: (p["y"] - n0) ** 2 + (p["x"] - e0) ** 2)
+    # Port de référence des réglages (maree_port) en tête s'il est dans l'emprise (courbe ouverte par défaut au poste),
+    # puis les plus proches du navire.
+    dans.sort(key=lambda p: (p["nom"] != monde.port, (p["y"] - n0) ** 2 + (p["x"] - e0) ** 2))
     dans = dans[:PORTS_MONDE_MAX]
     heure = float(instantane.heure)
     debut = heure - MAREES_AVANT

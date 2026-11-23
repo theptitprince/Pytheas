@@ -1,0 +1,5 @@
+{
+  "description": "marée : coefficient 121, hors de 20 à 120",
+  "trame": "{\"type\":\"environnement\",\"id\":24,\"maree\":{\"coefficient\":121,\"port\":\"Le Havre\",\"pm_h\":10.5}}",
+  "motif": "coefficient : entier de 20 à 120"
+}
