@@ -91,7 +91,8 @@ PROFILS = {"falaise du pays de Caux, au Nord d'Antifer": ((49.695, 0.10), (49.69
 PATCHS = ("le_havre", "port_2000")   # MNT maîtres comparés au MNT de base (tâche monde_base_mnt)
 ISOBATHES = (0, 2, 5, 10, 20, 30)   # m sous le ZH du lieu (tâche monde_base_mnt)
 ORIGINES = ("RGE ALTI", "MNT de façade", "comblé terre", "comblé mer", "relevé à la PM95", "rabaissé à la PM95",
-            "rivière, Litto3D", "rivière comblée", "bief", "rivière, carte du SHOM", "Copernicus GLO-30")
+            "rivière, Litto3D", "rivière comblée", "bief", "rivière, carte du SHOM", "mer, tranche de la carte du SHOM",
+            "Copernicus GLO-30")
 
 
 def sites_ram(fiche: dict, emprise, rattaches: bool) -> list[dict]:
@@ -441,6 +442,42 @@ def fonds_rivieres(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarray
     return z.astype("float32"), code
 
 
+def fonds_mer_carte(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarray, zh, pm95, code: np.ndarray
+                    ) -> tuple[np.ndarray, np.ndarray]:
+    """Mer dont la fiche donne la carte du SHOM ([eau.carte."mer/<nom>"] : contour [latitude, longitude] WGS84, mbtiles,
+    niveau, tranches) : le fond mesuré (MNT de façade, comblé) ramené dans la tranche que la carte teinte sur chaque
+    maille (§ 7.4.2 : sous l'eau et sur l'estran la carte prime, la mesure ne donne que le relief dans la tranche ;
+    comme fonds_carte pour une carte sans sonde lue). Estran : de la PM95 au ZH ; c["tranches"] : [bas, haut] en m sous
+    le ZH des teintes 1 à 3 de carte_tranches, lues sur la carte (une petite échelle n'a qu'un bleu, de 0 à 10 m) ;
+    c["exclus"] : surfaces d'eau OSM laissées à la mesure (bassin de chasse, que la carte teinte en bleu).
+    Maille sans teinte (texte, symbole) : la mesure, telle quelle. Code 10 sur les mailles teintes."""
+    for cle, c in fiche.get("eau", {}).get("carte", {}).items():
+        if not cle.startswith("mer/"):
+            continue
+        lat, lon = np.array(c["contour"], float).T
+        m = grille.trame([shapely.Polygon(np.column_stack(geo.geo_vers_monde(lat, lon)))]) & ~terre
+        if c.get("exclus"):   # plans d'eau tenus (surfaces d'eau OSM) : la teinte y dit l'eau retenue, non un fond
+            m &= ~grille.trame([g.buffer(2 * grille.pas) for g in   # et deux mailles autour : le bleu du bassin de chasse du
+                                # Crotoy déborde la surface OSM jusqu'à 45 m (2 mailles, mesuré le 22/11/2026)
+                                base_terre.surfaces(fiche, shapely.box(*grille.boite), c["exclus"]).values()])
+        rang = carte_tranches(c, grille, m)
+        ici = m & (rang >= 0)
+        bas = np.concatenate([[np.nan], np.array(c["tranches"], float)[:, 0]])[np.clip(rang, 0, 3)] + MARCHE_CARTE
+        haut = np.concatenate([[0.0], np.array(c["tranches"], float)[:, 1]])[np.clip(rang, 0, 3)] - MARCHE_CARTE
+        bas = np.where(rang == 0, zh - pm95 + MARCHE_CARTE, bas)
+        avant = zh - z
+        apres = np.clip(avant, bas, haut)
+        change = ici & (np.abs(apres - avant) > 0)
+        z = np.where(ici, zh - apres, z).astype("float32")
+        code = np.where(ici, 10, code).astype("uint8")
+        print(f"  {cle} : {m.sum()} mailles de mer, {ici.sum()} teintes ("
+              + ", ".join(f"{(ici & (rang == k)).sum()} en tranche {k}" for k in range(4))
+              + f"), {(m & ~ici).sum()} sans teinte (mesure) ; {change.sum()} ramenées dans la tranche de la carte, de "
+              f"{np.abs(apres - avant)[change].max(initial=0.0):.2f} m au plus (médiane "
+              f"{np.median(np.abs(apres - avant)[change]) if change.any() else 0.0:.2f} m)")
+    return z, code
+
+
 def terre_de(fiche: dict, grille: Grille, emprise, chemin) -> np.ndarray:
     """Mailles de terre : le maître dans la fenêtre, le trait de côte OSM sur le reste du rectangle."""
     rectangle = shapely.box(*grille.boite)
@@ -554,7 +591,7 @@ def apercus(dossier, fiche: dict, grille: Grille, emprise, chemin, z, origine, t
         plt.close(figure)
 
     figure, axe = plt.subplots(figsize=(13, 11))
-    couleurs = ListedColormap(["tan", "skyblue", "red", "magenta", "yellowgreen", "navy", "teal", "orange", "purple", "gold",
+    couleurs = ListedColormap(["tan", "skyblue", "red", "magenta", "yellowgreen", "navy", "teal", "orange", "purple", "gold", "olive",
                                "sienna"])
     image = axe.imshow(origine, extent=etendue, cmap=couleurs, vmin=-0.5, vmax=len(ORIGINES) - 0.5,
                        interpolation="nearest")
@@ -660,13 +697,14 @@ def main() -> None:
     vide = terre & np.isnan(z), (~terre & np.isnan(z)) | (riviere == 7)   # rivière comblée : comptée comme comblée
     # Mer comblée depuis la seule mer : les rivières (fonds_rivieres, déjà pleines) ne sont ni comblées ni sources.
     z = combler(combler(z, terre), ~terre & (riviere == 0)).astype("float32")
+    z, riviere = fonds_mer_carte(fiche, grille, z, terre, zh, pm95, riviere)
     releve, rabaisse = terre & (z < pm95), ~terre & (z > pm95)
     print(f"  terre relevée à la PM95 : {releve.sum() * grille.pas ** 2 / 1e6:.1f} km², de {(pm95 - z)[releve].mean():.2f} m "
           f"en moyenne, {(pm95 - z)[releve].max(initial=0.0):.2f} m au plus ; eau rabaissée : "
           f"{rabaisse.sum() * grille.pas ** 2 / 1e6:.2f} km², de {(z - pm95)[rabaisse].max(initial=0.0):.2f} m au plus")
     z = np.where(terre, np.maximum(z, pm95), np.minimum(z, pm95))
     origine = np.select([rabaisse, releve, riviere > 0, vide[1], vide[0], terre & glo, ~terre],
-                        [5, 4, riviere.astype("int64"), 3, 2, 10, 1], 0).astype("uint8")
+                        [5, 4, riviere.astype("int64"), 3, 2, 11, 1], 0).astype("uint8")
 
     chemin_mnt = chemin.with_name("mnt_maitre.tif")
     with rasterio.open(chemin_mnt, "w", driver="GTiff", height=grille.forme[0], width=grille.forme[1], count=1,
