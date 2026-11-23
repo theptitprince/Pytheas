@@ -555,7 +555,8 @@ def famille_bi(n: Navire) -> list[tuple[str, Any, list[str]]]:
           f"L_WL {n.L_wl:.1f} m, C_M {c.C_M:.3f}, C_P {c.C_P:.3f}, C_WP {c.C_WP:.3f}, lcb {n.lcb:.2f} %."]),
         ("coque.basse_vitesse", bv, tbv),
         ("machine", {"type": "regime_constant_pas_variable", "puissance_max_kW": MCR / 1e3}, ["Banc J1 : régime constant, pas commandé. Puissance par ligne : [estimation]."]),
-        ("machine.dynamique", dyn, ["Machine du jeu : pas variable à modes (machine.py), tables et durées de l'E-Flexer ; puissance et régime de [estimation] ; inertie en D⁵, ESTIME. Propulseurs indépendants du mode."]),
+        ("machine.dynamique", dyn, ["Machine du jeu : pas variable à modes (machine.py), tables et durées de l'E-Flexer ; puissance et régime de [estimation] ; inertie en D⁵, ESTIME. Propulseurs indépendants du mode.",
+                                  "Programme de charge du mode combiné, pente d'urgence et décharge : MaK VM 43 C Propulsion 08.2012 § 2.4, LU ; palier 0,5 ESTIME (fiche E-Flexer)."]),
         ("transmetteur", tr, ["Positions de l'E-Flexer, en fraction de P_D_max (ESTIME : mêmes vitesses relatives pour une même forme de courbe)."]),
     ]
     for h in helices:
