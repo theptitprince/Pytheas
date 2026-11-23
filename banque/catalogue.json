@@ -526,6 +526,100 @@
   "chemin": "balisage/bouee_marque_speciale_conique.glb",
   "triangles": 144
  },
+ "capitainerie_antifer": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 35.05,
+   "longueur": 26.0,
+   "hauteur": 31.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -22.96,
+    0.0,
+    -14.007,
+    12.09,
+    31.0,
+    11.993
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Antifer",
+    "CATLMK": "17",
+    "FUNCTN": "12"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, capitainerie_antifer.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 128 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes d'Antifer : vigie, 41 m, hauteur 29 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 7,6 m, ailes 11,5 m, cube 21,2 m, veille 25 à 28 m | IGN BD TOPO, Licence Ouverte 2.0 : 38 × 25 m | photographie Wikimedia Commons (Capitainerie 2625) photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/capitainerie_antifer.glb",
+  "triangles": 128,
+  "charte": {
+   "cap_deg": 285.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.004,
+    0.041
+   ]
+  },
+  "images": [
+   {
+    "nom": "mur.jpg",
+    "pixels": [
+     256,
+     128
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "dalle.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "toit.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "baie.jpg",
+    "pixels": [
+     64,
+     32
+    ],
+    "octets_video": 10922
+   },
+   {
+    "nom": "fen.png",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     512,
+     64
+    ],
+    "octets_video": 174762
+   }
+  ]
+ },
  "catene_de_containers": {
   "famille": "monument",
   "categorie": "remarquables",
@@ -819,6 +913,66 @@
      128
     ],
     "octets_video": 87381
+   }
+  ]
+ },
+ "chateau_eau_130_antifer": {
+  "famille": "chateau_eau",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 8.0,
+   "longueur": 8.0,
+   "hauteur": 21.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -3.975,
+    0.0,
+    -3.986,
+    4.025,
+    21.0,
+    4.014
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "SILTNK",
+   "attributs": {
+    "CATSIL": 4
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, chateau_eau_130_antifer.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 126 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes d'Antifer : château d'eau, 130 m, hauteur 21 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 109,6 m, sommet 130,5 m, tête de 4 m de rayon, arbres autour",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/chateau_eau_130_antifer.glb",
+  "triangles": 126,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.025,
+    -0.014
+   ]
+  },
+  "images": [
+   {
+    "nom": "f.jpg",
+    "pixels": [
+     128,
+     256
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "c.jpg",
+    "pixels": [
+     512,
+     512
+    ],
+    "octets_video": 1398101
    }
   ]
  },
@@ -1321,6 +1475,100 @@
    }
   ]
  },
+ "eglise_saint_jouin_bruneval": {
+  "famille": "eglise",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 31.0,
+   "longueur": 14.0,
+   "hauteur": 23.7,
+   "enfoncement": 0.0,
+   "boite": [
+    -2.996,
+    0.0,
+    -6.98,
+    28.004,
+    23.7,
+    7.02
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Saint-Jouin-Bruneval",
+    "CATLMK": "20",
+    "FUNCTN": "20"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, eglise_saint_jouin_bruneval.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 42 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes d'Antifer : Saint-Jouin-Bruneval, flèche, 138 m, hauteur 21 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 114,3 m, tour 132,9 m | IGN BD TOPO, Licence Ouverte 2.0 : 35 × 24 m, axe 106° | photographies Wikimedia Commons photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/eglise_saint_jouin_bruneval.glb",
+  "triangles": 42,
+  "charte": {
+   "cap_deg": 16.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.002,
+    -0.021
+   ]
+  },
+  "images": [
+   {
+    "nom": "nef.jpg",
+    "pixels": [
+     134,
+     192
+    ],
+    "octets_video": 137216
+   },
+   {
+    "nom": "mur.jpg",
+    "pixels": [
+     256,
+     256
+    ],
+    "octets_video": 349525
+   },
+   {
+    "nom": "fac.jpg",
+    "pixels": [
+     512,
+     640
+    ],
+    "octets_video": 1747626
+   },
+   {
+    "nom": "toit.jpg",
+    "pixels": [
+     256,
+     256
+    ],
+    "octets_video": 349525
+   },
+   {
+    "nom": "tour.jpg",
+    "pixels": [
+     512,
+     1280
+    ],
+    "octets_video": 3495253
+   },
+   {
+    "nom": "fleche.jpg",
+    "pixels": [
+     128,
+     256
+    ],
+    "octets_video": 174762
+   }
+  ]
+ },
  "eglise_sainte_adresse": {
   "famille": "eglise",
   "categorie": "remarquables",
@@ -1606,6 +1854,318 @@
    }
   ]
  },
+ "feu_alignement_antifer_arriere": {
+  "famille": "phare_feu",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 2.1,
+   "longueur": 2.1,
+   "hauteur": 14.5,
+   "enfoncement": 0.0,
+   "boite": [
+    -1.019,
+    0.0,
+    -1.108,
+    1.081,
+    14.5,
+    0.992
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "BCNSPP",
+   "attributs": {
+    "COLOUR": "4,1",
+    "COLPAT": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, feu_alignement_antifer_arriere.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 88 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes d'Antifer : balise verte et blanche, hauteur 14,5 m, Oc 4 s, 135 m, 26 M | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 114,7 m, sommet 129 m | NGA Pub. 114, feux du Port du Havre-Antifer : White pylon, green top ; 48 ft",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/feu_alignement_antifer_arriere.glb",
+  "triangles": 88,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.031,
+    0.058
+   ]
+  },
+  "images": [
+   {
+    "nom": "b.jpg",
+    "pixels": [
+     64,
+     256
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "c.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     256,
+     64
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "l.jpg",
+    "pixels": [
+     32,
+     32
+    ],
+    "octets_video": 5461
+   }
+  ]
+ },
+ "feu_alignement_antifer_avant": {
+  "famille": "phare_feu",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 2.1,
+   "longueur": 2.1,
+   "hauteur": 8.5,
+   "enfoncement": 0.0,
+   "boite": [
+    -1.082,
+    0.0,
+    -0.994,
+    1.018,
+    8.5,
+    1.106
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "BCNSPP",
+   "attributs": {
+    "COLOUR": "4,1",
+    "COLPAT": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, feu_alignement_antifer_avant.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 88 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes d'Antifer : balise verte et blanche, hauteur 8,5 m, Oc 4 s, 113 m, 26 M | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 102,4 m, sommet 110,9 m | NGA Pub. 114, feux du Port du Havre-Antifer : White pylon, green top ; 28 ft",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/feu_alignement_antifer_avant.glb",
+  "triangles": 88,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.032,
+    -0.056
+   ]
+  },
+  "images": [
+   {
+    "nom": "b.jpg",
+    "pixels": [
+     64,
+     256
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "c.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     256,
+     64
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "l.jpg",
+    "pixels": [
+     32,
+     32
+    ],
+    "octets_video": 5461
+   }
+  ]
+ },
+ "feu_approche_antifer": {
+  "famille": "phare_feu",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 2.352,
+   "longueur": 2.352,
+   "hauteur": 20.4,
+   "enfoncement": 0.0,
+   "boite": [
+    -1.139,
+    0.0,
+    -1.201,
+    1.213,
+    20.4,
+    1.151
+   ]
+  },
+  "variantes": [
+   "feu_approche_antifer_28m"
+  ],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "BCNSPP",
+   "attributs": {
+    "COLOUR": "2,1",
+    "COLPAT": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, feu_approche_antifer.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 88 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes d'Antifer : balise noire et blanche, 32 m, hauteur 20 m, feu à secteurs 24 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 7,4 m, sommet 27,8 m | NGA Pub. 114, feux du Port du Havre-Antifer : White pylon, black top ; 66 ft",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/feu_approche_antifer.glb",
+  "triangles": 88,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.037,
+    0.025
+   ]
+  },
+  "images": [
+   {
+    "nom": "b.jpg",
+    "pixels": [
+     64,
+     256
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "c.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     256,
+     64
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "l.jpg",
+    "pixels": [
+     32,
+     32
+    ],
+    "octets_video": 5461
+   }
+  ]
+ },
+ "feu_approche_antifer_28m": {
+  "famille": "phare_feu",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 3.228,
+   "longueur": 3.229,
+   "hauteur": 28.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -1.563,
+    0.0,
+    -1.649,
+    1.665,
+    28.0,
+    1.58
+   ]
+  },
+  "variantes": [],
+  "variante_de": "feu_approche_antifer",
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "BCNSPP",
+   "attributs": {
+    "COLOUR": "2,1",
+    "COLPAT": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, feu_approche_antifer.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 88 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes d'Antifer : balise noire et blanche, 32 m, hauteur 20 m, feu à secteurs 24 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 7,4 m, sommet 27,8 m | NGA Pub. 114, feux du Port du Havre-Antifer : White pylon, black top ; 66 ft",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/feu_approche_antifer_28m.glb",
+  "triangles": 88,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 10.98,
+   "origine_m": [
+    0.037,
+    0.025
+   ],
+   "echelle": 1.3725490196078431
+  },
+  "images": [
+   {
+    "nom": "b.jpg",
+    "pixels": [
+     64,
+     256
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "c.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     256,
+     64
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "l.jpg",
+    "pixels": [
+     32,
+     32
+    ],
+    "octets_video": 5461
+   }
+  ]
+ },
  "feu_arriere_munier": {
   "famille": "phare_feu",
   "categorie": "remarquables",
@@ -1788,6 +2348,83 @@
    },
    {
     "nom": "lampe.jpg",
+    "pixels": [
+     32,
+     32
+    ],
+    "octets_video": 5461
+   }
+  ]
+ },
+ "feu_digue_antifer": {
+  "famille": "phare_feu",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 2.193,
+   "longueur": 2.194,
+   "hauteur": 17.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -1.07,
+    0.0,
+    -1.068,
+    1.123,
+    17.0,
+    1.126
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "BCNLAT",
+   "attributs": {
+    "COLOUR": "3,1",
+    "COLPAT": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, feu_digue_antifer.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 88 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes d'Antifer : balise rouge et blanche, 28 m, hauteur 17 m, feu rouge 20 m, 11 M | NGA Pub. 191 § 5.19 : prominent structure, 17 m high, on the outer extremity of the breakwater | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : tête de digue vers 12 m | NGA Pub. 114, feux du Port du Havre-Antifer",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/feu_digue_antifer.glb",
+  "triangles": 88,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.027,
+    -0.029
+   ]
+  },
+  "images": [
+   {
+    "nom": "b.jpg",
+    "pixels": [
+     64,
+     256
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "c.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     256,
+     64
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "l.jpg",
     "pixels": [
      32,
      32
@@ -3917,6 +4554,118 @@
    }
   ]
  },
+ "phare_antifer": {
+  "famille": "phare_feu",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 42.2,
+   "longueur": 11.7,
+   "hauteur": 37.9,
+   "enfoncement": 0.0,
+   "boite": [
+    -4.125,
+    0.0,
+    -7.586,
+    38.075,
+    37.9,
+    4.114
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Phare d'Antifer",
+    "CATLMK": "17",
+    "FUNCTN": "33",
+    "COLOUR": "4,7",
+    "COLPAT": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, phare_antifer.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 310 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes d'Antifer : Phare d'Antifer, Fl 20 s, 128 m, 29 M, sommet 148 m, hauteur 38 m, vert et gris | NGA Pub. 191 § 5.18 et 5.19 et Pub. 114 : conspicuous tower, 38 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 98 m, sommet 135,9 m, bâtiment 102,4 m | IGN BD TOPO, Licence Ouverte 2.0 : bâtiment 38 × 15 m | photographies Wikimedia Commons photographies en référence seulement",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/phare_antifer.glb",
+  "triangles": 310,
+  "charte": {
+   "cap_deg": 343.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.013,
+    0.042
+   ]
+  },
+  "images": [
+   {
+    "nom": "fut.jpg",
+    "pixels": [
+     256,
+     1024
+    ],
+    "octets_video": 1398101
+   },
+   {
+    "nom": "tete.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "vert.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     512,
+     64
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "verre.jpg",
+    "pixels": [
+     192,
+     64
+    ],
+    "octets_video": 65536
+   },
+   {
+    "nom": "pierre.jpg",
+    "pixels": [
+     256,
+     128
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "dalle.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "fen.png",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   }
+  ]
+ },
  "phare_de_la_heve": {
   "famille": "phare_feu",
   "categorie": "remarquables",
@@ -4553,6 +5302,67 @@
    "origine_m": [
     -0.011,
     0.005
+   ]
+  },
+  "images": [
+   {
+    "nom": "trei.png",
+    "pixels": [
+     128,
+     1024
+    ],
+    "octets_video": 699050
+   },
+   {
+    "nom": "socle.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "pylone_153_saint_jouin": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 7.1,
+   "longueur": 7.1,
+   "hauteur": 55.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -3.571,
+    0.0,
+    -3.529,
+    3.529,
+    55.0,
+    3.571
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "CATLMK": "17",
+    "FUNCTN": "29"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, pylone_153_saint_jouin.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 26 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes d'Antifer : tour de communication, 153 m, hauteur 55 m | IGN BD TOPO, Licence Ouverte 2.0 : antenne, 52 m",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/pylone_153_saint_jouin.glb",
+  "triangles": 26,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.021,
+    -0.021
    ]
   },
   "images": [
@@ -5379,6 +6189,84 @@
   "images": [
    {
     "nom": "alta_facade.png",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   }
+  ]
+ },
+ "tour_controle_antifer": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 23.05,
+   "longueur": 21.05,
+   "hauteur": 17.5,
+   "enfoncement": 0.0,
+   "boite": [
+    -3.026,
+    0.0,
+    -7.095,
+    20.024,
+    17.5,
+    13.955
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Antifer",
+    "CATLMK": "17",
+    "FUNCTN": "39"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, tour_controle_antifer.glb du 2026-11-07 (« ETDEL, amers_le_havre.py », 70 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage et cartes d'Antifer : tour de contrôle, 25 m, hauteur 19 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 6,7 m, 24,5 m | IGN BD TOPO, Licence Ouverte 2.0 : 37 × 53 m, 18,1 m",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/tour_controle_antifer.glb",
+  "triangles": 70,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.024,
+    0.045
+   ]
+  },
+  "images": [
+   {
+    "nom": "m.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "d.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "baie.jpg",
+    "pixels": [
+     64,
+     32
+    ],
+    "octets_video": 10922
+   },
+   {
+    "nom": "fen.png",
     "pixels": [
      64,
      64

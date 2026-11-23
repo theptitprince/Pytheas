@@ -39,6 +39,9 @@ base_large_dieppe = 22
 # sans cellule (au sud de 49°15' N, et à l'ouest de 1°18' O jusqu'à la borne Nord de la tuile).
 base_saint_lo = 13
 base_douve = 14
+# Antifer (22/11/2026) : maître de zone fine, rang donné par la session « monde », zéro propre (ZH −4,56, PM95 3,24 ;
+# niveaux du maître qui fournit la maille ou l'objet, décision du 23/11/2026)
+antifer = 100
 
 [[zones]]
 nom = "embouchure_seine"
@@ -46,7 +49,8 @@ nom = "embouchure_seine"
 # Liste validée par ETDEL le 17/11/2026 : 128 tuiles de 15, 46 de 13, 11 de 11, 3 de 9 ; ajouts décidés le même jour :
 # quais de Seine, S08, sas de Tancarville en entier, Honfleur (15/16406/11193), chenal ouest variante A, puis anneaux
 # et comblement par les règles de zone_fine.
-maitres = ["le_havre", "port_2000", "seine_estuaire"]   # ordre de priorité (le plus ancien d'abord)
+maitres = ["le_havre", "port_2000", "seine_estuaire",   # ordre de priorité (le plus ancien d'abord)
+           "antifer"]   # 22/11/2026 : Antifer dans la zone fine de l'embouchure (orchestrateur d'Antifer)
 # Fenêtres de la base, jointives (config/zones/<nom>.toml) : en chaque point la fenêtre qui le contient ; hors de toutes,
 # le liseré du premier MNT de la liste qui le couvre (grilles._bases). Les quatre couvrent la tuile 9/256/174 (20/11/2026) :
 # base (baie de Seine, jusqu'à 0°30' E et 49°45' N), base_fecamp et base_dieppe (au nord de 49°45' N, de part et
@@ -119,6 +123,16 @@ tuiles_15 = [
     [16404, 11194], [16405, 11194], [16406, 11194], [16407, 11194],
     [16404, 11195], [16405, 11195], [16406, 11195], [16407, 11195],
     [16404, 11196], [16405, 11196], [16406, 11196],
+    # Antifer (22/11/2026 ; liste à blanc pyramide.zone_fine du contour du maître antifer, en attente de la validation
+    # d'ETDEL) : contour du maître, plan d'eau, port de service et cercle d'évitage compris, aucune tuile commune (44) :
+    # y11158: 16392-16393 ; y11159: 16391-16399 ; y11160: 16390-16399 ; y11161: 16390-16399 ; y11162: 16392-16398 ;
+    # y11163: 16393-16398
+    [16392, 11158], [16393, 11158],
+    [16391, 11159], [16392, 11159], [16393, 11159], [16394, 11159], [16395, 11159], [16396, 11159], [16397, 11159], [16398, 11159], [16399, 11159],
+    [16390, 11160], [16391, 11160], [16392, 11160], [16393, 11160], [16394, 11160], [16395, 11160], [16396, 11160], [16397, 11160], [16398, 11160], [16399, 11160],
+    [16390, 11161], [16391, 11161], [16392, 11161], [16393, 11161], [16394, 11161], [16395, 11161], [16396, 11161], [16397, 11161], [16398, 11161], [16399, 11161],
+    [16392, 11162], [16393, 11162], [16394, 11162], [16395, 11162], [16396, 11162], [16397, 11162], [16398, 11162],
+    [16393, 11163], [16394, 11163], [16395, 11163], [16396, 11163], [16397, 11163], [16398, 11163],
 ]
 
 # Niveau 13, groupe par groupe :
@@ -140,8 +154,14 @@ tuiles_13 = [
     [4096, 2797], [4097, 2797], [4098, 2797], [4099, 2797], [4100, 2797], [4101, 2797], [4102, 2797], [4103, 2797], [4104, 2797], [4105, 2797], [4106, 2797], [4107, 2797], [4108, 2797], [4109, 2797],
     [4097, 2798], [4098, 2798], [4099, 2798], [4100, 2798], [4101, 2798], [4102, 2798], [4103, 2798], [4104, 2798], [4108, 2798], [4109, 2798], [4110, 2798],
     [4100, 2799], [4101, 2799], [4102, 2799],
+    # Antifer (22/11/2026) : anneau des tuiles de 15 au plus juste ; le chenal dragué hors du contour (ANT-DRGARE-0001,
+    # 66,5 ha) y est déjà en entier (10) : y2789: 4097-4100 ; y2790: 4097-4100 ; y2791: 4098-4099
+    [4097, 2789], [4098, 2789], [4099, 2789], [4100, 2789],
+    [4097, 2790], [4098, 2790], [4099, 2790], [4100, 2790],
+    [4098, 2791], [4099, 2791],
 ]
 
+# Antifer (22/11/2026) : ses tuiles de 11 (1024/697, 1025/697, 1024/698, 1025/698) et de 9 (256/174) sont déjà listées.
 # Niveau 11 : tuile de 11 qui porte chaque tuile de 13 et chacune de ses voisines (anneau, règle 2 ; inchangée par les
 #     ajouts de Honfleur du 19/11/2026 compris) (12) : y698: 1023-1027 ; y699: 1023-1027 ; y700: 1024-1025
 #   tuiles de 11 de la tuile 9/256/174 (pyramide.enfants) entrées avec ses quatre fenêtres de base (20/11/2026) ; 1024/696

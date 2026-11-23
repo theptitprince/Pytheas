@@ -1157,7 +1157,12 @@ def controler_sol(S, tuiles, index):
         for f in (f for f in GLB if (dossier(*t) / f).exists()):
             g, binaire, images = images_glb(dossier(*t) / f)
             dessines = [m["name"] for m in g["materials"] if "baseColorTexture" in m.get("pbrMetallicRoughness", {})]
-            if f == GLB[0]:
+            if f == GLB[0] and all(m["name"] != "terrain_emerge" for m in g["materials"]):
+                # terrain tout sous le ZH (ouvrages en mer : appontement d'Antifer, 15/16395/11159) : rien où poser l'image
+                assert not images and not dessines, (t, dessines, len(images))
+                lignes.append(f"{'/'.join(map(str, t))} : sans terre émergée, sans image, terrain.glb "
+                              f"{(dossier(*t) / f).stat().st_size} octets")
+            elif f == GLB[0]:
                 assert dessines == ["terrain_emerge"] and len(images) == 1, (t, dessines, len(images))
                 neuves[t] = pixels(images[0])
                 assert neuves[t].shape == (habillage.PIXELS, habillage.PIXELS, 3), (t, neuves[t].shape)
