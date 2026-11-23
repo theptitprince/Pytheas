@@ -6,7 +6,7 @@ Grilles de PAS m sur la boîte du bâti élargie de la plus grande portée : ter
 contient la maille, sinon la base comme le monde (mosaïque de ses fenêtres), sinon le premier maître qui y a une valeur,
 sinon FOND ; Sainte-Adresse, hors de tout MNT maître, est sur la base), bâti à son faîtage (le plus haut gagne),
 eau navigable (maille d'un contour de maître dont le MNT maître est à plus de SOUS_ZH sous le ZH, hors bâti).
-Observateurs : mailles d'eau navigable tous les `pas` m (réseau aligné sur des multiples de 50 m), à moins de la
+Observateurs : mailles d'eau navigable tous les `pas` m (réseau Lambert absolu, sans lien à la boîte), à moins de la
 portée d'un bâtiment, œil à OEIL m NM ; rayons tous les 2π/NAZ, NAZ tel que l'arc au bout du rayon ne dépasse pas une
 maille ; pas de PAS le long du rayon ; abaissement d²(1 − K)/2R. Un bâtiment est vu d'un observateur quand SEUIL m² de
 sa façade (mailles d'entrée dans son emprise, de l'égout au plus haut du sol et de l'horizon des mailles d'avant) le
@@ -41,7 +41,7 @@ SEUIL = 10.0       # m² de façade vue d'un observateur pour dire le bâtiment 
 K, R = 0.13, 6371000.0   # coefficient de réfraction standard, rayon terrestre (étude)
 FOND = -10.0       # m NM : maille sans MNT maître (étude : mer au Sud-Ouest) ; ne masque rien
 PASSES = ((25.0, 300.0), (50.0, 1000.0))   # (pas des observateurs, portée) en m (étude, bandes de la question 36)
-ALIGNE = 50.0      # m : la boîte des grilles commence sur un multiple de ce pas, réseau des observateurs fixe
+ALIGNE = 50.0      # m : la boîte des grilles commence sur un multiple de ce pas (mailles sur un réseau fixe)
 
 
 def grilles(couches: dict, fiches: dict, pm95: float | dict) -> dict:
@@ -160,8 +160,10 @@ def distances(couches: dict, fiches: dict, pm95: float | dict, processus: int | 
         with get_context("spawn").Pool(processus) as pool:
             for pas_obs, portee in PASSES:
                 k = int(round(pas_obs / PAS))
-                ll, cc = np.nonzero(g["eau"][k // 2::k, k // 2::k])
-                obs = np.column_stack([x0 + (cc * k + k // 2 + 0.5) * PAS, y1 - (ll * k + k // 2 + 0.5) * PAS])
+                # réseau Lambert absolu de k·PAS m : le même quelle que soit la boîte (entrée d'un maître dans la zone)
+                c0, l0 = int(round(k // 2 - x0 / PAS)) % k, int(round(k // 2 + y1 / PAS)) % k
+                ll, cc = np.nonzero(g["eau"][l0::k, c0::k])
+                obs = np.column_stack([x0 + (cc * k + c0 + 0.5) * PAS, y1 - (ll * k + l0 + 0.5) * PAS])
                 utiles = np.unique(arbre.query(shapely.points(obs), predicate="dwithin", distance=portee)[0])
                 obs = obs[utiles]
                 for r in pool.map(_lot, [(dossier, obs[i::processus], portee) for i in range(processus)]):
