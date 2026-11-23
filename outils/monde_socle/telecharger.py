@@ -170,6 +170,17 @@ TABLE += [
     # (0400_6920 absent du service, 404). Dossier à part : shom_litto3d_nhdf garde ses fichiers et son empreinte.
     *[("shom_litto3d_veys", "fichier", SHOM.format("L3D_MAR_NHDF_2016_2018_PACK_DL", bloc), "*MNT5m*", None, f"shom_litto3d_veys/{bloc}.7z")
       for bloc in ("0390_6925", "0395_6925", "0400_6925", "0395_6920")],
+    # Voie de l'extrême nord, tuile 9/259/171 (Dunkerque et la côte belge, 22/11/2026 ; fiche base_flandre, question 57) :
+    # les deux dalles de 10 km de terre française (département du Nord d'OSM, Hondschoote et Les Moëres) absentes du disque,
+    # à 25 m comme leurs voisines 670000_7070000 et 670000_7080000 ; la dalle Copernicus GLO-30 de 50 à 51° N, 2 à 3° E
+    # (terre belge au sud de 51° N ; celle du nord est dans copernicus_dem_glo30_manche) ; EMODnet sur la mer belge de la
+    # tuile, où le MNT de façade du SHOM s'arrête (vers 2,79° E). Dossiers à part : les jeux voisins gardent leur empreinte.
+    *[("ign_rge_alti_flandre_25m", "wms", WMS_IGN, {"couche": "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "format": ALTITUDES, "pas": 25.0, "px": 400},
+       L93.transform(x + 5000, y + 5000) * 2, "ign_rge_alti_flandre_25m") for x, y in ((670000, 7090000), (670000, 7100000))],
+    ("copernicus_dem_glo30_flandre", "fichier", "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N50_00_E002_00_DEM/Copernicus_DSM_COG_10_N50_00_E002_00_DEM.tif", "", None,
+     "copernicus_dem_glo30_flandre/Copernicus_DSM_COG_10_N50_00_E002_00_DEM.tif"),
+    ("emodnet_bathymetrie_flandre", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(51.05,51.20)&subset=Long(2.50,2.85)&format=image/tiff", "", None,
+     "emodnet_bathymetrie_flandre/emodnet_flandre.tif"),
 ]
 
 

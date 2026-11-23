@@ -18,8 +18,10 @@ si son centre y est. « Mer » ci-dessous : toute maille d'eau, fleuve compris.
   (rééchantillonnage « average » de GDAL, lu par blocs de BLOC mailles), moins le niveau moyen en IGN69 au point. Ce
   niveau est interpolé entre les sites des RAM rattachés à l'IGN69 ([sources].ram, ZH_Ref + NM) à moins de RAYON_RAM
   de la fenêtre, par l'inverse du carré de la distance : il redonne la valeur de chaque site.
+  Fenêtre frontalière ([mnt].relief_secours) : RGE ALTI dans les surfaces OSM nommées seulement, Copernicus GLO-30
+  ailleurs, plus un décalage mesuré vers l'IGN69 (question 57).
 - Mer : MNT de façade du SHOM rapporté au niveau moyen ([sources].large), zéro du monde (§ 7.3.4), en bilinéaire ; il
-  couvre la Seine jusqu'à Rouen (fonds du fleuve).
+  couvre la Seine jusqu'à Rouen (fonds du fleuve). Au-delà de lui, [sources].large_secours (EMODnet, au ZH du lieu).
 - Rivières à marée et biefs de la fiche ([eau].rivieres, [eau].biefs) : Litto3D du SHOM et de l'IGN, à défaut prolongé
   depuis la même rivière, ou fond du bief au niveau tenu moins le mouillage (fonds_rivieres).
 - Sans donnée : comblé depuis les mailles connues du même milieu (fonds.combler). Puis le trait de côte passe à la PM
@@ -89,7 +91,7 @@ PROFILS = {"falaise du pays de Caux, au Nord d'Antifer": ((49.695, 0.10), (49.69
 PATCHS = ("le_havre", "port_2000")   # MNT maîtres comparés au MNT de base (tâche monde_base_mnt)
 ISOBATHES = (0, 2, 5, 10, 20, 30)   # m sous le ZH du lieu (tâche monde_base_mnt)
 ORIGINES = ("RGE ALTI", "MNT de façade", "comblé terre", "comblé mer", "relevé à la PM95", "rabaissé à la PM95",
-            "rivière, Litto3D", "rivière comblée", "bief", "rivière, carte du SHOM")
+            "rivière, Litto3D", "rivière comblée", "bief", "rivière, carte du SHOM", "Copernicus GLO-30")
 
 
 def sites_ram(fiche: dict, emprise, rattaches: bool) -> list[dict]:
@@ -130,7 +132,33 @@ def tolerance(fiche: dict) -> float:
     return 0.0 if fiche["mnt"].get("transformateur_exact") else 0.125
 
 
-def relief(fiche: dict, grille: Grille) -> np.ndarray:
+def relief(fiche: dict, grille: Grille, emprise) -> tuple[np.ndarray, np.ndarray]:
+    """RGE ALTI en m NGF-IGN69 sur les mailles (nan sans donnée), moyenne des pixels de 5 m, bloc par bloc ; puis, si la
+    fiche le dit, le secours d'une fenêtre frontalière (relief_secours). Rend aussi les mailles prises au secours."""
+    z = relief_rge_alti(fiche, grille)
+    s = fiche["mnt"].get("relief_secours")
+    if not s:
+        return z, np.zeros(grille.forme, bool)
+    # Fenêtre frontalière (base_flandre, question 57) : le WMS du RGE ALTI rend aussi des altitudes hors de France, de
+    # provenance non dite ; elles sont écartées hors des surfaces OSM de s["dans"] (départements), où le Copernicus GLO-30
+    # (s["fichiers"], modèle de surface, EGM2008) prend la place, plus s["ign69"] (décalage mesuré, dit dans la fiche).
+    pays = shapely.union_all([g for _, g in base_terre.lire(fiche, emprise, "multipolygons", "osm_id IN ({})".format(
+        ", ".join(f"'{c.split('/')[1]}'" for c in s["dans"])))])
+    z = np.where(grille.trame([base_terre.en_lambert(pays)]), z, np.nan)
+    o, su, e, n = rasterio.warp.transform_bounds(gabarit.scr(), "EPSG:4326", *grille.boite)
+    source, transformation = rasterio.merge.merge([SOURCES / p for p in s["fichiers"]],
+                                                  bounds=(o - 0.01, su - 0.01, e + 0.01, n + 0.01))
+    glo = np.full(grille.forme, np.nan, "float32")
+    rasterio.warp.reproject(source[0].astype("float32"), glo, src_transform=transformation, src_crs="EPSG:4326",
+                            dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
+                            resampling=rasterio.warp.Resampling.average, tolerance=tolerance(fiche))
+    pris = np.isnan(z) & np.isfinite(glo)
+    print(f"  relief de secours (Copernicus GLO-30 + {s['ign69']:+.2f} m) : {pris.sum()} mailles du rectangle, terre et mer, "
+          f"hors des surfaces {', '.join(s['dans'])} ou sans RGE ALTI (pris à terre seulement)")
+    return np.where(pris, glo + s["ign69"], z).astype("float32"), pris
+
+
+def relief_rge_alti(fiche: dict, grille: Grille) -> np.ndarray:
     """RGE ALTI en m NGF-IGN69 sur les mailles (nan sans donnée), moyenne des pixels de 5 m, bloc par bloc."""
     dalles = sorted(p for d in dossiers_relief(fiche) for p in d.glob("*.bil"))
     z = np.full(grille.forme, np.nan, "float32")
@@ -522,7 +550,8 @@ def apercus(dossier, fiche: dict, grille: Grille, emprise, chemin, z, origine, t
         plt.close(figure)
 
     figure, axe = plt.subplots(figsize=(13, 11))
-    couleurs = ListedColormap(["tan", "skyblue", "red", "magenta", "yellowgreen", "navy", "teal", "orange", "purple", "gold"])
+    couleurs = ListedColormap(["tan", "skyblue", "red", "magenta", "yellowgreen", "navy", "teal", "orange", "purple", "gold",
+                               "sienna"])
     image = axe.imshow(origine, extent=etendue, cmap=couleurs, vmin=-0.5, vmax=len(ORIGINES) - 0.5,
                        interpolation="nearest")
     figure.colorbar(image, ax=axe, shrink=0.5, ticks=range(len(ORIGINES))).ax.set_yticklabels(ORIGINES)
@@ -609,7 +638,20 @@ def main() -> None:
     rasterio.warp.reproject(fond, mer, src_transform=t, src_crs="EPSG:4326", src_nodata=np.nan,
                             dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
                             resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
-    z = np.where(terre, relief(fiche, grille) - nm if terre.any() else np.nan, mer).astype("float32")
+    if "large_secours" in fiche["sources"]:   # fenêtre frontalière : au-delà du MNT de façade (mer belge, base_flandre)
+        with rasterio.open(SOURCES / fiche["sources"]["large_secours"]) as f:
+            secours = np.full(grille.forme, np.nan, "float32")
+            rasterio.warp.reproject(f.read(1).astype("float32"), secours, src_transform=f.transform, src_crs=f.crs,
+                                    dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
+                                    resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
+        # EMODnet, altitudes au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME, dit dans la fiche)
+        pris = ~terre & np.isnan(mer) & np.isfinite(secours)
+        mer = np.where(pris, zh + secours, mer).astype("float32")
+        print(f"  fonds de secours ({fiche['sources']['large_secours']}) : {pris.sum()} mailles de mer sans MNT de façade")
+    glo = np.zeros(grille.forme, bool)
+    if terre.any():
+        rel, glo = relief(fiche, grille, emprise)
+    z = np.where(terre, rel - nm if terre.any() else np.nan, mer).astype("float32")
     z, riviere = fonds_rivieres(fiche, grille, z, terre, nm if terre.any() else None, zh, pm95)
     vide = terre & np.isnan(z), (~terre & np.isnan(z)) | (riviere == 7)   # rivière comblée : comptée comme comblée
     # Mer comblée depuis la seule mer : les rivières (fonds_rivieres, déjà pleines) ne sont ni comblées ni sources.
@@ -619,7 +661,8 @@ def main() -> None:
           f"en moyenne, {(pm95 - z)[releve].max(initial=0.0):.2f} m au plus ; eau rabaissée : "
           f"{rabaisse.sum() * grille.pas ** 2 / 1e6:.2f} km², de {(z - pm95)[rabaisse].max(initial=0.0):.2f} m au plus")
     z = np.where(terre, np.maximum(z, pm95), np.minimum(z, pm95))
-    origine = np.select([rabaisse, releve, riviere > 0, vide[1], vide[0], ~terre], [5, 4, riviere.astype("int64"), 3, 2, 1], 0).astype("uint8")
+    origine = np.select([rabaisse, releve, riviere > 0, vide[1], vide[0], terre & glo, ~terre],
+                        [5, 4, riviere.astype("int64"), 3, 2, 10, 1], 0).astype("uint8")
 
     chemin_mnt = chemin.with_name("mnt_maitre.tif")
     with rasterio.open(chemin_mnt, "w", driver="GTiff", height=grille.forme[0], width=grille.forme[1], count=1,
