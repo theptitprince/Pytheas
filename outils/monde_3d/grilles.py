@@ -157,6 +157,13 @@ def _bases(noms):
             pyogrio.raw.read(MAITRES / nom / "maitre.gpkg", layer="LNDARE_A")[2])), X, Y)
         poly = shapely.Polygon(fiche["emprise"]["contour"])
         fenetre = shapely.contains_xy(poly, X, Y)
+        # Centre à moins de JOINT du bord de la fenêtre, entre son contour (sommets au cm) et le bord de sa terre (le
+        # méridien exact) : terre ou eau comme le dit son MNT (base_fonds), dans la fenêtre comme pour la recette
+        # (base_baie_somme, une maille à 0,4 mm du bord Ouest, 23/11/2026) ; seulement là où la règle ci-dessous
+        # casserait : les autres fenêtres restent telles quelles.
+        hors = fenetre & ((terre & (zb < pm95)) | (~terre & (zb > pm95)))
+        if hors.any():
+            terre[hors] ^= shapely.distance(poly.exterior, shapely.points(X[hors], Y[hors])) < JOINT
         assert not (fenetre & terre & (zb < pm95)).any() and not (fenetre & ~terre & (zb > pm95)).any(), \
             f"MNT de {nom} hors de sa règle : terre sous la PM95 du lieu ou eau au-dessus"
         # carte, plancher de la toile : DEPARE_A gravées aux centres des mailles de 25 m, la plus profonde en dernier
