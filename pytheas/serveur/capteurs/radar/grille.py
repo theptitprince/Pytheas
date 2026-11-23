@@ -195,7 +195,14 @@ def construire_grille(monde: dict, pas: float | None = None) -> Grille:
     for points, trous, altitude in monde["terres"]:
         poser(_remplir_anneaux(masque, [points, *trous], n_min, e_min, pas), altitude, CLASSE_TERRE)
     for points, sommet in monde["batiments"]:
-        poser(_remplir_anneaux(masque, [points], n_min, e_min, pas), sommet, CLASSE_BATI)
+        fenetre = _remplir_anneaux(masque, [points], n_min, e_min, pas)
+        if fenetre is None or not masque[fenetre[0]:fenetre[1], fenetre[2]:fenetre[3]].any():
+            # bâtiment plus étroit qu'une case (aucun centre dedans) : sa hauteur va dans la case de son centroïde
+            i, j = math.floor((points[:, 0].mean() - n_min) / pas), math.floor((points[:, 1].mean() - e_min) / pas)
+            fenetre = (i, i + 1, j, j + 1) if 0 <= i < ni and 0 <= j < nj else None
+            if fenetre is not None:
+                masque[i, j] = True
+        poser(fenetre, sommet, CLASSE_BATI)
     for n, e, sommet in monde["amers"]:
         poser(_disque(masque, n, e, max(RAYON_AMER, pas / 2.0), n_min, e_min, pas), sommet, CLASSE_BATI)
     for points, sommet, largeur in monde["ouvrages"]:
