@@ -27,6 +27,10 @@ base_caen = 11
 # Voie sud (rangs 12 à 19), tuile 9/255/174 (22/11/2026) : base_large_barfleur (XX3LBARF, pilote du 15/11/2026, refaite
 # au transformateur exact), le large de Barfleur au nord de 49°45' N.
 base_large_barfleur = 12
+# Voie sud, tuile 9/254/175 (22/11/2026) : base_saint_lo puis base_douve, fenêtres toutes à terre bornées sur la tuile,
+# sans cellule (au sud de 49°15' N, et à l'ouest de 1°18' O jusqu'à la borne Nord de la tuile).
+base_saint_lo = 13
+base_douve = 14
 # Voie nord (règles des voies, 21/11/2026 : rangs 20 à 29) : base_large_caux, le reste de la tuile 9/256/173 au nord de
 # 50°15' N, tout en mer (XX3LCAUX), le 22/11/2026.
 base_large_caux = 20
@@ -35,10 +39,7 @@ base_large_caux = 20
 # 1,40625° E, tout en mer.
 base_mers = 21
 base_large_dieppe = 22
-# Voie sud, tuile 9/254/175 (22/11/2026) : base_saint_lo puis base_douve, fenêtres toutes à terre bornées sur la tuile,
-# sans cellule (au sud de 49°15' N, et à l'ouest de 1°18' O jusqu'à la borne Nord de la tuile).
-base_saint_lo = 13
-base_douve = 14
+# Rangs en ordre croissant (pyramide.py l'exige ; remis en ordre à la fusion de chantier/manche_large, 23/11/2026).
 # Voie du large (rangs 50 à 59 ; ETDEL, 22/11/2026), tuile 9/255/173 (22/11/2026) : base_large_havre (XX3LHAVR), le reste
 # de la tuile au nord de 50°15' N, de 0,703125° O à 0°, tout en mer.
 base_large_havre = 50
