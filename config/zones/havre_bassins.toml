@@ -785,6 +785,8 @@ registre = [
     "osm_extrait_baie_de_seine",       # [sources].osm : trait de côte, plans d'eau, ouvrages
     "ign_lidar_hd_havre_bassins",      # [sources].relief : relief, cotes des quais
     "ign_decor_baie_de_seine",         # [sources].ortho, .relief_large : BD ORTHO, RGE ALTI
+    "shom_litto3d_nhdf",               # [sources].fonds : lu par fonds.py pour le MNT maître (comme à port_2000)
+    "shom_homonim_atlantique",         # [sources].large : lu par fonds.py pour le MNT maître (comme à port_2000)
     "shom_ram",                        # [niveaux] : rattachement des sources au niveau moyen
     "copernicus_maree",                # [niveaux].zh, .pm95
 ]
