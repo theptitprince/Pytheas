@@ -17,7 +17,8 @@ si son centre y est. « Mer » ci-dessous : toute maille d'eau, fleuve compris.
   moyenne des altitudes de 5 m dont le centre tombe dans la maille de 25 m
   (rééchantillonnage « average » de GDAL, lu par blocs de BLOC mailles), moins le niveau moyen en IGN69 au point. Ce
   niveau est interpolé entre les sites des RAM rattachés à l'IGN69 ([sources].ram, ZH_Ref + NM) à moins de RAYON_RAM
-  de la fenêtre, par l'inverse du carré de la distance : il redonne la valeur de chaque site.
+  de la fenêtre, par l'inverse du carré de la distance : il redonne la valeur de chaque site. Terre anglaise
+  ([sources].relief_odn) : OS Terrain 50 en ODN, moins le niveau moyen en ODN des marégraphes de [sources].nm_odn.
 - Mer : MNT de façade du SHOM rapporté au niveau moyen ([sources].large), zéro du monde (§ 7.3.4), en bilinéaire ; il
   couvre la Seine jusqu'à Rouen (fonds du fleuve).
 - Rivières à marée et biefs de la fiche ([eau].rivieres, [eau].biefs) : Litto3D du SHOM et de l'IGN, à défaut prolongé
@@ -34,6 +35,7 @@ import math
 import sqlite3
 import time
 import tomllib
+from pathlib import Path
 
 import matplotlib
 
@@ -153,6 +155,28 @@ def relief(fiche: dict, grille: Grille) -> np.ndarray:
                                     tolerance=tolerance(fiche))
             z[fenetre.toslices()] = bloc
     return z
+
+
+def relief_odn(fiche: dict, grille: Grille) -> np.ndarray:
+    """Terre anglaise ([sources].relief_odn) : OS Terrain 50 (dalles ASCII de 50 m dans leur zip, British National Grid
+    EPSG:27700, m ODN), en bilinéaire (source plus grossière que la maille), moins le niveau moyen en ODN au point,
+    interpolé comme les RAM (niveau_moyen) entre les marégraphes de [sources].nm_odn ; nan hors des dalles."""
+    dalles = [rasterio.open(f"/vsizip/{SOURCES / d}/{Path(d).name.split('_')[0].upper()}.asc") for d in fiche["sources"]["relief_odn"]]
+    source, transformation = rasterio.merge.merge(dalles, nodata=-99999.0)
+    for d in dalles:
+        d.close()
+    z = np.full(grille.forme, np.nan, "float32")
+    rasterio.warp.reproject(np.where(source[0] > -99999.0, source[0], np.nan), z, src_transform=transformation,
+                            src_crs="EPSG:27700", src_nodata=np.nan, dst_transform=grille.transformation,
+                            dst_crs=gabarit.scr(), dst_nodata=np.nan, resampling=rasterio.warp.Resampling.bilinear,
+                            tolerance=tolerance(fiche))
+    sites = [{"x": x, "y": y, "nm_ign69": s["nm"]} for s in fiche["sources"]["nm_odn"]   # clé de niveau_moyen
+             for x, y in [(float(v[0]) for v in geo.geo_vers_monde(np.array([s["lat"]]), np.array([s["lon"]])))]]
+    nm = niveau_moyen(sites, grille.X, grille.Y)
+    print(f"Niveau moyen en ODN (ESTIME, inverse du carré de la distance) depuis {len(sites)} marégraphes : "
+          + ", ".join(f"{s['site']} {s['nm']:+.2f}" for s in fiche["sources"]["nm_odn"])
+          + f" ; sur la terre de {nm[np.isfinite(z)].min():+.3f} à {nm[np.isfinite(z)].max():+.3f} m")
+    return z - nm
 
 
 def facade(chemin, boite) -> tuple[np.ndarray, rasterio.Affine]:
@@ -635,7 +659,9 @@ def main() -> None:
     terre = terre_de(fiche, grille, emprise, chemin)
     zh, pm95 = surface("ZH", grille.X, grille.Y), surface("PM95", grille.X, grille.Y)
     sites = sites_ram(fiche, emprise, True)
-    if terre.any():   # fenêtre du large : ni relief, ni niveau moyen en IGN69
+    # shortcut: terre anglaise seule (relief_odn sans RGE ALTI) ; une fenêtre aux deux rives réunira les deux reliefs
+    anglaise = terre.any() and "relief_odn" in fiche["sources"]
+    if terre.any() and not anglaise:   # fenêtre du large : ni relief, ni niveau moyen en IGN69
         nm = niveau_moyen(sites, grille.X, grille.Y)
         print(f"Niveau moyen en IGN69 (ESTIME, inverse du carré de la distance) depuis {len(sites)} sites des RAM : "
               + ", ".join(f"{s['SITE']} {s['nm_ign69']:.3f}" for s in sites)
@@ -645,8 +671,9 @@ def main() -> None:
     rasterio.warp.reproject(fond, mer, src_transform=t, src_crs="EPSG:4326", src_nodata=np.nan,
                             dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
                             resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
-    z = np.where(terre, relief(fiche, grille) - nm if terre.any() else np.nan, mer).astype("float32")
-    z, riviere = fonds_rivieres(fiche, grille, z, terre, nm if terre.any() else None, zh, pm95)
+    a_terre = relief_odn(fiche, grille) if anglaise else relief(fiche, grille) - nm if terre.any() else np.nan
+    z = np.where(terre, a_terre, mer).astype("float32")
+    z, riviere = fonds_rivieres(fiche, grille, z, terre, nm if terre.any() and not anglaise else None, zh, pm95)
     vide = terre & np.isnan(z), (~terre & np.isnan(z)) | (riviere == 7)   # rivière comblée : comptée comme comblée
     # Mer comblée depuis la seule mer : les rivières (fonds_rivieres, déjà pleines) ne sont ni comblées ni sources.
     z = combler(combler(z, terre), ~terre & (riviere == 0)).astype("float32")

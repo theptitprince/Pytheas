@@ -33,6 +33,7 @@ une berge du fleuve ; SORDAT : date des extraits.
 
 import argparse
 import hashlib
+import json
 import tomllib
 
 import matplotlib
@@ -121,9 +122,36 @@ def lire(fiche: dict, emprise, couche: str, filtre: str):
     lat, lon = geo.monde_vers_geo(np.array([x0, x0, x1, x1]), np.array([y0, y1, y0, y1]))
     lus = []
     for nom in fiche["sources"]["osm"]:
+        if nom.endswith(".json"):   # extrait Overpass : côte anglaise, hors des extraits Geofabrik du disque
+            lus += lire_overpass(SOURCES / nom, couche, filtre, (lon.min(), lat.min(), lon.max(), lat.max()))
+            continue
         meta, _, wkb, valeurs = pyogrio.raw.read(SOURCES / nom, layer=couche, where=filtre,
                                                  bbox=(lon.min(), lat.min(), lon.max(), lat.max()))
         lus += [(dict(zip(meta["fields"], ligne)), g) for *ligne, g in zip(*valeurs, shapely.from_wkb(wkb))]
+    return lus
+
+
+COTE_LIGNES = "other_tags LIKE '%\"natural\"=>\"coastline\"%'"
+
+
+def lire_overpass(chemin, couche: str, filtre: str, boite: tuple) -> list:
+    """Comme lire, pour un extrait Overpass en JSON (osm_overpass_etendue : trait de côte, balisage, ouvrages), que GDAL
+    ne lit pas. Rendu comme le pilote OSM de GDAL : une voie natural=coastline ouverte dans « lines » (osm_id), fermée
+    dans « multipolygons » (osm_way_id ; natural est dans closed_ways_are_polygons de osmconf.ini), gardée si elle
+    touche la boîte. L'extrait ne porte aucun lieu (« points » : rien) ; toute autre requête arrête l'outil."""
+    if couche == "points":
+        return []
+    ferme = {("lines", COTE_LIGNES): False, ("multipolygons", "natural = 'coastline'"): True}[(couche, filtre)]
+    elements = json.loads(chemin.read_text(encoding="utf-8"))["elements"]
+    noeuds = {e["id"]: (e["lon"], e["lat"]) for e in elements if e["type"] == "node"}
+    lus, cadre = [], shapely.box(*boite)
+    for e in elements:
+        if e["type"] != "way" or e.get("tags", {}).get("natural") != "coastline" or (e["nodes"][0] == e["nodes"][-1]) != ferme:
+            continue
+        points = [noeuds[n] for n in e["nodes"]]
+        g = shapely.Polygon(points) if ferme else shapely.LineString(points)
+        if g.intersects(cadre):
+            lus.append(({"osm_way_id" if ferme else "osm_id": str(e["id"])}, g))
     return lus
 
 
@@ -134,8 +162,7 @@ def en_lambert(g):
 def lire_cote(fiche: dict, emprise) -> dict[int, shapely.Geometry]:
     """{voie OSM: trait de côte en Lambert Manche, terre à gauche}. Une voie présente dans les deux extraits n'est
     gardée qu'une fois."""
-    voies = {int(champs["osm_id"]): en_lambert(g) for champs, g in lire(
-        fiche, emprise, "lines", "other_tags LIKE '%\"natural\"=>\"coastline\"%'")}
+    voies = {int(champs["osm_id"]): en_lambert(g) for champs, g in lire(fiche, emprise, "lines", COTE_LIGNES)}
     for champs, g in lire(fiche, emprise, "multipolygons", "natural = 'coastline'"):   # voie fermée : une île
         (ile,) = shapely.get_parts(g)   # un multipolygone de relation (sans osm_way_id) arrêterait l'outil ici
         voies[int(champs["osm_way_id"])] = en_lambert(shapely.orient_polygons(ile).exterior)

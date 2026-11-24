@@ -48,6 +48,9 @@ base_large_dieppe = 22
 # (bord Est de base_mers et de base_large_dieppe) à la borne Est : Ault, Cayeux, la baie de Somme, le Marquenterre ; le
 # rang 24 n'est pas employé (pas de coupe à 50°15' N : aucun site des RAM à moins de 20 km de la bande au nord).
 base_baie_somme = 23
+# Voie nord, tuile 9/256/172 (23/11/2026) : base_beachy_head (XX3BEACH), toute la tuile en une fenêtre, le large au sud
+# du Sussex oriental et la pointe de Beachy Head (première terre anglaise : OS Terrain 50, question 45).
+base_beachy_head = 24
 # Rangs en ordre croissant (pyramide.py l'exige ; remis en ordre à la fusion de chantier/manche_large, 23/11/2026).
 # Voie du large (rangs 50 à 59 ; ETDEL, 22/11/2026), tuile 9/255/173 (22/11/2026) : base_large_havre (XX3LHAVR), le reste
 # de la tuile au nord de 50°15' N, de 0,703125° O à 0°, tout en mer.
@@ -83,7 +86,8 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_val_de_saire", "base_large_cosqueville",   # voie sud, 22/11/2026 : tuile 9/254/174, à l'ouest de 1°18' O, de part et d'autre de 49°45' N (XX3VSAIR, XX3LCOSQ)
         "base_baie_somme",       # voie nord, 22/11/2026 : tuile 9/258/173, toute la tuile (XX3BSOMM)
         "base_large_havre",   # voie du large, 22/11/2026 : tuile 9/255/173, le large au nord de 50°15' N (XX3LHAVR)
-        "base_large_sussex"]   # voie du large, 23/11/2026 : tuile 9/255/172 entière, le large du Sussex (XX3LSUSX)
+        "base_large_sussex",   # voie du large, 23/11/2026 : tuile 9/255/172 entière, le large du Sussex (XX3LSUSX)
+        "base_beachy_head"]    # voie nord, 23/11/2026 : tuile 9/256/172 entière, Beachy Head et le large (XX3BEACH)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -207,7 +211,11 @@ tuiles_13 = [
 #   tuile 9/255/172 (23/11/2026, voie du large) : toute en mer (base_large_sussex, aucune terre dans la tuile) ; ses seize
 #       tuiles de 11 sont à 4,0 km au moins de la côte anglaise (1020/688, Selsey ; trait OSM de l'extrait Overpass
 #       osm_overpass_etendue), aucune tuile de 11 (aucune ajoutée)
+#   tuile 9/256/172 (23/11/2026, voie nord) : la seule tuile de 11 qui porte la côte, mesurée sur le maître
+#       base_beachy_head : 1025/688 (Beachy Head ; 0,150 km² de terre, 1,71 km de côte) ; les quinze autres, toutes en mer,
+#       restent au 9 (côte de la fenêtre à 3,5 km de 1024/688, 7,3 km de 1026/688, 12 km au moins des autres) (1) : y688: 1025
 tuiles_11 = [
+    [1025, 688],
     [1032, 692], [1033, 692],
     [1031, 693], [1032, 693], [1033, 693],
     [1030, 694], [1031, 694],
@@ -232,8 +240,9 @@ tuiles_11 = [
 #       1,40625° O à 1°18' O dans base_val_de_saire et base_large_cosqueville, le large dans base_large_barfleur (1) : y174: 254
 #   tuile 9/258/173 le 22/11/2026 (voie nord) : toute la tuile dans base_baie_somme (1) : y173: 258
 #   tuile 9/255/172 (23/11/2026, voie du large) : le large du Sussex, toute dans base_large_sussex (1) : y172: 255
+#   tuile 9/256/172 (23/11/2026, voie nord) : Beachy Head et le large, toute dans base_beachy_head (1) : y172: 256
 tuiles_9 = [
-    [255, 172],
+    [255, 172], [256, 172],
     [255, 173], [256, 173], [257, 173], [258, 173],
     [254, 174], [255, 174], [256, 174],
     [254, 175], [255, 175], [256, 175],

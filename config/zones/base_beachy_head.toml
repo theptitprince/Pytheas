@@ -1,0 +1,167 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/256/172 : Beachy Head et le large (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_256_172)
+# Base « basique » de toute la tuile 9/256/172, générée automatiquement depuis les sources, comme base_large_sussex à
+# l'Ouest : lot = tuile de 9 ; aucune fenêtre ne couvrait la tuile. Trait de côte OSM tel quel, aucun ouvrage. Pas de
+# [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32.
+# Contient : le large de la Manche au sud de la côte du Sussex oriental, et au bord Nord la pointe de Beachy Head
+# (première terre anglaise du monde) : 0,150 km² de terre et 1,71 km de côte dans la fenêtre, le point le plus au sud à
+# 50,73442° N 0,24086° E (mesuré le 23/11/2026 sur le trait de côte de l'extrait Overpass osm_overpass_etendue,
+# sussex_kent_overpass.json, cinq voies 767639145 à 767639154).
+# Côtés : Ouest, les deux sommets du côté Est de base_large_sussex ; Sud, les 86 sommets du côté Nord de base_large_caux ;
+# Nord et Est, les bornes de la tuile, sans voisine aujourd'hui (9/256/171 et 9/257/172 absentes) ; base_large_dieppe
+# ne la touche qu'au coin Sud-Est (0,703125° E, 50,2893393° N), sans côté commun.
+
+[zone]
+code = "BBHD"   # identifiants BBHD-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, Beachy Head"
+
+[fenetre]
+# Bornes de la tuile 9/256/172 : 0° à 0,703125° E, de 50,2893393° N (bord Nord de base_large_caux) à sa borne Nord ;
+# degrés décimaux WGS84, bornes par outils/monde_3d/pyramide.bornes(9, 256, 172). Lue par outils/monde_socle/base_terre.py
+# et base_fonds.py. Bord Nord : la borne de la tuile (50,73645513701065° N) portée sur la grille des coordonnées S-57
+# (1e-7°, § 7.3.5), arrondie vers le Nord, comme base_large_sussex.
+ouest = 0.0
+sud = 50.2893393
+est = 0.703125
+nord = 50.7364552
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 123 m au plus près, à l'Ouest) : tuiles i = 594 à 645, j = 560 à 611.
+x_min = 594000
+x_max = 646000
+y_min = 560000
+y_max = 612000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,2 mm) : côté Ouest
+# aux deux sommets du côté Est de base_large_sussex, [594123.10, 610554.42] et [595006.44, 560827.40] ; côté Sud aux 86
+# sommets du côté Nord de base_large_caux. Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [594123.10, 610554.42], [594711.30, 610564.90], [595299.51, 610575.44], [595887.71, 610586.06],
+    [596475.92, 610596.73], [597064.12, 610607.48], [597652.32, 610618.28], [598240.52, 610629.16],
+    [598828.72, 610640.10], [599416.92, 610651.10], [600005.11, 610662.17], [600593.31, 610673.30],
+    [601181.50, 610684.50], [601769.69, 610695.77], [602357.89, 610707.10], [602946.08, 610718.49],
+    [603534.26, 610729.95], [604122.45, 610741.48], [604710.64, 610753.07], [605298.82, 610764.73],
+    [605887.01, 610776.45], [606475.19, 610788.24], [607063.37, 610800.09], [607651.55, 610812.01],
+    [608239.73, 610823.99], [608827.90, 610836.04], [609416.08, 610848.16], [610004.25, 610860.33],
+    [610592.43, 610872.58], [611180.60, 610884.89], [611768.77, 610897.26], [612356.94, 610909.70],
+    [612945.10, 610922.21], [613533.27, 610934.78], [614121.43, 610947.42], [614709.60, 610960.12],
+    [615297.76, 610972.89], [615885.92, 610985.72], [616474.08, 610998.62], [617062.24, 611011.58],
+    [617650.39, 611024.61], [618238.55, 611037.70], [618826.70, 611050.86], [619414.85, 611064.08],
+    [620003.00, 611077.37], [620591.15, 611090.73], [621179.30, 611104.15], [621767.44, 611117.63],
+    [622355.59, 611131.18], [622943.73, 611144.80], [623531.87, 611158.48], [624120.01, 611172.22],
+    [624708.15, 611186.03], [625296.29, 611199.91], [625884.42, 611213.85], [626472.55, 611227.86],
+    [627060.69, 611241.93], [627648.82, 611256.07], [628236.95, 611270.28], [628825.07, 611284.54],
+    [629413.20, 611298.88], [630001.32, 611313.28], [630589.45, 611327.74], [631177.57, 611342.27],
+    [631765.69, 611356.87], [632353.80, 611371.53], [632941.92, 611386.25], [633530.03, 611401.04],
+    [634118.15, 611415.90], [634706.26, 611430.82], [635294.37, 611445.81], [635882.47, 611460.86],
+    [636470.58, 611475.98], [637058.68, 611491.16], [637646.79, 611506.41], [638234.89, 611521.72],
+    [638822.99, 611537.10], [639411.08, 611552.54], [639999.18, 611568.05], [640587.27, 611583.62],
+    [641175.37, 611599.26], [641763.46, 611614.97], [642351.55, 611630.74], [642939.63, 611646.58],
+    [643527.72, 611662.48], [643748.25, 611668.46], [645097.33, 561951.89], [644874.72, 561945.86],
+    [644281.12, 561929.81], [643687.51, 561913.82], [643093.91, 561897.91], [642500.30, 561882.05],
+    [641906.68, 561866.27], [641313.07, 561850.55], [640719.46, 561834.89], [640125.84, 561819.30],
+    [639532.22, 561803.78], [638938.60, 561788.32], [638344.98, 561772.93], [637751.35, 561757.61],
+    [637157.73, 561742.35], [636564.10, 561727.16], [635970.47, 561712.03], [635376.84, 561696.97],
+    [634783.21, 561681.97], [634189.58, 561667.04], [633595.94, 561652.18], [633002.30, 561637.38],
+    [632408.67, 561622.65], [631815.02, 561607.98], [631221.38, 561593.38], [630627.74, 561578.85],
+    [630034.09, 561564.38], [629440.45, 561549.98], [628846.80, 561535.64], [628253.15, 561521.37],
+    [627659.50, 561507.16], [627065.84, 561493.03], [626472.19, 561478.95], [625878.53, 561464.95],
+    [625284.88, 561451.00], [624691.22, 561437.13], [624097.56, 561423.32], [623503.89, 561409.58],
+    [622910.23, 561395.90], [622316.56, 561382.29], [621722.90, 561368.74], [621129.23, 561355.26],
+    [620535.56, 561341.85], [619941.89, 561328.50], [619348.21, 561315.22], [618754.54, 561302.00],
+    [618160.86, 561288.85], [617567.19, 561275.77], [616973.51, 561262.75], [616379.83, 561249.80],
+    [615786.15, 561236.91], [615192.46, 561224.09], [614598.78, 561211.33], [614005.09, 561198.65],
+    [613411.40, 561186.02], [612817.72, 561173.46], [612224.03, 561160.97], [611630.33, 561148.55],
+    [611036.64, 561136.19], [610442.95, 561123.90], [609849.25, 561111.67], [609255.55, 561099.51],
+    [608661.86, 561087.41], [608068.16, 561075.38], [607474.46, 561063.42], [606880.75, 561051.52],
+    [606287.05, 561039.69], [605693.35, 561027.92], [605099.64, 561016.22], [604505.93, 561004.59],
+    [603912.22, 560993.02], [603318.51, 560981.51], [602724.80, 560970.08], [602131.09, 560958.71],
+    [601537.37, 560947.40], [600943.66, 560936.16], [600349.94, 560924.99], [599756.23, 560913.88],
+    [599162.51, 560902.84], [598568.79, 560891.87], [597975.07, 560880.96], [597381.34, 560870.11],
+    [596787.62, 560859.34], [596193.89, 560848.62], [595600.17, 560837.98], [595006.44, 560827.40],
+]
+
+[relecture]
+# Tables lues par outils/monde_socle/base_terre.py et base_fonds.py (base_terre.relecture). Agrandissement de Beachy
+# Head : [[ouest, sud, est, nord] en degrés WGS84, pas du graticule en minutes] ; profil de la mer vers la terre, au
+# méridien du sommet de la falaise (50,7375° N 0,2475° E, Wikipédia « Beachy Head ») ; cadrages ESTIME, choisis sur la carte.
+apercus.beachy_head = [[0.18, 50.715, 0.31, 50.745], 1]
+profils."falaise de Beachy Head" = [[50.725, 0.2475], [50.745, 0.2475]]
+
+[eau.classement]
+# Classement des ports et des cours d'eau (§ 7.5.2 ; tâche monde_base_256_172) : aucun port ni cours d'eau dans la tuile, dont la côte n'est que le pied de la falaise de Beachy Head (Eastbourne et Newhaven au-delà du bord Nord) ; aucune barrière.
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3BEACH.000 ; édition (§ 7.11.3).
+cellule = "BEACH"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 23/11/2026.
+edition = 1
+date = 2026-11-23
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_beachy_head/mnt_maitre.tif), hors du dépôt : refait par
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (première production, 23/11/2026 ; deux passes aux
+# mêmes octets ; de −71,67 à 161,72 m NM sur le rectangle ; terre : OS Terrain 50, 7 615 mailles du rectangle, dont 5
+# relevées à la PM95 ; mer : MNT de façade, 0,07 % comblé, au pied de la falaise et hors de la fenêtre).
+empreinte = "76cbe73fd5b09cd24b67ac1531976665720da0106fc3e358693d2a584e2fb31a"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, API Overpass, extrait « Sussex et Kent » du 07/11/2026 (50,55 à 51,05° N, 0,00 à 1,10° E), ODbL 1.0 :
+# trait de côte (natural=coastline, § 7.4.1), lu par base_terre.lire_overpass ; aucun extrait Geofabrik du disque ne
+# couvre l'Angleterre.
+osm = ["telechargements/osm_overpass_etendue/sussex_kent_overpass.json"]
+date_osm = "20261107"   # SORDAT des objets tirés d'OSM : date des données de l'extrait (source.toml)
+# Relief français (RGE ALTI) : aucun, pas de terre française dans la fenêtre.
+relief = []
+# Ordnance Survey, OS Terrain 50 (OS OpenData), version 2026-07, grille ASCII de 50 m, British National Grid
+# (EPSG:27700), m ODN : relief à terre (§ 7.4.1 ; accord de l'orchestrateur général du 23/11/2026, question 45). La terre
+# du rectangle (4,76 km², E 554 687 à 559 928, N 95 117 à 96 509) est dans la dalle TV59 ; TV69 pour l'interpolation au
+# bord Est. Lu par base_fonds.relief_odn.
+relief_odn = ["telechargements/os_terrain_50/extrait/data/tv/tv59_OST50GRID_20260529.zip",
+              "telechargements/os_terrain_50/extrait/data/tv/tv69_OST50GRID_20260529.zip"]
+# Niveau moyen en ODN des marégraphes les plus proches, de part et d'autre de Beachy Head, pour ramener le relief au NM
+# (§ 7.3.4) : MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory (« Tide Predictions 2026 »,
+# National Network of Regional Coastal Monitoring Programmes of England, 30/09/2025 ; analyse UTide, Dhoop 2024), lu le
+# 23/11/2026 ; positions : PSMSL, liste des stations (2414 et 2413). Newhaven et Eastbourne n'y sont pas ; à Newhaven le
+# NTSLF ne donne que le zéro des cartes (−3,52 m ODN), sans niveau moyen. Interpolation par l'inverse du carré de la
+# distance (base_fonds.niveau_moyen), ESTIME.
+nm_odn = [
+    {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
+    {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer, eaux anglaises comprises, comme base_large_sussex. La carte du SHOM de
+# la collection d'ETDEL ne couvre la tuile qu'à petite échelle (France1-12, dalles des niveaux 9 à 12 ; les cartes 01 à
+# 03 s'arrêtent avant) : sous le niveau 14 (base_fonds.CARTE_NIVEAU_MIN), aucun relevé de la carte n'est pris.
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : lues
+# (base_fonds.sites_ram), aucun site à moins de 20 km de la fenêtre ; elles ne couvrent pas l'Angleterre.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources] ; relevé le 23/11/2026. os_terrain_50 porte au
+# registre l'attribution « Contains OS data © Crown copyright and database right 2026 » (question 45).
+registre = [
+    "osm_overpass_etendue",            # [sources].osm : trait de côte de Beachy Head
+    "os_terrain_50",                   # [sources].relief_odn : relief à terre (base_fonds.py)
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "shom_ram",                        # [sources].ram : lu, aucun site à moins de 20 km
+    "copernicus_maree",                # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées.
+autres = [
+    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu le 23/11/2026 : niveau moyen en ODN des marégraphes de Brighton Marina et Hastings Pier",
+    "PSMSL, liste des stations, consultée le 23/11/2026 : positions des marégraphes de Brighton Marina (2414) et Hastings Pier (2413)",
+    "Wikipédia, article « Beachy Head », consulté le 23/11/2026 : hauteur de la falaise (162 m) et position du sommet (contrôle seulement)",
+]
