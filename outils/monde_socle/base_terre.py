@@ -381,10 +381,27 @@ def controler(chemin, fiche: dict, emprise, voies: dict) -> None:
     gauche_eau = ~shapely.contains_xy(terre, *(milieu + SONDE * normale).T)
     fermeture = loin & gauche_eau & shapely.dwithin(shapely.points(milieu + SONDE * normale), fleuve, FERMETURE)
     loin &= ~fermeture
-    gauche, droite = (shapely.contains_xy(terre, *(milieu[loin] + s * SONDE * normale[loin]).T) for s in (1, -1))
-    ok(gauche.all() and not droite.any(),
+    gauche, droite = (shapely.contains_xy(terre, *(milieu + s * SONDE * normale).T) for s in (1, -1))
+    faux = loin & (~gauche | droite)
+    # Écartés aussi, mesurés dans la Hague (tâche monde_base_253_174) : les segments d'un îlot d'OSM plus petit
+    # qu'AIRE_MIN, rendu à l'eau par terre_mer (mer des deux côtés), et ceux d'un repli du trait plus étroit que la sonde
+    # (le trait revient sur lui-même de quelques mètres : la sonde de SONDE m traverse un autre segment du trait).
+    ilot = np.concatenate([np.empty(0, bool), *(np.full(len(shapely.get_coordinates(g)) - 1, bool(
+        shapely.is_closed(g) and shapely.area(shapely.Polygon(shapely.get_coordinates(g))) < squelette.AIRE_MIN))
+        for g in voies.values())])
+    trait, k = shapely.union_all(list(voies.values())), np.flatnonzero(faux & ~ilot)
+    s = np.where(gauche[k], -1.0, 1.0)[:, None] * normale[k]   # côté de la sonde fautive
+    repli = np.zeros(len(milieu), bool)
+    if k.size:
+        sondes = shapely.linestrings(np.stack([milieu[k] + 1e-4 * s, milieu[k] + SONDE * s], 1))
+        repli[k] = shapely.intersects(sondes, trait)
+    ecartes = faux & (ilot | repli)
+    loin &= ~ecartes
+    ok(gauche[loin].all() and not droite[loin].any(),
        f"{loin.sum()} segments du trait de côte dans la fenêtre : terre à gauche, mer à droite ({fermeture.sum()} "
-       "segments fermant le fleuve, de l'eau des deux côtés, écartés)")
+       f"segments fermant le fleuve, de l'eau des deux côtés, écartés ; {(ecartes & ilot).sum()} d'îlots de moins de "
+       f"{squelette.AIRE_MIN:.0f} m² rendus à l'eau et {(ecartes & repli).sum()} de replis plus étroits que la sonde, "
+       "écartés)")
 
 
 def main() -> None:
