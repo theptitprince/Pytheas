@@ -100,7 +100,8 @@ GLB = ("terrain.glb", "ouvrages.glb", "flottants.glb")
 DOUBLON = 0.05   # m : deux objets de même classe plus proches sont le même (§ 7.8.1, étape 8)
 CLE = re.compile(r"\b(?:FR\d{6,}|[A-Z]{8}\d{16})\b")   # clé de source : SHOM Balisage maritime, cleabs de la BD TOPO
 # Référence des contrôles : l'ancien découpage (tuiles de 1 km) refait des maîtres actuels, une zone à la fois :
-# `generer --zone <zone>` puis build/godot copié dans build/ancien_decoupage/<zone> (le_havre, port_2000). Celui livré à
+# `generer --zone <zone>` puis build/godot copié dans build/ancien_decoupage/<zone> (le_havre, port_2000 ; antifer pour
+# le sol dessiné seul, controler_sol : tout maître habillé en demande une). Celui livré à
 # Pytheas (monde/<zone>, édition 3 du 15/11/2026) n'est plus la référence : les maîtres sont en édition 4 et le pied
 # des ouvrages a changé avec generer.sol (départage, 19/11/2026).
 ANCIEN = BUILD / "ancien_decoupage"
@@ -115,9 +116,9 @@ def preparer(zone, monde):
     le maître de chaque maille de 5 m (bits : 1 << rang dans la zone), et les pièces des maîtres sans doublon."""
     S = grilles.preparer(zone, monde)
     fiches = {m: grilles._fiche(m) for m in S["maitres"]}
-    zh = {f["niveaux"]["zh"] for f in fiches.values()}
-    assert len(zh) == 1, f"ZH différent d'un maître à l'autre : {zh}"
-    S["zh"], sols, objets, sorind, S["cales"] = zh.pop(), {}, [], {}, {}
+    # ZH de référence de la zone, celui du maître le plus ancien (décision du 23/11/2026) : coupe des matériaux du
+    # terrain et tuile d'eau ; chaque maître convertit ses données à ses propres niveaux
+    S["zh"], sols, objets, sorind, S["cales"] = fiches[S["maitres"][0]]["niveaux"]["zh"], {}, [], {}, {}
     S["habillage"], S["flancs"], S["couleurs"] = {}, {}, {}
     for m in S["maitres"]:
         maitre = gen.lire_maitre(MAITRES / m / "maitre.gpkg")
@@ -548,8 +549,6 @@ def placer(S, jumeaux=False):
         poses[m] = gen.placements(maitres[m], soles[m], fiches[m]["niveaux"])
         sorind |= {o["id_monde"]: o.get("SORIND") or "" for c in maitres[m].values() for o in c}
         objets += [(m, p["id_monde"], None, None, shapely.Point(*p["position"]), None, None) for p in poses[m]]
-    pm95 = {f["niveaux"]["pm95"] for f in fiches.values()}
-    assert len(pm95) == 1, f"PM du coefficient 95 différente d'un maître à l'autre : {pm95}"
     gardes, doublons = dedoublonner(S, objets, sorind)
     ecartes = {e for _, e in doublons}
     placements, fichiers, maitre = {}, {}, {}
@@ -583,7 +582,8 @@ def placer(S, jumeaux=False):
     couches = {c: [o for o in objs if o["id_monde"] not in sans] for c, objs in couches.items()}
     sols = {o["id_monde"]: soles[m] for m in S["maitres"] for c in gabarit.BATI for o in maitres[m][c]}
     grues = {i for m in S["maitres"] for i in (o["id_monde"] for o in maitres[m]["CRANES_P"])}
-    pm95 = pm95.pop()
+    pm95 = {o["id_monde"]: fiches[m]["niveaux"]["pm95"] for m in S["maitres"] for c in gabarit.BATI
+            for o in maitres[m][c]}   # faîtage : HEIGHT sur la PM95 du maître qui fournit le bâtiment
     enrichir = None
     if not jumeaux:
         cle = tuple(S["maitres"])
@@ -1158,7 +1158,12 @@ def controler_sol(S, tuiles, index):
         for f in (f for f in GLB if (dossier(*t) / f).exists()):
             g, binaire, images = images_glb(dossier(*t) / f)
             dessines = [m["name"] for m in g["materials"] if "baseColorTexture" in m.get("pbrMetallicRoughness", {})]
-            if f == GLB[0]:
+            if f == GLB[0] and all(m["name"] != "terrain_emerge" for m in g["materials"]):
+                # terrain tout sous le ZH (ouvrages en mer : appontement d'Antifer, 15/16395/11159) : rien où poser l'image
+                assert not images and not dessines, (t, dessines, len(images))
+                lignes.append(f"{'/'.join(map(str, t))} : sans terre émergée, sans image, terrain.glb "
+                              f"{(dossier(*t) / f).stat().st_size} octets")
+            elif f == GLB[0]:
                 assert dessines == ["terrain_emerge"] and len(images) == 1, (t, dessines, len(images))
                 neuves[t] = pixels(images[0])
                 assert neuves[t].shape == (habillage.PIXELS, habillage.PIXELS, 3), (t, neuves[t].shape)
@@ -1203,7 +1208,8 @@ def controler_sol(S, tuiles, index):
                 sans += 1
                 continue
             if (m, i, j) not in vieilles:
-                vieilles[(m, i, j)] = pixels(images_glb(chemin)[2][0])
+                # terrain tout sous le ZH : l'ancienne image n'est que dans ouvrages.glb (generer.controler_sol)
+                vieilles[(m, i, j)] = pixels((images_glb(chemin)[2] or images_glb(chemin.with_name(GLB[1]))[2])[0])
             old, new, (cx, cy, cote) = vieilles[(m, i, j)], neuves[tuiles_[k]], cadre(*tuiles_[k])
             lo, co = min(int(((j + 1) * 1000 - y) / 1000 * old.shape[0]), old.shape[0] - 1), \
                 min(int((x - i * 1000) / 1000 * old.shape[1]), old.shape[1] - 1)

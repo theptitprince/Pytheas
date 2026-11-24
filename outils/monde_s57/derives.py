@@ -201,11 +201,13 @@ def interpoler(fond: np.ndarray, x0: float, y0: float, pas: float, x, y) -> np.n
     return np.where(u + v <= 1.0, a + u * (b - a) + v * (c - a), e + (1.0 - u) * (c - e) + (1.0 - v) * (b - e))
 
 
-def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float) -> np.ndarray:
+def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float, en_eau: np.ndarray) -> np.ndarray:
     """Segments (n, 2, 2) des lignes de niveau ISOBATHES du fond de la carte. Le point de passage d'un niveau sur un
     côté de triangle est calculé une fois par côté : deux triangles voisins s'y raccordent au bit près. Un nœud à la
-    cote exacte du niveau compte du côté profond."""
+    cote exacte du niveau compte du côté profond. Une isobathe s'arrête à la dernière maille qui touche l'eau
+    (`en_eau`, nœuds du fond) : aucun segment dans un carré dont les quatre nœuds sont à terre ou sur un ouvrage."""
     lignes, colonnes = fond.shape
+    touche = en_eau[:-1, :-1] | en_eau[:-1, 1:] | en_eau[1:, :-1] | en_eau[1:, 1:]
     xy = np.stack(np.meshgrid(x0 + pas * np.arange(colonnes), y0 - pas * np.arange(lignes)), axis=-1)
     tout, debut, fin = slice(None), slice(None, -1), slice(1, None)
     segments = []
@@ -225,7 +227,7 @@ def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float) -> np.ndarray:
             sans_p, sans_q = np.isnan(p[..., 0]), np.isnan(q[..., 0])
             a = np.where(sans_p[..., None], q, p)
             b = np.where((sans_p | sans_q)[..., None], diagonale, q)
-            garde = ~np.isnan(a[..., 0]) & ~np.isnan(b[..., 0]) & (a != b).any(axis=-1)
+            garde = ~np.isnan(a[..., 0]) & ~np.isnan(b[..., 0]) & (a != b).any(axis=-1) & touche
             segments.append(np.stack([a[garde], b[garde]], axis=1))
     return np.concatenate(segments)
 
@@ -331,8 +333,8 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # de la carte en un point intérieur. Bornes : −H (hauteur du trait de côte au-dessus du zéro des sondes) pour
     # l'estran, puis les isobathes (UOC éd. 4.4.0, S-57 App. B.1 annexe A, § 5.4.3 et note (a) de la figure 6).
     eau = shapely.difference(emprise, shapely.union_all([o["geometry"] for o in groupe_1]), grid_size=GRILLE)
-    traits = shapely.union_all(np.append(shapely.linestrings(isobathes(fond, x0, y0, pas)), eau.boundary),
-                               grid_size=GRILLE)
+    traits = shapely.union_all(np.append(shapely.linestrings(isobathes(fond, x0, y0, pas, np.pad(np.isfinite(en_mer), 1))),
+                                         eau.boundary), grid_size=GRILLE)
     faces = shapely.get_parts(shapely.polygonize([traits]))
     interieurs = shapely.point_on_surface(faces)
     shapely.prepare(eau)

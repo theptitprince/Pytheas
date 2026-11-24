@@ -301,7 +301,7 @@ def parties(morceaux: dict, palette: dict, teintes: dict | None = None) -> list[
     return sortie
 
 
-def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: int, garde: float,
+def construire(maitre: dict, pm95: float | dict, sol, remarquables: list[tuple], cote: int, garde: float,
                enrichir=None, sol_source=None, sol_pose=None) -> tuple:
     """Bâti du maître par tuile : ({(i, j): octets du .glb}, registre). `enrichir` : étape facultative, sans elle les
     octets d'avant (outils/monde_3d/bati_enrichi.py, par défaut dans monde.py : toits du LiDAR HD, rez-de-chaussée,
@@ -309,6 +309,7 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
     « detail »). `sol` : fonction (x, y) → cote du sol du monde,
     ou {id_monde: fonction} ; `remarquables` : (id_monde, modèle, emprise au sol) des remarquables posés ; `cote` :
     côté d'une tuile, ou fonction (x, y) → (clé de tuile, coin sud-ouest), (None, None) hors des tuiles écrites ;
+    `pm95` : PM du coefficient 95, ou {id_monde: PM95 de son maître} ;
     `garde` : ce dont les murs descendent sous le sol le plus bas le long d'eux, pour que rien ne flotte.
     Registre, {id_monde: entrée} : pour un bâtiment construit, tuile, forme, forme voulue quand elle a échoué
     (`retombe`), sol (le plus bas le long des murs), bas des murs, `abaisse` ({"m": mètres dont le faîtage construit est
@@ -348,7 +349,7 @@ def construire(maitre: dict, pm95: float, sol, remarquables: list[tuple], cote: 
             continue
         simple = shapely.simplify(emprise, TOLERANCE, preserve_topology=True)
         pied = shapely.get_coordinates(shapely.segmentize(simple.boundary, PAS_PIED))
-        faitage = o["HEIGHT"] + pm95
+        faitage = o["HEIGHT"] + (pm95[o["id_monde"]] if isinstance(pm95, dict) else pm95)
         egout = faitage if o["x3d_hauteur"] is None else o["x3d_hauteur"]   # sans égout au maître : toit plat
         plus_bas = float((sol[o["id_monde"]] if isinstance(sol, dict) else sol)(pied[:, 0], pied[:, 1]).min())
         pose = None

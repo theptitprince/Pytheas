@@ -507,9 +507,9 @@ def monde() -> None:
     maitres = maitres_du_monde()
     balisage, obstacles, modeles, doublons, remarques = unir(maitres)
     modeles = {m: modeles[m] for m in sorted({e["modele"] for e in balisage.values()} - {None})}
-    niveaux = {json.dumps(_fiche(nom)["niveaux"], sort_keys=True) for _, nom in maitres}
-    if len(niveaux) != 1:
-        raise SystemExit(f"niveaux (site, ZH, PM95) différents entre maîtres : {sorted(niveaux)}")
+    # un ZH et une PM95 de référence : les niveaux du maître le plus ancien (décision du 23/11/2026) ; chaque maître
+    # garde les siens pour ses objets (calculer)
+    niveaux = json.dumps(_fiche(maitres[0][1])["niveaux"], sort_keys=True)
     entetes = [_lire(f) for f in (MONDE / "tuiles").glob("*/*/*/altitude.json")]
     if not entetes:
         raise SystemExit(f"aucune grille sous {MONDE / 'tuiles'} : les tuiles d'abord")
@@ -524,7 +524,7 @@ def monde() -> None:
     (MONDE / "monde.json").write_bytes(texte({
         "format": FORMAT, "zone": "manche", "nom": "Manche", "version": "", "projection": generer.REGION["projection"],
         "emprise": {k: _nombre(v) for k, v in _boite(entetes).items()},
-        "niveaux": {"reference": "niveau moyen", **json.loads(next(iter(niveaux)))},
+        "niveaux": {"reference": "niveau moyen", **json.loads(niveaux)},
         "tuiles": {"index": "tuiles/index.json"},
         # nœuds des .glb de bâti et distance (m) au-delà de laquelle chacun se cache, null : jamais (en tête de bati.py)
         "bati": {"noeuds": bati.DISTANCES}}))
@@ -578,9 +578,8 @@ def controler_monde() -> None:
     ok(fiche["emprise"] == {k: _nombre(v) for k, v in _boite(entetes).items()} and fiche["zone"] == "manche"
        and fiche["tuiles"] == {"index": "tuiles/index.json"} and fiche["bati"] == {"noeuds": bati.DISTANCES},
        f"monde.json : boîte des {len(entetes)} grilles recalculée, {fiche['emprise']}, sans contour")
-    ok(len({json.dumps(_fiche(m)["niveaux"], sort_keys=True) for _, m in maitres}) == 1
-       and all(fiche["niveaux"][k] == v for _, m in maitres for k, v in _fiche(m)["niveaux"].items()),
-       "niveaux de monde.json égaux à ceux de chaque maître")
+    ok(all(fiche["niveaux"][k] == v for k, v in _fiche(maitres[0][1])["niveaux"].items()),
+       f"niveaux de monde.json égaux à ceux du maître le plus ancien ({maitres[0][1]})")
     ok(sorted(f.name for f in (MONDE / "maree").iterdir()) == sorted(MAREE_LIVREE)
        and all((MONDE / "maree" / n).read_bytes() == (RACINE / "maree" / n).read_bytes() for n in MAREE_LIVREE)
        and (MONDE / "plans_eau.json").read_bytes() == (RACINE / "maree" / "plans_eau.json").read_bytes(),

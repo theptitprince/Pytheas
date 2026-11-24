@@ -170,6 +170,9 @@ bati = "telechargements/ign_decor_baie_de_seine"
 # élargies de 100 m ; pas en mètres. 4 117 × 3 369 mailles : une bande (le service rend 5 010 pixels au plus de côté).
 boite = [604633, 489281, 608750, 492650]
 pas_m = 1.0
+# LiDAR HD à 1 m de toutes les terres du rectangle ([sources].relief_large, extrait du 15/11/2026), même pas : outils/monde_s57/
+# bati.py y reprend les faîtages hors de la boîte ci-dessus (516 des 796 bâtiments de la BD TOPO).
+boite_large = [604633, 489000, 609000, 494000]
 
 [apercus]
 # Vues pour la relecture (build/apercus/antifer/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas
@@ -185,6 +188,27 @@ port_service = [606650, 489700, 607500, 490500, 1.0]   # jetée, appontements et
 plage = [607050, 489150, 607650, 490050, 1.0]          # plage d'Antifer (OSM way/173045886)
 passage_nord = [607450, 492250, 608350, 492850, 1.0]   # limite sur la falaise, côte à 607 802 / 492 550
 passage_sud = [607000, 489000, 607850, 489800, 1.0]    # limite sur la falaise, côte à 607 320 / 489 382
+
+[habillage]
+# Habillage 3D (§ 7.8.1 étape 10 ; outils/monde_3d/sol.py, decor.py et monde.py), comme à port_2000 : couleurs du sol
+# et décor que la carte ne porte pas. Rien ici n'entre au maître ni ne déplace un objet cartographié.
+# Sol dessiné : chaussées, voies ferrées, parcs, pelouses, plages et bassins d'OpenStreetMap, extrait Geofabrik de la
+# Haute-Normandie, état du 02/11/2026 21:21 UTC, ODbL 1.0 (celui dont est tiré [sources].osm, qui ne les a pas gardés) ;
+# couleurs mesurées sur la BD ORTHO de [sources].ortho (sol.preparer).
+osm = "telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf"
+# Niveau de l'eau sur la BD ORTHO ([sources].ortho) d'Antifer, en mètres au-dessus du niveau moyen. Lu le 24/11/2026
+# comme à port_2000, couleur médiane du sol par tranche du MNT maître (5 m, lu au plus proche à 1 m), hors des terres
+# du maître, des plages et des plans d'eau d'OSM, sur le rectangle de la zone : (56, 74, 83) de −1,5 à −1 m,
+# (61, 78, 86) de −0,5 à 0 m, (68, 83, 89) de 0 à 0,5 m, (79, 93, 99) de 0,5 à 1 m, (89, 99, 104) de 1 à 1,5 m, puis
+# (109, 113, 115) de 1,5 à 2 m, (134, 139, 137) de 2 à 2,5 m. La marche est étalée, sans cause vérifiée : part des
+# pixels plus proches de l'eau (51, 72, 80, médiane de −3 à −1,5 m) que du sec (134, 139, 137), par tranche de 0,25 m,
+# 54 % de 1,25 à 1,5 m, 43 % de 1,5 à 1,75 m : couleur d'eau jusqu'à 1,5 m. De 2,75 à 3,25 m le sol redevient sombre
+# (69, 81, 88 ; cause non vérifiée), sans effet sur ce seuil.
+niveau_ortho = 1.5
+# Mobilier des quais : aucun. Le maître n'a aucune ligne de quai (SLCONS de CATSLC 6) : ses 11 lignes SLCONS sont des
+# enrochements (CATSLC 8) à 1 442 m au moins d'un poste et l'appontement (CATSLC 4, ANT-SLCONS-0105) ; ses deux postes
+# (BERTHS, ANT-BERTHS-0001 et -0002) sont à l'appontement et à ses ducs-d'Albe (mesuré le 24/11/2026). Ni
+# `accostage_m` ni `defenses_m` : decor.mobilier ne poserait rien.
 
 # Étape 3, squelette terre/mer (outils/monde_s57/squelette.py ; § 7.6.3, § 7.8.1) : premier jet d'OSM (extrait du
 # 02/11/2026), corrigé par les tables qui suivent ; tout ce qui s'écarte d'OSM est marqué `ecart` au maître, avec son
@@ -1090,10 +1114,11 @@ maquette_terminal = [606500.0, 490700.0, 25.0, 607500.0, 490850.0, 20.0]
 # Vers le large depuis l'appontement : du carrefour vers la tête de la digue.
 maquette_digue_depuis_appontement = [605740.0, 491700.0, 25.0, 604757.0, 491240.0, 10.0]
 # Étape 6. Alignement : du départ du scénario de la maquette vers le feu antérieur (SHOM FR000002603200001, foyer
-# 112,99 + 3,24 = 116,2 m NM ; le postérieur est 433 m derrière, au 127,5° vrai). Entrée : œil sur l'axe 800 m avant le
+# 106,58 + 3,24 = 109,8 m NM, ESTIME, [navigation.propositions."ANT-LIGHTS-0030"] ; le postérieur est 433 m derrière,
+# au 127,5° vrai). Entrée : œil sur l'axe 800 m avant le
 # travers de A26 (rouge, 281 m à bâbord) et A25 (verte, 263 m à tribord), cible le travers. Appontement : ducs-d'Albe
 # d'accostage du SHOM et plates-formes d'amarrage de la passerelle Sud, vus du Sud-Ouest et du Sud-Est.
-navigation_alignement = [602554.6, 492137.7, 25.0, 607263.0, 488667.7, 116.2]
+navigation_alignement = [602554.6, 492137.7, 25.0, 607263.0, 488667.7, 109.8]
 navigation_entree = [603604.1, 491365.0, 25.0, 604247.7, 490889.8, 0.0]
 navigation_appontement_sud_ouest = [605550.0, 491300.0, 25.0, 605740.0, 491560.0, 8.0]
 navigation_appontement_sud_est = [605950.0, 491350.0, 25.0, 605760.0, 491580.0, 8.0]
@@ -1254,6 +1279,12 @@ motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconn
 [navigation.propositions."ANT-BCNSPP-0009"]
 CATSPM = "52"
 motif = "proposition du 15/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (perche blanche à voyant cône blanc de la digue)"
+[navigation.propositions."ANT-LIGHTS-0029"]   # feu postérieur FR000003800600001
+HEIGHT = 124.88
+motif = "correction du 23/11/2026 (gel 3 rouvert, question 63) : valeur publiée 135 m (SHOM, carte et Balisage maritime ; NGA Pub 114 n° 8727.1) au-dessus du sommet de la tour (sommet 128,61 m NM au modèle posé, 128,58 au MNS du LiDAR HD, qui prime) ; ESTIME : foyer au centre de la vitre de lampe du modèle de la tour, 0,5 m sous son sommet, soit 128,12 m NM, HEIGHT = foyer - PM95 3,24 m ; écart 10,1 m ; portée géographique à l'œil de 15 m : 32,2 M à 31,3 M, au-dessus des 26 M nominaux, donc portée visible inchangée"
+[navigation.propositions."ANT-LIGHTS-0030"]   # feu antérieur FR000019385400003
+HEIGHT = 106.58
+motif = "correction du 23/11/2026 (gel 3 rouvert, question 63) : valeur publiée 113 m (SHOM, carte et Balisage maritime ; NGA Pub 114 n° 8727) au-dessus du sommet de la tour (sommet 110,32 m NM au modèle posé, 110,44 au MNS du LiDAR HD, qui prime) ; ESTIME : foyer au centre de la vitre de lampe du modèle de la tour, 0,5 m sous son sommet, soit 109,82 m NM, HEIGHT = foyer - PM95 3,24 m ; écart 6,4 m ; portée géographique à l'œil de 15 m : 30,2 M à 29,5 M, au-dessus des 26 M nominaux, donc portée visible inchangée"
 [navigation.propositions."ANT-OBSTRN-0001"]
 VALSOU = 24.2
 WATLEV = 3
@@ -1361,5 +1392,211 @@ numero = "8740 Cap d'Antifer"
 feu = "FR000003797200001"
 attendu = [2, "(1)", 20.0, "1", 128.0, 29.0]
 
-# Objets entrés au maître après un gel, sur ordre (fonds.ecarts_au_gel) : clé id_monde, ou « id_monde | champ ». Aucun.
+[terre]
+# Étape 7 (§ 7.8.1) : amers, bâti, port ; outils/monde_s57/terre.py et bati.py, règles du pilote (le_havre.toml) et de
+# Port 2000. Sources : SHOM, Balisage maritime (amers lndmrk et siltnk ; aucune station de signaux ni de radar dans le
+# rectangle) ; IGN LiDAR HD à 0,5 m ([sources].amers : sommet et sol mesurés, d'où HEIGHT), à défaut le relief à 1 m de
+# la zone (`relief` d'une entrée) ; bibliothèque 3D d'ETDEL ([sources].bibliotheque : modèle et axe, d'où le cap). La
+# hauteur du SHOM n'est jamais reprise. Liste préparée : amers et bâtiments remarquables d'Antifer de la session des
+# amers 3D (15/11/2026), d'après la préparation du patch.
+autres = [
+    "IGN BD TOPO : antennes de 52, 28 et 12 m (liste des amers d'Antifer du 15/11/2026), ni au SHOM ni dans la bibliothèque : non reprises",
+    "appontement pétrolier et ses bras de chargement : ouvrage du squelette (gel 1), bras en décor de l'étape 10 (rien aux sources)",
+    "réservoirs du terminal : les quatre bacs de 94 m du SHOM (siltnk à hauteur) sont des amers ; les deux bacs de 35 m de la BD TOPO, sans objet au SHOM, sont du bâti (SILTNK_A)",
+]
+references = [
+    "SHOM, Balisage maritime (révision 20260617).",
+    "IGN, LiDAR HD : MNS et MNT à 0,5 m, fenêtres des amers (07 et 08/11/2026) ; MNS et MNT à 1 m de la zone (`ign_lidar_hd_antifer` et `ign_lidar_hd_antifer_rectangle`, 15/11/2026) ; BD TOPO (bâtiment, réservoir) et MNS à 2 m, extrait du 03/11/2026 ; BD ORTHO à 20 cm (15/11/2026) et à 1 m (03/11/2026).",
+    "OpenStreetMap, extrait de la baie de Seine (état du 02/11/2026).",
+    "ETDEL, bibliothèque 3D (`sources/bibliotheque_3d_ancienne`), fiches des modèles d'Antifer du 07/11/2026.",
+]
+
+# Amers hors du contour du patch, dans le rectangle de la zone, que la bibliothèque sait représenter : admis comme au
+# pilote et à Port 2000 (même motif). Le phare, qui porte un feu, est une aide de l'étape 6 ([navigation.hors_patch]).
+[terre.hors_patch]
+"FR000002621600001" = "amer visible de la zone : château d'eau (130) de La Poterie-Cap-d'Antifer, dans le rectangle"
+"FR000002585200001" = "amer visible de la zone : église de Saint-Jouin-Bruneval, dans le rectangle"
+# Non admis : le château d'eau de Saint-Jouin-Bruneval du SHOM (FR000002621400001, 607 945 / 489 076). À son point, la
+# BD ORTHO à 1 m (03/11/2026) montre un carrefour, le LiDAR HD rien de plus de 6 m à moins de 5 m (un arbre de 14 m à
+# 12 m au Nord-Ouest), la BD TOPO aucun réservoir (planche captures/monde_antifer/gel4/releve/chateau_eau_saint_jouin.png).
+# Hors du patch, il n'est donc pas admis ; listé à l'inventaire, à trancher par ETDEL.
+
+# Par amer du SHOM, ce que la fiche ajoute (clés : tête de [terre] de le_havre.toml). Modèles : fiches de la
+# bibliothèque, au point du SHOM (à 0,1 m près pour la tour de contrôle et le château d'eau de Saint-Jouin).
+[terre.amers."FR000010184200003"]   # vigie et capitainerie du port de service
+modele = "capitainerie_antifer"
+# CATLMK, obligatoire (App. B.1, § 3.5.2), absent du SHOM (FUNCTN 12, vigie de pilotage) : 17 (tour), la vigie vue au
+# MNS LiDAR HD (21 m au-dessus du sol) et le modèle de la bibliothèque (31 m). Proposition, à valider par ETDEL.
+attributs = { CATLMK = "17" }
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATLMK 17 (tour), la source ne donne pas la catégorie"
+[terre.amers."FR000002613200001"]   # tour de contrôle du terminal
+modele = "tour_controle_antifer"
+[terre.amers."FR000002581900001"]   # mât (153) de Saint-Jouin
+modele = "pylone_153_saint_jouin"
+[terre.amers."FR000002584200001"]   # phare d'Antifer (ANT-LNDMRK-0001, étape 6) : modèle seulement
+modele = "phare_antifer"
+[terre.amers."FR000002621600001"]   # château d'eau (130), hors du patch
+modele = "chateau_eau_130_antifer"
+[terre.amers."FR000002585200001"]   # église de Saint-Jouin-Bruneval, hors du patch
+modele = "eglise_saint_jouin_bruneval"
+# Tours des feux de l'étape 6 qui ont un modèle de la bibliothèque : modèle seulement (comme les musoirs du Havre).
+[terre.amers."FR000002583400001"]   # tour du feu de la tête de la digue (ANT-BCNLAT-0003)
+modele = "feu_digue_antifer"
+[terre.amers."FR000002581500001"]   # feu d'approche du terminal (ANT-BCNSPP-0005)
+modele = "feu_approche_antifer"
+[terre.amers."FR000002603200001"]   # feu antérieur de l'alignement à 127,5° (ANT-BCNSPP-0008), hors du rectangle
+modele = "feu_alignement_antifer_avant"
+[terre.amers."FR000002603400001"]   # feu postérieur de l'alignement (ANT-BCNSPP-0006), hors du rectangle
+modele = "feu_alignement_antifer_arriere"
+# Les quatre bacs de 94 m du terminal (SHOM : CATSIL 2, hauteur 30 à 32, structure 24 m) : aucune fenêtre à 0,5 m ne
+# les couvre en entier, ils se mesurent sur le relief à 1 m ; aucun modèle positionné (génériques reservoir_94x24 de la
+# liste d'ETDEL, sans position : non posés, comme à Port 2000) : la 3D les construit par le bâti (SILTNK_A de la BD
+# TOPO, même emprise). `rayon` : le rayon du bac (BD TOPO, aire 6 866 à 6 925 m², 46,7 à 47,0 m), la plus haute maille
+# du MNS sur tout le toit. Le sol de l'outil (couronne de 3 à 12 m du point) est sur le toit (MNT du LiDAR HD : 26,74 et
+# 30,70 m NM sous les deux bacs pleins, 7,65 et 7,74 m sous les deux autres, au pont flottant) : le pied est donné par
+# `sommet`, médiane du MNT du LiDAR HD à 1 m de r + 5 à r + 15 m du centre, hors des réservoirs (ESTIME : la cuvette
+# de rétention autour du bac), et la structure est le sommet mesuré moins ce pied (mesures du 20/11/2026, script de
+# contrôle hors dépôt). Recoupement : structure du SHOM, 24 m.
+[terre.amers."FR000002614000001"]   # bac Sud (RESERVOI0000000064329423 de la BD TOPO)
+relief = true
+rayon = 47.0
+[terre.amers."FR000002614000001".sommet]
+pied = 7.65
+structure = 27.22
+source = "IGN LiDAR HD à 1 m : pied (MNT, couronne de 52 à 62 m du centre) 7,65 m NM + sommet du toit (MNS, plus haute maille à moins de 47 m) 34,87 m NM, soit 27,22 m"
+recoupement = "structure du SHOM 24 m ; haut de la robe (centile 98 du MNS à moins de 1,5 m du mur) 31,65 m NM, soit 24,00 m au-dessus du pied : le sommet est un équipement du toit, 3,2 m au-dessus de la robe"
+[terre.amers."FR000002613800001"]   # bac (RESERVOI0000000064329424), toit flottant enfoncé
+relief = true
+rayon = 47.0
+[terre.amers."FR000002613800001".sommet]
+pied = 6.51
+structure = 23.54
+source = "IGN LiDAR HD à 1 m : pied (MNT, couronne de 52 à 62 m du centre) 6,51 m NM + sommet de la robe (MNS, plus haute maille à moins de 47 m) 30,05 m NM, soit 23,54 m"
+recoupement = "structure du SHOM 24 m ; haut de la robe (centile 98 du MNS à moins de 1,5 m du mur) 29,13 m NM"
+[terre.amers."FR000002613600001"]   # bac (RESERVOI0000000064329557), toit flottant enfoncé
+relief = true
+rayon = 47.0
+[terre.amers."FR000002613600001".sommet]
+pied = 6.44
+structure = 24.24
+source = "IGN LiDAR HD à 1 m : pied (MNT, couronne de 52 à 62 m du centre) 6,44 m NM + sommet de la robe (MNS, plus haute maille à moins de 47 m) 30,68 m NM, soit 24,24 m"
+recoupement = "structure du SHOM 24 m ; haut de la robe (centile 98 du MNS à moins de 1,5 m du mur) 27,86 m NM"
+[terre.amers."FR000002613400001"]   # bac Nord (RESERVOI0000000064329559)
+relief = true
+rayon = 47.0
+[terre.amers."FR000002613400001".sommet]
+pied = 6.47
+structure = 23.82
+source = "IGN LiDAR HD à 1 m : pied (MNT, couronne de 52 à 62 m du centre) 6,47 m NM + sommet du toit (MNS, plus haute maille à moins de 47 m) 30,29 m NM, soit 23,82 m"
+recoupement = "structure du SHOM 24 m ; haut de la robe (centile 98 du MNS à moins de 1,5 m du mur) 27,92 m NM"
+
+# Modèles positionnés du rectangle sans objet au maître.
+[terre.non_repris]
+chateau_eau_saint_jouin = "château d'eau du SHOM non admis hors du patch : ni la BD ORTHO, ni le LiDAR HD, ni la BD TOPO ne le voient à son point (carrefour) ; à trancher par ETDEL"
+
+# Port : aucune grue (OSM man_made=crane) ni aucun pont (OSM) dans le rectangle ; l'extrait de la BD TOPO
+# ([sources].bati) n'a aucun tronçon de route sur Antifer, et la BD ORTHO à 20 cm ne montre aucun pont sur l'eau du patch.
+[terre.port_ecartes]
+"Bras de chargement de l'appontement pétrolier (BD ORTHO à 20 cm)" = "ni grue ni pont : décor de l'étape 10, aucune source ne les décrit"
+
+[terre.vues]
+# Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/antifer/terre_<nom>.png), une par amer ou groupe d'amers :
+# x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le pas en mètres. ESTIME (cadrage). La BD ORTHO à 20 cm ne
+# couvre que les terres du contour et 100 m autour : le phare et les amers de Saint-Jouin s'y voient mal ou pas.
+capitainerie = [607230, 490060, 607330, 490150, 0.1]
+tour_controle = [607250, 490760, 607380, 490960, 0.2]   # tour de contrôle et feu d'approche
+mat_153 = [607690, 489870, 607770, 489935, 0.1]
+reservoirs = [607250, 490450, 607650, 491150, 0.5]     # les quatre bacs de 94 m et les deux de 35 m
+digue_tete = [604720, 491225, 604800, 491300, 0.1]     # tour du feu de la tête de la digue
+chateau_eau_130 = [608170, 492590, 608250, 492665, 0.1]
+saint_jouin = [607880, 489030, 608020, 489290, 0.2]    # église et château d'eau
+phare = [608090, 493640, 608180, 493720, 0.1]
+
+# Bâti (seconde partie, outils/monde_s57/bati.py) : règle du pilote (le_havre.toml, [terre.bati]) et de Port 2000,
+# avec les règles du 19/11/2026 (faîtages au MNS du LiDAR HD dans les deux sens, médiane, robe des cuves, styles).
+# Le LiDAR HD à 1 m de tout le rectangle ([relief].boite_large) sert là où [relief].boite ne va pas.
+[terre.bati]
+
+[terre.bati.vues]
+# Aperçus du bâti teinté par style de murs sur la BD ORTHO à 1 m ([sources].ortho ; build/apercus/antifer/bati_<nom>.png).
+ensemble = [604600, 489000, 609000, 494000, 3.0]
+terminal = [606900, 490300, 607900, 491300, 1.0]     # terminal, port de service, réservoirs
+plateau_nord = [607400, 491800, 609000, 494000, 2.0]  # la valleuse et son hameau, le château d'eau, le phare
+sud = [606600, 489000, 609000, 490600, 1.5]           # Saint-Jouin-Bruneval et le mât
+
+# Hauteurs mesurées à la place de celles de la BD TOPO (clé : cleabs ; égout et faîtage en m au-dessus du NM).
+# Relecture du 20/11/2026 sur la BD ORTHO à 20 cm (15/11/2026), à défaut à 1 m (03/11/2026), et le MNS − MNT du LiDAR
+# HD à 1 m (planches captures/monde_antifer/gel4/releve/), en trois classes (règle du 19/11/2026, journal
+# monde_maitres_integration_1, suites 4 et 5) : « debout », BD TOPO gardée (064329082, maison au toit d'ardoise, et
+# 2000403476, maison, vues à la BD ORTHO à 1 m, absentes du MNS : plus récentes que le LiDAR HD) ; « bas », toit plat à
+# la médiane du MNS du LiDAR HD sur l'emprise, ci-dessous (le doute est tranché en « bas ») ; « au sol » : aucun.
+[terre.bati.hauteurs]
+"BATIMENT0000000240742257" = { egout = 62.23, faitage = 62.23, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 62,23 m NM, 0,2 m au-dessus du MNT ; dalle sombre sous les arbres de la valleuse à la BD ORTHO à 20 cm, peu lisible (classe « bas »)" }
+"BATIMENT0000000241813646" = { egout = 108.65, faitage = 108.65, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 108,65 m NM ; ruine sans toit (murs et gravats) à la BD ORTHO à 20 cm (classe « bas »)" }
+# Bâtiment du terminal sous la tour de contrôle (ANT-LNDMRK-0005) : la BD TOPO lui donne sur toute son emprise (972 m²)
+# l'égout de la tour, 24,54 m NM ; le MNS montre la tour (environ 12 × 10 m, jusqu'à 24 m NM), que porte le modèle
+# tour_controle_antifer, et un toit plat d'environ 5 m au-dessus du sol pour le reste (BD ORTHO à 20 cm : toit-terrasse).
+"BATIMENT0000000064329466" = { egout = 10.72, faitage = 10.72, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 10,72 m NM ; la tour est au modèle tour_controle_antifer" }
+# Bac de 35 m à l'Est du terminal, toit flottant enfoncé : la BD TOPO lui donne 38,74 m NM (sol 18,64 + hauteur 20,1),
+# 12,9 m au-dessus de sa robe au MNS (le sol du MNT autour est à 15,53 m NM). La règle de la robe ne relève qu'un
+# faîtage plus bas que la robe ; celui-ci est trop haut : cylindre plat à la robe (mesure du 20/11/2026).
+"RESERVOI0000000064329422" = { egout = 25.82, faitage = 25.82, source = "IGN LiDAR HD (MNS à 1 m), centile 98 des mailles à moins de 1,5 m du mur, dedans (haut de la robe) : 25,82 m NM" }
+
+# Bâtiments de la BD TOPO qui n'entrent pas au maître (clé : cleabs).
+[terre.bati.exclus]
+"BATIMENT0000002000403454" = "dans le modèle capitainerie_antifer (ANT-LNDMRK-0004), qui couvre son emprise (31 × 39 m, modèle de 30 × 40 m) ; la BD TOPO lui donne l'égout de la vigie (21,04 m NM) quand le MNS voit le bâtiment à 10,84 m"
+
+# Faîtages que la règle monterait au MNS sous les arbres (BD ORTHO à 20 cm : bâtiment sous la frondaison ; planches
+# monte_*) : non montés, BD TOPO gardée.
+[terre.bati.non_montes]
+"BATIMENT0000000064329523" = "sous les arbres de la lisière, au Nord de deux courts (BD ORTHO à 20 cm) : le MNS voit les cimes (106 m NM), non le toit"
+"BATIMENT0000000064329520" = "dans le bois de la valleuse (BD ORTHO à 20 cm) : le MNS voit les cimes (105 m NM), non le toit"
+"BATIMENT0000000240741270" = "petite annexe sous un arbre, à Saint-Jouin-Bruneval (BD ORTHO à 1 m) : le MNS voit la cime (126 m NM)"
+
+# Bâtiments dont la hauteur ne vient que du MNS (sans hauteur à la BD TOPO) : seuil d'élancement de Port 2000
+# (décision d'ETDEL du 15/11/2026, ESTIME sur son échantillon), contre les arbres et les mâts pris pour des tours.
+[terre.bati.elancement]
+seuil = 3.0
+
+[gels]
+# Gels 3 et 4 validés par ETDEL le 22/11/2026, repères antifer-gel-3 et antifer-gel-4 posés.
+
+# Objets entrés au maître après un gel, sur ordre (fonds.ecarts_au_gel) : clé id_monde, ou « id_monde | champ ».
 [gels.admis]
+"ANT-LIGHTS-0029 | HEIGHT" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0029"]'
+"ANT-LIGHTS-0029 | ecart" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0029"]'
+"ANT-LIGHTS-0029 | ecart_motif" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0029"]'
+"ANT-LIGHTS-0030 | HEIGHT" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0030"]'
+"ANT-LIGHTS-0030 | ecart" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0030"]'
+"ANT-LIGHTS-0030 | ecart_motif" = 'correction du 23/11/2026, gel 3 rouvert (question 63) : foyer sous le sommet de la tour, voir [navigation.propositions."ANT-LIGHTS-0030"]'
+"ANT-OBSTRN-0002 | VALSOU" = "même sonde, 16,23 m ; réécrite en 32 bits par navigation --ecraser (16,2299995), sans effet sur la cellule"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) dont une donnée est entrée au maître, au MNT maître ou au monde 3D, ou
+# l'a contrôlée ; attribution et licence sont celles du registre. Relevé le 23/11/2026 sur [sources], [niveaux],
+# [fonds.carte], [navigation], [terre] et les SORIND du maître. Pas de Litto3D (décision d'ETDEL du 15/11/2026) ; la
+# fiche n'a pas d'[habillage] : le sol lointain de ses tuiles est celui du monde (jeux de la fiche du Havre).
+registre = [
+    "osm_extrait_baie_de_seine",        # [sources].osm : trait de côte, plans d'eau, plage, appontement (SORIND « OSM … »)
+    "ign_lidar_hd_antifer",             # [sources].relief : relief du patch, cotes des ouvrages (SORIND « cote ign_lidar_hd_antifer/mnt »)
+    "ign_lidar_hd_antifer_rectangle",   # [sources].relief_large : relief hors du contour, faîtages du bâti
+    "ign_lidar_hd_amers",               # [sources].amers : sommet et sol des amers à 0,5 m
+    "ign_bd_ortho_antifer",             # [sources].ortho_20cm : relevés de la fiche (SORIND « IGN BD ORTHO 20 cm »)
+    "ign_decor_baie_de_seine",          # [sources].ortho, .bati : BD ORTHO à 1 m, BD TOPO (bâti, réservoirs), MNS à 2 m
+    "shom_homonim_atlantique",          # [sources].large : fonds du large et entre les isobathes de la carte
+    "shom_balisage",                    # SORIND « SHOM Balisage maritime » : balisage, feux, amers
+    "shom_epaves",                      # SORIND « SHOM Épaves et obstructions »
+    "shom_reglementation",              # SORIND « SHOM Réglementation de la navigation » : route recommandée, alignement
+    "shom_ram",                         # [niveaux] : rattachement des sources au niveau moyen (site Le Havre-Antifer)
+    "copernicus_maree",                 # [niveaux].zh, .pm95 : surfaces des scénarios de marée (maree/ZH.f32, PM95.f32)
+    "msi_nga_pub114",                   # [navigation], SORIND « NGA Pub 114 » : noms, contrôle des feux
+    "msi_nga_pub191",                   # [navigation] : postes de l'appontement ; [niveaux] : contrôle du NM
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : nommées ici, jamais diffusées. Comme au Havre et à
+# Port 2000 (§ 7.4.2), de la carte n'entrent au maître que les valeurs lues (fonds, étendues draguées, mentions) ; ses
+# tables de relevé (carte_*) ne sont pas exportées et son image ne va ni au monde ni au paquet.
+autres = [
+    "SHOM, carte marine raster de la collection d'ETDEL (03-LaHeve-StValery, niveau 14, 6,2 m par pixel), recalée le 15/11/2026 : fonds, étendues draguées, contrôle du squelette et du balisage ; non diffusée",
+    "ETDEL, bibliothèque 3D : modèles et caps des amers ; non diffusée",
+]

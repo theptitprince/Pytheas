@@ -349,6 +349,8 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
         if "relief" in f and "relief" in f.get("sources", {}):
             lidar += [[SOURCES / f["sources"]["relief"], tuple(b), f["relief"]["pas_m"], None, None]
                       for b in (f["relief"]["boite"], *f["relief"].get("extensions", {}).values())]
+        if "boite_large" in f.get("relief", {}):   # LiDAR HD à 1 m du rectangle ([sources].relief_large), après les autres (Antifer)
+            lidar.append([SOURCES / f["sources"]["relief_large"], tuple(f["relief"]["boite_large"]), f["relief"]["pas_m"], None, None])
     # Amers des maîtres de la zone fine (un bâtiment de deux maîtres est jugé pareil) : le haut d'un bâtiment qui en porte
     # un. Le maître écrit garde ses amers d'abord (terre.py) ; celui d'un voisin est relu tel quel.
     porteurs = []

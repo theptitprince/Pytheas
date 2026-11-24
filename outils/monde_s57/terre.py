@@ -30,11 +30,12 @@ Méthode :
   la zone (`relief` de la fiche). Dans tous les cas la source est citée dans SORIND et l'amer marqué `ecart`,
   avec le `motif` que la fiche ajoute ; VERLEN reste celui du SHOM ;
 - nom (OBJNAM) : celui du SHOM, sauf celui que la fiche lui préfère (`objnam` : nom et source), dit dans le motif ;
+- attribut obligatoire que le SHOM ne donne pas : `attributs` de la fiche, avec le `motif` qui le propose ;
 - modèle (x3d_modele) : celui de la bibliothèque d'ETDEL que la fiche donne à l'amer ([terre.amers]) ; cap (x3d_cap) :
   relèvement vrai vers lequel regarde la façade du modèle, d'après sa fiche : l'azimut de son grand axe − 90°, le
   modèle à la charte ayant son grand axe sur X et sa façade vers −Z (§ 7.9.3, question ouverte 14) ; la fiche d'un
   modèle donne un axe, non une face : le cap vaut à 180° près, sauf `cap` de la fiche de zone ; nul sans axe ;
-- l'objet qui est à l'origine d'un modèle le nomme : la tour d'un feu (BCNLAT, étape 6) à laquelle la fiche donne un
+- l'objet qui est à l'origine d'un modèle le nomme : la tour d'un feu (BCNLAT ou BCNSPP, étape 6) à laquelle la fiche donne un
   modèle de la bibliothèque le prend à la place de celui de la banque de balisage, avec son cap, rien d'autre ; un
   amer que ce modèle représente déjà (`dans` de la fiche : id_monde de cet objet) le désigne (x3d_dans), sans modèle
   à lui, à moins de la portée du modèle (son point le plus éloigné de l'origine, lu dans le .glb) ;
@@ -85,7 +86,8 @@ EQUIPEMENTS = {"sistat": "SISTAT_P", "radsta": "RADSTA_P"}   # champ où le SHOM
 PORT = ("CRANES_P", "BRIDGE_A")                              # grues et ponts de la fiche ([[terre.port]])
 TERRE = (*AMERS.values(), "BUISGL_P", *EQUIPEMENTS.values(), *PORT)
 POSE = ("x3d_modele", "x3d_cap", "x3d_dans")   # seuls champs que l'étape 7 écrit sur un objet de l'étape 6
-GEL = "{zone}-gel-3"   # repère git de la navigation gelée
+GEL = "{zone}-gel-3"   # repère git de la navigation gelée ; [gels].repere_3 de la fiche le remplace (gel proposé, non posé)
+TOURS = ("BCNLAT_P", "BCNSPP_P")   # tours des feux de l'étape 6 qui peuvent prendre un modèle de la bibliothèque
 RAYON = 5.0            # m : ESTIME, demi-largeur d'une tour et précision des positions du SHOM (posacc : 0,2 à 3,2 m)
 ANNEAU = (3.0, 12.0)   # m : couronne où se lit le sol, comme pour le pylône antérieur de l'alignement à l'étape 6
 VU = 5.0               # m : ESTIME ; au-dessus du sol, plus qu'un véhicule ou une armoire au pied de l'amer
@@ -324,7 +326,8 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
             ailleurs = entree.get("position") == "modele"
             porteur = amer(table, modeles(bibliotheque)[entree["modele"]]["xy"] if ailleurs else m["xy"],
                            f"SHOM Balisage maritime {m['inspireid']}", DATE_SHOM, entree,
-                           {c.upper(): v for c, v in m.items() if c.upper() in champs and not nul(v)},
+                           {c.upper(): v for c, v in m.items() if c.upper() in champs and not nul(v)}
+                           | entree.get("attributs", {}),   # attribut obligatoire que le SHOM ne donne pas : la fiche
                            [entree["motif"]] if "motif" in entree else [])
             for champ, station in EQUIPEMENTS.items():   # à la position de l'amer, qui les porte
                 for identifiant in filter(None, (m.get(champ) or "").split(",")):
@@ -382,8 +385,9 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
     # --- Tours des feux, de l'étape 6 : celle à laquelle la fiche donne un modèle de la bibliothèque le prend, avec
     # son cap ; les autres gardent le modèle de la banque de balisage.
     donnes = {i: entree for i, entree in terre.get("amers", {}).items() if "modele" in entree}
-    objets["BCNLAT_P"] = [o | pose(bibliotheque, donnes[source(o)]) if source(o) in donnes else o
-                          for o in lire(chemin, "BCNLAT_P")]
+    for table in TOURS:
+        objets[table] = [o | pose(bibliotheque, donnes[source(o)]) if source(o) in donnes else o
+                         for o in lire(chemin, table)]
     return objets, mesures
 
 
@@ -418,10 +422,12 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
     ok(max(ecarts.values()) < POSITION, f"chacun à moins de {POSITION:g} m de sa position de source : "
                                          f"{max(ecarts.values()):.2f} m au plus")
     # Tours des feux (étape 6) auxquelles la fiche donne un modèle : leur pose se contrôle comme celle des amers.
-    tours = {o["id_monde"]: o for o in attendus["BCNLAT_P"] if "modele" in terre.get("amers", {}).get(source(o), {})}
+    tours = {o["id_monde"]: o for table in TOURS for o in attendus[table]
+             if "modele" in terre.get("amers", {}).get(source(o), {})}
     # Une tour que la fiche ne nomme plus reprend son modèle de balisage par `navigation --ecraser`, non ici.
     ok(all(texte(objets[i][c]) == texte(o.get(c)) for i, o in (voulus | tours).items() for c in POSE)
-       and not any(o["x3d_modele"] in modeles(bibliotheque) for o in maitre["BCNLAT_P"] if o["id_monde"] not in tours),
+       and not any(o["x3d_modele"] in modeles(bibliotheque) for table in TOURS for o in maitre[table]
+                   if o["id_monde"] not in tours),
        f"modèle et cap de la fiche : {sum(not nul(o['x3d_modele']) for o in amers.values())} amers à modèle de la "
        f"bibliothèque sur {len(amers)}, {sum(not nul(o['x3d_cap']) for o in amers.values())} à cap, les autres de "
        f"révolution ; {len(tours)} tours de feu à modèle de la bibliothèque, aucune autre : " + ", ".join(
@@ -487,7 +493,7 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
 
     # Gel 3 : la navigation telle qu'au repère, hors les amers ajoutés ici et la pose (modèle, cap) des amers porteurs
     # de feu et des tours de feu que la fiche nomme.
-    gel = GEL.format(zone=zone)
+    gel = fiche.get("gels", {}).get("repere_3", GEL.format(zone=zone))
     ecarts_gel = ecarts_au_gel(zone, gel, NAVIGATION, chemin, lambda i, champ: i in mesures or (
         champ in POSE and (i in amers or i in tours)))
     ok(not ecarts_gel, f"navigation inchangée depuis {gel} ({len(NAVIGATION)} tables et identifiants), hors les "
@@ -662,7 +668,7 @@ def tracer(axe, maitre: dict, convergence: float, noms: bool) -> None:
         for o in maitre[table]:
             axe.annotate(sigle, (o["geometry"].x, o["geometry"].y), xytext=(-14, 5), textcoords="offset points",
                          fontsize=6, color="darkmagenta", fontweight="bold")
-    for o in (o for table in (*AMERS.values(), "BUISGL_P", "BCNLAT_P") for o in maitre[table] if not nul(o["x3d_cap"])):
+    for o in (o for table in (*AMERS.values(), "BUISGL_P", *TOURS) for o in maitre[table] if not nul(o["x3d_cap"])):
         cap = np.radians(o["x3d_cap"] - convergence)   # relèvement vrai → grille (§ 4.7 : ψ_g = ψ − γ)
         axe.annotate("", (o["geometry"].x + FLECHE * np.sin(cap), o["geometry"].y + FLECHE * np.cos(cap)),
                      (o["geometry"].x, o["geometry"].y), arrowprops={"arrowstyle": "->", "color": "cyan", "lw": 1.2})

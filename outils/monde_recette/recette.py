@@ -1630,8 +1630,10 @@ def monde_livre(racine: Path, fiche_monde: dict, rangs: dict, fiches: dict, base
         ("emprise (boîte des grilles)", m.get("emprise"), boite), ("tuiles", m.get("tuiles"), {"index": "tuiles/index.json"}),
         ("bati (nœuds et distances de vue, en tête de outils/monde_3d/bati.py)", m.get("bati"), {"noeuds": DISTANCES_BATI}))
         if livre != voulu]
-    anomalies += [f"monde.json : niveaux, {k} {m['niveaux'].get(k)} pour {v} à la fiche de {z}"
-                  for z, f in fiches.items() for k, v in f.get("niveaux", {}).items() if m["niveaux"].get(k) != v]
+    # niveaux de référence : ceux du maître le plus ancien des zones (décision du 23/11/2026)
+    ancien = min((rangs[a], a) for zone in fiche_monde["zones"] for a in zone["maitres"])[1]
+    anomalies += [f"monde.json : niveaux, {k} {m['niveaux'].get(k)} pour {v} à la fiche de {ancien}"
+                  for k, v in fiches[ancien]["niveaux"].items() if m["niveaux"].get(k) != v]
     # Index au format 2 : chaque tuile une fois, triée par z, y, x ; dossier z/x/y, fichiers présents et eux seuls,
     # terrain.glb d'abord ; coins au millimètre ; source : les maîtres par rang, puis la base ; parent listé.
     if index.get("format") != 2 or set(index) != {"format", "tuiles", "placements"}:
@@ -1950,9 +1952,8 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: list, objets:
             if b in cartes:
                 drval[f][prend] = cartes[b][prend]
     zb, couvert = zb32.astype(np.float64), np.zeros(zb32.shape, bool)   # couvert : mailles de 25 m d'une tuile de 9
-    # PM95 des maîtres (égales d'un maître à l'autre : contrôle « Monde livré ») ; toute comparaison à la PM95 en
-    # float32 (§ 7.12.1, toile, point 7)
-    pm95 = np.float32(fiches[maitres[0]]["niveaux"]["pm95"])
+    # PM95 du maître de chaque maille de 5 m (pm5, ci-dessous ; décision du 23/11/2026) ; toute comparaison à la PM95
+    # en float32 (§ 7.12.1, toile, point 7)
     # Mailles de 25 m de la base (toile, point 1) : en eau dans le contour de sa fenêtre hors de ses LNDARE_A, ailleurs
     # sous la PM95 du lieu ; en mer sous la PM95 du lieu. La base n'a pas de [niveaux] : PM95 du lieu = surface
     # maree/PM95.f32 au centre de la maille (comme son ZH, plus bas et dans fond()) ; un plan d'eau posé à sa PM95
@@ -1967,7 +1968,7 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: list, objets:
     X1 = 200 * math.ceil(max(v[1] + 5 * v[0].shape[1] for v in mnt.values()) / 200)
     Y1 = 200 * math.ceil(max(v[2] + 5 * v[0].shape[0] for v in mnt.values()) / 200)
     f5 = np.full((round((Y1 - Y0) / 5), round((X1 - X0) / 5)), np.nan, np.float32)
-    pris = np.zeros(f5.shape, bool)
+    pris, pm5 = np.zeros(f5.shape, bool), np.full(f5.shape, np.nan, np.float32)
     for z in maitres:   # le MNT d'un maître dans son contour seulement ; hors des contours, la base
         g, x0, y0 = mnt[z]
         fenetre = (slice(round((y0 - Y0) / 5), round((y0 - Y0) / 5) + g.shape[0]),
@@ -1975,6 +1976,7 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: list, objets:
         libre = ~pris[fenetre] & shapely.contains_xy(contours[z], *np.meshgrid(x0 + 2.5 + 5 * np.arange(g.shape[1]),
                                                                                y0 + 2.5 + 5 * np.arange(g.shape[0])))
         f5[fenetre][libre] = g[libre]
+        pm5[fenetre][libre] = np.float32(fiches[z]["niveaux"]["pm95"])
         pris[fenetre] |= libre
     dragues = [(o["geom"], np.float32(fiches[z]["niveaux"]["zh"] - o["DRVAL1"])) for z in maitres for o in objets[z]
                if o["couche"] == "DRGARE_A" and o["DRVAL1"] is not None]
@@ -1986,7 +1988,7 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: list, objets:
 
     def agreger(k):
         b = blocs(f5.astype(np.float64), k)
-        terre = b > pm95
+        terre = b > blocs(pm5.astype(np.float64), k)
         cote = np.where((2 * terre.sum(axis=2) > k * k)[..., None], terre, ~terre)   # égalité → eau
         with np.errstate(invalid="ignore", divide="ignore"):
             moyenne = np.where(cote, b, 0.0).sum(axis=2) / cote.sum(axis=2)
@@ -2028,7 +2030,7 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: list, objets:
     # Toile au contour des maîtres (§ 7.12.1, points 3 à 6), écrite d'après le contrat. Bords : mailles de F5 dont un
     # voisin de côté est hors de F5, sous la PM95, de base existante à leur centre, en mer ; rang : ordre de np.nonzero.
     plein = np.pad(~np.isnan(f5), 1)
-    jb, ib = np.nonzero(plein[1:-1, 1:-1] & (f5 < pm95) & ~(plein[:-2, 1:-1] & plein[2:, 1:-1] & plein[1:-1, :-2]
+    jb, ib = np.nonzero(plein[1:-1, 1:-1] & (f5 < pm5) & ~(plein[:-2, 1:-1] & plein[2:, 1:-1] & plein[1:-1, :-2]
                                                            & plein[1:-1, 2:]))
     marche = f5[jb, ib].astype(np.float64)
     ib, jb = ib + X0 // 5, jb + Y0 // 5   # indices sur le réseau de 5 m

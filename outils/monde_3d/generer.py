@@ -1048,8 +1048,10 @@ def controler_sol(zone: str, dossiers: dict, ok) -> None:
                 dessines = [m["name"] for m in g["materials"] if "baseColorTexture" in m["pbrMetallicRoughness"]]
                 relues = [binaire[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]
                           for v in (g["bufferViews"][e["bufferView"]] for e in g.get("images", []))]
-                juste &= (dessines == ["terrain_emerge"] and relues == [image] if dessines or fichier == "terrain.glb"
-                          else not relues)
+                # terrain tout sous le ZH (tuile d'eau d'Antifer, 605_491) : l'image n'est que dans ouvrages.glb
+                emerge = any(m["name"] == "terrain_emerge" for m in g["materials"])
+                juste &= (dessines == ["terrain_emerge"] and relues == [image]
+                          if dessines or (fichier == "terrain.glb" and emerge) else not relues)
                 for q in (q for m in g["meshes"] for q in m["primitives"]):
                     if g["materials"][q["material"]]["name"] == "terrain_emerge":
                         p = tableau(g, binaire, q["attributes"]["POSITION"])   # X = Est, Z = −Nord ; image Nord en haut
