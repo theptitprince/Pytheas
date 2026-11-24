@@ -1180,9 +1180,13 @@ def controler_bati(zone: str, fiche: dict, maitre: dict, sol, colles: dict, ok) 
 
     # Maillages : un nœud « corps », une primitive par matériau ; positions ramenées à (Est, Nord, cote).
     lus, valides, images, video, dessus = {}, True, True, {}, lambda v: np.column_stack([v[:, 0], -v[:, 2], v[:, 1]])
+    inscrits = {"abaisse": {}, "pose_sol": {}}   # extras du nœud « corps » (contrat de bati.py), lus comme la recette
     for tuile, chemin in fichiers.items():
         g, (binaire,) = lire_gltf(chemin)
-        valides &= g["nodes"] == [{"name": "corps", "mesh": 0}] and len(g["meshes"]) == 1
+        valides &= ([{k: v for k, v in n.items() if k != "extras"} for n in g["nodes"]] == [{"name": "corps", "mesh": 0}]
+                    and len(g["meshes"]) == 1)
+        for k, v in inscrits.items():
+            v |= g["nodes"][0].get("extras", {}).get(k, {})
         for q in g["meshes"][0]["primitives"]:
             nom = g["materials"][q["material"]]["name"]
             p, n = (dessus(tableau(g, binaire, q["attributes"][a]).astype(float)) for a in ("POSITION", "NORMAL"))
@@ -1215,7 +1219,10 @@ def controler_bati(zone: str, fiche: dict, maitre: dict, sol, colles: dict, ok) 
         mur = "mur_" + o["x3d_gabarit"].split("/")[0]
         sommets = np.concatenate([lus[i, j, nom][0][v:v + nv] for nom, (v, nv, _, _) in e["plages"].items()])
         sommets[:, :2] += (i * COTE, j * COTE)
-        ecart_faite = max(ecart_faite, abs(sommets[:, 2].max() - o["HEIGHT"] - pm95))
+        pose = inscrits["pose_sol"].get(id_monde)   # posé sur le sol 3D : faîtage = base + hauteur ; sinon HEIGHT + PM95
+        voulu = pose["base"] + pose["hauteur"] if pose else o["HEIGHT"] + pm95
+        voulu -= inscrits["abaisse"].get(id_monde, {}).get("m", 0.0)   # pente bornée : faîtage abaissé de a
+        ecart_faite = max(ecart_faite, abs(sommets[:, 2].max() - voulu))
         ecart_place = max(ecart_place, float(shapely.distance(shapely.points(sommets[:, :2]), o["geometry"]).max()))
         # murs du bas : pans (quatre sommets à normale horizontale) qui partent du pied ; leur tour donne l'aire de
         # l'emprise construite (matière à gauche du parcours), et le sol est lu tous les PAS_PIED le long d'eux
