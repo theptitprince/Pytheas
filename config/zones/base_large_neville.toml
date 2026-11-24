@@ -1,0 +1,105 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/254/173 : large de Néville (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_254_173)
+# Base « basique » de la bande Ouest de la tuile 9/254/173, à l'ouest de base_large_barfleur (qui porte la tuile jusqu'à
+# 50°15' N à l'est de 1°18' O), générée automatiquement depuis les sources, comme base_large_cosqueville : lot = tuile de
+# 9 (choix C2 du plan monde_base_par_lot_plan), là où base_large_barfleur existe elle reste, la fenêtre ne fait que le
+# reste. Trait de côte OSM tel quel, aucun ouvrage. Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces
+# maree/ZH.f32 et maree/PM95.f32.
+# Contient : le large au nord de la pointe de Néville (49,7039° N 1,3322° O, OSM), de la borne Ouest de la tuile
+# (1,40625° O) à 1°18' O, du bord Nord de base_large_cosqueville (borne Sud de la tuile) à 50°15' N ; toute en mer (voie
+# du large ; trait de côte OSM le plus proche de la tuile, mesuré le 24/11/2026 sur l'extrait Geofabrik de basse
+# Normandie : way/4763094, 49,70698° N 1,37121° O, à 14,57 km, près de la pointe des Mares ; aucune côte de la bande de
+# longitude de la tuile au nord de 49,707° N).
+# Deux fenêtres pour le reste de la tuile, deux rectangles : celle-ci, puis base_large_wight au nord de 50°15' N sur toute
+# la largeur de la tuile. Côté Sud : les 14 sommets du côté Nord de base_large_cosqueville ; côté Est : sur le côté Ouest
+# de base_large_barfleur, de son coin Nord-Ouest au coin Nord-Est de base_large_cosqueville (déjà posé en T sur lui) ;
+# côté Nord : le côté Sud de base_large_wight (mêmes sommets).
+
+[zone]
+code = "BLNE"   # identifiants BLNE-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, large de Néville"
+
+[fenetre]
+# Borne Ouest de la tuile 9/254/173 (1,40625° O) à 1°18' O (côté Ouest de base_large_barfleur), du bord Nord de
+# base_large_cosqueville (49,8379825° N, borne Sud de la tuile portée sur la grille des coordonnées S-57, 1e-7°, § 7.3.5,
+# arrondie vers le Nord) à 50°15' N (bord Nord de base_large_barfleur) ; degrés décimaux WGS84, bornes de la tuile par
+# outils/monde_3d/pyramide.bornes(9, 254, 173). Lue par outils/monde_socle/base_terre.py et base_fonds.py.
+ouest = -1.40625
+sud = 49.8379825
+est = -1.3
+nord = 50.25
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 389 m au plus près, au Nord) : tuiles i = 494 à 502, j = 509 à 555.
+x_min = 494000
+x_max = 503000
+y_min = 509000
+y_max = 556000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,3 mm) : sommets
+# communs avec base_large_cosqueville (côté Sud) et base_large_wight (côté Nord) ; coin Nord-Est, celui de
+# base_large_barfleur ; coin Sud-Est, celui de base_large_cosqueville, en T sur le côté Ouest de base_large_barfleur
+# (recouvrement de 100 m² sur 45,8 km, moins de 3 mm de large, comme base_large_cosqueville : sous grilles.JOINT).
+# Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [494799.81, 555610.65], [495245.54, 555610.24], [495839.85, 555609.74], [496434.16, 555609.31],
+    [497028.46, 555608.95], [497622.77, 555608.65], [498217.08, 555608.42], [498811.39, 555608.26],
+    [499405.69, 555608.16], [500000.00, 555608.13], [500594.31, 555608.16], [501188.61, 555608.26],
+    [501782.92, 555608.42], [502377.23, 555608.65], [502397.58, 509785.15], [501798.18, 509784.92],
+    [501198.79, 509784.75], [500599.39, 509784.65], [500000.00, 509784.62], [499400.61, 509784.65],
+    [498801.21, 509784.75], [498201.82, 509784.92], [497602.42, 509785.15], [497003.03, 509785.45],
+    [496403.64, 509785.81], [495804.24, 509786.25], [495204.85, 509786.75], [494755.30, 509787.16],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3LNEVI.000 ; édition (§ 7.11.3).
+cellule = "LNEVI"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 24/11/2026.
+edition = 1
+date = 2026-11-24
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_large_neville/mnt_maitre.tif), hors du dépôt : refait par
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (première production, 24/11/2026 ; deux passes aux
+# mêmes octets ; MNT de façade sur 100 % des mailles, de −105,22 à −52,04 m NM, aucun estran). Fonds : la carte du SHOM
+# ne teinte que jusqu'à 10 m (tranches du relevé, base_fonds.fonds_mer_carte) ; dans la fenêtre, le fond le moins profond
+# est à 50,65 m sous le ZH du lieu (mesuré le 24/11/2026) : la carte n'y dit que « plus de 10 m », le MNT de façade donne
+# le relief (§ 7.4.2) ; carte non lue.
+empreinte = "8344630041b3200c2d5334764724833624333d2f14b49f82bc77e672a38a5694"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait Geofabrik de basse Normandie du 02/11/2026, ODbL 1.0 : trait de côte (natural=coastline,
+# § 7.4.1), lu, aucun à moins de 1,5 km (squelette.VOISINAGE) de la fenêtre.
+osm = ["telechargements/osm_geofabrik/basse-normandie-261102.osm.pbf"]
+date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date des extraits (261102 dans leur nom)
+# Étape du MNT (outils/monde_socle/base_fonds.py) : fenêtre toute en mer, aucun relief.
+relief = []
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources], comme pour base_large_cosqueville ; relevé le
+# 24/11/2026. Fenêtre toute en mer : l'extrait OSM, lu, n'y a aucun trait de côte, et le relief est vide.
+registre = [
+    "osm_geofabrik_basse_normandie",   # [sources].osm : trait de côte lu, aucun dans la fenêtre
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds en mer, rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "shom_ram",                        # [sources].ram : sites lus pour la mesure NM − PBMA (aucun relief à ramener)
+    "copernicus_maree",                # maree/ZH.f32 et PM95.f32 : ZH et PM du coefficient 95 du lieu (base_fonds.py, derives.py)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : aucune.
+autres = []
