@@ -55,6 +55,11 @@ base_large_havre = 50
 # Voie du large, tuile 9/255/172 (23/11/2026) : base_large_sussex (XX3LSUSX), toute la tuile, le large au sud de la côte
 # du Sussex, tout en mer.
 base_large_sussex = 51
+# Voie de l'extrême sud (rangs 80 à 89), tuile 9/253/174 (22/11/2026) : base_hague (XX3HAGUE), Cherbourg et la Hague au
+# sud de 49°45' N, puis base_large_hague (XX3LHAGU), le large au nord, toute en mer ; fenêtres bornées sur la tuile, de
+# 2,109375° O à 1,40625° O (les fiches pilotes base_cherbourg et base_large_cherbourg ne sont pas produites).
+base_hague = 80
+base_large_hague = 81
 
 [[zones]]
 nom = "embouchure_seine"
@@ -83,7 +88,8 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_val_de_saire", "base_large_cosqueville",   # voie sud, 22/11/2026 : tuile 9/254/174, à l'ouest de 1°18' O, de part et d'autre de 49°45' N (XX3VSAIR, XX3LCOSQ)
         "base_baie_somme",       # voie nord, 22/11/2026 : tuile 9/258/173, toute la tuile (XX3BSOMM)
         "base_large_havre",   # voie du large, 22/11/2026 : tuile 9/255/173, le large au nord de 50°15' N (XX3LHAVR)
-        "base_large_sussex"]   # voie du large, 23/11/2026 : tuile 9/255/172 entière, le large du Sussex (XX3LSUSX)
+        "base_large_sussex",   # voie du large, 23/11/2026 : tuile 9/255/172 entière, le large du Sussex (XX3LSUSX)
+        "base_hague", "base_large_hague"]   # extrême sud, 22/11/2026 : tuile 9/253/174, de part et d'autre de 49°45' N (XX3HAGUE, XX3LHAGU)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -189,6 +195,15 @@ tuiles_13 = [
 #       22,6 km de côte), 1018/700 (Grandcamp à Vierville au sud de la borne de la tuile ; 1,5 km² d'eau, 2,6 km de côte),
 #       1019/700 (Omaha et Port-en-Bessin ; 39,0 km² d'eau, 16,4 km de côte) ; les treize autres, toutes à terre, restent
 #       au 9 (3) : y700: 1017-1019
+#   tuile 9/253/174 (22/11/2026, voie de l'extrême sud) : les huit tuiles de 11 qui portent la côte, mesurées sur les
+#       maîtres base_hague et base_large_hague : 1012/696 (cap de la Hague, Gros du Raz ; 0,17 km² de terre, 1,1 km de
+#       côte), 1013/696 (pointe de Jardeheu et ses roches ; 0,30 km², 1,7 km), 1012/697 (Goury, baie d'Écalgrain, raz
+#       Blanchard ; 4,2 km², 11,6 km), 1013/697 (Omonville-la-Rogue, Nez de Jobourg ; 30,6 km), 1014/697 (Querqueville,
+#       Cherbourg, les rades ; 45,8 km), 1015/697 (de Tourlaville à Fermanville ; 28,1 km), 1013/698 (anse de Vauville,
+#       Diélette, Flamanville ; 22,8 km), 1013/699 (du cap de Flamanville au Rozel ; 14,1 km) ; les huit autres restent
+#       au 9 : quatre en mer (1015/696 à 2,1 km de la côte, 1012/698 à 3,2 km, 1012/699 à 4,5 km, 1014/696 à 4,7 km) et
+#       quatre toutes à terre (1014/698, 1015/698, 1014/699, 1015/699) (8) : y696: 1012-1013 ; y697: 1012-1015 ; y698:
+#       1013 ; y699: 1013
 #   tuile 9/255/173 (22/11/2026, voie du large) : toute en mer (base_large_barfleur, base_fecamp et base_large_havre,
 #       aucune terre dans la tuile ; trait de côte OSM le plus proche à 20,1 km, en France), aucune tuile de 11 (aucune ajoutée)
 #   tuile 9/254/174 (22/11/2026, voie sud) : ses sept tuiles de 11 qui portent une côte, mesurées sur les maîtres
@@ -212,10 +227,10 @@ tuiles_11 = [
     [1031, 693], [1032, 693], [1033, 693],
     [1030, 694], [1031, 694],
     [1027, 695], [1028, 695], [1029, 695], [1030, 695],
-    [1024, 696], [1025, 696], [1026, 696], [1027, 696],
-    [1016, 697], [1017, 697], [1024, 697], [1025, 697], [1026, 697], [1027, 697],
-    [1016, 698], [1017, 698], [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
-    [1016, 699], [1017, 699], [1018, 699], [1023, 699], [1024, 699], [1025, 699], [1026, 699], [1027, 699],
+    [1012, 696], [1013, 696], [1024, 696], [1025, 696], [1026, 696], [1027, 696],
+    [1012, 697], [1013, 697], [1014, 697], [1015, 697], [1016, 697], [1017, 697], [1024, 697], [1025, 697], [1026, 697], [1027, 697],
+    [1013, 698], [1016, 698], [1017, 698], [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
+    [1013, 699], [1016, 699], [1017, 699], [1018, 699], [1023, 699], [1024, 699], [1025, 699], [1026, 699], [1027, 699],
     [1017, 700], [1018, 700], [1019, 700], [1020, 700], [1021, 700], [1022, 700], [1023, 700], [1024, 700], [1025, 700],
     [1022, 701],
 ]
@@ -232,9 +247,11 @@ tuiles_11 = [
 #       1,40625° O à 1°18' O dans base_val_de_saire et base_large_cosqueville, le large dans base_large_barfleur (1) : y174: 254
 #   tuile 9/258/173 le 22/11/2026 (voie nord) : toute la tuile dans base_baie_somme (1) : y173: 258
 #   tuile 9/255/172 (23/11/2026, voie du large) : le large du Sussex, toute dans base_large_sussex (1) : y172: 255
+#   tuile 9/253/174 (22/11/2026, voie de l'extrême sud) : Cherbourg et la Hague dans base_hague, le large au nord de
+#       49°45' N dans base_large_hague (1) : y174: 253
 tuiles_9 = [
     [255, 172],
     [255, 173], [256, 173], [257, 173], [258, 173],
-    [254, 174], [255, 174], [256, 174],
+    [253, 174], [254, 174], [255, 174], [256, 174],
     [254, 175], [255, 175], [256, 175],
 ]
