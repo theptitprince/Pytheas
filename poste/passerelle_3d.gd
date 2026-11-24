@@ -198,6 +198,14 @@ var _mire: Jumelles.Mire               # 0.15.1 : mire et relèvement gyro des j
 var _masque: ColorRect
 var _champ_avant_jumelles := CHAMP_MAX
 var _texture_fonds: ImageTexture
+# 0.29.0 : mer d'un monde (rôle « mer ») : index, pièces voulues (bloc de 3 × 3 autour du navire joué : chemin → entrée de
+# l'index), codes reçus (chemin → 512 × 512 octets ; vide : pièce illisible, mer du large), pièce au centre du bloc.
+var _index_mer := {}
+var _empreinte_mer := ""               # empreinte du paquet de l'index ("" : reçu avant sa zone)
+var _mer_voulues := {}
+var _pieces_mer := {}
+const BLOC_AUCUN := Vector2i(-1000000, -1000000)
+var _bloc_mer := BLOC_AUCUN
 var _soleil: DirectionalLight3D
 var _environnement: Environment
 var _materiau_ciel: ShaderMaterial
@@ -403,6 +411,15 @@ static func _empreinte(zone: Protocole.Zone) -> String:
 
 ## Nouvelle zone : décor reconstruit (vue3d/decor_zone.gd), feux, profondeurs de la mer (petits fonds).
 func _construire_zone(zone: Protocole.Zone) -> void:
+	# 0.29.0 : mer d'un monde gardée pour son paquet (index reçu avant la zone : brancher_decor3d), bloc refait.
+	if zone != null and not _index_mer.is_empty():
+		if _empreinte_mer.is_empty():
+			_empreinte_mer = _empreinte(zone)
+		elif _empreinte(zone) != _empreinte_mer:
+			_index_mer = {}
+			_mer_voulues = {}
+			_pieces_mer = {}
+	_bloc_mer = BLOC_AUCUN
 	for racine: Node3D in [_decor, _decor_flottant]:
 		for enfant in racine.get_children():
 			racine.remove_child(enfant)
@@ -502,7 +519,7 @@ func brancher_decor3d(client: Object) -> void:
 			and not (client.index_objets3d as Dictionary).is_empty():
 		recevoir_index_paquet("objets3d", client.index_objets3d)
 	if "index_paquet" in client:               # 0.28.0 : monde.json et index des tuiles reçus avant le branchement
-		for role: String in ["monde", "tuiles", "balisage", "banque"]:
+		for role: String in ["monde", "tuiles", "balisage", "banque", "mer"]:
 			if (client.index_paquet as Dictionary).has(role):
 				recevoir_index_paquet(role, client.index_paquet[role])
 
@@ -514,6 +531,8 @@ func recevoir_index_paquet(role: String, donnees: Dictionary) -> void:
 		_charger_index_decor(donnees, "")
 	elif role == "objets3d":
 		_charger_index_objets(donnees, "")
+	elif role == "mer":
+		_charger_mer(donnees)
 	elif role in ["monde", "tuiles", "balisage", "banque"]:   # 0.28.0 : monde au contrat ; 0.29.0 : son balisage et sa banque
 		_fichiers_monde[role] = donnees
 		if _fichiers_monde.has("monde") and _fichiers_monde.has("tuiles"):
@@ -532,6 +551,93 @@ func recevoir_fichier_paquet(chemin: String, local: String) -> void:
 		_decor_objets.recevoir_fichier(chemin, local)
 	elif _decor_balisage != null and chemin.begins_with("banque/"):
 		_decor_balisage.recevoir_fichier(chemin, local)
+	elif _mer_voulues.has(chemin):
+		var n: int = _index_mer["cellules"]
+		var octets := FileAccess.get_file_as_bytes(local).decompress(n * n, FileAccess.COMPRESSION_DEFLATE)
+		_pieces_mer[chemin] = octets if octets.size() == n * n else PackedByteArray()
+		_construire_mer()
+
+
+# --- Mer d'un monde (0.29.0) -------------------------------------------------------------------------------------
+
+## Index de la mer du monde (carte/mer/index.json, PROTOCOLE_RESEAU.md) : masque terre-mer et cote des fonds au pas de
+## 25 m, en pièces de 12,8 km demandées autour du navire joué. Règle 4 (on joue le vrai) : ces cotes ne servent qu'à
+## dessiner la mer vue par les fenêtres (abri des vagues et teinte des fonds) ; aucun instrument, aucune carte, aucun
+## texte de cabine ne les lit ni ne les montre. Règle 2 : l'abri est un rendu, sans physique.
+func _charger_mer(index: Dictionary) -> void:
+	for cle: String in ["format", "cellules", "pas_m", "taille_m", "cote_origine", "pas_cote"]:
+		if not Protocole.est_nombre(index.get(cle)):
+			push_warning("PHILEAS mer du monde : index illisible (%s)" % cle)
+			return
+	if int(index["format"]) != 1 or typeof(index.get("pieces")) != TYPE_ARRAY or float(index["pas_cote"]) <= 0.0 \
+			or int(index["cellules"]) * float(index["pas_m"]) != float(index["taille_m"]):
+		push_warning("PHILEAS mer du monde : index illisible")
+		return
+	_index_mer = index
+	_empreinte_mer = _empreinte(_zone) if _zone != null else ""
+	_mer_voulues = {}
+	_pieces_mer = {}
+	_bloc_mer = BLOC_AUCUN
+
+
+## Bloc de 3 × 3 pièces autour de la pièce du navire joué : demandé quand le navire change de pièce. Rayon : l'abri local
+## des shaders remonte le vent sur 3 km et le fetch au navire est borné à une pièce (vue3d/abri.gd) ; le bloc garantit
+## 12,8 km autour du navire.
+func _suivre_mer() -> void:
+	if _index_mer.is_empty() or not _pose_connue or not _demandeur_paquet.is_valid():
+		return
+	var taille: float = _index_mer["taille_m"]
+	var centre := Vector2i(floori(_e / taille), floori(_n / taille))
+	if centre == _bloc_mer:
+		return
+	_bloc_mer = centre
+	_mer_voulues = {}
+	for p: Variant in _index_mer["pieces"]:
+		if typeof(p) == TYPE_DICTIONARY and absi(roundi(float(p["x"]) / taille) - centre.x) <= 1 \
+				and absi(roundi(float(p["y"]) / taille) - centre.y) <= 1:
+			_mer_voulues[str(p["chemin"])] = p
+	for chemin: String in _pieces_mer.keys():
+		if not _mer_voulues.has(chemin):
+			_pieces_mer.erase(chemin)
+	for chemin: String in _mer_voulues:
+		if not _pieces_mer.has(chemin):
+			_demandeur_paquet.call(chemin, str(_mer_voulues[chemin].get("sha256", "")), int(_mer_voulues[chemin].get("taille", 0)))
+	_construire_mer()
+
+
+## Masque de l'abri et fonds des shaders tirés du bloc, une fois toutes ses pièces reçues (hors du monde : code 255).
+func _construire_mer() -> void:
+	if _mer_voulues.is_empty():
+		return                                 # navire hors du monde : mer du large
+	for chemin: String in _mer_voulues:
+		if not _pieces_mer.has(chemin):
+			return
+	var debut := Time.get_ticks_usec()
+	var n: int = _index_mer["cellules"]
+	var taille: float = _index_mer["taille_m"]
+	var image := Image.create(3 * n, 3 * n, false, Image.FORMAT_R8)
+	image.fill(Color8(255, 0, 0))
+	for chemin: String in _mer_voulues:
+		var octets: PackedByteArray = _pieces_mer[chemin]
+		if octets.is_empty():
+			continue
+		var p: Dictionary = _mer_voulues[chemin]
+		var piece := Image.create_from_data(n, n, false, Image.FORMAT_R8, octets)
+		image.blit_rect(piece, Rect2i(0, 0, n, n), Vector2i((roundi(float(p["x"]) / taille) - _bloc_mer.x + 1) * n,
+				(roundi(float(p["y"]) / taille) - _bloc_mer.y + 1) * n))   # lignes du Sud vers le Nord, comme l'image
+	if _abri == null or not _abri.mer:
+		# Premier bloc : la mer, établie jusque-là avec le fetch de la haute mer, l'est de nouveau d'emblée (etat_mer.gd)
+		# avec son fetch ; une pièce qui n'arrive pas laisse la mer du large.
+		_etat_mer = EtatMer.new()
+		_mer_annoncee = false
+	_abri = Abri.new()
+	_abri.construire_mer(image, Vector2(_bloc_mer - Vector2i.ONE) * taille, float(_index_mer["pas_m"]),
+			float(_index_mer["cote_origine"]), float(_index_mer["pas_cote"]), taille)
+	_abri.regler_maree(maree_affichee())
+	_fetch_calcul = Vector3(INF, INF, INF)
+	_signature_mer = PackedFloat64Array()
+	print("PHILEAS mer du monde : bloc %s, %d pièces, %.1f ms" % [str(_bloc_mer), _mer_voulues.size(),
+			(Time.get_ticks_usec() - debut) / 1000.0])
 
 
 ## Décor en tuiles lu dans un dossier de paquet de ce PC (essais, captures, mesures), avec ses constructions s'il en a ; faux si
@@ -1495,12 +1601,14 @@ func _animer_mer(decalage: Vector2) -> void:
 	_heure_mer = _heure
 	# La mer attend la position du navire joué (le fetch se mesure depuis lui) : avant, elle serait établie d'emblée
 	# avec le fetch d'un autre point (origine de la zone) et ne s'en remettrait qu'en TAU_MER.
+	_suivre_mer()
 	if _vent_connu and _pose_connue:
 		var direction := _vent_vrai.y - _convergence
-		# Fetch effectif au navire, recalculé quand le navire a fait 200 m ou que le vent a tourné de 3°.
+		# Fetch effectif au navire, recalculé quand le navire a fait 200 m, que le vent a tourné de 3° ou (mer d'un
+		# monde) que la marée a couvert ou découvert des mailles.
 		if _abri == null:
 			_fetch = INF
-		elif Vector2(_e - _fetch_calcul.x, _n - _fetch_calcul.y).length() > 200.0 				or absf(wrapf(direction - _fetch_calcul.z, -PI, PI)) > deg_to_rad(3.0):
+		elif _abri.regler_maree(maree_affichee()) or Vector2(_e - _fetch_calcul.x, _n - _fetch_calcul.y).length() > 200.0 				or absf(wrapf(direction - _fetch_calcul.z, -PI, PI)) > deg_to_rad(3.0):
 			_fetch = _abri.fetch_effectif(_e, _n, direction)
 			_fetch_calcul = Vector3(_e, _n, direction)
 		var premier := not _mer_annoncee
@@ -1566,6 +1674,16 @@ func _regler_vagues(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("profondeurs", _texture_fonds)
 		for nom: String in ["origine_fonds", "taille_fonds", "avec_fonds"]:
 			m.set_shader_parameter(nom, _materiau_mer.get_shader_parameter(nom))
+	m.set_shader_parameter("codes_fonds", Vector2(1.0, 0.0))
+	if _abri != null and _abri.mer:
+		# 0.29.0 : mer d'un monde : les codes du bloc (vue3d/abri.gd) font le masque et les fonds (vagues.gdshaderinc) ;
+		# hors du bloc, eau profonde (la grille publiée au pas de 5 120 m n'est plus lue).
+		m.set_shader_parameter("profondeurs", _abri.texture)
+		m.set_shader_parameter("origine_fonds", _abri.origine)
+		m.set_shader_parameter("taille_fonds", _abri.taille)
+		m.set_shader_parameter("avec_fonds", 1.0)
+		m.set_shader_parameter("codes_fonds", Vector2(255.0 * _abri.pas_cote, _abri.cote_origine - _abri.pas_cote))
+		m.set_shader_parameter("avec_masque", 2.0)
 	if m == _materiau_mer:
 		var force := mer.force()
 		m.set_shader_parameter("longueur_pic", mer.longueur_pic())

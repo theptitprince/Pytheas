@@ -298,8 +298,12 @@ const ROLE_FICHIER_BALISAGE := "balisage"
 const ROLE_FICHIER_TUILES := "tuiles"
 ## 0.29.0 : catalogue de la banque 3D livrée avec le monde (banque/catalogue.json), dont les modèles sont secondaires.
 const ROLE_FICHIER_BANQUE := "banque"
+## 0.29.0 : mer d'un monde en pyramide (carte/mer/index.json : masque terre-mer et cote des fonds au pas de 25 m, pour
+## l'abri et la teinte de la vue 3D), dont les pièces (carte/mer/<colonne>_<ligne>.bin) sont secondaires.
+const ROLE_FICHIER_MER := "mer"
 ## 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
-const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/"]
+const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/",
+		"carte/mer/"]
 ## 0.26.0 : livrée d'un navire changée en place (message pnj, action livree) ; statuts de navigation d'un navire de
 ## trafic (au départ et au passage d'un point de route ; "" : par défaut, en pêche pour un navire de pêche, en route
 ## sinon).
