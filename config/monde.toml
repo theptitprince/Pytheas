@@ -63,6 +63,9 @@ base_large_berck = 52
 # 2,109375° O à 1,40625° O (les fiches pilotes base_cherbourg et base_large_cherbourg ne sont pas produites).
 base_hague = 80
 base_large_hague = 81
+# Zones fines, maîtres jointifs (rang 101 et suivants) : havre_bassins, les bassins à flot du Havre, jointif à port_2000
+# (question 65 de docs/30_monde.md, 24/11/2026 ; cellule XX5LHBAF).
+havre_bassins = 101
 
 [[zones]]
 nom = "embouchure_seine"
@@ -70,7 +73,7 @@ nom = "embouchure_seine"
 # Liste validée par ETDEL le 17/11/2026 : 128 tuiles de 15, 46 de 13, 11 de 11, 3 de 9 ; ajouts décidés le même jour :
 # quais de Seine, S08, sas de Tancarville en entier, Honfleur (15/16406/11193), chenal ouest variante A, puis anneaux
 # et comblement par les règles de zone_fine.
-maitres = ["le_havre", "port_2000", "seine_estuaire"]   # ordre de priorité (le plus ancien d'abord)
+maitres = ["le_havre", "port_2000", "seine_estuaire", "havre_bassins"]   # ordre de priorité (le plus ancien d'abord)
 # Fenêtres de la base, jointives (config/zones/<nom>.toml) : en chaque point la fenêtre qui le contient ; hors de toutes,
 # le liseré du premier MNT de la liste qui le couvre (grilles._bases). Les quatre couvrent la tuile 9/256/174 (20/11/2026) :
 # base (baie de Seine, jusqu'à 0°30' E et 49°45' N), base_fecamp et base_dieppe (au nord de 49°45' N, de part et

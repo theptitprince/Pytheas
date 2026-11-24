@@ -1,0 +1,1198 @@
+# ETDEL © 2026 — fiche de la zone des bassins à flot du Havre (docs/30_monde.md, § 7.8.1 ; question 65)
+# Maître neuf, au rang 101, jointif à port_2000 (décision de la question 65, orchestrateur général par délégation
+# d'ETDEL, 24/11/2026) : les bassins à niveau constant du Havre, un seul plan d'eau de 609 ha (darse de l'Océan, grand
+# canal du Havre, bassin Henry Deschênes et canal de Bossière, bassin de Lancement, bassin Despujols, Garage de Graville
+# et anse Jupiter, bassin Vétillart), le sas Vétillart et l'écluse François Ier ; le bassin aux Pétroles en décor. Le
+# canal de Tancarville n'entre pas : son contour est au niveau 13 de la zone, sans maître (limite connue : il n'a pas
+# le niveau de détail des bassins).
+
+[zone]
+# Identifiants HBF-<classe>-<numéro> (§ 7.3.7). « HBF », Havre Bassins à Flot : trois lettres sans chiffre (la recette
+# cherche les identifiants par trois majuscules), distinctes de LHV et PDM. Choix ESTIME.
+code = "HBF"
+nom = "Bassins à flot du Havre"
+
+[emprise]
+# Mètres Lambert Manche. Rectangle englobant, calé sur la grille de 1 km : il porte le MNT maître.
+x_min = 606000
+x_max = 621000
+y_min = 468000
+y_max = 474000
+# Limite du patch (§ 7.5.1, § 7.5.2 règle 1), un seul anneau. Méthode de l'édition 4 (journal
+# monde_contours_bassins_2.md), sommets placés par script (scratchpad de la tâche : contour.py, mailles.py, motifs.py) :
+# - eau : les polygones OSM (natural=water, extrait du 02/11/2026) des bassins du réseau, du sas Vétillart, de l'écluse
+#   François Ier (hors de port_2000) et du bassin aux Pétroles ;
+# - bande de terre : 35 m au plus de cette eau, jamais au-delà de la mi-distance d'une autre eau (eaux OSM hors du
+#   réseau, canal de Tancarville compris, et tout port_2000), tracée au mètre ; terre enfermée par la bande jointe (un
+#   contour n'a qu'un anneau), langue de terre de moins de 30 m jointe (fermeture de 15 m) ; simplifiée à 2,5 m (d'où
+#   un sommet jusqu'à environ 1 m au-delà de la mi-distance ou des 35 m) ;
+# - aucun recouvrement avec port_2000, le_havre et seine_estuaire (0,000 m² chacun) ; le contour ne rejoint et ne quitte
+#   port_2000 qu'à ses sommets ;
+# - limite commune avec port_2000 : 195.98 m, en deux morceaux, aux sommets de port_2000 : la limite OSM du bassin
+#   Bellot et du sas Vétillart (606 584,98 / 471 092,85 – 606 591,95 / 471 061,72, 31,9 m) ; la porte aval de
+#   l'écluse François Ier rangée dans sa chambre (608 890,00 / 470 544,34 – 608 917,08 / 470 480,23 – 608 947,80 /
+#   470 407,47 – 608 953,81 / 470 393,23, 164,1 m) ; entre les deux, la terre au Nord des bassins René Coty et du
+#   Pacifique n'est d'aucun maître (relief de la base) ;
+# - canal de Tancarville : le contour le coupe à sa jonction avec le bassin de Lancement (118 m, eau libre) ;
+# - côtés de plus de 120 m coupés en pièces de 100 m au plus, puis sommets écartés de 0,1 à 1,2 m (ESTIME) jusqu'à ce
+#   qu'aucun centre de maille de 5 ou 10 m ne soit à moins de 0,06 m d'un côté (§ 7.6.3 ; 5 cm : tolérance de la
+#   recette) ;
+# - motif de chaque sommet : distance au bassin le plus proche et à l'eau étrangère la plus proche, cote du sol au
+#   LiDAR HD (MNT à 1 m, ramené au NM par nm_ign69).
+# Surface 749.3 ha.
+contour = [
+    [606666.37, 471182.57],   # en terre : bassin Vétillart à 38 m, port_2000 à 52 m, sol à 4,6 m NM
+    [606652.02, 471198.14],   # en terre : bassin Vétillart à 36 m, Bassin fluvial à 41 m, sol à 4,6 m NM
+    [606650.02, 471206.00],   # en terre : bassin Vétillart à 34 m, Bassin fluvial à 33 m, sol à 4,3 m NM
+    [606665.57, 471234.51],   # en terre : bassin Vétillart à 19 m, Bassin fluvial à 17 m, sol à 4,0 m NM
+    [606672.02, 471283.00],   # en terre : bassin Vétillart à 24 m, Bassin fluvial à 23 m, sol à 3,9 m NM
+    [606682.02, 471308.00],   # en terre : bassin Vétillart à 35 m, Bassin fluvial à 34 m, sol à 3,9 m NM
+    [606696.02, 471319.00],   # en terre : bassin Vétillart à 35 m, Bassin fluvial à 52 m, sol à 4,0 m NM
+    [606771.79, 471324.24],   # en terre : bassin Vétillart à 34 m, Bassin fluvial à 125 m, sol à 4,6 m NM
+    [606847.68, 471329.55],   # en terre : bassin Vétillart à 35 m, Bassin fluvial à 200 m, sol à 4,6 m NM
+    [606923.56, 471334.85],   # en terre : bassin Vétillart à 36 m, Bassin fluvial à 276 m, sol à 4,5 m NM
+    [607013.71, 471375.87],   # en terre : bassin Vétillart à 35 m, Bassin fluvial à 372 m, sol à 4,4 m NM
+    [607103.12, 471416.89],   # en terre : bassin Vétillart à 36 m, Bassin fluvial à 469 m, sol à 4,3 m NM
+    [607192.90, 471457.91],   # en terre : bassin Vétillart à 36 m, Bassin fluvial à 567 m, sol à 4,5 m NM
+    [607282.67, 471499.13],   # en terre : bassin Vétillart à 36 m, Bassin fluvial à 665 m, sol à 4,4 m NM
+    [607372.45, 471539.94],   # en terre : bassin Vétillart à 36 m, Bassin fluvial à 763 m, sol à 4,6 m NM
+    [607462.23, 471581.25],   # en terre : bassin Vétillart à 36 m, Bassin fluvial à 861 m, sol à 4,7 m NM
+    [607552.01, 471621.98],   # en terre : bassin Vétillart à 36 m, Bassin fluvial à 959 m, sol à 4,8 m NM
+    [607576.99, 471621.98],   # en terre : bassin Vétillart à 36 m, port_2000 à 956 m, sol à 4,7 m NM
+    [607598.46, 471605.60],   # en terre : bassin Vétillart à 38 m, port_2000 à 935 m, sol à 4,4 m NM
+    [607611.34, 471605.66],   # en terre : Garage de Graville à 35 m, port_2000 à 931 m, sol à 4,1 m NM
+    [607620.60, 471612.07],   # en terre : Garage de Graville à 37 m, port_2000 à 935 m, sol à 3,8 m NM
+    [607623.39, 471623.21],   # en terre : Garage de Graville à 36 m, port_2000 à 945 m, sol à 3,6 m NM
+    [607602.02, 471669.01],   # en terre : Garage de Graville à 35 m, port_2000 à 994 m, sol à 4,0 m NM
+    [607600.00, 471686.63],   # en terre : Garage de Graville à 35 m, port_2000 à 1012 m, sol à 4,2 m NM
+    [607605.03, 471701.02],   # en terre : Garage de Graville à 35 m, port_2000 à 1024 m, sol à 4,3 m NM
+    [607615.07, 471712.09],   # en terre : Garage de Graville à 36 m, port_2000 à 1032 m, sol à 4,1 m NM
+    [607701.31, 471753.30],   # en terre : Garage de Graville à 35 m, port_2000 à 1052 m, sol à 4,5 m NM
+    [607787.61, 471794.62],   # en terre : Garage de Graville à 35 m, port_2000 à 1080 m, sol à 3,5 m NM
+    [607873.91, 471835.94],   # en terre : Garage de Graville à 36 m, port_2000 à 1116 m, sol à 3,6 m NM
+    [607896.00, 471844.98],   # en terre : Garage de Graville à 36 m, eau OSM way/1451824191 à 1103 m, sol à 3,8 m NM
+    [607919.99, 471842.98],   # en terre : Garage de Graville à 35 m, eau OSM way/1451824191 à 1079 m, sol à 4,0 m NM
+    [607935.10, 471831.06],   # en terre : Garage de Graville à 36 m, eau OSM way/1451824191 à 1065 m, sol à 3,7 m NM
+    [607952.69, 471797.83],   # en terre : Garage de Graville à 37 m, eau OSM way/1451824191 à 1050 m, sol à 3,9 m NM
+    [607960.56, 471794.10],   # en terre : Garage de Graville à 42 m, eau OSM way/1451824191 à 1043 m, sol à 3,9 m NM
+    [607969.18, 471795.38],   # en terre : Garage de Graville à 37 m, eau OSM way/1451824191 à 1034 m, sol à 3,8 m NM
+    [607983.14, 471806.98],   # en terre : Garage de Graville à 36 m, eau OSM way/1451824191 à 1019 m, sol à 3,7 m NM
+    [608038.91, 471835.94],   # en terre : Garage de Graville à 36 m, eau OSM way/1451824191 à 961 m, sol à 4,2 m NM
+    [608111.69, 471870.45],   # en terre : Garage de Graville à 36 m, eau OSM way/1451824191 à 886 m, sol à 4,2 m NM
+    [608184.46, 471904.67],   # en terre : Garage de Graville à 35 m, eau OSM way/1451824191 à 812 m, sol à 4,4 m NM
+    [608257.24, 471939.47],   # en terre : Garage de Graville à 36 m, eau OSM way/1451824191 à 740 m, sol à 4,5 m NM
+    [608330.01, 471973.98],   # en terre : Garage de Graville à 36 m, eau OSM way/1451824191 à 669 m, sol à 4,0 m NM
+    [608391.80, 471999.00],   # en terre : Garage de Graville à 36 m, eau OSM way/1451824191 à 611 m, sol à 4,6 m NM
+    [608416.91, 472013.94],   # en terre : bassin Despujols à 36 m, eau OSM way/1451824191 à 588 m, sol à 4,6 m NM
+    [608502.35, 472054.39],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 514 m, sol à 5,1 m NM
+    [608587.79, 472094.84],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 441 m, sol à 4,2 m NM
+    [608673.34, 472135.36],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 376 m, sol à 4,7 m NM
+    [608758.74, 472175.85],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 326 m, sol à 4,3 m NM
+    [608844.12, 472216.40],   # en terre : bassin Despujols à 34 m, eau OSM way/1451824191 à 298 m, sol à 4,3 m NM
+    [608929.56, 472256.43],   # en terre : bassin Despujols à 34 m, eau OSM way/1451824191 à 297 m, sol à 3,9 m NM
+    [609015.00, 472297.09],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 325 m, sol à 4,4 m NM
+    [609030.03, 472322.01],   # en terre : bassin Despujols à 36 m, eau OSM way/1451824191 à 350 m, sol à 4,6 m NM
+    [609050.91, 472335.94],   # en terre : bassin Despujols à 36 m, eau OSM way/1451824191 à 365 m, sol à 4,7 m NM
+    [609136.37, 472376.85],   # en terre : bassin Despujols à 36 m, eau OSM way/1303357010 à 333 m, sol à 4,6 m NM
+    [609221.97, 472417.77],   # en terre : bassin Despujols à 35 m, eau OSM way/1303357010 à 306 m, sol à 4,4 m NM
+    [609307.30, 472459.13],   # en terre : bassin Despujols à 36 m, eau OSM way/1303357010 à 304 m, sol à 4,6 m NM
+    [609392.82, 472499.70],   # en terre : bassin Despujols à 35 m, eau OSM way/1303357010 à 329 m, sol à 4,3 m NM
+    [609478.29, 472540.61],   # en terre : bassin Despujols à 35 m, eau OSM way/727338095 à 301 m, sol à 4,3 m NM
+    [609563.69, 472581.42],   # en terre : bassin Despujols à 35 m, eau OSM way/727338095 à 272 m, sol à 4,1 m NM
+    [609649.29, 472622.33],   # en terre : bassin de Lancement à 35 m, eau OSM way/727338095 à 274 m, sol à 4,9 m NM
+    [609734.62, 472663.24],   # en terre : bassin de Lancement à 35 m, eau OSM way/727338095 à 306 m, sol à 4,3 m NM
+    [609820.08, 472704.28],   # en terre : bassin de Lancement à 36 m, eau OSM way/727338095 à 361 m, sol à 4,4 m NM
+    [609905.62, 472745.18],   # en terre : bassin de Lancement à 36 m, eau OSM way/727338095 à 429 m, sol à 4,7 m NM
+    [609991.01, 472785.98],   # en terre : bassin de Lancement à 36 m, eau OSM way/727338095 à 504 m, sol à 4,3 m NM
+    [610020.27, 472788.39],   # en terre : bassin de Lancement à 36 m, eau OSM way/727338095 à 533 m, sol à 4,4 m NM
+    [610074.95, 472814.02],   # en terre : bassin de Lancement à 35 m, eau OSM way/1282236103 à 543 m, sol à 4,1 m NM
+    [610088.01, 472828.99],   # en terre : bassin de Lancement à 36 m, eau OSM way/1282236103 à 523 m, sol à 4,2 m NM
+    [610105.91, 472840.94],   # en terre : bassin de Lancement à 36 m, eau OSM way/1282236103 à 502 m, sol à 4,3 m NM
+    [610119.37, 472844.00],   # en terre : bassin de Lancement à 35 m, eau OSM way/1282236103 à 490 m, sol à 4,1 m NM
+    [610162.48, 472842.39],   # en terre : bassin de Lancement à 35 m, eau OSM way/1282236103 à 464 m, sol à 4,5 m NM
+    [610230.54, 472873.36],   # en terre : bassin de Lancement à 35 m, eau OSM way/1282236103 à 398 m, sol à 4,4 m NM
+    [610298.80, 472904.34],   # en terre : bassin de Lancement à 35 m, eau OSM way/1282236103 à 337 m, sol à 4,2 m NM
+    [610307.39, 472915.80],   # en terre : bassin de Lancement à 37 m, eau OSM way/1282236103 à 323 m, sol à 4,1 m NM
+    [610303.02, 472935.00],   # en terre : bassin de Lancement à 35 m, eau OSM way/1282236103 à 308 m, sol à 4,1 m NM
+    [610305.02, 472955.99],   # en terre : bassin de Lancement à 36 m, eau OSM way/1282236103 à 289 m, sol à 4,4 m NM
+    [610324.01, 472974.98],   # en terre : bassin de Lancement à 36 m, eau OSM way/1282236103 à 263 m, sol à 4,9 m NM
+    [610380.00, 472994.98],   # en terre : bassin de Lancement à 36 m, eau OSM way/1282236103 à 222 m, sol à 4,1 m NM
+    [610399.52, 472995.94],   # en terre : bassin de Lancement à 35 m, eau OSM way/1282236103 à 216 m, sol à 4,8 m NM
+    [610412.99, 472989.99],   # en terre : bassin de Lancement à 36 m, eau OSM way/1282236103 à 219 m, sol à 4,0 m NM
+    [610426.20, 472976.23],   # en terre : bassin de Lancement à 37 m, eau OSM way/1282236103 à 230 m, sol à 4,2 m NM
+    [610437.43, 472974.54],   # en terre : bassin de Lancement à 36 m, eau OSM way/1282236103 à 231 m, sol à 4,5 m NM
+    [610510.42, 473001.65],   # en terre : bassin de Lancement à 36 m, eau OSM way/1282236103 à 211 m, sol à 5,1 m NM
+    [610583.28, 473028.76],   # en terre : bassin de Lancement à 37 m, eau OSM way/1282236103 à 216 m, sol à 5,0 m NM
+    [610656.19, 473055.98],   # en terre : bassin de Lancement à 37 m, eau OSM way/1282236103 à 247 m, sol à 4,1 m NM
+    [610728.99, 473082.98],   # en terre : bassin de Lancement à 35 m, eau OSM way/1282236103 à 294 m, sol à 4,5 m NM
+    [610738.14, 473048.92],   # jonction du bassin de Lancement et du canal de Tancarville (OSM relation/1742700, eau libre) : le contour la suit
+    [610737.72, 473048.81],   # jonction du bassin de Lancement et du canal de Tancarville (OSM relation/1742700, eau libre) : le contour la suit
+    [610768.39, 472936.43],   # jonction du bassin de Lancement et du canal de Tancarville (OSM relation/1742700, eau libre) : le contour la suit
+    [610789.84, 472907.26],   # en terre : bassin de Lancement à 35 m, eau OSM way/129229491 à 153 m, sol à 5,8 m NM
+    [610726.99, 472836.02],   # en terre : bassin de Lancement à 35 m, eau OSM way/129229491 à 97 m, sol à 5,5 m NM
+    [610664.00, 472765.02],   # en terre : bassin de Lancement à 35 m, eau OSM way/129229491 à 105 m, sol à 5,1 m NM
+    [610601.00, 472694.15],   # en terre : bassin de Lancement à 35 m, eau OSM way/129229491 à 169 m, sol à 4,7 m NM
+    [610538.01, 472623.03],   # en terre : bassin de Lancement à 36 m, eau OSM way/129229491 à 252 m, sol à 4,6 m NM
+    [610482.96, 472600.07],   # en terre : bassin de Lancement à 35 m, eau OSM way/129229491 à 311 m, sol à 4,4 m NM
+    [610450.00, 472575.53],   # en terre : bassin de Lancement à 37 m, eau OSM way/125175177 à 349 m, sol à 4,6 m NM
+    [610438.97, 472490.98],   # en terre : bassin de Lancement à 36 m, eau OSM way/125175177 à 271 m, sol à 4,8 m NM
+    [610378.60, 472424.60],   # en terre : bassin de Lancement à 35 m, eau OSM way/125175177 à 240 m, sol à 4,8 m NM
+    [610318.22, 472358.22],   # en terre : bassin de Lancement à 35 m, eau OSM way/125175177 à 241 m, sol à 4,8 m NM
+    [610304.21, 472338.64],   # en terre : bassin de Lancement à 35 m, eau OSM way/125175177 à 241 m, sol à 4,7 m NM
+    [610278.40, 472258.14],   # en terre : bassin de Lancement à 36 m, eau OSM way/125175177 à 234 m, sol à 5,0 m NM
+    [610252.54, 472177.87],   # en terre : bassin de Lancement à 35 m, eau OSM way/125175177 à 256 m, sol à 4,8 m NM
+    [610226.92, 472097.38],   # en terre : bassin de Lancement à 36 m, eau OSM way/764597956 à 248 m, sol à 5,1 m NM
+    [610201.27, 472017.01],   # en terre : bassin de Lancement à 36 m, eau OSM way/764597956 à 216 m, sol à 5,6 m NM
+    [610188.12, 472000.01],   # en terre : bassin de Lancement à 36 m, eau OSM way/764597956 à 219 m, sol à 5,6 m NM
+    [610148.17, 471971.47],   # en terre : bassin de Lancement à 36 m, eau OSM way/764597956 à 245 m, sol à 6,2 m NM
+    [610123.69, 471891.55],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 259 m, sol à 4,9 m NM
+    [610124.14, 471882.93],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 258 m, sol à 4,8 m NM
+    [610141.98, 471844.99],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 243 m, sol à 4,7 m NM
+    [610141.98, 471824.00],   # en terre : bassin Henry Deschênes à 35 m, eau OSM way/764597956 à 247 m, sol à 5,1 m NM
+    [610112.58, 471731.61],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 308 m, sol à 4,5 m NM
+    [610083.38, 471639.23],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 382 m, sol à 4,0 m NM
+    [610053.77, 471546.84],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 466 m, sol à 4,0 m NM
+    [610024.65, 471454.46],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 553 m, sol à 4,2 m NM
+    [609994.96, 471362.07],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 643 m, sol à 3,8 m NM
+    [609965.55, 471269.69],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 735 m, sol à 4,4 m NM
+    [609935.97, 471177.40],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 828 m, sol à 4,3 m NM
+    [609944.22, 471162.78],   # en terre : bassin Henry Deschênes à 35 m, eau OSM way/764597956 à 836 m, sol à 4,5 m NM
+    [609998.11, 471104.82],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 860 m, sol à 4,8 m NM
+    [610051.78, 471046.72],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 890 m, sol à 4,7 m NM
+    [610105.57, 470988.70],   # en terre : bassin Henry Deschênes à 37 m, eau OSM way/764597956 à 926 m, sol à 4,8 m NM
+    [610159.35, 470930.67],   # en terre : grand canal à 36 m, eau OSM way/764597956 à 964 m, sol à 4,7 m NM
+    [610241.79, 470916.56],   # en terre : grand canal à 36 m, eau OSM way/764597956 à 958 m, sol à 4,5 m NM
+    [610324.42, 470902.76],   # en terre : grand canal à 36 m, eau OSM way/764597956 à 957 m, sol à 4,5 m NM
+    [610406.68, 470888.32],   # en terre : grand canal à 35 m, eau OSM way/764597956 à 960 m, sol à 4,9 m NM
+    [610489.31, 470874.53],   # en terre : grand canal à 36 m, eau OSM way/764597956 à 971 m, sol à 5,0 m NM
+    [610571.56, 470860.10],   # en terre : grand canal à 35 m, eau OSM way/764597956 à 989 m, sol à 7,0 m NM
+    [610654.00, 470845.98],   # en terre : grand canal à 35 m, eau OSM way/764597956 à 1013 m, sol à 4,6 m NM
+    [610664.01, 470840.97],   # en terre : grand canal à 36 m, eau OSM way/764597956 à 1019 m, sol à 4,5 m NM
+    [610678.98, 470822.99],   # en terre : grand canal à 36 m, eau OSM way/764597956 à 1040 m, sol à 4,7 m NM
+    [610686.98, 470804.00],   # en terre : grand canal à 35 m, eau OSM way/764597956 à 1060 m, sol à 4,8 m NM
+    [610689.30, 470785.18],   # en terre : grand canal à 37 m, eau OSM way/764597956 à 1079 m, sol à 4,5 m NM
+    [610700.54, 470776.07],   # en terre : grand canal à 44 m, eau OSM way/764597956 à 1090 m, sol à 3,1 m NM
+    [610710.61, 470778.04],   # en terre : grand canal à 37 m, eau OSM way/764597956 à 1090 m, sol à 3,2 m NM
+    [610740.01, 470804.99],   # en terre : grand canal à 35 m, eau OSM way/764597956 à 1070 m, sol à 4,9 m NM
+    [610766.01, 470818.98],   # en terre : grand canal à 36 m, eau OSM way/764597956 à 1063 m, sol à 4,6 m NM
+    [610807.00, 470819.98],   # en terre : grand canal à 35 m, eau OSM way/764597956 à 1073 m, sol à 4,5 m NM
+    [610903.16, 470803.68],   # en terre : grand canal à 36 m, eau OSM way/764597956 à 1121 m, sol à 4,5 m NM
+    [610998.96, 470787.16],   # en terre : grand canal à 36 m, eau OSM way/764597956 à 1174 m, sol à 4,7 m NM
+    [611095.16, 470771.14],   # en terre : grand canal à 36 m, eau OSM way/764597956 à 1233 m, sol à 4,6 m NM
+    [611190.91, 470754.34],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 1170 m, sol à 4,4 m NM
+    [611286.89, 470737.93],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 1073 m, sol à 4,2 m NM
+    [611382.87, 470721.52],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 976 m, sol à 4,2 m NM
+    [611478.94, 470705.29],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 879 m, sol à 4,6 m NM
+    [611574.82, 470688.70],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 782 m, sol à 4,5 m NM
+    [611670.95, 470672.54],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 685 m, sol à 4,3 m NM
+    [611700.10, 470673.16],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 656 m, sol à 4,4 m NM
+    [611813.86, 470646.87],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 541 m, sol à 4,5 m NM
+    [611853.00, 470642.98],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 502 m, sol à 4,6 m NM
+    [611882.02, 470632.97],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 473 m, sol à 4,7 m NM
+    [611917.28, 470608.47],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 437 m, sol à 4,1 m NM
+    [611987.94, 470585.39],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 367 m, sol à 3,7 m NM
+    [612017.52, 470579.92],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 338 m, sol à 3,8 m NM
+    [612103.81, 470583.54],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 252 m, sol à 4,2 m NM
+    [612190.13, 470586.98],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 166 m, sol à 4,2 m NM
+    [612277.33, 470571.31],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 85 m, sol à 4,3 m NM
+    [612364.53, 470555.65],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 49 m, sol à 4,4 m NM
+    [612451.99, 470539.98],   # en terre : grand canal à 35 m, eau OSM way/1419380742 à 35 m, sol à 4,5 m NM
+    [612481.94, 470524.39],   # en terre : grand canal à 25 m, eau OSM way/1419380742 à 25 m, sol à 4,5 m NM
+    [612558.63, 470512.10],   # en terre : grand canal à 25 m, eau OSM way/1419380742 à 25 m, sol à 4,5 m NM
+    [612588.37, 470517.00],   # en terre : grand canal à 35 m, eau OSM way/1419380742 à 35 m, sol à 4,4 m NM
+    [612609.00, 470513.98],   # en terre : grand canal à 36 m, eau OSM way/1419380740 à 39 m, sol à 4,4 m NM
+    [612634.49, 470499.21],   # en terre : grand canal à 25 m, eau OSM way/1419380740 à 25 m, sol à 4,5 m NM
+    [612649.63, 470495.10],   # en terre : grand canal à 23 m, eau OSM way/1419380740 à 23 m, sol à 4,4 m NM
+    [612677.66, 470493.00],   # en terre : grand canal à 26 m, eau OSM way/1419380741 à 26 m, sol à 4,6 m NM
+    [612705.81, 470497.66],   # en terre : grand canal à 35 m, eau OSM way/1419380741 à 40 m, sol à 4,4 m NM
+    [612792.50, 470483.73],   # en terre : grand canal à 36 m, eau OSM way/1419380741 à 125 m, sol à 4,3 m NM
+    [612879.00, 470469.48],   # en terre : grand canal à 36 m, eau OSM way/1419380741 à 212 m, sol à 4,3 m NM
+    [612965.36, 470455.48],   # en terre : grand canal à 36 m, eau OSM way/1419380741 à 299 m, sol à 4,2 m NM
+    [613052.00, 470440.98],   # en terre : grand canal à 36 m, eau OSM way/1419380741 à 387 m, sol à 4,6 m NM
+    [613074.99, 470429.99],   # en terre : grand canal à 36 m, eau OSM way/1419378301 à 395 m, sol à 4,6 m NM
+    [613090.98, 470408.99],   # en terre : grand canal à 36 m, eau OSM way/1419378301 à 388 m, sol à 4,1 m NM
+    [613097.98, 470392.00],   # en terre : grand canal à 35 m, eau OSM way/1419378301 à 389 m, sol à 3,3 m NM
+    [613096.77, 470363.24],   # en terre : grand canal à 37 m, eau OSM way/1419378301 à 404 m, sol à 3,2 m NM
+    [613108.71, 470344.75],   # en terre : grand canal à 37 m, eau OSM way/1419378301 à 403 m, sol à 4,0 m NM
+    [613117.62, 470339.98],   # en terre : grand canal à 37 m, eau OSM way/1419378301 à 399 m, sol à 4,2 m NM
+    [613197.22, 470359.54],   # en terre : grand canal à 35 m, eau OSM way/1419378301 à 323 m, sol à 2,9 m NM
+    [613247.01, 470380.98],   # en terre : grand canal à 36 m, eau OSM way/1419378301 à 272 m, sol à 4,1 m NM
+    [613260.00, 470383.27],   # en terre : grand canal à 36 m, eau OSM way/1419378301 à 261 m, sol à 4,2 m NM
+    [613300.86, 470381.73],   # en terre : grand canal à 35 m, eau OSM way/1419378301 à 235 m, sol à 4,3 m NM
+    [613338.96, 470368.36],   # en terre : grand canal à 35 m, eau OSM way/1419378301 à 225 m, sol à 4,3 m NM
+    [613364.19, 470363.64],   # en terre : grand canal à 35 m, eau OSM way/1419378301 à 219 m, sol à 4,2 m NM
+    [613392.37, 470367.00],   # en terre : grand canal à 35 m, eau OSM way/1419378301 à 207 m, sol à 4,4 m NM
+    [613430.26, 470362.75],   # en terre : grand canal à 37 m, eau OSM way/1419378301 à 204 m, sol à 4,5 m NM
+    [613446.37, 470366.00],   # en terre : grand canal à 35 m, eau OSM way/1419378301 à 198 m, sol à 4,6 m NM
+    [613496.11, 470365.04],   # en terre : grand canal à 36 m, eau OSM way/1419378300 à 191 m, sol à 4,5 m NM
+    [613518.68, 470354.78],   # en terre : grand canal à 36 m, eau OSM way/1419378300 à 201 m, sol à 4,5 m NM
+    [613566.30, 470345.46],   # en terre : grand canal à 36 m, eau OSM way/1419378300 à 216 m, sol à 4,5 m NM
+    [613636.00, 470345.98],   # en terre : grand canal à 36 m, eau OSM way/1419378300 à 242 m, sol à 5,1 m NM
+    [613662.33, 470336.45],   # en terre : grand canal à 35 m, eau OSM way/1419378300 à 264 m, sol à 4,4 m NM
+    [613777.63, 470316.10],   # en terre : grand canal à 35 m, eau OSM way/1419378300 à 356 m, sol à 4,6 m NM
+    [613872.03, 470300.30],   # en terre : grand canal à 35 m, eau OSM way/1419378300 à 439 m, sol à 5,2 m NM
+    [613966.43, 470284.50],   # en terre : grand canal à 35 m, eau OSM way/1419378300 à 527 m, sol à 4,8 m NM
+    [614060.94, 470268.76],   # en terre : grand canal à 35 m, eau OSM way/1419378300 à 617 m, sol à 4,7 m NM
+    [614155.23, 470252.90],   # en terre : grand canal à 35 m, eau OSM way/1419378300 à 709 m, sol à 4,6 m NM
+    [614188.07, 470246.19],   # en terre : grand canal à 34 m, eau OSM way/1419378300 à 741 m, sol à 4,7 m NM
+    [614249.63, 470237.10],   # en terre : grand canal à 35 m, eau OSM way/1419378300 à 801 m, sol à 4,7 m NM
+    [614320.70, 470227.98],   # en terre : grand canal à 34 m, eau OSM way/691049144 à 787 m, sol à 4,8 m NM
+    [614392.00, 470218.98],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 756 m, sol à 5,1 m NM
+    [614485.31, 470201.45],   # en terre : grand canal à 37 m, eau OSM way/691049144 à 717 m, sol à 4,9 m NM
+    [614578.76, 470183.92],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 690 m, sol à 4,0 m NM
+    [614672.00, 470166.50],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 675 m, sol à 5,5 m NM
+    [614713.14, 470162.23],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 676 m, sol à 5,6 m NM
+    [614748.02, 470144.97],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 666 m, sol à 5,1 m NM
+    [614776.01, 470123.97],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 652 m, sol à 4,0 m NM
+    [614785.98, 470112.99],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 644 m, sol à 4,0 m NM
+    [614801.34, 470075.20],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 612 m, sol à 3,1 m NM
+    [614808.94, 470066.63],   # en terre : grand canal à 37 m, eau OSM way/691049144 à 607 m, sol à 3,1 m NM
+    [614877.00, 470051.98],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 619 m, sol à 3,2 m NM
+    [614912.67, 470032.24],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 619 m, sol à 3,0 m NM
+    [614944.90, 470038.80],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 641 m, sol à 2,9 m NM
+    [615010.00, 470026.98],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 668 m, sol à 3,1 m NM
+    [615041.99, 470004.23],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 670 m, sol à 3,0 m NM
+    [615068.20, 469997.14],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 682 m, sol à 3,0 m NM
+    [615122.19, 469997.17],   # en terre : grand canal à 39 m, eau OSM way/691049144 à 720 m, sol à 3,1 m NM
+    [615149.01, 470035.99],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 766 m, sol à 4,1 m NM
+    [615182.01, 470064.98],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 810 m, sol à 4,3 m NM
+    [615238.00, 470078.98],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 860 m, sol à 4,8 m NM
+    [615252.63, 470079.00],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 871 m, sol à 4,7 m NM
+    [615285.10, 470072.04],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 891 m, sol à 4,8 m NM
+    [615308.43, 470060.25],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 901 m, sol à 5,1 m NM
+    [615392.03, 470045.74],   # en terre : grand canal à 35 m, eau OSM way/1419347561 à 919 m, sol à 4,5 m NM
+    [615475.86, 470031.34],   # en terre : grand canal à 36 m, eau OSM way/1419347561 à 906 m, sol à 4,5 m NM
+    [615559.57, 470016.89],   # en terre : grand canal à 36 m, eau OSM way/1419347561 à 901 m, sol à 4,4 m NM
+    [615643.29, 470002.43],   # en terre : grand canal à 37 m, eau OSM way/1415914698 à 867 m, sol à 4,9 m NM
+    [615727.13, 469987.98],   # en terre : grand canal à 35 m, eau OSM way/1415914698 à 784 m, sol à 5,1 m NM
+    [615775.99, 469969.99],   # en terre : grand canal à 36 m, eau OSM way/1415914698 à 737 m, sol à 5,1 m NM
+    [615796.98, 469942.99],   # en terre : grand canal à 36 m, eau OSM way/1415914698 à 719 m, sol à 4,5 m NM
+    [615810.41, 469915.92],   # en terre : grand canal à 36 m, eau OSM way/1415914698 à 710 m, sol à 4,9 m NM
+    [615833.22, 469890.78],   # en terre : grand canal à 35 m, eau OSM way/1415914698 à 692 m, sol à 4,9 m NM
+    [615867.99, 469869.99],   # en terre : grand canal à 36 m, eau OSM way/1415914698 à 663 m, sol à 4,4 m NM
+    [615891.14, 469847.52],   # en terre : grand canal à 35 m, eau OSM way/1415914698 à 647 m, sol à 4,6 m NM
+    [615984.68, 469831.32],   # en terre : grand canal à 36 m, eau OSM way/1415914698 à 561 m, sol à 5,0 m NM
+    [616078.00, 469814.98],   # en terre : grand canal à 36 m, eau OSM way/1415914698 à 477 m, sol à 5,0 m NM
+    [616141.24, 469775.35],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 426 m, sol à 4,1 m NM
+    [616217.94, 469762.22],   # en terre : grand canal à 34 m, eau OSM way/1415914699 à 354 m, sol à 3,9 m NM
+    [616294.63, 469749.10],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 282 m, sol à 3,9 m NM
+    [616324.00, 469750.98],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 253 m, sol à 5,2 m NM
+    [616350.77, 469744.99],   # en terre : grand canal à 36 m, eau OSM way/1415914699 à 229 m, sol à 5,2 m NM
+    [616372.00, 469750.98],   # en terre : grand canal à 36 m, eau OSM way/1415914699 à 207 m, sol à 4,9 m NM
+    [616391.11, 469749.04],   # en terre : grand canal à 36 m, eau OSM way/1415914699 à 190 m, sol à 4,8 m NM
+    [616465.02, 469719.97],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 141 m, sol à 6,1 m NM
+    [616485.51, 469700.43],   # en terre : grand canal à 36 m, eau OSM way/1415914699 à 142 m, sol à 5,9 m NM
+    [616558.20, 469686.14],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 128 m, sol à 4,2 m NM
+    [616595.00, 469690.98],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 116 m, sol à 3,9 m NM
+    [616691.40, 469679.80],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 118 m, sol à 5,0 m NM
+    [616788.00, 469668.53],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 175 m, sol à 3,9 m NM
+    [616877.54, 469652.69],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 254 m, sol à 3,9 m NM
+    [616967.15, 469636.50],   # en terre : grand canal à 34 m, eau OSM way/1415914699 à 340 m, sol à 4,6 m NM
+    [617056.63, 469620.10],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 391 m, sol à 5,1 m NM
+    [617119.81, 469615.04],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 332 m, sol à 5,1 m NM
+    [617183.00, 469609.98],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 276 m, sol à 4,4 m NM
+    [617219.24, 469601.15],   # en terre : grand canal à 36 m, eau OSM way/693617332 à 247 m, sol à 4,6 m NM
+    [617247.00, 469614.61],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 217 m, sol à 4,3 m NM
+    [617283.52, 469617.82],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 184 m, sol à 4,7 m NM
+    [617313.99, 469610.98],   # en terre : grand canal à 36 m, eau OSM way/693617332 à 165 m, sol à 4,7 m NM
+    [617342.06, 469596.96],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 157 m, sol à 4,4 m NM
+    [617358.63, 469593.10],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 151 m, sol à 4,4 m NM
+    [617411.00, 469597.98],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 128 m, sol à 4,7 m NM
+    [617493.94, 469590.87],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 124 m, sol à 4,5 m NM
+    [617529.95, 469581.75],   # en terre : grand canal à 36 m, eau OSM way/693617332 à 129 m, sol à 4,8 m NM
+    [617577.00, 469596.98],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 121 m, sol à 4,4 m NM
+    [617671.20, 469585.78],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 184 m, sol à 5,1 m NM
+    [617765.51, 469574.64],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 267 m, sol à 5,0 m NM
+    [617859.47, 469563.38],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 355 m, sol à 5,1 m NM
+    [617953.80, 469552.18],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 447 m, sol à 5,1 m NM
+    [618048.00, 469540.98],   # en terre : grand canal à 36 m, eau OSM way/693619596 à 403 m, sol à 4,7 m NM
+    [618069.99, 469531.99],   # en terre : grand canal à 36 m, eau OSM way/693619596 à 380 m, sol à 4,5 m NM
+    [618141.57, 469478.27],   # en terre : grand canal à 36 m, eau OSM way/693619596 à 306 m, sol à 5,4 m NM
+    [618190.63, 469467.10],   # en terre : grand canal à 35 m, eau OSM way/693619596 à 258 m, sol à 4,7 m NM
+    [618257.63, 469458.60],   # en terre : grand canal à 35 m, eau OSM way/693619596 à 193 m, sol à 4,3 m NM
+    [618324.63, 469450.10],   # en terre : grand canal à 35 m, eau OSM way/693619596 à 129 m, sol à 4,0 m NM
+    [618402.00, 469450.98],   # en terre : grand canal à 35 m, eau OSM way/693619596 à 60 m, sol à 4,6 m NM
+    [618504.86, 469413.56],   # en terre : grand canal à 36 m, eau OSM way/693619596 à 73 m, sol à 4,0 m NM
+    [618558.00, 469432.98],   # en terre : grand canal à 35 m, eau OSM way/693619596 à 88 m, sol à 4,3 m NM
+    [618576.89, 469433.92],   # en terre : grand canal à 35 m, eau OSM way/693619596 à 103 m, sol à 4,4 m NM
+    [618670.63, 469406.10],   # en terre : grand canal à 35 m, eau OSM way/1419248896 à 157 m, sol à 3,9 m NM
+    [618690.50, 469405.10],   # en terre : grand canal à 36 m, eau OSM way/1419248896 à 155 m, sol à 4,0 m NM
+    [618721.00, 469415.98],   # en terre : grand canal à 36 m, eau OSM way/1419248896 à 141 m, sol à 4,4 m NM
+    [618735.00, 469416.98],   # en terre : grand canal à 35 m, eau OSM way/1419248896 à 140 m, sol à 4,2 m NM
+    [618819.25, 469405.69],   # en terre : grand canal à 36 m, eau OSM way/1419248896 à 175 m, sol à 4,1 m NM
+    [618903.31, 469394.50],   # en terre : grand canal à 36 m, eau OSM way/1419248882 à 225 m, sol à 4,1 m NM
+    [618987.37, 469383.10],   # en terre : grand canal à 35 m, eau OSM way/1419248882 à 161 m, sol à 3,8 m NM
+    [619057.82, 469393.69],   # en terre : grand canal à 35 m, eau OSM way/1419248882 à 109 m, sol à 3,8 m NM
+    [619128.39, 469404.29],   # en terre : grand canal à 35 m, eau OSM way/1419248882 à 82 m, sol à 3,6 m NM
+    [619198.64, 469414.77],   # en terre : grand canal à 35 m, eau OSM way/1419248882 à 62 m, sol à 3,0 m NM
+    [619258.22, 469455.22],   # en terre : grand canal à 26 m, eau OSM way/1419248882 à 25 m, sol à 5,3 m NM
+    [619278.01, 469480.98],   # en terre : grand canal à 35 m, eau OSM way/1419248882 à 36 m, sol à 3,9 m NM
+    [619328.26, 469504.94],   # en terre : grand canal à 35 m, eau OSM way/1419248882 à 90 m, sol à 4,4 m NM
+    [619413.50, 469496.00],   # en terre : grand canal à 34 m, eau OSM way/1419248882 à 172 m, sol à 4,2 m NM
+    [619498.62, 469486.99],   # en terre : grand canal à 34 m, eau OSM way/1419248878 à 161 m, sol à 4,6 m NM
+    [619583.75, 469477.99],   # en terre : grand canal à 35 m, eau OSM way/1419248878 à 91 m, sol à 4,7 m NM
+    [619668.98, 469469.04],   # en terre : grand canal à 35 m, eau OSM way/1419248878 à 66 m, sol à 4,9 m NM
+    [619754.11, 469460.04],   # en terre : grand canal à 36 m, eau OSM way/1419248878 à 96 m, sol à 4,8 m NM
+    [619800.95, 469446.34],   # en terre : grand canal à 37 m, eau OSM way/1419248878 à 140 m, sol à 5,1 m NM
+    [619818.37, 469450.00],   # en terre : grand canal à 35 m, eau OSM way/1419248878 à 152 m, sol à 5,2 m NM
+    [619844.11, 469448.04],   # en terre : grand canal à 36 m, eau OSM way/1419248878 à 175 m, sol à 4,9 m NM
+    [619870.10, 469441.16],   # en terre : grand canal à 36 m, eau OSM way/1419248878 à 201 m, sol à 5,4 m NM
+    [619915.24, 469420.35],   # en terre : grand canal à 35 m, eau OSM way/1419248878 à 251 m, sol à 5,3 m NM
+    [619961.00, 469421.98],   # en terre : grand canal à 35 m, eau OSM way/1419248878 à 292 m, sol à 4,6 m NM
+    [620054.92, 469402.10],   # en terre : grand canal à 35 m, eau OSM way/1419248878 à 386 m, sol à 3,9 m NM
+    [620148.74, 469382.16],   # en terre : grand canal à 35 m, eau OSM way/1419248878 à 482 m, sol à 4,8 m NM
+    [620228.34, 469374.00],   # en terre : grand canal à 35 m, eau OSM way/221964569 à 458 m, sol à 4,0 m NM
+    [620257.63, 469380.21],   # en terre : grand canal à 36 m, eau OSM way/221964569 à 461 m, sol à 4,5 m NM
+    [620362.00, 469370.98],   # en terre : grand canal à 35 m, eau OSM way/221964569 à 447 m, sol à 3,2 m NM
+    [620420.00, 469354.48],   # en terre : grand canal à 35 m, eau OSM way/221964569 à 435 m, sol à 3,3 m NM
+    [620477.99, 469337.98],   # en terre : grand canal à 36 m, eau OSM way/221964569 à 432 m, sol à 3,2 m NM
+    [620492.98, 469324.99],   # en terre : grand canal à 36 m, eau OSM way/221964569 à 424 m, sol à 3,2 m NM
+    [620505.98, 469284.00],   # en terre : grand canal à 36 m, eau OSM way/221964569 à 390 m, sol à 3,2 m NM
+    [620508.19, 469206.00],   # en terre : grand canal à 36 m, eau OSM way/221964569 à 321 m, sol à 3,2 m NM
+    [620487.99, 469145.01],   # en terre : grand canal à 36 m, eau OSM way/221964569 à 258 m, sol à 3,1 m NM
+    [620477.99, 469136.02],   # en terre : grand canal à 36 m, eau OSM way/221964569 à 245 m, sol à 3,1 m NM
+    [620430.06, 469115.13],   # en terre : grand canal à 35 m, eau OSM way/221964569 à 205 m, sol à 3,2 m NM
+    [620387.87, 469109.02],   # en terre : grand canal à 36 m, eau OSM way/221964569 à 188 m, sol à 3,2 m NM
+    [620276.37, 469132.19],   # en terre : grand canal à 35 m, eau OSM way/221964569 à 212 m, sol à 3,1 m NM
+    [620208.00, 469136.02],   # en terre : grand canal à 36 m, eau OSM way/221964569 à 230 m, sol à 3,1 m NM
+    [620169.72, 469143.11],   # en terre : grand canal à 35 m, eau OSM way/221964569 à 251 m, sol à 3,2 m NM
+    [620130.94, 469138.61],   # en terre : grand canal à 35 m, eau OSM way/221964569 à 265 m, sol à 3,3 m NM
+    [620052.44, 469123.15],   # en terre : grand canal à 35 m, eau OSM way/436683875 à 267 m, sol à 3,2 m NM
+    [619983.72, 469096.58],   # en terre : grand canal à 35 m, eau OSM way/436683875 à 194 m, sol à 3,2 m NM
+    [619915.05, 469070.13],   # en terre : grand canal à 35 m, eau OSM way/436683875 à 122 m, sol à 3,1 m NM
+    [619871.00, 469059.31],   # en terre : grand canal à 35 m, eau OSM way/436683875 à 82 m, sol à 3,1 m NM
+    [619789.62, 469070.81],   # en terre : grand canal à 36 m, eau OSM way/436683875 à 68 m, sol à 3,1 m NM
+    [619696.99, 469021.02],   # en terre : grand canal à 36 m, eau OSM way/436683875 à 65 m, sol à 3,0 m NM
+    [619655.91, 469003.61],   # en terre : grand canal à 36 m, eau OSM way/436683875 à 90 m, sol à 3,0 m NM
+    [619621.99, 468981.02],   # en terre : grand canal à 35 m, eau OSM way/436683875 à 102 m, sol à 3,0 m NM
+    [619584.90, 468977.38],   # en terre : grand canal à 36 m, eau OSM way/436683875 à 133 m, sol à 3,1 m NM
+    [619563.84, 468951.26],   # en terre : grand canal à 35 m, eau OSM way/436683866 à 111 m, sol à 3,0 m NM
+    [619551.99, 468943.02],   # en terre : grand canal à 36 m, eau OSM way/436683866 à 99 m, sol à 3,1 m NM
+    [619465.37, 468930.00],   # en terre : grand canal à 35 m, eau OSM way/436683866 à 96 m, sol à 3,0 m NM
+    [619393.37, 468949.90],   # en terre : grand canal à 35 m, eau OSM way/436683866 à 156 m, sol à 3,0 m NM
+    [619306.01, 468952.02],   # en terre : grand canal à 36 m, eau OSM way/436683866 à 228 m, sol à 3,0 m NM
+    [619245.54, 469001.87],   # en terre : grand canal à 37 m, eau OSM way/436683866 à 306 m, sol à 3,5 m NM
+    [619184.97, 469051.66],   # en terre : grand canal à 35 m, eau OSM way/436683762 à 331 m, sol à 4,1 m NM
+    [619149.47, 469078.93],   # en terre : grand canal à 36 m, eau OSM way/436683762 à 311 m, sol à 4,5 m NM
+    [619139.24, 469081.90],   # en terre : grand canal à 35 m, eau OSM way/436683762 à 304 m, sol à 3,6 m NM
+    [619041.36, 469093.38],   # en terre : grand canal à 35 m, eau OSM way/436683762 à 234 m, sol à 3,7 m NM
+    [618943.48, 469105.09],   # en terre : grand canal à 35 m, eau OSM way/436683762 à 190 m, sol à 3,4 m NM
+    [618845.53, 469116.81],   # en terre : grand canal à 35 m, eau OSM way/436683762 à 188 m, sol à 3,7 m NM
+    [618747.58, 469128.27],   # en terre : grand canal à 35 m, eau OSM way/436683762 à 229 m, sol à 3,4 m NM
+    [618649.52, 469139.80],   # en terre : grand canal à 35 m, eau OSM way/436683754 à 212 m, sol à 4,0 m NM
+    [618551.82, 469151.46],   # en terre : grand canal à 35 m, eau OSM way/436683754 à 157 m, sol à 2,9 m NM
+    [618453.74, 469163.05],   # en terre : grand canal à 35 m, eau OSM way/436683754 à 145 m, sol à 2,9 m NM
+    [618355.79, 469174.65],   # en terre : grand canal à 35 m, eau OSM way/436683754 à 165 m, sol à 3,3 m NM
+    [618257.84, 469186.24],   # en terre : grand canal à 35 m, eau OSM way/436683754 à 219 m, sol à 3,9 m NM
+    [618159.76, 469197.58],   # en terre : grand canal à 36 m, eau OSM way/436683754 à 297 m, sol à 3,4 m NM
+    [618061.84, 469209.25],   # en terre : grand canal à 36 m, eau OSM way/436683755 à 381 m, sol à 3,2 m NM
+    [617964.00, 469221.39],   # en terre : grand canal à 35 m, eau OSM way/436683755 à 437 m, sol à 4,2 m NM
+    [617871.31, 469233.37],   # en terre : grand canal à 35 m, eau OSM way/436683755 à 501 m, sol à 4,2 m NM
+    [617778.50, 469245.80],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 524 m, sol à 5,1 m NM
+    [617686.03, 469258.14],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 477 m, sol à 3,9 m NM
+    [617593.23, 469270.43],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 444 m, sol à 3,7 m NM
+    [617500.68, 469283.03],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 429 m, sol à 3,7 m NM
+    [617407.84, 469295.27],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 429 m, sol à 4,8 m NM
+    [617315.00, 469307.24],   # en terre : grand canal à 36 m, eau OSM way/693617332 à 434 m, sol à 4,8 m NM
+    [617222.51, 469319.95],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 456 m, sol à 5,5 m NM
+    [617129.76, 469332.19],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 496 m, sol à 5,1 m NM
+    [617083.25, 469337.18],   # en terre : grand canal à 36 m, eau OSM way/693617332 à 522 m, sol à 4,0 m NM
+    [617037.06, 469344.55],   # en terre : grand canal à 35 m, eau OSM way/693617332 à 549 m, sol à 5,6 m NM
+    [616944.26, 469356.84],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 519 m, sol à 5,3 m NM
+    [616851.19, 469363.96],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 469 m, sol à 5,6 m NM
+    [616758.00, 469371.02],   # en terre : grand canal à 35 m, eau OSM way/1415914699 à 434 m, sol à 5,5 m NM
+    [616723.23, 469382.44],   # en terre : grand canal à 36 m, eau OSM way/1415914699 à 417 m, sol à 5,3 m NM
+    [616693.00, 469377.02],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 393 m, sol à 4,0 m NM
+    [616666.60, 469386.52],   # en terre : grand canal à 36 m, eau OSM way/691065642 à 370 m, sol à 5,1 m NM
+    [616639.37, 469379.00],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 342 m, sol à 4,4 m NM
+    [616558.00, 469389.02],   # en terre : grand canal à 36 m, eau OSM way/691065642 à 272 m, sol à 5,6 m NM
+    [616546.98, 469393.03],   # en terre : grand canal à 36 m, eau OSM way/691065642 à 264 m, sol à 5,4 m NM
+    [616536.01, 469403.01],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 260 m, sol à 5,9 m NM
+    [616528.35, 469426.14],   # en terre : grand canal à 36 m, eau OSM way/691065642 à 267 m, sol à 5,7 m NM
+    [616522.58, 469432.25],   # en terre : grand canal à 36 m, eau OSM way/691065642 à 266 m, sol à 5,8 m NM
+    [616465.86, 469444.97],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 235 m, sol à 6,0 m NM
+    [616449.73, 469440.36],   # en terre : grand canal à 36 m, eau OSM way/691065642 à 221 m, sol à 5,1 m NM
+    [616430.99, 469399.01],   # en terre : grand canal à 36 m, eau OSM way/691065642 à 177 m, sol à 5,7 m NM
+    [616420.99, 469390.02],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 164 m, sol à 6,7 m NM
+    [616407.00, 469385.02],   # en terre : grand canal à 36 m, eau OSM way/691065642 à 151 m, sol à 6,1 m NM
+    [616327.50, 469390.52],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 128 m, sol à 5,9 m NM
+    [616248.00, 469396.02],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 143 m, sol à 5,8 m NM
+    [616180.52, 469418.83],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 198 m, sol à 6,4 m NM
+    [616112.95, 469441.46],   # en terre : grand canal à 36 m, eau OSM way/691065642 à 261 m, sol à 4,1 m NM
+    [616020.74, 469453.54],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 341 m, sol à 6,1 m NM
+    [615962.12, 469435.99],   # en terre : grand canal à 36 m, eau OSM way/691065642 à 383 m, sol à 6,3 m NM
+    [615924.99, 469407.01],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 405 m, sol à 7,2 m NM
+    [615912.00, 469401.23],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 415 m, sol à 5,6 m NM
+    [615859.00, 469403.02],   # en terre : grand canal à 35 m, eau OSM way/691065642 à 466 m, sol à 5,8 m NM
+    [615818.27, 469416.41],   # en terre : grand canal à 35 m, eau OSM way/1419347561 à 486 m, sol à 5,7 m NM
+    [615791.99, 469404.02],   # en terre : grand canal à 36 m, eau OSM way/1419347561 à 458 m, sol à 5,8 m NM
+    [615773.00, 469403.02],   # en terre : grand canal à 35 m, eau OSM way/1419347561 à 442 m, sol à 5,7 m NM
+    [615688.60, 469417.02],   # en terre : grand canal à 35 m, eau OSM way/1419347561 à 391 m, sol à 5,9 m NM
+    [615604.20, 469431.02],   # en terre : grand canal à 36 m, eau OSM way/1419347561 à 353 m, sol à 5,8 m NM
+    [615519.81, 469445.02],   # en terre : grand canal à 35 m, eau OSM way/1419347561 à 333 m, sol à 5,6 m NM
+    [615435.41, 469459.02],   # en terre : grand canal à 36 m, eau OSM way/1419347561 à 333 m, sol à 5,8 m NM
+    [615351.01, 469473.02],   # en terre : grand canal à 36 m, eau OSM way/1419347561 à 353 m, sol à 6,1 m NM
+    [615299.03, 469519.99],   # en terre : grand canal à 36 m, eau OSM way/1419347561 à 411 m, sol à 5,2 m NM
+    [615224.41, 469607.69],   # en terre : grand canal à 36 m, eau OSM way/1419347561 à 518 m, sol à 4,3 m NM
+    [615181.80, 469626.27],   # en terre : grand canal à 36 m, eau OSM way/1419347561 à 552 m, sol à 4,2 m NM
+    [615148.75, 469613.29],   # en terre : grand canal à 36 m, eau OSM way/691043044 à 526 m, sol à 4,2 m NM
+    [615130.99, 469579.01],   # en terre : grand canal à 36 m, eau OSM way/691043044 à 490 m, sol à 5,5 m NM
+    [615096.99, 469554.02],   # en terre : grand canal à 36 m, eau OSM way/691043044 à 448 m, sol à 4,5 m NM
+    [615067.99, 469537.02],   # en terre : grand canal à 36 m, eau OSM way/691043044 à 415 m, sol à 5,4 m NM
+    [615039.57, 469531.89],   # en terre : grand canal à 36 m, eau OSM way/691043044 à 390 m, sol à 5,2 m NM
+    [614952.57, 469546.90],   # en terre : grand canal à 34 m, eau OSM way/691049144 à 339 m, sol à 5,4 m NM
+    [614865.21, 469561.30],   # en terre : grand canal à 34 m, eau OSM way/691049144 à 259 m, sol à 4,8 m NM
+    [614778.00, 469575.95],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 187 m, sol à 4,9 m NM
+    [614690.79, 469590.60],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 128 m, sol à 5,0 m NM
+    [614603.47, 469605.18],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 111 m, sol à 5,2 m NM
+    [614516.37, 469619.90],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 155 m, sol à 4,9 m NM
+    [614504.15, 469617.54],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 160 m, sol à 5,1 m NM
+    [614472.09, 469594.06],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 165 m, sol à 5,4 m NM
+    [614449.00, 469588.02],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 180 m, sol à 5,2 m NM
+    [614398.13, 469600.74],   # en terre : grand canal à 37 m, eau OSM way/691049144 à 230 m, sol à 4,9 m NM
+    [614340.25, 469559.72],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 269 m, sol à 4,7 m NM
+    [614282.37, 469518.71],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 319 m, sol à 4,7 m NM
+    [614278.65, 469506.44],   # en terre : grand canal à 37 m, eau OSM way/691049144 à 321 m, sol à 4,7 m NM
+    [614285.98, 469490.00],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 314 m, sol à 4,9 m NM
+    [614286.98, 469476.00],   # en terre : grand canal à 35 m, eau OSM way/691049144 à 313 m, sol à 4,9 m NM
+    [614280.97, 469459.99],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 320 m, sol à 4,7 m NM
+    [614271.99, 469451.01],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 330 m, sol à 4,9 m NM
+    [614212.10, 469410.34],   # en terre : grand canal à 36 m, eau OSM way/691049144 à 396 m, sol à 4,8 m NM
+    [614151.99, 469370.02],   # en terre : grand canal à 36 m, eau OSM way/1419347597 à 430 m, sol à 4,7 m NM
+    [614132.00, 469366.02],   # en terre : grand canal à 35 m, eau OSM way/1419347597 à 414 m, sol à 4,6 m NM
+    [614085.12, 469385.03],   # en terre : grand canal à 36 m, eau OSM way/1419347597 à 363 m, sol à 3,4 m NM
+    [614038.02, 469452.01],   # en terre : grand canal à 36 m, eau OSM way/1419347597 à 292 m, sol à 4,0 m NM
+    [614001.96, 469528.11],   # en terre : grand canal à 35 m, eau OSM way/1419347597 à 237 m, sol à 4,5 m NM
+    [613981.57, 469625.50],   # en terre : grand canal à 35 m, eau OSM way/1419347597 à 221 m, sol à 5,8 m NM
+    [613960.34, 469652.08],   # en terre : grand canal à 36 m, eau OSM way/1419347597 à 210 m, sol à 7,6 m NM
+    [613892.08, 469686.40],   # en terre : grand canal à 36 m, eau OSM way/1419347597 à 171 m, sol à 5,6 m NM
+    [613823.72, 469720.53],   # en terre : grand canal à 35 m, eau OSM way/1419347597 à 162 m, sol à 5,7 m NM
+    [613777.10, 469727.20],   # en terre : grand canal à 35 m, eau OSM way/1419347597 à 159 m, sol à 12,8 m NM
+    [613710.63, 469747.90],   # en terre : grand canal à 37 m, eau OSM way/1419347601 à 182 m, sol à 11,5 m NM
+    [613644.05, 469768.64],   # en terre : grand canal à 35 m, eau OSM way/1419347601 à 212 m, sol à 8,0 m NM
+    [613610.00, 469775.02],   # en terre : grand canal à 36 m, eau OSM way/1419347601 à 230 m, sol à 5,5 m NM
+    [613564.32, 469793.91],   # en terre : grand canal à 36 m, eau OSM way/1419347601 à 268 m, sol à 5,3 m NM
+    [613528.37, 469790.00],   # en terre : grand canal à 35 m, eau OSM way/1419347601 à 286 m, sol à 6,8 m NM
+    [613496.00, 469797.02],   # en terre : grand canal à 36 m, eau OSM way/1419347601 à 312 m, sol à 4,8 m NM
+    [613481.99, 469803.03],   # en terre : grand canal à 36 m, eau OSM way/1419347620 à 325 m, sol à 4,8 m NM
+    [613444.06, 469831.61],   # en terre : grand canal à 35 m, eau OSM way/691039722 à 328 m, sol à 5,9 m NM
+    [613361.53, 469844.32],   # en terre : grand canal à 35 m, eau OSM way/691039722 à 286 m, sol à 5,4 m NM
+    [613279.10, 469857.20],   # en terre : grand canal à 35 m, eau OSM way/691039722 à 261 m, sol à 5,9 m NM
+    [613220.48, 469871.84],   # en terre : grand canal à 35 m, eau OSM way/210412363 à 259 m, sol à 5,4 m NM
+    [613152.01, 469874.02],   # en terre : grand canal à 36 m, eau OSM way/210412363 à 218 m, sol à 6,1 m NM
+    [613126.98, 469886.03],   # en terre : grand canal à 36 m, eau OSM way/210412363 à 216 m, sol à 6,1 m NM
+    [613105.20, 469902.74],   # en terre : grand canal à 36 m, eau OSM way/210412363 à 223 m, sol à 6,9 m NM
+    [613077.01, 469913.01],   # en terre : grand canal à 36 m, eau OSM way/210412363 à 224 m, sol à 6,3 m NM
+    [613050.15, 469937.01],   # en terre : grand canal à 36 m, eau OSM way/210412363 à 242 m, sol à 6,0 m NM
+    [613033.25, 469974.29],   # en terre : grand canal à 36 m, eau OSM way/210412363 à 278 m, sol à 6,6 m NM
+    [612959.19, 470014.61],   # en terre : grand canal à 35 m, eau OSM way/691039721 à 290 m, sol à 6,7 m NM
+    [612880.83, 470027.37],   # en terre : grand canal à 35 m, eau OSM way/691039721 à 230 m, sol à 5,6 m NM
+    [612802.60, 470040.51],   # en terre : grand canal à 35 m, eau OSM way/691039721 à 184 m, sol à 4,8 m NM
+    [612724.37, 470052.90],   # en terre : grand canal à 35 m, eau OSM way/691039721 à 158 m, sol à 5,8 m NM
+    [612614.00, 470066.02],   # en terre : grand canal à 35 m, eau OSM way/691039721 à 163 m, sol à 3,8 m NM
+    [612559.63, 470086.65],   # en terre : grand canal à 35 m, eau OSM way/691039721 à 198 m, sol à 4,4 m NM
+    [612465.38, 470101.34],   # en terre : grand canal à 35 m, eau OSM way/691039721 à 253 m, sol à 5,0 m NM
+    [612371.00, 470116.15],   # en terre : grand canal à 35 m, eau OSM way/691039721 à 326 m, sol à 3,2 m NM
+    [612281.12, 470137.30],   # en terre : grand canal à 35 m, eau OSM way/691039721 à 409 m, sol à 3,6 m NM
+    [612191.25, 470158.57],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 478 m, sol à 5,2 m NM
+    [612120.37, 470169.90],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 496 m, sol à 4,5 m NM
+    [612102.20, 470169.59],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 505 m, sol à 5,2 m NM
+    [612062.99, 470145.02],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 547 m, sol à 4,7 m NM
+    [612043.00, 470143.02],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 559 m, sol à 4,7 m NM
+    [611959.12, 470156.92],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 600 m, sol à 4,8 m NM
+    [611875.56, 470171.37],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 648 m, sol à 4,8 m NM
+    [611791.68, 470185.27],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 704 m, sol à 4,8 m NM
+    [611707.91, 470199.36],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 765 m, sol à 4,9 m NM
+    [611624.14, 470213.44],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 830 m, sol à 4,8 m NM
+    [611547.80, 470176.98],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 915 m, sol à 5,3 m NM
+    [611499.00, 470147.02],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 972 m, sol à 5,4 m NM
+    [611482.63, 470143.00],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 988 m, sol à 5,3 m NM
+    [611407.00, 470144.02],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 1055 m, sol à 4,7 m NM
+    [611383.12, 470156.72],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 1071 m, sol à 4,9 m NM
+    [611302.00, 470169.02],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 1140 m, sol à 4,7 m NM
+    [611285.14, 470175.02],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 1154 m, sol à 4,7 m NM
+    [611256.99, 470192.03],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 1174 m, sol à 4,9 m NM
+    [611243.44, 470215.67],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 1178 m, sol à 4,2 m NM
+    [611235.48, 470220.73],   # en terre : grand canal à 36 m, eau OSM way/1419380744 à 1184 m, sol à 4,3 m NM
+    [611139.86, 470237.57],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 1270 m, sol à 4,5 m NM
+    [611044.00, 470254.02],   # en terre : grand canal à 35 m, eau OSM way/1419380744 à 1358 m, sol à 4,6 m NM
+    [611023.21, 470260.65],   # en terre : grand canal à 38 m, eau OSM way/1419380744 à 1376 m, sol à 4,5 m NM
+    [611013.54, 470257.72],   # en terre : grand canal à 37 m, eau OSM way/1419380744 à 1386 m, sol à 4,4 m NM
+    [610993.40, 470236.12],   # en terre : grand canal à 35 m, eau OSM way/518927419 à 1383 m, sol à 4,5 m NM
+    [610957.99, 470186.01],   # en terre : grand canal à 36 m, eau OSM way/518927419 à 1327 m, sol à 4,6 m NM
+    [610886.01, 470102.03],   # en terre : grand canal à 36 m, eau OSM way/518927419 à 1222 m, sol à 4,5 m NM
+    [610874.00, 470097.02],   # en terre : grand canal à 35 m, eau OSM way/518927419 à 1209 m, sol à 4,5 m NM
+    [610858.00, 470097.02],   # en terre : grand canal à 35 m, eau OSM way/518927419 à 1195 m, sol à 4,6 m NM
+    [610845.01, 470103.01],   # en terre : grand canal à 35 m, eau OSM way/518927419 à 1187 m, sol à 4,6 m NM
+    [610796.56, 470140.15],   # en terre : grand canal à 35 m, eau OSM way/518927419 à 1166 m, sol à 4,4 m NM
+    [610733.28, 470151.08],   # en terre : grand canal à 35 m, eau OSM way/518927419 à 1120 m, sol à 4,4 m NM
+    [610670.00, 470162.02],   # en terre : grand canal à 36 m, eau OSM way/518927419 à 1076 m, sol à 4,4 m NM
+    [610652.01, 470174.01],   # en terre : grand canal à 36 m, eau OSM way/518927419 à 1069 m, sol à 4,4 m NM
+    [610646.02, 470186.00],   # en terre : grand canal à 35 m, eau OSM way/518927419 à 1072 m, sol à 4,4 m NM
+    [610645.02, 470202.00],   # en terre : grand canal à 35 m, eau OSM way/518927419 à 1082 m, sol à 4,5 m NM
+    [610657.01, 470272.17],   # en terre : grand canal à 35 m, eau OSM way/518927419 à 1136 m, sol à 4,8 m NM
+    [610669.00, 470342.34],   # en terre : grand canal à 35 m, eau OSM way/1420269742 à 1182 m, sol à 5,2 m NM
+    [610664.86, 470366.74],   # en terre : grand canal à 37 m, eau OSM way/1420269742 à 1185 m, sol à 4,9 m NM
+    [610656.74, 470374.86],   # en terre : grand canal à 36 m, eau OSM way/1420269742 à 1180 m, sol à 4,8 m NM
+    [610608.00, 470386.26],   # en terre : grand canal à 36 m, eau OSM way/1420269742 à 1138 m, sol à 4,6 m NM
+    [610567.00, 470373.02],   # en terre : grand canal à 35 m, eau OSM way/1420269742 à 1095 m, sol à 4,6 m NM
+    [610515.00, 470365.31],   # en terre : grand canal à 35 m, eau OSM way/1420269742 à 1043 m, sol à 5,1 m NM
+    [610480.00, 470365.02],   # en terre : grand canal à 35 m, eau OSM way/1420269742 à 1010 m, sol à 4,9 m NM
+    [610460.19, 470371.12],   # en terre : grand canal à 35 m, eau OSM way/1420269742 à 994 m, sol à 4,9 m NM
+    [610410.51, 470398.79],   # en terre : grand canal à 35 m, eau OSM way/1420269742 à 959 m, sol à 4,8 m NM
+    [610379.99, 470410.03],   # en terre : grand canal à 36 m, eau OSM way/1420269742 à 936 m, sol à 4,9 m NM
+    [610359.69, 470425.71],   # en terre : grand canal à 36 m, eau OSM way/1420269742 à 924 m, sol à 4,8 m NM
+    [610330.05, 470437.64],   # en terre : grand canal à 35 m, eau OSM way/1420269742 à 903 m, sol à 4,2 m NM
+    [610259.69, 470452.12],   # en terre : grand canal à 35 m, eau OSM way/1420269742 à 850 m, sol à 4,7 m NM
+    [610189.16, 470466.79],   # en terre : grand canal à 35 m, eau OSM way/1420269742 à 799 m, sol à 5,3 m NM
+    [610163.00, 470468.02],   # en terre : grand canal à 35 m, eau OSM way/1420269742 à 778 m, sol à 4,3 m NM
+    [610134.37, 470476.45],   # en terre : grand canal à 35 m, eau OSM way/1420269742 à 760 m, sol à 5,4 m NM
+    [610040.55, 470477.46],   # en terre : bassin Henry Deschênes à 38 m, port_2000 à 679 m, sol à 4,3 m NM
+    [610028.37, 470470.86],   # en terre : bassin Henry Deschênes à 36 m, port_2000 à 665 m, sol à 4,2 m NM
+    [610023.90, 470463.26],   # en terre : darse de l'Océan à 38 m, port_2000 à 658 m, sol à 4,2 m NM
+    [610030.65, 470439.14],   # en terre : darse de l'Océan à 35 m, port_2000 à 653 m, sol à 4,4 m NM
+    [610067.66, 470350.60],   # en terre : darse de l'Océan à 36 m, eau OSM way/1420269742 à 633 m, sol à 4,4 m NM
+    [610104.94, 470262.06],   # en terre : darse de l'Océan à 36 m, eau OSM way/1420269742 à 624 m, sol à 4,4 m NM
+    [610142.16, 470173.53],   # en terre : darse de l'Océan à 37 m, eau OSM way/1420269742 à 629 m, sol à 4,4 m NM
+    [610179.10, 470084.99],   # en terre : darse de l'Océan à 36 m, eau OSM way/1420269742 à 648 m, sol à 4,3 m NM
+    [610216.24, 469996.45],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 630 m, sol à 4,3 m NM
+    [610253.33, 469908.02],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 593 m, sol à 4,3 m NM
+    [610290.53, 469819.25],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 567 m, sol à 4,3 m NM
+    [610327.68, 469730.84],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 553 m, sol à 4,3 m NM
+    [610364.64, 469642.20],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 544 m, sol à 4,3 m NM
+    [610401.97, 469553.76],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 550 m, sol à 4,3 m NM
+    [610412.36, 469532.09],   # en terre : darse de l'Océan à 37 m, eau OSM way/518927419 à 556 m, sol à 4,3 m NM
+    [610439.11, 469465.23],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 573 m, sol à 4,3 m NM
+    [610476.39, 469376.69],   # en terre : darse de l'Océan à 36 m, eau OSM way/163103940 à 591 m, sol à 4,3 m NM
+    [610513.61, 469288.15],   # en terre : darse de l'Océan à 35 m, eau OSM way/163103940 à 542 m, sol à 4,3 m NM
+    [610550.55, 469199.61],   # en terre : darse de l'Océan à 35 m, eau OSM way/163103940 à 507 m, sol à 4,3 m NM
+    [610587.69, 469111.08],   # en terre : darse de l'Océan à 35 m, eau OSM way/210399434 à 446 m, sol à 4,3 m NM
+    [610624.78, 469022.65],   # en terre : darse de l'Océan à 35 m, eau OSM way/210399434 à 352 m, sol à 4,2 m NM
+    [610661.98, 468934.00],   # en terre : darse de l'Océan à 35 m, eau OSM way/210399434 à 258 m, sol à 4,6 m NM
+    [610659.98, 468913.01],   # en terre : darse de l'Océan à 35 m, eau OSM way/210399434 à 242 m, sol à 4,2 m NM
+    [610646.99, 468897.02],   # en terre : darse de l'Océan à 36 m, eau OSM way/210399434 à 239 m, sol à 5,8 m NM
+    [610595.11, 468873.08],   # en terre : darse de l'Océan à 36 m, eau OSM way/210399434 à 265 m, sol à 5,4 m NM
+    [610537.11, 468862.08],   # en terre : darse de l'Océan à 35 m, eau OSM way/210399434 à 310 m, sol à 4,3 m NM
+    [610501.01, 468866.02],   # en terre : darse de l'Océan à 36 m, eau OSM way/163103940 à 341 m, sol à 4,3 m NM
+    [610473.48, 468883.46],   # en terre : darse de l'Océan à 35 m, eau OSM way/163103940 à 313 m, sol à 3,7 m NM
+    [610409.06, 468907.61],   # en terre : darse de l'Océan à 36 m, eau OSM way/163103940 à 251 m, sol à 4,1 m NM
+    [610323.00, 468909.02],   # en terre : darse de l'Océan à 36 m, eau OSM way/163103940 à 166 m, sol à 4,2 m NM
+    [610261.90, 468934.07],   # en terre : darse de l'Océan à 36 m, eau OSM way/163103940 à 117 m, sol à 5,2 m NM
+    [610237.99, 468951.03],   # en terre : darse de l'Océan à 36 m, eau OSM way/163103940 à 107 m, sol à 5,3 m NM
+    [610221.01, 468970.01],   # en terre : darse de l'Océan à 36 m, eau OSM way/163103940 à 110 m, sol à 5,0 m NM
+    [610193.35, 469012.23],   # en terre : darse de l'Océan à 36 m, eau OSM way/163103940 à 137 m, sol à 4,4 m NM
+    [610172.01, 469028.01],   # en terre : darse de l'Océan à 36 m, eau OSM way/163103940 à 148 m, sol à 5,3 m NM
+    [610148.06, 469073.91],   # en terre : darse de l'Océan à 36 m, port_2000 à 165 m, sol à 5,3 m NM
+    [610124.66, 469166.08],   # en terre : darse de l'Océan à 36 m, port_2000 à 201 m, sol à 5,1 m NM
+    [610093.96, 469193.12],   # en terre : darse de l'Océan à 36 m, port_2000 à 194 m, sol à 5,0 m NM
+    [610083.35, 469221.98],   # en terre : darse de l'Océan à 36 m, port_2000 à 204 m, sol à 5,2 m NM
+    [610049.02, 469286.01],   # en terre : darse de l'Océan à 36 m, port_2000 à 217 m, sol à 5,4 m NM
+    [610037.51, 469346.07],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 187 m, sol à 5,4 m NM
+    [610017.72, 469377.08],   # en terre : darse de l'Océan à 35 m, eau OSM way/518927419 à 157 m, sol à 5,2 m NM
+    [610001.89, 469393.01],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 138 m, sol à 4,8 m NM
+    [609994.24, 469422.93],   # en terre : darse de l'Océan à 37 m, eau OSM way/518927419 à 127 m, sol à 5,0 m NM
+    [609980.01, 469434.01],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 113 m, sol à 5,1 m NM
+    [609970.02, 469451.01],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 106 m, sol à 5,1 m NM
+    [609967.13, 469462.37],   # en terre : darse de l'Océan à 35 m, eau OSM way/518927419 à 107 m, sol à 5,4 m NM
+    [609969.92, 469491.97],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 123 m, sol à 5,3 m NM
+    [609938.47, 469556.99],   # en terre : darse de l'Océan à 35 m, eau OSM way/518927419 à 129 m, sol à 4,9 m NM
+    [609907.02, 469622.01],   # en terre : darse de l'Océan à 35 m, eau OSM way/518927419 à 144 m, sol à 5,0 m NM
+    [609902.17, 469639.80],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 155 m, sol à 5,1 m NM
+    [609867.01, 469670.01],   # en terre : darse de l'Océan à 35 m, eau OSM way/518927419 à 160 m, sol à 5,4 m NM
+    [609856.02, 469692.01],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 172 m, sol à 5,4 m NM
+    [609850.02, 469740.00],   # en terre : darse de l'Océan à 35 m, eau OSM way/518927419 à 212 m, sol à 4,7 m NM
+    [609851.76, 469765.23],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 236 m, sol à 3,4 m NM
+    [609841.93, 469792.16],   # en terre : darse de l'Océan à 36 m, eau OSM way/518927419 à 258 m, sol à 3,6 m NM
+    [609829.02, 469810.01],   # en terre : darse de l'Océan à 35 m, eau OSM way/518927419 à 271 m, sol à 4,1 m NM
+    [609823.73, 469846.25],   # en terre : darse de l'Océan à 38 m, eau OSM way/518927419 à 304 m, sol à 3,9 m NM
+    [609804.63, 469876.78],   # en terre : darse de l'Océan à 36 m, eau OSM way/1420269742 à 289 m, sol à 4,7 m NM
+    [609774.64, 469954.38],   # en terre : darse de l'Océan à 35 m, eau OSM way/1420269742 à 244 m, sol à 5,2 m NM
+    [609744.37, 470031.92],   # en terre : darse de l'Océan à 35 m, eau OSM way/1420269742 à 210 m, sol à 5,1 m NM
+    [609698.02, 470131.14],   # en terre : darse de l'Océan à 36 m, eau OSM way/1420269742 à 204 m, sol à 5,3 m NM
+    [609688.91, 470159.22],   # en terre : darse de l'Océan à 36 m, eau OSM way/1420269742 à 215 m, sol à 5,4 m NM
+    [609662.15, 470208.01],   # en terre : darse de l'Océan à 35 m, port_2000 à 227 m, sol à 5,7 m NM
+    [609654.02, 470234.00],   # en terre : darse de l'Océan à 36 m, port_2000 à 226 m, sol à 5,9 m NM
+    [609653.94, 470263.94],   # en terre : darse de l'Océan à 35 m, port_2000 à 238 m, sol à 5,0 m NM
+    [609649.48, 470284.86],   # en terre : darse de l'Océan à 35 m, port_2000 à 244 m, sol à 4,4 m NM
+    [609607.36, 470383.11],   # en terre : darse de l'Océan à 36 m, port_2000 à 263 m, sol à 5,0 m NM
+    [609576.01, 470392.02],   # en terre : bassin Henry Deschênes à 36 m, port_2000 à 242 m, sol à 4,2 m NM
+    [609556.56, 470406.25],   # en terre : bassin Henry Deschênes à 38 m, port_2000 à 234 m, sol à 3,7 m NM
+    [609528.00, 470404.02],   # en terre : bassin Henry Deschênes à 35 m, port_2000 à 209 m, sol à 3,7 m NM
+    [609456.00, 470416.02],   # en terre : bassin Henry Deschênes à 36 m, port_2000 à 155 m, sol à 4,7 m NM
+    [609405.86, 470435.77],   # en terre : bassin Henry Deschênes à 36 m, port_2000 à 125 m, sol à 5,6 m NM
+    [609378.02, 470461.01],   # en terre : bassin Henry Deschênes à 36 m, port_2000 à 120 m, sol à 6,3 m NM
+    [609358.23, 470508.99],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/87860880 à 91 m, sol à 5,7 m NM
+    [609352.38, 470515.45],   # en terre : bassin Henry Deschênes à 39 m, eau OSM way/87860880 à 83 m, sol à 5,8 m NM
+    [609341.02, 470517.42],   # en terre : écluse François Ier à 36 m, eau OSM way/87860880 à 72 m, sol à 5,7 m NM
+    [609308.00, 470506.02],   # en terre : écluse François Ier à 35 m, eau OSM way/87860880 à 51 m, sol à 5,4 m NM
+    [609288.99, 470509.03],   # en terre : écluse François Ier à 36 m, eau OSM way/87860880 à 36 m, sol à 5,0 m NM
+    [609288.15, 470542.22],   # en terre : écluse François Ier à 14 m, eau OSM way/87860880 à 14 m, sol à 4,5 m NM
+    [609276.99, 470568.88],   # en terre : écluse François Ier à 13 m, eau OSM way/87860880 à 12 m, sol à 4,5 m NM
+    [609267.95, 470579.72],   # en terre : écluse François Ier à 17 m, eau OSM way/87860880 à 16 m, sol à 4,6 m NM
+    [609250.14, 470588.45],   # en terre : écluse François Ier à 29 m, eau OSM way/87860880 à 27 m, sol à 4,5 m NM
+    [609169.75, 470555.54],   # en terre : écluse François Ier à 30 m, eau OSM way/87860880 à 31 m, sol à 5,0 m NM
+    [609089.14, 470522.70],   # en terre : écluse François Ier à 29 m, eau OSM way/87860880 à 31 m, sol à 4,6 m NM
+    [609008.64, 470489.51],   # en terre : écluse François Ier à 28 m, eau OSM way/87860880 à 27 m, sol à 4,5 m NM
+    [609001.36, 470479.05],   # en terre : écluse François Ier à 21 m, eau OSM way/87860880 à 20 m, sol à 4,5 m NM
+    [609000.43, 470461.75],   # en terre : écluse François Ier à 13 m, eau OSM way/87860880 à 12 m, sol à 4,5 m NM
+    [609013.98, 470428.23],   # en terre : écluse François Ier à 12 m, eau OSM way/87860880 à 11 m, sol à 4,4 m NM
+    [609027.98, 470410.01],   # en terre : écluse François Ier à 23 m, port_2000 à 22 m, sol à 4,6 m NM
+    [609014.00, 470403.02],   # en terre : écluse François Ier à 15 m, port_2000 à 14 m, sol à 4,5 m NM
+    [608991.63, 470399.00],   # en terre : écluse François Ier à 9 m, port_2000 à 8 m, sol à 4,6 m NM
+    [608975.74, 470401.60],   # en terre : écluse François Ier à 15 m, port_2000 à 10 m, sol à 4,7 m NM
+    [608953.81, 470393.23],   # sommet de port_2000, sur la limite commune
+    [608947.80, 470407.47],   # sommet de port_2000, sur la limite commune
+    [608917.08, 470480.23],   # sommet de port_2000, sur la limite commune
+    [608890.00, 470544.34],   # sommet de port_2000, sur la limite commune
+    [608914.01, 470592.98],   # en terre : écluse François Ier à 36 m, port_2000 à 36 m, sol à 5,1 m NM
+    [608998.00, 470628.74],   # en terre : écluse François Ier à 36 m, port_2000 à 127 m, sol à 5,3 m NM
+    [609081.99, 470664.70],   # en terre : écluse François Ier à 36 m, eau OSM way/87860880 à 165 m, sol à 5,3 m NM
+    [609165.98, 470700.24],   # en terre : écluse François Ier à 37 m, eau OSM way/87860880 à 162 m, sol à 5,7 m NM
+    [609249.97, 470736.00],   # en terre : écluse François Ier à 37 m, eau OSM way/87860880 à 173 m, sol à 4,5 m NM
+    [609253.27, 470749.71],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/87860880 à 186 m, sol à 5,7 m NM
+    [609228.00, 470814.37],   # en terre : bassin Henry Deschênes à 35 m, eau OSM way/87860880 à 253 m, sol à 6,5 m NM
+    [609231.02, 470834.99],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/87860880 à 273 m, sol à 5,4 m NM
+    [609245.96, 470859.11],   # en terre : bassin Henry Deschênes à 37 m, eau OSM way/87860880 à 296 m, sol à 5,0 m NM
+    [609241.00, 470880.37],   # en terre : bassin Henry Deschênes à 35 m, eau OSM way/87860880 à 317 m, sol à 4,8 m NM
+    [609245.03, 470900.73],   # en terre : bassin Henry Deschênes à 35 m, eau OSM way/87860880 à 337 m, sol à 4,7 m NM
+    [609300.89, 470975.20],   # en terre : bassin Henry Deschênes à 35 m, eau OSM way/87860880 à 413 m, sol à 4,7 m NM
+    [609356.74, 471049.39],   # en terre : bassin Henry Deschênes à 35 m, eau OSM way/87860880 à 494 m, sol à 4,7 m NM
+    [609412.60, 471123.58],   # en terre : bassin Henry Deschênes à 35 m, eau OSM way/87860880 à 579 m, sol à 4,6 m NM
+    [609468.46, 471197.76],   # en terre : bassin Henry Deschênes à 34 m, eau OSM way/87860880 à 666 m, sol à 4,7 m NM
+    [609524.13, 471272.04],   # en terre : bassin Henry Deschênes à 35 m, eau OSM way/87860880 à 754 m, sol à 4,7 m NM
+    [609580.28, 471346.06],   # en terre : bassin Henry Deschênes à 34 m, eau OSM way/1451824191 à 794 m, sol à 4,6 m NM
+    [609636.03, 471420.32],   # en terre : bassin Henry Deschênes à 34 m, eau OSM way/1303357010 à 747 m, sol à 4,6 m NM
+    [609691.89, 471494.50],   # en terre : bassin Henry Deschênes à 34 m, eau OSM way/1303357010 à 696 m, sol à 4,6 m NM
+    [609747.87, 471568.68],   # en terre : bassin Henry Deschênes à 34 m, eau OSM way/1303357010 à 654 m, sol à 4,7 m NM
+    [609803.60, 471642.87],   # en terre : bassin Henry Deschênes à 38 m, eau OSM way/1303357010 à 623 m, sol à 4,6 m NM
+    [609805.02, 471668.00],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/1303357010 à 604 m, sol à 4,6 m NM
+    [609833.90, 471748.66],   # en terre : bassin Henry Deschênes à 35 m, eau OSM way/764597956 à 564 m, sol à 4,7 m NM
+    [609862.46, 471829.40],   # en terre : bassin Henry Deschênes à 35 m, eau OSM way/764597956 à 522 m, sol à 4,6 m NM
+    [609891.02, 471909.99],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 492 m, sol à 4,8 m NM
+    [609899.90, 471924.17],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 484 m, sol à 5,0 m NM
+    [609950.27, 471957.83],   # en terre : bassin Henry Deschênes à 36 m, eau OSM way/764597956 à 437 m, sol à 6,2 m NM
+    [609955.46, 471964.82],   # en terre : bassin Henry Deschênes à 39 m, eau OSM way/764597956 à 433 m, sol à 6,3 m NM
+    [609955.02, 471990.00],   # en terre : bassin de Lancement à 36 m, eau OSM way/764597956 à 438 m, sol à 6,3 m NM
+    [609964.65, 472027.10],   # en terre : bassin de Lancement à 36 m, eau OSM way/764597956 à 437 m, sol à 5,6 m NM
+    [609945.15, 472065.01],   # en terre : bassin de Lancement à 35 m, eau OSM way/764597956 à 468 m, sol à 5,9 m NM
+    [609943.02, 472086.00],   # en terre : bassin de Lancement à 36 m, eau OSM way/764597956 à 477 m, sol à 5,0 m NM
+    [609966.24, 472159.57],   # en terre : bassin de Lancement à 35 m, eau OSM way/764597956 à 490 m, sol à 4,7 m NM
+    [609989.45, 472233.14],   # en terre : bassin de Lancement à 36 m, eau OSM way/764597956 à 514 m, sol à 4,7 m NM
+    [610012.66, 472306.70],   # en terre : bassin de Lancement à 36 m, eau OSM way/125175177 à 504 m, sol à 5,1 m NM
+    [610035.88, 472380.27],   # en terre : bassin de Lancement à 36 m, eau OSM way/125175177 à 501 m, sol à 4,6 m NM
+    [610000.88, 472458.22],   # en terre : bassin de Lancement à 36 m, eau OSM way/125175177 à 564 m, sol à 4,3 m NM
+    [609965.66, 472535.80],   # en terre : bassin de Lancement à 35 m, eau OSM way/727338095 à 569 m, sol à 4,3 m NM
+    [609957.79, 472550.19],   # en terre : bassin de Lancement à 36 m, eau OSM way/727338095 à 555 m, sol à 4,3 m NM
+    [609949.01, 472554.96],   # en terre : bassin de Lancement à 38 m, eau OSM way/727338095 à 545 m, sol à 4,3 m NM
+    [609907.20, 472538.66],   # en terre : bassin de Lancement à 35 m, eau OSM way/727338095 à 519 m, sol à 4,4 m NM
+    [609823.89, 472497.84],   # en terre : bassin de Lancement à 35 m, eau OSM way/727338095 à 483 m, sol à 4,3 m NM
+    [609739.99, 472457.02],   # en terre : bassin de Lancement à 36 m, eau OSM way/1303357010 à 430 m, sol à 4,3 m NM
+    [609682.15, 472448.01],   # en terre : bassin de Lancement à 36 m, eau OSM way/1303357010 à 384 m, sol à 4,4 m NM
+    [609663.99, 472430.02],   # en terre : bassin Despujols à 36 m, eau OSM way/1303357010 à 358 m, sol à 5,1 m NM
+    [609627.88, 472412.36],   # en terre : bassin Despujols à 35 m, eau OSM way/1303357010 à 321 m, sol à 3,8 m NM
+    [609585.93, 472326.61],   # en terre : bassin Despujols à 36 m, eau OSM way/1303357010 à 229 m, sol à 3,8 m NM
+    [609543.97, 472240.99],   # en terre : bassin Despujols à 36 m, eau OSM way/1303357010 à 141 m, sol à 4,6 m NM
+    [609507.99, 472208.02],   # en terre : bassin Despujols à 36 m, eau OSM way/1303357010 à 93 m, sol à 4,6 m NM
+    [609456.00, 472183.02],   # en terre : bassin Despujols à 36 m, eau OSM way/1303357010 à 36 m, sol à 4,7 m NM
+    [609426.76, 472186.68],   # en terre : bassin Despujols à 20 m, eau OSM way/1303357010 à 20 m, sol à 4,4 m NM
+    [609400.14, 472181.55],   # en terre : bassin Despujols à 13 m, eau OSM way/1303357010 à 12 m, sol à 4,3 m NM
+    [609381.92, 472171.72],   # en terre : bassin Despujols à 14 m, eau OSM way/1303357010 à 13 m, sol à 4,3 m NM
+    [609365.97, 472156.99],   # en terre : bassin Despujols à 20 m, eau OSM way/1303357010 à 20 m, sol à 5,1 m NM
+    [609352.98, 472134.01],   # en terre : bassin Despujols à 36 m, eau OSM way/1303357010 à 35 m, sol à 5,6 m NM
+    [609277.74, 472098.26],   # en terre : bassin Despujols à 36 m, eau OSM way/1303357010 à 118 m, sol à 4,7 m NM
+    [609202.55, 472062.63],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 193 m, sol à 5,3 m NM
+    [609127.24, 472026.77],   # en terre : bassin Despujols à 36 m, eau OSM way/1451824191 à 112 m, sol à 5,2 m NM
+    [609052.00, 471991.02],   # en terre : bassin Despujols à 36 m, eau OSM way/1451824191 à 36 m, sol à 5,6 m NM
+    [609029.34, 471994.00],   # en terre : bassin Despujols à 23 m, eau OSM way/1451824191 à 23 m, sol à 4,3 m NM
+    [609008.20, 471988.87],   # en terre : bassin Despujols à 19 m, eau OSM way/1451824191 à 18 m, sol à 4,4 m NM
+    [608989.28, 471975.33],   # en terre : bassin Despujols à 23 m, eau OSM way/1451824191 à 22 m, sol à 4,5 m NM
+    [608975.99, 471955.02],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 35 m, sol à 4,7 m NM
+    [608903.93, 471920.88],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 93 m, sol à 4,5 m NM
+    [608831.99, 471886.65],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 166 m, sol à 4,3 m NM
+    [608759.99, 471852.48],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 243 m, sol à 4,3 m NM
+    [608688.05, 471818.13],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 322 m, sol à 4,5 m NM
+    [608667.00, 471816.02],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 342 m, sol à 4,5 m NM
+    [608653.14, 471822.01],   # en terre : bassin Despujols à 36 m, eau OSM way/1451824191 à 354 m, sol à 4,2 m NM
+    [608605.52, 471891.95],   # en terre : bassin Despujols à 36 m, eau OSM way/1451824191 à 392 m, sol à 5,1 m NM
+    [608567.36, 471900.43],   # en terre : bassin Despujols à 36 m, eau OSM way/1451824191 à 429 m, sol à 4,1 m NM
+    [608540.93, 471888.43],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 456 m, sol à 3,9 m NM
+    [608522.99, 471872.02],   # en terre : bassin Despujols à 36 m, eau OSM way/1451824191 à 475 m, sol à 4,2 m NM
+    [608464.99, 471842.02],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 536 m, sol à 3,8 m NM
+    [608443.26, 471839.94],   # en terre : bassin Despujols à 35 m, eau OSM way/1451824191 à 558 m, sol à 3,9 m NM
+    [608423.84, 471843.24],   # en terre : Garage de Graville à 36 m, eau OSM way/1451824191 à 577 m, sol à 4,2 m NM
+    [608355.98, 471809.67],   # en terre : Garage de Graville à 34 m, eau OSM way/1451824191 à 648 m, sol à 3,6 m NM
+    [608287.99, 471776.34],   # en terre : Garage de Graville à 35 m, eau OSM way/1451824191 à 721 m, sol à 4,0 m NM
+    [608219.99, 471743.02],   # en terre : Garage de Graville à 36 m, eau OSM way/1451824191 à 794 m, sol à 4,4 m NM
+    [608201.00, 471740.02],   # en terre : Garage de Graville à 35 m, eau OSM way/1451824191 à 814 m, sol à 4,3 m NM
+    [608177.72, 471750.34],   # en terre : Garage de Graville à 37 m, eau OSM way/1451824191 à 834 m, sol à 4,1 m NM
+    [608168.79, 471750.72],   # en terre : Garage de Graville à 36 m, eau OSM way/1451824191 à 843 m, sol à 4,0 m NM
+    [608091.31, 471713.99],   # en terre : Garage de Graville à 35 m, eau OSM way/1451824191 à 926 m, sol à 3,4 m NM
+    [608013.90, 471676.96],   # en terre : Garage de Graville à 35 m, port_2000 à 951 m, sol à 3,5 m NM
+    [607991.70, 471645.07],   # en terre : Garage de Graville à 37 m, port_2000 à 920 m, sol à 4,2 m NM
+    [607989.47, 471636.68],   # en terre : bassin aux Pétroles à 37 m, port_2000 à 912 m, sol à 4,1 m NM
+    [608028.98, 471551.99],   # en terre : bassin aux Pétroles à 36 m, port_2000 à 826 m, sol à 3,7 m NM
+    [608029.98, 471532.00],   # en terre : bassin aux Pétroles à 35 m, port_2000 à 806 m, sol à 3,7 m NM
+    [608023.97, 471517.99],   # en terre : bassin aux Pétroles à 36 m, port_2000 à 792 m, sol à 3,8 m NM
+    [608014.05, 471508.13],   # en terre : bassin aux Pétroles à 36 m, port_2000 à 783 m, sol à 3,8 m NM
+    [607925.49, 471465.73],   # en terre : bassin aux Pétroles à 35 m, port_2000 à 744 m, sol à 4,3 m NM
+    [607836.99, 471423.02],   # en terre : bassin aux Pétroles à 35 m, port_2000 à 706 m, sol à 4,7 m NM
+    [607815.00, 471422.02],   # en terre : bassin aux Pétroles à 36 m, port_2000 à 707 m, sol à 4,7 m NM
+    [607767.01, 471441.01],   # en terre : bassin aux Pétroles à 36 m, port_2000 à 733 m, sol à 5,2 m NM
+    [607756.73, 471452.01],   # en terre : bassin aux Pétroles à 36 m, port_2000 à 746 m, sol à 5,2 m NM
+    [607729.96, 471507.63],   # en terre : bassin aux Pétroles à 36 m, port_2000 à 806 m, sol à 5,8 m NM
+    [607722.96, 471512.82],   # en terre : bassin aux Pétroles à 40 m, port_2000 à 812 m, sol à 4,5 m NM
+    [607714.40, 471513.25],   # en terre : Garage de Graville à 36 m, port_2000 à 815 m, sol à 4,4 m NM
+    [607642.83, 471482.28],   # en terre : Garage de Graville à 38 m, port_2000 à 804 m, sol à 4,7 m NM
+    [607629.99, 471462.01],   # en terre : bassin Vétillart à 36 m, port_2000 à 788 m, sol à 4,7 m NM
+    [607618.99, 471453.02],   # en terre : bassin Vétillart à 36 m, port_2000 à 782 m, sol à 4,5 m NM
+    [607532.99, 471415.20],   # en terre : bassin Vétillart à 36 m, port_2000 à 770 m, sol à 4,4 m NM
+    [607446.99, 471376.80],   # en terre : bassin Vétillart à 36 m, port_2000 à 757 m, sol à 4,3 m NM
+    [607360.99, 471339.14],   # en terre : bassin Vétillart à 35 m, Ancien Bassin aux Pétroles à 676 m, sol à 4,3 m NM
+    [607274.99, 471300.58],   # en terre : bassin Vétillart à 36 m, Ancien Bassin aux Pétroles à 585 m, sol à 4,3 m NM
+    [607188.99, 471262.46],   # en terre : bassin Vétillart à 36 m, Ancien Bassin aux Pétroles à 496 m, sol à 4,2 m NM
+    [607102.88, 471224.53],   # en terre : bassin Vétillart à 36 m, Ancien Bassin aux Pétroles à 408 m, sol à 4,2 m NM
+    [607016.99, 471186.24],   # en terre : bassin Vétillart à 36 m, Ancien Bassin aux Pétroles à 325 m, sol à 4,4 m NM
+    [606930.99, 471148.13],   # en terre : bassin Vétillart à 36 m, Ancien Bassin aux Pétroles à 249 m, sol à 4,5 m NM
+    [606844.99, 471110.02],   # en terre : bassin Vétillart à 36 m, Ancien Bassin aux Pétroles à 188 m, sol à 4,6 m NM
+    [606825.17, 471106.62],   # en terre : sas Vétillart à 36 m, Ancien Bassin aux Pétroles à 182 m, sol à 4,2 m NM
+    [606753.58, 471072.82],   # en terre : sas Vétillart à 35 m, port_2000 à 113 m, sol à 4,6 m NM
+    [606682.00, 471039.02],   # en terre : sas Vétillart à 36 m, port_2000 à 36 m, sol à 4,7 m NM
+    [606644.14, 471043.02],   # en terre : sas Vétillart à 18 m, port_2000 à 17 m, sol à 5,5 m NM
+    [606622.36, 471058.16],   # en terre : sas Vétillart à 17 m, port_2000 à 16 m, sol à 4,6 m NM
+    [606591.95, 471061.72],   # sommet de port_2000, sur la limite commune
+    [606584.98, 471092.85],   # sommet de port_2000, sur la limite commune
+    [606666.50, 471169.75],   # en terre : sas Vétillart à 39 m, port_2000 à 48 m, sol à 4,8 m NM
+]
+
+[echelles]
+# Une seule bande : la cellule de port (§ 7.3.5). Le niveau 13 de la zone répond pour l'approche.
+u5 = 12000   # port
+
+[s57]
+# Cellule de port : XX5LHBAF.000 (« LH », Le Havre ; « BAF », bassins à flot ; choix ESTIME, unique au monde).
+cellule = "LHBAF"
+edition = 1
+date = 2026-11-24
+titre = "Le Havre, bassins a flot"
+
+[mentions]
+registre = [
+    "osm_extrait_baie_de_seine",       # [sources].osm : trait de côte, plans d'eau, ouvrages
+    "ign_lidar_hd_havre_bassins",      # [sources].relief : relief, cotes des quais
+    "ign_decor_baie_de_seine",         # [sources].ortho, .relief_large : BD ORTHO, RGE ALTI
+    "shom_ram",                        # [niveaux] : rattachement des sources au niveau moyen
+    "copernicus_maree",                # [niveaux].zh, .pm95
+]
+autres = [
+    "SHOM, plan du port du Havre à 1 m par pixel (service RasterMarine d'Esri France, niveau 10), 36 vues du 24/11/2026 : fonds des bassins ; non diffusé",
+    "HAROPA, Guide du port du Havre, juin 2016 : classement des bassins, écluses",
+]
+
+[mnt]
+pas_m = 5   # grille d'altitude d'un port (§ 7.3.6) : 3 000 × 1 200 mailles
+
+[niveaux]
+# Un port, un zéro (§ 7.3.4, ETDEL 13/11/2026) : les niveaux de port_2000 et de le_havre, site RAM « Le Havre ».
+# Mètres par rapport au niveau moyen, zéro du monde 3D (§ 7.3.4). ZH et PM du coefficient 95 : surfaces du monde simulé
+# tirées des scénarios de marée (maree/ZH.f32, maree/PM95.f32, maille de 1,5 km, interpolation bilinéaire de
+# maree/evaluation.py), lues au site ; outils/monde_s57/fonds.py contrôle que la fiche et les surfaces concordent.
+# Décision d'ETDEL du 13/11/2026 : « un port, un zéro, comme sur la carte du SHOM, et pas de marche entre les deux
+# cellules » : même site et mêmes niveaux que la zone pilote le_havre, le site « Le Havre » des Références Altimétriques
+# Maritimes, hors du rectangle de Port 2000 mais couvert par les surfaces de marée. Une seule valeur pour tout le patch.
+# Surfaces lues sur une grille de 25 m dans le contour :
+#   ZH   de −4,965 (coin Sud-Est, estran, 609 988 / 466 713) à −4,793 (CIM, 604 038 / 470 738) ; darse −4,951 à −4,821 ;
+#   PM95 de +3,147 (Sud-Ouest, 603 313 / 467 013) à +3,176 (Est, 609 988 / 467 988) ; darse +3,151 à +3,173.
+# Écart maximal de la surface à la valeur de la fiche : ZH 17 cm sur l'estran Sud-Est, 16 cm au fond de la darse ;
+# PM95 3 cm. Autres lectures : centre de la darse (606 515 / 468 724) ZH −4,868, PM95 +3,158 ; site RAM « PK 364,775 :
+# Balise A » (hors du rectangle, 605 520 / 465 807) ZH −4,889, PM95 +3,157 ; entrée de la darse (604 300 / 469 200)
+# ZH −4,827, PM95 +3,151.
+site = [49.481667, 0.106167]   # latitude, longitude du site RAM « Le Havre » : ZH −4,788, PM95 +3,148 (comme le pilote)
+zh = -4.79        # zéro hydrographique : BM du coefficient 120
+pm95 = 3.15       # PM du coefficient 95 : trait de côte et référence des hauteurs
+# Rattachement des sources au niveau moyen : comme au pilote. SHOM, Références Altimétriques Maritimes, édition 2025,
+# site « Le Havre » (sources/telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv) : au-dessus du zéro hydrographique
+# réel, NM 4,96 m et PBMA 0,30 m ; ZH réel à −4,375 m NGF-IGN69 (repère N.CP-15, 2016). Port 2000 est dans le port du
+# Havre : ses cartes sont au ZH du Havre (à confirmer sur le cartouche du plan du SHOM, vues de l'étape 2). Le ZH du
+# monde (−4,79) est 0,17 m au-dessus du ZH réel (−4,96), sa PM du coefficient 95 0,11 m au-dessus de la PMVE réelle
+# (3,04), comme au pilote. Pour comparaison, site « PK 364,775 : Balise A » : NM 4,91 m et PBMA 0,21 m au-dessus du ZH,
+# ZH à −4,38 m NGF-IGN69, soit un NM à 0,53 m IGN69 (5,5 cm sous celui du Havre).
+nm_ign69 = 0.585  # altitude NGF-IGN69 du niveau moyen : −4,375 + 4,96 ; cote NM = altitude IGN69 − 0,585
+pbma_nm = -4.66   # cote des PBMA réelles : 0,30 − 4,96 ; cote NM = altitude au-dessus des PBMA − 4,66
+zh_carte = -4.96  # zéro hydrographique réel, celui des cartes SHOM : cote NM = −4,96 − profondeur lue sur la carte
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3). Mêmes jeux que port_2000.
+osm = "telechargements/osm_overpass/baie_de_seine_overpass.json"
+# IGN, LiDAR HD, MNT et MNS à 1 m (altitudes NGF-IGN69), Licence Ouverte 2.0 : extrait de la Géoplateforme du 24/11/2026
+# sur la boîte [relief], par python -m outils.monde_s57.telecharger_lidar havre_bassins (accord permanent d'ETDEL), en
+# trois bandes Ouest-Est (le service rend 5 010 pixels au plus de côté).
+relief = "telechargements/ign_lidar_hd_havre_bassins"
+ortho = "telechargements/ign_decor_baie_de_seine"
+relief_large = "telechargements/ign_decor_baie_de_seine"
+fonds = "telechargements/shom_litto3d_nhdf"
+large = "telechargements/shom_homonim_atlantique"
+bati = "telechargements/ign_decor_baie_de_seine"
+
+[relief]
+# Boîte du relief téléchargé, en mètres Lambert Manche : le contour élargi de 100 m ; pas en mètres.
+boite = [606490, 468760, 620610, 473180]
+pas_m = 1.0
+
+[apercus]
+# Vues pour la relecture (build/apercus/havre_bassins/) : x_min, y_min, x_max, y_max, pas de l'image (m). ESTIME.
+ensemble = [606400, 468700, 620700, 473300, 6.0]
+ouest = [606400, 470300, 611000, 473300, 2.0]
+darse = [609400, 468800, 611200, 471000, 2.0]
+canal_ouest = [609900, 469700, 615200, 471100, 2.0]
+canal_est = [615000, 468800, 620700, 470200, 2.0]
+jonction_port_2000 = [606450, 470300, 609400, 471300, 1.0]
+
+[derives]
+# Aucune maille du MNT maître hors du patch ne compte dans les voisinages des dérivés (comme port_2000 : hors du patch
+# il ne porte le fond d'aucune carte).
+sans_voisines_hors_patch = true
+
+[squelette]
+# Les bassins à flot ne communiquent avec la mer, par l'eau d'OSM, qu'à plus de 3 km de leur contour (sas Vétillart,
+# bassin Bellot, sas Quinette, avant-port) : la mer se cherche jusqu'à 4 km (ESTIME, mesuré : rien à 2,5 et 3 km, toute
+# l'eau du contour à 4 km ; outils/monde_s57/squelette.py, terre_mer).
+voisinage = 4000.0
+
+[terre_pleins]
+# Cote du dessus de chaque terre-plein (bande de quai), m au-dessus du niveau moyen ; clé : id_monde de la LNDARE.
+# Mesurées par outils/monde_s57/squelette.py sur le LiDAR HD ([sources].relief), ramenées au NM par nm_ign69 : quai,
+# médiane du MNT de 4 à 12 m en retrait de l'arête (§ 7.6.3). Recopiées de la sortie de l'outil ; la cote qui fait foi
+# est x3d_hauteur dans le maître, et l'outil contrôle que les deux concordent.
+"HBF-LNDARE-0007" = 4.35
+"HBF-LNDARE-0008" = 2.75
+"HBF-LNDARE-0009" = 4.15
+"HBF-LNDARE-0010" = 3.65
+"HBF-LNDARE-0011" = 4.00
+"HBF-LNDARE-0012" = 3.75
+"HBF-LNDARE-0013" = 4.50
+"HBF-LNDARE-0014" = 4.30
+"HBF-LNDARE-0015" = 3.50
+"HBF-LNDARE-0016" = 3.20
+"HBF-LNDARE-0017" = 2.80
+"HBF-LNDARE-0018" = 3.15
+"HBF-LNDARE-0019" = 4.05
+"HBF-LNDARE-0020" = 4.25
+"HBF-LNDARE-0021" = 5.10
+"HBF-LNDARE-0022" = 4.20
+"HBF-LNDARE-0023" = 4.75
+"HBF-LNDARE-0024" = 4.20
+"HBF-LNDARE-0025" = 3.50
+"HBF-LNDARE-0026" = 3.90
+"HBF-LNDARE-0027" = 4.35
+"HBF-LNDARE-0028" = 4.75
+"HBF-LNDARE-0029" = 3.55
+"HBF-LNDARE-0030" = 3.90
+"HBF-LNDARE-0031" = 4.30
+"HBF-LNDARE-0032" = 3.70
+"HBF-LNDARE-0033" = 3.35
+"HBF-LNDARE-0034" = 3.95
+"HBF-LNDARE-0035" = 4.25
+"HBF-LNDARE-0036" = 3.70
+"HBF-LNDARE-0037" = 4.00
+"HBF-LNDARE-0038" = 3.75
+"HBF-LNDARE-0039" = 4.20
+"HBF-LNDARE-0040" = 4.15
+"HBF-LNDARE-0041" = 4.55
+"HBF-LNDARE-0042" = 3.75
+"HBF-LNDARE-0043" = 4.15
+"HBF-LNDARE-0044" = 4.30   # Quai de l'Europe
+"HBF-LNDARE-0045" = 4.65
+"HBF-LNDARE-0046" = 4.35   # Quai de l'Europe
+"HBF-LNDARE-0047" = 3.75
+"HBF-LNDARE-0048" = 4.20
+"HBF-LNDARE-0049" = 5.45
+"HBF-LNDARE-0050" = 4.55
+"HBF-LNDARE-0051" = 4.75
+"HBF-LNDARE-0052" = 5.95
+"HBF-LNDARE-0053" = 4.50
+"HBF-LNDARE-0054" = 5.35
+"HBF-LNDARE-0055" = 6.05
+"HBF-LNDARE-0056" = 5.05
+"HBF-LNDARE-0057" = 3.60
+"HBF-LNDARE-0058" = 3.40
+"HBF-LNDARE-0059" = 2.90
+"HBF-LNDARE-0060" = 2.50
+"HBF-LNDARE-0061" = 3.50
+"HBF-LNDARE-0062" = 3.20
+"HBF-LNDARE-0063" = 4.35
+"HBF-LNDARE-0064" = 3.65
+"HBF-LNDARE-0065" = 3.90
+"HBF-LNDARE-0066" = 4.75
+"HBF-LNDARE-0067" = 4.25
+"HBF-LNDARE-0068" = 5.00
+"HBF-LNDARE-0069" = 5.75
+"HBF-LNDARE-0070" = 5.20
+"HBF-LNDARE-0071" = 4.30
+"HBF-LNDARE-0072" = 3.75
+"HBF-LNDARE-0073" = 4.10   # Quai de Bougainville
+"HBF-LNDARE-0074" = 6.20
+"HBF-LNDARE-0075" = 6.50
+"HBF-LNDARE-0076" = 5.75
+"HBF-LNDARE-0077" = 5.45
+"HBF-LNDARE-0078" = 3.95
+"HBF-LNDARE-0079" = 5.50
+"HBF-LNDARE-0080" = 4.85
+"HBF-LNDARE-0081" = 2.20
+"HBF-LNDARE-0082" = 4.45
+"HBF-LNDARE-0083" = 4.10
+"HBF-LNDARE-0084" = 5.05
+"HBF-LNDARE-0085" = 4.50
+"HBF-LNDARE-0086" = 3.25
+"HBF-LNDARE-0087" = 2.25
+"HBF-LNDARE-0088" = 2.90
+"HBF-LNDARE-0089" = 3.40
+"HBF-LNDARE-0090" = 4.05
+"HBF-LNDARE-0091" = 6.70
+"HBF-LNDARE-0092" = 3.45
+"HBF-LNDARE-0093" = 2.45
+"HBF-LNDARE-0094" = 3.75
+"HBF-LNDARE-0095" = 4.50
+"HBF-LNDARE-0096" = 5.40
+"HBF-LNDARE-0097" = 5.90
+"HBF-LNDARE-0098" = 2.65
+"HBF-LNDARE-0099" = 2.25
+"HBF-LNDARE-0100" = 3.25
+"HBF-LNDARE-0101" = 2.45
+"HBF-LNDARE-0102" = 5.60
+"HBF-LNDARE-0103" = 7.35
+"HBF-LNDARE-0104" = 7.85
+"HBF-LNDARE-0105" = 6.90
+"HBF-LNDARE-0106" = 5.55
+"HBF-LNDARE-0107" = 6.20
+"HBF-LNDARE-0108" = 3.65
+"HBF-LNDARE-0109" = 3.05
+"HBF-LNDARE-0110" = 3.70
+"HBF-LNDARE-0111" = 4.05
+"HBF-LNDARE-0112" = 4.50
+"HBF-LNDARE-0113" = 4.65
+"HBF-LNDARE-0114" = 3.80
+"HBF-LNDARE-0115" = 3.45
+"HBF-LNDARE-0116" = 3.30
+"HBF-LNDARE-0117" = 4.35
+"HBF-LNDARE-0118" = 5.30
+"HBF-LNDARE-0119" = 4.70
+"HBF-LNDARE-0120" = 4.95
+"HBF-LNDARE-0121" = 4.45
+"HBF-LNDARE-0122" = 2.25
+"HBF-LNDARE-0123" = 3.10
+"HBF-LNDARE-0124" = 4.90
+"HBF-LNDARE-0125" = 6.25
+"HBF-LNDARE-0126" = 5.40
+"HBF-LNDARE-0127" = 5.85
+"HBF-LNDARE-0128" = 5.35
+"HBF-LNDARE-0129" = 3.40
+"HBF-LNDARE-0130" = 5.15
+"HBF-LNDARE-0131" = 5.85
+"HBF-LNDARE-0132" = 4.20
+"HBF-LNDARE-0133" = 3.55
+"HBF-LNDARE-0134" = 3.90
+"HBF-LNDARE-0135" = 3.30
+"HBF-LNDARE-0136" = 2.30
+"HBF-LNDARE-0137" = 3.20
+"HBF-LNDARE-0138" = 2.55
+"HBF-LNDARE-0139" = 3.25
+"HBF-LNDARE-0140" = 2.65
+"HBF-LNDARE-0141" = 2.20
+"HBF-LNDARE-0142" = 3.15
+"HBF-LNDARE-0143" = 2.50
+"HBF-LNDARE-0144" = 3.30
+"HBF-LNDARE-0145" = 3.00
+"HBF-LNDARE-0146" = 3.40
+"HBF-LNDARE-0147" = 3.95
+"HBF-LNDARE-0148" = 4.70
+"HBF-LNDARE-0149" = 2.60
+"HBF-LNDARE-0150" = 3.45
+"HBF-LNDARE-0151" = 4.35
+"HBF-LNDARE-0152" = 3.80
+"HBF-LNDARE-0153" = 4.35
+"HBF-LNDARE-0154" = 3.25
+"HBF-LNDARE-0155" = 4.15
+"HBF-LNDARE-0156" = 4.95
+"HBF-LNDARE-0157" = 4.15
+"HBF-LNDARE-0158" = 3.10
+"HBF-LNDARE-0159" = 3.50
+"HBF-LNDARE-0160" = 4.15
+"HBF-LNDARE-0161" = 4.95
+"HBF-LNDARE-0162" = 3.70
+"HBF-LNDARE-0163" = 3.35
+"HBF-LNDARE-0164" = 4.50
+"HBF-LNDARE-0165" = 3.85
+"HBF-LNDARE-0166" = 4.50
+"HBF-LNDARE-0167" = 3.60
+"HBF-LNDARE-0168" = 4.35
+"HBF-LNDARE-0169" = 4.00
+"HBF-LNDARE-0170" = 3.70
+"HBF-LNDARE-0171" = 4.25
+"HBF-LNDARE-0172" = 5.35
+"HBF-LNDARE-0173" = 4.30
+"HBF-LNDARE-0174" = 3.75
+"HBF-LNDARE-0175" = 4.20
+"HBF-LNDARE-0176" = 4.95
+"HBF-LNDARE-0177" = 4.25
+"HBF-LNDARE-0178" = 4.55
+"HBF-LNDARE-0179" = 4.20
+"HBF-LNDARE-0180" = 3.30
+"HBF-LNDARE-0181" = 3.70
+"HBF-LNDARE-0182" = 3.50
+"HBF-LNDARE-0183" = 2.90
+"HBF-LNDARE-0184" = 2.40
+"HBF-LNDARE-0185" = 2.20
+"HBF-LNDARE-0186" = 4.90
+"HBF-LNDARE-0187" = 4.45
+"HBF-LNDARE-0188" = 4.10
+"HBF-LNDARE-0189" = 2.95
+"HBF-LNDARE-0190" = 6.30
+"HBF-LNDARE-0191" = 4.10
+"HBF-LNDARE-0192" = 2.70
+"HBF-LNDARE-0193" = 3.25
+"HBF-LNDARE-0194" = 4.05
+"HBF-LNDARE-0195" = 4.50
+"HBF-LNDARE-0196" = 4.20
+"HBF-LNDARE-0197" = 3.40
+"HBF-LNDARE-0198" = 4.90
+"HBF-LNDARE-0199" = 4.05
+"HBF-LNDARE-0200" = 4.65
+"HBF-LNDARE-0201" = 6.40
+"HBF-LNDARE-0202" = 4.70
+"HBF-LNDARE-0203" = 4.05
+"HBF-LNDARE-0204" = 4.40
+"HBF-LNDARE-0205" = 5.25
+
+# Bassins (§ 7.5.2, § 7.8.1) : inventaire et classement de la tâche monde_havre_bassins (24/11/2026), repris de
+# le_havre.toml (commit dcb5357) avec leurs identifiants passés au code HBF (question 65).
+# Sources : OSM, extrait du 02/11/2026 ([sources].osm : voies citées) ; HAROPA, Guide du port du Havre, juin 2016 (p. 6 :
+# « Bassins à niveau constant : accès à partir du Bassin Bellot (à flot) par le sas Vétillart et à partir du Bassin René
+# Coty par l'écluse François 1er » ; p. 25 : écluses ; p. 74-75 : annexe 4, descriptif des quais) ; SHOM, Balisage
+# maritime (mâts et stations de signaux) ; plan du SHOM à 1 m (noms : Garage de Graville, anse Jupiter, canal de
+# Bossière). Surfaces : polygones OSM en Lambert Manche.
+# Classement : commerce si au moins un poste à quai de commerce accessible à un navire de 50 m (annexe 4 du guide, lue
+# en mode tableau de pdftotext, colonnes contrôlées). Canal de Bossière : le plan du SHOM (vues du 24/11/2026) l'écrit
+# dans la partie Nord de l'eau OSM « Bassin Henry Deschênes » (way/87825135), du pont Rouge au bassin de Lancement ;
+# il est de ce bassin, comme le Guide le place (p. 6 : à l'amont de François Ier, entre le canal de Tancarville et le
+# grand canal). L'eau way/87825190 (Garage de Graville et anse Jupiter au plan) est le seul passage du sas Vétillart au
+# réseau (p. 6) : navigué en commerce, il se modèle en entier (§ 7.5.2, premier alinéa). Aucune porte OSM entre les
+# bassins du réseau : un seul plan d'eau, HBF-PLANS-0001.
+[bassins.darse_de_l_ocean]
+surfaces = ["way/87825470"]   # 57,52 ha
+classement = "commerce"
+source = "Guide du port 2016, p. 74 : quai de Bougainville, BGV 1 à 3 (976 m, cote −7,00 à −8,00 m) et BGV 4-5 (620 m, cote −8,00 m) ; appontements de granulats GRA (« Darse de l'Océan et GCH »)"
+ouvrage = "ouverte sans porte sur le bassin Henry Deschênes (contact OSM de 351 m)"
+[bassins.grand_canal_du_havre]
+surfaces = ["way/165515850"]  # 381,29 ha, 10,5 km
+classement = "commerce"
+source = "Guide du port 2016, p. 74 : postes rouliers ROR et ROC (1 000 m, navires < 140 à > 265 m), cimenterie CMT 1-2 (< 200 m), Multivrac MTV 1 et 3 (480 m, < 300 et < 250 m) ; p. 75 : appontement NORGAL SOG 1 (< 240 m), DSR (< 110 m) ; p. 33 : appontements du Grand Canal"
+ouvrage = "ouvert sans porte sur le bassin Henry Deschênes (contact OSM de 390 m) ; bout Est fermé (aucune eau OSM au contact)"
+[bassins.henry_deschenes]
+surfaces = ["way/87825135"]   # 70,12 ha ; canal de Bossière compris (ci-dessus)
+classement = "commerce"
+source = "Guide du port 2016, p. 74 : quai de l'Europe, EUR 1 à 3 (905 m, cote −7,00 à −8,00 m) et EUR 4 (255 m, navires < 200 m), « Canal de Bossière » ; p. 6 : seul passage de l'écluse François Ier vers la darse, le grand canal et Lancement"
+ouvrage = "écluse François Ier, tête amont (contact OSM de 68 m), porte amont way/911351317"
+[bassins.lancement]
+surfaces = ["way/87825167"]   # 38,09 ha
+classement = "commerce"
+source = "Guide du port 2016, p. 75 : appontement du Hoc, HOC (gaz, navires < 125 et < 85 m) ; ex-Ateliers et Chantiers du Havre, ACH (130 m)"
+ouvrage = "ouvert sans porte sur Henry Deschênes (48 m), sur le passage way/87825154 vers Despujols (82 m) et sur le canal de Tancarville (118 m)"
+[bassins.despujols]
+surfaces = ["way/87825132", "way/87825154"]   # 26,96 ha, et le passage vers Lancement, 0,24 ha
+classement = "commerce"
+source = "Guide du port 2016, p. 75 : chimie, divers quais et appontements (navires < 127 à < 240 m, « Bassin Despujols et GCH ») ; quais et appontements fluviaux (< 130 à < 171 m, « Vétillart, Despujols et GCH »)"
+ouvrage = "ouvert sans porte sur l'eau way/87825190 (63 m) et sur le passage way/87825154 (73 m)"
+[bassins.garage_de_graville]
+surfaces = ["way/87825190"]   # 8,82 ha ; sans nom dans OSM ; « Garage de Graville » et « Anse Jupiter » au plan du SHOM, de part et d'autre du pont n° 6 (lu sur la carte)
+classement = "commerce"
+source = "Guide du port 2016, p. 6 : accès au réseau depuis Bellot par le sas Vétillart ; seule eau OSM entre le bassin Vétillart et Despujols"
+ouvrage = "ouvert sans porte sur le bassin Vétillart (34 m), Despujols (63 m) et le bassin aux Pétroles (21 m)"
+[bassins.vetillart]
+surfaces = ["way/87825182"]   # 10,18 ha
+classement = "commerce"
+source = "Guide du port 2016, p. 75 : quais et appontements fluviaux, 2 700 m, navires < 130 à < 171 m, « Vétillart, Despujols et GCH »"
+ouvrage = "sas Vétillart à l'Ouest (way/87825150, écluse de 165 × 23 m, Guide p. 25), vers le bassin Bellot (port_2000)"
+[bassins.bassin_aux_petroles]
+surfaces = ["way/75263996"]   # 2,36 ha
+classement = "decor"
+source = "aucun poste à l'annexe 4 du Guide du port 2016"
+ouvrage = "ouvert sans porte sur l'eau way/87825190 (21 m)"
+# barriere : [latitude, longitude] WGS84, de rive à rive : bouts du contact OSM avec l'eau way/87825190
+# (607 832,78 / 471 607,65 et 607 852,51 / 471 604,07, Lambert Manche).
+barriere = [[49.48508, 0.15514], [49.48504, 0.15541]]
+# Canal du Havre à Tancarville (relation/1742700) : hors du maître, tenu au niveau 13 de la zone. Il joint le bassin de
+# Lancement sur 118 m, de [49.49751, 0.19562] à [49.49649, 0.19602] (610 737 / 473 049 à 610 768 / 472 936), sans
+# porte ni pont dans OSM (Guide p. 6 : « Le Canal de Tancarville communique avec les bassins à niveau constant par le
+# Bassin de Lancement »). Hors du réseau : l'ancien bassin aux Pétroles (way/87825158, 2,10 ha), fermé sur Bellot par
+# une rangée de caissons (fiche de port_2000), et des eaux isolées (bassins de rétention, mares) sans voie d'eau.
+
+# Plans d'eau à régime propre (§ 7.6.6 ; format accordé avec l'orchestrateur de la marée le 23/11/2026, celui du sas
+# Quinette de port_2000.toml) : id stable, zone (le contour du plan, m Lambert Manche : il contient toute son eau et
+# aucune autre ; clé « zone », celle que lit squelette.py), regime, relie (plans ouverts sur celui-ci sans porte). Cote tenue : règle unique d'ETDEL, PM − 0,50
+# m, sans champ propre (docs/10_physique.md § 5.8). Écart connu, non codé : le guide (p. 73-75) donne les bassins à
+# flot à « environ 7m » au-dessus du zéro des cartes (+2,04 m NM), et les bassins à niveau constant à niveau pompé, non
+# publié ; la règle tient PM − 0,50 (+2,65 m NM au coefficient 95, de +1,29 à +3,34 m selon le coefficient).
+# Zones tirées des polygones OSM par script (tampon de 3 m, simplifié à 2 m, sans autre eau OSM, coupé aux portes).
+[[plans_eau]]
+id = "HBF-PLANS-0001"
+nom = "Bassins à niveau constant : Vétillart, canal de Bossière, bassin aux Pétroles, Despujols, Lancement, Henry Deschênes, darse de l'Océan, grand canal du Havre"
+# Zone ramenée au contour du maître (10.07 m² hors du contour retirés, sur port_2000 ou à terre).
+zone = [[606681.82, 471263.02], [606686.79, 471262.29], [606688.90, 471272.16], [606707.39, 471273.79], [606706.47, 471289.13], [606930.30, 471302.09], [607566.30, 471592.77], [607577.90, 471553.23], [607671.23, 471598.43], [607672.66, 471601.54], [607632.81, 471679.58], [607633.00, 471684.70], [607901.53, 471812.98], [607907.73, 471813.68], [607944.48, 471734.42], [607949.66, 471733.15], [608003.96, 471758.71], [608005.37, 471761.20], [607997.29, 471777.84], [608051.15, 471802.81], [608050.12, 471805.15], [608346.82, 471945.87], [608351.68, 471939.53], [608349.75, 471945.19], [608397.25, 471967.48], [608398.37, 471950.89], [608418.50, 471958.18], [608417.45, 471978.06], [609006.79, 472259.32], [609031.53, 472268.34], [609054.45, 472282.17], [609056.80, 472290.48], [609054.28, 472301.36], [610005.77, 472756.93], [610016.35, 472750.47], [610105.93, 472792.96], [610110.00, 472805.05], [610119.75, 472811.54], [610150.82, 472810.69], [610154.90, 472803.24], [610350.47, 472891.98], [610334.02, 472943.88], [610363.36, 472955.64], [610367.37, 472942.74], [610365.44, 472955.38], [610393.56, 472965.29], [610410.13, 472919.50], [610433.26, 472930.24], [610429.15, 472936.73], [610728.35, 473045.66], [610737.26, 473052.20], [610737.88, 473049.89], [610737.46, 473049.78], [610737.37, 473049.75], [610737.28, 473049.71], [610737.19, 473049.67], [610737.11, 473049.61], [610737.04, 473049.55], [610736.97, 473049.47], [610736.91, 473049.40], [610736.85, 473049.31], [610736.81, 473049.23], [610736.77, 473049.13], [610736.74, 473049.04], [610736.73, 473048.94], [610736.72, 473048.84], [610736.72, 473048.75], [610736.73, 473048.65], [610736.75, 473048.55], [610767.42, 472936.17], [610767.45, 472936.07], [610767.49, 472935.98], [610767.54, 472935.90], [610767.60, 472935.82], [610767.66, 472935.74], [610767.73, 472935.67], [610767.81, 472935.61], [610767.89, 472935.56], [610767.98, 472935.52], [610768.07, 472935.48], [610768.17, 472935.45], [610768.27, 472935.44], [610768.36, 472935.43], [610768.46, 472935.43], [610768.56, 472935.45], [610768.66, 472935.47], [610768.75, 472935.50], [610768.84, 472935.54], [610768.99, 472935.62], [610770.21, 472933.96], [610517.23, 472647.99], [610467.98, 472629.09], [610417.26, 472593.77], [610410.77, 472507.12], [610295.11, 472380.88], [610274.79, 472352.32], [610170.02, 472027.19], [610121.10, 471994.07], [610114.08, 471973.02], [610074.37, 471973.11], [610070.80, 471969.79], [610067.80, 471952.60], [610108.87, 471951.40], [610089.65, 471892.63], [610089.63, 471879.30], [610111.28, 471834.56], [609897.60, 471166.16], [610146.18, 470894.25], [610153.27, 470898.50], [610644.58, 470815.04], [610655.85, 470795.19], [610655.71, 470782.73], [610650.31, 470773.66], [610645.43, 470771.29], [610640.40, 470755.35], [610647.91, 470728.84], [610670.02, 470695.71], [610675.08, 470678.71], [610683.49, 470668.21], [610701.75, 470665.36], [610714.62, 470676.69], [610710.20, 470691.83], [610712.98, 470708.44], [610724.62, 470738.22], [610743.38, 470765.67], [610759.93, 470779.34], [610776.87, 470788.39], [610798.77, 470788.43], [611661.94, 470641.21], [611661.11, 470636.59], [611666.21, 470635.76], [611667.14, 470641.25], [611681.79, 470637.99], [611689.39, 470641.91], [611708.42, 470634.95], [611721.12, 470635.23], [611735.75, 470629.26], [611741.50, 470630.60], [611794.28, 470619.09], [611811.79, 470612.42], [611824.50, 470614.94], [611848.65, 470610.82], [611853.33, 470605.76], [611861.91, 470607.05], [611903.45, 470578.75], [611962.55, 470561.21], [611968.41, 470556.10], [612031.93, 470544.94], [612047.12, 470550.43], [612118.91, 470549.97], [612167.76, 470556.40], [612185.98, 470554.77], [612470.31, 470503.90], [613043.89, 470409.45], [613055.35, 470404.02], [613066.02, 470387.47], [613060.98, 470357.16], [613052.53, 470358.07], [613049.68, 470341.52], [613075.85, 470337.71], [613080.96, 470298.73], [613105.86, 470302.02], [613208.63, 470328.55], [613257.27, 470350.16], [613268.17, 470351.14], [613295.28, 470350.13], [613326.15, 470338.23], [613360.64, 470331.26], [613379.17, 470333.02], [613388.39, 470330.75], [613397.86, 470335.07], [613412.31, 470334.27], [613423.46, 470325.85], [613430.71, 470329.29], [613434.20, 470326.64], [613447.65, 470333.50], [613456.24, 470334.53], [613480.68, 470329.33], [613487.93, 470333.67], [613515.98, 470320.92], [613534.90, 470320.00], [613553.00, 470315.51], [613554.91, 470311.47], [613576.07, 470310.86], [613582.74, 470315.64], [613589.05, 470311.53], [613595.25, 470315.59], [613614.59, 470309.30], [613626.69, 470314.62], [613638.37, 470312.34], [613643.48, 470306.95], [613769.11, 470284.94], [614242.42, 470205.62], [614294.74, 470197.67], [614328.53, 470196.10], [614365.87, 470186.79], [614373.34, 470189.22], [614669.52, 470133.97], [614705.95, 470130.23], [614731.96, 470116.70], [614758.00, 470096.58], [614782.62, 470036.71], [614793.96, 470030.71], [614812.71, 470032.68], [614869.81, 470020.30], [614894.77, 470002.67], [614906.01, 470000.37], [614921.29, 469998.33], [614941.59, 470006.71], [615001.32, 469995.78], [615016.17, 469983.11], [615022.62, 469973.34], [615071.37, 469963.59], [615106.51, 469964.30], [615136.02, 469946.97], [615151.22, 469954.86], [615161.52, 469997.91], [615185.48, 470025.91], [615198.56, 470037.03], [615234.02, 470042.09], [615245.50, 470047.57], [615281.77, 470037.66], [615289.72, 470030.69], [615289.45, 470024.37], [615292.58, 470021.70], [615310.23, 470027.85], [615723.23, 469955.72], [615757.07, 469943.65], [615782.59, 469898.06], [615817.46, 469860.60], [615848.17, 469844.23], [615867.42, 469821.07], [615892.39, 469813.23], [616071.24, 469783.20], [616105.56, 469756.24], [616130.43, 469743.80], [616162.44, 469741.15], [616300.39, 469715.23], [616317.14, 469719.26], [616360.50, 469709.42], [616374.67, 469718.82], [616386.55, 469716.76], [616402.24, 469712.12], [616403.26, 469706.88], [616427.78, 469702.16], [616433.48, 469695.66], [616448.27, 469692.40], [616456.61, 469677.13], [616468.53, 469669.99], [616566.49, 469651.50], [616584.37, 469659.49], [616785.66, 469636.54], [617049.96, 469588.39], [617176.64, 469578.18], [617221.00, 469566.76], [617237.64, 469569.90], [617256.06, 469583.84], [617276.67, 469586.39], [617304.38, 469579.86], [617332.69, 469565.30], [617356.49, 469560.71], [617385.55, 469560.47], [617402.30, 469566.11], [617486.67, 469559.34], [617516.85, 469550.97], [617525.69, 469543.02], [617575.49, 469564.59], [618047.15, 469508.32], [618124.23, 469448.95], [618177.56, 469436.36], [618324.00, 469417.74], [618398.34, 469418.77], [618506.01, 469377.72], [618569.15, 469402.50], [618662.13, 469374.65], [618694.66, 469371.59], [618730.33, 469384.86], [618983.33, 469349.95], [619213.21, 469384.31], [619249.41, 469410.87], [619280.39, 469445.86], [619334.78, 469473.28], [619748.64, 469427.90], [619771.33, 469420.07], [619779.14, 469420.54], [619789.54, 469409.16], [619823.00, 469417.92], [619836.59, 469416.45], [619881.62, 469401.34], [619905.05, 469387.98], [619953.61, 469390.39], [620141.24, 469350.50], [620246.55, 469340.03], [620254.01, 469347.74], [620355.59, 469339.13], [620465.61, 469308.06], [620474.80, 469274.76], [620476.52, 469214.14], [620462.20, 469164.45], [620422.16, 469146.57], [620393.79, 469140.96], [620282.37, 469163.78], [620212.16, 469168.28], [620169.93, 469175.93], [620141.34, 469173.38], [620044.67, 469154.79], [619902.16, 469099.89], [619864.18, 469090.84], [619786.95, 469106.62], [619670.35, 469043.72], [619641.53, 469033.31], [619610.11, 469011.13], [619565.67, 469010.15], [619540.26, 468973.26], [619473.20, 468961.50], [619400.94, 468981.71], [619319.25, 468981.49], [619281.93, 469017.09], [619160.83, 469111.55], [617975.69, 469252.25], [616951.91, 469388.30], [616758.26, 469403.57], [616725.07, 469418.11], [616696.82, 469408.83], [616685.69, 469417.75], [616643.93, 469423.11], [616643.24, 469411.11], [616561.70, 469421.28], [616560.82, 469458.51], [616431.58, 469484.69], [616404.40, 469417.09], [616251.07, 469428.34], [616120.13, 469473.66], [616015.03, 469486.89], [615945.11, 469464.70], [615904.87, 469432.45], [615862.01, 469435.35], [615834.47, 469447.26], [615805.48, 469450.47], [615781.35, 469434.55], [615361.71, 469503.33], [615360.39, 469512.38], [615349.46, 469523.91], [615338.51, 469526.59], [615323.91, 469541.00], [615310.03, 469560.57], [615260.00, 469613.78], [615246.58, 469633.46], [615206.19, 469651.67], [615200.18, 469657.85], [615181.18, 469661.23], [615148.62, 469650.81], [615122.22, 469636.23], [615105.92, 469599.59], [615057.41, 469567.79], [615036.73, 469564.27], [615016.51, 469572.21], [615001.86, 469573.88], [614997.87, 469570.20], [614506.22, 469653.57], [614498.08, 469652.73], [614489.50, 469647.36], [614460.05, 469624.14], [614444.35, 469620.15], [614430.60, 469623.77], [614408.28, 469649.44], [614225.96, 469518.70], [614256.10, 469479.69], [614135.49, 469397.93], [614103.31, 469411.91], [614067.32, 469466.36], [614033.54, 469535.64], [614025.26, 469584.57], [614010.92, 469642.06], [613983.51, 469677.22], [613834.16, 469751.54], [613809.84, 469757.26], [613784.64, 469758.48], [613755.86, 469769.97], [613647.97, 469801.10], [613621.58, 469805.50], [613596.18, 469813.77], [613568.79, 469829.29], [613533.25, 469822.09], [613501.48, 469829.17], [613461.21, 469861.53], [613281.10, 469889.61], [613227.76, 469903.57], [613164.97, 469903.84], [613143.61, 469914.02], [613121.39, 469932.16], [613097.50, 469938.46], [613077.75, 469954.06], [613061.41, 469996.11], [612974.20, 470044.78], [612727.93, 470084.94], [612619.77, 470097.98], [612569.60, 470117.75], [612374.14, 470148.44], [612196.39, 470190.61], [612102.92, 470205.09], [612070.43, 470190.81], [612050.29, 470174.76], [611614.92, 470247.96], [611547.28, 470210.29], [611530.52, 470204.40], [611489.61, 470178.11], [611467.77, 470174.90], [611440.18, 470179.71], [611412.92, 470175.29], [611406.00, 470187.75], [611401.70, 470186.23], [611306.12, 470201.18], [611290.56, 470208.41], [611278.90, 470216.03], [611275.15, 470225.31], [611278.68, 470246.55], [611044.60, 470286.89], [611049.06, 470315.95], [611025.47, 470320.00], [611023.83, 470308.81], [610987.01, 470315.02], [610979.76, 470303.80], [610983.04, 470272.06], [610866.53, 470127.36], [610810.65, 470169.95], [610676.51, 470193.65], [610703.15, 470350.01], [610698.30, 470361.09], [610699.58, 470365.99], [610706.99, 470370.25], [610706.70, 470397.03], [610677.12, 470405.18], [610636.56, 470410.78], [610618.66, 470420.68], [610594.75, 470419.65], [610579.03, 470408.46], [610561.21, 470404.96], [610534.78, 470403.53], [610510.82, 470399.40], [610507.15, 470396.18], [610486.69, 470396.68], [610475.50, 470399.74], [610427.94, 470427.17], [610398.51, 470436.92], [610375.27, 470454.32], [610335.78, 470469.91], [610197.59, 470497.95], [610174.33, 470498.78], [610146.38, 470507.74], [610108.65, 470511.78], [610059.45, 470506.74], [610053.33, 470513.98], [610025.18, 470528.61], [610016.70, 470526.90], [610013.06, 470522.43], [610016.73, 470501.54], [609981.52, 470487.25], [609978.43, 470480.66], [610631.63, 468924.91], [610614.83, 468919.84], [610613.80, 468916.07], [610585.87, 468904.26], [610526.05, 468894.18], [610511.65, 468896.69], [610495.87, 468910.10], [610417.88, 468940.54], [610331.96, 468940.23], [610273.29, 468964.54], [610257.88, 468976.90], [610215.43, 469037.40], [610197.13, 469048.55], [610177.89, 469086.80], [610152.64, 469183.91], [610141.28, 469198.12], [610123.38, 469207.15], [610114.84, 469234.22], [610093.36, 469268.12], [610079.72, 469296.79], [610069.53, 469356.85], [610040.94, 469400.81], [610029.63, 469409.98], [610028.05, 469426.75], [610017.94, 469455.14], [610004.02, 469455.52], [609999.00, 469465.81], [610002.57, 469476.50], [610010.22, 469483.46], [609937.21, 469633.99], [609931.51, 469665.46], [609924.98, 469674.42], [609905.20, 469677.72], [609892.90, 469689.52], [609886.74, 469702.77], [609884.84, 469718.92], [609888.04, 469725.72], [609883.07, 469731.97], [609882.38, 469742.80], [609889.96, 469774.71], [609877.40, 469787.46], [609870.20, 469811.92], [609859.06, 469822.03], [609856.05, 469833.25], [609859.90, 469840.97], [609860.70, 469862.57], [609842.61, 469875.00], [609834.88, 469889.91], [609773.84, 470045.47], [609725.91, 470148.40], [609718.93, 470172.63], [609691.89, 470220.91], [609686.38, 470237.19], [609686.03, 470268.62], [609681.64, 470291.89], [609673.10, 470312.42], [609676.30, 470314.88], [609656.97, 470345.77], [609636.71, 470400.13], [609627.17, 470413.14], [609617.81, 470417.55], [609590.00, 470421.17], [609565.47, 470445.91], [609556.22, 470445.32], [609534.56, 470435.23], [609525.42, 470441.98], [609516.62, 470439.87], [609487.42, 470445.38], [609486.92, 470449.71], [609463.68, 470447.61], [609418.29, 470466.28], [609420.66, 470473.92], [609404.30, 470480.09], [609380.02, 470542.00], [609375.53, 470542.30], [609329.03, 470653.39], [609305.50, 470643.88], [609345.20, 470555.17], [609334.98, 470550.48], [609333.82, 470553.23], [609333.83, 470553.24], [609333.83, 470553.25], [609270.04, 470704.30], [609270.04, 470704.31], [609270.03, 470704.31], [609268.87, 470707.06], [609300.50, 470720.37], [609259.67, 470819.88], [609294.49, 470867.10], [609272.06, 470883.40], [609819.18, 471612.89], [609840.06, 471598.01], [609858.57, 471648.26], [609835.50, 471656.81], [609922.11, 471900.11], [609970.62, 471932.11], [610009.07, 471932.53], [610012.24, 471935.10], [610024.57, 471978.51], [609985.90, 471980.55], [609999.86, 472028.78], [609974.58, 472078.39], [610069.37, 472377.74], [610070.34, 472388.98], [609984.26, 472571.93], [609972.20, 472586.08], [609958.04, 472596.36], [609949.45, 472595.16], [609726.67, 472486.70], [609717.95, 472494.25], [609717.69, 472498.32], [609709.18, 472498.39], [609706.24, 472497.30], [609710.51, 472497.00], [609713.03, 472491.02], [609709.78, 472482.37], [609680.29, 472481.36], [609671.41, 472507.95], [609650.72, 472501.17], [609659.50, 472474.88], [609646.38, 472457.42], [609601.23, 472435.49], [609516.58, 472258.50], [609490.09, 472235.30], [608672.90, 471846.78], [608622.09, 471930.78], [608593.57, 471928.08], [608568.60, 471937.38], [608511.64, 471910.35], [608509.09, 471901.49], [608466.96, 471881.39], [608466.86, 471878.85], [608459.97, 471876.33], [608456.41, 471879.02], [608453.38, 471870.24], [608440.17, 471877.01], [608432.91, 471885.27], [608428.87, 471893.85], [608434.37, 471894.39], [608432.40, 471913.39], [608401.15, 471907.99], [608405.59, 471871.96], [608390.22, 471860.61], [608203.65, 471771.33], [608192.22, 471791.08], [608180.27, 471792.26], [607983.59, 471698.37], [607976.69, 471691.37], [607975.18, 471674.41], [607859.98, 471597.36], [607854.19, 471600.39], [607850.24, 471591.21], [607862.72, 471585.64], [607890.87, 471604.51], [607905.71, 471608.03], [607939.65, 471624.68], [607957.54, 471625.57], [607998.78, 471540.14], [607996.83, 471535.60], [607824.75, 471453.02], [607785.60, 471467.51], [607744.35, 471553.72], [607823.00, 471591.77], [607826.32, 471603.48], [607643.63, 471515.72], [607632.02, 471536.77], [607595.66, 471519.13], [607606.48, 471488.92], [607603.63, 471481.67], [606832.21, 471139.88], [606826.65, 471141.48], [606815.25, 471163.16], [606817.57, 471165.36], [606817.58, 471165.36], [606817.58, 471165.37], [606805.59, 471193.53], [606805.59, 471193.54], [606805.58, 471193.54], [606805.57, 471193.54], [606805.57, 471193.53], [606805.56, 471193.50], [606803.85, 471189.93], [606801.29, 471194.75], [606678.39, 471215.01], [606683.03, 471241.34], [606677.63, 471242.01]]
+regime = "ecluse"
+source = "OSM way/87825182, 87825190, 75263996, 87825132, 87825154, 87825167, 87825135, 87825470, 165515850 et la tête amont de l'écluse way/87825151 ; Guide du port du Havre 2016, p. 6"
+[[plans_eau]]
+id = "HBF-PLANS-0002"
+nom = "Sas de l'écluse François Ier"
+# Chambre de way/87825151 entre la porte aval (way/911351314) et la porte amont (way/911351317), niches des portes
+# roulantes comprises ; les deux portes intermédiaires d'OSM (way/911351315, 911351316) sont dans la chambre.
+# Zone ramenée au contour du maître (15.42 m² hors du contour retirés, sur port_2000 ou à terre).
+zone = [[609320.02, 470547.20], [609303.01, 470538.55], [609263.28, 470625.95], [608971.02, 470502.02], [609008.81, 470414.74], [608989.50, 470405.48], [608951.56, 470494.73], [608927.51, 470483.65], [608929.58, 470477.24], [608963.98, 470397.11], [608953.82, 470393.23], [608890.15, 470544.65], [608891.36, 470547.09], [609269.26, 470706.14], [609334.60, 470551.40], [609323.73, 470546.41], [609286.51, 470636.74], [609282.09, 470634.76]]
+regime = "ecluse"
+source = "OSM way/87825151, portes way/911351314 et way/911351317 ; Guide du port du Havre 2016, p. 25 : 365 m, 55 m"
+[[plans_eau]]
+id = "HBF-PLANS-0003"
+nom = "Sas Vétillart"
+# Polygone OSM du sas, simplifié à 0,2 m ; ses deux limites OSM communes sont ses portes.
+zone = [[606584.98, 471092.85], [606586.70, 471091.82], [606588.99, 471091.79], [606626.84, 471108.58], [606627.26, 471109.81],
+        [606634.03, 471112.98], [606635.31, 471112.47], [606766.91, 471172.84], [606766.51, 471173.71], [606773.92, 471177.35],
+        [606774.39, 471176.46], [606803.95, 471189.96], [606804.96, 471191.02], [606805.58, 471193.53], [606817.57, 471165.37],
+        [606816.71, 471165.59], [606814.73, 471165.17], [606796.40, 471155.54], [606794.89, 471155.76], [606793.94, 471155.56],
+        [606792.05, 471154.12], [606791.47, 471152.53], [606791.69, 471150.77], [606792.54, 471149.45], [606793.89, 471148.63],
+        [606797.17, 471141.06], [606796.42, 471140.26], [606799.95, 471132.29], [606644.18, 471060.77], [606640.19, 471069.18],
+        [606639.18, 471068.77], [606635.74, 471076.31], [606636.99, 471076.94], [606635.52, 471079.37], [606634.15, 471080.51],
+        [606631.95, 471080.92], [606630.85, 471080.69], [606594.71, 471064.51], [606593.41, 471063.79], [606591.95, 471061.72]]
+regime = "ecluse"
+source = "OSM way/87825150 ; Guide du port du Havre 2016, p. 25 : 165 m, 23 m"
+
+# Portes (format accordé le 23/11/2026) : segment d'un bajoyer à l'autre, ligne de contact porte fermée, m Lambert
+# Manche ; entre : les deux plans qu'elle sépare (« mer » : l'eau qui suit la marée) ; mats : mâts de signaux, avec
+# leur source (Guide du port 2016, § 8.13, p. 40 : mâts aux sas Quinette et François Ier et à l'entrée des autres
+# ouvrages ; positions : stations de signaux du SHOM).
+[[portes]]
+id = "HBF-PORTE-0001"
+nom = "Écluse François Ier, porte aval"
+# way/911351314 prolongée jusqu'aux bajoyers, eux-mêmes pris parallèles à l'axe de l'écluse par les bouts de son contact
+# OSM avec le bassin René Coty (67,0 m) ; bout Nord commun avec le sommet 608 890,00 / 470 544,34 de port_2000.
+segment = [[608889.99, 470544.36], [608916.08, 470482.59]]
+entre = ["HBF-PLANS-0002", "mer"]
+mats = [[608951.4, 470480.9]]   # SHOM, station de signaux FR000002653500001 (CATSIT 3), amer CATLMK 17
+[[portes]]
+id = "HBF-PORTE-0002"
+nom = "Écluse François Ier, porte amont"
+# way/911351317, même construction par le contact OSM avec le bassin Henry Deschênes (67,3 m).
+segment = [[609269.85, 470704.73], [609296.03, 470642.73]]
+entre = ["HBF-PLANS-0002", "HBF-PLANS-0001"]
+mats = [[609216.7, 470715.0]]   # SHOM, station de signaux FR000029955900003 (CATSIT 3), amer CATLMK 17
+[[portes]]
+id = "HBF-PORTE-0003"
+nom = "Sas Vétillart, porte Ouest"
+# Limite OSM commune du sas et du bassin Bellot, nœuds 877255270 et 877255286 (31,9 m) : OSM n'a pas de porte sur le sas.
+segment = [[606584.98, 471092.85], [606591.95, 471061.72]]
+entre = ["HBF-PLANS-0003", "PDM-PLANS-0001"]
+mats = [[606592.5, 471100.0]]   # SHOM, amer « Sas Vétillard » (CATLMK 7), station de signaux FR000002612800001 (CATSIT 3)
+[[portes]]
+id = "HBF-PORTE-0004"
+nom = "Sas Vétillart, porte Est"
+# Limite OSM commune du sas et du bassin Vétillart, nœuds 877247279 et 925638291 (30,6 m).
+segment = [[606805.58, 471193.53], [606817.57, 471165.37]]
+entre = ["HBF-PLANS-0003", "HBF-PLANS-0001"]

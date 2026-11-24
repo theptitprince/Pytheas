@@ -259,7 +259,8 @@ class Milieux:
         self.terre_maitre = shapely.union_all([o["geometry"] for o in self.terres])
         boite = shapely.box(*grille.boite)
         voies, eaux, _, _ = squelette.lire_osm(SOURCES / fiche["sources"]["osm"])
-        terres_osm, digues_osm, _, _ = squelette.terre_mer(voies, eaux, boite)
+        terres_osm, digues_osm, _, _ = squelette.terre_mer(voies, eaux, boite, fiche.get("squelette", {}).get(
+            "voisinage", squelette.VOISINAGE))
         dehors = shapely.union_all([*terres_osm, *(g for _, g in digues_osm)]).difference(self.emprise)
         relief = fiche.get("relief", {})
         self.exclus_voies = [voies[int(v.removeprefix("way/"))][1] for v in relief.get("exclus", [])]
