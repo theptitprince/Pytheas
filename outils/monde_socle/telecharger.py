@@ -175,6 +175,9 @@ TABLE += [
     # (0400_6920 absent du service, 404). Dossier à part : shom_litto3d_nhdf garde ses fichiers et son empreinte.
     *[("shom_litto3d_veys", "fichier", SHOM.format("L3D_MAR_NHDF_2016_2018_PACK_DL", bloc), "*MNT5m*", None, f"shom_litto3d_veys/{bloc}.7z")
       for bloc in ("0390_6925", "0395_6925", "0400_6925", "0395_6920")],
+    # EMODnet au pied de Beachy Head (voie nord, raccord de 9/256/172, 24/11/2026 ; accord de l'orchestrateur général du
+    # 24/11/2026, question 45) : fonds entre le dernier pixel du MNT de façade et la côte anglaise (base_beachy_head).
+    ("emodnet_bathymetrie_beachy", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(50.28,50.75)&subset=Long(0.00,0.71)&format=image/tiff", "", None, "emodnet_bathymetrie_beachy/emodnet_beachy.tif"),
 ]
 
 
