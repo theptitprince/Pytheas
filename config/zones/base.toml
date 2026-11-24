@@ -93,7 +93,8 @@ cellule = "SEINE"
 # maritime et la Touques en eau, 21/11/2026 ; édition 2 : la Seine en eau, 20/11/2026) ; la date fixée, deux passes de
 # l'exporteur donnent les mêmes octets.
 # Édition 9 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
-edition = 9
+# Édition 10 du 24/11/2026 : le canal de Tancarville en eau, bief sondé au zéro du port du Havre (question 69).
+edition = 10
 date = 2026-11-24
 
 [apercus]
@@ -147,6 +148,34 @@ largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
 # mouillage 9,8 m, « Profondeur entretenue 9,8 m » lu sur la carte du SHOM ; zéro du port de Ouistreham ; sources et
 # méthode : base_caen.toml, [eau].
 biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8, zero_ign69 = -4.08 }
+# Canal du Havre à Tancarville (relation/1742700, natural=water, water=river, 217,9 ha ; question 69 de docs/30_monde.md,
+# décision de l'orchestrateur général par délégation d'ETDEL du 24/11/2026 : un canal est de l'eau). Écarté de [seine]
+# (region_manche.toml), qui ne prend que le fleuve à marée : c'est un plan d'eau tenu, la suite sans porte des bassins à
+# niveau constant du Havre, HBF-PLANS-0001 (havre_bassins.toml, `prolongement`), entre le bassin de Lancement et les deux
+# écluses de Tancarville (portes HBF-PORTE-0005 et 0006). Ses berges sont en côte (base_terre).
+#   plan         : HBF-PLANS-0001 ; le plan d'eau est celui du maître havre_bassins : outils/monde_socle/maree_cours_eau.py
+#                  n'en fait pas un plan à part (aucune eau dans deux plans).
+#   niveau_ign69 : 3,235 m IGN69, cote du plan au coefficient 95 : PM du coefficient 95 de François Ier moins 0,50 m
+#                  (question 68 ; havre_bassins.toml, [niveaux].pm95 = 3,15 m NM, soit +2,65 m NM) plus le NM en IGN69 du
+#                  site RAM « Le Havre » (0,585 m, [niveaux].nm_ign69). Il ne sert qu'au fond et à la sonde : le plan suit
+#                  la PM du jour moins 0,50 m. Recoupement non retenu : le RGE ALTI porte la surface du canal à −2,76 m
+#                  IGN69, plate sur 71 002 pixels de 5 m (5 % et 95 % à −2,77 et −2,76 ; mesuré le 24/11/2026, script
+#                  rge_canal.py du scratchpad), 6 m sous la cote de la règle, écart non expliqué.
+#   mouillage    : 10,54 m, ESTIME. Aucun mouillage publié trouvé (Guide du port du Havre 2016 : longueurs et largeurs des
+#                  écluses seulement ; carte du SHOM de la collection d'ETDEL : 04-LeHavre-Caen ne couvre pas le canal).
+#                  Le plan du port du Havre du SHOM (RasterMarine, vues du 24/11/2026, havre_bassins.toml [fonds.carte])
+#                  teinte le canal dans la tranche de 0 à 5 m sans mention ni sonde, la même teinte (199, 221, 242) que le
+#                  bassin de Lancement qu'il prolonge sans porte, où la mention est « 3,0 m » : § 7.6.4, plan d'eau sans
+#                  lecture coté par estime. Méthode : la cote du fond du bassin de Lancement au MNT maître de havre_bassins
+#                  à la jonction (−7,89 m NM, la mention ramenée au ZH du monde), prolongée à plat ; mouillage = 2,65 +
+#                  7,89. Le fond du canal est donc niveau_ign69 − NM du lieu − mouillage, −7,89 m NM au Havre, sans
+#                  marche avec le bassin. Côté non sûr, sans doute : 10,5 m d'eau pour un canal CEMT Va, limité aux
+#                  navires de moins de 14 m de large (Guide p. 24) ; à remplacer par un mouillage publié dès qu'il en
+#                  est un (Pub 191, avis du port, règlement particulier de police du canal : non trouvés le 24/11/2026).
+#   zero_ign69   : −4,375 m IGN69, zéro hydrographique réel du Havre (RAM 2025, site « Le Havre », ZH_Ref ;
+#                  havre_bassins.toml, [niveaux]) : un port, un zéro ; sonde 10,54 − (3,235 + 4,375) = 2,93 m (la carte
+#                  dit 3,0 m au bassin de Lancement ; écart : ZH du monde et arrondi de la mention).
+biefs."relation/1742700" = { niveau_ign69 = 3.235, mouillage = 10.54, zero_ign69 = -4.375, plan = "HBF-PLANS-0001" }
 
 # Relevé de la carte des rivières (base_fonds.carte_tranches et fonds_carte) : carte marine raster du SHOM de la
 # collection d'ETDEL (MBTiles, « Updated on 2025-11-11 »), non ouverte, jamais diffusée (§ 7.4.2) ; niveau le plus fin
@@ -303,8 +332,8 @@ transformateur_exact = true
 # exact ; le 21/11/2026 : fonds des rivières au Litto3D, mer comblée depuis la seule mer, puis la Touques et
 # l'avant-port de Deauville d'après la carte du SHOM, puis l'Orne, l'avant-port de Ouistreham, la Dives et le canal,
 # puis la Dives amont au Litto3D, sans carte de secours, puis l'Orne maritime sans mesure à sa section mesurée la plus
-# proche).
-empreinte = "2fd2952d1a238d2c264161e2481b2741c1ac6b11e7b5039ddb88e8ed1b9e3fdf"
+# proche ; le 24/11/2026 : le canal de Tancarville en eau, bief de [eau], question 69).
+empreinte = "72d7418563460528a3ca5ee9dd46ec32ddc4a68f1fdc1dd70c8ca477013e6830"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

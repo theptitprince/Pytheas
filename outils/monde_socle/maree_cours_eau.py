@@ -44,7 +44,8 @@ marégraphe ni nœud : ils suivent la grille (autres_simules, listés à chaque 
 **Plans d'eau** (plans_eau.json, format 1, Lambert Manche) :
 - couche plans_eau des maîtres du monde : régime et niveau de la couche ; écluse : `porte` au bord du plan ouvert sur
   l'eau du maître (moitié de bord à la marée la plus longue, point du milieu), faute de porte au maître ;
-- [eau].biefs des fiches de base du monde (canal de Caen à la mer) : surfaces de base_terre.biefs_de unies d'une fiche à
+- [eau].biefs des fiches de base du monde (canal de Caen à la mer), hors ceux qui portent `plan` (tenus par le plan
+  d'un maître : canal de Tancarville, HBF-PLANS-0001) : surfaces de base_terre.biefs_de unies d'une fiche à
   l'autre, niveau fixe = niveau_ign69 moins le niveau moyen en IGN69 au centre du bief (base_fonds.niveau_moyen, le même
   que pour le fond du bief) ;
 - masques de courant (FACTEUR_MASQUE, bordure BORDURE_MASQUE) : eau des maîtres d'une zone fine qui est à terre dans
@@ -557,6 +558,8 @@ def plans_eau(couloirs: list[shapely.Geometry]) -> dict:
     for nom in bases():
         f = fiche(nom)
         for cle, b in f.get("eau", {}).get("biefs", {}).items():
+            if "plan" in b:   # bief tenu par un plan d'un maître (canal de Tancarville, HBF-PLANS-0001) : pas de plan à part
+                continue
             surf = base_terre.biefs_de({**f, "eau": {**f["eau"], "biefs": {cle: b}}},
                                        shapely.Polygon(f["emprise"]["contour"]))
             if cle in surf:

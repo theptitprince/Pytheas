@@ -276,7 +276,7 @@ def controler(r: dict, octets) -> None:
     vus = set()
     for nom in mce.bases():
         for cle, b in mce.fiche(nom).get("eau", {}).get("biefs", {}).items():
-            if cle in vus:
+            if cle in vus or "plan" in b:   # bief tenu par le plan d'un maître : pas de plan bief-… (maree_cours_eau)
                 continue
             vus.add(cle)
             plan = next(p for p in doc["plans"] if p["id"] == f"bief-{cle.replace('/', '-')}")

@@ -392,10 +392,14 @@ def controler(chemin, fiche: dict, emprise, voies: dict) -> None:
     fleuve = shapely.intersection(shapely.union_all(list(eaux.values())), emprise) if eaux else shapely.Polygon()
     # Le fleuve est de l'eau, d'un seul tenant avec la mer ou le bord de la fenêtre (raccord au trait de côte ou à la
     # fenêtre voisine) : aucune eau isolée.
+    # Un bief ([eau].biefs) peut être isolé : ses écluses, à terre dans la base, le séparent de la mer (canal de Tancarville).
     eaux_fenetre = squelette.morceaux(mer, 2)
-    ok(shapely.intersection(fleuve, terre).area < 1.0 and all(p.intersects(emprise.exterior) for p in eaux_fenetre),
+    biefs = shapely.union_all([g for k, g in eaux.items() if k in fiche.get("eau", {}).get("biefs", {})])
+    isoles = [p for p in eaux_fenetre if not p.intersects(emprise.exterior)]
+    ok(shapely.intersection(fleuve, terre).area < 1.0 and all(shapely.difference(p, biefs).area < 1.0 for p in isoles),
        f"fleuve en eau : {fleuve.area / 1e6:.2f} km² ({', '.join(eaux) or 'aucun'}), moins de 1 m² sous une terre ; "
-       f"chaque eau ({len(eaux_fenetre)}) rejoint le bord de la fenêtre")
+       f"chaque eau ({len(eaux_fenetre)}) rejoint le bord de la fenêtre, hors {len(isoles)} bief(s) isolé(s) "
+       f"({sum(p.area for p in isoles) / 1e4:.2f} ha)")
     # Sondes à SONDE m de part et d'autre du milieu de chaque segment du trait de côte, loin des côtés de la fenêtre :
     # terre à gauche, mer à droite (convention OSM).
     a, b = (np.concatenate([np.empty((0, 2)), *(shapely.get_coordinates(g)[t] for g in voies.values())])

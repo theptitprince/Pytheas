@@ -72,5 +72,6 @@ boite = [0.30, 49.38, 0.85, 49.56]   # ° : ouest, sud, est, nord de la lecture,
 # Écartées (mesuré le 20/11/2026) : voie 1344997276 (0,227 à 0,364° E), toute dans la mer du trait de côte ; relation
 # 4107890 (0,24 km², 0,367 à 0,412° E), accolée à la relation 4107891 au sud et prolongée à l'est par la voie 842341233
 # (0,412 à 0,477° E) : la Risle, affluent, que l'axe ne traverse pas ; relation 1742700, canal du Havre à Tancarville
-# (water=river), canal à écluses ; voie 42255677, la Grand-Mare, étang.
+# (water=river), canal à écluses, hors de la marée du fleuve et pourtant en eau (question 69 : bief de base.toml,
+# [eau].biefs, plan d'eau tenu HBF-PLANS-0001) ; voie 42255677, la Grand-Mare, étang.
 eau = ["relation/4107891", "relation/12043191"]
