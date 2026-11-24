@@ -1944,8 +1944,8 @@ motif = "rive d'OSM sur l'eau du LiDAR HD (pertuis Paul Vatine) : cote non mesur
 # Citadelle (entre ses portes Ouest et Est) PDM-PLANS-0003. Zone : à l'Est de la porte Est du sas Quinette (way/1341503806,
 # ses trois nœuds), autour de la chambre de la Citadelle, et à l'Est par les sommets du contour au sas Vétillart (aucune
 # eau d'un autre plan : sas Vétillart et bassins à niveau constant, LHV-PLANS-0003 et -0001 de le_havre.toml). Contrôle
-# sur la couche plans_eau du maître (édition 4) : les trois zones en prennent 667 594, 7 839 et 4 538 m² ; restent hors
-# des trois 53 m² à l'Ouest de la porte Ouest de la Citadelle (604 949 à 604 954 / 471 665 à 471 684), côté marée.
+# sur la couche plans_eau du maître (édition 4) : les trois zones en prennent 667 594, 7 839 et 4 591 m², sans
+# recouvrement ; restent hors des trois 0,56 m² (arrondis des sommets).
 # La couche plans_eau du maître n'est pas refaite (squelette gelé) : elle le sera avec le prochain squelette de la zone.
 id = "PDM-PLANS-0001"
 nom = "Bassins à flot : Bellot, Eure, Citadelle, Barre, Vauban, Paul Vatine et bassin fluvial"
@@ -1972,7 +1972,7 @@ id = "PDM-PLANS-0003"
 nom = "Sas de la Citadelle"
 # Entre la porte Ouest (way/1300045595, limite commune avec le_havre) et la porte Est (way/1300045593), leurs nœuds OSM.
 zone = [[604959.05, 471612.00], [605042.82, 471612.00], [605042.82, 471675.04], [605044.50, 471683.74],
-        [605037.78, 471689.43], [605037.78, 471715.00], [604953.61, 471715.00], [604953.61, 471659.07],
+        [605037.78, 471689.43], [605037.78, 471715.00], [604935.88, 471715.00], [604953.61, 471659.07],
         [604952.51, 471649.16], [604959.05, 471641.91]]
 regime = "ecluse"
 source = "OSM way/74543521 (chambre), portes way/1300045595 et way/1300045593"

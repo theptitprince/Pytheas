@@ -2310,48 +2310,52 @@ face = 344.0
 
 # Bassins à niveau constant du Havre (tâche monde_havre_bassins, 24/11/2026). Inventaire, classement (§ 7.5.2), plans
 # d'eau et portes. Ces bassins ne sont PAS dans le contour du maître : ils touchent port_2000 (sas Vétillart, au bassin
-# Bellot ; tête aval de l'écluse François Ier, au bassin René Coty) et sont à 1,5 km au plus près de ce contour ; un
-# contour n'a qu'un anneau (tous les outils : shapely.Polygon(contour)), et le relier passerait par une bande de terre de
-# plus de 2,5 km à plus de 35 m de tout bassin, contre la règle des bandes (35 m au plus). Leur maître reste à décider
+# Bellot ; tête aval de l'écluse François Ier, au bassin René Coty) et sont à 1 513 m au plus près de ce contour ; un
+# contour n'a qu'un anneau (tous les outils : shapely.Polygon(contour)), et le relier passerait par une bande de terre
+# d'au moins 1 513 m (distance mesurée ; le tracé autour de port_2000 serait plus long, non mesuré) à plus de 35 m de tout
+# bassin, contre la règle des bandes (35 m au plus). Leur maître reste à décider
 # (compte rendu de la tâche) ; tant qu'il ne l'est pas, ce qui suit est écrit ici, où la tâche le demande. Si les
 # bassins vont à un autre maître, ces tables et ces identifiants (LHV-…) y passent avec eux.
 # Sources : OSM, extrait du 02/11/2026 ([sources].osm : voies citées) ; HAROPA, Guide du port du Havre, juin 2016 (p. 6 :
 # « Bassins à niveau constant : accès à partir du Bassin Bellot (à flot) par le sas Vétillart et à partir du Bassin René
 # Coty par l'écluse François 1er » ; p. 25 : écluses ; p. 74-75 : annexe 4, descriptif des quais) ; SHOM, Balisage
 # maritime ([sources] de la navigation : mâts et stations de signaux). Surfaces : polygones OSM en Lambert Manche.
-# Classement : commerce si au moins un poste à quai de commerce accessible à un navire de 50 m (annexe 4 du guide) ;
-# Henry Deschênes n'a pas de poste à l'annexe 4, mais il est le seul passage de l'écluse François Ier vers la darse, le
-# grand canal et Lancement (p. 6) et il est balisé (bouées No3 et No4 du SHOM) : navigué en commerce, il se modèle en
-# entier (§ 7.5.2, premier alinéa). Aucune porte OSM entre les bassins du réseau : un seul plan d'eau, LHV-PLANS-0001.
+# Classement : commerce si au moins un poste à quai de commerce accessible à un navire de 50 m (annexe 4 du guide, lue
+# en mode tableau de pdftotext, colonnes contrôlées). Canal de Bossière : le guide le met à l'amont de François Ier et
+# entre le canal de Tancarville et le grand canal (p. 6) ; la seule eau OSM qui touche l'écluse, Lancement et le grand
+# canal est celle qu'OSM nomme « Bassin Henry Deschênes » (way/87825135) : le canal de Bossière en est (tout ou partie),
+# place exacte non tranchée (aucun nom sur le plan du SHOM ni dans OSM). L'eau sans nom entre Vétillart et Despujols
+# (way/87825190) est le seul passage du sas Vétillart au réseau (p. 6) : navigué en commerce, il se modèle en entier
+# (§ 7.5.2, premier alinéa). Aucune porte OSM entre les bassins du réseau : un seul plan d'eau, LHV-PLANS-0001.
 [bassins.darse_de_l_ocean]
 surfaces = ["way/87825470"]   # 57,52 ha
 classement = "commerce"
-source = "Guide du port 2016, p. 74 : quai de Bougainville, BGV 1 à 3 (976 m) et BGV 4-5 (620 m, cote −15,00 à −16,00 m)"
+source = "Guide du port 2016, p. 74 : quai de Bougainville, BGV 1 à 3 (976 m, cote −7,00 à −8,00 m) et BGV 4-5 (620 m, cote −8,00 m) ; appontements de granulats GRA (« Darse de l'Océan et GCH »)"
 ouvrage = "ouverte sans porte sur le bassin Henry Deschênes (contact OSM de 351 m)"
 [bassins.grand_canal_du_havre]
 surfaces = ["way/165515850"]  # 381,29 ha, 10,5 km
 classement = "commerce"
-source = "Guide du port 2016, p. 74 : cimenterie CMT 1-2 (navires < 200 m), Multivrac MTV 1 à 3 (môle central MTV 2 : < 300 m), postes rouliers ROR 4 et B ; p. 33 : appontements du Grand Canal"
+source = "Guide du port 2016, p. 74 : postes rouliers ROR et ROC (1 000 m, navires < 140 à > 265 m), cimenterie CMT 1-2 (< 200 m), Multivrac MTV 1 et 3 (480 m, < 300 et < 250 m) ; p. 75 : appontement NORGAL SOG 1 (< 240 m), DSR (< 110 m) ; p. 33 : appontements du Grand Canal"
 ouvrage = "ouvert sans porte sur le bassin Henry Deschênes (contact OSM de 390 m) ; bout Est fermé (aucune eau OSM au contact)"
 [bassins.henry_deschenes]
-surfaces = ["way/87825135"]   # 70,12 ha
+surfaces = ["way/87825135"]   # 70,12 ha ; canal de Bossière compris (ci-dessus)
 classement = "commerce"
-source = "Guide du port 2016, p. 6 : passage de l'écluse François Ier vers la darse, le grand canal et Lancement ; SHOM Balisage maritime : bouées No3 et No4"
+source = "Guide du port 2016, p. 74 : quai de l'Europe, EUR 1 à 3 (905 m, cote −7,00 à −8,00 m) et EUR 4 (255 m, navires < 200 m), « Canal de Bossière » ; p. 6 : seul passage de l'écluse François Ier vers la darse, le grand canal et Lancement"
 ouvrage = "écluse François Ier, tête amont (contact OSM de 68 m), porte amont way/911351317"
 [bassins.lancement]
 surfaces = ["way/87825167"]   # 38,09 ha
 classement = "commerce"
-source = "Guide du port 2016, p. 75 : poste du bassin de Lancement (navires < 80 m) ; ex-Ateliers et Chantiers du Havre, ACH (130 m)"
+source = "Guide du port 2016, p. 75 : appontement du Hoc, HOC (gaz, navires < 125 et < 85 m) ; ex-Ateliers et Chantiers du Havre, ACH (130 m)"
 ouvrage = "ouvert sans porte sur Henry Deschênes (48 m), sur le passage way/87825154 vers Despujols (82 m) et sur le canal de Tancarville (118 m)"
 [bassins.despujols]
 surfaces = ["way/87825132", "way/87825154"]   # 26,96 ha, et le passage vers Lancement, 0,24 ha
 classement = "commerce"
-source = "Guide du port 2016, p. 75 : appontement NORGAL (navires < 105 m, « Bassin Despujols et GCH ») ; quais et appontements fluviaux (< 130 à < 171 m, « Vétillart, Despujols et GCH »)"
-ouvrage = "ouvert sans porte sur le canal de Bossière (63 m) et sur le passage way/87825154 (73 m)"
-[bassins.canal_de_bossiere]
-surfaces = ["way/87825190"]   # 8,82 ha ; sans nom dans OSM : l'eau entre le bassin Vétillart et Despujols (Guide p. 6)
+source = "Guide du port 2016, p. 75 : chimie, divers quais et appontements (navires < 127 à < 240 m, « Bassin Despujols et GCH ») ; quais et appontements fluviaux (< 130 à < 171 m, « Vétillart, Despujols et GCH »)"
+ouvrage = "ouvert sans porte sur l'eau way/87825190 (63 m) et sur le passage way/87825154 (73 m)"
+[bassins.passage_vetillart_despujols]
+surfaces = ["way/87825190"]   # 8,82 ha ; sans nom dans OSM
 classement = "commerce"
-source = "Guide du port 2016, p. 74 : Osaka, EUR 1 à 3 (905 m) et EUR 4 (255 m, navires < 200 m), « Canal de Bossière »"
+source = "Guide du port 2016, p. 6 : accès au réseau depuis Bellot par le sas Vétillart ; seule eau OSM entre le bassin Vétillart et Despujols"
 ouvrage = "ouvert sans porte sur le bassin Vétillart (34 m), Despujols (63 m) et le bassin aux Pétroles (21 m)"
 [bassins.vetillart]
 surfaces = ["way/87825182"]   # 10,18 ha
@@ -2362,8 +2366,8 @@ ouvrage = "sas Vétillart à l'Ouest (way/87825150, écluse de 165 × 23 m, Guid
 surfaces = ["way/75263996"]   # 2,36 ha
 classement = "decor"
 source = "aucun poste à l'annexe 4 du Guide du port 2016"
-ouvrage = "ouvert sans porte sur le canal de Bossière (21 m)"
-# barriere : [latitude, longitude] WGS84, de rive à rive : bouts du contact OSM avec le canal de Bossière
+ouvrage = "ouvert sans porte sur l'eau way/87825190 (21 m)"
+# barriere : [latitude, longitude] WGS84, de rive à rive : bouts du contact OSM avec l'eau way/87825190
 # (607 832,78 / 471 607,65 et 607 852,51 / 471 604,07, Lambert Manche).
 barriere = [[49.48508, 0.15514], [49.48504, 0.15541]]
 # Canal du Havre à Tancarville (relation/1742700) : hors du maître, tenu au niveau 13 de la zone. Il joint le bassin de
@@ -2374,7 +2378,7 @@ barriere = [[49.48508, 0.15514], [49.48504, 0.15541]]
 
 # Plans d'eau à régime propre (§ 7.6.6 ; format accordé avec l'orchestrateur de la marée le 23/11/2026, celui du sas
 # Quinette de port_2000.toml) : id stable, zone (le contour du plan, m Lambert Manche : il contient toute son eau et
-# aucune autre), egime, elie (plans ouverts sur celui-ci sans porte). Cote tenue : règle unique d'ETDEL, PM − 0,50
+# aucune autre ; clé « zone », celle que lit squelette.py), regime, relie (plans ouverts sur celui-ci sans porte). Cote tenue : règle unique d'ETDEL, PM − 0,50
 # m, sans champ propre (docs/10_physique.md § 5.8). Écart connu, non codé : le guide (p. 73-75) donne les bassins à
 # flot à « environ 7m » au-dessus du zéro des cartes (+2,04 m NM), et les bassins à niveau constant à niveau pompé, non
 # publié ; la règle tient PM − 0,50 (+2,65 m NM au coefficient 95, de +1,29 à +3,34 m selon le coefficient).
