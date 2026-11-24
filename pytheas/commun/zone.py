@@ -47,7 +47,8 @@ Cellules S-57 livrées avec le monde (`ecdis/ENC_ROOT/`) : rendues pour la carte
 `carte_s57`, `pytheas.outils.rendu_s57.rendre_monde`, rendus dans `carte/rendu_s57/`, dérivés de Pytheas) ; leur bâti
 et leurs amers remplissent `decor` pour le radar seul (message allégé : le bâti reste au serveur) ; leurs traits de
 quai (SLCONS, CATSLC 6, 15, 16) sont les ouvrages de contact (`_quais_monde` : quais nus, défenses non livrées,
-§ 7.12.5), absents du message « zone ». Terres vides : le test « à terre » reste celui de la grille.
+§ 7.12.5), absents du message « zone ». Terres vides : le test « à terre » reste celui de la grille. Monde en pyramide :
+mer dérivée de ses fonds (`pytheas.commun.mer`, rôle `mer`, pièces secondaires sous `carte/mer/`) pour les postes.
 """
 
 from __future__ import annotations
@@ -73,9 +74,10 @@ from pytheas.commun.bibliotheque import (
     lire_zone,
 )
 from pytheas.commun.geo import NOM_LAMBERT_MANCHE, PROJ_LAMBERT_MANCHE, PlanMonde, monde_vers_geo
+from pytheas.commun.mer import mer_monde
 from pytheas.commun.protocole import (
-    ALTITUDE_TERRE_DEFAUT, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_BANQUE, ROLE_FICHIER_MONDE, ROLE_FICHIER_TUILES, ZONE, ErreurProtocole,
-    angle_0_2pi, encoder_ligne,
+    ALTITUDE_TERRE_DEFAUT, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_BANQUE, ROLE_FICHIER_MER, ROLE_FICHIER_MONDE,
+    ROLE_FICHIER_TUILES, ZONE, ErreurProtocole, angle_0_2pi, encoder_ligne,
 )
 
 # Positions n, e du message « zone » arrondies au centimètre : la donnée source (1e-7 degré) n'est pas plus fine,
@@ -106,7 +108,8 @@ MASSE_VOLUMIQUE_MONDE = 1025.0
 COTES_MESSAGE_MAX = 4000
 # J11c : fichiers du paquet qui se demandent sans être publiés (tuiles listées par les index) : chemins sous ces
 # dossiers listés dans [[fichiers]] de l'empreinte (taille, SHA-256). 0.25.0 : modèles des constructions.
-PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/")
+# 0.29.0 : pièces de la mer d'un monde (carte/mer/, `pytheas.commun.mer`).
+PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/", "carte/mer/")
 
 
 @dataclass(frozen=True, eq=False)
@@ -808,6 +811,10 @@ def _charger_monde(chemin: Path) -> Zone:
         publies += rendre_monde(dossier, plan, dossier.name, emprise)
         decor = _decor_monde(dossier, plan, pm95 - zh)
         ouvrages = _quais_monde(dossier, plan)
+    if pyramide:     # 0.29.0 : mer du monde (abri et teinte des postes), dans l'empreinte comme les rendus S-57
+        index_mer, pieces_mer = mer_monde(dossier, bathymetrie, str(monde.get("version", "")))
+        publies.append({**index_mer, "role": ROLE_FICHIER_MER})
+        secondaires.update(pieces_mer)
     empreinte = hashlib.sha256(json.dumps([[f["chemin"], f["sha256"]] for f in
                                            (*publies, *employes, *secondaires.values())]).encode()).hexdigest()
     zone = Zone(
