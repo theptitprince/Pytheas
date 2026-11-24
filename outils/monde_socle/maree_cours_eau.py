@@ -42,8 +42,8 @@ marégraphe ni nœud : ils suivent la grille (autres_simules, listés à chaque 
   touche le nœud (segments entre nœuds, comme le moteur), plus MARGE_COULOIR : toute l'eau du fleuve dans le couloir.
 
 **Plans d'eau** (plans_eau.json, format 1, Lambert Manche) :
-- couche plans_eau des maîtres du monde : régime et niveau de la couche ; écluse : `porte` au bord du plan ouvert sur
-  l'eau du maître (moitié de bord à la marée la plus longue, point du milieu), faute de porte au maître ;
+- [[plans_eau]] et [[portes]] des fiches des maîtres du monde : régime, niveau, zone (union du prolongement) ; écluse :
+  `porte` = milieu de la porte mer la plus proche par le graphe des portes (porte_mer) ;
 - [eau].biefs des fiches de base du monde (canal de Caen à la mer) : surfaces de base_terre.biefs_de unies d'une fiche à
   l'autre, niveau fixe = niveau_ign69 moins le niveau moyen en IGN69 au centre du bief (base_fonds.niveau_moyen, le même
   que pour le fond du bief) ;
@@ -512,11 +512,30 @@ def anneau(g: shapely.Polygon) -> list:
     return [[round(float(x), 2), round(float(y), 2)] for x, y in shapely.orient_polygons(g).exterior.coords[:-1]]
 
 
-def porte(plan: shapely.Polygon, mer: shapely.Geometry) -> list:
-    """Côté marée d'une écluse : point du bord du plan le plus proche de la mer de la base. La couche plans_eau ne porte
-    pas la porte ; le niveau de marée n'y varie que de quelques centimètres d'un bout à l'autre d'un port (ESTIME)."""
-    x, y = shapely.get_coordinates(shapely.shortest_line(plan.exterior, mer))[0]
-    return [round(float(x), 2), round(float(y), 2)]
+def porte_mer(plan: str, portes: dict[str, list], fleuve: set[str]) -> str:
+    """Porte mer dont la cote est celle d'un plan « ecluse » (docs/10_physique.md, § 5.8, décision du 24/11/2026) : la mer
+    atteinte en franchissant le moins de portes par le graphe des « entre » (plans = nœuds, portes = arêtes ; une porte
+    mer de son plan compte 1) ; à égalité, la porte au plus petit identifiant ; une porte mer sur un fleuve (`fleuve`)
+    ne sert que si aucune porte sur la mer n'est atteignable. `portes` : id → entre. Sans porte mer : ValueError."""
+    vu, front, mers = {plan}, [plan], []
+    for profondeur in range(1, len(portes) + 2):
+        suivant = []
+        for ident, entre in sorted(portes.items()):
+            for a in entre:
+                if a in front:
+                    autre = next((x for x in entre if x != a), None)
+                    if "mer" in entre:
+                        mers.append((ident in fleuve, profondeur, ident))
+                    elif autre not in vu:
+                        vu.add(autre)
+                        suivant.append(autre)
+        front = suivant
+        if not front:
+            break
+    if not mers:
+        raise ValueError(f"plan {plan} : aucune porte mer atteignable par le graphe des portes")
+    # ESTIME : les portes à égalité sont dans le même port, PM égales à quelques cm et secondes près.
+    return min(mers)[2]
 
 
 def mer_de_base(noms: list[str]) -> shapely.Geometry:
@@ -539,20 +558,32 @@ def eau_maitre(nom: str) -> shapely.Geometry:
 def plans_eau(couloirs: list[shapely.Geometry]) -> dict:
     plans, masques, notes = [], [], []
     eaux = {n: eau_maitre(n) for n in maitres()}
-    zone_de = {m: z for z in monde()["zones"] for m in z["maitres"]}
-    for nom in maitres():
-        meta, _, wkb, valeurs = pyogrio.raw.read(MAITRES / nom / "maitre.gpkg", layer="plans_eau")
-        for g, *v in zip(shapely.from_wkb(wkb), *valeurs):
-            champs = dict(zip(meta["fields"], v))
-            for k, part in enumerate(shapely.get_parts(g)):
-                plan = {"id": champs["id_monde"] + (f"-{k}" if k else ""), "regime": champs["regime"]}
-                if champs["regime"] == "niveau_fixe":
-                    plan["niveau_m"] = round(float(champs["niveau"]), 3)
-                elif champs["regime"] == "ecluse":
-                    plan["porte"] = porte(part, mer_de_base(zone_de[nom]["base"]))
+    fiches = {n: fiche(n) for n in maitres()}
+    portes = {p["id"]: p for f in fiches.values() for p in f.get("portes", ())}
+    ids = {p["id"] for f in fiches.values() for p in f.get("plans_eau", ())}
+    for p in portes.values():
+        assert all(a == "mer" or a in ids for a in p["entre"]), f"{p['id']} : plan inconnu dans {p['entre']}"
+    milieu = {i: [round(float(c), 2) for c in np.mean(p["segment"], axis=0)] for i, p in portes.items()}
+    couloir = shapely.union_all(couloirs)
+    sur_fleuve = {i for i in portes if shapely.contains_xy(couloir, *milieu[i])}
+    for nom, f in fiches.items():
+        for p in f.get("plans_eau", ()):
+            zone = shapely.Polygon(p["zone"])
+            if "prolongement" in p:
+                zone = shapely.union(zone, shapely.Polygon(p["prolongement"]))
+            retenue = None
+            if p["regime"] == "ecluse":
+                retenue = porte_mer(p["id"], {i: q["entre"] for i, q in portes.items()}, sur_fleuve)
+            for k, part in enumerate(shapely.get_parts(zone)):
+                plan = {"id": p["id"] + (f"-{k}" if k else ""), "regime": p["regime"]}
+                if p["regime"] == "niveau_fixe":
+                    plan["niveau_m"] = round(float(p["niveau"]), 3)
+                elif retenue:
+                    plan["porte"] = milieu[retenue]
                 plans.append(plan | {"contour": anneau(part)})
-                notes.append(f"{plan['id']} ({nom}) : {champs['regime']}, {part.area / 1e4:.1f} ha"
-                             + (f", porte {plan['porte']}" if "porte" in plan else ""))
+                notes.append(f"{plan['id']} ({nom}) : {p['regime']}, {part.area / 1e4:.2f} ha"
+                             + (f", porte {retenue} ({'fleuve' if retenue in sur_fleuve else 'mer'}) {plan['porte']}"
+                                if retenue else ""))
     biefs: dict = {}
     for nom in bases():
         f = fiche(nom)
@@ -589,7 +620,7 @@ def plans_eau(couloirs: list[shapely.Geometry]) -> dict:
                 masques.append({"id": f"masque-{len(masques) + 1:03d}", "facteur": FACTEUR_MASQUE,
                                 "bordure_m": BORDURE_MASQUE, "contour": anneau(shapely.Polygon(part.exterior))})
     notes.append(f"{len(masques)} masques de courant (bassins et abri, {sum(shapely.Polygon(m['contour']).area for m in masques) / 1e4:.0f} ha)")
-    return {"format": 1, "source": "outils/monde_socle/maree_cours_eau.py : couche plans_eau des maîtres, [eau].biefs "
+    return {"format": 1, "source": "outils/monde_socle/maree_cours_eau.py : [[plans_eau]] des fiches, [eau].biefs "
                                    "des fiches de base, masques ESTIME", "plans": plans, "masques": masques}, notes
 
 
