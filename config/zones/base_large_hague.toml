@@ -6,7 +6,7 @@
 # pilote base_large_cherbourg (A2, jusqu'à 50°15' N et 1°18' O) n'est pas produite : elle sort de la tuile.
 
 [zone]
-code = "BLHA"   # identifiants BLHA-<classe>-<numéro> (§ 7.3.7)
+code = "BLHG"   # identifiants BLHG-<classe>-<numéro> (§ 7.3.7)
 nom = "Base, large de la Hague"
 
 [fenetre]
