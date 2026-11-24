@@ -1947,7 +1947,9 @@ motif = "rive d'OSM sur l'eau du LiDAR HD (pertuis Paul Vatine) : cote non mesur
 # eau d'un autre plan : sas Vétillart et bassins à niveau constant, HBF-PLANS-0003 et -0001 de havre_bassins.toml). Contrôle
 # sur la couche plans_eau du maître (édition 4) : les trois zones en prennent 667 594, 7 839 et 4 591 m², sans
 # recouvrement ; restent hors des trois 0,56 m² (arrondis des sommets).
-# La couche plans_eau du maître n'est pas refaite (squelette gelé) : elle le sera avec le prochain squelette de la zone.
+# Couche plans_eau du maître scindée de même, sans refaire le squelette (gelé) : son eau coupée par les trois zones,
+# comme squelette.py (tâche monde_plans_eau_havre, 24/11/2026) ; FIDN 16906 et 16907 aux deux plans neufs ; écarts
+# marqués aux objets (ecart_motif) et admis aux gels ([gels.admis]).
 id = "PDM-PLANS-0001"
 nom = "Bassins à flot : Bellot, Eure, Citadelle, Barre, Vauban, Paul Vatine et bassin fluvial"
 zone = [[605050.17, 471303.46], [605050.17, 471260.00], [605040.00, 471110.00], [605100.00, 471080.00],
@@ -3705,11 +3707,13 @@ seuil = 3.0
 "PDM-LNDARE-0117" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
 "PDM-LNDARE-0118" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
 "PDM-LNDARE-0119" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
-"PDM-PLANS-0001 | SORIND" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | SORIND" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux) ; question 65 (24/11/2026) : scission, porte Est du sas Quinette"
 "PDM-PLANS-0001 | ecart" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
-"PDM-PLANS-0001 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
-"PDM-PLANS-0001 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0001 | ecart_motif" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux) ; question 65 (24/11/2026) : scission"
+"PDM-PLANS-0001 | geometry" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux) ; question 65 (24/11/2026) : scission, sans les chambres des sas Quinette et de la Citadelle"
 "PDM-PLANS-0001 | nom" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
+"PDM-PLANS-0002" = "question 65 (24/11/2026, orchestrateur général par délégation d'ETDEL) : chambre du sas Quinette, tirée de PDM-PLANS-0001"
+"PDM-PLANS-0003" = "question 65 (24/11/2026, orchestrateur général par délégation d'ETDEL) : chambre du sas de la Citadelle, tirée de PDM-PLANS-0001"
 "PDM-PONTON-0003" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
 "PDM-PONTON-0004" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
 "PDM-PONTON-0005" = "décision d'ETDEL du 18/11/2026, édition 4 : bassins en décor entrés au contour (gels 1 à 3 rouverts sur eux)"
