@@ -120,7 +120,9 @@ def couverture(fiche: dict, groupe_1: list[dict]) -> shapely.Polygon:
                                                                               e["y_max"])
     terres = shapely.union_all([o["geometry"] for o in groupe_1], grid_size=GRILLE)
     elargie = limite
-    if not shapely.union(limite, terres, grid_size=GRILLE).equals(limite):
+    # [derives].accrocher_limite : accroché même quand le maître ne déborde pas (base_opale_sud : bout de côte posé
+    # 0,1 mm dans la fenêtre, filet d'eau de 214 m resté attaché à la mer, invalide une fois arrondi au 1e-7°)
+    if fiche.get("derives", {}).get("accrocher_limite") or not shapely.union(limite, terres, grid_size=GRILLE).equals(limite):
         elargie = shapely.union(shapely.snap(limite, terres, TOLERANCE_POSITION), terres, grid_size=GRILLE)
     filets = [p for p in shapely.get_parts(shapely.difference(elargie, terres, grid_size=GRILLE))
               if shapely.is_empty(p.buffer(-TOLERANCE_POSITION))]
