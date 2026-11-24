@@ -674,7 +674,12 @@ def main() -> None:
     if "large_secours" in fiche["sources"]:   # fenêtre frontalière : au-delà du MNT de façade (mer belge, base_flandre)
         with rasterio.open(SOURCES / fiche["sources"]["large_secours"]) as f:
             secours = np.full(grille.forme, np.nan, "float32")
-            rasterio.warp.reproject(f.read(1).astype("float32"), secours, src_transform=f.transform, src_crs=f.crs,
+            # Un pixel d'EMODnet plus haut que la PM du coefficient 95 est de la terre (trait de côte à la PM95, § 7.3.4 ;
+            # le relief vient de la source de terre, § 7.4.1) : écarté avant le bilinéaire, qui sinon mêle la falaise au
+            # fond (Beachy Head, décision de l'orchestrateur du 24/11/2026). L'estran, du LAT à la PM95, reste à EMODnet.
+            source = f.read(1).astype("float32")
+            source = np.where(source > float((pm95 - zh)[~terre].max()), np.nan, source)
+            rasterio.warp.reproject(source, secours, src_transform=f.transform, src_crs=f.crs, src_nodata=np.nan,
                                     dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
                                     resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
         # EMODnet, altitudes au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME, dit dans la fiche)

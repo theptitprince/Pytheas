@@ -45,8 +45,8 @@ base_large_caux = 20
 base_mers = 21
 base_large_dieppe = 22
 # Voie nord, tuile 9/258/173 (22/11/2026) : base_baie_somme (XX3BSOMM), toute la tuile en une fenêtre, de la borne Ouest
-# (bord Est de base_mers et de base_large_dieppe) à la borne Est : Ault, Cayeux, la baie de Somme, le Marquenterre ; le
-# rang 24 n'est pas employé (pas de coupe à 50°15' N : aucun site des RAM à moins de 20 km de la bande au nord).
+# (bord Est de base_mers et de base_large_dieppe) à la borne Est : Ault, Cayeux, la baie de Somme, le Marquenterre ; pas
+# de coupe à 50°15' N (aucun site des RAM à moins de 20 km de la bande au nord) ; le rang 24 est à base_beachy_head.
 base_baie_somme = 23
 # Voie nord, tuile 9/256/172 (23/11/2026) : base_beachy_head (XX3BEACH), toute la tuile en une fenêtre, le large au sud
 # du Sussex oriental et la pointe de Beachy Head (première terre anglaise : OS Terrain 50, question 45).

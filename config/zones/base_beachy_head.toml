@@ -109,10 +109,10 @@ transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_beachy_head/mnt_maitre.tif), hors du dépôt : refait par
 # outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (raccord du 24/11/2026 ; deux passes aux mêmes
 # octets ; de −71,67 à 161,72 m NM sur le rectangle ; terre : OS Terrain 50, 7 615 mailles du rectangle, dont 5
-# relevées à la PM95 ; mer : MNT de façade, et EMODnet sur les 3 056 mailles sans MNT de façade au pied de la falaise,
-# dont 1 504 dans la fenêtre ; aucune maille comblée ; 259 mailles d'eau rabaissées à la PM95, dont 110 dans la
-# fenêtre, là où le bilinéaire d'EMODnet mêle la falaise au fond ; avant EMODnet : 76cbe73f…, ces mailles comblées).
-empreinte = "add288a2c5d1eb02de9e7576d17e5b7cdb0667c825d01c99078abc4b9fb7542e"
+# relevées à la PM95 ; mer : MNT de façade, et EMODnet sur les mailles sans MNT de façade au pied de la falaise, ses
+# pixels plus hauts que la PM95 écartés (terre) : 2 892 mailles prises, 164 comblées (49 dans la fenêtre), 4 mailles
+# d'eau rabaissées à la PM95, aucune dans la fenêtre ; avant EMODnet : 76cbe73f…, ces 3 056 mailles comblées).
+empreinte = "c4bc2b5b2d45ba22819ef7315a459f2c97d22b1042a0dd3c61a6998f7ac701d5"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -149,7 +149,8 @@ large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTI
 # EMODnet Digital Bathymetry (DTM, profondeur moyenne emodnet__mean), 1/16' d'arc, extrait WCS de 50,28 à 50,75° N et de
 # 0,00 à 0,71° E, téléchargé le 24/11/2026, CC-BY 4.0 (accord de l'orchestrateur général du 24/11/2026, question 45) :
 # fonds au pied de la falaise, entre le dernier pixel du MNT de façade et la côte (secours du § 7.4.1). Altitudes
-# au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME : ZH des cartes voisin des PBMA).
+# au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME : ZH des cartes voisin des PBMA) ; les
+# pixels plus hauts que la PM95 sont de la terre et ne sont pas lus (base_fonds.py).
 large_secours = "telechargements/emodnet_bathymetrie_beachy/emodnet_beachy.tif"
 # SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : lues
 # (base_fonds.sites_ram), aucun site à moins de 20 km de la fenêtre ; elles ne couvrent pas l'Angleterre.
