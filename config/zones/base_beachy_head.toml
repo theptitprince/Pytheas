@@ -7,8 +7,9 @@
 # 50,73442° N 0,24086° E (mesuré le 23/11/2026 sur le trait de côte de l'extrait Overpass osm_overpass_etendue,
 # sussex_kent_overpass.json, cinq voies 767639145 à 767639154).
 # Côtés : Ouest, les deux sommets du côté Est de base_large_sussex ; Sud, les 86 sommets du côté Nord de base_large_caux ;
-# Nord et Est, les bornes de la tuile, sans voisine aujourd'hui (9/256/171 et 9/257/172 absentes) ; base_large_dieppe
-# ne la touche qu'au coin Sud-Est (0,703125° E, 50,2893393° N), sans côté commun.
+# Est, les deux sommets du côté Ouest de base_large_berck (9/257/172, raccord du 24/11/2026) ; Nord, la borne de la
+# tuile, sans voisine aujourd'hui (9/256/171 absente) ; base_large_dieppe ne la touche qu'au coin Sud-Est
+# (0,703125° E, 50,2893393° N), sans côté commun.
 
 [zone]
 code = "BBHD"   # identifiants BBHD-<classe>-<numéro> (§ 7.3.7)
@@ -106,10 +107,12 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_beachy_head/mnt_maitre.tif), hors du dépôt : refait par
-# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (première production, 23/11/2026 ; deux passes aux
-# mêmes octets ; de −71,67 à 161,72 m NM sur le rectangle ; terre : OS Terrain 50, 7 615 mailles du rectangle, dont 5
-# relevées à la PM95 ; mer : MNT de façade, 0,07 % comblé, au pied de la falaise et hors de la fenêtre).
-empreinte = "76cbe73fd5b09cd24b67ac1531976665720da0106fc3e358693d2a584e2fb31a"
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (raccord du 24/11/2026 ; deux passes aux mêmes
+# octets ; de −71,67 à 161,72 m NM sur le rectangle ; terre : OS Terrain 50, 7 615 mailles du rectangle, dont 5
+# relevées à la PM95 ; mer : MNT de façade, et EMODnet sur les 3 056 mailles sans MNT de façade au pied de la falaise,
+# dont 1 504 dans la fenêtre ; aucune maille comblée ; 259 mailles d'eau rabaissées à la PM95, dont 110 dans la
+# fenêtre, là où le bilinéaire d'EMODnet mêle la falaise au fond ; avant EMODnet : 76cbe73f…, ces mailles comblées).
+empreinte = "add288a2c5d1eb02de9e7576d17e5b7cdb0667c825d01c99078abc4b9fb7542e"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -143,6 +146,11 @@ nm_odn = [
 large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
 # Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
 large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# EMODnet Digital Bathymetry (DTM, profondeur moyenne emodnet__mean), 1/16' d'arc, extrait WCS de 50,28 à 50,75° N et de
+# 0,00 à 0,71° E, téléchargé le 24/11/2026, CC-BY 4.0 (accord de l'orchestrateur général du 24/11/2026, question 45) :
+# fonds au pied de la falaise, entre le dernier pixel du MNT de façade et la côte (secours du § 7.4.1). Altitudes
+# au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME : ZH des cartes voisin des PBMA).
+large_secours = "telechargements/emodnet_bathymetrie_beachy/emodnet_beachy.tif"
 # SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : lues
 # (base_fonds.sites_ram), aucun site à moins de 20 km de la fenêtre ; elles ne couvrent pas l'Angleterre.
 ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
@@ -156,6 +164,7 @@ registre = [
     "os_terrain_50",                   # [sources].relief_odn : relief à terre (base_fonds.py)
     "shom_homonim_atlantique_nm",      # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
     "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "emodnet_bathymetrie_beachy",      # [sources].large_secours : fonds au pied de la falaise, sans MNT de façade (base_fonds.py)
     "shom_ram",                        # [sources].ram : lu, aucun site à moins de 20 km
     "copernicus_maree",                # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
 ]

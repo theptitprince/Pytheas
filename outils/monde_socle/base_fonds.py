@@ -20,7 +20,7 @@ si son centre y est. « Mer » ci-dessous : toute maille d'eau, fleuve compris.
   de la fenêtre, par l'inverse du carré de la distance : il redonne la valeur de chaque site. Terre anglaise
   ([sources].relief_odn) : OS Terrain 50 en ODN, moins le niveau moyen en ODN des marégraphes de [sources].nm_odn.
 - Mer : MNT de façade du SHOM rapporté au niveau moyen ([sources].large), zéro du monde (§ 7.3.4), en bilinéaire ; il
-  couvre la Seine jusqu'à Rouen (fonds du fleuve).
+  couvre la Seine jusqu'à Rouen (fonds du fleuve). Au-delà de lui, [sources].large_secours (EMODnet, au ZH du lieu).
 - Rivières à marée et biefs de la fiche ([eau].rivieres, [eau].biefs) : Litto3D du SHOM et de l'IGN, à défaut prolongé
   depuis la même rivière, ou fond du bief au niveau tenu moins le mouillage (fonds_rivieres).
 - Sans donnée : comblé depuis les mailles connues du même milieu (fonds.combler). Puis le trait de côte passe à la PM
@@ -671,6 +671,16 @@ def main() -> None:
     rasterio.warp.reproject(fond, mer, src_transform=t, src_crs="EPSG:4326", src_nodata=np.nan,
                             dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
                             resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
+    if "large_secours" in fiche["sources"]:   # fenêtre frontalière : au-delà du MNT de façade (mer belge, base_flandre)
+        with rasterio.open(SOURCES / fiche["sources"]["large_secours"]) as f:
+            secours = np.full(grille.forme, np.nan, "float32")
+            rasterio.warp.reproject(f.read(1).astype("float32"), secours, src_transform=f.transform, src_crs=f.crs,
+                                    dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
+                                    resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
+        # EMODnet, altitudes au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME, dit dans la fiche)
+        pris = ~terre & np.isnan(mer) & np.isfinite(secours)
+        mer = np.where(pris, zh + secours, mer).astype("float32")
+        print(f"  fonds de secours ({fiche['sources']['large_secours']}) : {pris.sum()} mailles de mer sans MNT de façade")
     a_terre = relief_odn(fiche, grille) if anglaise else relief(fiche, grille) - nm if terre.any() else np.nan
     z = np.where(terre, a_terre, mer).astype("float32")
     z, riviere = fonds_rivieres(fiche, grille, z, terre, nm if terre.any() and not anglaise else None, zh, pm95)
