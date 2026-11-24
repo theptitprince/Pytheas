@@ -108,6 +108,7 @@ RECUL = 2          # mailles : recul vers le profond des isobathes des dérivés
 #                    neuf mailles voisines, deux fois), mesuré sur le port de plaisance du Havre : 12,6 m en
 #                    médiane à la maille de 5 m, de 11,1 à 14,2 m
 PALIER = 0.05      # part des mailles d'une tranche de la carte qu'une même valeur ne doit pas dépasser (consigne)
+PALIER_MIN = 100   # mailles : ESTIME ; sous ce nombre, une tranche (0,25 ha) est trop petite pour juger d'un palier : listée
 ILOT = 500.0       # m² : ESTIME, vingt mailles ; fond mesuré plus petit, isolé en eau abritée : bateau, ponton, mur
 MESURE_LOIN = 300.0   # m : ESTIME, moitié de l'espacement des sondes de plus de 20 m de la carte d'Antifer (plus
 #                       proche voisine : médiane 583 m, 12 sondes) ; en deçà, la sonde commande le fond
@@ -259,7 +260,8 @@ class Milieux:
         self.terre_maitre = shapely.union_all([o["geometry"] for o in self.terres])
         boite = shapely.box(*grille.boite)
         voies, eaux, _, _ = squelette.lire_osm(SOURCES / fiche["sources"]["osm"])
-        terres_osm, digues_osm, _, _ = squelette.terre_mer(voies, eaux, boite)
+        terres_osm, digues_osm, _, _ = squelette.terre_mer(voies, eaux, boite, fiche.get("squelette", {}).get(
+            "voisinage", squelette.VOISINAGE))
         dehors = shapely.union_all([*terres_osm, *(g for _, g in digues_osm)]).difference(self.emprise)
         relief = fiche.get("relief", {})
         self.exclus_voies = [voies[int(v.removeprefix("way/"))][1] for v in relief.get("exclus", [])]
@@ -621,7 +623,7 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
         fond = np.round(zh - z[libre & grille.trame([o["geometry"] for o in dans])].astype(float), 2)
         valeurs, nombres = np.unique(fond, return_counts=True)
         bornes = np.isin(valeurs, np.round([bas + MARCHE, dans[0]["DRVAL2"] - MARCHE], 2))
-        pires.append(nombres[~bornes].max() / len(fond))
+        pires.append(nombres[~bornes].max() / len(fond) if len(fond) >= PALIER_MIN else 0.0)   # petite tranche : listée seulement
         print(f"  tranche {'estran' if bas == -np.inf else f'à partir de {bas:g} m'} : {len(fond)} mailles hors des fonds "
               f"dragués, {100.0 * nombres[bornes].sum() / len(fond):.1f} % au niveau d'une isobathe qui la borne ; autre "
               f"valeur la plus fréquente {valeurs[~bornes][nombres[~bornes].argmax()]:.2f} m, {100.0 * pires[-1]:.1f} %")

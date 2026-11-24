@@ -1939,12 +1939,69 @@ motif = "rive d'OSM sur l'eau du LiDAR HD (pertuis Paul Vatine) : cote non mesur
 # jour) : chambre du sas de la Citadelle (fermée sur sa porte Ouest, limite commune avec le_havre), bassins de la
 # Citadelle, de la Barre, Vauban, Paul Vatine et bassin fluvial. Zone portée au Nord de y = 472 200 à 472 500, sans
 # autre eau du patch.
+# Scission (tâche monde_havre_bassins, 24/11/2026 ; format accordé avec l'orchestrateur de la marée le 23/11/2026 : un
+# plan par plan d'eau, le sas compris, deux portes par sas) : le plan garde son identifiant pour Bellot, l'Eure et les
+# bassins en décor ; la chambre du sas Quinette (entre ses portes Ouest et Est) devient PDM-PLANS-0002, celle du sas de la
+# Citadelle (entre ses portes Ouest et Est) PDM-PLANS-0003. Zone : à l'Est de la porte Est du sas Quinette (way/1341503806,
+# ses trois nœuds), autour de la chambre de la Citadelle, et à l'Est par les sommets du contour au sas Vétillart (aucune
+# eau d'un autre plan : sas Vétillart et bassins à niveau constant, HBF-PLANS-0003 et -0001 de havre_bassins.toml). Contrôle
+# sur la couche plans_eau du maître (édition 4) : les trois zones en prennent 667 594, 7 839 et 4 591 m², sans
+# recouvrement ; restent hors des trois 0,56 m² (arrondis des sommets).
+# La couche plans_eau du maître n'est pas refaite (squelette gelé) : elle le sera avec le prochain squelette de la zone.
+id = "PDM-PLANS-0001"
 nom = "Bassins à flot : Bellot, Eure, Citadelle, Barre, Vauban, Paul Vatine et bassin fluvial"
-zone = [[604788.80, 471298.30], [604801.00, 471313.30], [604788.60, 471328.10],   # porte Ouest du sas, nœuds OSM
-        [604788.60, 472500.00], [606800.00, 472500.00], [606800.00, 470790.00], [605100.00, 471080.00],
-        [604788.80, 471260.00]]
+zone = [[605050.17, 471303.46], [605050.17, 471260.00], [605040.00, 471110.00], [605100.00, 471080.00],
+        [606800.00, 470790.00], [606660.00, 471010.00], [606591.95, 471061.72], [606584.98, 471092.85],
+        [606620.00, 471160.00], [606650.00, 471200.00], [606650.00, 472500.00], [604788.60, 472500.00],
+        [604788.60, 471715.00], [605037.78, 471715.00], [605037.78, 471689.43], [605044.50, 471683.74],
+        [605042.82, 471675.04], [605042.82, 471612.00], [604788.60, 471612.00], [604788.60, 471350.00],
+        [605050.28, 471350.00], [605050.28, 471333.45], [605064.11, 471318.53]]
 regime = "ecluse"
-source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte way/1341503805 ; bassins en décor : way/74543521, 48502079, 48501594, 48502077, 48500950, 48502078, 48502080, 202292357, 719028786, 163067876 ; régime : décisions d'ETDEL des 13, 14 et 18/11/2026"
+source = "OSM way/87825153, way/74543523 et way/74547206 (natural=water), porte way/1341503806 ; bassins en décor : way/74543521, 48502079, 48501594, 48502077, 48500950, 48502078, 48502080, 202292357, 719028786, 163067876 ; régime : décisions d'ETDEL des 13, 14 et 18/11/2026"
+[[plans_eau]]
+id = "PDM-PLANS-0002"
+nom = "Sas Quinette de Rochemont"
+# Entre la porte Ouest (way/1341503805) et la porte Est (way/1341503806), leurs trois nœuds OSM ; au Nord et au Sud, dans
+# la terre des môles (bajoyers à y ≈ 471 290 et 471 334).
+zone = [[604788.80, 471260.00], [605050.17, 471260.00], [605050.17, 471303.46], [605064.11, 471318.53],
+        [605050.28, 471333.45], [605050.28, 471350.00], [604788.60, 471350.00], [604788.63, 471328.06],
+        [604801.01, 471313.27], [604788.84, 471298.30]]
+regime = "ecluse"
+source = "OSM way/74547206, portes way/1341503805 et way/1341503806 ; Guide du port du Havre 2016, p. 25 : 209 m, 26 m"
+[[plans_eau]]
+id = "PDM-PLANS-0003"
+nom = "Sas de la Citadelle"
+# Entre la porte Ouest (way/1300045595, limite commune avec le_havre) et la porte Est (way/1300045593), leurs nœuds OSM.
+zone = [[604959.05, 471612.00], [605042.82, 471612.00], [605042.82, 471675.04], [605044.50, 471683.74],
+        [605037.78, 471689.43], [605037.78, 471715.00], [604935.88, 471715.00], [604953.61, 471659.07],
+        [604952.51, 471649.16], [604959.05, 471641.91]]
+regime = "ecluse"
+source = "OSM way/74543521 (chambre), portes way/1300045595 et way/1300045593"
+
+# Portes (format accordé le 23/11/2026) : `segment` d'un bajoyer à l'autre, ligne de contact porte fermée (bouts des
+# portes busquées d'OSM), m Lambert Manche ; `entre` : les deux plans qu'elle sépare (« mer » : l'eau qui suit la
+# marée) ; `mats` : mâts de signaux, avec leur source.
+[[portes]]
+id = "PDM-PORTE-0001"
+nom = "Sas Quinette de Rochemont, porte Ouest"
+segment = [[604788.84, 471298.30], [604788.63, 471328.06]]   # OSM way/1341503805, nœuds extrêmes
+entre = ["PDM-PLANS-0002", "mer"]
+mats = [[604849.0, 471288.0]]   # SHOM, amer « Sas Quinette de Rochemont » (CATLMK 7, 42 m), station FR000002612000001 ; Guide du port 2016, § 8.13
+[[portes]]
+id = "PDM-PORTE-0002"
+nom = "Sas Quinette de Rochemont, porte Est"
+segment = [[605050.17, 471303.46], [605050.28, 471333.45]]   # OSM way/1341503806, nœuds extrêmes
+entre = ["PDM-PLANS-0002", "PDM-PLANS-0001"]
+[[portes]]
+id = "PDM-PORTE-0003"
+nom = "Sas de la Citadelle, porte Ouest"
+segment = [[604959.05, 471641.91], [604953.61, 471659.07]]   # OSM way/1300045595, nœuds extrêmes
+entre = ["PDM-PLANS-0003", "mer"]
+[[portes]]
+id = "PDM-PORTE-0004"
+nom = "Sas de la Citadelle, porte Est"
+segment = [[605042.82, 471675.04], [605037.78, 471689.43]]   # OSM way/1300045593, nœuds extrêmes
+entre = ["PDM-PLANS-0003", "PDM-PLANS-0001"]
 
 [terre_pleins]
 # Cote du dessus de chaque terre-plein (bande de quai) et de chaque digue, en mètres par rapport au niveau moyen ; clé :

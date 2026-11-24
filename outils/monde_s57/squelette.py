@@ -170,10 +170,11 @@ def morceaux(geometrie, dimension: int) -> list:
     return [g for g in shapely.get_parts(geometrie) if shapely.get_dimensions(g) == dimension and not g.is_empty]
 
 
-def terre_mer(voies: dict, eaux: list, emprise) -> tuple[list, list, list, list]:
+def terre_mer(voies: dict, eaux: list, emprise, voisinage: float = VOISINAGE) -> tuple[list, list, list, list]:
     """Terres hors digues, digues en surface [(voie, surface)], digues en ligne [(voie, ligne)], trait de côte OSM.
-    La communication avec la mer se cherche jusqu'à VOISINAGE au-delà de la limite du patch."""
-    large = emprise.buffer(VOISINAGE)
+    La communication avec la mer se cherche jusqu'à `voisinage` au-delà de la limite du patch ([squelette].voisinage
+    de la fiche, VOISINAGE par défaut : bassins à flot du Havre, à plus de 3 km de la mer par l'eau d'OSM)."""
+    large = emprise.buffer(voisinage)
     cote = [ligne for etiquettes, ligne in voies.values()
             if etiquettes.get("natural") == "coastline" and ligne.intersects(large)]
     faces = [f for f in shapely.get_parts(shapely.polygonize(shapely.get_parts(
@@ -267,7 +268,7 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
     """Objets du squelette par table, pour gabarit.creer."""
     code, nm_ign69, pm95 = fiche["zone"]["code"], fiche["niveaux"]["nm_ign69"], fiche["niveaux"]["pm95"]
     voies, eaux, rives, date = lire_osm(SOURCES / fiche["sources"]["osm"])
-    terres, digues, jetees, cote = terre_mer(voies, eaux, emprise)
+    terres, digues, jetees, cote = terre_mer(voies, eaux, emprise, fiche.get("squelette", {}).get("voisinage", VOISINAGE))
     corrections = fiche.get("squelette", {}).get("corrections", [])
     zones = [zone_de(c, voies) for c in corrections]
     if corrections:
