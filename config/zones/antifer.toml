@@ -189,6 +189,27 @@ plage = [607050, 489150, 607650, 490050, 1.0]          # plage d'Antifer (OSM wa
 passage_nord = [607450, 492250, 608350, 492850, 1.0]   # limite sur la falaise, côte à 607 802 / 492 550
 passage_sud = [607000, 489000, 607850, 489800, 1.0]    # limite sur la falaise, côte à 607 320 / 489 382
 
+[habillage]
+# Habillage 3D (§ 7.8.1 étape 10 ; outils/monde_3d/sol.py, decor.py et monde.py), comme à port_2000 : couleurs du sol
+# et décor que la carte ne porte pas. Rien ici n'entre au maître ni ne déplace un objet cartographié.
+# Sol dessiné : chaussées, voies ferrées, parcs, pelouses, plages et bassins d'OpenStreetMap, extrait Geofabrik de la
+# Haute-Normandie, état du 02/11/2026 21:21 UTC, ODbL 1.0 (celui dont est tiré [sources].osm, qui ne les a pas gardés) ;
+# couleurs mesurées sur la BD ORTHO de [sources].ortho (sol.preparer).
+osm = "telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf"
+# Niveau de l'eau sur la BD ORTHO ([sources].ortho) d'Antifer, en mètres au-dessus du niveau moyen. Lu le 24/11/2026
+# comme à port_2000, couleur médiane du sol par tranche du MNT maître (5 m, lu au plus proche à 1 m), hors des terres
+# du maître, des plages et des plans d'eau d'OSM, sur le rectangle de la zone : (56, 74, 83) de −1,5 à −1 m,
+# (61, 78, 86) de −0,5 à 0 m, (68, 83, 89) de 0 à 0,5 m, (79, 93, 99) de 0,5 à 1 m, (89, 99, 104) de 1 à 1,5 m, puis
+# (109, 113, 115) de 1,5 à 2 m, (134, 139, 137) de 2 à 2,5 m. La marche est étalée, sans cause vérifiée : part des
+# pixels plus proches de l'eau (51, 72, 80, médiane de −3 à −1,5 m) que du sec (134, 139, 137), par tranche de 0,25 m,
+# 54 % de 1,25 à 1,5 m, 43 % de 1,5 à 1,75 m : couleur d'eau jusqu'à 1,5 m. De 2,75 à 3,25 m le sol redevient sombre
+# (69, 81, 88 ; cause non vérifiée), sans effet sur ce seuil.
+niveau_ortho = 1.5
+# Mobilier des quais : aucun. Le maître n'a aucune ligne de quai (SLCONS de CATSLC 6) : ses 11 lignes SLCONS sont des
+# enrochements (CATSLC 8) à 1 442 m au moins d'un poste et l'appontement (CATSLC 4, ANT-SLCONS-0105) ; ses deux postes
+# (BERTHS, ANT-BERTHS-0001 et -0002) sont à l'appontement et à ses ducs-d'Albe (mesuré le 24/11/2026). Ni
+# `accostage_m` ni `defenses_m` : decor.mobilier ne poserait rien.
+
 # Étape 3, squelette terre/mer (outils/monde_s57/squelette.py ; § 7.6.3, § 7.8.1) : premier jet d'OSM (extrait du
 # 02/11/2026), corrigé par les tables qui suivent ; tout ce qui s'écarte d'OSM est marqué `ecart` au maître, avec son
 # motif. Mesures : BD ORTHO à 20 cm ([sources].ortho_20cm), LiDAR HD à 1 m ([sources].relief), Lambert Manche.
