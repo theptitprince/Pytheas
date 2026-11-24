@@ -73,7 +73,8 @@ nom = "embouchure_seine"
 # Liste validée par ETDEL le 17/11/2026 : 128 tuiles de 15, 46 de 13, 11 de 11, 3 de 9 ; ajouts décidés le même jour :
 # quais de Seine, S08, sas de Tancarville en entier, Honfleur (15/16406/11193), chenal ouest variante A, puis anneaux
 # et comblement par les règles de zone_fine.
-maitres = ["le_havre", "port_2000", "seine_estuaire", "havre_bassins"]   # ordre de priorité (le plus ancien d'abord)
+maitres = ["le_havre", "port_2000", "seine_estuaire"]   # ordre de priorité (le plus ancien d'abord) ; havre_bassins
+# (rang 101) y entrera avec son MNT et sa cellule (grilles.py lit le MNT de chaque maître de la liste)
 # Fenêtres de la base, jointives (config/zones/<nom>.toml) : en chaque point la fenêtre qui le contient ; hors de toutes,
 # le liseré du premier MNT de la liste qui le couvre (grilles._bases). Les quatre couvrent la tuile 9/256/174 (20/11/2026) :
 # base (baie de Seine, jusqu'à 0°30' E et 49°45' N), base_fecamp et base_dieppe (au nord de 49°45' N, de part et
