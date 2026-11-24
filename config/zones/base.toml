@@ -160,18 +160,24 @@ biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8, zero_ign69 = -4.0
 #                  site RAM « Le Havre » (0,585 m, [niveaux].nm_ign69). Il ne sert qu'au fond et à la sonde : le plan suit
 #                  la PM du jour moins 0,50 m. Recoupement non retenu : le RGE ALTI porte la surface du canal à −2,76 m
 #                  IGN69, plate sur 71 002 pixels de 5 m (5 % et 95 % à −2,77 et −2,76 ; mesuré le 24/11/2026, script
-#                  rge_canal.py du scratchpad), 6 m sous la cote de la règle, écart non expliqué.
+#                  rge_canal.py du scratchpad), 6 m sous la cote de la règle : valeur comblée sur l'eau, non retenue.
 #   mouillage    : 10,54 m, ESTIME. Aucun mouillage publié trouvé (Guide du port du Havre 2016 : longueurs et largeurs des
 #                  écluses seulement ; carte du SHOM de la collection d'ETDEL : 04-LeHavre-Caen ne couvre pas le canal).
 #                  Le plan du port du Havre du SHOM (RasterMarine, vues du 24/11/2026, havre_bassins.toml [fonds.carte])
 #                  teinte le canal dans la tranche de 0 à 5 m sans mention ni sonde, la même teinte (199, 221, 242) que le
-#                  bassin de Lancement qu'il prolonge sans porte, où la mention est « 3,0 m » : § 7.6.4, plan d'eau sans
-#                  lecture coté par estime. Méthode : la cote du fond du bassin de Lancement au MNT maître de havre_bassins
-#                  à la jonction (−7,89 m NM, la mention ramenée au ZH du monde), prolongée à plat ; mouillage = 2,65 +
-#                  7,89. Le fond du canal est donc niveau_ign69 − NM du lieu − mouillage, −7,89 m NM au Havre, sans
-#                  marche avec le bassin. Côté non sûr, sans doute : 10,5 m d'eau pour un canal CEMT Va, limité aux
-#                  navires de moins de 14 m de large (Guide p. 24) ; à remplacer par un mouillage publié dès qu'il en
-#                  est un (Pub 191, avis du port, règlement particulier de police du canal : non trouvés le 24/11/2026).
+#                  bassin de Lancement qu'il prolonge sans porte, où la mention est « 3,0 m ». Règle du § 7.3, « plan d'eau
+#                  sans lecture » (question 70, tranchée par l'orchestrateur général) : la sonde la plus proche et la plus
+#                  profonde. La plus proche lecture du plan est cette mention « 3,0m » (chiffre vers 610 356 / 472 748, à
+#                  453 m de la surface OSM du canal ; ensuite « 4,0m » du canal de Bossière à 1 296 m et les sondes de
+#                  l'estran à l'Est de François Ier à 2 625 m ; aucune sur le canal jusqu'au cadre du plan, x = 612 100 ;
+#                  vérifié sur carte.tif le 24/11/2026). Fond : celui du bassin de Lancement au MNT maître de havre_bassins
+#                  (−7,89 m NM, la mention ramenée au ZH du monde), à plat ; mouillage = 2,65 + 7,89. Le fond du canal est
+#                  donc niveau_ign69 − NM du lieu − mouillage, −7,89 m NM au Havre, sans marche avec le bassin. Écart connu :
+#                  canal CEMT Va, limité aux navires de moins de 14 m de large (Guide p. 24), au mouillage réel
+#                  probablement moindre : la carte et l'ECDIS sont du côté non sûr. Une valeur d'ETDEL primera.
+#   écluses      : les chambres des deux écluses de Tancarville et leurs portes jusqu'aux segments de HBF-PORTE-0005 et
+#                  0006 (le `prolongement` de HBF-PLANS-0001 hors de la surface OSM : base_terre.ecluses_de) sont en eau,
+#                  au fond du canal (même règle, ESTIME) ; le bief tenu est pris entier, sans l'ouverture de 50 m.
 #   zero_ign69   : −4,375 m IGN69, zéro hydrographique réel du Havre (RAM 2025, site « Le Havre », ZH_Ref ;
 #                  havre_bassins.toml, [niveaux]) : un port, un zéro ; sonde 10,54 − (3,235 + 4,375) = 2,93 m (la carte
 #                  dit 3,0 m au bassin de Lancement ; écart : ZH du monde et arrondi de la mention).
@@ -333,7 +339,7 @@ transformateur_exact = true
 # l'avant-port de Deauville d'après la carte du SHOM, puis l'Orne, l'avant-port de Ouistreham, la Dives et le canal,
 # puis la Dives amont au Litto3D, sans carte de secours, puis l'Orne maritime sans mesure à sa section mesurée la plus
 # proche ; le 24/11/2026 : le canal de Tancarville en eau, bief de [eau], question 69).
-empreinte = "72d7418563460528a3ca5ee9dd46ec32ddc4a68f1fdc1dd70c8ca477013e6830"
+empreinte = "522765602dc6a1e9d9c72d1a500f507fa33a6e2b067504521b9409cc26b3ebfa"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

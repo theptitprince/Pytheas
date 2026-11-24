@@ -22,7 +22,8 @@ simplification, aux coordonnées de la grille du maître (squelette.PRECISION, 0
   où elle est plus large que [eau].largeur_rivieres (la maille du niveau 11) et d'un seul tenant avec la mer ou le
   fleuve (rivieres_de) ; en amont, plus étroite, elle reste à terre et attend le détail des ports ;
 - biefs : si la fiche porte [eau].biefs (plan d'eau à niveau tenu derrière une écluse), chacun est de l'eau là où il est
-  plus large que [eau].largeur_rivieres, sans condition de communication avec la mer (biefs_de) ;
+  plus large que [eau].largeur_rivieres, sans condition de communication avec la mer (biefs_de) ; un bief tenu par le
+  plan d'eau d'un maître ([eau].biefs.<clé>.plan) est pris entier, avec ses écluses (ecluses_de) ;
 - terres (LNDARE_A) : la fenêtre moins la mer ; une terre de moins de squelette.AIRE_MIN (100 m²) est rendue à la mer
   (règle de terre_mer, gardée telle quelle) ; numérotées de la plus grande à la plus petite ;
 - côte (COALNE_L) : le bord des terres hors des côtés de la fenêtre, sommets partagés avec les terres (§ 7.6.3), un
@@ -181,10 +182,28 @@ def eau_de(fiche: dict, emprise) -> dict:
 
 
 def surfaces(fiche: dict, emprise, cles) -> dict:
-    """{clé : surface d'eau OSM en Lambert Manche} des clés relation/<n> ou way/<n> qui touchent l'emprise élargie."""
+    """{clé : surface d'eau OSM en Lambert Manche} des clés relation/<n> ou way/<n> qui touchent l'emprise élargie ; un
+    bief tenu par un plan y prend ses écluses (ecluses_de)."""
     filtre = " OR ".join(f"osm_{'id' if c.startswith('relation/') else 'way_id'} = '{c.split('/')[1]}'" for c in cles)
-    return {f"relation/{c['osm_id']}" if c["osm_id"] else f"way/{c['osm_way_id']}": en_lambert(g)
+    lues = {f"relation/{c['osm_id']}" if c["osm_id"] else f"way/{c['osm_way_id']}": en_lambert(g)
             for c, g in lire(fiche, emprise, "multipolygons", f"natural = 'water' AND ({filtre})")}
+    biefs = fiche.get("eau", {}).get("biefs", {})
+    return {k: shapely.union_all([g, ecluses_de(g, biefs[k]["plan"])]) if "plan" in biefs.get(k, {}) else g
+            for k, g in lues.items()}
+
+
+def ecluses_de(surface, plan: str):
+    """Écluses d'un bief tenu par le plan d'eau d'un maître ([eau].biefs.<clé>.plan) : le `prolongement` de ce plan
+    (config/zones/*.toml, [[plans_eau]]) hors de la surface OSM du bief et de ses îles (anneau extérieur), soit les
+    chambres et les portes jusqu'aux segments des portes « mer » (canal de Tancarville : question 70). Elles sont en eau
+    entières, plus étroites que la maille (biefs_de ne leur applique pas l'ouverture)."""
+    for chemin in sorted((CONFIG / "zones").glob("*.toml")):
+        for p in tomllib.loads(chemin.read_text(encoding="utf-8")).get("plans_eau", []):
+            if p["id"] == plan:
+                pleine = shapely.union_all([shapely.Polygon(a.exterior) for a in shapely.get_parts(surface)])
+                reste = shapely.difference(shapely.Polygon(p["prolongement"]), pleine, grid_size=squelette.PRECISION)
+                return shapely.union_all([m for m in shapely.get_parts(reste) if m.area >= 1.0])   # sans les éclats d'arrondi
+    raise KeyError(f"plan d'eau {plan} absent des fiches")
 
 
 def ouverture(surface, rayon: float) -> list:
@@ -200,8 +219,11 @@ def biefs_de(fiche: dict, emprise) -> dict:
     cles = list(fiche.get("eau", {}).get("biefs", {}))
     if not cles:
         return {}
-    rayon = fiche["eau"]["largeur_rivieres"] / 2
-    return {c: shapely.union_all(ouverture(g, rayon)) for c, g in sorted(surfaces(fiche, emprise, cles).items())}
+    # Un bief tenu par le plan d'un maître (clé plan) est pris entier, écluses comprises, comme la Seine : l'ouverture
+    # coupait le canal de Tancarville de son écluse Nord (bras de moins de 50 m, 0,02 ha ; question 70).
+    rayon, biefs = fiche["eau"]["largeur_rivieres"] / 2, fiche["eau"]["biefs"]
+    return {c: g if "plan" in biefs[c] else shapely.union_all(ouverture(g, rayon))
+            for c, g in sorted(surfaces(fiche, emprise, cles).items())}
 
 
 def rivieres_de(fiche: dict, emprise, fleuve: dict) -> dict:
