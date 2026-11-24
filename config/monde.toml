@@ -55,6 +55,9 @@ base_large_havre = 50
 # Voie du large, tuile 9/255/172 (23/11/2026) : base_large_sussex (XX3LSUSX), toute la tuile, le large au sud de la côte
 # du Sussex, tout en mer.
 base_large_sussex = 51
+# Voie du large, tuile 9/257/172 (23/11/2026) : base_large_berck (XX3LBERK), toute la tuile, le large entre la baie de
+# Somme et Dungeness, tout en mer.
+base_large_berck = 52
 # Voie de l'extrême sud (rangs 80 à 89), tuile 9/253/174 (22/11/2026) : base_hague (XX3HAGUE), Cherbourg et la Hague au
 # sud de 49°45' N, puis base_large_hague (XX3LHAGU), le large au nord, toute en mer ; fenêtres bornées sur la tuile, de
 # 2,109375° O à 1,40625° O (les fiches pilotes base_cherbourg et base_large_cherbourg ne sont pas produites).
@@ -89,7 +92,8 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_baie_somme",       # voie nord, 22/11/2026 : tuile 9/258/173, toute la tuile (XX3BSOMM)
         "base_large_havre",   # voie du large, 22/11/2026 : tuile 9/255/173, le large au nord de 50°15' N (XX3LHAVR)
         "base_large_sussex",   # voie du large, 23/11/2026 : tuile 9/255/172 entière, le large du Sussex (XX3LSUSX)
-        "base_hague", "base_large_hague"]   # extrême sud, 22/11/2026 : tuile 9/253/174, de part et d'autre de 49°45' N (XX3HAGUE, XX3LHAGU)
+        "base_hague", "base_large_hague",   # extrême sud, 22/11/2026 : tuile 9/253/174, de part et d'autre de 49°45' N (XX3HAGUE, XX3LHAGU)
+        "base_large_berck"]    # voie du large, 23/11/2026 : tuile 9/257/172 entière, le large de Berck (XX3LBERK)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -222,6 +226,10 @@ tuiles_13 = [
 #   tuile 9/255/172 (23/11/2026, voie du large) : toute en mer (base_large_sussex, aucune terre dans la tuile) ; ses seize
 #       tuiles de 11 sont à 4,0 km au moins de la côte anglaise (1020/688, Selsey ; trait OSM de l'extrait Overpass
 #       osm_overpass_etendue), aucune tuile de 11 (aucune ajoutée)
+#   tuile 9/257/172 (23/11/2026, voie du large) : toute en mer (base_large_berck, aucune terre dans la tuile) ; ses seize
+#       tuiles de 11 sont à 9,4 km au moins de la côte française (1031/691 ; extraits Geofabrik de Picardie et du
+#       Nord-Pas-de-Calais) et à 15,0 km au moins de la côte anglaise (1028/688 ; extrait Overpass osm_overpass_etendue),
+#       aucune tuile de 11 (aucune ajoutée)
 tuiles_11 = [
     [1032, 692], [1033, 692],
     [1031, 693], [1032, 693], [1033, 693],
@@ -249,8 +257,9 @@ tuiles_11 = [
 #   tuile 9/255/172 (23/11/2026, voie du large) : le large du Sussex, toute dans base_large_sussex (1) : y172: 255
 #   tuile 9/253/174 (22/11/2026, voie de l'extrême sud) : Cherbourg et la Hague dans base_hague, le large au nord de
 #       49°45' N dans base_large_hague (1) : y174: 253
+#   tuile 9/257/172 (23/11/2026, voie du large) : le large de Berck, toute dans base_large_berck (1) : y172: 257
 tuiles_9 = [
-    [255, 172],
+    [255, 172], [257, 172],
     [255, 173], [256, 173], [257, 173], [258, 173],
     [253, 174], [254, 174], [255, 174], [256, 174],
     [254, 175], [255, 175], [256, 175],
