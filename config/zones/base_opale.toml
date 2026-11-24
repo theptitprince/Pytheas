@@ -119,12 +119,13 @@ largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
 # d'évitage 8,0 m », dans des contours tiretés que la teinte ne dit pas. La mention vaut ici pour la seule teinte de 5 à
 # 10 m (blanc_tranches, base_fonds.fonds_carte) : la bande de 0 à 5 m du Sud (sondes de 0,6 à 4,1 m), l'estran et
 # l'entrée de plus de 10 m (sonde de 10,3 m) gardent leurs sondes et isobathes. ESTIME : la moins profonde des deux
-# mentions (8,0 m) pour toute la teinte de 5 à 10 m, du côté des hauts-fonds ; quelques sondes naturelles de cette
-# teinte hors des contours tiretés, le long de la digue des Ridens et à l'entrée (5,4 ; 6,4 ; 6,5 ; 7,8 ; 7,9 m), y sont
-# couvertes par la mention, jusqu'à 2,6 m plus profondes que la carte sur une bande d'une à deux mailles ; au bord de la
-# teinte, une maille de 25 m où la teinte de 5 à 10 m l'emporte prend aussi 8,0 m sur une sonde de la bande de 0 à 5 m
-# (témoin de 3,2 m : 4,8 m d'écart, base_fonds le 23/11/2026). Sans la
-# mention, la teinte prenait l'isobathe de 5 m pour tout fond (5,0 m au poste d'évitage, mesuré le 23/11/2026). Dans la
+# mentions (8,0 m) pour toute la teinte de 5 à 10 m, du côté des hauts-fonds. Les sondes de la carte y priment
+# (sondes_dans_blanc, comme [fonds].sondes_dans_dragues des maîtres, § 7.6.4 ; ETDEL, 21/11/2026 : fonds du relevé de la
+# carte) : les sondes naturelles de la teinte hors des contours tiretés, le long de la digue des Ridens et à l'entrée
+# (5,4 ; 6,4 ; 6,5 ; 7,8 ; 7,9 m), y sont le sommet d'un cône. La bande de 2 à 5 m au sud de la ligne des bouées B1, B3,
+# B5 et Q a la teinte que carte_tranches lit « 5 à 10 m » (240, 246, 252, mesuré le 24/11/2026) : la mention la couvrait
+# (229 mailles à 8,0 m sur des sondes de 2,7 à 4,1 m) ; elle en sort par ses sondes (bande_sondes, base_fonds.fonds_carte).
+# Sans la mention, la teinte prenait l'isobathe de 5 m pour tout fond (5,0 m au poste d'évitage, mesuré le 23/11/2026). Dans la
 # cellule, l'étendue n'est pas un plan à cote plate (derives.plans_plats) : elle prend ses voisines comme la mer, la
 # carte y restant moins profonde que le fond (l'estran lu au pied de la digue des Ridens la bordant).
 [eau.carte."way/1425308941"]   # Grand Bassin Général de Gaulle (Port Calais 2015)
@@ -133,6 +134,11 @@ niveau = 17
 zh_carte = -4.03
 blanc = 8.0              # lu sur la carte : « Profondeur entretenue 8 m » et « Zone d'évitage 8,0 m » (8,50 m à l'Ouest)
 blanc_tranches = [2]     # la teinte de 5 à 10 m seule
+sondes_dans_blanc = true # les sondes de la carte priment dans la mention (cônes, base_fonds.fonds_carte)
+# ESTIME : portée de 140 m, la moitié du plus grand écart entre deux sondes voisines de la bande de 2 à 5 m (275 m, de 3,7
+# à 4,1 m) ; marge de 50 m (deux mailles de 25 m : le centre d'une maille est à 18 m au plus de sa sonde) ; mesuré le
+# 24/11/2026 sur le relevé de la carte.
+bande_sondes = [140.0, 50.0]
 sondes = [   # lu sur la carte
     [723269, 640930, 3.2], [723434, 640961, 2.7], [723428, 640887, 0.9], [723312, 640840, 0.6], [723524, 641037, 4.1],
     [723634, 640956, 1.5], [723845, 640999, 1.0], [723919, 641066, 1.4], [723988, 641138, 1.8], [723786, 641127, 3.7],
@@ -145,14 +151,16 @@ sondes = [   # lu sur la carte
 # entretenue 9,0 m », teinte de 5 à 10 m et blanc (poste en eau profonde de 11,5 m, couvert par la mention, du côté des
 # hauts-fonds) ; la bande de 0 à 5 m au pied de la jetée Est et au poste NGV garde ses sondes, dont cinq lues juste à
 # l'ouest de la surface, dans la même eau (0,3 à 2,7 m). Postes à 8,0 m du quai Sud : couverts par la mention (ESTIME,
-# jusqu'à 1 m plus profonds que la carte au pied du quai ; détail des postes : zone fine, § 7.5.2, règle 4). Témoin de
-# 4,6 m au poste NGV dans une maille de la teinte de 5 à 10 m : 4,3 m d'écart (même effet qu'au Grand Bassin).
+# jusqu'à 1 m plus profonds que la carte au pied du quai ; détail des postes : zone fine, § 7.5.2, règle 4). Les sondes
+# de la carte priment dans la mention (sondes_dans_blanc, comme au Grand Bassin) : le poste NGV (4,6 m, dans une maille
+# de la teinte de 5 à 10 m, à 9,0 m sans elles) et la sonde de 6,8 m y sont le sommet d'un cône.
 [eau.carte."relation/8760146"]   # Bassin Henri Ravisse (Bassin Est) et partie Est de l'avant-port de Calais
 mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
 niveau = 17
 zh_carte = -4.03
 blanc = 9.0              # lu sur la carte : « Profondeur entretenue 9,0 m » (avant-port et Bassin Henri Ravisse)
 blanc_tranches = [2, 3]  # teintes de 5 à 10 m et au-delà
+sondes_dans_blanc = true # les sondes de la carte priment dans la mention (cônes, base_fonds.fonds_carte)
 sondes = [   # lu sur la carte
     [723255, 640616, 2.7], [723306, 640640, 1.9], [723378, 640603, 0.5], [723418, 640558, 0.9], [723478, 640542, 0.3],
     [724922, 640505, 4.6], [724774, 640535, 6.8],
@@ -232,7 +240,7 @@ transformateur_exact = true
 # qui s'arrête s'il en diffère (première production, 23/11/2026 ; RGE ALTI 26,8 % des mailles, MNT de façade 63,3 %,
 # carte du SHOM 0,08 % (Grand Bassin, Bassin Henri Ravisse), terre relevée à la PM95 9,7 % : 267 km², polders du
 # Calaisis et marais de Guînes, fonds des carrières de Marquise ; mer comblée 0,04 % de la fenêtre).
-empreinte = "88cb835c0abb131763bd910695dfd835439760b203a13566c9858e20dd762729"
+empreinte = "b2bf8b8781e8f3e70238b0811bff14e6ed41dbd69f6c63f3d209646b377197f8"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

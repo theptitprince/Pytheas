@@ -94,7 +94,66 @@ cellule = "FLAND"
 edition = 1
 date = 2026-11-22
 
-# Classement des eaux (§ 7.5.2 ; modèle : base_dieppe.toml) : sans clé rivieres ni biefs, il ne change rien au maître.
+[eau]
+# Étendues draguées du port Ouest dont les fonds suivent le relevé de la carte du SHOM (§ 7.4.2, § 7.6.4 ; ETDEL,
+# 21/11/2026 : fonds du relevé de la carte, la mesure seulement là où la carte ne dit rien) au lieu du MNT de façade
+# (HOMONIM, 2015), antérieur aux travaux : il y donnait 1 à 8 m sous le ZH dans la darse du terminal méthanier (médiane
+# 3,0 m, 34 ha) et 0 à 13 m au fond Sud du bassin de l'Atlantique (17 ha), mesuré le 24/11/2026. Sans surface OSM qui
+# les borne (le bassin et la darse sont en mer par le trait de côte OSM), leur contour est relevé sur la carte (contour,
+# [latitude, longitude] WGS84, base_fonds.fonds_rivieres) ; les rivières passent par base_terre.eau_de sans y être
+# trouvées : le maître ne change pas. Ailleurs dans le port Ouest le MNT de façade est moins profond que les mentions
+# (16,5 m pour 17,2 et 18,0 m ; 13,0 m au poste de 13,0 m), côté sûr : gardé. Port Est, relu le 24/11/2026 : avant-port
+# (13,4 m en médiane pour 13,5 m) et chenal de l'écluse Watier (8,0 m pour 8,0 m) au MNT de façade ; le chenal de
+# Trystram (« Dragué à 4,5 m », une centaine de mètres de large) y assèche (2,4 m au-dessus du ZH en médiane) : même
+# défaut, même remède.
+rivieres = ["carte/darse_methanier", "carte/atlantique_sud", "carte/chenal_trystram"]
+largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1), lue par base_terre.rivieres_de
+
+# Relevé de la carte (base_fonds.carte_tranches et fonds_carte) : carte marine raster du SHOM de la collection d'ETDEL
+# (01-LeTreport-Belgique, MBTiles « Updated on 2025-11-11 »), non ouverte, jamais diffusée (§ 7.4.2), niveau 17.
+# Contours lus le 24/11/2026 à la grille de 50 et 100 m tracée sur la carte recalée (±20 m) ; zh_carte : ZH du lieu par
+# rapport au niveau moyen, −NM des RAM 2025 du site Dunkerque Ouest (NM 3,43 m au-dessus du ZH). Aucune sonde de la
+# carte dans les deux contours : la cote est la mention, sur toute l'eau teinte hors de l'estran.
+# Darse du terminal méthanier : tirets de la carte au Sud-Est (feux AP3, TM1, TM2, TM3) et à l'Est (TM3, TM4), tirets
+# du poste au Nord jusqu'à la jetée ; à l'Ouest, côté fermé sur le cercle d'évitage de l'avant-port Ouest (ESTIME : la
+# carte n'y trace pas de limite ; l'avant-port, hors du contour, garde le MNT de façade, 10 à 14,5 m).
+[eau.carte."carte/darse_methanier"]
+mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
+niveau = 17
+zh_carte = -3.43
+blanc = 15.0             # lu sur la carte : « 15,0m (voir nota 2) », Darse Méthanier
+contour = [
+    [51.032755, 2.176938], [51.034280, 2.183187], [51.036527, 2.187849], [51.037289, 2.190974], [51.039298, 2.189982],
+    [51.039377, 2.188846], [51.038842, 2.184097], [51.037960, 2.180464], [51.037428, 2.177142], [51.036154, 2.177618],
+    [51.034626, 2.177576],
+]
+# Chenal de Trystram (port Est) : au Nord-Est, le pied de la jetée Est jusqu'au musoir (feu Q.7m) ; au Sud-Ouest,
+# l'isobathe de 0 m de la carte (au-delà, estran jusqu'au quai) ; au Sud, côté fermé au parallèle du musoir et au
+# Nord-Ouest à la racine de la jetée Est (ESTIME : la carte n'y trace pas de limite). zh_carte : −NM des RAM 2025 du site Dunkerque
+# (NM 3,24 m au-dessus du ZH).
+[eau.carte."carte/chenal_trystram"]
+mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
+niveau = 17
+zh_carte = -3.24
+blanc = 4.5              # lu sur la carte : « Chenal de Trystram Dragué à 4,5m »
+contour = [
+    [51.054523, 2.361440], [51.054114, 2.362150], [51.051553, 2.366404], [51.050598, 2.366415], [51.049219, 2.366507],
+    [51.049382, 2.365007], [51.050349, 2.364882], [51.052245, 2.363517], [51.053683, 2.361545], [51.054550, 2.360585],
+]
+# Fond Sud du bassin de l'Atlantique : tirets de la carte au Sud (limite du dragage, au nord de l'estran du fond du
+# bassin) et au Sud-Ouest (du coin du poste de 13,0 m), poste de 13,0 m exclu (MNT de façade à 13,0 m en médiane) ; quai
+# Est ; au Nord, côté fermé au parallèle du haut du poste de 13,0 m (ESTIME : là où le MNT de façade passe sous 10 m ;
+# au nord, il est à 16,5 m en médiane, côté sûr, gardé).
+[eau.carte."carte/atlantique_sud"]
+mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
+niveau = 17
+zh_carte = -3.43
+blanc = 17.2             # lu sur la carte : « Dragué à 17,2m », bassin de l'Atlantique
+contour = [
+    [51.005640, 2.178635], [51.003104, 2.178589], [51.001306, 2.181593], [51.001188, 2.185577], [51.005489, 2.183757],
+]
+
+# Classement des eaux (§ 7.5.2 ; modèle : base_dieppe.toml) : il ne change rien au maître.
 # Sources : NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 6.20 à 6.22 ; carte du SHOM de
 # la collection d'ETDEL (01-LeTreport-Belgique, lue le 22/11/2026) ; OSM. Barrières en WGS84, au contact de l'eau
 # gardée en décor et de l'eau simulée, bouts sur des sommets du trait de côte du maître (mesuré le 22/11/2026).
@@ -104,7 +163,9 @@ regime = "simule"
 # Bassin de marée : entrée de 450 m, chenal dragué à 20 m, 17 m dans le bassin de l'Atlantique ; terminal pétrolier,
 # quai de Flandre (conteneurs, rouliers), quais de Lorraine, d'Alsace et de Ramsgate (transmanche) ; navires jusqu'à
 # 360 m (Pub 191, § 6.22). En eau dans la base (trait de côte OSM). Pas de barrière. Le MNT de façade n'a pas de
-# valeur dans les bassins : 479 mailles y sont comblées depuis la mer voisine (ESTIME), fonds à reprendre au détail.
+# valeur dans les bassins : 479 mailles y étaient comblées depuis la mer voisine (ESTIME) ; la darse du terminal
+# méthanier et le fond Sud du bassin de l'Atlantique suivent depuis le 24/11/2026 la mention de la carte ([eau]), les
+# autres restent comblées (pieds de quai pour la plupart).
 [eau.classement.avant_port_est_dunkerque]   # Dunkerque, port Est : avant-port et chenal de Trystram (mer du trait de côte)
 regime = "simule"
 # Avant-port dragué à 13,5 m jusqu'à l'écluse Charles-de-Gaulle ; chenal de l'écluse Watier à 8 m ; chenal de Trystram
@@ -168,7 +229,7 @@ transformateur_exact = true
 # qui s'arrête s'il en diffère (première production, 22/11/2026 ; deux passes aux mêmes octets ; RGE ALTI 33,9 % des
 # mailles, GLO-30 14,3 %, MNT de façade 23,7 %, EMODnet 2 590 mailles, terre relevée à la PM95 28,0 % : polders de la
 # plaine maritime flamande sous la PM du coefficient 95, de 1,9 m en moyenne ; mer comblée 0,15 % de la fenêtre).
-empreinte = "3b57e9f2a27e8e66d1bfaf592f28e55191299d9526f6a856998f5e341b2820e8"
+empreinte = "f73b6973ab09d3bc3a664b9ded5cc713e74e253d462992500aaf7f6130e6c6ac"
 
 [mnt.relief_secours]
 # Terre belge (question 57) : le WMS du RGE ALTI rend aussi des altitudes en Belgique (dalles de 25 m toutes valides hors

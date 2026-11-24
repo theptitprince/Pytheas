@@ -313,6 +313,26 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
     # bande de 0 à 5 m gardant ses sondes) ; défaut : toute l'eau hors de l'estran.
     dragues = (ici & np.isin(rang, c.get("blanc_tranches", [1, 2, 3])) if blanc is not None
                else np.zeros(grille.forme, bool))
+    if "bande_sondes" in c and dragues.any():
+        # c["bande_sondes"] = [portée, marge] (m, ESTIME) : la bande de 2 à 5 m que carte_tranches lit « 5 à 10 m » (Grand
+        # Bassin de Calais, teinte mesurée 240, 246, 252) sort de la mention là où une sonde de moins de 5 m la dit. Une
+        # maille de la mention y revient à la tranche de 0 à 5 m si sa sonde la plus proche (témoins compris) a moins de 5 m
+        # sous le ZH du monde, est à moins de la portée, et si la maille n'est pas plus loin de l'eau de 0 à 5 m (et de
+        # l'estran) de la carte que cette sonde, marge comprise ; le fond y suit alors les sondes et les isobathes.
+        portee, marge = c["bande_sondes"]
+        bx, by = grille.X[ici & (rang >= 0) & (rang <= 1)], grille.Y[ici & (rang >= 0) & (rang <= 1)]
+        sx, sy, sv = (np.array([s[k] for s in c["sondes"]], float) for k in range(3))
+        dx, dy = grille.X[dragues], grille.Y[dragues]
+        loin = np.hypot(dx[:, None] - sx, dy[:, None] - sy)
+        proche = loin.argmin(axis=1)
+        pres = np.hypot(sx[:, None] - bx, sy[:, None] - by).min(axis=1)[proche] + marge if bx.size else -np.inf
+        retire = ((sv - c["zh_carte"] + surface("ZH", sx, sy))[proche] < 5.0) & (loin.min(axis=1) <= portee)
+        retire[retire] = np.hypot(dx[retire, None] - bx, dy[retire, None] - by).min(axis=1) <= np.broadcast_to(
+            pres, retire.shape)[retire]
+        rang, dragues = rang.copy(), dragues.copy()
+        rang[np.nonzero(dragues)[0][retire], np.nonzero(dragues)[1][retire]] = 1
+        print(f"  {cle} : {retire.sum()} mailles de la mention rendues à la bande de 0 à 5 m par leurs sondes")
+        dragues = ici & np.isin(rang, c.get("blanc_tranches", [1, 2, 3]))
     # étendue draguée : dans la tranche de sa mention (0 à 5 m pour 3,2 m, 5 à 10 m pour 8,0 m)
     rang = np.where(dragues, int(np.searchsorted([5.0, 10.0], blanc, side="right")) + 1 if blanc is not None else 1, rang)
     # Cote de la mention ramenée au ZH du monde, arrondie au décimètre vers le haut-fond (§ 7.6.4, comme fonds.caler).
@@ -370,12 +390,21 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
         fond[cible] = matplotlib.tri.LinearTriInterpolator(triangles, np.clip(vk, lim_b, haut[k]))(
             X[cible], Y[cible]).filled(np.nan)
     fond = np.clip(combler_local(fond, ici), borne_b, borne_h)
-    if blanc is not None:
-        fond[dragues] = drague[dragues]
-    # Contrôles (§ 7.6.4) : sondes témoins ; chaque sonde face au Litto3D de sa maille (une sonde n'est jamais corrigée
-    # par le lidar : au-delà d'un mètre, elle est relue sur la carte).
     lc = np.clip(((grille.boite[3] - sy) // grille.pas).astype(int), 0, grille.forme[0] - 1)
     cc = np.clip(((sx - grille.boite[0]) // grille.pas).astype(int), 0, grille.forme[1] - 1)
+    if blanc is not None:
+        fond[dragues] = drague[dragues]
+    if c.get("sondes_dans_blanc"):
+        # Les sondes de la carte priment dans la mention, comme [fonds].sondes_dans_dragues des maîtres (fonds.caler,
+        # § 7.6.4) : chaque sonde dont la maille est dans la mention (témoins compris) est le sommet d'un cône de rayon la
+        # moitié de la distance à la sonde la plus proche ; au-delà, la cote de la mention (ESTIME, comme la Seine).
+        for k in np.flatnonzero(dragues[lc, cc]):
+            d = np.hypot(sx - sx[k], sy - sy[k])
+            r = np.hypot(X - sx[k], Y - sy[k])
+            proche = dragues & (r < 0.5 * d[d > 0].min())
+            fond[proche] += (1.0 - r[proche] / (0.5 * d[d > 0].min())) * (attendu[k] - fond[proche])
+    # Contrôles (§ 7.6.4) : sondes témoins ; chaque sonde face au Litto3D de sa maille (une sonde n'est jamais corrigée
+    # par le lidar : au-delà d'un mètre, elle est relue sur la carte).
     temoin = ~garde & ici[lc, cc]
     if temoin.any():
         e = fond[lc, cc][temoin] - attendu[temoin]
@@ -409,6 +438,10 @@ def fonds_rivieres(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarray
         return z, code
     surfaces = base_terre.eau_de(fiche, shapely.box(*grille.boite))
     cartes = eau.get("carte", {})
+    # Étendue draguée sans surface OSM (darse et bassin du port Ouest de Dunkerque) : son contour relevé sur la carte
+    # ([eau.carte].<clé>.contour, [latitude, longitude] WGS84, comme fonds_mer_carte), en mer dans la base.
+    surfaces |= {cle: shapely.Polygon(np.column_stack(geo.geo_vers_monde(*np.array(cartes[cle]["contour"], float).T)))
+                 for cle in eau.get("rivieres", []) if "contour" in cartes.get(cle, {})}
     for cle in [c for c in eau.get("rivieres", []) if c in surfaces]:
         m = grille.trame([surfaces[cle]]) & ~terre
         if not m.any():
@@ -682,7 +715,12 @@ def main() -> None:
     if "large_secours" in fiche["sources"]:   # fenêtre frontalière : au-delà du MNT de façade (mer belge, base_flandre)
         with rasterio.open(SOURCES / fiche["sources"]["large_secours"]) as f:
             secours = np.full(grille.forme, np.nan, "float32")
-            rasterio.warp.reproject(f.read(1).astype("float32"), secours, src_transform=f.transform, src_crs=f.crs,
+            # Un pixel d'EMODnet plus haut que la PM du coefficient 95 est de la terre (trait de côte à la PM95, § 7.3.4 ;
+            # le relief vient de la source de terre, § 7.4.1) : écarté avant le bilinéaire, qui sinon mêle la falaise au
+            # fond (Beachy Head, décision de l'orchestrateur du 24/11/2026). L'estran, du LAT à la PM95, reste à EMODnet.
+            source = f.read(1).astype("float32")
+            source = np.where(source > float((pm95 - zh)[~terre].max()), np.nan, source)
+            rasterio.warp.reproject(source, secours, src_transform=f.transform, src_crs=f.crs, src_nodata=np.nan,
                                     dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
                                     resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
         # EMODnet, altitudes au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME, dit dans la fiche)
