@@ -1,0 +1,303 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/259/171 : Flandre maritime, de Gravelines à Nieuport (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_259_171)
+# Base « basique » de toute la tuile 9/259/171, générée automatiquement depuis les sources, comme base_mers et
+# base_large_dieppe : lot = tuile de 9, une seule fenêtre bornée sur la tuile. Trait de côte OSM tel quel, aucun
+# ouvrage. Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32.
+# Contient : Grand-Fort-Philippe, Gravelines et l'Aa, Dunkerque (port Ouest et port Est), Bray-Dunes, la frontière
+# (vers 2,556° E à la côte), la côte belge de La Panne à Nieuport, l'arrière-pays jusqu'à Bergues, Hondschoote et
+# Poperinge, et le large (bancs de Flandre).
+# Les fiches pilotes base_calais (1,4167 à 2,3° E, à cheval sur les tuiles 9/258/171 et 9/259/171) et base_dunkerque
+# (jusqu'à 51,25° N, au-delà de la tuile) la recouvrent ; elles ne sont pas produites. La tuile 9/258/171 prendra sa
+# fenêtre à l'ouest de 2,109375° E, son côté Est sur le côté Ouest de celle-ci.
+# Partie belge (question 57, défaut d'ETDEL du 22/11/2026) : la fenêtre va jusqu'au bord Est de la tuile ; terre au
+# Copernicus GLO-30 ([mnt.relief_secours]), mer au MNT de façade du SHOM, qui va jusqu'à 2,79° E, puis à EMODnet
+# ([sources].large_secours), trait de côte OSM ; aucun port belge simulé, Nieuport en décor derrière une barrière.
+
+[zone]
+code = "BFLA"   # identifiants BFLA-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, Flandre maritime"
+
+[fenetre]
+# Bornes de la tuile 9/259/171 (outils/monde_3d/pyramide.bornes(9, 259, 171) : 2,109375° E à 2,8125° E,
+# 50,73645513701065° N à 51,17934297928927° N) ; degrés décimaux WGS84. Lue par outils/monde_socle/base_terre.py et
+# base_fonds.py. Bords Sud et Nord portés sur la grille des coordonnées S-57 (1e-7°, § 7.3.5), arrondis vers le dehors
+# pour que la fenêtre couvre toute la tuile (même règle que base_mers et base_large_dieppe).
+ouest = 2.109375
+sud = 50.7364551
+est = 2.8125
+nord = 51.179343
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 291 m au plus près) : tuiles i = 740 à 792, j = 615 à 667 ; coins
+# 50,73506° N 2,06735° E au Sud-Ouest, 51,18674° N 2,85883° E au Nord-Est.
+x_min = 740000
+x_max = 793000
+y_min = 615000
+y_max = 668000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,2 mm) : sommets
+# communs avec la fenêtre de la tuile 9/258/171 sur le méridien de 2,109375° E. Calculée et contrôlée par
+# outils/monde_socle/base_terre.py.
+contour = [
+    [740697.31, 664513.83], [741206.75, 664537.24], [741788.96, 664564.04], [742371.17, 664590.92],
+    [742953.38, 664617.86], [743535.59, 664644.86], [744117.79, 664671.93], [744699.99, 664699.06],
+    [745282.18, 664726.26], [745864.37, 664753.52], [746446.56, 664780.85], [747028.75, 664808.24],
+    [747610.93, 664835.69], [748193.11, 664863.21], [748775.29, 664890.80], [749357.46, 664918.45],
+    [749939.63, 664946.16], [750521.80, 664973.94], [751103.97, 665001.78], [751686.13, 665029.69],
+    [752268.29, 665057.66], [752850.44, 665085.70], [753432.59, 665113.80], [754014.74, 665141.97],
+    [754596.89, 665170.20], [755179.03, 665198.50], [755761.17, 665226.86], [756343.31, 665255.28],
+    [756925.44, 665283.77], [757507.57, 665312.32], [758089.70, 665340.94], [758671.82, 665369.63],
+    [759253.94, 665398.38], [759836.06, 665427.19], [760418.18, 665456.07], [761000.29, 665485.01],
+    [761582.39, 665514.01], [762164.50, 665543.08], [762746.60, 665572.22], [763328.70, 665601.42],
+    [763910.79, 665630.69], [764492.89, 665660.02], [765074.97, 665689.41], [765657.06, 665718.87],
+    [766239.14, 665748.39], [766821.22, 665777.98], [767403.30, 665807.63], [767985.37, 665837.35],
+    [768567.44, 665867.13], [769149.50, 665896.98], [769731.56, 665926.89], [770313.62, 665956.87],
+    [770895.68, 665986.91], [771477.73, 666017.01], [772059.78, 666047.18], [772641.82, 666077.42],
+    [773223.87, 666107.72], [773805.91, 666138.08], [774387.94, 666168.51], [774969.97, 666199.00],
+    [775552.00, 666229.56], [776134.03, 666260.18], [776716.05, 666290.87], [777298.07, 666321.62],
+    [777880.08, 666352.43], [778462.09, 666383.31], [779044.10, 666414.26], [779626.11, 666445.27],
+    [780208.11, 666476.34], [780790.10, 666507.48], [781372.10, 666538.69], [781954.09, 666569.95],
+    [782536.08, 666601.29], [783118.06, 666632.68], [783700.04, 666664.15], [784282.02, 666695.67],
+    [784863.99, 666727.26], [785445.96, 666758.92], [786027.93, 666790.64], [786609.89, 666822.42],
+    [787191.85, 666854.27], [787773.81, 666886.19], [788355.76, 666918.17], [788937.71, 666950.21],
+    [789519.65, 666982.32], [789810.62, 666998.40], [792530.63, 617798.57], [792236.93, 617782.34],
+    [791649.52, 617749.93], [791062.11, 617717.59], [790474.70, 617685.31], [789887.28, 617653.10],
+    [789299.86, 617620.95], [788712.43, 617588.86], [788125.00, 617556.85], [787537.57, 617524.89],
+    [786950.14, 617493.01], [786362.70, 617461.18], [785775.26, 617429.43], [785187.81, 617397.73],
+    [784600.36, 617366.11], [784012.91, 617334.55], [783425.45, 617303.05], [782837.99, 617271.62],
+    [782250.53, 617240.25], [781663.06, 617208.95], [781075.59, 617177.72], [780488.12, 617146.55],
+    [779900.64, 617115.44], [779313.16, 617084.40], [778725.67, 617053.43], [778138.19, 617022.52],
+    [777550.69, 616991.67], [776963.20, 616960.89], [776375.70, 616930.18], [775788.20, 616899.53],
+    [775200.70, 616868.95], [774613.19, 616838.43], [774025.68, 616807.98], [773438.16, 616777.59],
+    [772850.64, 616747.27], [772263.12, 616717.01], [771675.60, 616686.82], [771088.07, 616656.69],
+    [770500.54, 616626.63], [769913.00, 616596.63], [769325.46, 616566.70], [768737.92, 616536.84],
+    [768150.38, 616507.04], [767562.83, 616477.30], [766975.28, 616447.63], [766387.72, 616418.03],
+    [765800.16, 616388.49], [765212.60, 616359.01], [764625.04, 616329.60], [764037.47, 616300.26],
+    [763449.90, 616270.98], [762862.32, 616241.77], [762274.74, 616212.62], [761687.16, 616183.53],
+    [761099.58, 616154.52], [760511.99, 616125.56], [759924.40, 616096.68], [759336.81, 616067.85],
+    [758749.21, 616039.10], [758161.61, 616010.40], [757574.01, 615981.78], [756986.40, 615953.22],
+    [756398.79, 615924.72], [755811.18, 615896.29], [755223.56, 615867.92], [754635.94, 615839.62],
+    [754048.32, 615811.39], [753460.69, 615783.22], [752873.07, 615755.11], [752285.43, 615727.07],
+    [751697.80, 615699.10], [751110.16, 615671.19], [750522.52, 615643.35], [749934.88, 615615.57],
+    [749347.23, 615587.86], [748759.58, 615560.21], [748171.93, 615532.63], [747584.27, 615505.11],
+    [746996.61, 615477.66], [746408.95, 615450.27], [745821.28, 615422.95], [745233.61, 615395.69],
+    [744645.94, 615368.50], [744058.27, 615341.37], [743470.59, 615314.31], [742956.37, 615290.69],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3FLAND.000 ; édition (§ 7.11.3).
+cellule = "FLAND"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 22/11/2026.
+edition = 1
+date = 2026-11-22
+
+[eau]
+# Étendues draguées du port Ouest dont les fonds suivent le relevé de la carte du SHOM (§ 7.4.2, § 7.6.4 ; ETDEL,
+# 21/11/2026 : fonds du relevé de la carte, la mesure seulement là où la carte ne dit rien) au lieu du MNT de façade
+# (HOMONIM, 2015), antérieur aux travaux : il y donnait 1 à 8 m sous le ZH dans la darse du terminal méthanier (médiane
+# 3,0 m, 34 ha) et 0 à 13 m au fond Sud du bassin de l'Atlantique (17 ha), mesuré le 24/11/2026. Sans surface OSM qui
+# les borne (le bassin et la darse sont en mer par le trait de côte OSM), leur contour est relevé sur la carte (contour,
+# [latitude, longitude] WGS84, base_fonds.fonds_rivieres) ; les rivières passent par base_terre.eau_de sans y être
+# trouvées : le maître ne change pas. Ailleurs dans le port Ouest le MNT de façade est moins profond que les mentions
+# (16,5 m pour 17,2 et 18,0 m ; 13,0 m au poste de 13,0 m), côté sûr : gardé. Port Est, relu le 24/11/2026 : avant-port
+# (13,4 m en médiane pour 13,5 m) et chenal de l'écluse Watier (8,0 m pour 8,0 m) au MNT de façade ; le chenal de
+# Trystram (« Dragué à 4,5 m », une centaine de mètres de large) y assèche (2,4 m au-dessus du ZH en médiane) : même
+# défaut, même remède.
+rivieres = ["carte/darse_methanier", "carte/atlantique_sud", "carte/chenal_trystram"]
+largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1), lue par base_terre.rivieres_de
+
+# Relevé de la carte (base_fonds.carte_tranches et fonds_carte) : carte marine raster du SHOM de la collection d'ETDEL
+# (01-LeTreport-Belgique, MBTiles « Updated on 2025-11-11 »), non ouverte, jamais diffusée (§ 7.4.2), niveau 17.
+# Contours lus le 24/11/2026 à la grille de 50 et 100 m tracée sur la carte recalée (±20 m) ; zh_carte : ZH du lieu par
+# rapport au niveau moyen, −NM des RAM 2025 du site Dunkerque Ouest (NM 3,43 m au-dessus du ZH). Aucune sonde de la
+# carte dans les deux contours : la cote est la mention, sur toute l'eau teinte hors de l'estran.
+# Darse du terminal méthanier : tirets de la carte au Sud-Est (feux AP3, TM1, TM2, TM3) et à l'Est (TM3, TM4), tirets
+# du poste au Nord jusqu'à la jetée ; à l'Ouest, côté fermé sur le cercle d'évitage de l'avant-port Ouest (ESTIME : la
+# carte n'y trace pas de limite ; l'avant-port, hors du contour, garde le MNT de façade, 10 à 14,5 m).
+[eau.carte."carte/darse_methanier"]
+mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
+niveau = 17
+zh_carte = -3.43
+blanc = 15.0             # lu sur la carte : « 15,0m (voir nota 2) », Darse Méthanier
+contour = [
+    [51.032755, 2.176938], [51.034280, 2.183187], [51.036527, 2.187849], [51.037289, 2.190974], [51.039298, 2.189982],
+    [51.039377, 2.188846], [51.038842, 2.184097], [51.037960, 2.180464], [51.037428, 2.177142], [51.036154, 2.177618],
+    [51.034626, 2.177576],
+]
+# Chenal de Trystram (port Est) : au Nord-Est, le pied de la jetée Est jusqu'au musoir (feu Q.7m) ; au Sud-Ouest,
+# l'isobathe de 0 m de la carte (au-delà, estran jusqu'au quai) ; au Sud, côté fermé au parallèle du musoir et au
+# Nord-Ouest à la racine de la jetée Est (ESTIME : la carte n'y trace pas de limite). zh_carte : −NM des RAM 2025 du site Dunkerque
+# (NM 3,24 m au-dessus du ZH).
+[eau.carte."carte/chenal_trystram"]
+mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
+niveau = 17
+zh_carte = -3.24
+blanc = 4.5              # lu sur la carte : « Chenal de Trystram Dragué à 4,5m »
+contour = [
+    [51.054523, 2.361440], [51.054114, 2.362150], [51.051553, 2.366404], [51.050598, 2.366415], [51.049219, 2.366507],
+    [51.049382, 2.365007], [51.050349, 2.364882], [51.052245, 2.363517], [51.053683, 2.361545], [51.054550, 2.360585],
+]
+# Fond Sud du bassin de l'Atlantique : tirets de la carte au Sud (limite du dragage, au nord de l'estran du fond du
+# bassin) et au Sud-Ouest (du coin du poste de 13,0 m), poste de 13,0 m exclu (MNT de façade à 13,0 m en médiane) ; quai
+# Est ; au Nord, côté fermé au parallèle du haut du poste de 13,0 m (ESTIME : là où le MNT de façade passe sous 10 m ;
+# au nord, il est à 16,5 m en médiane, côté sûr, gardé).
+[eau.carte."carte/atlantique_sud"]
+mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
+niveau = 17
+zh_carte = -3.43
+blanc = 17.2             # lu sur la carte : « Dragué à 17,2m », bassin de l'Atlantique
+contour = [
+    [51.005640, 2.178635], [51.003104, 2.178589], [51.001306, 2.181593], [51.001188, 2.185577], [51.005489, 2.183757],
+]
+
+# Classement des eaux (§ 7.5.2 ; modèle : base_dieppe.toml) : il ne change rien au maître.
+# Sources : NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 6.20 à 6.22 ; carte du SHOM de
+# la collection d'ETDEL (01-LeTreport-Belgique, lue le 22/11/2026) ; OSM. Barrières en WGS84, au contact de l'eau
+# gardée en décor et de l'eau simulée, bouts sur des sommets du trait de côte du maître (mesuré le 22/11/2026).
+[eau.classement.port_ouest_dunkerque]   # Dunkerque, port Ouest : avant-port, bassin de l'Atlantique, darse de la Manche
+surfaces = ["relation/10626829", "relation/14049039", "way/1426756848"]
+regime = "simule"
+# Bassin de marée : entrée de 450 m, chenal dragué à 20 m, 17 m dans le bassin de l'Atlantique ; terminal pétrolier,
+# quai de Flandre (conteneurs, rouliers), quais de Lorraine, d'Alsace et de Ramsgate (transmanche) ; navires jusqu'à
+# 360 m (Pub 191, § 6.22). En eau dans la base (trait de côte OSM). Pas de barrière. Le MNT de façade n'a pas de
+# valeur dans les bassins : 479 mailles y étaient comblées depuis la mer voisine (ESTIME) ; la darse du terminal
+# méthanier et le fond Sud du bassin de l'Atlantique suivent depuis le 24/11/2026 la mention de la carte ([eau]), les
+# autres restent comblées (pieds de quai pour la plupart).
+[eau.classement.avant_port_est_dunkerque]   # Dunkerque, port Est : avant-port et chenal de Trystram (mer du trait de côte)
+regime = "simule"
+# Avant-port dragué à 13,5 m jusqu'à l'écluse Charles-de-Gaulle ; chenal de l'écluse Watier à 8 m ; chenal de Trystram
+# dragué à 4,5 m jusqu'à l'écluse Trystram (150 m utiles, accès Est des bassins de Freycinet) (Pub 191, § 6.22 ; carte).
+# Pas de barrière vers la mer.
+[eau.classement.bassins_port_est]   # Dunkerque, port Est : bassins à flot derrière les écluses
+regime = "simule"
+surfaces = ["way/42255468", "way/330637866"]   # Bassin Maritime de Dunkerque (waterway=dock), Bassin Maritime de Mardyck
+# Bassin d'évitage, bassin d'évolution, Bassin Maritime, bassin de Mardyck (terminal pétrolier, Stoknord), bassins de
+# Freycinet et leurs darses (quais Freycinet 3 à 13, môles 1 à 6) : vrac, marchandises diverses, navires jusqu'à 289 m
+# (Pub 191, § 6.22). À terre dans la base : le trait de côte OSM ferme les écluses. Plans d'eau à régime propre, à porter
+# dans des [[plans_eau]] (régime écluse), portes côté marée lues sur la carte : écluse Charles-de-Gaulle (364 × 47,5 m),
+# vers 51,0549 N 2,3438 E ; écluse Watier (230 × 32 m), vers 51,0522 N 2,3541 E ; écluse Trystram, 51,0480 N 2,3662 E.
+[eau.classement.port_echouage_dunkerque]   # Dunkerque : port d'échouage, port du Grand Large, écluse Tixier
+regime = "decor"
+# « used by fishing vessels and pleasure craft » (Pub 191, § 6.22) ; carte : port du Grand Large, quai des Monitors, Yacht
+# Club de la Mer du Nord, écluse Tixier vers l'exutoire des Wateringues. Aucun poste de commerce. 22,05 ha en décor.
+barriere = [[51.04811, 2.36675], [51.04926, 2.36847], [51.04964, 2.36853]]   # du quai des Monitors à l'écluse Tixier (219 m)
+[eau.classement.bassins_interieurs_dunkerque]   # Dunkerque : bassin du Commerce, bassin de la Marine, canal de Jonction
+surfaces = ["way/72300788", "way/169013105", "way/507867616"]   # bassin du Commerce, canal de Jonction, gare d'eau de l'île Jeanty
+regime = "decor"
+# « Three small inner basins, which are used by fishing vessels and small craft » (Pub 191, § 6.22) ; ports de plaisance
+# sur la carte. À terre dans la base ; aucune barrière à poser.
+[eau.classement.canal_des_dunes]   # canal des Dunes, de la darse de la Manche au bassin de Mardyck
+regime = "decor"
+# « mostly used by small craft and barges », 3,5 m (Pub 191, § 6.22) : aucun poste de commerce maritime. À terre dans la
+# base (le trait de côte OSM le ferme à son départ de la darse de la Manche, vers 51,0218 N 2,1903 E, lu sur la carte).
+[eau.classement.canaux_interieurs]   # canaux de Bourbourg, de Bergues, de Furnes, exutoire des Wateringues
+surfaces = ["way/229282019"]   # canal de Furnes (CEMT I)
+regime = "decor"
+# Navigation intérieure ou drainage, hors de la Pub 191 ; à terre dans la base, derrière les écluses du port Est.
+[eau.classement.canal_centrale_gravelines]   # canaux de la centrale nucléaire de Gravelines
+surfaces = ["way/632274693", "relation/20240159"]
+regime = "decor"
+# Prise et rejet d'eau de la centrale (« Centrale électrique » sur la carte) : aucune navigation. Le canal Ouest est en
+# eau dans la base (12,08 ha) et touche la mer sur 233 m à son bout Nord-Est, le trait de côte OSM n'en suivant qu'une
+# rive ; le canal Est est fermé par le trait de côte (51,0221 à 51,0224 N, 2,1508 E).
+barriere = [[51.02236, 2.14342], [51.02242, 2.14356], [51.02241, 2.14359], [51.02243, 2.14372], [51.02396, 2.1438],
+            [51.02411, 2.14362], [51.0242, 2.14382]]   # contact OSM du canal Ouest et de la mer
+[eau.classement.aa_gravelines]   # Gravelines : avant-port, chenal de l'Aa, bassin Vauban, Grand-Fort-Philippe
+regime = "decor"
+# Choix : décor, comme Saint-Valery-en-Caux et Isigny (question 56). La Pub 191 (§ 6.20) dit le port « used by fishing
+# vessels, coasters, and pleasure craft » et admet au bassin Vauban (écluse de 28 × 10 m, 0,6 m sur le seuil) des
+# caboteurs de 70 m ; mais le bassin « provides facilities for pleasure craft », le quai de l'avant-port « is used by
+# fishing vessels », et la carte porte au bassin Vauban le seul symbole d'un port de plaisance, l'avant-port asséchant
+# (vue du 23/11/2026). Les mailles de l'Aa sans MNT de façade (94) sont comblées depuis la mer voisine (ESTIME).
+# En eau dans la base (21,1 ha) ; son embouchure est
+# à l'ouest de 2,109375° E, dans la tuile 9/258/171 : sa barrière est entre les musoirs, dans base_opale.toml
+# ([eau.classement.aa_gravelines], 23/11/2026) ; la barrière provisoire sur le côté Ouest de la fenêtre est retirée
+# (de l'eau en décor des deux côtés du méridien).
+[eau.classement.yser_nieuport]   # l'Yser et le port de Nieuport (Belgique)
+regime = "decor"
+# Aucun port belge simulé (question 57). À terre dans la base : le trait de côte OSM passe devant l'embouchure. Sa
+# barrière, le jour où l'eau y entre, sera entre les jetées, vers 51°09' N 2°43' E (Pub 191, § 6.21).
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_flandre/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
+# qui s'arrête s'il en diffère (première production, 22/11/2026 ; deux passes aux mêmes octets ; RGE ALTI 33,9 % des
+# mailles, GLO-30 14,3 %, MNT de façade 23,7 %, EMODnet 2 590 mailles, terre relevée à la PM95 28,0 % : polders de la
+# plaine maritime flamande sous la PM du coefficient 95, de 1,9 m en moyenne ; mer comblée 0,15 % de la fenêtre).
+empreinte = "f73b6973ab09d3bc3a664b9ded5cc713e74e253d462992500aaf7f6130e6c6ac"
+
+[mnt.relief_secours]
+# Terre belge (question 57) : le WMS du RGE ALTI rend aussi des altitudes en Belgique (dalles de 25 m toutes valides hors
+# de France), de provenance non dite et plus hautes que le GLO-30 de 1,1 à 1,7 m en médiane, contre 0,1 à 0,9 m côté
+# français (mesuré le 22/11/2026) : elles sont écartées hors des départements du Nord et du Pas-de-Calais d'OSM.
+dans = ["relation/7400", "relation/7394"]   # Nord, Pas-de-Calais (limites administratives OSM, admin_level 6)
+# Copernicus DEM GLO-30, modèle de surface (bâti et arbres compris), 1" d'arc, altitudes sur le géoïde EGM2008.
+fichiers = ["telechargements/copernicus_dem_glo30_flandre/Copernicus_DSM_COG_10_N50_00_E002_00_DEM.tif",
+            "telechargements/copernicus_dem_glo30_manche/Copernicus_DSM_COG_10_N51_00_E002_00_DEM.tif"]
+# ESTIME : altitude IGN69 − altitude GLO-30, médiane sur les mailles de 25 m de terre française à 2 km au plus de la
+# frontière terrestre (147 247 mailles, RGE ALTI et GLO-30 moyennés à 25 m, GLO-30 au-dessus de 0,5 m ; 5 % et 95 % :
+# −1,73 et +2,09 m ; +0,46 m à 5 km, +0,37 m sur toute la terre française de la boîte), mesurée le 22/11/2026.
+ign69 = 0.42
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait Geofabrik du Nord-Pas-de-Calais (02/11/2026), ODbL 1.0 : trait de côte (natural=coastline,
+# § 7.4.1), côte belge comprise (voies complètes de l'extrait), et limites des départements.
+osm = ["telechargements/osm_geofabrik/nord-pas-de-calais-261102.osm.pbf"]
+date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date de l'extrait (261102 dans son nom)
+# Étape du MNT (outils/monde_socle/base_fonds.py) :
+# IGN, RGE ALTI du WMS de la Géoplateforme, dalles de 10 km, Lambert-93, altitudes NGF-IGN69, −99999 sans donnée,
+# Licence Ouverte 2.0 : relief de la terre française. Dalles de 5 m de l'extension (ign_rge_alti_base) ; dalles de
+# 25 m de la Manche (ign_rge_alti_manche_25m : 670000_7070000, 670000_7080000, 680000_7070000) et de la Flandre
+# (ign_rge_alti_flandre_25m : 670000_7090000, 670000_7100000, téléchargées le 22/11/2026).
+relief = ["telechargements/ign_rge_alti/base", "telechargements/ign_rge_alti_manche_25m", "telechargements/ign_rge_alti_flandre_25m"]
+# Coin Sud-Ouest (m Lambert-93) des dalles de 5 m de la grille fixe (outils/monde_socle/telecharger.py, dalles) qui
+# touchent la terre française de la tuile (départements du Nord et du Pas-de-Calais d'OSM, mesuré le 22/11/2026) : 17
+# dalles, toutes déjà dans base_calais et base_dunkerque (aucun téléchargement ici). Les cinq de 25 m sont dites
+# ci-dessus. Lu par outils/monde_socle/telecharger.py.
+relief_dalles = [
+    [630000, 7070000], [630000, 7080000], [630000, 7090000], [630000, 7100000], [640000, 7070000], [640000, 7080000],
+    [640000, 7090000], [640000, 7100000], [650000, 7070000], [650000, 7080000], [650000, 7090000], [650000, 7100000],
+    [660000, 7070000], [660000, 7080000], [660000, 7090000], [660000, 7100000], [660000, 7110000],
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer, eaux belges comprises jusqu'à 2,79° E (mesuré le 22/11/2026). Le
+# niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# EMODnet Digital Bathymetry (DTM, profondeur moyenne emodnet__mean), 1/16' d'arc, extrait WCS de 51,05 à 51,20° N et de
+# 2,50 à 2,85° E, téléchargé le 22/11/2026, CC-BY 4.0 : mer belge au-delà du MNT de façade. Altitudes au-dessus des plus
+# basses mers astronomiques, prises au ZH du lieu (ESTIME : ZH des cartes du SHOM et des cartes belges voisin des PBMA).
+large_secours = "telechargements/emodnet_bathymetrie_flandre/emodnet_flandre.tif"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre (Dunkerque 0,547 m, Calais 0,571 m), pour
+# ramener le relief au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomment [sources] et [mnt.relief_secours], comme pour base_mers ;
+# relevé le 22/11/2026.
+registre = [
+    "osm_geofabrik_nord_pas_de_calais",   # [sources].osm : trait de côte (SORIND « OSM … ») et limites des départements
+    "ign_rge_alti_base",                  # [sources].relief : relief de la terre française (base_fonds.py)
+    "ign_rge_alti_manche_25m",            # [sources].relief : relief, dalles de 25 m près de la frontière
+    "ign_rge_alti_flandre_25m",           # [sources].relief : relief, dalles de 25 m de Hondschoote et des Moëres
+    "copernicus_dem_glo30_flandre",       # [mnt.relief_secours] : relief de la terre belge au sud de 51° N
+    "copernicus_dem_glo30_manche",        # [mnt.relief_secours] : relief de la terre belge au nord de 51° N (dalle N51 E002)
+    "shom_homonim_atlantique_nm",         # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",            # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "emodnet_bathymetrie_flandre",        # [sources].large_secours : fonds de la mer belge au-delà du MNT de façade
+    "shom_ram",                           # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
+    "copernicus_maree",                   # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : la Pub 191 de la NGA (au registre sous msi_nga_pub191)
+# et la carte du SHOM de la collection d'ETDEL (01-LeTreport-Belgique), lues pour le classement de [eau] et la position
+# des barrières ; rien n'en entre au maître ni au MNT, comme pour base_dieppe.
+autres = []

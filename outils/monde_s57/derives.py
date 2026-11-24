@@ -120,7 +120,9 @@ def couverture(fiche: dict, groupe_1: list[dict]) -> shapely.Polygon:
                                                                               e["y_max"])
     terres = shapely.union_all([o["geometry"] for o in groupe_1], grid_size=GRILLE)
     elargie = limite
-    if not shapely.union(limite, terres, grid_size=GRILLE).equals(limite):
+    # [derives].accrocher_limite : accroché même quand le maître ne déborde pas (base_opale_sud : bout de côte posé
+    # 0,1 mm dans la fenêtre, filet d'eau de 214 m resté attaché à la mer, invalide une fois arrondi au 1e-7°)
+    if fiche.get("derives", {}).get("accrocher_limite") or not shapely.union(limite, terres, grid_size=GRILLE).equals(limite):
         elargie = shapely.union(shapely.snap(limite, terres, TOLERANCE_POSITION), terres, grid_size=GRILLE)
     filets = [p for p in shapely.get_parts(shapely.difference(elargie, terres, grid_size=GRILLE))
               if shapely.is_empty(p.buffer(-TOLERANCE_POSITION))]
@@ -248,7 +250,10 @@ def plans_plats(fiche: dict, X: np.ndarray, Y: np.ndarray, profondeur: np.ndarra
     hors du plan d'eau, comme au bord d'un fond dragué du maître."""
     e = fiche.get("eau", {})
     biefs = e.get("biefs", {})
-    cles = [*biefs, *(c for c in e.get("rivieres", []) if "blanc" in e.get("carte", {}).get(c, {}))]
+    # Une mention bornée à des teintes (blanc_tranches : bassins de Calais) n'est pas un plan : la bande
+    # de 0 à 5 m et l'estran au pied des digues le bordent, et le recul de deux mailles n'y touche que le bord.
+    cles = [*biefs, *(c for c in e.get("rivieres", []) if "blanc" in (k := e.get("carte", {}).get(c, {}))
+                      and "blanc_tranches" not in k)]
     plan = np.zeros(X.shape, "int16")
     if not cles:
         return plan, profondeur

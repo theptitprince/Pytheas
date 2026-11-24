@@ -178,6 +178,17 @@ TABLE += [
     # EMODnet au pied de Beachy Head (voie nord, raccord de 9/256/172, 24/11/2026 ; accord de l'orchestrateur général du
     # 24/11/2026, question 45) : fonds entre le dernier pixel du MNT de façade et la côte anglaise (base_beachy_head).
     ("emodnet_bathymetrie_beachy", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(50.28,50.75)&subset=Long(0.00,0.71)&format=image/tiff", "", None, "emodnet_bathymetrie_beachy/emodnet_beachy.tif"),
+    # Voie de l'extrême nord, tuile 9/259/171 (Dunkerque et la côte belge, 22/11/2026 ; fiche base_flandre, question 57) :
+    # les deux dalles de 10 km de terre française (département du Nord d'OSM, Hondschoote et Les Moëres) absentes du disque,
+    # à 25 m comme leurs voisines 670000_7070000 et 670000_7080000 ; la dalle Copernicus GLO-30 de 50 à 51° N, 2 à 3° E
+    # (terre belge au sud de 51° N ; celle du nord est dans copernicus_dem_glo30_manche) ; EMODnet sur la mer belge de la
+    # tuile, où le MNT de façade du SHOM s'arrête (vers 2,79° E). Dossiers à part : les jeux voisins gardent leur empreinte.
+    *[("ign_rge_alti_flandre_25m", "wms", WMS_IGN, {"couche": "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "format": ALTITUDES, "pas": 25.0, "px": 400},
+       L93.transform(x + 5000, y + 5000) * 2, "ign_rge_alti_flandre_25m") for x, y in ((670000, 7090000), (670000, 7100000))],
+    ("copernicus_dem_glo30_flandre", "fichier", "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N50_00_E002_00_DEM/Copernicus_DSM_COG_10_N50_00_E002_00_DEM.tif", "", None,
+     "copernicus_dem_glo30_flandre/Copernicus_DSM_COG_10_N50_00_E002_00_DEM.tif"),
+    ("emodnet_bathymetrie_flandre", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(51.05,51.20)&subset=Long(2.50,2.85)&format=image/tiff", "", None,
+     "emodnet_bathymetrie_flandre/emodnet_flandre.tif"),
 ]
 
 

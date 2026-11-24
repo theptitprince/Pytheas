@@ -19,6 +19,8 @@ si son centre y est. « Mer » ci-dessous : toute maille d'eau, fleuve compris.
   niveau est interpolé entre les sites des RAM rattachés à l'IGN69 ([sources].ram, ZH_Ref + NM) à moins de RAYON_RAM
   de la fenêtre, par l'inverse du carré de la distance : il redonne la valeur de chaque site. Terre anglaise
   ([sources].relief_odn) : OS Terrain 50 en ODN, moins le niveau moyen en ODN des marégraphes de [sources].nm_odn.
+  Fenêtre frontalière ([mnt].relief_secours) : RGE ALTI dans les surfaces OSM nommées seulement, Copernicus GLO-30
+  ailleurs, plus un décalage mesuré vers l'IGN69 (question 57).
 - Mer : MNT de façade du SHOM rapporté au niveau moyen ([sources].large), zéro du monde (§ 7.3.4), en bilinéaire ; il
   couvre la Seine jusqu'à Rouen (fonds du fleuve). Au-delà de lui, [sources].large_secours (EMODnet, au ZH du lieu).
 - Rivières à marée et biefs de la fiche ([eau].rivieres, [eau].biefs) : Litto3D du SHOM et de l'IGN, à défaut prolongé
@@ -91,7 +93,8 @@ PROFILS = {"falaise du pays de Caux, au Nord d'Antifer": ((49.695, 0.10), (49.69
 PATCHS = ("le_havre", "port_2000")   # MNT maîtres comparés au MNT de base (tâche monde_base_mnt)
 ISOBATHES = (0, 2, 5, 10, 20, 30)   # m sous le ZH du lieu (tâche monde_base_mnt)
 ORIGINES = ("RGE ALTI", "MNT de façade", "comblé terre", "comblé mer", "relevé à la PM95", "rabaissé à la PM95",
-            "rivière, Litto3D", "rivière comblée", "bief", "rivière, carte du SHOM", "mer, tranche de la carte du SHOM")
+            "rivière, Litto3D", "rivière comblée", "bief", "rivière, carte du SHOM", "mer, tranche de la carte du SHOM",
+            "Copernicus GLO-30")
 
 
 def sites_ram(fiche: dict, emprise, rattaches: bool) -> list[dict]:
@@ -132,7 +135,33 @@ def tolerance(fiche: dict) -> float:
     return 0.0 if fiche["mnt"].get("transformateur_exact") else 0.125
 
 
-def relief(fiche: dict, grille: Grille) -> np.ndarray:
+def relief(fiche: dict, grille: Grille, emprise) -> tuple[np.ndarray, np.ndarray]:
+    """RGE ALTI en m NGF-IGN69 sur les mailles (nan sans donnée), moyenne des pixels de 5 m, bloc par bloc ; puis, si la
+    fiche le dit, le secours d'une fenêtre frontalière (relief_secours). Rend aussi les mailles prises au secours."""
+    z = relief_rge_alti(fiche, grille)
+    s = fiche["mnt"].get("relief_secours")
+    if not s:
+        return z, np.zeros(grille.forme, bool)
+    # Fenêtre frontalière (base_flandre, question 57) : le WMS du RGE ALTI rend aussi des altitudes hors de France, de
+    # provenance non dite ; elles sont écartées hors des surfaces OSM de s["dans"] (départements), où le Copernicus GLO-30
+    # (s["fichiers"], modèle de surface, EGM2008) prend la place, plus s["ign69"] (décalage mesuré, dit dans la fiche).
+    pays = shapely.union_all([g for _, g in base_terre.lire(fiche, emprise, "multipolygons", "osm_id IN ({})".format(
+        ", ".join(f"'{c.split('/')[1]}'" for c in s["dans"])))])
+    z = np.where(grille.trame([base_terre.en_lambert(pays)]), z, np.nan)
+    o, su, e, n = rasterio.warp.transform_bounds(gabarit.scr(), "EPSG:4326", *grille.boite)
+    source, transformation = rasterio.merge.merge([SOURCES / p for p in s["fichiers"]],
+                                                  bounds=(o - 0.01, su - 0.01, e + 0.01, n + 0.01))
+    glo = np.full(grille.forme, np.nan, "float32")
+    rasterio.warp.reproject(source[0].astype("float32"), glo, src_transform=transformation, src_crs="EPSG:4326",
+                            dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
+                            resampling=rasterio.warp.Resampling.average, tolerance=tolerance(fiche))
+    pris = np.isnan(z) & np.isfinite(glo)
+    print(f"  relief de secours (Copernicus GLO-30 + {s['ign69']:+.2f} m) : {pris.sum()} mailles du rectangle, terre et mer, "
+          f"hors des surfaces {', '.join(s['dans'])} ou sans RGE ALTI (pris à terre seulement)")
+    return np.where(pris, glo + s["ign69"], z).astype("float32"), pris
+
+
+def relief_rge_alti(fiche: dict, grille: Grille) -> np.ndarray:
     """RGE ALTI en m NGF-IGN69 sur les mailles (nan sans donnée), moyenne des pixels de 5 m, bloc par bloc."""
     dalles = sorted(p for d in dossiers_relief(fiche) for p in d.glob("*.bil"))
     z = np.full(grille.forme, np.nan, "float32")
@@ -304,8 +333,32 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
     blanc = c.get("blanc")
     # Mention sans tirets d'un plan d'eau (« Avant-port 3,2 m ») : elle vaut pour tout le plan d'eau hors de l'estran
     # (§ 7.4.2) ; à 25 m, la teinte blanche du chenal (40 m de large) ne l'emporte dans aucune maille.
-    dragues = ici & (rang >= 1) if blanc is not None else np.zeros(grille.forme, bool)
-    rang = np.where(dragues, 1, rang)   # étendue draguée : dans la tranche de sa mention (0 à 5 m)
+    # c["blanc_tranches"] : teintes de la carte où vaut la mention (Grand Bassin de Calais : la teinte de 5 à 10 m seule, la
+    # bande de 0 à 5 m gardant ses sondes) ; défaut : toute l'eau hors de l'estran.
+    dragues = (ici & np.isin(rang, c.get("blanc_tranches", [1, 2, 3])) if blanc is not None
+               else np.zeros(grille.forme, bool))
+    if "bande_sondes" in c and dragues.any():
+        # c["bande_sondes"] = [portée, marge] (m, ESTIME) : la bande de 2 à 5 m que carte_tranches lit « 5 à 10 m » (Grand
+        # Bassin de Calais, teinte mesurée 240, 246, 252) sort de la mention là où une sonde de moins de 5 m la dit. Une
+        # maille de la mention y revient à la tranche de 0 à 5 m si sa sonde la plus proche (témoins compris) a moins de 5 m
+        # sous le ZH du monde, est à moins de la portée, et si la maille n'est pas plus loin de l'eau de 0 à 5 m (et de
+        # l'estran) de la carte que cette sonde, marge comprise ; le fond y suit alors les sondes et les isobathes.
+        portee, marge = c["bande_sondes"]
+        bx, by = grille.X[ici & (rang >= 0) & (rang <= 1)], grille.Y[ici & (rang >= 0) & (rang <= 1)]
+        sx, sy, sv = (np.array([s[k] for s in c["sondes"]], float) for k in range(3))
+        dx, dy = grille.X[dragues], grille.Y[dragues]
+        loin = np.hypot(dx[:, None] - sx, dy[:, None] - sy)
+        proche = loin.argmin(axis=1)
+        pres = np.hypot(sx[:, None] - bx, sy[:, None] - by).min(axis=1)[proche] + marge if bx.size else -np.inf
+        retire = ((sv - c["zh_carte"] + surface("ZH", sx, sy))[proche] < 5.0) & (loin.min(axis=1) <= portee)
+        retire[retire] = np.hypot(dx[retire, None] - bx, dy[retire, None] - by).min(axis=1) <= np.broadcast_to(
+            pres, retire.shape)[retire]
+        rang, dragues = rang.copy(), dragues.copy()
+        rang[np.nonzero(dragues)[0][retire], np.nonzero(dragues)[1][retire]] = 1
+        print(f"  {cle} : {retire.sum()} mailles de la mention rendues à la bande de 0 à 5 m par leurs sondes")
+        dragues = ici & np.isin(rang, c.get("blanc_tranches", [1, 2, 3]))
+    # étendue draguée : dans la tranche de sa mention (0 à 5 m pour 3,2 m, 5 à 10 m pour 8,0 m)
+    rang = np.where(dragues, int(np.searchsorted([5.0, 10.0], blanc, side="right")) + 1 if blanc is not None else 1, rang)
     # Cote de la mention ramenée au ZH du monde, arrondie au décimètre vers le haut-fond (§ 7.6.4, comme fonds.caler).
     drague = np.floor((blanc + zh - c["zh_carte"]) * 10.0) / 10.0 if blanc is not None else None
     bas = np.stack([zh - pm95, np.zeros_like(zh), np.full_like(zh, 5.0), np.full_like(zh, 10.0)]) + MARCHE_CARTE
@@ -361,12 +414,21 @@ def fonds_carte(c: dict, grille: Grille, ici: np.ndarray, rang: np.ndarray, terr
         fond[cible] = matplotlib.tri.LinearTriInterpolator(triangles, np.clip(vk, lim_b, haut[k]))(
             X[cible], Y[cible]).filled(np.nan)
     fond = np.clip(combler_local(fond, ici), borne_b, borne_h)
-    if blanc is not None:
-        fond[dragues] = drague[dragues]
-    # Contrôles (§ 7.6.4) : sondes témoins ; chaque sonde face au Litto3D de sa maille (une sonde n'est jamais corrigée
-    # par le lidar : au-delà d'un mètre, elle est relue sur la carte).
     lc = np.clip(((grille.boite[3] - sy) // grille.pas).astype(int), 0, grille.forme[0] - 1)
     cc = np.clip(((sx - grille.boite[0]) // grille.pas).astype(int), 0, grille.forme[1] - 1)
+    if blanc is not None:
+        fond[dragues] = drague[dragues]
+    if c.get("sondes_dans_blanc"):
+        # Les sondes de la carte priment dans la mention, comme [fonds].sondes_dans_dragues des maîtres (fonds.caler,
+        # § 7.6.4) : chaque sonde dont la maille est dans la mention (témoins compris) est le sommet d'un cône de rayon la
+        # moitié de la distance à la sonde la plus proche ; au-delà, la cote de la mention (ESTIME, comme la Seine).
+        for k in np.flatnonzero(dragues[lc, cc]):
+            d = np.hypot(sx - sx[k], sy - sy[k])
+            r = np.hypot(X - sx[k], Y - sy[k])
+            proche = dragues & (r < 0.5 * d[d > 0].min())
+            fond[proche] += (1.0 - r[proche] / (0.5 * d[d > 0].min())) * (attendu[k] - fond[proche])
+    # Contrôles (§ 7.6.4) : sondes témoins ; chaque sonde face au Litto3D de sa maille (une sonde n'est jamais corrigée
+    # par le lidar : au-delà d'un mètre, elle est relue sur la carte).
     temoin = ~garde & ici[lc, cc]
     if temoin.any():
         e = fond[lc, cc][temoin] - attendu[temoin]
@@ -400,6 +462,10 @@ def fonds_rivieres(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarray
         return z, code
     surfaces = base_terre.eau_de(fiche, shapely.box(*grille.boite))
     cartes = eau.get("carte", {})
+    # Étendue draguée sans surface OSM (darse et bassin du port Ouest de Dunkerque) : son contour relevé sur la carte
+    # ([eau.carte].<clé>.contour, [latitude, longitude] WGS84, comme fonds_mer_carte), en mer dans la base.
+    surfaces |= {cle: shapely.Polygon(np.column_stack(geo.geo_vers_monde(*np.array(cartes[cle]["contour"], float).T)))
+                 for cle in eau.get("rivieres", []) if "contour" in cartes.get(cle, {})}
     for cle in [c for c in eau.get("rivieres", []) if c in surfaces]:
         m = grille.trame([surfaces[cle]]) & ~terre
         if not m.any():
@@ -582,7 +648,8 @@ def apercus(dossier, fiche: dict, grille: Grille, emprise, chemin, z, origine, t
         plt.close(figure)
 
     figure, axe = plt.subplots(figsize=(13, 11))
-    couleurs = ListedColormap(["tan", "skyblue", "red", "magenta", "yellowgreen", "navy", "teal", "orange", "purple", "gold", "olive"])
+    couleurs = ListedColormap(["tan", "skyblue", "red", "magenta", "yellowgreen", "navy", "teal", "orange", "purple", "gold", "olive",
+                               "sienna"])
     image = axe.imshow(origine, extent=etendue, cmap=couleurs, vmin=-0.5, vmax=len(ORIGINES) - 0.5,
                        interpolation="nearest")
     figure.colorbar(image, ax=axe, shrink=0.5, ticks=range(len(ORIGINES))).ax.set_yticklabels(ORIGINES)
@@ -686,7 +753,14 @@ def main() -> None:
         pris = ~terre & np.isnan(mer) & np.isfinite(secours)
         mer = np.where(pris, zh + secours, mer).astype("float32")
         print(f"  fonds de secours ({fiche['sources']['large_secours']}) : {pris.sum()} mailles de mer sans MNT de façade")
-    a_terre = relief_odn(fiche, grille) if anglaise else relief(fiche, grille) - nm if terre.any() else np.nan
+    glo = np.zeros(grille.forme, bool)
+    if anglaise:
+        a_terre = relief_odn(fiche, grille)
+    elif terre.any():
+        rel, glo = relief(fiche, grille, emprise)
+        a_terre = rel - nm
+    else:
+        a_terre = np.nan
     z = np.where(terre, a_terre, mer).astype("float32")
     z, riviere = fonds_rivieres(fiche, grille, z, terre, nm if terre.any() and not anglaise else None, zh, pm95)
     vide = terre & np.isnan(z), (~terre & np.isnan(z)) | (riviere == 7)   # rivière comblée : comptée comme comblée
@@ -698,7 +772,8 @@ def main() -> None:
           f"en moyenne, {(pm95 - z)[releve].max(initial=0.0):.2f} m au plus ; eau rabaissée : "
           f"{rabaisse.sum() * grille.pas ** 2 / 1e6:.2f} km², de {(z - pm95)[rabaisse].max(initial=0.0):.2f} m au plus")
     z = np.where(terre, np.maximum(z, pm95), np.minimum(z, pm95))
-    origine = np.select([rabaisse, releve, riviere > 0, vide[1], vide[0], ~terre], [5, 4, riviere.astype("int64"), 3, 2, 1], 0).astype("uint8")
+    origine = np.select([rabaisse, releve, riviere > 0, vide[1], vide[0], terre & glo, ~terre],
+                        [5, 4, riviere.astype("int64"), 3, 2, 11, 1], 0).astype("uint8")
 
     chemin_mnt = chemin.with_name("mnt_maitre.tif")
     with rasterio.open(chemin_mnt, "w", driver="GTiff", height=grille.forme[0], width=grille.forme[1], count=1,

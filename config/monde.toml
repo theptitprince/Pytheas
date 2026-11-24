@@ -66,6 +66,15 @@ base_large_berck = 52
 # base_large_wight (XX3LWIGH), au nord de 50°15' N sur toute la largeur de la tuile.
 base_large_neville = 53
 base_large_wight = 54
+# Voie de l'extrême nord (rangs 70 à 79), tuile 9/259/171 (22/11/2026) : base_flandre (XX3FLAND), fenêtre bornée sur toute
+# la tuile, de Gravelines à la frontière et la côte belge jusqu'à Nieuport (partie belge : question 57).
+base_flandre = 70
+# Voie de l'extrême nord, tuile 9/258/171 (23/11/2026) : base_opale (XX3OPALE), fenêtre bornée sur toute la tuile, de
+# Boulogne (nord de la rade) à Calais et à l'Aa, côté Est sur le côté Ouest de base_flandre.
+base_opale = 71
+# Voie de l'extrême nord, tuile 9/258/172 (23/11/2026) : base_opale_sud (XX3OPSUD), fenêtre bornée sur toute la tuile, de
+# Boulogne (sud de la rade) à l'Authie, côté Nord sur base_opale, côté Sud sur base_baie_somme.
+base_opale_sud = 72
 # Voie de l'extrême sud (rangs 80 à 89), tuile 9/253/174 (22/11/2026) : base_hague (XX3HAGUE), Cherbourg et la Hague au
 # sud de 49°45' N, puis base_large_hague (XX3LHAGU), le large au nord, toute en mer ; fenêtres bornées sur la tuile, de
 # 2,109375° O à 1,40625° O (les fiches pilotes base_cherbourg et base_large_cherbourg ne sont pas produites).
@@ -109,6 +118,9 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_large_havre",   # voie du large, 22/11/2026 : tuile 9/255/173, le large au nord de 50°15' N (XX3LHAVR)
         "base_large_sussex",   # voie du large, 23/11/2026 : tuile 9/255/172 entière, le large du Sussex (XX3LSUSX)
         "base_beachy_head",    # voie nord, 23/11/2026 : tuile 9/256/172 entière, Beachy Head et le large (XX3BEACH)
+        "base_flandre",   # voie de l'extrême nord, 22/11/2026 : tuile 9/259/171 entière, Dunkerque et la côte belge (XX3FLAND)
+        "base_opale",     # voie de l'extrême nord, 23/11/2026 : tuile 9/258/171 entière, Calais, les caps, l'Aa côté Ouest (XX3OPALE)
+        "base_opale_sud",   # voie de l'extrême nord, 23/11/2026 : tuile 9/258/172 entière, Boulogne, la Canche, l'Authie (XX3OPSUD)
         "base_hague", "base_large_hague",   # extrême sud, 22/11/2026 : tuile 9/253/174, de part et d'autre de 49°45' N (XX3HAGUE, XX3LHAGU)
         "base_large_berck",    # voie du large, 23/11/2026 : tuile 9/257/172 entière, le large de Berck (XX3LBERK)
         "base_large_neville", "base_large_wight"]   # voie du large, 24/11/2026 : tuile 9/254/173, hors de base_large_barfleur (XX3LNEVI, XX3LWIGH)
@@ -271,8 +283,42 @@ tuiles_13 = [
 #   tuile 9/256/172 (23/11/2026, voie nord) : la seule tuile de 11 qui porte la côte, mesurée sur le maître
 #       base_beachy_head : 1025/688 (Beachy Head ; 0,150 km² de terre, 1,71 km de côte) ; les quinze autres, toutes en mer,
 #       restent au 9 (côte de la fenêtre à 3,5 km de 1024/688, 7,3 km de 1026/688, 12 km au moins des autres) (1) : y688: 1025
+#   tuile 9/259/171 (22/11/2026, voie de l'extrême nord) : les six tuiles de 11 qui portent la côte ou des bancs découvrants,
+#       mesurées sur le maître et le MNT de base_flandre : 1038/684 (Bray-Dunes, La Panne ; 12,9 km de côte), 1039/684
+#       (Coxyde, Nieuport ; 12,6 km), 1036/685 (Gravelines, Dunkerque port Ouest ; 42,3 km), 1037/685 (Dunkerque port Est ;
+#       19,9 km), 1038/685 (Zuydcoote, Bray-Dunes ; 1,1 km, 0,21 km² d'eau), et 1037/684, toute en mer mais à 390 m de la
+#       terre, avec 21 ha de bancs au-dessus du ZH (340 mailles de 25 m ; au niveau 9, la majorité de 200 m les
+#       effacerait) ; les dix autres restent au 9 : 1036/684, en mer, à 2,2 km de la terre, une seule maille à moins de
+#       5 cm au-dessus du ZH (choix réversible : au pied de la lettre, le critère de 11/1029/694, aucune maille au-dessus
+#       du ZH, la ferait passer au 11), et neuf toutes à terre (1039/685, y686 et y687)
+#       (6) : y684: 1037-1039 ; y685: 1036-1038
+#   tuile 9/258/171 (23/11/2026, voie de l'extrême nord) : les huit tuiles de 11 qui portent la côte ou un estran au-dessus du
+#       ZH, mesurées sur le maître et le MNT de base_opale : 1034/685 (Calais, Port Calais 2015 ; 25,9 km de côte), 1035/685
+#       (Marck, Oye-Plage, l'Aa ; 23,2 km), 1032/686 (cap Gris-Nez ; 2,7 km), 1033/686 (Wissant, Blanc-Nez, Sangatte ;
+#       16,4 km), 1034/686 (Sangatte, Blériot-Plage ; 3,4 km), 1033/687 (Audresselles, Ambleteuse, Wimereux ; 16,8 km),
+#       1032/687, toute en mer mais à 59 m de la terre, avec 457 mailles de 25 m d'estran (Wimereux, rade de Boulogne), et
+#       1032/684, toute en mer, avec 142 mailles d'estran du Kent (8,9 ha au plus à 1,4 m au-dessus du ZH, le long de la
+#       borne Ouest ; au niveau 9, la majorité de 200 m les effacerait) ; les huit autres restent au 9 : cinq en mer sans
+#       maille au-dessus du ZH (1033/685 à 1,0 km de la terre, les autres à 5,9 km au moins) et trois toutes à terre
+#       (1035/686, 1034/687, 1035/687)
+#       (8) : y684: 1032 ; y685: 1034-1035 ; y686: 1032-1034 ; y687: 1032-1033
+#   tuile 9/258/172 (23/11/2026, voie de l'extrême nord) : les huit tuiles de 11 qui portent la côte, mesurées sur le maître
+#       et le MNT de base_opale_sud : 1032/688 (Boulogne, Le Portel, Équihen ; 17,1 km de côte), 1033/688 (Boulogne, port
+#       et Liane ; 5,0 km), 1032/689 (Hardelot, pointe de Lornel ; 9,8 km), 1033/689 (la Canche, Étaples ; 15,7 km),
+#       1032/690 (Le Touquet, Stella, Merlimont ; 12,7 km), 1033/690 (la Canche en amont ; 12,5 km), 1032/691 (Berck,
+#       l'Authie, Fort-Mahon ; 18,6 km), 1033/691 (l'Authie en amont ; 14,6 km) ; les huit autres, toutes à terre (1034 et
+#       1035, y688 à y691), restent au 9
+#       (8) : y688: 1032-1033 ; y689: 1032-1033 ; y690: 1032-1033 ; y691: 1032-1033
 tuiles_11 = [
     [1025, 688],
+    [1032, 684], [1037, 684], [1038, 684], [1039, 684],
+    [1034, 685], [1035, 685], [1036, 685], [1037, 685], [1038, 685],
+    [1032, 686], [1033, 686], [1034, 686],
+    [1032, 687], [1033, 687],
+    [1032, 688], [1033, 688],
+    [1032, 689], [1033, 689],
+    [1032, 690], [1033, 690],
+    [1032, 691], [1033, 691],
     [1032, 692], [1033, 692],
     [1031, 693], [1032, 693], [1033, 693],
     [1030, 694], [1031, 694],
@@ -303,8 +349,15 @@ tuiles_11 = [
 #   tuile 9/254/173 (24/11/2026, voie du large) : le large au nord du Cotentin, dans base_large_barfleur à l'est de
 #       1°18' O jusqu'à 50°15' N, à l'ouest dans base_large_neville, au nord dans base_large_wight (1) : y173: 254
 #   tuile 9/256/172 (23/11/2026, voie nord) : Beachy Head et le large, toute dans base_beachy_head (1) : y172: 256
+#   tuile 9/259/171 (22/11/2026, voie de l'extrême nord) : toute la tuile dans base_flandre, sans voisine encore faite (1) :
+#       y171: 259
+#   tuile 9/258/171 (23/11/2026, voie de l'extrême nord) : toute la tuile dans base_opale, côté Est sur base_flandre (1) :
+#       y171: 258
+#   tuile 9/258/172 (23/11/2026, voie de l'extrême nord) : toute la tuile dans base_opale_sud, côté Nord sur base_opale,
+#       côté Sud sur base_baie_somme (1) : y172: 258
 tuiles_9 = [
-    [255, 172], [256, 172], [257, 172],
+    [258, 171], [259, 171],
+    [255, 172], [256, 172], [257, 172], [258, 172],
     [254, 173], [255, 173], [256, 173], [257, 173], [258, 173],
     [253, 174], [254, 174], [255, 174], [256, 174],
     [254, 175], [255, 175], [256, 175],
