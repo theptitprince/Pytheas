@@ -17,8 +17,9 @@ de l'eau à l'instant de son pas (`processus.grille_au_pas`) et `echantillonner`
 négative = eau. Estran, bancs et ouvrages submersibles découvrent et couvrent avec la marée. Marée fixe : inchangé.
 
 Pas de la grille : 5 m, agrandi pour tenir dans CASES_MAX cases (zone d'essai, 24 km : 5 m ; monde manche : 36 m).
-Au-delà de 5 m, le processus radar ajoute une fenêtre fine au pas de 5 m autour du navire (`processus.fenetre_voulue`),
-lue là où elle couvre, la grille grossière ailleurs (`Superposee`). La grille du monde (Monde, § 7.9.4, tuiles avec
+Au-delà de 5 m, le processus radar ajoute des fenêtres fines autour du navire, 5 m sur 3 M et 20 m sur 6 M
+(`processus.FENETRES`), lues là où elles couvrent, la plus fine d'abord, la grille grossière ailleurs (`Superposee`
+emboîtées). La grille du monde (Monde, § 7.9.4, tuiles avec
 classe radar de la banque) la remplacera.
 """
 
@@ -100,10 +101,11 @@ class Grille:
 
 @dataclass(frozen=True, eq=False)
 class Superposee:
-    """Fenêtre fine lue là où elle couvre (sa case d'`echantillonner`), grille grossière ailleurs."""
+    """Fenêtre fine lue là où elle couvre (sa case d'`echantillonner`), grille grossière ailleurs ; la grossière peut
+    être elle-même une `Superposee` (deux fenêtres : la plus fine qui couvre)."""
 
     fine: Grille
-    grossiere: Grille
+    grossiere: Grille | Superposee
 
     def echantillonner(self, n: np.ndarray, e: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         f = self.fine
