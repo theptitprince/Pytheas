@@ -205,8 +205,9 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3BSOMM.000 ; édition (§ 7.11.3).
 cellule = "BSOMM"
 # Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 22/11/2026.
-edition = 1
-date = 2026-11-22
+# Édition 2 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
+edition = 2
+date = 2026-11-24
 
 [apercus]
 # Vues de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base_baie_somme/cellule_u3_<vue>.png) :

@@ -92,8 +92,9 @@ cellule = "SEINE"
 # l'avant-port de Deauville au Litto3D, 21/11/2026 ; édition 3 : la Risle
 # maritime et la Touques en eau, 21/11/2026 ; édition 2 : la Seine en eau, 20/11/2026) ; la date fixée, deux passes de
 # l'exporteur donnent les mêmes octets.
-edition = 8
-date = 2026-11-21
+# Édition 9 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
+edition = 9
+date = 2026-11-24
 
 [apercus]
 # Vues de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base/cellule_u3_<vue>.png) : x_min,

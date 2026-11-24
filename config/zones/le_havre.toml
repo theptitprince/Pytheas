@@ -136,8 +136,9 @@ cellule_u4 = "LHAPP"
 # limite commune avec port_2000 recalé sur l'éperon du terminal de croisière (décision d'ETDEL du 14/11/2026) ; édition 4 :
 # anse Notre-Dame, bassin du Roy et tête Ouest du sas de la Citadelle entrés au contour en décor (décision d'ETDEL du
 # 18/11/2026).
-edition = 4
-date = 2026-11-18
+# Édition 5 du 24/11/2026 : isobathes arrêtées à la dernière maille qui touche l'eau (question 64) et sondes de la question 66 (une par carré au moins à moitié en eau).
+edition = 5
+date = 2026-11-24
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6)

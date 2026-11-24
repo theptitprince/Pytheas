@@ -95,8 +95,9 @@ cellule = "BESIN"
 # Édition 1 du 15/11/2026, au monde depuis le 21/11/2026 ; édition 2 du 22/11/2026 : MNT au transformateur exact (tâche
 # monde_base_254_175, remède du raccord de 9/255/174) ; édition 3 du 22/11/2026 : la Vire et le canal de Carentan en eau
 # ([eau]). Date (EDTN, UADT et ISDT) : celle de l'édition.
-edition = 3
-date = 2026-11-22
+# Édition 4 du 24/11/2026 : isobathes arrêtées à la dernière maille qui touche l'eau (question 64) et sondes de la question 66 (une par carré au moins à moitié en eau).
+edition = 4
+date = 2026-11-24
 
 [apercus]
 # Vues de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base_bessin/cellule_u3_<vue>.png) : x_min,

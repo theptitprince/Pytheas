@@ -274,8 +274,9 @@ cellule_u4 = "P2APP"   # XX4P2APP.000
 # Édition 3 de Port 2000 (15/11/2026) : portée des feux, feux d'obstacle, tour radar, titres. Édition 4 : bassins en décor
 # entrés au contour (chambre du sas de la Citadelle, bassins de la Citadelle, de la Barre, Vauban, Paul Vatine, bassin
 # fluvial ; décision d'ETDEL du 18/11/2026).
-edition = 4
-date = 2026-11-18
+# Édition 5 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
+edition = 5
+date = 2026-11-24
 # Titre de chaque cellule (COMT du DSID, ASCII), suivi de l'échelle et de « NOT FOR NAVIGATION - simulation » ;
 # facultatif (le pilote n'en a pas : ses cellules portent la mention seule). Décision d'ETDEL du 15/11/2026.
 titre = "Port 2000"

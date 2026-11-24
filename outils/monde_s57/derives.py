@@ -8,7 +8,7 @@ pour l'approche (§ 7.8.1, étape 11), tirée du même maître et du même MNT p
 Le maître n'est que lu. Trois couches en Lambert Manche, à ouvrir dans QGIS, que l'exporteur S-57 reprend :
 - DEPARE_A (DRVAL1, DRVAL2) : zone à données − objets du groupe 1 du maître, découpée par les isobathes ;
 - DEPCNT_L (VALDCO) : isobathes, limites entre deux zones de profondeur ;
-- SOUNDG_P (sonde) : la sonde la moins profonde de chaque carré de carte entièrement en eau ;
+- SOUNDG_P (sonde) : la sonde la moins profonde de chaque carré de carte au moins à moitié en eau (question 66) ;
 - BUAARE_A, hors de la bande du port : zones bâties, qui remplacent le bâti du maître (zones_baties).
 
 Profondeurs en mètres sous le zéro hydrographique (§ 7.3.4) : profondeur = zh − cote du MNT.
@@ -268,6 +268,22 @@ def plans_plats(fiche: dict, X: np.ndarray, Y: np.ndarray, profondeur: np.ndarra
     return plan, profondeur
 
 
+def sondes(fond: np.ndarray, sondable: np.ndarray, X: np.ndarray, Y: np.ndarray, cote: int) -> list[dict]:
+    """Sondes (question 66 de docs/30_monde.md) : dans chaque carré de `cote` mailles dont la moitié au moins est
+    sondable (en eau, hors estran découvrant et hors groupe 1 du maître), la maille sondable la moins profonde du fond
+    de la carte, arrondie au décimètre par défaut (SOMF = 10, § 7.3.5). Un carré coupé par le bord du MNT se compte sur
+    ses seules mailles. Tout carré entièrement sondable garde la sonde de l'ancienne règle."""
+    soundg = []
+    for i in range(0, fond.shape[0], cote):
+        for j in range(0, fond.shape[1], cote):
+            carre = (slice(i, i + cote), slice(j, j + cote))
+            if 2 * sondable[carre].sum() >= sondable[carre].size:
+                di, dj = np.unravel_index(np.argmin(np.where(sondable[carre], fond[carre], np.inf)), fond[carre].shape)
+                soundg.append({"geometry": shapely.Point(X[i + di, j + dj], Y[i + di, j + dj]),
+                               "sonde": float(np.floor(fond[i + di, j + dj] * 10.0) / 10.0)})
+    return soundg
+
+
 def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
@@ -392,20 +408,10 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
             depcnt += [{"geometry": g, "VALDCO": niveau} for g in shapely.get_parts(limite)
                        if g.geom_type == "LineString"]
 
-    # --- SOUNDG : dans chaque carré entièrement en eau, hors estran et hors groupe 1 du maître, la maille la moins
-    # profonde du fond de la carte, arrondie au décimètre par défaut (SOMF = 10, § 7.3.5).
-    lignes, colonnes = profondeur.shape
+    # --- SOUNDG : une sonde par carré au moins à moitié en eau (sondes).
     fond_mailles = fond[1:-1, 1:-1]
-    sondable = en_eau & (fond_mailles >= 0.0)
     cote = max(1, round(ECART_SONDES * echelle / pas))    # mailles par carré de sondes
-    soundg = []
-    for i in range(0, lignes, cote):
-        for j in range(0, colonnes, cote):
-            carre = (slice(i, i + cote), slice(j, j + cote))
-            if sondable[carre].all():
-                di, dj = np.unravel_index(np.argmin(fond_mailles[carre]), fond_mailles[carre].shape)
-                soundg.append({"geometry": shapely.Point(X[i + di, j + dj], Y[i + di, j + dj]),
-                               "sonde": float(np.floor(fond_mailles[i + di, j + dj] * 10.0) / 10.0)})
+    soundg = sondes(fond_mailles, en_eau & (fond_mailles >= 0.0), X, Y, cote)
 
     baties = [] if usage == BANDE_PORT else [{"geometry": g} for g in zones_baties(zone, emprise, solide, echelle)]
     sortie = sortie_derives(zone, usage)
