@@ -1,0 +1,312 @@
+# ETDEL © 2026 — fiche de la zone Seine aval, Radicatel et Port-Jérôme (docs/30_monde.md, § 7.8.1, étapes 1 et 2)
+# Un seul maître, du quai de Radicatel à la zone d'évitage de Port-Jérôme (décision du 25/11/2026 sur l'accord général
+# d'ETDEL) : postes S06 et S07 (Radicatel), S08 (appontement en amont de Quillebeuf), S10 à S14 (Port-Jérôme) et la zone
+# d'évitage S15 (SHOM RESARE FR000017491500001) ; le bac de Quillebeuf (S09) y tombe et suit la procédure, sans cas
+# particulier. Numéros des sites : inventaire des postes de la Seine (17/11/2026). Rien en amont du premier coude après
+# Port-Jérôme. Zone fine de l'embouchure de la Seine (config/monde.toml) ; rang 102 dans [maitres], donné par la fiche du
+# monde. Tables des étapes 1 et 2 ; celles des étapes suivantes viendront avec elles.
+# Abscisse : le long de l'axe OSM « La Seine » (sources/telechargements/osm_overpass_seine_axe/seine_axe.json), comptée
+# vers l'amont depuis Honfleur (613 183 / 465 894), comme à seine_estuaire.
+
+[zone]
+# Identifiants RPJ-<classe>-<numéro> (§ 7.3.7), Radicatel – Port-Jérôme. Trois majuscules sans chiffre ; la recette
+# cherche [A-Z]{3}-[A-Z_]{6}-\d+ sans ancrage (outils/monde_recette/recette.py, l. 2383), donc aussi les trois dernières
+# lettres des codes de quatre lettres : RPJ n'est ni un code (ANT, ESS, HBF, LHV, PDM, SES) ni la fin d'un code de base
+# (BSAV, BHAS, BLHU…) des fiches de cette copie et des autres chantiers (relu le 25/11/2026).
+code = "RPJ"
+nom = "Seine aval, Radicatel et Port-Jérôme"
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) : tuiles i = 631 à 637, j = 468 à 472
+# (35 tuiles) ; il porte les grilles (MNT maître) et ne borne pas la production. Coins en WGS84 (module géo) : 49,44807° N
+# 0,47361° E au Sud-Ouest, 49,49146° N 0,57188° E au Nord-Est. Aucune surface commune avec un autre maître de zone fine.
+x_min = 631000
+x_max = 638000
+y_min = 468000
+y_max = 473000
+# Limite du patch, dans le sens des aiguilles d'une montre depuis le sommet le plus à l'Ouest (rive droite, coupe aval).
+# 529,5 ha : eau 387,8 ha (surface OSM relation/4107891), terre 141,7 ha ; 18 077 m, dont 1 089 m en eau. 119 sommets.
+# Construction (scratchpad de la tâche, contour.py, mesuré le 25/11/2026) :
+# - le fleuve entre deux coupes normales à l'axe : en aval à 19,42 km (300 m sous la passerelle et les deux ducs-d'Albe
+#   sans nom, absents d'OSM et du SHOM, vus sur la BD ORTHO à 20 cm vers 631 425 / 471 930, à 19,73 à 19,84 km ; 212 m
+#   au-dessus du dernier pieu du SHOM vers Tancarville, PILPNT FR000010173600003, à 19,21 km) ; en amont à 26,84 km
+#   (300 m au-dessus du bout amont de la zone d'évitage, 26,54 km). Toute la largeur du fleuve au droit des ouvrages ;
+# - à terre, une bande de 100 m derrière la rive OSM, sur les deux rives ;
+# - les terre-pleins des postes pris entiers : terminal Roll (OSM way/777166459) et 25 m autour ; plate-forme de granulats
+#   (OSM way/976235346) et 15 m autour, et son parc tel que la BD ORTHO à 20 cm le montre (Ouest à x = 632 830, clôture
+#   Nord à y = 472 660), jusqu'à la bande enherbée qui le borde ;
+# - Quillebeuf (rive gauche) : la limite suit l'axe des routes de rive (OSM 473575281, Place du Phare 318570689, Quai de
+#   Seine 318570687, 136344251, Place du Bac 300660244, Quai Bernard Picoult 242921356, 1144269556, Route de Pont-Audemer
+#   1065266584) : la ville est bâtie au ras de la route ;
+# - Port-Jérôme (rive droite) : 25 m derrière la route de rive et le chemin de halage (OSM 776799550, 70186318, 40552704,
+#   97816132, 1534014628), où atterrissent les passerelles des appontements (OSM 776973294 à 776976007, toutes dans le
+#   contour, à 24 m au moins du bord) ;
+# - tout bâtiment ou réservoir de la BD TOPO que ces lignes coupaient est pris entier (rectangle de 6 m autour) ; les quatre
+#   plans d'eau OSM touchés par la bande (deux mares de la rive gauche, deux petits plans d'eau) sont pris entiers ;
+# - la limite reste 1 m en dedans des tuiles de niveau 15 de config/monde.toml, dont 15/16429/11184 (parc de granulats
+#   entier) et 15/16431/11185 (toute la largeur du fleuve entre S07 et S08, § 7.5.2, règle 4), ajoutées par la décision
+#   du 25/11/2026 sur l'accord général d'ETDEL ;
+# - simplification à 20 m près, sans couper le bâti (3 m au moins), les appontements et les cales d'OSM, et sans sortir
+#   des tuiles ; aucun centre de maille de 5 m sur un côté (5 mm).
+# Contrôles du contour : aucun bâtiment ni réservoir de la BD TOPO coupé (le plus proche à 2,1 m) ; aucun appontement,
+# cale ni ligne de bac d'OSM coupé (cales du bac 498912467, 501020970, 501020971, 24586955 et ligne 501020973 dedans) ;
+# 72 marques du SHOM dedans, aucune à moins de 20 m du bord ; zone d'évitage entière dedans.
+# Passages de la rive : coupe aval (631 083 / 471 745 et 631 507 / 471 227), coupe amont (637 126 / 468 736 et
+# 636 803 / 468 468) : la limite n'est en eau que sur ces deux coupes. Elle coupe l'embouchure de la Rivière du Commerce
+# (OSM relation/67604899, 0,6 ha) au bord de la tuile 15/16432/11185, non listée : le ruisseau est pris jusque-là.
+# Rive gauche de Quillebeuf à la coupe amont : coteau boisé, de 20 à 43 m IGN69 aux sommets à 40-100 m de la rive.
+# Motif de chaque sommet : usage OSM (extrait Geofabrik du 02/11/2026), ce que montre la BD ORTHO à 20 cm, la règle qui
+# l'a posé, distance à la rive OSM, altitude du LiDAR HD (MNT à 1 m, médiane de 5 × 5 m, IGN69), distance au bâti BD TOPO.
+contour = [
+    [631017.9, 471825.4],   # 1 : champ (OSM 41990912) ; BD ORTHO : champ près d'un carrefour de chemins ; 100 m derrière la rive ; rive à 100 m ; 5,0 m IGN69 ; bâti à 50 m
+    [631479.1, 472188.3],   # 2 : zone industrielle (OSM 42016261 « Zone industrielle de Radicatel ») ; BD ORTHO : voirie de la zone industrielle ; 25 m autour du terminal Roll ; rive à 111 m ; 4,7 m IGN69 ; bâti à 99 m
+    [631439.6, 472306.7],   # 3 : zone industrielle (OSM 42016261 « Zone industrielle de Radicatel ») ; BD ORTHO : voirie de la zone industrielle ; 25 m autour du terminal Roll ; rive à 233 m ; 4,7 m IGN69 ; bâti à 87 m
+    [631636.1, 472409.0],   # 4 : zone industrielle (OSM 42016261 « Zone industrielle de Radicatel ») ; BD ORTHO : voirie de la zone industrielle ; 25 m autour du terminal Roll ; rive à 275 m ; 5,3 m IGN69 ; bâti à 84 m
+    [631686.3, 472401.8],   # 5 : zone industrielle (OSM 42016261 « Zone industrielle de Radicatel ») ; BD ORTHO : giratoire ; 25 m autour du terminal Roll ; rive à 246 m ; 5,2 m IGN69 ; bâti à 54 m
+    [631709.0, 472450.0],   # 6 : zone industrielle (OSM 42016261 « Zone industrielle de Radicatel ») ; BD ORTHO : giratoire ; 25 m autour du terminal Roll ; rive à 279 m ; 4,2 m IGN69 ; bâti à 64 m
+    [631967.1, 472534.3],   # 7 : champ (OSM 276061) ; BD ORTHO : voirie de la zone industrielle ; 25 m autour du terminal Roll ; rive à 213 m ; 5,2 m IGN69 ; bâti à 18 m
+    [631987.5, 472472.2],   # 8 : champ (OSM 276061) ; BD ORTHO : chemin entre deux cours d'entreprise ; 25 m autour du terminal Roll ; rive à 147 m ; 5,3 m IGN69 ; bâti à 29 m
+    [632018.3, 472432.7],   # 9 : champ (OSM 276061) ; BD ORTHO : champ ; 100 m derrière la rive ; 25 m autour du terminal Roll ; rive à 100 m ; 4,5 m IGN69 ; bâti à 61 m
+    [632652.8, 472561.4],   # 10 : champ (OSM 276061) ; BD ORTHO : champ ; 100 m derrière la rive ; rive à 100 m ; 4,1 m IGN69 ; bâti à 408 m
+    [632820.0, 472571.6],   # 11 : champ (OSM 276061) ; BD ORTHO : bande enherbée à l'Ouest du parc de granulats ; 100 m derrière la rive ; rive à 100 m ; 4,3 m IGN69 ; bâti à 242 m
+    [632820.1, 472670.0],   # 12 : champ (OSM 276061) ; BD ORTHO : bande enherbée au Nord du parc de granulats ; raccord entre deux règles (simplification à 20 m près) ; rive à 198 m ; 4,4 m IGN69 ; bâti à 216 m
+    [633350.1, 472644.8],   # 13 : terre sans usage OSM ; BD ORTHO : route départementale ; 15 m autour de la plate-forme de granulats ; rive à 210 m ; 5,0 m IGN69 ; bâti à 29 m
+    [633480.9, 472605.4],   # 14 : terre sans usage OSM ; BD ORTHO : voie ferrée et accotement ; 15 m autour de la plate-forme de granulats ; rive à 199 m ; 4,2 m IGN69 ; bâti à 17 m
+    [633473.8, 472545.2],   # 15 : terre sans usage OSM ; BD ORTHO : pelouse entre bâtiments ; 15 m autour de la plate-forme de granulats ; rive à 138 m ; 5,0 m IGN69 ; bâti à 7 m
+    [633501.7, 472521.2],   # 16 : terre sans usage OSM ; BD ORTHO : pelouse entre bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 122 m ; 4,6 m IGN69 ; bâti à 9 m
+    [633483.4, 472504.4],   # 17 : terre sans usage OSM ; BD ORTHO : pelouse entre bâtiments ; 100 m derrière la rive ; rive à 101 m ; 4,2 m IGN69 ; bâti à 9 m
+    [634242.2, 472246.0],   # 18 : terre sans usage OSM ; BD ORTHO : accotement de route et cour d'entreprise ; 100 m derrière la rive ; rive à 103 m ; 5,3 m IGN69 ; bâti à 8 m
+    [634249.0, 472265.2],   # 19 : zone industrielle (OSM 607458958) ; BD ORTHO : accotement de route et cour d'entreprise ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 116 m ; 5,4 m IGN69 ; bâti à 9 m
+    [634311.7, 472259.9],   # 20 : zone industrielle (OSM 607458958) ; BD ORTHO : cour d'entreprise de la zone industrielle ; 100 m derrière la rive ; rive à 100 m ; 4,8 m IGN69 ; bâti à 6 m
+    [634316.2, 472304.9],   # 21 : zone industrielle (OSM 607458958) ; BD ORTHO : cour d'entreprise de la zone industrielle ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 145 m ; 3,9 m IGN69 ; bâti à 6 m
+    [634351.2, 472301.4],   # 22 : zone industrielle (OSM 607458958) ; BD ORTHO : cour d'entreprise de la zone industrielle ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 150 m ; 6,3 m IGN69 ; bâti à 7 m
+    [634369.9, 472234.2],   # 23 : zone industrielle (OSM 607458958) ; BD ORTHO : cour d'entreprise de la zone industrielle ; 100 m derrière la rive ; rive à 100 m ; 6,3 m IGN69 ; bâti à 25 m
+    [634413.9, 472138.8],   # 24 : broussailles (OSM 98543733) ; BD ORTHO : bois ; 100 m derrière la rive ; rive à 100 m ; 5,3 m IGN69 ; bâti à 96 m
+    [634411.0, 472083.4],   # 25 : broussailles (OSM 98543733) ; BD ORTHO : bois ; 100 m derrière la rive ; rive à 100 m ; 5,4 m IGN69 ; bâti à 151 m
+    [634711.2, 471847.6],   # 26 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 117 m ; 2,9 m IGN69 ; bâti à 210 m
+    [634720.6, 471873.2],   # 27 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 143 m ; 2,9 m IGN69 ; bâti à 207 m
+    [634742.1, 471907.4],   # 28 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 182 m ; 2,8 m IGN69 ; bâti à 191 m
+    [634764.7, 471920.7],   # 29 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 207 m ; 3,6 m IGN69 ; bâti à 173 m
+    [634798.4, 471929.2],   # 30 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 236 m ; 4,3 m IGN69 ; bâti à 145 m
+    [634798.9, 471911.6],   # 31 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 2,9 m IGN69 ; bâti à 138 m
+    [634799.3, 471910.8],   # 32 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.4, 471910.8],   # 33 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.5, 471910.7],   # 34 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.6, 471910.7],   # 35 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.7, 471910.7],   # 36 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.8, 471910.7],   # 37 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.9, 471910.7],   # 38 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 224 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634811.1, 471910.9],   # 39 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; bord de la tuile 15 listée (1 m en dedans) ; rive à 232 m ; 3,6 m IGN69 ; bâti à 126 m
+    [634791.6, 471897.2],   # 40 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 208 m ; 2,8 m IGN69 ; bâti à 141 m
+    [634734.1, 471858.6],   # 41 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 140 m ; 3,2 m IGN69 ; bâti à 190 m
+    [634723.8, 471811.9],   # 42 : broussailles (OSM 98543733) ; BD ORTHO : prairie ; 100 m derrière la rive ; rive à 100 m ; 5,4 m IGN69 ; bâti à 193 m
+    [635228.5, 471218.9],   # 43 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 110 m ; 4,7 m IGN69 ; bâti à 9 m
+    [635240.9, 471186.0],   # 44 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 100 m derrière la rive ; rive à 100 m ; 5,2 m IGN69 ; bâti à 35 m
+    [635201.1, 471136.1],   # 45 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 25 m derrière la route de rive de Port-Jérôme ; rive à 38 m ; 5,0 m IGN69 ; bâti à 8 m
+    [635289.6, 471037.9],   # 46 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 40 m ; 5,6 m IGN69 ; bâti à 6 m
+    [635306.9, 471051.6],   # 47 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 62 m ; 5,5 m IGN69 ; bâti à 7 m
+    [635317.3, 471038.6],   # 48 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 61 m ; 5,5 m IGN69 ; bâti à 8 m
+    [635296.8, 471018.1],   # 49 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 25 m derrière la route de rive de Port-Jérôme ; rive à 33 m ; 5,6 m IGN69 ; bâti à 6 m
+    [635308.5, 471003.7],   # 50 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 25 m derrière la route de rive de Port-Jérôme ; rive à 32 m ; 5,6 m IGN69 ; bâti à 5 m
+    [635329.0, 471006.1],   # 51 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 50 m ; 5,5 m IGN69 ; bâti à 6 m
+    [635381.1, 470925.8],   # 52 : terre sans usage OSM ; BD ORTHO : voirie et bosquet ; 25 m derrière la route de rive de Port-Jérôme ; rive à 38 m ; 4,6 m IGN69 ; bâti à 39 m
+    [635455.7, 470885.4],   # 53 : terre sans usage OSM ; BD ORTHO : voirie et bosquet ; 25 m derrière la route de rive de Port-Jérôme ; rive à 41 m ; 4,6 m IGN69 ; bâti à 64 m
+    [635470.8, 470802.4],   # 54 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 25 m derrière la route de rive de Port-Jérôme ; rive à 30 m ; 4,4 m IGN69 ; bâti à 15 m
+    [635512.0, 470833.3],   # 55 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 81 m ; 4,5 m IGN69 ; bâti à 17 m
+    [635544.7, 470789.7],   # 56 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 78 m ; 4,3 m IGN69 ; bâti à 17 m
+    [635505.5, 470760.3],   # 57 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 25 m derrière la route de rive de Port-Jérôme ; rive à 29 m ; 4,3 m IGN69 ; bâti à 14 m
+    [635539.9, 470718.6],   # 58 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 25 m derrière la route de rive de Port-Jérôme ; rive à 32 m ; 4,4 m IGN69 ; bâti à 9 m
+    [635561.0, 470754.4],   # 59 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 68 m ; 4,3 m IGN69 ; bâti à 17 m
+    [635608.3, 470726.6],   # 60 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 87 m ; 5,0 m IGN69 ; bâti à 17 m
+    [635580.5, 470679.4],   # 61 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 36 m ; 5,3 m IGN69 ; bâti à 10 m
+    [635589.7, 470681.8],   # 62 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 44 m ; 5,3 m IGN69 ; bâti à 9 m
+    [635631.1, 470637.8],   # 63 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 48 m ; 5,0 m IGN69 ; bâti à 8 m
+    [635963.6, 470224.9],   # 64 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 44 m ; 5,5 m IGN69 ; bâti à 8 m
+    [635989.9, 470241.8],   # 65 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 75 m ; 5,4 m IGN69 ; bâti à 9 m
+    [636027.9, 470233.8],   # 66 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 100 m derrière la rive ; rive à 100 m ; 4,6 m IGN69 ; bâti à 6 m
+    [636018.5, 470244.7],   # 67 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 100 m derrière la rive ; rive à 99 m ; 4,4 m IGN69 ; bâti à 8 m
+    [636057.5, 470284.3],   # 68 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 155 m ; 4,4 m IGN69 ; bâti à 9 m
+    [636087.4, 470249.1],   # 69 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 156 m ; 4,7 m IGN69 ; bâti à 9 m
+    [636072.7, 470215.3],   # 70 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 123 m ; 5,0 m IGN69 ; bâti à 9 m
+    [636020.4, 470159.8],   # 71 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 47 m ; 5,1 m IGN69 ; bâti à 9 m
+    [636079.1, 470077.7],   # 72 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 41 m ; 4,7 m IGN69 ; bâti à 9 m
+    [636094.9, 470078.5],   # 73 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 54 m ; 4,9 m IGN69 ; bâti à 9 m
+    [636104.8, 470047.4],   # 74 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 42 m ; 4,9 m IGN69 ; bâti à 6 m
+    [636120.2, 470045.8],   # 75 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 53 m ; 5,0 m IGN69 ; bâti à 8 m
+    [636126.2, 470030.6],   # 76 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 48 m ; 4,8 m IGN69 ; bâti à 9 m
+    [636112.0, 470022.9],   # 77 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 25 m derrière la route de rive de Port-Jérôme ; rive à 32 m ; 5,0 m IGN69 ; bâti à 6 m
+    [636503.0, 469565.6],   # 78 : terre sans usage OSM ; BD ORTHO : friche au bord du chemin de halage ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 46 m ; 4,3 m IGN69 ; bâti à 8 m
+    [636587.5, 469438.6],   # 79 : terre sans usage OSM ; BD ORTHO : champ ; 25 m derrière la route de rive de Port-Jérôme ; rive à 32 m ; 4,2 m IGN69 ; bâti à 158 m
+    [636649.2, 469470.7],   # 80 : terre sans usage OSM ; BD ORTHO : champ ; 100 m derrière la rive ; rive à 100 m ; 4,2 m IGN69 ; bâti à 182 m
+    [637203.1, 468800.0],   # 81 : terre sans usage OSM ; BD ORTHO : champ ; prolongement de la coupe à 26,84 km ; 100 m derrière la rive ; rive à 100 m ; 4,4 m IGN69 ; bâti à 661 m
+    [636726.2, 468404.1],   # 82 : terre sans usage OSM ; BD ORTHO : lisière de bois et de champ, sur le coteau ; prolongement de la coupe à 26,84 km ; 100 m derrière la rive ; rive à 100 m ; 42,9 m IGN69 ; bâti à 145 m
+    [636473.8, 468703.5],   # 83 : terre sans usage OSM ; BD ORTHO : lisière de bois et de champ, sur le coteau ; 100 m derrière la rive ; bord de la tuile 15 listée (1 m en dedans) ; rive à 100 m ; 28,7 m IGN69 ; bâti à 256 m
+    [636471.5, 468777.3],   # 84 : bois (OSM 7706697) ; BD ORTHO : lisière de bois et de champ, sur le coteau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 54 m ; 5,8 m IGN69 ; bâti à 223 m
+    [636398.9, 468792.3],   # 85 : bois (OSM 7706697) ; BD ORTHO : lisière de bois et de champ, sur le coteau ; 100 m derrière la rive ; rive à 100 m ; 24,6 m IGN69 ; bâti à 156 m
+    [635764.4, 469545.3],   # 86 : terre sans usage OSM ; BD ORTHO : route ; 100 m derrière la rive ; axe de la route de rive de Quillebeuf ; rive à 100 m ; 21,9 m IGN69 ; bâti à 41 m
+    [635314.1, 470208.0],   # 87 : terre sans usage OSM ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 17 m ; 7,6 m IGN69 ; bâti à 28 m
+    [635284.0, 470210.8],   # 88 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 39 m ; 20,3 m IGN69 ; bâti à 9 m
+    [635224.9, 470276.8],   # 89 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 44 m ; 22,1 m IGN69 ; bâti à 9 m
+    [635246.2, 470294.8],   # 90 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 16 m ; 6,6 m IGN69 ; bâti à 6 m
+    [635123.0, 470452.0],   # 91 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 15 m ; 6,5 m IGN69 ; bâti à 4 m
+    [635040.0, 470572.0],   # 92 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 8 m ; 6,2 m IGN69 ; bâti à 4 m
+    [634991.0, 470642.0],   # 93 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 7 m ; 6,1 m IGN69 ; bâti à 13 m
+    [634928.0, 470724.0],   # 94 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 7 m ; 6,0 m IGN69 ; bâti à 4 m
+    [634809.0, 470852.0],   # 95 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 8 m ; 5,9 m IGN69 ; bâti à 3 m
+    [634764.0, 470872.0],   # 96 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 32 m ; 5,8 m IGN69 ; bâti à 5 m
+    [634717.0, 470887.0],   # 97 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 61 m ; 6,0 m IGN69 ; bâti à 17 m
+    [634678.0, 470880.0],   # 98 : zone habitée (OSM 318587171) ; BD ORTHO : jardins et friche ; axe de la route de rive de Quillebeuf ; rive à 96 m ; 6,3 m IGN69 ; bâti à 9 m
+    [634631.1, 470935.9],   # 99 : terre sans usage OSM ; BD ORTHO : jardins et friche ; 100 m derrière la rive ; axe de la route de rive de Quillebeuf ; rive à 100 m ; 5,9 m IGN69 ; bâti à 75 m
+    [634625.0, 471029.0],   # 100 : terre sans usage OSM ; BD ORTHO : jardins et friche ; axe de la route de rive de Quillebeuf ; rive à 46 m ; 5,6 m IGN69 ; bâti à 31 m
+    [634460.8, 471260.9],   # 101 : terre sans usage OSM ; BD ORTHO : prairie et jardins familiaux ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 23 m ; 4,3 m IGN69 ; bâti à 9 m
+    [634378.5, 471239.0],   # 102 : terre sans usage OSM ; BD ORTHO : prairie et jardins familiaux ; 100 m derrière la rive ; rive à 100 m ; 4,3 m IGN69 ; bâti à 72 m
+    [633988.1, 471542.1],   # 103 : terre sans usage OSM ; BD ORTHO : friche ; 100 m derrière la rive ; rive à 100 m ; 3,5 m IGN69 ; bâti à 534 m
+    [633986.7, 471541.6],   # 104 : terre sans usage OSM ; BD ORTHO : friche ; 100 m derrière la rive ; rive à 100 m ; 3,5 m IGN69 ; bâti à 535 m
+    [633502.8, 471698.3],   # 105 : terre sans usage OSM ; BD ORTHO : champ ; 100 m derrière la rive ; rive à 100 m ; 4,2 m IGN69 ; bâti à 679 m
+    [633202.8, 471737.2],   # 106 : terre sans usage OSM ; BD ORTHO : champ ; 100 m derrière la rive ; rive à 100 m ; 4,1 m IGN69 ; bâti à 698 m
+    [632911.0, 471703.5],   # 107 : terre sans usage OSM ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 118 m ; 4,3 m IGN69 ; bâti à 787 m
+    [632906.9, 471695.8],   # 108 : terre sans usage OSM ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 125 m ; 4,0 m IGN69 ; bâti à 795 m
+    [632860.5, 471678.7],   # 109 : terre sans usage OSM ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 136 m ; 4,3 m IGN69 ; bâti à 826 m
+    [632852.3, 471684.8],   # 110 : terre sans usage OSM ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 129 m ; 4,2 m IGN69 ; bâti à 824 m
+    [632839.3, 471711.8],   # 111 : terre sans usage OSM ; BD ORTHO : champ ; 100 m derrière la rive ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 100 m ; 4,3 m IGN69 ; bâti à 803 m
+    [632535.6, 471641.6],   # 112 : terre sans usage OSM ; BD ORTHO : champ ; 100 m derrière la rive ; rive à 100 m ; 3,3 m IGN69 ; bâti à 921 m
+    [632035.8, 471422.4],   # 113 : pré (OSM 41931326) ; BD ORTHO : champ ; 100 m derrière la rive ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 100 m ; 4,1 m IGN69 ; bâti à 848 m
+    [632052.5, 471417.6],   # 114 : pré (OSM 41931326) ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 112 m ; 4,2 m IGN69 ; bâti à 857 m
+    [632077.3, 471392.5],   # 115 : pré (OSM 41931326) ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 146 m ; 4,0 m IGN69 ; bâti à 887 m
+    [632073.0, 471377.6],   # 116 : pré (OSM 41931326) ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 157 m ; 3,9 m IGN69 ; bâti à 901 m
+    [632061.3, 471372.2],   # 117 : pré (OSM 41931326) ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 156 m ; 3,7 m IGN69 ; bâti à 903 m
+    [631967.4, 471383.7],   # 118 : pré (OSM 41931326) ; BD ORTHO : champ ; 100 m derrière la rive ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 100 m ; 4,1 m IGN69 ; bâti à 873 m
+    [631571.0, 471149.8],   # 119 : terre sans usage OSM ; BD ORTHO : champ ; prolongement de la coupe à 19,42 km ; 100 m derrière la rive ; rive à 100 m ; 3,8 m IGN69 ; bâti à 693 m
+]
+
+[eau]
+# Classement (§ 7.5.2 ; règle : un poste à quai de commerce accessible à un navire de 50 m, d'après la carte, les
+# instructions nautiques ou le site du port ; inventaire des postes du 17/11/2026) :
+# - la Seine (OSM relation/4107891, « water=river ») : simulée. Postes de commerce dans le contour : quai du terminal
+#   roulier Roll de Radicatel (OSM way/777166459), ducs-d'Albe de Radicatel (SHOM MORFAC), postes pétroliers de
+#   Port-Jérôme (OSM « PJ2M - poste 2 amont » node/13743772452, « Poste PJ 40 » way/1248868066) ; chenal d'accès à
+#   Rouen balisé (SHOM Réglementation, FAIRWY FR000050120100003). Simulée de rive à rive dans tout le contour ; la marée
+#   du fleuve est celle de base_seine_aval (maree/PM95.f32, maree_fleuve.py) ;
+# - embouchure de la Rivière du Commerce (OSM relation/67604899) et quatre mares ou bassins de la bande à terre (OSM
+#   natural=water, dont deux « intermittent ») : décor, aucun poste ; la barrière invisible du ruisseau se trace au
+#   squelette, s'il reste de l'eau du ruisseau dans le contour.
+classement.seine = { regime = "simule", surfaces = ["relation/4107891"] }
+
+[echelles]
+# Bandes d'usage produites pour la zone et échelle de compilation (§ 7.3.5 ; config/region_manche.toml), comme aux autres
+# zones fines.
+u5 = 12000   # port
+u4 = 45000   # approche
+
+[s57]
+# Cellule de port (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX5RADPJ.000. Règle des fiches : les
+# 5 caractères nomment le port ou la zone (LEHAV, P2000, SESTU, ANTIF ; SAVAL est pris par base_seine_aval), ceux de
+# l'approche l'abréviation de la zone suivie de APP. Noms ESTIME (choix) : « RADPJ » et « RPAPP », libres dans toutes les
+# fiches des chantiers (relu le 25/11/2026).
+cellule = "RADPJ"
+cellule_u4 = "RPAPP"   # XX4RPAPP.000
+# Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
+edition = 1
+date = 2026-11-25
+
+[mnt]
+pas_m = 5   # grille d'altitude d'un port (§ 7.3.6) : 1 400 × 1 000 mailles
+
+[niveaux]
+# Mètres par rapport au niveau moyen, zéro du monde 3D (§ 7.3.4). Un zéro pour ce maître (question 58, comme Antifer).
+# Site : l'axe du fleuve à mi-chemin des deux coupes (abscisse 23,13 km, 634 604 / 471 463, pleine eau, au droit de S08,
+# entre Radicatel et Port-Jérôme), arrondi au 0,0001°.
+# ZH et PM du coefficient 95 : surfaces du monde simulé (maree/ZH.f32, maree/PM95.f32, maree.evaluation.surface), lues
+# au site : ZH −4,991, PM95 +3,161. Sur une grille de 25 m dans le contour : ZH −4,991 partout (dans la Seine, la cote
+# marine du Havre, zéro des cartes, question 47 ; surface plate à l'Est de 0,242° E) ; PM95 de +3,142 (rive gauche,
+# coupe amont, 636 843 / 468 504) à +3,173 (rive gauche, coupe aval, 631 493 / 471 254), médiane +3,164 (PM95 du fleuve
+# d'après les marégraphes de HAROPA, ESTIME, outils/monde_socle/maree_fleuve.py). Écart à la fiche : 2 cm au plus.
+# Écarts : à seine_estuaire et au Havre (−4,79 / 3,15) : ZH 0,20 m plus bas, PM95 0,01 m plus haute ; à base_seine_aval
+# et base, qui prennent ces surfaces maille par maille : 0 au site, 2 cm au plus sur le contour.
+site = [49.4784, 0.5245]   # latitude, longitude : ZH −4,991, PM95 +3,161
+zh = -4.99        # zéro hydrographique : BM du coefficient 120 (cote marine du Havre dans la Seine)
+pm95 = 3.16       # PM du coefficient 95 : trait de côte et référence des hauteurs
+# Rattachement des sources au niveau moyen. Aucun site des Références Altimétriques Maritimes (SHOM, édition 2025) en amont
+# de « PK 355,850 : Honfleur » : pas de niveau moyen mesuré au droit du maître. Méthode d'Antifer : le niveau que la base
+# emploie (outils/monde_socle/base_fonds.py, sites_ram et niveau_moyen : inverse du carré de la distance entre les sites
+# rattachés à moins de 20 km de la fenêtre ; lu sans rien écrire), au site. Le site est dans la fenêtre base_seine_aval
+# (sites Honfleur 0,651, Fécamp 0,525, Saint-Valery-en-Caux 0,445 m IGN69) : 0,590 au site, 0,588 à 0,601 le long de
+# la limite à terre (écart à la fiche −0,2 à +1,1 cm). À l'Ouest de 0°30' E (S06, dans la fenêtre base, sites de la baie
+# de Seine) la base emploie 0,556 à 0,561 : écart de 2,9 à 3,4 cm (environ 3 cm) le long de la limite à terre de ce côté,
+# noté, valeur non ajustée.
+# ESTIME : niveau moyen interpolé, sans mesure sur le site.
+nm_ign69 = 0.59   # altitude NGF-IGN69 du niveau moyen ; cote NM = altitude IGN69 − 0,59
+# Zéro des cartes du SHOM dans la Seine : cote marine du Havre, ZH de Honfleur des RAM, −4,379 m IGN69 (§ 7.3.4, question
+# 47) : −4,379 − 0,59 = −4,969. Il est 2,2 cm au-dessus du ZH du monde (−4,991).
+zh_carte = -4.97  # cote NM = −4,97 − profondeur lue sur la carte
+# Pas de pbma_nm : aucun site RAM ne donne les PBMA au droit du maître (Honfleur, à 22 km : PBMA 0,57 m au-dessus du ZH).
+# outils/monde_s57/fonds.py l'exige pour le MNT de façade aux PBMA ([sources].large) : à trancher à l'étape 4 (version du
+# MNT de façade rapportée au niveau moyen, celle de base_seine_aval, ou pbma_nm ESTIME).
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait de la baie de Seine tiré de l'extrait Geofabrik haute-normandie-261102, état du 02/11/2026
+# 21:21 UTC, ODbL 1.0 (boîte 49,31 à 49,85° N, −0,32 à 0,82° E) : plans d'eau, appontements, terre-pleins. Il n'a aucun
+# natural=coastline dans la zone (le trait de côte OSM ferme la Seine vers 0,36° E) : squelette.terre_mer s'y arrête
+# (« need at least one array to concatenate », essai du 25/11/2026) ; l'eau est la surface OSM relation/4107891.
+osm = "telechargements/osm_overpass/baie_de_seine_overpass.json"
+# OpenStreetMap, extrait Geofabrik haute-normandie-261102 (02/11/2026), ODbL 1.0 : routes de rive, bac, cales, usages du
+# sol des motifs du contour (il porte ce que l'extrait ci-dessus n'a pas : route=ferry, leisure=slipway, highway).
+osm_complet = "telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf"
+# IGN, LiDAR HD, MNT et MNS à 1 m (altitudes NGF-IGN69), Licence Ouverte 2.0, téléchargé le 20/11/2026 (registre :
+# ign_lidar_hd_seine_aval) : couloir de 1,6 km de la Seine aval, dalles de 500 m en Lambert-93 ; toutes les terres du
+# contour et 100 m autour (aucune dalle manquante). squelette.mosaique ne le lit pas tel quel : ni source.toml, ni boîtes
+# WGS84 (dalles Lambert-93 décrites par leur .hdr) ; changement d'outil à l'étape 3.
+relief = "telechargements/ign_lidar_hd_seine_aval"
+# IGN, BD ORTHO, extrait de la Géoplateforme du 03/11/2026, Licence Ouverte 2.0, maille d'environ 1 m : fond des aperçus
+# et contrôle à l'œil du squelette (§ 7.4.1) ; couvre tout le contour.
+ortho = "telechargements/ign_decor_baie_de_seine"
+# IGN, BD ORTHO à 20 cm (ORTHOIMAGERY.ORTHOPHOTOS), Lambert-93, dalles de 400 m, Licence Ouverte 2.0, téléchargée le
+# 20/11/2026 (registre : ign_bd_ortho_seine_aval) : couloir de la Seine aval ; toutes les terres du contour et 100 m
+# autour (aucune dalle manquante). Relevés à la fiche (squelette, ducs-d'Albe, passerelles).
+ortho_20cm = "telechargements/ign_bd_ortho_seine_aval"
+# Trois dalles de 400 m de plus (décision du 25/11/2026 sur l'accord général d'ETDEL), téléchargées le 25/11/2026 par
+# python -m outils.monde_socle.telecharger ign_bd_ortho_seine_aval_pj (dossier ign_bd_ortho/seine_aval) : coin Sud-Ouest
+# en Lambert-93. Elles sont à l'Est de 0,567° E, bout du couloir, au bord du fleuve en amont de la coupe amont : hors du
+# contour (à 629, 851 et 1 164 m) et hors des tuiles de niveau 15 listées. Complément du couloir, pas de ce maître.
+# Lu par outils/monde_socle/telecharger.py.
+ortho_20cm_dalles = [[523600, 6929600], [523600, 6930000], [523600, 6930400]]
+# IGN, RGE ALTI rééchantillonné à 5 m par le WMS de la Géoplateforme, Lambert-93, IGN69, Licence Ouverte 2.0 : relief
+# hors du contour, dans le rectangle, comme la base (base_seine_aval : ign_rge_alti_seine_aval_5m à l'Est de 520 000 m
+# Lambert-93, 44 % des terres du contour ; ign_rge_alti/baie_de_seine à l'Ouest). squelette.mosaique ne lit pas ces dalles
+# (ni source.toml) : changement d'outil à l'étape 4, comme noté pour Antifer.
+relief_large = "telechargements/ign_rge_alti_seine_aval_5m"
+# Pas de Litto3D : ses dalles de 1 km s'arrêtent à x = 516 000 m Lambert-93 (shom_litto3d_nhdf, FRA_0515_6932 et 6933),
+# 1 km à l'Ouest de la coupe aval (517 000 m). outils/monde_s57/
+# fonds.py lit la clé « fonds » seulement si elle existe (sources(), l. 227 à 230) : son absence est admise.
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, Licence Ouverte 2.0 : fonds du fleuve là
+# où la carte ne dit rien ; il couvre la Seine jusqu'à Rouen (base_seine_aval). fonds.py lit la grille de source.toml (la
+# version aux PBMA) avec pbma_nm (voir [niveaux]).
+large = "telechargements/shom_homonim_atlantique"
+# IGN, BD TOPO, thèmes bâtiment et réservoir (bdtopo/ de ce dossier : dalles GeoJSON, extrait du 03/11/2026, Licence
+# Ouverte 2.0) : contrôle du contour (aucun bâtiment coupé) ; bâti de l'étape 7.
+bati = "telechargements/ign_decor_baie_de_seine"
+# Sources de l'étape 2 sans clé ici, déjà là : SHOM Balisage maritime (17/06/2026 : ducs-d'Albe, balises et feux de quai),
+# Réglementation de la navigation (2021 : zone d'évitage RESARE FR000017491500001, chenal FAIRWY), Informations portuaires,
+# Références Altimétriques Maritimes (2025) ; axe OSM de la Seine (osm_overpass_seine_axe) ; NGA Pub 114 et Pub 191.
+# Carte marine du SHOM : aucune à ce jour pour ce tronçon (ni vue du plan, ni carte d'ETDEL lue) ; la table [fonds.carte]
+# viendra à l'étape 4.
+
+[relief]
+# Boîte du relief, en mètres Lambert Manche : les terres du contour élargies de 100 m, arrondies à 10 m ; pas en mètres.
+boite = [630920, 468300, 637300, 472770]
+pas_m = 1.0
+
+[apercus]
+# Vues pour la relecture du gel 1 (build/apercus/seine_aval/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis
+# le pas de l'image en mètres. Choix ESTIME, cadrés sur OSM, le SHOM et la BD ORTHO à 20 cm.
+ensemble = [630900, 468300, 637300, 472800, 4.0]
+radicatel = [631300, 471900, 632400, 472600, 1.0]          # S06 : quai Roll, décrochement aval, appontement de 167 m (way/764623541)
+ducs_d_albe_s07 = [632800, 472250, 633600, 472700, 1.0]    # S07 : huit ducs-d'Albe (SHOM MORFAC) devant la plate-forme de granulats
+s08_bac = [634700, 470400, 635550, 471500, 1.0]            # S08, bac de Quillebeuf (cales des deux rives), Quillebeuf
+pj_s10_s11 = [635350, 470200, 636000, 470950, 1.0]         # PJ2M (S10), appontement de 172 m et cinq ducs-d'Albe (S11)
+pj_s12_s13 = [635800, 469700, 636350, 470250, 1.0]         # appontement de 147 m (S12), poste PJ 40 (S13)
+pj_s14_evitage = [636000, 468700, 637000, 469800, 1.0]     # sept ducs-d'Albe et deux appontements (S14), zone d'évitage (S15)
+coupe_aval = [630900, 471100, 631700, 472000, 1.0]         # traversée aval, passerelle et ducs-d'Albe sans nom
+coupe_amont = [636600, 468300, 637300, 468900, 1.0]        # traversée amont
+bord_tuile = [633900, 471750, 634900, 472450, 1.0]         # rive droite entre S07 et S08 (tuile 15/16431/11185), embouchure de la Rivière du Commerce
