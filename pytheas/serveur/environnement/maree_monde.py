@@ -6,7 +6,8 @@ Fichiers lus (rien d'autre) :
 - `maree/ports.json` (« maree_ports ») : décalage de la PM d'un port sur celle de Brest, pour `maree_port` ;
 - `maree/fleuves.json` (« maree_fleuves », facultatif) : nœuds sur l'axe de la partie simulée d'un cours d'eau
   (`pytheas.commun.maree.Fleuve`) ;
-- `plans_eau.json` (format 1, facultatif) : plans d'eau à régime propre et masques d'atténuation du courant.
+- `plans_eau.json` (format 1, facultatif) : plans d'eau à régime propre, masques d'atténuation du courant et, clé
+  facultative `portes`, portes d'écluse (id, nom, segment, entre, mats).
 
 Le dossier `maree/` est celui du monde ; à défaut, pour les essais seulement, celui que donne la variable
 d'environnement VARIABLE_ESSAI (VE, ME, ports.json, et s'il y a lieu fleuves.json et plans_eau.json, tous dans ce
@@ -25,6 +26,10 @@ En un point, dans cet ordre :
    `bordure_m`, comme une zone de l'instructeur) ;
 4. plan d'eau à régime propre : niveau fixe (`niveau_m`, m NM) ou écluse (niveau de la marée à la porte, mais jamais
    sous la PM du cycle à la porte moins MARGE_ECLUSE), courant de marée nul.
+
+État des portes (`portes_ouvertes`, § 5.8, décisions du 25/11/2026) : une porte est ouverte si tout plan tenu
+(écluse) de ses côtés a sa marée libre, au point `porte` de ce plan, strictement au-dessus de sa cote ; un côté « mer »,
+un plan `maree` ou `niveau_fixe` n'impose rien. Une porte vaut pour toutes les parties (`<id>-<k>`) de son plan.
 
 Fonction pure du temps : coefficient, origine des temps et PM des écluses sont fixés à la construction.
 
@@ -66,6 +71,21 @@ class PlanEau:
     regime: str
     niveau: float                  # niveau fixe, ou plancher de l'écluse (PM − MARGE_ECLUSE), m NM
     porte: tuple[float, float] | None = None     # (n, e) : côté marée de l'écluse
+    id: str = ""
+
+
+@dataclass(frozen=True)
+class Porte:
+    id: str
+    nom: str
+    segment: tuple[tuple[float, float], tuple[float, float]]    # (n, e) de ses deux extrémités
+    entre: tuple[str, ...]                                      # ids de plans (sans suffixe de partie) ou « mer »
+    mats: tuple[tuple[float, float], ...] = ()                  # (n, e)
+
+
+def _partie_de(plan_id: str, ref: str) -> bool:
+    """Le plan `plan_id` est-il `ref` ou une de ses parties `ref-<k>` (les ids eux-mêmes portent des tirets) ?"""
+    return plan_id == ref or (plan_id.startswith(ref + "-") and plan_id[len(ref) + 1:].isdigit())
 
 
 @dataclass(frozen=True, eq=False)
@@ -90,6 +110,7 @@ class MareeMonde:
     plans: tuple[PlanEau, ...] = ()
     masques: tuple[Masque, ...] = ()
     port: str = PORT_DEFAUT        # port de référence des réglages (`maree_port`)
+    portes: tuple[Porte, ...] = ()
 
     def _phase(self, t: float, rangs: np.ndarray) -> np.ndarray:
         return np.exp(2j * np.pi * rangs * (float(t) - self.origine) / self.periode)
@@ -142,6 +163,16 @@ class MareeMonde:
 
     def niveau(self, t: float, n, e, reperes: tuple | None = None):
         return self.evaluer(t, n, e, reperes)[0]
+
+    def portes_ouvertes(self, t: float) -> dict[str, bool]:
+        """{id : ouverte} à l'instant t (voir l'en-tête) ; même calcul que le niveau d'une écluse dans `evaluer`."""
+        libre = {}
+        for plan in self.plans:
+            if plan.regime == "ecluse":
+                pn, pe = plan.porte
+                libre[plan.id] = float(self._eau_libre(t, np.array([pe]), np.array([pn]))[0][0]) > plan.niveau
+        return {porte.id: all(ok for pid, ok in libre.items() for cote in porte.entre if _partie_de(pid, cote))
+                for porte in self.portes}
 
 
 def dossiers(zone) -> tuple[Path, Path] | None:
@@ -224,19 +255,33 @@ def _construire(zone, debut_unix: float, reglages: Mapping[str, Any], dossier: P
         if p.get("regime") not in REGIMES:
             raise ErreurMaree(f"{chemin_plans} : plan {p.get('id')!r}, régime {p.get('regime')!r} (attendus : {REGIMES})")
         if p["regime"] == "niveau_fixe":
-            plans.append(PlanEau(_geometrie(p["contour"]), "niveau_fixe", float(p["niveau_m"])))
+            plans.append(PlanEau(_geometrie(p["contour"]), "niveau_fixe", float(p["niveau_m"]), id=str(p["id"])))
         elif p["regime"] == "ecluse":
             px, py = (float(c) for c in p["porte"])
             tau = modele.origine + np.arange(0.0, modele.periode, PAS_PM_ECLUSE)
             pm = max(float(modele._eau_libre(t, np.array([px]), np.array([py]))[0][0]) for t in tau)
-            plans.append(PlanEau(_geometrie(p["contour"]), "ecluse", pm - MARGE_ECLUSE, (py, px)))
+            plans.append(PlanEau(_geometrie(p["contour"]), "ecluse", pm - MARGE_ECLUSE, (py, px), str(p["id"])))
         # « maree » : suit la marée, comme hors de tout plan.
     for m in doc.get("masques", ()):
         facteur = float(m.get("facteur", 0.0))
         if not 0.0 <= facteur <= 1.0:
             raise ErreurMaree(f"{chemin_plans} : masque {m.get('id')!r}, facteur {facteur} hors de [0, 1]")
         masques.append(Masque(_geometrie(m["contour"]), facteur, float(m.get("bordure_m", 0.0))))
-    return dataclasses.replace(modele, plans=tuple(plans), masques=tuple(masques))
+    ids = [str(p["id"]) for p in doc.get("plans", ())]
+    portes = []
+    for q in doc.get("portes", ()):
+        entre = tuple(str(c) for c in q["entre"])
+        for cote in entre:
+            if cote != "mer" and not any(_partie_de(pid, cote) for pid in ids):
+                raise ErreurMaree(f"{chemin_plans} : porte {q.get('id')!r}, plan {cote!r} absent")
+        try:
+            (x1, y1), (x2, y2) = q["segment"]
+            mats = tuple((float(y), float(x)) for x, y in q.get("mats", ()))       # (x, y) Lambert → (n, e)
+            portes.append(Porte(str(q["id"]), str(q.get("nom", "")), ((float(y1), float(x1)), (float(y2), float(x2))),
+                                entre, mats))
+        except ValueError as panne:
+            raise ErreurMaree(f"{chemin_plans} : porte {q.get('id')!r} illisible ({panne})") from panne
+    return dataclasses.replace(modele, plans=tuple(plans), masques=tuple(masques), portes=tuple(portes))
 
 
 def heure_pm_exercice(debut_unix: float, instant_unix: float, pm_h: float) -> float:
