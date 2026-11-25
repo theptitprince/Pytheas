@@ -1486,6 +1486,7 @@ antérieure (environnement uniforme). Jamais aux cabines hors mode labo (règle 
 | navires | tableau d'objets | facultatif (`[]`) | par navire : `nom` ; `courant`, `vent` (vecteurs ou null : courant vers où il porte, vent d'où il vient, au navire) ; `rafale` (m/s, vent instantané, rafale comprise) ; `maree` (m au-dessus du ZH de référence) ; `visibilite` (m, locale) ; `masse_volumique` (kg/m³) ; `efforts` (objet : module → [X, Y, N] en N et N·m, repère navire : mode labo et contrôle de la physique) |
 | sources | tableau de chaînes | facultatif (`[]`) | mentions de source des données de marée et de courant (à afficher, avec « Ne pas utiliser pour la navigation ») |
 | zones | tableau d'objets zone | facultatif (`[]`) | zones d'environnement en vigueur (ou déposées), forme du message `zones` |
+| portes | tableau d'objets `{id, nom, ouverte, segment}` | facultatif (`[]`) | (0.29.0) portes d'écluse de la zone (`plans_eau.json`, clé `portes`), **vérité** : `id`, `nom` chaînes ; `ouverte` booléen, état dérivé à l'instant de l'instantané (docs/10_physique.md § 5.8 : ouverte si tout plan tenu de ses côtés a sa marée libre, à sa porte de référence, strictement au-dessus de sa cote) ; `segment` : deux points `[n, e]` du plan de calcul (m) |
 
 ### efforts
 
