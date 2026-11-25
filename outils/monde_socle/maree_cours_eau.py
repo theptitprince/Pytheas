@@ -556,6 +556,15 @@ def eau_maitre(nom: str) -> shapely.Geometry:
     return shapely.difference(shapely.Polygon(fiche(nom)["emprise"]["contour"]), terre_maitre(nom))
 
 
+TOLERANCE_EMPRISE = 1.0   # m² : arrondi des sommets de la zone au bord de l'emprise (ESTIME)
+
+
+def controle_zone(ident: str, nom: str, p: dict, emprise) -> None:
+    """Refuse la zone d'un plan sortie de l'emprise de la fiche ; le prolongement seul peut sortir."""
+    hors = shapely.difference(shapely.Polygon(p["zone"]), emprise).area
+    assert hors <= TOLERANCE_EMPRISE, f"{ident} ({nom}) : zone hors de l'emprise de la fiche, {hors:.1f} m²"
+
+
 def plans_eau(couloirs: list[shapely.Geometry]) -> dict:
     plans, masques, notes = [], [], []
     eaux = {n: eau_maitre(n) for n in maitres()}
@@ -569,6 +578,7 @@ def plans_eau(couloirs: list[shapely.Geometry]) -> dict:
     sur_fleuve = {i for i in portes if shapely.contains_xy(couloir, *milieu[i])}
     for nom, f in fiches.items():
         for p in f.get("plans_eau", ()):
+            controle_zone(p["id"], nom, p, shapely.Polygon(f["emprise"]["contour"]))
             zone = shapely.Polygon(p["zone"])
             if "prolongement" in p:
                 zone = shapely.union(zone, shapely.Polygon(p["prolongement"]))

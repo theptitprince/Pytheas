@@ -1,6 +1,7 @@
 # ETDEL © 2026 — essai de la règle de la porte mer d'un plan « ecluse » (maree_cours_eau.porte_mer)
 """python -m outils.monde_socle.maree_plans_eau_essai : plus court chemin, égalité, repli sur le fleuve, refus."""
-from outils.monde_socle.maree_cours_eau import porte_mer
+from outils.monde_socle.maree_cours_eau import controle_zone, porte_mer
+import shapely
 
 # A -p1- B -p2- C ; p3 : C-mer ; p4 : A-mer (fleuve) ; p5 : B-D ; p6 : D-mer
 G = {"p1": ["A", "B"], "p2": ["B", "C"], "p3": ["C", "mer"], "p4": ["A", "mer"], "p5": ["B", "D"], "p6": ["D", "mer"]}
@@ -14,4 +15,14 @@ try:
     raise SystemExit("refus attendu")
 except ValueError:
     pass
-print("essai porte_mer : ok")
+E = shapely.box(0, 0, 100, 100)
+dedans = {"zone": [(0, 0), (50, 0), (50, 50), (0, 50)]}
+controle_zone("p", "m", dedans, E)                                                       # dans l'emprise : accepté
+controle_zone("p", "m", {"zone": [(0, 0), (100.5, 0), (100.5, 1), (0, 1)]}, E)           # 0,5 m² dehors : arrondi admis
+try:
+    controle_zone("p", "m", {"zone": [(0, 0), (150, 0), (150, 50), (0, 50)]}, E)
+    raise SystemExit("refus attendu")
+except AssertionError:
+    pass                                                                                 # zone dehors : refus
+controle_zone("p", "m", dedans | {"prolongement": [(90, 90), (200, 90), (200, 200), (90, 200)]}, E)   # prolongement dehors : accepté
+print("essai porte_mer et controle_zone : ok")
