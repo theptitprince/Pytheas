@@ -53,7 +53,7 @@ y_max = 473000
 # 72 marques du SHOM dedans, aucune à moins de 20 m du bord ; zone d'évitage entière dedans.
 # Passages de la rive : coupe aval (631 083 / 471 745 et 631 507 / 471 227), coupe amont (637 126 / 468 736 et
 # 636 803 / 468 468) : la limite n'est en eau que sur ces deux coupes. Elle coupe l'embouchure de la Rivière du Commerce
-# (OSM relation/67604899, 0,6 ha) au bord de la tuile 15/16432/11185, non listée : le ruisseau est pris jusque-là.
+# (OSM way/67604899, 0,6 ha) au bord de la tuile 15/16432/11185, non listée : 0,20 ha dans le contour, en décor derrière une barrière invisible.
 # Rive gauche de Quillebeuf à la coupe amont : coteau boisé, de 20 à 43 m IGN69 aux sommets à 40-100 m de la rive.
 # Motif de chaque sommet : usage OSM (extrait Geofabrik du 02/11/2026), ce que montre la BD ORTHO à 20 cm, la règle qui
 # l'a posé, distance à la rive OSM, altitude du LiDAR HD (MNT à 1 m, médiane de 5 × 5 m, IGN69), distance au bâti BD TOPO.
@@ -187,10 +187,15 @@ contour = [
 #   Port-Jérôme (OSM « PJ2M - poste 2 amont » node/13743772452, « Poste PJ 40 » way/1248868066) ; chenal d'accès à
 #   Rouen balisé (SHOM Réglementation, FAIRWY FR000050120100003). Simulée de rive à rive dans tout le contour ; la marée
 #   du fleuve est celle de base_seine_aval (maree/PM95.f32, maree_fleuve.py) ;
-# - embouchure de la Rivière du Commerce (OSM relation/67604899) et quatre mares ou bassins de la bande à terre (OSM
-#   natural=water, dont deux « intermittent ») : décor, aucun poste ; la barrière invisible du ruisseau se trace au
-#   squelette, s'il reste de l'eau du ruisseau dans le contour.
+# - Rivière du Commerce (OSM waterway=river way/520406302, 3 291 m, et way/67604897 ; embouchure natural=water
+#   way/67604899, 0,62 ha, 7,4 m de large en moyenne, 2 × aire / périmètre, extrait Geofabrik du 02/11/2026) : décor,
+#   cours d'eau non navigué en commerce par des navires de 50 m (§ 7.5.2) ; son embouchure est sur la tuile
+#   15/16432/11185, non listée (décision du 25/11/2026 sur l'accord général d'ETDEL). Les 0,20 ha de l'embouchure dans
+#   le contour restent du décor à l'intérieur du maître, derrière une barrière invisible tracée au squelette, comme les
+#   bassins en décor du Havre (§ 7.5.2) ; le reste du ruisseau est à la base ;
+# - quatre mares ou bassins de la bande à terre (OSM natural=water, dont deux « intermittent ») : décor, aucun poste.
 classement.seine = { regime = "simule", surfaces = ["relation/4107891"] }
+classement.riviere_du_commerce = { regime = "decor", surfaces = ["way/67604899"], voies = ["way/520406302", "way/67604897"] }
 
 [echelles]
 # Bandes d'usage produites pour la zone et échelle de compilation (§ 7.3.5 ; config/region_manche.toml), comme aux autres
