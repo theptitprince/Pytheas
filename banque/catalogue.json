@@ -6153,7 +6153,9 @@
     5.013
    ]
   },
-  "variantes": [],
+  "variantes": [
+   "saint_etienne_honfleur_23m"
+  ],
   "collision": "collision-colonly",
   "noeuds": {},
   "classe_radar": "bati",
@@ -6188,6 +6190,61 @@
     "octets_video": 43690
    }
   ]
+ },
+ "saint_etienne_honfleur_23m": {
+  "famille": "eglise",
+  "categorie": "remarquables",
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Ancienne église Saint-Étienne (musée de la Marine), Honfleur"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, chaque objet à son sol relatif, la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_seine.py",
+  "source": "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 2 objets | IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m | IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m | aspect : Mérimée PA00111391 ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN, d'OpenStreetMap et du SHOM",
+  "triangles": 207,
+  "images": [
+   {
+    "nom": "honfleur_eglise.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   }
+  ],
+  "dimensions": {
+   "largeur": 40.74,
+   "longueur": 14.442,
+   "hauteur": 23.0,
+   "enfoncement": -0.001,
+   "boite": [
+    -20.858,
+    0.001,
+    -7.254,
+    19.883,
+    23.0,
+    7.188
+   ]
+  },
+  "variantes": [],
+  "variante_de": "saint_etienne_honfleur",
+  "chemin": "remarquables/saint_etienne_honfleur_23m.glb",
+  "charte": {
+   "cap_deg": 31.7,
+   "jupe_m": 11.471,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 3.941,
+   "echelle": 1.4339152119700749
+  }
  },
  "saint_joseph_le_havre": {
   "famille": "eglise",

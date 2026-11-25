@@ -223,6 +223,53 @@ def remettre(chemin: Path, cap: float, decalage, echelle: float = 1.0, reduction
                              for (point, motif), q in zip(otes, pieces)]}
 
 
+def echelonner(octets: bytes, echelle: float) -> bytes:
+    """Un .glb de la charte à l'échelle uniforme autour de son origine (jupe et collision comprises) : seuls les
+    sommets changent ; coordonnées de texture, normales et images sont gardées."""
+    taille = struct.unpack_from("<I", octets, 12)[0]
+    gltf, binaire = json.loads(octets[20:20 + taille]), bytearray(octets[28 + taille:])
+    for acces in {p["attributes"]["POSITION"] for m in gltf["meshes"] for p in m["primitives"]}:
+        a = gltf["accessors"][acces]
+        v = gltf["bufferViews"][a["bufferView"]]
+        assert a["componentType"] == 5126 and "byteStride" not in v and not a.get("byteOffset", 0)
+        sommets = (np.frombuffer(binaire, "<f4", 3 * a["count"], v["byteOffset"]) * np.float32(echelle)).astype("<f4")
+        binaire[v["byteOffset"]:v["byteOffset"] + 12 * a["count"]] = sommets.tobytes()
+        sommets = sommets.reshape(-1, 3)
+        a["min"], a["max"] = sommets.min(0).tolist(), sommets.max(0).tolist()
+    texte = json.dumps(gltf, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    texte += b" " * (-len(texte) % 4)
+    return (struct.pack("<4sII", b"glTF", 2, 28 + len(texte) + len(binaire))
+            + struct.pack("<I4s", len(texte), b"JSON") + texte + struct.pack("<I4s", len(binaire), b"BIN\0") + binaire)
+
+
+def variantes_neufs(neufs_poses: dict, maitre: dict, sol, niveaux: dict, catalogue: dict) -> None:
+    """Variantes à l'échelle des modèles faits de zéro (generer.variante, ECART_ECHELLE) que posent les objets du
+    maître : le modèle neuf entré dans la banque est gardé tel quel, sa variante en est tirée par l'échelle."""
+    for nom, objets in sorted(neufs_poses.items()):
+        base = catalogue[nom]
+        for o in objets:
+            absolue = base["charte"].get("origine_ign69_m")
+            cote = (float(sol(np.array([o["geometry"].x]), np.array([o["geometry"].y]))[0]) if absolue is None
+                    else absolue - niveaux["nm_ign69"])
+            modele, echelle = generer.variante(nom, base["dimensions"]["hauteur"],
+                                               generer.hauteur_amer(o, maitre, niveaux["pm95"], cote))
+            if echelle == 1.0:
+                continue
+            (DOSSIER / f"{modele}.glb").write_bytes(echelonner((BANQUE / base["chemin"]).read_bytes(), echelle))
+            d = base["dimensions"]
+            boite = [round(v * echelle, 3) + 0.0 for v in d["boite"]]
+            catalogue[modele] = {
+                **{k: v for k, v in base.items() if k not in ("dimensions", "variantes", "chemin", "charte")},
+                "dimensions": {**d, "largeur": round(d["largeur"] * echelle, 3),
+                               "longueur": round(d["longueur"] * echelle, 3), "hauteur": boite[4],
+                               "enfoncement": round(-boite[1], 3) + 0.0, "boite": boite},
+                "variantes": [], "variante_de": nom, "chemin": f"remarquables/{modele}.glb",
+                "charte": {**base["charte"], "jupe_m": round(base["charte"]["jupe_m"] * echelle, 3),
+                           "echelle": echelle}}
+            base["variantes"] = sorted({*base["variantes"], modele})
+            print(f"  {modele} : variante de {nom} (modèle neuf), échelle {echelle:.4f} pour {o['id_monde']}")
+
+
 def entree(nom: str, de: str, fiche: dict, mesure: dict, cap: float, decalage, echelle: float, objets: list[dict],
            classe: str) -> dict:
     """Entrée du catalogue (§ 7.9.4) du remarquable `nom`, tiré du modèle `de` de la bibliothèque (lui-même, ou celui
@@ -275,9 +322,11 @@ def produire(zone: str) -> tuple[dict, dict]:
     sol = monde.sol_maitre(fiche_zone, generer.sol_zone(zone, maitre))
     catalogue = json.loads(banque_balisage.CATALOGUE.read_text(encoding="utf-8"))
     poses = {}   # {modèle: [(classe, objet)]}
+    neufs_poses = {}   # {modèle fait de zéro: [objet]}
     for classe, o in generer.a_modele(maitre, catalogue):
         if catalogue.get(o["x3d_modele"], {}).get("provenance", "").startswith("modélisé de zéro"):
-            continue   # MuMa, ENSM : hors de la bibliothèque, faits par banque_remarquables_neufs.py
+            neufs_poses.setdefault(o["x3d_modele"], []).append(o)   # leurs variantes seules : variantes_neufs
+            continue   # MuMa, ENSM, Honfleur : hors de la bibliothèque, faits par banque_remarquables_neufs.py ou _seine.py
         poses.setdefault(o["x3d_modele"], []).append((classe, o))
     # caps que la fiche de zone corrige ([terre.amers], clé `cap`) : {modèle: cap}
     corriges = {a["modele"]: a["cap"] for a in fiche_zone.get("terre", {}).get("amers", {}).values()
@@ -331,6 +380,7 @@ def produire(zone: str) -> tuple[dict, dict]:
         catalogue[nom]["variantes"] = sorted(modele for modele, _ in a_poser if modele != nom)
         print(f"    hauteur de l'amer au maître (sommet − pied posé) et écart du modèle, haut de "
               f"{base[1]['boite'][4]:g} m : " + " ; ".join(hauteurs))
+    variantes_neufs(neufs_poses, maitre, sol, niveaux, catalogue)
     # Décor de l'habillage tiré de la bibliothèque (§ 7.9.1, mobilier ; étape 10) : modèles génériques, sans position,
     # que nomme la fiche de zone ([[habillage.portiques]] ; outils/monde_3d/decor.py). Mêmes règles, sauf : façade (le
     # côté de l'eau, +Z de la bibliothèque, où porte la flèche) tournée vers −Z, et origine au centre de l'emprise de
