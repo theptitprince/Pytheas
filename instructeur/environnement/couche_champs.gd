@@ -35,6 +35,7 @@ var grille: RefCounted = null           # GrilleChamps ; null : aucun champ reç
 var editeur: RefCounted = null          # EditeurZones
 var couche := AUCUNE                    # aucune au départ : la carte S-57 de jour reste lisible
 var ports: Array = []                   # champs.ports (forme canonique)
+var portes: Array = []                  # champs.portes (vérité) : {id, nom, ouverte, segment [[n, e], [n, e]]}
 var curseur := Vector2(NAN, NAN)        # (n, e) du curseur sur la carte ; NAN : hors carte
 var gamma := 0.0                        # rad, convergence au centre de la zone
 
@@ -48,9 +49,10 @@ func _ready() -> void:
 
 
 ## Nouvelle grille (message champs reçu) : teintes refaites au prochain dessin.
-func regler_grille(nouvelle: RefCounted, ports_publies: Array) -> void:
+func regler_grille(nouvelle: RefCounted, ports_publies: Array, portes_publiees: Array = []) -> void:
 	grille = nouvelle
 	ports = ports_publies
+	portes = portes_publiees
 	_texture_couche = "-"
 	queue_redraw()
 
@@ -87,6 +89,7 @@ func _draw() -> void:
 		else:
 			_dessiner_fleches()
 	_dessiner_zones()
+	_dessiner_portes()
 
 
 # --- Teintes -------------------------------------------------------------------------------------------------
@@ -160,6 +163,21 @@ func _etiquette(police: Font, position_texte: Vector2, texte: String, couleur: C
 	var taille := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE)
 	draw_rect(Rect2(position_texte + Vector2(-3.0, -taille.y + 2.0), taille + Vector2(6.0, 4.0)), Habillage.FOND_ETIQUETTE)
 	draw_string(police, position_texte, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE, couleur)
+
+
+# --- Portes d'écluse (vérité) : trait vert ouverte, rouge fermée ; nom au survol -----------------------------------
+
+func _dessiner_portes() -> void:
+	var police := get_theme_default_font()
+	for porte: Dictionary in portes:
+		var s: Array = porte["segment"]
+		var a := _ecran(s[0][0], s[0][1])
+		var b := _ecran(s[1][0], s[1][1])
+		draw_line(a, b, Color("30c050") if bool(porte["ouverte"]) else Color("e03030"), 4.0, true)
+		if not is_nan(curseur.x):
+			var c := _ecran(curseur.x, curseur.y)
+			if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) <= 8.0:
+				_etiquette(police, c + Vector2(10.0, -8.0), str(porte["nom"]), Habillage.TEXTE_FORT)
 
 
 # --- Zones de l'instructeur ----------------------------------------------------------------------------------
