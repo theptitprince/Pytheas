@@ -585,10 +585,18 @@ def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0
         else:
             shutil.copyfile(BANQUE / p["fichier"], BUILD / "godot" / p["fichier"])
     # Bâti collé : un .glb par tuile, livré comme un remarquable et posé au coin de sa tuile (en tête du fichier).
+    # Hors de l'emprise du MNT (maître plus étendu que la zone, pyramide) le sol du monde n'est pas connu : le bâtiment
+    # n'est pas construit ici (motif « hors des tuiles écrites »), monde.py le construit.
+    x1, y1 = x0 + pas * z.shape[1], y0 + pas * z.shape[0]
+
+    def tuile_de(x, y):
+        i, j = int(x // COTE), int(y // COTE)
+        return ((i, j), (i * COTE, j * COTE)) if x0 <= i * COTE < x1 and y0 <= j * COTE < y1 else (None, None)
+
     batis, registre = bati.construire(
         maitre, fiche["niveaux"]["pm95"], sol_monde,
         [(p["id_monde"], p["modele"], poser(emprise_sol(BANQUE / p["fichier"]), *p["position"], p["rotation_deg"]))
-         for p in poses if p["id_monde"] not in grues], COTE, ENFOUISSEMENT)
+         for p in poses if p["id_monde"] not in grues], tuile_de, ENFOUISSEMENT)
     for (i, j), octets in batis.items():
         (modeles / f"bati_{i}_{j}.glb").write_bytes(octets)
     ajouts, registre_decor = {}, {}   # habillage : placements du décor et du mobilier, par tuile
@@ -1017,6 +1025,7 @@ def controler(zone: str, fiche: dict, maitre: dict) -> None:
 
     # Bilan : chaque objet du maître est construit, livré par donnees_moteur.py, ou listé avec son motif.
     ecartes, devenir = non_construits(maitre, pm95), {}
+    reservoirs, boite = shapely.union_all([o["geometry"] for o in maitre["SILTNK_A"]]), shapely.box(*mnt.bounds)
     for couche, liste in maitre.items():
         for o in liste:
             i, classe = o["id_monde"], couche[:6]
@@ -1025,7 +1034,12 @@ def controler(zone: str, fiche: dict, maitre: dict) -> None:
                     "bâti collé : construit, ou listé avec son motif (plus haut)" if couche in gabarit.BATI else
                     "livré par donnees_moteur.py : balisage.json" if balise(classe) else
                     "livré par donnees_moteur.py : obstacles.json" if classe in ("WRECKS", "UWTROC", "OBSTRN") else
+                    "non posé : modèle hors du MNT de la zone (placements), monde.py le pose"
+                    if o.get("x3d_modele") is not None and not boite.contains(o["geometry"]) else
                     "dans le modèle d'un autre objet (x3d_dans)" if o.get("x3d_dans") is not None else
+                    # amer ponctuel d'un réservoir sans modèle (bacs d'Antifer) : son volume est le SILTNK_A qui le contient
+                    "dans le réservoir du bâti collé (SILTNK_A) qui contient son point" if couche == "SILTNK_P"
+                    and shapely.contains_xy(reservoirs, o["geometry"].x, o["geometry"].y) else
                     "non construit : " + ecartes[i] if i in ecartes else SANS_VOLUME.get(classe))
             devenir.setdefault(sort, Counter())[couche] += 1
     ok(None not in devenir, f"{sum(sum(n.values()) for n in devenir.values())} objets du maître, chacun construit, "
@@ -1165,7 +1179,7 @@ def controler_bati(zone: str, fiche: dict, maitre: dict, sol, colles: dict, ok) 
     ok(set(registre) == set(objets) and len(construits) + sum(map(len, motifs.values())) == len(objets),
        f"{len(objets)} bâtiments et réservoirs du maître : {len(construits)} construits, "
        f"{len(objets) - len(construits)} non construits, chacun avec son motif (tous dans build/monde_3d/{zone}/bati.json)"
-       + "".join(f"\n    {motif} : {len(ids)}" + ("" if motif.startswith("emprise") else " — " + ", ".join(
+       + "".join(f"\n    {motif} : {len(ids)}" + ("" if motif.startswith(("emprise", "hors")) else " — " + ", ".join(
            i + (f" ({registre[i]['part']:.0%})" if "part" in registre[i] else
                 f" (faîtage {registre[i]['faitage']:.2f} m, sol {registre[i]['sol']:.2f} m)") for i in ids))
                  for motif, ids in sorted(motifs.items())))
