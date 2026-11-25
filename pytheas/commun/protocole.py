@@ -1259,6 +1259,14 @@ _GRILLE_CHAMPS = _objet({"n_min": (_nombre, _OBLIGATOIRE), "e_min": (_nombre, _O
 _NOMBRE_OU_NULL = _ou_null(_nombre)
 _POINTS_2 = _tableau(_uplet_de_nombres(2), minimum=2)
 _POINTS_3 = _tableau(_uplet_de_nombres(2), minimum=3)
+
+
+def _segment_porte(valeur: Any, lieu: str) -> list[list[float]]:
+    """Segment d'une porte d'écluse : exactement deux points [n, e]."""
+    if isinstance(valeur, list) and len(valeur) != 2:
+        raise _defaut(lieu, "deux points attendus")
+    return _tableau(_uplet_de_nombres(2))(valeur, lieu)
+
 # J12a (0.11.0) : décor de la zone (vue 3D et carte).
 _FEU = _objet({
     "nom": (_chaine, _OBLIGATOIRE),
@@ -1928,7 +1936,11 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
                                             "masse_volumique": (_NOMBRE_OU_NULL, None),
                                             "efforts": (_table_de_listes, {})})), []),
               "sources": (_tableau(_chaine), []),
-              "zones": (_tableau(_ZONE_ENVIRONNEMENT), [])}, _champs_coherents),
+              "zones": (_tableau(_ZONE_ENVIRONNEMENT), []),
+              # 0.29.0 : portes d'écluse (vérité) ; segment = deux points [n, e] du plan de calcul (m).
+              "portes": (_tableau(_objet({"id": (_chaine, _OBLIGATOIRE), "nom": (_chaine, _OBLIGATOIRE),
+                                          "ouverte": (_booleen, _OBLIGATOIRE),
+                                          "segment": (_segment_porte, _OBLIGATOIRE)})), [])}, _champs_coherents),
     # J12 : courbes de marée des ports de la zone (hauteurs au-dessus du ZH de chaque port, cm, au pas `pas` s à partir
     # de `heure_debut`, s de l'exercice), pleines et basses mers, coefficients.
     MAREES: ({"heure_debut": (_nombre, _OBLIGATOIRE), "pas": (_nombre_positif, _OBLIGATOIRE),

@@ -1,0 +1,5 @@
+{
+  "description": "0.29.0 : champs dont une porte d'écluse n'a pas d'état ouverte",
+  "trame": "{\"type\":\"champs\",\"pas\":1,\"heure\":0.02,\"grille\":{\"n_min\":0.0,\"e_min\":0.0,\"pas\":1000.0,\"lignes\":2,\"colonnes\":2},\"portes\":[{\"id\":\"p\",\"nom\":\"P\",\"segment\":[[0.0,0.0],[1.0,0.0]]}]}",
+  "motif": "ouverte"
+}
