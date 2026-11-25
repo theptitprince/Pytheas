@@ -185,7 +185,7 @@ func recevoir_champs(nouveaux: Dictionary) -> void:
 	grille = GrilleChamps.new()
 	grille.call("lire", champs, _polygones_terres())
 	couche.gamma = _convergence()
-	couche.regler_grille(grille, champs.get("ports", []))
+	couche.regler_grille(grille, champs.get("ports", []), champs.get("portes", []))
 	legende.regler_grille(grille, str(champs.get("utc", "")), champs.get("coefficient"))
 	legende.regler_curseur(couche.curseur.x, couche.curseur.y)
 	if salle != null and salle.en_cours() and editeur.reprendre(champs.get("zones", [])):
@@ -291,7 +291,7 @@ func souris(event: InputEventMouse) -> bool:
 	if event is InputEventMouseMotion:
 		couche.curseur = plan
 		legende.regler_curseur(plan.x, plan.y)
-		if editeur.dessin_actif:
+		if editeur.dessin_actif or not couche.portes.is_empty():
 			couche.queue_redraw()
 		if _glisse >= 0:
 			if editeur.deplacer_sommet(_glisse, plan.x, plan.y):

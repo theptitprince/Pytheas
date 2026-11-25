@@ -2354,6 +2354,20 @@ static func _canonique_champs(m: Dictionary, l: Lecteur) -> Dictionary:
 			return nv)
 	c["sources"] = l.textes(m, "sources") if m.has("sources") else []
 	c["zones"] = _zones_environnement(m, "zones", "", false, l) if m.has("zones") else []
+	if m.has("portes"):    # facultatif, absent sans portes : {id, nom, ouverte, segment [[n, e], [n, e]]} (m, Lambert)
+		c["portes"] = _objets_facultatifs(m, "portes", "", l, func(o: Dictionary, ch: String) -> Dictionary:
+				var pts := []
+				var seg := l.tableau(o, "segment", ch)
+				if l.valide() and seg.size() != 2:
+					l.echouer(ch + "segment", "deux points attendus")
+				for i in seg.size() if l.valide() else 0:
+					var xy: Variant = seg[i]
+					if typeof(xy) != TYPE_ARRAY or (xy as Array).size() != 2 or not est_nombre(xy[0]) or not est_nombre(xy[1]):
+						l.echouer("%ssegment[%d]" % [ch, i], "point [n, e] attendu")
+						break
+					pts.append([Lecteur.nombre_canonique(xy[0]), Lecteur.nombre_canonique(xy[1])])
+				return {"id": l.texte(o, "id", ch), "nom": l.texte(o, "nom", ch),
+						"ouverte": l.booleen(o, "ouverte", ch), "segment": pts})
 	if l.valide():
 		var cases := int(c["grille"]["lignes"]) * int(c["grille"]["colonnes"])
 		for cle: String in ["courant", "vent", "maree"]:
