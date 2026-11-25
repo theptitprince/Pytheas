@@ -62,6 +62,9 @@ EXTINCTION = -math.log(0.05)         # Koschmieder : σ·V = −ln 0,05 (seuil d
 # ESTIME (aucune source) : distance (m) à laquelle l'eau de la zone pèse autant qu'un point de masse volumique déclaré
 # ([[eau.masses_volumiques]], inverse du carré de la distance) : les points de la Seine n'adoucissent pas toute la baie.
 RAYON_MASSE_VOLUMIQUE = 5000.0
+# ESTIME (garde numérique) : élargissement (m) de la boîte d'un polygone ; l'abscisse de croisement calculée peut sortir
+# de son côté de quelques ulp (≈ 1e-10 m aux coordonnées Lambert, ~1e6 m) : 1 mm les couvre de loin.
+MARGE_BOITE = 1e-3
 
 
 # --- Zones de l'instructeur ---------------------------------------------------------------------------------------------
@@ -71,6 +74,11 @@ class GeometrieZone:
 
     n: np.ndarray
     e: np.ndarray
+    boite: tuple = field(init=False, repr=False)      # (n min, n max, e min, e max), élargie de MARGE_BOITE
+
+    def __post_init__(self):
+        object.__setattr__(self, "boite", (float(self.n.min()) - MARGE_BOITE, float(self.n.max()) + MARGE_BOITE,
+                                           float(self.e.min()) - MARGE_BOITE, float(self.e.max()) + MARGE_BOITE))
 
     def poids(self, n: float, e: float, bordure: float) -> float:
         """0 dehors ; dedans, distance au contour / bordure, borné à 1 (raccord linéaire sur la bordure intérieure)."""
@@ -92,8 +100,21 @@ class GeometrieZone:
 
 def poids_zone_points(geometrie: GeometrieZone, n: np.ndarray, e: np.ndarray, bordure: float) -> np.ndarray:
     """Comme `GeometrieZone.poids`, pour un tableau de points (grille des champs du poste instructeur)."""
-    n = np.asarray(n, dtype=float)[:, None]
-    e = np.asarray(e, dtype=float)[:, None]
+    n = np.asarray(n, dtype=float)
+    e = np.asarray(e, dtype=float)
+    # Hors de la boîte : en n, aucun côté coupé ; en e, tous les côtés coupés à droite (nombre pair) ou aucun : dehors
+    # au sens pair-impair, poids nul quelle que soit la bordure ; le calcul, ligne à ligne, est inchangé sur le reste.
+    n_min, n_max, e_min, e_max = geometrie.boite
+    proches = (n >= n_min) & (n <= n_max) & (e >= e_min) & (e <= e_max)
+    poids = np.zeros(n.shape)
+    if proches.any():
+        poids[proches] = _poids_points(geometrie, n[proches], e[proches], bordure)
+    return poids
+
+
+def _poids_points(geometrie: GeometrieZone, n: np.ndarray, e: np.ndarray, bordure: float) -> np.ndarray:
+    n = n[:, None]
+    e = e[:, None]
     n1, e1 = geometrie.n[None, :], geometrie.e[None, :]
     n2, e2 = np.roll(geometrie.n, -1)[None, :], np.roll(geometrie.e, -1)[None, :]
     coupes = (n1 > n) != (n2 > n)
