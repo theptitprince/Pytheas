@@ -37,7 +37,10 @@ dit rien.
 - Fonds dragués (DRGARE_A) : les étendues draguées de la carte (carte_chenaux), à ses limites, à la cote de sa
   mention ramenée au ZH du monde et arrondie au décimètre vers le haut-fond ; chacune garde l'identifiant que la
   fiche lui donne, une étendue nouvelle en reçoit un neuf, aucun n'est réattribué. Un fond dragué du maître est à
-  plat à sa cote, ZH − DRVAL1.
+  plat à sa cote, ZH − DRVAL1. Avec la clé [fonds].sondes_dans_dragues (Seine, estuaire) : les sondes de la carte
+  priment dans l'étendue (hauts-fonds et fosses), la cote de la mention ne vaut qu'entre elles (cônes de rayon la
+  moitié de la distance à la sonde voisine), et DRVAL1 est la moins profonde de la cote et des sondes. Avec la clé
+  [fonds].raccord_dragues (pente) : hors des étendues, le fond moins profond est creusé en pente jusqu'à leur limite.
 - Fond de chaque maille en eau sous le relevé : interpolé (triangulation linéaire) entre les points semés tous les
   SEMIS le long des isobathes de la carte (à leur valeur : une isobathe de la carte est l'isobathe de même valeur
   du monde, sans les 0,17 m qui séparent les deux ZH) et des limites des fonds dragués (à leur cote), et les sondes
@@ -116,6 +119,8 @@ MESURE_FONDU = 100.0  # m : ESTIME, une maille du MNT de façade (0,001° de lat
 ANNEAU_CUVE = (5.0, 15.0)   # m : ESTIME ; pourtour d'un réservoir où se lit le sol, une maille au-delà du mur, puis
 #                             deux mailles de la cuvette de rétention (mesure robuste : médiane)
 ISOBATHES = (0, 2, 5, 10, 20)   # m sous le ZH : valeurs standard de l'UOC (§ 7.8.2)
+RACCORD_LARGEUR = 10.0   # m : ESTIME, deux mailles ; au-delà de la limite d'une étendue draguée, le raccord reste dans la
+#                          tranche de la carte (le recul des dérivés ramène l'isobathe de la cellule de deux mailles)
 ORIGINES = ("sans mesure : interpolé", "LiDAR HD", "Litto3D", "MNT de façade à 100 m", "RGE ALTI",
             "maître : cote d'ouvrage", "maître : fond dragué", "carte : isobathes, sondes et talus")
 SANS_MESURE, FACADE, OUVRAGE, DRAGUE, CARTE = 0, 3, 5, 6, 7
@@ -380,11 +385,15 @@ def chenaux(fiche: dict, chemin: Path) -> list[dict]:
     zh, zh_carte, objets = fiche["niveaux"]["zh"], fiche["niveaux"]["zh_carte"], []
     # Étendue de la fiche dont la profondeur est estimée (`estime` : sa méthode) : marquée écart, son motif est la méthode.
     estimees = {c["id_monde"]: c["estime"] for c in fiche["fonds"]["carte"].get("chenaux", []) if "estime" in c}
+    sondes = lire(chemin, "carte_sondes") if fiche["fonds"].get("sondes_dans_dragues") else []
     for c in lire(chemin, "carte_chenaux"):
         estime = c["tranche"] == 1   # champ nul : nan ; plan d'eau sans tirets ni lecture : coté par estime à la borne de sa tranche
+        # [fonds].sondes_dans_dragues : DRVAL1, profondeur minimale de l'étendue, est la moins profonde de sa cote et
+        # de ses sondes (S-57 : DRVAL1 = moindre profondeur ; un haut-fond sondé reste au fond, voir caler).
+        hauts = [s["sonde"] + zh - zh_carte for s in sondes if c["geometry"].contains(s["geometry"])]
         objets.append({
             "geometry": c["geometry"], "id_monde": c["id_monde"], "OBJNAM": c["nom"],
-            "DRVAL1": np.floor((zh - zh_carte + c["profondeur"]) * 10.0 + 1e-6) / 10.0,
+            "DRVAL1": np.floor(min([zh - zh_carte + c["profondeur"], *hauts]) * 10.0 + 1e-6) / 10.0,
             "INFORM": f"Carte : {c['mention']}, sous le ZH réel ({zh_carte:+.2f} m NM) ; ZH du monde {zh:+.2f} m NM : "
                       f"{zh - zh_carte + c['profondeur']:.2f} m, arrondi au décimètre vers le haut-fond ; limites : "
                       + ("isobathes de la carte, en retrait du talus" if estime else "tirets de la carte"),
@@ -459,6 +468,57 @@ def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.nda
                                                   for i in range(3) for j in range(3)]), fond)
     for o in dragues:
         fond[grille.trame([o["geometry"]])] = o["DRVAL1"]
+    if fiche["fonds"].get("sondes_dans_dragues"):   # clé de fiche : Seine, estuaire (décision d'ETDEL du 19/11/2026)
+        # Les sondes de la carte priment dans le fond dragué : hauts-fonds et fosses restent, la cote de la mention ne vaut
+        # qu'entre les sondes. Chaque sonde de l'étendue (témoins compris) est le sommet d'un cône de rayon R, la moitié
+        # de la distance à la sonde de la carte la plus proche (les cônes ne se recouvrent pas) ; au-delà, la cote.
+        cotes = {c["nom"]: np.floor((zh - zh_carte + c["profondeur"]) * 10.0 + 1e-6) / 10.0
+                 for c in lire(chemin, "carte_chenaux")}
+        tous = shapely.points([shapely.get_coordinates(s["geometry"])[0] for s in sondes])
+        for o in dragues:
+            dedans, cote = grille.trame([o["geometry"]]), cotes[o["OBJNAM"]]
+            fond[dedans] = cote
+            for s, p in zip(sondes, tous):
+                if not o["geometry"].contains(s["geometry"]):
+                    continue
+                d = shapely.distance(tous, p)
+                rayon = 0.5 * d[d > 0].min()
+                proche = dedans & (np.hypot(grille.X - p.x, grille.Y - p.y) < rayon)
+                poids = 1.0 - np.hypot(grille.X[proche] - p.x, grille.Y[proche] - p.y) / rayon
+                fond[proche] = cote + poids * (s["sonde"] + zh - zh_carte - cote)
+    if "raccord_dragues" in fiche["fonds"] and dragues:   # pente du raccord (m par m) ; Seine, estuaire
+        # Raccord aux fonds dragués (décision d'ETDEL du 20/11/2026) : l'étendue reste telle quelle jusqu'à sa limite ;
+        # hors d'elle, le fond moins profond est creusé en pente douce jusqu'à la profondeur de la limite, jamais
+        # comblé (un fond plus profond que la carte est admis, jamais un moins profond). Propagation du bord vers
+        # l'extérieur, de maille en maille (huit voisines), dans l'eau seulement. Le raccord ne déplace aucune isobathe
+        # de la carte : au-delà de RACCORD_LARGEUR de la limite, une maille reste dans sa tranche de la carte ; en deçà,
+        # il y rejoint la borne profonde de la tranche, quitte à prendre une pente plus forte, listée (consigne du
+        # 20/11/2026 : l'isobathe 5 m de la cellule s'écartait de 155 m de celle de la carte, qui suit la limite).
+        pente, drague = fiche["fonds"]["raccord_dragues"], ou & grille.trame([o["geometry"] for o in dragues])
+        dehors, n0, n1 = ou & ~drague, *grille.forme
+
+        def propager(r: np.ndarray, cout: float) -> np.ndarray:
+            while True:
+                b = np.pad(r, 1, constant_values=-np.inf)
+                v = np.maximum.reduce([b[1 + i:1 + i + n0, 1 + j:1 + j + n1] - grille.pas * np.hypot(i, j) * cout
+                                       for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j])
+                neuf = np.where(dehors, np.maximum(r, v), r)
+                if np.array_equal(neuf, r):
+                    return r
+                r = neuf
+
+        r = propager(np.where(drague, fond, -np.inf), pente)
+        d = -propager(np.where(drague, 0.0, -np.inf), 1.0)   # distance à la limite, en chemin de mailles
+        borne = haut[np.maximum(rang, 0)]   # borne profonde de la tranche de la carte, moins MARCHE
+        bord = r + pente * d   # profondeur de l'étendue au point de départ
+        plafond = np.where(np.isfinite(borne), borne + np.clip(1.0 - d / RACCORD_LARGEUR, 0.0, 1.0) * (bord - borne), np.inf)
+        r = np.minimum(r, plafond)
+        creuse = dehors & (r > fond)
+        raide = creuse & (plafond < r + 1e-6) & (d < RACCORD_LARGEUR)
+        print(f"  raccord aux fonds dragués, pente {pente:g} : {int(creuse.sum())} mailles creusées hors des étendues, "
+              f"de {np.max(r[creuse] - fond[creuse]) if creuse.any() else 0:.2f} m au plus ; {int(raide.sum())} à pente plus "
+              f"forte, bornées par la tranche de la carte (jusqu'à {np.max((bord - borne)[raide] / RACCORD_LARGEUR) if raide.any() else 0:.2f})")
+        fond = np.where(creuse, r, fond)
     z[ou] = (zh - fond)[ou]
     return ou
 

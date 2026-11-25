@@ -530,8 +530,12 @@ def topologie(objets: list[dict]) -> tuple[list[np.ndarray], np.ndarray, list[tu
         if _groupe_1(o):
             for _, rcid, sens, _, _ in o["fspt"]:
                 bords.setdefault(rcid - 1, []).append(sens)
-    assert all(sens == [1] or sens == [2] if arete in limite else sorted(sens) == [1, 2]
-               for arete, sens in bords.items()) and limite <= set(bords), "groupe 1 : trou ou chevauchement"
+    fautes = [arete for arete, sens in bords.items()
+              if not (sens == [1] or sens == [2] if arete in limite else sorted(sens) == [1, 2])]
+    assert not fautes and limite <= set(bords), "groupe 1 : trou ou chevauchement" + "".join(
+        f" ; arête {a} ({metres[chemins[a][0]][0]:.1f}, {metres[chemins[a][0]][1]:.1f}) côtés {bords[a]} : "
+        + ", ".join(f"{o['classe']} {o['attributs'].get('DRVAL1', '')}" for o in objets if _groupe_1(o)
+                    and any(rcid - 1 == a for _, rcid, *_ in o["fspt"])) for a in fautes[:6])
 
     # --- Coordonnées : nœuds, puis arêtes densifiées sur la droite du Lambert Manche avant conversion.
     rcid_noeud = {v: rcid for rcid, v in enumerate(sorted(noeuds), 1)}

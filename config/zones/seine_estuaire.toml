@@ -283,6 +283,28 @@ fonds = "telechargements/shom_litto3d_nhdf"
 # SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, altitudes au-dessus des PBMA, Licence
 # Ouverte 2.0 : le large et le chenal, là où la carte ne dit rien.
 large = "telechargements/shom_homonim_atlantique"
+# Étape 7 (terre), clés ajoutées le 20/11/2026.
+# IGN, LiDAR HD, MNS et MNT à 0,5 m dans des fenêtres autour des amers (index.json du dossier), Licence Ouverte 2.0,
+# téléchargé les 07 et 08/11/2026 (registre : ign_lidar_hd_amers) : sommet et sol des amers ; cinq fenêtres sur les
+# amers du SHOM de la zone (église Sainte-Catherine, phare de l'Hôpital, vigie, tour de télécommunication, La Falaise
+# des Fonds).
+amers = "telechargements/ign_lidar_hd_amers"
+# Bibliothèque 3D d'ETDEL (§ 7.9.3, § 7.11.1) : modèle et cap des amers. Lecture seule, jamais diffusée.
+bibliotheque = "bibliotheque_3d_ancienne"
+# Modèles faits de zéro des bords de Seine (outils/monde_3d/banque_remarquables_seine.py, chantier 3D, 19/11/2026 ;
+# journal monde_modeles_seine), pas encore entrés dans la banque : lus en place par terre.py, sans rien y écrire.
+# Chemin relatif à sources/, comme [fonds.carte].source.
+neufs = "../../chantiers/3D/build/banque_neufs_seine"
+# IGN, BD TOPO, thèmes bâtiment et réservoir (bdtopo/ de ce dossier : dalles GeoJSON, extrait de la Géoplateforme du
+# 03/11/2026, Licence Ouverte 2.0) ; MNS et MNT à 2 m du même dossier ([terre.bati], bati.py ; sous les réservoirs, le
+# sol de fonds.py).
+bati = "telechargements/ign_decor_baie_de_seine"
+# IGN, LiDAR HD, MNT et MNS à 1 m (altitudes NGF-IGN69), Licence Ouverte 2.0 : extrait de la Géoplateforme du
+# 20/11/2026 sur [relief].bati, par python -m outils.monde_s57.telecharger_lidar sur une fiche temporaire (accord
+# permanent d'ETDEL ; registre : ign_lidar_hd_seine_estuaire_bati) : faîtages du bâti (bati.py) et sommets des modèles
+# de Honfleur (terre.py) hors de [relief].boite. Dossier à part : le MNT maître garde [sources].relief et le RGE ALTI
+# (gel 2 inchangé).
+relief_bati = "telechargements/ign_lidar_hd_seine_estuaire_bati"
 # Sources de l'étape 2 sans clé ici, déjà là : SHOM Balisage maritime (édition du 17/06/2026), Épaves et obstructions,
 # Informations portuaires (2021), Références Altimétriques Maritimes (2025) ; NGA Pub 114 (capture du 14/09/2026) et
 # Pub 191 (capture du 07/12/2024). Amers, bâti et bibliothèque (étape 7) : clés à ajouter avec elle. À prendre : vues
@@ -292,13 +314,18 @@ large = "telechargements/shom_homonim_atlantique"
 # Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
 # sources (sources/registre.csv, colonne `jeu`) dont une donnée est entrée au maître, au MNT maître, ou l'a contrôlée ;
 # attribution et licence sont celles du registre. Relevé le 17/11/2026 sur [sources], [niveaux], [fonds.carte] et les
-# SORIND du maître (OSM, BD ORTHO 20 cm, LiDAR HD, Litto3D, carte du SHOM) ; la fiche n'a ni [habillage], ni
-# [navigation], ni [terre] : aucun balisage, épave, amer, pub 114 ou pub 191 n'est entré au maître.
+# SORIND du maître (OSM, BD ORTHO 20 cm, LiDAR HD, Litto3D, carte du SHOM) ; complété le 25/11/2026 à la fusion du
+# gel 4 (relevé sur [navigation], [terre] et les SORIND du maître : balisage, épaves et obstructions, amers, bâti).
 registre = [
-    "osm_extrait_baie_de_seine",       # [sources].osm : trait de côte, plans d'eau, digues (SORIND « OSM way/… »)
+    "osm_extrait_baie_de_seine",       # [sources].osm : trait de côte, plans d'eau, digues (SORIND « OSM way/… », « OSM node/… »)
     "ign_lidar_hd_seine_estuaire",     # [sources].relief : relief, cotes des ouvrages (SORIND « IGN LiDAR HD »)
+    "ign_lidar_hd_seine_estuaire_bati",   # [sources].relief_bati : faîtages du bâti et sommets des modèles hors de [relief].boite
+    "ign_lidar_hd_amers",              # [sources].amers : sommet et sol des amers
     "ign_bd_ortho_seine_estuaire",     # [sources].ortho_20cm : relevés de la fiche (SORIND « IGN BD ORTHO 20 cm »)
-    "ign_decor_baie_de_seine",         # [sources].ortho, .relief_large : BD ORTHO, RGE ALTI hors du patch
+    "ign_decor_baie_de_seine",         # [sources].ortho, .relief_large, .bati : BD ORTHO, RGE ALTI hors du patch, BD TOPO
+    "shom_balisage",                   # SORIND « SHOM Balisage maritime » : balisage, feux, amers
+    "shom_epaves",                     # SORIND « SHOM Épaves et obstructions »
+    "msi_nga_pub114",                  # [navigation] : contrôle des feux
     "shom_litto3d_nhdf",               # [sources].fonds : estran et petits fonds (SORIND « SHOM-IGN Litto3D 2016-2018 »)
     "shom_homonim_atlantique",         # [sources].large : fonds du large et du chenal
     "shom_ram",                        # [niveaux] : rattachement des sources au niveau moyen
@@ -307,6 +334,7 @@ registre = [
 # Sources hors du registre, non ouvertes ou seulement consultées : nommées ici, jamais diffusées.
 autres = [
     "SHOM, carte marine raster de la Seine, estuaire (service RasterMarine d'Esri France), vues du 15/11/2026, niveau 10 (1 m par pixel) et niveau 8 (5 m par pixel) : fonds, étendues draguées, sondes et isobathes de la carte ; non diffusée",
+    "ETDEL, bibliothèque 3D et modèles faits de zéro des bords de Seine : modèles et positions de fiche des amers ; non diffusée",
 ]
 
 [relief]
@@ -325,6 +353,11 @@ pas_m = 1.0
 exclus = ["way/440837974"]
 exclus_marge = 5.0   # m : ESTIME, une maille ; mesuré au viaduc Sud : tablier à 13 à 45 m jusqu'à 3,3 m hors de l'emprise
 #                      OSM (rien au-dessus de 12 m au-delà de 5 m, hors les remblais des culées)
+# Boîtes du LiDAR HD à 1 m du bâti ([sources].relief_bati, 20/11/2026) : le bâti de la BD TOPO du rectangle et de
+# l'urbanisme de Honfleur ([terre.bati].urbanisme) qu'aucune boîte du relief des maîtres de l'embouchure ne contient,
+# emprise entière (4 898 bâtiments et réservoirs sur 5 414), élargie à la dizaine de mètres : `sud`, Honfleur et la rive
+# Sud (610 390 à 617 194 / 463 081 à 464 915), deux bandes ; `nord`, trois bâtiments de la rive Nord.
+bati = { sud = [610300, 463000, 617300, 464950], nord = [616250, 467800, 616450, 467950] }
 
 [apercus]
 # Vues pour la relecture (build/apercus/seine_estuaire/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis le
@@ -928,6 +961,15 @@ motif = "épi absent d'OSM, vu sur la BD ORTHO à 20 cm, axe relevé au LiDAR HD
 [fonds]
 # Aucune eau abritée dans le patch (l'avant-port de Honfleur est hors de la zone) : aucune fermeture.
 fermetures = []
+# Chenal de Rouen (décision d'ETDEL du 19/11/2026) : les sondes de la carte priment dans les étendues draguées, hauts-fonds
+# et fosses relevés restent ; la profondeur entretenue (6,3 m) ne vaut qu'entre les sondes (outils/monde_s57/fonds.py).
+sondes_dans_dragues = true
+# Raccord aux étendues draguées (décision d'ETDEL du 20/11/2026 : « se raccorder en douceur », hors de la partie à
+# profondeur entretenue) : pente du fond non dragué creusé jusqu'à la limite, m par m. ESTIME 1/10 : aucune valeur
+# chiffrée trouvée (PIANC, rapport 121, non consulté ; les talus des chenaux sont plus doux dans les sédiments fins
+# que dans les granulaires, National Research Council, Dredging Coastal Ports, 1985) ; plus doux que le talus
+# d'enrochement de releve_carte (PENTE 1/3), assez raide pour rester près de la limite (1,4 m de marche en 14 m).
+raccord_dragues = 0.1
 
 # Relevé de la carte marine du SHOM recalée (§ 7.4.2 : sous l'eau et sur l'estran la carte prime), pour toute l'eau du
 # patch. `source` : vues du 15/11/2026 au niveau 10 (1 m par pixel), 55 vues du tronçon et 13 de Port 2000
@@ -1165,11 +1207,86 @@ traits_vus = [    [612798, 466222],   # 1:60 000
     [606574, 466704],   # plan de l'entrée : trait dans une bande de retouche (pied de digue, trait coupé), qui le porte
 ]
 
-# Aucune étendue draguée cotée : le chenal de Rouen, entre ses deux tiretés magenta, ne porte que « CHENAL DE ROUEN (voir
-# nota 3) » (« see note 3 »), sans profondeur (nota non lu) ; son fond vient des sondes et des isobathes. Les longs
-# tirets noirs de 607 790 à 611 180 bordent le « Dépôt de déblais / Spoil ground », pas un fond dragué. La bande blanche à
-# l'Est du pont porte « Profondeur… », coupée au bord de la carte à 5 m (618 330) : illisible, retouche ci-dessous.
-chenaux = []
+
+# Étendues draguées (décision d'ETDEL du 19/11/2026 : « continuité de profondeur en avant et amont du pont de Normandie »,
+# « pour la partie draguée », sans coupure sous le pont ; hors du chenal, les fonds restent ceux de la carte). La carte au
+# 1:60 000 (niveaux 8 et 9 de la page, vues rangées dans captures/monde_seine/vues_shom/, emprises dans emprises.toml)
+# porte deux bandes « Profondeur entretenue 6,3m » : en aval, entre les tiretés magenta du chenal de Rouen, de la tête
+# des digues à la limite de la carte voisine (612 430) ; en amont, une bande à tirets noirs depuis 160 m à l'Est du pont.
+# Entre les deux, ni bande ni mention : le chenal y suit les mêmes tiretés magenta, à la cote des deux mentions. Bords :
+# plan à 1 m de 603 300 à 612 165 (il concorde à moins de 15 m avec la carte au 1:60 000), vues au niveau 9 et carte à
+# 5 m au-delà ; précision ESTIME 10 à 25 m (largeur d'un trait au niveau 9, écarts entre cartes voisines).
+# Sondes de la fiche plus hautes que 6,3 m dans le chenal (listées à ETDEL) : 6,0 et 5,1 en aval (604 184 et 604 638) ;
+# 5,7, 5,9, 6,2, 5,8, 5,8 et 6,0 devant Honfleur, à 20 m au plus du bord Nord (612 852 à 614 920).
+[[fonds.carte.chenaux]]
+nom = "Chenal de Rouen, aval : profondeur entretenue"
+id_monde = "SES-DRGARE-0004"   # donné au premier passage de fonds (19/11/2026) ; 0001 à 0003, retirés, ne se redonnent pas
+profondeur = 6.3   # lu sur la carte : « Profondeur entretenue 6,3m », aval et amont
+mention = "« Profondeur entretenue 6,3m / Maintained depth 6,3m » entre les tiretés magenta du chenal (carte au 1:60 000, vues n8_07 et n9_05, 19/11/2026) ; le plan à 1 m porte « CHENAL DE ROUEN (voir nota 3) » sans cote"
+contour = [
+    [603200, 466125],   # plan à 1 m : prolongé à la courbure mesurée de 603 300 à 603 800 (pente −0,178), jusqu'au-delà de la limite du patch
+    [603550, 466063],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [604050, 466005],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [604550, 465960],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [605050, 465926],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [605550, 465901],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [606550, 465874],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [607550, 465840],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [608550, 465812],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [609550, 465784],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [610550, 465759],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [611550, 465727],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [612050, 465708],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [612430, 465693],   # coupe : fin de la bande « Profondeur entretenue 6,3m » à la limite de la carte voisine (vue n8_03, trait violet vertical), sommet commun
+    [612430, 465490],   # coupe : fin de la bande « Profondeur entretenue 6,3m » à la limite de la carte voisine (vue n8_03, trait violet vertical), sommet commun
+    [612050, 465501],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [611550, 465518],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [610550, 465561],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [609550, 465582],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [608550, 465612],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [607550, 465640],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [606550, 465674],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [605550, 465701],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [605050, 465724],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [604550, 465756],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [604050, 465801],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [603550, 465859],   # carte.tif (plan à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [603200, 465921],   # plan à 1 m : prolongé à la courbure mesurée de 603 300 à 603 800 (pente −0,178), jusqu'au-delà de la limite du patch
+]
+[[fonds.carte.chenaux]]
+nom = "Chenal de Rouen, devant Honfleur et sous le pont : continuité du chenal dragué"
+id_monde = "SES-DRGARE-0005"   # donné au premier passage de fonds (19/11/2026) ; 0001 à 0003, retirés, ne se redonnent pas
+profondeur = 6.3   # lu sur la carte : « Profondeur entretenue 6,3m », aval et amont
+mention = "aucune bande ni mention sur la carte de 612 430 à 616 760 ; continuité de la profondeur entretenue de part et d'autre du pont, pour la partie draguée (décision d'ETDEL du 19/11/2026), cote des deux mentions voisines, entre les tiretés magenta du chenal"
+contour = [
+    [612430, 465693],   # coupe : fin de la bande « Profondeur entretenue 6,3m » à la limite de la carte voisine (vue n8_03, trait violet vertical), sommet commun
+    [612870, 465675],   # vue du 19/11/2026 au niveau 9 (n9_06_x611900), tiretés magenta du chenal, droites ajustées
+    [613800, 465661],   # vue du 19/11/2026 au niveau 9 (n9_07_x613800), tiretés magenta du chenal, droites ajustées
+    [614750, 465675],   # vue du 19/11/2026 au niveau 9 (n9_08_x615700), tiretés magenta du chenal, droites ajustées
+    [615050, 465694],   # carte.tif (1:60 000 à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [616700, 465802],   # vue du 19/11/2026 au niveau 9 (n9_08_x615700 et n9_01_pont), tiretés magenta du chenal, droites ajustées
+    [616760, 465805],   # coupe : début de la bande à tirets noirs à l'Est du pont (vues n9_01, n9_09), sommet commun
+    [616760, 465621],   # coupe : début de la bande à tirets noirs à l'Est du pont (vues n9_01, n9_09), sommet commun
+    [616700, 465604],   # vue du 19/11/2026 au niveau 9 (n9_08_x615700 et n9_01_pont), tiretés magenta du chenal, droites ajustées
+    [615050, 465497],   # carte.tif (1:60 000 à 1 m, niveau 10), tiretés magenta du chenal, droites ajustées par fenêtre de 500 m
+    [614750, 465474],   # vue du 19/11/2026 au niveau 9 (n9_08_x615700), tiretés magenta du chenal, droites ajustées
+    [613800, 465465],   # vue du 19/11/2026 au niveau 9 (n9_07_x613800), tiretés magenta du chenal, droites ajustées
+    [612870, 465477],   # vue du 19/11/2026 au niveau 9 (n9_06_x611900), tiretés magenta du chenal, droites ajustées
+    [612430, 465490],   # coupe : fin de la bande « Profondeur entretenue 6,3m » à la limite de la carte voisine (vue n8_03, trait violet vertical), sommet commun
+]
+[[fonds.carte.chenaux]]
+nom = "Chenal de Rouen, amont du pont : profondeur entretenue"
+id_monde = "SES-DRGARE-0006"   # donné au premier passage de fonds (19/11/2026) ; 0001 à 0003, retirés, ne se redonnent pas
+profondeur = 6.3   # lu sur la carte : « Profondeur entretenue 6,3m », aval et amont
+mention = "« Profondeur entretenue 6,3m » dans la bande blanche à tirets noirs à l'Est du pont (carte au 1:60 000, vues n8_05 et n8_06, 19/11/2026)"
+contour = [
+    [616760, 465805],   # coupe : début de la bande à tirets noirs à l'Est du pont (vues n9_01, n9_09), sommet commun
+    [617300, 465847],   # carte à 5 m (secours, niveau 8), bords de la bande blanche à tirets noirs, droites ajustées
+    [618300, 465933],   # carte à 5 m (secours, niveau 8), bords de la bande blanche à tirets noirs, droites ajustées, prolongées au-delà de la limite du patch
+    [618300, 465763],   # carte à 5 m (secours, niveau 8), bords de la bande blanche à tirets noirs, droites ajustées, prolongées au-delà de la limite du patch
+    [617300, 465670],   # carte à 5 m (secours, niveau 8), bords de la bande blanche à tirets noirs, droites ajustées
+    [616760, 465621],   # coupe : début de la bande à tirets noirs à l'Est du pont (vues n9_01, n9_09), sommet commun
+]
 
 # Vues de relecture de la cellule posée sur la carte (build/apercus/seine_estuaire/plan_shom_cellule_<vue>.png) : x_min,
 # y_min, x_max, y_max. ESTIME (cadrage), une par secteur.
@@ -5062,3 +5179,595 @@ sans_voisines_hors_patch = true
 "pont de Normandie, en travers" = [[616300, 465500], [616300, 466480]]
 "axe du chenal" = [[603400, 465800], [612000, 465700], [618100, 465880]]
 
+# --- Étape 6, navigation (python -m outils.monde_s57.navigation seine_estuaire --repere <commit du gel 2 proposé>) ---
+[navigation]
+# Étape 6 (§ 7.8.1, § 7.6.5) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources, comme au pilote et à
+# Port 2000. Positions du balisage : SHOM, Balisage maritime (§ 7.4.1) ; attributs comparés à OpenSeaMap ; épaves et
+# obstructions : SHOM (CC BY-SA 4.0, usage interne, attribution dans SORIND).
+# PM de vives-eaux réelle, m au-dessus du niveau moyen : référence des hauteurs des sources ; même site des RAM que
+# Port 2000 et le pilote ([niveaux] : niveaux du site « Le Havre », décision d'ETDEL du 15/11/2026 ; RAM 2025, site
+# « Le Havre » : PMVE 8,00 − NM 4,96). Une hauteur du monde (au-dessus de la PM du coefficient 95) = hauteur source − 0,11.
+pm_carte = 3.04
+date_ortho = "20261115"   # BD ORTHO à 20 cm ([sources].ortho_20cm), date du téléchargement (registre)
+# Relevés de la fiche (premier jet : aucun ; à compléter après la lecture des aperçus) : ducs-d'Albe, postes et pontons
+# absents des sources ; feux contrôlés sur la Pub 114.
+ducs = []
+postes = []
+pontons = []
+pub114 = []
+
+# Aides hors du contour du patch qui servent dans la zone : feu « La Falaise des Fonds » (phare de Honfleur, modèle de la
+# bibliothèque d'ETDEL nommé dans journal/monde_notables_seine.md), Dir Fl(3)WRG.12s 15 m 17/13 M, sur son amer.
+# Les huit autres modèles de la bibliothèque n'ont pas de feu au SHOM (églises, phare de l'Hôpital, vigie, tour de
+# télécommunication) ou sont hors des tuiles de la zone (Harfleur, Fatouville, la Roque, Lillebonne) : étape 7.
+[navigation.hors_patch]
+"FR000002588100001" = "proposition du 20/11/2026, à valider par ETDEL : phare de Honfleur (bibliothèque d'ETDEL, modèle feu_la_falaise_des_fonds), à terre au Sud du patch (Honfleur hors de la zone), feu directionnel de l'accès à Honfleur ; position et feux du SHOM, amer à l'étape 7"
+"FR000004038900001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+"FR000004039000001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+"FR000004039100001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+"FR000004039200001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+"FR000004039300001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+"FR000004039400001" = "feu du phare de Honfleur (FR000002588100001), son esclave ; proposition du 20/11/2026, à valider par ETD"
+
+# Balises en eau sans support au maître (plus de 20 m de tout ouvrage, § 7.6.3), admises une à une (identifiant SHOM,
+# motif) : position du SHOM gardée, sur leur propre structure ; propositions du 20/11/2026, à valider par ETDEL.
+[navigation.sans_support]
+"FR000004034400001" = "proposition, à valider : balise latérale (BCNSHP 1, perche) au pied de la rive Sud, en amont du pont, à 36 m de la rive du maître ; position du SHOM gardée, sa propre structure"
+"FR000004033800001" = "proposition, à valider : balise latérale (BCNSHP 1, perche) au pied de la rive Sud, en amont du pont, à 28 m de la rive du maître ; position du SHOM gardée, sa propre structure"
+"FR000014396100001" = "proposition, à valider : balise latérale (BCNSHP 4, treillis) au Nord du chenal en amont du pont, à 27 m de la digue Est du pont ; position du SHOM gardée, sa propre structure"
+"FR000013284900001" = "proposition, à valider : balise latérale (BCNSHP 1, perche) au pied de la rive Sud, en amont du pont, à 31 m de la rive du maître ; position du SHOM gardée, sa propre structure"
+"FR000002575300001" = "proposition, à valider : balise cardinale « A » (BCNSHP 5, pieu), signaux de marée, à 54 m de la digue du Ratier ; position du SHOM gardée, sa propre structure"
+"FR000002605800001" = "proposition, à valider : balise spéciale « A1 » (BCNSHP 5, pieu), à 30 m de la digue basse du Nord ; position du SHOM gardée, sa propre structure"
+"FR000014331100001" = "proposition, à valider : balise spéciale (BCNSHP 1, perche), à 53 m de la digue basse du Nord ; position du SHOM gardée, sa propre structure"
+
+# Feux sans portée ou sans hauteur au SHOM (le poste ne montre pas de nuit un feu sans portée ; un feu fixe exige sa
+# hauteur), propositions marquées `ecart`, comme à Port 2000 (édition 3, décision d'ETDEL du 15/11/2026).
+[navigation.propositions."SES-LIGHTS-0001"]   # No15
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0002"]   # No13
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0003"]   # No14
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0004"]   # No11
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0005"]   # No9
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0006"]   # No12
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0007"]   # No10
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0008"]   # No17
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0009"]   # No20
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0010"]   # No22
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0011"]   # No24
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0012"]   # No19
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0013"]   # No18
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0014"]   # No16, cardinale Sud
+VALNMR = 2.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM et à OpenSeaMap ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000)"
+[navigation.propositions."SES-LIGHTS-0016"]   # FG 5 M, balise du quai en Seine
+HEIGHT = 5.89
+motif = "proposition du 20/11/2026, à valider par ETDEL : HEIGHT 5,89 m, hauteur absente au SHOM ; ESTIME : analogie, feux FG 5 M de la même file de balises (SES-LIGHTS-0020 et 0021, 6 m au SHOM, soit 5,89 m au-dessus de la PM95)"
+[navigation.propositions."SES-LIGHTS-0017"]   # FG 5 M, balise du quai en Seine
+HEIGHT = 5.89
+motif = "proposition du 20/11/2026, à valider par ETDEL : HEIGHT 5,89 m, hauteur absente au SHOM ; ESTIME : analogie, feux FG 5 M de la même file de balises (SES-LIGHTS-0020 et 0021, 6 m au SHOM, soit 5,89 m au-dessus de la PM95)"
+[navigation.propositions."SES-LIGHTS-0022"]   # FG à secteur, rive Sud en amont du pont
+VALNMR = 4.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM ; ESTIME : analogie, feux FG sur perche de la rive Sud à hauteur voisine (SES-LIGHTS-0018 et 0019 : 4,1 m, 4 M)"
+[navigation.propositions."SES-LIGHTS-0023"]   # FG à secteur, rive Sud en amont du pont
+VALNMR = 4.0
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM ; ESTIME : analogie, feux FG sur perche de la rive Sud à hauteur voisine (SES-LIGHTS-0018 et 0019 : 4,1 m, 4 M)"
+[navigation.propositions."SES-LIGHTS-0024"]   # FG, Appontements granulat
+VALNMR = 4.0
+HEIGHT = 4.39
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 4 M et HEIGHT 4,39 m, absents au SHOM ; ESTIME : analogie, feux FG sur perche voisins de la même rive (SES-LIGHTS-0022 et 0023 : 4,5 m au SHOM, soit 4,39 m ; portée de SES-LIGHTS-0018 et 0019)"
+[navigation.propositions."SES-LIGHTS-0025"]   # FG, rive Sud en amont du pont
+VALNMR = 4.0
+HEIGHT = 4.39
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 4 M et HEIGHT 4,39 m, absents au SHOM ; ESTIME : analogie, feux FG sur perche voisins de la même rive (SES-LIGHTS-0022 et 0023 : 4,5 m au SHOM, soit 4,39 m ; portée de SES-LIGHTS-0018 et 0019)"
+[navigation.propositions."SES-LIGHTS-0029"]   # FW sur balise spéciale jaune, avant-port de Honfleur
+VALNMR = 2.0
+HEIGHT = 5.89
+motif = "proposition du 20/11/2026, à valider par ETDEL : VALNMR 2 M et HEIGHT 5,89 m, absents au SHOM ; ESTIME : analogie, portée des autres feux (2 M, décision d'ETDEL du 15/11/2026 à Port 2000) et hauteur des balises voisines du quai en Seine (SES-LIGHTS-0020 et 0021)"
+
+# Attributs obligatoires absents à la source (App. B.1, § 3.5.2 ; UOC, § 12.8.1), propositions marquées `ecart`.
+[navigation.propositions."SES-BCNCAR-0002"]
+BCNSHP = 3
+motif = "proposition du 20/11/2026, à valider par ETDEL : BCNSHP 3 (tour), la source ne donne pas la forme ; ESTIME : feu à 9 à 10 m sur la jetée de Honfleur"
+[navigation.propositions."SES-BCNLAT-0001"]
+BCNSHP = 3
+motif = "proposition du 20/11/2026, à valider par ETDEL : BCNSHP 3 (tour), la source ne donne pas la forme ; ESTIME : feu à 9 à 10 m sur la jetée de Honfleur"
+[navigation.propositions."SES-BCNSPP-0001"]
+BCNSHP = 1
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : BCNSHP 1 (perche), la source ne donne pas la forme ; ESTIME : celle des balises voisines du quai en Seine (SES-BCNLAT-0002 à 0007) ; CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0002"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0003"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0004"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0005"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0006"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0007"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0008"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0009"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0010"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0011"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0012"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0013"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0014"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0015"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0016"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0017"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0018"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0019"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0020"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0021"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0022"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0023"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0024"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0025"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0026"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0027"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0028"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0029"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0030"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0031"]
+CATSPM = "52"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000)"
+[navigation.propositions."SES-BCNSPP-0032"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0033"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0034"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0035"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+[navigation.propositions."SES-BCNSPP-0036"]
+CATSPM = "52"
+COLOUR = "2"
+motif = "proposition du 20/11/2026, à valider par ETDEL : CATSPM 52 (but inconnu), la source ne donne pas la catégorie (comme à Port 2000) ; COLOUR 2 (noir), la source ne donne pas la couleur ; ESTIME : celle des pieux de la même file (balises à lettres des digues, B1, C1, D1, E1, F, F1 : noires au SHOM)"
+
+# Sommet de l'amer porteur de feu (règle du pilote, § 7.6.5), m au-dessus du NM : phare de Honfleur, « La Falaise des
+# Fonds ». LiDAR HD (MNS et MNT à 0,5 m, 3 m autour de la position du SHOM) : sol à 8,5 m IGN69 (7,9 m NM), aucune
+# structure vue. ESTIME : foyer du SHOM (15 m au-dessus de la PMVE réelle, 3,04 m NM : 18,04 m NM) + 1 m, comme le
+# feu d'obstacle de la cheminée de Port 2000 ; proposition du 20/11/2026, à valider par ETDEL.
+[navigation.sommets."FR000002588100001"]
+cote = 19.04
+source = "ESTIME : foyer du SHOM (18,04 m NM) + 1 m ; IGN LiDAR HD : sol à 7,9 m NM, structure non vue"
+motif = "proposition du 20/11/2026, à valider par ETDEL : sommet ESTIME (foyer du SHOM + 1 m), le LiDAR HD ne voit pas la structure"
+
+[navigation.vues]
+# Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/seine_estuaire/navigation_<nom>.png) : x_min, y_min, x_max,
+# y_max en mètres Lambert Manche, puis le pas de l'image en mètres. ESTIME (cadrage). La BD ORTHO ne couvre que les terres
+# et les digues, et 100 m autour : le reste est noir.
+entree = [603300, 465300, 606300, 467100, 1.0]        # tête des digues, chenal de Rouen
+ratier = [606000, 465200, 609500, 467000, 1.0]        # digue du Ratier, îlot du Ratier
+deblais = [609300, 465200, 612500, 466900, 1.0]       # dépôt de déblais, fin des digues
+honfleur = [612000, 465200, 615200, 466500, 1.0]      # avant-port de Honfleur, quai en Seine
+pont = [615000, 465000, 618300, 467300, 1.0]          # pont de Normandie, limite Est
+
+# --- Étape 7, terre (python -m outils.monde_s57.terre seine_estuaire) ---
+[terre]
+# Étape 7 (§ 7.8.1) : amers, bâti, port ; outils/monde_s57/terre.py et bati.py, règles du pilote (le_havre.toml), de
+# Port 2000 et d'Antifer. Sources : SHOM, Balisage maritime (amers lndmrk ; aucun réservoir siltnk dans le rectangle ;
+# la station radar de la vigie) ; IGN LiDAR HD à 0,5 m ([sources].amers : sommet et sol mesurés, d'où HEIGHT), à
+# défaut le relief à 1 m du bâti (`relief = "relief_bati"` d'une entrée) ; bibliothèque 3D d'ETDEL
+# ([sources].bibliotheque : modèle et axe, d'où le cap) ; modèles faits de zéro des bords de Seine ([sources].neufs).
+# La hauteur du SHOM n'est jamais reprise. Liste : amers du SHOM de la zone (journal monde_seine_navigation : église
+# Sainte-Catherine, phare de l'Hôpital, vigie, tour de télécommunication), notables des bords de Seine (journal
+# monde_notables_seine) et leurs modèles (journal monde_modeles_seine).
+autres = [
+    "SHOM, stations de signaux FR000017726800003 (613 585 / 465 236, avant-port) et FR000010166600003 (613 770 / 464 839, à 2 m de l'ancien phare de l'avant-port) : rattachées à aucun amer du SHOM, non reprises (une station est l'esclave de l'amer qui la porte)",
+    "IGN BD TOPO et OSM : antennes de 27, 36,2 et 38,4 m à l'Est du port (CONSPONC0000002244093696, 2333125770, 2002231424) et mâts d'éclairage du quai en Seine : ni au SHOM ni dans la bibliothèque, non repris",
+    "IGN BD TOPO, constructions ponctuelles « Clocher » de Saint-Léonard et de la chapelle Saint-Firmin : sans amer au SHOM ni modèle, du bâti ; la flèche de Saint-Étienne est dans son modèle (ajout ci-dessous)",
+    "SHOM, amers hors des tuiles de la zone (inventaire seul) : églises d'Équemauville, de Villerville et de Pennedepie, cheminée d'Ablon, ancien phare de Fatouville",
+]
+references = [
+    "SHOM, Balisage maritime (révision 20260617) ; carte marine raster du SHOM, plan au 1:60 000 (hauteur libre du pont de Normandie).",
+    "IGN, LiDAR HD : MNS et MNT à 0,5 m, fenêtres des amers (07 et 08/11/2026) ; MNS et MNT à 1 m de la zone (`ign_lidar_hd_seine_estuaire`, 15/11/2026, et `ign_lidar_hd_seine_estuaire_bati`, 20/11/2026) ; BD TOPO (bâtiment, réservoir, tronçon de route) et MNS à 2 m, extrait du 03/11/2026 ; BD ORTHO à 20 cm (15/11/2026, terres du contour) et à 1 m (03/11/2026, Honfleur).",
+    "OpenStreetMap, extrait de la baie de Seine (état du 02/11/2026).",
+    "ETDEL, bibliothèque 3D (`sources/bibliotheque_3d_ancienne`), fiches des modèles de Honfleur du 08/11/2026 ; modèles faits de zéro des bords de Seine (19/11/2026).",
+]
+
+# Amers hors du contour du patch (Honfleur reste hors de la zone : décision d'ETDEL du 15/11/2026), dans le rectangle
+# ou dans l'emprise de l'urbanisme visible de Honfleur ([terre.bati].urbanisme), que la bibliothèque sait représenter :
+# admis comme au pilote (même motif). Clés : identifiant du SHOM, nom du modèle d'un ajout.
+[terre.hors_patch]
+"FR000002588900001" = "amer visible de la zone : clocher de l'église Sainte-Catherine (Honfleur), dans le rectangle"
+"FR000002589100001" = "amer visible de la zone : phare de l'Hôpital (Honfleur), dans le rectangle"
+"FR000002589300001" = "amer de l'urbanisme visible du navire : tour de télécommunication de Honfleur (règle « Port d'une ville », décision d'ETDEL du 19/11/2026)"
+"honfleur_quai_sainte_catherine" = "modèle des notables vus de l'eau : maisons du quai Sainte-Catherine (Honfleur), dans le rectangle"
+"hotel_de_ville_honfleur" = "modèle des notables vus de l'eau : hôtel de ville de Honfleur, dans le rectangle"
+"saint_etienne_honfleur" = "modèle des notables vus de l'eau : ancienne église Saint-Étienne (Honfleur), dans le rectangle"
+"lieutenance_honfleur" = "modèle des notables vus de l'eau : la Lieutenance (Honfleur), dans le rectangle"
+"chapelle_augustines_honfleur" = "modèle des notables vus de l'eau : chapelle des Augustines (Honfleur), dans le rectangle"
+"ancien_phare_avant_port_honfleur" = "modèle des notables vus de l'eau : ancien phare de l'avant-port de Honfleur, dans le rectangle"
+
+# Par amer du SHOM, ce que la fiche ajoute (clés : tête de [terre] de le_havre.toml).
+[terre.amers."FR000002588900001"]   # clocher de l'église Sainte-Catherine, hors du patch
+# Le SHOM pointe le clocher (BD TOPO CONSPONC0000000013951980 « Clocher » à 0,5 m ; OSM way/136772586), séparé de la
+# nef. Le modèle eglise_de_honfleur porte le clocher (ses sommets au-dessus de 25 m sont à 0,5 m du point du SHOM) et ses
+# abords, son origine à 10,6 m à l'Est ; la 3D le remet à la charte au point du maître (banque_remarquables : origine
+# portée à l'aplomb du point cartographié), il garde sa place. Sommet mesuré : MNS à 0,5 m, 44,65 m NM à 0,3 m du point.
+modele = "eglise_de_honfleur"
+[terre.amers."FR000002589100001"]   # phare de l'Hôpital, hors du patch, sans feu au SHOM
+modele = "ancien_phare_honfleur"
+[terre.amers."FR000002589700001"]   # vigie et capitainerie, qui porte la station radar
+# Le point du modèle (axe de la tour, au sommet du LiDAR) est à 2,9 m au Nord-Ouest de celui du SHOM, où le MNS du LiDAR
+# HD à 0,5 m met son plus haut point (44,99 m NM à 613 592,6 / 465 354,2, dans le rayon de 5 m de l'outil) : l'amer
+# reste au point du SHOM (règle du pilote), la 3D garde au modèle sa place (remise à la charte au point du maître).
+modele = "vigie_honfleur"
+[terre.amers."FR000002589300001"]   # tour de télécommunication, hors du rectangle, dans l'urbanisme de Honfleur
+modele = "tour_telecom_honfleur"
+[terre.amers."FR000002588100001"]   # phare de Honfleur, La Falaise des Fonds (SES-LNDMRK-0001, étape 6) : modèle seulement
+modele = "feu_la_falaise_des_fonds"
+
+# Modèles faits de zéro sans amer dans les sources : ils entrent au maître marqués `ecart` avec ce motif, pour la
+# relecture d'ETDEL (règle du pilote). Position : le point de la fiche du modèle (« centroïde des emprises du modèle, au
+# sol », d'après leurs emprises de la BD TOPO). Date : celle de leur production (journal monde_modeles_seine, 19/11/2026),
+# leur fiche n'en porte pas. Cap : celui de la fiche du modèle (x3d_cap_vrai_deg).
+# Sommet : MNS du LiDAR HD à 1 m du bâti ([sources].relief_bati), au plus petit rayon qui atteint le sommet de la fiche
+# du modèle à 1 m près (règle du Havre, 19/11/2026 ; relevé de 2 à 150 m le 20/11/2026), à défaut celui qui prend
+# l'élément le plus haut du modèle. CONVIS 2 proposé, comme pour tous les notables du Havre.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Maisons du quai Sainte-Catherine (Honfleur)"
+modele = "honfleur_quai_sainte_catherine"
+position = "de la fiche du modèle (centroïde des emprises de 33 maisons de la BD TOPO)"
+date = "2026-11-19"
+cap = 122.8
+relief = "relief_bati"
+rayon = 5.0   # sommet 28,52 m NM (fiche du modèle : 29,03)
+attributs = { CONVIS = 2 }
+motif = "notables des bords de Seine vus de l'eau : modèle fait de zéro le 19/11/2026 (33 maisons, Mérimée PA00111402 et suivantes), à valider par ETDEL ; CONVIS 2 proposé"
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Hôtel de ville de Honfleur"
+modele = "hotel_de_ville_honfleur"
+position = "de la fiche du modèle (centroïde de l'emprise de la BD TOPO, BATIMENT0000000201328298)"
+date = "2026-11-19"
+cap = 42.7
+relief = "relief_bati"
+rayon = 2.0   # sommet 21,76 m NM (fiche du modèle : 21,32)
+attributs = { CONVIS = 2 }
+motif = "notables des bords de Seine vus de l'eau : modèle fait de zéro le 19/11/2026 (Mérimée PA00111826), à valider par ETDEL ; CONVIS 2 proposé"
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Ancienne église Saint-Étienne (Honfleur)"
+modele = "saint_etienne_honfleur"
+position = "de la fiche du modèle (centroïde des emprises de la BD TOPO)"
+date = "2026-11-19"
+cap = 31.7
+relief = "relief_bati"
+# Aucun rayon n'atteint le sommet de la fiche (19,40 m NM, MNS à 2 m) à 1 m près : 18,30 m NM à 8 m, 26,00 m NM à 10 m
+# et au-delà jusqu'à 100 m. Le plus haut est la flèche (BD TOPO CONSPONC0000000013951984 « Clocher », à 11,7 m de
+# l'origine), que le MNS à 2 m du modèle écrêtait : rayon qui la prend ; le modèle est 6,6 m plus bas (listé).
+rayon = 12.0
+attributs = { CONVIS = 2 }
+motif = "notables des bords de Seine vus de l'eau : modèle fait de zéro le 19/11/2026 (Mérimée PA00111391), à valider par ETDEL ; CONVIS 2 proposé ; sommet mesuré à la flèche, au-dessus de celui du modèle"
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "La Lieutenance (Honfleur)"
+modele = "lieutenance_honfleur"
+position = "de la fiche du modèle (centroïde des emprises de la BD TOPO)"
+date = "2026-11-19"
+cap = 46.4
+relief = "relief_bati"
+rayon = 3.0   # sommet 20,14 m NM (fiche du modèle : 20,88)
+attributs = { CONVIS = 2 }
+motif = "notables des bords de Seine vus de l'eau : modèle fait de zéro le 19/11/2026 (Mérimée PA00111389), à valider par ETDEL ; CONVIS 2 proposé"
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Chapelle des Augustines (Honfleur)"
+modele = "chapelle_augustines_honfleur"
+position = "de la fiche du modèle (centroïde de l'emprise de la BD TOPO, BATIMENT0000002203466594)"
+date = "2026-11-19"
+cap = 34.4
+relief = "relief_bati"
+rayon = 5.0   # sommet 36,99 m NM (fiche du modèle : 37,47)
+attributs = { CONVIS = 2 }
+motif = "notables des bords de Seine vus de l'eau : modèle fait de zéro le 19/11/2026 (Wikidata Q60343529), à valider par ETDEL ; CONVIS 2 proposé"
+[[terre.ajouts]]
+table = "LNDMRK_P"
+nom = "Ancien phare de l'avant-port (Honfleur)"
+modele = "ancien_phare_avant_port_honfleur"
+position = "de la fiche du modèle (OSM way/136774955, BD TOPO CONSPONC0000000339150758 « Phare »)"
+date = "2026-11-19"
+cap = 91.2
+relief = "relief_bati"
+rayon = 8.0   # sommet 8,33 m NM (fiche du modèle : 8,61)
+# Tour de 3,1 m au-dessus du sol mesuré, sous le seuil où l'outil dit l'amer vu (5 m) : le sommet est donné, pied et
+# structure mesurés au LiDAR HD à 1 m (20/11/2026).
+sommet = { pied = 5.19, structure = 3.14, source = "IGN LiDAR HD à 1 m : pied (MNT, couronne de 3 à 12 m) 5,19 m NM + sommet (MNS, plus haute maille à moins de 8 m) 8,33 m NM, soit 3,14 m", recoupement = "fiche du modèle : sommet 8,61 m NM (MNS à 2 m), pied 1,63 m NM (RGE ALTI)" }
+attributs = { CATLMK = "17", CONVIS = 2 }
+motif = "notables des bords de Seine vus de l'eau : modèle fait de zéro le 19/11/2026 (tour sans feu au SHOM), à valider par ETDEL ; CATLMK 17 (tour) et CONVIS 2 proposés"
+
+# Modèles positionnés du rectangle et de l'urbanisme sans objet au maître.
+[terre.non_repris]
+pont_de_normandie = "décor vu de loin de la banque ([decor_lointain] de la fiche de la 3D, outils/monde_3d/decor.py), sans objet au maître ; le pont est à la carte par BRIDGE_A ([[terre.port]])"
+
+# Port : aucune grue (OSM man_made=crane) dans le rectangle ni à Honfleur. Pont sur l'eau navigable du patch : le pont de
+# Normandie (OSM way/440837974, man_made=bridge, emprise du tablier de culée à culée ; BD TOPO, tronçons de route hors
+# sol TRONROUT0000000014267957, 14267963, 59640742 et 59640743, « PONT DE NORMANDIE »). Pont fixe à haubans (OSM
+# bridge:structure=cable-stayed) : CATBRG 1 (pont fixe ; le catalogue S-57 n'a pas de pont à haubans). Hauteur libre :
+# « 52 », barré sous le pont, lue sur le plan du SHOM au 1:60 000 (build/releve_seine/E_est1.png, 616 650 / 465 920),
+# référence de la carte non convertie (proposition, à valider par ETDEL). x3d_hauteur : dessus du tablier, médiane du
+# MNS LiDAR HD à 1 m sur l'emprise, mesurée par l'outil.
+[[terre.port]]
+table = "BRIDGE_A"
+osm = "way/440837974"
+attributs = { OBJNAM = "Pont de Normandie", CATBRG = "1", VERCLR = 52.0, ecart = true, ecart_motif = "proposition du 20/11/2026, à valider par ETDEL : VERCLR 52 m lu sur le plan du SHOM au 1:60 000 (hauteur libre barrée sous le pont), référence de la carte non convertie ; CATBRG 1 (pont fixe à haubans, OSM)" }
+source = "OBJNAM OSM et IGN BD TOPO TRONROUT0000000059640742 ; CATBRG 1 : pont fixe (OSM bridge:structure=cable-stayed) ; VERCLR : plan du SHOM au 1:60 000, hauteur libre de 52 m lue sur la carte"
+
+# Ce qui a été regardé pour le port et n'entre pas au maître.
+[terre.port_ecartes]
+"OSM way/1561035997, Pont de la Lieutenance (basculant) ; way/1561035996, Pont de l'Est (tournant) ; way/1308261111, Pont Mercedes Villey (tournant)" = "sur les bassins de Honfleur, hors du patch (Honfleur hors de la zone, décision d'ETDEL du 15/11/2026) : pas sur l'eau navigable du maître"
+"IGN BD TOPO, tronçons de route hors sol de Honfleur (rue Alfred Luard, voie Charles Berthelot, quai de la Quarantaine)" = "ponts des bassins de Honfleur, hors du patch ; les autres tronçons hors sol du rectangle sont le pont de Normandie et ses accès"
+
+[terre.vues]
+# Vues rapprochées (build/apercus/seine_estuaire/terre_<nom>.png) : x_min, y_min, x_max, y_max en mètres Lambert
+# Manche, puis le pas. ESTIME (cadrage). La BD ORTHO à 20 cm ne couvre que les terres du contour et 100 m autour :
+# Honfleur s'y voit mal ou pas.
+vigie = [613540, 465300, 613650, 465400, 0.2]
+phare_hopital = [613230, 464970, 613320, 465050, 0.2]
+falaise_des_fonds = [612220, 464920, 612300, 465000, 0.2]
+sainte_catherine = [613480, 464560, 613640, 464700, 0.5]
+vieux_bassin = [613350, 464380, 613850, 464900, 1.0]   # quai Sainte-Catherine, Lieutenance, hôtel de ville, Saint-Étienne, ancien phare
+telecom = [613850, 463770, 613950, 463860, 0.5]
+pont = [616300, 464900, 616800, 467100, 2.0]
+
+# Bâti (seconde partie, outils/monde_s57/bati.py) : règle du pilote et de Port 2000, avec les règles du 19/11/2026
+# (faîtages au MNS du LiDAR HD dans les deux sens, médiane et trois classes, robe des cuves, styles).
+[terre.bati]
+# Urbanisme visible de Honfleur (décision d'ETDEL du 19/11/2026, docs/30_monde.md § 7.5.2, « Port d'une ville » ; journal
+# monde_notables_seine : « le bâti continu à 1 km de l'eau ») : le bâti de la BD TOPO dont le centre est dans ces
+# surfaces entre au maître comme celui du rectangle ; il n'est pas dans la cellule et ne change pas le contour du
+# patch. Méthode du journal reprise par script le 20/11/2026 (hors dépôt) : bâtiments et réservoirs de la BD TOPO
+# ([sources].bati) dont le centre est dans la commune de Honfleur (contour API Géo, INSEE 14333 : 5 992) ; ville
+# continue avec le port, de proche en proche à moins de 200 m (INSEE, unité urbaine), composante qui touche l'eau
+# (5 896) ; à 1 km au plus de l'eau navigable, BD TOPO surface hydrographique « Estuaire », « Canal », « Retenue-bassin
+# portuaire » (4 992) ; fermés de 200 m, trous comblés, coupés aux tuiles de niveau 15 de la zone (config/monde.toml,
+# 5,9 ha hors d'elles), moins le rectangle, simplifiés à 5 m après une marge d'autant, puis coupés à l'enveloppe validée par ETDEL
+# (0,223 à 0,251° E, 49,409 à 49,424° N : 612 889 à 614 955 / 463 249 à 464 959 en Lambert Manche ; 97 des objets
+# de la règle seule en sortaient, à l'Est et au Sud) : 1 surface, 1,15 km². Les nombres du journal (7 158 dans la
+# commune, 5 269 à 1 km) comptent deux fois un bâtiment à cheval sur deux dalles de l'extrait (7 158 retrouvé ainsi) ;
+# l'enveloppe fait foi.
+urbanisme = [
+    [[613147, 463861], [613161, 463894], [613162, 463930], [613149, 463964], [613126, 463990], [613134, 464005],
+     [614940, 464001], [614947, 463688], [614940, 463680], [614929, 463644], [614934, 463577], [614929, 463555],
+     [614883, 463508], [614840, 463484], [614762, 463399], [614752, 463360], [614761, 463287], [614009, 463272],
+     [614003, 463276], [613963, 463292], [613897, 463294], [613837, 463319], [613754, 463328], [613726, 463363],
+     [613693, 463380], [613634, 463387], [613641, 463451], [613633, 463485], [613614, 463514], [613585, 463534],
+     [613550, 463542], [613475, 463528], [613378, 463449], [613265, 463495], [613210, 463534], [613082, 463594],
+     [613094, 463652], [613092, 463710], [613071, 463748], [613045, 463769], [613048, 463789], [613061, 463802],
+     [613114, 463826], [613147, 463861]],
+]
+
+[terre.bati.vues]
+# Aperçus du bâti teinté par style de murs sur la BD ORTHO à 1 m ([sources].ortho ; build/apercus/seine_estuaire/bati_<nom>.png).
+ensemble = [603000, 463000, 619000, 468000, 8.0]
+honfleur = [612400, 463000, 616100, 465500, 2.0]
+vieux_bassin = [613300, 464300, 614000, 464900, 0.5]
+rive_sud = [610300, 464000, 612600, 465000, 1.5]
+
+# Bâtiments de la BD TOPO qui n'entrent pas au maître (clé : cleabs) : ceux que remplace un modèle (liste
+# `bdtopo_remplaces` de la fiche des modèles faits de zéro ; pour la bibliothèque, emprise du modèle vue de dessus :
+# 88 et 90 % des deux bâtiments sous le clocher Sainte-Catherine), comme au Havre (« déjà dans le modèle »).
+[terre.bati.exclus]
+"BATIMENT0000000201327700" = "au sol (relecture du 20/11/2026, classe « au sol ») : pré, rien de bâti à la BD ORTHO à 1 m ; médiane du MNS 0,33 m sous le sol dehors"
+"BATIMENT0000000201329254" = "au sol (relecture du 20/11/2026, classe « au sol ») : cour d'une zone d'activités, rien de bâti à la BD ORTHO à 1 m ; médiane du MNS au sol dehors"
+"BATIMENT0000000201326042" = "au sol (relecture du 20/11/2026, classe « au sol ») : passage entre deux bâtiments à la BD ORTHO à 1 m ; médiane du MNS 0,25 m sous le sol dehors"
+"BATIMENT0000000201326714" = "au sol (relecture du 20/11/2026, classe « au sol ») : cour d'îlot à la BD ORTHO à 1 m ; médiane du MNS 0,30 m au-dessus du sol dehors"
+"BATIMENT0000000201328888" = "au sol (relecture du 20/11/2026, classe « au sol ») : cour encombrée d'une zone d'activités, rien de bâti lisible à la BD ORTHO à 1 m ; médiane du MNS au sol dehors"
+"BATIMENT0000000201328309" = "dans le modèle eglise_de_honfleur (FR000002588900001), qui couvre 88 % de son emprise : le clocher Sainte-Catherine (BD TOPO « Chapelle »)"
+"BATIMENT0000000201328599" = "dans le modèle eglise_de_honfleur (FR000002588900001), qui couvre 90 % de son emprise"
+"BATIMENT0000000201328081" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328082" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328083" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328084" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328085" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328086" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328087" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328088" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328089" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328090" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328091" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328092" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328093" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328094" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328095" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328096" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328097" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328098" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328099" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328100" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328101" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328102" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328103" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328104" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328105" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328106" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328107" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328108" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328109" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328110" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328112" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328113" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328114" = "dans le modèle honfleur_quai_sainte_catherine (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328298" = "dans le modèle hotel_de_ville_honfleur (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201326859" = "dans le modèle saint_etienne_honfleur (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328440" = "dans le modèle lieutenance_honfleur (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000000201328441" = "dans le modèle lieutenance_honfleur (fiche du modèle : bdtopo_remplaces)"
+"BATIMENT0000002203466594" = "dans le modèle chapelle_augustines_honfleur (fiche du modèle : bdtopo_remplaces)"
+
+# Relecture du 20/11/2026 des 26 bâtiments dont le MNS du LiDAR HD ne voit rien au-dessus du sol (BD TOPO gardée par
+# la règle), sur la BD ORTHO à 1 m (03/11/2026 : celle à 20 cm ne couvre que les terres du contour, pas Honfleur) et le
+# MNS − MNT du LiDAR HD à 1 m (planches hors dépôt, captures/monde_seine/estuaire_gel_4/releve/), en trois classes
+# (règle du 19/11/2026, journal monde_maitres_integration_1, suites 4 et 5 ; le doute tranché en « bas ») : « debout »,
+# BD TOPO gardée, 11 (maisons vues à la BD ORTHO, absentes du MNS : plus récentes que le LiDAR HD ; 115432127 à
+# l'emprise décalée du hangar vu ; 201323835 et 201329234, petits toits vus, MNS à moins de 1 m) : 115432127, 201323228,
+# 201323525, 201323527, 201323835, 201327277, 201328312, 201329234, 246764836, 246764865, 2002145309 ; « bas », 10,
+# toit plat à la médiane du MNS sur l'emprise, ci-dessous ; « au sol », 5, exclus ([terre.bati].exclus).
+[terre.bati.hauteurs]
+"BATIMENT0000000013977477" = { egout = 44.98, faitage = 44.98, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 44,98 m NM, 4,85 m au-dessus du sol dehors ; construction basse le long d'une maison à la BD ORTHO à 1 m (classe « bas »)" }
+"BATIMENT0000000201323708" = { egout = 10.21, faitage = 10.21, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 10,21 m NM, 1,95 m au-dessus du sol dehors ; petite construction au pied du phare de La Falaise des Fonds à la BD ORTHO à 1 m (classe « bas »)" }
+"BATIMENT0000000201324372" = { egout = 29.28, faitage = 29.28, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 29,28 m NM, 1,74 m au-dessus du sol dehors ; construction étroite le long de la rue à la BD ORTHO à 1 m (classe « bas »)" }
+"BATIMENT0000000201324829" = { egout = 25.12, faitage = 25.12, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 25,12 m NM, 1,42 m au-dessus du sol dehors ; appentis en fond de jardin à la BD ORTHO à 1 m (classe « bas »)" }
+"BATIMENT0000000201325885" = { egout = 14.95, faitage = 14.95, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 14,95 m NM, 1,15 m au-dessus du sol dehors ; bande bâtie basse le long d'un immeuble à la BD ORTHO à 1 m (classe « bas »)" }
+"BATIMENT0000000201325972" = { egout = 27.22, faitage = 27.22, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 27,22 m NM, 2,05 m au-dessus du sol dehors ; construction basse en cour d'îlot à la BD ORTHO à 1 m (classe « bas »)" }
+"BATIMENT0000000201326777" = { egout = 14.55, faitage = 14.55, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 14,55 m NM, 2,77 m au-dessus du sol dehors ; petite construction en cour d'îlot à la BD ORTHO à 1 m (classe « bas »)" }
+"BATIMENT0000000201327706" = { egout = 31.55, faitage = 31.55, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 31,55 m NM, 1,91 m au-dessus du sol dehors ; construction sous les arbres, peu lisible à la BD ORTHO à 1 m (classe « bas »)" }
+"BATIMENT0000000201328003" = { egout = 6.33, faitage = 6.33, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 6,33 m NM, 1,20 m au-dessus du sol dehors ; bande bâtie basse le long de la rue à la BD ORTHO à 1 m (classe « bas »)" }
+"BATIMENT0000002206302434" = { egout = 58.46, faitage = 58.46, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 58,46 m NM, 2,26 m au-dessus du sol dehors ; annexe contre une maison au toit clair à la BD ORTHO à 1 m (classe « bas »)" }
+
+# Faîtages que la règle monterait au MNS sous les arbres (BD ORTHO à 1 m, planche monte) : non montés, BD TOPO gardée.
+[terre.bati.non_montes]
+"BATIMENT0000000013977437" = "sous la frondaison d'un bois (BD ORTHO à 1 m) : le MNS voit les cimes (25,7 m NM), non le toit"
+"BATIMENT0000000201323721" = "sous un arbre (BD ORTHO à 1 m) : le MNS voit la cime (48,4 m NM), non le toit"
+
+# Bâtiments dont la hauteur ne vient que du MNS (sans hauteur à la BD TOPO) : seuil d'élancement de Port 2000
+# (décision d'ETDEL du 15/11/2026, ESTIME sur son échantillon), contre les arbres et les mâts pris pour des tours.
+[terre.bati.elancement]
+seuil = 3.0
+
+[gels]
+# Repère de la navigation gelée face auquel terre.py contrôle le maître : le gel 3 est proposé, non validé par ETDEL ;
+# le repère seine_estuaire-gel-3 n'est pas posé. Commit du gel 3 proposé (db27c0c, 20/11/2026).
+repere_3 = "db27c0c"
+
+[gels.admis]
+# Squelette changé depuis seine_estuaire-gel-1 (25/11/2026, fusion de chantier/seine) : 29 poches d'eau de la courbe de
+# la PM du coefficient 95 (0,5 à 31 m², 108,1 m² en tout), sans aucun centre de maille du MNT, fermées à la terre ; 27
+# trous de LNDARE_A et 2 encoches fermées par la limite du patch ; leurs 29 COALNE_L retirées (identifiants gardés dans ids).
+"SES-LNDARE-0002 | geometry" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-LNDARE-0002 | ecart" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-LNDARE-0002 | ecart_motif" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-LNDARE-0003 | geometry" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-LNDARE-0003 | ecart" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-LNDARE-0003 | ecart_motif" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-LNDARE-0005 | geometry" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-LNDARE-0005 | ecart" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-LNDARE-0005 | ecart_motif" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-LNDARE-0006 | geometry" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-LNDARE-0006 | ecart" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-LNDARE-0006 | ecart_motif" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0004 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0011 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0012 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0013 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0015 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0016 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0017 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0019 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0020 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0021 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0022 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0023 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0024 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0025 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0026 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0027 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0029 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0030 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0031 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0032 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0034 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0036 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0037 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0038 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0039 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0040 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0041 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0042 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
+"SES-COALNE-0043 | objet" = "tâche monde_fusion_seine du 25/11/2026 (règle 4 : défaut de derives réglé dans le maître) : poches d'eau sans maille fermées à la terre"
