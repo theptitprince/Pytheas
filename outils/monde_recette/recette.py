@@ -286,6 +286,15 @@ def pentes_toits(octets) -> tuple[float, int]:
     return pire, trop
 
 
+def ecart_dragage(altitude: np.ndarray, attendue: float, un_cote: bool) -> tuple[float, int, float]:
+    """Fond dragué (§ 7.6.4) : (échec, mailles plus profondes que la cote, écart maximal de ces mailles). Échec : à plat,
+    l'écart absolu maximal ; d'un seul côté (chenal à sondes, les fosses sont gardées, DRVAL1 est la moindre profondeur),
+    la plus haute maille au-dessus de la cote, comme monde_s57/fonds.py."""
+    ecart = altitude - attendue
+    return (float(ecart.max()) if un_cote else float(np.abs(ecart).max()),
+            int((ecart < -TOL).sum()) if un_cote else 0, float(-ecart.min()) if un_cote and (ecart < -TOL).any() else 0.0)
+
+
 def convergence(x: float, y: float) -> float:
     """Convergence des méridiens en (x, y), en degrés : cap grille = cap vrai − convergence (§ 7.3.2)."""
     return PROJ.get_factors(*PROJ(x, y, inverse=True)).meridian_convergence
@@ -1157,15 +1166,21 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         # À plat dans la grille physique : une plate-forme à sa cote, un fond dragué à sa profondeur (§ 7.6.4) ; une
         # cale (CATSLC 12 ou 13, § 7.6.3) est en pente.
         e, profondeur = fond()
+        creux = []   # fonds dragués jugés d'un seul côté : information, non arrêtante
         for o in objets:
             attendue = (zh - o["DRVAL1"] if o["classe"] == "DRGARE" and o["DRVAL1"] is not None else o["x3d_hauteur"]
                         if o["couche"] in ("LNDARE_A", "SLCONS_A") and o.get("CATSLC") not in (12, 13) else None)
             ici = profondeur[(graver(e, [(o["geom"], 1)], dtype="uint8") == 1) & quinze()] if attendue is not None \
                 else np.empty(0)
             nombre["mailles de plates-formes et de fonds dragués"] += ici.size
-            if ici.size and not np.abs(zh - ici - attendue).max() <= TOL:
-                anomalies.append(f"{o['id_monde']} : grille physique à {np.abs(zh - ici - attendue).max():.2f} m de "
-                                 f"sa cote ({attendue:.2f} m) sur son emprise")
+            un_cote = o["classe"] == "DRGARE" and bool(fiche.get("fonds", {}).get("sondes_dans_dragues"))
+            if ici.size:
+                echec, plus_profondes, creux_max = ecart_dragage(zh - ici, attendue, un_cote)
+                if un_cote:
+                    creux.append(f"{o['id_monde']} {plus_profondes} mailles plus profondes, jusqu'à {creux_max:.2f} m")
+                if not echec <= TOL:
+                    anomalies.append(f"{o['id_monde']} : grille physique à {echec:.2f} m de sa cote ({attendue:.2f} m) "
+                                     f"sur son emprise" + (", côté moins profond" if un_cote else ""))
         # Deux dires du même sommet d'une marque fixe : HEIGHT, et VERLEN sur le dessus de son support. Listé, non
         # refusé : la référence de la hauteur des balises de la source est une question ouverte (§ 7.6.5).
         cimes = [f"{i} {o['HEIGHT'] + pm95 - dessus[o['id_support']] - o['VERLEN']:+.1f} m" for i, o in balises.items()
@@ -1173,7 +1188,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         return (", ".join(f"{n} {quoi}" for quoi, n in nombre.items()) + f" ; tolérance {TOL * 100:.0f} cm ; HEIGHT "
                 f"d'une marque fixe face au dessus de son support + VERLEN, listé : {', '.join(cimes) or 'aucune'} ; "
                 f"feu sous le plus haut de son support (nœud « feu » au plus haut), admis : {', '.join(sous) or 'aucun'} ; "
-                f"foyer au-dessus du sommet de son modèle, admis : {', '.join(admis) or 'aucun'}"), anomalies
+                f"foyer au-dessus du sommet de son modèle, admis : {', '.join(admis) or 'aucun'} ; fonds dragués d'un seul "
+                f"côté (sondes_dans_dragues), information : {', '.join(creux) or 'aucun'}"), anomalies
 
     def journal():
         marques = [o for o in objets if o["ecart"]]
