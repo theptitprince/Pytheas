@@ -23,7 +23,9 @@ Côté processus (`boucle_radar`, contexte « spawn », numpy seul, aucune bibli
 les rayons que l'antenne balaie de cet instantané au suivant (gisement tiré de l'heure de simulation : angle =
 heure × vitesse de rotation, phase nulle) sont calculés sur lui (`echos.py`) et partent en UDP (`video.py`). En retard,
 le processus ne prend que le dernier instantané reçu et calcule depuis lui les rayons manqués (un tour au plus) :
-l'image reste continue, au prix du déterminisme pendant la surcharge. En pause, aucun pas, aucun rayon : l'image du
+l'image reste continue, au prix du déterminisme pendant la surcharge. File trouvée pleine (préparation de la grille,
+décrochage de plus de 5 s) : le serveur a jeté les plus récents, aucun lot sur ce périmé ; le suivant repart du
+gisement courant, sans rattrapage. En pause, aucun pas, aucun rayon : l'image du
 client reste figée. En veille, rien n'est émis. Marée d'un monde : envoyée avec l'exercice (fonction pure du temps),
 niveau de l'eau recalculé ici à l'instant du pas de chaque instantané (`grille_au_pas`). Réglée par l'instructeur
 (`Monde.regler_maree`) : `rappel` envoie le modèle neuf (message « maree », version suivante) au premier instantané
@@ -86,7 +88,7 @@ POINTS_BLOC = 4_000_000              # repères de la marée : points × sommets
 # Vent et pluie relus toutes les secondes simulées (choix de conception : ils varient en dizaines de secondes, rampes
 # de 60 s ; relire les zones de l'instructeur coûte une trentaine de µs au thread physique).
 PAS_PAR_METEO = 50
-TAILLE_FILE = 50                     # instantanés en attente (5 s simulées) ; au-delà, les plus vieux sont jetés
+TAILLE_FILE = 50                     # instantanés en attente (5 s simulées) ; au-delà, les plus récents sont jetés
 PERIODE_ENVOI = 0.02                 # s d'horloge entre deux passages du thread d'envoi
 # Balise (bouée, perche) : « typical navigation buoy » de MSC.192(79), tableau 2 et note 3 : σ 5,0 m² en bande X,
 # 0,5 m² en bande S, hauteur 3,5 m. ESTIME : zone.toml ne dit pas si une marque porte un réflecteur (le
@@ -894,6 +896,7 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
             except queue.Empty:
                 continue
             en_retard = False
+            pris = 1
             while True:                                   # en retard : seul le dernier instantané compte
                 try:
                     suivant = entree.get_nowait()
@@ -903,6 +906,15 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
                 bilan["sautes_fenetre"] += travail is not None
                 en_retard = True
                 dernier = suivant
+                pris += 1
+            if pris >= TAILLE_FILE:
+                # File pleine : le serveur a jeté les plus récents, celui-ci est périmé (jusqu'à 5 s). Aucun lot ; le
+                # suivant, frais, repart du gisement courant, sans tour rattrapé.
+                bilan["sautes"] += 1
+                bilan["sautes_fenetre"] += travail is not None
+                if exercice is not None:
+                    exercice.dernier = None
+                continue
             numero, pas, heure, noms, poses, meteo, version = dernier
             if exercice is None or numero != exercice.numero:
                 continue
