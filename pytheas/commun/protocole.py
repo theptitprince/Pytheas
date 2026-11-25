@@ -1267,8 +1267,6 @@ def _segment_porte(valeur: Any, lieu: str) -> list[list[float]]:
         raise _defaut(lieu, "deux points attendus")
     return _tableau(_uplet_de_nombres(2))(valeur, lieu)
 
-
-_SEGMENT_PORTE = _segment_porte
 # J12a (0.11.0) : décor de la zone (vue 3D et carte).
 _FEU = _objet({
     "nom": (_chaine, _OBLIGATOIRE),
