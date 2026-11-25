@@ -26,3 +26,8 @@ except AssertionError:
     pass                                                                                 # zone dehors : refus
 controle_zone("p", "m", dedans | {"prolongement": [(90, 90), (200, 90), (200, 200), (90, 200)]}, E)   # prolongement dehors : accepté
 print("essai porte_mer et controle_zone : ok")
+from outils.monde_socle.maree_cours_eau import portes_livrees
+l = portes_livrees({"b": {"id": "b", "nom": "B", "segment": [(0.004, 1), (2, 3)], "entre": ["x", "mer"], "mats": 2},
+                    "a": {"id": "a", "nom": "A", "segment": [(0, 0), (1, 1)], "entre": ["x", "y"]}})
+assert [p["id"] for p in l] == ["a", "b"] and "mats" not in l[0] and l[1]["mats"] == 2 and l[1]["segment"][0] == [0.0, 1.0]
+print("essai portes_livrees : ok")

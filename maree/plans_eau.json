@@ -13028,5 +13028,211 @@
     ]
    ]
   }
+ ],
+ "portes": [
+  {
+   "id": "HBF-PORTE-0001",
+   "nom": "Écluse François Ier, porte aval",
+   "segment": [
+    [
+     608889.99,
+     470544.36
+    ],
+    [
+     608916.08,
+     470482.59
+    ]
+   ],
+   "entre": [
+    "HBF-PLANS-0002",
+    "mer"
+   ],
+   "mats": [
+    [
+     608951.4,
+     470480.9
+    ]
+   ]
+  },
+  {
+   "id": "HBF-PORTE-0002",
+   "nom": "Écluse François Ier, porte amont",
+   "segment": [
+    [
+     609269.85,
+     470704.73
+    ],
+    [
+     609296.03,
+     470642.73
+    ]
+   ],
+   "entre": [
+    "HBF-PLANS-0002",
+    "HBF-PLANS-0001"
+   ],
+   "mats": [
+    [
+     609216.7,
+     470715.0
+    ]
+   ]
+  },
+  {
+   "id": "HBF-PORTE-0003",
+   "nom": "Sas Vétillart, porte Ouest",
+   "segment": [
+    [
+     606584.98,
+     471092.85
+    ],
+    [
+     606591.95,
+     471061.72
+    ]
+   ],
+   "entre": [
+    "HBF-PLANS-0003",
+    "PDM-PLANS-0001"
+   ],
+   "mats": [
+    [
+     606592.5,
+     471100.0
+    ]
+   ]
+  },
+  {
+   "id": "HBF-PORTE-0004",
+   "nom": "Sas Vétillart, porte Est",
+   "segment": [
+    [
+     606805.58,
+     471193.53
+    ],
+    [
+     606817.57,
+     471165.37
+    ]
+   ],
+   "entre": [
+    "HBF-PLANS-0003",
+    "HBF-PLANS-0001"
+   ]
+  },
+  {
+   "id": "HBF-PORTE-0005",
+   "nom": "Écluse de Tancarville, porte aval (écluse Nord)",
+   "segment": [
+    [
+     629999.49,
+     470938.91
+    ],
+    [
+     629999.26,
+     470921.5
+    ]
+   ],
+   "entre": [
+    "HBF-PLANS-0001",
+    "mer"
+   ]
+  },
+  {
+   "id": "HBF-PORTE-0006",
+   "nom": "Écluse de Tancarville, porte aval (écluse Sud)",
+   "segment": [
+    [
+     629601.54,
+     470753.02
+    ],
+    [
+     629600.73,
+     470728.97
+    ]
+   ],
+   "entre": [
+    "HBF-PLANS-0001",
+    "mer"
+   ]
+  },
+  {
+   "id": "PDM-PORTE-0001",
+   "nom": "Sas Quinette de Rochemont, porte Ouest",
+   "segment": [
+    [
+     604788.84,
+     471298.3
+    ],
+    [
+     604788.63,
+     471328.06
+    ]
+   ],
+   "entre": [
+    "PDM-PLANS-0002",
+    "mer"
+   ],
+   "mats": [
+    [
+     604849.0,
+     471288.0
+    ]
+   ]
+  },
+  {
+   "id": "PDM-PORTE-0002",
+   "nom": "Sas Quinette de Rochemont, porte Est",
+   "segment": [
+    [
+     605050.17,
+     471303.46
+    ],
+    [
+     605050.28,
+     471333.45
+    ]
+   ],
+   "entre": [
+    "PDM-PLANS-0002",
+    "PDM-PLANS-0001"
+   ]
+  },
+  {
+   "id": "PDM-PORTE-0003",
+   "nom": "Sas de la Citadelle, porte Ouest",
+   "segment": [
+    [
+     604959.05,
+     471641.91
+    ],
+    [
+     604953.61,
+     471659.07
+    ]
+   ],
+   "entre": [
+    "PDM-PLANS-0003",
+    "mer"
+   ]
+  },
+  {
+   "id": "PDM-PORTE-0004",
+   "nom": "Sas de la Citadelle, porte Est",
+   "segment": [
+    [
+     605042.82,
+     471675.04
+    ],
+    [
+     605037.78,
+     471689.43
+    ]
+   ],
+   "entre": [
+    "PDM-PLANS-0003",
+    "PDM-PLANS-0001"
+   ]
+  }
  ]
 }
