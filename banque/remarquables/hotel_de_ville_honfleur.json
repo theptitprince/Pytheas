@@ -1,0 +1,64 @@
+{
+ "format": 1,
+ "nom": "hotel_de_ville_honfleur",
+ "objet": "Hôtel de ville de Honfleur",
+ "origine": {
+  "lambert_manche_m": [
+   613735.16,
+   464516.17
+  ],
+  "wgs84_deg": [
+   49.4202413,
+   0.2345431
+  ],
+  "methode": "centroïde des emprises du modèle, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 42.7,
+  "grille_deg": 41.48,
+  "convergence_deg": 1.197,
+  "methode": "relèvement de la façade principale, vers l'eau"
+ },
+ "pied": {
+  "nm_m": 3.97,
+  "ign69_m": 4.555,
+  "source": "RGE ALTI, médiane sous les emprises ; chaque objet posé sur son sol (médiane autour)"
+ },
+ "sommet": {
+  "nm_m": 21.32,
+  "ign69_m": 21.91,
+  "height_s57_m": 18.2,
+  "reference_nm_m": 21.32,
+  "ecart_m": 0.0,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4) ; référence : maximum du MNS sur les emprises"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000201328298"
+ ],
+ "toit_ajuste_nm": [
+  16.84,
+  21.32
+ ],
+ "controles": {
+  "hausdorff_max_m": 0.14,
+  "hausdorff_pire": "BATIMENT0000000201328298",
+  "hauteurs": [
+   {
+    "volume": "BATIMENT0000000201328298",
+    "toit_modele_nm": 18.41,
+    "mns_nm": 19.06,
+    "centile": 50,
+    "ecart_m": 0.65,
+    "mailles": 517
+   }
+  ],
+  "elances": []
+ },
+ "sources": [
+  "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 1 objets",
+  "IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m",
+  "IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m",
+  "aspect : Mérimée PA00111826 ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)"
+ ]
+}

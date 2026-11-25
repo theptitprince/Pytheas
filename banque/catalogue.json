@@ -1,4 +1,125 @@
 {
+ "ancien_phare_avant_port_honfleur": {
+  "famille": "phare_feu",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 2.956,
+   "longueur": 2.956,
+   "hauteur": 6.975,
+   "enfoncement": 0.0,
+   "boite": [
+    -1.478,
+    0.0,
+    -1.478,
+    1.478,
+    6.975,
+    1.478
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Ancien phare de l'avant-port, Honfleur"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, chaque objet à son sol relatif, la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_seine.py",
+  "source": "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 1 objets | IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m | IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m | aspect : OSM way/136774955 ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN, d'OpenStreetMap et du SHOM",
+  "chemin": "remarquables/ancien_phare_avant_port_honfleur.glb",
+  "triangles": 54,
+  "charte": {
+   "cap_deg": 91.2,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 2.22
+  },
+  "images": []
+ },
+ "ancien_phare_honfleur": {
+  "famille": "phare_feu",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 3.5,
+   "longueur": 3.329,
+   "hauteur": 27.3,
+   "enfoncement": 0.0,
+   "boite": [
+    -1.752,
+    0.0,
+    -1.669,
+    1.748,
+    27.3,
+    1.66
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "CATLMK": "17",
+    "FUNCTN": "33"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, ancien_phare_honfleur.glb du 2026-11-08 (« ETDEL, lancer_zones.py », 88 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage : tour/feu, Ancien phare, 34 m, hauteur 24 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 6.69 m",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/ancien_phare_honfleur.glb",
+  "triangles": 88,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.002,
+    0.004
+   ]
+  },
+  "images": [
+   {
+    "nom": "f.jpg",
+    "pixels": [
+     64,
+     512
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "t.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     256,
+     64
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "l.jpg",
+    "pixels": [
+     32,
+     32
+    ],
+    "octets_video": 5461
+   }
+  ]
+ },
  "bains_des_docks_le_havre": {
   "famille": "bati",
   "categorie": "remarquables",
@@ -856,6 +977,59 @@
    }
   ]
  },
+ "chapelle_augustines_honfleur": {
+  "famille": "eglise",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 45.949,
+   "longueur": 30.235,
+   "hauteur": 19.888,
+   "enfoncement": 0.0,
+   "boite": [
+    -20.233,
+    -0.051,
+    -19.577,
+    25.716,
+    19.888,
+    10.658
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "BUISGL",
+   "attributs": {
+    "OBJNAM": "Chapelle des Augustines (musée Eugène-Boudin), Honfleur"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, chaque objet à son sol relatif, la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_seine.py",
+  "source": "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 1 objets | IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m | IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m | aspect : Wikidata Q60343529 ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN, d'OpenStreetMap et du SHOM",
+  "chemin": "remarquables/chapelle_augustines_honfleur.glb",
+  "triangles": 311,
+  "charte": {
+   "cap_deg": 34.4,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 18.172
+  },
+  "images": [
+   {
+    "nom": "honfleur_brique.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   }
+  ]
+ },
  "chateau_eau_113_sainte_adresse": {
   "famille": "chateau_eau",
   "categorie": "remarquables",
@@ -1472,6 +1646,100 @@
      128
     ],
     "octets_video": 87381
+   }
+  ]
+ },
+ "eglise_de_honfleur": {
+  "famille": "eglise",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 39.0,
+   "longueur": 13.4,
+   "hauteur": 36.5,
+   "enfoncement": 0.0,
+   "boite": [
+    -8.961,
+    0.0,
+    -8.01,
+    30.039,
+    36.5,
+    5.39
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "CATLMK": "20",
+    "FUNCTN": "21",
+    "COLOUR": "7"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, eglise_de_honfleur.glb du 2026-11-08 (« ETDEL, lancer_zones.py », 64 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage : flèche/chapelle, 51 m, hauteur 28 m, couleurs S-57 7 | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 14.5 m, sommet 30.7 m au-dessus | IGN BD TOPO, Licence Ouverte 2.0 | OSM : commune",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/eglise_de_honfleur.glb",
+  "triangles": 64,
+  "charte": {
+   "cap_deg": 20.799999999999997,
+   "jupe_m": 8.0,
+   "origine_m": [
+    10.318,
+    -2.518
+   ]
+  },
+  "images": [
+   {
+    "nom": "nef.jpg",
+    "pixels": [
+     134,
+     166
+    ],
+    "octets_video": 118634
+   },
+   {
+    "nom": "mur.jpg",
+    "pixels": [
+     256,
+     256
+    ],
+    "octets_video": 349525
+   },
+   {
+    "nom": "fac.jpg",
+    "pixels": [
+     512,
+     640
+    ],
+    "octets_video": 1747626
+   },
+   {
+    "nom": "toit.jpg",
+    "pixels": [
+     256,
+     256
+    ],
+    "octets_video": 349525
+   },
+   {
+    "nom": "tour.jpg",
+    "pixels": [
+     512,
+     1280
+    ],
+    "octets_video": 3495253
+   },
+   {
+    "nom": "fleche.jpg",
+    "pixels": [
+     128,
+     256
+    ],
+    "octets_video": 174762
    }
   ]
  },
@@ -2671,6 +2939,168 @@
    }
   ]
  },
+ "feu_la_falaise_des_fonds": {
+  "famille": "phare_feu",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 2.784,
+   "longueur": 2.648,
+   "hauteur": 18.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -1.389,
+    0.0,
+    -1.326,
+    1.395,
+    18.0,
+    1.322
+   ]
+  },
+  "variantes": [
+   "feu_la_falaise_des_fonds_10m"
+  ],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "La Falaise des Fonds",
+    "CATLMK": "17",
+    "FUNCTN": "33",
+    "COLOUR": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, feu_la_falaise_des_fonds.glb du 2026-11-08 (« ETDEL, lancer_zones.py », 88 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage : tour/feu, La Falaise des Fonds, 20 m, hauteur 18 m, couleurs S-57 1 | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 8.65 m",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/feu_la_falaise_des_fonds.glb",
+  "triangles": 88,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.003,
+    0.002
+   ]
+  },
+  "images": [
+   {
+    "nom": "f.jpg",
+    "pixels": [
+     64,
+     512
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "t.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     256,
+     64
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "l.jpg",
+    "pixels": [
+     32,
+     32
+    ],
+    "octets_video": 5461
+   }
+  ]
+ },
+ "feu_la_falaise_des_fonds_10m": {
+  "famille": "phare_feu",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 1.547,
+   "longueur": 1.472,
+   "hauteur": 10.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -0.772,
+    0.0,
+    -0.737,
+    0.775,
+    10.0,
+    0.735
+   ]
+  },
+  "variantes": [],
+  "variante_de": "feu_la_falaise_des_fonds",
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "La Falaise des Fonds",
+    "CATLMK": "17",
+    "FUNCTN": "33",
+    "COLOUR": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, feu_la_falaise_des_fonds.glb du 2026-11-08 (« ETDEL, lancer_zones.py », 88 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage : tour/feu, La Falaise des Fonds, 20 m, hauteur 18 m, couleurs S-57 1 | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 8.65 m",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/feu_la_falaise_des_fonds_10m.glb",
+  "triangles": 88,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 4.444,
+   "origine_m": [
+    0.003,
+    0.002
+   ],
+   "echelle": 0.5555555555555556
+  },
+  "images": [
+   {
+    "nom": "f.jpg",
+    "pixels": [
+     64,
+     512
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "t.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   },
+   {
+    "nom": "rail.png",
+    "pixels": [
+     256,
+     64
+    ],
+    "octets_video": 87381
+   },
+   {
+    "nom": "l.jpg",
+    "pixels": [
+     32,
+     32
+    ],
+    "octets_video": 5461
+   }
+  ]
+ },
  "gare_le_havre": {
   "famille": "bati",
   "categorie": "remarquables",
@@ -3021,6 +3451,91 @@
    }
   ]
  },
+ "honfleur_quai_sainte_catherine": {
+  "famille": "bati_agrege",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 154.709,
+   "longueur": 23.419,
+   "hauteur": 22.13,
+   "enfoncement": 0.0,
+   "boite": [
+    -80.199,
+    -0.853,
+    -12.339,
+    74.51,
+    22.13,
+    11.08
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "BUISGL",
+   "attributs": {
+    "OBJNAM": "Front du quai Sainte-Catherine, Honfleur"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, chaque objet à son sol relatif, la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_seine.py",
+  "source": "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 33 objets | IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m | IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m | aspect : Mérimée (33 maisons inscrites MH, 1933) ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN, d'OpenStreetMap et du SHOM",
+  "chemin": "remarquables/honfleur_quai_sainte_catherine.glb",
+  "triangles": 912,
+  "charte": {
+   "cap_deg": 122.8,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 7.482
+  },
+  "images": [
+   {
+    "nom": "honfleur_ardoise.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   },
+   {
+    "nom": "honfleur_colombage.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   },
+   {
+    "nom": "honfleur_enduit.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   },
+   {
+    "nom": "honfleur_ocre.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   },
+   {
+    "nom": "honfleur_rose.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   }
+  ]
+ },
  "horizon_360_le_havre": {
   "famille": "bati",
   "categorie": "remarquables",
@@ -3127,6 +3642,59 @@
   "images": [
    {
     "nom": "saint_francois_pierre.png",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
+ "hotel_de_ville_honfleur": {
+  "famille": "bati",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 25.917,
+   "longueur": 21.84,
+   "hauteur": 17.351,
+   "enfoncement": 0.0,
+   "boite": [
+    -12.934,
+    0.0,
+    -10.897,
+    12.983,
+    17.351,
+    10.943
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "BUISGL",
+   "attributs": {
+    "OBJNAM": "Hôtel de ville de Honfleur"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, chaque objet à son sol relatif, la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_seine.py",
+  "source": "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 1 objets | IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m | IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m | aspect : Mérimée PA00111826 ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN, d'OpenStreetMap et du SHOM",
+  "chemin": "remarquables/hotel_de_ville_honfleur.glb",
+  "triangles": 22,
+  "charte": {
+   "cap_deg": 42.7,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 4.555
+  },
+  "images": [
+   {
+    "nom": "honfleur_mairie.png",
     "pixels": [
      128,
      128
@@ -3705,6 +4273,59 @@
      128
     ],
     "octets_video": 87381
+   }
+  ]
+ },
+ "lieutenance_honfleur": {
+  "famille": "monument",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 28.771,
+   "longueur": 25.359,
+   "hauteur": 16.303,
+   "enfoncement": 0.0,
+   "boite": [
+    -13.72,
+    -0.023,
+    -13.51,
+    15.051,
+    16.303,
+    11.849
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "La Lieutenance, Honfleur"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, chaque objet à son sol relatif, la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_seine.py",
+  "source": "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 2 objets | IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m | IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m | aspect : Mérimée PA00111389 ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN, d'OpenStreetMap et du SHOM",
+  "chemin": "remarquables/lieutenance_honfleur.glb",
+  "triangles": 98,
+  "charte": {
+   "cap_deg": 46.4,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 5.166
+  },
+  "images": [
+   {
+    "nom": "honfleur_pierre.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
    }
   ]
  },
@@ -5515,6 +6136,59 @@
    }
   ]
  },
+ "saint_etienne_honfleur": {
+  "famille": "eglise",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 28.412,
+   "longueur": 10.072,
+   "hauteur": 16.04,
+   "enfoncement": 0.0,
+   "boite": [
+    -14.546,
+    0.001,
+    -5.059,
+    13.866,
+    16.04,
+    5.013
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Ancienne église Saint-Étienne (musée de la Marine), Honfleur"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, chaque objet à son sol relatif, la jupe comble la pente",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_remarquables_seine.py",
+  "source": "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 2 objets | IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m | IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée | SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m | aspect : Mérimée PA00111391 ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN, d'OpenStreetMap et du SHOM",
+  "chemin": "remarquables/saint_etienne_honfleur.glb",
+  "triangles": 207,
+  "charte": {
+   "cap_deg": 31.7,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ],
+   "origine_ign69_m": 3.941
+  },
+  "images": [
+   {
+    "nom": "honfleur_eglise.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   }
+  ]
+ },
  "saint_joseph_le_havre": {
   "famille": "eglise",
   "categorie": "remarquables",
@@ -6400,6 +7074,67 @@
    }
   ]
  },
+ "tour_telecom_honfleur": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 4.0,
+   "longueur": 4.0,
+   "hauteur": 34.0,
+   "enfoncement": 0.0,
+   "boite": [
+    -1.995,
+    0.0,
+    -2.002,
+    2.005,
+    34.0,
+    1.998
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "CATLMK": "17",
+    "FUNCTN": "29"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, tour_telecom_honfleur.glb du 2026-11-08 (« ETDEL, lancer_zones.py », 26 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage : tour/télécom, 125 m, hauteur 30 m | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 90.99 m ; mât souvent non vu",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/tour_telecom_honfleur.glb",
+  "triangles": 26,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.005,
+    0.002
+   ]
+  },
+  "images": [
+   {
+    "nom": "trei.png",
+    "pixels": [
+     128,
+     1024
+    ],
+    "octets_video": 699050
+   },
+   {
+    "nom": "socle.jpg",
+    "pixels": [
+     128,
+     128
+    ],
+    "octets_video": 87381
+   }
+  ]
+ },
  "tourelle_laterale_babord": {
   "famille": "tourelle",
   "categorie": "balisage",
@@ -6560,6 +7295,69 @@
   "licence": "production ETDEL, aucun élément tiers",
   "chemin": "balisage/tourelle_speciale.glb",
   "triangles": 96
+ },
+ "vigie_honfleur": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 6.213,
+   "longueur": 6.213,
+   "hauteur": 40.3,
+   "enfoncement": 0.0,
+   "boite": [
+    -3.827,
+    0.0,
+    -5.891,
+    2.386,
+    40.3,
+    0.322
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "OBJNAM": "Honfleur",
+    "CATLMK": "17",
+    "FUNCTN": "28,32",
+    "COLOUR": "1"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, vigie_honfleur.glb du 2026-11-08 (« ETDEL, lancer_zones.py », 58 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage : tour/vigie, Honfleur, 43 m, hauteur 39 m, couleurs S-57 1 | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 5.3 m, sommet 40.3 m au-dessus",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/vigie_honfleur.glb",
+  "triangles": 58,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    -0.721,
+    2.784
+   ]
+  },
+  "images": [
+   {
+    "nom": "m.jpg",
+    "pixels": [
+     128,
+     256
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "t.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   }
+  ]
  },
  "vigie_le_havre": {
   "famille": "tour_mat",
