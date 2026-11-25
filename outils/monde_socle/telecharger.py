@@ -189,6 +189,16 @@ TABLE += [
      "copernicus_dem_glo30_flandre/Copernicus_DSM_COG_10_N50_00_E002_00_DEM.tif"),
     ("emodnet_bathymetrie_flandre", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(51.05,51.20)&subset=Long(2.50,2.85)&format=image/tiff", "", None,
      "emodnet_bathymetrie_flandre/emodnet_flandre.tif"),
+    # Voie de la côte anglaise est, tuile 9/256/171 (Seaford à Hastings ; accord de l'orchestrateur général du 25/11/2026,
+    # question 45) : surfaces d'eau et rivières du Sussex oriental (base_hastings ; le trait de côte reste celui de
+    # l'extrait Overpass sussex_kent), EMODnet des trois tuiles de la voie (frange côtière sans MNT de façade), et le
+    # Sussex occidental pour la tuile 9/255/171, plus tard. Dossiers à part : les jeux voisins gardent leur empreinte.
+    ("osm_geofabrik_east_sussex", "fichier", "https://download.geofabrik.de/europe/united-kingdom/england/east-sussex-latest.osm.pbf", "", None,
+     "osm_geofabrik_east_sussex/east-sussex.osm.pbf"),
+    ("emodnet_bathymetrie_angleterre_est", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(50.73,51.18)&subset=Long(-0.71,1.41)&format=image/tiff", "", None,
+     "emodnet_bathymetrie_angleterre_est/emodnet_angleterre_est.tif"),
+    ("osm_geofabrik_west_sussex", "fichier", "https://download.geofabrik.de/europe/united-kingdom/england/west-sussex-latest.osm.pbf", "", None,
+     "osm_geofabrik_west_sussex/west-sussex.osm.pbf"),
 ]
 
 
