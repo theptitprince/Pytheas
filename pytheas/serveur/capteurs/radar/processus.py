@@ -14,7 +14,8 @@ Côté serveur (`ServeurRadar`) :
   PAS_PAR_METEO pas ; version de la marée d'un monde) ; un thread du serveur (« radar-envoi ») le passe à la file `multiprocessing` du processus. File
   pleine : les plus vieux sont jetés et comptés ; la physique n'attend jamais, le radar ne rétroagit jamais sur elle ;
 - `installer(exercice, boucle)`, ajouté à `Salle.installations` : données fixes d'un nouvel exercice (zone vue par le
-  radar, antenne du navire désigné, dimensions et σ des navires, graine), envoyées une fois ; le radar repart de zéro ;
+  radar, antenne du navire désigné, dimensions et σ des navires, graine), envoyées une fois ; le radar repart de zéro,
+  sauf la grille et les repères de marée, repris du précédent quand le monde est le même (`meme_monde`) ;
 - `commander(**reglages)` : réglages de l'émetteur-récepteur (émetteur choisi TX A ou TX B, émission ou veille, portée,
   impulsion, accord AFC ou manuel), appliqués au premier rayon calculé après leur réception (message `radar`) ;
 - `demarrer()` : lancement du processus (thread à part) ; `arreter()` : fin du processus, bilan (thread à part).
@@ -275,8 +276,10 @@ class ServeurRadar:
         self.nom_navire = nom
         self.antennes = antennes
         environnement = getattr(exercice.monde, "environnement", None)
+        meme = meme_monde(None if self._exercice is None else self._exercice.zone, self._maree, exercice.zone,
+                          getattr(environnement, "monde", None))
         self._controle.put(("exercice", numero, {
-            "monde": monde_radar(exercice.zone, environnement),
+            "monde": monde_radar(exercice.zone, environnement), "meme_monde": meme,
             "navire": nom, "antennes": antennes, "graine": int(exercice.graine),
             "pas_par_seconde": int(round(1.0 / float(exercice.monde.dt))),
             "navires": self._dimensions(exercice)}))
@@ -805,14 +808,43 @@ def ecart_accord(exercice: _Exercice, reglages: Reglages, heure: float) -> float
     return depart * max(0.0, 1.0 - (heure - debut) / TEMPS_AFC)
 
 
-def preparer_exercice(numero: int, donnees: dict) -> _Exercice:
-    """Exercice du processus radar : grille fabriquée depuis la zone vue par le radar."""
+def meme_monde(avant: Any, maree_avant: Any, zone: Any, maree: Any) -> bool:
+    """Vrai si la grille et les repères de marée de la zone `avant` (marée d'un monde `maree_avant`, ou None) valent
+    pour `zone` (`maree`) : mêmes objets lus (`charger_zone` rend la même zone tant que ses fichiers ne changent pas,
+    `Zone.avec_maree` les partage), même emprise et `cote_terre`, même marée dans la grille (marée fixe : sa hauteur),
+    même géométrie des cours d'eau et plans d'eau (relue de fleuves.json et plans_eau.json à chaque exercice). Au
+    moindre doute, faux : la grille est reconstruite."""
+    try:
+        if avant is None or any(getattr(zone, c) is not getattr(avant, c)
+                                for c in ("terres", "decor", "ouvrages", "bathymetrie")):
+            return False
+        cles = ("n_min", "n_max", "e_min", "e_max", "cote_terre")
+        if [getattr(zone, c) for c in cles] != [getattr(avant, c) for c in cles] or (maree is None) != (
+                maree_avant is None):
+            return False
+        if maree is None:
+            return float(zone.maree) == float(avant.maree)
+        return (len(maree.fleuves) == len(maree_avant.fleuves) and len(maree.plans) == len(maree_avant.plans)
+                and all(np.array_equal(getattr(f, a), getattr(g, a)) for f, g in zip(maree.fleuves, maree_avant.fleuves)
+                        for a in ("x", "y", "demi_largeur"))
+                and all(np.array_equal(p.geometrie.n, q.geometrie.n) and np.array_equal(p.geometrie.e, q.geometrie.e)
+                        for p, q in zip(maree.plans, maree_avant.plans)))
+    except Exception:
+        return False
+
+
+def preparer_exercice(numero: int, donnees: dict, ancien: _Exercice | None = None) -> _Exercice:
+    """Exercice du processus radar : grille fabriquée depuis la zone vue par le radar ; grille et repères de marée
+    repris d'`ancien` s'il est l'exercice précédent et que le serveur dit le monde le même (`meme_monde`)."""
     monde = donnees["monde"]
-    vide = not (monde["terres"] or monde["batiments"] or monde["amers"] or monde["ouvrages"]
-                or monde.get("relief") is not None)
-    grille = None if vide else construire_grille(monde)
     maree = monde.get("maree_monde")
-    reperes = None if maree is None or grille is None else reperes_maree(maree[0], grille)
+    if ancien is not None and ancien.numero == numero - 1 and donnees.get("meme_monde") is True:
+        grille, reperes = ancien.grille, ancien.reperes
+    else:
+        vide = not (monde["terres"] or monde["batiments"] or monde["amers"] or monde["ouvrages"]
+                    or monde.get("relief") is not None)
+        grille = None if vide else construire_grille(monde)
+        reperes = None if maree is None or grille is None else reperes_maree(maree[0], grille)
     cotes = [(c, pas) for pas, portee in FENETRES if grille is not None and grille.pas > pas
              and (c := cote_fenetre(donnees["antennes"], pas, portee)) is not None]
     return _Exercice(numero, donnees, grille, donnees["antennes"], dict(donnees["navires"]), reperes=reperes,
@@ -847,7 +879,7 @@ def boucle_radar(entree: Any, controle: Any, resultats: Any, destination: tuple[
             return True
         if genre == "exercice":
             debut = time.perf_counter()
-            exercice = preparer_exercice(message[1], message[2])
+            exercice = preparer_exercice(message[1], message[2], exercice)
             g = exercice.grille
             bilan["grille"] = ("aucune" if g is None else
                                f"{g.hauteur.shape[0]}×{g.hauteur.shape[1]} au pas de {g.pas:g} m en "
