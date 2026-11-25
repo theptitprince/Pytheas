@@ -1117,6 +1117,7 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	if pour_pose:
 		_recevoir_pose(etat, navire)
 	if pour_vue and _passerelle != null:
+		_passerelle.periode_etats = _client.bienvenue.periode_etats    # trafic interpolé comme le navire joué
 		_passerelle.recevoir_etat(etat)
 	var changement := _pause_publiee != etat.pause
 	_pause_publiee = etat.pause

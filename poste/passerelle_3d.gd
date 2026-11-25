@@ -210,7 +210,9 @@ var _soleil: DirectionalLight3D
 var _environnement: Environment
 var _materiau_ciel: ShaderMaterial
 var _feux: Array[Dictionary] = []      # {feu: Protocole.Feu, noeud, materiau, intensite}
-var _autres := {}                      # nom → ModeleNavire3D
+var _autres := {}                      # nom → ModeleNavire3D (métas : interpolateur, dernier état)
+## s d'horloge entre deux états publiés (réglée par le poste depuis bienvenue, comme celle du navire joué).
+var periode_etats := Protocole.PERIODE_ETATS
 var _modeles_tiers := false            # modèles téléchargés permis à la dernière construction des navires
 
 var _description: Protocole.DescriptionNavire = null
@@ -899,14 +901,10 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 				Navire3D.regler_feux(_modele, navire.feux)
 				Navire3D.regler_marques(_modele, navire.marques)
 			continue
-		_poser_autre(navire)
+		_poser_autre(navire, etat)
 		if _autres.has(navire.nom):
 			Navire3D.regler_feux(_autres[navire.nom], navire.feux)
 			Navire3D.regler_marques(_autres[navire.nom], navire.marques)
-		var description: Protocole.DescriptionNavire = _descriptions.get(navire.nom)
-		if description != null:
-			_sillages.suivre(navire.nom, navire.n, navire.e, navire.cap_grille, navire.vitesse_surface, etat.heure,
-					passerelle_de(description).L_OA, description.B, brassage_helices(navire))
 	_appliquer_eclairage()
 
 
@@ -1410,6 +1408,7 @@ func _process(delta: float) -> void:
 	images += 1
 	if not is_visible_in_tree():
 		return
+	_poser_trafic()
 	_gite = lerpf(_gite, _gite_cible, 1.0 - exp(-LISSAGE_GITE * delta))
 	if _fondu_duree > 0.0:
 		avancer_fondu(horloge.call())          # 0.16.0 : fondu de l'heure d'éclairage, à chaque image
@@ -1425,7 +1424,7 @@ func _process(delta: float) -> void:
 		_decor_balisage.mettre_a_jour(_n, _e)
 	_navire.basis = Repere.basis_godot(_cap_grille, 0.0, _gite)
 	var decalage := Vector2(fposmod(_e, 1000.0), fposmod(-_n, 1000.0))
-	# Sillages : trace du navire joué (pose interpolée) et des autres (états publiés), rubans reconstruits.
+	# Sillages : trace du navire joué et des autres (poses interpolées), rubans reconstruits.
 	if _description != null and _pose_connue:
 		_sillages.suivre(_navire_joue, _n, _e, _cap_grille, _vitesse, _heure, passerelle_de(_description).L_OA,
 				_description.B, _brassage)
@@ -1985,7 +1984,9 @@ static func _point_lumineux() -> MeshInstance3D:
 	return noeud
 
 
-func _poser_autre(etat: Protocole.EtatNavire) -> void:
+## Trafic : état reçu ajouté à l'interpolateur du navire (même retard que le navire joué, _poser_trafic) ; le modèle
+## est créé au premier état.
+func _poser_autre(etat: Protocole.EtatNavire, message: Protocole.Etat) -> void:
 	if not _autres.has(etat.nom):
 		var description: Protocole.DescriptionNavire = _descriptions.get(etat.nom)
 		if description == null:
@@ -1995,9 +1996,30 @@ func _poser_autre(etat: Protocole.EtatNavire) -> void:
 		_monde.add_child(modele)
 		_autres[etat.nom] = modele
 	var noeud: Node3D = _autres[etat.nom]
-	# 0.18.0 : tangage et pilonnement illustratifs d'un PNJ (0 pour un navire de cabine) ; d = −pilonnement.
-	noeud.transform = Repere.transform_godot(etat.n, etat.e, -etat.pilonnement, etat.cap_grille, etat.tangage,
-			etat.gite)
+	if not noeud.has_meta("interpolateur"):
+		noeud.set_meta("interpolateur", Interpolateur.new())   # meurt avec le nœud
+	var interpolateur: Interpolateur = noeud.get_meta("interpolateur")
+	interpolateur.periode_etats = periode_etats
+	interpolateur.ajouter(etat, message.heure, message.pause, message.acceleration, Time.get_ticks_usec() / 1e6)
+	noeud.set_meta("etat", etat)    # dernier état : pilonnement, tangage, gîte, vitesse, hélices
+
+
+## Trafic, à chaque image : pose interpolée (position, cap) ; 0.18.0 : tangage et pilonnement illustratifs d'un PNJ
+## (0 pour un navire de cabine), pris au dernier état reçu, d = −pilonnement. Sillages sur la pose et l'heure affichées.
+func _poser_trafic() -> void:
+	var horloge_s := Time.get_ticks_usec() / 1e6
+	for nom: String in _autres:
+		var noeud: Node3D = _autres[nom]
+		var interpolateur: Interpolateur = noeud.get_meta("interpolateur")
+		var pose := interpolateur.pose(horloge_s)
+		var etat: Protocole.EtatNavire = noeud.get_meta("etat")
+		noeud.transform = Repere.transform_godot(pose.n, pose.e, -etat.pilonnement, pose.cap_grille, etat.tangage,
+				etat.gite)
+		var description: Protocole.DescriptionNavire = _descriptions.get(nom)
+		if description != null:
+			_sillages.suivre(nom, pose.n, pose.e, pose.cap_grille, etat.vitesse_surface,
+					interpolateur.heure_affichee(), passerelle_de(description).L_OA, description.B,
+					brassage_helices(etat))
 
 
 # --- Navires ---------------------------------------------------------------------------------------------------
