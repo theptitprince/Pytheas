@@ -24,7 +24,8 @@ x_min = 631000
 x_max = 638000
 y_min = 468000
 y_max = 473000
-# Limite du patch, dans le sens des aiguilles d'une montre depuis le sommet le plus à l'Ouest (rive droite, coupe aval).
+# Limite du patch, dans le sens des aiguilles d'une montre depuis le sommet le plus à l'Ouest (rive droite, coupe aval) ;
+# contour validé par ETDEL le 25/11/2026.
 # 529,5 ha : eau 387,8 ha (surface OSM relation/4107891), terre 141,7 ha ; 18 077 m, dont 1 089 m en eau. 119 sommets.
 # Construction (scratchpad de la tâche, contour.py, mesuré le 25/11/2026) :
 # - le fleuve entre deux coupes normales à l'axe : en aval à 19,42 km (300 m sous la passerelle et les deux ducs-d'Albe
