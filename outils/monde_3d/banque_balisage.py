@@ -38,6 +38,15 @@ Sources :
 - [RAL] Wikipedia, List of RAL colours : approximation sRGB de chaque teinte RAL Classic.
   https://en.wikipedia.org/wiki/List_of_RAL_colours
 Pages lues le 10/11/2026.
+- [PUB114] NGA, Pub. 114, List of Lights, 2026 August Edition, n° 1128 (Greenwich), 8932 (Sandettie), 1224 (Varne) :
+  « Red hull, light tower amidships ».
+- [OSM] OpenStreetMap, nœud 1445191917 (Greenwich Lightvessel), seamark:light:height = 12 (extrait osm_overpass_manche du
+  20/11/2026, ODbL 1.0).
+- [LV21] National Historic Ships UK, registre n° 2330, Light Vessel 21 (Varne, Philip & Son, 1963, Trinity House) :
+  « 133.00 feet (40.57m) » de long, « 26.50 feet (8.08m) » de large, « 12.50 feet (3.81m) » de creux.
+  https://nationalhistoricships.org.uk/register/2330/light-vessel-21-varne (lue le 26/11/2026). Les pages de Trinity
+  House des bateaux-feux de Greenwich et de Sandettie (trinityhouse.co.uk/lighthouses-and-lightvessels/
+  greenwich-lightvessel et sandettie-lightvessel, lues le 26/11/2026) ne donnent aucune dimension.
 """
 
 import json
@@ -52,6 +61,7 @@ from outils.chemins import BANQUE, BUILD, CONFIG, RACINE
 DOSSIER = BANQUE / "balisage"
 CATALOGUE = BANQUE / "catalogue.json"
 PLANCHE = BUILD / "apercus" / "banque" / "balisage.png"
+VUE_COQUE = BUILD / "apercus" / "banque" / "bateau_feu.png"   # vue à part du bateau-feu, trop grand pour la planche
 # Blender à la version figée de la machine de référence (§ 7.11.2), dans _SIMU\outils\blender.
 BLENDER = (next(p for p in RACINE.parents if (p / "outils" / "blender").is_dir()) / "outils" / "blender"
            / "blender-{}-windows-x64".format(tomllib.loads(
@@ -116,6 +126,14 @@ D_HAMPE = 0.06                 # m. ESTIME, sans source : tube qui porte le voya
 TOLE_CROIX = 0.02              # m. ESTIME, sans source : épaisseur des plaques croisées de la croix ([G1094] § 5.1.3)
 FEU = 0.5 * LIBRE              # m au-dessus du sommet du support. ESTIME : plan focal de la lanterne à mi-hauteur de
                                # l'espace libre que le voyant laisse sous lui
+# --- Bateau-feu (LITVES) : coque rouge, tour de feu au milieu [PUB114] ; modèle simple, coque en boîte.
+LONGUEUR_COQUE, LARGEUR_COQUE = 40.0, 8.0   # m. ESTIME : ordre de grandeur pris par le radar (Pytheas, bateau_feu),
+                               # proche de [LV21] (40,57 × 8,08 m) ; Trinity House ne publie aucune dimension
+TIRANT_COQUE = 3.2             # m. ESTIME : le même que le radar, sous le creux de [LV21] (3,81 m)
+FRANC_BORD_COQUE = 3.81 - TIRANT_COQUE   # m. ESTIME : creux de [LV21] moins le tirant d'eau retenu
+FOYER_COQUE = 12.0             # m sur l'eau : hauteur du feu de Greenwich, lu sur [OSM] (seamark:light:height = 12)
+H_LANTERNE, D_LANTERNE = 1.0, 1.0   # m. ESTIME, sans source : lanterne centrée sur le foyer
+D_TOUR = 1.2                   # m. ESTIME, sans source : tour pleine, du pont au pied de la lanterne
 
 SOURCES = {
     "chenal": "flotteur et hauteur : Sealite ATLANTIC-2600, Purchase Specifications V2 (2012) ; marque de jour : "
@@ -131,6 +149,9 @@ SOURCES = {
                 "des Renards, 6 m) ; diamètres ESTIME ; à bandes ou grise : fût de 23 m au même fruit, pied enfoncé, "
                 "bandes sur les 6 m du haut, ESTIME",
     "voyant": "AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
+    "bateau": "NGA Pub. 114 (2026), « Red hull, light tower amidships » ; foyer à 12 m : OSM, Greenwich Lightvessel ; "
+              "coque 40 × 8 m, tirant d'eau 3,2 m ESTIME (registre National Historic Ships, LV 21 : 40,57 × 8,08 m, "
+              "creux 3,81 m) ; tour et lanterne ESTIME",
 }
 
 
@@ -207,9 +228,16 @@ FORMES = {
     "voyant_sphere": lambda c: [hampe(0.0, LIBRE, c[0]), *sphere(LIBRE, c[0])],
     "voyant_2_spheres": lambda c: deux(sphere(LIBRE, c[0]), lambda z: sphere(z, c[0]), c[0]),
     "voyant_croix": lambda c: [hampe(0.0, LIBRE + X / 2, c[0])],   # la hampe porte la croix par son centre
+    # bateau-feu : la tour et sa lanterne (blanche, ESTIME : vitrage), sur le pont de la coque (COQUES)
+    "bateau_feu": lambda c: [tronc(D_TOUR, D_TOUR, FRANC_BORD_COQUE, FOYER_COQUE - H_LANTERNE / 2, c[0]),
+                             tronc(D_LANTERNE, D_LANTERNE, FOYER_COQUE - H_LANTERNE / 2, FOYER_COQUE + H_LANTERNE / 2,
+                                   "blanc")],
 }
 # Croix de Saint-André, seule pièce qui n'est pas de révolution : (cote basse, côté du carré, bras, tôle).
 CROIX = {"voyant_croix": (LIBRE, X, BRAS_CROIX, TOLE_CROIX)}
+# Coque en boîte, seconde pièce qui n'est pas de révolution : (longueur, largeur, tirant d'eau, franc-bord), longueur
+# sur l'axe Z du .glb (« longueur » du catalogue), de la couleur de la marque.
+COQUES = {"bateau_feu": (LONGUEUR_COQUE, LARGEUR_COQUE, TIRANT_COQUE, FRANC_BORD_COQUE)}
 # Hauteur laissée hors du support par une marque à pied enfoncé ; les autres formes sont posées entières.
 VISIBLE = {"perche": H_PERCHE, "pieu": MARQUE_FUT, "tourelle_haute": H_TOURELLE}
 
@@ -280,40 +308,46 @@ TABLE = (
     ("voyant_danger_isole", "voyant_2_spheres", ("noir",), None, "TOPMAR", {"TOPSHP": 4}),
     ("voyant_eaux_saines", "voyant_sphere", ("rouge",), None, "TOPMAR", {"TOPSHP": 3}),
     ("voyant_marque_speciale", "voyant_croix", ("jaune",), None, "TOPMAR", {"TOPSHP": 7}),
+    # bateau-feu des bases (Greenwich, Sandettie, Varne : Pub. 114), sans voyant
+    ("bateau_feu", "bateau_feu", ("rouge",), None, "LITVES", {}),
 )
 # Règle de placement et classe radar (§ 7.9.4) par famille, premier mot de l'identifiant. Radar : une bouée porte
 # un réflecteur ([ATLANTIC], [TRIDENT], [VPU500]) ; perche et pieu en acier ; tourelle maçonnée ([CONQUET]).
 FAMILLES = {"bouee": ("niveau_eau", "metal"), "perche": ("sol_ou_dessus_du_support", "metal"),
             "pieu": ("sol_ou_dessus_du_support", "metal"),
-            "tourelle": ("sol_ou_dessus_du_support", "beton"), "voyant": ("noeud_voyant_du_support", "metal")}
+            "tourelle": ("sol_ou_dessus_du_support", "beton"), "voyant": ("noeud_voyant_du_support", "metal"),
+            "bateau": ("niveau_eau", "metal")}
 
 
 def modeles() -> dict[str, dict]:
     """{identifiant: modèle}, tiré de TABLE : ce que Blender construit (troncs, croix) et l'entrée du catalogue."""
     sortie = {}
     for identifiant, forme, couleurs, voyant, classe, attributs in TABLE:
-        troncs, croix = FORMES[forme](couleurs), CROIX.get(forme)
+        troncs, croix, coque = FORMES[forme](couleurs), CROIX.get(forme), COQUES.get(forme)
         sommet = max([t[3] for t in troncs] + ([croix[0] + croix[1]] if croix else []))
         largeur = max([2 * max(t[:2]) for t in troncs] + ([croix[1]] if croix else []))
+        longueur, largeur, bas = (coque[0], coque[1], -coque[2]) if coque else (largeur, largeur, troncs[0][2])
         famille = identifiant.split("_")[0]
         support = famille != "voyant"
         sortie[identifiant] = {
-            "troncs": troncs, "croix": croix, "voyant": voyant,
+            "troncs": troncs, "croix": croix, "coque": coque and (*coque, couleurs[0]), "voyant": voyant,
             "catalogue": {
                 "famille": famille,
                 "categorie": "balisage",
-                "dimensions": {"largeur": round(largeur, 3), "longueur": round(largeur, 3),
-                               "hauteur": round(sommet, 3), "enfoncement": round(0.0 - troncs[0][2], 3),
+                "dimensions": {"largeur": round(largeur, 3), "longueur": round(longueur, 3),
+                               "hauteur": round(sommet, 3), "enfoncement": round(0.0 - bas, 3),
                                "visible": round(VISIBLE.get(forme, sommet), 3)},
                 "variantes": [],
                 "collision": "collision-colonly" if support else None,
-                "noeuds": {"voyant": round(sommet, 3), "feu": round(sommet + FEU, 3)} if support else {},
+                "noeuds": {"feu": FOYER_COQUE} if coque else
+                          {"voyant": round(sommet, 3), "feu": round(sommet + FEU, 3)} if support else {},
                 "classe_radar": FAMILLES[famille][1],
                 "s57": {"classe": classe,
                         "attributs": {**attributs, "COLOUR": ",".join(str(COLOUR[c]) for c in couleurs)}},
                 "placement": FAMILLES[famille][0],
                 "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
-                "source": "AISM, Système de balisage maritime, région A ; " + SOURCES[forme.split("_")[0]],
+                "source": ("" if coque else "AISM, Système de balisage maritime, région A ; ")
+                          + SOURCES[forme.split("_")[0]],
                 "licence": "production ETDEL, aucun élément tiers",
                 "chemin": f"balisage/{identifiant}.glb",
             }}

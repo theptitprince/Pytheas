@@ -3,7 +3,8 @@
 
     blender --background --factory-startup --python-exit-code 1 --python banque_balisage_blender.py
 
-Un .glb par modèle dans banque/balisage/, puis la planche de contrôle, rendue depuis les .glb relus.
+Un .glb par modèle dans banque/balisage/, puis la planche de contrôle, rendue depuis les .glb relus, et la vue à part
+des modèles à coque (bateau-feu), trop grands pour la planche.
 Repères (docs/30_monde.md, § 7.3.3) : ici X, Y horizontaux et Z = haut, en mètres ; l'export glTF « +Y up » en fait
 X, Y = haut, −Z. Les lignes « >> identifiant triangles » sont reprises par banque_balisage.py.
 """
@@ -88,10 +89,15 @@ def construire(identifiant: str, modele: dict) -> int:
     """Écrit le .glb d'un modèle : « corps », « collision-colonly » et nœuds vides d'un support ; rend le nombre de
     triangles du corps."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    couleurs = list(dict.fromkeys(c for tronc in modele["troncs"]
-                                  for c in ([tronc[4]] if isinstance(tronc[4], str) else tronc[4])))
+    couleurs = list(dict.fromkeys(([modele["coque"][4]] if modele["coque"] else [])   # la coque au matériau 0
+                                  + [c for tronc in modele["troncs"]
+                                     for c in ([tronc[4]] if isinstance(tronc[4], str) else tronc[4])]))
     bm = bmesh.new()
     revolution(bm, modele["troncs"], couleurs, table.PANS)
+    if modele["coque"]:   # boîte de la quille au pont, longueur sur Y (Z du .glb), au matériau 0
+        longueur, largeur, tirant, franc_bord, _ = modele["coque"]
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((0.0, 0.0, (franc_bord - tirant) / 2))
+                              @ Matrix.Diagonal((largeur, longueur, franc_bord + tirant, 1.0)))
     if modele["croix"]:   # deux plans verticaux croisés, deux bras à 45° dans chacun
         z_bas, cote, bras, tole = modele["croix"]
         for plan in (0.0, math.pi / 2):
@@ -103,8 +109,13 @@ def construire(identifiant: str, modele: dict) -> int:
     fiche = modele["catalogue"]
     if fiche["collision"]:
         d, bm = fiche["dimensions"], bmesh.new()
-        revolution(bm, [(d["largeur"] / 2, d["largeur"] / 2, -d["enfoncement"], d["hauteur"], None)], [None],
-                   table.PANS_COLLISION)
+        if modele["coque"]:   # la boîte du modèle
+            bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(
+                (0.0, 0.0, (d["hauteur"] - d["enfoncement"]) / 2))
+                @ Matrix.Diagonal((d["largeur"], d["longueur"], d["hauteur"] + d["enfoncement"], 1.0)))
+        else:
+            revolution(bm, [(d["largeur"] / 2, d["largeur"] / 2, -d["enfoncement"], d["hauteur"], None)], [None],
+                       table.PANS_COLLISION)
         objet(fiche["collision"], bm, [])
     for nom, hauteur in fiche["noeuds"].items():
         vide = bpy.data.objects.new(nom, None)
@@ -114,6 +125,58 @@ def construire(identifiant: str, modele: dict) -> int:
                               export_yup=True, export_texcoords=False, export_animations=False, export_skins=False,
                               export_morph=False)
     return triangles
+
+
+def eclairer(scene, largeur: float, hauteur: float, cible: Vector, regard: Vector, fichier) -> None:
+    """Soleil de face et ciel uni, caméra orthographique de `largeur` m sur `hauteur` m visant `cible` dans la
+    direction `regard`, rendu dans `fichier`."""
+    scene.render.engine = "BLENDER_EEVEE"
+    scene.view_settings.view_transform = "Standard"   # couleurs de la palette sans courbe de rendu
+    scene.world = bpy.data.worlds.new("ciel")
+    ciel = scene.world.node_tree.nodes["Background"].inputs
+    ciel["Color"].default_value, ciel["Strength"].default_value = (0.75, 0.80, 0.85, 1.0), CIEL
+    soleil = bpy.data.objects.new("soleil", bpy.data.lights.new("soleil", "SUN"))
+    soleil.data.energy = SOLEIL
+    # il éclaire de face, d'en haut et de la gauche
+    soleil.rotation_euler = Vector((0.5, 0.7, -0.5)).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(soleil)
+    optique = bpy.data.cameras.new("planche")
+    optique.type, optique.ortho_scale, optique.clip_start, optique.clip_end = "ORTHO", largeur, 1.0, 1000.0
+    camera = bpy.data.objects.new("planche", optique)
+    scene.collection.objects.link(camera)
+    camera.location = cible - 200.0 * regard.normalized()
+    camera.rotation_euler = regard.to_track_quat("-Z", "Y").to_euler()
+    scene.camera, scene.render.filepath = camera, str(fichier)
+    scene.render.resolution_x = 4000
+    scene.render.resolution_y = round(4000 * hauteur / largeur)
+    bpy.ops.render.render(write_still=True)
+
+
+def vue_coque(identifiant: str, modele: dict) -> None:
+    """Vue d'un modèle à coque, de trois quarts avant, un peu plongeante, sur une mer à sa flottaison ; mire graduée au
+    mètre à 2 m sur le travers."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene, d = bpy.context.scene, modele["catalogue"]["dimensions"]
+    bpy.ops.import_scene.gltf(filepath=str(table.DOSSIER / (identifiant + ".glb")))
+    for o in bpy.context.selected_objects:
+        o.hide_render = o.name.endswith("-colonly")
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((0.0, 0.0, -0.005))
+                          @ Matrix.Diagonal((3 * d["longueur"], 3 * d["longueur"], 0.01, 1.0)))
+    for k in range(math.ceil(d["hauteur"])):   # mire : un mètre blanc, un mètre noir, du zéro à la flottaison
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((-d["largeur"] / 2 - 2.0, 0.0, k + 0.5))
+                              @ Matrix.Diagonal((0.3, 0.3, 1.0, 1.0)))
+    maillage = bpy.data.meshes.new("decor")
+    bm.to_mesh(maillage)
+    bm.free()
+    for k, face in enumerate(maillage.polygons):   # 6 faces par boîte : la mer, puis les mètres
+        face.material_index = 0 if k < 6 else 1 + (k // 6 - 1) % 2
+    for nom, couleur in (("mer", MER), ("papier", PAPIER), ("encre", ENCRE)):
+        maillage.materials.append(materiau(nom, couleur))
+    scene.collection.objects.link(bpy.data.objects.new("decor", maillage))
+    regard = Vector((math.cos(math.radians(35.0)), math.sin(math.radians(35.0)), -math.tan(PLONGEE)))   # par bâbord
+    eclairer(scene, 1.15 * d["longueur"], 0.6 * d["longueur"], Vector((0.0, 0.0, d["hauteur"] / 3)), regard,
+             table.VUE_COQUE)
 
 
 def planche(modeles: dict) -> None:
@@ -154,7 +217,7 @@ def planche(modeles: dict) -> None:
         return modeles[identifiant]["catalogue"]["dimensions"][nom]
 
     supports = [i for i, m in modeles.items() if m["voyant"]]
-    voyants = [i for i in modeles if i not in supports]
+    voyants = [i for i, m in modeles.items() if i not in supports and not m["coque"]]   # coque : vue à part
     bouees = [i for i in supports if modeles[i]["catalogue"]["placement"] == "niveau_eau"]
     fixes = [i for i in supports if i not in bouees]
     haut_voyant = max(dimension(i, "hauteur") for i in voyants)
@@ -189,27 +252,8 @@ def planche(modeles: dict) -> None:
 
     # Rendu des matériaux des .glb eux-mêmes, sous un soleil de face et un ciel uni.
     largeur = max(len(bouees), len(fixes)) * PAS + 6.0
-    scene.render.engine = "BLENDER_EEVEE"
-    scene.view_settings.view_transform = "Standard"   # couleurs de la palette sans courbe de rendu
-    scene.world = bpy.data.worlds.new("ciel")
-    ciel = scene.world.node_tree.nodes["Background"].inputs
-    ciel["Color"].default_value, ciel["Strength"].default_value = (0.75, 0.80, 0.85, 1.0), CIEL
-    soleil = bpy.data.objects.new("soleil", bpy.data.lights.new("soleil", "SUN"))
-    soleil.data.energy = SOLEIL
-    # il éclaire de face, d'en haut et de la gauche
-    soleil.rotation_euler = Vector((0.5, 0.7, -0.5)).to_track_quat("-Z", "Y").to_euler()
-    scene.collection.objects.link(soleil)
-    optique = bpy.data.cameras.new("planche")
-    optique.type, optique.ortho_scale, optique.clip_start, optique.clip_end = "ORTHO", largeur, 1.0, 1000.0
-    camera = bpy.data.objects.new("planche", optique)
-    scene.collection.objects.link(camera)
-    cible = Vector((largeur / 2 - 4.0, 0.0, -hauteur / 2 + 0.5))
-    camera.location = cible + 200.0 * Vector((0.0, -math.cos(PLONGEE), math.sin(PLONGEE)))
-    camera.rotation_euler = (cible - camera.location).to_track_quat("-Z", "Y").to_euler()
-    scene.camera, scene.render.filepath = camera, str(table.PLANCHE)
-    scene.render.resolution_x = 4000
-    scene.render.resolution_y = round(4000 * hauteur * math.cos(PLONGEE) / largeur)
-    bpy.ops.render.render(write_still=True)
+    eclairer(scene, largeur, hauteur * math.cos(PLONGEE), Vector((largeur / 2 - 4.0, 0.0, -hauteur / 2 + 0.5)),
+             Vector((0.0, math.cos(PLONGEE), -math.sin(PLONGEE))), table.PLANCHE)
 
 
 def main() -> None:
@@ -218,6 +262,9 @@ def main() -> None:
     for identifiant, modele in modeles.items():
         print(f">> {identifiant} {construire(identifiant, modele)}")
     planche(modeles)
+    for identifiant, modele in modeles.items():
+        if modele["coque"]:
+            vue_coque(identifiant, modele)
 
 
 main()
