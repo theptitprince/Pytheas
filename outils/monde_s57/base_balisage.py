@@ -45,7 +45,7 @@ import shapely
 from outils.chemins import CONFIG, MAITRES, SOURCES
 from outils.monde_3d import banque_choisir, pyramide
 from outils.monde_s57 import gabarit
-from outils.monde_s57.exporteur import manquants
+from outils.monde_s57.exporteur import _texte, manquants
 from outils.monde_s57.fonds import lire
 from outils.monde_s57.navigation import (CARDINALES, COULEURS, DATE_SHOM, FORMES, PERIODE_SCINTILLANT, RYTHMES, SHOM,
                                          TELECHARGEMENTS, VOYANTS, lire_osm, lire_shom, nul, rapprocher, selon_osm)
@@ -209,7 +209,8 @@ def dessiner(zone: str, fiche: dict, emprise, terres: list, fidn: int) -> tuple[
         return v if obligatoires("LIGHTS", v, nom) else None
 
     def obligatoires(classe: str, v: dict, nom: str) -> bool:
-        absents = manquants(classe, {k: str(x) for k, x in v.items()})
+        types = gabarit.SCHEMA[f"{classe}_P"][1]   # écrit comme dans la cellule : LITCHR 1.0 du SHOM y est « 1 »
+        absents = manquants(classe, {k: "" if x == "" else _texte(x, types[k]) for k, x in v.items()})
         if absents:
             ecartes.append(f"{nom} : {classe} sans {', '.join(absents)} (attribut obligatoire, App. B.1, § 3.5.2)")
         return not absents
