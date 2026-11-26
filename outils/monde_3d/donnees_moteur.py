@@ -94,6 +94,16 @@ ECLAT = {2: 10, 3: 20, 8: 10}
 # (cadence et d ≥ l gardés). Q+LFl et VQ+LFl (5.2, 6.2) : éclat long l' = 2 s, après la même éclipse que les autres
 # (table 3, cardinale Sud).
 RAPIDE = {4: (5, 5, 0), 5: (2, 3, 0), 25: (5, 5, 20), 26: (2, 3, 20)}
+# Feu Mo(lettre), LITCHR 12 (R0110, classe 8), pour toute période : point 0,5 s, intervalle 0,5 s, trait 1,5 s, lus dans
+# R0110 éd. 5.0, p. 14 (point « about 0.5 s », trait « not less than three times » le point, d ≥ l ; exemple de Mo(A) :
+# l = 0,5 s, d = 0,5 s, l' = 1,5 s) ; éclipse finale : le reste de la période. ESTIME : le trait pris au minimum, 3 l.
+POINT, TRAIT, INTERVALLE = 5, 15, 5
+# Lettres du code Morse international : UIT-R M.1677-1 (10/2009), annexe 1, § 1.1.1 (trait égal à trois points et
+# intervalle dans une lettre égal à un point, § 2.1 et 2.2, comme ci-dessus).
+MORSE = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", ".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. "
+                                                "... - ..- ...- .-- -..- -.-- --..".split()))
+ESSAI_MORSE = ({"id_monde": "essai", "LITCHR": 12, "SIGGRP": "(A)", "SIGPER": 12.0},
+               "1" * 5 + "0" * 5 + "1" * 15 + "0" * 95)   # Mo(A) 12 s : 0,5 / 0,5 / 1,5 / 9,5 s
 # WATLEV d'un obstacle qui émerge à un moment de la marée : 1 en partie immergé à pleine mer, 2 toujours à sec,
 # 4 couvre et découvre, 5 à fleur d'eau (même table du catalogue).
 EMERGE = (1, 2, 4, 5)
@@ -150,6 +160,15 @@ def sequence(o: dict) -> str:
         # couleur), à ajouter au contrat du § 7.12.1 quand un feu alterné devra se voir alterner.
         n = max(n, 1)
         seq = "1" * n
+    elif caractere == 12:    # Mo(lettre) ; deux lettres, l'exception de R0110, s'écrivent par SIGSEQ au maître
+        lettre = re.fullmatch(r"\(([A-Z])\)", o.get("SIGGRP", ""))
+        if not lettre:
+            raise ValueError(f"{o['id_monde']} : Mo de SIGGRP {o.get('SIGGRP')!r}, une seule lettre attendue, sinon SIGSEQ")
+        seq = ("0" * INTERVALLE).join("1" * {".": POINT, "-": TRAIT}[signe] for signe in MORSE[lettre[1]])
+        if len(seq) >= n:
+            raise ValueError(f"{o['id_monde']} : Mo({lettre[1]}) dure {len(seq) * PAS:g} s, SIGPER = {o.get('SIGPER')} "
+                             "ne laisse pas d'éclipse finale")
+        seq = seq.ljust(n, "0")
     elif caractere == 7:     # Iso : l = d (R0110, classe 3)
         seq = ("1" * (n // 2)).ljust(n, "0")
     elif caractere in RAPIDE:
@@ -368,10 +387,13 @@ def controler(zone: str) -> None:
             return "0" not in seq
         if o["LITCHR"] == 7:
             return eclats == 1 and abs(lumiere) <= 1
+        if o["LITCHR"] == 12:   # Mo : un éclat par signe de la lettre
+            return eclats == sum(len(MORSE[c]) for c in re.findall("[A-Z]", o["SIGGRP"]))
         attendus = groupes(o)[0] + 1 if o["LITCHR"] in (25, 26) else sum(groupes(o))
         return eclats == attendus and (lumiere > 0) == (o["LITCHR"] == 8)
 
     feux = {i: e["feu"] for i, e in balisage.items() if e["classe"] == "LIGHTS"}
+    ok(sequence(ESSAI_MORSE[0]) == ESSAI_MORSE[1], "règle Mo : Mo(A) à 12 s donne 0,5 / 0,5 / 1,5 / 9,5 s")
     ok(all(rythme_tenu(maitre[i], f["sequence"]) for i, f in feux.items()),
        f"{len(feux)} feux : séquence de la durée de SIGPER, nombre d'éclats ou d'occultations de SIGGRP")
     cotes = {i: f["cote_foyer"] for i, f in feux.items() if f["cote_foyer"] is not None}
