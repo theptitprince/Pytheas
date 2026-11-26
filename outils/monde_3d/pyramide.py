@@ -323,6 +323,10 @@ def _controle_monde():
             manque = {parent(fin, x, y, gros)[1:] for x, y in niv[fin]} - set(niv[gros])
             assert not manque, (zone["nom"], gros, sorted(manque))
         assert controle_ecart(niv) == [], (zone["nom"], controle_ecart(niv))
+        for m in zone["maitres"]:   # règle du contour (26/11/2026) : toute tuile de 15 qui coupe le contour d'un maître fin est listée
+            if (CONFIG / "zones" / f"{m}.toml").exists():
+                hors = set(tuiles_du_contour(_contour_zone(m), 15)) - set(niv[15])
+                assert not hors, (zone["nom"], m, "tuiles de 15 du contour non listées", sorted(hors))
         if zone["nom"] == "embouchure_seine":
             for n, (nb, sha, rangees) in VALIDEE.items():
                 assert set(_depuis_lignes(rangees)) <= set(niv[n]), (n, "tuile de la liste validée absente")
