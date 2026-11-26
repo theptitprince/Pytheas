@@ -189,6 +189,12 @@ TABLE += [
      "copernicus_dem_glo30_flandre/Copernicus_DSM_COG_10_N50_00_E002_00_DEM.tif"),
     ("emodnet_bathymetrie_flandre", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(51.05,51.20)&subset=Long(2.50,2.85)&format=image/tiff", "", None,
      "emodnet_bathymetrie_flandre/emodnet_flandre.tif"),
+    # Tuile 9/254/172 (Wight, voie ouest de la côte anglaise) : frange de mer sans MNT de façade au pied de la côte.
+    ("emodnet_bathymetrie_wight", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(50.28,50.75)&subset=Long(-1.41,-0.70)&format=image/tiff", "", None,
+     "emodnet_bathymetrie_wight/emodnet_wight.tif"),
+    # Tuile 9/254/172 : surfaces d'eau de la Medina ([sources].osm_eau de base_wight ; le trait de côte reste Overpass).
+    ("osm_geofabrik_isle_of_wight", "fichier", "https://download.geofabrik.de/europe/united-kingdom/england/isle-of-wight-latest.osm.pbf", "", None,
+     "osm_geofabrik_isle_of_wight/isle-of-wight.osm.pbf"),
 ]
 
 
