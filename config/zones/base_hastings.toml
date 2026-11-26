@@ -143,6 +143,12 @@ barriere = [[50.78899, 0.33266], [50.78835, 0.33385]]
 # suit la partie la plus profonde du fond (EMODnet) de l'entrée au pont tournant (OSM way 1113376441, 50,79495° N
 # 0,05215° E), puis le milieu de l'Ouse du maître jusqu'au bout de North Quay (50,8035° N). Largeurs ESTIME. Profondeurs
 # de la Pub 191 (NGA, 20e éd., 2022, § 7.15), sous le ZH du lieu (zéro des cartes) ; la valeur basse d'une fourchette.
+# Relues mot pour mot le 26/11/2026 au § 7.15, page 226 du fichier msi_nga/Pub191bk.pdf (jeu msi_nga_pub191) : « The
+# entrance channel, which has a least width of 70m, is dredged to a depth of 6m. The S part of the harbor adjacent to the
+# ferry berths is dredged to a depth of 5.5m. [...] East Quay [...] provides five berths with depths of 4.5 to 5m
+# alongside. North Quay is 360m long and has a depth of 2.1m alongside. » Le paragraphe ne nomme pas le zéro de ces
+# profondeurs ; le seul zéro de la page est celui de la table des marées de Newhaven (« Predicted heights are in meters
+# above charted datum ») : le zéro des cartes, pris pour le ZH du lieu.
 nom = "Newhaven, entrée"
 axe = [[0.0602, 50.7759], [0.0592, 50.7790], [0.0589, 50.7805], [0.0580, 50.7815]]
 largeur = 100.0   # ESTIME : entre les jetées, environ 130 m
