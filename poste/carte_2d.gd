@@ -1118,6 +1118,12 @@ func _dessiner_balise(c: Object, p: Vector2, genre: String) -> void:
 			var centre := Vector2(p.x, haut_corps - 5.0)
 			c.draw_line(centre + Vector2(-3.5, -3.5), centre + Vector2(3.5, 3.5), Habillage.BALISE_JAUNE, TRAIT_FORT, true)
 			c.draw_line(centre + Vector2(-3.5, 3.5), centre + Vector2(3.5, -3.5), Habillage.BALISE_JAUNE, TRAIT_FORT, true)
+		"bateau_feu":              # coque rouge et mât (NGA Pub 114 : « Red hull, light tower amidships »)
+			var coque := PackedVector2Array([Vector2(p.x - 7.0, p.y - 2.0), Vector2(p.x - 10.0, p.y - 7.0),
+					Vector2(p.x + 10.0, p.y - 7.0), Vector2(p.x + 7.0, p.y - 2.0)])
+			c.draw_colored_polygon(coque, Habillage.BALISE_ROUGE)
+			c.draw_polyline(coque + PackedVector2Array([coque[0]]), Habillage.BALISE_LISERE, TRAIT_FIN, true)
+			c.draw_line(Vector2(p.x, p.y - 7.0), Vector2(p.x, p.y - 15.0), Habillage.BALISE_LISERE, TRAIT, true)
 		_:                         # genre inconnu (version future du protocole) : cercle neutre
 			c.draw_arc(Vector2(p.x, p.y - 8.0), 5.0, 0.0, TAU, 24, Habillage.BALISE_LISERE, TRAIT, true)
 	c.draw_circle(p, 2.0, Habillage.BALISE_LISERE, true, -1.0, true)

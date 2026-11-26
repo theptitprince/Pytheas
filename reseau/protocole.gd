@@ -335,11 +335,11 @@ const TYPES_SERVEUR_TCP: Array[String] = [BIENVENUE, REFUS, ZONE, NAVIRES, SALLE
 		ETAT_PILOTE, ETAT_ACQUITTEMENTS, ETAT_COMMANDE, AFFECTATION, CABINES, FICHIER_MORCEAU, CHAMPS, MAREES, EFFORTS]
 const TYPES_UDP: Array[String] = [ABONNEMENT, ETAT, MONDE, INSTRUMENTS_FLUX]
 
-## Balisage AISM, région A (§ 7).
+## Balisage AISM, région A (§ 7) ; bateau_feu : bateau-feu ou feu flottant (S-57 LITVES, LITFLT ; 0.29.0).
 const GENRES_BALISES: Array[String] = [
 	"laterale_babord", "laterale_tribord",
 	"cardinale_nord", "cardinale_est", "cardinale_sud", "cardinale_ouest",
-	"danger_isole", "eaux_saines", "speciale",
+	"danger_isole", "eaux_saines", "speciale", "bateau_feu",
 ]
 
 const A_TERRE := "a_terre"       # un point de la carène est dans un polygone de terre
