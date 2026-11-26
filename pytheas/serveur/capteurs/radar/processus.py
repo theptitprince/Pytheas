@@ -97,10 +97,12 @@ PERIODE_ENVOI = 0.02                 # s d'horloge entre deux passages du thread
 SIGMA_BALISE = {"X": 5.0, "S": 0.5}
 HAUTEUR_BALISE = 3.5
 # Bateau-feu (genre bateau_feu, S-57 LITVES et LITFLT) : MSC.192(79), tableau 2, n'en donne pas, ni la NGA Pub 114 (« Red
-# hull, light tower amidships ») ni Trinity House la coque. ESTIME : σ d'un navire (`sigma_navire`, Skolnik) de
-# déplacement 0,52 kt = 40 × 8 × 3,2 m × Cb 0,5 × 1,025 t/m³, dimensions d'ordre de grandeur non sourcées, à remplacer
-# par celles du modèle « bateau_feu » de la banque quand Monde les aura sourcées ; extrapolé sous le domaine de la formule
-# (quelques kilotonnes et plus). Diffuseurs répartis de l'eau au sommet, comme un navire ; sommet 12 m : hauteur du feu
+# hull, light tower amidships ») ni Trinity House la coque. σ d'un navire (`sigma_navire`, Skolnik) de déplacement
+# 0,52 kt = 40 × 8 × 3,2 m × Cb 0,5 × 1,025 t/m³. Longueur et largeur : LV 21 de Trinity House, 40,57 × 8,08 m, creux
+# 3,81 m, sans tirant (National Historic Ships UK, registre n° 2330,
+# https://www.nationalhistoricships.org.uk/register/2330/light-vessel-21), arrondies à 40 × 8 m (0,54 kt aux valeurs
+# exactes, σ + 4 %). ESTIME : tirant 3,2 m (sous le creux, non sourcé), Cb 0,5, et sigma_navire extrapolée sous son
+# domaine (quelques kilotonnes et plus). Diffuseurs répartis de l'eau au sommet, comme un navire ; sommet 12 m : hauteur du feu
 # de Greenwich, au haut de la tour (OSM seamark:light:height, nœud 1445191917 ; Sandettie 15 m), la plus basse des deux.
 DEPLACEMENT_BATEAU_FEU = 0.52        # kt
 SOMMET_BATEAU_FEU = 12.0             # m
