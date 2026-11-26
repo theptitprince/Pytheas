@@ -102,6 +102,10 @@ FLECHE = 25.0          # m : ESTIME, longueur de la flèche du cap sur les aper�
 # Fiches des modèles faits de zéro (outils/monde_3d/banque_remarquables_neufs.py), versionnées à côté de leur .glb :
 # banque/remarquables/<nom>.json.
 NEUFS = BANQUE / "remarquables"
+# Modèles faits de zéro pas encore entrés dans la banque ([sources].neufs de la fiche, relatif à sources/ : sortie de
+# outils/monde_3d/banque_remarquables_seine.py, build/banque_neufs_seine/ de chantiersD pour la Seine) ; lus par
+# modeles() comme NEUFS, en lecture seule (main).
+SUPPLEMENTS: list[Path] = []
 
 
 def fr(valeur: float) -> str:
@@ -120,13 +124,14 @@ def modeles(dossier: Path) -> dict[str, dict]:
     de zéro et entrés dans la banque (banque/remarquables/<nom>.glb), d'après leur fiche versionnée (NEUFS) : nom, origine en
     Lambert Manche, sources, et `origine`, la citation de SORIND ; sans date (la fiche de zone la donne)."""
     fiches = {c.stem: json.loads(c.read_text(encoding="utf-8")) for c in sorted(dossier.glob("*/*.json"))}
-    neufs = {c.stem: json.loads(c.read_text(encoding="utf-8")) for c in sorted(NEUFS.glob("*.json"))
-             if c.with_suffix(".glb").is_file()}
+    neufs = {c.stem: (json.loads(c.read_text(encoding="utf-8")), d) for d in (NEUFS, *SUPPLEMENTS)
+             for c in sorted(d.glob("*.json")) if c.with_suffix(".glb").is_file()}
     return {nom: f | {"xy": tuple(np.round(geo.geo_vers_monde(f["position"]["lat"], f["position"]["lon"]), 2).tolist())}
             for nom, f in fiches.items() if f.get("position") and (dossier / nom / f"{nom}.glb").is_file()} | {
         nom: {"nom": f["objet"], "xy": tuple(f["origine"]["lambert_manche_m"]), "sources": f["sources"],
-              "origine": "ETDEL, modèle fait de zéro (outils/monde_3d/banque_remarquables_neufs.py, banque/remarquables)"}
-        for nom, f in neufs.items()}
+              "origine": "ETDEL, modèle fait de zéro (outils/monde_3d/banque_remarquables_neufs.py, banque/remarquables)"
+              if d == NEUFS else f"ETDEL, modèle fait de zéro (outils/monde_3d/banque_remarquables_seine.py, {d.name})"}
+        for nom, (f, d) in neufs.items()}
 
 
 def source(o: dict) -> str:
@@ -274,9 +279,12 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
 
     def amer(table: str, xy, source: str, date: str, entree: dict, valeurs: dict, motifs: list[str]) -> str:
         """Amer à sa hauteur mesurée ou estimée ; `valeurs` : ses attributs de source, HEIGHT compris. `relief` de la
-        fiche : aucune fenêtre à 0,5 m ne le couvre, il se mesure sur le relief à 1 m de la zone, comme une grue."""
-        maille = " à 1 m" if entree.get("relief") else ""
-        sommet, sol = mesurer(SOURCES / fiche["sources"]["relief"] if maille else fenetres, xy,
+        fiche : aucune fenêtre à 0,5 m ne le couvre, il se mesure sur le relief à 1 m de la zone, comme une grue ; un
+        nom de clé de [sources] à la place de `true` : ce relief-là (`relief_bati`, LiDAR HD du bâti hors de la boîte)."""
+        cle = entree.get("relief")
+        maille = " à 1 m" if cle else ""
+        sommet, sol = mesurer(SOURCES / fiche["sources"][cle if isinstance(cle, str) else "relief"] if maille
+                              else fenetres, xy,
                               entree.get("rayon", RAYON), niveaux["nm_ign69"])
         donne = entree.get("sommet")   # la fiche estime le sommet : pied et hauteur de structure, avec leur source
         lue, structure = valeurs.pop("HEIGHT", None), valeurs.get("VERLEN")
@@ -683,6 +691,8 @@ def main() -> None:
     arguments = analyse.parse_args()
     fiche = tomllib.loads((CONFIG / "zones" / f"{arguments.zone}.toml").read_text(encoding="utf-8"))
     emprise, chemin = shapely.Polygon(fiche["emprise"]["contour"]), MAITRES / arguments.zone / "maitre.gpkg"
+    if "neufs" in fiche["sources"]:
+        SUPPLEMENTS.append((SOURCES / fiche["sources"]["neufs"]).resolve())
     mettre_au_gabarit(chemin)
     if not arguments.ecraser and {o["id_monde"] for o in lire(chemin, "LNDMRK_P")} - porteurs(chemin):
         print(f"Amers du maître gardés tels quels : {chemin} (--ecraser pour les refaire depuis les sources)")

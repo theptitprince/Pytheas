@@ -51,7 +51,8 @@ marégraphe ni nœud : ils suivent la grille (autres_simules, listés à chaque 
 - masques de courant (FACTEUR_MASQUE, bordure BORDURE_MASQUE) : eau des maîtres d'une zone fine qui est à terre dans
   les fenêtres de base de la zone (la base ignore les ports, § 7.5.2 : son trait de côte passe au large des ouvrages,
   et la grille de 1 500 m n'y porte que le courant du large prolongé), hors des plans d'eau et du couloir des cours
-  d'eau simulés : bassins, avant-ports et darses à l'abri des digues (ESTIME).
+  d'eau simulés : bassins, avant-ports et darses à l'abri des digues (ESTIME) ;
+- `portes` (clé facultative, lue par les moteurs récents) : portes des fiches, triées par id (id, nom, segment, entre, mats).
 """
 
 import argparse
@@ -565,6 +566,12 @@ def controle_zone(ident: str, nom: str, p: dict, emprise) -> None:
     assert hors <= TOLERANCE_EMPRISE, f"{ident} ({nom}) : zone hors de l'emprise de la fiche, {hors:.1f} m²"
 
 
+def portes_livrees(portes: dict) -> list:
+    """Portes des fiches pour le moteur : triées par id, `mats` seulement s'il est dans la fiche."""
+    return [{"id": p["id"], "nom": p["nom"], "segment": [[round(float(x), 2), round(float(y), 2)] for x, y in p["segment"]],
+             "entre": p["entre"]} | ({"mats": p["mats"]} if "mats" in p else {}) for _, p in sorted(portes.items())]
+
+
 def plans_eau(couloirs: list[shapely.Geometry]) -> dict:
     plans, masques, notes = [], [], []
     eaux = {n: eau_maitre(n) for n in maitres()}
@@ -634,7 +641,8 @@ def plans_eau(couloirs: list[shapely.Geometry]) -> dict:
                                 "bordure_m": BORDURE_MASQUE, "contour": anneau(shapely.Polygon(part.exterior))})
     notes.append(f"{len(masques)} masques de courant (bassins et abri, {sum(shapely.Polygon(m['contour']).area for m in masques) / 1e4:.0f} ha)")
     return {"format": 1, "source": "outils/monde_socle/maree_cours_eau.py : [[plans_eau]] des fiches, [eau].biefs "
-                                   "des fiches de base, masques ESTIME", "plans": plans, "masques": masques}, notes
+                                   "des fiches de base, masques ESTIME", "plans": plans, "masques": masques,
+            "portes": portes_livrees(portes)}, notes
 
 
 def ecrire(chemin, doc: dict) -> None:

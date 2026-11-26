@@ -1,0 +1,348 @@
+{
+ "format": 1,
+ "nom": "honfleur_quai_sainte_catherine",
+ "objet": "Front du quai Sainte-Catherine, Honfleur",
+ "origine": {
+  "lambert_manche_m": [
+   613599.79,
+   464563.66
+  ],
+  "wgs84_deg": [
+   49.4206937,
+   0.2326911
+  ],
+  "methode": "centroïde des emprises du modèle, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 122.8,
+  "grille_deg": 121.59,
+  "convergence_deg": 1.195,
+  "methode": "relèvement de la façade principale, vers l'eau"
+ },
+ "pied": {
+  "nm_m": 6.9,
+  "ign69_m": 7.482,
+  "source": "RGE ALTI, médiane sous les emprises ; chaque objet posé sur son sol (médiane autour)"
+ },
+ "sommet": {
+  "nm_m": 29.03,
+  "ign69_m": 29.61,
+  "height_s57_m": 25.9,
+  "reference_nm_m": 28.08,
+  "ecart_m": 0.95,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4) ; référence : maximum du MNS sur les emprises"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000201328081",
+  "BATIMENT0000000201328082",
+  "BATIMENT0000000201328083",
+  "BATIMENT0000000201328084",
+  "BATIMENT0000000201328085",
+  "BATIMENT0000000201328086",
+  "BATIMENT0000000201328087",
+  "BATIMENT0000000201328088",
+  "BATIMENT0000000201328089",
+  "BATIMENT0000000201328090",
+  "BATIMENT0000000201328091",
+  "BATIMENT0000000201328092",
+  "BATIMENT0000000201328093",
+  "BATIMENT0000000201328094",
+  "BATIMENT0000000201328095",
+  "BATIMENT0000000201328096",
+  "BATIMENT0000000201328097",
+  "BATIMENT0000000201328098",
+  "BATIMENT0000000201328099",
+  "BATIMENT0000000201328100",
+  "BATIMENT0000000201328101",
+  "BATIMENT0000000201328102",
+  "BATIMENT0000000201328103",
+  "BATIMENT0000000201328104",
+  "BATIMENT0000000201328105",
+  "BATIMENT0000000201328106",
+  "BATIMENT0000000201328107",
+  "BATIMENT0000000201328108",
+  "BATIMENT0000000201328109",
+  "BATIMENT0000000201328110",
+  "BATIMENT0000000201328112",
+  "BATIMENT0000000201328113",
+  "BATIMENT0000000201328114"
+ ],
+ "controles": {
+  "hausdorff_max_m": 0.09,
+  "hausdorff_pire": "BATIMENT0000000201328090",
+  "hauteurs": [
+   {
+    "volume": "BATIMENT0000000201328081",
+    "toit_modele_nm": 20.98,
+    "mns_nm": 21.26,
+    "centile": 50,
+    "ecart_m": 0.28,
+    "mailles": 19
+   },
+   {
+    "volume": "BATIMENT0000000201328082",
+    "toit_modele_nm": 21.88,
+    "mns_nm": 21.8,
+    "centile": 50,
+    "ecart_m": -0.08,
+    "mailles": 21
+   },
+   {
+    "volume": "BATIMENT0000000201328083",
+    "toit_modele_nm": 25.06,
+    "mns_nm": 25.43,
+    "centile": 50,
+    "ecart_m": 0.37,
+    "mailles": 20
+   },
+   {
+    "volume": "BATIMENT0000000201328084",
+    "toit_modele_nm": 20.08,
+    "mns_nm": 19.93,
+    "centile": 50,
+    "ecart_m": -0.15,
+    "mailles": 18
+   },
+   {
+    "volume": "BATIMENT0000000201328085",
+    "toit_modele_nm": 21.23,
+    "mns_nm": 21.82,
+    "centile": 50,
+    "ecart_m": 0.59,
+    "mailles": 25
+   },
+   {
+    "volume": "BATIMENT0000000201328086",
+    "toit_modele_nm": 21.89,
+    "mns_nm": 22.23,
+    "centile": 50,
+    "ecart_m": 0.33,
+    "mailles": 26
+   },
+   {
+    "volume": "BATIMENT0000000201328087",
+    "toit_modele_nm": 24.23,
+    "mns_nm": 23.75,
+    "centile": 50,
+    "ecart_m": -0.47,
+    "mailles": 22
+   },
+   {
+    "volume": "BATIMENT0000000201328088",
+    "toit_modele_nm": 26.3,
+    "mns_nm": 26.42,
+    "centile": 50,
+    "ecart_m": 0.12,
+    "mailles": 26
+   },
+   {
+    "volume": "BATIMENT0000000201328089",
+    "toit_modele_nm": 24.58,
+    "mns_nm": 24.71,
+    "centile": 50,
+    "ecart_m": 0.14,
+    "mailles": 20
+   },
+   {
+    "volume": "BATIMENT0000000201328090",
+    "toit_modele_nm": 25.19,
+    "mns_nm": 25.48,
+    "centile": 50,
+    "ecart_m": 0.28,
+    "mailles": 28
+   },
+   {
+    "volume": "BATIMENT0000000201328091",
+    "toit_modele_nm": 24.27,
+    "mns_nm": 25.01,
+    "centile": 50,
+    "ecart_m": 0.74,
+    "mailles": 26
+   },
+   {
+    "volume": "BATIMENT0000000201328092",
+    "toit_modele_nm": 24.87,
+    "mns_nm": 25.42,
+    "centile": 50,
+    "ecart_m": 0.55,
+    "mailles": 24
+   },
+   {
+    "volume": "BATIMENT0000000201328093",
+    "toit_modele_nm": 26.84,
+    "mns_nm": 26.89,
+    "centile": 50,
+    "ecart_m": 0.06,
+    "mailles": 24
+   },
+   {
+    "volume": "BATIMENT0000000201328094",
+    "toit_modele_nm": 26.73,
+    "mns_nm": 26.94,
+    "centile": 50,
+    "ecart_m": 0.22,
+    "mailles": 20
+   },
+   {
+    "volume": "BATIMENT0000000201328095",
+    "toit_modele_nm": 25.92,
+    "mns_nm": 26.84,
+    "centile": 50,
+    "ecart_m": 0.92,
+    "mailles": 34
+   },
+   {
+    "volume": "BATIMENT0000000201328096",
+    "toit_modele_nm": 25.54,
+    "mns_nm": 25.97,
+    "centile": 50,
+    "ecart_m": 0.44,
+    "mailles": 25
+   },
+   {
+    "volume": "BATIMENT0000000201328097",
+    "toit_modele_nm": 24.07,
+    "mns_nm": 24.25,
+    "centile": 50,
+    "ecart_m": 0.18,
+    "mailles": 22
+   },
+   {
+    "volume": "BATIMENT0000000201328098",
+    "toit_modele_nm": 23.8,
+    "mns_nm": 23.74,
+    "centile": 50,
+    "ecart_m": -0.06,
+    "mailles": 15
+   },
+   {
+    "volume": "BATIMENT0000000201328099",
+    "toit_modele_nm": 25.24,
+    "mns_nm": 25.84,
+    "centile": 50,
+    "ecart_m": 0.6,
+    "mailles": 42
+   },
+   {
+    "volume": "BATIMENT0000000201328100",
+    "toit_modele_nm": 23.91,
+    "mns_nm": 24.43,
+    "centile": 50,
+    "ecart_m": 0.52,
+    "mailles": 35
+   },
+   {
+    "volume": "BATIMENT0000000201328101",
+    "toit_modele_nm": 22.45,
+    "mns_nm": 22.89,
+    "centile": 50,
+    "ecart_m": 0.44,
+    "mailles": 28
+   },
+   {
+    "volume": "BATIMENT0000000201328102",
+    "toit_modele_nm": 21.49,
+    "mns_nm": 21.94,
+    "centile": 50,
+    "ecart_m": 0.45,
+    "mailles": 16
+   },
+   {
+    "volume": "BATIMENT0000000201328103",
+    "toit_modele_nm": 21.63,
+    "mns_nm": 21.46,
+    "centile": 50,
+    "ecart_m": -0.17,
+    "mailles": 13
+   },
+   {
+    "volume": "BATIMENT0000000201328104",
+    "toit_modele_nm": 19.79,
+    "mns_nm": 19.92,
+    "centile": 50,
+    "ecart_m": 0.13,
+    "mailles": 12
+   },
+   {
+    "volume": "BATIMENT0000000201328105",
+    "toit_modele_nm": 18.51,
+    "mns_nm": 18.69,
+    "centile": 50,
+    "ecart_m": 0.19,
+    "mailles": 8
+   },
+   {
+    "volume": "BATIMENT0000000201328106",
+    "toit_modele_nm": 17.62,
+    "mns_nm": 18.21,
+    "centile": 50,
+    "ecart_m": 0.58,
+    "mailles": 10
+   },
+   {
+    "volume": "BATIMENT0000000201328107",
+    "toit_modele_nm": 16.96,
+    "mns_nm": 17.12,
+    "centile": 50,
+    "ecart_m": 0.16,
+    "mailles": 11
+   },
+   {
+    "volume": "BATIMENT0000000201328108",
+    "toit_modele_nm": 16.82,
+    "mns_nm": 17.39,
+    "centile": 50,
+    "ecart_m": 0.57,
+    "mailles": 8
+   },
+   {
+    "volume": "BATIMENT0000000201328109",
+    "toit_modele_nm": 18.91,
+    "mns_nm": 18.91,
+    "centile": 50,
+    "ecart_m": 0.0,
+    "mailles": 10
+   },
+   {
+    "volume": "BATIMENT0000000201328110",
+    "toit_modele_nm": 19.13,
+    "mns_nm": 19.51,
+    "centile": 50,
+    "ecart_m": 0.38,
+    "mailles": 44
+   },
+   {
+    "volume": "BATIMENT0000000201328112",
+    "toit_modele_nm": 19.63,
+    "mns_nm": 19.63,
+    "centile": 50,
+    "ecart_m": 0.0,
+    "mailles": 15
+   },
+   {
+    "volume": "BATIMENT0000000201328113",
+    "toit_modele_nm": 19.51,
+    "mns_nm": 19.69,
+    "centile": 50,
+    "ecart_m": 0.18,
+    "mailles": 18
+   },
+   {
+    "volume": "BATIMENT0000000201328114",
+    "toit_modele_nm": 15.54,
+    "mns_nm": 15.74,
+    "centile": 50,
+    "ecart_m": 0.19,
+    "mailles": 46
+   }
+  ],
+  "elances": []
+ },
+ "sources": [
+  "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 33 objets",
+  "IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m",
+  "IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m",
+  "aspect : Mérimée (33 maisons inscrites MH, 1933) ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)"
+ ]
+}

@@ -519,7 +519,7 @@ def ecrire(chemin: Path, objets: dict[str, list[dict]]) -> None:
 
 # --- Contrôles -------------------------------------------------------------------------------------------------------
 
-def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[dict]]:
+def controler(zone: str, fiche: dict, emprise, chemin: Path, repere: str = REPERE) -> dict[str, list[dict]]:
     niveaux, nav = fiche["niveaux"], fiche["navigation"]
     admis = admis_hors_patch(fiche)   # identifiants SHOM des aides et des amers admis hors du patch, et leur motif
     maitre = controler_maitre(chemin, fiche["zone"]["code"], emprise, admis)
@@ -529,7 +529,7 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
             if str(o["SORIND"]).startswith(f"SHOM Balisage maritime {i}")}
 
     # Gels : identifiants tels qu'au repère git ; squelette et fonds : écarts listés par main, sans arrêt.
-    gel = subprocess.run(["git", "show", f"{REPERE.format(zone=zone)}:maitres/{zone}/maitre.gpkg"], cwd=RACINE,
+    gel = subprocess.run(["git", "show", f"{repere.format(zone=zone)}:maitres/{zone}/maitre.gpkg"], cwd=RACINE,
                          capture_output=True, check=True).stdout
     with tempfile.TemporaryDirectory() as dossier:
         (Path(dossier) / "gel.gpkg").write_bytes(gel)
@@ -721,6 +721,9 @@ def main() -> None:
     analyse.add_argument("zone", help="nom de la fiche config/zones/<zone>.toml et du dossier maitres/<zone>")
     analyse.add_argument("--ecraser", action="store_true",
                          help="refait la navigation depuis les sources : les corrections faites à la main sont perdues")
+    analyse.add_argument("--repere", default=REPERE,
+                         help="référence git du gel 2 face auquel contrôler (défaut : le repère <zone>-gel-2) ; un commit "
+                              "de travail en cours tant que le gel 2 n'est pas validé")
     arguments = analyse.parse_args()
     fiche = tomllib.loads((CONFIG / "zones" / f"{arguments.zone}.toml").read_text(encoding="utf-8"))
     emprise, chemin = shapely.Polygon(fiche["emprise"]["contour"]), MAITRES / arguments.zone / "maitre.gpkg"
@@ -730,10 +733,10 @@ def main() -> None:
     else:
         ecrire(chemin, dessiner(fiche, emprise, chemin))
         print(f"Navigation écrite : {chemin}")
-    maitre = controler(arguments.zone, fiche, emprise, chemin)
+    maitre = controler(arguments.zone, fiche, emprise, chemin, arguments.repere)
     apercus(BUILD / "apercus" / arguments.zone, fiche, emprise, chemin, maitre)
     # Squelette et fonds face au repère du gel : tous les écarts sont listés (objet, champ), sans arrêt.
-    gel = REPERE.format(zone=arguments.zone)
+    gel = arguments.repere.format(zone=arguments.zone)
     ecarts = ecarts_au_gel(arguments.zone, gel, GELEES, chemin)
     print(f"  squelette et fonds face à {gel} ({', '.join(GELEES)}) : " + (
         f"{len(ecarts)} écarts sur {sorted({e[0] for e in ecarts})}, listés ci-dessus" if ecarts else

@@ -1,0 +1,84 @@
+{
+ "format": 1,
+ "nom": "lieutenance_honfleur",
+ "objet": "La Lieutenance, Honfleur",
+ "origine": {
+  "lambert_manche_m": [
+   613660.59,
+   464599.61
+  ],
+  "wgs84_deg": [
+   49.4210054,
+   0.2335394
+  ],
+  "methode": "centroïde des emprises du modèle, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 46.4,
+  "grille_deg": 45.19,
+  "convergence_deg": 1.196,
+  "methode": "relèvement de la façade principale, vers l'eau"
+ },
+ "pied": {
+  "nm_m": 4.58,
+  "ign69_m": 5.166,
+  "source": "RGE ALTI, médiane sous les emprises ; chaque objet posé sur son sol (médiane autour)"
+ },
+ "sommet": {
+  "nm_m": 20.88,
+  "ign69_m": 21.47,
+  "height_s57_m": 17.7,
+  "reference_nm_m": 20.88,
+  "ecart_m": 0.0,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4) ; référence : maximum du MNS sur les emprises"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000201328440",
+  "BATIMENT0000000201328441"
+ ],
+ "controles": {
+  "hausdorff_max_m": 0.1,
+  "hausdorff_pire": "BATIMENT0000000201328441",
+  "hauteurs": [
+   {
+    "volume": "BATIMENT0000000201328440",
+    "toit_modele_nm": 18.41,
+    "mns_nm": 18.41,
+    "centile": 50,
+    "ecart_m": 0.0,
+    "mailles": 14
+   },
+   {
+    "volume": "BATIMENT0000000201328441",
+    "toit_modele_nm": 15.39,
+    "mns_nm": 14.71,
+    "centile": 50,
+    "ecart_m": -0.68,
+    "mailles": 398
+   }
+  ],
+  "elances": [
+   {
+    "objet": "BATIMENT0000000201328440_pointe",
+    "haut_nm": 20.88,
+    "hauteur_sol_m": 2.5,
+    "source": "MNS",
+    "ecart_position_m": 0.0
+   },
+   {
+    "objet": "BATIMENT0000000201328441_pointe",
+    "haut_nm": 20.64,
+    "hauteur_sol_m": 4.8,
+    "source": "MNS",
+    "ecart_position_m": 0.0
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 2 objets",
+  "IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m",
+  "IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m",
+  "aspect : Mérimée PA00111389 ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)"
+ ]
+}

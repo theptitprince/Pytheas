@@ -1,0 +1,69 @@
+{
+ "format": 1,
+ "nom": "saint_etienne_honfleur",
+ "objet": "Ancienne église Saint-Étienne (musée de la Marine), Honfleur",
+ "origine": {
+  "lambert_manche_m": [
+   613678.31,
+   464456.46
+  ],
+  "wgs84_deg": [
+   49.4197151,
+   0.2337425
+  ],
+  "methode": "centroïde des emprises du modèle, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 31.7,
+  "grille_deg": 30.55,
+  "convergence_deg": 1.196,
+  "methode": "relèvement de la façade principale, vers l'eau"
+ },
+ "pied": {
+  "nm_m": 3.36,
+  "ign69_m": 3.941,
+  "source": "RGE ALTI, médiane sous les emprises ; chaque objet posé sur son sol (médiane autour)"
+ },
+ "sommet": {
+  "nm_m": 19.4,
+  "ign69_m": 19.98,
+  "height_s57_m": 16.2,
+  "reference_nm_m": 19.4,
+  "ecart_m": 0.0,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4) ; référence : maximum du MNS sur les emprises"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000201326859",
+  "CONSPONC0000000013951984"
+ ],
+ "controles": {
+  "hausdorff_max_m": 0.04,
+  "hausdorff_pire": "BATIMENT0000000201326859",
+  "hauteurs": [
+   {
+    "volume": "BATIMENT0000000201326859",
+    "toit_modele_nm": 14.0,
+    "mns_nm": 14.09,
+    "centile": 50,
+    "ecart_m": 0.09,
+    "mailles": 198
+   }
+  ],
+  "elances": [
+   {
+    "objet": "CONSPONC0000000013951984",
+    "haut_nm": 19.4,
+    "hauteur_sol_m": 3.5,
+    "source": "MNS",
+    "ecart_position_m": 1.2
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 2 objets",
+  "IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m",
+  "IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m",
+  "aspect : Mérimée PA00111391 ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)"
+ ]
+}
