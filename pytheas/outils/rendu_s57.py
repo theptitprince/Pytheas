@@ -148,8 +148,8 @@ def symbole(objet: ObjetS57) -> str:
             "MORFAC": "amarrage", "CRANES": "grue", "PILBOP": "pilote", "SISTAT": "signaux", "RSCSTA": "sauvetage",
             "HRBFAC": "port", "GATCON": "porte", "PILPNT": "pieu", "RADSTA": "radar", "BUISGL": "batiment",
             "SILTNK": "reservoir", "WRECKS": "epave", "OBSTRN": "obstruction", "UWTROC": "roche",
-            "FOGSIG": "signal_brume", "RTPBCN": "racon", "RDOSTA": "radio", "SEAARE": "nom", "LNDRGN": "nom"
-            }.get(objet.classe, "point")
+            "FOGSIG": "signal_brume", "RTPBCN": "racon", "RDOSTA": "radio", "SEAARE": "nom", "LNDRGN": "nom",
+            "LITFLT": "bateau_feu", "LITVES": "bateau_feu"}.get(objet.classe, "point")
 
 
 def rendre(cellule: CelluleS57, plan: PlanMonde, nom_zone: str = "") -> dict:
@@ -216,8 +216,8 @@ def rendre(cellule: CelluleS57, plan: PlanMonde, nom_zone: str = "") -> dict:
             point = {"c": objet.classe, "n": _arrondi(n), "e": _arrondi(e), "a": a, "k": symbole(objet)}
             if objet.classe == "LIGHTS":
                 point["x"] = texte_feu(objet.attributs)
-            elif a.get("OBJNAM"):
-                point["x"] = a["OBJNAM"]
+            elif a.get("OBJNAM"):     # bateau-feu : « LtV » devant son nom, comme la S-52 (TE('LtV %s','OBJNAM'…))
+                point["x"] = ("LtV " if objet.classe == "LITVES" else "") + a["OBJNAM"]
             sortie["points"].append(point)
     if toutes:
         tout = np.vstack(toutes)

@@ -1943,7 +1943,7 @@ case en dB au-dessus du bruit = `zero + code × pas_db` (vidéo brute, avant gai
 | HELICE_PAS_FIXE, HELICE_PAS_VARIABLE | `FPP`, `CPP` | types d'hélice (`helices[].type` du message `navires`, 0.6.0) |
 | ENTIER_MAX | 9007199254740991 | 2⁵³ − 1 : plus grand entier du protocole |
 | IMBRICATION_MAX | 32 | niveaux d'objets et de tableaux d'une trame, l'objet du message compris (les messages en emploient 5 au plus ; Godot 4.7.2 refuse au-delà d'environ 1 000, Python lit jusqu'à environ 10⁴) |
-| GENRES_BALISES | `laterale_babord`, `laterale_tribord`, `cardinale_nord`, `cardinale_est`, `cardinale_sud`, `cardinale_ouest`, `danger_isole`, `eaux_saines`, `speciale` | balisage AISM, région A |
+| GENRES_BALISES | `laterale_babord`, `laterale_tribord`, `cardinale_nord`, `cardinale_est`, `cardinale_sud`, `cardinale_ouest`, `danger_isole`, `eaux_saines`, `speciale`, `bateau_feu` | balisage AISM, région A ; `bateau_feu` : bateau-feu ou feu flottant (S-57 LITVES, LITFLT ; 0.29.0) |
 | ALERTES | `a_terre`, `hors_zone`, `echouage` | un point de la carène est dans une terre ; le milieu est hors de l'emprise ; hauteur sous quille négative (0.10.0) |
 | DECIMALES_FOND | 2 | décimales de `sonde`, `hsq` et `squat` dans l'état (0.10.0) |
 | PNJ, ROUTE | `pnj` ; `route` | (0.18.0) messages de l'instructeur (PNJ ajouté ou retiré ; route d'un PNJ), dans `TYPES_INSTRUCTEUR` |
