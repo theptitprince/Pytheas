@@ -246,7 +246,13 @@ empreinte = "b2bf8b8781e8f3e70238b0811bff14e6ed41dbd69f6c63f3d209646b377197f8"
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
 # OpenStreetMap, extrait Geofabrik du Nord-Pas-de-Calais (02/11/2026), ODbL 1.0 : trait de côte (natural=coastline,
 # § 7.4.1) et surfaces d'eau de [eau].
-osm = ["telechargements/osm_geofabrik/nord-pas-de-calais-261102.osm.pbf"]
+osm = ["telechargements/osm_geofabrik/nord-pas-de-calais-261102.osm.pbf",
+# Marge Ouest du rectangle, côte anglaise (Kingsdown, à 59 m de la borne) : les extraits Overpass de base_douvres
+# (« Sussex et Kent » et « Tamise et Essex », 07/11/2026, ODbL 1.0), lus par base_terre.lire_overpass. La marge d'un MNT
+# de base est lue par les dérivés, l'exporteur et la bathy du moteur : elle se fait avec les sources de la voisine
+# (décision de l'orchestrateur général, 26/11/2026). Aucune voie anglaise n'entre dans la fenêtre.
+       "telechargements/osm_overpass_etendue/sussex_kent_overpass.json",
+       "telechargements/osm_overpass_etendue/tamise_essex_overpass.json"]
 date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date de l'extrait (261102 dans son nom)
 # Étape du MNT (outils/monde_socle/base_fonds.py) :
 # IGN, RGE ALTI du WMS de la Géoplateforme, dalles de 10 km de 5 m, Lambert-93, altitudes NGF-IGN69, −99999 sans
@@ -259,6 +265,21 @@ relief_dalles = [
     [590000, 7080000], [600000, 7070000], [600000, 7080000], [600000, 7090000], [610000, 7070000], [610000, 7080000],
     [610000, 7090000], [620000, 7070000], [620000, 7080000], [620000, 7090000], [620000, 7100000], [630000, 7070000],
     [630000, 7080000], [630000, 7090000], [630000, 7100000],
+]
+# Ordnance Survey, OS Terrain 50 (OS OpenData), version 2026-07, grille ASCII de 50 m, British National Grid, m ODN :
+# relief de la terre anglaise de la marge Ouest, comme base_douvres (question 45). Dalles de 10 km qui touchent la marge
+# (E 637 000 à 641 103) : TR33 et TR34 ; TR30 à TR32 et TR40 à TR44, en mer, n'existent pas dans le paquet. Lu par
+# base_fonds.relief_odn. À faire avant le MNT (26/11/2026) : base_fonds.py ne prend relief_odn que pour une terre toute
+# anglaise (« shortcut » de main) ; ici il faut le RGE ALTI à terre française et OS Terrain 50 là où il n'y a pas de RGE ALTI.
+relief_odn = [
+    "telechargements/os_terrain_50/extrait/data/tr/tr33_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr34_OST50GRID_20260529.zip",
+]
+# Niveau moyen en ODN des marégraphes, pour ramener ce relief au NM : la liste de base_hastings et base_douvres telle
+# quelle (CCO « Tide Predictions 2026 », positions PSMSL), interpolée par l'inverse du carré de la distance, ESTIME.
+nm_odn = [
+    {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
+    {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
 ]
 # SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
 # 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
@@ -276,6 +297,8 @@ ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
 registre = [
     "osm_geofabrik_nord_pas_de_calais",   # [sources].osm : trait de côte (SORIND « OSM … ») et surfaces d'eau de [eau]
     "ign_rge_alti_base",                  # [sources].relief : relief à terre (base_fonds.py)
+    "osm_overpass_etendue",               # [sources].osm : côte anglaise de la marge Ouest (base_douvres)
+    "os_terrain_50",                      # [sources].relief_odn : relief anglais de la marge Ouest ; « Contains OS data © Crown copyright and database right 2026 » (question 45)
     "shom_homonim_atlantique_nm",         # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
     "shom_homonim_atlantique",            # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
     "shom_ram",                           # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
