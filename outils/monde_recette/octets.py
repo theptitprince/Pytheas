@@ -8,7 +8,7 @@ Chaque écart (neuf, disparu, changé) est rangé dans une classe attendue ; un 
 fichiers listés). Classes : tuile neuve, changée ou disparue (fichiers de son dossier ; sa présence ou son absence doit
 suivre config/monde.toml) ; couture (terrain.glb des voisines de même niveau d'une tuile touchée, monde.py:15-19) ;
 mère de 13 d'une tuile de 15 touchée ; fichiers globaux ; remarquables bati_<n>_<x>_<y>.glb d'une tuile admise ;
---zones : cellules ENC_ROOT et derives/<zone>/ des zones nommées. Le relevé des voisines est refait ici (±1) et non par
+--zones : cellules ENC_ROOT (noms de l'exporteur, d'après config/zones/<zone>.toml) et derives/<zone>/ des zones nommées. Le relevé des voisines est refait ici (±1) et non par
 monde.dependantes : l'importer lirait les grilles."""
 import argparse, hashlib, re, subprocess, sys, tomllib
 from collections import Counter
@@ -61,11 +61,19 @@ def classer(avant, apres, listes_ap, listes_av=None, zones=()):
         elif m and m[4] == "terrain.glb" and t in voisines: c = "couture (voisine)"
         elif k in GLOBAUX: c = "global"
         elif b and tuple(map(int, b.groups())) in admises: c = "remarquable"
-        elif any(k.startswith(f"build/derives/{z}/") for z in zones) or (
-                zones and k.startswith("build/monde/ecdis/ENC_ROOT/")): c = "zone nommee"
+        elif any(k.startswith(f"build/derives/{z}/") for z in zones) or k in cellules(zones): c = "zone nommee"
         else: c = None
         (out if c else stop).append((e, c, k))
     return out, stop
+
+
+def cellules(zones):
+    """Chemins ENC_ROOT des cellules des zones nommées, noms de l'exporteur (§ 7.3.5), une par bande 1 à 6."""
+    if not zones:
+        return set()
+    from outils.monde_s57.exporteur import nom_cellule   # import tardif : l'exporteur charge numpy, rasterio...
+    fiches = {z: tomllib.loads(Path(f"config/zones/{z}.toml").read_text(encoding="utf-8")) for z in zones}
+    return {f"build/monde/ecdis/ENC_ROOT/{nom_cellule(z, f, b)}" for z, f in fiches.items() for b in range(1, 7)}
 
 
 def motif(k):

@@ -17,4 +17,11 @@ def test_arret():
     assert classer(AV, {**AV, T + "15/9/9/altitude.bin": "n"}, LISTES)[1]   # tuile neuve hors de la liste
 
 
-test_admis(); test_arret(); print("ok")
+def test_cellule():
+    E = "build/monde/ecdis/ENC_ROOT/"
+    av = {E + "XX3HASTI.000": "a", E + "XX3SEINE.000": "b"}
+    assert not classer({}, {E + "XX3HASTI.000": "n"}, set(), None, ["base_hastings"])[1]
+    assert classer(av, {**av, E + "XX3SEINE.000": "x"}, set(), None, ["base_hastings"])[1]   # autre cellule : arrêt
+
+
+test_admis(); test_arret(); test_cellule(); print("ok")
