@@ -177,8 +177,8 @@
   "famille": "bateau",
   "categorie": "balisage",
   "dimensions": {
-   "largeur": 8.0,
-   "longueur": 40.0,
+   "largeur": 8.08,
+   "longueur": 40.57,
    "hauteur": 12.5,
    "enfoncement": 3.2,
    "visible": 12.5
@@ -197,7 +197,7 @@
   },
   "placement": "niveau_eau",
   "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
-  "source": "NGA Pub. 114 (2026), « Red hull, light tower amidships » ; foyer à 12 m : OSM, Greenwich Lightvessel ; coque 40 × 8 m, tirant d'eau 3,2 m ESTIME (registre National Historic Ships, LV 21 : 40,57 × 8,08 m, creux 3,81 m) ; tour et lanterne ESTIME",
+  "source": "NGA Pub. 114 (2026), « Red hull, light tower amidships » ; foyer à 12 m : OSM, Greenwich Lightvessel ; coque 40,57 × 8,08 m et creux 3,81 m : LV 21 de Trinity House, registre National Historic Ships n° 2330 (https://nationalhistoricships.org.uk/register/2330/light-vessel-21-varne) ; tirant d'eau 3,2 m, tour et lanterne ESTIME",
   "licence": "production ETDEL, aucun élément tiers",
   "chemin": "balisage/bateau_feu.glb",
   "triangles": 204

@@ -127,9 +127,11 @@ TOLE_CROIX = 0.02              # m. ESTIME, sans source : épaisseur des plaques
 FEU = 0.5 * LIBRE              # m au-dessus du sommet du support. ESTIME : plan focal de la lanterne à mi-hauteur de
                                # l'espace libre que le voyant laisse sous lui
 # --- Bateau-feu (LITVES) : coque rouge, tour de feu au milieu [PUB114] ; modèle simple, coque en boîte.
-LONGUEUR_COQUE, LARGEUR_COQUE = 40.0, 8.0   # m. ESTIME : ordre de grandeur pris par le radar (Pytheas, bateau_feu),
-                               # proche de [LV21] (40,57 × 8,08 m) ; Trinity House ne publie aucune dimension
-TIRANT_COQUE = 3.2             # m. ESTIME : le même que le radar, sous le creux de [LV21] (3,81 m)
+LONGUEUR_COQUE, LARGEUR_COQUE = 40.57, 8.08   # m : longueur hors tout et largeur de [LV21], bateau-feu de Trinity
+                               # House ; ESTIME : appliquées aux bateaux-feux de la Pub 114, dont Trinity House ne
+                               # publie pas la coque
+TIRANT_COQUE = 3.2             # m. ESTIME, sans source (ni [LV21] ni Trinity House ne le donnent) : ordre de grandeur
+                               # pris par le radar (Pytheas, bateau_feu), sous le creux de [LV21] (3,81 m)
 FRANC_BORD_COQUE = 3.81 - TIRANT_COQUE   # m. ESTIME : creux de [LV21] moins le tirant d'eau retenu
 FOYER_COQUE = 12.0             # m sur l'eau : hauteur du feu de Greenwich, lu sur [OSM] (seamark:light:height = 12)
 H_LANTERNE, D_LANTERNE = 1.0, 1.0   # m. ESTIME, sans source : lanterne centrée sur le foyer
@@ -150,8 +152,9 @@ SOURCES = {
                 "bandes sur les 6 m du haut, ESTIME",
     "voyant": "AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
     "bateau": "NGA Pub. 114 (2026), « Red hull, light tower amidships » ; foyer à 12 m : OSM, Greenwich Lightvessel ; "
-              "coque 40 × 8 m, tirant d'eau 3,2 m ESTIME (registre National Historic Ships, LV 21 : 40,57 × 8,08 m, "
-              "creux 3,81 m) ; tour et lanterne ESTIME",
+              "coque 40,57 × 8,08 m et creux 3,81 m : LV 21 de Trinity House, registre National Historic Ships n° 2330 "
+              "(https://nationalhistoricships.org.uk/register/2330/light-vessel-21-varne) ; tirant d'eau 3,2 m, "
+              "tour et lanterne ESTIME",
 }
 
 
