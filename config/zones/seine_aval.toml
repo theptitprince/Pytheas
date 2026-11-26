@@ -878,11 +878,18 @@ contour = [[635376.20, 470876.20], [635406.80, 470890.20], [635420.40, 470872.20
 # Aucune eau abritée dans le patch (le fleuve d'un seul tenant, sans bassin) : aucune fermeture.
 fermetures = []
 # Règle de toute la Seine (décision d'ETDEL du 19/11/2026, étendue à toute la Seine, § 7.6.4) : les sondes de la carte
-# priment dans les étendues draguées ; la carte 7419 n'en porte aucune dans le contour : la cote vaut partout. Clé à true
-# selon la règle ; mise à false le 26/11/2026 parce que outils/monde_s57/fonds.py s'arrête sur true sans aucune sonde
-# (caler, l. 477 : shapely.points d'une liste vide) ; sans sonde, true et false donnent le même fond et le même DRVAL1.
-# À remettre à true quand l'outil garde ce cas (une ligne).
-sondes_dans_dragues = false
+# priment dans les étendues draguées ; la carte 7419 n'en porte aucune dans le contour : la cote vaut partout (fonds.caler
+# garde ce cas depuis le 26/11/2026).
+sondes_dans_dragues = true
+# Bande bleue de la carte (question 71, décision du 26/11/2026 sur l'accord général d'ETDEL) : ESTIME, en pente régulière
+# du bord des fonds dragués à la rive, au zéro de la carte (la carte n'y montre pas d'estran) ; le raccord ci-dessous
+# l'emporte là où il est plus profond.
+rive_zero = true
+# Estran (vert) au LiDAR HD : le MNT du vol (ign_lidar_hd_seine_aval_maitre) porte l'eau du jour du vol vers +2,2 m NM
+# (journal de l'étape 3 ; mesuré le 26/11/2026 sur les 18 506 mailles de l'estran de la carte : médiane +2,11, 95 %
+# sous +2,25, 98 % entre +2,0 et +2,5) ; au-dessus de +2,3 m NM (ESTIME : le 95 % de cette eau, arrondi au-dessus), il
+# voit le sol et donne le fond ; en dessous, l'estran reste triangulé de l'isobathe 0 au trait de côte (PM95).
+estran_lidar = 2.3
 # Raccord aux étendues draguées, comme l'estuaire (décision d'ETDEL du 20/11/2026) : pente du fond non dragué creusé jusqu'à
 # la limite, m par m. ESTIME 1/10 : valeur de seine_estuaire (aucune valeur chiffrée trouvée, PIANC non consulté).
 raccord_dragues = 0.1
@@ -967,6 +974,9 @@ ligne = [
 # carte les suivent (vues de build/apercus/seine_aval/releve/), mais releve_carte n'en ajuste aucun côté (au pas de 5 m,
 # moins de 0,5 pixel noir par mètre de côté) : les limites sont celles du SHOM. Côtés de souille hors du chenal en
 # tronçons de moins de 30 m. Cote : la mention du chenal.
+# 6,3 m publiés → DRVAL1 6,2 m (fonds.chenaux) : 6,3 m sous le ZH de la carte (zh_carte −4,97 m NM) = −11,27 m NM ; le ZH
+# du monde est 2 cm plus bas (zh −4,99) : 6,28 m sous lui ; arrondi au décimètre vers le haut-fond (§ 7.6.4) : 6,2 m.
+# Fond du MNT : −11,19 m NM, soit 6,22 m sous le zéro de la carte, 8 cm moins profond que publié (côté sûr).
 [[fonds.carte.chenaux]]
 nom = "Chenal de Rouen, de Radicatel à Port-Jérôme : profondeur entretenue"
 id_monde = "RPJ-DRGARE-0001"
@@ -1235,3 +1245,22 @@ coupe_aval = [630900, 471100, 631700, 472000, 1.0]         # traversée aval, pa
 coupe_amont = [636600, 468300, 637300, 468900, 1.0]        # traversée amont
 bord_tuile = [633900, 471750, 634900, 472450, 1.0]         # rive droite entre S07 et S08 (tuile 15/16431/11185), embouchure de la Rivière du Commerce
 rg_perre = [633350, 471550, 634050, 471900, 1.0]          # rive gauche : perré du chemin de rive en aval de Quillebeuf (reprise du 26/11/2026)
+poches = [634190, 471445, 634270, 471510, 0.2]           # rive gauche : deux poches d'eau fermées à la terre (reprise 1 de l'étape 4, 26/11/2026)
+
+# Écarts au gel 1 proposé (fd77306) admis par la décision du 26/11/2026 sur l'accord général d'ETDEL (étape 4, reprise 1) :
+# - deux poches d'eau de la courbe de la PM du coefficient 95 dans RPJ-LNDARE-0002 (rive gauche, 634 226 / 471 480 et
+#   634 228 / 471 478 ; 0,5 et 3,0 m², 0,3 et 0,6 m de large ; aucun centre de maille du MNT) fermées à la terre dans le
+#   maître (trous retirés, objet marqué ecart), leurs COALNE_L RPJ-COALNE-0010 et 0011 retirées (identifiants gardés dans
+#   ids) : derives.py s'arrête sur une poche sans maille (« faces étroites sans zone de profondeur voisine »), règle
+#   voulue ; même règlement que l'estuaire (1dae926). squelette --ecraser les referait : à refermer de même ;
+# - OBJNAM de PJ2M et de PJ 40 ; INFORM des deux cales du bac (« bas +x.xx m », format de fonds.pente).
+[gels.admis]
+"RPJ-LNDARE-0002 | geometry" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
+"RPJ-LNDARE-0002 | ecart" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
+"RPJ-LNDARE-0002 | ecart_motif" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
+"RPJ-COALNE-0010 | objet" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
+"RPJ-COALNE-0011 | objet" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
+"RPJ-SLCONS-0115 | OBJNAM" = "nom OSM de l'appontement, ajouté le 26/11/2026 (étape 4), trait inchangé"
+"RPJ-SLCONS-0125 | OBJNAM" = "nom OSM de l'appontement, ajouté le 26/11/2026 (étape 4), trait inchangé"
+"RPJ-SLCONS-0131 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
+"RPJ-SLCONS-0132 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
