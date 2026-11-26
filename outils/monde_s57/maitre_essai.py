@@ -273,6 +273,9 @@ def admis_hors_patch(fiche: dict) -> dict[str, str]:
             for i, motif in fiche.get(etape, {}).get("hors_patch", {}).items()}
 
 
+NOUVELLES = ("BOYISD_P", "BOYSAW_P", "RTPBCN_P", "LITFLT_P", "LITVES_P")   # gabarit.COUCHES, fin de liste
+
+
 def controler_maitre(chemin, code: str, emprise, hors_patch=()) -> dict[str, list[dict]]:
     """Relit un maître et rend ses objets par table. Contrôles communs à tout maître, zone réelle comprise
     (squelette.py) : schéma du gabarit, identifiants, géométries, sommets partagés et contour terre (§ 7.6.3).
@@ -281,11 +284,17 @@ def controler_maitre(chemin, code: str, emprise, hors_patch=()) -> dict[str, lis
     systeme = pyproj.CRS(gabarit.scr())
     # Les tables du relevé d'une carte (gabarit.RELEVE), qu'une zone réelle peut porter, s'y ajoutent.
     couches = dict(pyogrio.list_layers(chemin).tolist())
+    # Les couches du balisage flottant de la base (base_balisage.py, 26/11/2026) peuvent manquer à un maître écrit
+    # avant elles (zones fines gelées) : il garde ses octets ; elles y valent vides.
+    absentes = {t for t in NOUVELLES if t not in couches}
     ok(couches == {t: g for t, (g, _) in (gabarit.SCHEMA | {t: gabarit.RELEVE[t] for t in gabarit.RELEVE
-                                                           if t in couches}).items()},
-       "tables et primitives du gabarit")
-    maitre, conforme = {}, True
+                                                           if t in couches}).items() if t not in absentes},
+       "tables et primitives du gabarit" + (f" ({len(absentes)} couches du balisage de la base absentes, vides)"
+                                            if absentes else ""))
+    maitre, conforme = {t: [] for t in absentes}, True
     for table, (geometrie, champs) in gabarit.SCHEMA.items():
+        if table in absentes:
+            continue
         meta, _, wkb, valeurs = pyogrio.raw.read(chemin, layer=table)
         conforme &= list(meta["fields"]) == list(champs) and (not geometrie or pyproj.CRS(meta["crs"]) == systeme)
         geometries = shapely.from_wkb(wkb) if geometrie else itertools.repeat(None)

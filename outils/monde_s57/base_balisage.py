@@ -75,22 +75,25 @@ BRUMES = {"bell": 7, "whistle": 8, "horn": 10}                                  
 UN_GROUPE = (2, 3, 4, 5, 6, 7, 8)   # LITCHR dont le groupe unique s'écrit (1) (UOC 4.4.0, tableau 12.4)
 AIS = "Automatic Identification System (AIS) aid to navigation, MMSI {}"   # UOC 4.4.0, § 12.14.1 ; forme fixe
 # Bateaux-feux, par nœud OSM : NGA Pub 114, 2026 August Edition, lue le 26/11/2026 (texte de la copie du disque).
+# Classe : la publication prime sur la source de position (§ 7.10) ; un flottant que la Pub 114 dit « LIGHTSHIP »
+# (designation) est un LITVES (catalogue S-57 : light vessel), quel que soit le seamark:type d'OSM (Sandettie et Varne
+# y sont light_float) ; l'écart est listé.
 # Coque : « Red hull, light tower amidships » (COLOUR 3). Le feu de mouillage F.W. de Greenwich (« F.W. riding light »)
 # est repris, sans portée. RACON : « (3 & 10 cm) ». Corne : « Horn: 1bl. ev. 30s (bl. 3s, si. 27s) ».
 PUB114 = {
-    1445191917: {"numero": "1128 (A 0839)", "nom": "Greenwich Lightvessel", "lat": 50 + 24.5 / 60, "lon": -0.1 / 60,
+    1445191917: {"numero": "1128 (A 0839)", "designation": "LIGHTSHIP", "nom": "Greenwich Lightvessel", "lat": 50 + 24.5 / 60, "lon": -0.1 / 60,
                  "mmsi": "992351032", "feux": [dict(LITCHR=2, SIGGRP="(1)", SIGPER=5.0, SIGSEQ="00.5+(04.5)",
                                                     COLOUR="1", VALNMR=15.0),
                                                dict(LITCHR=1, COLOUR="1")],
                  "racon": dict(CATRTB=2, SIGGRP="(M)", RADWAL="0.03-X,0.10-S"),
                  "brume": dict(CATFOG=10, SIGGRP="(1)", SIGPER=30.0, SIGSEQ="03.0+(27.0)")},
-    1431611548: {"numero": "8932 (A 0994)", "nom": "Sandettie", "lat": 51 + 9.4 / 60, "lon": 1 + 47.1 / 60,
+    1431611548: {"numero": "8932 (A 0994)", "designation": "LIGHTSHIP", "nom": "Sandettie", "lat": 51 + 9.4 / 60, "lon": 1 + 47.1 / 60,
                  "mmsi": "992357029", "feux": [dict(LITCHR=2, SIGGRP="(1)", SIGPER=5.0, SIGSEQ="00.5+(04.5)",
                                                     COLOUR="1", VALNMR=15.0)],
                  "racon": dict(CATRTB=2, SIGGRP="(T)", RADWAL="0.03-X,0.10-S"),
                  "brume": dict(CATFOG=10, SIGGRP="(1)", SIGPER=30.0, SIGSEQ="03.0+(27.0)")},
     # Varne : tuile 9/257/171, hors de l'emprise au 26/11/2026 ; corne « bl. 2s, si. 28s » ; portée non donnée.
-    1543890465: {"numero": "1224 (A 0897.5)", "nom": "Varne", "lat": 51 + 1.2 / 60, "lon": 1 + 24.0 / 60,
+    1543890465: {"numero": "1224 (A 0897.5)", "designation": "LIGHTSHIP", "nom": "Varne", "lat": 51 + 1.2 / 60, "lon": 1 + 24.0 / 60,
                  "mmsi": "992351038", "feux": [dict(LITCHR=2, SIGGRP="(1)", SIGPER=5.0, SIGSEQ="00.5+(04.5)",
                                                     COLOUR="3")],
                  "racon": dict(CATRTB=2, SIGGRP="(T)", RADWAL="0.03-X,0.10-S"),
@@ -258,6 +261,9 @@ def dessiner(zone: str, fiche: dict, emprise, terres: list, fidn: int) -> tuple[
         p = shapely.Point(e["xy"])
         if e["id"] in apparies or not emprise.contains(p):
             continue
+        if PUB114.get(e["id"], {}).get("designation") == "LIGHTSHIP" and classe != "LITVES":
+            remarques.append(f"{nom} : seamark:type {e['seamark:type']} ({classe}), Pub 114 « LIGHTSHIP » ; retenu : LITVES")
+            classe = "LITVES"
         if len(reperes.query(p, predicate="dwithin", distance=RAYON_OSM)):
             ecartes.append(f"{nom} : bouée du SHOM à moins de {RAYON_OSM / 1852:.0f} M")
             continue
