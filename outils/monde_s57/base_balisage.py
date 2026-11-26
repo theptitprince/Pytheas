@@ -35,6 +35,7 @@ FIDN suivent ceux de la terre et de la côte.
 
 import argparse
 import json
+import re
 import tomllib
 
 import numpy as np
@@ -73,6 +74,9 @@ MOTIFS = {"horizontal": "1", "vertical": "2"}                                   
 RYTHMES_PLUS = RYTHMES | {"Mo": 12, "Q+LFl": 25, "VQ+LFl": 26}                                               # LITCHR
 BRUMES = {"bell": 7, "whistle": 8, "horn": 10}                                                              # CATFOG
 UN_GROUPE = (2, 3, 4, 5, 6, 7, 8)   # LITCHR dont le groupe unique s'écrit (1) (UOC 4.4.0, tableau 12.4)
+# Cadence des feux scintillants, éclats par minute [min, max[ : AISM R0110 éd. 5.0, description générale des classes 5
+# (Q, p. 10 : de 50 à moins de 80), 6 (VQ, p. 12 : de 80 à moins de 160) et 7 (UQ, p. 13 : de 160 à 300 compris).
+CADENCES = {4: (50.0, 80.0), 5: (80.0, 160.0), 6: (160.0, 300.000001)}   # LITCHR S-57 : 4 Q, 5 VQ, 6 UQ
 AIS = "Automatic Identification System (AIS) aid to navigation, MMSI {}"   # UOC 4.4.0, § 12.14.1 ; forme fixe
 # Bateaux-feux, par nœud OSM : NGA Pub 114, 2026 August Edition, lue le 26/11/2026 (texte de la copie du disque).
 # Classe : la publication prime sur la source de position (§ 7.10) ; un flottant que la Pub 114 dit « LIGHTSHIP »
@@ -100,6 +104,30 @@ PUB114 = {
                  "brume": dict(CATFOG=10, SIGGRP="(1)", SIGPER=30.0, SIGSEQ="02.0+(28.0)")},
 }
 CONVERSIONS = {"int32": lambda v: int(float(v)), "float64": float, "bool": bool, "object": str}
+
+
+def accorder(v: dict) -> tuple[dict, str | None]:
+    """Période et séquence d'un feu accordées (décision du 26/11/2026, tâche monde_balisage_base) : quand la somme de
+    SIGSEQ ne fait pas SIGPER, la donnée est douteuse et le caractère (LITCHR) prime. Feu scintillant continu (groupe
+    (1)) : si seule la somme de SIGSEQ donne une cadence dans la plage du caractère (CADENCES), SIGPER prend cette
+    somme ; sinon SIGSEQ n'est pas reprise. Aucun feu n'est écarté. Rend (feu, écart à lister ou None)."""
+    if nul(v.get("SIGSEQ")) or nul(v.get("SIGPER")):
+        return v, None
+    somme = round(sum(float(d) for d in re.findall(r"\d+(?:\.\d+)?", v["SIGSEQ"])), 6)
+    if abs(somme - float(v["SIGPER"])) < 1e-6:
+        return v, None
+    ecart = f"SIGSEQ {v['SIGSEQ']} ({somme:g} s) ≠ SIGPER {float(v['SIGPER']):g} s"
+    plage = CADENCES.get(v.get("LITCHR")) if v.get("SIGGRP") == "(1)" else None
+    if (plage and somme > 0 and float(v["SIGPER"]) > 0 and plage[0] <= 60 / somme < plage[1]
+            and not plage[0] <= 60 / float(v["SIGPER"]) < plage[1]):
+        return {**v, "SIGPER": somme}, f"{ecart} ; retenu : SIGPER {somme:g} s, somme de SIGSEQ ({60 / somme:g} éclats/min)"
+    return {k: x for k, x in v.items() if k != "SIGSEQ"}, f"{ecart} ; retenu : SIGPER, SIGSEQ non reprise"
+
+
+# Essai de la règle sur le cas qui l'a fait naître (SHOM FR000003192900003 : VQ, SIGPER 1 s, SIGSEQ 0.30+(0.30)) :
+# SIGSEQ seule tient la cadence d'un VQ, 100 éclats/min ; SIGPER vaut sa somme, la séquence est gardée.
+assert accorder({"LITCHR": 5, "SIGGRP": "(1)", "SIGPER": 1.0, "SIGSEQ": "0.30+(0.30)"})[0] == {
+    "LITCHR": 5, "SIGGRP": "(1)", "SIGPER": 0.6, "SIGSEQ": "0.30+(0.30)"}
 
 
 def en_lambert(g):
@@ -209,6 +237,9 @@ def dessiner(zone: str, fiche: dict, emprise, terres: list, fidn: int) -> tuple[
         for limite in ("SECTR1", "SECTR2"):
             if v.get(limite) == 360:
                 v[limite] = 0.0
+        v, ecart = accorder(v)
+        if ecart:
+            remarques.append(f"{nom} : {ecart}")
         return v if obligatoires("LIGHTS", v, nom) else None
 
     def obligatoires(classe: str, v: dict, nom: str) -> bool:
