@@ -126,8 +126,8 @@ ANNEAU_CUVE = (5.0, 15.0)   # m : ESTIME ; pourtour d'un réservoir où se lit l
 ISOBATHES = (0, 2, 5, 10, 20)   # m sous le ZH : valeurs standard de l'UOC (§ 7.8.2)
 RACCORD_LARGEUR = 10.0   # m : ESTIME, deux mailles ; au-delà de la limite d'une étendue draguée, le raccord reste dans la
 #                          tranche de la carte (le recul des dérivés ramène l'isobathe de la cellule de deux mailles)
-RIVE_POSTE = 30.0   # m : ESTIME, six mailles ; [fonds].rive_zero ne sème pas la rive à moins de cela d'un appontement porté
-#                     au-dessus de l'eau (eau étroite derrière PJ2M : une pointe de 0,9 m que les dérivés ne bornent pas)
+RIVE_POSTE = 60.0   # m : ESTIME, douze mailles ; [fonds].rive_zero ne sème pas la rive à moins de cela d'un appontement porté
+#                     au-dessus de l'eau, et l'eau hors des étendues y est à leur cote (derrière PJ2M, une pointe de 0,8 m)
 ORIGINES = ("sans mesure : interpolé", "LiDAR HD", "Litto3D", "MNT de façade à 100 m", "RGE ALTI",
             "maître : cote d'ouvrage", "maître : fond dragué", "carte : isobathes, sondes et talus")
 SANS_MESURE, FACADE, OUVRAGE, DRAGUE, CARTE = 0, 3, 5, 6, 7
@@ -459,6 +459,10 @@ def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.nda
         fond[ici] = matplotlib.tri.LinearTriInterpolator(triangles, np.clip(valeurs[u], bas[k], haut[k]))(
             grille.X[ici], grille.Y[ici]).filled(np.nan)
     fond = np.clip(combler(fond, ou), bas[rang], haut[rang])
+    if rive and dragues:   # au droit d'un appontement porté, l'eau hors des étendues est à la cote des fonds dragués (ESTIME,
+        # côté profond, § 7.10.5 G) : une eau étroite derrière lui ne finit pas en pointe que les dérivés ne bornent pas
+        pres = ou & (rang >= 1) & grille.trame([poste])
+        fond[pres] = np.maximum(fond[pres], min(o["DRVAL1"] for o in dragues))
     if "estran_lidar" in fiche["fonds"]:   # clé de fiche (Seine aval) : sur l'estran de la carte, le LiDAR HD au-dessus de
         # cette cote NM (en dessous, il voit l'eau du jour du vol), dans la tranche de la carte
         sol = squelette.mosaique(SOURCES / fiche["sources"]["relief"], "mnt", grille.boite, grille.pas)[0] - fiche["niveaux"]["nm_ign69"]
