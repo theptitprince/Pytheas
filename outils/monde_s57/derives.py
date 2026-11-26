@@ -151,11 +151,12 @@ def sans_doublons(forme, fixes: set):
     les sommets s'accrochent à 2 mm, y aurait un côté parcouru deux fois. Des deux, celui du maître (`fixes`) reste,
     sinon le plus petit en x puis y : deux zones voisines gardent le même."""
     def anneau(ligne) -> np.ndarray:
-        c = shapely.get_coordinates(ligne)
-        garde = np.ones(len(c), bool)
-        for k in np.flatnonzero(np.hypot(*np.diff(c, axis=0).T) < 5 * GRILLE):
-            a, b = tuple(c[k]), tuple(c[k + 1])
-            garde[k + 1 if a in fixes or (b not in fixes and a < b) else k] = False
+        c = shapely.get_coordinates(ligne)[:-1]   # anneau ouvert : la paire qui ferme l'anneau se traite comme les autres
+        n = len(c)
+        garde = np.ones(n, bool)
+        for k in np.flatnonzero(np.hypot(*(np.roll(c, -1, axis=0) - c).T) < 5 * GRILLE):
+            a, b = tuple(c[k]), tuple(c[(k + 1) % n])
+            garde[(k + 1) % n if a in fixes or (b not in fixes and a < b) else k] = False
         c = c[garde]
         return c if (c[0] == c[-1]).all() else np.vstack([c, c[:1]])
 
