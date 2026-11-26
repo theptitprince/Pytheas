@@ -141,8 +141,9 @@ barriere = [[50.78899, 0.33266], [50.78835, 0.33385]]
 # publiée, d'amont en aval ; l'axe de chacun est ESTIME : OSM ne porte aucune bouée ni alignement à Newhaven, seulement les
 # feux des musoirs (Breakwater, 50,77588° N 0,05842° E ; East Pier, 50,78015° N 0,05985° E) ; l'axe passe entre eux, puis
 # suit la partie la plus profonde du fond (EMODnet) de l'entrée au pont tournant (OSM way 1113376441, 50,79495° N
-# 0,05215° E), puis le milieu de l'Ouse du maître jusqu'au bout de North Quay (50,8035° N). Largeurs ESTIME. Profondeurs
-# de la Pub 191 (NGA, 20e éd., 2022, § 7.15), sous le ZH du lieu (zéro des cartes) ; la valeur basse d'une fourchette.
+# 0,05215° E), puis le milieu de l'Ouse du maître jusqu'au bout de North Quay (50,8035° N). Largeurs ESTIME, sauf celle de l'entrée (publiée). Profondeurs
+# de la Pub 191 (NGA, 20e éd., 2022, § 7.15), sous le charted datum de la Pub 191, pris égal au ZH du lieu, # ESTIME ; la valeur basse d'une
+# fourchette, côté sûr (East Quay : 4,5 m, le bas de « 4,5 à 5 m »).
 # Relues mot pour mot le 26/11/2026 au § 7.15, page 226 du fichier msi_nga/Pub191bk.pdf (jeu msi_nga_pub191) : « The
 # entrance channel, which has a least width of 70m, is dredged to a depth of 6m. The S part of the harbor adjacent to the
 # ferry berths is dredged to a depth of 5.5m. [...] East Quay [...] provides five berths with depths of 4.5 to 5m
@@ -151,7 +152,7 @@ barriere = [[50.78899, 0.33266], [50.78835, 0.33385]]
 # above charted datum ») : le zéro des cartes, pris pour le ZH du lieu.
 nom = "Newhaven, entrée"
 axe = [[0.0602, 50.7759], [0.0592, 50.7790], [0.0589, 50.7805], [0.0580, 50.7815]]
-largeur = 100.0   # ESTIME : entre les jetées, environ 130 m
+largeur = 70.0   # Pub 191, § 7.15, page 226 : « The entrance channel, which has a least width of 70m » (valeur publiée)
 profondeur = 6.0
 source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.15 : chenal d'entrée dragué à 6 m"
 
@@ -200,7 +201,7 @@ transformateur_exact = true
 # 241,70 m NM sur le rectangle ; terre : OS Terrain 50, 121,7 km² relevés à la PM95 du lieu (Pevensey Levels, vallées de
 # l'Ouse et de la Cuckmere) ; mer : MNT de façade, et EMODnet sur 22 525 mailles sans MNT de façade (frange côtière, port
 # de Newhaven, l'Ouse), ses pixels plus hauts que la PM95 écartés (terre) ; 803 mailles de mer comblées dans la fenêtre).
-empreinte = "51bfdae8d5089ab59399815c9538a021da9b2b6794c0fdf12b13383c0a7b2a11"
+empreinte = "9233d710be34519708073c98d87c29802446b93ed9a22dbc1f23fcca9b009c77"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
