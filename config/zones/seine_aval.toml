@@ -245,9 +245,10 @@ nm_ign69 = 0.59   # altitude NGF-IGN69 du niveau moyen ; cote NM = altitude IGN6
 # Zéro des cartes du SHOM dans la Seine : cote marine du Havre, ZH de Honfleur des RAM, −4,379 m IGN69 (§ 7.3.4, question
 # 47) : −4,379 − 0,59 = −4,969. Il est 2,2 cm au-dessus du ZH du monde (−4,991).
 zh_carte = -4.97  # cote NM = −4,97 − profondeur lue sur la carte
-# Pas de pbma_nm : aucun site RAM ne donne les PBMA au droit du maître (Honfleur, à 22 km : PBMA 0,57 m au-dessus du ZH).
-# outils/monde_s57/fonds.py l'exige pour le MNT de façade aux PBMA ([sources].large) : à trancher à l'étape 4 (version du
-# MNT de façade rapportée au niveau moyen, celle de base_seine_aval, ou pbma_nm ESTIME).
+# PBMA : aucun site RAM au droit du maître ; Honfleur (RAM 2025, à 22 km en aval) : PBMA 0,57 m au-dessus du ZH réel.
+# ESTIME : les PBMA de Honfleur posées sur le zéro de la carte, −4,97 + 0,57 = −4,40. outils/monde_s57/fonds.py ne s'en
+# sert que pour le MNT de façade aux PBMA ([sources].large), hors du relevé de la carte, donc hors du contour.
+pbma_nm = -4.40   # cote NM = altitude au-dessus des PBMA − 4,40
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -277,11 +278,11 @@ ortho_20cm = "telechargements/ign_bd_ortho_seine_aval"
 # contour (à 629, 851 et 1 164 m) et hors des tuiles de niveau 15 listées. Complément du couloir, pas de ce maître.
 # Lu par outils/monde_socle/telecharger.py.
 ortho_20cm_dalles = [[523600, 6929600], [523600, 6930000], [523600, 6930400]]
-# IGN, RGE ALTI rééchantillonné à 5 m par le WMS de la Géoplateforme, Lambert-93, IGN69, Licence Ouverte 2.0 : relief
-# hors du contour, dans le rectangle, comme la base (base_seine_aval : ign_rge_alti_seine_aval_5m à l'Est de 520 000 m
-# Lambert-93, 44 % des terres du contour ; ign_rge_alti/baie_de_seine à l'Ouest). squelette.mosaique ne lit pas ces dalles
-# (ni source.toml) : changement d'outil à l'étape 4, comme noté pour Antifer.
-relief_large = "telechargements/ign_rge_alti_seine_aval_5m"
+# IGN, RGE ALTI (MNT du décor, extrait de la Géoplateforme du 03/11/2026, Licence Ouverte 2.0, IGN69, dalles décrites
+# par le source.toml du dossier) : relief hors du contour, dans le rectangle, là où le LiDAR HD manque ; jeu de
+# seine_estuaire, qui couvre tout le rectangle (21 dalles). Le jeu ign_rge_alti_seine_aval_5m de base_seine_aval (.bil
+# Lambert-93 sans source.toml) n'est pas lu par squelette.mosaique : changé à l'étape 4 (26/11/2026), sans changer d'outil.
+relief_large = "telechargements/ign_decor_baie_de_seine"
 # Pas de Litto3D : ses dalles de 1 km s'arrêtent à x = 516 000 m Lambert-93 (shom_litto3d_nhdf, FRA_0515_6932 et 6933),
 # 1 km à l'Ouest de la coupe aval (517 000 m). outils/monde_s57/
 # fonds.py lit la clé « fonds » seulement si elle existe (sources(), l. 227 à 230) : son absence est admise.
@@ -295,8 +296,8 @@ bati = "telechargements/ign_decor_baie_de_seine"
 # Sources de l'étape 2 sans clé ici, déjà là : SHOM Balisage maritime (17/06/2026 : ducs-d'Albe, balises et feux de quai),
 # Réglementation de la navigation (2021 : zone d'évitage RESARE FR000017491500001, chenal FAIRWY), Informations portuaires,
 # Références Altimétriques Maritimes (2025) ; axe OSM de la Seine (osm_overpass_seine_axe) ; NGA Pub 114 et Pub 191.
-# Carte marine du SHOM : aucune à ce jour pour ce tronçon (ni vue du plan, ni carte d'ETDEL lue) ; la table [fonds.carte]
-# viendra à l'étape 4.
+# Carte marine du SHOM : 7419 au 1:60 000, vues du 25/11/2026 (shom_raster_marine_seine_aval_5m), relevée à l'étape 4
+# ([fonds.carte]).
 
 [squelette]
 # Eau sans trait de côte (§ 7.8.1, étape 3) : OSM n'a aucun natural=coastline dans le fleuve. squelette.terre_mer prend
@@ -668,6 +669,7 @@ terre = "RPJ-LNDARE-0115"
 catslc = 4
 # terre et cote (4.70, [terre_pleins]) : IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
 quoi = "PJ2M (S10) : appontement"
+objnam = "PJ2M - poste 2 amont"   # OSM node/13743772452 (extrait Geofabrik du 02/11/2026), name ; ajouté le 26/11/2026, tracé inchangé
 source = "OSM way/135913530 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
 date = "20261102"
 motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres ; nom : OSM node/13743772452 « PJ2M - poste 2 amont »"
@@ -769,6 +771,7 @@ terre = "RPJ-LNDARE-0125"
 catslc = 16
 # terre et cote (4.50, [terre_pleins]) : IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
 quoi = "PJ 40 (S13) : appontement"
+objnam = "Poste PJ 40"   # OSM way/1248868066 (extrait Geofabrik du 02/11/2026), name ; ajouté le 26/11/2026, tracé inchangé
 source = "OSM way/1248868066 (extrait Geofabrik du 02/11/2026) « Poste PJ 40 » ; x3d_hauteur IGN LiDAR HD"
 date = "20261102"
 motif = "appontement (seamark:shoreline_construction:category=open_face_wharf), entré par la fiche, arrêté à 0,5 m des terres"
@@ -828,7 +831,7 @@ ligne = [[636544.90, 469403.11], [636554.21, 469411.22]]
 id = "RPJ-SLCONS-0131"
 catslc = 12
 cote = 4.85   # tête : médiane du MNT LiDAR HD le long de la tête, à la rupture de pente
-quoi = "Cale du bac de Quillebeuf (S09), rive gauche : haut +4.85 m, bas +2.40, niveau moyen ; bas = point le plus bas visible, l'eau du vol LiDAR HD est à +2,2 m"
+quoi = "Cale du bac de Quillebeuf (S09), rive gauche : haut +4.85 m, bas +2.40 m, niveau moyen ; bas = point le plus bas visible, l'eau du vol LiDAR HD est à +2,2 m"
 source = "IGN LiDAR HD (MNT à 1 m) : rampe, bords, tête et pied visible ; IGN BD ORTHO 20 cm : emprise du radier en eau, à 0,5 m de la rive ; OSM leisure=slipway way/498912467, 501020970, 501020971"
 date = "20261120"
 motif = "cale du bac (§ 7.6.3, CATSLC 12 rampe) : tête à la rupture de pente du LiDAR HD, 15 à 20 m en arrière du trait OSM, menée à 1 m en dedans de la limite du maître (axe de la route) à son bout Sud (reprise du 26/11/2026) ; le contour terre en fait le tour"
@@ -838,7 +841,7 @@ contour = [[635088.30, 470503.50], [635081.00, 470520.50], [635088.10, 470520.50
 id = "RPJ-SLCONS-0132"
 catslc = 12
 cote = 4.05   # tête : médiane du MNT LiDAR HD le long de la tête, à la rupture de pente
-quoi = "Cale du bac de Quillebeuf (S09), rive droite : haut +4.05 m, bas +2.30, niveau moyen ; bas = point le plus bas visible, l'eau du vol LiDAR HD est à +2,2 m"
+quoi = "Cale du bac de Quillebeuf (S09), rive droite : haut +4.05 m, bas +2.30 m, niveau moyen ; bas = point le plus bas visible, l'eau du vol LiDAR HD est à +2,2 m"
 source = "IGN LiDAR HD (MNT à 1 m) : rampe, tête et pied visible ; OSM leisure=slipway way/24586955 et natural=water relation/4107891 (encoche) ; IGN BD ORTHO 20 cm : emprise"
 date = "20261120"
 motif = "cale du bac (§ 7.6.3, CATSLC 12 rampe) : encoche d'OSM, tête portée de 3 m à la rupture de pente du LiDAR HD (reprise du 26/11/2026) ; le contour terre en fait le tour"
@@ -869,6 +872,348 @@ contour = [[635376.20, 470876.20], [635406.80, 470890.20], [635420.40, 470872.20
 "RPJ-LNDARE-0026" = 4.15
 "RPJ-LNDARE-0115" = 4.70
 "RPJ-LNDARE-0125" = 4.50
+
+# --- Étape 4, fonds (python -m outils.monde_s57.releve_carte seine_aval, puis fonds, derives, exporteur, apercu) ---
+[fonds]
+# Aucune eau abritée dans le patch (le fleuve d'un seul tenant, sans bassin) : aucune fermeture.
+fermetures = []
+# Règle de toute la Seine (décision d'ETDEL du 19/11/2026, étendue à toute la Seine, § 7.6.4) : les sondes de la carte
+# priment dans les étendues draguées ; la carte 7419 n'en porte aucune dans le contour : la cote vaut partout. Clé à true
+# selon la règle ; mise à false le 26/11/2026 parce que outils/monde_s57/fonds.py s'arrête sur true sans aucune sonde
+# (caler, l. 477 : shapely.points d'une liste vide) ; sans sonde, true et false donnent le même fond et le même DRVAL1.
+# À remettre à true quand l'outil garde ce cas (une ligne).
+sondes_dans_dragues = false
+# Raccord aux étendues draguées, comme l'estuaire (décision d'ETDEL du 20/11/2026) : pente du fond non dragué creusé jusqu'à
+# la limite, m par m. ESTIME 1/10 : valeur de seine_estuaire (aucune valeur chiffrée trouvée, PIANC non consulté).
+raccord_dragues = 0.1
+
+# Relevé de la carte marine du SHOM recalée (§ 7.4.2), décision du 26/11/2026 sur l'accord général d'ETDEL (question 71).
+# Carte 7419 au 1:60 000 agrandie (niveau 8, 5 m par pixel), seule carte du SHOM en amont de Honfleur (journal
+# monde_seine_aval_carte). Ce qu'elle porte dans le contour (vues de build/apercus/seine_aval/releve/, lu sur la carte) :
+# - aucune sonde dans l'eau ; aucune isobathe cotée ; cotes à terre seulement ;
+# - une bande blanche entre deux lignes de tirets fins noirs : le chenal, « Maintained depth 6,3 m » (deux fois) ; ses
+#   tirets suivent le chenal FAIRWY FR000050120100003 de SHOM Réglementation (DRVAL1 6,3) ;
+# - la zone d'évitage, cernée de tirets arrondis (« Zone d'évitage / Turning area ») : ses tirets suivent RESARE
+#   FR000017491500001 ; aucune cote ; blanche dans le chenal, bleue dans ses deux renflements hors du chenal ;
+# - de part et d'autre du blanc, une bande bleue jusqu'à la rive (valeur de sa limite non lue : cartouche absent des vues) ;
+# - en rive gauche, de la coupe aval à 634 030 (puis un filet de 400 m² le long de la rive jusqu'à 634 300, non relevé),
+#   une bande verte (estran découvrant), bordée côté eau d'un trait noir en
+#   longs tirets épais (limite, non lue comme isobathe : l'isobathe 0 ci-dessous est la limite de la teinte verte) ;
+# - du vert aussi dans la darse de l'embouchure de la Rivière du Commerce (vers 634 270 / 472 120, environ 0,5 ha, décor),
+#   non relevé ;
+# - « (3̲3) » souligné, entre parenthèses, vers 633 640 / 471 975, contre le symbole d'une balise : hauteur découvrante
+#   d'un objet (pied de balise ou ouvrage submergé), sens douteux et hors position : noté, non employé.
+# Relevé donné par la fiche (carte trop grossière pour ses teintes : JPG à 5 m, une seule teinte bleue sans isobathe) :
+# une borne, 0 m ; isobathe 0 = limite de la teinte verte, mesurée sur l'image (teinte verte, fermée de 2 pixels sur les
+# tirets qui la bordent, lissée de 10 m, simplifiée à 4 m), à ± 5 m (un pixel, largeur des tirets) ; ses bouts sont
+# prolongés de 100 m au-delà de la limite du patch et de la rive.
+# Zéro de la carte : celui de la fiche (zh_carte, ZH de Honfleur des RAM), hypothèse, le cartouche n'ayant pas été lu.
+# Jamais diffusé. Fonds de la question 71 : chenal, évitage et souilles à 6,3 m (étendues ci-dessous) ; la bande bleue
+# en pente régulière du bord du chenal à la rive et l'estran au LiDAR HD ne sont pas faits par outils/monde_s57/fonds.py
+# (journal monde_seine_aval_fonds).
+[fonds.carte]
+source = "telechargements/shom_raster_marine_seine_aval_5m"
+secours = []
+date = "20261125"
+bornes = [0.0]
+sondes = []   # lu sur la carte : aucune sonde dans l'eau du contour
+cercles = []  # lu sur la carte : aucune épave ni obstruction cerclée dans l'eau du contour
+# Les deux cales du bac (RPJ-SLCONS-0131, 0132) découvrent : releve_carte --cellule ne les compte pas comme un estran hors
+# de celui de la carte (comme Antifer).
+cales_hors_estran = true
+# Sondes entre parenthèses (hors position), lues, non employées : x, y, valeur (négative : découvrante).
+hors_position = [
+    [633640, 471975, -3.3],   # lu sur la carte : « (3̲3) » contre une balise, sens douteux
+]
+# Étiquettes des faces entre l'isobathe et le bord, d'après leur teinte : x, y, puis −1 (teinte verte : estran) ou 1
+# (bleu ou blanc : sous le zéro) ; ce ne sont pas des sondes. Les faces de moins de 10 m² sont des éclats d'eau du
+# maître le long des rives.
+etiquettes = [
+    [635421.2, 470465.2, 1],   # teinte de la face
+    [631997.6, 471626.5, -1],   # teinte de la face
+    [636787.6, 468493.0, 1],   # teinte de la face
+    [634233.0, 471473.5, -1],   # teinte de la face
+    [634228.0, 471477.5, 1],   # teinte de la face
+    [634226.2, 471479.5, 1],   # teinte de la face
+]
+
+# Isobathe 0 : limite de la teinte verte (voir plus haut), de la coupe aval à la rive (634 027 / 471 649).
+[[fonds.carte.isobathes]]
+valeur = 0.0
+ligne = [
+    [631337.20, 471282.60], [631471.40, 471408.90], [631512.40, 471432.00], [631589.90, 471499.10],
+    [631602.20, 471501.80], [631709.90, 471589.10], [631722.20, 471591.80], [631829.90, 471674.10],
+    [631845.80, 471676.00], [631861.80, 471694.20], [631886.80, 471701.60], [631942.40, 471737.00],
+    [631957.20, 471754.40], [632040.50, 471785.80], [632111.60, 471821.50], [632125.30, 471834.30],
+    [632185.70, 471859.70], [632296.10, 471899.80], [632315.10, 471900.70], [632371.70, 471934.70],
+    [632392.40, 471930.10], [632407.30, 471940.00], [632537.40, 471950.10], [632556.60, 471959.90],
+    [632666.80, 471974.90], [632687.40, 471970.10], [632702.20, 471979.80], [632721.40, 471975.00],
+    [632827.40, 471985.10], [632851.60, 471994.90], [632902.50, 472000.00], [633037.50, 472000.00],
+    [633097.80, 471990.00], [633147.90, 471990.00], [633247.60, 471970.10], [633263.30, 471974.70],
+    [633276.00, 471965.40], [633303.40, 471964.90], [633337.20, 471955.00], [633351.30, 471969.40],
+    [633340.30, 471986.00], [633340.20, 471998.60], [633362.70, 472034.60], [633397.90, 472035.00],
+    [633448.60, 472025.00], [633467.80, 472029.80], [633483.60, 472020.00], [633504.00, 472020.40],
+    [633516.70, 472028.10], [633539.20, 472008.20], [633538.20, 471996.10], [633505.10, 471989.30],
+    [633463.90, 471970.20], [633409.90, 471959.30], [633401.70, 471949.10], [633406.20, 471938.10],
+    [633424.00, 471922.20], [633438.60, 471924.80], [633449.90, 471915.70], [633525.80, 471890.40],
+    [633548.60, 471889.80], [633620.10, 471855.70], [633689.10, 471834.60], [633704.90, 471820.70],
+    [633724.10, 471819.60], [633784.00, 471781.10], [633824.10, 471769.60], [633839.00, 471756.10],
+    [633854.10, 471754.60], [633939.80, 471709.30], [633944.90, 471703.10], [633943.00, 471687.50],
+    [633964.10, 471665.50], [633994.30, 471674.70], [634104.80, 471586.30],
+]
+
+# Étendues draguées. Sommets : polygones de SHOM Réglementation (FAIRWY FR000050120100003 et FR000050120600003, RESARE
+# FR000017491500001), mis en partition plane au centimètre avec les souilles (sommets communs) ; leurs tirets sur la
+# carte les suivent (vues de build/apercus/seine_aval/releve/), mais releve_carte n'en ajuste aucun côté (au pas de 5 m,
+# moins de 0,5 pixel noir par mètre de côté) : les limites sont celles du SHOM. Côtés de souille hors du chenal en
+# tronçons de moins de 30 m. Cote : la mention du chenal.
+[[fonds.carte.chenaux]]
+nom = "Chenal de Rouen, de Radicatel à Port-Jérôme : profondeur entretenue"
+id_monde = "RPJ-DRGARE-0001"
+profondeur = 6.3   # lu sur la carte : « Maintained depth 6,3 m » (deux fois) ; SHOM Réglementation, FAIRWY FR000050120100003, DRVAL1 6,3
+mention = "« Maintained depth 6,3 m » dans la bande blanche entre les tirets du chenal (carte 7419, vues du 25/11/2026) ; SHOM Réglementation, chenal FAIRWY FR000050120100003, DRVAL1 6,3"
+contour = [   # FAIRWY FR000050120100003 hors de la zone d'évitage, prolongé au-delà de la coupe aval
+    [635866.86, 469698.61], [635530.04, 470222.34], [635254.53, 470637.35], [634987.05, 471007.79],
+    [634720.67, 471335.19], [634474.58, 471609.73], [634267.01, 471788.80], [634041.17, 471941.60],
+    [633774.56, 472072.75], [633456.98, 472176.84], [633164.73, 472231.64], [632955.94, 472252.35],
+    [632756.14, 472257.79], [632546.68, 472235.48], [632337.76, 472190.80], [632168.46, 472145.36],
+    [631997.92, 472079.25], [631716.94, 471953.65], [631353.12, 471693.53], [630936.53, 471335.73],
+    [630700.00, 471093.56], [630700.00, 471296.31], [630889.75, 471491.26], [631168.07, 471728.65],
+    [631460.35, 471957.78], [631632.54, 472063.88], [631643.53, 472070.66], [631895.10, 472202.41],
+    [632065.83, 472259.92], [632278.36, 472320.62], [632289.77, 472323.88], [632433.64, 472353.21],
+    [632648.01, 472385.97], [632981.66, 472397.57], [633037.77, 472390.82], [633195.73, 472371.83],
+    [633427.26, 472336.19], [633457.46, 472326.76], [633708.27, 472248.42], [633909.94, 472167.32],
+    [634096.57, 472068.63], [634285.25, 471956.23], [634432.40, 471853.14], [634584.15, 471703.68],
+    [634757.66, 471510.00], [634912.20, 471322.14], [634939.59, 471288.85], [634968.39, 471253.84],
+    [635368.37, 470767.61], [635344.79, 470746.35], [635532.34, 470515.96], [635589.33, 470445.95],
+    [635657.47, 470362.24], [635658.15, 470361.41], [635776.38, 470216.16], [635854.67, 470119.99],
+    [635893.51, 470072.28], [635953.58, 469998.48], [635986.39, 469958.18], [636138.34, 469771.51],
+    [636147.98, 469759.67], [636155.44, 469750.51], [636239.50, 469647.24], [636245.90, 469639.38],
+    [636241.39, 469639.76], [636233.34, 469640.02], [636222.61, 469639.67], [636214.59, 469638.92],
+    [636206.62, 469637.73], [636198.73, 469636.10], [636190.94, 469634.07], [636185.81, 469632.48],
+    [636180.75, 469630.71], [636173.27, 469627.72], [636163.57, 469623.10], [636158.84, 469620.54],
+    [636154.23, 469617.81], [636147.48, 469613.40], [636140.98, 469608.66], [636132.73, 469601.79],
+    [636126.87, 469596.26], [636121.32, 469590.42], [636116.09, 469584.27], [636111.21, 469577.89],
+    [636108.14, 469573.48], [636105.23, 469568.96], [636101.19, 469562.00], [636098.69, 469557.25],
+    [636096.36, 469552.41], [636093.21, 469544.99], [636090.47, 469537.42], [636088.14, 469529.71],
+    [636086.22, 469521.90], [636084.71, 469513.98], [636083.96, 469508.67], [636083.37, 469503.32],
+    [636082.88, 469495.29], [636082.83, 469487.25], [636083.17, 469479.19], [636083.99, 469471.18],
+    [636085.20, 469463.21], [636086.85, 469455.35], [636088.92, 469447.54], [636091.41, 469439.91],
+    [636093.29, 469434.86], [636095.35, 469429.92], [636098.50, 469423.23],
+]
+[[fonds.carte.chenaux]]
+nom = "Zone d'évitage de Port-Jérôme (S15)"
+id_monde = "RPJ-DRGARE-0002"
+profondeur = 6.3   # ESTIME : cote du chenal voisin, la carte ne cote pas l'évitage
+estime = "zone d'évitage à la cote du chenal voisin (« Maintained depth 6,3 m ») : la carte n'y porte aucune cote ; emprise : la partie blanche, RESARE FR000017491500001 (SHOM Réglementation, en tirets sur la carte) dans les chenaux FAIRWY, et trois éclats du chenal (460 m²) ; ses deux renflements hors des chenaux (2,83 et 2,70 ha) sont sous la teinte bleue (73 et 99 % des pixels connus) : laissés à la bande bleue ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "« Zone d'évitage / Turning area », sans cote (carte 7419) ; SHOM Réglementation, RESARE FR000017491500001 (CATREA 25)"
+contour = [   # RESARE FR000017491500001 dans les chenaux FAIRWY, et éclats des chenaux voisins
+    [636241.39, 469639.76], [636245.90, 469639.38], [636272.15, 469607.13], [636288.18, 469629.31],
+    [636298.78, 469643.97], [636337.86, 469597.03], [636440.26, 469474.07], [636520.74, 469377.43],
+    [636522.39, 469374.39], [636545.31, 469332.11], [636638.22, 469160.76], [636760.87, 468922.34],
+    [636804.64, 468870.51], [636800.19, 468863.87], [636795.36, 468857.42], [636791.94, 468853.29],
+    [636788.36, 468849.27], [636784.67, 468845.38], [636778.85, 468839.81], [636772.74, 468834.55],
+    [636768.52, 468831.24], [636761.95, 468826.56], [636757.44, 468823.64], [636752.85, 468820.88],
+    [636745.75, 468817.07], [636740.91, 468814.74], [636733.50, 468811.58], [636728.48, 468809.67],
+    [636720.82, 468807.18], [636713.02, 468805.13], [636711.25, 468804.74], [636633.02, 468896.64],
+    [636298.20, 469185.83], [636098.50, 469423.23], [636095.35, 469429.92], [636093.29, 469434.86],
+    [636091.41, 469439.91], [636088.92, 469447.54], [636086.85, 469455.35], [636085.20, 469463.21],
+    [636083.99, 469471.18], [636083.17, 469479.19], [636082.83, 469487.25], [636082.88, 469495.29],
+    [636083.37, 469503.32], [636083.96, 469508.67], [636084.71, 469513.98], [636086.22, 469521.90],
+    [636088.14, 469529.71], [636090.47, 469537.42], [636093.21, 469544.99], [636096.36, 469552.41],
+    [636098.69, 469557.25], [636101.19, 469562.00], [636105.23, 469568.96], [636108.14, 469573.48],
+    [636111.21, 469577.89], [636116.09, 469584.27], [636121.32, 469590.42], [636126.87, 469596.26],
+    [636132.73, 469601.79], [636140.98, 469608.66], [636147.48, 469613.40], [636154.23, 469617.81],
+    [636158.84, 469620.54], [636163.57, 469623.10], [636173.27, 469627.72], [636180.75, 469630.71],
+    [636185.81, 469632.48], [636190.94, 469634.07], [636198.73, 469636.10], [636206.62, 469637.73],
+    [636214.59, 469638.92], [636222.61, 469639.67], [636233.34, 469640.02],
+]
+[[fonds.carte.chenaux]]
+nom = "Chenal de Rouen, amont de la zone d'évitage"
+id_monde = "RPJ-DRGARE-0003"
+profondeur = 6.3   # ESTIME : cote du chenal aval
+estime = "chenal en amont de l'évitage à la cote du chenal aval : même bande blanche entre tirets, sans mention ; SHOM Réglementation, FAIRWY FR000050120600003, sans DRVAL1 ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "bande blanche entre tirets, sans mention (carte 7419) ; SHOM Réglementation, FAIRWY FR000050120600003 sans DRVAL1"
+contour = [   # FAIRWY FR000050120600003 hors de la zone d'évitage, prolongé au-delà de la coupe amont
+    [636788.36, 468849.27], [636791.94, 468853.29], [636795.36, 468857.42], [636800.19, 468863.87],
+    [636804.64, 468870.51], [637197.55, 468405.28], [637500.00, 468042.75], [637500.00, 468000.00],
+    [637383.03, 468000.00], [637162.35, 468263.52], [636729.68, 468783.08], [636711.25, 468804.74],
+    [636713.02, 468805.13], [636720.82, 468807.18], [636728.48, 468809.67], [636733.50, 468811.58],
+    [636740.91, 468814.74], [636745.75, 468817.07], [636752.85, 468820.88], [636757.44, 468823.64],
+    [636761.95, 468826.56], [636768.52, 468831.24], [636772.74, 468834.55], [636778.85, 468839.81],
+    [636784.67, 468845.38],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Radicatel (S06) : quai du terminal Roll, plate-forme roulière et appontement de 167 m"
+id_monde = "RPJ-DRGARE-0004"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : arête du quai Roll (RPJ-SLCONS-0002, 0003), bout de la plate-forme roulière, appontement RPJ-SLCONS-0101"
+contour = [   # front : arête du quai Roll (RPJ-SLCONS-0002, 0003), bout de la plate-forme roulière, appontement RPJ-SLCONS-0101 ; côté chenal : sommets du chenal
+    [631643.53, 472070.66], [631632.54, 472063.88], [631626.47, 472077.73], [631620.40, 472091.58],
+    [631620.42, 472091.59], [631620.46, 472091.61], [631646.29, 472105.16], [631672.12, 472118.71],
+    [631697.95, 472132.26], [631723.79, 472145.80], [631749.62, 472159.35], [631775.45, 472172.90],
+    [631800.94, 472184.94], [631826.43, 472196.97], [631851.92, 472209.01], [631877.41, 472221.04],
+    [631902.90, 472233.08], [631925.00, 472242.15], [631947.09, 472251.22], [631969.19, 472260.30],
+    [631991.28, 472269.37], [631991.28, 472269.38], [631991.30, 472269.38], [631991.32, 472269.39],
+    [631991.37, 472269.42], [631991.42, 472269.45], [632005.54, 472276.97], [632019.66, 472284.49],
+    [632023.10, 472275.18], [632023.14, 472275.09], [632023.19, 472275.01], [632023.24, 472274.93],
+    [632023.31, 472274.85], [632023.38, 472274.78], [632023.45, 472274.72], [632023.54, 472274.67],
+    [632023.62, 472274.62], [632023.72, 472274.58], [632023.81, 472274.56], [632023.91, 472274.54],
+    [632024.01, 472274.53], [632024.10, 472274.53], [632024.20, 472274.54], [632024.30, 472274.56],
+    [632046.45, 472280.47], [632068.61, 472286.38], [632090.76, 472292.29], [632090.85, 472292.32],
+    [632090.94, 472292.36], [632091.03, 472292.41], [632091.11, 472292.47], [632091.19, 472292.53],
+    [632091.25, 472292.60], [632091.32, 472292.68], [632091.37, 472292.76], [632091.41, 472292.85],
+    [632091.45, 472292.94], [632091.48, 472293.04], [632091.49, 472293.14], [632091.50, 472293.24],
+    [632091.50, 472293.33], [632091.49, 472293.43], [632091.46, 472293.53], [632084.53, 472318.37],
+    [632084.50, 472318.46], [632084.46, 472318.55], [632084.41, 472318.64], [632084.36, 472318.72],
+    [632084.29, 472318.79], [632084.22, 472318.86], [632084.20, 472318.88], [632101.10, 472327.88],
+    [632121.40, 472333.43], [632141.70, 472338.98], [632170.42, 472346.80], [632199.15, 472354.63],
+    [632227.88, 472362.46], [632256.60, 472370.28], [632267.48, 472345.45], [632278.36, 472320.62],
+    [632065.83, 472259.92], [631895.10, 472202.41],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Radicatel (S07) : plate-forme de granulats, huit ducs-d'Albe"
+id_monde = "RPJ-DRGARE-0005"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : ligne des huit ducs-d'Albe du SHOM (MORFAC FR000021798100003 à FR000021797400003)"
+contour = [   # front : ligne des huit ducs-d'Albe du SHOM (MORFAC FR000021798100003 à FR000021797400003) ; côté chenal : sommets du chenal
+    [633195.73, 472371.83], [633037.77, 472390.82], [633041.36, 472416.82], [633044.96, 472442.81],
+    [633065.16, 472441.36], [633085.36, 472439.91], [633105.46, 472438.54], [633125.56, 472437.18],
+    [633145.66, 472435.81], [633175.26, 472433.11], [633190.51, 472431.81], [633205.76, 472430.51],
+    [633225.41, 472429.16], [633245.06, 472427.81], [633266.16, 472421.38], [633287.26, 472414.94],
+    [633308.36, 472408.51], [633334.54, 472404.53], [633360.73, 472400.54], [633386.91, 472396.56],
+    [633413.09, 472392.58], [633439.28, 472388.59], [633465.46, 472384.61], [633461.46, 472355.68],
+    [633457.46, 472326.76], [633427.26, 472336.19],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, poste en amont de Quillebeuf (S08)"
+id_monde = "RPJ-DRGARE-0006"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : les deux ducs-d'Albe du SHOM (MORFAC FR000021796800003, FR000021796900003)"
+contour = [   # front : les deux ducs-d'Albe du SHOM (MORFAC FR000021796800003, FR000021796900003) ; côté chenal : sommets du chenal
+    [634939.59, 471288.85], [634912.20, 471322.14], [634934.02, 471339.58], [634952.42, 471316.55],
+    [634970.82, 471293.51], [634989.22, 471270.48], [634968.39, 471253.84],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Port-Jérôme, PJ2M (S10)"
+id_monde = "RPJ-DRGARE-0007"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : trois ducs-d'Albe du SHOM (MORFAC FR000021796200003, 6100003, 6000003), jusqu'au milieu de l'écart de 7 m avec l'appontement de S11"
+contour = [   # front : trois ducs-d'Albe du SHOM (MORFAC FR000021796200003, 6100003, 6000003), jusqu'au milieu de l'écart de 7 m avec l'appontement de S11 ; côté chenal : sommets du chenal
+    [635589.33, 470445.95], [635532.34, 470515.96], [635550.14, 470530.86], [635567.93, 470545.76],
+    [635585.73, 470560.66], [635597.12, 470546.79], [635597.07, 470546.71], [635597.03, 470546.62],
+    [635596.99, 470546.53], [635596.97, 470546.43], [635596.95, 470546.34], [635596.95, 470546.24],
+    [635596.95, 470546.14], [635596.97, 470546.04], [635596.99, 470545.95], [635597.03, 470545.86],
+    [635597.07, 470545.77], [635597.12, 470545.68], [635597.18, 470545.60], [635615.17, 470523.76],
+    [635633.15, 470501.93], [635651.14, 470480.09], [635651.21, 470480.02], [635651.29, 470479.95],
+    [635651.37, 470479.89], [635652.77, 470479.00], [635666.43, 470462.36], [635682.16, 470444.20],
+    [635697.89, 470426.03], [635713.62, 470407.87], [635713.63, 470407.86], [635695.14, 470392.38],
+    [635676.64, 470376.89], [635658.15, 470361.41], [635657.47, 470362.24],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Port-Jérôme (S11) : appontement de 172 m et cinq ducs-d'Albe"
+id_monde = "RPJ-DRGARE-0008"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : appontement RPJ-SLCONS-0116 et cinq ducs-d'Albe du SHOM (MORFAC FR000021795700003 à 5300003)"
+contour = [   # front : appontement RPJ-SLCONS-0116 et cinq ducs-d'Albe du SHOM (MORFAC FR000021795700003 à 5300003) ; côté chenal : sommets du chenal
+    [635776.38, 470216.16], [635658.15, 470361.41], [635676.64, 470376.89], [635695.14, 470392.38],
+    [635713.63, 470407.86], [635729.78, 470388.74], [635745.93, 470369.62], [635762.07, 470350.49],
+    [635778.22, 470331.37], [635794.22, 470312.04], [635810.22, 470292.70], [635826.22, 470273.37],
+    [635837.12, 470257.47], [635848.02, 470241.57], [635858.72, 470228.57], [635869.42, 470215.57],
+    [635881.92, 470199.87], [635897.22, 470181.67], [635910.62, 470165.47], [635891.97, 470150.31],
+    [635873.32, 470135.15], [635854.67, 470119.99],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Port-Jérôme (S12) : appontement de 148 m"
+id_monde = "RPJ-DRGARE-0009"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : appontement RPJ-SLCONS-0121"
+contour = [   # front : appontement RPJ-SLCONS-0121 ; côté chenal : sommets du chenal
+    [635953.58, 469998.48], [635893.51, 470072.28], [635912.75, 470087.98], [635931.99, 470103.67],
+    [635951.23, 470119.37], [635967.23, 470100.37], [635979.23, 470085.37], [635991.23, 470070.37],
+    [636010.23, 470047.37], [636029.23, 470024.37], [636044.23, 470005.37], [636024.95, 469989.64],
+    [636005.67, 469973.91], [635986.39, 469958.18],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Port-Jérôme, PJ 40 (S13)"
+id_monde = "RPJ-DRGARE-0010"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : face côté chenal de RPJ-SLCONS-0125 (31 m ; aucun duc-d'Albe au SHOM)"
+contour = [   # front : face côté chenal de RPJ-SLCONS-0125 (31 m ; aucun duc-d'Albe au SHOM) ; côté chenal : sommets du chenal
+    [636147.98, 469759.67], [636138.34, 469771.51], [636150.04, 469793.61], [636161.74, 469815.71],
+    [636173.44, 469837.81], [636174.02, 469837.08], [636179.61, 469828.70], [636179.58, 469828.68],
+    [636179.51, 469828.61], [636179.44, 469828.54], [636179.38, 469828.45], [636179.33, 469828.37],
+    [636179.28, 469828.28], [636179.25, 469828.18], [636179.23, 469828.08], [636179.21, 469827.98],
+    [636179.21, 469827.88], [636179.22, 469827.78], [636179.23, 469827.68], [636179.26, 469827.59],
+    [636179.30, 469827.49], [636179.34, 469827.40], [636179.40, 469827.32], [636179.46, 469827.24],
+    [636183.57, 469822.58], [636183.64, 469822.51], [636183.71, 469822.45], [636183.79, 469822.39],
+    [636183.85, 469822.36], [636183.88, 469822.34], [636183.97, 469822.30], [636184.06, 469822.27],
+    [636184.15, 469822.25], [636184.25, 469822.24], [636184.35, 469822.24], [636184.44, 469822.25],
+    [636184.54, 469822.26], [636184.63, 469822.29], [636184.72, 469822.32], [636184.81, 469822.37],
+    [636184.89, 469822.42], [636185.66, 469822.95], [636189.64, 469824.27], [636190.87, 469823.07],
+    [636190.95, 469823.00], [636191.03, 469822.94], [636191.12, 469822.89], [636191.21, 469822.85],
+    [636191.30, 469822.82], [636191.40, 469822.79], [636191.50, 469822.78], [636191.61, 469822.78],
+    [636191.71, 469822.79], [636191.81, 469822.81], [636191.90, 469822.84], [636192.00, 469822.88],
+    [636192.09, 469822.92], [636192.17, 469822.98], [636194.89, 469825.02], [636181.74, 469800.18],
+    [636168.59, 469775.35], [636155.44, 469750.51],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Port-Jérôme (S14) : deux appontements et ducs-d'Albe"
+id_monde = "RPJ-DRGARE-0011"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : appontements RPJ-SLCONS-0126 et 0128, cinq ducs-d'Albe du SHOM côté chenal (MORFAC FR000021786100003 à 6600003)"
+contour = [   # front : appontements RPJ-SLCONS-0126 et 0128, cinq ducs-d'Albe du SHOM côté chenal (MORFAC FR000021786100003 à 6600003) ; côté chenal : sommets du chenal
+    [636245.90, 469639.38], [636239.50, 469647.24], [636259.41, 469663.61], [636279.32, 469679.99],
+    [636299.23, 469696.36], [636312.23, 469682.86], [636325.23, 469669.36], [636343.26, 469651.06],
+    [636361.30, 469632.76], [636379.33, 469614.46], [636395.93, 469592.96], [636412.78, 469572.96],
+    [636429.63, 469552.96], [636446.73, 469531.46], [636465.13, 469510.26], [636479.75, 469490.48],
+    [636494.37, 469470.70], [636508.99, 469450.92], [636523.61, 469431.14], [636538.23, 469411.36],
+    [636551.23, 469393.69], [636564.23, 469376.03], [636577.23, 469358.36], [636561.27, 469345.24],
+    [636545.31, 469332.11], [636522.39, 469374.39], [636520.74, 469377.43], [636440.26, 469474.07],
+    [636337.86, 469597.03], [636298.78, 469643.97], [636288.18, 469629.31], [636272.15, 469607.13],
+]
+
+# Vues de relecture de la cellule posée sur la carte (build/apercus/seine_aval/plan_shom_cellule_<vue>.png) : x_min, y_min,
+# x_max, y_max. ESTIME (cadrage), une par secteur.
+[fonds.carte.vues]
+radicatel = [631000, 471100, 633700, 472700]
+quillebeuf = [633500, 470300, 635500, 472100]
+port_jerome = [635300, 468400, 637300, 470800]
+
+# Secteurs de la comparaison des estrans (releve_carte --cellule). ESTIME : tranches de x, le reste forme « reste ».
+[fonds.carte.secteurs]
+radicatel = [[630900, 468000], [633500, 468000], [633500, 473000], [630900, 473000]]
+quillebeuf = [[633500, 468000], [635300, 468000], [635300, 473000], [633500, 473000]]
+port_jerome = [[635300, 468000], [637500, 468000], [637500, 473000], [635300, 473000]]
+
+[derives]
+# Aucune maille du MNT maître hors du patch ne compte dans les voisinages des dérivés : hors du patch il ne porte le fond
+# d'aucune carte (comme seine_estuaire et port_2000).
+sans_voisines_hors_patch = true
+
+[profils]
+# Profils du MNT maître (fonds.py : aperçu fonds_profils.png) : axe du chenal, milieu des deux bords de SHOM
+# Réglementation FAIRWY FR000050120100003 tous les 25 m, simplifié à 2 m, de S06 au milieu de la zone d'évitage
+# (contrôle : chenal parcourable) ; deux coupes en travers, ESTIME (cadrage), au droit de S07 et de S11.
+chenal_axe = [
+    [631567.6, 471937.3], [631697.6, 472020.7], [631899.8, 472118.8], [631979.9, 472152.2], [632147.9, 472211.3],
+    [632321.9, 472258.9], [632447.6, 472285.1], [632545.9, 472302.6], [632645.0, 472315.5], [632752.6, 472323.6],
+    [632988.5, 472322.8], [633189.5, 472300.1], [633422.1, 472259.2], [633494.3, 472240.1], [633660.9, 472186.8],
+    [633807.2, 472133.8], [633875.5, 472103.3], [634060.5, 472009.3], [634258.1, 471884.6], [634319.3, 471841.5],
+    [634388.2, 471787.1], [634537.4, 471647.8], [634706.1, 471459.2], [635040.5, 471054.6], [635238.7, 470797.6],
+    [635267.7, 470736.1], [635598.3, 470287.2], [635963.5, 469783.6], [636220.8, 469473.0], [636298.7, 469414.0],
+    [636409.5, 469281.6],
+]
+travers_s07 = [[633200, 472500], [633330, 471750]]
+travers_s11 = [[635900, 470400], [635600, 470150]]
 
 [relief]
 # Boîte du relief, en mètres Lambert Manche : les terres du contour élargies de 100 m, arrondies à 10 m ; pas en mètres.

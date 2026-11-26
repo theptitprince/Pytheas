@@ -271,17 +271,22 @@ def corriger(fiche: dict, zones: list, terres: list, digues: list, emprise) -> t
             if g.area >= AIRE_MIN], digues
 
 
+def fleuve_de(fiche: dict, emprise) -> list | None:
+    """Surfaces d'eau OSM du fleuve ([squelette].fleuve de la fiche) qui touchent l'emprise élargie, entières ; sans la
+    clé, None (terre_mer cherche alors la mer par le trait de côte). Lues par dessiner et par fonds.Milieux."""
+    if "fleuve" not in fiche.get("squelette", {}):
+        return None
+    from outils.monde_socle import base_terre   # import tardif : base_terre importe ce module
+    return list(base_terre.surfaces({"sources": {"osm": [fiche["sources"]["osm_complet"]]}}, emprise,
+                                    fiche["squelette"]["fleuve"]).values())
+
+
 def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
     """Objets du squelette par table, pour gabarit.creer."""
     code, nm_ign69, pm95 = fiche["zone"]["code"], fiche["niveaux"]["nm_ign69"], fiche["niveaux"]["pm95"]
     voies, eaux, rives, date = lire_osm(SOURCES / fiche["sources"]["osm"])
-    fleuve = None
-    if "fleuve" in fiche.get("squelette", {}):   # import tardif : base_terre importe ce module
-        from outils.monde_socle import base_terre
-        fleuve = list(base_terre.surfaces({"sources": {"osm": [fiche["sources"]["osm_complet"]]}}, emprise,
-                                          fiche["squelette"]["fleuve"]).values())
     terres, digues, jetees, cote = terre_mer(voies, eaux, emprise, fiche.get("squelette", {}).get("voisinage", VOISINAGE),
-                                             fleuve)
+                                             fleuve_de(fiche, emprise))
     corrections = fiche.get("squelette", {}).get("corrections", [])
     zones = [zone_de(c, voies) for c in corrections]
     if corrections:
@@ -560,7 +565,8 @@ def ajouter(chemin: Path, fiche: dict) -> None:
     """Ouvrages que la fiche ajoute au squelette ([[squelette.ouvrages]]), écrits au maître sous leur identifiant à la
     place de ce qu'il y portait : une ligne (SLCONS_L : `ligne`, `cote`), ou une surface (SLCONS_A : `contour`) et sa
     terre de même emprise (LNDARE_A : `terre`), toutes deux à la cote de [terre_pleins], ou une cale (surface sans
-    `terre`, en eau, à la `cote` de sa tête). Rien n'est écrit quand le maître les porte déjà tels quels."""
+    `terre`, en eau, à la `cote` de sa tête) ; `watlev` et `objnam` facultatifs. Rien n'est écrit quand le maître les
+    porte déjà tels quels."""
     from outils.monde_s57.fonds import lire   # imports tardifs : fonds et navigation importent ce module
     from outils.monde_s57.navigation import ecrire, lire_ids
     voulus = {"SLCONS_L": [], "SLCONS_A": [], "LNDARE_A": []}
@@ -571,7 +577,7 @@ def ajouter(chemin: Path, fiche: dict) -> None:
                   "SORDAT": o["date"], "ecart": True, "ecart_motif": o["motif"]}
         voulus["SLCONS_A" if surface else "SLCONS_L"].append(
             commun | {"id_monde": o["id"], "CATSLC": o["catslc"], "INFORM": o["quoi"]}
-            | ({"WATLEV": o["watlev"]} if "watlev" in o else {}))
+            | ({"WATLEV": o["watlev"]} if "watlev" in o else {}) | ({"OBJNAM": o["objnam"]} if "objnam" in o else {}))
         if "terre" in o:
             voulus["LNDARE_A"].append(commun | {"id_monde": o["terre"]})
     au_maitre = {table: {o["id_monde"]: o for o in lire(chemin, table)} for table in voulus}

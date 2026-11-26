@@ -21,8 +21,8 @@ Sources, chacune ramenée au niveau moyen par la fiche ([niveaux]) :
   FONDU_MER ; il n'est pas employé dans les eaux abritées ([fonds].fermetures), où il interpole la terre ;
 - ni l'un ni l'autre (« sans mesure ») : interpolé depuis les mailles connues du même milieu, terre ou eau
   (inverse de la distance, GDAL) ; l'aperçu fonds_origine.png montre d'où vient chaque maille.
-Terre et eau : le maître dans le contour du patch, OSM au-dehors (squelette.terre_mer), où les sources restent
-telles quelles.
+Terre et eau : le maître dans le contour du patch, OSM au-dehors (squelette.terre_mer, avec l'eau du fleuve de la
+fiche, squelette.fleuve_de), où les sources restent telles quelles.
 
 Dans le contour, le maître fait foi :
 - l'eau ne dépasse pas la PM du coefficient 95 et la terre sans cote n'est pas en dessous : le trait de côte y passe ;
@@ -266,7 +266,7 @@ class Milieux:
         boite = shapely.box(*grille.boite)
         voies, eaux, _, _ = squelette.lire_osm(SOURCES / fiche["sources"]["osm"])
         terres_osm, digues_osm, _, _ = squelette.terre_mer(voies, eaux, boite, fiche.get("squelette", {}).get(
-            "voisinage", squelette.VOISINAGE))
+            "voisinage", squelette.VOISINAGE), squelette.fleuve_de(fiche, boite))
         dehors = shapely.union_all([*terres_osm, *(g for _, g in digues_osm)]).difference(self.emprise)
         relief = fiche.get("relief", {})
         self.exclus_voies = [voies[int(v.removeprefix("way/"))][1] for v in relief.get("exclus", [])]
