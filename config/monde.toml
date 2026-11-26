@@ -86,6 +86,9 @@ base_opale_sud = 72
 # 2,109375° O à 1,40625° O (les fiches pilotes base_cherbourg et base_large_cherbourg ne sont pas produites).
 base_hague = 80
 base_large_hague = 81
+# Voie de la côte anglaise est (rangs 90 à 99), tuile 9/256/171 (25/11/2026) : base_hastings (XX3HASTI), fenêtre bornée sur
+# toute la tuile, de Seaford à Hastings et la terre du Sussex jusqu'au bord du monde (OS Terrain 50, question 45).
+base_hastings = 90
 # Antifer (22/11/2026) : maître de zone fine, rang donné par la session « monde », zéro propre (ZH −4,56, PM95 3,24 ;
 # niveaux du maître qui fournit la maille ou l'objet, décision du 23/11/2026)
 antifer = 100
@@ -131,6 +134,7 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_large_berck",    # voie du large, 23/11/2026 : tuile 9/257/172 entière, le large de Berck (XX3LBERK)
         "base_large_neville", "base_large_wight",   # voie du large, 24/11/2026 : tuile 9/254/173, hors de base_large_barfleur (XX3LNEVI, XX3LWIGH)
         "base_large_hurd",   # voie ouest (Angleterre), 25/11/2026 : tuile 9/253/173 entière, le large de la fosse Centrale (XX3LHURD)
+        "base_hastings",   # voie de la côte anglaise est, 25/11/2026 : tuile 9/256/171 entière, de Seaford à Hastings (XX3HASTI)
         "base_wight"]   # voie ouest (Angleterre), 26/11/2026 : tuile 9/254/172 entière, Wight et Selsey Bill (XX3WIGHT)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
@@ -324,12 +328,21 @@ tuiles_13 = [
 #       l'Authie, Fort-Mahon ; 18,6 km), 1033/691 (l'Authie en amont ; 14,6 km) ; les huit autres, toutes à terre (1034 et
 #       1035, y688 à y691), restent au 9
 #       (8) : y688: 1032-1033 ; y689: 1032-1033 ; y690: 1032-1033 ; y691: 1032-1033
+#   tuile 9/256/171 (25/11/2026, voie de la côte anglaise est) : les six tuiles de 11 qui portent la côte ou un estran
+#       au-dessus du ZH du lieu, mesurées sur le maître et le MNT de base_hastings : 1024/687 (Newhaven, Seaford ; 24,1 km de
+#       côte), 1025/687 (Cuckmere, Seven Sisters, Eastbourne ; 19,0 km), 1026/687 (Sovereign Harbour, Pevensey, Bexhill ;
+#       12,9 km), 1027/686 (Hastings, Fairlight, Pett Level ; 15,3 km), 1026/686 (0,6 km de côte, 77 mailles d'estran), et
+#       1027/687, toute en mer mais à 0,1 km de la côte, avec 290 mailles de 25 m au-dessus du ZH du lieu (au niveau 9, la
+#       majorité de 200 m les effacerait) ; les dix autres, toutes à terre, restent au 9 (1025/686 à 3,5 km de la côte,
+#       1024/686 à 4,5 km, les autres à 6,7 km au moins) (6) : y686: 1026-1027 ; y687: 1024-1027
 #   tuile 9/254/172 (26/11/2026, voie ouest (Angleterre)) : les cinq tuiles de 11 qui portent la côte, mesurées sur le
 #       maître base_wight : 1016/688 (la Medina jusqu'à Newport, Wootton Creek), 1017/688 (Fishbourne, Ryde, Bembridge,
 #       Sandown, Shanklin), 1019/688 (Selsey Bill), 1016/689 (St Catherine's Point), 1017/689 (Ventnor) ; les onze autres,
 #       toutes en mer, restent au 9 (1018/688 à 1,07 km de la côte, 1018/689 à 5,41 km, 1016/690 à 6,82 km, 1017/690 à
 #       7,60 km, 1019/689 à 10,82 km, les autres à 13,1 km au moins) (5) : y688: 1016-1017, 1019 ; y689: 1016-1017
 tuiles_11 = [
+    [1026, 686], [1027, 686],
+    [1024, 687], [1025, 687], [1026, 687], [1027, 687],
     [1025, 688],
     [1016, 688], [1017, 688], [1019, 688], [1016, 689], [1017, 689],   # voie ouest (Angleterre), 26/11/2026 : 9/254/172
     [1032, 684], [1037, 684], [1038, 684], [1039, 684],
@@ -376,10 +389,12 @@ tuiles_11 = [
 #       y171: 258
 #   tuile 9/258/172 (23/11/2026, voie de l'extrême nord) : toute la tuile dans base_opale_sud, côté Nord sur base_opale,
 #       côté Sud sur base_baie_somme (1) : y172: 258
+#   tuile 9/256/171 (25/11/2026, voie de la côte anglaise est) : toute la tuile dans base_hastings, côté Sud sur
+#       base_beachy_head, bord Nord au bord du monde (1) : y171: 256
 #   tuile 9/254/172 (26/11/2026, voie ouest (Angleterre)) : le sud et l'est de Wight, Selsey Bill et le large, toute dans
 #       base_wight (1) : y172: 254
 tuiles_9 = [
-    [258, 171], [259, 171],
+    [256, 171], [258, 171], [259, 171],
     [254, 172], [255, 172], [256, 172], [257, 172], [258, 172],   # [254, 172] : voie ouest (Angleterre), 26/11/2026
     [253, 173], [254, 173], [255, 173], [256, 173], [257, 173], [258, 173],   # [253, 173] : voie ouest (Angleterre), 25/11/2026
     [253, 174], [254, 174], [255, 174], [256, 174],
