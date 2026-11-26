@@ -62,11 +62,11 @@ ATTENDU = {
 def main() -> None:
     import pyogrio.raw   # ici seulement : choisir() ne demande que la bibliothèque standard
 
-    from outils.monde_s57 import gabarit
+    from outils.monde_3d.generer import couches
 
     classes = {entree["s57"]["classe"] for entree in catalogue().values() if entree["categorie"] != "remarquables"}
     choisis = {}
-    for couche in gabarit.COUCHES:
+    for couche in couches(MAITRES / "essai" / "maitre.gpkg"):   # celles que le maître d'essai a
         if couche[:6] in classes:
             meta, _, _, valeurs = pyogrio.raw.read(MAITRES / "essai" / "maitre.gpkg", layer=couche,
                                                    read_geometry=False)

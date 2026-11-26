@@ -11,7 +11,8 @@ Partout : x, y en mètres Lambert Manche, lat, lon en degrés WGS84, cotes en m�
 balisage.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par bouée (BOY…), balise (BCN…), voyant
 (TOPMAR) et feu (LIGHTS) du maître :
     classe, x, y, lat, lon
-    flottant      vrai si l'objet ou son porteur est une bouée : il suit le niveau d'eau local (§ 7.6.6)
+    flottant      vrai si l'objet ou son porteur est une bouée, un feu flottant (LITFLT) ou un bateau-feu (LITVES) : il
+                  suit le niveau d'eau local (§ 7.6.6)
     cote          pied du modèle d'une balise ; null pour le reste. Le pied s'enfonce dans le support (son dessus :
                   x3d_hauteur, tête d'un duc-d'Albe, sinon MNT maître) jusqu'à ce que le sommet du modèle soit à sa
                   cote : sous le foyer du feu que porte la balise, pour que le nœud « feu » du modèle soit à
@@ -19,7 +20,7 @@ balisage.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par bo
                   Hors de la grille du MNT (aide que la fiche admet hors du patch, § 7.6.5) : pas de fond lu, pied
                   déduit de même du foyer, sans le contrôle « en l'air » ; l'outil liste ces aides
     support       id_support du maître : bouée, balise, amer ou ouvrage porteur, qui peut être hors de ce fichier
-    cible_radar   vrai pour une bouée ou une balise, cible ponctuelle du radar
+    cible_radar   vrai pour une bouée, une balise, un feu flottant ou un bateau-feu, cible ponctuelle du radar
     hauteur       sommet au-dessus du support (balise) ou de l'eau (bouée), si le maître la donne : VERLEN, sinon
                   HEIGHT ramené au dessus du support ; null sinon
     attributs     champs non nuls du maître, tels quels : codes S-57, listes en texte (« 6,2,6 »), x3d_…
@@ -55,6 +56,7 @@ Pour finir, les vues de contrôle de generer.py sont refaites avec le balisage p
 """
 
 import argparse
+import contextlib
 import json
 import math
 import re
@@ -64,7 +66,6 @@ import tomllib
 from pathlib import Path
 
 import numpy as np
-import pyogrio.errors
 import pyogrio.raw
 import pyproj
 import rasterio
@@ -73,7 +74,7 @@ from pytheas.commun import geo
 
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, RACINE
 from outils.monde_3d import banque_choisir, bati, generer
-from outils.monde_3d.generer import BLENDER, ECART_MAX, balise, tetes_ducs
+from outils.monde_3d.generer import BLENDER, ECART_MAX, balise, flottante, tetes_ducs
 from outils.monde_s57 import gabarit
 
 SORTIE = BUILD / "godot"
@@ -122,7 +123,7 @@ def groupes(o: dict) -> list[int]:
 def lire_maitre(chemin: Path) -> dict[str, dict]:
     """{id_monde: objet} : champs non nuls du maître aux types du gabarit, `classe`, et `x`, `y` pour un point."""
     objets = {}
-    for couche in gabarit.COUCHES:
+    for couche in generer.couches(chemin):   # un maître gelé n'a pas les dernières couches du gabarit : rien à lire
         types = gabarit.SCHEMA[couche][1]
         meta, _, wkb, colonnes = pyogrio.raw.read(chemin, layer=couche)
         for forme, *valeurs in zip(shapely.from_wkb(wkb), *colonnes):
@@ -177,11 +178,26 @@ def calculer(zone: str) -> tuple:
     (une zone, build/godot/) et par `monde` (le monde, build/monde/). Rend aussi le MNT et son calage, et les trois
     listes de remarques (marques approchées, balises en l'air, aides hors du terrain)."""
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
-    zh, pm95 = fiche["niveaux"]["zh"], fiche["niveaux"]["pm95"]
+    # Fenêtre de la base : ni [niveaux] ni MNT lu ; elle ne porte que des aides flottantes (base_balisage), qui suivent
+    # l'eau et n'ont besoin d'aucune cote. Un objet fixe, un obstacle ou un feu coté y arrête.
+    niveaux = fiche.get("niveaux")
+    zh, pm95 = (niveaux["zh"], niveaux["pm95"]) if niveaux else (None, None)
     # ESTIME : le maître ne donne pas d'étendue à un obstacle ponctuel ; rayon pris égal au pas de la grille physique
     # du patch, la plus petite forme que le fond porte.
     rayon = float(fiche["mnt"]["pas_m"])
     objets = lire_maitre(MAITRES / zone / "maitre.gpkg")
+
+    def porteur(o: dict) -> dict:
+        while "id_support" in o:
+            o = objets[o["id_support"]]
+        return o
+
+    if not niveaux:
+        fixes = sorted(i for i, o in objets.items() if o["classe"] in OBSTACLES or balise(o["classe"]) and (
+            not flottante(porteur(o)["classe"]) or "HEIGHT" in o))
+        if fixes:
+            raise ValueError(f"{zone} : sans [niveaux] ni MNT, aides flottantes sans HEIGHT seulement : "
+                             + ", ".join(fixes))
     catalogue = banque_choisir.catalogue()
     ducs = tetes_ducs([(i, o["x"], o["y"], o.get("CATMOR"), o.get("x3d_hauteur"))
                        for i, o in objets.items() if o["classe"] == "MORFAC"])
@@ -189,11 +205,12 @@ def calculer(zone: str) -> tuple:
     for o in objets.values():
         if o["classe"] == "LIGHTS" and "HEIGHT" in o and "id_support" in o:
             foyers[o["id_support"]] = max(o["HEIGHT"] + pm95, foyers.get(o["id_support"], -math.inf))
-    dalles = generer.plateformes(generer.lire_maitre(MAITRES / zone / "maitre.gpkg"))   # (surface, cote du dessus)
+    # (surface, cote du dessus) des dalles, pour les balises
+    dalles = generer.plateformes(generer.lire_maitre(MAITRES / zone / "maitre.gpkg")) if niveaux else []
     balisage, obstacles, approches, en_l_air, hors_terrain = {}, {}, [], [], []
-    with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
-        mnt, t = fichier.read(1), fichier.transform
-        if (t.a, t.b, t.d) != (-t.e, 0.0, 0.0) or not np.isfinite(mnt).all():
+    with rasterio.open(MAITRES / zone / "mnt_maitre.tif") if niveaux else contextlib.nullcontext() as fichier:
+        mnt, t = (fichier.read(1), fichier.transform) if fichier else (None, None)
+        if fichier and ((t.a, t.b, t.d) != (-t.e, 0.0, 0.0) or not np.isfinite(mnt).all()):
             raise ValueError("MNT maître : mailles carrées, Nord en haut et sans trou attendus")
         for id_monde, o in sorted(objets.items()):
             classe = o["classe"]
@@ -209,17 +226,15 @@ def calculer(zone: str) -> tuple:
                     "decouvrant": o.get("WATLEV") in EMERGE if valsou is None else valsou <= 0.0,
                     "attributs": attributs}
                 continue
-            porteur = o
-            while "id_support" in porteur:
-                porteur = objets[porteur["id_support"]]
-            flottant, cote, hauteur = porteur["classe"][:3] == "BOY", None, o.get("VERLEN")
+            flottant, cote, hauteur = flottante(porteur(o)["classe"]), None, o.get("VERLEN")
             choisi, sien = (None, True) if classe == "LIGHTS" else modele(o)
             if not sien:
                 decrit = ", ".join(f"{a}={o[a]}" for a in ("BOYSHP", "BCNSHP", "TOPSHP", "CATLAM", "CATCAM", "COLOUR",
                                                            "COLPAT") if a in o)
                 approches.append(f"{id_monde} {o.get('OBJNAM', '')} ({decrit}) : {choisi}")
-            ligne, colonne = fichier.index(o["x"], o["y"])
-            dans_grille = 0 <= ligne < mnt.shape[0] and 0 <= colonne < mnt.shape[1]
+            ligne, colonne = fichier.index(o["x"], o["y"]) if fichier else (0, 0)
+            # sans grille (fenêtre de la base) : rien à lister hors du terrain
+            dans_grille = not fichier or 0 <= ligne < mnt.shape[0] and 0 <= colonne < mnt.shape[1]
             if classe[:3] == "BCN":
                 fond = float(mnt[ligne, colonne]) if dans_grille else None   # hors de la grille : pas de fond lu
                 dessus = ducs.get(o.get("id_support"), objets.get(o.get("id_support"), {}).get("x3d_hauteur", fond))
@@ -245,7 +260,7 @@ def calculer(zone: str) -> tuple:
                                     + ("" if cote is None else f", pied à {cote:.2f} m"))
             balisage[id_monde] = entree | {
                 "flottant": flottant, "cote": cote, "support": o.get("id_support"),
-                "cible_radar": classe[:3] in ("BOY", "BCN"), "hauteur": hauteur, "attributs": attributs,
+                "cible_radar": flottante(classe) or classe[:3] == "BCN", "hauteur": hauteur, "attributs": attributs,
                 "modele": choisi}
             if classe == "LIGHTS":
                 secteur = [o["SECTR1"], o["SECTR2"]] if "SECTR1" in o else None
@@ -317,8 +332,9 @@ def controler(zone: str) -> None:
     ok(all(math.dist(proj(e["lon"], e["lat"]), (e["x"], e["y"])) < 1e-3 for e in livres.values()),
        "aller-retour : la position WGS84 de chaque objet, reprojetée par PROJ, retombe sur x, y au millimètre")
     ok(all(e["support"] == maitre[i].get("id_support") and e["flottant"] == any(
-        maitre.get(j, {}).get("classe", "")[:3] == "BOY" for j in (i, e["support"])) for i, e in balisage.items()),
-       "support de chaque objet repris du maître ; flottant : les bouées, leurs feux et leurs voyants")
+        flottante(maitre.get(j, {}).get("classe", "")) for j in (i, e["support"])) for i, e in balisage.items()),
+       "support de chaque objet repris du maître ; flottant : les bouées, feux flottants et bateaux-feux, leurs feux et "
+       "leurs voyants")
     livree = json.loads((SORTIE / "banque" / "catalogue.json").read_text(encoding="utf-8"))["modeles"]
     def represente(i: str, e: dict) -> bool:
         attendu, sien = (None, True) if e["classe"] == "LIGHTS" else modele(maitre[i])
@@ -462,24 +478,27 @@ def maitres_du_monde() -> list[tuple[int, str]]:
     return sorted((fiche["maitres"][m], m) for m in {m for z in fiche["zones"] for m in z["maitres"]})
 
 
+def fenetres_de_base() -> list[tuple[int, str]]:
+    """[(rang, fenêtre)] des fenêtres de la base des zones de config/monde.toml : leur balisage flottant entre dans
+    l'union, à la priorité la plus basse (unir)."""
+    from outils.monde_3d import pyramide
+    fiche = pyramide.lire_monde()
+    return sorted((fiche["maitres"][b], b) for b in {b for z in fiche["zones"] for b in z["base"]})
+
+
 def unir(maitres: list[tuple[int, str]]) -> tuple[dict, dict, dict, list, list[str]]:
     """Union des maîtres (balisage, obstacles, modèles employés, doublons, remarques). Doublon : même classe et, au
     choix, même clé de source dans SORIND (`CLE` de monde.py) ou à moins de `DOUBLON` ; gardé celui du maître dont le
     contour contient l'objet, sinon celui du plus ancien. Une fenêtre de la base (liste `base` des zones de
     config/monde.toml) perd toujours face à un maître fin, quel que soit le rang (tâche monde_balisage_base, décision
-    du 25/11/2026) : ses bouées ne restent que là où aucun maître fin ne les porte. Un maître sans tables est dit et ne
-    donne rien."""
-    from outils.monde_3d import pyramide
+    du 25/11/2026) : ses bouées ne restent que là où aucun maître fin ne les porte. Un maître illisible arrête : rien
+    n'en disparaît sans bruit ; un maître fin sans balisage ni obstacle est dit."""
     from outils.monde_3d.monde import CLE, DOUBLON   # seules constantes prises à monde.py
-    bases = {b for z in pyramide.lire_monde()["zones"] for b in z["base"]}
+    bases = {b for _, b in fenetres_de_base()}
     garde, doublons, remarques, modeles = {}, [], [], {}   # garde : {id: (maître, entrée, rang de garde)}
     for rang, nom in maitres:
-        try:
-            balisage, obstacles, ses_modeles, *_ = calculer(nom)
-        except (FileNotFoundError, pyogrio.errors.DataLayerError) as erreur:
-            remarques.append(f"{nom} : rien repris, tables du maître absentes ({erreur})")
-            continue
-        if not balisage and not obstacles:
+        balisage, obstacles, ses_modeles, *_ = calculer(nom)
+        if not balisage and not obstacles and nom not in bases:
             remarques.append(f"{nom} : aucun balisage ni obstacle au maître")
         for m, e in ses_modeles.items():
             if modeles.setdefault(m, e) != e:
@@ -514,7 +533,7 @@ def monde() -> None:
     """Écrit à la racine de build/monde/ : balisage.json, obstacles.json, banque/, monde.json, maree/, plans_eau.json,
     manifeste.json."""
     maitres = maitres_du_monde()
-    balisage, obstacles, modeles, doublons, remarques = unir(maitres)
+    balisage, obstacles, modeles, doublons, remarques = unir(sorted(maitres + fenetres_de_base()))
     modeles = {m: modeles[m] for m in sorted({e["modele"] for e in balisage.values()} - {None})}
     # un ZH et une PM95 de référence : les niveaux du maître le plus ancien (décision du 23/11/2026) ; chaque maître
     # garde les siens pour ses objets (calculer)
@@ -560,7 +579,8 @@ def controler_monde() -> None:
 
     maitres = maitres_du_monde()
     balisage, obstacles = _lire(MONDE / "balisage.json")["objets"], _lire(MONDE / "obstacles.json")["objets"]
-    otes = {d[0] for d in unir(maitres)[3]}
+    tous = sorted(maitres + fenetres_de_base())
+    otes = {d[0] for d in unir(tous)[3]}
     for nom in ("le_havre", "port_2000"):   # édition livrée, lue en place
         for fichier, monde_ in (("balisage.json", balisage), ("obstacles.json", obstacles)):
             attendu = _lire(PYTHEAS_MONDE / nom / fichier)["objets"]
@@ -568,13 +588,11 @@ def controler_monde() -> None:
                f"{fichier} : les {len(attendu)} entrées de {nom} livré, champ pour champ dans le monde, moins "
                f"{len(otes & set(attendu))} doublon(s)")
     sources = set()
-    for _, nom in maitres:
-        try:
-            sources |= set(calculer(nom)[0]) | set(calculer(nom)[1])
-        except (FileNotFoundError, pyogrio.errors.DataLayerError):
-            pass
+    for _, nom in tous:
+        sources |= set().union(*calculer(nom)[:2])
     ok(set(balisage) | set(obstacles) == sources - otes,
-       f"le monde : les {len(sources)} objets des maîtres, moins les {len(otes)} doublons, et eux seuls")
+       f"le monde : les {len(sources)} objets des maîtres et des fenêtres de la base, moins les {len(otes)} doublons, "
+       "et eux seuls")
     catalogue = _lire(MONDE / "banque" / "catalogue.json")["modeles"]
     ok(set(catalogue) == {e["modele"] for e in balisage.values()} - {None}
        and {f.relative_to(MONDE / "banque").as_posix() for f in (MONDE / "banque").rglob("*.glb")}
