@@ -98,10 +98,6 @@ CLE_SOURCE = re.compile(r"\b(?:FR\d{6,}|[A-Z]{8}\d{16})\b")
 TOIT_DOUBLE = 1.5
 # Maîtres incomplets, admis (décisions d'ETDEL du 17/11/2026) : ce qui en est recetté (noms des contrôles) et pourquoi.
 INCOMPLETS = {
-    "seine_estuaire": ({"concordance_ouvrages", "fonds", "cotes"},
-                       "maître à l'étape 4, sans cellule, balisage, bâti ni placement (premier monde sans carte de "
-                       "l'estuaire, décision d'ETDEL du 17/11/2026) : seuls ce que le monde en porte, ses ouvrages, leurs "
-                       "cotes et ses grilles, sont recettés"),
     "base": ({"concordance_cellule", "carte_fond"},
              "la base ne porte au monde que sa cellule XX3SEINE et le relief et les fonds hors des contours des maîtres "
              "(§ 7.5.2) : sont recettés sa cellule, la carte face au fond du monde hors de ces contours, et les grilles "
