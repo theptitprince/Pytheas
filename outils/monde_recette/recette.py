@@ -41,7 +41,7 @@ import shapely
 
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, REGISTRE
 from maree.evaluation import surface   # ZH du lieu (maree/ZH.f32) pour un maître sans [niveaux] : la base
-from outils.monde_3d.generer import lire_maitre, non_construits   # ce que le générateur ne construit pas, avec son motif
+from outils.monde_3d.generer import balise, flottante, lire_maitre, non_construits   # ce que le générateur ne construit pas, avec son motif
 from outils.monde_3d.bati import (AIRE_PENTE, DISTANCES as DISTANCES_BATI, PENTE_MAX,
                                   TOLERANCE as TOLERANCE_BATI)   # contrat du bâti collé
 from outils.monde_3d.bati_enrichi import SAILLIE as SAILLIE_DETAIL   # saillie du nœud « detail » du bâti
@@ -381,7 +381,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         return monde is None or str(i).startswith(fiche["zone"]["code"] + "-")
 
     balises = {i: o for i, o in par_id.items()
-               if (o["classe"][:3] in ("BOY", "BCN") or o["classe"] in ("TOPMAR", "LIGHTS")) and i not in ecartes}   # § 7.8.5
+               if balise(o["classe"]) and i not in ecartes}   # § 7.8.5
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as raster:
         mnt, x0, y0, pas = raster.read(1)[::-1], raster.bounds.left, raster.bounds.bottom, raster.res[0]
     # Zone à données : le contour du patch, où le maître fait foi ; à défaut le rectangle de la zone (§ 7.5.1).
@@ -628,8 +628,10 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             if not o:
                 continue
             porteur = par_id.get(o["id_support"], o)   # un objet suit l'eau si lui ou son porteur est une bouée
-            if (e["support"], e["flottant"]) != (o["id_support"], "BOY" in (o["classe"][:3], porteur["classe"][:3])):
+            if (e["support"], e["flottant"]) != (o["id_support"], flottante(o["classe"]) or flottante(porteur["classe"])):
                 anomalies.append(f"{i} : support {e['support']}, flottant {e['flottant']} : pas ceux du maître")
+            if e["cible_radar"] != (flottante(o["classe"]) or o["classe"][:3] == "BCN"):
+                anomalies.append(f"{i} : cible_radar {e['cible_radar']} : pas celle de la classe {o['classe']}")
             # Modèle de la banque livrée (§ 7.9.1), celui que nomme le maître s'il en nomme un ; aucun pour un feu,
             # ni pour une marque posée comme un remarquable (§ 7.8.4).
             if ((e["modele"] is None) != (e["classe"] == "LIGHTS" or i in poses) or e["modele"] not in (None, *banque)
@@ -1076,7 +1078,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
     def bouees():
         e, profondeur = fond()
         terre = shapely.union_all([o["geom"] for o in objets if o["couche"] in ("LNDARE_A", "SLCONS_A")])
-        livre = {i: b for i, b in objets_livres("balisage.json").items() if b["classe"].startswith("BOY")}
+        livre = {i: b for i, b in objets_livres("balisage.json").items() if flottante(b["classe"])}   # bouées, LITFLT, LITVES
         anomalies, mini = [], math.inf
         for i, b in livre.items():
             # ESTIME (choix de recette) : « en eau » = fond sous le ZH, la bouée flotte à toute hauteur de marée.
