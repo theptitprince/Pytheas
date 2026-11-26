@@ -74,7 +74,13 @@ def commandes(x, y, monde, zones):
               m("monde_s57.derives", "--zone", z), m("monde_s57.exporteur", "--zone", z)]
     c += [m("monde_socle.base_couture", z, v) for z in zones for v in voisines(z, monde)]
     tuiles = [a for t in [f"9/{x}/{y}"] + [f"11/{a}/{b}" for a, b in listees_11(x, y, monde)] for a in ("--tuile", t)]
-    c += [m("monde_3d.grilles", *tuiles, "--controle"), m("monde_3d.monde", *tuiles, "--controle"),
+    # Voisines de couture et mères de 13 (monde.dependantes) écrites en clair : monde.py les ajoute déjà de lui-même
+    # (main, « plus = dependantes(demandees, listees) ») ; ici pour qu'elles se lisent dans la suite à blanc.
+    from outils.monde_3d.monde import dependantes   # import tardif : monde.py charge numpy, shapely...
+    listees = {(n, a, b) for zone in monde["zones"] for n in (15, 13, 11, 9) for a, b in zone[f"tuiles_{n}"]}
+    demandees = {tuple(map(int, t.split("/"))) for t in tuiles[1::2]}
+    voisins = [a for t in dependantes(demandees, listees) for a in ("--tuile", "/".join(map(str, t)))]
+    c += [m("monde_3d.grilles", *tuiles, "--controle"), m("monde_3d.monde", *tuiles, *voisins, "--controle"),
           m("monde_3d.donnees_moteur", "--monde"), m("monde_s57.paquet", "--monde", "--controle"),
           m("monde_recette.recette", "--monde"), m("monde_recette.preuve", "--monde"),
           m("monde_recette.octets", "--releve", apres),
