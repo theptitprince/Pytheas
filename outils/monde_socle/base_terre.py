@@ -117,13 +117,13 @@ def emprise_de(fiche: dict) -> shapely.Polygon:
     return shapely.Polygon(contour)
 
 
-def lire(fiche: dict, emprise, couche: str, filtre: str):
-    """[(champs, géométrie WGS84)] d'une couche des extraits OSM de la fiche, pour ce qui touche l'emprise élargie de
-    squelette.VOISINAGE (terre_mer y cherche la mer)."""
+def lire(fiche: dict, emprise, couche: str, filtre: str, cle: str = "osm"):
+    """[(champs, géométrie WGS84)] d'une couche des extraits OSM de la fiche ([sources].<cle>), pour ce qui touche
+    l'emprise élargie de squelette.VOISINAGE (terre_mer y cherche la mer)."""
     x0, y0, x1, y1 = emprise.buffer(squelette.VOISINAGE).bounds
     lat, lon = geo.monde_vers_geo(np.array([x0, x0, x1, x1]), np.array([y0, y1, y0, y1]))
     lus = []
-    for nom in fiche["sources"]["osm"]:
+    for nom in fiche["sources"][cle]:
         if nom.endswith(".json"):   # extrait Overpass : côte anglaise, hors des extraits Geofabrik du disque
             lus += lire_overpass(SOURCES / nom, couche, filtre, (lon.min(), lat.min(), lon.max(), lat.max()))
             continue
@@ -184,10 +184,12 @@ def eau_de(fiche: dict, emprise) -> dict:
 
 def surfaces(fiche: dict, emprise, cles) -> dict:
     """{clé : surface d'eau OSM en Lambert Manche} des clés relation/<n> ou way/<n> qui touchent l'emprise élargie ; un
-    bief tenu par un plan y prend ses écluses (ecluses_de)."""
+    bief tenu par un plan y prend ses écluses (ecluses_de). Lues dans [sources].osm_eau si la fiche le porte (extrait
+    Geofabrik d'une côte dont le trait de côte vient d'un extrait Overpass : base_hastings), sinon dans [sources].osm."""
     filtre = " OR ".join(f"osm_{'id' if c.startswith('relation/') else 'way_id'} = '{c.split('/')[1]}'" for c in cles)
     lues = {f"relation/{c['osm_id']}" if c["osm_id"] else f"way/{c['osm_way_id']}": en_lambert(g)
-            for c, g in lire(fiche, emprise, "multipolygons", f"natural = 'water' AND ({filtre})")}
+            for c, g in lire(fiche, emprise, "multipolygons", f"natural = 'water' AND ({filtre})",
+                             "osm_eau" if "osm_eau" in fiche["sources"] else "osm")}
     biefs = fiche.get("eau", {}).get("biefs", {})
     return {k: shapely.union_all([g, ecluses_de(g, biefs[k]["plan"])]) if "plan" in biefs.get(k, {}) else g
             for k, g in lues.items()}
