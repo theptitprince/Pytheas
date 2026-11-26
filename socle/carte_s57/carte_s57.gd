@@ -1296,7 +1296,10 @@ func _dessiner_points(liste: Array, occupation: Dictionary) -> void:
 			places = [Vector2(10.0, 14.0), Vector2(10.0, -6.0), Vector2(-10.0 - largeur, 14.0),
 					Vector2(-10.0 - largeur, -6.0), Vector2(10.0, 28.0), Vector2(10.0, -20.0)]
 		else:
-			places = [Vector2(9.0, -6.0), Vector2(9.0, 14.0), Vector2(-9.0 - largeur, -6.0), Vector2(-9.0 - largeur, 14.0)]
+			# À 2 px du cadre du symbole (symétrique), 9 px au moins : bouées et petits symboles inchangés, le nom
+			# d'un bateau-feu (cadre de ±12 px) hors de son symbole.
+			var d := maxf(9.0, cadre_symbole(p["k"], Vector2.ZERO).end.x + 2.0)
+			places = [Vector2(d, -6.0), Vector2(d, 14.0), Vector2(-d - largeur, -6.0), Vector2(-d - largeur, 14.0)]
 		for place: Vector2 in places:
 			var position := o + place
 			if not _occupe(occupation, Rect2(position - Vector2(0.0, taille), Vector2(largeur, taille + 3.0))):
