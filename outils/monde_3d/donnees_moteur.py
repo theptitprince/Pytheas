@@ -465,9 +465,14 @@ def maitres_du_monde() -> list[tuple[int, str]]:
 def unir(maitres: list[tuple[int, str]]) -> tuple[dict, dict, dict, list, list[str]]:
     """Union des maîtres (balisage, obstacles, modèles employés, doublons, remarques). Doublon : même classe et, au
     choix, même clé de source dans SORIND (`CLE` de monde.py) ou à moins de `DOUBLON` ; gardé celui du maître dont le
-    contour contient l'objet, sinon celui du plus ancien. Un maître sans tables est dit et ne donne rien."""
+    contour contient l'objet, sinon celui du plus ancien. Une fenêtre de la base (liste `base` des zones de
+    config/monde.toml) perd toujours face à un maître fin, quel que soit le rang (tâche monde_balisage_base, décision
+    du 25/11/2026) : ses bouées ne restent que là où aucun maître fin ne les porte. Un maître sans tables est dit et ne
+    donne rien."""
+    from outils.monde_3d import pyramide
     from outils.monde_3d.monde import CLE, DOUBLON   # seules constantes prises à monde.py
-    garde, doublons, remarques, modeles = {}, [], [], {}   # garde : {id: (maître, entrée, chez lui)}
+    bases = {b for z in pyramide.lire_monde()["zones"] for b in z["base"]}
+    garde, doublons, remarques, modeles = {}, [], [], {}   # garde : {id: (maître, entrée, rang de garde)}
     for rang, nom in maitres:
         try:
             balisage, obstacles, ses_modeles, *_ = calculer(nom)
@@ -484,18 +489,22 @@ def unir(maitres: list[tuple[int, str]]) -> tuple[dict, dict, dict, list, list[s
             if id_monde in garde:
                 raise SystemExit(f"{id_monde} : même identifiant dans deux maîtres")
             cles = set(CLE.findall(str(e["attributs"].get("SORIND", ""))))
-            chez_lui = contour.covers(shapely.Point(e["x"], e["y"]))
+            # Rang de garde : maître fin avant fenêtre de la base, puis dans son contour avant hors de lui ; à égalité,
+            # le plus ancien.
+            chez_lui = (nom not in bases, contour.covers(shapely.Point(e["x"], e["y"])))
             autre = next((i for i, (n, a, _) in garde.items() if n != nom and a["classe"] == e["classe"] and (
                 cles & set(CLE.findall(str(a["attributs"].get("SORIND", ""))))
                 or math.dist((a["x"], a["y"]), (e["x"], e["y"])) <= DOUBLON)), None)
+            raison = None if autre is None else "base" if chez_lui[0] != garde[autre][2][0] else "contour" if (
+                chez_lui != garde[autre][2]) else "rang"
             if autre is None:
                 garde[id_monde] = (nom, e, chez_lui)
-            elif chez_lui and not garde[autre][2]:   # le nouveau est dans son contour, l'ancien non
-                doublons.append((autre, id_monde, "contour"))
+            elif chez_lui > garde[autre][2]:   # le nouveau l'emporte : maître fin face à la base, ou dans son contour
+                doublons.append((autre, id_monde, raison))
                 del garde[autre]
                 garde[id_monde] = (nom, e, chez_lui)
             else:
-                doublons.append((id_monde, autre, "contour" if garde[autre][2] and not chez_lui else "rang"))
+                doublons.append((id_monde, autre, raison))
     tout = {i: e for i, (_, e, _) in sorted(garde.items())}
     return ({i: e for i, e in tout.items() if e["classe"] not in OBSTACLES},
             {i: e for i, e in tout.items() if e["classe"] in OBSTACLES}, modeles, doublons, remarques)

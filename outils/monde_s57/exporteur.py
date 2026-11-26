@@ -77,8 +77,8 @@ BANDE = BANDE_PORT                          # port (§ 7.3.5)
 RETIRES = ("PONTON_L", "MORFAC_P", "BERTHS_P", "CRANES_P", *gabarit.BATI)
 PETIT_OUVRAGE = 1.0
 # Aides à la navigation et amers : aucune bande n'en retire (controler).
-AIDES = ("BCNCAR", "BCNLAT", "BCNSPP", "BOYCAR", "BOYLAT", "BOYSPP", "FOGSIG", "LIGHTS", "LNDMRK", "NAVLNE", "RADRFL",
-         "RADSTA", "RECTRC", "SISTAT", "TOPMAR")
+AIDES = ("BCNCAR", "BCNLAT", "BCNSPP", "BOYCAR", "BOYISD", "BOYLAT", "BOYSAW", "BOYSPP", "FOGSIG", "LIGHTS", "LITFLT",
+         "LITVES", "LNDMRK", "NAVLNE", "RADRFL", "RADSTA", "RECTRC", "RTPBCN", "SISTAT", "TOPMAR")
 COMF, SOMF = 10_000_000, 10                 # § 7.3.5 ; App. B.1, § 4.4 : 1e-7 degré (1 cm), sondes au décimètre
 # § 7.3.5, valeurs confirmées par l'UOC (§ 2.1.1 ; § 2.1.2, tableau 2.1 ; § 2.1.3, tableau 2.2) : WGS 84 ; pleine mer
 # moyenne de vive-eau (PM du coefficient 95) ; plus basse mer astronomique (ZH, BM du coefficient 120).
@@ -108,7 +108,9 @@ EQUIPEMENTS = ("DAYMAR", "FOGSIG", "LIGHTS", "RADSTA", "RDOSTA", "RETRFL", "RTPB
 LIBRES = ("NAVLNE", "PONTON", "RECTRC", "BUISGL", "SILTNK", "BRIDGE",   # un pont franchit rives et limites
           "BUAARE")                                                     # une zone bâtie s'étend sur plusieurs terres
 # Attributs obligatoires des classes du gabarit et des dérivés (App. B.1, § 3.5.2, tableau 3.2) ; « A|B » : au moins
-# un des deux. LIGHTS et COLPAT : manquants(). TSSLPT (ORIENT, sauf jonction) n'est pas contrôlé. BRIDGE, sur eau
+# un des deux. LIGHTS et COLPAT : manquants(). BOYISD, BOYSAW, LITFLT, LITVES et RTPBCN : tableau du § 3.5.2 de
+# l'App. B.1 éd. 2.0 (novembre 2000, p. 5 à 7), lu le 26/11/2026 sur la copie de la NOAA
+# (https://www.ocsdev.noaa.gov/RNC2.0/S57AppB%20Product%20Spec.pdf), le lien d'iho.int ne servant pas le fichier. TSSLPT (ORIENT, sauf jonction) n'est pas contrôlé. BRIDGE, sur eau
 # navigable (UOC, § 4.8.10) : CATBRG ; la hauteur libre (VERCLR d'un pont fixe, VERCCL d'un pont ouvrant), obligatoire
 # elle aussi, n'est pas exigée ici : les ponts des ports sont mobiles et se dessinent ouverts, sans hauteur libre
 # calculée ni estimée (ordre d'ETDEL du 13/11/2026) ; celle d'un pont fixe n'est dans aucune source ouverte (terre.py
@@ -116,11 +118,11 @@ LIBRES = ("NAVLNE", "PONTON", "RECTRC", "BUISGL", "SILTNK", "BRIDGE",   # un pon
 OBLIGATOIRES = {
     "BCNCAR": ("BCNSHP", "CATCAM", "COLOUR"), "BCNLAT": ("BCNSHP", "CATLAM", "COLOUR"),
     "BCNSPP": ("BCNSHP", "CATSPM", "COLOUR"), "BERTHS": ("OBJNAM",), "BOYCAR": ("BOYSHP", "CATCAM", "COLOUR"),
-    "BRIDGE": ("CATBRG",),
+    "BOYISD": ("BOYSHP", "COLOUR"), "BOYSAW": ("BOYSHP", "COLOUR"), "BRIDGE": ("CATBRG",),
     "BOYLAT": ("BOYSHP", "CATLAM", "COLOUR"), "BOYSPP": ("BOYSHP", "CATSPM", "COLOUR"), "DEPARE": ("DRVAL1", "DRVAL2"),
-    "DEPCNT": ("VALDCO",), "DRGARE": ("DRVAL1",), "FOGSIG": ("CATFOG",), "LNDMRK": ("CATLMK", "CONVIS"),
+    "DEPCNT": ("VALDCO",), "DRGARE": ("DRVAL1",), "FOGSIG": ("CATFOG",), "LITFLT": ("COLOUR",), "LITVES": ("COLOUR",), "LNDMRK": ("CATLMK", "CONVIS"),
     "M_COVR": ("CATCOV",), "M_NSYS": ("MARSYS",), "M_QUAL": ("CATZOC",), "MORFAC": ("CATMOR",),
-    "NAVLNE": ("CATNAV", "ORIENT"), "OBSTRN": ("VALSOU", "WATLEV"), "RECTRC": ("ORIENT", "TRAFIC", "CATTRK"),
+    "NAVLNE": ("CATNAV", "ORIENT"), "OBSTRN": ("VALSOU", "WATLEV"), "RECTRC": ("ORIENT", "TRAFIC", "CATTRK"), "RTPBCN": ("CATRTB",),
     "SBDARE": ("NATSUR|NATQUA",), "SISTAT": ("CATSIT",), "TOPMAR": ("TOPSHP",), "UWTROC": ("VALSOU", "WATLEV"),
     "WRECKS": ("WATLEV", "CATWRK|VALSOU")}
 # Valeurs de SCAMIN (UOC, § 2.2.7.1, tableau 2.4) : un pas = la valeur suivante vers les petites échelles.
@@ -199,9 +201,11 @@ def pas_scamin(classe: str, a: dict[str, str]) -> int | None:
     fonctions = a.get("FUNCTN", "").split(",")
     profond = float(a.get("VALSOU", 0.0)) > 30.0 and a.get("EXPSOU") != "2"
     match classe:
-        case ("BCNCAR" | "BCNLAT" | "BCNSPP" | "BOYCAR" | "BOYLAT" | "BOYSPP" | "FOGSIG" | "NAVLNE" | "RADRFL"
-              | "RECTRC" | "TOPMAR"):
+        case ("BCNCAR" | "BCNLAT" | "BCNSPP" | "BOYCAR" | "BOYLAT" | "BOYSAW" | "BOYSPP" | "FOGSIG" | "NAVLNE"
+              | "RADRFL" | "RECTRC" | "RTPBCN" | "TOPMAR"):
             return 3
+        case "BOYISD" | "LITFLT" | "LITVES":   # UOC 4.4.0, tableau 2.5, p. A.14 et A.17, lu le 26/11/2026
+            return 4
         case "PONTON":      # en ligne ; en surface (groupe 1, « NOT SET ») il n'a pas de couche au gabarit
             return None if remarquable else 2
         case "LIGHTS":
@@ -238,7 +242,8 @@ def pas_scamin(classe: str, a: dict[str, str]) -> int | None:
 def manquants(classe: str, a: dict[str, str]) -> list[str]:
     """Attributs obligatoires absents d'un objet : OBLIGATOIRES ; feux (même tableau), hors feux d'obstacle aérien
     et détecteurs de brume, que les maîtres n'ont pas ; COLPAT dès qu'il y a plusieurs couleurs, sauf pour un feu
-    (UOC, § 2.4). ORIENT d'un feu directionnel est présent même vide (UOC, § 12.8.6.5)."""
+    (UOC, § 2.4). ORIENT d'un feu directionnel est présent même vide (UOC, § 12.8.6.5). Un attribut présent et vide
+    est une valeur inconnue (S-57, partie 3, § 2.1 ; App. B.1, § 3.5.1) : il est présent (base_balisage, CATSPM)."""
     voulus = list(OBLIGATOIRES.get(classe, ()))
     if classe == "LIGHTS":
         voulus = ["COLOUR", "LITCHR"] + ["SIGPER", "SIGGRP"] * (a.get("LITCHR") != "1")    # 1 : feu fixe
@@ -246,8 +251,7 @@ def manquants(classe: str, a: dict[str, str]) -> list[str]:
         voulus += ["ORIENT"] * bool({"1", "16"} & set(a.get("CATLIT", "").split(",")))
     elif "," in a.get("COLOUR", ""):
         voulus.append("COLPAT")
-    return [v for v in voulus if not any(a.get(x) or (classe == "LIGHTS" and x == "ORIENT" and x in a)
-                                         for x in v.split("|"))]
+    return [v for v in voulus if not any(x in a for x in v.split("|"))]
 
 
 def couches_maitre(maitre: Path) -> list[str]:
@@ -767,7 +771,7 @@ def controler(zone: str, chemin: Path, zh: float | None, donnees, echelle: int =
     defauts = [f"{id_monde.get(o.identifiant, o.classe)} sans {m}" for o in relus.values()
                for m in manquants(o.classe, o.attributs)]
     defauts += [f"{id_monde[b]} avec HEIGHT, interdit à un feu flottant (UOC, § 12.8.1)" for a, b in liens
-                if relus[a].classe.startswith("BOY") and relus[b].classe == "LIGHTS" and relus[b].attribut("HEIGHT")]
+                if relus[a].classe[:3] in ("BOY", "LIT") and relus[b].classe == "LIGHTS" and relus[b].attribut("HEIGHT")]
     ok(not defauts, "aucun attribut obligatoire absent ni interdit (App. B.1, § 3.5.2 ; UOC, § 12.8.1)"
        + "".join(f" ; À CORRIGER AU MAÎTRE : {d}" for d in defauts))
 

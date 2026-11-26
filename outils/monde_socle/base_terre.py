@@ -30,6 +30,7 @@ simplification, aux coordonnées de la grille du maître (squelette.PRECISION, 0
   objet par voie OSM et par morceau continu ; numérotées par voie, puis par premier sommet.
 SORIND : « OSM natural=coastline » pour une terre, « OSM way/<voie> » pour une côte, « OSM relation/<relation> » pour
 une berge du fleuve ; SORDAT : date des extraits.
+Dernière étape, sur toute fenêtre : le balisage flottant (outils/monde_s57/base_balisage.py), écrit avec le reste.
 """
 
 import argparse
@@ -47,7 +48,7 @@ import pyogrio.raw
 import shapely
 
 from outils.chemins import BUILD, CONFIG, MAITRES, SOURCES
-from outils.monde_s57 import gabarit, squelette
+from outils.monde_s57 import base_balisage, gabarit, squelette
 from outils.monde_s57.maitre_essai import TOLERANCE_LIMITE, controler_maitre, ok
 from outils.monde_socle import maree_fleuve
 from pytheas.commun import geo
@@ -469,6 +470,8 @@ def main() -> None:
     date = fiche["sources"]["date_osm"]
     pyogrio.set_gdal_config_options({"OGR_CURRENT_DATE": f"{date[:4]}-{date[4:6]}-{date[6:]}T00:00:00.000Z"})
     objets = dessiner(fiche, emprise, voies)
+    # Dernière étape, sur toute fenêtre : le balisage flottant (outils/monde_s57/base_balisage.py), écrit avec le reste.
+    objets = base_balisage.ajouter(zone, fiche, emprise, objets)
     gabarit.creer(chemin, objets)
     terres, cotes = ([o["geometry"] for o in objets[t]] for t in ("LNDARE_A", "COALNE_L"))
     print(f"Maître écrit : {chemin}\n  {len(voies)} voies OSM du trait de côte lues ; {len(terres)} terres "

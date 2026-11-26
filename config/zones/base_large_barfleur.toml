@@ -97,8 +97,9 @@ cellule = "LBARF"
 # Édition 1, jamais publiée ; date (EDTN, UADT et ISDT) : celle de la première cellule au monde (22/11/2026 ; la
 # cellule pilote du 15/11/2026, au transformateur approché, n'est jamais entrée au monde).
 # Édition 2 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
-edition = 2
-date = 2026-11-24
+# Édition 3 du 26/11/2026 : balisage flottant de la base (outils/monde_s57/base_balisage.py).
+edition = 3
+date = 2026-11-26
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
@@ -138,6 +139,8 @@ registre = [
     "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
     "shom_ram",                        # [sources].ram : sites lus pour la mesure NM − PBMA (aucun relief à ramener)
     "copernicus_maree",                # maree/ZH.f32 et PM95.f32 : ZH et PM du coefficient 95 du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                  # balisage flottant (outils/monde_s57/base_balisage.py) : bouées, feux, voyants, RACON
+    "osm_overpass_manche",            # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
 ]
 # Sources hors du registre, non ouvertes ou seulement consultées : aucune.
 autres = []
