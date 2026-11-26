@@ -104,7 +104,8 @@ rivieres = ["relation/10703433"]   # River Rother, de l'embouchure à Rye
 [eau.classement]
 # Classement des ports et des cours d'eau (§ 7.5.2 ; tâche monde_base_257_171). Sources : NGA, Sailing Directions
 # (Enroute) Pub 191, English Channel, 20e éd., 2022 (§ 7.7 à 7.11), libre de droits ; Environment Agency, « Rye Harbour:
-# navigation charges 2026 to 2027 » (gov.uk, lu le 26/11/2026) ; Wikipédia, « Folkestone Harbour » (lu le 26/11/2026) ;
+# navigation charges 2026 to 2027 » et « Rye Harbour: passage, pilot and mooring information for boaters » (gov.uk, lus
+# le 26/11/2026) ; Wikipédia, « Folkestone Harbour » (lu le 26/11/2026) ;
 # OSM (extraits Geofabrik « kent » du 02/11/2026 et « east-sussex » du 24/11/2026). Barrières en WGS84 [latitude,
 # longitude], de rive à rive, ESTIME ; la base ne les porte pas (aucun outil), elles attendent le maître du port.
 # Cours d'eau et plans d'eau à terre, en décor : le canal militaire royal (Royal Military Canal, de Hythe à Rye, sans
@@ -131,35 +132,19 @@ regime = "decor"
 # et le port est devenu un lieu de loisirs (Wikipédia, « Folkestone Harbour ») ; reste la pêche et la plaisance (« The N
 # side of Outer Harbour is used by fishing vessels and pleasure craft », Pub 191). Décor par choix, comme Saint-Valery-
 # en-Caux (question 56), réversible. Barrière entre la tête du Harbour Arm et la jetée Est, à poser par le maître du port.
-[eau.classement.rye]   # Rye Harbour : la Rother de l'embouchure au quai de commerce
-surfaces = ["relation/10703433"]
-regime = "simule"
-# « The main commercial quay, 180m long, is situated 1 mile above the entrance. Vessels take the muddy ground at LW » ;
-# « A sand bar lies at the entrance and has a depth of 5.2m at HWS » (MHWS 5,4 m) ; pilotage obligatoire au-dessus de 30 m
-# (Pub 191, § 7.11). L'autorité du port (Environment Agency) perçoit en 2026-2027 des droits sur les granulats marins et
-# la pierre débarqués (navigation charges 2026 to 2027) : commerce en cours. Port à marée, asséchant à la BM.
-[eau.classement.rother_amont]   # la Rother en amont du quai de commerce : Rock Channel, Strand Quay, Rye
+[eau.classement.rye]   # Rye Harbour et la Rother jusqu'à Rye
 surfaces = ["relation/10703433"]
 regime = "decor"
-# Quais de pêche (Simmons Quay, « Rye Fishing Quay ») et de plaisance (Strand Quay) ; aucun quai de commerce (Pub 191 ;
-# OSM). Barrière : bout amont des zones industrielles de Rye Harbour (OSM way/93641214, 50,9450° N), de rive à rive.
-barriere = [[50.94560, 0.74350], [50.94530, 0.74440]]
-
-[[fonds.chenaux]]
-# Chenal de Rye Harbour (port simulé, fermé à la BM dans le fond mesuré : entrée à +1,5 à +1,8 m au-dessus du ZH du lieu,
-# 603 m de la mer reliée à la BM ; mesure du 26/11/2026), § 7.10.5 (ETDEL, 26/11/2026) ; base_fonds.fonds_chenaux.
-# Axe ESTIME : balisage OSM (Overpass sussex_kent) de la bouée d'atterrissage (safe water, 50,90058° N 0,80053° E) aux
-# balises latérales Rye No. 2, No. 3, No. 7, No. 9 et No. 11, jusqu'au bout de la Rother en eau dans la base (50,935° N ;
-# au-delà, plus étroite que la maille, à terre : le quai de commerce y est). Largeur ESTIME : 50 m, la maille du niveau 11.
-# Profondeur publiée : la barre a 5,2 m d'eau à la PM de VE pour un marnage de VE de 5,4 m (« A sand bar lies at the
-# entrance and has a depth of 5.2m at HWS » ; « The tides rise about 5.4m at MHWS » ; « Vessels take the muddy ground at
-# LW », Pub 191, § 7.11) : elle assèche de 0,2 m (ESTIME), d'où −0,2. Le port reste fermé à la BM, comme le vrai.
-nom = "Rye Harbour"
-axe = [[0.80053, 50.90058], [0.77574, 50.92650], [0.77137, 50.93193], [0.77035, 50.93318], [0.76772, 50.93582],
-       [0.76572, 50.93795]]
-largeur = 50.0
-profondeur = -0.2
-source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.11"
+# Aucune source lue ne dit des navires de commerce de 50 m ou plus (§ 7.5.2, à la lettre ; décision de l'orchestrateur
+# général du 26/11/2026). Le site du port (Environment Agency, « Rye Harbour: passage, pilot and mooring information for
+# boaters », gov.uk, mis à jour le 23/11/2026, lu le 26/11/2026) : « The port of Rye is a fully operational commercial
+# harbour with a large fishing and leisure fleet » ; « Pilotage is compulsory for all ships over 30 metres long » ; « Rye
+# Harbour dries out completely at low tide » ; aucune longueur de navire de commerce. La Pub 191 (§ 7.11) : « mostly used
+# by pleasure craft », quai de commerce de 180 m, « Vessels take the muddy ground at LW ». Le tarif 2026-2027 (droits sur
+# les granulats et la pierre) ne dit pas de longueur. Décor, réversible (question 56) ; la Rother reste en eau
+# ([eau].rivieres), comme l'Ouse en amont de Newhaven. Barrière : à l'entrée, entre les murs de guidage, à la balise
+# Rye No. 2 (OSM, 50,92650° N 0,77574° E), de rive à rive, ESTIME.
+barriere = [[50.92680, 0.77520], [50.92640, 0.77620]]
 
 [echelles]
 u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
@@ -176,11 +161,11 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_douvres/mnt_maitre.tif), hors du dépôt : refait par
-# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (26/11/2026, chenal de Rye compris ; deux passes aux mêmes octets ; de −69,07 à
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (26/11/2026 ; deux passes aux mêmes octets ; de −69,07 à
 # 190,72 m NM sur le rectangle ; terre : OS Terrain 50, 269,4 km² relevés à la PM95 du lieu (Romney Marsh, Walland Marsh,
 # vallée de la Rother) ; mer : MNT de façade, et EMODnet sur 20 254 mailles sans MNT de façade (frange côtière, ports de
 # Douvres et de Folkestone, la Rother), ses pixels plus hauts que la PM95 écartés (terre) ; mer comblée : 0,03 %).
-empreinte = "e41b017bba3fbf413f823ed8fc836999d83f6b6cd51d6167d8b7dc32d185a17a"
+empreinte = "2c473bb5b1ce597022ff63d44d5b36a7220ae0a571dcefc6cc8b00eca3cdceec"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -270,5 +255,6 @@ autres = [
     "PSMSL, liste des stations, consultée le 23/11/2026 : positions des marégraphes de Brighton Marina (2414) et Hastings Pier (2413)",
     "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.7 à 7.11 : classement des ports, hauteur de contrôle des falaises",
     "Environment Agency, « Rye Harbour: navigation charges 2026 to 2027 », gov.uk, lu le 26/11/2026 : commerce du port de Rye",
+    "Environment Agency, « Rye Harbour: passage, pilot and mooring information for boaters », gov.uk (mis à jour le 23/11/2026), lu le 26/11/2026 : classement de Rye",
     "Wikipédia, « Folkestone Harbour », lu le 26/11/2026 : fin des lignes de ferries en 2001",
 ]

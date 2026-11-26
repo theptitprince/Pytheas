@@ -9,8 +9,9 @@ limites ([emprise].contour des fiches) :
   entre ces bouts, le bord est à terre des deux côtés ou en eau des deux côtés ;
 - MNT, dans le recouvrement des deux rectangles, sur les mailles des deux fenêtres à MARGE_RECTANGLE au plus du bord
   (la marge que tout rectangle garantit ; au-delà, le liseré d'une fiche peut être comblé faute de dalles), écart maille
-  à maille (B − A) : en mer, bloquant au-delà de
-  SEUIL_MER et de l'écart du transformateur approché (DEPLACEMENT_MER) ; à terre, médiane et maximum seulement (niveau moyen interpolé entre des sites des RAM différents) ;
+  à maille (B − A) : en mer, jugé côté par côté (chaque fenêtre face à la marge du rectangle de l'autre), bloquant si
+  aucun côté ne tient sous SEUIL_MER et l'écart du transformateur approché (DEPLACEMENT_MER) ; à terre, médiane et
+  maximum seulement (niveau moyen interpolé entre des sites des RAM différents) ;
 - carte, par bande commune (liste) : chaque isobathe qui arrive au bord et la distance au bout de même valeur de l'autre
   côté ; les tranches de profondeur (DRVAL1, DRVAL2) de part et d'autre, tronçon par tronçon, l'estran (DRVAL2 = 0)
   comparé comme tel, sa borne −H étant propre à chaque zone (derives.deriver) ;
@@ -132,11 +133,21 @@ def mnt(bord, zones: dict, limites: dict) -> None:
                  if m.any() else "—"))
     pente = np.maximum(*(np.hypot(*np.gradient(z.astype("float64"), fa.res[0])) for z in (za_, zb_)))
     pente = np.lib.stride_tricks.sliding_window_view(np.pad(pente, 1, mode="edge"), (3, 3)).max(axis=(2, 3))
-    admis = (SEUIL_MER + 2 * DEPLACEMENT_MER * pente)[~terre & ~riviere & pres]
-    e = np.abs(ecart[~terre & ~riviere & pres])
-    ok(not e.size or (e <= admis).all(),
-       f"MNT en mer : écart maille à maille au plus {SEUIL_MER:g} m + 2 × {DEPLACEMENT_MER:.1f} m × la pente voisine"
-       + (f" (au plus {(e / admis).max():.0%} de l'admis)" if e.size else ""))
+    admis = SEUIL_MER + 2 * DEPLACEMENT_MER * pente
+    # Couture jugée sur les fenêtres (orchestrateur général, 26/11/2026) : de chaque côté, la fenêtre face à la marge du
+    # rectangle de l'autre ; il suffit qu'une marge redonne la fenêtre voisine. Une marge faite sans les sources de la
+    # voisine (Kingsdown : base_opale n'a pas de côte anglaise) n'est pas un défaut.
+    cotes = {}
+    for z, l in limites.items():
+        m = ~terre & ~riviere & pres & shapely.contains_xy(l, x, y)
+        e, a = np.abs(ecart[m]), admis[m]
+        cotes[z] = bool(e.size) and bool((e <= a).all())
+        print(f"  MNT en mer, côté {z} ({z} face à la marge de l'autre) : {m.sum()} mailles"
+              + (f", |écart| maximum {e.max():.4f} m, au plus {(e / a).max():.0%} de l'admis" if e.size else ""))
+    vides = not any(np.any(~terre & ~riviere & pres & shapely.contains_xy(l, x, y)) for l in limites.values())
+    ok(vides or any(cotes.values()),
+       f"MNT en mer : écart maille à maille au plus {SEUIL_MER:g} m + 2 × {DEPLACEMENT_MER:.1f} m × la pente voisine, "
+       f"d'un côté au moins : " + ", ".join(f"{z} {'oui' if v else 'non'}" for z, v in cotes.items()))
 
 
 def carte(bord, zones: dict, limites: dict) -> None:
