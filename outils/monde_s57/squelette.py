@@ -170,21 +170,28 @@ def morceaux(geometrie, dimension: int) -> list:
     return [g for g in shapely.get_parts(geometrie) if shapely.get_dimensions(g) == dimension and not g.is_empty]
 
 
-def terre_mer(voies: dict, eaux: list, emprise, voisinage: float = VOISINAGE) -> tuple[list, list, list, list]:
+def terre_mer(voies: dict, eaux: list, emprise, voisinage: float = VOISINAGE,
+              fleuve: list | None = None) -> tuple[list, list, list, list]:
     """Terres hors digues, digues en surface [(voie, surface)], digues en ligne [(voie, ligne)], trait de côte OSM.
     La communication avec la mer se cherche jusqu'à `voisinage` au-delà de la limite du patch ([squelette].voisinage
-    de la fiche, VOISINAGE par défaut : bassins à flot du Havre, à plus de 3 km de la mer par l'eau d'OSM)."""
+    de la fiche, VOISINAGE par défaut : bassins à flot du Havre, à plus de 3 km de la mer par l'eau d'OSM).
+    Avec `fleuve` (surfaces d'eau OSM du fleuve, [squelette].fleuve de la fiche), la mer est ce fleuve et sa rive tient
+    lieu de trait de côte : Seine aval, où OSM n'a aucun natural=coastline."""
     large = emprise.buffer(voisinage)
     cote = [ligne for etiquettes, ligne in voies.values()
             if etiquettes.get("natural") == "coastline" and ligne.intersects(large)]
-    faces = [f for f in shapely.get_parts(shapely.polygonize(shapely.get_parts(
-        shapely.union_all([large.boundary, *cote])))) if large.contains(f.representative_point())]
-    # OSM : terre à gauche du trait de côte, mer à droite ; sondes à 1 m du milieu de chaque segment.
-    a, b = (np.concatenate([shapely.get_coordinates(ligne)[tranche] for ligne in cote])
-            for tranche in (slice(None, -1), slice(1, None)))
-    ecart = (b - a)[:, ::-1] * (-1.0, 1.0) / np.hypot(*(b - a).T)[:, None]   # normale unitaire, à gauche
-    mer = shapely.union_all([f for f in faces if shapely.contains_xy(f, *((a + b) / 2 - ecart).T).sum()
-                             > shapely.contains_xy(f, *((a + b) / 2 + ecart).T).sum()])
+    if fleuve is None:
+        faces = [f for f in shapely.get_parts(shapely.polygonize(shapely.get_parts(
+            shapely.union_all([large.boundary, *cote])))) if large.contains(f.representative_point())]
+        # OSM : terre à gauche du trait de côte, mer à droite ; sondes à 1 m du milieu de chaque segment.
+        a, b = (np.concatenate([shapely.get_coordinates(ligne)[tranche] for ligne in cote])
+                for tranche in (slice(None, -1), slice(1, None)))
+        ecart = (b - a)[:, ::-1] * (-1.0, 1.0) / np.hypot(*(b - a).T)[:, None]   # normale unitaire, à gauche
+        mer = shapely.union_all([f for f in faces if shapely.contains_xy(f, *((a + b) / 2 - ecart).T).sum()
+                                 > shapely.contains_xy(f, *((a + b) / 2 + ecart).T).sum()])
+    else:
+        mer = shapely.union_all(fleuve)
+        cote = morceaux(shapely.boundary(mer), 1)
     eau = shapely.union_all([mer, *(e for e in eaux if e.intersects(large))]).intersection(large)
     eau = shapely.union_all(morceaux(shapely.intersection(shapely.union_all(
         [g for g in morceaux(eau, 2) if g.intersects(mer)]), emprise, grid_size=PRECISION), 2))   # ce qui communique avec la mer
@@ -268,7 +275,13 @@ def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
     """Objets du squelette par table, pour gabarit.creer."""
     code, nm_ign69, pm95 = fiche["zone"]["code"], fiche["niveaux"]["nm_ign69"], fiche["niveaux"]["pm95"]
     voies, eaux, rives, date = lire_osm(SOURCES / fiche["sources"]["osm"])
-    terres, digues, jetees, cote = terre_mer(voies, eaux, emprise, fiche.get("squelette", {}).get("voisinage", VOISINAGE))
+    fleuve = None
+    if "fleuve" in fiche.get("squelette", {}):   # import tardif : base_terre importe ce module
+        from outils.monde_socle import base_terre
+        fleuve = list(base_terre.surfaces({"sources": {"osm": [fiche["sources"]["osm_complet"]]}}, emprise,
+                                          fiche["squelette"]["fleuve"]).values())
+    terres, digues, jetees, cote = terre_mer(voies, eaux, emprise, fiche.get("squelette", {}).get("voisinage", VOISINAGE),
+                                             fleuve)
     corrections = fiche.get("squelette", {}).get("corrections", [])
     zones = [zone_de(c, voies) for c in corrections]
     if corrections:

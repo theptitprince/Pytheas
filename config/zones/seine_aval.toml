@@ -1,10 +1,10 @@
-# ETDEL © 2026 — fiche de la zone Seine aval, Radicatel et Port-Jérôme (docs/30_monde.md, § 7.8.1, étapes 1 et 2)
+# ETDEL © 2026 — fiche de la zone Seine aval, Radicatel et Port-Jérôme (docs/30_monde.md, § 7.8.1, étapes 1 à 3)
 # Un seul maître, du quai de Radicatel à la zone d'évitage de Port-Jérôme (décision du 25/11/2026 sur l'accord général
 # d'ETDEL) : postes S06 et S07 (Radicatel), S08 (appontement en amont de Quillebeuf), S10 à S14 (Port-Jérôme) et la zone
 # d'évitage S15 (SHOM RESARE FR000017491500001) ; le bac de Quillebeuf (S09) y tombe et suit la procédure, sans cas
 # particulier. Numéros des sites : inventaire des postes de la Seine (17/11/2026). Rien en amont du premier coude après
 # Port-Jérôme. Zone fine de l'embouchure de la Seine (config/monde.toml) ; rang 102 dans [maitres], donné par la fiche du
-# monde. Tables des étapes 1 et 2 ; celles des étapes suivantes viendront avec elles.
+# monde. Tables des étapes 1 à 3 ; celles des étapes suivantes viendront avec elles.
 # Abscisse : le long de l'axe OSM « La Seine » (sources/telechargements/osm_overpass_seine_axe/seine_axe.json), comptée
 # vers l'amont depuis Honfleur (613 183 / 465 894), comme à seine_estuaire.
 
@@ -253,17 +253,17 @@ zh_carte = -4.97  # cote NM = −4,97 − profondeur lue sur la carte
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
 # OpenStreetMap, extrait de la baie de Seine tiré de l'extrait Geofabrik haute-normandie-261102, état du 02/11/2026
 # 21:21 UTC, ODbL 1.0 (boîte 49,31 à 49,85° N, −0,32 à 0,82° E) : plans d'eau, appontements, terre-pleins. Il n'a aucun
-# natural=coastline dans la zone (le trait de côte OSM ferme la Seine vers 0,36° E) : squelette.terre_mer s'y arrête
-# (« need at least one array to concatenate », essai du 25/11/2026) ; l'eau est la surface OSM relation/4107891.
+# natural=coastline dans la zone (le trait de côte OSM ferme la Seine vers 0,36° E) : l'eau du squelette est celle du
+# fleuve, [squelette].fleuve ci-dessous.
 osm = "telechargements/osm_overpass/baie_de_seine_overpass.json"
 # OpenStreetMap, extrait Geofabrik haute-normandie-261102 (02/11/2026), ODbL 1.0 : routes de rive, bac, cales, usages du
 # sol des motifs du contour (il porte ce que l'extrait ci-dessus n'a pas : route=ferry, leisure=slipway, highway).
 osm_complet = "telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf"
-# IGN, LiDAR HD, MNT et MNS à 1 m (altitudes NGF-IGN69), Licence Ouverte 2.0, téléchargé le 20/11/2026 (registre :
-# ign_lidar_hd_seine_aval) : couloir de 1,6 km de la Seine aval, dalles de 500 m en Lambert-93 ; toutes les terres du
-# contour et 100 m autour (aucune dalle manquante). squelette.mosaique ne le lit pas tel quel : ni source.toml, ni boîtes
-# WGS84 (dalles Lambert-93 décrites par leur .hdr) ; changement d'outil à l'étape 3.
-relief = "telechargements/ign_lidar_hd_seine_aval"
+# IGN, LiDAR HD, MNT et MNS à 1 m (altitudes NGF-IGN69), service WMS raster de la Géoplateforme (data.geopf.fr/wms-r),
+# Licence Ouverte 2.0, extrait EPSG:4326 de [relief].boite téléchargé le 26/11/2026 par
+# python -m outils.monde_s57.telecharger_lidar seine_aval (registre : ign_lidar_hd_seine_aval_maitre ; source.toml du
+# dossier). Le couloir en dalles Lambert-93 du 20/11/2026 (ign_lidar_hd_seine_aval) n'est pas lu par squelette.mosaique.
+relief = "telechargements/ign_lidar_hd_seine_aval_maitre"
 # IGN, BD ORTHO, extrait de la Géoplateforme du 03/11/2026, Licence Ouverte 2.0, maille d'environ 1 m : fond des aperçus
 # et contrôle à l'œil du squelette (§ 7.4.1) ; couvre tout le contour.
 ortho = "telechargements/ign_decor_baie_de_seine"
@@ -298,6 +298,578 @@ bati = "telechargements/ign_decor_baie_de_seine"
 # Carte marine du SHOM : aucune à ce jour pour ce tronçon (ni vue du plan, ni carte d'ETDEL lue) ; la table [fonds.carte]
 # viendra à l'étape 4.
 
+[squelette]
+# Eau sans trait de côte (§ 7.8.1, étape 3) : OSM n'a aucun natural=coastline dans le fleuve. squelette.terre_mer prend
+# pour mer ces surfaces d'eau du fleuve, lues dans [sources].osm_complet (extrait Geofabrik haute-normandie-261102,
+# 02/11/2026, ODbL 1.0) par outils/monde_socle/base_terre.surfaces, et leur bord pour trait de côte. Ce sont les deux
+# surfaces de [seine] de config/region_manche.toml (natural=water, water=river, traversées par l'axe OSM « La Seine ») :
+# relation 4107891 (0,361 à 0,634° E, « boat=yes ») et relation 12043191 (0,631 à 0,820° E, « tidal=yes ») ; la
+# seconde est à plus de 1 500 m (squelette.VOISINAGE) du contour, donc non lue tant que le contour ne va pas jusque-là.
+fleuve = ["relation/4107891", "relation/12043191"]
+
+# Corrections du premier jet (§ 7.6.3), étape 3, 26/11/2026. Ordre : côtes naturelles (trait pm95) d'abord, puis les ouvrages,
+# qui l'emportent là où les zones se chevauchent. Pieds relevés et cotes : méthode écrite dans chaque correction. Ouvrages de rive
+# cotés d'une seule cote (crête, `cote`) : un tronçon par correction.
+[[squelette.corrections]]
+quoi = "Rive droite, du bois à l'embouchure de la Rivière du Commerce : vasière et lisière du bois"
+# OSM trace le bord de l'eau du jour sur la vasière, 50 à 90 m devant la lisière ; côte naturelle : courbe de la PM du coefficient 95.
+zone = [[634176.5, 472030.4], [634101.0, 472071.7], [634077.1, 472093.5], [634065.2, 472111.4], [634054.4, 472141.9], [634052.9, 472174.1], [634060.9, 472205.4], [634077.6, 472233.0], [634092.9, 472248.2], [634110.8, 472260.2], [634130.8, 472268.3], [634152.0, 472272.5], [634173.5, 472272.4], [634194.7, 472268.1], [634234.5, 472249.0], [634256.8, 472261.9], [634288.3, 472270.1], [634320.7, 472268.7], [634351.4, 472257.9], [634392.5, 472228.6], [634406.4, 472211.4], [634416.7, 472191.8], [634422.8, 472170.6], [634424.5, 472148.6], [634418.0, 472090.6], [634622.7, 471920.2], [634662.3, 471883.2], [634685.6, 471878.1], [634705.2, 471869.1], [634722.7, 471856.5], [634737.3, 471840.7], [634752.9, 471812.4], [634759.6, 471780.9], [634756.9, 471748.7], [634744.9, 471718.7], [634732.3, 471701.2], [634716.5, 471686.5], [634686.7, 471666.4], [634667.0, 471657.4], [634646.0, 471652.4], [634624.3, 471651.6], [634603.0, 471655.1], [634582.7, 471662.7], [634556.1, 471681.2], [634478.7, 471753.8], [634321.8, 471886.0], [634223.2, 471958.1], [634195.4, 471989.9]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : vasière, lisière du bois"
+motif = "côte naturelle (vasière) : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+
+[[squelette.corrections]]
+quoi = "Embouchure de la Rivière du Commerce"
+# Chenal du ruisseau dans le marais boisé (décor, [eau] ; OSM way/67604899) : rives naturelles à la PM du coefficient 95.
+zone = [[634600.0, 471700.0], [634830.0, 471700.0], [634830.0, 471940.0], [634600.0, 471940.0]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; OSM natural=water way/67604899"
+motif = "côte naturelle (embouchure du ruisseau) : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+
+[[squelette.corrections]]
+quoi = "Rive gauche, de la coupe aval à Quillebeuf : rive naturelle"
+# Berge en herbe et broussailles, plage de vase (BD ORTHO à 20 cm) : côte naturelle à la PM du coefficient 95 ; bande de 40 m de part et d'autre du premier jet (les prés du marais, derrière, sont en partie sous la PM du coefficient 95 : hors zone).
+zone = [[631565.3, 471318.0], [632098.1, 471618.2], [632184.3, 471658.6], [632493.3, 471775.1], [632708.5, 471835.6], [632949.3, 471867.8], [633201.2, 471877.2], [633322.0, 471872.9], [633532.0, 471835.3], [633708.2, 471787.4], [633892.3, 471714.1], [633954.5, 471684.8], [633978.5, 471685.5], [633990.4, 471693.2], [634006.0, 471696.2], [634047.3, 471691.9], [634061.9, 471687.5], [634234.0, 471548.7], [634241.1, 471539.2], [634254.2, 471508.2], [634342.2, 471444.3], [634475.8, 471340.4], [634623.5, 471165.9], [634630.9, 471152.2], [634632.5, 471136.6], [634626.0, 471118.3], [634608.1, 471103.5], [634585.0, 471101.2], [634567.4, 471109.4], [634420.3, 471282.5], [634293.7, 471380.7], [634195.3, 471452.3], [634186.2, 471463.8], [634172.8, 471495.5], [634027.0, 471613.7], [634020.7, 471614.4], [633999.6, 471602.7], [633980.0, 471603.5], [633966.6, 471598.6], [633950.4, 471599.1], [633861.5, 471640.3], [633685.0, 471710.8], [633516.0, 471756.9], [633316.2, 471793.1], [633202.7, 471797.2], [632958.0, 471788.2], [632721.9, 471756.7], [632516.8, 471698.6], [632214.0, 471584.3], [632133.5, 471546.5], [631610.0, 471251.6], [631527.5, 471192.7], [631504.9, 471187.5], [631486.4, 471193.4], [631475.0, 471204.1], [631468.5, 471218.3], [631468.0, 471233.9], [631473.5, 471248.5], [631484.2, 471259.9]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : berge naturelle"
+motif = "côte naturelle : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+
+[[squelette.corrections]]
+quoi = "Rive gauche, de Quillebeuf à la coupe amont : rive naturelle"
+# Berge boisée au pied du coteau, plage (BD ORTHO à 20 cm) : côte naturelle à la PM du coefficient 95.
+zone = [[635358.4, 470244.1], [636833.7, 468493.8], [636841.2, 468480.2], [636842.9, 468464.7], [636838.6, 468449.7], [636828.9, 468437.5], [636815.2, 468429.9], [636799.7, 468428.2], [636784.7, 468432.5], [636772.5, 468442.3], [635299.9, 470189.6], [635292.4, 470203.3], [635290.6, 470218.8], [635293.3, 470230.2], [635301.8, 470243.3], [635314.7, 470252.2], [635330.0, 470255.4], [635345.3, 470252.6]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : berge naturelle"
+motif = "côte naturelle : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+
+[[squelette.corrections]]
+quoi = "Rive droite, de la coupe aval au terminal Roll : enrochement"
+# Talus de blocs clairs devant le chemin de rive (BD ORTHO à 20 cm) ; premier jet OSM au bord côté eau des blocs, gardé (relevé du pied à la texture : 93 stations sur 126 sans pied net, médiane 5 m ailleurs).
+zone = [[631084.7, 471760.3], [631300.3, 471940.7], [631410.2, 472028.2], [631500.5, 472089.1], [631592.7, 472143.7], [631598.4, 472145.6], [631604.4, 472145.2], [631612.8, 472139.1], [631634.0, 472098.7], [631634.0, 472090.0], [631627.9, 472081.9], [631618.1, 472079.5], [631610.1, 472082.8], [631594.4, 472109.9], [631516.9, 472064.0], [631427.5, 472003.7], [631319.4, 471917.6], [631096.5, 471731.1], [631088.6, 471727.7], [631081.4, 471728.7], [631074.1, 471733.6], [631070.3, 471738.1], [631068.5, 471743.7], [631069.0, 471749.5], [631072.6, 471755.8], [631078.8, 471759.7]]
+classe = "SLCONS"
+catslc = 8
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.35
+source = "IGN BD ORTHO 20 cm : talus d'enrochement ; OSM natural=water relation/4107891"
+motif = "rive en talus d'enrochement (ouvrage, pas côte naturelle) : catégorie, trait OSM au pied gardé"
+
+[[squelette.corrections]]
+quoi = "Terminal Roll, quai : partie aval"
+# Arête relevée au LiDAR HD (bord du MNT au-dessus de la PM du coefficient 95 sur la face verticale) : sommets aux coudes de ce bord simplifié à 1,5 m, recoupés sur la BD ORTHO à 20 cm (bord des défenses) : coudes vers 631 775 / 472 174 (le décrochement du quai) et 631 902 / 472 234 ; premier jet OSM simplifié jusqu'à 7 m au large.
+ligne = [[631620.0, 472092.5], [631775.0, 472173.8]]
+largeur = 10.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN LiDAR HD (MNT à 1 m) : arête du quai ; IGN BD ORTHO 20 cm : contrôle"
+motif = "quai : arête relevée au LiDAR HD, en deux alignements (décrochement)"
+
+[[squelette.corrections]]
+quoi = "Terminal Roll, quai : partie amont"
+# Même relevé, deux alignements ; bout amont au coin du quai sur la culée du pont de la plate-forme roulière (sommet OSM).
+ligne = [[631775.0, 472173.8], [631902.5, 472234.0], [631990.9, 472270.3]]
+largeur = 10.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN LiDAR HD (MNT à 1 m) : arête du quai ; IGN BD ORTHO 20 cm : contrôle"
+motif = "quai : arête relevée au LiDAR HD, en deux alignements (décrochement)"
+
+[[squelette.corrections]]
+quoi = "Terminal Roll : pont et plate-forme roulière"
+# Plate-forme et pont d'accès, terre d'OSM (natural=water relation/4107891 les contourne) ; tablier à +4,6 à +4,9 m NM au LiDAR HD, au niveau du quai : plate-forme fixe sur pieux, ESTIME (aucune source ne dit si elle flotte).
+zone = [[631984.5, 472292.2], [632083.6, 472320.1], [632085.5, 472318.6], [632092.5, 472293.2], [632091.0, 472291.3], [632024.2, 472273.5], [632022.2, 472274.7], [632017.5, 472287.6], [631989.8, 472279.1], [631992.9, 472270.4], [631992.3, 472268.8], [631990.7, 472268.3], [631989.1, 472269.4], [631985.3, 472279.7], [631985.9, 472281.9], [632018.1, 472292.0], [632020.5, 472290.9], [632025.3, 472277.9], [632088.0, 472294.7], [632082.2, 472315.6], [631983.2, 472287.8], [631981.4, 472289.0], [631972.4, 472311.9], [631972.5, 472313.4], [631973.4, 472314.4], [631974.9, 472314.5], [631976.1, 472313.5]]
+classe = "SLCONS"
+catslc = 4
+# cote donnée : médiane du MNT LiDAR HD sur le tablier (emprise OSM)
+cote = 4.7
+source = "OSM natural=water relation/4107891 (tracé) ; IGN BD ORTHO 20 cm ; IGN LiDAR HD (MNT à 1 m)"
+motif = "plate-forme roulière et son pont : ouvrage (appontement), pas côte naturelle"
+
+[[squelette.corrections]]
+quoi = "Rive droite entre le pont de la plate-forme roulière et l'appontement de 167 m : perré"
+# Rive derrière la plate-forme : pied non relevé (la plate-forme couvre l'eau devant), premier jet OSM gardé.
+zone = [[632100.2, 472346.8], [631976.8, 472305.0], [631970.8, 472306.1], [631967.2, 472311.1], [631967.9, 472316.4], [631971.8, 472320.2], [632094.3, 472361.6], [632099.7, 472361.6], [632104.2, 472357.4], [632104.4, 472351.3]]
+classe = "SLCONS"
+catslc = 9
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.15
+source = "IGN BD ORTHO 20 cm : perré ; OSM natural=water relation/4107891"
+motif = "perré : catégorie ; pied non relevé, premier jet OSM gardé"
+
+[[squelette.corrections]]
+quoi = "Rive droite, de l'appontement de 167 m au bois, plate-forme de granulats (S07) comprise : perré"
+# Pied relevé sur la BD ORTHO à 20 cm (scratchpad pied.py) : profils en travers tous les 5 m depuis le premier jet, bord côté eau des blocs (écart-type de la luminance sur 1,4 m, seuil à 40 % entre les blocs à 1-6 m et la vase ou l'eau à 30-40 m ; début du premier tronçon lisse de 1,6 m vers le large), médiane sur 11 stations, simplifié à 2 m ; stations à navire, devant un appontement ou une passerelle écartées (le pied y suit la droite entre leurs voisines). Premier jet OSM en crête.
+ligne = [[632096.9, 472354.1], [632248.4, 472386.4], [632487.9, 472434.6], [632646.4, 472453.9], [632788.6, 472464.7], [632810.3, 472461.2], [632829.3, 472465.8], [632834.2, 472463.4], [632944.2, 472460.8], [632994.0, 472454.5], [633098.8, 472450.8], [633153.7, 472445.7], [633164.0, 472451.1], [633183.7, 472446.3], [633267.0, 472438.4], [633409.6, 472412.0], [633551.4, 472374.9], [633563.5, 472372.4], [633697.6, 472333.3], [633805.7, 472295.5], [633888.7, 472260.7], [633926.6, 472236.4], [634017.9, 472195.6], [634025.4, 472195.1], [634034.8, 472189.3], [634099.2, 472180.8], [634155.8, 472150.8], [634162.4, 472163.0]]
+largeur = 25.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 9
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.0
+source = "IGN BD ORTHO 20 cm : pied du perré ; premier jet OSM natural=water relation/4107891"
+motif = "rive en perré : trait au pied (§ 7.6.3), relevé sur la BD ORTHO à 20 cm"
+
+[[squelette.corrections]]
+quoi = "Rive droite, de la Rivière du Commerce au bac de Quillebeuf (S08) : enrochement"
+# Pied relevé sur la BD ORTHO à 20 cm comme ci-dessus (pied.py) ; premier jet OSM en crête, au bord du chemin de halage.
+ligne = [[634706.7, 471686.9], [634702.9, 471683.2], [634739.7, 471642.6], [634740.3, 471636.5], [634785.5, 471590.0], [634973.4, 471356.3], [634982.6, 471350.0], [634980.5, 471350.4], [634981.4, 471344.8], [634986.8, 471336.3], [635040.0, 471270.0], [635074.3, 471221.0], [635085.6, 471210.7], [635095.6, 471193.2], [635154.7, 471121.1], [635161.1, 471125.8]]
+largeur = 25.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.55
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement ; premier jet OSM natural=water relation/4107891"
+motif = "talus d'enrochement : trait au pied (§ 7.6.3), relevé sur la BD ORTHO à 20 cm"
+
+[[squelette.corrections]]
+quoi = "Rive droite, Port-Jérôme (S11 à S14) jusqu'à la coupe amont : enrochement"
+# Pied relevé sur la BD ORTHO à 20 cm comme ci-dessus (pied.py) ; premier jet OSM en crête, au bord du chemin de halage.
+ligne = [[635721.3, 470452.3], [635713.1, 470445.6], [635734.1, 470417.5], [635744.4, 470413.0], [635752.8, 470413.4], [635835.0, 470306.3], [635844.4, 470301.0], [635863.9, 470258.8], [635886.5, 470225.7], [635894.6, 470219.4], [635901.5, 470218.6], [635952.4, 470163.3], [636057.9, 470036.4], [636140.8, 469923.3], [636145.9, 469908.2], [636208.3, 469849.3], [636214.2, 469834.8], [636237.4, 469802.1], [636249.5, 469792.6], [636287.5, 469746.2], [636287.0, 469739.3], [636312.3, 469702.0], [636330.2, 469690.7], [636330.4, 469684.4], [636336.2, 469682.7], [636337.5, 469677.3], [636342.9, 469675.2], [636383.1, 469617.7], [636424.6, 469567.7], [636430.5, 469566.1], [636440.4, 469548.3], [636490.4, 469492.3], [636496.9, 469478.2], [636519.0, 469451.1], [636537.0, 469433.5], [636577.7, 469382.7], [636585.1, 469382.4], [636584.0, 469375.0], [636588.7, 469372.4], [636596.2, 469359.1], [637069.8, 468784.1], [637082.9, 468768.9], [637093.6, 468771.3], [637101.5, 468764.8], [637114.3, 468749.4], [637121.6, 468732.4], [637126.1, 468736.1], [637130.0, 468739.3]]
+largeur = 25.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.55
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement ; premier jet OSM natural=water relation/4107891"
+motif = "talus d'enrochement : trait au pied (§ 7.6.3), relevé sur la BD ORTHO à 20 cm"
+
+[[squelette.corrections]]
+quoi = "Rive droite, de la cale en amont de S08 à l'appontement PJ2M (S10) : enrochement, cales et postes"
+# Rive encombrée (cale du bac, postes, tuyauteries) : le relevé du pied à la texture n'y tient pas ; premier jet OSM gardé, en crête (pied non relevé, à reprendre).
+zone = [[635191.9, 471104.4], [635200.2, 471103.7], [635206.3, 471099.3], [635378.0, 470893.3], [635402.5, 470903.3], [635409.6, 470902.5], [635416.4, 470897.4], [635430.8, 470878.2], [635433.0, 470870.1], [635430.4, 470862.0], [635416.2, 470847.3], [635416.8, 470844.1], [635522.2, 470716.7], [635523.3, 470709.5], [635520.9, 470702.7], [635497.3, 470682.0], [635498.8, 470680.2], [635524.8, 470700.0], [635532.1, 470700.4], [635539.8, 470696.3], [635732.9, 470461.8], [635735.7, 470456.7], [635736.3, 470450.8], [635734.6, 470445.2], [635730.9, 470440.7], [635721.4, 470437.3], [635715.6, 470438.4], [635710.8, 470441.7], [635527.1, 470664.6], [635505.0, 470646.6], [635499.6, 470644.4], [635493.8, 470644.4], [635486.1, 470648.5], [635464.7, 470674.3], [635461.4, 470682.3], [635463.7, 470692.1], [635487.3, 470712.7], [635389.7, 470830.3], [635385.4, 470851.4], [635389.6, 470862.1], [635394.1, 470867.6], [635376.3, 470861.2], [635365.9, 470863.6], [635360.1, 470867.9], [635189.9, 471072.1], [635180.5, 471071.4], [635172.1, 471077.0], [635159.3, 471102.9], [635146.9, 471120.7], [635146.2, 471128.0], [635149.0, 471134.7], [635153.4, 471138.7], [635158.9, 471140.6], [635164.7, 471140.3], [635170.0, 471137.8], [635185.1, 471118.5]]
+classe = "SLCONS"
+catslc = 8
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.7
+source = "IGN BD ORTHO 20 cm : talus d'enrochement ; OSM natural=water relation/4107891"
+motif = "talus d'enrochement : catégorie ; pied non relevé, premier jet OSM gardé"
+
+[[squelette.corrections]]
+quoi = "Cale du bac de Quillebeuf (S09), rive droite : tour de la cale"
+# L'encoche d'OSM fait le tour de la cale ; son bord Nord-Est (tête) est porté de 3 m vers le Nord-Est, à la rupture de pente du MNT LiDAR HD (rampe à +4,0 à +4,1 au bord OSM, route à +4,3 à +4,4 m NM, grille de 5 m) ; sommets d'OSM arrondis à 0,1 m.
+ligne = [[635371.6, 470877.5], [635376.2, 470876.2], [635406.8, 470890.2], [635420.4, 470872.2], [635403.0, 470855.2], [635400.4, 470850.1]]
+largeur = 6.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.75
+source = "IGN LiDAR HD (MNT à 1 m) : rupture de pente de la rampe ; OSM natural=water relation/4107891 (encoche)"
+motif = "tête de la cale du bac à la rupture de pente du LiDAR HD (reprise du 26/11/2026) ; le contour terre fait le tour de la cale"
+
+[[squelette.corrections]]
+quoi = "Rive droite, plate-forme de chargement en aval de PJ2M"
+zone = [[635468.0, 470652.0], [635536.0, 470652.0], [635536.0, 470718.0], [635468.0, 470718.0]]
+classe = "SLCONS"
+catslc = 4
+# cote donnée : médiane du MNT LiDAR HD sur la plate-forme
+cote = 4.65
+source = "OSM natural=water relation/4107891 (tracé) ; IGN BD ORTHO 20 cm : plate-forme de chargement"
+motif = "plate-forme de chargement : ouvrage (appontement)"
+
+[[squelette.corrections]]
+quoi = "Rive gauche, chemin de rive en aval de Quillebeuf : perré"
+# Bande de blocs clairs de 2 à 3 m au bord du chemin de rive, de 633 440 à 633 940 (BD ORTHO à 20 cm, relecture des vues de la rive gauche) : ouvrage, pas côte naturelle. Pied relevé comme sur la rive droite (pied.py, médiane 4,8 m au large du premier jet).
+ligne = [[633942.9, 471646.0], [633943.7, 471647.9], [633866.5, 471686.5], [633699.0, 471752.8], [633578.5, 471787.5], [633524.7, 471800.6], [633441.1, 471815.8], [633440.2, 471811.3]]
+largeur = 15.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 9
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.55
+source = "IGN BD ORTHO 20 cm : pied du perré ; premier jet OSM natural=water relation/4107891"
+motif = "perré du chemin de rive : ouvrage ; trait au pied (§ 7.6.3), relevé sur la BD ORTHO à 20 cm"
+
+[[squelette.corrections]]
+quoi = "Quillebeuf, promenade du phare : perré"
+zone = [[634712.9, 471018.4], [634827.3, 470866.2], [634829.3, 470860.7], [634829.1, 470854.8], [634826.6, 470849.5], [634822.3, 470845.6], [634812.4, 470843.5], [634806.9, 470845.4], [634802.5, 470849.4], [634689.5, 470999.6], [634580.2, 471132.1], [634577.7, 471141.9], [634582.0, 471151.0], [634586.8, 471154.3], [634592.6, 471155.4], [634598.3, 471154.3], [634603.2, 471151.1]]
+classe = "SLCONS"
+catslc = 9
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.35
+source = "IGN BD ORTHO 20 cm : perré maçonné de la promenade ; OSM natural=water relation/4107891"
+motif = "perré (ouvrage) : catégorie, trait OSM au pied du mur gardé"
+
+[[squelette.corrections]]
+quoi = "Quillebeuf, Quai de Seine : quai maçonné"
+# Trait OSM au pied du mur gardé (BD ORTHO à 20 cm). Le contour fait le tour de la cale du bac (S09, RPJ-SLCONS-0131) par quatre sommets : bords Nord et Sud de la rampe et tête à la rupture de pente, relevés au MNT LiDAR HD (grille de 5 m, rampe d'environ 10 % de 635 081 à 635 107, la place à +5,7 m en arrière), comme à Antifer.
+ligne = [[635101.9, 470503.0], [635088.3, 470503.5], [635081.0, 470520.5], [635088.1, 470520.5], [635071.4, 470541.5], [634949.7, 470712.9], [634905.4, 470756.8], [634814.7, 470858.1], [634811.7, 470862.1]]
+largeur = 8.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 5.4
+source = "IGN BD ORTHO 20 cm : mur de quai ; premier jet OSM natural=water relation/4107891"
+motif = "quai maçonné : ouvrage ; sommets de la tête de la cale"
+
+[[squelette.corrections]]
+quoi = "Quillebeuf, Quai Bernard Picoult : perré"
+ligne = [[635323.2, 470224.1], [635101.9, 470503.0]]
+largeur = 8.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 9
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.15
+source = "IGN BD ORTHO 20 cm : perré ; premier jet OSM natural=water relation/4107891"
+motif = "perré : ouvrage ; trait OSM gardé, borne à la tête de la cale"
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0101"
+catslc = 4
+cote = 6.80   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Radicatel (S06) : appontement de 167 m"
+source = "OSM way/764623541 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[632101.22, 472325.69], [632100.68, 472328.84], [632141.26, 472339.89], [632256.16, 472371.16], [632256.89, 472368.58]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0102"
+catslc = 4
+cote = 6.65   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Radicatel (S06) : passerelle de l'appontement"
+source = "OSM way/764623542 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[632141.26, 472339.89], [632135.15, 472361.74]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0103"
+catslc = 4
+cote = 5.35   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Radicatel, aval du terminal : passerelle du duc-d'Albe"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[631393.99, 471995.55], [631427.00, 471952.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0104"
+catslc = 4
+cote = 5.15   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07) : passerelle Ouest"
+source = "OSM way/764641354 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[633117.49, 472448.56], [633116.79, 472438.49]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0105"
+catslc = 4
+cote = 5.50   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07) : tête du convoyeur Ouest"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "tête de chargement du convoyeur sur pieux, au-dessus du perré et de l'eau : absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[633160.49, 472448.70], [633172.00, 472448.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0106"
+catslc = 4
+cote = 5.40   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07) : passerelle du convoyeur Ouest"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[633172.50, 472446.00], [633175.50, 472433.50]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0107"
+catslc = 4
+cote = 3.70   # ESTIME : tablier absent du LiDAR HD au-dessus de l'eau (ouvrage fin), cote de son appui à terre (MNT, médiane sur le tracé hors de l'eau du vol)
+quoi = "Plate-forme de granulats (S07) : passerelle"
+source = "OSM way/764641357 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[633366.93, 472419.39], [633363.06, 472395.07]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0108"
+catslc = 4
+cote = 14.60   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07) : convoyeur Est"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "convoyeur sur pieux au-dessus du perré et de l'eau : absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[633416.76, 472409.61], [633416.00, 472394.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0109"
+catslc = 4
+cote = 3.10   # ESTIME : tablier absent du LiDAR HD au-dessus de l'eau (ouvrage fin), cote de son appui à terre (MNT, médiane sur le tracé hors de l'eau du vol)
+quoi = "Plate-forme de granulats (S07) : passerelle Est"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[633454.03, 472399.86], [633465.00, 472386.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0110"
+catslc = 4
+cote = 4.70   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07), poste amont : appontement"
+source = "OSM way/764641360 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[633567.71, 472370.65], [633566.44, 472366.17], [633563.04, 472354.20]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0111"
+catslc = 4
+cote = 4.05   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07), poste amont : bras Ouest"
+source = "OSM way/764641361 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[633566.44, 472366.17], [633544.86, 472359.36]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0112"
+catslc = 4
+cote = 4.55   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07), poste amont : bras Est"
+source = "OSM way/764641362 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[633566.44, 472366.17], [633574.70, 472350.43]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0113"
+catslc = 4
+cote = 4.60   # ESTIME : tablier absent du LiDAR HD au-dessus de l'eau (ouvrage fin), cote de son appui à terre (MNT, médiane sur le tracé hors de l'eau du vol)
+quoi = "Poste en amont de Quillebeuf (S08) : appontement de 45 m"
+source = "OSM way/686457288 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[635001.53, 471317.14], [634978.75, 471299.48]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0114"
+catslc = 4
+cote = 4.45   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Bac de Quillebeuf (S09), rive gauche : passerelle du ponton à feu"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "passerelle du ponton flottant à feu (SHOM BCNLAT FR000003932300001), absente d'OSM : absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[635067.00, 470551.00], [635099.00, 470575.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0115"
+terre = "RPJ-LNDARE-0115"
+catslc = 4
+# terre et cote (4.70, [terre_pleins]) : IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "PJ2M (S10) : appontement"
+source = "OSM way/135913530 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres ; nom : OSM node/13743772452 « PJ2M - poste 2 amont »"
+contour = [[635712.54, 470452.90], [635703.83, 470454.81], [635687.12, 470460.20], [635686.39, 470461.28], [635680.80, 470463.39], [635668.60, 470470.14], [635651.91, 470480.73], [635597.95, 470546.24], [635600.72, 470548.51], [635590.56, 470577.55], [635589.35, 470583.19], [635589.03, 470588.79], [635588.65, 470600.35], [635589.59, 470611.47], [635598.04, 470601.20], [635597.20, 470597.68], [635597.70, 470586.76], [635601.00, 470573.63], [635606.66, 470557.13], [635615.96, 470541.64], [635623.58, 470547.53], [635664.67, 470494.77], [635660.89, 470490.57], [635664.34, 470485.94], [635681.84, 470470.90], [635697.85, 470463.89], [635714.01, 470460.37], [635720.59, 470452.37], [635720.38, 470452.19]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0116"
+catslc = 4
+cote = 4.70   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S11) : appontement de 172 m"
+source = "OSM way/776973293 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[635718.15, 470407.59], [635722.33, 470402.42], [635779.20, 470332.13], [635826.58, 470273.60]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0117"
+catslc = 4
+cote = 4.55   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S11) : passerelle"
+source = "OSM way/776973294 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635722.33, 470402.42], [635745.77, 470412.56]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0118"
+catslc = 4
+cote = 4.35   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S11) : passerelle"
+source = "OSM way/776973295 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635779.20, 470332.13], [635801.33, 470349.34]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0119"
+catslc = 4
+cote = 3.90   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S11) : passerelle"
+source = "OSM way/776973296 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635826.58, 470273.60], [635847.40, 470293.31]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0120"
+catslc = 4
+cote = 4.60   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S11) : passerelle"
+source = "OSM way/776973297 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635891.34, 470194.51], [635908.46, 470210.30]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0121"
+catslc = 4
+cote = 4.75   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S12) : appontement de 148 m"
+source = "OSM way/776976002 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[635952.29, 470120.44], [635967.80, 470101.28], [635992.49, 470070.79], [636029.76, 470024.77], [636045.30, 470005.58]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0122"
+catslc = 4
+cote = 4.70   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S12) : passerelle"
+source = "OSM way/776975999 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635967.80, 470101.28], [635988.29, 470119.35]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0123"
+catslc = 4
+cote = 4.70   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S12) : passerelle"
+source = "OSM way/776976000 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635992.49, 470070.79], [636013.24, 470089.34]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0124"
+catslc = 4
+cote = 4.65   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S12) : passerelle"
+source = "OSM way/776976001 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[636029.76, 470024.77], [636050.77, 470044.20]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0125"
+terre = "RPJ-LNDARE-0125"
+catslc = 16
+# terre et cote (4.50, [terre_pleins]) : IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "PJ 40 (S13) : appontement"
+source = "OSM way/1248868066 (extrait Geofabrik du 02/11/2026) « Poste PJ 40 » ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement (seamark:shoreline_construction:category=open_face_wharf), entré par la fiche, arrêté à 0,5 m des terres"
+contour = [[636194.14, 469829.53], [636195.99, 469827.10], [636191.57, 469823.78], [636188.88, 469826.42], [636184.32, 469823.24], [636180.21, 469827.90], [636181.68, 469829.09], [636173.95, 469838.77], [636179.19, 469843.23], [636184.37, 469835.62], [636205.41, 469851.34], [636207.88, 469849.01], [636210.48, 469842.61]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0126"
+catslc = 4
+cote = 4.15   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S14) : appontement aval"
+source = "OSM way/776976005 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[636325.63, 469670.05], [636299.92, 469697.25]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0127"
+catslc = 4
+cote = 3.65   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S14) : passerelle de l'appontement aval"
+source = "OSM way/776976004 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[636325.63, 469670.05], [636336.39, 469679.76]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0128"
+catslc = 4
+cote = 3.40   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S14) : appontement amont"
+source = "OSM way/776976008 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[636539.43, 469411.59], [636544.90, 469403.11], [636578.16, 469358.67]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0129"
+catslc = 4
+cote = 3.50   # ESTIME : tablier absent du LiDAR HD au-dessus de l'eau (ouvrage fin), cote de son appui à terre (MNT, médiane sur le tracé hors de l'eau du vol)
+quoi = "Port-Jérôme (S14) : passerelle de l'appontement amont"
+source = "OSM way/776976006 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[636478.41, 469491.59], [636486.16, 469496.30]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0130"
+catslc = 4
+cote = 4.15   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S14) : passerelle de l'appontement amont"
+source = "OSM way/776976007 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[636544.90, 469403.11], [636554.21, 469411.22]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0131"
+catslc = 12
+cote = 4.85   # tête : médiane du MNT LiDAR HD le long de la tête, à la rupture de pente
+quoi = "Cale du bac de Quillebeuf (S09), rive gauche : haut +4.85 m, bas +2.40, niveau moyen ; bas = point le plus bas visible, l'eau du vol LiDAR HD est à +2,2 m"
+source = "IGN LiDAR HD (MNT à 1 m) : rampe, bords, tête et pied visible ; IGN BD ORTHO 20 cm : emprise du radier en eau, à 0,5 m de la rive ; OSM leisure=slipway way/498912467, 501020970, 501020971"
+date = "20261120"
+motif = "cale du bac (§ 7.6.3, CATSLC 12 rampe) : tête à la rupture de pente du LiDAR HD, 15 à 20 m en arrière du trait OSM, menée à 1 m en dedans de la limite du maître (axe de la route) à son bout Sud (reprise du 26/11/2026) ; le contour terre en fait le tour"
+contour = [[635088.30, 470503.50], [635081.00, 470520.50], [635088.10, 470520.50], [635107.00, 470519.00], [635116.00, 470513.50], [635132.00, 470510.00], [635134.00, 470480.00], [635122.20, 470478.20], [635101.90, 470503.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0132"
+catslc = 12
+cote = 4.05   # tête : médiane du MNT LiDAR HD le long de la tête, à la rupture de pente
+quoi = "Cale du bac de Quillebeuf (S09), rive droite : haut +4.05 m, bas +2.30, niveau moyen ; bas = point le plus bas visible, l'eau du vol LiDAR HD est à +2,2 m"
+source = "IGN LiDAR HD (MNT à 1 m) : rampe, tête et pied visible ; OSM leisure=slipway way/24586955 et natural=water relation/4107891 (encoche) ; IGN BD ORTHO 20 cm : emprise"
+date = "20261120"
+motif = "cale du bac (§ 7.6.3, CATSLC 12 rampe) : encoche d'OSM, tête portée de 3 m à la rupture de pente du LiDAR HD (reprise du 26/11/2026) ; le contour terre en fait le tour"
+contour = [[635376.20, 470876.20], [635406.80, 470890.20], [635420.40, 470872.20], [635403.00, 470855.20], [635390.00, 470842.00], [635370.00, 470860.00]]
+
+[terre_pleins]
+# Cote du dessus de chaque terre-plein (bande de quai) et de chaque digue, en mètres par rapport au niveau moyen ; clé :
+# id_monde de la LNDARE. Mesurées par outils/monde_s57/squelette.py sur le LiDAR HD ([sources].relief), ramenées au
+# niveau moyen par nm_ign69 (§ 7.6.3). Recopiées de la sortie de l'outil ; la cote qui fait foi est x3d_hauteur dans le
+# maître, et l'outil contrôle que les deux concordent.
+"RPJ-LNDARE-0009" = 4.35
+"RPJ-LNDARE-0010" = 4.85
+"RPJ-LNDARE-0011" = 4.85
+"RPJ-LNDARE-0012" = 4.70
+"RPJ-LNDARE-0013" = 4.15
+"RPJ-LNDARE-0014" = 4.00
+"RPJ-LNDARE-0015" = 4.55
+"RPJ-LNDARE-0016" = 4.55
+"RPJ-LNDARE-0017" = 4.70
+"RPJ-LNDARE-0018" = 4.70
+"RPJ-LNDARE-0019" = 4.70
+"RPJ-LNDARE-0020" = 4.75
+"RPJ-LNDARE-0021" = 4.65
+"RPJ-LNDARE-0022" = 4.55
+"RPJ-LNDARE-0023" = 4.55
+"RPJ-LNDARE-0024" = 4.35
+"RPJ-LNDARE-0025" = 5.40
+"RPJ-LNDARE-0026" = 4.15
+"RPJ-LNDARE-0115" = 4.70
+"RPJ-LNDARE-0125" = 4.50
+
 [relief]
 # Boîte du relief, en mètres Lambert Manche : les terres du contour élargies de 100 m, arrondies à 10 m ; pas en mètres.
 boite = [630920, 468300, 637300, 472770]
@@ -307,12 +879,14 @@ pas_m = 1.0
 # Vues pour la relecture du gel 1 (build/apercus/seine_aval/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis
 # le pas de l'image en mètres. Choix ESTIME, cadrés sur OSM, le SHOM et la BD ORTHO à 20 cm.
 ensemble = [630900, 468300, 637300, 472800, 4.0]
-radicatel = [631300, 471900, 632400, 472600, 1.0]          # S06 : quai Roll, décrochement aval, appontement de 167 m (way/764623541)
-ducs_d_albe_s07 = [632800, 472250, 633600, 472700, 1.0]    # S07 : huit ducs-d'Albe (SHOM MORFAC) devant la plate-forme de granulats
-s08_bac = [634700, 470400, 635550, 471500, 1.0]            # S08, bac de Quillebeuf (cales des deux rives), Quillebeuf
-pj_s10_s11 = [635350, 470200, 636000, 470950, 1.0]         # PJ2M (S10), appontement de 172 m et cinq ducs-d'Albe (S11)
-pj_s12_s13 = [635800, 469700, 636350, 470250, 1.0]         # appontement de 147 m (S12), poste PJ 40 (S13)
-pj_s14_evitage = [636000, 468700, 637000, 469800, 1.0]     # sept ducs-d'Albe et deux appontements (S14), zone d'évitage (S15)
+s06 = [631300, 471900, 632400, 472600, 1.0]                # S06 : quai Roll, décrochement aval, plate-forme roulière, appontement de 167 m (way/764623541)
+s07 = [632800, 472250, 633650, 472700, 1.0]                # S07 : huit ducs-d'Albe (SHOM MORFAC) devant la plate-forme de granulats
+s08 = [634800, 470950, 635450, 471500, 1.0]                # S08 : appontement de 45 m, cale en amont
+s09 = [634700, 470400, 635550, 470950, 1.0]                # S09 : bac de Quillebeuf (cales des deux rives), ponton à feu, Quillebeuf
+s10_s11 = [635350, 470200, 636000, 470950, 1.0]            # PJ2M (S10), appontement de 172 m et cinq ducs-d'Albe (S11)
+s12_s13 = [635800, 469700, 636350, 470250, 1.0]            # appontement de 147 m (S12), poste PJ 40 (S13)
+s14_s15 = [636000, 468700, 637150, 469800, 1.0]        # sept ducs-d'Albe et deux appontements (S14), zone d'évitage (S15)
 coupe_aval = [630900, 471100, 631700, 472000, 1.0]         # traversée aval, passerelle et ducs-d'Albe sans nom
 coupe_amont = [636600, 468300, 637300, 468900, 1.0]        # traversée amont
 bord_tuile = [633900, 471750, 634900, 472450, 1.0]         # rive droite entre S07 et S08 (tuile 15/16431/11185), embouchure de la Rivière du Commerce
+rg_perre = [633350, 471550, 634050, 471900, 1.0]          # rive gauche : perré du chemin de rive en aval de Quillebeuf (reprise du 26/11/2026)
