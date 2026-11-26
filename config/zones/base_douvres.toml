@@ -9,7 +9,8 @@
 # Nord de base_large_berck, repris tels quels ; Est (1,40625° E), le méridien droit : coin Nord-Est sur le coin Nord-Ouest de
 # base_opale [691562.88, 662489.39], coin Sud-Est sur le coin Nord-Est de base_large_berck [693360.79, 613247.26], 1 cm au
 # Nord du coin Sud-Ouest de base_opale [693360.79, 613247.25] : les deux ensemble rendent le contour invalide (raccord de
-# 9/257/172) ; recouvrement de 0,35 mm de large avec base_opale, sous base_couture.JOINT (1 cm), comme base_opale_sud ;
+# 9/257/172) ; recouvrement avec base_opale de 9,0 m² (0,18 mm de large au plus), aucun avec base_large_berck ni
+# base_hastings (mesuré le 26/11/2026) ;
 # Nord, la borne de la tuile, bord du monde.
 
 [zone]
