@@ -220,12 +220,12 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_brighton/mnt_maitre.tif), hors du dépôt : refait par
-# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (27/11/2026, liste nm_odn unique à cinq sites, avec
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (27/11/2026, liste nm_odn unique à six sites, avec
 # [[fonds.chenaux]] de Shoreham et de Littlehampton ; deux passes aux mêmes octets ; de −25,46 à 290,58 m NM sur le
 # rectangle ; terre : OS Terrain 50, 55,0 km² relevés à la PM95 du lieu ; mer : MNT de façade, et EMODnet sur 17 034
 # mailles sans MNT de façade (frange côtière, ports de Shoreham et de Littlehampton, l'Adur, l'Arun), ses pixels plus
 # hauts que la PM95 écartés (terre) ; mer comblée : 0,05 % de la fenêtre).
-empreinte = "97dc4d9bc2740a88655d1b690bc848fb721b2fd3922d5d3eb3500888b093dc86"
+empreinte = "fa44f25155671b9e0146dbf397dd929cb2bfea1a5171fe036d7bf6ae09290ed0"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -284,7 +284,8 @@ relief_odn = [
 # ramener le relief au NM (§ 7.3.4) : MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory (« Tide
 # Predictions 2026 », National Network of Regional Coastal Monitoring Programmes of England, 30/09/2025 ; analyse UTide,
 # Dhoop 2024), lu le 23/11/2026 (Brighton Marina, Hastings Pier) et le 26/11/2026 (Sandown Pier p. 19, Arun Platform p. 1,
-# Lymington p. 13) ; positions : PSMSL, liste des stations (2414, 2413, 2278, 2280, 2281), lue le 26/11/2026.
+# Lymington p. 13 ; Swanage Pier, liste de la voie ouest, 91dfe2e) ; positions : PSMSL, liste des stations (2414, 2413,
+# 2278, 2280, 2281), lue le 26/11/2026, et la jetée OSM pour Swanage (ESTIME).
 # Interpolation par l'inverse du carré de la distance (base_fonds.niveau_moyen), ESTIME. base_hastings garde ses deux
 # sites (ses octets) : marche au bord Est, classe D (§ 7.10.5).
 nm_odn = [
@@ -293,6 +294,7 @@ nm_odn = [
     {site = "Sandown Pier", lat = 50.651, lon = -1.153, nm = 0.32},
     {site = "Arun Platform", lat = 50.770, lon = -0.492, nm = 0.21},
     {site = "Lymington", lat = 50.740, lon = -1.507, nm = 0.15},
+    {site = "Swanage Pier", lat = 50.609, lon = -1.950, nm = 0.27},   # MSL +0,27 m OD (+1,67 m CD) ; position ESTIME : jetée OSM way/877685629
 ]
 # SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
 # 15/11/2026, Licence Ouverte 2.0 : fonds en mer, eaux anglaises comprises. La carte du SHOM de la collection d'ETDEL ne
