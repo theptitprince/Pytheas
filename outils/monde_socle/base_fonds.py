@@ -18,7 +18,8 @@ si son centre y est. « Mer » ci-dessous : toute maille d'eau, fleuve compris.
   (rééchantillonnage « average » de GDAL, lu par blocs de BLOC mailles), moins le niveau moyen en IGN69 au point. Ce
   niveau est interpolé entre les sites des RAM rattachés à l'IGN69 ([sources].ram, ZH_Ref + NM) à moins de RAYON_RAM
   de la fenêtre, par l'inverse du carré de la distance : il redonne la valeur de chaque site. Terre anglaise
-  ([sources].relief_odn) : OS Terrain 50 en ODN, moins le niveau moyen en ODN des marégraphes de [sources].nm_odn.
+  ([sources].relief_odn) : OS Terrain 50 en ODN, moins le niveau moyen en ODN des marégraphes de [sources].nm_odn ;
+  avec un RGE ALTI ([sources].relief non vide), seulement sur les mailles de terre où le RGE ALTI n'a pas de valeur.
   Fenêtre frontalière ([mnt].relief_secours) : RGE ALTI dans les surfaces OSM nommées seulement, Copernicus GLO-30
   ailleurs, plus un décalage mesuré vers l'IGN69 (question 57).
 - Mer : MNT de façade du SHOM rapporté au niveau moyen ([sources].large), zéro du monde (§ 7.3.4), en bilinéaire ; il
@@ -756,8 +757,8 @@ def main() -> None:
     terre = terre_de(fiche, grille, emprise, chemin)
     zh, pm95 = surface("ZH", grille.X, grille.Y), surface("PM95", grille.X, grille.Y)
     sites = sites_ram(fiche, emprise, True)
-    # shortcut: terre anglaise seule (relief_odn sans RGE ALTI) ; une fenêtre aux deux rives réunira les deux reliefs
-    anglaise = terre.any() and "relief_odn" in fiche["sources"]
+    # Terre anglaise seule : relief_odn sans RGE ALTI ; aux deux rives (base_opale), RGE ALTI, puis OS Terrain 50 là où il manque
+    anglaise = terre.any() and "relief_odn" in fiche["sources"] and not fiche["sources"].get("relief")
     if terre.any() and not anglaise:   # fenêtre du large : ni relief, ni niveau moyen en IGN69
         nm = niveau_moyen(sites, grille.X, grille.Y)
         print(f"Niveau moyen en IGN69 (ESTIME, inverse du carré de la distance) depuis {len(sites)} sites des RAM : "
@@ -789,6 +790,8 @@ def main() -> None:
     elif terre.any():
         rel, glo = relief(fiche, grille, emprise)
         a_terre = rel - nm
+        if "relief_odn" in fiche["sources"]:   # terre sans RGE ALTI (marge anglaise) : OS Terrain 50, déjà au NM
+            a_terre = np.where(np.isnan(a_terre), relief_odn(fiche, grille), a_terre)
     else:
         a_terre = np.nan
     z = np.where(terre, a_terre, mer).astype("float32")
