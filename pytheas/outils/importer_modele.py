@@ -806,7 +806,11 @@ def dans_la_boite(soupe: Soupe, boite: dict) -> np.ndarray:
 
 def _couper(s: Soupe, axe: int, valeur: float, candidats: np.ndarray) -> Soupe:
     """Triangles `candidats` à cheval sur le plan (coordonnée `axe` = valeur) coupés en trois, attributs interpolés, sens gardé."""
-    d = s.positions[:, :, axe] - valeur
+    return _couper_selon(s, s.positions[:, :, axe] - valeur, candidats)
+
+
+def _couper_selon(s: Soupe, d: np.ndarray, candidats: np.ndarray) -> Soupe:
+    """Triangles `candidats` à cheval sur un plan quelconque (`d` : distance signée de chaque coin, (m, 3)) coupés en trois, attributs interpolés, sens gardé."""
     positifs = d > 0.0
     a_cheval = candidats & positifs.any(axis=1) & ~positifs.all(axis=1) & (np.abs(d).max(axis=1) > 1e-6)
     if not a_cheval.any():
@@ -1513,11 +1517,20 @@ def importer(navire: str, fichier: Path, options: Options) -> dict[str, Any]:
 # `garder_x`, `garder_z` : bornes du centre des objets, en m du fichier (`garder_z` : depuis la façade), hors desquelles un objet est retiré ;
 # `retirer_boites` : (x min, x max, z min, z max) du centre des objets à retirer (sièges des ailes) ;
 # `ecrans` : images d'origine des écrans et afficheurs (captures d'écran, cadrans figés), remplacées par ECRAN_ETEINT ;
-# `source` : console d'origine, si ce n'est pas `<nom>` ; `troncons_z` : (z min, z max) du fichier, en m : pupitre coupé à ces tronçons, mis bout à bout (garder_troncons).
+# `source` : console d'origine, si ce n'est pas `<nom>` ; `troncons_z` : (z min, z max) du fichier, en m : pupitre coupé à ces tronçons, mis bout à bout (garder_troncons) ;
+# `retirer_pieces` : boîtes (x0, x1, y0, y1, z0, z1) du repère navire autour de la console posée (x avant = −Z, y = X, z = Y), en m : pièces unies (lot `couleurs`) retirées (retirer_pieces).
 ECRANS_INS = ("texture.png", "texture_0.png", "texture_1.png", "texture_2.png", "texture_3.png", "texture_4.png", "texture_5.png", "texture_6.png",
               "NavionicsChart.jpg", "Navionics_20Platinum_201_small.jpg")
-# Écran éteint : verre noir, un peu brillant, sans émission, vu des deux faces (sens des faces d'origine inconnu) ; « vitre » dans le nom le garde hors de la fusion des unis. ESTIME : à l'œil.
-ECRAN_ETEINT = Materiau("vitre_ecran", (0.01, 0.01, 0.012, 1.0), rugosite=0.15, metal=0.0, double_face=True)
+# Écran éteint : verre noir, un peu brillant, sans émission, simple face (sens de la face d'origine, comme le boîtier dessous) ; « vitre » dans le nom le garde hors de la fusion des unis. ESTIME : à l'œil.
+ECRAN_ETEINT = Materiau("vitre_ecran", (0.01, 0.01, 0.012, 1.0), rugosite=0.15, metal=0.0)
+# Souris de l'INS (3 600 triangles chacune, ses deux côtés : gris Color_003 dehors, blanc Color_000 ou material_0 dedans) : la décimation à 30 000 triangles en croise les côtés,
+# le blanc de l'intérieur ressort en éclat. Retirées. Boîtes : boîte de chaque souris dans la console importée, à 5 mm près.
+SOURIS_INS = tuple((-0.83, -0.725, y0, y1, 0.49, 0.535) for y0, y1 in ((1.27, 1.345), (1.955, 2.03), (-0.745, -0.675), (-1.575, -1.505)))
+# Tasses de SDS2 (mug_quarter, __Ivory_1, quatre quarts fermés, 96 triangles, et leur anse, 30 ou 60 triangles) : la décimation les ouvre (30 arêtes de bord), le blanc paraît en croissant
+# sur le plateau (capture d'ETDEL du 27/11/2026). Retirées, comme les souris. Boîtes : boîte de chaque tasse dans la console importée, à 5 mm près.
+TASSES_SDS2 = tuple((-z1, -z0, x0, x1, 1.025, 1.135) for x0, x1, z0, z1 in
+                    ((0.545, 0.665, 0.895, 0.985), (-0.385, -0.27, 1.325, 1.415), (-5.79, -5.675, 1.845, 1.935), (-3.185, -3.065, 1.205, 1.295)))
+SOURIS_INS_COURT = tuple((-0.83, -0.725, y0, y1, 0.49, 0.535) for y0, y1 in ((-0.905, -0.835), (-0.065, 0.005), (0.595, 0.665), (1.285, 1.355)))
 CONSOLES = {
     # Le pupitre seul (ETDEL, 07/11/2026 : on ne garde que le pupitre de commande avant) : retirés, tous les sièges, petit pupitre arrière, bibliothèque.
     "ships_driving_systems_2": {"vers_vitres": "+Z", "sol": 0.06, "garder_z": (-2.9, 0.0),
@@ -1527,11 +1540,15 @@ CONSOLES = {
                                 # Cadrans du compte-tours (Beige_2, Redwood_1) : afficheurs rétroéclairés, figés sur une valeur.
                                 "ecrans": ("texture.png", "texture_0.png", "_0011_1_.png", "EnginePanelSI_1_.png", "_20100623023551_AIS_Manche_Est_1_.png",
                                            "scu-image_1_.jpg", "radar-screen-small_1_.jpg", "boats-colour-radar-systems-104628_1_.jpg", "controls-small_1_.jpg",
-                                           "__DarkGoldenrod_1.JPG", "__Beige_2.jpg", "__Redwood_1.jpg")},
+                                           "__DarkGoldenrod_1.JPG", "__Beige_2.jpg", "__Redwood_1.jpg"),
+                                "retirer_pieces": TASSES_SDS2},
     # Le pupitre seul : sièges (x > 2,05 m du fichier) et tapis retirés.
-    "integrated_navigation_system": {"vers_vitres": "-X", "sol": 0.02, "garder_x": (-0.5, 2.05), "ecrans": ECRANS_INS},
+    "integrated_navigation_system": {"vers_vitres": "-X", "sol": 0.02, "garder_x": (-0.5, 2.05), "ecrans": ECRANS_INS,
+                                     # Cinquième souris : sur l'aile bâbord du pupitre, plus en arrière que les autres (x −2,87 à −2,80 m, z 0,95 à 1,03 m de la console).
+                                     "retirer_pieces": SOURIS_INS + ((-1.04, -0.945, -2.875, -2.795, 0.49, 0.535),)},
     # ETDEL, 07/11/2026 : sur un petit navire, la timonerie reste à sa taille et c'est le pupitre qu'on coupe : ses deux parties droites, sans les ailes ni l'avancée du milieu (3,4 m de large).
-    "integrated_navigation_system_court": {"source": "integrated_navigation_system", "vers_vitres": "-X", "sol": 0.02, "garder_x": (-0.5, 2.05), "troncons_z": ((-7.65, -5.95), (-4.6, -2.9)), "ecrans": ECRANS_INS},
+    "integrated_navigation_system_court": {"source": "integrated_navigation_system", "vers_vitres": "-X", "sol": 0.02, "garder_x": (-0.5, 2.05), "troncons_z": ((-7.65, -5.95), (-4.6, -2.9)), "ecrans": ECRANS_INS,
+                                           "retirer_pieces": SOURIS_INS_COURT},
 }
 TRIANGLES_CONSOLE = 30000
 
@@ -1610,6 +1627,99 @@ def garder_troncons(scene: Scene3D, troncons: tuple[tuple[float, float], ...]) -
     return position - debut
 
 
+# Même plan : normales à 0,8° (cos 0,9999) et 1 mm ; mêmes sommets : au mm. ESTIME : précision des sommets d'un modèle SketchUp (mm), écarts mesurés nuls sur les images posées sur le boîtier.
+def _du_plan(s: Soupe, n: np.ndarray, distance: float) -> np.ndarray:
+    nf, _ = sc.normales_faces(s.positions)
+    return (nf @ n > 0.9999) & (np.abs(s.positions.mean(axis=1) @ n - distance) < 1e-3)
+
+
+def _dedans(points: np.ndarray, tri: np.ndarray) -> np.ndarray:
+    """Points (k, 3) dans un au moins des triangles coplanaires `tri` (e, 3, 3)."""
+    a, v0, v1 = tri[:, 0], tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
+    d00, d01, d11 = (np.einsum("ij,ij->i", u, w) for u, w in ((v0, v0), (v0, v1), (v1, v1)))
+    w = points[:, None, :] - a[None]
+    d20, d21 = np.einsum("kej,ej->ke", w, v0), np.einsum("kej,ej->ke", w, v1)
+    den = d00 * d11 - d01 ** 2
+    bv, bw = (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den
+    return ((bv > -1e-9) & (bw > -1e-9) & (bv + bw < 1 + 1e-9)).any(axis=1)
+
+
+def ecrans_vers_l_officier(s: Soupe, ecran: int, rapport: Rapport) -> Soupe:
+    """Écrans écrits seulement de dos (normale vers les vitres ou le bas, sans écran du sens contraire sur eux) retournés vers l'officier : en simple face,
+    ils seraient invisibles (deux afficheurs de l'aile bâbord de l'INS)."""
+    p = s.positions
+    nf, _ = sc.normales_faces(p)
+    c = p.mean(axis=1)
+    e = np.flatnonzero(s.groupe == ecran)
+    retourner = []
+    for i in e[nf[e] @ np.array([0.0, math.sqrt(0.5), math.sqrt(0.5)]) < 0.0]:      # vers l'officier : +Y (haut) et +Z (arrière)
+        recto = e[(nf[e] @ nf[i] < -0.9999) & (np.abs(c[e] @ nf[i] - c[i] @ nf[i]) < 1e-3)]
+        if not len(recto) or not _dedans(c[i:i + 1], p[recto])[0]:
+            retourner.append(i)
+    if retourner:
+        r = np.array(retourner)
+        for a in (s.positions, s.normales, s.uv, s.couleurs):
+            a[r] = a[r][:, ::-1]
+        s.normales[r] = -s.normales[r]
+    rapport.dire(f"écrans : {len(retourner)} triangles d'écran écrits seulement de dos, retournés vers l'officier")
+    return s
+
+
+def sous_les_ecrans(s: Soupe, ecran: int, rapport: Rapport) -> tuple[Soupe, Soupe]:
+    """Faces d'une autre matière dans le plan d'un écran (lot `ecran`) et du même sens, découpées au bord de l'écran, leur part dessous retirée : l'image d'écran
+    est posée sur la face du boîtier dans le modèle reçu, les deux se battaient au rendu. Rend (le reste, les faces des plans d'écran dans les deux sens) : ces
+    dernières restent hors de la décimation, qui en tirait les découpes en pointes hors du plan et rendait au boîtier le cadre des écrans."""
+    nf, _ = sc.normales_faces(s.positions)
+    e = s.groupe == ecran
+    plans = np.unique(np.round(np.column_stack([nf[e], np.einsum("ij,ij->i", nf[e], s.positions[e, 0])]), 3), axis=0)
+    aire0, retire = sc.normales_faces(s.positions)[1].sum(), 0
+    for plan in plans:
+        n = plan[:3] / np.linalg.norm(plan[:3])
+        dans = _du_plan(s, n, plan[3])
+        ecr = s.positions[dans & e]
+        if not ecr.size or not (dans & ~e).any():
+            continue
+        part, s = s.extraire(dans & ~e), s.extraire(~(dans & ~e))
+        e = s.groupe == ecran
+        # Bords de l'écran : arêtes d'un seul de ses triangles.
+        q = np.round(np.stack([ecr, np.roll(ecr, -1, axis=1)], axis=2) * 1000.0).astype(np.int64)
+        h = np.sort(q[..., 0] * 73856093 ^ q[..., 1] * 19349663 ^ q[..., 2] * 83492791, axis=2).reshape(-1, 2)
+        _, inv, nb = np.unique(h, axis=0, return_inverse=True, return_counts=True)
+        for k in np.flatnonzero(nb[np.ravel(inv)] == 1):
+            t, i = divmod(int(k), 3)
+            a, b = ecr[t, i], ecr[t, (i + 1) % 3]
+            m = np.cross(n, b - a)
+            m /= np.linalg.norm(m)
+            lo, hi = ecr[t].min(axis=0) - 1e-3, ecr[t].max(axis=0) + 1e-3
+            pres = np.all(part.positions.max(axis=1) >= lo, axis=1) & np.all(part.positions.min(axis=1) <= hi, axis=1)
+            part = _couper_selon(part, part.positions @ m - m @ a, pres)
+        dessous = _dedans(part.positions.mean(axis=1), ecr)
+        retire += int(dessous.sum())
+        s = sc.concatener([s, part.extraire(~dessous)])
+        e = s.groupe == ecran
+    rapport.dire(f"écrans : {retire} morceaux de face sous une image d'écran retirés "
+                 f"({aire0 - sc.normales_faces(s.positions)[1].sum():.3f} m²), {len(plans)} plans d'écran")
+    s = sc.sans_degeneres(s)
+    nf, _ = sc.normales_faces(s.positions)
+    c = s.positions.mean(axis=1)
+    dans = np.zeros(len(s), dtype=bool)
+    for plan in plans:
+        n = plan[:3] / np.linalg.norm(plan[:3])
+        dans |= (np.abs(nf @ n) > 0.9999) & (np.abs(c @ n - plan[3]) < 1e-3)
+    return s.extraire(~dans), s.extraire(dans)
+
+
+def sans_doublons(s: Soupe, rapport: Rapport) -> Soupe:
+    """Soupe sans triangles en double (mêmes sommets au mm, même sens) : le premier est gardé."""
+    q = np.round(s.positions * 1000.0).astype(np.int64)
+    # Rotation circulaire à partir du plus petit coin (x, y, z) : la clé garde le sens.
+    k = np.argmin(q[:, :, 0] * 10**12 + q[:, :, 1] * 10**6 + q[:, :, 2], axis=1)
+    rot = q[np.arange(len(q))[:, None], (k[:, None] + np.arange(3)) % 3].reshape(len(q), 9)
+    _, premier = np.unique(rot, axis=0, return_index=True)
+    rapport.dire(f"doublons : {len(s) - len(premier)} triangles en double retirés")
+    return s.extraire(np.sort(premier))
+
+
 def importer_console(nom: str) -> dict[str, Any]:
     recette = CONSOLES[nom]
     source = recette.get("source", nom)
@@ -1648,7 +1758,14 @@ def importer_console(nom: str) -> dict[str, Any]:
         if o.materiau in ecrans:
             o.materiau = len(scene.materiaux) - 1
     soupe, materiaux, stats = lots_sortie(scene, rapport)
-    s0, _ = sc.decimer(soupe, TRIANGLES_CONSOLE, {0, 1})
+    ecran = next((k for k, m in enumerate(materiaux) if m == ECRAN_ETEINT), -1)
+    # Écrans en tête : un doublon écran/boîtier garde l'écran, et les écrans en double sont rendus uniques avant d'y chercher leurs bords.
+    soupe = ecrans_vers_l_officier(sans_doublons(soupe.extraire(np.argsort(soupe.groupe != ecran, kind="stable")), rapport), ecran, rapport)
+    soupe, plans_ecrans = sous_les_ecrans(soupe, ecran, rapport)
+    if "retirer_pieces" in recette:
+        soupe = retirer_pieces(soupe, materiaux, recette["retirer_pieces"], "couleurs", rapport)
+    s0, _ = sc.decimer(soupe, TRIANGLES_CONSOLE - len(plans_ecrans), {0, 1})
+    s0 = sans_doublons(sc.concatener([s0, plans_ecrans]), rapport)                   # la décimation en refait en rabattant des triangles voisins
     racine = NoeudEcrit("ModeleTiers", enfants=[NoeudEcrit("LOD0", lots=lots_glb(s0, materiaux))])
     taille = ecrire_glb(dossier / "console.glb", racine, materiaux, scene.images, generateur=f"Pytheas {pytheas.__version__}")
     lo, hi = sc.boite(sc.sommets_utiles(scene.objets))
