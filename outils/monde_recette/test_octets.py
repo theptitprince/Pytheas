@@ -24,4 +24,12 @@ def test_cellule():
     assert classer(av, {**av, E + "XX3SEINE.000": "x"}, set(), None, ["base_hastings"])[1]   # autre cellule : arrêt
 
 
-test_admis(); test_arret(); test_cellule(); print("ok")
+def test_sol():
+    a, g = T + "15/50/50/altitude.bin", T + "15/50/50/terrain.glb"
+    av = {a: "a", g: "g"}
+    assert not classer(av, {a: "a", g: "x"}, LISTES, None, (), True)[1] and classer(av, {a: "a", g: "x"}, LISTES)[1]
+    assert not classer(av, {a: "a"}, LISTES, None, (), True)[1]   # terrain.glb disparu
+    assert classer(av, {a: "b", g: "x"}, LISTES, None, (), True)[1]   # altitude.bin change aussi : arrêt
+
+
+test_admis(); test_arret(); test_cellule(); test_sol(); print("ok")

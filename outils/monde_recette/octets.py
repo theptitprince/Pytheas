@@ -8,7 +8,7 @@ Chaque écart (neuf, disparu, changé) est rangé dans une classe attendue ; un 
 fichiers listés). Classes : tuile neuve, changée ou disparue (fichiers de son dossier ; sa présence ou son absence doit
 suivre config/monde.toml) ; couture (terrain.glb des voisines de même niveau d'une tuile touchée, monde.py:15-19) ;
 mère de 13 d'une tuile de 15 touchée ; fichiers globaux ; remarquables bati_<n>_<x>_<y>.glb d'une tuile admise ;
---zones : cellules ENC_ROOT (noms de l'exporteur, d'après config/zones/<zone>.toml) et derives/<zone>/ des zones nommées. Le relevé des voisines est refait ici (±1) et non par
+--regle-sol : terrain.glb changé ou disparu à altitude.bin inchangé ; --zones : cellules ENC_ROOT (noms de l'exporteur, d'après config/zones/<zone>.toml) et derives/<zone>/ des zones nommées. Le relevé des voisines est refait ici (±1) et non par
 monde.dependantes : l'importer lirait les grilles."""
 import argparse, hashlib, re, subprocess, sys, tomllib
 from collections import Counter
@@ -35,7 +35,7 @@ def listes(texte):
             for x, y in zone.get(f"tuiles_{z}", [])}
 
 
-def classer(avant, apres, listes_ap, listes_av=None, zones=()):
+def classer(avant, apres, listes_ap, listes_av=None, zones=(), regle_sol=False):
     """Retourne (lignes, arretes) : lignes = [(état, classe, chemin)], arretes = chemins hors classe."""
     ecarts = {k: ("neuf" if k not in avant else "disparu" if k not in apres else "change")
               for k in set(avant) | set(apres) if avant.get(k) != apres.get(k)}
@@ -61,6 +61,9 @@ def classer(avant, apres, listes_ap, listes_av=None, zones=()):
         elif m and m[4] == "terrain.glb" and t in voisines: c = "couture (voisine)"
         elif k in GLOBAUX: c = "global"
         elif b and tuple(map(int, b.groups())) in admises: c = "remarquable"
+        elif regle_sol and m and m[4] == "terrain.glb" and e != "neuf" and (
+                alt := k[:-len("terrain.glb")] + "altitude.bin") in avant and avant[alt] == apres.get(alt):
+            c = "regle du sol"   # terrain.glb changé ou disparu, altitude.bin présent et inchangé (général, 26/11/2026)
         elif any(k.startswith(f"build/derives/{z}/") for z in zones) or k in cellules(zones): c = "zone nommee"
         else: c = None
         (out if c else stop).append((e, c, k))
@@ -86,6 +89,7 @@ def main():
     ap.add_argument("--avant")
     ap.add_argument("--apres")
     ap.add_argument("--zones", default="")
+    ap.add_argument("--regle-sol", action="store_true", help="admet tout terrain.glb changé ou disparu dont l'altitude.bin est inchangé")
     ap.add_argument("--toml-avant", help="commit dont config/monde.toml donne l'état d'avant")
     a = ap.parse_args()
     if a.releve:
@@ -96,7 +100,7 @@ def main():
         av = listes(subprocess.run(["git", "show", f"{a.toml_avant}:config/monde.toml"], capture_output=True, text=True,
                                    encoding="utf-8", check=True).stdout)
     lignes, stop = classer(lire(a.avant), lire(a.apres), listes(Path("config/monde.toml").read_text(encoding="utf-8")), av,
-                           [z for z in a.zones.split(",") if z])
+                           [z for z in a.zones.split(",") if z], a.regle_sol)
     for (e, c, m), n in sorted(Counter((e, c, motif(k)) for e, c, k in lignes).items()):
         print(f"{n:5d} {e:8s} {c:18s} {m}")
     if stop:
