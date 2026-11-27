@@ -50,62 +50,85 @@ const CASE := 500.0
 ## PackedInt32Array}. Choix des cellules comme la carte (socle/carte_s57/carte_s57.gd) : un élément dans l'emprise d'une
 ## cellule plus fine (usage plus grand) est écarté à la recherche, la plus fine qui couvre l'endroit fait foi.
 static func index(rendus: Array, contour: float, securite: float) -> Dictionary:
-	var objets: Array[Dictionary] = []
-	var sondes: Array[Dictionary] = []
+	var idx := index_neuf(rendus)
+	while not index_pas(idx, contour, securite):
+		pass
+	return idx
+
+
+## Index construit cellule par cellule (une cellule par appel d'index_pas) pour ne pas bloquer l'image : index_neuf, puis
+## index_pas jusqu'à ce qu'il rende vrai ; l'index (mêmes clés que index) est alors complet.
+static func index_neuf(rendus: Array) -> Dictionary:
 	var emprises: Array = []                     # [Rect2 (n, e), usage]
 	for rendu: Dictionary in rendus:
 		var em: Dictionary = rendu.get("emprise", {})
 		if not em.is_empty() and float(em.get("n_max", 0.0)) > float(em.get("n_min", 0.0)):
 			emprises.append([Rect2(float(em["n_min"]), float(em["e_min"]), float(em["n_max"]) - float(em["n_min"]),
 					float(em["e_max"]) - float(em["e_min"])), int(rendu.get("usage", 0))])
-	for rendu: Dictionary in rendus:
-		var cellule := str(rendu.get("cellule", ""))
-		var usage := int(rendu.get("usage", 0))
-		var fines: Array[Rect2] = []
-		for em: Array in emprises:
-			if int(em[1]) > usage:
-				fines.append(em[0])
-		var surfaces: Array = rendu.get("surfaces", [])
-		for i in surfaces.size():
-			var s: Dictionary = surfaces[i]
-			var genre := _genre(str(s["c"]), s.get("a", {}), contour)
-			if genre.is_empty():
-				continue
-			var plat: Array = s["s"]
-			var t: Array = s["t"]
-			var sommets := PackedVector2Array()
-			sommets.resize(t.size())
-			for k in t.size():
-				var j := int(t[k])
-				sommets[k] = Vector2(float(plat[2 * j]), float(plat[2 * j + 1]))
-			_ajouter(objets, "%s|s%d" % [cellule, i], s, genre, "surface", cellule, sommets, fines)
-		var lignes: Array = rendu.get("lignes", [])
-		for i in lignes.size():
-			var l: Dictionary = lignes[i]
-			var genre := _genre(str(l["c"]), l.get("a", {}), contour)
-			if genre.is_empty():
-				continue
-			var plat: Array = l["p"]
-			var sommets := PackedVector2Array()
-			for k in range(0, plat.size() - 3, 2):
-				sommets.append_array([Vector2(float(plat[k]), float(plat[k + 1])),
-						Vector2(float(plat[k + 2]), float(plat[k + 3]))])
-			_ajouter(objets, "%s|l%d" % [cellule, i], l, genre, "ligne", cellule, sommets, fines)
-		var points: Array = rendu.get("points", [])
-		for i in points.size():
-			var p: Dictionary = points[i]
-			var genre := _genre(str(p["c"]), p.get("a", {}), contour)
-			if not genre.is_empty():
-				_ajouter(objets, "%s|p%d" % [cellule, i], p, genre, "point", cellule,
-						PackedVector2Array([Vector2(float(p["n"]), float(p["e"]))]), fines)
-		var plat: Array = rendu.get("sondes", [])
-		for k in range(0, plat.size() - 2, 3):
-			if float(plat[k + 2]) < securite:
-				sondes.append({"cle": "%s|d%d" % [cellule, k / 3], "p": Vector2(float(plat[k]), float(plat[k + 1])),
-						"cote": float(plat[k + 2]), "cellule": cellule, "plus_fines": fines})
+	var objets: Array[Dictionary] = []
+	var sondes: Array[Dictionary] = []
+	return {"objets": objets, "sondes": sondes, "grille": {}, "grille_sondes": {}, "_emprises": emprises,
+			"_rendus": rendus, "_rang": 0}
+
+
+static func index_pas(idx: Dictionary, contour: float, securite: float) -> bool:
+	var rendus: Array = idx["_rendus"]
+	var rang: int = idx["_rang"]
+	if rang >= rendus.size():
+		return true
+	idx["_rang"] = rang + 1
+	var objets: Array[Dictionary] = idx["objets"]
+	var sondes: Array[Dictionary] = idx["sondes"]
+	var n_objets := objets.size()
+	var n_sondes := sondes.size()
+	var rendu: Dictionary = rendus[rang]
+	var cellule := str(rendu.get("cellule", ""))
+	var usage := int(rendu.get("usage", 0))
+	var fines: Array[Rect2] = []
+	for em: Array in idx["_emprises"]:
+		if int(em[1]) > usage:
+			fines.append(em[0])
+	var surfaces: Array = rendu.get("surfaces", [])
+	for i in surfaces.size():
+		var s: Dictionary = surfaces[i]
+		var genre := _genre(str(s["c"]), s.get("a", {}), contour)
+		if genre.is_empty():
+			continue
+		var plat: Array = s["s"]
+		var t: Array = s["t"]
+		var sommets := PackedVector2Array()
+		sommets.resize(t.size())
+		for k in t.size():
+			var j := int(t[k])
+			sommets[k] = Vector2(float(plat[2 * j]), float(plat[2 * j + 1]))
+		_ajouter(objets, "%s|s%d" % [cellule, i], s, genre, "surface", cellule, sommets, fines)
+	var lignes: Array = rendu.get("lignes", [])
+	for i in lignes.size():
+		var l: Dictionary = lignes[i]
+		var genre := _genre(str(l["c"]), l.get("a", {}), contour)
+		if genre.is_empty():
+			continue
+		var plat: Array = l["p"]
+		var sommets := PackedVector2Array()
+		for k in range(0, plat.size() - 3, 2):
+			sommets.append_array([Vector2(float(plat[k]), float(plat[k + 1])),
+					Vector2(float(plat[k + 2]), float(plat[k + 3]))])
+		_ajouter(objets, "%s|l%d" % [cellule, i], l, genre, "ligne", cellule, sommets, fines)
+	var points: Array = rendu.get("points", [])
+	for i in points.size():
+		var p: Dictionary = points[i]
+		var genre := _genre(str(p["c"]), p.get("a", {}), contour)
+		if not genre.is_empty():
+			_ajouter(objets, "%s|p%d" % [cellule, i], p, genre, "point", cellule,
+					PackedVector2Array([Vector2(float(p["n"]), float(p["e"]))]), fines)
+	var plat_sondes: Array = rendu.get("sondes", [])
+	for k in range(0, plat_sondes.size() - 2, 3):
+		if float(plat_sondes[k + 2]) < securite:
+			sondes.append({"cle": "%s|d%d" % [cellule, k / 3], "p": Vector2(float(plat_sondes[k]), float(plat_sondes[k + 1])),
+					"cote": float(plat_sondes[k + 2]), "cellule": cellule, "plus_fines": fines})
 	# Grille : chaque élément (triangle, segment, point) rangé dans les cases que couvre sa boîte.
-	var grille := {}
-	for i in objets.size():
+	var grille: Dictionary = idx["grille"]
+	for i in range(n_objets, objets.size()):
 		var o: Dictionary = objets[i]
 		var sommets: PackedVector2Array = o["sommets"]
 		var pas := _pas(str(o["forme"]))
@@ -116,13 +139,13 @@ static func index(rendus: Array, contour: float, securite: float) -> Dictionary:
 				var liste: PackedInt32Array = grille[cle]
 				liste.append_array([i, k])
 				grille[cle] = liste
-	var grille_sondes := {}
-	for i in sondes.size():
+	var grille_sondes: Dictionary = idx["grille_sondes"]
+	for i in range(n_sondes, sondes.size()):
 		var cle := _case_de(sondes[i]["p"])
 		var liste: PackedInt32Array = grille_sondes.get(cle, PackedInt32Array())
 		liste.append(i)
 		grille_sondes[cle] = liste
-	return {"objets": objets, "sondes": sondes, "grille": grille, "grille_sondes": grille_sondes}
+	return rang + 1 >= rendus.size()
 
 
 static func _pas(forme: String) -> int:

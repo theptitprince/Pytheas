@@ -60,6 +60,12 @@ var essai_choisir := false                    # --ecdis-essai danger_choisi : pr
 var _franchi_objet := {}
 var _idx := {}
 var _cle_idx := ""
+var _nb_rendus_vus := 0
+var _idx_en_cours := {}
+var _image_pas := -1
+var _cle_en_cours := ""
+var _rendus_ms := 0
+const ATTENTE_RENDUS_MS := 1000   # ESTIME : pause d'une seconde dans l'arrivée des cartes avant de refaire l'index des dangers
 var _tranche := -1
 var _nouveau_danger := false
 var _nouvelle_prudence := false
@@ -83,10 +89,21 @@ func index() -> Dictionary:
 	var contour: float = e.profondeurs["securite"]
 	var securite: float = e.profondeurs["securite_sondes"]
 	var cle := "%s|%d|%s|%s" % [e._zone.nom, rendus.size(), str(contour), str(securite)]
-	if cle != _cle_idx:
-		_cle_idx = cle
-		_idx = Dangers.index(rendus, contour, securite)
-		_tranche = -1                             # carte ou réglage changé : recherche aussitôt
+	if rendus.size() != _nb_rendus_vus:        # cellules encore en cours de réception : index refait après la dernière
+		_nb_rendus_vus = rendus.size()
+		_rendus_ms = Time.get_ticks_msec()
+	if cle != _cle_idx and Time.get_ticks_msec() - _rendus_ms >= ATTENTE_RENDUS_MS:
+		if _idx_en_cours.is_empty() or _cle_en_cours != cle:   # nouvel index, bâti une cellule par appel (jamais d'arrêt d'image)
+			_cle_en_cours = cle
+			_idx_en_cours = Dangers.index_neuf(rendus)
+		if Engine.get_process_frames() == _image_pas:           # une cellule par image au plus, même si plusieurs états arrivent
+			return _idx
+		_image_pas = Engine.get_process_frames()
+		if Dangers.index_pas(_idx_en_cours, contour, securite):
+			_idx = _idx_en_cours
+			_idx_en_cours = {}
+			_cle_idx = cle
+			_tranche = -1                         # carte ou réglage changé : recherche aussitôt
 	return _idx
 
 

@@ -183,6 +183,7 @@ var index_objets3d := {}
 ## Fichiers secondaires demandés au serveur : chemin → FichierPaquet (taille et SHA-256 attendus).
 var _secondaires_attendus := {}
 var _empreinte_secondaires := ""
+var _file_livraison: Array = []   # [nom_zone, empreinte, fichier] : un fichier du paquet lu et livré par image (_process)
 ## 0.19.0 : fichiers du paquet de la zone (lus sur ce PC ou reçus du serveur).
 var paquet_zone := PaquetZone.new()
 
@@ -865,6 +866,9 @@ func _regler_cotes_safrans() -> void:
 # --- Boucle ------------------------------------------------------------------------------------
 
 func _process(_delta: float) -> void:
+	if not _file_livraison.is_empty():   # un fichier par image (empreinte, lecture, livraison) : plus d'arrêt de 7 à 15 s sur manche
+		var e: Array = _file_livraison.pop_front()
+		_obtenir_fichier(e[0], e[1], e[2])
 	var maintenant := Time.get_ticks_msec()
 	match etat_connexion:
 		HORS_LIGNE:
@@ -1135,17 +1139,26 @@ func _preparer_paquet(z: Protocole.Zone) -> void:
 						Protocole.ROLE_FICHIER_BANQUE, Protocole.ROLE_FICHIER_MER] and decor3d_voulu)
 		if not voulu or paquet_zone.deja_livre(z.paquet, fichier):
 			continue
-		var local := PaquetZone.chemin_local(z.nom, z.paquet, fichier)
-		if not local.is_empty():
-			_livrer_fichier.call_deferred(z.nom, z.paquet.empreinte, fichier, FileAccess.get_file_as_bytes(local))
-			continue
-		if fichier.chemin in paquet_zone.attendus.values().map(func(f: Protocole.FichierPaquet) -> String:
-				return f.chemin):
-			continue
-		var id := _envoyer_avec_id(Protocole.fichier(_prochain_id, fichier.chemin))
-		if id >= 0:
-			paquet_zone.attendus[id] = fichier
-			_journal("paquet de la zone : %s demandé au serveur (%d octets)" % [fichier.chemin, fichier.taille])
+		_file_livraison.append([z.nom, z.paquet.empreinte, fichier])
+
+
+## Un fichier du paquet : lu sur ce PC s'il y est intact, demandé au serveur sinon (appelé un fichier par image).
+func _obtenir_fichier(nom_zone: String, empreinte: String, fichier: Protocole.FichierPaquet) -> void:
+	if zone == null or zone.nom != nom_zone or zone.paquet == null or zone.paquet.empreinte != empreinte:
+		return
+	if paquet_zone.deja_livre(zone.paquet, fichier):
+		return
+	var local := PaquetZone.chemin_local(nom_zone, zone.paquet, fichier)
+	if not local.is_empty():
+		_livrer_fichier(nom_zone, empreinte, fichier, FileAccess.get_file_as_bytes(local))
+		return
+	if fichier.chemin in paquet_zone.attendus.values().map(func(f: Protocole.FichierPaquet) -> String:
+			return f.chemin):
+		return
+	var id := _envoyer_avec_id(Protocole.fichier(_prochain_id, fichier.chemin))
+	if id >= 0:
+		paquet_zone.attendus[id] = fichier
+		_journal("paquet de la zone : %s demandé au serveur (%d octets)" % [fichier.chemin, fichier.taille])
 
 
 ## J18 (ECDIS) : cartes S-57 du paquet voulues dès maintenant ; la zone déjà reçue (rôle choisi après la connexion, à
@@ -1282,6 +1295,7 @@ func _verifier_session() -> void:
 ## interfaces ; destination : port_udp annoncé par bienvenue.
 func _ouvrir_udp() -> bool:
 	_udp.close()
+	_udp = PacketPeerUDP.new()   # jamais de bind sur un objet fermé (file de datagrammes non vidée : plantage de get_packet)
 	var liaison := "*"
 	if _ip.begins_with("127."):
 		liaison = "127.0.0.1"
@@ -1392,6 +1406,8 @@ func _fermer() -> void:
 		_tcp.disconnect_from_host()
 		_tcp = null
 	_udp.close()
+	_udp = PacketPeerUDP.new()
+	_file_livraison.clear()
 	_tampon.vider()
 	_a_envoyer.clear()
 	_reinitialiser_session()
