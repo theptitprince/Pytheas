@@ -50,6 +50,10 @@ const DISTANCE_FINE_COMPATIBILITE := 2000.0
 const HYSTERESIS := 150.0
 ## s d'horloge entre deux choix des niveaux.
 const PERIODE_CHOIX := 0.25
+## Budget (µs) par image pour lire et poser les modèles de remarquables ; au-delà le reste attend l'image suivante.
+# ESTIME : modèle lu 5 ms en moyenne hors écran, 2 fois plus avec fenêtre (diagnostic du 27/11/2026, 149 modèles en 784 ms) ;
+# 8 ms laissent l'image sous ~25 ms hors un modèle isolé plus lourd (118 ms au plus) ; à régler par la mesure.
+const BUDGET_REMARQUABLES_US := 8000
 ## Murs du bord de l'eau (quais, pied des falaises, matériau « rivage ») : pierre et béton (choix de rendu).
 const COULEUR_RIVAGE := Color(0.62, 0.6, 0.55)
 ## Couleur des feux d'obstacle (rouge fixe) et taille apparente (choix de rendu).
@@ -114,6 +118,8 @@ var _masque: ImageTexture
 var _materiaux_partages := {}           # nom → ShaderMaterial (murs, amers)
 var _gabarits := {}                     # monde : chemin du .glb d'un remarquable → Node3D lu, caché sous la racine (null : illisible)
 var _prochain_choix := 0.0
+var _debut_image_us := 0                # début de l'image pour le budget des remarquables
+var _poser_reste := false               # des remarquables de tuile différés par le budget : _poser à refaire
 var _attente := 0                       # tuiles à charger non lancées au dernier choix (fils occupés, fichier attendu)
 var _n := NAN
 var _e := NAN
@@ -348,6 +354,7 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 		return
 	if _debut_chargement < 0:
 		_debut_chargement = Time.get_ticks_msec()
+	_debut_image_us = Time.get_ticks_usec()
 	_recolter()
 	if not monde.is_empty():
 		for t: Dictionary in tuiles.values():
@@ -359,6 +366,11 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 	if maintenant < _prochain_choix and not is_nan(_n):
 		return
 	_prochain_choix = maintenant + PERIODE_CHOIX
+	if _poser_reste:
+		_poser_reste = false
+		for t: Dictionary in tuiles.values():
+			if t["noeud"] != null:
+				_poser(t)
 	_n = n
 	_e = e
 	var candidats: Array = []
@@ -433,6 +445,10 @@ func _choisir_placements(n: float, e: float) -> int:
 			(pl["noeud"] as Node).queue_free()
 			pl["noeud"] = null
 		elif pl["noeud"] == null and d <= rayon and not str(p.get("fichier", "")).is_empty():
+			if _budget_epuise():
+				attendus += 1
+				_prochain_choix = 0.0       # le reste à l'image suivante
+				continue
 			var gabarit := _gabarit(str(p["fichier"]))
 			if gabarit == null:
 				attendus += int(not _gabarits.has(str(p["fichier"])))   # illisible : rien n'est attendu
@@ -445,6 +461,10 @@ func _choisir_placements(n: float, e: float) -> int:
 			_racine_placements.add_child(instance)
 			pl["noeud"] = instance
 	return attendus
+
+
+func _budget_epuise() -> bool:
+	return Time.get_ticks_usec() - _debut_image_us > BUDGET_REMARQUABLES_US
 
 
 ## Modèle d'un remarquable lu une fois, caché sous la racine, à dupliquer ; null s'il n'est pas encore là (demandé) ou illisible.
@@ -572,6 +592,10 @@ func _poser(t: Dictionary) -> void:
 		var chemin := str(p.get("fichier", ""))     # sans `fichier` (monde d'avant les remarquables) : aucun modèle livré, rien à poser
 		if chemin.is_empty() or tuile.has_node(str(p["id_monde"])):
 			continue
+		if _budget_epuise():
+			_poser_reste = true
+			_prochain_choix = 0.0
+			return
 		var gabarit := _gabarit(chemin)
 		if gabarit != null:
 			var instance := gabarit.duplicate() as Node3D
@@ -584,8 +608,8 @@ func _poser(t: Dictionary) -> void:
 
 ## Modèle d'un remarquable, caché, à dupliquer : matériaux du .glb remplacés par remarquable.gdshader, à leur couleur, leur rugosité,
 ## leur métal et leur image (une texture par image du fichier).
-# shortcut: lu dans le fil principal, comme les modèles du balisage (ici 10 à 160 ko) ; à passer dans le fil de la tuile si la mesure
-# de cadence montre un à-coup.
+# shortcut: lu dans le fil principal, au plus BUDGET_REMARQUABLES_US par image (le reste à l'image suivante) ; un seul modèle lourd
+# (118 ms mesuré) dépasse encore le budget ; à passer dans le WorkerThreadPool (comme les tuiles) si cet à-coup gêne.
 static func _remarquable(local: String, distances := {}) -> Node3D:
 	var modele := modele_glb(local)
 	if modele == null:
