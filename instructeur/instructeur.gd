@@ -550,7 +550,6 @@ func _construire() -> void:
 	carte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	carte.etiquettes_navires = true
 	carte.metres_sous_dixieme = true
-	carte.clic_carte.connect(placer_navire)
 	corps.add_child(carte)
 	_construire_carte_marine()
 	_texte_notification = _etiquette("")
@@ -1349,22 +1348,22 @@ func retirer_navire() -> void:
 	_rafraichir()
 
 
-## Clic gauche sur la carte (n, e en m) : exercice en cours, en pause ou non (§ 10.2), déplace le navire choisi
-## (deplacer_navire). En préparation, un clic ne déplace rien : navire pris par PriseNavire (clic : choisi, glissé : déplacé).
-func placer_navire(n: float, e: float) -> void:
-	if deplacement_possible():
-		deplacer_navire(n, e)
-
-
-## Préparation : la carte peut prendre un navire (aucun mode armé : placement d'un PNJ, traçage, dessin de zone).
+## La carte peut prendre un navire, en préparation comme en exercice : un clic choisit, un glissé déplace (aucun mode armé :
+## placement d'un PNJ, traçage, dessin de zone).
 func _prise_active() -> bool:
-	return (preparation_modifiable() and not deplacement_possible() and not panneau_pnj.placement
+	return ((preparation_modifiable() or deplacement_possible()) and not panneau_pnj.placement
 			and not panneau_pnj.editeur.tracer and not panneau_environnement.editeur.dessin_actif)
 
 
-## Navires de la préparation pour la prise sur la carte : nom, position, cap, longueur (inconnue : 0, rayon minimal).
+## Navires pour la prise sur la carte : nom, position, cap, longueur (inconnue : 0, rayon minimal) ; ceux de la préparation,
+## en exercice ceux du dernier état publié.
 func _navires_prenables() -> Array:
 	var liste := []
+	if deplacement_possible():
+		for etat: Protocole.EtatNavire in dernier_etat.navires:
+			var d = client.navires.navire(etat.nom) if client.navires != null else null
+			liste.append({"nom": etat.nom, "n": etat.n, "e": etat.e, "cap": etat.cap_vrai, "lpp": d.Lpp if d != null else 0.0})
+		return liste
 	for nv: Dictionary in preparation.get("navires", []):
 		var description = client.navires.navire(str(nv["nom"])) if client != null and client.navires != null else null
 		var lpp: float = description.Lpp if description != null else 0.0     # même source que Carte2D (Protocole.Navires)
@@ -1412,6 +1411,13 @@ func _verifier_depot(publiee: Protocole.Salle) -> void:
 
 ## Glissé relâché sur la carte : la position du navire part au serveur, une fois (cap et vitesse inchangés).
 func _deposer_navire(nom: String, plan: Vector2) -> void:
+	if deplacement_possible():                 # exercice : le navire glissé garde son cap et sa vitesse (dernier état publié), pas le panneau
+		choisir_navire(nom)
+		var etat := dernier_etat.navire(nom)
+		if etat != null:
+			client.deplacer(nom, plan.x, plan.y, etat.cap_vrai, etat.u)
+			print("INSTRUCTEUR navire %s glissé en n=%.1f e=%.1f (cap et vitesse gardés)" % [nom, plan.x, plan.y])
+		return
 	var nv := navire_prepare(nom)
 	if nv.is_empty() or not preparation_modifiable():
 		return
