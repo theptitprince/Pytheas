@@ -4,7 +4,7 @@ dernier par outils/monde_socle/base_terre.py, avant l'écriture du maître : tou
 future, le reçoit sans réglage par fiche. Seul, pour refaire le balisage d'un maître déjà écrit, ou compter sans rien
 écrire (toutes les fenêtres de la base de config/monde.toml qui ont un maître) :
 
-    python -m outils.monde_s57.base_balisage --zone <fenêtre> | --toutes [--compter]
+    python -m outils.monde_s57.base_balisage --zone <fenêtre> | --toutes [--compter] | --essai
 
 Flottants : BOYLAT, BOYCAR, BOYISD, BOYSAW, BOYSPP, LITFLT, LITVES, avec leurs feux (LIGHTS), voyants (TOPMAR), RACON
 (RTPBCN), signaux de brume (FOGSIG) et réflecteurs radar (RADRFL, CONRAD 3 dans la cellule). Les marques fixes (BCN,
@@ -15,9 +15,11 @@ LNDMRK, MORFAC) viennent avec la zone fine de chaque port.
 - OpenSeaMap (osm_overpass_manche, données du 20/11/2026 ; à l'est de son bord de 2,6° E, osm_overpass_etendue/
   zeebrugge_overpass.json, données du 07/11/2026) : un flottant n'est pris que si aucune bouée du SHOM n'est à moins de
   RAYON_OSM (décision Q1 du 25/11/2026) ;
-- hors des ports, sans liste de ports : l'objet n'est pas dans la terre (LNDARE_A) de la fenêtre ni d'une fenêtre de
-  la base voisine, ni dans la barrière (cette terre et les jetées, digues et épis d'OSM) fermée à FERMETURE (fermeture
-  morphologique : dilatée puis érodée) ; HRBARE n'est pas employé (étude, § 3) ;
+- hors des ports, sans liste de ports (règle (f), décision du 27/11/2026) : l'objet n'est pas dans la terre (LNDARE_A)
+  de la fenêtre ni d'une fenêtre de la base voisine (« à terre »), ni dans une surface harbour=yes des extraits OSM de
+  la fiche, ni dans la barrière des seuls jetées, digues et épis d'OSM fermée à PORT (fermeture morphologique : dilatée
+  puis érodée ; la terre n'y entre pas) ; HRBARE n'est pas employé (étude, § 3). Essai : --essai, sur le jeu étiqueté
+  base_balisage_essai.csv ;
 - bateaux-feux : position d'OpenSeaMap, feux, RACON, corne et MMSI de la NGA Pub 114, 2026 August Edition (PUB114) ;
   écarts listés ;
 - AIS AtoN : il n'a pas d'objet S-57 ; INFORM de la structure, « … aid to navigation, MMSI <n> » (UOC 4.4.0,
@@ -34,9 +36,11 @@ FIDN suivent ceux de la terre et de la côte.
 """
 
 import argparse
+import csv
 import json
 import re
 import tomllib
+from pathlib import Path
 
 import numpy as np
 import pyogrio
@@ -60,8 +64,13 @@ TYPES_OSM = {"buoy_lateral": "BOYLAT", "buoy_cardinal": "BOYCAR", "buoy_isolated
              "buoy_safe_water": "BOYSAW", "buoy_special_purpose": "BOYSPP", "light_float": "LITFLT",
              "light_vessel": "LITVES"}   # wiki OSM « Seamarks », catalogue S-57
 RAYON_OSM = 2 * 1852.0   # m : ESTIME, 2 M (étude, Q1, décision du 25/11/2026) ; au-delà, l'aide n'est pas au SHOM
-FERMETURE = 200.0        # m : ESTIME, ferme les passes de moins de 400 m (étude, § 3 ; Q2, décision du 25/11/2026)
+# m : ESTIME, fermeture des seuls jetées, digues et épis d'OSM (règle (f), décision du 27/11/2026) ; rayon choisi parmi
+# 400, 600 et 1 000 m sur le jeu étiqueté du 27/11/2026 (ESSAI ; captures\balisage_base\planches\LISEZMOI.md,
+# « Diagnostic du 27/11/2026 », point 7) : à 1 000 m, aucune bouée à garder n'est écartée et 29 des 37 à écarter le
+# sont, contre 20 à 400 et à 600 m
+PORT = 1000.0
 OUVRAGES = ("breakwater", "pier", "groyne")   # man_made d'OSM : jetées, digues, épis (étude, § 3)
+ESSAI = Path(__file__).with_name("base_balisage_essai.csv")   # jeu étiqueté du 27/11/2026 (« ; », UTF-8)
 OSM_MANCHE = TELECHARGEMENTS / "osm_overpass_manche"
 ZEEBRUGGE = TELECHARGEMENTS / "osm_overpass_etendue" / "zeebrugge_overpass.json"
 EST_MANCHE = _OUEST[-1]   # ° E : bord Est des boîtes de osm_overpass_manche (telecharger.py)
@@ -153,45 +162,54 @@ def flottants_osm(large) -> list[dict]:
     return [vus[i] for i in sorted(vus)]
 
 
-def barriere(zone: str, fiche: dict, emprise, terres: list) -> tuple[list, list]:
-    """Terre de la fenêtre et des fenêtres de la base voisines, puis jetées, digues et épis d'OSM des extraits de la
-    fiche, autour de la fenêtre (à 2 × FERMETURE : ce dont dépend la fermeture d'un point de la fenêtre).
-    shortcut: les jetées viennent des seuls extraits de la fiche ; une jetée d'un extrait voisin à moins de 400 m du
-    bord n'est pas vue ; lire aussi ceux des fiches voisines si une planche le montre."""
-    autour = emprise.buffer(2 * FERMETURE + 1.0)
+def barriere(zone: str, fiche: dict, emprise, terres: list) -> tuple[list, list, list]:
+    """Terre de la fenêtre et des fenêtres de la base voisines ; jetées, digues et épis d'OSM des extraits de la fiche,
+    autour de la fenêtre (à 2 × PORT : ce dont dépend leur fermeture en un point de la fenêtre) ; surfaces
+    harbour=yes de ces extraits.
+    shortcut: jetées et surfaces de port viennent des seuls extraits de la fiche ; une jetée d'un extrait voisin à moins
+    de 2 × PORT du bord n'est pas vue ; lire aussi ceux des fiches voisines si une planche le montre. Dans un extrait
+    Overpass, seules les voies fermées harbour=yes sont lues, pas les relations."""
+    autour = emprise.buffer(2 * PORT + 1.0)
     morceaux = [g for g in terres if g.intersects(autour)]
     for voisine in bases():
         chemin = MAITRES / voisine / "maitre.gpkg"
         if voisine != zone and chemin.exists():
             _, _, wkb, _ = pyogrio.raw.read(chemin, layer="LNDARE_A", bbox=autour.bounds)
             morceaux += [g for g in shapely.from_wkb(wkb) if g.intersects(autour)] if wkb is not None else []
-    ouvrages = []
+    ouvrages, rades = [], []
     lat, lon = geo.monde_vers_geo(*np.array(autour.bounds).reshape(2, 2).T)
     boite = (lon.min(), lat.min(), lon.max(), lat.max())
     for nom in fiche["sources"]["osm"]:
-        if nom.endswith(".json"):   # extrait Overpass (côte anglaise) : voies man_made
+        if nom.endswith(".json"):   # extrait Overpass (côte anglaise) : voies man_made et voies fermées harbour=yes
             elements = json.loads((SOURCES / nom).read_bytes())["elements"]
             noeuds = {e["id"]: (e["lon"], e["lat"]) for e in elements if e["type"] == "node"}
-            lignes = [shapely.LineString([noeuds[n] for n in e["nodes"]]) for e in elements if e["type"] == "way"
-                      and e.get("tags", {}).get("man_made") in OUVRAGES and all(n in noeuds for n in e["nodes"])]
+            voies = [e for e in elements if e["type"] == "way" and all(n in noeuds for n in e["nodes"])]
+            lignes = [shapely.LineString([noeuds[n] for n in e["nodes"]]) for e in voies
+                      if e.get("tags", {}).get("man_made") in OUVRAGES]
+            ports = [shapely.Polygon([noeuds[n] for n in e["nodes"]]) for e in voies
+                     if e.get("tags", {}).get("harbour") == "yes" and len(e["nodes"]) > 3 and e["nodes"][0] == e["nodes"][-1]]
         else:
             lignes = []
             for couche in ("lines", "multipolygons"):
                 _, _, wkb, _ = pyogrio.raw.read(SOURCES / nom, layer=couche, bbox=boite,
                                                 where=f"man_made IN {OUVRAGES}")
                 lignes += list(shapely.from_wkb(wkb)) if wkb is not None else []
+            _, _, wkb, _ = pyogrio.raw.read(SOURCES / nom, layer="multipolygons", bbox=boite,
+                                            where="other_tags LIKE '%\"harbour\"=>\"yes\"%'")
+            ports = list(shapely.from_wkb(wkb)) if wkb is not None else []
         ouvrages += [g for g in map(en_lambert, lignes) if g.intersects(autour)]
-    return morceaux, ouvrages
+        rades += [g for g in map(en_lambert, ports) if g.intersects(autour)]
+    return morceaux, ouvrages, rades
 
 
 def interieur(p, morceaux: list, arbre) -> bool:
-    """Le point tombe dans la barrière fermée à FERMETURE : seule compte la barrière à moins de 2 × FERMETURE."""
-    disque = p.buffer(2 * FERMETURE + 1.0)
+    """Le point tombe dans la barrière fermée à PORT : seule compte la barrière à moins de 2 × PORT."""
+    disque = p.buffer(2 * PORT + 1.0)
     pres = [morceaux[k] for k in arbre.query(disque)]
     if not pres:
         return False
     local = shapely.intersection(shapely.union_all(pres), disque)
-    return bool(local.buffer(FERMETURE).buffer(-FERMETURE).covers(p))
+    return bool(local.buffer(PORT).buffer(-PORT).covers(p))
 
 
 def dessiner(zone: str, fiche: dict, emprise, terres: list, fidn: int) -> tuple[dict, dict]:
@@ -207,20 +225,24 @@ def dessiner(zone: str, fiche: dict, emprise, terres: list, fidn: int) -> tuple[
                               {"wrecks": [], "obstrn": []}, osm)
     apparies = {e["id"] for e in paires.values()}
     esclaves = {c: {m["inspireid"]: m for m in shom[c]} for c in ("topmar", "lights", "fogsig", "rtpbcn", "aisatn")}
-    sol, ouvrages = barriere(zone, fiche, emprise, terres)
-    terre, morceaux = shapely.union_all(sol), sol + ouvrages
-    arbre = shapely.STRtree(morceaux)
-    ecartes, remarques, aides = [], [], []
+    sol, ouvrages, rades = barriere(zone, fiche, emprise, terres)
+    terre, rade, arbre = shapely.union_all(sol), shapely.union_all(rades), shapely.STRtree(ouvrages)
+    ecartes, remarques, aides, sorts = [], [], [], []
 
     def hors_port(nom: str, xy) -> bool:
         p = shapely.Point(xy)
         if terre.contains(p):
-            ecartes.append(f"{nom} : à terre (LNDARE de la base)")
-        elif interieur(p, morceaux, arbre):
-            ecartes.append(f"{nom} : dans la barrière terre et jetées OSM fermée à {FERMETURE:.0f} m")
+            motif = f"{nom} : à terre (LNDARE de la base)"
+        elif rade.covers(p):
+            motif = f"{nom} : dans une surface de port d'OSM (harbour=yes)"
+        elif interieur(p, ouvrages, arbre):
+            motif = f"{nom} : dans la barrière des jetées, digues et épis d'OSM fermée à {PORT:.0f} m"
         else:
-            return True
-        return False
+            motif = None
+        sorts.append((xy, "gardé" if motif is None else "écarté terre" if "à terre" in motif else "écarté port"))
+        if motif:
+            ecartes.append(motif)
+        return motif is None
 
     def valeurs(couche: str, m: dict) -> dict:
         champs = gabarit.SCHEMA[couche][1]
@@ -381,7 +403,7 @@ def dessiner(zone: str, fiche: dict, emprise, terres: list, fidn: int) -> tuple[
         for table, s, d, w in suite:
             objet(table, xy, s, d, w, porteur)
     retenus = {t[:6]: len(objets[t]) for t in TABLES if objets[t]}
-    return objets, {"retenus": retenus, "ecartes": ecartes, "remarques": remarques}
+    return objets, {"retenus": retenus, "ecartes": ecartes, "remarques": remarques, "sorts": sorts}
 
 
 def rendre(rapport: dict, titre: str) -> None:
@@ -399,14 +421,47 @@ def ajouter(zone: str, fiche: dict, emprise, objets: dict) -> dict:
     return objets | {t: v for t, v in balisage.items() if t != "ids"} | {"ids": objets["ids"] + balisage["ids"]}
 
 
+def essai(sorts: dict[str, list]) -> None:
+    """Classement de dessiner() noté contre le jeu étiqueté ESSAI : chaque bouée du jeu prend le sort du candidat de
+    sa fenêtre le plus proche (à moins de 5 m, sinon introuvable). Les bouées « règle terre » (eaux de port hors zone
+    fine) restent hors de la notation des règles de port ; « trancher » doit être gardé (décision du 27/11/2026)."""
+    lignes = list(csv.DictReader(ESSAI.open(encoding="utf-8-sig"), delimiter=";"))
+    notes = {}
+    for ligne in lignes:
+        x, y = geo.geo_vers_monde(float(ligne["lat_N"]), float(ligne["lon_E"]))
+        candidats = sorted((np.hypot(cx - x, cy - y), sort) for (cx, cy), sort in sorts[ligne["fenetre"]])
+        sort = candidats[0][1] if candidats and candidats[0][0] < 5.0 else "introuvable"
+        if "regle terre" in ligne["motif"]:
+            note = "terre, hors notation" + ("" if sort == "écarté terre" else f" (sort changé : {sort})")
+        elif sort == "introuvable":
+            note = "introuvable"
+        elif ligne["attendu"] == "ecarter":
+            note = "bien écartée" if sort.startswith("écarté") else "gardée à tort"
+        else:   # garder, trancher
+            note = ("bien gardée" if ligne["attendu"] == "garder" else "à trancher, gardée") if sort == "gardé" else (
+                "écartée à tort" if ligne["attendu"] == "garder" else "à trancher, écartée")
+        notes.setdefault(note, []).append(f"{ligne['identifiant']} {ligne['nom'] or '(sans nom)'} ({ligne['fenetre']}) : {sort}")
+    print(f"Essai sur {ESSAI.name} ({len(lignes)} bouées), règle (f), fermeture des ouvrages à {PORT:.0f} m :")
+    for note in sorted(notes):
+        detail = "" if note in ("bien gardée", "bien écartée", "terre, hors notation") else "".join(
+            f"\n    {n}" for n in notes[note])
+        print(f"  {note} : {len(notes[note])}{detail}")
+
+
 def main() -> None:
     arguments = argparse.ArgumentParser(description="Balisage flottant d'une fenêtre de la base")
     choix = arguments.add_mutually_exclusive_group(required=True)
     choix.add_argument("--zone", help="fiche config/zones/<zone>.toml d'une fenêtre de la base")
     choix.add_argument("--toutes", action="store_true", help="toutes les fenêtres de la base qui ont un maître")
+    choix.add_argument("--essai", action="store_true", help="classement noté contre le jeu étiqueté (rien n'est écrit)")
     arguments.add_argument("--compter", action="store_true", help="comptes seulement, rien n'est écrit")
     a = arguments.parse_args()
-    zones = [a.zone] if a.zone else [z for z in bases() if (MAITRES / z / "maitre.gpkg").exists()]
+    if a.essai:
+        a.compter = True
+        zones = sorted({ligne["fenetre"] for ligne in csv.DictReader(ESSAI.open(encoding="utf-8-sig"), delimiter=";")})
+    else:
+        zones = [a.zone] if a.zone else [z for z in bases() if (MAITRES / z / "maitre.gpkg").exists()]
+    sorts = {}
     total = {}
     for zone in zones:
         fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
@@ -422,7 +477,9 @@ def main() -> None:
         if a.compter:
             _, rapport = dessiner(zone, fiche, shapely.Polygon(fiche["emprise"]["contour"]),
                                   [o["geometry"] for o in tables["LNDARE_A"]], 0)
-            rendre(rapport, "balisage flottant (compté, rien n'est écrit)")
+            sorts[zone] = rapport["sorts"]
+            if not a.essai:
+                rendre(rapport, "balisage flottant (compté, rien n'est écrit)")
         else:
             date = fiche["sources"]["date_osm"]
             pyogrio.set_gdal_config_options({"OGR_CURRENT_DATE": f"{date[:4]}-{date[4:6]}-{date[6:]}T00:00:00.000Z"})
@@ -432,7 +489,9 @@ def main() -> None:
             rapport = {"retenus": {t[:6]: len(objets[t]) for t in TABLES if objets[t]}}
         for c, n in rapport["retenus"].items():
             total[c] = total.get(c, 0) + n
-    if len(zones) > 1:
+    if a.essai:
+        essai(sorts)
+    elif len(zones) > 1:
         print("Total : " + ", ".join(f"{c} {n}" for c, n in sorted(total.items())))
 
 
