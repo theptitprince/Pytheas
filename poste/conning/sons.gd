@@ -50,6 +50,7 @@ var _silence := 0.0
 
 
 func _ready() -> void:
+	add_to_group("sons")                   # arrêtés ensemble en quittant (poste.gd _quitter)
 	var generateur := AudioStreamGenerator.new()
 	generateur.mix_rate = FREQUENCE_ECHANTILLONNAGE
 	generateur.buffer_length = TAMPON * 2.0
