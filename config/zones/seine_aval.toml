@@ -669,7 +669,7 @@ terre = "RPJ-LNDARE-0115"
 catslc = 4
 # terre et cote (4.70, [terre_pleins]) : IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
 quoi = "PJ2M (S10) : appontement"
-objnam = "PJ2M - poste 2 amont"   # OSM node/13743772452 (extrait Geofabrik du 02/11/2026), name ; ajouté le 26/11/2026, tracé inchangé
+objnam = "PJ2M"   # nom du poste ; OSM node/13743772452 (extrait Geofabrik du 02/11/2026) : « PJ2M - poste 2 amont » ; tracé inchangé
 source = "OSM way/135913530 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
 date = "20261102"
 motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres ; nom : OSM node/13743772452 « PJ2M - poste 2 amont »"
@@ -771,7 +771,7 @@ terre = "RPJ-LNDARE-0125"
 catslc = 16
 # terre et cote (4.50, [terre_pleins]) : IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
 quoi = "PJ 40 (S13) : appontement"
-objnam = "Poste PJ 40"   # OSM way/1248868066 (extrait Geofabrik du 02/11/2026), name ; ajouté le 26/11/2026, tracé inchangé
+objnam = "PJ 40"   # nom du poste ; OSM way/1248868066 (extrait Geofabrik du 02/11/2026) : « Poste PJ 40 » ; tracé inchangé
 source = "OSM way/1248868066 (extrait Geofabrik du 02/11/2026) « Poste PJ 40 » ; x3d_hauteur IGN LiDAR HD"
 date = "20261102"
 motif = "appontement (seamark:shoreline_construction:category=open_face_wharf), entré par la fiche, arrêté à 0,5 m des terres"
@@ -1260,8 +1260,8 @@ poches = [634190, 471445, 634270, 471510, 0.2]           # rive gauche : deux po
 "RPJ-LNDARE-0002 | ecart_motif" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
 "RPJ-COALNE-0010 | objet" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
 "RPJ-COALNE-0011 | objet" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
-"RPJ-SLCONS-0115 | OBJNAM" = "nom OSM de l'appontement, ajouté le 26/11/2026 (étape 4), trait inchangé"
-"RPJ-SLCONS-0125 | OBJNAM" = "nom OSM de l'appontement, ajouté le 26/11/2026 (étape 4), trait inchangé"
+"RPJ-SLCONS-0115 | OBJNAM" = "nom du poste, PJ2M, sur l'appontement (OSM node/13743772452), trait inchangé"
+"RPJ-SLCONS-0125 | OBJNAM" = "nom du poste, PJ 40, sur l'appontement (OSM way/1248868066), trait inchangé"
 "RPJ-SLCONS-0131 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
 "RPJ-SLCONS-0132 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
 
@@ -1342,11 +1342,12 @@ ducs = [
     { point = [636203.95, 469799.36], catmor = 1, source = "OSM node/11608193049 « PJ40 - Amont », extrait Geofabrik du 02/11/2026 ; tête vue sur la BD ORTHO à 20 cm", date = "20261102" },
 ]
 
-# Postes : aucun objet « berth » d'OSM ; deux postes nommés, aucun autre nom n'est pris.
+# Postes : aucun objet « berth » d'OSM ; deux postes nommés, aucun autre nom n'est pris. OBJNAM : le nom du poste,
+# « PJ2M » et « PJ 40 » ; le libellé d'OSM reste dans la source.
 postes = [
-    { point = [635633.87, 470492.62], nom = "PJ2M - poste 2 amont", source = "OSM node/13743772452 « PJ2M - poste 2 amont » (seamark:pile:category post), extrait Geofabrik du 02/11/2026", date = "20261102" },
+    { point = [635633.87, 470492.62], nom = "PJ2M", id_monde = "RPJ-BERTHS-0001", source = "OSM node/13743772452 « PJ2M - poste 2 amont » (seamark:pile:category post), extrait Geofabrik du 02/11/2026", date = "20261102" },
     # milieu de la face côté chenal (tête Sud-Ouest) de l'appontement, ESTIME
-    { point = [636177.08, 469833.34], nom = "Poste PJ 40", source = "OSM way/1248868066 « Poste PJ 40 » (open_face_wharf), milieu de sa face côté chenal (ESTIME), extrait Geofabrik du 02/11/2026", date = "20261102" },
+    { point = [636177.08, 469833.34], nom = "PJ 40", id_monde = "RPJ-BERTHS-0002", source = "OSM way/1248868066 « Poste PJ 40 » (open_face_wharf), milieu de sa face côté chenal (ESTIME), extrait Geofabrik du 02/11/2026", date = "20261102" },
 ]
 
 # Pontons flottants : aucune voie OSM man_made=pier et floating=yes dans le contour. Ponton du feu de S09 (bac de
