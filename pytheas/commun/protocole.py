@@ -269,7 +269,7 @@ FIN_CONTINUER, FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = (
 FINS_ROUTE = (FIN_CONTINUER, FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER)
 FIN_ROUTE_DEFAUT = FIN_CONTINUER  # § 9.2 : après le dernier point, le navire garde cap et vitesse
 ROUTE_ATTENTE_MAX = 86400.0       # s : un jour
-PHASES_ROUTE = ("depart", "route", "attente", "fin")
+PHASES_ROUTE = ("depart", "route", "attente", "fin", "arret")   # arret (27/11/2026) : publiée seulement
 ACTION_AJOUTER = "ajouter"
 ACTION_RETIRER = "retirer"
 ACTION_LIVREE = "livree"          # 0.26.0 : livrée d'un navire changée en place
@@ -1854,7 +1854,10 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
              "largeur_mm": (_nombre_non_negatif, 0.0), "hauteur_mm": (_nombre_non_negatif, 0.0),
              "application": (_chaine, ""), "plateforme": (_chaine, ""), "libre": (_booleen, False),
              # 0.31.0 : taille de la fenêtre (px ; 0 : inconnue).
-             "fenetre_largeur": (_entier, 0.0), "fenetre_hauteur": (_entier, 0.0)}, None),
+             "fenetre_largeur": (_entier, 0.0), "fenetre_hauteur": (_entier, 0.0),
+             # 27/11/2026 : identifiant de la dernière affectation reçue par la fenêtre, gardé d'une connexion à
+             # l'autre ("" : aucune) ; la fenêtre reconnectée reprend son écran.
+             "reprise": (_chaine, "")}, None),
     AFFECTATION: ({"ident": (_chaine_non_vide, _OBLIGATOIRE), "numero": (_entier, _OBLIGATOIRE),
                    "mode": (_chaine, _OBLIGATOIRE), "nom": (_chaine, ""), "cabine": (_chaine, ""),
                    "navire": (_chaine, ""), "roles": (_chaine, ""), "vue": (_ou_null(_VUE_ECRAN), None),

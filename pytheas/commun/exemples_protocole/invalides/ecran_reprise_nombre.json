@@ -1,0 +1,5 @@
+{
+  "description": "27/11/2026 : reprise d'écran non chaîne",
+  "trame": "{\"type\":\"ecran\",\"id\":71,\"appareil\":\"3f2a1c9e5b7d40a1\",\"poste\":\"GROS-PC\",\"ecran\":1,\"largeur\":1920,\"hauteur\":1080,\"largeur_mm\":597.0,\"hauteur_mm\":336.0,\"application\":\"vue\",\"plateforme\":\"windows\",\"libre\":false,\"reprise\":3}",
+  "motif": "champ du mauvais type"
+}
