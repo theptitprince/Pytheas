@@ -712,12 +712,13 @@ def main() -> None:
         bati.controler(fiche, emprise, chemin, maitre)
         bati.apercus(BUILD / "apercus" / arguments.zone, fiche, emprise, maitre)
     # Étages gelés : squelette et fonds face au repère du gel 2, puis la navigation, qui rejoue leurs contrôles.
-    gel = navigation.REPERE.format(zone=arguments.zone)
+    # [gels].repere_2 de la fiche : commit du gel 2 proposé, quand son repère n'est pas posé (Seine aval, 34749b3).
+    gel = fiche.get("gels", {}).get("repere_2", navigation.REPERE.format(zone=arguments.zone))
     ecarts = ecarts_au_gel(arguments.zone, gel, GELEES, chemin)
     print(f"  squelette et fonds face à {gel} ({', '.join(GELEES)}) : " + (
         f"{len(ecarts)} écarts sur {sorted({e[0] for e in ecarts})}, listés ci-dessus" if ecarts else
         "inchangés, hors les écarts admis listés ci-dessus"))
-    resultat = subprocess.run([sys.executable, "-m", "outils.monde_s57.navigation", arguments.zone], cwd=RACINE,
+    resultat = subprocess.run([sys.executable, "-m", "outils.monde_s57.navigation", arguments.zone, "--repere", gel], cwd=RACINE,
                               capture_output=True, text=True, encoding="utf-8", errors="replace")
     print(f"  python -m outils.monde_s57.navigation {arguments.zone} : "
           + ("passe" if resultat.returncode == 0 else "ÉCHEC, " + resultat.stderr.strip().splitlines()[-1]))

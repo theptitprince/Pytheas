@@ -276,8 +276,14 @@ ortho_20cm = "telechargements/ign_bd_ortho_seine_aval"
 # python -m outils.monde_socle.telecharger ign_bd_ortho_seine_aval_pj (dossier ign_bd_ortho/seine_aval) : coin Sud-Ouest
 # en Lambert-93. Elles sont à l'Est de 0,567° E, bout du couloir, au bord du fleuve en amont de la coupe amont : hors du
 # contour (à 629, 851 et 1 164 m) et hors des tuiles de niveau 15 listées. Complément du couloir, pas de ce maître.
-# Lu par outils/monde_socle/telecharger.py.
-ortho_20cm_dalles = [[523600, 6929600], [523600, 6930000], [523600, 6930400]]
+# Étape 7 (27/11/2026, accord permanent d'ETDEL) : 19 dalles de plus, celles hors du couloir que touche l'emprise d'un
+# réservoir de la BD TOPO d'au moins 314 m² du rectangle (97 des 196, à Port-Jérôme) : la BD ORTHO tranche le toit
+# des cuves (§ 7.8.1). Lu par outils/monde_socle/telecharger.py.
+ortho_20cm_dalles = [[523600, 6929600], [523600, 6930000], [523600, 6930400],
+    [521600, 6934000], [521600, 6934400], [522000, 6933200], [522000, 6933600], [522000, 6934400], [522400, 6932800],
+    [522400, 6933200], [522400, 6933600], [522800, 6932400], [522800, 6932800], [522800, 6933200], [522800, 6933600],
+    [522800, 6934000], [523200, 6932800], [523200, 6933200], [523200, 6933600], [523200, 6934000], [523600, 6933600],
+    [523600, 6934000]]
 # IGN, RGE ALTI (MNT du décor, extrait de la Géoplateforme du 03/11/2026, Licence Ouverte 2.0, IGN69, dalles décrites
 # par le source.toml du dossier) : relief hors du contour, dans le rectangle, là où le LiDAR HD manque ; jeu de
 # seine_estuaire, qui couvre tout le rectangle (21 dalles). Le jeu ign_rge_alti_seine_aval_5m de base_seine_aval (.bil
@@ -293,6 +299,18 @@ large = "telechargements/shom_homonim_atlantique"
 # IGN, BD TOPO, thèmes bâtiment et réservoir (bdtopo/ de ce dossier : dalles GeoJSON, extrait du 03/11/2026, Licence
 # Ouverte 2.0) : contrôle du contour (aucun bâtiment coupé) ; bâti de l'étape 7.
 bati = "telechargements/ign_decor_baie_de_seine"
+# IGN, LiDAR HD, MNS et MNT à 0,5 m dans des fenêtres autour des amers (index.json du dossier), Licence Ouverte 2.0,
+# téléchargé les 07 et 08/11/2026 (registre : ign_lidar_hd_amers) : sommet et sol des amers (étape 7) ; fenêtres sur la
+# vigie de Saint-Jean-de-Folleville (z4948843_50943) et le mât de Tancarville (z4947223_45682).
+amers = "telechargements/ign_lidar_hd_amers"
+# Bibliothèque 3D d'ETDEL (§ 7.9.3, § 7.11.1) : modèle et cap des amers. Lecture seule, jamais diffusée.
+bibliotheque = "bibliotheque_3d_ancienne"
+# IGN, LiDAR HD, MNS et MNT à 1 m (WMS de la Géoplateforme, Licence Ouverte 2.0, IGN69, EPSG:4326), téléchargé le
+# 27/11/2026 sur [relief].bati par python -m outils.monde_s57.telecharger_lidar sur une fiche temporaire (accord
+# permanent d'ETDEL ; registre : ign_lidar_hd_seine_aval_bati) : faîtages du bâti du rectangle (bati.py) hors de
+# [relief].boite (1 103 bâtiments et réservoirs sur 4 802). Dossier à part : le MNT maître garde [sources].relief (gel 2
+# inchangé).
+relief_bati = "telechargements/ign_lidar_hd_seine_aval_bati"
 # Sources de l'étape 2 sans clé ici, déjà là : SHOM Balisage maritime (17/06/2026 : ducs-d'Albe, balises et feux de quai),
 # Réglementation de la navigation (2021 : zone d'évitage RESARE FR000017491500001, chenal FAIRWY), Informations portuaires,
 # Références Altimétriques Maritimes (2025) ; axe OSM de la Seine (osm_overpass_seine_axe) ; NGA Pub 114 et Pub 191.
@@ -1229,6 +1247,12 @@ travers_s11 = [[635900, 470400], [635600, 470150]]
 # Boîte du relief, en mètres Lambert Manche : les terres du contour élargies de 100 m, arrondies à 10 m ; pas en mètres.
 boite = [630920, 468300, 637300, 472770]
 pas_m = 1.0
+# Boîtes du LiDAR HD à 1 m du bâti ([sources].relief_bati, 27/11/2026) : l'enveloppe du bâti de la BD TOPO du rectangle
+# (630 907 à 638 011 / 467 993 à 473 035), élargie à la dizaine de mètres, en deux boîtes Sud et Nord qui se recouvrent de
+# 500 m (le service rend 5 010 pixels au plus de côté ; un bâtiment se lit dans une seule boîte, la première qui le
+# contient, après [relief].boite).
+bati.sud = [630900, 467990, 638020, 470800]
+bati.nord = [630900, 470300, 638020, 473040]
 
 [apercus]
 # Vues pour la relecture du gel 1 (build/apercus/seine_aval/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis
@@ -1302,6 +1326,14 @@ navigation_s09_ponton = [635290.0, 470660.0, 25.0, 635093.0, 470583.0, 2.0]
 navigation_s07_ducs = [633255.0, 472025.0, 25.0, 633255.0, 472425.0, 4.0]
 # S14 : les sept ducs-d'Albe du SHOM le long de la rive, vus du chenal à 160 m.
 navigation_s14 = [636300.0, 469470.0, 25.0, 636425.0, 469565.0, 3.0]
+# Étape 7 (terre), mêmes règles ; œil sur un sommet de [profils].chenal_axe (dans le chenal dragué), cible ESTIME (cadrage).
+# Cuves de Port-Jérôme : de l'axe au droit de S12, vers le parc de réservoirs au Nord-Est (BD TOPO, 636 000 à 637 500 /
+# 470 200 à 471 800).
+terre_cuves_pj = [635963.5, 469783.6, 25.0, 636700.0, 470900.0, 15.0]
+# Quillebeuf vu du chenal : de l'axe en amont du bac, vers la ville sur la rive gauche (église à 634 671 / 470 826).
+terre_quillebeuf = [635267.7, 470736.1, 25.0, 634700.0, 470750.0, 10.0]
+# Radicatel : de l'axe à l'aval de S07, vers la plate-forme, les silos (634 008 / 472 626) et la vigie.
+terre_radicatel = [632752.6, 472323.6, 25.0, 633800.0, 472620.0, 20.0]
 
 # --- Étape 6, navigation (python -m outils.monde_s57.navigation seine_aval --repere <commit du gel 2 proposé>) ---
 [navigation]
@@ -1473,3 +1505,130 @@ s09 = [634700, 470400, 635550, 470950, 0.5]
 s10_s11 = [635350, 470200, 636000, 470950, 1.0]
 s12_s13 = [635800, 469700, 636350, 470250, 1.0]
 s14_s15 = [636000, 468700, 637150, 469800, 1.0]
+
+# --- Étape 7, terre (python -m outils.monde_s57.terre seine_aval) ---
+[terre]
+# Étape 7 (§ 7.8.1, § 7.6.5) : amers, bâti, port ; outils/monde_s57/terre.py et bati.py, règles du pilote (le_havre.toml),
+# de Port 2000, d'Antifer et de l'estuaire. Sources : SHOM, Balisage maritime (révision 20260617 : amers lndmrk ; aucun
+# réservoir siltnk à moins de 3 km du rectangle) ; IGN LiDAR HD à 0,5 m ([sources].amers : sommet et sol mesurés, d'où
+# HEIGHT) ; bibliothèque 3D d'ETDEL ([sources].bibliotheque : modèle et axe, d'où le cap). La hauteur du SHOM n'est
+# jamais reprise. Amers du SHOM à moins de 3 km du rectangle (relevé du 27/11/2026) : la vigie à radar de
+# Saint-Jean-de-Folleville (FR000012470700001, « Vigie » et « Ra » de la carte 7419), dans le rectangle, 11 m hors du
+# contour, admise ; le mât à station de signaux de Tancarville (FR100012472600001), non admis (ci-dessous, `autres`). Ni
+# la carte 7419 ni le SHOM ne portent d'autre amer (ni clocher, ni château d'eau, ni cheminée) dans le rectangle.
+autres = [
+    "SHOM, mât FR100012472600001 (CATLMK 7, CONVIS 2, sans hauteur ni structure) et sa station de signaux FR000012472500001, Tancarville (629 719 / 470 657), 1 281 m à l'Ouest du rectangle, dans la tuile 15/16425/11187 de la zone fine : non admis hors du patch. À son point, la BD ORTHO à 20 cm montre l'eau et la vase au pied du musoir de l'écluse ; le LiDAR HD à 0,5 m (fenêtre z4947223_45682) ne voit rien de plus de 0,8 m au-dessus du sol à moins de 5 m, 6,0 m au plus dans toute la fenêtre (un lampadaire ou mât du musoir, à une quinzaine de mètres) ; comme le château d'eau de Saint-Jouin à Antifer, listé à l'inventaire, à trancher par ETDEL (ou par le maître de Tancarville)",
+    "SHOM, pylône FR000010179300003 (631 773 / 472 383, dans le contour ; CATPYL 1, CONVIS 2) et son feu d'obstacle aérien FR000010179200003 (« Pyl(Lt) de Radicatel », carte 7419) : classe PYLONS, non un amer (LNDMRK) ; ni table PYLONS_P au gabarit ni lecture par terre.py : non repris ; il faut outils/monde_s57/gabarit.py (+1 table, « PYLONS_P ») et terre.py (lecture de la couche pylons, une dizaine de lignes), à décider par ETDEL",
+    "SHOM, signaux de marée SISTAW du contour : FR000009947000003 (634 274 / 472 080, échelle de marée, CATSIW 13), FR000009947300003 (635 073 / 470 598, échelle, ponton du feu de S09 ; « SS(marée) » de la carte), FR000009947100003 (636 510 / 469 473, marégraphe, CATSIW 12 ; « SS(marée) » de S14) ; hors du contour FR000009946500003 et FR000009946800003 (Tancarville) : ni table SISTAW_P au gabarit ni lecture par terre.py, et aucun amer du SHOM ne les porte : non repris ; il faut gabarit.py (+1 table « SISTAW_P ») et terre.py (couche sistaw, rattachée par id_support au ponton, au duc-d'Albe ou à l'ouvrage qui la porte), à décider par ETDEL",
+    "IGN BD TOPO, constructions ponctuelles du rectangle : 97 torchères, 16 cheminées, 6 antennes (30 à 42,3 m), 3 clochers (dont celui de l'église de Quillebeuf, 634 671 / 470 826), 1 croix, 2 autres constructions élevées : ni au SHOM ni sur la carte 7419 ni dans la bibliothèque, non repris (clochers : du bâti) ; l'antenne CONSPONC0000000064139297 est la vigie",
+    "Bibliothèque 3D d'ETDEL, modèles positionnés hors du rectangle : pont_de_tancarville (724 m à l'Ouest ; décor lointain de seine_estuaire, [decor_lointain]) et ancien_phare_pointe_de_la_roque (3,6 km) : non repris ici",
+]
+references = [
+    "SHOM, Balisage maritime (révision 20260617) ; carte marine raster du SHOM 7419 au 1:60 000 (vues du 25/11/2026).",
+    "IGN, LiDAR HD : MNS et MNT à 0,5 m, fenêtres des amers (07 et 08/11/2026) ; MNS et MNT à 1 m de la zone (`ign_lidar_hd_seine_aval_maitre`, 26/11/2026, et `ign_lidar_hd_seine_aval_bati`, 27/11/2026) ; BD TOPO (bâtiment, réservoir, construction ponctuelle) et MNS à 2 m, extrait du 03/11/2026 ; BD ORTHO à 20 cm (20, 25 et 27/11/2026) et à 1 m (03/11/2026).",
+    "OpenStreetMap, extrait Geofabrik haute-normandie-261102 (état du 02/11/2026).",
+    "ETDEL, bibliothèque 3D (`sources/bibliotheque_3d_ancienne`), fiche du modèle vigie_lillebonne.",
+]
+
+# Amers hors du contour du patch, admis (§ 7.6.5 : dans les tuiles de la zone, avec le motif), et les stations que le
+# SHOM leur rattache (une station est l'esclave de l'amer qui la porte). Clés : identifiants du SHOM.
+[terre.hors_patch]
+"FR000012470700001" = "amer visible de la zone : vigie à radar de Saint-Jean-de-Folleville, dans le rectangle, à 11 m du contour"
+"FR000010180600003" = "station radar de la vigie FR000012470700001, son esclave"
+
+# Par amer du SHOM, ce que la fiche ajoute (clés : tête de [terre] de le_havre.toml).
+[terre.amers."FR000012470700001"]   # vigie à radar de Saint-Jean-de-Folleville, hors du patch
+# Modèle de la bibliothèque « Vigie de Lillebonne », son point à 2,8 m de celui du SHOM : l'amer reste au point du SHOM
+# (règle du pilote, comme la vigie de Honfleur), la 3D remet le modèle à la charte au point du maître.
+modele = "vigie_lillebonne"
+
+# Modèles positionnés du rectangle sans objet au maître : aucun (le seul, vigie_lillebonne, est à la vigie).
+[terre.non_repris]
+
+# Port : aucune grue (OSM man_made=crane, extrait Geofabrik du 02/11/2026) dans le rectangle ; aucun pont sur l'eau
+# navigable du contour (OSM : les seuls « bridge » qui touchent le contour sont les passerelles des appontements et des
+# ducs-d'Albe, déjà au squelette en SLCONS). Rien n'entre.
+[terre.port_ecartes]
+"OSM, passerelles bridge=yes du contour (way/764623541, 764623542, 764641354 à 764641362, 776973294 à 776973297, 776975999 à 776976007, 1356929618)" = "passerelles d'accès aux appontements et aux ducs-d'Albe : ouvrages du squelette (SLCONS, gel 1), pas des ponts sur l'eau navigable"
+"OSM, ponts routiers et ferroviaires du rectangle (A 131, D 103, voies de Port-Jérôme, chemin de l'Écluse)" = "à terre, sur des voies, fossés ou bassins hors de l'eau navigable du contour : mobilier"
+
+[terre.vues]
+# Vues rapprochées (build/apercus/seine_aval/terre_<nom>.png) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis
+# le pas. ESTIME (cadrage).
+vigie = [633430, 472495, 633540, 472605, 0.2]
+
+# Bâti (seconde partie, outils/monde_s57/bati.py) : règle du pilote et de Port 2000, avec les règles du 19/11/2026
+# (faîtages au MNS du LiDAR HD dans les deux sens, médiane et trois classes, robe des cuves, styles). Le bâti entre sur
+# tout le rectangle (§ 7.8.1 : « dont le centre est dans les tuiles de la zone » ; rectangle calé sur la grille de 1 km,
+# comme à Antifer et à l'estuaire). Quillebeuf (§ 7.5.2, « Port d'une ville ») : ville collée au bac et au Quai de
+# Seine, visible du chenal ; elle est tout entière dans le rectangle, son bâti entre donc par la règle du rectangle, sans
+# surface `urbanisme`.
+[terre.bati]
+# Borne des hauteurs du contrôle (bati.controler) : aucun amer du maître n'est au-dessus du bâti (vigie : 37,57 m au-dessus
+# de la PM du coefficient 95 ; coteau de la rive gauche à 51 m NM, silos de Radicatel de 54 m au-dessus du sol). Plus haute
+# maille du MNS LiDAR HD à 1 m sur [relief].bati ([sources].relief_bati), mesurée le 27/11/2026 : 72,49 m NM (636 837 /
+# 468 000, cimes du bois du coteau), soit 69,33 m au-dessus de la PM du coefficient 95 (pm95 3,16).
+# Cuves (relecture du 27/11/2026, build/apercus/seine_aval/cuves/) : des 196 réservoirs d'au moins 314 m², le MNS du
+# LiDAR HD montre 73 ponts enfoncés de plus de 1 m sous la robe (toit flottant), 74 cônes et 49 toits plats ; sur la BD
+# ORTHO à 20 cm, parmi ces 49, 5 toits flottants pleins au jour du LiDAR (0330, 0530, 0557, 0564, 0719 : échelle
+# roulante, ombre de la robe sur le pont), 5 bassins ouverts ou décanteurs (0039, 0075, 0134, 0258, 1083), 2 emprises
+# qui couvrent chacune une batterie de petits silos (1016, 1017), les autres à toit fixe peu bombé ; 0075, 0134 et 0258 ne dépassent pas 0,9 m au-dessus du sol au MNS mais se
+# dressent à la BD ORTHO avec leur ombre (plus récents que le LiDAR HD, ou vides) : BD TOPO gardée (classe « debout »).
+plafond = { HEIGHT = 69.33, OBJNAM = "plus haute maille du MNS LiDAR HD à 1 m sur [relief].bati, 72,49 m NM" }
+
+[terre.bati.vues]
+# Aperçus du bâti teinté par style de murs sur la BD ORTHO à 1 m ([sources].ortho ; build/apercus/seine_aval/bati_<nom>.png).
+ensemble = [630900, 467990, 638020, 473040, 5.0]
+radicatel = [631000, 471600, 634000, 473040, 1.5]
+quillebeuf = [634300, 470150, 635600, 471250, 1.0]
+port_jerome = [635200, 468000, 638020, 472300, 2.0]
+
+# Relecture du 27/11/2026 des 44 bâtiments dont le MNS du LiDAR HD ne voit rien au-dessus du sol (BD TOPO gardée par la
+# règle), sur la BD ORTHO à 20 cm (32 vignettes), à défaut à 1 m (03/11/2026, 12 vignettes hors des dalles à 20 cm), et le
+# MNS − MNT du LiDAR HD à 1 m (planches build/apercus/seine_aval/releve/relire_*.png), en trois classes (règle du
+# 19/11/2026) : « debout », BD TOPO gardée, 27 : 12 maisons neuves au toit vu (338756747, 338756785, 338757383, 338757410,
+# 338757646, 338757655, 338757786, 338757900, 338757904, 338762971, 338763020, 338763021 : plus récentes que le LiDAR HD),
+# 4 bâtiments au toit vu (241176223, 241176309, 2215763821, 2321526381), 2 au toit vu dans une usine (243416431,
+# 2501517021) et 9 structures de procédé ou équipements vus avec leur ombre (64136179, 64136361, 64136426, 64136665,
+# 64136799, 64136838, 64139203, 241175474, 2501517023 : charpentes ouvertes que le MNS ne voit pas, faîtage de la BD
+# TOPO, jusqu'à 46,0 m NM, non vérifié) ; « bas », toit plat à la médiane du MNS, 1 (ci-dessous) ; « au sol », 16, exclus
+# ([terre.bati].exclus) : 7 sans rien de bâti à la BD ORTHO, et 9 douteux (BD ORTHO peu lisible ou objet bas) dont la
+# médiane du MNS sur l'emprise est à moins de 0,5 m du sol autour : un toit plat à la médiane serait au sol.
+[terre.bati.hauteurs]
+"BATIMENT0000000241176640" = { egout = 19.52, faitage = 19.52, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 19,52 m NM, 1,23 m au-dessus du sol dehors ; lanière de 144 m² le long d'un immeuble courbe à la BD ORTHO à 1 m (classe « bas »)" }
+
+[terre.bati.exclus]
+"BATIMENT0000000064139166" = "au sol (relecture du 27/11/2026) : cour goudronnée d'une zone d'activités à la BD ORTHO à 20 cm, rien de bâti ; MNS au sol"
+"BATIMENT0000000064140236" = "au sol (relecture du 27/11/2026) : bande dans un pré à la BD ORTHO à 1 m, rien de bâti ; MNS au sol"
+"BATIMENT0000000220008498" = "au sol (relecture du 27/11/2026) : aire de stockage (matériel entreposé) à la BD ORTHO à 20 cm, rien de bâti ; MNS au sol"
+"BATIMENT0000000241176649" = "au sol (relecture du 27/11/2026) : dalle nue de 905 m² à la BD ORTHO à 1 m ; MNS au sol"
+"BATIMENT0000000243416045" = "au sol (relecture du 27/11/2026) : dalle claire entre deux bâtiments à la BD ORTHO à 20 cm ; MNS au sol"
+"BATIMENT0000000243416159" = "au sol (relecture du 27/11/2026) : friche à la BD ORTHO à 20 cm, rien de bâti ; MNS au sol"
+"BATIMENT0000002501517034" = "au sol (relecture du 27/11/2026) : dalle claire à la BD ORTHO à 1 m ; MNS au sol"
+"BATIMENT0000000000876748" = "au sol (relecture du 27/11/2026, doute) : sous les arbres à la BD ORTHO à 20 cm ; médiane du MNS 0,01 m sous le sol dehors"
+"BATIMENT0000000077814278" = "au sol (relecture du 27/11/2026, doute) : BD ORTHO à 1 m peu lisible ; médiane du MNS 0,06 m sous le sol dehors"
+"BATIMENT0000000241175941" = "au sol (relecture du 27/11/2026, doute) : BD ORTHO à 1 m peu lisible ; médiane du MNS 0,01 m sous le sol dehors"
+"BATIMENT0000000241176617" = "au sol (relecture du 27/11/2026, doute) : BD ORTHO à 1 m peu lisible ; médiane du MNS 0,12 m au-dessus du sol dehors"
+"BATIMENT0000000243416143" = "au sol (relecture du 27/11/2026, doute) : petit équipement bleu dans une usine à la BD ORTHO à 20 cm ; médiane du MNS 0,06 m au-dessus du sol dehors"
+"BATIMENT0000000243416150" = "au sol (relecture du 27/11/2026, doute) : équipement entre des cuves à la BD ORTHO à 20 cm ; médiane du MNS 0,14 m au-dessus du sol dehors"
+"BATIMENT0000000338804178" = "au sol (relecture du 27/11/2026, doute) : BD ORTHO à 1 m peu lisible ; médiane du MNS 0,42 m au-dessus du sol dehors"
+"BATIMENT0000002336033343" = "au sol (relecture du 27/11/2026, doute) : dalle grise avec un appentis à la BD ORTHO à 20 cm ; médiane du MNS 0,13 m au-dessus du sol dehors"
+"BATIMENT0000002501517004" = "au sol (relecture du 27/11/2026, doute) : chantier de construction à la BD ORTHO à 1 m ; médiane du MNS sous le sol dehors"
+
+# Faîtage que la règle monterait au MNS sous les arbres (BD ORTHO à 1 m, planche releve/montes_1.png) : non monté,
+# BD TOPO gardée. Les 6 autres montés sont des structures et bâtiments vus à la BD ORTHO.
+[terre.bati.non_montes]
+"BATIMENT0000000241175924" = "sous la frondaison d'un bois (BD ORTHO à 1 m) : le MNS voit les cimes (18,6 m NM), non le toit"
+
+# Bâtiments dont la hauteur ne vient que du MNS (sans hauteur à la BD TOPO) : seuil d'élancement de Port 2000
+# (décision d'ETDEL du 15/11/2026, ESTIME sur son échantillon), contre les arbres et les mâts pris pour des tours.
+[terre.bati.elancement]
+seuil = 3.0
+
+[gels]
+# Repère de la navigation gelée face auquel terre.py contrôle le maître : le gel 3 est proposé, non validé par ETDEL ;
+# le repère seine_aval-gel-3 n'est pas posé. Commit du gel 3 proposé (9e334a9, 27/11/2026, noms des postes compris).
+repere_3 = "9e334a9"
+# Repère du gel 2 face auquel terre.py contrôle squelette et fonds et rejoue navigation : le gel 2 est proposé
+# (34749b3), le repère seine_aval-gel-2 n'est pas posé.
+repere_2 = "34749b3"
