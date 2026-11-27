@@ -2,89 +2,90 @@
   "description": "0.16.0 : flux monde d'une fenêtre de vue : E-Flexer en route, feux allumés, nombres arrondis",
   "trame": "{\"type\":\"monde\",\"pas\":1500,\"heure\":30.0,\"pause\":false,\"exercice\":2,\"navires\":[{\"nom\":\"eflexer\",\"n\":-5980.67,\"e\":-7499.98,\"cap_grille\":0.01834,\"cap_vrai\":0.01713,\"u\":4.038,\"v\":-0.078,\"r\":0.001126,\"gite\":0.00123,\"p\":-1.2e-05,\"vitesse_surface\":4.038,\"regimes\":[2.0,2.0],\"pas\":[0.5,0.5],\"feux\":7},{\"nom\":\"pnj\",\"n\":100.0,\"e\":200.0,\"cap_grille\":3.14159,\"cap_vrai\":3.1404,\"u\":0.0,\"v\":0.0,\"r\":0.0,\"regimes\":[0.0]}],\"environnement\":{\"vent\":{\"vitesse\":10.29,\"direction\":4.71239},\"courant\":{\"vitesse\":0.77,\"direction\":1.5708},\"visibilite\":5000.0,\"nuages\":0.8},\"soleil\":{\"hauteur\":0.2,\"azimut\":1.5}}",
   "lu": {
-    "declenche": true,
-    "eclairage": {
-      "changement": 0.0,
-      "decalage": 0.0,
-      "transition": 5.0
-    },
-    "environnement": {
-      "courant": {
-        "direction": 1.5708,
-        "vitesse": 0.77
-      },
-      "nuages": 0.8,
-      "pluie": 0.0,
-      "rafales": 1.0,
-      "vent": {
-        "direction": 4.71239,
-        "vitesse": 10.29
-      },
-      "visibilite": 5000.0
-    },
-    "exercice": 2.0,
+    "type": "monde",
+    "pas": 1500.0,
     "heure": 30.0,
-    "lune": null,
+    "pause": false,
+    "exercice": 2.0,
+    "declenche": true,
     "navires": [
       {
+        "nom": "eflexer",
+        "n": -5980.67,
+        "e": -7499.98,
         "cap_grille": 0.01834,
         "cap_vrai": 0.01713,
-        "e": -7499.98,
-        "feux": 7.0,
-        "gite": 0.00123,
-        "maree": null,
-        "marques": "",
-        "n": -5980.67,
-        "nom": "eflexer",
-        "p": -1.2e-05,
-        "pas": [
-          0.5,
-          0.5
-        ],
-        "pilonnement": 0.0,
+        "u": 4.038,
+        "v": -0.078,
         "r": 0.001126,
+        "gite": 0.00123,
+        "p": -1.2e-05,
+        "tangage": 0.0,
+        "pilonnement": 0.0,
+        "vitesse_surface": 4.038,
         "regimes": [
           2.0,
           2.0
         ],
-        "tangage": 0.0,
-        "u": 4.038,
-        "v": -0.078,
-        "visibilite": null,
-        "vitesse_surface": 4.038
+        "pas": [
+          0.5,
+          0.5
+        ],
+        "feux": 7.0,
+        "marques": "",
+        "maree": null,
+        "visibilite": null
       },
       {
+        "nom": "pnj",
+        "n": 100.0,
+        "e": 200.0,
         "cap_grille": 3.14159,
         "cap_vrai": 3.1404,
-        "e": 200.0,
-        "feux": 0.0,
-        "gite": 0.0,
-        "maree": null,
-        "marques": "",
-        "n": 100.0,
-        "nom": "pnj",
-        "p": 0.0,
-        "pas": [],
-        "pilonnement": 0.0,
+        "u": 0.0,
+        "v": 0.0,
         "r": 0.0,
+        "gite": 0.0,
+        "p": 0.0,
+        "tangage": 0.0,
+        "pilonnement": 0.0,
+        "vitesse_surface": 0.0,
         "regimes": [
           0.0
         ],
-        "tangage": 0.0,
-        "u": 0.0,
-        "v": 0.0,
-        "visibilite": null,
-        "vitesse_surface": 0.0
+        "pas": [],
+        "feux": 0.0,
+        "marques": "",
+        "maree": null,
+        "visibilite": null
       }
     ],
+    "environnement": {
+      "vent": {
+        "vitesse": 10.29,
+        "direction": 4.71239
+      },
+      "courant": {
+        "vitesse": 0.77,
+        "direction": 1.5708
+      },
+      "visibilite": 5000.0,
+      "nuages": 0.8,
+      "pluie": 0.0,
+      "rafales": 1.0
+    },
+    "soleil": {
+      "hauteur": 0.2,
+      "azimut": 1.5
+    },
+    "lune": null,
+    "eclairage": {
+      "decalage": 0.0,
+      "transition": 5.0,
+      "changement": 0.0
+    },
     "partie": 0.0,
     "parties": 1.0,
-    "pas": 1500.0,
-    "pause": false,
-    "soleil": {
-      "azimut": 1.5,
-      "hauteur": 0.2
-    },
-    "type": "monde"
+    "portes_fermees": []
   }
 }

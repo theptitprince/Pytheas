@@ -114,8 +114,10 @@ def message_champs(exercice: Exercice, instantane: Instantane, efforts: bool = T
     if fournisseur.monde is not None:
         message["coefficient"] = round(fournisseur.monde.coefficient, 1)
         if fournisseur.monde.portes:            # 0.29.0 : absent sans portes (messages des autres zones inchangés)
-            ouvertes = fournisseur.monde.portes_ouvertes(t)
+            forcees = instantane.environnement.portes_forcees
+            ouvertes = fournisseur.monde.portes_effectives(t, forcees)        # état effectif (forçage compris)
             message["portes"] = [{"id": q.id, "nom": q.nom, "ouverte": bool(ouvertes[q.id]),
+                                  **({"forcee": True} if q.id in forcees else {}),
                                   "segment": [[float(n_), float(e_)] for n_, e_ in q.segment]}
                                  for q in fournisseur.monde.portes]
     message["navires"] = [_navire(exercice, fournisseur, nom, instantane, efforts) for nom in exercice.navires

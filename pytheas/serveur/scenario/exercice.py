@@ -362,7 +362,18 @@ def reglages_scenario(section: Mapping[str, Any], environnement_j12: bool = Fals
         nuages=section.get("nuages", NUAGES_DEFAUT),
         pluie=section.get("pluie", PLUIE_DEFAUT),
         facteur_rafale=float(facteur),
+        portes_forcees=frozenset(section.get("portes_forcees", ())),
     )
+
+
+def verifier_portes_forcees(monde: Monde) -> None:
+    """0.29.0 : ErreurBibliotheque si le scénario force une porte que le monde de la zone ne porte pas (ou si la zone
+    n'a aucune porte)."""
+    connues = {q.id for q in getattr(getattr(monde.environnement, "monde", None), "portes", ())}
+    inconnues = sorted(set(monde.portes_forcees) - connues)
+    if inconnues:
+        raise ErreurBibliotheque("[environnement] portes_forcees : porte(s) inconnue(s) de la zone : "
+                                 + ", ".join(inconnues))
 
 
 def zone_environnement(zone: Mapping[str, Any]) -> ZoneEnvironnement:
@@ -439,6 +450,7 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
                   environnement=fournisseur_environnement(zone_exercice, debut, int(simulation["graine"]),
                                                           environnement_j12, donnees["environnement"]),
                   reglages_environnement=reglages_scenario(donnees["environnement"], environnement_j12))
+    verifier_portes_forcees(monde)
     if environnement_j12:                              # J12 : zones d'environnement du scénario, sans rampe
         monde.zones_environnement = tuple(zone_environnement(z) for z in donnees["environnement"].get("zones", []))
 

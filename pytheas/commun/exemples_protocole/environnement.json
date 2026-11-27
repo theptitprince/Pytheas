@@ -2,20 +2,21 @@
   "description": "vent de 20 nœuds d'Ouest et courant de 1,5 nœud portant à l'Est",
   "trame": "{\"type\":\"environnement\",\"id\":17,\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.771666666667,\"direction\":1.57079632679}}",
   "lu": {
-    "courant": {
-      "direction": 1.57079632679,
-      "vitesse": 0.771666666667
-    },
+    "type": "environnement",
     "id": 17.0,
-    "maree": null,
+    "vent": {
+      "vitesse": 10.2888888889,
+      "direction": 4.71238898038
+    },
+    "courant": {
+      "vitesse": 0.771666666667,
+      "direction": 1.57079632679
+    },
+    "visibilite": null,
     "nuages": null,
     "pluie": null,
     "rafales": null,
-    "type": "environnement",
-    "vent": {
-      "direction": 4.71238898038,
-      "vitesse": 10.2888888889
-    },
-    "visibilite": null
+    "maree": null,
+    "portes_forcees": null
   }
 }

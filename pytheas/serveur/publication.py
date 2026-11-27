@@ -806,7 +806,23 @@ def message_monde(exercice: Exercice, instantane: Instantane, pause: bool, numer
     if not declenche:
         message["declenche"] = False
     message.update(champs_eclairage(eclairage))
+    fermees = portes_fermees_cabine(exercice, instantane)
+    if fermees:                                    # 0.29.0 : absent sans porte fermée visible (messages inchangés)
+        message["portes_fermees"] = fermees
     return message
+
+
+def portes_fermees_cabine(exercice: Exercice, instantane: Instantane) -> list[str]:
+    """0.29.0 : id triés des portes d'écluse à la fois visibles en cabine (clé « cabine » de plans_eau.json) et
+    fermées (état effectif, forçage compris) ; la cabine en déduit ses feux, rien du forçage ne lui est publié."""
+    fournisseur = exercice.monde.environnement
+    maree = getattr(fournisseur, "monde", None)
+    visibles = [q.id for q in getattr(maree, "portes", ()) if q.cabine]
+    if not visibles:
+        return []
+    effectives = maree.portes_effectives(fournisseur.instant(instantane.numero_pas),
+                                         instantane.environnement.portes_forcees)
+    return sorted(pid for pid in visibles if not effectives[pid])
 
 
 def message_instruments(exercice: Exercice, instantane: Instantane, nom: str, pause: bool, numero_exercice: int = 0,

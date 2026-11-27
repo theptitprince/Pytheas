@@ -99,7 +99,9 @@ GENRES_JOURNAL = ("ordres", "environnement", "liberation", "feux", *GENRES_CABIN
                   "pnj", "route",
                   # J12 (0.22.0) : zones d'environnement de l'instructeur (redéposées) ; marée d'un monde réglée par
                   # l'instructeur (reconstruite par la fabrique du chargement).
-                  "zones", "maree")
+                  "zones", "maree",
+                  # portes d'écluse forcées fermées par l'instructeur (redéposées).
+                  "portes")
 CHAMPS_DEPLACEMENT = ("n", "e", "cap_grille", "vitesse")
 
 IDENTIQUE, ECART, ILLISIBLE, EXCEPTION_REPRODUITE = 0, 1, 2, 3
@@ -275,6 +277,10 @@ def _lire_journal(chemin: Path, avertissements: list[str]) -> list[dict[str, Any
                 corps = (entree["navire"], entree["route"] if entree["route"] is not None else {})
             elif entree["genre"] == "zones":               # J12 : zones d'environnement, redéposées
                 corps = ("", {"zones": zones_retenues(lire_zones({"type": "zones", "zones": entree["zones"]}))})
+            elif entree["genre"] == "portes":              # 0.29.0 : portes d'écluse forcées, redéposées
+                if not (isinstance(entree["forcees"], list) and all(isinstance(i, str) for i in entree["forcees"])):
+                    raise ValueError("portes forcées invalides")
+                corps = ("", {})
             else:
                 corps = ("", entree["reglages"])
             if not (isinstance(corps[0], str) and isinstance(corps[1], dict)):
@@ -356,6 +362,9 @@ def controler(session: Session) -> list[str]:
     if exception is not None:
         avertissements.append(f"exception de la boucle physique au pas {exception[0]} ({exception[1]}) : le rejeu "
                               "rejoue ce pas pour la reproduire")
+    perdues = sum(1 for anomalie in session.anomalies if anomalie.get("genre") == "erreur_journaux")
+    if perdues:        # en tête : c'est ce qui prévient que la suite peut diverger
+        avertissements.insert(0, f"journal incomplet : {perdues} écritures perdues, le rejeu peut diverger")
     genres = {anomalie.get("genre") for anomalie in session.anomalies}
     if "journaux_pertes" in genres and not any("dépôts perdus" in a for a in avertissements):
         avertissements.append("anomalie « journaux_pertes » dans anomalies.jsonl : journal des ordres peut-être "
@@ -590,6 +599,8 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
                     except ErreurMaree as erreur:
                         raise ErreurRejeu(f"pas {pas} : marée réglée impossible à reconstruire : {erreur}") from erreur
                     monde.regler_maree(neuf, entree["reglages"])
+                elif entree["genre"] == "portes":
+                    monde.regler_portes(entree["forcees"])
                 else:
                     monde.regler_environnement(ReglagesEnvironnement(**entree["reglages"]))
             try:

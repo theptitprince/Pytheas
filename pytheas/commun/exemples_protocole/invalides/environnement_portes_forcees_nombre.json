@@ -1,0 +1,5 @@
+{
+  "description": "portes forcées : un élément n'est pas une chaîne",
+  "trame": "{\"type\":\"environnement\",\"id\":26,\"portes_forcees\":[3]}",
+  "motif": "chaîne"
+}

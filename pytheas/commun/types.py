@@ -223,6 +223,7 @@ class ReglagesEnvironnement:
     pluie: float = PLUIE_DEFAUT
     facteur_rafale: float = FACTEUR_RAFALE_NUL
     zones: tuple[ZoneEnvironnement, ...] = ()
+    portes_forcees: frozenset = frozenset()      # id des portes d'écluse forcées fermées (posé par le monde, § 5.8)
 
 
 # --- Contrat des modules de forces --------------------------------------------------------------

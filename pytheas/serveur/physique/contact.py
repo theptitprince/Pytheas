@@ -437,6 +437,29 @@ def obstacles_zone(zone: Any, journal=print) -> tuple[Obstacle, ...]:
     return tuple(obstacles)
 
 
+# ESTIME : ordre de grandeur de l'épaisseur d'une porte busquée en acier (bordé amont et aval sur ossature, environ
+# 1 m) ; écart connu tant que Monde ne livre pas la clé `epaisseur` de plans_eau.json.
+EPAISSEUR_PORTE = 1.0                # m
+
+
+def obstacles_porte(porte: Any) -> tuple[Obstacle, ...]:
+    """Porte d'écluse fermée (§ 5.8, `maree_monde.Porte`) : deux faces d'ouvrage nu (raideur de pénalité tirée de la
+    masse, comme un quai nu), son segment décalé de ±e/2 le long de chacune de ses normales, normales opposées ;
+    e = `porte.epaisseur`, EPAISSEUR_PORTE à défaut. Chaque face porte la moitié de la porte (profondeur e/2, comme un
+    ouvrage mince) : avec e entier, la face opposée tirerait au travers un navire qui vient d'entamer la première."""
+    e = EPAISSEUR_PORTE if porte.epaisseur is None else float(porte.epaisseur)
+    a, b = (tuple(map(float, p)) for p in porte.segment)
+    if a == b:
+        return ()
+    faces = []
+    for nu in _normales(a, b):
+        fa = (a[0] + 0.5 * e * nu[0], a[1] + 0.5 * e * nu[1])
+        fb = (b[0] + 0.5 * e * nu[0], b[1] + 0.5 * e * nu[1])
+        faces.append(Obstacle(OUVRAGE, porte.nom or porte.id, fa, fb, nu, 0.0, 0.5 * e, None, 0.0, 0.0,
+                              FROTTEMENT_OUVRAGE, AMORTISSEMENT_OUVRAGE, _boite_segment(fa, fb, 0.5 * e)))
+    return tuple(faces)
+
+
 CELLULE_INDEX = 500.0                # m : maille de l'index des obstacles
 
 

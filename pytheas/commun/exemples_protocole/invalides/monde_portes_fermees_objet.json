@@ -1,0 +1,5 @@
+{
+  "description": "monde : portes_fermees n'est pas un tableau",
+  "trame": "{\"type\":\"monde\",\"pas\":0,\"heure\":0.0,\"pause\":true,\"navires\":[],\"portes_fermees\":{\"HBF-PORTE-0001\":true}}",
+  "motif": "tableau"
+}
