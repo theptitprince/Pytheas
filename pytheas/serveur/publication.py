@@ -504,7 +504,7 @@ def _route(etat: EtatNavire) -> dict[str, Any]:
     suivi = etat.discrets.get(CLE_ROUTE)
     if not isinstance(suivi, dict):
         return {}
-    return {"route": etat_public_route(suivi)}
+    return {"route": etat_public_route(suivi, float(etat.nu[0]))}
 
 
 def _fige(etat: EtatNavire) -> dict[str, Any]:
