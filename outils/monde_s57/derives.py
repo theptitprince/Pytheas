@@ -160,14 +160,15 @@ def sans_doublons(forme, fixes: set, arbre: shapely.STRtree):
     de 5 mm d'un sommet du maître y est d'abord ramené : la décision est la même dans tous les anneaux qui le portent
     (sinon le bout restait dans l'anneau voisin, où le sommet du maître manque : trou, base_poole 27/11/2026)."""
     def anneau(ligne) -> np.ndarray:
-        c = shapely.get_coordinates(ligne)
+        c = shapely.get_coordinates(ligne)[:-1]   # anneau ouvert : la paire qui ferme l'anneau se traite comme les autres
         libres = np.flatnonzero([tuple(s) not in fixes for s in c])
         i, j = arbre.query_nearest(shapely.points(c[libres]), max_distance=5 * GRILLE, all_matches=False)
         c[libres[i]] = shapely.get_coordinates(arbre.geometries.take(j))
-        garde = np.ones(len(c), bool)
-        for k in np.flatnonzero(np.hypot(*np.diff(c, axis=0).T) < 5 * GRILLE):
-            a, b = tuple(c[k]), tuple(c[k + 1])
-            garde[k + 1 if a in fixes or (b not in fixes and a < b) else k] = False
+        n = len(c)
+        garde = np.ones(n, bool)
+        for k in np.flatnonzero(np.hypot(*(np.roll(c, -1, axis=0) - c).T) < 5 * GRILLE):
+            a, b = tuple(c[k]), tuple(c[(k + 1) % n])
+            garde[(k + 1) % n if a in fixes or (b not in fixes and a < b) else k] = False
         c = c[garde]
         return c if (c[0] == c[-1]).all() else np.vstack([c, c[:1]])
 
