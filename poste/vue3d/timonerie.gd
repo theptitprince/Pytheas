@@ -147,7 +147,10 @@ static func _console(nom: String) -> Node3D:
 
 ## Console posée contre la façade (z_mur), centrée, à son échelle (mètres du fichier), écrans vers l'arrière.
 func _poser_console(console: Node3D, plancher: float, z_mur: float) -> void:
-	console.position = Vector3(0.0, plancher, z_mur)
+	# Façade de la console et face intérieure de la cloison coplanaires : elles se battaient au rendu ; la console est posée un peu devant.
+	# ESTIME : tampon de profondeur 24 bits, plan proche 0,2 m : écart résolu ≈ d²/(0,2 × 2²⁴), 3 µm à 3 m de l'œil ; 2 mm le dépasse de loin, invisible.
+	const ECART_CLOISON := 0.002
+	console.position = Vector3(0.0, plancher, z_mur + ECART_CLOISON)
 	racine.add_child(console)
 	for instance in ModeleTiers._instances(console):
 		for i in instance.mesh.get_surface_count() if instance.mesh != null else 0:
