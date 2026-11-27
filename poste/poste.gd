@@ -1069,6 +1069,14 @@ func _sur_zone(zone: Protocole.Zone) -> void:
 
 
 func _sur_navires(navires: Protocole.Navires) -> void:
+	var demande := _client.navire_demande
+	if not demande.is_empty() and not _client.sans_navire and navires.navire(demande) == null:
+		var noms := PackedStringArray()
+		for description in navires.liste:
+			noms.append(description.nom)
+		var texte := "Requested ship \"%s\" is not in the scenario (available: %s)" % [demande, ", ".join(noms)]
+		push_error(texte)
+		_notifier(texte)
 	var navire_joue := _client.navire_conduit
 	_carte.afficher_navires(navires, navire_joue)
 	if _mini_carte != null:
@@ -1644,7 +1652,13 @@ func _quitter(avec_bilan: bool) -> void:
 			str(_client.session_etablie()), _client.etats_recus, str(_client.zone != null),
 			str(_client.navires != null), _client.dernier_pas, _client.erreurs])
 	_client.deconnecter()
-	_sons.arreter()
+	# Tous les sons (buzzer de l'ECDIS compris) arrêtés avant le démontage : un générateur encore lu à sa libération
+	# fait planter la sortie (0xC0000005).
+	get_tree().call_group("sons", "arreter")
+	# Arbre en pause (aucun son relancé) et sortie après le prochain mixage : le mixeur relâche les générateurs arrêtés.
+	get_tree().paused = true
+	await get_tree().create_timer(AudioServer.get_time_to_next_mix() + AudioServer.get_output_latency(), true, false,
+			true).timeout
 	get_tree().quit(0)
 
 

@@ -44,12 +44,20 @@ const SHADER_REMARQUABLE := preload("res://poste/vue3d/remarquable.gdshader")
 
 ## Tuiles chargées en même temps au plus (fils de travail).
 const SIMULTANES := 2
+## Modèles de remarquables lus en même temps au plus, en plus des tuiles (un fil : le chargement du terrain n'attend pas les modèles,
+## ni les modèles le terrain).
+const REMARQUABLES_SIMULTANES := 1
 ## m : au niveau compatibilité, niveau 0 à moins de cette distance seulement (spécification J11c § 2).
 const DISTANCE_FINE_COMPATIBILITE := 2000.0
 ## m : hystérésis des changements de niveau (évite le va-et-vient à la limite).
 const HYSTERESIS := 150.0
 ## s d'horloge entre deux choix des niveaux.
 const PERIODE_CHOIX := 0.25
+## Budget (µs) par image pour récolter et poser les modèles de remarquables (lus dans un fil), compté depuis le premier de l'image ;
+## au-delà le reste attend l'image suivante, un modèle au moins récolté et un posé par image.
+# ESTIME : modèle lu 5 ms en moyenne hors écran, 2 fois plus avec fenêtre (diagnostic du 27/11/2026, 149 modèles en 784 ms) ;
+# 8 ms laissent l'image sous ~25 ms ; à régler par la mesure.
+const BUDGET_REMARQUABLES_US := 8000
 ## Murs du bord de l'eau (quais, pied des falaises, matériau « rivage ») : pierre et béton (choix de rendu).
 const COULEUR_RIVAGE := Color(0.62, 0.6, 0.55)
 ## Couleur des feux d'obstacle (rouge fixe) et taille apparente (choix de rendu).
@@ -114,6 +122,14 @@ var _masque: ImageTexture
 var _materiaux_partages := {}           # nom → ShaderMaterial (murs, amers)
 var _gabarits := {}                     # monde : chemin du .glb d'un remarquable → Node3D lu, caché sous la racine (null : illisible)
 var _prochain_choix := 0.0
+var _debut_budget_us := 0               # premier remarquable récolté ou posé dans l'image (0 : aucun encore)
+var _recoltes_image := 0                # remarquables récoltés dans l'image
+var _poses_image := 0                   # remarquables posés dans l'image
+var _traites_image := 0                 # remarquables traités dans l'image (posés, demandés, lancés)
+var _synchrone := false                 # --headless : tâches lues dans le fil principal, une par image
+var _lances_image := 0                  # tâches lancées dans l'image (fil principal)
+var _en_lecture := {}                   # chemin d'un remarquable → vrai : lu dans un fil ou en attente de récolte
+var _poser_reste := false               # des remarquables de tuile différés par le budget : _poser à refaire
 var _attente := 0                       # tuiles à charger non lancées au dernier choix (fils occupés, fichier attendu)
 var _n := NAN
 var _e := NAN
@@ -127,6 +143,9 @@ var _debut_chargement := 0              # ms : chargement du monde en pyramide e
 func _init(noeud: Node3D) -> void:
 	parent = noeud
 	niveau_rendu = Rendu.niveau
+	# Rendu factice de --headless : ses ressources ne supportent pas deux fils à la fois (erreurs « wrong RID » mesurées le 27/11/2026
+	# entre un fil de chargement et le fil principal) : lecture dans le fil principal, une tâche par image (images non représentatives).
+	_synchrone = DisplayServer.get_name() == "headless"
 
 
 ## Nouvel index (dictionnaire de decor3d/index.json) ; `dossier` : dossier local qui contient decor3d/ (sinon les
@@ -269,6 +288,7 @@ func vider() -> void:
 	materiaux_fenetres.clear()
 	_materiaux_partages.clear()
 	_gabarits.clear()
+	_en_lecture.clear()
 	_locaux.clear()
 	_demandes.clear()
 	index = {}
@@ -334,10 +354,8 @@ func recevoir_fichier(chemin: String, local: String) -> void:
 	_demandes.erase(chemin)
 	if chemin == _chemin_lointain() and _lointain == null:
 		_lancer("", -1, local)
-	if chemin.begins_with("remarquables/"):     # monde : modèle attendu par les tuiles déjà affichées
-		for t: Dictionary in tuiles.values():
-			if t["noeud"] != null:
-				_poser(t)
+	if chemin.begins_with("remarquables/"):     # monde : modèle attendu par les tuiles déjà affichées, posé sous le budget
+		_poser_reste = true
 	_n = NAN                            # nouveau choix des niveaux à la prochaine image
 
 
@@ -348,6 +366,11 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 		return
 	if _debut_chargement < 0:
 		_debut_chargement = Time.get_ticks_msec()
+	_debut_budget_us = 0
+	_recoltes_image = 0
+	_poses_image = 0
+	_traites_image = 0
+	_lances_image = 0
 	_recolter()
 	if not monde.is_empty():
 		for t: Dictionary in tuiles.values():
@@ -359,6 +382,11 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 	if maintenant < _prochain_choix and not is_nan(_n):
 		return
 	_prochain_choix = maintenant + PERIODE_CHOIX
+	if _poser_reste:
+		_poser_reste = false
+		for t: Dictionary in tuiles.values():
+			if t["noeud"] != null:
+				_poser(t)
 	_n = n
 	_e = e
 	var candidats: Array = []
@@ -378,16 +406,12 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 	# Les plus proches d'abord ; à égalité (navire dans plusieurs tuiles), la plus grossière, qui couvre le plus.
 	candidats.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[3] < b[3]))
 	_attente = candidats.size()
-	if _pyramide:
-		_attente += _choisir_placements(n, e)
-		# Mesure du premier chargement autour du navire (avant sa position, aucune tuile n'est voulue).
-		if _debut_chargement > 0 and _taches.is_empty() and _attente == 0 and not _par_niveau().is_empty():
-			print("PHILEAS décor : tuiles affichées par niveau %s, %d placements, chargés en %.1f s" % [_par_niveau(),
-					placements.values().filter(func(pl: Dictionary) -> bool: return pl["noeud"] != null).size(),
-					(Time.get_ticks_msec() - _debut_chargement) / 1000.0])
-			_debut_chargement = 0
+	# Tuiles d'abord (terrain), les modèles des remarquables dans les fils restés libres.
 	for c: Array in candidats:
-		if _taches.size() >= simultanes:
+		if _en_cours(false) >= simultanes or (_synchrone and _lances_image > 0):
+			break
+		if _budget_epuise() and c != candidats[0]:
+			_prochain_choix = 0.0               # demandes des fichiers (≈ 4 ms par tuile mesuré le 27/11/2026) : la suite à l'image suivante
 			break
 		var t: Dictionary = tuiles[c[1]]
 		var niveau: Dictionary = t["entree"]["niveaux"][c[2]]
@@ -398,6 +422,14 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 		if not local.is_empty() and not autres.has(""):
 			_lancer(c[1], c[2], local, autres)
 			_attente -= 1
+	if _pyramide:
+		_attente += _choisir_placements(n, e)
+		# Mesure du premier chargement autour du navire (avant sa position, aucune tuile n'est voulue).
+		if _debut_chargement > 0 and _taches.is_empty() and _resultats.is_empty() and _attente == 0 and not _par_niveau().is_empty():
+			print("PHILEAS décor : tuiles affichées par niveau %s, %d placements, chargés en %.1f s" % [_par_niveau(),
+					placements.values().filter(func(pl: Dictionary) -> bool: return pl["noeud"] != null).size(),
+					(Time.get_ticks_msec() - _debut_chargement) / 1000.0])
+			_debut_chargement = 0
 
 
 ## Monde : tuile posée par son coin sud-ouest par rapport au navire ; soustraction en double avant le Vector3.
@@ -433,6 +465,10 @@ func _choisir_placements(n: float, e: float) -> int:
 			(pl["noeud"] as Node).queue_free()
 			pl["noeud"] = null
 		elif pl["noeud"] == null and d <= rayon and not str(p.get("fichier", "")).is_empty():
+			if _differer(str(p["fichier"])):
+				attendus += 1
+				_prochain_choix = 0.0       # le reste à l'image suivante
+				continue
 			var gabarit := _gabarit(str(p["fichier"]))
 			if gabarit == null:
 				attendus += int(not _gabarits.has(str(p["fichier"])))   # illisible : rien n'est attendu
@@ -444,23 +480,52 @@ func _choisir_placements(n: float, e: float) -> int:
 			_placer_placement(instance, p, n, e)
 			_racine_placements.add_child(instance)
 			pl["noeud"] = instance
+			_poses_image += 1
 	return attendus
 
 
-## Modèle d'un remarquable lu une fois, caché sous la racine, à dupliquer ; null s'il n'est pas encore là (demandé) ou illisible.
+## Vrai si le budget des remarquables de l'image est dépassé ; le premier appel de l'image en démarre le compte.
+func _budget_epuise() -> bool:
+	var t := Time.get_ticks_usec()
+	if _debut_budget_us == 0:
+		_debut_budget_us = t
+	return t - _debut_budget_us > BUDGET_REMARQUABLES_US
+
+
+## Tâches en cours : modèles de remarquables (vrai) ou tuiles et lointain (faux).
+func _en_cours(remarquables: bool) -> int:
+	var nombre := 0
+	for tache: Dictionary in _taches.values():
+		nombre += int(str(tache["cle"]).begins_with(REMARQUABLE) == remarquables)
+	return nombre
+
+
+## Vrai si ce remarquable attend l'image suivante (budget dépassé) ; un traité au moins par image, et un posé si son modèle est lu.
+func _differer(chemin: String) -> bool:
+	if _budget_epuise() and _traites_image > 0 and not (_poses_image == 0 and _gabarits.get(chemin) != null):
+		return true
+	_traites_image += 1
+	return false
+
+
+## Modèle d'un remarquable lu une fois, caché sous la racine, à dupliquer ; null s'il n'est pas encore là (demandé, lu dans un fil,
+## fils occupés) ou illisible.
 func _gabarit(chemin: String) -> Node3D:
-	if not _gabarits.has(chemin):
-		var local := _obtenir(chemin, "", 0)
-		if local.is_empty():
-			return null
-		var bati: Variant = monde.get("bati", {})
-		var noeuds: Variant = bati.get("noeuds", {}) if typeof(bati) == TYPE_DICTIONARY else {}
-		_gabarits[chemin] = _remarquable(local, noeuds if typeof(noeuds) == TYPE_DICTIONARY else {})
-		if _gabarits[chemin] == null:
-			push_warning("décor 3D : modèle illisible (%s)" % local)
-		else:
-			racine.add_child(_gabarits[chemin])
-	return _gabarits[chemin]
+	if _gabarits.has(chemin):
+		return _gabarits[chemin]
+	if _en_lecture.has(chemin) or _en_cours(true) >= REMARQUABLES_SIMULTANES or (_synchrone and _lances_image > 0):
+		return null
+	var local := _obtenir(chemin, "", 0)
+	if local.is_empty():
+		return null
+	var bati: Variant = monde.get("bati", {})
+	var noeuds: Variant = bati.get("noeuds", {}) if typeof(bati) == TYPE_DICTIONARY else {}
+	_en_lecture[chemin] = true
+	_lancer(REMARQUABLE + chemin, -1, local, PackedStringArray(), noeuds if typeof(noeuds) == TYPE_DICTIONARY else {})   # lu seulement
+	return null
+
+
+const REMARQUABLE := "remarquable:"     # préfixe de la clé de tâche d'un modèle de remarquable
 
 
 ## Niveau voulu d'une tuile à la distance `d` (m) : le plus fin dont distance_max couvre d (hystérésis de HYSTERESIS
@@ -501,13 +566,17 @@ func _obtenir(chemin: String, sha256: String, taille: int) -> String:
 	return ""
 
 
-func _lancer(cle: String, niveau: int, local: String, autres := PackedStringArray()) -> void:
+func _lancer(cle: String, niveau: int, local: String, autres := PackedStringArray(), distances := {}) -> void:
 	for id: int in _taches:
 		if _taches[id]["cle"] == cle and _taches[id]["niveau"] == niveau:
 			return
-	if not cle.is_empty():
+	if tuiles.has(cle):
 		tuiles[cle]["en_cours"] = niveau
-	var tache := {"cle": cle, "niveau": niveau, "local": local, "autres": autres}
+	var tache := {"cle": cle, "niveau": niveau, "local": local, "autres": autres, "distances": distances}
+	_lances_image += 1
+	if _synchrone:
+		_charger(tache)                         # résultat récolté à l'image suivante, comme celui d'un fil
+		return
 	var id := WorkerThreadPool.add_task(_charger.bind(tache))
 	_taches[id] = tache
 
@@ -517,6 +586,12 @@ func _lancer(cle: String, niveau: int, local: String, autres := PackedStringArra
 ## Compatibility) : les images sont lues ici (JPEG ou PNG du morceau binaire), réduites au besoin, leurs mipmaps
 ## calculées, et les textures ne sont créées que dans le fil principal (_recolter).
 func _charger(tache: Dictionary) -> void:
+	if str(tache["cle"]).begins_with(REMARQUABLE):
+		var lu := _remarquable(str(tache["local"]), tache["distances"])
+		_verrou.lock()
+		_resultats.append({"tache": tache, "noeud": lu[0], "a_texturer": lu[1]})
+		_verrou.unlock()
+		return
 	var noeud := _scene_glb(str(tache["local"]))
 	var a_texturer := {}
 	if noeud != null and not monde.is_empty():
@@ -572,6 +647,10 @@ func _poser(t: Dictionary) -> void:
 		var chemin := str(p.get("fichier", ""))     # sans `fichier` (monde d'avant les remarquables) : aucun modèle livré, rien à poser
 		if chemin.is_empty() or tuile.has_node(str(p["id_monde"])):
 			continue
+		if _differer(chemin):
+			_poser_reste = true
+			_prochain_choix = 0.0
+			return
 		var gabarit := _gabarit(chemin)
 		if gabarit != null:
 			var instance := gabarit.duplicate() as Node3D
@@ -580,18 +659,17 @@ func _poser(t: Dictionary) -> void:
 					deg_to_rad(float(p["rotation_deg"])), 0.0, 0.0)
 			instance.visible = true
 			tuile.add_child(instance)
+			_poses_image += 1
 
 
-## Modèle d'un remarquable, caché, à dupliquer : matériaux du .glb remplacés par remarquable.gdshader, à leur couleur, leur rugosité,
-## leur métal et leur image (une texture par image du fichier).
-# shortcut: lu dans le fil principal, comme les modèles du balisage (ici 10 à 160 ko) ; à passer dans le fil de la tuile si la mesure
-# de cadence montre un à-coup.
-static func _remarquable(local: String, distances := {}) -> Node3D:
+## Fil de travail : modèle d'un remarquable, caché, à dupliquer : matériaux du .glb remplacés par remarquable.gdshader, à leur couleur,
+## leur rugosité, leur métal ; rend [modèle ou null, matériau → image (mipmaps calculées)], textures créées à la récolte (_recolter).
+static func _remarquable(local: String, distances := {}) -> Array:
 	var modele := modele_glb(local)
 	if modele == null:
-		return null
+		return [null, {}]
 	var images := images_glb(local)
-	var textures := {}
+	var a_texturer := {}
 	for instance: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		for s in instance.mesh.get_surface_count():
 			var ancien := instance.mesh.surface_get_material(s) as BaseMaterial3D
@@ -603,15 +681,13 @@ static func _remarquable(local: String, distances := {}) -> Node3D:
 				m.set_shader_parameter("metal", ancien.metallic)
 				var image: Image = images.get(ancien.resource_name)
 				if image != null:
-					if not textures.has(image):
+					if not image.has_mipmaps():
 						image.generate_mipmaps()
-						textures[image] = ImageTexture.create_from_image(image)
-					m.set_shader_parameter("texture_sol", textures[image])
-					m.set_shader_parameter("avec_texture", 1.0)
+					a_texturer[m] = image
 			instance.mesh.surface_set_material(s, m)
 	_niveaux_bati(modele, distances)
 	modele.visible = false
-	return modele
+	return [modele, a_texturer]
 
 
 ## Niveaux de détail du bâti (monde.json, `bati.noeuds` : nom du nœud → distance en m au-delà de laquelle il est caché, null : jamais).
@@ -782,9 +858,16 @@ func _recolter() -> void:
 	var faits := _resultats.duplicate()
 	_resultats.clear()
 	_verrou.unlock()
+	var reportes: Array[Dictionary] = []
 	for r: Dictionary in faits:
 		var tache: Dictionary = r["tache"]
 		var noeud: Node3D = r["noeud"]
+		var remarquable := str(tache["cle"]).begins_with(REMARQUABLE)
+		if remarquable and racine != null:
+			if _budget_epuise() and _recoltes_image > 0:
+				reportes.append(r)              # budget de l'image dépassé : à l'image suivante
+				continue
+			_recoltes_image += 1
 		if noeud != null:
 			var textures := {}
 			for m: ShaderMaterial in r["a_texturer"]:
@@ -797,6 +880,19 @@ func _recolter() -> void:
 		if racine == null:
 			if noeud != null:
 				noeud.free()
+			if remarquable:
+				_en_lecture.erase(cle.trim_prefix(REMARQUABLE))
+			continue
+		if remarquable:
+			var chemin := cle.trim_prefix(REMARQUABLE)
+			_en_lecture.erase(chemin)
+			_gabarits[chemin] = noeud
+			if noeud == null:
+				push_warning("décor 3D : modèle illisible (%s)" % tache["local"])
+			else:
+				racine.add_child(noeud)
+			_poser_reste = true                 # tuiles affichées qui l'attendaient
+			_prochain_choix = 0.0               # placements qui l'attendaient : posés au prochain choix
 			continue
 		if cle.is_empty():                       # lointain
 			if noeud == null:
@@ -835,6 +931,10 @@ func _recolter() -> void:
 		_ajouter_feux(noeud, cle)
 		_marquer(entree, true)                  # 0.25.0 : scène comprise, le lointain ne passe plus au-dessus
 		_masquer()
+	if not reportes.is_empty():
+		_verrou.lock()
+		_resultats.append_array(reportes)
+		_verrou.unlock()
 
 
 ## 0.25.0 : matériaux de scène d'une tuile (réglés sur « nuit » comme les fenêtres), mis au réglage en cours ; fil principal.

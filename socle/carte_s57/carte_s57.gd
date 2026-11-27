@@ -251,6 +251,7 @@ class CelluleRendu:
 	var lod := PackedFloat32Array()          # tolérances (m) des niveaux de détail 1, 2… (0 : polylignes telles quelles)
 	var surfaces: Array[Dictionary] = []     # {c, sommets, indices, a}
 	var aplats: ArrayMesh = null
+	var aplats_faits := false                # construits (aplats reste null si la cellule n'en a aucun)
 	var traits: Array = []                   # par niveau : {style → {Vector2i → PackedVector2Array (segments)}}
 	var scamins := {}                        # style → SCAMIN (0 : aucun)
 	var tirets: Array = []                   # par niveau : [{jeton, points, boite, scamin}]
@@ -386,6 +387,7 @@ func ajouter_rendu(nom_zone: String, chemin: String, donnees: Dictionary) -> voi
 ## Zone affichée : ses rendus deviennent le fond de la carte.
 func afficher_zone(zone: Protocole.Zone) -> void:
 	_zone = zone
+	_aplats_a_refaire = true   # les cellules en cache d'une autre zone ont des aplats faits avec d'anciens réglages
 	_preparer()
 	queue_redraw()
 
@@ -496,7 +498,6 @@ func _preparer() -> void:
 	_actives.clear()
 	_cellules.clear()
 	_dessinees.clear()
-	_aplats_a_refaire = true
 	_valeurs_isobathes = []
 	if _zone == null or not _rendus.has(_zone.nom):
 		return
@@ -728,6 +729,7 @@ func _construire_aplats(cellule: CelluleRendu) -> void:
 		for i: int in s["indices"]:
 			indices.append(base + i)
 	cellule.aplats = null
+	cellule.aplats_faits = true
 	if indices.is_empty():
 		return
 	var tableaux := []
@@ -829,10 +831,15 @@ func _draw() -> void:
 	_image_couche.visible = true
 	var ecran := Rect2(Vector2.ZERO, size)
 	_cible.draw_rect(ecran, c("NODTA"))
-	if _aplats_a_refaire:
-		for cellule in _cellules:
+	# Une cellule reçue n'est construite qu'une fois (cache _preparees) : les aplats déjà faits ne sont refaits que si
+	# les réglages de couleur ou de catégorie ont changé (_aplats_a_refaire).
+	var _construit := false
+	for cellule in _cellules:
+		if _aplats_a_refaire or not cellule.aplats_faits:
 			_construire_aplats(cellule)
-		_aplats_a_refaire = false
+			_construit = true
+	_aplats_a_refaire = false
+	if _construit:
 		_a_refaire = true
 	var vue := _vue()
 	var echelle := _echelle()
