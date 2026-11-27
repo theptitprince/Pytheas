@@ -115,7 +115,8 @@ regime = "simule"
 # tenu par une écluse, à porter dans un [[plans_eau]] (§ 7.6.6, PM − 0,50 m) avec la zone fine, comme les bassins de
 # Dieppe (base_dieppe) ; à terre dans la base : [eau].biefs (base_caen) ne s'applique pas à une terre anglaise
 # (base_fonds.fonds_rivieres lit niveau_ign69 moins le niveau moyen en IGN69, absent sur relief_odn), et [[plans_eau]]
-# passe par la chaîne de la marée (outil commun et maree/, hors de la voie) : arrêt dit au compte rendu. Écluse Prince Philip : OSM way/352872956, de [50.82997, -0.23708] à
+# passe par la chaîne de la marée (outil commun et maree/, hors de la voie) : à terre, écart connu, noté (orchestrateur,
+# 27/11/2026) ; ni écluse ni bassin dans la base. Écluse Prince Philip : OSM way/352872956, de [50.82997, -0.23708] à
 # [50.82989, -0.23865] ; porte côté marée : OSM node/11107962939 (50,82997° N 0,23705° O). Écluse de plaisance dans
 # l'écluse Prince George (way/352872957).
 [eau.classement.adur_amont]   # l'Adur en amont du pont de Norfolk, vers Old Shoreham
@@ -185,8 +186,9 @@ source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 
 [[fonds.chenaux]]
 # Littlehampton, la barre et l'entrée jusqu'au droit de la jetée Est (50,8020° N, ESTIME) : « The entrance, 33m wide, lies
 # between two pile piers » ; « The bar fronting the entrance dries up to 1m. The entrance channel dries until abreast of
-# the E pier » (§ 7.19). Profondeur négative : 1 m au-dessus du ZH du lieu, la cote publiée de la barre (le port
-# assèche ; « Vessels take the ground at LW » : il n'est pas relié à la mer à la BM, au réel non plus).
+# the E pier » (§ 7.19). Profondeur négative : 1 m au-dessus du ZH du lieu, la cote publiée de la barre. Port simulé
+# asséchant, au publié (orchestrateur, 27/11/2026) : « Vessels take the ground at LW » (§ 7.19) ; il n'est relié à la mer
+# qu'au-dessus de la barre, comme au réel ; ce n'est pas un écart.
 nom = "Littlehampton, barre et entrée"
 axe = [[-0.5416, 50.7975], [-0.5415, 50.8005], [-0.5415, 50.8013], [-0.54236, 50.8020]]
 largeur = 33.0   # Pub 191, § 7.19 : « The entrance, 33m wide » (valeur publiée)
@@ -218,11 +220,12 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_brighton/mnt_maitre.tif), hors du dépôt : refait par
-# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (27/11/2026, avec [[fonds.chenaux]] de Shoreham et de
-# Littlehampton ; de −25,46 à 290,56 m NM sur le rectangle ; terre : OS Terrain 50, 55,9 km² relevés à la PM95 du lieu ;
-# mer : MNT de façade, et EMODnet sur 17 034 mailles sans MNT de façade (frange côtière, ports de Shoreham et de
-# Littlehampton, l'Adur, l'Arun), ses pixels plus hauts que la PM95 écartés (terre) ; mer comblée : 0,05 % de la fenêtre).
-empreinte = "3b64c65a3b0dc6e08fada2e81689869682eff5b52ea7ab8436c75eab38a557d5"
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (27/11/2026, liste nm_odn unique à cinq sites, avec
+# [[fonds.chenaux]] de Shoreham et de Littlehampton ; deux passes aux mêmes octets ; de −25,46 à 290,58 m NM sur le
+# rectangle ; terre : OS Terrain 50, 55,0 km² relevés à la PM95 du lieu ; mer : MNT de façade, et EMODnet sur 17 034
+# mailles sans MNT de façade (frange côtière, ports de Shoreham et de Littlehampton, l'Adur, l'Arun), ses pixels plus
+# hauts que la PM95 écartés (terre) ; mer comblée : 0,05 % de la fenêtre).
+empreinte = "97dc4d9bc2740a88655d1b690bc848fb721b2fd3922d5d3eb3500888b093dc86"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -277,15 +280,19 @@ relief_odn = [
     "telechargements/os_terrain_50/extrait/data/tq/tq44_OST50GRID_20260529.zip",
     "telechargements/os_terrain_50/extrait/data/tv/tv49_OST50GRID_20260529.zip",
 ]
-# Niveau moyen en ODN des marégraphes, pour ramener le relief au NM (§ 7.3.4) : la liste de base_hastings telle quelle,
-# pour la même terre au bit près au bord Est (un marégraphe de plus déplace toute l'interpolation et fait une marche au
-# bord). MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory (« Tide Predictions 2026 », 30/09/2025),
-# positions PSMSL (2414 et 2413), comme base_hastings. Interpolation par l'inverse du carré de la distance
-# (base_fonds.niveau_moyen), ESTIME. Arun Platform (50,770° N 0,492° O, +0,21 m ; liste de base_wight), dans la tuile,
-# n'est pas pris pour la même raison : l'écart est noté au compte rendu.
+# Niveau moyen en ODN des marégraphes de la côte anglaise (liste unique de la côte, § 7.4.4 ; celle de base_wight), pour
+# ramener le relief au NM (§ 7.3.4) : MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory (« Tide
+# Predictions 2026 », National Network of Regional Coastal Monitoring Programmes of England, 30/09/2025 ; analyse UTide,
+# Dhoop 2024), lu le 23/11/2026 (Brighton Marina, Hastings Pier) et le 26/11/2026 (Sandown Pier p. 19, Arun Platform p. 1,
+# Lymington p. 13) ; positions : PSMSL, liste des stations (2414, 2413, 2278, 2280, 2281), lue le 26/11/2026.
+# Interpolation par l'inverse du carré de la distance (base_fonds.niveau_moyen), ESTIME. base_hastings garde ses deux
+# sites (ses octets) : marche au bord Est, classe D (§ 7.10.5).
 nm_odn = [
     {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
     {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
+    {site = "Sandown Pier", lat = 50.651, lon = -1.153, nm = 0.32},
+    {site = "Arun Platform", lat = 50.770, lon = -0.492, nm = 0.21},
+    {site = "Lymington", lat = 50.740, lon = -1.507, nm = 0.15},
 ]
 # SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
 # 15/11/2026, Licence Ouverte 2.0 : fonds en mer, eaux anglaises comprises. La carte du SHOM de la collection d'ETDEL ne
@@ -320,7 +327,7 @@ registre = [
 ]
 # Sources hors du registre, non ouvertes ou seulement consultées.
 autres = [
-    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu le 23/11/2026 : niveau moyen en ODN des marégraphes de Brighton Marina et Hastings Pier",
-    "PSMSL, liste des stations, consultée le 23/11/2026 : positions des marégraphes de Brighton Marina (2414) et Hastings Pier (2413)",
+    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu les 23 et 26/11/2026 : niveau moyen en ODN des marégraphes de Brighton Marina, Hastings Pier, Sandown Pier, Arun Platform et Lymington",
+    "PSMSL, liste des stations, consultée les 23 et 26/11/2026 : positions des marégraphes (2414, 2413, 2278, 2280, 2281)",
     "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.16 à 7.19 : classement des ports, profondeurs publiées",
 ]
