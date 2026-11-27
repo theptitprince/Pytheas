@@ -199,6 +199,12 @@ TABLE += [
      "emodnet_bathymetrie_angleterre_est/emodnet_angleterre_est.tif"),
     ("osm_geofabrik_west_sussex", "fichier", "https://download.geofabrik.de/europe/united-kingdom/england/west-sussex-latest.osm.pbf", "", None,
      "osm_geofabrik_west_sussex/west-sussex.osm.pbf"),
+    # Tuile 9/254/172 (Wight, voie ouest de la côte anglaise) : frange de mer sans MNT de façade au pied de la côte.
+    ("emodnet_bathymetrie_wight", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(50.28,50.75)&subset=Long(-1.41,-0.70)&format=image/tiff", "", None,
+     "emodnet_bathymetrie_wight/emodnet_wight.tif"),
+    # Tuile 9/254/172 : surfaces d'eau de la Medina ([sources].osm_eau de base_wight ; le trait de côte reste Overpass).
+    ("osm_geofabrik_isle_of_wight", "fichier", "https://download.geofabrik.de/europe/united-kingdom/england/isle-of-wight-latest.osm.pbf", "", None,
+     "osm_geofabrik_isle_of_wight/isle-of-wight.osm.pbf"),
 ]
 
 

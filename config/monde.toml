@@ -69,6 +69,9 @@ base_large_wight = 54
 # Voie ouest (Angleterre), 25/11/2026 (rangs 60 à 69), tuile 9/253/173 : base_large_hurd (XX3LHURD), toute la tuile, le
 # large au nord de la Hague jusqu'à la fosse Centrale, tout en mer.
 base_large_hurd = 60
+# Voie ouest (Angleterre), 26/11/2026, tuile 9/254/172 : base_wight (XX3WIGHT), toute la tuile, le sud et l'est de l'île
+# de Wight, la Medina jusqu'à Newport, Selsey Bill et le large.
+base_wight = 61
 # Voie de l'extrême nord (rangs 70 à 79), tuile 9/259/171 (22/11/2026) : base_flandre (XX3FLAND), fenêtre bornée sur toute
 # la tuile, de Gravelines à la frontière et la côte belge jusqu'à Nieuport (partie belge : question 57).
 base_flandre = 70
@@ -131,7 +134,8 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_large_berck",    # voie du large, 23/11/2026 : tuile 9/257/172 entière, le large de Berck (XX3LBERK)
         "base_large_neville", "base_large_wight",   # voie du large, 24/11/2026 : tuile 9/254/173, hors de base_large_barfleur (XX3LNEVI, XX3LWIGH)
         "base_large_hurd",   # voie ouest (Angleterre), 25/11/2026 : tuile 9/253/173 entière, le large de la fosse Centrale (XX3LHURD)
-        "base_hastings"]   # voie de la côte anglaise est, 25/11/2026 : tuile 9/256/171 entière, de Seaford à Hastings (XX3HASTI)
+        "base_hastings",   # voie de la côte anglaise est, 25/11/2026 : tuile 9/256/171 entière, de Seaford à Hastings (XX3HASTI)
+        "base_wight"]   # voie ouest (Angleterre), 26/11/2026 : tuile 9/254/172 entière, Wight et Selsey Bill (XX3WIGHT)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -331,10 +335,16 @@ tuiles_13 = [
 #       1027/687, toute en mer mais à 0,1 km de la côte, avec 290 mailles de 25 m au-dessus du ZH du lieu (au niveau 9, la
 #       majorité de 200 m les effacerait) ; les dix autres, toutes à terre, restent au 9 (1025/686 à 3,5 km de la côte,
 #       1024/686 à 4,5 km, les autres à 6,7 km au moins) (6) : y686: 1026-1027 ; y687: 1024-1027
+#   tuile 9/254/172 (26/11/2026, voie ouest (Angleterre)) : les cinq tuiles de 11 qui portent la côte, mesurées sur le
+#       maître base_wight : 1016/688 (la Medina jusqu'à Newport, Wootton Creek), 1017/688 (Fishbourne, Ryde, Bembridge,
+#       Sandown, Shanklin), 1019/688 (Selsey Bill), 1016/689 (St Catherine's Point), 1017/689 (Ventnor) ; les onze autres,
+#       toutes en mer, restent au 9 (1018/688 à 1,07 km de la côte, 1018/689 à 5,41 km, 1016/690 à 6,82 km, 1017/690 à
+#       7,60 km, 1019/689 à 10,82 km, les autres à 13,1 km au moins) (5) : y688: 1016-1017, 1019 ; y689: 1016-1017
 tuiles_11 = [
     [1026, 686], [1027, 686],
     [1024, 687], [1025, 687], [1026, 687], [1027, 687],
     [1025, 688],
+    [1016, 688], [1017, 688], [1019, 688], [1016, 689], [1017, 689],   # voie ouest (Angleterre), 26/11/2026 : 9/254/172
     [1032, 684], [1037, 684], [1038, 684], [1039, 684],
     [1034, 685], [1035, 685], [1036, 685], [1037, 685], [1038, 685],
     [1032, 686], [1033, 686], [1034, 686],
@@ -381,9 +391,11 @@ tuiles_11 = [
 #       côté Sud sur base_baie_somme (1) : y172: 258
 #   tuile 9/256/171 (25/11/2026, voie de la côte anglaise est) : toute la tuile dans base_hastings, côté Sud sur
 #       base_beachy_head, bord Nord au bord du monde (1) : y171: 256
+#   tuile 9/254/172 (26/11/2026, voie ouest (Angleterre)) : le sud et l'est de Wight, Selsey Bill et le large, toute dans
+#       base_wight (1) : y172: 254
 tuiles_9 = [
     [256, 171], [258, 171], [259, 171],
-    [255, 172], [256, 172], [257, 172], [258, 172],
+    [254, 172], [255, 172], [256, 172], [257, 172], [258, 172],   # [254, 172] : voie ouest (Angleterre), 26/11/2026
     [253, 173], [254, 173], [255, 173], [256, 173], [257, 173], [258, 173],   # [253, 173] : voie ouest (Angleterre), 25/11/2026
     [253, 174], [254, 174], [255, 174], [256, 174],
     [254, 175], [255, 175], [256, 175],
