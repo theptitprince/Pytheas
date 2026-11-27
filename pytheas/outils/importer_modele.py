@@ -1544,6 +1544,7 @@ CONSOLES = {
                                 "retirer_pieces": TASSES_SDS2},
     # Le pupitre seul : sièges (x > 2,05 m du fichier) et tapis retirés.
     "integrated_navigation_system": {"vers_vitres": "-X", "sol": 0.02, "garder_x": (-0.5, 2.05), "ecrans": ECRANS_INS,
+                                     # Cinquième souris : sur l'aile bâbord du pupitre, plus en arrière que les autres (x −2,87 à −2,80 m, z 0,95 à 1,03 m de la console).
                                      "retirer_pieces": SOURIS_INS + ((-1.04, -0.945, -2.875, -2.795, 0.49, 0.535),)},
     # ETDEL, 07/11/2026 : sur un petit navire, la timonerie reste à sa taille et c'est le pupitre qu'on coupe : ses deux parties droites, sans les ailes ni l'avancée du milieu (3,4 m de large).
     "integrated_navigation_system_court": {"source": "integrated_navigation_system", "vers_vitres": "-X", "sol": 0.02, "garder_x": (-0.5, 2.05), "troncons_z": ((-7.65, -5.95), (-4.6, -2.9)), "ecrans": ECRANS_INS,
@@ -1643,6 +1644,27 @@ def _dedans(points: np.ndarray, tri: np.ndarray) -> np.ndarray:
     return ((bv > -1e-9) & (bw > -1e-9) & (bv + bw < 1 + 1e-9)).any(axis=1)
 
 
+def ecrans_vers_l_officier(s: Soupe, ecran: int, rapport: Rapport) -> Soupe:
+    """Écrans écrits seulement de dos (normale vers les vitres ou le bas, sans écran du sens contraire sur eux) retournés vers l'officier : en simple face,
+    ils seraient invisibles (deux afficheurs de l'aile bâbord de l'INS)."""
+    p = s.positions
+    nf, _ = sc.normales_faces(p)
+    c = p.mean(axis=1)
+    e = np.flatnonzero(s.groupe == ecran)
+    retourner = []
+    for i in e[nf[e] @ np.array([0.0, math.sqrt(0.5), math.sqrt(0.5)]) < 0.0]:      # vers l'officier : +Y (haut) et +Z (arrière)
+        recto = e[(nf[e] @ nf[i] < -0.9999) & (np.abs(c[e] @ nf[i] - c[i] @ nf[i]) < 1e-3)]
+        if not len(recto) or not _dedans(c[i:i + 1], p[recto])[0]:
+            retourner.append(i)
+    if retourner:
+        r = np.array(retourner)
+        for a in (s.positions, s.normales, s.uv, s.couleurs):
+            a[r] = a[r][:, ::-1]
+        s.normales[r] = -s.normales[r]
+    rapport.dire(f"écrans : {len(retourner)} triangles d'écran écrits seulement de dos, retournés vers l'officier")
+    return s
+
+
 def sous_les_ecrans(s: Soupe, ecran: int, rapport: Rapport) -> tuple[Soupe, Soupe]:
     """Faces d'une autre matière dans le plan d'un écran (lot `ecran`) et du même sens, découpées au bord de l'écran, leur part dessous retirée : l'image d'écran
     est posée sur la face du boîtier dans le modèle reçu, les deux se battaient au rendu. Rend (le reste, les faces des plans d'écran dans les deux sens) : ces
@@ -1738,7 +1760,8 @@ def importer_console(nom: str) -> dict[str, Any]:
     soupe, materiaux, stats = lots_sortie(scene, rapport)
     ecran = next((k for k, m in enumerate(materiaux) if m == ECRAN_ETEINT), -1)
     # Écrans en tête : un doublon écran/boîtier garde l'écran, et les écrans en double sont rendus uniques avant d'y chercher leurs bords.
-    soupe, plans_ecrans = sous_les_ecrans(sans_doublons(soupe.extraire(np.argsort(soupe.groupe != ecran, kind="stable")), rapport), ecran, rapport)
+    soupe = ecrans_vers_l_officier(sans_doublons(soupe.extraire(np.argsort(soupe.groupe != ecran, kind="stable")), rapport), ecran, rapport)
+    soupe, plans_ecrans = sous_les_ecrans(soupe, ecran, rapport)
     if "retirer_pieces" in recette:
         soupe = retirer_pieces(soupe, materiaux, recette["retirer_pieces"], "couleurs", rapport)
     s0, _ = sc.decimer(soupe, TRIANGLES_CONSOLE - len(plans_ecrans), {0, 1})
