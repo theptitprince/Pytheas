@@ -205,6 +205,13 @@ TABLE += [
     # Tuile 9/254/172 : surfaces d'eau de la Medina ([sources].osm_eau de base_wight ; le trait de côte reste Overpass).
     ("osm_geofabrik_isle_of_wight", "fichier", "https://download.geofabrik.de/europe/united-kingdom/england/isle-of-wight-latest.osm.pbf", "", None,
      "osm_geofabrik_isle_of_wight/isle-of-wight.osm.pbf"),
+    # Extrait EMODnet commun des tuiles 9/255/171 et 9/254/171 (voies de la côte anglaise est et ouest, 27/11/2026) :
+    # une seule source pour la couture base_brighton / base_wight (les extraits par tuile ont des bords différents).
+    ("emodnet_bathymetrie_angleterre", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(50.18,51.22)&subset=Long(-2.13,1.52)&format=image/tiff", "", None,
+     "emodnet_bathymetrie_angleterre/emodnet_angleterre.tif"),
+    # Tuile 9/254/171 (Solent, voie ouest de la côte anglaise) : surfaces d'eau du Hampshire (Itchen, Test, Hamble, docks, Portsmouth, Langstone).
+    ("osm_geofabrik_hampshire", "fichier", "https://download.geofabrik.de/europe/united-kingdom/england/hampshire-latest.osm.pbf", "", None,
+     "osm_geofabrik_hampshire/hampshire.osm.pbf"),
 ]
 
 

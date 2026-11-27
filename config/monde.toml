@@ -72,6 +72,9 @@ base_large_hurd = 60
 # Voie ouest (Angleterre), 26/11/2026, tuile 9/254/172 : base_wight (XX3WIGHT), toute la tuile, le sud et l'est de l'île
 # de Wight, la Medina jusqu'à Newport, Selsey Bill et le large.
 base_wight = 61
+# Voie ouest (Angleterre), 27/11/2026, tuile 9/254/171 : base_solent (XX3SOLNT), toute la tuile, Portsmouth, Southampton
+# Water, Langstone, Chichester, le nord de Wight et la terre du Hampshire jusqu'au bord du monde (rang 62 réservé à 9/253/172).
+base_solent = 63
 # Voie de l'extrême nord (rangs 70 à 79), tuile 9/259/171 (22/11/2026) : base_flandre (XX3FLAND), fenêtre bornée sur toute
 # la tuile, de Gravelines à la frontière et la côte belge jusqu'à Nieuport (partie belge : question 57).
 base_flandre = 70
@@ -135,7 +138,8 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_large_neville", "base_large_wight",   # voie du large, 24/11/2026 : tuile 9/254/173, hors de base_large_barfleur (XX3LNEVI, XX3LWIGH)
         "base_large_hurd",   # voie ouest (Angleterre), 25/11/2026 : tuile 9/253/173 entière, le large de la fosse Centrale (XX3LHURD)
         "base_hastings",   # voie de la côte anglaise est, 25/11/2026 : tuile 9/256/171 entière, de Seaford à Hastings (XX3HASTI)
-        "base_wight"]   # voie ouest (Angleterre), 26/11/2026 : tuile 9/254/172 entière, Wight et Selsey Bill (XX3WIGHT)
+        "base_wight",   # voie ouest (Angleterre), 26/11/2026 : tuile 9/254/172 entière, Wight et Selsey Bill (XX3WIGHT)
+        "base_solent"]   # voie ouest (Angleterre), 27/11/2026 : tuile 9/254/171 entière, le Solent nord et Southampton Water (XX3SOLNT)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -340,11 +344,17 @@ tuiles_13 = [
 #       Sandown, Shanklin), 1019/688 (Selsey Bill), 1016/689 (St Catherine's Point), 1017/689 (Ventnor) ; les onze autres,
 #       toutes en mer, restent au 9 (1018/688 à 1,07 km de la côte, 1018/689 à 5,41 km, 1016/690 à 6,82 km, 1017/690 à
 #       7,60 km, 1019/689 à 10,82 km, les autres à 13,1 km au moins) (5) : y688: 1016-1017, 1019 ; y689: 1016-1017
+#   tuile 9/254/171 (27/11/2026, voie ouest (Angleterre)) : les sept tuiles de 11 qui portent la côte, mesurées sur le
+#       maître base_solent (longueur de côte du maître dans la tuile) : 1016/686 (43,1 km), 1017/686 (2,8 km), 1018/686
+#       (0,1 km), 1016/687 (71,5 km), 1017/687 (83,1 km), 1018/687 (119,5 km), 1019/687 (82,9 km) ;
+#       les neuf autres, toutes à terre, restent au 9 (1019/686 à 0,72 km de la côte, 1016/685 à 2,78 km, 1017/685 à
+#       10,80 km, les autres à 12,3 km au moins) (7) : y686: 1016-1018 ; y687: 1016-1019
 tuiles_11 = [
     [1026, 686], [1027, 686],
     [1024, 687], [1025, 687], [1026, 687], [1027, 687],
     [1025, 688],
     [1016, 688], [1017, 688], [1019, 688], [1016, 689], [1017, 689],   # voie ouest (Angleterre), 26/11/2026 : 9/254/172
+    [1016, 686], [1017, 686], [1018, 686], [1016, 687], [1017, 687], [1018, 687], [1019, 687],   # voie ouest (Angleterre), 27/11/2026 : 9/254/171
     [1032, 684], [1037, 684], [1038, 684], [1039, 684],
     [1034, 685], [1035, 685], [1036, 685], [1037, 685], [1038, 685],
     [1032, 686], [1033, 686], [1034, 686],
@@ -393,7 +403,10 @@ tuiles_11 = [
 #       base_beachy_head, bord Nord au bord du monde (1) : y171: 256
 #   tuile 9/254/172 (26/11/2026, voie ouest (Angleterre)) : le sud et l'est de Wight, Selsey Bill et le large, toute dans
 #       base_wight (1) : y172: 254
+#   tuile 9/254/171 (27/11/2026, voie ouest (Angleterre)) : le Solent nord, Portsmouth, Southampton Water et le Hampshire,
+#       toute dans base_solent, côté Sud sur base_wight, bord Nord au bord du monde (1) : y171: 254
 tuiles_9 = [
+    [254, 171],   # voie ouest (Angleterre), 27/11/2026
     [256, 171], [258, 171], [259, 171],
     [254, 172], [255, 172], [256, 172], [257, 172], [258, 172],   # [254, 172] : voie ouest (Angleterre), 26/11/2026
     [253, 173], [254, 173], [255, 173], [256, 173], [257, 173], [258, 173],   # [253, 173] : voie ouest (Angleterre), 25/11/2026
