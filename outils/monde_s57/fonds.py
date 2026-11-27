@@ -574,12 +574,13 @@ def ajouter(chemin: Path, table: str, objets: list[dict]) -> None:
     geometrie, champs = gabarit.SCHEMA[table]
     valeurs = {champ: [None if o.get(champ) != o.get(champ) else o.get(champ) for o in objets]
                for champ in champs}   # un champ nul relu en nan reste nul
-    pyogrio.raw.write(
-        chemin, shapely.to_wkb(np.array([o["geometry"] for o in objets], dtype=object)) if geometrie else None,
-        [np.array([np.zeros(1, type_)[0] if v is None else v for v in valeurs[champ]], dtype=type_)
-         for champ, type_ in champs.items()], list(champs),
-        field_mask=[np.array([v is None for v in valeurs[champ]], dtype=bool) for champ in champs],
-        layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr() if geometrie else None, append=True)
+    with gabarit.date_fixe():
+        pyogrio.raw.write(
+            chemin, shapely.to_wkb(np.array([o["geometry"] for o in objets], dtype=object)) if geometrie else None,
+            [np.array([np.zeros(1, type_)[0] if v is None else v for v in valeurs[champ]], dtype=type_)
+             for champ, type_ in champs.items()], list(champs),
+            field_mask=[np.array([v is None for v in valeurs[champ]], dtype=bool) for champ in champs],
+            layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr() if geometrie else None, append=True)
 
 
 def profil(grille: Grille, z: np.ndarray, ligne) -> tuple[np.ndarray, np.ndarray]:

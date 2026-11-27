@@ -615,9 +615,10 @@ def apercus(dossier: Path, fiche: dict, emprise, chemin: Path) -> None:
                            height=image.shape[1], width=image.shape[2], crs=gabarit.scr(),
                            transform=transformation) as fichier:
             fichier.write(image)
-    pyogrio.raw.write(dossier / "emprise.gpkg", shapely.to_wkb(np.array([emprise], dtype=object)),
-                      [np.array([fiche["zone"]["nom"]], dtype=object)], ["nom"], layer="emprise", driver="GPKG",
-                      geometry_type="Polygon", crs=gabarit.scr())
+    with gabarit.date_fixe():
+        pyogrio.raw.write(dossier / "emprise.gpkg", shapely.to_wkb(np.array([emprise], dtype=object)),
+                          [np.array([fiche["zone"]["nom"]], dtype=object)], ["nom"], layer="emprise", driver="GPKG",
+                          geometry_type="Polygon", crs=gabarit.scr())
     print(f"  aperçus : {dossier}")
 
 

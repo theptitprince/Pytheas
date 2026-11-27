@@ -470,6 +470,11 @@ def fonds_rivieres(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarray
         m = grille.trame([surfaces[cle]]) & ~terre
         if not m.any():
             continue
+        if cle not in cartes and "litto3d" not in fiche["sources"]:
+            # Ni carte ni Litto3D (l'Ouse à Newhaven, base_hastings : carte du SHOM sous le niveau 14) : la mesure est le
+            # fond de mer déjà posé (MNT de façade, [sources].large_secours), comblé comme la mer, ESTIME.
+            print(f"  {cle} : {m.sum()} mailles, ni carte ni Litto3D : fond de mer (MNT de façade, secours), comblé comme la mer")
+            continue
         lu = litto3d(fiche, grille, m) - nm
         carte = np.zeros(grille.forme, bool)
         if cle in cartes:
