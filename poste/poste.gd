@@ -1069,6 +1069,14 @@ func _sur_zone(zone: Protocole.Zone) -> void:
 
 
 func _sur_navires(navires: Protocole.Navires) -> void:
+	var demande := _client.navire_demande
+	if not demande.is_empty() and not _client.sans_navire and navires.navire(demande) == null:
+		var noms := PackedStringArray()
+		for description in navires.liste:
+			noms.append(description.nom)
+		var texte := "Requested ship \"%s\" is not in the scenario (available: %s)" % [demande, ", ".join(noms)]
+		push_error(texte)
+		_notifier(texte)
 	var navire_joue := _client.navire_conduit
 	_carte.afficher_navires(navires, navire_joue)
 	if _mini_carte != null:
