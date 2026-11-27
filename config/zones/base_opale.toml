@@ -92,9 +92,9 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3OPALE.000 ; édition (§ 7.11.3).
 # Pas CALAI, le nom de la fiche pilote base_calais, jamais produite, pour ne pas confondre.
 cellule = "OPALE"
-# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 23/11/2026.
-edition = 1
-date = 2026-11-23
+# Édition 2 : marge Ouest refaite avec les sources de base_douvres (terre anglaise, EMODnet) ; date (EDTN, UADT et ISDT) : 27/11/2026.
+edition = 2
+date = 2026-11-27
 
 [eau]
 # Bassins dont les fonds suivent le relevé de la carte du SHOM (§ 7.4.2) au lieu du MNT de façade (base_terre.rivieres_de,
@@ -240,7 +240,7 @@ transformateur_exact = true
 # qui s'arrête s'il en diffère (première production, 23/11/2026 ; RGE ALTI 26,8 % des mailles, MNT de façade 63,3 %,
 # carte du SHOM 0,08 % (Grand Bassin, Bassin Henri Ravisse), terre relevée à la PM95 9,7 % : 267 km², polders du
 # Calaisis et marais de Guînes, fonds des carrières de Marquise ; mer comblée 0,04 % de la fenêtre).
-empreinte = "b2bf8b8781e8f3e70238b0811bff14e6ed41dbd69f6c63f3d209646b377197f8"
+empreinte = "fce3c850bb3c07b4ef6229ed53004a6e7f62091a3fdc918b616805b49d14d1c5"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -297,6 +297,12 @@ nm_odn = [
 large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
 # Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
 large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# EMODnet Digital Bathymetry (DTM, emodnet__mean), extrait WCS de 50,73 à 51,18° N et de 0,71° O à 1,41° E, téléchargé le
+# 25/11/2026, CC-BY 4.0 : la source de mer de base_douvres, prise en entier pour la marge Ouest (décision de l'orchestrateur
+# général du 27/11/2026 : une fenêtre prend en entier les sources de sa voisine) ; il ne couvre que jusqu'à 1,409° E.
+# Altitudes au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME) ; pixels plus hauts que PM95 − ZH
+# de leur maille écartés (base_fonds.py).
+large_secours = "telechargements/emodnet_bathymetrie_angleterre_est/emodnet_angleterre_est.tif"
 # SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
 # en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre (Dunkerque 0,547 m, Calais 0,571 m,
 # Boulogne-sur-Mer 0,618 m), pour ramener le relief au niveau moyen.
@@ -312,6 +318,7 @@ registre = [
     "os_terrain_50",                      # [sources].relief_odn : relief anglais de la marge Ouest ; « Contains OS data © Crown copyright and database right 2026 » (question 45)
     "shom_homonim_atlantique_nm",         # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
     "shom_homonim_atlantique",            # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "emodnet_bathymetrie_angleterre_est", # [sources].large_secours : mer de la marge Ouest sans MNT de façade (base_douvres)
     "shom_ram",                           # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
     "copernicus_maree",                   # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
 ]
