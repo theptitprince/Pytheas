@@ -1295,3 +1295,180 @@ maquette_s14_s15 = [636262.1, 469379.9, 25.0, 636439.0, 469528.0, 5.0]
 maquette_evitage = [636306.8, 469404.3, 25.0, 636603.4, 469036.1, 0.0]
 # De l'amont vers l'aval : du centre de RPJ-DRGARE-0003 (chenal en amont de l'évitage) vers l'appontement de S12.
 maquette_amont_vers_aval = [636861.2, 468714.2, 25.0, 635998.8, 470063.0, 5.0]
+# Étape 6 (navigation), mêmes règles ; chaque œil vérifié dans le contour et en eau (MNT maître −11,19 à −6,52 m).
+# Feu de S09 et son ponton : œil dans le chenal, 210 m au large ; cible le milieu du ponton RPJ-PONTON-0001 à 2 m.
+navigation_s09_ponton = [635290.0, 470660.0, 25.0, 635093.0, 470583.0, 2.0]
+# S07 : les huit ducs-d'Albe du SHOM, les deux relevés et leurs passerelles, vus du chenal à 400 m.
+navigation_s07_ducs = [633255.0, 472025.0, 25.0, 633255.0, 472425.0, 4.0]
+# S14 : les sept ducs-d'Albe du SHOM le long de la rive, vus du chenal à 160 m.
+navigation_s14 = [636300.0, 469470.0, 25.0, 636425.0, 469565.0, 3.0]
+
+# --- Étape 6, navigation (python -m outils.monde_s57.navigation seine_aval --repere <commit du gel 2 proposé>) ---
+[navigation]
+# Étape 6 (§ 7.8.1, § 7.6.5) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources, comme à seine_estuaire.
+# Positions et attributs du balisage : SHOM, Balisage maritime (§ 7.4.1) ; OpenSeaMap comparé ; épaves et obstructions :
+# SHOM (CC BY-SA 4.0, usage interne, attribution dans SORIND).
+# PM de vives-eaux réelle, m au-dessus du niveau moyen : référence des hauteurs des sources. Aucun site des RAM au droit
+# du maître ([niveaux]) ; ESTIME, comme pbma_nm : la PMVE de « PK 355,850 : Honfleur » (RAM 2025 : 8,05 m au-dessus du
+# ZH) posée sur le zéro de la carte, −4,97 + 8,05 = 3,08. Une hauteur du monde (au-dessus de la PM du coefficient 95)
+# = hauteur source − 0,08.
+pm_carte = 3.08
+date_ortho = "20261120"   # BD ORTHO à 20 cm ([sources].ortho_20cm), date du téléchargement (registre)
+# Aucun feu de la NGA Pub 114 dans le contour : sa section « SEINE ESTUARY » s'arrête au n° 8620 (Digue Ouest de
+# Honfleur), puis passe au cap de la Hève (8628) ; aucun feu en amont de Honfleur.
+pub114 = []
+
+# Ducs-d'Albe relevés sur la BD ORTHO à 20 cm (§ 7.6.5), absents du SHOM et d'OSM. Le SHOM en porte 28 dans le contour
+# (8 à S07, 2 à S08, 18 de S10 à S14), tous gardés à sa position ; la BD ORTHO en montre 5 de plus et OSM 2 (PJ 40), ci-dessous.
+# Dévers de la tête : la BD ORTHO couche la tête vers le Nord ; mesuré le 27/11/2026 sur les ducs du SHOM
+# FR000021798100003 et FR000021797600003 (S07) : tête à 1,9 m au Nord du pied visible et du maximum du MNS LiDAR HD
+# (écart Est ±0,6 m, non retenu). Position = centre de la tête sur la BD ORTHO − 1,9 m en y (ESTIME). Cote : MNS LiDAR HD
+# par l'outil (sommet à moins de 4 m), sinon aucune (outil : listés « sans cote »).
+# CATMOR 1 : duc-d'Albe (UOC § 4.6.7).
+ducs = [
+    # S06, passerelle aval (RPJ-SLCONS de la passerelle relevée au squelette) : trois têtes rondes sur la BD ORTHO
+    # cote : le MNS n'y voit que l'eau (4,37 m) ; ESTIME, celle du duc voisin RPJ-MORFAC-0031 (7,35 m au MNS), même tête
+    # ronde sur la BD ORTHO
+    { point = [631427.7, 471949.9], catmor = 1, cote = 7.35 },   # au bout de la passerelle, à 2,2 m de son bout ; relié à elle
+    { point = [631467.7, 471979.9], catmor = 1 },   # isolé, 50 m en amont
+    { point = [631387.5, 471920.2], catmor = 1 },   # isolé, 50 m en aval
+    # S07 : têtes au bout de deux passerelles de la plate-forme de granulats, comme les ducs du SHOM FR000021797800003
+    # et FR000021797400003 au bout des leurs
+    { point = [633114.2, 472437.4], catmor = 1 },   # passerelle à 633 116 / 472 438 ; reliée
+    { point = [633362.9, 472393.6], catmor = 1 },   # passerelle à 633 363 / 472 395 ; reliée
+    # S13, PJ 40 : les deux ducs-d'Albe du poste, absents du SHOM, nœuds d'OSM (seamark:pile:category post), têtes
+    # visibles sous le pétrolier à quai sur la BD ORTHO, à moins de 1 m des nœuds : position d'OSM gardée ; isolés
+    { point = [636153.53, 469860.01], catmor = 1, source = "OSM node/11608238401 « PJ40 - Duc d'Albe aval », extrait Geofabrik du 02/11/2026 ; tête vue sur la BD ORTHO à 20 cm", date = "20261102" },
+    { point = [636203.95, 469799.36], catmor = 1, source = "OSM node/11608193049 « PJ40 - Amont », extrait Geofabrik du 02/11/2026 ; tête vue sur la BD ORTHO à 20 cm", date = "20261102" },
+]
+
+# Postes : aucun objet « berth » d'OSM ; deux postes nommés, aucun autre nom n'est pris.
+postes = [
+    { point = [635633.87, 470492.62], nom = "PJ2M - poste 2 amont", source = "OSM node/13743772452 « PJ2M - poste 2 amont » (seamark:pile:category post), extrait Geofabrik du 02/11/2026", date = "20261102" },
+    # milieu de la face côté chenal (tête Sud-Ouest) de l'appontement, ESTIME
+    { point = [636177.08, 469833.34], nom = "Poste PJ 40", source = "OSM way/1248868066 « Poste PJ 40 » (open_face_wharf), milieu de sa face côté chenal (ESTIME), extrait Geofabrik du 02/11/2026", date = "20261102" },
+]
+
+# Pontons flottants : aucune voie OSM man_made=pier et floating=yes dans le contour. Ponton du feu de S09 (bac de
+# Quillebeuf, rive gauche), absent d'OSM et du SHOM : axe relevé sur la BD ORTHO à 20 cm, milieu des deux bouts du pont
+# (38,8 m, environ 3,6 m de large), quatre pieux de guidage sur son flanc Ouest (non entrés). Flottant : pas de dévers.
+pontons = [
+    { ligne = [[635081.1, 470599.6], [635105.1, 470566.6]], lieu = "ponton flottant du feu, bac de Quillebeuf (S09)" },
+]
+
+# Aides hors du contour : aucune n'est admise. Aucun alignement dans le contour, ni feu hors du contour porté par un
+# ouvrage du contour. Hors du contour, aux abords lus par l'outil (2 km), non admises : balises latérales
+# FR000003919200001 « Tancarville » (495 m), FR000003940700001 « Saint-Léonard Amont » (615 m), FR000005503900001
+# (638 m), FR000003918700001 (817 m), FR000003868000001 (1 276 m), FR000005505900001 (1 112 m) ; cardinales
+# FR000003866900001 et FR000003868500001, bouée cardinale FR000003867400001, bouée latérale FR000011802600001
+# « Tancarville », balise spéciale FR000002656300001 (écluse de Tancarville) ; pieu à feu FR000010173600003 (222 m, coupe
+# aval) ; pylônes à feu FR000013283500001 et FR000013283300001 ; amers FR000012470700001 (11 m, tour sans feu : étape 7)
+# et FR100012472600001.
+[navigation.hors_patch]
+
+# Balises en eau sans support au maître (plus de 20 m de tout ouvrage et duc-d'Albe, § 7.6.3), admises une à une : position
+# du SHOM gardée ; décision du 27/11/2026 sur l'accord général d'ETDEL, à valider par ETDEL.
+[navigation.sans_support]
+"FR000003932300001" = "feu F.G du ponton flottant du bac de Quillebeuf (S09, rive gauche), BCNSHP 1 : à 8 m du ponton (RPJ-PONTON-0001) et à 7,5 m du premier de ses pieux de guidage sur la BD ORTHO, à 34 m de la passerelle ; un ponton n'est pas un support (§ 7.6.3) ; position du SHOM gardée, sa propre structure"
+"FR000003933300001" = "feu F.G au bout de la file de pieux en aval de la cale du bac (S09, rive gauche), BCNSHP 1 : sur le dernier pieu de la file sur la BD ORTHO, à 26 m de la cale RPJ-SLCONS-0131 ; position du SHOM gardée, sa propre structure"
+"FR000003931200001" = "balise spéciale « Bac, 800m » (panneau BAC, CATSPM 18,37) sur la crête du perré de la rive gauche à la BD ORTHO, à 6,2 m au large du trait de côte naturel RPJ-COALNE-0012 du gel 1 (rive à la PM du coefficient 95) ; une côte naturelle n'est pas un support (§ 7.6.3) ; position du SHOM gardée"
+
+# Cote de la tête d'un duc-d'Albe du SHOM (x3d_hauteur, m NM) que le MNS LiDAR HD ne donne pas juste : à
+# FR000021795300003 et FR000021795400003 (S11), le sommet du MNS à moins de 4 m est l'eau à l'heure du vol (3,68 et
+# 3,81 m, 0,5 et 0,7 m au-dessus de la PM du coefficient 95 ; leurs têtes portent une ombre longue sur la BD ORTHO).
+# ESTIME : la cote du duc-d'Albe coté le plus proche (règle de outils/monde_3d/generer.py, tetes_ducs),
+# FR000021796000003 (PJ2M, 7,68 m au MNS).
+[navigation.cotes]
+"FR000021795300003" = 7.68
+"FR000021795400003" = 7.68
+
+# Feux sans portée ou sans hauteur au SHOM (le poste ne montre pas de nuit un feu sans portée ; un feu fixe exige sa
+# hauteur) ; la carte 7419 n'écrit aucune portée dans le contour. Propositions marquées `ecart`, comme à seine_estuaire.
+[navigation.propositions."RPJ-LIGHTS-0001"]   # R1
+VALNMR = 2.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000), comme à seine_estuaire"
+[navigation.propositions."RPJ-LIGHTS-0002"]   # R3
+VALNMR = 2.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000), comme à seine_estuaire"
+[navigation.propositions."RPJ-LIGHTS-0003"]   # R7
+VALNMR = 2.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000), comme à seine_estuaire"
+[navigation.propositions."RPJ-LIGHTS-0004"]   # R9
+VALNMR = 2.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000), comme à seine_estuaire"
+[navigation.propositions."RPJ-LIGHTS-0005"]   # Quillebeuf, bouée
+VALNMR = 2.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000), comme à seine_estuaire"
+[navigation.propositions."RPJ-LIGHTS-0007"]   # F.R, S14
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0008"]   # F.G, file de pieux du bac (S09)
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0009"]   # F.G, ponton du bac (S09)
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0010"]   # F.R, PJ2M (S10)
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0014"]   # F.R, Radicatel (S06)
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0018"]   # F.R.7m, S12
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0019"]   # F.R, Radicatel (S06)
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0020"]   # F.R, S07
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0011"]   # F.R, PJ2M (S10)
+VALNMR = 4.0
+HEIGHT = 3.62
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001) ; HEIGHT 3,62 m, absente au SHOM ; ESTIME : celle du feu F.R voisin du même appontement, RPJ-LIGHTS-0010 (3,7 m au SHOM, soit 3,62 m)"
+[navigation.propositions."RPJ-LIGHTS-0012"]   # F.R, S08
+VALNMR = 4.0
+HEIGHT = 4.62
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001) ; HEIGHT 4,62 m, absente au SHOM ; ESTIME : médiane des 8 feux fixes de la zone que le SHOM cote (3,62 à 6,92 m au-dessus de la PM du coefficient 95)"
+[navigation.propositions."RPJ-LIGHTS-0015"]   # F.R, Radicatel (S06)
+VALNMR = 4.0
+HEIGHT = 4.62
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001) ; HEIGHT 4,62 m, absente au SHOM ; ESTIME : celle des feux F.R voisins du même quai, RPJ-LIGHTS-0014 et 0019 (4,7 m au SHOM, soit 4,62 m)"
+[navigation.propositions."RPJ-LIGHTS-0021"]   # Quillebeuf, balise, secteur
+VALNMR = 6.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 6 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 (qui écrit « Quillebeuf Q.G ») ; ESTIME : analogie, feux Q et Oc des balises nommées de la zone, 6 M au SHOM (Radicatel, Saint-Léonard Aval, Saint-Jean de Folleville ; Lillebonne 5 M)"
+[navigation.propositions."RPJ-LIGHTS-0022"]   # Quillebeuf, balise, secteur
+VALNMR = 6.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 6 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 (qui écrit « Quillebeuf Q.G ») ; ESTIME : analogie, feux Q et Oc des balises nommées de la zone, 6 M au SHOM (Radicatel, Saint-Léonard Aval, Saint-Jean de Folleville ; Lillebonne 5 M)"
+[navigation.propositions."RPJ-LIGHTS-0023"]   # Bac, 800m, F.Vi
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 (qui écrit « Bac F.Vi ») ; ESTIME : analogie, les autres feux fixes de la zone (4 M proposés)"
+
+# Attributs obligatoires absents à la source (App. B.1, § 3.5.2), propositions marquées `ecart`.
+[navigation.propositions."RPJ-BCNLAT-0001"]   # Saint-Léonard Aval
+BCNSHP = 5
+motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 5 (pieu), la source ne donne pas la forme ; ESTIME : analogie, les balises nommées de la même file portent BCNSHP 5 au SHOM (Radicatel, Lillebonne, Tancarville, Saint-Léonard Amont)"
+[navigation.propositions."RPJ-BCNLAT-0011"]   # Saint-Jean de Folleville
+BCNSHP = 5
+motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 5 (pieu), la source ne donne pas la forme ; ESTIME : analogie, les balises nommées de la même file portent BCNSHP 5 au SHOM (Radicatel, Lillebonne, Tancarville, Saint-Léonard Amont)"
+[navigation.propositions."RPJ-BCNLAT-0007"]   # F.R, S08
+BCNSHP = 1
+motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 1 (perche), la source ne donne pas la forme ; ESTIME : analogie, les 7 autres balises à feu fixe (CATLIT 20) de la zone portent BCNSHP 1 au SHOM"
+[navigation.propositions."RPJ-BCNLAT-0010"]   # F.R, S06
+BCNSHP = 1
+motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 1 (perche), la source ne donne pas la forme ; ESTIME : analogie, les 7 autres balises à feu fixe (CATLIT 20) de la zone portent BCNSHP 1 au SHOM"
+[navigation.propositions."RPJ-BCNSPP-0001"]   # Bac, 800m
+BCNSHP = 1
+motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 1 (poteau), la source ne donne pas la forme ; ESTIME : panneau « BAC » (INFORM du SHOM) sur la crête du perré, à la BD ORTHO"
+
+[navigation.vues]
+# Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/seine_aval/navigation_<nom>.png) : x_min, y_min, x_max,
+# y_max en mètres Lambert Manche, puis le pas de l'image en mètres. ESTIME (cadrage), celles de [apercus].
+s06 = [631300, 471880, 632400, 472600, 1.0]
+s07 = [632800, 472250, 633650, 472700, 1.0]
+s08 = [634800, 470950, 635450, 471500, 1.0]
+s09 = [634700, 470400, 635550, 470950, 0.5]
+s10_s11 = [635350, 470200, 636000, 470950, 1.0]
+s12_s13 = [635800, 469700, 636350, 470250, 1.0]
+s14_s15 = [636000, 468700, 637150, 469800, 1.0]
