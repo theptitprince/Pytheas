@@ -333,6 +333,24 @@ class EnvironnementZone(EnvironnementUniforme):
         derniers[nom] = (cle, env)
         return env, etat.aleas
 
+    def portes_fermees(self, numero_pas: int, forcees: frozenset) -> Any:
+        """Faces (`physique.contact.obstacles_porte`, index) des portes d'écluse visibles en cabine (clé `cabine`) et
+        fermées au pas (état effectif, forçage compris), dans l'ordre du fichier ; None sans porte visible. Calculé
+        une fois par pas (cache : fonction pure du pas et du forçage)."""
+        visibles = [q for q in getattr(self.monde, "portes", ()) if q.cabine]
+        if not visibles:
+            return None
+        cle = (numero_pas, forcees)
+        dernier = self._cache.get("portes")
+        if dernier is not None and dernier[0] == cle:
+            return dernier[1]
+        from pytheas.serveur.physique.contact import IndexObstacles, obstacles_porte
+
+        ouvertes = self.monde.portes_effectives(self.instant(numero_pas), forcees)
+        index = IndexObstacles([o for q in visibles if not ouvertes[q.id] for o in obstacles_porte(q)])
+        self._cache["portes"] = (cle, index)
+        return index
+
     def _calculer(self, nom: str, etat: EtatNavire, numero_pas: int,
                   reglages: ReglagesEnvironnement) -> EnvironnementLocal:
         n, e, psi = float(etat.eta[0]), float(etat.eta[1]), float(etat.eta[5])
@@ -357,6 +375,11 @@ class EnvironnementZone(EnvironnementUniforme):
             if berge is not None:
                 champs["profil_berge"] = hauteurs[5:]
         obstacles = self.obstacles_proches(nom, etat)
+        if fini and nom in self.rayons:                             # § 5.8 : portes fermées visibles, après la zone
+            portes = self.portes_fermees(numero_pas, reglages.portes_forcees)
+            proches = portes.proches(n, e, self.rayons[nom]) if portes else ()
+            if proches:
+                obstacles = tuple(obstacles) + proches
         if obstacles:
             champs["obstacles"] = obstacles
         rafale = None
