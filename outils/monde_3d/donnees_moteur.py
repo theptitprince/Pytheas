@@ -508,6 +508,19 @@ def fenetres_de_base() -> list[tuple[int, str]]:
     return sorted((fiche["maitres"][b], b) for b in {b for z in fiche["zones"] for b in z["base"]})
 
 
+def cle_de_garde(nom: str, bases, contour, forme) -> tuple[bool, bool]:
+    """Clé de choix entre deux exemplaires d'un même objet (la plus grande l'emporte ; à égalité, le maître du plus
+    petit rang, qui n'y entre pas) : (maître fin, et non fenêtre de la base `bases` ; l'objet est dans le contour de son
+    maître). Fonction pure, que unir() et monde_recette.recette.doublons() appellent toutes deux (tâche
+    monde_balisage_base, décision du 25/11/2026)."""
+    return nom not in bases, bool(contour.covers(forme))
+
+
+def motif_de_garde(a: tuple[bool, bool], b: tuple[bool, bool]) -> str:
+    """Ce qui a départagé deux clés de cle_de_garde : « base », « contour » ou « rang » (clés égales)."""
+    return "base" if a[0] != b[0] else "contour" if a != b else "rang"
+
+
 def unir(maitres: list[tuple[int, str]]) -> tuple[dict, dict, dict, list, list[str]]:
     """Union des maîtres (balisage, obstacles, modèles employés, doublons, remarques). Doublon : même classe et, au
     choix, même clé de source dans SORIND (`CLE` de monde.py) ou à moins de `DOUBLON` ; gardé celui du maître dont le
@@ -532,12 +545,11 @@ def unir(maitres: list[tuple[int, str]]) -> tuple[dict, dict, dict, list, list[s
             cles = set(CLE.findall(str(e["attributs"].get("SORIND", ""))))
             # Rang de garde : maître fin avant fenêtre de la base, puis dans son contour avant hors de lui ; à égalité,
             # le plus ancien.
-            chez_lui = (nom not in bases, contour.covers(shapely.Point(e["x"], e["y"])))
+            chez_lui = cle_de_garde(nom, bases, contour, shapely.Point(e["x"], e["y"]))
             autre = next((i for i, (n, a, _) in garde.items() if n != nom and a["classe"] == e["classe"] and (
                 cles & set(CLE.findall(str(a["attributs"].get("SORIND", ""))))
                 or math.dist((a["x"], a["y"]), (e["x"], e["y"])) <= DOUBLON)), None)
-            raison = None if autre is None else "base" if chez_lui[0] != garde[autre][2][0] else "contour" if (
-                chez_lui != garde[autre][2]) else "rang"
+            raison = None if autre is None else motif_de_garde(chez_lui, garde[autre][2])
             if autre is None:
                 garde[id_monde] = (nom, e, chez_lui)
             elif chez_lui > garde[autre][2]:   # le nouveau l'emporte : maître fin face à la base, ou dans son contour

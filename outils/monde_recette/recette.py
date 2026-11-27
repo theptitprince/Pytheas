@@ -41,6 +41,7 @@ import shapely
 
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, REGISTRE
 from maree.evaluation import surface   # ZH du lieu (maree/ZH.f32) pour un maître sans [niveaux] : la base
+from outils.monde_3d import donnees_moteur   # clé de garde des doublons (unir)
 from outils.monde_3d.generer import balise, flottante, lire_maitre, non_construits   # ce que le générateur ne construit pas, avec son motif
 from outils.monde_3d.bati import (AIRE_PENTE, DISTANCES as DISTANCES_BATI, PENTE_MAX,
                                   TOLERANCE as TOLERANCE_BATI)   # contrat du bâti collé
@@ -1635,12 +1636,11 @@ def doublons(objets: dict, contours: dict, rangs: dict, bases: frozenset | set =
                 and shapely.hausdorff_distance(formes[a], formes[b]) < TOL:
             paires.add((a, b))
 
-    def cle(k):
-        return tous[k][0] in bases, not contours[tous[k][0]].contains(formes[k]), rangs[tous[k][0]]
-    return [(tous[g][1]["id_monde"], tous[e][1]["id_monde"],
-             "base" if cle(a)[0] != cle(b)[0] else "contour" if cle(a)[1] != cle(b)[1] else "rang")
+    def cle(k):   # règle de donnees_moteur.unir : la plus grande clé l'emporte, à égalité le plus ancien
+        return donnees_moteur.cle_de_garde(tous[k][0], bases, contours[tous[k][0]], formes[k])
+    return [(tous[g][1]["id_monde"], tous[e][1]["id_monde"], donnees_moteur.motif_de_garde(cle(g), cle(e)))
             for a, b in sorted(p for p in paires if tous[p[0]][0] != tous[p[1]][0])
-            for g, e in [sorted((a, b), key=cle)]]
+            for g, e in [sorted((a, b), key=lambda k: (cle(k), -rangs[tous[k][0]]), reverse=True)]]
 
 
 def lire_json(chemin: Path) -> tuple[dict, list]:
