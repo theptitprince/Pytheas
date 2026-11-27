@@ -99,8 +99,9 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3BEACH.000 ; édition (§ 7.11.3).
 cellule = "BEACH"
 # Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 23/11/2026.
-edition = 1
-date = 2026-11-23
+# Édition 2 du 27/11/2026 : MNT de base au seuil EMODnet à la maille (base_fonds).
+edition = 2
+date = 2026-11-27
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
@@ -112,7 +113,8 @@ transformateur_exact = true
 # relevées à la PM95 ; mer : MNT de façade, et EMODnet sur les mailles sans MNT de façade au pied de la falaise, ses
 # pixels plus hauts que la PM95 écartés (terre) : 2 892 mailles prises, 164 comblées (49 dans la fenêtre), 4 mailles
 # d'eau rabaissées à la PM95, aucune dans la fenêtre ; avant EMODnet : 76cbe73f…, ces 3 056 mailles comblées).
-empreinte = "c4bc2b5b2d45ba22819ef7315a459f2c97d22b1042a0dd3c61a6998f7ac701d5"
+# 27/11/2026 : seuil EMODnet à la maille (PM95 − ZH au centre du pixel, base_fonds) ; deux passes aux mêmes octets ; avant : c4bc2b5b….
+empreinte = "f39be0b4a7c90b049180140c5f9755ccad280c60cbc1515533c88cc8d7491f9b"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

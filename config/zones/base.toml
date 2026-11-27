@@ -94,8 +94,9 @@ cellule = "SEINE"
 # l'exporteur donnent les mêmes octets.
 # Édition 9 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
 # Édition 10 du 24/11/2026 : le canal de Tancarville en eau, bief sondé au zéro du port du Havre (question 69).
-edition = 10
-date = 2026-11-24
+# Édition 11 du 27/11/2026 : isobathe de 20 m du haut-fond de 49,599° N 0,135° O refermée (derives.sans_doublons).
+edition = 11
+date = 2026-11-27
 
 [apercus]
 # Vues de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base/cellule_u3_<vue>.png) : x_min,
