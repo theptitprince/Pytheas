@@ -362,6 +362,9 @@ def controler(session: Session) -> list[str]:
     if exception is not None:
         avertissements.append(f"exception de la boucle physique au pas {exception[0]} ({exception[1]}) : le rejeu "
                               "rejoue ce pas pour la reproduire")
+    perdues = sum(1 for anomalie in session.anomalies if anomalie.get("genre") == "erreur_journaux")
+    if perdues:        # en tête : c'est ce qui prévient que la suite peut diverger
+        avertissements.insert(0, f"journal incomplet : {perdues} écritures perdues, le rejeu peut diverger")
     genres = {anomalie.get("genre") for anomalie in session.anomalies}
     if "journaux_pertes" in genres and not any("dépôts perdus" in a for a in avertissements):
         avertissements.append("anomalie « journaux_pertes » dans anomalies.jsonl : journal des ordres peut-être "
