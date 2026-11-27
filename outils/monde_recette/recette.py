@@ -1092,8 +1092,16 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             if shapely.distance(point, terre) == 0:
                 anomalies.append(f"{i} : sur la terre ou dans un ouvrage")
             elif not eau > 0:
-                if estran.covers(point):
-                    toleres.append(f"{i} ({-eau:.2f} m au-dessus du ZH)")
+                # Fond rapporté au NM comme fond() : cote = ZH du lieu − profondeur sous le ZH ; PM95 du lieu : la fiche si le
+                # maître a des [niveaux], sinon la surface maree/PM95.f32 (maree.evaluation.surface, comme base_fonds.py).
+                lieu_zh = zh if "niveaux" in fiche else float(surface("ZH", b["x"], b["y"]))
+                lieu_pm95 = pm95 if "niveaux" in fiche else float(surface("PM95", b["x"], b["y"]))
+                cote = lieu_zh - eau
+                if estran.covers(point) and cote < lieu_pm95:
+                    toleres.append(f"{i} (fond {cote:.2f} m au NM, {-eau:.2f} m au-dessus du ZH, PM95 {lieu_pm95:.2f} m)")
+                elif estran.covers(point):
+                    anomalies.append(f"{i} : fond à {cote:.2f} m au NM, au-dessus de la PM95 du lieu ({lieu_pm95:.2f} m), "
+                                     f"dans un estran de la cellule ; x = {b['x']:.1f}, y = {b['y']:.1f}")
                 else:
                     drval = [o["DRVAL1"] for o in depare if o["geom"].covers(point)]
                     anomalies.append(f"{i} : fond à {-eau:.2f} m au-dessus du ZH, pas en eau, hors d'un estran de la cellule "
@@ -1101,7 +1109,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                                      f"x = {b['x']:.1f}, y = {b['y']:.1f})")
         mesure = f"{len(livre)} bouées de balisage.json ; fond le moins profond à {mini:.2f} m sous le ZH"
         if toleres:
-            mesure += (f" ; {len(toleres)} tolérés sur un estran de la cellule (DEPARE, DRVAL1 < 0 ; classe à part, sans échec) : "
+            mesure += (f" ; {len(toleres)} tolérés sur un estran de la cellule (DEPARE, DRVAL1 < 0, fond sous la PM95 ; classe à part, sans échec) : "
                        + ", ".join(toleres))
         return mesure, anomalies
 
