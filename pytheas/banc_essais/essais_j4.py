@@ -703,6 +703,16 @@ def pas_variable_au_repos(navire: str, mode: str | None, pas: float):
     return ar.preparer(m, m.etat_initial(), ordres, 300.0, env(navire)), ordres
 
 
+def duree_palier_combinateur() -> float:
+    """Durée (s) d'un palier de levier en combiné : temps du programme de charge de la fiche de sa première fraction à
+    1,0 (MaK VM 43 C Project Guide – Propulsion, 08.2012, § 2.4 p. 10 : combinateur 1 → 2 en 50 s, 2 → 5 en 180 s), plus
+    une marge de 3 × tau_charge (ESTIME du banc : l'enveloppe, qui rejoint la charge en exponentielle de constante
+    tau_charge, a fait 95 % de sa course 3 tau après la fin de la rampe). Essai mis en accord avec la loi sourcée :
+    l'ancien palier de 90 s ne passait que parce que l'enveloppe partait 0,18 trop haut (0,265 au lieu de 0,085 au Stop)."""
+    mach = donnees(EFLEXER)["machine"]["dynamique"]
+    return float(sum(mach["programme_charge_durees_s"])) + 3.0 * float(mach["tau_charge_s"])
+
+
 def eflexer_au_repos(mode: str | None, pas: float):
     return pas_variable_au_repos(EFLEXER, mode, pas)
 
@@ -835,10 +845,12 @@ def essai_E4_10_modes():
     # Combinateur : paliers de levier, régime minimal de 70 %.
     etat, ordres = eflexer_au_repos("combine", 0.0)
     paliers = (0.0, 0.3, 0.6, 1.0, 0.0, -0.3, ref.EFLEXER_PAS_ARRIERE, 0.0)
-    programme = [(90.0 * k, {**ordres, **ordres_levier(EFLEXER, p)}) for k, p in enumerate(paliers)]
-    serie = ar.simuler(modele(EFLEXER), etat, programme, 720.0, env(EFLEXER), cinematique=True, sonder_tous=5)
+    palier = duree_palier_combinateur()
+    programme = [(palier * k, {**ordres, **ordres_levier(EFLEXER, p)}) for k, p in enumerate(paliers)]
+    serie = ar.simuler(modele(EFLEXER), etat, programme, palier * len(paliers), env(EFLEXER), cinematique=True,
+                       sonder_tous=5)
     n = np.min(serie.n_P, axis=1) / regime_nominal()
-    fins = [float(n[np.flatnonzero(serie.t < 90.0 * (k + 1))[-1]]) for k in range(len(paliers))]
+    fins = [float(n[np.flatnonzero(serie.t < palier * (k + 1))[-1]]) for k in range(len(paliers))]
     seuil = ref.E4_10_REGIME_MIN_COMBINE
     mesures += [
         Mesure("combinateur : régime en fin de palier (minimum)", f"{_n(100 * min(fins), 2)} %",
