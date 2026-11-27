@@ -145,15 +145,16 @@ def pas_au_point(bathymetrie: Any, n: float, e: float) -> float:
     return float(bathymetrie.pas)
 
 
-def hauteurs_pied_des_quais(hauteurs: np.ndarray, pn: np.ndarray, pe: np.ndarray, faces, bathymetrie: Any,
-                            cote_terre: float, lire) -> np.ndarray:
-    """Hauteurs d'eau aux points de carène (pn, pe) corrigées au pied des faces de quai : un point lu à terre (cote <
-    `cote_terre`) à moins d'un pas de grille (`pas_au_point`) d'une face (au droit du segment, d'un côté ou de l'autre)
-    prend la hauteur `lire(n, e)` lue à un pas devant la face côté eau, si ce point-là lit de l'eau (sinon, angle
-    rentrant : la face ne s'applique pas) ; jamais moins profond (le plus profond des faces retenues). Le mur que lit
-    le fond devient la face de quai et non l'isoligne PM95 de la grille, qui en déborde de quelques décimètres. Rend
-    `hauteurs` même (même objet) si aucun point n'est à terre. Fonction pure."""
-    a_terre = np.flatnonzero(bathymetrie.cotes(pn, pe) < cote_terre)
+def hauteurs_pied_des_quais(hauteurs: np.ndarray, cotes: np.ndarray, pn: np.ndarray, pe: np.ndarray, faces,
+                            bathymetrie: Any, cote_terre: float, hauteur) -> np.ndarray:
+    """Hauteurs d'eau aux points de carène (pn, pe), de cotes `cotes` (`bathymetrie.cotes`), corrigées au pied des faces
+    de quai : un point lu à terre (cote < `cote_terre`) à moins d'un pas de grille (`pas_au_point`, borné à la
+    profondeur de la face : jamais plus loin que le contact) d'une face (au droit du segment, d'un côté ou de l'autre)
+    prend la hauteur `hauteur(cote)` de la cote lue à un pas devant la face côté eau, si ce point-là lit de l'eau
+    (sinon, angle rentrant : la face ne s'applique pas) ; jamais moins profond (le plus profond des faces retenues). Le
+    mur que lit le fond devient la face de quai et non l'isoligne PM95 de la grille, qui en déborde de quelques
+    décimètres. Rend `hauteurs` même (même objet) si aucun point n'est à terre. Fonction pure."""
+    a_terre = np.flatnonzero(cotes < cote_terre)
     if a_terre.size == 0:
         return hauteurs
     hauteurs = np.array(hauteurs, dtype=float)
@@ -169,12 +170,13 @@ def hauteurs_pied_des_quais(hauteurs: np.ndarray, pn: np.ndarray, pe: np.ndarray
             if not 0.0 <= f <= 1.0:                         # au-delà des bouts du segment : pas de projection
                 continue
             pied_n, pied_e = o.a[0] + f * tn, o.a[1] + f * te
-            if abs((n - pied_n) * o.normale[0] + (e - pied_e) * o.normale[1]) >= pas:
+            if abs((n - pied_n) * o.normale[0] + (e - pied_e) * o.normale[1]) >= min(pas, o.profondeur):
                 continue
             qn, qe = pied_n + pas * o.normale[0], pied_e + pas * o.normale[1]
-            if bathymetrie.cote(qn, qe) < cote_terre:
+            cote_q = bathymetrie.cote(qn, qe)
+            if cote_q < cote_terre:
                 continue
-            hauteurs[k] = max(hauteurs[k], float(lire(qn, qe)))
+            hauteurs[k] = max(hauteurs[k], float(hauteur(cote_q)))
     return hauteurs
 
 
@@ -277,6 +279,17 @@ class EnvironnementZone(EnvironnementUniforme):
         if zone.bathymetrie is not None:
             return np.maximum(zone.bathymetrie.cotes(n, e) + maree, 0.0)
         return np.full(n.shape, zone.profondeur) + maree
+
+    def _hauteur_des_cotes(self, numero_pas: int, centre: tuple[float, float]):
+        """Cote(s) au ZH → hauteur(s) d'eau, mêmes opérations que `hauteurs_points` (zone à bathymétrie, points d'un
+        navire de milieu `centre`) : la marée est lue une fois."""
+        if not self.maree_variable:
+            maree = self.zone.maree                    # `Zone.hauteurs_eau`
+            if maree == 0.0:
+                return lambda cotes: np.maximum(cotes, 0.0)
+        else:
+            maree = float(self.surelevation(numero_pas, np.array([centre[0]]), np.array([centre[1]]))[0])
+        return lambda cotes: np.maximum(cotes + maree, 0.0)
 
     def masse_volumique(self, n: float, e: float) -> float:
         if not self.masses_volumiques:
@@ -417,14 +430,17 @@ class EnvironnementZone(EnvironnementUniforme):
                 x, y = berge
                 pn = np.concatenate((pn, n + x * c - y * s))
                 pe = np.concatenate((pe, e + x * s + y * c))
-            hauteurs = self.hauteurs_points(numero_pas, pn, pe, centre=(n, e))
             # § 5.8 (B) : zone du monde, faces de quai de la zone (ses seuls ouvrages, `_quais_monde` ; les portes
             # d'écluse sont ajoutées plus bas) ; points de carène seulement.
             faces = [o for o in obstacles if o.genre == OUVRAGE] if zone.cote_terre is not None else ()
             if faces:
-                hauteurs[:5] = hauteurs_pied_des_quais(
-                    hauteurs[:5], pn[:5], pe[:5], faces, zone.bathymetrie, zone.cote_terre,
-                    lambda qn, qe: self.hauteurs_points(numero_pas, np.array([qn]), np.array([qe]), centre=(n, e))[0])
+                hauteur = self._hauteur_des_cotes(numero_pas, (n, e))
+                cotes = zone.bathymetrie.cotes(pn, pe)
+                hauteurs = hauteur(cotes)
+                hauteurs[:5] = hauteurs_pied_des_quais(hauteurs[:5], cotes[:5], pn[:5], pe[:5], faces, zone.bathymetrie,
+                                                       zone.cote_terre, hauteur)
+            else:
+                hauteurs = self.hauteurs_points(numero_pas, pn, pe, centre=(n, e))
             if enfoncement > 0.0:
                 hauteurs = np.maximum(hauteurs - enfoncement, 0.0)
             champs["hauteurs_eau"] = hauteurs[:5]
