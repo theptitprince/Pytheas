@@ -1264,3 +1264,34 @@ poches = [634190, 471445, 634270, 471510, 0.2]           # rive gauche : deux po
 "RPJ-SLCONS-0125 | OBJNAM" = "nom OSM de l'appontement, ajouté le 26/11/2026 (étape 4), trait inchangé"
 "RPJ-SLCONS-0131 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
 "RPJ-SLCONS-0132 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
+
+[vues_3d]
+# Vues de contrôle de la maquette 3D : œil x, y, cote, puis cible x, y, cote, en mètres Lambert Manche et au-dessus du
+# niveau moyen (format de outils/monde_3d/generer.py). Œil à 25 m : hauteur de passerelle (demande d'ETDEL). ESTIME
+# (cadrage) : points tirés du maître et de [profils].chenal_axe ; chaque œil vérifié dans le contour, en eau (MNT maître
+# −11,19 m) et dans un fond dragué du maître (RPJ-DRGARE-0001 à 0003).
+# Chenal à l'aval de S06 vers l'amont : œil sur le prolongement aval du premier segment de l'axe, 300 m sous son début ;
+# cible l'axe à 1 800 m de son début (en aval de S07).
+maquette_chenal_aval = [631315.1, 471775.3, 25.0, 633289.2, 472282.6, 5.0]
+# Groupes de postes vus du chenal : œil sur l'axe au point le plus proche du milieu (boîte englobante) des ouvrages du
+# groupe, reculé de 50 m vers l'autre rive (reste dans RPJ-DRGARE-0001 ou 0002) ; cible ce milieu à 5 m.
+# S06 : quai Roll (RPJ-SLCONS-0002, 0003), pont de la plate-forme roulière (0004), appontement de 167 m (0101).
+maquette_s06 = [631990.3, 472102.4, 25.0, 631936.4, 472231.8, 5.0]
+# S07 : passerelles et têtes de convoyeur de la plate-forme de granulats (RPJ-SLCONS-0104 à 0112).
+maquette_s07 = [633315.4, 472227.2, 25.0, 633345.7, 472399.5, 5.0]
+# S08 : passerelle vers la barge (RPJ-SLCONS-0113).
+maquette_s08 = [634856.9, 471198.2, 25.0, 634990.1, 471308.3, 5.0]
+# S09 : les deux cales du bac (RPJ-SLCONS-0131 rive gauche, 0132 rive droite), sur deux rives : œil sur l'axe 700 m en
+# aval du milieu des deux cales, cible ce milieu à 3 m (les deux cales dans le champ).
+maquette_s09 = [634864.8, 471267.1, 25.0, 635250.7, 470684.2, 3.0]
+# S10 et S11 : PJ2M (RPJ-SLCONS-0115), appontement de 172 m (0116).
+maquette_s10_s11 = [635522.3, 470306.1, 25.0, 635707.6, 470442.5, 5.0]
+# S12 et S13 : appontement de 148 m (RPJ-SLCONS-0121), poste PJ 40 (0125).
+maquette_s12_s13 = [635874.2, 469821.6, 25.0, 636081.4, 469971.8, 5.0]
+# S14 et S15 : appontements RPJ-SLCONS-0126 et 0128, vus de la zone d'évitage.
+maquette_s14_s15 = [636262.1, 469379.9, 25.0, 636439.0, 469528.0, 5.0]
+# Zone d'évitage (RPJ-DRGARE-0002) : de l'axe à 160 m de son bout amont (bout aval de l'évitage) vers le centre de
+# l'évitage prolongé de 300 m (rive opposée), cible au niveau moyen.
+maquette_evitage = [636306.8, 469404.3, 25.0, 636603.4, 469036.1, 0.0]
+# De l'amont vers l'aval : du centre de RPJ-DRGARE-0003 (chenal en amont de l'évitage) vers l'appontement de S12.
+maquette_amont_vers_aval = [636861.2, 468714.2, 25.0, 635998.8, 470063.0, 5.0]
