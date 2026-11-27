@@ -161,11 +161,11 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_douvres/mnt_maitre.tif), hors du dépôt : refait par
-# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (26/11/2026 ; deux passes aux mêmes octets ; de −69,07 à
-# 190,72 m NM sur le rectangle ; terre : OS Terrain 50, 269,4 km² relevés à la PM95 du lieu (Romney Marsh, Walland Marsh,
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (27/11/2026, liste nm_odn de la côte ; deux passes aux mêmes octets ; de −69,07 à
+# 190,72 m NM sur le rectangle ; terre : OS Terrain 50, 269,5 km² relevés à la PM95 du lieu (Romney Marsh, Walland Marsh,
 # vallée de la Rother) ; mer : MNT de façade, et EMODnet sur 20 254 mailles sans MNT de façade (frange côtière, ports de
 # Douvres et de Folkestone, la Rother), ses pixels plus hauts que la PM95 écartés (terre) ; mer comblée : 0,03 %).
-empreinte = "2c473bb5b1ce597022ff63d44d5b36a7220ae0a571dcefc6cc8b00eca3cdceec"
+empreinte = "e830ca1778918c91f7c5f7dfbd850a8ef2dafc907270dece62c3b41d048f4169"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -209,15 +209,19 @@ relief_odn = [
     "telechargements/os_terrain_50/extrait/data/tr/tr33_OST50GRID_20260529.zip",
     "telechargements/os_terrain_50/extrait/data/tr/tr34_OST50GRID_20260529.zip",
 ]
-# Niveau moyen en ODN des marégraphes, pour ramener le relief au NM (§ 7.3.4) : la liste de base_hastings telle quelle,
-# pour la même terre au bit près au bord Ouest (un marégraphe de plus déplace toute l'interpolation et fait une marche au
-# bord). MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory (« Tide Predictions 2026 », 30/09/2025),
-# positions PSMSL (2414 et 2413), comme base_hastings. Interpolation par l'inverse du carré de la distance
-# (base_fonds.niveau_moyen), ESTIME. Douvres, non pris : MSL 3,77 m au-dessus du zéro des cartes (Pub 191, § 7.7) et zéro
-# des cartes = ODN − 3,67 m (BODC, fiche du marégraphe de Douvres), soit +0,10 m ODN.
+# Niveau moyen en ODN des marégraphes de la côte anglaise, liste unique de la côte (§ 7.4.4 ; décision de l'orchestrateur
+# général du 27/11/2026), comme base_wight : MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory
+# (« Tide Predictions 2026 », 30/09/2025), lu le 23/11/2026 (Brighton Marina, Hastings Pier) et le 26/11/2026 (Sandown
+# Pier p. 19, Arun Platform p. 1, Lymington p. 13) ; positions PSMSL (2414, 2413, 2278, 2280, 2281). Interpolation par
+# l'inverse du carré de la distance (base_fonds.niveau_moyen), ESTIME. Swanage Pier (voie ouest, 91dfe2e) : CCO « Tide
+# Predictions 2026 », MSL +0,27 m OD (+1,67 m CD) ; position ESTIME, jetée OSM way/877685629.
 nm_odn = [
     {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
     {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
+    {site = "Sandown Pier", lat = 50.651, lon = -1.153, nm = 0.32},
+    {site = "Arun Platform", lat = 50.770, lon = -0.492, nm = 0.21},
+    {site = "Lymington", lat = 50.740, lon = -1.507, nm = 0.15},
+    {site = "Swanage Pier", lat = 50.609, lon = -1.950, nm = 0.27},
 ]
 # SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
 # 15/11/2026, Licence Ouverte 2.0 : fonds en mer, eaux anglaises comprises. La carte du SHOM de la collection d'ETDEL ne

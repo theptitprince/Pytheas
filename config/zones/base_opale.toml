@@ -253,6 +253,9 @@ osm = ["telechargements/osm_geofabrik/nord-pas-de-calais-261102.osm.pbf",
 # (décision de l'orchestrateur général, 26/11/2026). Aucune voie anglaise n'entre dans la fenêtre.
        "telechargements/osm_overpass_etendue/sussex_kent_overpass.json",
        "telechargements/osm_overpass_etendue/tamise_essex_overpass.json"]
+# Surfaces d'eau de [eau] : l'extrait Geofabrik seul (base_terre.surfaces lit osm_eau s'il est là ; un extrait Overpass
+# ne porte que le trait de côte), comme base_hastings.
+osm_eau = ["telechargements/osm_geofabrik/nord-pas-de-calais-261102.osm.pbf"]
 date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date de l'extrait (261102 dans son nom)
 # Étape du MNT (outils/monde_socle/base_fonds.py) :
 # IGN, RGE ALTI du WMS de la Géoplateforme, dalles de 10 km de 5 m, Lambert-93, altitudes NGF-IGN69, −99999 sans
@@ -275,11 +278,19 @@ relief_odn = [
     "telechargements/os_terrain_50/extrait/data/tr/tr33_OST50GRID_20260529.zip",
     "telechargements/os_terrain_50/extrait/data/tr/tr34_OST50GRID_20260529.zip",
 ]
-# Niveau moyen en ODN des marégraphes, pour ramener ce relief au NM : la liste de base_hastings et base_douvres telle
-# quelle (CCO « Tide Predictions 2026 », positions PSMSL), interpolée par l'inverse du carré de la distance, ESTIME.
+# Niveau moyen en ODN des marégraphes de la côte anglaise, liste unique de la côte (§ 7.4.4 ; décision de l'orchestrateur
+# général du 27/11/2026), comme base_wight : MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory
+# (« Tide Predictions 2026 », 30/09/2025), lu le 23/11/2026 (Brighton Marina, Hastings Pier) et le 26/11/2026 (Sandown
+# Pier p. 19, Arun Platform p. 1, Lymington p. 13) ; positions PSMSL (2414, 2413, 2278, 2280, 2281). Interpolation par
+# l'inverse du carré de la distance (base_fonds.niveau_moyen), ESTIME. Swanage Pier (voie ouest, 91dfe2e) : CCO « Tide
+# Predictions 2026 », MSL +0,27 m OD (+1,67 m CD) ; position ESTIME, jetée OSM way/877685629.
 nm_odn = [
     {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
     {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
+    {site = "Sandown Pier", lat = 50.651, lon = -1.153, nm = 0.32},
+    {site = "Arun Platform", lat = 50.770, lon = -0.492, nm = 0.21},
+    {site = "Lymington", lat = 50.740, lon = -1.507, nm = 0.15},
+    {site = "Swanage Pier", lat = 50.609, lon = -1.950, nm = 0.27},
 ]
 # SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
 # 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
