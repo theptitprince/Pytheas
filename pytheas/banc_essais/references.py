@@ -556,6 +556,12 @@ E4_17_ARRIERE_TENUE_S = 300.0
 # point 2 ≈ 52 %, point 5 = 100 %. Entre deux points, programme supposé linéaire en charge (ESTIME du banc).
 E4_18_POINTS = (0.10, 0.52, 1.0)
 E4_18_MONTEE_S = (50.0, 180.0)
+# Premier palier (point 2) : temps de l'ordre au Stop jusqu'à la puissance réelle ≥ palier du programme de la fiche (0,50).
+# Source du temps : Caterpillar/MaK, VM 43 C Project Guide – Propulsion, 08.2012, § 2.4 p. 10, combinateur 1 → 2 en 50
+# (unité non imprimée, secondes supposées). Points 1 (≈ 60 % du régime, ≈ 5 % de puissance) et 2 (≈ 95 %, 51–53 %) :
+# ESTIME, lus sur la figure, non cotés (journal mak_relecture). Bande ±10 % (E4-8) à confirmer par ETDEL.
+E4_18_PALIER = 0.50
+E4_18_PALIER_S = 50.0
 E4_18_URGENCE_S = 50.0
 E4_18_DESCENTE_S = 30.0
 # Parts mesurées, strictement dans un segment (ESTIME du banc) : l'enveloppe part au-dessus du point 1 (relevé : 0,24 à

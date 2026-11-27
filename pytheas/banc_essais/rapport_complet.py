@@ -220,7 +220,8 @@ def tracer_trace(trace: Trace, chemin: Path, navire: str) -> Path:
     serie, rec = trace.serie, trace.serie.rec
     pression = np.asarray(serie.pression, dtype=float)
     pas = [nom for nom in rec.variables if nom.startswith("pas_")]
-    panneaux = 1 + int(np.any(np.isfinite(pression))) + int(bool(pas))
+    prog = "charge_admise_0" in rec.variables and len(serie.limiteur) == len(rec.t)   # E4-18 : enveloppe et puissance
+    panneaux = 1 + int(np.any(np.isfinite(pression))) + int(bool(pas)) + int(prog)
     fig, axes = plt.subplots(panneaux, 1, figsize=(10, 2.8 * panneaux), sharex=True, squeeze=False)
     ax = axes[0, 0]
     for i in range(serie.n_P.shape[1]):
@@ -240,6 +241,14 @@ def tracer_trace(trace: Trace, chemin: Path, navire: str) -> Path:
         for nom in pas:
             axes[j, 0].plot(rec.t, rec.actionneur(nom), linewidth=1.4, label=f"{nom} (fraction de P_D_max)")
         axes[j, 0].set_ylabel("pas")
+        axes[j, 0].grid(True)
+        axes[j, 0].legend(frameon=False, fontsize=8)
+        j += 1
+    if prog:
+        pmax = float(essais_j4.donnees(navire)["machine"]["puissance_max_kW"]) * 1e3
+        axes[j, 0].plot(rec.t, [abs(x[0]["puissance"]) / pmax for x in serie.limiteur], linewidth=1.4, label="puissance réelle")
+        axes[j, 0].plot(rec.t, rec.actionneur("charge_admise_0"), linewidth=1.2, label="charge_admise_0 (enveloppe)")
+        axes[j, 0].set_ylabel("fraction de P max")
         axes[j, 0].grid(True)
         axes[j, 0].legend(frameon=False, fontsize=8)
     axes[-1, 0].set_xlabel("t (s)")

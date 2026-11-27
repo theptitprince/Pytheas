@@ -102,7 +102,8 @@ Pas variable dynamique (type = "pas_variable_dynamique", E-Flexer) — ordres :
   hydraulique seule dans les deux sens. Le mode lu à chaque pas règle la vitesse du pas : un changement de mode
   pendant une course change la pente, jamais le pas.
   Charge, en mode combiné : enveloppe charge_admise qui monte selon le programme (urgence : pente d'urgence) et
-  redescend vers la charge réelle + marge ; la puissance admise (ctx["puissance_max"]) en découle, bornée par la
+  redescend vers la charge réelle + marge, tant que le levier demande plus de pas ou de régime que le réel ; sans
+  demande, elle revient à la charge réelle, d'où part l'ordre suivant ; la puissance admise (ctx["puissance_max"]) en découle, bornée par la
   régulation de charge ci-dessous. Load control (hors urgence) : tant que l'enveloppe borne plus que la régulation, le
   levier est retenu : pas visé borné au pas du combinateur au régime de consigne (`pas_combinateur_retenu`), consigne
   de régime en attente du pas ; régime et pas montent ensemble sur le combinateur et le pas ne recule pas quand le
@@ -1082,7 +1083,13 @@ class MachinePasVariableDynamique(ModuleBase):
             if v["mode"] == MODE_MANOEUVRE:
                 dL.append((min(charge + p.marge_charge, 1.0) - L_a) / TAU_SUIVI_ENVELOPPE)
             else:
-                dL.append(p.pente_charge(L_a, urgence) - max(L_a - charge - p.marge_charge, 0.0) / p.tau_charge)
+                # Le programme ne tourne que sur une demande du levier (pas ou régime au-delà du réel, poids `demande`
+                # linéaire sur BANDE_RETENUE_PAS) ; sans demande, l'enveloppe revient à la charge réelle, d'où part
+                # l'ordre suivant (sans quoi elle se posait à charge + marge + pente·tau_charge, 0,18 au Stop).
+                ecart = max(abs(v["pas_consigne"]) - abs(pas), (v["regime_vise"] - c) / p.n_nominal)
+                demande = 1.0 if urgence else min(max(ecart / BANDE_RETENUE_PAS, 0.0), 1.0)
+                programme = p.pente_charge(L_a, urgence) - max(L_a - charge - p.marge_charge, 0.0) / p.tau_charge
+                dL.append(demande * programme + (1.0 - demande) * (charge - L_a) / p.tau_charge)
             # Fenêtre de reconnaissance de l'urgence : l'horloge tourne après le dernier levier ≥ seuil.
             horloge_en_marche |= (ordre_pas(cmd, ligne.nom) < p.seuil_urgence
                                   and horloge - ligne_d.get("t_avant", INSTANT_LOINTAIN) < FENETRE_URGENCE_S)

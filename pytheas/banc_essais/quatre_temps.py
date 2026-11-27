@@ -94,6 +94,12 @@ def essai_E4_18(navire: str):
                  f"montée normale : enveloppe {_n(100 * a2, 0)} → {_n(100 * b2, 0)} % (points 2 → 5, 180 s)"),
     ]
     c = _charge(navire, libre)
+    # Ordre au Stop en combinateur → point 2 : puissance réelle ≥ palier du programme (MaK VM 43 C 08.2012 § 2.4 p. 10,
+    # combinateur 1 → 2 en 50, unité non imprimée, secondes supposées ; points 1 et 2 # ESTIME, lus sur la figure).
+    d = _premier(t, c >= ref.E4_18_PALIER)
+    mesures.append(Mesure(f"ordre au Stop → puissance ≥ {_n(100 * ref.E4_18_PALIER, 0)} % (point 2, 50 s ; bande à "
+                          "confirmer par ETDEL)", _duree(d), f"{_n(ref.E4_18_PALIER_S, 1)} s",
+                          j4._pc(ref.E4_18_TOLERANCE), j4.dans(d, ref.E4_18_PALIER_S, ref.E4_18_TOLERANCE)))
     d = temps_plage(t, c, a2, b2, True)
     mesures.append(Mesure(f"montée normale : charge réelle {_n(100 * a2, 0)} → {_n(100 * b2, 0)} %", _duree(d)))
     # Le pas ne recule pas (navire libre), relevé navire tenu.
