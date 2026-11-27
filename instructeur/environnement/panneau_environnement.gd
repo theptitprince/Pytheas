@@ -247,7 +247,8 @@ func choisir_port(nom: String) -> bool:
 func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 	if _id_portes >= 0 and accuse.id == _id_portes:
 		_id_portes = -1
-		_texte_portes.text = "Portes forcées réglées sur le serveur."
+		if _texte_portes != null:
+			_texte_portes.text = "Portes forcées réglées sur le serveur."
 		return
 	if _id_maree >= 0 and accuse.id == _id_maree:
 		_id_maree = -1
@@ -268,7 +269,8 @@ func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 func recevoir_erreur(erreur: Protocole.ErreurServeur) -> void:
 	if _id_portes >= 0 and erreur.id == _id_portes:
 		_id_portes = -1
-		_texte_portes.text = "Refusé par le serveur : " + erreur.message
+		if _texte_portes != null:
+			_texte_portes.text = "Refusé par le serveur : " + erreur.message
 		return
 	if _id_maree >= 0 and erreur.id == _id_maree:
 		_id_maree = -1
@@ -854,6 +856,7 @@ func _afficher_portes() -> void:
 		for enfant in _boite_portes.get_children():
 			_boite_portes.remove_child(enfant)
 			enfant.queue_free()
+		_texte_portes = null
 		if portes.is_empty():
 			return
 		_boite_portes.add_child(_titre("PORTES D'ÉCLUSE — VÉRITÉ"))
