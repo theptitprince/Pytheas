@@ -880,6 +880,8 @@ func _recolter() -> void:
 		if racine == null:
 			if noeud != null:
 				noeud.free()
+			if remarquable:
+				_en_lecture.erase(cle.trim_prefix(REMARQUABLE))
 			continue
 		if remarquable:
 			var chemin := cle.trim_prefix(REMARQUABLE)
