@@ -194,6 +194,45 @@ def niveaux_zone(zone):
     return {n: list(zone[f"tuiles_{n}"]) for n in (15, 13, 11, 9)}
 
 
+def bases_de(x, y, monde=None):
+    """Fenêtres de la base (liste `base` des zones de config/monde.toml) dont la limite ([emprise].contour) recouvre
+    la tuile 9/x/y d'une surface non nulle (plus de 1 ha : un bord commun ou l'arrondi de 1e-7° n'y suffit pas)."""
+    monde = monde or lire_monde()
+    t = shapely.Polygon(contour(9, x, y))
+    noms = dict.fromkeys(n for z in monde["zones"] for n in z.get("base", []))
+    return [n for n in noms if _contour_zone(n).intersection(t).area > 1e4]
+
+
+def mesures_11(x, y, zones=None):
+    """{(x11, y11): (terre, mer, estran)} pour les seize tuiles de 11 de la tuile 9/x/y : nombre de mailles du MNT de
+    base (maitres/<zone>/mnt_maitre.tif) dont le centre est dans la tuile et dans la limite de la fenêtre ; terre :
+    LNDARE_A du maître ; estran : maille de mer au-dessus du ZH du lieu (maree/ZH.f32)."""
+    import rasterio   # imports tardifs : pyramide reste léger pour ses autres lecteurs
+    from maree.evaluation import surface
+    from outils.chemins import MAITRES
+    from outils.monde_s57.fonds import Grille, lire
+    compte = {t[1:]: np.zeros(3, int) for t in enfants(9, x, y, 11)}
+    for zone in zones if zones is not None else bases_de(x, y):
+        with open(CONFIG / "zones" / f"{zone}.toml", "rb") as f:
+            fiche = tomllib.load(f)
+        grille, limite = Grille(fiche), shapely.Polygon(fiche["emprise"]["contour"])
+        with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as f:
+            mnt = f.read(1)
+        terre = grille.trame([o["geometry"] for o in lire(MAITRES / zone / "maitre.gpkg", "LNDARE_A")])
+        estran = ~terre & (mnt > surface("ZH", grille.X, grille.Y))
+        for t in compte:
+            ici = grille.trame([shapely.Polygon(contour(11, *t)).intersection(limite)])
+            compte[t] += ((ici & terre).sum(), (ici & ~terre).sum(), (ici & estran).sum())
+    return {t: tuple(map(int, c)) for t, c in compte.items()}
+
+
+def tuiles_11(x, y, zones=None):
+    """Tuiles de 11 de la tuile 9/x/y qui portent la côte (terre et mer) ou un estran au-dessus du ZH du lieu (règle
+    des commentaires de config/monde.toml, niveau 11), triées par y puis x."""
+    return sorted((t for t, (terre, mer, estran) in mesures_11(x, y, zones).items() if mer and (terre or estran)),
+                  key=lambda t: (t[1], t[0]))
+
+
 def _contour_zone(zone):
     with open(CONFIG / "zones" / f"{zone}.toml", "rb") as f:
         return shapely.Polygon(tomllib.load(f)["emprise"]["contour"])

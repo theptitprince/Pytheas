@@ -18,8 +18,8 @@ entrées de Blender (construire_blender.py) sont dans un dossier temporaire, eff
   construire_blender.terrain (tolérance 0,1 m, insertion gloutonne), tous les nœuds du bord gardés : ce sont ceux de
   la voisine. Au niveau 15, sous une plate-forme de maître (dalle cotée, cale), le terrain passe sous la dalle comme
   dans generer (generer.sol, mêmes valeurs) : la grille, elle, porte la dalle à sa cote ; sans cela le terrain
-  doublerait le dessus des ouvrages et sortirait des parements. Tuile d'eau (tous ses nœuds sous le ZH, sans ouvrage) :
-  pas de terrain.glb, sa grille seule. Entre niveaux, rien n'est recousu : la tuile grossière reste entière dessous.
+  doublerait le dessus des ouvrages et sortirait des parements. Tuile d'eau (sans ouvrage, aucun nœud au-dessus du ZH
+  dans la terre ou l'estran de la carte, contour_carte) : pas de terrain.glb, sa grille seule. Entre niveaux, rien n'est recousu : la tuile grossière reste entière dessous.
 - ouvrages.glb, flottants.glb : niveau 15 seulement. Pièces de chaque maître de la zone par generer.pieces_cotees (sur
   son MNT, comme generer --zone), coupées au contour de la tuile (pyramide.contour) au lieu du carré de 1 km, un point
   allant à la tuile de ses indices ; un nœud par id_monde. Rien ne se crée deux fois (étape 8) : deux objets de même
@@ -46,7 +46,8 @@ entrées de Blender (construire_blender.py) sont dans un dossier temporaire, eff
   côté, le plus grand de la boîte élargie d'un pas de chaque côté, au mm supérieur (sommets du terrain compris, qui
   dépassent le contour d'au plus une maille). Tracée sol.FIN fois plus fin puis réduite par moyenne : pixel au centre
   dans le contour d'un maître qui porte [habillage], ses classes et ses couleurs (sol.preparer de ce maître) ; ailleurs
-  (hors des contours, maître sans [habillage]), terre, estran et estran bas d'après la grille de la tuile, aux seuils et
+  (hors des contours, maître sans [habillage]), terre, estran et estran bas d'après la grille de la tuile, nœuds
+  corrigés au contour de la carte (contour_carte : terre au moins à la PM95, estran de la carte juste sous elle), aux seuils et
   aux couleurs d'estran du Havre (HORS), puis sur la terre seule les classes du sol lointain (sol.lointain : OSM,
   couleurs mesurées sur la BD ORTHO hors des maîtres habillés ; terre sans classe à la sienne). Le matériau « terrain_emerge » la porte dans terrain.glb (seul à l'embarquer) et dans
   ouvrages.glb (coordonnées seules : Phileas prend l'image du premier .glb). Couleurs unies : flancs des ouvrages par
@@ -72,6 +73,7 @@ import tomllib
 from pathlib import Path
 
 import numpy as np
+import pyogrio
 import rasterio.features
 import rasterio.transform
 import shapely
@@ -169,7 +171,58 @@ def preparer(zone, monde):
                                                        np.where(np.isnan(blocs), np.inf, blocs).min(axis=2).astype(np.float32))}
     S["objets"], S["doublons"] = dedoublonner(S, objets, sorind)
     S["arbre"] = shapely.STRtree([o[4] for o in S["objets"]])
+    S["terre_carte"], S["estran_carte"] = contour_carte(S, zone)
     return S
+
+
+def contour_carte(S, zone):
+    """(terre, estran) de la carte, en Lambert, préparés (question 59, décision d'ETDEL du 26/11/2026 : le ZH du monde
+    reste, la carte du SHOM sert au contour). Estran : DEPARE_A à DRVAL1 < 0 des dérivés du maître (derives.py, entre
+    le trait de côte et l'isobathe 0, au ZH du lieu) ; terre : LNDARE_A de son maître, plus SLCONS_A pour un maître fin
+    (la terre de derives.py). Raccords de grilles.preparer : chaque maître fin dans son contour, par rang, puis la
+    fenêtre de base qui contient le point ; dans le liseré, aucun polygone (la cote seule)."""
+    def lire(chemin, couche, champ=None):
+        meta, _, wkb, valeurs = pyogrio.raw.read(chemin, layer=couche)
+        formes = shapely.from_wkb(wkb)
+        if champ:   # estran : DRVAL1 < 0, une hauteur qui découvre
+            v = np.asarray(valeurs[list(meta["fields"]).index(champ)], float)
+            formes = formes[v < 0]
+        return shapely.union_all(formes)
+
+    def derives(nom, fichier):
+        chemin = BUILD / "derives" / nom / fichier
+        if not chemin.is_file():
+            sys.exit(f"dérivés absents : {chemin} (python -m outils.monde_s57.derives --zone {nom}) ; le contour de "
+                     f"l'estran en vient")
+        return lire(chemin, "DEPARE_A", "DRVAL1")
+
+    terres, estrans, pris = [], [], shapely.Polygon()
+    for m in S["maitres"]:
+        region = shapely.difference(S["contour"][m], pris)
+        pris = shapely.union(pris, S["contour"][m])
+        gpkg = MAITRES / m / "maitre.gpkg"
+        terres.append(shapely.intersection(shapely.union(lire(gpkg, "LNDARE_A"), lire(gpkg, "SLCONS_A")), region))
+        estrans.append(shapely.intersection(derives(m, "derives.gpkg"), region))
+    for b in zone["base"]:   # fenêtres jointives (grilles._bases), hors des contours des maîtres fins
+        fiche = grilles._fiche(b)
+        region = shapely.difference(shapely.Polygon(fiche["emprise"]["contour"]), pris)
+        terres.append(shapely.intersection(lire(MAITRES / b / "maitre.gpkg", "LNDARE_A"), region))
+        if "s57" in fiche:   # sans [s57] (base_auge, base_risle, base_saint_lo, base_douve, toutes à terre) : la terre seule
+            # ESTIME (côte anglaise : base_hastings, base_beachy_head et toute base sans carte du SHOM) : ce n'est pas
+            # une carte. Leurs dérivés viennent de leur MNT (EMODnet ou MNT de façade, trait de côte OSM) découpé par
+            # derives.py à l'isobathe 0 du ZH du lieu (surface ZH du socle) ; c'est la cellule de la base qui fait foi.
+            estrans.append(shapely.intersection(derives(b, "derives_u3.gpkg"), region))
+    terre, estran = shapely.union_all(terres), shapely.union_all(estrans)
+    shapely.prepare(terre)
+    shapely.prepare(estran)
+    return terre, estran
+
+
+def dans_carte(S, N, i0, j0, pas):
+    """(terre, estran) de la carte aux nœuds N de noeuds : masques de sa forme ; un nœud de la terre n'est pas d'estran."""
+    X, Y = np.meshgrid((i0 - 0.5 + np.arange(N.shape[1])) * pas, (j0 - 0.5 + np.arange(N.shape[0])) * pas)
+    terre = shapely.contains_xy(S["terre_carte"], X, Y)
+    return terre, ~terre & shapely.contains_xy(S["estran_carte"], X, Y)
 
 
 def dedoublonner(S, objets, sorind):
@@ -361,7 +414,12 @@ def image_sol(S, z, x, y):
     # hors des maîtres habillés : grille de la tuile (dalles comprises), bilinéaire au centre des pixels, ligne 0 au Nord
     N, _, i0, j0, _ = noeuds(S, z, x, y, sous_dalle=False)
     pas = PAS[z]
-    u = (x0 + maille * (np.arange(n) + 0.5)) / pas - 0.5 - (i0 - 1)
+    # contour de la carte (contour_carte) : la terre n'est jamais d'estran, l'estran de la carte jamais de la terre ;
+    # ailleurs la cote seule. NaN gardés (hors du monde).
+    terre_c, estran_c = dans_carte(S, N, i0, j0, pas)
+    N[terre_c] = np.maximum(N[terre_c], np.float32(S["pm95"]))
+    N[estran_c] = np.minimum(N[estran_c], np.nextafter(np.float32(S["pm95"]), np.float32(-np.inf)))   # juste sous
+    u =(x0 + maille * (np.arange(n) + 0.5)) / pas - 0.5 - (i0 - 1)
     v = (y0 + cote - maille * (np.arange(n) + 0.5)) / pas - 0.5 - (j0 - 1)
     k, l = np.clip(np.floor(u).astype(int), 0, N.shape[1] - 2), np.clip(np.floor(v).astype(int), 0, N.shape[0] - 2)
     u, v = (u - k)[None, :], (v - l)[:, None]
@@ -385,6 +443,12 @@ def image_sol(S, z, x, y):
             dans = rasterio.features.rasterize([(S["contour"][m], 1)], out_shape=(n, n), transform=passage) > 0
             if dans.any():
                 rvb[dans], rangs[dans] = image(boite, rvb=True)[dans], habillage.RIEN
+    # à plus d'un pas (sur chaque axe) dans la terre de la carte, les quatre nœuds du pixel y sont : pas d'estran ;
+    # hors des pixels extrapolés au bord du réseau de nœuds (u ou v hors de [0, 1], bord du cadre)
+    loin = (terre_c[np.ix_(l, k)] & terre_c[np.ix_(l, k + 1)] & terre_c[np.ix_(l + 1, k)] & terre_c[np.ix_(l + 1, k + 1)]
+            & ((u >= 0) & (u <= 1)) & ((v >= 0) & (v <= 1)))
+    faux = loin & ~np.isnan(cotes) & np.isin(rangs, [habillage.NOMS.index(c) for c in habillage.CLASSES[:2]])
+    assert not faux.any(), ((z, x, y), "estran peint dans la terre de la carte", int(faux.sum()))
     S.setdefault("parts", {}).setdefault(z, np.zeros(256, np.int64))[:] += np.bincount(rangs.ravel(), minlength=256)
     octets = io.BytesIO()
     Image.fromarray(rvb, "RGB").resize((habillage.PIXELS,) * 2, Image.BOX).save(octets, "PNG", optimize=True)
@@ -407,7 +471,8 @@ def construire(S, tuiles):
             for a in (slice(None, -1), slice(1, None)):
                 for b in (slice(None, -1), slice(1, None)):
                     utiles[a, b] |= masque
-            if not pieces and not (N[1:-1, 1:-1][utiles] >= S["zh"]).any():
+            terre_c, estran_c = dans_carte(S, N, i0, j0, PAS[z])   # au-dessus du ZH du monde : dans la carte seulement
+            if not pieces and not ((N >= S["zh"]) & (terre_c | estran_c))[1:-1, 1:-1][utiles].any():
                 continue   # tuile d'eau : sa grille seule (§ 7.12.1)
             assert masque.any(), (t, "des ouvrages sans terrain")
             coin, nom = pyramide.coin_sud_ouest(*t), "_".join(map(str, t))
