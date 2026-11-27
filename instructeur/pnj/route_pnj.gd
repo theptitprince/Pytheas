@@ -23,7 +23,7 @@ const LIBELLES_FIN := {"continuer": "Garder cap et vitesse", "stopper": "Stopper
 		"disparaitre": "Disparaître", "mouiller": "Mouiller (J14)"}
 ## Phases publiées (etat.navires[].route.phase).
 const LIBELLES_PHASE := {"depart": "attend le départ", "route": "vers le point %d", "attente": "attend au point %d",
-		"fin": "fin de route"}
+		"fin": "fin de route", "arret": "arrêté"}
 ## 0.26.0 : statuts de navigation du trafic (Protocole.STATUTS_TRAFIC ; "" : par défaut), en clair au poste instructeur.
 const LIBELLES_STATUT := {"": "Par défaut", "route": "En route", "mouillage": "Au mouillage",
 		"non_maitre": "Non maître de sa manœuvre", "manoeuvre_restreinte": "Capacité de manœuvre restreinte",

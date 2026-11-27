@@ -347,7 +347,8 @@ func annoncer_ecran(annonce: Dictionary) -> int:
 			str(annonce.get("appareil", "")), int(annonce.get("ecran", 0)), int(annonce.get("largeur", 0)),
 			int(annonce.get("hauteur", 0)), float(annonce.get("largeur_mm", 0.0)), float(annonce.get("hauteur_mm", 0.0)),
 			str(annonce.get("application", "")), str(annonce.get("plateforme", "")), bool(annonce.get("libre", false)),
-			Vector2i(int(annonce.get("fenetre_largeur", 0)), int(annonce.get("fenetre_hauteur", 0)))))
+			Vector2i(int(annonce.get("fenetre_largeur", 0)), int(annonce.get("fenetre_hauteur", 0))),
+			str(derniere_affectation.get("ident", ""))))   # 27/11/2026 : reconnectée, la fenêtre reprend son écran
 
 
 ## 0.17.0 : vrai si le serveur de la session connaît les écrans de cabine (version 0.17.0 ou plus récente) : un serveur

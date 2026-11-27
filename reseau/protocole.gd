@@ -276,7 +276,7 @@ const ROUTE_POINTS_MAX := 50
 const FINS_ROUTE: Array[String] = ["continuer", "stopper", "boucler", "disparaitre", "mouiller"]
 const FIN_ROUTE_DEFAUT := "continuer"
 const ROUTE_ATTENTE_MAX := 86400.0
-const PHASES_ROUTE: Array[String] = ["depart", "route", "attente", "fin"]
+const PHASES_ROUTE: Array[String] = ["depart", "route", "attente", "fin", "arret"]   # arret : 27/11/2026
 const ACTION_AJOUTER := "ajouter"
 const ACTION_RETIRER := "retirer"
 ## 0.19.0 (J11) : fichiers publiés du paquet de la zone, demandés au serveur (fichier) et reçus en morceaux base64
@@ -2529,7 +2529,8 @@ static func _canonique_ecran(m: Dictionary, l: Lecteur) -> Dictionary:
 			"application": l.texte_facultatif(m, "application", ""), "plateforme": l.texte_facultatif(m, "plateforme", ""),
 			"libre": _booleen_facultatif(m, "libre", false, "", l),
 			"fenetre_largeur": _entier_facultatif(m, "fenetre_largeur", 0.0, "", l),
-			"fenetre_hauteur": _entier_facultatif(m, "fenetre_hauteur", 0.0, "", l)}
+			"fenetre_hauteur": _entier_facultatif(m, "fenetre_hauteur", 0.0, "", l),
+			"reprise": l.texte_facultatif(m, "reprise", "")}
 	return c
 
 
@@ -2614,14 +2615,15 @@ static func lire_cabines(m: Dictionary, l: Lecteur) -> Dictionary:
 	return c if l.valide() else {}
 
 
-## 0.17.0, fenêtre de cabine : annonce de l'écran (forme canonique du message, champs facultatifs à leur défaut).
+## 0.17.0, fenêtre de cabine : annonce de l'écran (forme canonique du message, champs facultatifs à leur défaut) ;
+## `reprise` (27/11/2026) : identifiant de la dernière affectation reçue ("" : aucune).
 static func ecran(id: int, poste: String, appareil: String, numero_ecran: int, largeur: int, hauteur: int,
 		largeur_mm := 0.0, hauteur_mm := 0.0, application := "", plateforme := "", libre := false,
-		fenetre := Vector2i.ZERO) -> Dictionary:
+		fenetre := Vector2i.ZERO, reprise := "") -> Dictionary:
 	return {"type": ECRAN, "id": id, "appareil": appareil, "poste": poste, "ecran": maxi(numero_ecran, 0),
 			"largeur": maxi(largeur, 0), "hauteur": maxi(hauteur, 0), "largeur_mm": maxf(largeur_mm, 0.0),
 			"hauteur_mm": maxf(hauteur_mm, 0.0), "application": application, "plateforme": plateforme, "libre": libre,
-			"fenetre_largeur": maxi(fenetre.x, 0), "fenetre_hauteur": maxi(fenetre.y, 0)}
+			"fenetre_largeur": maxi(fenetre.x, 0), "fenetre_hauteur": maxi(fenetre.y, 0), "reprise": reprise}
 
 
 ## 0.17.0, poste instructeur : action du configurateur (`champs` : cabine, ident, mode, nom, nouveau_nom, archive,
