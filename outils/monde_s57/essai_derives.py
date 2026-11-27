@@ -1,9 +1,11 @@
 # ETDEL © 2026 — essai des sondes des dérivés (question 66 de docs/30_monde.md)
-"""python -m outils.monde_s57.essai_derives : un carré à 50 % d'eau reçoit une sonde, en eau."""
+"""python -m outils.monde_s57.essai_derives : un carré à 50 % d'eau reçoit une sonde, en eau ;
+le bout d'une isobathe près d'un sommet de côte ne laisse pas de trou."""
 
 import numpy as np
+import shapely
 
-from outils.monde_s57.derives import sondes
+from outils.monde_s57.derives import sans_doublons, sondes
 
 
 def essai_carre_a_moitie_en_eau() -> None:
@@ -22,6 +24,18 @@ def essai_carre_a_moitie_en_eau() -> None:
     assert sondes(fond, sondable, X, Y, cote) == []
 
 
+def essai_bout_pres_du_maitre() -> None:
+    # Côte du maître de (-10, 0) à (10, 0) par F = (0, 0) ; l'isobathe finit en E, à 2,8 mm de F (base_poole).
+    fixes = {(-10.0, 0.0), (0.0, 0.0), (10.0, 0.0)}
+    arbre = shapely.STRtree(shapely.points(np.array(list(fixes))))
+    a = shapely.Polygon([(-10, 0), (0, 0), (0.002, 0.002), (0, 10), (-10, 10)])     # F puis E
+    b = shapely.Polygon([(0.002, 0.002), (10, 0), (10, 10), (0, 10)])               # E sans F
+    union = shapely.union(sans_doublons(a, fixes, arbre), sans_doublons(b, fixes, arbre))
+    assert union.equals(shapely.box(-10, 0, 10, 10)), union
+
+
 if __name__ == "__main__":
     essai_carre_a_moitie_en_eau()
+    essai_bout_pres_du_maitre()
     print("ok : un carré à 50 % d'eau reçoit une sonde, en eau, sur la moins profonde de ses mailles en eau")
+    print("ok : le bout d'une isobathe à 2,8 mm d'un sommet de côte y est ramené, sans trou")

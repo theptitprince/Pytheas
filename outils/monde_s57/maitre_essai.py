@@ -57,7 +57,7 @@ X0, Y0 = PROJECTION.transform(-6.0, 46.0)   # CENTRE_LON, CENTRE_LAT de zone_ess
 PYTHEAS = "pytheas/outils/zone_essai.py"               # SORIND des objets repris
 AJOUT = "ESTIME, outils/monde_s57/maitre_essai.py"     # SORIND des objets ajoutés
 SORDAT = "20261110"                                    # lecture de zone_essai.py et décision d'ETDEL du 10/11/2026
-DATE_FICHIER = "2026-11-10T00:00:00.000Z"              # date écrite dans le GeoPackage, fixe : mêmes octets
+DATE_FICHIER = gabarit.DATE_FICHIER
 
 # Valeurs de zone_essai.py (toutes ESTIME là-bas), hauteurs et sondes comptées depuis son ZH.
 ALTITUDE_COTE = 10.0    # m : ALTITUDE_TERRE, altitude de la Côte Est

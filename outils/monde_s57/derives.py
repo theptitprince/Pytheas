@@ -146,12 +146,17 @@ def sans_terre(fond: np.ndarray) -> np.ndarray:
     return fond
 
 
-def sans_doublons(forme, fixes: set):
+def sans_doublons(forme, fixes: set, arbre: shapely.STRtree):
     """Surface sans les sommets à moins de 5 mm du précédent (bout d'isobathe couché sur un quai) : la cellule, dont
-    les sommets s'accrochent à 2 mm, y aurait un côté parcouru deux fois. Des deux, celui du maître (`fixes`) reste,
-    sinon le plus petit en x puis y : deux zones voisines gardent le même."""
+    les sommets s'accrochent à 2 mm, y aurait un côté parcouru deux fois. Des deux, celui du maître (`fixes`, points
+    de `arbre`) reste, sinon le plus petit en x puis y : deux zones voisines gardent le même. Un sommet libre à moins
+    de 5 mm d'un sommet du maître y est d'abord ramené : la décision est la même dans tous les anneaux qui le portent
+    (sinon le bout restait dans l'anneau voisin, où le sommet du maître manque : trou, base_poole 27/11/2026)."""
     def anneau(ligne) -> np.ndarray:
         c = shapely.get_coordinates(ligne)
+        libres = np.flatnonzero([tuple(s) not in fixes for s in c])
+        i, j = arbre.query_nearest(shapely.points(c[libres]), max_distance=5 * GRILLE, all_matches=False)
+        c[libres[i]] = shapely.get_coordinates(arbre.geometries.take(j))
         garde = np.ones(len(c), bool)
         for k in np.flatnonzero(np.hypot(*np.diff(c, axis=0).T) < 5 * GRILLE):
             a, b = tuple(c[k]), tuple(c[k + 1])
@@ -390,6 +395,7 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     bornes = (float(np.floor(min(np.where(en_eau, zh - pm95, np.inf).min(), profondeur[en_eau].min()) * 10.0) / 10.0),
               *ISOBATHES)
     fixes = {tuple(s) for o in groupe_1 for s in shapely.get_coordinates(o["geometry"])}
+    arbre = shapely.STRtree(shapely.points(np.array(list(fixes)).reshape(-1, 2)))
     depare = [{"geometry": g, "DRVAL1": bornes[k], "DRVAL2": bornes[k + 1], "bande": k}
               for k in np.unique(bande) for g in shapely.get_parts(shapely.union_all(faces[bande == k]))]
     # Un ouvrage du maître planté en eau (épi, estacade, cale) : la limite d'une zone qui croise son trait ou son
@@ -400,7 +406,7 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
         croisements = shapely.extract_unique_points(shapely.intersection(o["geometry"].boundary, lignes))
         if not croisements.is_empty:
             o["geometry"] = shapely.snap(o["geometry"], croisements, GRILLE)
-        o["geometry"] = sans_doublons(o["geometry"], fixes)
+        o["geometry"] = sans_doublons(o["geometry"], fixes, arbre)
 
     # --- DEPCNT : limite commune aux zones plus profondes et moins profondes que chaque isobathe.
     depcnt = []
@@ -426,9 +432,10 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
                                              ("DEPCNT_L", "LineString", ("VALDCO",), depcnt),
                                              ("SOUNDG_P", "Point", ("sonde",), soundg),
                                              *([("BUAARE_A", "Polygon", (), baties)] if baties else [])):
-        pyogrio.raw.write(sortie, shapely.to_wkb(np.array([o["geometry"] for o in objets], dtype=object)),
-                          [np.array([o[c] for o in objets], dtype="float64") for c in champs], list(champs),
-                          layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr())
+        with gabarit.date_fixe():
+            pyogrio.raw.write(sortie, shapely.to_wkb(np.array([o["geometry"] for o in objets], dtype=object)),
+                              [np.array([o[c] for o in objets], dtype="float64") for c in champs], list(champs),
+                              layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr())
     print(f"Dérivés de la zone {zone} au 1:{echelle} écrits dans {sortie}")
     print(f"  DEPARE {len(depare)}, DEPCNT {len(depcnt)}, SOUNDG {len(soundg)} (une par carré de {cote * pas:.0f} m)"
           + f", BUAARE {len(baties)}" * bool(baties))

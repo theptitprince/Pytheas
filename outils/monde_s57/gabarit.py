@@ -19,6 +19,7 @@ Champs d'une couche de classe, dans l'ordre :
 - `ecart` (oui/non) et `ecart_motif` : écart volontaire à la source, protégé à la réimportation (§ 7.11.4).
 """
 
+import contextlib
 import csv
 import tomllib
 from pathlib import Path
@@ -119,6 +120,20 @@ def scr() -> str:
     return pyproj.CRS.from_json_dict(definition).to_wkt()
 
 
+DATE_FICHIER = "2026-11-10T00:00:00.000Z"   # date écrite dans les GeoPackage (last_change), fixe : mêmes octets
+
+
+@contextlib.contextmanager
+def date_fixe():
+    """Écritures de GeoPackage à date fixe ; l'option reprend sa valeur d'avant, même sur exception."""
+    avant = pyogrio.get_gdal_config_option("OGR_CURRENT_DATE")
+    pyogrio.set_gdal_config_options({"OGR_CURRENT_DATE": DATE_FICHIER})
+    try:
+        yield
+    finally:
+        pyogrio.set_gdal_config_options({"OGR_CURRENT_DATE": avant})
+
+
 def creer(chemin: Path, objets: dict[str, list[dict]] | None = None) -> None:
     """Écrit à `chemin` un maître au schéma, vide ou rempli de `objets` : {table: [{"geometry": géométrie shapely,
     champ: valeur, …}]}. Un champ absent ou à None est nul ; un champ ou une table hors gabarit est refusé.
@@ -133,12 +148,13 @@ def creer(chemin: Path, objets: dict[str, list[dict]] | None = None) -> None:
         if inconnus := {champ for ligne in lignes for champ in ligne} - set(champs) - {"geometry"}:
             raise ValueError(f"{table} : champs hors gabarit {sorted(inconnus)}")
         valeurs = {champ: [ligne.get(champ) for ligne in lignes] for champ in champs}
-        pyogrio.raw.write(
-            chemin,
-            shapely.to_wkb(np.array([ligne["geometry"] for ligne in lignes], dtype=object)) if geometrie else None,
-            # un nul est écrit par le masque ; le zéro du type ne fait que tenir sa place dans le tableau
-            [np.array([np.zeros(1, type_)[0] if v is None else v for v in valeurs[champ]], dtype=type_)
-             for champ, type_ in champs.items()],
-            list(champs),
-            field_mask=[np.array([v is None for v in valeurs[champ]], dtype=bool) for champ in champs],
-            layer=table, driver="GPKG", geometry_type=geometrie, crs=systeme if geometrie else None)
+        with date_fixe():
+            pyogrio.raw.write(
+                chemin,
+                shapely.to_wkb(np.array([ligne["geometry"] for ligne in lignes], dtype=object)) if geometrie else None,
+                # un nul est écrit par le masque ; le zéro du type ne fait que tenir sa place dans le tableau
+                [np.array([np.zeros(1, type_)[0] if v is None else v for v in valeurs[champ]], dtype=type_)
+                 for champ, type_ in champs.items()],
+                list(champs),
+                field_mask=[np.array([v is None for v in valeurs[champ]], dtype=bool) for champ in champs],
+                layer=table, driver="GPKG", geometry_type=geometrie, crs=systeme if geometrie else None)
