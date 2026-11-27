@@ -964,6 +964,7 @@ class JournauxSession:
         self.reglages += 1
         champs = asdict(reglage) if is_dataclass(reglage) else dict(reglage)
         champs.pop("zones", None)            # J12 : zones de l'instructeur journalisées à part (genre « zones »)
+        champs.pop("portes_forcees", None)   # 0.29.0 : portes forcées journalisées à part (genre « portes »)
         for cle, defaut in (("nuages", NUAGES_DEFAUT), ("pluie", PLUIE_DEFAUT),     # 0.15.1 : hors défaut seulement
                             ("facteur_rafale", FACTEUR_RAFALE_NUL)):               # J12
             if champs.get(cle) == defaut:
