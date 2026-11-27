@@ -34,6 +34,8 @@ position du navire, comme `EnvironnementUniforme`) :
 7. **Marée d'un monde** (0.29.0, `maree_monde.MareeMonde`, zone livrée par le monde qui livre `maree/`, sans
    `maree_m` au scénario) : hauteur au-dessus du ZH de la zone (`niveaux.zh` de monde.json) et courant de marée
    (axes de la grille, aux trois points de la coque) : mer VE et ME, cours d'eau, plans d'eau, masques.
+8. **Pied des faces de quai** (§ 5.8, décision B d'ETDEL du 27/11/2026, zone du monde) : un point de carène lu à terre
+   à moins d'un pas de grille d'une face de quai prend la hauteur lue un pas devant elle (`hauteurs_pied_des_quais`).
 
 Sans marée du monde, sans zone, sans rafale et sans densité variable, le calcul est celui
 d'`EnvironnementUniforme` au bit près (mêmes opérations), le profil de berge en plus.
@@ -57,6 +59,7 @@ from pytheas.commun.types import (
 from pytheas.serveur.environnement.uniforme import (
     EnvironnementUniforme, convergence_navire, points_carene, vecteur_courant, vecteur_vent,
 )
+from pytheas.serveur.physique.contact import OUVRAGE
 
 EXTINCTION = -math.log(0.05)         # Koschmieder : σ·V = −ln 0,05 (seuil de contraste de 5 %, OMM)
 # ESTIME (aucune source) : distance (m) à laquelle l'eau de la zone pèse autant qu'un point de masse volumique déclaré
@@ -128,6 +131,51 @@ def _poids_points(geometrie: GeometrieZone, n: np.ndarray, e: np.ndarray, bordur
     t = np.clip(((n - n1) * dn + (e - e1) * de) / longueur2, 0.0, 1.0)
     distance = np.min(np.hypot(n - (n1 + t * dn), e - (e1 + t * de)), axis=1)
     return np.where(dedans, np.minimum(distance / bordure, 1.0), 0.0)
+
+
+# --- Pied des faces de quai (§ 5.8, décision B d'ETDEL du 27/11/2026) ---------------------------------------------------
+def pas_au_point(bathymetrie: Any, n: float, e: float) -> float:
+    """Pas (m) de la grille qui donne le fond en (n, e) : `BathymetrieNiveaux`, le niveau le plus fin présent au point
+    (celui que `cotes` interpole) ; sinon le pas de la grille."""
+    if hasattr(bathymetrie, "niveaux"):
+        point = (np.array([float(n)]), np.array([float(e)]))
+        for m in bathymetrie.niveaux:                       # du plus fin au plus grossier
+            if bathymetrie._repond(m, *point)[3][0]:
+                return float(m.pas)
+    return float(bathymetrie.pas)
+
+
+def hauteurs_pied_des_quais(hauteurs: np.ndarray, pn: np.ndarray, pe: np.ndarray, faces, bathymetrie: Any,
+                            cote_terre: float, lire) -> np.ndarray:
+    """Hauteurs d'eau aux points de carène (pn, pe) corrigées au pied des faces de quai : un point lu à terre (cote <
+    `cote_terre`) à moins d'un pas de grille (`pas_au_point`) d'une face (au droit du segment, d'un côté ou de l'autre)
+    prend la hauteur `lire(n, e)` lue à un pas devant la face côté eau, si ce point-là lit de l'eau (sinon, angle
+    rentrant : la face ne s'applique pas) ; jamais moins profond (le plus profond des faces retenues). Le mur que lit
+    le fond devient la face de quai et non l'isoligne PM95 de la grille, qui en déborde de quelques décimètres. Rend
+    `hauteurs` même (même objet) si aucun point n'est à terre. Fonction pure."""
+    a_terre = np.flatnonzero(bathymetrie.cotes(pn, pe) < cote_terre)
+    if a_terre.size == 0:
+        return hauteurs
+    hauteurs = np.array(hauteurs, dtype=float)
+    for k in a_terre:
+        n, e = float(pn[k]), float(pe[k])
+        pas = pas_au_point(bathymetrie, n, e)
+        for o in faces:
+            tn, te = o.b[0] - o.a[0], o.b[1] - o.a[1]
+            longueur2 = tn * tn + te * te
+            if longueur2 == 0.0:
+                continue
+            f = ((n - o.a[0]) * tn + (e - o.a[1]) * te) / longueur2
+            if not 0.0 <= f <= 1.0:                         # au-delà des bouts du segment : pas de projection
+                continue
+            pied_n, pied_e = o.a[0] + f * tn, o.a[1] + f * te
+            if abs((n - pied_n) * o.normale[0] + (e - pied_e) * o.normale[1]) >= pas:
+                continue
+            qn, qe = pied_n + pas * o.normale[0], pied_e + pas * o.normale[1]
+            if bathymetrie.cote(qn, qe) < cote_terre:
+                continue
+            hauteurs[k] = max(hauteurs[k], float(lire(qn, qe)))
+    return hauteurs
 
 
 def _vecteur_vrai(vitesse: float, direction: float, vers: bool) -> tuple[float, float]:
@@ -359,6 +407,7 @@ class EnvironnementZone(EnvironnementUniforme):
         rho = self.masse_volumique(n, e) if fini else self.masse_volumique_eau
         enfoncement = self.enfoncement(nom, rho) if fini else 0.0
         zone = self.zone
+        obstacles = self.obstacles_proches(nom, etat)
         if zone is not None and not zone.eau_profonde and fini:
             Lpp, B = self.dimensions.get(nom, (0.0, 0.0))
             pn, pe = points_carene(n, e, psi, Lpp, B)
@@ -369,12 +418,18 @@ class EnvironnementZone(EnvironnementUniforme):
                 pn = np.concatenate((pn, n + x * c - y * s))
                 pe = np.concatenate((pe, e + x * s + y * c))
             hauteurs = self.hauteurs_points(numero_pas, pn, pe, centre=(n, e))
+            # § 5.8 (B) : zone du monde, faces de quai de la zone (ses seuls ouvrages, `_quais_monde` ; les portes
+            # d'écluse sont ajoutées plus bas) ; points de carène seulement.
+            faces = [o for o in obstacles if o.genre == OUVRAGE] if zone.cote_terre is not None else ()
+            if faces:
+                hauteurs[:5] = hauteurs_pied_des_quais(
+                    hauteurs[:5], pn[:5], pe[:5], faces, zone.bathymetrie, zone.cote_terre,
+                    lambda qn, qe: self.hauteurs_points(numero_pas, np.array([qn]), np.array([qe]), centre=(n, e))[0])
             if enfoncement > 0.0:
                 hauteurs = np.maximum(hauteurs - enfoncement, 0.0)
             champs["hauteurs_eau"] = hauteurs[:5]
             if berge is not None:
                 champs["profil_berge"] = hauteurs[5:]
-        obstacles = self.obstacles_proches(nom, etat)
         if fini and nom in self.rayons:                             # § 5.8 : portes fermées visibles, après la zone
             portes = self.portes_fermees(numero_pas, reglages.portes_forcees)
             proches = portes.proches(n, e, self.rayons[nom]) if portes else ()
