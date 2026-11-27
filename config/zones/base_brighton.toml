@@ -220,12 +220,12 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_brighton/mnt_maitre.tif), hors du dépôt : refait par
-# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (27/11/2026, liste nm_odn unique à six sites, avec
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (27/11/2026, extrait EMODnet commun, liste nm_odn unique à six sites, avec
 # [[fonds.chenaux]] de Shoreham et de Littlehampton ; deux passes aux mêmes octets ; de −25,46 à 290,58 m NM sur le
-# rectangle ; terre : OS Terrain 50, 55,0 km² relevés à la PM95 du lieu ; mer : MNT de façade, et EMODnet sur 17 034
+# rectangle ; terre : OS Terrain 50, 55,0 km² relevés à la PM95 du lieu ; mer : MNT de façade, et EMODnet sur 17 174
 # mailles sans MNT de façade (frange côtière, ports de Shoreham et de Littlehampton, l'Adur, l'Arun), ses pixels plus
 # hauts que la PM95 écartés (terre) ; mer comblée : 0,05 % de la fenêtre).
-empreinte = "fa44f25155671b9e0146dbf397dd929cb2bfea1a5171fe036d7bf6ae09290ed0"
+empreinte = "ef55bb9c5ad091661217b60eacf045566a655a26df68a466d9d6300cc0b8beab"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -304,11 +304,12 @@ nm_odn = [
 large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
 # Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
 large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
-# EMODnet Digital Bathymetry (DTM, profondeur moyenne emodnet__mean), 1/16' d'arc, extrait WCS de 50,73 à 51,18° N et de
-# 0,71° O à 1,41° E, téléchargé le 25/11/2026, CC-BY 4.0 : frange côtière et ports sans MNT de façade (secours du
+# EMODnet Digital Bathymetry (DTM, profondeur moyenne emodnet__mean), 1/16' d'arc, extrait WCS commun de 50,18 à 51,22° N
+# et de 2,13° O à 1,52° E, téléchargé le 27/11/2026, CC-BY 4.0 (à employer aussi par base_wight : mêmes pixels de part et
+# d'autre de la couture ; il couvre la marge Ouest) : frange côtière et ports sans MNT de façade (secours du
 # § 7.4.1). Altitudes au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME : ZH des cartes voisin
 # des PBMA) ; les pixels plus hauts que la PM95 sont de la terre et ne sont pas lus (base_fonds.py).
-large_secours = "telechargements/emodnet_bathymetrie_angleterre_est/emodnet_angleterre_est.tif"
+large_secours = "telechargements/emodnet_bathymetrie_angleterre/emodnet_angleterre.tif"
 # SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : lues
 # (base_fonds.sites_ram) ; elles ne couvrent pas l'Angleterre.
 ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
@@ -323,7 +324,7 @@ registre = [
     "os_terrain_50",                        # [sources].relief_odn : relief à terre (base_fonds.py)
     "shom_homonim_atlantique_nm",           # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
     "shom_homonim_atlantique",              # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
-    "emodnet_bathymetrie_angleterre_est",   # [sources].large_secours : frange côtière et ports sans MNT de façade (base_fonds.py)
+    "emodnet_bathymetrie_angleterre",       # [sources].large_secours : frange côtière et ports sans MNT de façade (base_fonds.py)
     "shom_ram",                             # [sources].ram : lu, aucun site à moins de 20 km
     "copernicus_maree",                     # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
 ]

@@ -199,6 +199,10 @@ TABLE += [
      "emodnet_bathymetrie_angleterre_est/emodnet_angleterre_est.tif"),
     ("osm_geofabrik_west_sussex", "fichier", "https://download.geofabrik.de/europe/united-kingdom/england/west-sussex-latest.osm.pbf", "", None,
      "osm_geofabrik_west_sussex/west-sussex.osm.pbf"),
+    # Extrait EMODnet commun des tuiles 9/255/171 et 9/254/171 (voies de la côte anglaise est et ouest, 27/11/2026) :
+    # une seule source pour la couture base_brighton / base_wight (les extraits par tuile ont des bords différents).
+    ("emodnet_bathymetrie_angleterre", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(50.18,51.22)&subset=Long(-2.13,1.52)&format=image/tiff", "", None,
+     "emodnet_bathymetrie_angleterre/emodnet_angleterre.tif"),
 ]
 
 
