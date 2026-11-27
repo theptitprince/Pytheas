@@ -453,6 +453,11 @@ class Monde:
     # maree_pm_h) et dépôts en attente (fournisseur neuf, réglages), appliqués au début du pas suivant.
     journal_maree: list[tuple[int, dict]] = field(default_factory=list)
     _maree_en_attente: list[tuple[Any, dict]] = field(default_factory=list, repr=False)
+    # Portes d'écluse forcées fermées par l'instructeur (§ 5.8) : jeu en vigueur, journal (pas, id triés) et dépôts en
+    # attente ; amorcé par `reglages_environnement.portes_forcees` (scénario).
+    portes_forcees: frozenset = frozenset()
+    journal_portes: list[tuple[int, list[str]]] = field(default_factory=list)
+    _portes_en_attente: list[frozenset] = field(default_factory=list, repr=False)
     # J6a : examinateur des contacts (`contacts.ControleurContacts`, None : aucun), événements de contact, libérations
     # journalisées (pas, navire) et en attente du pas suivant.
     contacts: Any = None
@@ -523,6 +528,10 @@ class Monde:
     _en_attente: list[tuple[str, dict]] = field(default_factory=list, repr=False)
     _environnement_en_attente: list[ReglagesEnvironnement] = field(default_factory=list, repr=False)
     _verrou_environnement: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        if not self.portes_forcees:                 # forçage initial du scénario ([environnement] portes_forcees)
+            self.portes_forcees = frozenset(self.reglages_environnement.portes_forcees)
 
     @property
     def heure(self) -> float:
@@ -987,7 +996,27 @@ class Monde:
                                        self.rampe_facteur_rafale)
         if self.zones_environnement or self.transitions_zones:          # J12 : zones de l'instructeur
             effectifs = dataclasses.replace(effectifs, zones=self.zones_effectives(pas))
+        if self.portes_forcees:
+            effectifs = dataclasses.replace(effectifs, portes_forcees=self.portes_forcees)
         return effectifs
+
+    def regler_portes(self, forcees) -> None:
+        """Portes d'écluse forcées fermées (le jeu complet, qui remplace le précédent) : acceptées au début du prochain
+        pas, après la marée, et journalisées avec son numéro ; tout thread. Id inconnu : ValueError, rien déposé."""
+        forcees = frozenset(forcees)
+        marees = getattr(self.environnement_retenu(), "monde", None)
+        inconnues = sorted(forcees - {porte.id for porte in getattr(marees, "portes", ())})
+        if inconnues:
+            raise ValueError(f"porte(s) inconnue(s) : {', '.join(map(str, inconnues))}")
+        with self._verrou_environnement:
+            self._portes_en_attente.append(forcees)
+
+    def portes_forcees_retenues(self) -> frozenset:
+        """Dernier jeu de portes forcées déposé, sinon celui en vigueur (comme `zones_retenues`)."""
+        with self._verrou_environnement:
+            if self._portes_en_attente:
+                return self._portes_en_attente[-1]
+        return self.portes_forcees
 
     def regler_zones(self, zones) -> None:
         """J12 : zones d'environnement déposées (le jeu complet, qui remplace le précédent) : acceptées au début du
@@ -1199,6 +1228,11 @@ class Monde:
         for environnement, reglages in marees:
             self.environnement = environnement
             self.journal_maree.append((self.numero_pas, reglages))
+        with self._verrou_environnement:            # portes forcées : après la marée (ses portes peuvent changer)
+            portes, self._portes_en_attente = self._portes_en_attente, []
+        for forcees in portes:
+            self.portes_forcees = forcees
+            self.journal_portes.append((self.numero_pas, sorted(forcees)))
 
         self._clore_rampes(self.numero_pas)
         reglages = self.environnement_effectif()
@@ -1281,6 +1315,7 @@ class Monde:
             deplacements_en_attente = list(self._deplacements_en_attente)
             zones_en_attente = list(self._zones_en_attente)
             maree_en_attente = list(self._maree_en_attente)
+            portes_en_attente = list(self._portes_en_attente)
         with self._verrou_environnement:
             feux_en_attente = copy.deepcopy(self._feux_en_attente)
             marques_en_attente = list(self._marques_en_attente)
@@ -1327,6 +1362,8 @@ class Monde:
             "environnement_en_attente": environnement_en_attente,
             "environnement": self.environnement,                         # fournisseur (marée réglée), immuable
             "maree_en_attente": maree_en_attente,
+            "portes_forcees": self.portes_forcees,                       # immuable
+            "portes_en_attente": portes_en_attente,
         }
 
     def restaurer(self, instantane: dict) -> None:
@@ -1357,6 +1394,7 @@ class Monde:
             self._zones_en_attente = list(instantane.get("zones_en_attente", ()))
             self._environnement_en_attente = list(instantane["environnement_en_attente"])
             self._maree_en_attente = list(instantane.get("maree_en_attente", ()))
+            self._portes_en_attente = list(instantane.get("portes_en_attente", ()))
             self._liberations_en_attente = list(instantane.get("liberations_en_attente", ()))
             self._deplacements_en_attente = list(instantane.get("deplacements_en_attente", ()))
             self._feux_en_attente = copy.deepcopy(list(instantane.get("feux_en_attente", ())))
@@ -1365,6 +1403,7 @@ class Monde:
             self._routes_en_attente = copy.deepcopy(list(instantane.get("routes_en_attente", ())))
             self._pnj_en_attente = list(instantane.get("pnj_en_attente", ()))
             self._eclairage_en_attente = list(instantane.get("eclairage_en_attente", ()))
+        self.portes_forcees = instantane.get("portes_forcees", frozenset())
         self.journal_routes = [entree for entree in self.journal_routes if entree[0] < self.numero_pas]
         self.journal_pnj = [entree for entree in self.journal_pnj if entree[0] < self.numero_pas]
         self.journal_feux = [entree for entree in self.journal_feux if entree[0] < self.numero_pas]
@@ -1388,3 +1427,4 @@ class Monde:
         self.journal_zones = [entree for entree in self.journal_zones if entree[0] < self.numero_pas]
         self.environnement = instantane.get("environnement", self.environnement)
         self.journal_maree = [entree for entree in self.journal_maree if entree[0] < self.numero_pas]
+        self.journal_portes = [entree for entree in self.journal_portes if entree[0] < self.numero_pas]

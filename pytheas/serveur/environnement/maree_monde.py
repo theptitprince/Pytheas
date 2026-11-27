@@ -174,6 +174,11 @@ class MareeMonde:
         return {porte.id: all(ok for pid, ok in libre.items() for cote in porte.entre if _partie_de(pid, cote))
                 for porte in self.portes}
 
+    def portes_effectives(self, t: float, forcees=frozenset()) -> dict[str, bool]:
+        """{id : ouverte} effectif : ouverte par la marée ET non forcée fermée par l'instructeur (§ 5.8, 25/11/2026) ;
+        seul calcul de l'état d'une porte. Le forçage ne touche jamais les niveaux."""
+        return {pid: ouverte and pid not in forcees for pid, ouverte in self.portes_ouvertes(t).items()}
+
 
 def dossiers(zone) -> tuple[Path, Path] | None:
     """(dossier de la marée, fichier des plans d'eau) d'une zone du monde ; None sans marée livrée (voir l'en-tête)."""

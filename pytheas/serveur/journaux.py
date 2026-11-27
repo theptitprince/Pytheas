@@ -53,7 +53,7 @@ Fichiers (UTF-8, fins de ligne LF) :
   "navire", "route"}` (`Monde.journal_routes`, route canonique ou null), redéposés par le rejeu ; marée d'un monde
   réglée par l'instructeur `{"pas", "genre": "maree", "reglages": {"maree_coefficient", "maree_port", "maree_pm_h"}}`
   (`Monde.journal_maree`, réglages convertis), que le rejeu reconstruit par la même fabrique. Nombres écrits par repr :
-  relus exactement.
+  relus exactement. Portes d'écluse forcées fermées `{"pas", "genre": "portes", "forcees": [id triés]}` (`Monde.journal_portes`).
 - `trace_etats.csv` : une ligne par navire et par seconde de simulation (pas multiples de PERIODE_TRACE / dt), plus
   l'état de départ (pas 0) et l'état final ; colonnes COLONNES_TRACE (unités dans leur nom). Séparateur virgule, point
   décimal, nombres écrits par repr (relus exactement) ; valeur non finie : champ vide ; plusieurs safrans, hélices ou
@@ -677,6 +677,7 @@ class JournauxSession:
         self._vus_ordres = 0
         self._vus_environnement = 0
         self._vus_zones = 0                 # J12 : zones d'environnement de l'instructeur
+        self._vus_portes = 0                # portes d'écluse forcées fermées par l'instructeur
         self._vus_maree = 0                 # marée d'un monde réglée par l'instructeur
         self._vus_liberations = 0
         self._vus_deplacements = 0
@@ -821,6 +822,16 @@ class JournauxSession:
                 self._vus_maree = len(marees)
         except Exception as panne:
             self._panne_releve("relevé des réglages de la marée", panne)
+        try:            # portes d'écluse forcées fermées (redéposées par le rejeu)
+            portes = getattr(monde, "journal_portes", ())
+            if len(portes) != self._vus_portes:
+                debut = self._vus_portes if len(portes) > self._vus_portes else len(portes)
+                for pas, forcees in portes[debut:]:
+                    self._ecrivain.ecrire(ORDRES, json_ligne({"pas": int(pas), "genre": "portes",
+                                                              "forcees": list(forcees)}))
+                self._vus_portes = len(portes)
+        except Exception as panne:
+            self._panne_releve("relevé des portes forcées", panne)
         try:            # J6a : libérations (journal des ordres) et événements de contact (anomalies)
             liberations = getattr(monde, "journal_liberations", ())
             if len(liberations) != self._vus_liberations:

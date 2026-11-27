@@ -99,7 +99,9 @@ GENRES_JOURNAL = ("ordres", "environnement", "liberation", "feux", *GENRES_CABIN
                   "pnj", "route",
                   # J12 (0.22.0) : zones d'environnement de l'instructeur (redéposées) ; marée d'un monde réglée par
                   # l'instructeur (reconstruite par la fabrique du chargement).
-                  "zones", "maree")
+                  "zones", "maree",
+                  # portes d'écluse forcées fermées par l'instructeur (redéposées).
+                  "portes")
 CHAMPS_DEPLACEMENT = ("n", "e", "cap_grille", "vitesse")
 
 IDENTIQUE, ECART, ILLISIBLE, EXCEPTION_REPRODUITE = 0, 1, 2, 3
@@ -590,6 +592,8 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
                     except ErreurMaree as erreur:
                         raise ErreurRejeu(f"pas {pas} : marée réglée impossible à reconstruire : {erreur}") from erreur
                     monde.regler_maree(neuf, entree["reglages"])
+                elif entree["genre"] == "portes":
+                    monde.regler_portes(entree["forcees"])
                 else:
                     monde.regler_environnement(ReglagesEnvironnement(**entree["reglages"]))
             try:
