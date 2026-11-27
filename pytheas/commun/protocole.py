@@ -1910,8 +1910,11 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
                      # J12 : facteur de rafale (nombre, borné par le serveur à [RAFALES_MIN, RAFALES_MAX]).
                      "rafales": (_NOMBRE_OU_NULL, None),
                      # Marée d'un monde réglée par l'instructeur (au niveau du message : une seule marée, pas par zone).
-                     "maree": (_ou_null(_REGLAGE_MAREE), None)},
-                    _au_moins_un("vent", "courant", "visibilite", "nuages", "pluie", "rafales", "maree")),
+                     "maree": (_ou_null(_REGLAGE_MAREE), None),
+                     # 0.29.0 : portes d'écluse forcées fermées (le jeu complet d'id ; [] lève tout ; null : inchangé).
+                     "portes_forcees": (_ou_null(_tableau(_chaine)), None)},
+                    _au_moins_un("vent", "courant", "visibilite", "nuages", "pluie", "rafales", "maree",
+                                 "portes_forcees")),
     # 0.31.0 : efforts X, Y, N (N, N·m) de chaque module, par navire (mode labo).
     EFFORTS: ({"pas": (_entier, _OBLIGATOIRE), "heure": (_nombre, _OBLIGATOIRE),
                "navires": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "efforts": (_table_de_listes, {})})),
@@ -1940,6 +1943,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
               # 0.29.0 : portes d'écluse (vérité) ; segment = deux points [n, e] du plan de calcul (m).
               "portes": (_tableau(_objet({"id": (_chaine, _OBLIGATOIRE), "nom": (_chaine, _OBLIGATOIRE),
                                           "ouverte": (_booleen, _OBLIGATOIRE),
+                                          "forcee": (_booleen, False),
                                           "segment": (_segment_porte, _OBLIGATOIRE)})), [])}, _champs_coherents),
     # J12 : courbes de marée des ports de la zone (hauteurs au-dessus du ZH de chaque port, cm, au pas `pas` s à partir
     # de `heure_debut`, s de l'exercice), pleines et basses mers, coefficients.
@@ -2069,6 +2073,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "lune": (_ou_null(_LUNE), None),
         "eclairage": (_ECLAIRAGE_FLUX, _ECLAIRAGE_DEFAUT),
         "partie": (_entier, 0.0), "parties": (_entier, 1.0),
+        "portes_fermees": (_tableau(_chaine), []),       # 0.29.0 : portes visibles en cabine et fermées (id, triés)
     }, _parties_coherentes),
     INSTRUMENTS_FLUX: ({
         "pas": (_entier, _OBLIGATOIRE),
@@ -2176,6 +2181,12 @@ def lire_maree(message: Mapping[str, Any]) -> dict[str, Any] | None:
     """Réglage de la marée d'un monde d'un message environnement ({coefficient, port, pm_h}), None : inchangée ; le
     port est contrôlé par le serveur."""
     return _lire_client(message, ENVIRONNEMENT)["maree"]
+
+
+def lire_portes_forcees(message: Mapping[str, Any]) -> list[str] | None:
+    """0.29.0 : jeu complet des portes forcées d'un message environnement (`[]` : tout levé), None : inchangé ; les id
+    sont contrôlés par le serveur."""
+    return _lire_client(message, ENVIRONNEMENT)["portes_forcees"]
 
 
 def lire_zones(message: Mapping[str, Any]) -> list[dict[str, Any]]:

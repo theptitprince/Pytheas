@@ -2,17 +2,18 @@
   "description": "vent seul, courant null (inchangé)",
   "trame": "{\"type\":\"environnement\",\"id\":18,\"vent\":{\"vitesse\":15,\"direction\":0.785398163397},\"courant\":null}",
   "lu": {
-    "courant": null,
+    "type": "environnement",
     "id": 18.0,
-    "maree": null,
+    "vent": {
+      "vitesse": 15.0,
+      "direction": 0.785398163397
+    },
+    "courant": null,
+    "visibilite": null,
     "nuages": null,
     "pluie": null,
     "rafales": null,
-    "type": "environnement",
-    "vent": {
-      "direction": 0.785398163397,
-      "vitesse": 15.0
-    },
-    "visibilite": null
+    "maree": null,
+    "portes_forcees": null
   }
 }

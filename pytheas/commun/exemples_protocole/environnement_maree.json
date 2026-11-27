@@ -2,18 +2,19 @@
   "description": "marée d'un monde réglée par l'instructeur : coefficient 95, PM du Havre à 10 h 30 UTC (vent, courant et le reste inchangés)",
   "trame": "{\"type\":\"environnement\",\"id\":23,\"maree\":{\"coefficient\":95,\"port\":\"Le Havre\",\"pm_h\":10.5}}",
   "lu": {
-    "courant": null,
+    "type": "environnement",
     "id": 23.0,
-    "maree": {
-      "coefficient": 95.0,
-      "pm_h": 10.5,
-      "port": "Le Havre"
-    },
+    "vent": null,
+    "courant": null,
+    "visibilite": null,
     "nuages": null,
     "pluie": null,
     "rafales": null,
-    "type": "environnement",
-    "vent": null,
-    "visibilite": null
+    "maree": {
+      "coefficient": 95.0,
+      "port": "Le Havre",
+      "pm_h": 10.5
+    },
+    "portes_forcees": null
   }
 }

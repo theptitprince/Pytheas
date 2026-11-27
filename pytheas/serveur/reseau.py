@@ -204,7 +204,7 @@ from pytheas.commun.protocole import (
     ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
     FICHIER, FICHIER_MORCEAU, TAILLE_MORCEAU,
     LONGUEUR_COPIE, PERIODE_EFFORTS, ACTION_SUPPRIMER, ACTION_RETIRER, ACTION_LIVREE,
-    PERIODE_CHAMPS, PERIODE_MAREES, ZONES, lire_maree, lire_rafales, lire_zones, message_zone_environnement,
+    PERIODE_CHAMPS, PERIODE_MAREES, ZONES, lire_maree, lire_portes_forcees, lire_rafales, lire_zones, message_zone_environnement,
     zones_retenues,
     ErreurProtocole, angle_0_2pi, borner_environnement, decoder, encoder_datagramme, encoder_ligne, erreur, est_nombre,
     fenetre_admise, lire_abonnement, lire_bonjour_complet, lire_client, lire_environnement, lire_id, lire_ordres,
@@ -1104,12 +1104,21 @@ class ServeurReseau:
         """Vent, courant et visibilité (J12a) bornés, déposés pour le pas suivant ; accusé avec les réglages retenus,
         complets. Marée d'un monde (`maree`) : fournisseur neuf construit ici, hors du fil de la physique, avant tout
         dépôt (refus avec son motif : rien du message n'est appliqué) ; en cours d'exercice, il remplace l'ancien au
-        début du pas suivant ; en préparation, il remplace celui de l'aperçu et ses réglages vont au scénario."""
+        début du pas suivant ; en préparation, il remplace celui de l'aperçu et ses réglages vont au scénario.
+        0.29.0 : `portes_forcees` (jeu complet, `[]` lève tout) : ids contrôlés avant tout dépôt (id inconnu ou monde
+        sans portes : refus avec son motif) ; en exercice déposé pour le pas suivant (journalisé), en préparation
+        retenu pour l'aperçu et le scénario."""
         vent, courant, visibilite = lire_environnement(message)
         nuages, pluie = lire_meteo(message)                 # 0.15.1
         rafales = lire_rafales(message)                     # J12 : facteur de rafale
         maree = lire_maree(message)
+        portes = lire_portes_forcees(message)
         en_cours = self.salle.etat == EXERCICE_EN_COURS
+        if portes is not None:
+            monde_portes = (self.boucle.monde if en_cours else self.exercice.monde)
+            connues = {q.id for q in getattr(getattr(monde_portes.environnement_retenu(), "monde", None), "portes", ())}
+            if set(portes) - connues:
+                raise ErreurProtocole("porte(s) inconnue(s) : " + ", ".join(sorted(set(portes) - connues)))
         if maree is not None:
             monde = self.boucle.monde if en_cours else self.exercice.monde
             fournisseur, reglages_maree = reglage_instructeur(monde.environnement, maree["coefficient"], maree["port"],
@@ -1122,6 +1131,13 @@ class ServeurReseau:
             self._journal(f"{session.nom} : marée : coefficient {reglages_maree['maree_coefficient']:g}, "
                           f"PM de {reglages_maree['maree_port']} à {maree['pm_h']:.2f} h UTC "
                           f"(maree_pm_h {reglages_maree['maree_pm_h']:.4f})")
+        if portes is not None:
+            if en_cours:
+                self.boucle.monde.regler_portes(portes)
+            else:
+                self.salle.preparation["_portes_forcees"] = sorted(set(portes))
+                self.exercice.monde.portes_forcees = frozenset(portes)
+            self._journal(f"{session.nom} : portes forcées : " + (", ".join(sorted(set(portes))) or "aucune"))
         if all(v is None for v in (vent, courant, visibilite, nuages, pluie, rafales)):
             self.statistiques.environnements += 1
             if not en_cours:

@@ -423,12 +423,13 @@ réglage devient l'environnement de départ de la préparation (sans rampe au la
 | pluie | nombre ou null | facultatif (`null` : inchangée) | (0.15.1) intensité de la pluie : 0 aucune, 0,3 faible, 0,6 modérée, 1 forte ; mêmes bornes, arrondi et rampe ; affichage seul (la pluie ne réduit pas la visibilité d'elle-même : l'instructeur règle les deux) |
 | rafales | nombre ou null | facultatif (`null` : inchangé) | (0.22.0, J12) facteur de rafale : rafale de 3 s sur vent moyen de 10 min (OMM) ; borné à [`RAFALES_MIN`, `RAFALES_MAX`] et arrondi au millième ; 1 : aucune rafale ; rampe linéaire de 60 s ; agit sur le vent de chaque navire (rafales tirées de la graine du navire, reproductibles au bit près, § 8) |
 | maree | objet ou null | facultatif (`null` : inchangée) | marée d'un monde réglée par l'instructeur, avant ou pendant l'exercice (une seule marée, pas par zone) : `coefficient` (entier de `COEFFICIENT_MAREE_MIN` 20 à `COEFFICIENT_MAREE_MAX` 120), `port` (chaîne : nom exact d'un port de `maree/ports.json` du monde), `pm_h` (heure UTC de la PM de ce port, heures décimales, de 0 inclus à 24 exclu), tous obligatoires ; le serveur refuse (`erreur`, avec le motif, rien du message n'est appliqué) un port inconnu, un exercice à marée fixe et des cours d'eau trop espacés au nouveau coefficient ; la PM retenue est celle du jour le plus proche de l'heure de l'exercice ; appliquée au début du pas suivant, journalisée et rejouée ; `champs.coefficient` et `marees` suivent |
+| portes_forcees | tableau de chaînes ou null | facultatif (`null` : inchangé) | (0.29.0) portes d'écluse forcées fermées par l'instructeur, avant ou pendant l'exercice : le **jeu complet** des id de `champs.portes` (il remplace le précédent ; `[]` lève tout forçage) ; une porte forcée est fermée quel que soit l'état dérivé de la marée ; le serveur refuse (`erreur`, avec le motif, rien du message n'est appliqué) un id inconnu et une zone sans portes ; en exercice, appliqué au début du pas suivant, journalisé et rejoué ; en préparation, retenu pour l'aperçu et écrit au scénario (`[environnement] portes_forcees`, tableau de chaînes) |
 
 ```json
 {"type": "environnement", "id": 47, "nuages": 0.875, "pluie": 0.6}
 ```
 
-Au moins l'un de `vent`, `courant`, `visibilite`, `nuages`, `pluie`, `rafales` et `maree` n'est pas `null` ; un vecteur présent remplace à la fois la vitesse et la
+Au moins l'un de `vent`, `courant`, `visibilite`, `nuages`, `pluie`, `rafales`, `maree` et `portes_forcees` n'est pas `null` ; un vecteur présent remplace à la fois la vitesse et la
 direction. Hors bornes, une valeur est ramenée dans ses bornes et l'accusé rend les valeurs retenues : vitesse du
 vent dans [0, `VENT_MAX`], du courant dans [0, `COURANT_MAX`], direction quelconque ramenée dans [0, 2π[.
 Accepté au début du pas suivant et journalisé (la cible) avec son numéro, comme les ordres. Depuis la 0.6.0, ce
@@ -1486,7 +1487,7 @@ antérieure (environnement uniforme). Jamais aux cabines hors mode labo (règle 
 | navires | tableau d'objets | facultatif (`[]`) | par navire : `nom` ; `courant`, `vent` (vecteurs ou null : courant vers où il porte, vent d'où il vient, au navire) ; `rafale` (m/s, vent instantané, rafale comprise) ; `maree` (m au-dessus du ZH de référence) ; `visibilite` (m, locale) ; `masse_volumique` (kg/m³) ; `efforts` (objet : module → [X, Y, N] en N et N·m, repère navire : mode labo et contrôle de la physique) |
 | sources | tableau de chaînes | facultatif (`[]`) | mentions de source des données de marée et de courant (à afficher, avec « Ne pas utiliser pour la navigation ») |
 | zones | tableau d'objets zone | facultatif (`[]`) | zones d'environnement en vigueur (ou déposées), forme du message `zones` |
-| portes | tableau d'objets `{id, nom, ouverte, segment}` | facultatif (`[]`) | (0.29.0) portes d'écluse de la zone (`plans_eau.json`, clé `portes`), **vérité** : `id`, `nom` chaînes ; `ouverte` booléen, état dérivé à l'instant de l'instantané (docs/10_physique.md § 5.8 : ouverte si tout plan tenu de ses côtés a sa marée libre, à sa porte de référence, strictement au-dessus de sa cote) ; `segment` : deux points `[n, e]` du plan de calcul (m) |
+| portes | tableau d'objets `{id, nom, ouverte, forcee, segment}` | facultatif (`[]`) | (0.29.0) portes d'écluse de la zone (`plans_eau.json`, clé `portes`), **vérité** : `id`, `nom` chaînes ; `ouverte` booléen, état effectif à l'instant de l'instantané (dérivé de la marée ET non forcé) (docs/10_physique.md § 5.8 : ouverte si tout plan tenu de ses côtés a sa marée libre, à sa porte de référence, strictement au-dessus de sa cote) ; `segment` : deux points `[n, e]` du plan de calcul (m) ; `forcee` booléen facultatif (`false`), écrit seulement quand l'instructeur force la porte fermée |
 
 ### efforts
 
@@ -1729,6 +1730,7 @@ au 1/100 000 de rad, vitesses au mm/s, giration au µrad/s, régimes et pas au m
 | exercice, declenche, environnement, soleil, eclairage, lune | comme `etat` | facultatifs (mêmes défauts) | (`lune` : 0.22.0) |
 | partie, parties | comme `etat` | facultatifs (`0`, `1`) | (0.18.0) découpage d'un monde trop grand pour un datagramme, même règle que `etat` |
 | navires | tableau d'objets | obligatoire | tous les navires : `nom` (chaîne) ; `n`, `e`, `cap_grille`, `cap_vrai`, `u`, `v`, `r` (nombres ou null, obligatoires, mêmes sens que `etat`) ; `gite`, `p` (défaut 0, navire en 4DDL ou PNJ) ; (0.18.0) `tangage`, `pilonnement` (défaut 0, PNJ) ; `vitesse_surface` (défaut 0) ; `regimes`, `pas` (tableaux de nombres ou null, défaut `[]` : régimes et pas réels, remous) ; `feux` (entier, défaut 0), `marques` (défaut `""`) ; (0.22.0) `maree` (nombre ou null, défaut null : marée fixe du message `zone`) : hauteur de la marée au navire au-dessus du zéro hydrographique de référence de la zone (m, au centimètre ; niveau de la mer de la vue 3D, décor à la bonne hauteur relative) ; `visibilite` (nombre ou null, défaut null : celle de `environnement`) : visibilité locale au navire, quand une zone de l'instructeur la change (brume à la position de la caméra) |
+| portes_fermees | tableau de chaînes | facultatif (`[]`) | (0.29.0) id triés des portes d'écluse **visibles en cabine** (clé `cabine` de leur entrée de `plans_eau.json`) et **fermées** (état effectif) ; absent quand il n'y en a aucune ; la cabine en déduit les feux des mâts ; ni segment ni drapeau de forçage (la vérité reste au poste instructeur) |
 
 ### instruments (serveur → fenêtres d'instruments et de commande, 0.16.0)
 
@@ -2111,6 +2113,8 @@ de `monde`, `zones` (`[]`) de la préparation, `champs` (faux) du bonjour.
 0.25.0 : `poussee` des propulseurs dans les trames `etat_bihelice`, `etat_pas_variable`, `etat_modes`, `instruments`
 (valeurs du modèle des navires), `etat_pas_variable_divergent` et `etat_propulseur_divergent` (null) ; les `lu` de
 `etat_fige` et `etat_roulis`, trames inchangées, ont gagné son défaut (null).
+
+0.29.0 : ajouts valides `environnement_portes_forcees`, `environnement_portes_levees`, `monde_portes_fermees` ; refus `environnement_portes_forcees_nombre`, `environnement_portes_forcees_chaine`, `champs_porte_forcee_chaine`, `monde_portes_fermees_objet` ; `champs` porte une porte `forcee` ; les `lu` des trames `environnement*` et `monde*`, inchangées, ont gagné les défauts `portes_forcees` (null) et `portes_fermees` (`[]`).
 
 0.31.0 : ajouts valides `afficheur_copie`, `scenario_supprimer`, `configurateur_renommer_cabine`,
 `configurateur_supprimer_cabine`, `affectation_ecrans_joints`, `ecran_fenetre`, `efforts` ; `instruments` porte

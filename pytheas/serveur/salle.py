@@ -277,7 +277,8 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
             # 0.19.0 (J11) : marée fixe du scénario (None : celle de la zone), gardée tant que la zone ne change pas.
             "_maree": donnees["environnement"].get("maree_m"),
             # 0.29.0 : réglages de la marée d'un monde écrits au scénario (coefficient, port et heure de PM).
-            "_maree_monde": {c: donnees["environnement"][c] for c in CLES_MAREE_MONDE if c in donnees["environnement"]}}
+            "_maree_monde": {c: donnees["environnement"][c] for c in CLES_MAREE_MONDE if c in donnees["environnement"]},
+            "_portes_forcees": list(donnees["environnement"].get("portes_forcees", ()))}       # 0.29.0
 
 
 def zone_de_depart() -> str:
@@ -408,7 +409,9 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
             "_graine": (precedente or {}).get("_graine", GRAINE_DEFAUT),
             "_description": (precedente or {}).get("_description", ""),
             "_maree": (precedente or {}).get("_maree") if (precedente or {}).get("zone") == zone_nom else None,
-            "_maree_monde": (precedente or {}).get("_maree_monde", {})}
+            "_maree_monde": (precedente or {}).get("_maree_monde", {}),
+            "_portes_forcees": (precedente or {}).get("_portes_forcees", [])
+            if (precedente or {}).get("zone") == zone_nom else []}       # portes d'une autre zone : levées
 
 
 def navires_valides(preparation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -481,6 +484,8 @@ def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
     if preparation.get("_maree") is not None:               # 0.19.0 (J11) : marée fixe du scénario
         environnement["maree_m"] = float(preparation["_maree"])
     environnement.update(preparation.get("_maree_monde") or {})     # 0.29.0
+    if preparation.get("_portes_forcees"):
+        environnement["portes_forcees"] = list(preparation["_portes_forcees"])
     # J12 : facteur de rafale (écrit s'il diffère du défaut), zones d'environnement de l'instructeur.
     from pytheas.serveur.environnement.rafales import FACTEUR_RAFALE_DEFAUT
     from pytheas.serveur.scenario.exercice import table_zone_environnement
@@ -523,7 +528,7 @@ def ecrire_scenario(preparation: Mapping[str, Any], chemin: Path, entete: str = 
 def exercice_vide(preparation: Mapping[str, Any]):
     """Exercice sans navire (préparation qui n'en a pas encore) : la zone et un monde vide, pour la carte."""
     from pytheas.commun.zone import charger_zone, zone_vierge
-    from pytheas.serveur.scenario.exercice import Exercice, fournisseur_environnement
+    from pytheas.serveur.scenario.exercice import Exercice, fournisseur_environnement, verifier_portes_forcees
 
     zone = charger_zone(preparation["zone"]) if preparation["zone"] else zone_vierge()
     if preparation.get("_maree") is not None:              # 0.19.0 (J11)
@@ -539,6 +544,8 @@ def exercice_vide(preparation: Mapping[str, Any]):
                                                                           True, preparation.get("_maree_monde")),
                   reglages_environnement=reglages)
     monde.zones_environnement = zones_preparation(preparation)
+    monde.portes_forcees = frozenset(preparation.get("_portes_forcees", ()))
+    verifier_portes_forcees(monde)
     return Exercice(nom=preparation["nom"], titre=preparation["titre"], graine=int(preparation.get("_graine", 0)),
                     acceleration=1.0, pause=False, zone=zone, monde=monde, navires={}, navire_joue="",
                     debut=lire_date(preparation["debut"]))

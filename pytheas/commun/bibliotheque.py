@@ -1594,7 +1594,7 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     environnement = v.table("[environnement]", donnees.get("environnement", {}))
     v.inconnues("[environnement]", environnement, tuple(_CLES_ENVIRONNEMENT) + ("visibilite_milles", "nuages", "pluie",
                                                                                 "maree_m", "rafales", "zones",
-                                                                                *CLES_MAREE_MONDE))
+                                                                                "portes_forcees", *CLES_MAREE_MONDE))
     if "rafales" in environnement:             # J12 (0.22.0) : facteur de rafale (rafale de 3 s / vent de 10 min)
         environnement["rafales"] = v.nombre("[environnement] rafales", environnement["rafales"], RAFALES_MIN,
                                             RAFALES_MAX)
@@ -1628,6 +1628,11 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     if "maree_pm_h" in environnement:
         environnement["maree_pm_h"] = v.nombre("[environnement] maree_pm_h", environnement["maree_pm_h"],
                                                -MAREE_PM_MAX_H, MAREE_PM_MAX_H)
+    if "portes_forcees" in environnement:     # 0.29.0 : portes d'écluse forcées fermées (ids vérifiés au lancement)
+        brut = environnement["portes_forcees"]
+        if not isinstance(brut, list):
+            raise v.erreur("[environnement] portes_forcees : tableau de chaînes attendu")
+        environnement["portes_forcees"] = [v.chaine("[environnement] portes_forcees", i) for i in brut]
     donnees["environnement"] = environnement
 
     if "navires" not in donnees:

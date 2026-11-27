@@ -1,0 +1,5 @@
+{
+  "description": "portes forcées : une chaîne au lieu d'un tableau",
+  "trame": "{\"type\":\"environnement\",\"id\":27,\"portes_forcees\":\"HBF-PORTE-0001\"}",
+  "motif": "tableau"
+}

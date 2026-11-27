@@ -81,6 +81,8 @@ class Porte:
     segment: tuple[tuple[float, float], tuple[float, float]]    # (n, e) de ses deux extrémités
     entre: tuple[str, ...]                                      # ids de plans (sans suffixe de partie) ou « mer »
     mats: tuple[tuple[float, float], ...] = ()                  # (n, e)
+    cabine: bool = False                                        # visible en cabine (clé « cabine » de plans_eau.json)
+    epaisseur: float | None = None                              # m (clé « epaisseur », facultative)
 
 
 def _partie_de(plan_id: str, ref: str) -> bool:
@@ -283,7 +285,8 @@ def _construire(zone, debut_unix: float, reglages: Mapping[str, Any], dossier: P
             (x1, y1), (x2, y2) = q["segment"]
             mats = tuple((float(y), float(x)) for x, y in q.get("mats", ()))       # (x, y) Lambert → (n, e)
             portes.append(Porte(str(q["id"]), str(q.get("nom", "")), ((float(y1), float(x1)), (float(y2), float(x2))),
-                                entre, mats))
+                                entre, mats, bool(q.get("cabine", False)),
+                                None if q.get("epaisseur") is None else float(q["epaisseur"])))
         except ValueError as panne:
             raise ErreurMaree(f"{chemin_plans} : porte {q.get('id')!r} illisible ({panne})") from panne
     return dataclasses.replace(modele, plans=tuple(plans), masques=tuple(masques), portes=tuple(portes))

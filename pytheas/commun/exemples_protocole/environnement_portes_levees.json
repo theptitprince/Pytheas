@@ -1,0 +1,16 @@
+{
+  "description": "forçage des portes d'écluse levé (tableau vide : tout est levé)",
+  "trame": "{\"type\":\"environnement\",\"id\":25,\"portes_forcees\":[]}",
+  "lu": {
+    "type": "environnement",
+    "id": 25.0,
+    "vent": null,
+    "courant": null,
+    "visibilite": null,
+    "nuages": null,
+    "pluie": null,
+    "rafales": null,
+    "maree": null,
+    "portes_forcees": []
+  }
+}

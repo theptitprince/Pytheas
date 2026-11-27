@@ -2,35 +2,36 @@
   "description": "0.16.0 : flux monde sans navire ni champ facultatif",
   "trame": "{\"type\":\"monde\",\"pas\":0,\"heure\":0.0,\"pause\":true,\"navires\":[]}",
   "lu": {
+    "type": "monde",
+    "pas": 0.0,
+    "heure": 0.0,
+    "pause": true,
+    "exercice": 0.0,
     "declenche": true,
-    "eclairage": {
-      "changement": 0.0,
-      "decalage": 0.0,
-      "transition": 5.0
-    },
+    "navires": [],
     "environnement": {
-      "courant": {
-        "direction": 0.0,
-        "vitesse": 0.0
+      "vent": {
+        "vitesse": 0.0,
+        "direction": 0.0
       },
+      "courant": {
+        "vitesse": 0.0,
+        "direction": 0.0
+      },
+      "visibilite": 18520.0,
       "nuages": 0.4,
       "pluie": 0.0,
-      "rafales": 1.0,
-      "vent": {
-        "direction": 0.0,
-        "vitesse": 0.0
-      },
-      "visibilite": 18520.0
+      "rafales": 1.0
     },
-    "exercice": 0.0,
-    "heure": 0.0,
+    "soleil": null,
     "lune": null,
-    "navires": [],
+    "eclairage": {
+      "decalage": 0.0,
+      "transition": 5.0,
+      "changement": 0.0
+    },
     "partie": 0.0,
     "parties": 1.0,
-    "pas": 0.0,
-    "pause": true,
-    "soleil": null,
-    "type": "monde"
+    "portes_fermees": []
   }
 }

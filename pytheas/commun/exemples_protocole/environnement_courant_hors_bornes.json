@@ -2,17 +2,18 @@
   "description": "courant seul (vent absent), vitesse et direction hors bornes : la trame est valide, le serveur borne",
   "trame": "{\"type\":\"environnement\",\"id\":19,\"courant\":{\"vitesse\":12.5,\"direction\":-1.5}}",
   "lu": {
-    "courant": {
-      "direction": -1.5,
-      "vitesse": 12.5
-    },
+    "type": "environnement",
     "id": 19.0,
-    "maree": null,
+    "vent": null,
+    "courant": {
+      "vitesse": 12.5,
+      "direction": -1.5
+    },
+    "visibilite": null,
     "nuages": null,
     "pluie": null,
     "rafales": null,
-    "type": "environnement",
-    "vent": null,
-    "visibilite": null
+    "maree": null,
+    "portes_forcees": null
   }
 }

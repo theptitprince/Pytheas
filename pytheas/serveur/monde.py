@@ -996,7 +996,7 @@ class Monde:
                                        self.rampe_facteur_rafale)
         if self.zones_environnement or self.transitions_zones:          # J12 : zones de l'instructeur
             effectifs = dataclasses.replace(effectifs, zones=self.zones_effectives(pas))
-        if self.portes_forcees:
+        if self.portes_forcees != effectifs.portes_forcees:       # une levée `[]` doit effacer celles du scénario
             effectifs = dataclasses.replace(effectifs, portes_forcees=self.portes_forcees)
         return effectifs
 

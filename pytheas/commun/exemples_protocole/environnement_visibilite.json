@@ -2,14 +2,15 @@
   "description": "J12a : visibilité seule, un demi-mille (brume), vent et courant inchangés",
   "trame": "{\"type\":\"environnement\",\"id\":21,\"visibilite\":926.0}",
   "lu": {
-    "courant": null,
+    "type": "environnement",
     "id": 21.0,
-    "maree": null,
+    "vent": null,
+    "courant": null,
+    "visibilite": 926.0,
     "nuages": null,
     "pluie": null,
     "rafales": null,
-    "type": "environnement",
-    "vent": null,
-    "visibilite": 926.0
+    "maree": null,
+    "portes_forcees": null
   }
 }

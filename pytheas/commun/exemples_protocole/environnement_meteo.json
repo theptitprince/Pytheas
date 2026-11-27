@@ -2,14 +2,15 @@
   "description": "0.15.1 : couverture du ciel et pluie seules (vent, courant et visibilité inchangés)",
   "trame": "{\"type\":\"environnement\",\"id\":47,\"nuages\":0.875,\"pluie\":0.6}",
   "lu": {
-    "courant": null,
+    "type": "environnement",
     "id": 47.0,
-    "maree": null,
+    "vent": null,
+    "courant": null,
+    "visibilite": null,
     "nuages": 0.875,
     "pluie": 0.6,
     "rafales": null,
-    "type": "environnement",
-    "vent": null,
-    "visibilite": null
+    "maree": null,
+    "portes_forcees": null
   }
 }
