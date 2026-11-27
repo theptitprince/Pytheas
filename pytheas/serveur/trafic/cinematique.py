@@ -71,8 +71,8 @@ Chronologie et fins
 -------------------
 « depart » : avant l'heure `depart`, le navire casse son erre (DECELERATION) et attend, cap tenu ; « route » ;
 « attente » : arrêté au point, il y attend `attente` s, puis repart (prend son erre en virant vers le point suivant) ;
-« fin » : après le dernier point : « continuer » (défaut, § 9.2) : cap gardé, vitesse gardée, ou celle du dernier
-point s'il en porte une, prise au point comme ailleurs (0 : arrêt au point, cap tenu ; 27/11/2026) ; « stopper » et
+« fin » : après le dernier point : « continuer » (défaut, § 9.2) : cap et vitesse gardés ; la vitesse du dernier
+point, s'il en porte une, est prise avant lui par la décélération anticipée (0 : arrêt au point, cap tenu ; 27/11/2026) ; « stopper » et
 « mouiller » (J14 : mouillage ; en attendant, comme « stopper ») : arrêt au dernier point, cap tenu ; « boucler » :
 le dernier point tourne vers le point 0 et la route recommence (`tours` ; une route d'un seul point n'a rien à
 boucler : elle finit comme « stopper ») ; « disparaitre » : le navire passe le dernier point à sa vitesse et demande
@@ -421,15 +421,6 @@ def _sortie_libre(nouveau: dict | None, pose: Pose, dt: float, evenements: list[
     return SortieCinematique(n, e, pose.cap, pose.u, 0.0, nouveau, tuple(evenements), False)
 
 
-def _sortie_continuer(nouveau: dict, parametres: ParametresCinematiques, pose: Pose, dt: float,
-                      evenements: list[dict]) -> SortieCinematique:
-    """Après le dernier point d'une route qui continue : cap tenu, vitesse vers celle du segment (celle du dernier
-    point, sinon la vitesse qu'avait le navire en le passant : alors gardée telle quelle)."""
-    u1 = _approcher(pose.u, float(nouveau["vitesse"]), parametres, dt, urgence=False)
-    n, e = _droit(pose.n, pose.e, pose.cap, 0.5 * (pose.u + u1) * dt)
-    return SortieCinematique(n, e, pose.cap, u1 + 0.0, 0.0, nouveau, tuple(evenements), False)
-
-
 # --- Pas cinématique ----------------------------------------------------------------------------------------------
 def pas_cinematique(etat: Mapping[str, Any] | None, parametres: ParametresCinematiques, pose: Pose, heure: float,
                     dt: float) -> SortieCinematique:
@@ -464,7 +455,7 @@ def pas_cinematique(etat: Mapping[str, Any] | None, parametres: ParametresCinema
         phase = PHASE_ROUTE
     if phase == PHASE_FIN:
         if _fin(route) == FIN_CONTINUER:
-            return _sortie_continuer(nouveau, parametres, pose, dt, evenements)
+            return _sortie_libre(nouveau, pose, dt, evenements)
         return _sortie_arret(nouveau, parametres, pose, dt, evenements)
     return _en_route(nouveau, parametres, pose, heure, dt, evenements)
 
@@ -489,7 +480,7 @@ def _terminer(nouveau: dict, parametres: ParametresCinematiques, pose: Pose, dt:
         return SortieCinematique(pose.n, pose.e, pose.cap, pose.u, 0.0, nouveau, tuple(evenements), True)
     if fin == FIN_CONTINUER:
         nouveau["vitesse"] = _vitesse_apres(nouveau["route"], int(nouveau["point"]), pose.u) + 0.0
-        return _sortie_continuer(nouveau, parametres, pose, dt, evenements)
+        return _sortie_libre(nouveau, pose, dt, evenements)
     return _sortie_arret(nouveau, parametres, pose, dt, evenements)
 
 
@@ -583,7 +574,7 @@ def _en_route(nouveau: dict, parametres: ParametresCinematiques, pose: Pose, heu
                 nouveau.update(phase=PHASE_FIN, disparu=True, virage=False, rayon=None)
                 return SortieCinematique(n, e, cap, u1 + 0.0, (cap - pose.cap) / dt + 0.0, nouveau,
                                          tuple(evenements), True)
-            # Dernier point d'une route qui continue : cap gardé, vitesse du point (sinon celle du navire) ensuite.
+            # Dernier point d'une route qui continue : cap gardé, vitesse courante gardée ensuite.
             evenements.append({"genre": GENRE_EVENEMENT, "quoi": "fin", "fin": fin})
             nouveau.update(phase=PHASE_FIN, virage=False, rayon=None,
                            vitesse=_vitesse_apres(route, k, u1) + 0.0)
