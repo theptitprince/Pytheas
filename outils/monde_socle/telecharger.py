@@ -205,6 +205,9 @@ TABLE += [
     # Tuile 9/254/172 : surfaces d'eau de la Medina ([sources].osm_eau de base_wight ; le trait de côte reste Overpass).
     ("osm_geofabrik_isle_of_wight", "fichier", "https://download.geofabrik.de/europe/united-kingdom/england/isle-of-wight-latest.osm.pbf", "", None,
      "osm_geofabrik_isle_of_wight/isle-of-wight.osm.pbf"),
+    # Tuile 9/253/172 (Purbeck, Poole, ouest de Wight) : frange de mer sans MNT de façade (inventaire monde_sources_253_172).
+    ("emodnet_bathymetrie_poole", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(50.28,50.75)&subset=Long(-2.12,-1.40)&format=image/tiff", "", None,
+     "emodnet_bathymetrie_poole/emodnet_poole.tif"),
 ]
 
 
