@@ -277,6 +277,10 @@ def _lire_journal(chemin: Path, avertissements: list[str]) -> list[dict[str, Any
                 corps = (entree["navire"], entree["route"] if entree["route"] is not None else {})
             elif entree["genre"] == "zones":               # J12 : zones d'environnement, redéposées
                 corps = ("", {"zones": zones_retenues(lire_zones({"type": "zones", "zones": entree["zones"]}))})
+            elif entree["genre"] == "portes":              # 0.29.0 : portes d'écluse forcées, redéposées
+                if not (isinstance(entree["forcees"], list) and all(isinstance(i, str) for i in entree["forcees"])):
+                    raise ValueError("portes forcées invalides")
+                corps = ("", {})
             else:
                 corps = ("", entree["reglages"])
             if not (isinstance(corps[0], str) and isinstance(corps[1], dict)):
