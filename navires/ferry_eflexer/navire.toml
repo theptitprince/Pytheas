@@ -275,10 +275,11 @@ duree_decharge_min_s = 30.0
 seuil_urgence_levier = 0.5
 # Programme de charge, mode combiné seulement, moteur à température de service (une seule rampe, ETDEL) : MaK VM 43 C
 # Propulsion 08.2012 § 2.4 (tableau, exemple 16 M 43 C, combinateur ; LU) : point 1 → point 2 en 50 s, point 2 →
-# point 5 (100 %) en 180 s ; urgence 1 → 5 en 50 s, soit 0,90 en 50 s = 0,018/s. Départ 0,10 (marge de charge) ;
-# palier 0,50 ESTIME (point 2 lu à environ 52 % sur l'étiquette du tableau, ± 5 %). Le load control retient la montée
-# du levier : régime et pas suivent le combinateur sous l'enveloppe (machine.py). Enveloppe de la puissance admise
-# au-dessus de la charge réelle : marge de 10 %, retour vers la charge réelle en 10 s (ESTIME).
+# point 5 (100 %) en 180 s ; urgence 1 → 5 en 50 s, soit 0,90 en 50 s = 0,018/s. Premier point 0,10 ESTIME (le départ réel d'un ordre est la
+# charge du moment, 0,06 à 0,085 au Stop) ; palier 0,50 ESTIME (point 2 lu à environ 52 % sur l'étiquette du tableau,
+# ± 5 %). Le load control retient la montée du levier : régime et pas suivent le combinateur sous l'enveloppe
+# (machine.py). L'enveloppe de la puissance admise ne suit le programme que sur une demande du levier ; sans demande
+# elle revient vers la charge réelle en tau_charge (10 s, ESTIME) ; marge_charge : marge de 10 % ESTIME.
 # Mode manœuvre (décision ETDEL du 15/11/2026) : ni programme ni pente d'urgence, la régulation de charge seule
 # (machine.py) ; régime constant, poussée plus prompte qu'en combiné (note J4 § 5.1).
 programme_charge_fractions = [0.10, 0.50, 1.0]   # 0,50 ESTIME (point 2 du tableau MaK, ± 5 %)
