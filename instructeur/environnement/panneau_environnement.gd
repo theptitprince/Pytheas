@@ -17,6 +17,8 @@
 #   - Marée : courbe d'un port au choix (message marees, courbe_maree.gd), pleines et basses mers, coefficient ;
 #     réglage du coefficient, du port de référence et de l'heure de sa PM (UTC), avant et pendant l'exercice (message
 #     environnement, objet maree) : la page se met à jour par les messages champs et marees du serveur.
+#   - Portes d'écluse (champs.portes) : une case par porte (libellé = nom), cochée = forcée fermée ; chaque changement
+#     envoie le jeu complet des portes forcées (message environnement, portes_forcees), avant et pendant l'exercice.
 #   - Sources des données de marée et de courant (champs.sources, marees.sources) et « Ne pas utiliser pour la
 #     navigation ».
 extends VBoxContainer
@@ -88,6 +90,11 @@ var _pm_heure: LineEdit                 # heure de la PM du port de référence,
 var _bouton_maree: Button
 var _texte_maree: Label
 var _id_maree := -1
+var _boite_portes: VBoxContainer        # une case par porte d'écluse
+var _texte_portes: Label
+var _signature_portes := ""             # id et noms des portes de la boîte (reconstruite quand elle change)
+var _forcees: Array = []                # id des portes forcées (état local, jeu complet envoyé)
+var _id_portes := -1                    # message portes_forcees en attente d'accusé
 var _statut_maree := ""
 var _maree_modifiee := false            # saisie en cours : les valeurs publiées ne l'écrasent pas
 var _extremes: Label
@@ -193,6 +200,7 @@ func recevoir_champs(nouveaux: Dictionary) -> void:
 	_afficher_navire()
 	_afficher_sources()
 	_remplir_reglage_maree()
+	_afficher_portes()
 	if _vecteurs != null and not _vecteurs.efforts.is_empty() and not _efforts_directs:
 		_courbes.ajouter(_heure, _vecteurs.efforts)
 
@@ -237,6 +245,11 @@ func choisir_port(nom: String) -> bool:
 
 
 func recevoir_accuse(accuse: Protocole.Accuse) -> void:
+	if _id_portes >= 0 and accuse.id == _id_portes:
+		_id_portes = -1
+		if _texte_portes != null:
+			_texte_portes.text = "Portes forcées réglées sur le serveur."
+		return
 	if _id_maree >= 0 and accuse.id == _id_maree:
 		_id_maree = -1
 		_maree_modifiee = false
@@ -254,6 +267,11 @@ func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 
 
 func recevoir_erreur(erreur: Protocole.ErreurServeur) -> void:
+	if _id_portes >= 0 and erreur.id == _id_portes:
+		_id_portes = -1
+		if _texte_portes != null:
+			_texte_portes.text = "Refusé par le serveur : " + erreur.message
+		return
 	if _id_maree >= 0 and erreur.id == _id_maree:
 		_id_maree = -1
 		_statut_maree = "Refusé par le serveur : " + erreur.message
@@ -546,6 +564,11 @@ func _construire() -> void:
 	_texte_maree.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_texte_maree)
 
+	_boite_portes = VBoxContainer.new()
+	_boite_portes.name = "PortesEcluse"
+	_boite_portes.visible = false
+	add_child(_boite_portes)
+
 	_sources = _etiquette("", &"Legende")
 	_sources.name = "SourcesEnvironnement"
 	_sources.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -814,6 +837,56 @@ func _afficher_marees() -> void:
 		lignes.append("Coefficient %d%s" % [roundi(coefficient),
 				" (%s)" % port_coefficient if not port_coefficient.is_empty() else ""])
 	_extremes.text = "\n".join(lignes) if not marees.is_empty() else "Aucune courbe publiée."
+
+
+# --- Portes d'écluse : forçage ---------------------------------------------------------------------------------
+
+## Cases des portes du dernier message champs ; l'état publié (forcee) remplace l'état local sauf envoi en attente.
+func _afficher_portes() -> void:
+	var portes: Array = champs.get("portes", [])
+	_boite_portes.visible = not portes.is_empty()
+	if _id_portes < 0:
+		_forcees = []
+		for porte: Dictionary in portes:
+			if bool(porte.get("forcee", false)):
+				_forcees.append(str(porte["id"]))
+	var signature := "|".join(portes.map(func(p: Dictionary) -> String: return "%s=%s" % [p["id"], p["nom"]]))
+	if signature != _signature_portes:
+		_signature_portes = signature
+		for enfant in _boite_portes.get_children():
+			_boite_portes.remove_child(enfant)
+			enfant.queue_free()
+		_texte_portes = null
+		if portes.is_empty():
+			return
+		_boite_portes.add_child(_titre("PORTES D'ÉCLUSE — VÉRITÉ"))
+		for porte: Dictionary in portes:
+			var case := CheckBox.new()
+			case.name = "Porte_" + str(porte["id"])
+			case.text = str(porte["nom"])
+			case.tooltip_text = "Forcer cette porte fermée"
+			case.focus_mode = Control.FOCUS_NONE
+			case.toggled.connect(_forcer_porte.bind(str(porte["id"])))
+			_boite_portes.add_child(case)
+		_texte_portes = _etiquette("", &"Legende")
+		_texte_portes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_boite_portes.add_child(_texte_portes)
+	for porte: Dictionary in portes:
+		var case := _boite_portes.get_node_or_null("Porte_" + str(porte["id"])) as CheckBox
+		if case != null:
+			case.set_pressed_no_signal(_forcees.has(str(porte["id"])))
+
+
+func _forcer_porte(forcee: bool, id: String) -> void:
+	if forcee and not _forcees.has(id):
+		_forcees.append(id)
+	elif not forcee:
+		_forcees.erase(id)
+	if client == null:
+		return
+	_id_portes = int(client.call("regler_portes_forcees", _forcees.duplicate()))
+	_texte_portes.text = "Envoi au serveur…" if _id_portes >= 0 else "Réglage non envoyé (hors session)."
+	print("INSTRUCTEUR portes forcées envoyées (id %d) : %s" % [_id_portes, _forcees])
 
 
 func _afficher_sources() -> void:

@@ -1956,7 +1956,7 @@ static func simulation(id: int, pause: Variant, acceleration: Variant) -> Dictio
 ## d'où il vient, le courant vers où il porte) ; null pour ne pas changer l'un des deux ; visibilité (J12a, m), NAN
 ## pour ne pas la changer (au moins un des trois présent).
 static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := NAN, nuages := NAN,
-		pluie := NAN, rafales := NAN, maree := {}) -> Dictionary:
+		pluie := NAN, rafales := NAN, maree := {}, portes_forcees = null) -> Dictionary:
 	var message := {"type": ENVIRONNEMENT, "id": id}
 	if vent != null:
 		message["vent"] = vent.message()
@@ -1975,6 +1975,9 @@ static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := 
 	# Marée du monde, objet facultatif au niveau du message : {coefficient (20 à 120), port, pm_h (UTC, [0 ; 24[)}.
 	if not maree.is_empty():
 		message["maree"] = maree
+	# 0.29.0 : jeu complet des portes d'écluse forcées fermées (Array d'id ; [] lève tout ; null : inchangé).
+	if portes_forcees != null:
+		message["portes_forcees"] = portes_forcees
 	return message
 
 
@@ -2367,7 +2370,9 @@ static func _canonique_champs(m: Dictionary, l: Lecteur) -> Dictionary:
 						break
 					pts.append([Lecteur.nombre_canonique(xy[0]), Lecteur.nombre_canonique(xy[1])])
 				return {"id": l.texte(o, "id", ch), "nom": l.texte(o, "nom", ch),
-						"ouverte": l.booleen(o, "ouverte", ch), "segment": pts})
+						"ouverte": l.booleen(o, "ouverte", ch), "segment": pts,
+						# 0.29.0 : forcée fermée par l'instructeur (absent = faux)
+						"forcee": l.booleen(o, "forcee", ch) if o.has("forcee") else false})
 	if l.valide():
 		var cases := int(c["grille"]["lignes"]) * int(c["grille"]["colonnes"])
 		for cle: String in ["courant", "vent", "maree"]:
@@ -3030,12 +3035,16 @@ static func _canonique_environnement(m: Dictionary, l: Lecteur) -> Dictionary:
 		if l.valide() and (port.is_empty() or pm_h < 0.0 or pm_h >= 24.0):
 			l.echouer("maree", "port non vide et pm_h dans [0 ; 24[ attendus")
 		maree = {"coefficient": float(coefficient), "port": port, "pm_h": pm_h}
+	# 0.29.0 : portes d'écluse forcées fermées (jeu complet d'id ; [] lève tout ; null ou absent : inchangé).
+	var portes_forcees: Variant = null
+	if m.get("portes_forcees") != null:
+		portes_forcees = l.textes(m, "portes_forcees")
 	if l.valide() and vent == null and courant == null and visibilite == null and nuages == null and pluie == null \
-			and rafales == null and maree == null:
+			and rafales == null and maree == null and portes_forcees == null:
 		l.echouer("environnement",
-				"ni « vent » ni « courant » ni « visibilite » ni « nuages » ni « pluie » ni « rafales » ni « maree »")
+				"ni « vent » ni « courant » ni « visibilite » ni « nuages » ni « pluie » ni « rafales » ni « maree » ni « portes_forcees »")
 	return {"type": ENVIRONNEMENT, "id": id, "vent": vent, "courant": courant, "visibilite": visibilite,
-			"nuages": nuages, "pluie": pluie, "rafales": rafales, "maree": maree}
+			"nuages": nuages, "pluie": pluie, "rafales": rafales, "maree": maree, "portes_forcees": portes_forcees}
 
 
 static func _canonique_bienvenue(m: Dictionary, l: Lecteur) -> Dictionary:
@@ -3755,6 +3764,8 @@ static func _canonique_monde(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["lune"] = _lune_facultative(m, l)
 	c["eclairage"] = _eclairage_flux(m, l)
 	_parties(m, c, l)
+	# 0.29.0 : id des portes d'écluse fermées visibles en cabine (absent = aucune).
+	c["portes_fermees"] = l.textes(m, "portes_fermees") if m.has("portes_fermees") else []
 	return c
 
 

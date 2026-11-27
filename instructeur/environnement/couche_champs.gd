@@ -165,7 +165,7 @@ func _etiquette(police: Font, position_texte: Vector2, texte: String, couleur: C
 	draw_string(police, position_texte, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE, couleur)
 
 
-# --- Portes d'écluse (vérité) : trait vert ouverte, rouge fermée ; nom au survol -----------------------------------
+# --- Portes d'écluse (vérité) : trait vert ouverte, rouge fermée (forcée : marque blanche) ; nom au survol -----------------------------------
 
 func _dessiner_portes() -> void:
 	var police := get_theme_default_font()
@@ -174,10 +174,14 @@ func _dessiner_portes() -> void:
 		var a := _ecran(s[0][0], s[0][1])
 		var b := _ecran(s[1][0], s[1][1])
 		draw_line(a, b, Color("30c050") if bool(porte["ouverte"]) else Color("e03030"), 4.0, true)
+		var forcee := bool(porte.get("forcee", false))
+		if forcee:    # marque du forçage : âme blanche et disque au milieu, sur le rouge de la porte fermée
+			draw_line(a, b, Color.WHITE, 1.5, true)
+			draw_circle((a + b) * 0.5, 4.0, Color.WHITE)
 		if not is_nan(curseur.x):
 			var c := _ecran(curseur.x, curseur.y)
 			if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) <= 8.0:
-				_etiquette(police, c + Vector2(10.0, -8.0), str(porte["nom"]), Habillage.TEXTE_FORT)
+				_etiquette(police, c + Vector2(10.0, -8.0), str(porte["nom"]) + (" (forcée)" if forcee else ""), Habillage.TEXTE_FORT)
 
 
 # --- Zones de l'instructeur ----------------------------------------------------------------------------------
