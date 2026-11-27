@@ -215,7 +215,7 @@ from pytheas.serveur import poste_commande
 from pytheas.serveur.poste_commande import PosteCommande
 from pytheas.serveur.adresses import acces_cabines, ecoute_locale, texte_cabines
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
-from pytheas.serveur.cabines import Cabines, type_navire_modele
+from pytheas.serveur.cabines import LONGUEUR_NOM_POSTE, Cabines, _texte_sur, type_navire_modele
 from pytheas.serveur.commandes import (
     borner_ordres, commandes_navire, longueur_navire, message_navires, mode_requis_propulseurs, noms_feux,
     propulseurs_alimentables,
@@ -1552,12 +1552,14 @@ class ServeurReseau:
             raise ErreurProtocole(f"{ECRAN} : réservé aux fenêtres de cabine")
         reprise = lu["reprise"] if not session.ecran_ident else ""
         connu = self.cabines.ecrans.get(reprise, {})
+        # mêmes nettoyage et bornes que Cabines.annoncer, qui range ces deux textes dans `ecrans`
+        poste, appareil = _texte_sur(lu["poste"], LONGUEUR_NOM_POSTE), _texte_sur(lu["appareil"], 64)
         for autre in list(self._sessions.values()):
             # 27/11/2026 : fenêtre reconnectée avant que le serveur ne voie morte son ancienne session : celle-ci,
             # même poste et même appareil, muette depuis plus de DELAI_REPRISE, est coupée et l'écran repris.
             if (reprise and autre is not session and autre.ecran_ident == reprise and not autre.terminee
-                    and lu["appareil"] and connu.get("appareil") == lu["appareil"]
-                    and connu.get("poste") == lu["poste"]
+                    and appareil and connu.get("appareil") == appareil
+                    and connu.get("poste") == poste
                     and asyncio.get_running_loop().time() - autre.recu > DELAI_REPRISE):
                 self._journal(f"{autre.nom} : écran « {_abreger(reprise, 80)} » repris par {session.nom} "
                               "(fenêtre reconnectée), ancienne session coupée")
