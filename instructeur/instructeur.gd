@@ -26,8 +26,8 @@
 # 0.15.2 (demande d'ETDEL : « on ne peut pas déplacer un navire-cabine pendant la pause ; on devrait (déséchouer un
 # élève échoué par exemple) ») : exercice en pause, le panneau « Déplacer un navire » règle un cap vrai (celui du
 # navire choisi quand la pause commence ou qu'on le choisit) et une vitesse (0 nœud par défaut : navire stoppé) ; un
-# clic gauche sur la carte déplace le navire choisi (n'importe lequel : navire d'une cabine, non joué ou figé) à ce
-# point (message deplacer) ; « Appliquer sur place » ne change que son cap et sa vitesse. Le serveur garde les ordres de
+# clic gauche sur la carte choisit le navire, bouton enfoncé et glissé le déplace (n'importe lequel : navire d'une cabine,
+# non joué ou figé) à ce point, cap et vitesse gardés (message deplacer) ; « Appliquer sur place » ne change que son cap et sa vitesse. Le serveur garde les ordres de
 # la cabine, libère un navire figé (ordres remis à zéro, règles de la 0.13.2), journalise le déplacement (rejeu au bit
 # près) et publie aussitôt le navire déplacé. En préparation, le clic place le navire comme avant (préparation).
 # Python calcule, Godot affiche : le poste ne tient qu'une copie de la préparation du serveur (salle.preparation) ;
@@ -1360,6 +1360,8 @@ func _prise_active() -> bool:
 func _navires_prenables() -> Array:
 	var liste := []
 	if deplacement_possible():
+		if dernier_etat == null:                # exercice lancé, aucun état reçu encore : rien à prendre
+			return liste
 		for etat: Protocole.EtatNavire in dernier_etat.navires:
 			var d = client.navires.navire(etat.nom) if client.navires != null else null
 			liste.append({"nom": etat.nom, "n": etat.n, "e": etat.e, "cap": etat.cap_vrai, "lpp": d.Lpp if d != null else 0.0})
@@ -1412,10 +1414,13 @@ func _verifier_depot(publiee: Protocole.Salle) -> void:
 ## Glissé relâché sur la carte : la position du navire part au serveur, une fois (cap et vitesse inchangés).
 func _deposer_navire(nom: String, plan: Vector2) -> void:
 	if deplacement_possible():                 # exercice : le navire glissé garde son cap et sa vitesse (dernier état publié), pas le panneau
+		if dernier_etat == null:                # aucun état reçu encore : rien à déposer
+			return
 		choisir_navire(nom)
 		var etat := dernier_etat.navire(nom)
 		if etat != null:
-			client.deplacer(nom, plan.x, plan.y, etat.cap_vrai, etat.u)
+			# vitesse en avant bornée à [0, max] comme l'exige le serveur (salle.py) ; la dérive v n'est pas transmise
+			client.deplacer(nom, plan.x, plan.y, etat.cap_vrai, clampf(etat.u, 0.0, Protocole.VITESSE_DEPLACEMENT_MAX))
 			print("INSTRUCTEUR navire %s glissé en n=%.1f e=%.1f (cap et vitesse gardés)" % [nom, plan.x, plan.y])
 		return
 	var nv := navire_prepare(nom)
@@ -2046,15 +2051,15 @@ func _rafraichir_boutons() -> void:
 	if preparation_modifiable():
 		_aide_placement.text = "Clic sur un navire de la carte : le choisit ; bouton enfoncé et glissé : le déplace."
 	elif deplacement and affiche == LANCE:
-		_aide_placement.text = ("Exercice lancé, temps figé : clic gauche sur la carte : déplace le navire choisi " +
-				"(ci-dessous) ; Déclencher pour faire partir le temps.")
+		_aide_placement.text = ("Exercice lancé, temps figé : clic sur un navire de la carte : le choisit, glissé : le déplace " +
+				"(cap et vitesse gardés) ; Déclencher pour faire partir le temps.")
 	elif deplacement:
-		_aide_placement.text = ("Exercice en cours : clic gauche sur la carte : déplace le navire choisi " +
-				"(ci-dessous) ; Arrêter pour changer la préparation.")
+		_aide_placement.text = ("Exercice en cours : clic sur un navire de la carte : le choisit, glissé : le déplace " +
+				"(cap et vitesse gardés) ; Arrêter pour changer la préparation.")
 	else:
 		_aide_placement.text = "La préparation n'est pas modifiable."
-	_aide_deplacement.text = ("Clic gauche sur la carte : le navire choisi y est déplacé, au cap et à la vitesse " +
-			"ci-dessous ; les ordres de sa cabine ne changent pas ; un navire figé est libéré (ordres remis à zéro)."
+	_aide_deplacement.text = ("Glissé d'un navire sur la carte : il y est déplacé, cap et vitesse gardés ; « Appliquer sur place » " +
+			"règle son cap et sa vitesse ci-dessous ; les ordres de sa cabine ne changent pas ; un navire figé est libéré (ordres remis à zéro)."
 			if deplacement else "Exercice en cours seulement, n'importe quel navire, figé compris.")
 
 
