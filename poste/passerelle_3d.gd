@@ -1302,6 +1302,9 @@ func _regler_projection() -> void:
 	if _panorama.is_empty():
 		_camera.fov = champ
 		return
+	# Panorama : pas de dézoom au-delà de la géométrie de la cabine (k >= 1), sinon les bords vus à plus de 90° font un tronc
+	# invalide (diagnostic du 27/11/2026) ; le champ lui-même est borné, la molette ne s'accumule pas.
+	champ = minf(champ, CHAMP_DEFAUT)
 	var k := grossissement()
 	_ecran_principal = Panorama.recadrer(Panorama.grossir(_panorama[0], k), _part)
 	Panorama.regler_camera(_camera, _ecran_principal, Panorama.format_de(size))
