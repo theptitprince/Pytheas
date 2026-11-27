@@ -1079,16 +1079,31 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         e, profondeur = fond()
         terre = shapely.union_all([o["geom"] for o in objets if o["couche"] in ("LNDARE_A", "SLCONS_A")])
         livre = {i: b for i, b in objets_livres("balisage.json").items() if flottante(b["classe"])}   # bouées, LITFLT, LITVES
-        anomalies, mini = [], math.inf
+        # Estran de la cellule : DEPARE dont DRVAL1 < 0 (la zone découvre au-dessus du ZH, sous le trait de côte de la PM95).
+        # Seul un flottant contenu dans l'un d'eux est toléré ; classe à part, listée, jamais un passage silencieux.
+        depare = [o for o in cellule().get("DEPARE", ()) if o["geom"] is not None] if cellules else []
+        estran = shapely.union_all([o["geom"] for o in depare if o["DRVAL1"] is not None and o["DRVAL1"] < 0] or [shapely.Polygon()])
+        anomalies, toleres, mini = [], [], math.inf
         for i, b in livre.items():
             # ESTIME (choix de recette) : « en eau » = fond sous le ZH, la bouée flotte à toute hauteur de marée.
             eau = float(profondeur[maille(e, b["x"], b["y"])])
             mini = min(mini, eau)
-            if shapely.distance(shapely.Point(b["x"], b["y"]), terre) == 0:
+            point = shapely.Point(b["x"], b["y"])
+            if shapely.distance(point, terre) == 0:
                 anomalies.append(f"{i} : sur la terre ou dans un ouvrage")
             elif not eau > 0:
-                anomalies.append(f"{i} : fond à {-eau:.2f} m au-dessus du ZH, pas en eau")
-        return f"{len(livre)} bouées de balisage.json ; fond le moins profond à {mini:.2f} m sous le ZH", anomalies
+                if estran.covers(point):
+                    toleres.append(f"{i} ({-eau:.2f} m au-dessus du ZH)")
+                else:
+                    drval = [o["DRVAL1"] for o in depare if o["geom"].covers(point)]
+                    anomalies.append(f"{i} : fond à {-eau:.2f} m au-dessus du ZH, pas en eau, hors d'un estran de la cellule "
+                                     f"(DEPARE DRVAL1 : {', '.join(f'{d:g}' for d in drval) if drval else 'aucune DEPARE'} à cet endroit ; "
+                                     f"x = {b['x']:.1f}, y = {b['y']:.1f})")
+        mesure = f"{len(livre)} bouées de balisage.json ; fond le moins profond à {mini:.2f} m sous le ZH"
+        if toleres:
+            mesure += (f" ; {len(toleres)} tolérés sur un estran de la cellule (DEPARE, DRVAL1 < 0 ; classe à part, sans échec) : "
+                       + ", ".join(toleres))
+        return mesure, anomalies
 
     def marques_fixes():
         portes = [o for o in objets if o["id_support"] in par_id]
