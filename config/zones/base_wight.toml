@@ -197,10 +197,11 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_wight/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
-# qui s'arrête s'il en diffère (26/11/2026 ; de −87,01 à 241,56 m NM sur le rectangle ; terre : OS Terrain 50 ; mer :
-# MNT de façade, et EMODnet sur 17 437 mailles d'eau sans MNT de façade, 1 348 comblées ; Medina : 2 043 mailles du
-# rectangle, fond de mer, ESTIME ; chenal de Fishbourne : 43 mailles approfondies à 3,0 m sous le ZH du lieu).
-empreinte = "088adc7f11e82563b87d5a549d9bce7dd291892cda47fa63e1ed5d021208a1f9"
+# qui s'arrête s'il en diffère (27/11/2026, seuil EMODnet à la maille ; de −87,01 à 241,56 m NM sur le rectangle ;
+# terre : OS Terrain 50 ; mer : MNT de façade, et EMODnet sur 16 488 mailles d'eau sans MNT de façade, 2 297 comblées ;
+# Medina : 2 043 mailles du rectangle, fond de mer, ESTIME, et 59 abaissées à ZH + 1,6 m au plus le long du chenal ;
+# chenal de Fishbourne : 43 mailles approfondies à 3,0 m sous le ZH du lieu).
+empreinte = "0224619719df4329bcb14a08a0299518807f19f6e1550b8605c371b9dcae510f"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
