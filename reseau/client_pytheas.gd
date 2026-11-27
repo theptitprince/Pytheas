@@ -348,7 +348,8 @@ func annoncer_ecran(annonce: Dictionary) -> int:
 			str(annonce.get("appareil", "")), int(annonce.get("ecran", 0)), int(annonce.get("largeur", 0)),
 			int(annonce.get("hauteur", 0)), float(annonce.get("largeur_mm", 0.0)), float(annonce.get("hauteur_mm", 0.0)),
 			str(annonce.get("application", "")), str(annonce.get("plateforme", "")), bool(annonce.get("libre", false)),
-			Vector2i(int(annonce.get("fenetre_largeur", 0)), int(annonce.get("fenetre_hauteur", 0)))))
+			Vector2i(int(annonce.get("fenetre_largeur", 0)), int(annonce.get("fenetre_hauteur", 0))),
+			str(derniere_affectation.get("ident", ""))))   # 27/11/2026 : reconnectée, la fenêtre reprend son écran
 
 
 ## 0.17.0 : vrai si le serveur de la session connaît les écrans de cabine (version 0.17.0 ou plus récente) : un serveur
@@ -1359,16 +1360,19 @@ func _vider_envoi() -> void:
 
 
 ## Essai de connexion échoué ou session perdue : fermeture ; si les essais sont actifs, le suivant part
-## DELAI_RECONNEXION s après le début du précédent (aussitôt après une longue session). Un même motif
+## DELAI_RECONNEXION s après le début du précédent, ou après la perte d'une session établie (le serveur
+## rend alors l'écran à la fenêtre revenue, DELAI_REPRISE = 1,5 s : 27/11/2026). Un même motif
 ## n'est journalisé qu'une fois de suite.
 func _perte(motif: String) -> void:
+	var depart := _debut_essai_ms
 	if etat_connexion == ETABLIE:
 		echecs_consecutifs = 0
+		depart = Time.get_ticks_msec()
 	else:
 		echecs_consecutifs += 1
 	dernier_echec = motif
 	_fermer()
-	_echeance_ms = maxi(Time.get_ticks_msec(), _debut_essai_ms + roundi(DELAI_RECONNEXION * 1000.0))
+	_echeance_ms = maxi(Time.get_ticks_msec(), depart + roundi(DELAI_RECONNEXION * 1000.0))
 	if motif != _dernier_motif_journal:
 		_journal(motif + (" ; nouvel essai toutes les %d s" % roundi(DELAI_RECONNEXION) if _reconnexion else ""))
 		_dernier_motif_journal = motif

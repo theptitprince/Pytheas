@@ -479,7 +479,8 @@ func souris(event: InputEventMouse) -> bool:
 	return editeur.souris(event)
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
+## _input : Échap désarme même si un champ numérique a le focus (il garde son texte, appliqué au clic suivant).
+func _input(event: InputEvent) -> void:
 	if placement and event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
 		regler_placement(false)
 		get_viewport().set_input_as_handled()
@@ -583,6 +584,7 @@ func _afficher() -> void:
 				_liste.set_item_tooltip(i, "Invalide, non chargé : " + motifs[i])
 			if noms[i] == choisi:
 				_liste.select(i)
+				_liste.ensure_current_is_visible()
 	var possible := envoi_possible()
 	_bouton_placer.disabled = not possible or modele_choisi().is_empty()
 	_bouton_placer.theme_type_variation = &"BoutonActif" if placement else &""
