@@ -509,12 +509,13 @@ def ecrire(chemin: Path, objets: dict[str, list[dict]]) -> None:
         if inconnus := {c for ligne in lignes for c in ligne} - set(champs) - {"geometry"}:
             raise ValueError(f"{table} : champs hors gabarit {sorted(inconnus)}")
         valeurs = {c: [None if nul(ligne.get(c)) else ligne[c] for ligne in lignes] for c in champs}
-        pyogrio.raw.write(
-            chemin, shapely.to_wkb(np.array([ligne["geometry"] for ligne in lignes], dtype=object)) if geometrie else None,
-            [np.array([np.zeros(1, type_)[0] if v is None else v for v in valeurs[c]], dtype=type_)
-             for c, type_ in champs.items()], list(champs),
-            field_mask=[np.array([v is None for v in valeurs[c]], dtype=bool) for c in champs],
-            layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr() if geometrie else None)
+        with gabarit.date_fixe():
+            pyogrio.raw.write(
+                chemin, shapely.to_wkb(np.array([ligne["geometry"] for ligne in lignes], dtype=object)) if geometrie else None,
+                [np.array([np.zeros(1, type_)[0] if v is None else v for v in valeurs[c]], dtype=type_)
+                 for c, type_ in champs.items()], list(champs),
+                field_mask=[np.array([v is None for v in valeurs[c]], dtype=bool) for c in champs],
+                layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr() if geometrie else None)
 
 
 # --- Contrôles -------------------------------------------------------------------------------------------------------
