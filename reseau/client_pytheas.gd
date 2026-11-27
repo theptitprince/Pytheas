@@ -1434,3 +1434,17 @@ func _cible() -> String:
 
 func _journal(texte: String) -> void:
 	print("PHILEAS " + texte)
+
+
+## 0.29.0 : règle les portes d'écluse forcées fermées (instructeur) : jeu complet d'id (champs.portes[].id), [] lève tout ;
+## rend l'id du message, ou −1 s'il n'est pas envoyé. Le serveur refuse avec un motif un id inconnu.
+func regler_portes_forcees(ids: Array) -> int:
+	if not session_etablie():
+		return -1
+	var message := Protocole.environnement(_prochain_id, null, null, NAN, NAN, NAN, NAN, {}, ids)
+	var lecteur := Protocole.Lecteur.new()
+	Protocole.lire_message(Protocole.encoder(message), lecteur)
+	if not lecteur.valide():
+		_journal("portes forcées non envoyées : " + lecteur.erreur)
+		return -1
+	return _envoyer_avec_id(message)
