@@ -30,7 +30,6 @@ import tomllib
 from pathlib import Path
 
 import numpy as np
-import pyogrio
 import pyogrio.raw
 import rasterio
 import shapely
@@ -38,7 +37,6 @@ import shapely
 from maree.evaluation import surface
 from outils.chemins import BUILD, CONFIG, MAITRES
 from outils.monde_s57 import gabarit
-from outils.monde_s57.maitre_essai import DATE_FICHIER
 
 # m sous le ZH : valeurs standard des isobathes (§ 7.8.2) ; la Manche n'atteint pas la dernière.
 ISOBATHES = (0.0, 2.0, 5.0, 10.0, 20.0, 30.0, 50.0, 100.0, 200.0)
@@ -424,15 +422,14 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     sortie = sortie_derives(zone, usage)
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.unlink(missing_ok=True)
-    pyogrio.set_gdal_config_options({"OGR_CURRENT_DATE": DATE_FICHIER})   # last_change fixe : mêmes octets à chaque passe
     for table, geometrie, champs, objets in (("DEPARE_A", "Polygon", ("DRVAL1", "DRVAL2"), depare),
                                              ("DEPCNT_L", "LineString", ("VALDCO",), depcnt),
                                              ("SOUNDG_P", "Point", ("sonde",), soundg),
                                              *([("BUAARE_A", "Polygon", (), baties)] if baties else [])):
-        pyogrio.raw.write(sortie, shapely.to_wkb(np.array([o["geometry"] for o in objets], dtype=object)),
-                          [np.array([o[c] for o in objets], dtype="float64") for c in champs], list(champs),
-                          layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr())
-    pyogrio.set_gdal_config_options({"OGR_CURRENT_DATE": None})
+        with gabarit.date_fixe():
+            pyogrio.raw.write(sortie, shapely.to_wkb(np.array([o["geometry"] for o in objets], dtype=object)),
+                              [np.array([o[c] for o in objets], dtype="float64") for c in champs], list(champs),
+                              layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr())
     print(f"Dérivés de la zone {zone} au 1:{echelle} écrits dans {sortie}")
     print(f"  DEPARE {len(depare)}, DEPCNT {len(depcnt)}, SOUNDG {len(soundg)} (une par carré de {cote * pas:.0f} m)"
           + f", BUAARE {len(baties)}" * bool(baties))

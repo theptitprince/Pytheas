@@ -265,11 +265,12 @@ def ecrire(chemin, table: str, objets: list[dict], source: dict) -> None:
     """Remplace une table du relevé au maître, sans toucher aux autres ; None : champ nul."""
     geometrie, champs = gabarit.RELEVE[table]
     valeurs = {c: [(o | source).get(c) for o in objets] for c in champs}
-    pyogrio.raw.write(
-        chemin, shapely.to_wkb(np.array([o["geometry"] for o in objets], dtype=object)),
-        [np.array([np.zeros(1, t)[0] if v is None else v for v in valeurs[c]], dtype=t) for c, t in champs.items()],
-        list(champs), field_mask=[np.array([v is None for v in valeurs[c]], dtype=bool) for c in champs],
-        layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr())
+    with gabarit.date_fixe():
+        pyogrio.raw.write(
+            chemin, shapely.to_wkb(np.array([o["geometry"] for o in objets], dtype=object)),
+            [np.array([np.zeros(1, t)[0] if v is None else v for v in valeurs[c]], dtype=t) for c, t in champs.items()],
+            list(champs), field_mask=[np.array([v is None for v in valeurs[c]], dtype=bool) for c in champs],
+            layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr())
 
 
 def parts(forme, aire: float = 0.0) -> list:
