@@ -134,6 +134,13 @@ def couverture(fiche: dict, groupe_1: list[dict]) -> shapely.Polygon:
     return elargie
 
 
+def dans(forme, X: np.ndarray, Y: np.ndarray) -> np.ndarray:
+    """Centres dans la forme, son bord compris à GRILLE près : `fonds` (rasterize) met à terre un centre posé sur le
+    bord d'une terre ou d'une cale, que `contains_xy`, strict, laissait en eau (estrans à leur pied, seine_aval
+    27/11/2026). Les terres du maître et les cales seules : la limite du patch n'est pas une terre."""
+    return shapely.contains_xy(shapely.buffer(forme, GRILLE), X, Y)
+
+
 def sans_terre(fond: np.ndarray) -> np.ndarray:
     """Fond de la carte où les nœuds sans fond (+inf : terre sans maille en eau voisine) prennent, de proche en proche,
     le moins profond de leurs voisins : seules en dépendent les isobathes tracées à terre, écartées ensuite."""
@@ -326,9 +333,9 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     if fiche.get("derives", {}).get("sans_voisines_hors_patch"):
         voisines.append(shapely.box(x_min, y_max - pas * profondeur.shape[0], x_min + pas * profondeur.shape[1], y_max)
                         .buffer(2 * pas).difference(emprise))
-    terre =shapely.contains_xy(shapely.union_all([o["geometry"] for o in groupe_1 if o.get("DRVAL1") is None]
-                                                  + voisines), X, Y)
-    ouvrage = ~terre & shapely.contains_xy(shapely.union_all(
+    terre = (dans(shapely.union_all([o["geometry"] for o in groupe_1 if o.get("DRVAL1") is None]), X, Y)
+             | shapely.contains_xy(shapely.union_all(voisines), X, Y))
+    ouvrage = ~terre & dans(shapely.union_all(
         [o["geometry"] for o in lire(MAITRES / zone / "maitre.gpkg", "SLCONS_A")]), X, Y)
     plan, profondeur = plans_plats(fiche, X, Y, profondeur, ~terre & ~ouvrage)
     en_mer = np.where(terre | ouvrage, np.inf, profondeur)
@@ -463,7 +470,7 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     testees = 0
     for o in depare + [o for o in groupe_1 if o.get("DRVAL1") is not None]:    # zones de profondeur, fonds dragués
         shapely.prepare(o["geometry"])
-        dedans = shapely.contains_xy(o["geometry"], X, Y)
+        dedans = shapely.contains_xy(o["geometry"], X, Y) & ~terre    # une maille à terre ne porte pas le fond de la carte
         testees += dedans.sum()
         if dedans.any() and profondeur[dedans].min() < o["DRVAL1"] - PRECISION_MNT:
             raise AssertionError(f"carte plus profonde que le MNT : DRVAL1 {o['DRVAL1']} m, fond "

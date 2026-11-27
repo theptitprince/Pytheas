@@ -1,11 +1,11 @@
 # ETDEL © 2026 — essai des sondes des dérivés (question 66 de docs/30_monde.md)
-"""python -m outils.monde_s57.essai_derives : un carré à 50 % d'eau reçoit une sonde, en eau ;
-le bout d'une isobathe près d'un sommet de côte ne laisse pas de trou."""
+"""python -m outils.monde_s57.essai_derives : un carré à 50 % d'eau reçoit une sonde, en eau ; un
+centre sur le bord d'une terre est à terre ; le bout d'une isobathe près d'un sommet de côte ne laisse pas de trou."""
 
 import numpy as np
 import shapely
 
-from outils.monde_s57.derives import sans_doublons, sondes
+from outils.monde_s57.derives import dans, sans_doublons, sondes
 
 
 def essai_carre_a_moitie_en_eau() -> None:
@@ -24,6 +24,14 @@ def essai_carre_a_moitie_en_eau() -> None:
     assert sondes(fond, sondable, X, Y, cote) == []
 
 
+def essai_centre_sur_le_bord() -> None:
+    terre = shapely.Polygon([(0, 0), (10, 0), (10, 10), (0, 10)])          # LNDARE
+    biais = shapely.Polygon([(0, 0), (10, 10), (0, 10)])                     # arête à 45°
+    X, Y = np.array([10.0, 5.0, 10.5, 5.0 + 2e-11]), np.array([5.0, 5.0, 5.0, 5.0])
+    assert dans(terre, X, Y).tolist() == [True, True, False, True]          # sur l'arête, dedans, dehors, dedans
+    assert dans(biais, X[3:], Y[3:]).all()                                   # à 2e-11 m de l'arête, côté eau
+
+
 def essai_bout_pres_du_maitre() -> None:
     # Côte du maître de (-10, 0) à (10, 0) par F = (0, 0) ; l'isobathe finit en E, à 2,8 mm de F (base_poole).
     fixes = {(-10.0, 0.0), (0.0, 0.0), (10.0, 0.0)}
@@ -36,6 +44,8 @@ def essai_bout_pres_du_maitre() -> None:
 
 if __name__ == "__main__":
     essai_carre_a_moitie_en_eau()
+    essai_centre_sur_le_bord()
     essai_bout_pres_du_maitre()
     print("ok : un carré à 50 % d'eau reçoit une sonde, en eau, sur la moins profonde de ses mailles en eau")
+    print("ok : un centre posé sur le bord d'une terre est à terre")
     print("ok : le bout d'une isobathe à 2,8 mm d'un sommet de côte y est ramené, sans trou")
