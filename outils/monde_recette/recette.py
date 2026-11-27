@@ -1593,10 +1593,12 @@ def objets_maitre(nom: str) -> list[dict]:
             if re.fullmatch(r"[A-Z_]{6}_[PLA]", c) for o in lire_couche(chemin, c)]
 
 
-def doublons(objets: dict, contours: dict, rangs: dict) -> list[tuple[str, str, str]]:
-    """[(gardé, écarté, « contour » ou « rang »)] : rien ne se crée deux fois entre maîtres (§ 7.5.2 ; § 7.8.1, étape
+def doublons(objets: dict, contours: dict, rangs: dict, bases: frozenset | set = frozenset()) -> list[tuple[str, str, str]]:
+    """[(gardé, écarté, « base », « contour » ou « rang »)] : rien ne se crée deux fois entre maîtres (§ 7.5.2 ; § 7.8.1, étape
     8). Doublon : même classe (couche du maître) et même clé de source, sinon même classe à moins de 5 cm (distance de
-    Hausdorff) ; gardé l'objet du maître dont le contour le contient, sinon celui du plus ancien. Écrit ici à part de
+    Hausdorff) ; gardé l'objet d'un maître fin face à celui d'une fenêtre de la base `bases`, quel que soit le rang (règle
+    de donnees_moteur.unir, tâche monde_balisage_base), puis celui du maître dont le contour le contient, sinon celui du
+    plus ancien. Écrit ici à part de
     outils/monde_3d (monde.py, donnees_moteur.py), qui l'appliquent chacun à ce qu'ils construisent."""
     tous = [(m, o) for m in objets for o in objets[m] if o["geom"] is not None and not o["geom"].is_empty]
     formes = np.array([o["geom"] for _, o in tous], dtype=object)
@@ -1611,8 +1613,9 @@ def doublons(objets: dict, contours: dict, rangs: dict) -> list[tuple[str, str, 
             paires.add((a, b))
 
     def cle(k):
-        return not contours[tous[k][0]].contains(formes[k]), rangs[tous[k][0]]
-    return [(tous[g][1]["id_monde"], tous[e][1]["id_monde"], "contour" if cle(a)[0] != cle(b)[0] else "rang")
+        return tous[k][0] in bases, not contours[tous[k][0]].contains(formes[k]), rangs[tous[k][0]]
+    return [(tous[g][1]["id_monde"], tous[e][1]["id_monde"],
+             "base" if cle(a)[0] != cle(b)[0] else "contour" if cle(a)[1] != cle(b)[1] else "rang")
             for a, b in sorted(p for p in paires if tous[p[0]][0] != tous[p[1]][0])
             for g, e in [sorted((a, b), key=cle)]]
 
@@ -1778,8 +1781,8 @@ def rien_deux_fois(racine: Path, paires: list, codes: dict, fiches: dict):
     classes = Counter(e.split("-")[1] for e in ecartes)
     raisons = Counter(r for *_, r in paires)
     return (f"{len(ecartes)} objets écartés comme doublons d'un autre maître (" + ", ".join(
-        f"{n} {c}" for c, n in sorted(classes.items())) + f" ; {len(paires)} paires, gardé par le contour "
-        f"{raisons['contour']}, par le rang {raisons['rang']}), aucun construit ; "
+        f"{n} {c}" for c, n in sorted(classes.items())) + f" ; {len(paires)} paires, gardé face à la base "
+        f"{raisons['base']}, par le contour {raisons['contour']}, par le rang {raisons['rang']}), aucun construit ; "
             f"identifiants de {len(codes)} maîtres et de l'habillage seulement ; aucune clé JSON en double"), anomalies
 
 
@@ -2205,7 +2208,7 @@ def controler_monde(racine: Path = BUILD / "monde") -> dict:
     fiches = {z: tomllib.loads((CONFIG / "zones" / f"{z}.toml").read_text(encoding="utf-8")) for z in ordre}
     objets = {z: objets_maitre(z) for z in ordre}
     contours = {z: shapely.Polygon(fiches[z]["emprise"]["contour"]) for z in ordre}
-    paires = doublons(objets, contours, rangs)
+    paires = doublons(objets, contours, rangs, set(bases))
     ecartes = {e: g for g, e, _ in paires}
     niveaux = json.loads((racine / "monde.json").read_text(encoding="utf-8"))["niveaux"]
     batiments = [o for z in ordre for o in objets[z] if o["couche"] in BATI]
