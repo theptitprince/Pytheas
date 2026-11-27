@@ -1288,6 +1288,13 @@ poches = [634190, 471445, 634270, 471510, 0.2]           # rive gauche : deux po
 "RPJ-SLCONS-0125 | OBJNAM" = "nom du poste, PJ 40, sur l'appontement (OSM way/1248868066), trait inchangé"
 "RPJ-SLCONS-0131 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
 "RPJ-SLCONS-0132 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
+# Gel 3 (9e334a9, repere_3) : pieux sous les trois balises sans support, décision d'ETDEL du 27/11/2026
+"RPJ-MORFAC-0037" = "pieu sous la balise FR000003932300001 (ponton de S09), décision d'ETDEL du 27/11/2026"
+"RPJ-MORFAC-0038" = "pieu sous la balise FR000003933300001 (pieux de la cale de S09), décision d'ETDEL du 27/11/2026"
+"RPJ-MORFAC-0039" = "pieu sous la balise FR000003931200001 (« Bac, 800m »), décision d'ETDEL du 27/11/2026"
+"RPJ-BCNLAT-0004 | id_support" = "balise portée par son pieu RPJ-MORFAC-0037, décision d'ETDEL du 27/11/2026"
+"RPJ-BCNLAT-0003 | id_support" = "balise portée par son pieu RPJ-MORFAC-0038, décision d'ETDEL du 27/11/2026"
+"RPJ-BCNSPP-0001 | id_support" = "balise portée par son pieu RPJ-MORFAC-0039, décision d'ETDEL du 27/11/2026"
 
 [vues_3d]
 # Vues de contrôle de la maquette 3D : œil x, y, cote, puis cible x, y, cote, en mètres Lambert Manche et au-dessus du
@@ -1372,6 +1379,18 @@ ducs = [
     # visibles sous le pétrolier à quai sur la BD ORTHO, à moins de 1 m des nœuds : position d'OSM gardée ; isolés
     { point = [636153.53, 469860.01], catmor = 1, source = "OSM node/11608238401 « PJ40 - Duc d'Albe aval », extrait Geofabrik du 02/11/2026 ; tête vue sur la BD ORTHO à 20 cm", date = "20261102" },
     { point = [636203.95, 469799.36], catmor = 1, source = "OSM node/11608193049 « PJ40 - Amont », extrait Geofabrik du 02/11/2026 ; tête vue sur la BD ORTHO à 20 cm", date = "20261102" },
+    # Pieux sous les trois balises à feu sans support (décision d'ETDEL du 27/11/2026, gel 3) : un pieu sous chaque
+    # balise, à la position du SHOM de la balise, qui le prend pour support (0 m). CATMOR 5 : pieu (« post or pile »).
+    # Cote ESTIME : celle de l'ouvrage à dessus plat coté le plus proche (cales exclues, règle de generer.cotes) ; elle
+    # reste sous le foyer du feu porté (HEIGHT du SHOM + PM95) et au-dessus de la PM du coefficient 95 (3,16 m). Le
+    # duc-d'Albe coté le plus proche (RPJ-MORFAC-0027, 9,30 m, à 358 m) passe au-dessus du foyer du feu de la cale.
+    # Marqués `ecart` par [navigation.propositions].
+    # FR000003932300001, feu F.G du ponton de S09 (foyer 8,08 m NM) : quai RPJ-SLCONS-0017 (5,40 m, à 33,9 m)
+    { point = [635072.89, 470597.95], catmor = 5, cote = 5.40, source = "SHOM Balisage maritime, position de la balise FR000003932300001 (pieu sous la balise, décision d'ETDEL du 27/11/2026)", date = "20260617" },
+    # FR000003933300001, feu F.G des pieux de la cale de S09 (foyer 7,18 m NM) : perré RPJ-SLCONS-0018 (4,15 m, à 49,8 m)
+    { point = [635157.77, 470512.63], catmor = 5, cote = 4.15, source = "SHOM Balisage maritime, position de la balise FR000003933300001 (pieu sous la balise, décision d'ETDEL du 27/11/2026)", date = "20260617" },
+    # FR000003931200001, balise « Bac, 800m », F.Vi (foyer 9,08 m NM) : perré RPJ-SLCONS-0016 (4,35 m, à 45,3 m)
+    { point = [634557.65, 471189.86], catmor = 5, cote = 4.35, source = "SHOM Balisage maritime, position de la balise FR000003931200001 (pieu sous la balise, décision d'ETDEL du 27/11/2026)", date = "20260617" },
 ]
 
 # Postes : aucun objet « berth » d'OSM ; deux postes nommés, aucun autre nom n'est pris. OBJNAM : le nom du poste,
@@ -1399,12 +1418,8 @@ pontons = [
 # et FR100012472600001.
 [navigation.hors_patch]
 
-# Balises en eau sans support au maître (plus de 20 m de tout ouvrage et duc-d'Albe, § 7.6.3), admises une à une : position
-# du SHOM gardée ; décision du 27/11/2026 sur l'accord général d'ETDEL, à valider par ETDEL.
-[navigation.sans_support]
-"FR000003932300001" = "feu F.G du ponton flottant du bac de Quillebeuf (S09, rive gauche), BCNSHP 1 : à 8 m du ponton (RPJ-PONTON-0001) et à 7,5 m du premier de ses pieux de guidage sur la BD ORTHO, à 34 m de la passerelle ; un ponton n'est pas un support (§ 7.6.3) ; position du SHOM gardée, sa propre structure"
-"FR000003933300001" = "feu F.G au bout de la file de pieux en aval de la cale du bac (S09, rive gauche), BCNSHP 1 : sur le dernier pieu de la file sur la BD ORTHO, à 26 m de la cale RPJ-SLCONS-0131 ; position du SHOM gardée, sa propre structure"
-"FR000003931200001" = "balise spéciale « Bac, 800m » (panneau BAC, CATSPM 18,37) sur la crête du perré de la rive gauche à la BD ORTHO, à 6,2 m au large du trait de côte naturel RPJ-COALNE-0012 du gel 1 (rive à la PM du coefficient 95) ; une côte naturelle n'est pas un support (§ 7.6.3) ; position du SHOM gardée"
+# Balises en eau sans support : aucune. Les trois qui l'étaient (FR000003932300001, FR000003933300001,
+# FR000003931200001) sont sur un pieu de `ducs` (décision d'ETDEL du 27/11/2026).
 
 # Cote de la tête d'un duc-d'Albe du SHOM (x3d_hauteur, m NM) que le MNS LiDAR HD ne donne pas juste : à
 # FR000021795300003 et FR000021795400003 (S11), le sommet du MNS à moins de 4 m est l'eau à l'heure du vol (3,68 et
@@ -1494,6 +1509,14 @@ motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 1 (perche), la
 [navigation.propositions."RPJ-BCNSPP-0001"]   # Bac, 800m
 BCNSHP = 1
 motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 1 (poteau), la source ne donne pas la forme ; ESTIME : panneau « BAC » (INFORM du SHOM) sur la crête du perré, à la BD ORTHO"
+
+# Pieux sous les balises sans support (`ducs`, décision d'ETDEL du 27/11/2026) : absents des sources, marqués `ecart`.
+[navigation.propositions."RPJ-MORFAC-0037"]   # pieu du feu du ponton de S09
+motif = "pieu sous la balise FR000003932300001 (décision d'ETDEL du 27/11/2026), absent du SHOM et d'OSM : position de la balise ; ESTIME : cote 5,40 m NM, celle du quai coté le plus proche (RPJ-SLCONS-0017, à 33,9 m)"
+[navigation.propositions."RPJ-MORFAC-0038"]   # pieu du feu des pieux de la cale de S09
+motif = "pieu sous la balise FR000003933300001 (décision d'ETDEL du 27/11/2026), absent du SHOM et d'OSM : position de la balise ; ESTIME : cote 4,15 m NM, celle de l'ouvrage à dessus plat coté le plus proche (perré RPJ-SLCONS-0018, à 49,8 m ; cale exclue)"
+[navigation.propositions."RPJ-MORFAC-0039"]   # pieu de la balise « Bac, 800m »
+motif = "pieu sous la balise FR000003931200001 (décision d'ETDEL du 27/11/2026), absent du SHOM et d'OSM : position de la balise ; ESTIME : cote 4,35 m NM, celle de l'ouvrage coté le plus proche (perré RPJ-SLCONS-0016, à 45,3 m)"
 
 [navigation.vues]
 # Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/seine_aval/navigation_<nom>.png) : x_min, y_min, x_max,
