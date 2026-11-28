@@ -1,0 +1,48 @@
+# ETDEL © 2026 — scénario de la maquette grise d'Antifer : ferry classe E-Flexer sur l'axe du chenal, 2 800 m avant le bout de la route recommandée
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+# Zone : monde\antifer (livrable de Monde, hors git : copie de son build\godot, contrat du § 7.12.1 ; maquette grise,
+# docs/30_monde.md § 7.8.1 étape 5, maître au gel 2). Antifer se charge seul : ni le pilote ni Port 2000 n'y sont.
+
+[identite]
+nom = "Antifer, maquette grise — ferry classe E-Flexer dans le chenal"
+format = 1
+description = "Ferry classe E-Flexer (estimé) à 8 nœuds sur l'axe du chenal d'accès d'Antifer, 2 800 m au large du bout de la route recommandée, au cap de l'axe (127,5° vrai), qui passe entre A26 et A25 et mène à la zone d'évitage ; mer plate, sans vent ni courant, niveau à mi-marée (niveau moyen). Monde en maquette grise : squelette et fonds, sans balisage."
+
+[simulation]
+zone = "antifer"
+graine = 20261115
+acceleration = 1.0
+pause = false
+
+[environnement]
+# Marée fixe comptée depuis le zéro hydrographique de monde.json (niveaux.zh = −4,56 m) : 4,56 m = niveau moyen,
+# soit 24,3 + 4,56 = 28,86 m d'eau dans le chenal dragué (ANT-DRGARE-0001, 24,3 m sous le ZH du monde).
+maree_m = 4.56
+vent_noeuds = 0.0
+vent_direction_deg = 0.0
+# Demande d'ETDEL du 15/11/2026 pour les scénarios d'essai : ciel dégagé et visibilité maximale (bornes du protocole).
+visibilite_milles = 50.0
+nuages = 0.0
+pluie = 0.0
+
+[[navires]]
+nom = "propre"
+modele = "ferry_eflexer"
+joue = true
+# Calculé depuis la fiche d'Antifer (gel 2) par le module géo (pytheas.commun.geo, Lambert Manche ; n = y, e = x) :
+# axe de la route recommandée du SHOM (RECTRC FR000003327900003), bout Est x = 604 808,55 m, y = 490 476,44 m, axe à
+# 127,5° vrai, soit 126,392° grille (γ = +1,108° au bout Est) ; départ à 2 800 m de ce bout vers le large (306,392°
+# grille), x = 602 554,61 m, y = 492 137,69 m, dans le fond dragué ANT-DRGARE-0001, 200 m en dedans de la coupe du patch.
+lat = 49.6705732
+lon = 0.0876613
+# Cap de l'axe, 127,5° vrai (route recommandée du SHOM, RECTRC FR000003327900003) : route sur l'alignement, vers la
+# zone d'évitage. Au départ, cap grille = cap vrai − γ = 127,5 − 1,085 = 126,415°, à 0,023° de l'axe grille : le
+# navire passe à 1,15 m du bout Est de la route, à 2 800 m. Vérifié par le module géo, positions du SHOM Balisage
+# maritime : A26 (rouge, FR000003788200001 ; 604 414,3 / 491 115,8) à 280,8 m de l'axe à bâbord (Nord), son travers
+# à 2 103 m ; A25 (verte, FR000003787600001 ; 604 793,8 / 490 161,0) à 262,7 m à tribord (Sud), son travers à 2 975 m.
+# La route reste dans le chenal dragué ANT-DRGARE-0001 jusqu'à 3 300 m, puis entre dans le cercle ANT-DRGARE-0002
+# (605 210 / 490 179) ; elle en sort au Sud-Est à 3 896 m.
+cap_vrai_deg = 127.5
+vitesse_noeuds = 8.0
+barre_deg = 0.0
+regime = "autopropulsion"
