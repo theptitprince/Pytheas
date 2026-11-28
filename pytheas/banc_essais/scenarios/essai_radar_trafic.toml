@@ -37,8 +37,10 @@ regime = "autopropulsion"
 vitesse_noeuds = 10.0
 fin = "continuer"
 [[navires.route.points]]
-lat = 45.9719738
-lon = -6.8030204
+# Recette 28/11/2026 : point sur le cap de départ (270,5° vrai), à 9 km, dans l'emprise (±12 km) ; l'ancien point (lon -6,803) en sortait.
+# Méthode : PlanMonde.cap_grille + 9000 m dans le plan, puis vers_wgs84. Les cibles continuent ensuite au même cap (fin = continuer).
+lat = 45.9707236
+lon = -6.1447658
 
 [[navires]]
 nom = "chalutier"
@@ -54,5 +56,7 @@ regime = "autopropulsion"
 vitesse_noeuds = 5.0
 fin = "continuer"
 [[navires.route.points]]
-lat = 46.5002761
-lon = -6.0859338
+# Recette 28/11/2026 : point sur le cap de départ (000° vrai), à 15 km, dans l'emprise (±12 km) ; l'ancien point (lat 46,500) en sortait.
+# Méthode : PlanMonde.cap_grille + 15000 m dans le plan, puis vers_wgs84. Rattrapage inchangé : le chalutier tient son cap 000.
+lat = 46.0951842
+lon = -6.0850955
