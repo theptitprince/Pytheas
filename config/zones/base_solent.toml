@@ -227,6 +227,50 @@ largeur = 150.0   # m : ESTIME, sous la plus étroite des portes (Bank–No.4, 1
 profondeur = 9.1   # m sous le ZH du lieu
 source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28"
 
+# Portsmouth, Continental Ferry Port (règle d'ETDEL du 28/11/2026 : un port trop court reçoit la profondeur publiée le long
+# de son chenal et à ses postes). Sans eux (MNT du 27/11/2026), le bout des routes de ferry OSM n'a que 1,3 m sous le ZH du
+# lieu, et le poste 5 de 1,3 à 3,5 m jusqu'à l'eau de Fountain Lake. Aucun chenal d'accès : aucune profondeur d'accès n'est
+# publiée au-delà du chenal d'entrée (9,5 m « as far as the N end of the main naval base », Pub 191, § 2.25), et le MNT
+# porte déjà 7,8 m sous le ZH du lieu au moins de ce bout à 50 m du poste 4 (mesuré le 28/11/2026, sur 50,8115° N).
+[[fonds.chenaux]]
+nom = "Portsmouth, Continental Ferry Port, postes 4, 2 et 1"
+# Axe ESTIME : les points OSM des postes (seamark:type=berth « 4 », « 2 », « 1 », Geofabrik hampshire), qui sont la face ;
+# le poste 3 n'a pas de point OSM. La largeur couvre 75 m d'eau devant la face, jusqu'au bassin de 8 à 9 m sous le ZH du
+# lieu et à l'eau de Fountain Lake du MNT (mesuré).
+axe = [[-1.09504, 50.81163], [-1.09296, 50.81116], [-1.09107, 50.81156]]
+largeur = 150.0   # m : ESTIME
+# Pub 191, Portsmouth--Berth Information (zéro des cartes, « charted datum », pris au ZH du lieu, ESTIME) : postes No 2 à
+# No 4, 7,0 m ; No 1, 5,0 m (plus profond ici : « Si c'est plus profond dans notre simu, ça me va », ETDEL) ; le texte du
+# § 2.25 donne « depths of 7.6 to 8.6m alongside » : le tableau est pris, recoupé par KHM Portsmouth (Navwarn 23/23,
+# poste 5 « charted as being 6.5m MMD », comme le tableau). Brittany Ferries cale jusqu'à 6,8 m : couvert.
+profondeur = 7.0   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.25, Portsmouth--Berth Information"
+
+[[fonds.chenaux]]
+nom = "Portsmouth, Continental Ferry Port, poste 5"
+# Axe ESTIME : du point OSM du poste (seamark:type=berth « 5 », Geofabrik hampshire) au sud-ouest, droit sur l'eau de
+# Fountain Lake de 9,7 m sous le ZH du lieu (50,8119° N 1,0971° O, MNT mesuré le 28/11/2026).
+axe = [[-1.09369, 50.81320], [-1.09712, 50.81194]]
+largeur = 60.0   # m : ESTIME, deux fois la plus grande largeur de navire du tableau de la Pub 191 au poste (28,8 m), arrondie
+# Poste No 5, 6,5 m (Pub 191, Portsmouth--Berth Information, zéro des cartes pris au ZH du lieu, ESTIME) ; KHM Portsmouth,
+# Navwarn 23/23 (11/04/2023) : « charted as being 6.5m MMD », hauts-fonds à 6,2 m depuis (écart connu, non porté).
+profondeur = 6.5   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.25, Portsmouth--Berth Information"
+
+# Langstone, Kendalls Wharf (même règle). Sans lui (MNT du 27/11/2026), l'eau à 50 m du poste est à 4,26 m au-dessus du
+# ZH du lieu au plus bas, hors de la mer reliée à la BM, qui finit dans la crique à 30 m à l'est de la face.
+[[fonds.chenaux]]
+nom = "Langstone, Kendalls Wharf"
+# Axe ESTIME : la face Est du quai OSM « Kendalls Wharf » (Geofabrik hampshire, surface), du coin Sud-Est au coin Nord,
+# face à la crique. La largeur couvre 30 m d'eau devant la face, jusqu'à l'eau reliée à la BM (mesuré).
+axe = [[-1.04121, 50.82430], [-1.04141, 50.82469], [-1.04169, 50.82522], [-1.04185, 50.82543], [-1.04208, 50.82578]]
+largeur = 60.0   # m : ESTIME
+# « Survey information indicates an irregular seabed with least depths of between 0.3 metres and 2.1 metres at Kendall's
+# Quay » : zéro non dit, pris au ZH du lieu (ESTIME) ; la plus faible, 0,3 m. Navires de 80 m et 5 m à la pleine mer
+# seulement (inventaire) : poste d'échouage, écart connu.
+profondeur = 0.3   # m sous le ZH du lieu
+source = "Langstone Harbour Board, Local Notice to Mariners No. 1 of 2019, Kendall's Quay – Depths Alongside (01/01/2019)"
+
 [eau.classement]
 # Classement des ports et des cours d'eau (§ 7.5.2 ; inventaire monde_sources_254_171, accordé). Sources : NGA, Sailing
 # Directions (Enroute) Pub 191, English Channel, 2022, § 2.25 à 2.28 (libre de droits ; profondeurs au zéro des cartes,
@@ -243,8 +287,9 @@ regime = "simule"
 # « The entrance fairway is maintained at a dredged depth of 9.5m as far as the N end of the main naval base. Vessels up
 # to 9.5m draft can enter the harbor » (Pub 191, § 2.25, zéro des cartes) ; Continental Ferry Port : cinq postes de 130
 # à 180 m, 7,6 à 8,6 m le long (Pub 191, § 2.25). MNT mesuré le 27/11/2026 : 10,9 m sous le ZH du lieu au moins, par coupe
-# Est–Ouest, de Spithead à la base navale (50,765 à 50,8125° N) : le dragage est porté, aucun chenal imposé. Le bout des
-# routes de ferry OSM (50,81119° N 1,09507° O) est à 38 m de la mer reliée à la BM ; Wightlink Gunwharf à 12 m.
+# Est–Ouest, de Spithead à la base navale (50,765 à 50,8125° N) : le dragage est porté. Continental Ferry Port : chenaux
+# imposés aux postes 4, 2 et 1 (7,0 m) et au poste 5 (6,5 m), Pub 191, tableau des postes ([[fonds.chenaux]]) ;
+# Wightlink Gunwharf à 12 m de la mer reliée à la BM.
 [eau.classement.southampton]   # Southampton Water, la Test et l'Itchen jusqu'au pont d'Itchen ; Fawley, Hamble Oil Terminal
 surfaces = ["relation/3535360", "relation/3534881"]
 regime = "simule"
@@ -272,9 +317,8 @@ regime = "simule"
 regime = "simule"
 # Navires de 80 m et 5 m, à la pleine mer seulement (Langstone Harbour Board, inventaire) : commerce de plus de 50 m.
 # Kendalls Wharf (OSM, 50,82495° N 1,04251° O) : son eau à 50 m (eau du maître la plus proche, 50,82588° N 1,04388° O)
-# est à 4,26 m au-dessus du ZH du lieu au plus bas, hors de la mer reliée à la BM (MNT du 27/11/2026) : poste coupé à la BM.
-# Aucune profondeur publiée trouvée (Pub 191 : aucune ; Langstone Harbour Board : avis « Depths at Kendall's Wharf »
-# 1/2019, non lu ; « more than 4m » au chenal principal seulement) : point arrêté et remonté, aucune profondeur imposée.
+# était à 4,26 m au-dessus du ZH du lieu au plus bas, hors de la mer reliée à la BM (MNT du 27/11/2026). Chenal imposé à
+# 0,3 m (Langstone Harbour Board, avis 1/2019, [[fonds.chenaux]]) de la face à l'eau reliée à la BM.
 
 [echelles]
 u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
@@ -291,12 +335,12 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_solent/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
-# qui s'arrête s'il en diffère (27/11/2026 ; de −34,23 à 273,59 m NM sur le rectangle ; terre : OS Terrain 50 ; mer :
+# qui s'arrête s'il en diffère (28/11/2026 ; de −34,23 à 273,59 m NM sur le rectangle ; terre : OS Terrain 50 ; mer :
 # MNT de façade, et EMODnet sur 61 761 mailles d'eau sans MNT de façade, 4 221 comblées ; Test, Itchen, Ocean Dock et
 # Medina : fond de mer, ESTIME ; chenaux, mailles approfondies : Fishbourne 43 à 3,0 m, Medina 1 à −1,6 m, Southampton
 # 3 793 à 12,6 m, Ocean Dock 192 à 10,2 m, Test Quays 122 à 7,1 m, Cowes 126 et East Cowes 14 à 2,0 m, Itchen 447 à
-# 9,1 m sous le ZH du lieu).
-empreinte = "09aaaee9ffd3e87986fdb3cc3a5de9598683d325bef2f04e7e79e6811aa8e485"
+# 9,1 m, Continental Ferry Port 50 à 7,0 m et 21 à 6,5 m, Kendalls Wharf 10 à 0,3 m sous le ZH du lieu).
+empreinte = "a4e30c8e55d0463390f1ca51c8f25f6b490864d4bb17cf9c2210f341962c165e"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -408,6 +452,8 @@ autres = [
     "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu les 23 et 26/11/2026 : niveau moyen en ODN de Brighton Marina, Hastings Pier, Sandown Pier, Arun Platform, Lymington et Swanage Pier",
     "PSMSL, liste des stations, consultée le 26/11/2026 : positions des marégraphes",
     "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.25 à 2.28 : classement des ports, profondeurs des chenaux de Portsmouth et de Southampton",
+    "Langstone Harbour Board, Local Notice to Mariners No. 1 of 2019 (01/01/2019), lu le 28/11/2026 : profondeurs au poste de Kendalls Wharf (0,3 à 2,1 m)",
+    "KHM Portsmouth, Navwarn 23/23 (11/04/2023), lu le 28/11/2026 : profondeur entretenue du poste 5 du port de commerce (6,5 m)",
     "eOceanic, Wootton Creek (Fishbourne), lu le 26/11/2026 : profondeur entretenue du chenal des car-ferries (3,0 m)",
     "Isle of Wight Council, note de marée du port de Newport (10/07/2019) : la Medina assèche de 1,6 m à Newport",
 ]

@@ -212,6 +212,9 @@ TABLE += [
     # Tuile 9/254/171 (Solent, voie ouest de la côte anglaise) : surfaces d'eau du Hampshire (Itchen, Test, Hamble, docks, Portsmouth, Langstone).
     ("osm_geofabrik_hampshire", "fichier", "https://download.geofabrik.de/europe/united-kingdom/england/hampshire-latest.osm.pbf", "", None,
      "osm_geofabrik_hampshire/hampshire.osm.pbf"),
+    # Tuile 9/254/171 : profondeur publiée au poste de Kendalls Wharf (Langstone), [[fonds.chenaux]] de base_solent.
+    ("lhb_kendalls", "fichier", "https://www.langstoneharbour.org.uk/_files/ugd/3a32f8_93f7807d9b45411dad73032dd868bad9.pdf", "", None,
+     "lhb_kendalls/LHB_PNM_01_2019_Kendalls_Wharf.pdf"),
 ]
 
 
