@@ -1275,7 +1275,7 @@ nom = "Écluse de Tancarville, porte aval (écluse Sud)"
 # François Ier (question 68). Mâts : aucun relevé.
 segment = [[629601.54, 470753.02], [629600.73, 470728.97]]
 entre = ["HBF-PLANS-0001", "mer"]
-cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
+# Écluse Sud : seuil publié de 3 m (Pub 191, p. 157, « depth of 3m over the sill »), aucun navire du catalogue ne passe ; porte inactive pour la séance du 30/11/2026 (orchestrateur, 28/11/2026)
 epaisseur = 6.0   # m ; OSM way/82884775 : voie fermée de 6 m sur 24 m
 dessus = 4.55   # m NM, cote du bajoyer au droit de la porte ; ESTIME : pas de maître ici ; cote du bajoyer de François Ier (HBF-SLCONS-0036), cote du plan retenue pour Tancarville (question 68)
 
