@@ -2011,22 +2011,34 @@ id = "PDM-PORTE-0001"
 nom = "Sas Quinette de Rochemont, porte Ouest"
 segment = [[604788.84, 471298.30], [604788.63, 471328.06]]   # OSM way/1341503805, nœuds extrêmes
 entre = ["PDM-PLANS-0002", "mer"]
+cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
+epaisseur = 5.0   # m ; ESTIME : médiane (5 m) des quatre épaisseurs mesurées sur les polygones OSM des portes (4,3 ; 4,7 ; 5 ; 6 m)
+dessus = 4.45   # m NM, cote du bajoyer au droit de la porte ; maître port_2000, x3d_hauteur des bajoyers PDM-SLCONS-0068 (4,45) et -0069 (4,60) aux bouts du segment : le plus bas
 mats = [[604849.0, 471288.0]]   # SHOM, amer « Sas Quinette de Rochemont » (CATLMK 7, 42 m), station FR000002612000001 ; Guide du port 2016, § 8.13
 [[portes]]
 id = "PDM-PORTE-0002"
 nom = "Sas Quinette de Rochemont, porte Est"
 segment = [[605050.17, 471303.46], [605050.28, 471333.45]]   # OSM way/1341503806, nœuds extrêmes
 entre = ["PDM-PLANS-0002", "PDM-PLANS-0001"]
+cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
+epaisseur = 5.0   # m ; ESTIME : médiane (5 m) des quatre épaisseurs mesurées sur les polygones OSM des portes (4,3 ; 4,7 ; 5 ; 6 m)
+dessus = 4.45   # m NM, cote du bajoyer au droit de la porte ; maître port_2000, x3d_hauteur des bajoyers PDM-SLCONS-0068 (4,45) et -0069 (4,60) aux bouts du segment : le plus bas
 [[portes]]
 id = "PDM-PORTE-0003"
 nom = "Sas de la Citadelle, porte Ouest"
 segment = [[604959.05, 471641.91], [604953.61, 471659.07]]   # OSM way/1300045595, nœuds extrêmes
 entre = ["PDM-PLANS-0003", "mer"]
+cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
+epaisseur = 4.3   # m ; mesure sur le polygone OSM way/1300045595 (rectangle minimal, 4,3 m sur 18,0 m)
+dessus = 4.4   # m NM, cote du bajoyer au droit de la porte ; maître port_2000, x3d_hauteur des bajoyers PDM-SLCONS-0109 (4,60) et -0110 (4,40) aux bouts du segment : le plus bas
 [[portes]]
 id = "PDM-PORTE-0004"
 nom = "Sas de la Citadelle, porte Est"
 segment = [[605042.82, 471675.04], [605037.78, 471689.43]]   # OSM way/1300045593, nœuds extrêmes
 entre = ["PDM-PLANS-0003", "PDM-PLANS-0001"]
+cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
+epaisseur = 4.7   # m ; mesure sur le polygone OSM way/1300045593 (rectangle minimal, 4,7 m sur 15,3 m)
+dessus = 4.4   # m NM, cote du bajoyer au droit de la porte ; maître port_2000, x3d_hauteur des bajoyers PDM-SLCONS-0109 (4,60) et -0110 (4,40) aux bouts du segment : le plus bas
 
 [terre_pleins]
 # Cote du dessus de chaque terre-plein (bande de quai) et de chaque digue, en mètres par rapport au niveau moyen ; clé :

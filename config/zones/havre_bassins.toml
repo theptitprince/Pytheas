@@ -1216,6 +1216,9 @@ nom = "Écluse François Ier, porte aval"
 # OSM avec le bassin René Coty (67,0 m) ; bout Nord commun avec le sommet 608 890,00 / 470 544,34 de port_2000.
 segment = [[608889.99, 470544.36], [608916.08, 470482.59]]
 entre = ["HBF-PLANS-0002", "mer"]
+cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
+epaisseur = 5.0   # m ; ESTIME : médiane (5 m) des quatre épaisseurs mesurées sur les polygones OSM des portes (4,3 ; 4,7 ; 5 ; 6 m)
+dessus = 4.55   # m NM, cote du bajoyer au droit de la porte ; maître havre_bassins, x3d_hauteur du bajoyer HBF-SLCONS-0036 au droit de la porte
 mats = [[608951.4, 470480.9]]   # SHOM, station de signaux FR000002653500001 (CATSIT 3), amer CATLMK 17
 [[portes]]
 id = "HBF-PORTE-0002"
@@ -1223,6 +1226,9 @@ nom = "Écluse François Ier, porte amont"
 # way/911351317, même construction par le contact OSM avec le bassin Henry Deschênes (67,3 m).
 segment = [[609269.85, 470704.73], [609296.03, 470642.73]]
 entre = ["HBF-PLANS-0002", "HBF-PLANS-0001"]
+cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
+epaisseur = 5.0   # m ; ESTIME : médiane (5 m) des quatre épaisseurs mesurées sur les polygones OSM des portes (4,3 ; 4,7 ; 5 ; 6 m)
+dessus = 4.55   # m NM, cote du bajoyer au droit de la porte ; maître havre_bassins, x3d_hauteur du bajoyer HBF-SLCONS-0036 au droit de la porte
 mats = [[609216.7, 470715.0]]   # SHOM, station de signaux FR000029955900003 (CATSIT 3), amer CATLMK 17
 [[portes]]
 id = "HBF-PORTE-0003"
@@ -1230,6 +1236,9 @@ nom = "Sas Vétillart, porte Ouest"
 # Limite OSM commune du sas et du bassin Bellot, nœuds 877255270 et 877255286 (31,9 m) : OSM n'a pas de porte sur le sas.
 segment = [[606584.98, 471092.85], [606591.95, 471061.72]]
 entre = ["HBF-PLANS-0003", "PDM-PLANS-0001"]
+cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
+epaisseur = 5.0   # m ; ESTIME : médiane (5 m) des quatre épaisseurs mesurées sur les polygones OSM des portes (4,3 ; 4,7 ; 5 ; 6 m)
+dessus = 4.2   # m NM, cote du bajoyer au droit de la porte ; maître havre_bassins, x3d_hauteur des bajoyers HBF-SLCONS-0004 (5,10) et -0005 (4,20) aux bouts du segment : le plus bas
 mats = [[606592.5, 471100.0]]   # SHOM, amer « Sas Vétillard » (CATLMK 7), station de signaux FR000002612800001 (CATSIT 3)
 [[portes]]
 id = "HBF-PORTE-0004"
@@ -1237,6 +1246,9 @@ nom = "Sas Vétillart, porte Est"
 # Limite OSM commune du sas et du bassin Vétillart, nœuds 877247279 et 925638291 (30,6 m).
 segment = [[606805.58, 471193.53], [606817.57, 471165.37]]
 entre = ["HBF-PLANS-0003", "HBF-PLANS-0001"]
+cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
+epaisseur = 5.0   # m ; ESTIME : médiane (5 m) des quatre épaisseurs mesurées sur les polygones OSM des portes (4,3 ; 4,7 ; 5 ; 6 m)
+dessus = 3.5   # m NM, cote du bajoyer au droit de la porte ; maître havre_bassins, x3d_hauteur des bajoyers HBF-SLCONS-0003 (4,25) et -0008 (3,50) aux bouts du segment : le plus bas
 [[portes]]
 id = "HBF-PORTE-0005"
 nom = "Écluse de Tancarville, porte aval (écluse Nord)"
@@ -1248,6 +1260,9 @@ nom = "Écluse de Tancarville, porte aval (écluse Nord)"
 # (question 68) ; Tancarville suit la règle des 50 cm face à elle. Mâts : aucun relevé.
 segment = [[629999.49, 470938.91], [629999.26, 470921.50]]
 entre = ["HBF-PLANS-0001", "mer"]
+cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
+epaisseur = 5.0   # m ; OSM relation/13547874 : polygone de 5 m sur 18 m
+dessus = 4.55   # m NM, cote du bajoyer au droit de la porte ; ESTIME : pas de maître ici ; cote du bajoyer de François Ier (HBF-SLCONS-0036), cote du plan retenue pour Tancarville (question 68)
 [[portes]]
 id = "HBF-PORTE-0006"
 nom = "Écluse de Tancarville, porte aval (écluse Sud)"
@@ -1260,6 +1275,9 @@ nom = "Écluse de Tancarville, porte aval (écluse Sud)"
 # François Ier (question 68). Mâts : aucun relevé.
 segment = [[629601.54, 470753.02], [629600.73, 470728.97]]
 entre = ["HBF-PLANS-0001", "mer"]
+cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
+epaisseur = 6.0   # m ; OSM way/82884775 : voie fermée de 6 m sur 24 m
+dessus = 4.55   # m NM, cote du bajoyer au droit de la porte ; ESTIME : pas de maître ici ; cote du bajoyer de François Ier (HBF-SLCONS-0036), cote du plan retenue pour Tancarville (question 68)
 
 
 
