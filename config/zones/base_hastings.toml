@@ -135,26 +135,74 @@ regime = "decor"
 # jetées (bord Sud de way/303946380, ESTIME).
 barriere = [[50.78899, 0.33266], [50.78835, 0.33385]]
 
+[[fonds.chenaux]]
+# Chenal de Newhaven (port simulé, fermé à la BM dans le fond mesuré : EMODnet, port coupé de la mer à basse mer, journal
+# monde_raccord_256_171), § 7.10.5 (ETDEL, 26/11/2026) ; base_fonds.fonds_chenaux. Quatre tronçons, un par profondeur
+# publiée, d'amont en aval ; l'axe de chacun est ESTIME : OSM ne porte aucune bouée ni alignement à Newhaven, seulement les
+# feux des musoirs (Breakwater, 50,77588° N 0,05842° E ; East Pier, 50,78015° N 0,05985° E) ; l'axe passe entre eux, puis
+# suit la partie la plus profonde du fond (EMODnet) de l'entrée au pont tournant (OSM way 1113376441, 50,79495° N
+# 0,05215° E), puis le milieu de l'Ouse du maître jusqu'au bout de North Quay (50,8035° N). Largeurs ESTIME, sauf celle de l'entrée (publiée). Profondeurs
+# de la Pub 191 (NGA, 20e éd., 2022, § 7.15), sous le charted datum de la Pub 191, pris égal au ZH du lieu, # ESTIME ; la valeur basse d'une
+# fourchette, côté sûr (East Quay : 4,5 m, le bas de « 4,5 à 5 m »).
+# Relues mot pour mot le 26/11/2026 au § 7.15, page 226 du fichier msi_nga/Pub191bk.pdf (jeu msi_nga_pub191) : « The
+# entrance channel, which has a least width of 70m, is dredged to a depth of 6m. The S part of the harbor adjacent to the
+# ferry berths is dredged to a depth of 5.5m. [...] East Quay [...] provides five berths with depths of 4.5 to 5m
+# alongside. North Quay is 360m long and has a depth of 2.1m alongside. » Le paragraphe ne nomme pas le zéro de ces
+# profondeurs ; le seul zéro de la page est celui de la table des marées de Newhaven (« Predicted heights are in meters
+# above charted datum ») : le zéro des cartes, pris pour le ZH du lieu.
+nom = "Newhaven, entrée"
+axe = [[0.0602, 50.7759], [0.0592, 50.7790], [0.0589, 50.7805], [0.0580, 50.7815]]
+largeur = 70.0   # Pub 191, § 7.15, page 226 : « The entrance channel, which has a least width of 70m » (valeur publiée)
+profondeur = 6.0
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.15 : chenal d'entrée dragué à 6 m"
+
+[[fonds.chenaux]]
+# Du chenal d'entrée aux postes des ferries (50,7815 à 50,7885° N). Largeur ESTIME : 60 m.
+nom = "Newhaven, postes des ferries"
+axe = [[0.0580, 50.7815], [0.0570, 50.7832], [0.0564, 50.7845], [0.0563, 50.7858], [0.0559, 50.7867], [0.0550, 50.7885]]
+largeur = 60.0
+profondeur = 5.5
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.15 : Sud du port aux postes des ferries, 5,5 m"
+
+[[fonds.chenaux]]
+# East Quay (510 m) et le port jusqu'au pont tournant (50,7885 à 50,7949° N). Largeur ESTIME : 50 m, la maille du niveau 11.
+nom = "Newhaven, East Quay"
+axe = [[0.0550, 50.7885], [0.0540, 50.7894], [0.0535, 50.7903], [0.0531, 50.7912], [0.0530, 50.7921], [0.0525, 50.7939],
+       [0.0520, 50.7949]]
+largeur = 50.0
+profondeur = 4.5
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.15 : East Quay, 4,5 à 5 m le long (valeur basse)"
+
+[[fonds.chenaux]]
+# Du pont tournant au bout de North Quay (360 m ; 50,7949 à 50,8035° N). Largeur ESTIME : 40 m.
+nom = "Newhaven, North Quay"
+axe = [[0.0520, 50.7949], [0.0515, 50.7957], [0.0508, 50.7967], [0.0494, 50.7984], [0.0490, 50.7993], [0.0483, 50.8003],
+       [0.0478, 50.8012], [0.0474, 50.8021], [0.0475, 50.8030], [0.0473, 50.8035]]
+largeur = 40.0
+profondeur = 2.1
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.15 : North Quay, 2,1 m le long"
+
 [echelles]
 u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
 
 [s57]
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3HASTI.000 ; édition (§ 7.11.3).
 cellule = "HASTI"
-# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 25/11/2026.
-edition = 1
-date = 2026-11-25
+# Édition 2 du 27/11/2026 : chenal balisé de Newhaven à la profondeur publiée ([[fonds.chenaux]], § 7.10.5) et MNT de base au seuil EMODnet à la maille (base_fonds).
+edition = 2
+date = 2026-11-27
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_hastings/mnt_maitre.tif), hors du dépôt : refait par
-# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (25/11/2026 ; deux passes aux mêmes octets ; de −45,68 à
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (26/11/2026, avec [[fonds.chenaux]] de Newhaven ; deux passes aux mêmes octets ; de −45,68 à
 # 241,70 m NM sur le rectangle ; terre : OS Terrain 50, 121,7 km² relevés à la PM95 du lieu (Pevensey Levels, vallées de
 # l'Ouse et de la Cuckmere) ; mer : MNT de façade, et EMODnet sur 22 525 mailles sans MNT de façade (frange côtière, port
 # de Newhaven, l'Ouse), ses pixels plus hauts que la PM95 écartés (terre) ; 803 mailles de mer comblées dans la fenêtre).
-empreinte = "4aaa11c8a9716b76b84a7916e3f50fffa30a4d71c418f7aa023ae140ec3d2fab"
+# 27/11/2026 : seuil EMODnet à la maille (PM95 − ZH au centre du pixel, base_fonds) ; deux passes aux mêmes octets ; avant : 9233d710….
+empreinte = "ff3d969356a8017946efc3a1e8cf5e049cef06037c65707346749724452bb3fd"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
