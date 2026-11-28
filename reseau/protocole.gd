@@ -3579,6 +3579,11 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		for cle in _NOMBRES_NAVIRE:
 			nv[cle] = l.nombre_ou_null(o, cle, chemin)
 		nv["u_eau"] = l.nombre_ou_null_facultatif(o, "u_eau", chemin)
+		# Marée au navire et visibilité locale, comme le flux monde (vue 3D de tout_en_un ; défaut null).
+		nv["maree"] = l.nombre_ou_null_facultatif(o, "maree", chemin)
+		nv["visibilite"] = l.nombre_ou_null_facultatif(o, "visibilite", chemin)
+		if l.valide() and nv["visibilite"] != null and float(nv["visibilite"]) <= 0.0:
+			l.echouer(chemin + "visibilite", "nombre > 0, ou null, attendu")
 		nv["v_avant"] = l.nombre_ou_null_facultatif(o, "v_avant", chemin)
 		nv["v_arriere"] = l.nombre_ou_null_facultatif(o, "v_arriere", chemin)
 		# J3 : gîte et vitesse de roulis, facultatives (défaut 0 : navire en 3DDL ou serveur antérieur).
@@ -4165,6 +4170,8 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.route_fond = NAN if o["route_fond"] == null else float(o["route_fond"])
 		en.vitesse_surface = _fini(o, "vitesse_surface", chemin, l)
 		en.u_eau_verite = NAN if o["u_eau"] == null else float(o["u_eau"])
+		en.maree = NAN if o["maree"] == null else float(o["maree"])
+		en.visibilite = NAN if o["visibilite"] == null else float(o["visibilite"])
 		en.v_avant = NAN if o["v_avant"] == null else float(o["v_avant"])
 		en.v_arriere = NAN if o["v_arriere"] == null else float(o["v_arriere"])
 		en.gite = _fini(o, "gite", chemin, l)
