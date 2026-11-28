@@ -1293,13 +1293,6 @@ poches = [634190, 471445, 634270, 471510, 0.2]           # rive gauche : deux po
 "RPJ-SLCONS-0125 | OBJNAM" = "nom du poste, PJ 40, sur l'appontement (OSM way/1248868066), trait inchangé"
 "RPJ-SLCONS-0131 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
 "RPJ-SLCONS-0132 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
-# Gel 3 (9e334a9, repere_3) : pieux sous les trois balises sans support, décision d'ETDEL du 27/11/2026
-"RPJ-MORFAC-0037" = "pieu sous la balise FR000003932300001 (ponton de S09), décision d'ETDEL du 27/11/2026"
-"RPJ-MORFAC-0038" = "pieu sous la balise FR000003933300001 (pieux de la cale de S09), décision d'ETDEL du 27/11/2026"
-"RPJ-MORFAC-0039" = "pieu sous la balise FR000003931200001 (« Bac, 800m »), décision d'ETDEL du 27/11/2026"
-"RPJ-BCNLAT-0004 | id_support" = "balise portée par son pieu RPJ-MORFAC-0037, décision d'ETDEL du 27/11/2026"
-"RPJ-BCNLAT-0003 | id_support" = "balise portée par son pieu RPJ-MORFAC-0038, décision d'ETDEL du 27/11/2026"
-"RPJ-BCNSPP-0001 | id_support" = "balise portée par son pieu RPJ-MORFAC-0039, décision d'ETDEL du 27/11/2026"
 
 [vues_3d]
 # Vues de contrôle de la maquette 3D : œil x, y, cote, puis cible x, y, cote, en mètres Lambert Manche et au-dessus du
@@ -1346,6 +1339,17 @@ terre_cuves_pj = [635963.5, 469783.6, 25.0, 636700.0, 470900.0, 15.0]
 terre_quillebeuf = [635267.7, 470736.1, 25.0, 634700.0, 470750.0, 10.0]
 # Radicatel : de l'axe à l'aval de S07, vers la plate-forme, les silos (634 008 / 472 626) et la vigie.
 terre_radicatel = [632752.6, 472323.6, 25.0, 633800.0, 472620.0, 20.0]
+# Gel 4 (proposition), mêmes règles. Vigie à radar RPJ-LNDMRK-0002 (633 485,7 / 472 550,0) : de l'axe au droit de S07,
+# cible à mi-hauteur de la vigie.
+terre_vigie = [633422.1, 472259.2, 25.0, 633485.7, 472550.0, 20.0]
+# Pylône de Radicatel RPJ-LNDMRK-0003 (631 773,2 / 472 383,5, sommet 134,66 m NM) : du premier sommet de l'axe, à 490 m,
+# cible à mi-hauteur pour le voir en entier.
+terre_pylone = [631567.6, 471937.3, 25.0, 631773.2, 472383.5, 65.0]
+# Coffre RPJ-MORFAC-0029 (634 894,0 / 470 998,3) : du sommet de l'axe le plus proche, à 157 m.
+terre_coffre_0029 = [635040.5, 471054.6, 25.0, 634894.0, 470998.3, 3.0]
+# Réservoirs abaissés au MNS (RPJ-SILTNK-0003, 0251, 0286, 0512 et voisins, 636 000 à 637 100 / 469 900 à 471 000) : de
+# l'axe au droit de S14 vers le Nord-Est.
+terre_reservoirs = [636220.8, 469473.0, 25.0, 636500.0, 470300.0, 8.0]
 
 # --- Étape 6, navigation (python -m outils.monde_s57.navigation seine_aval --repere <commit du gel 2 proposé>) ---
 [navigation]
@@ -1674,9 +1678,9 @@ port_jerome = [635200, 468000, 638020, 472300, 2.0]
 seuil = 3.0
 
 [gels]
-# Repère de la navigation gelée face auquel terre.py contrôle le maître : le gel 3 est proposé, non validé par ETDEL ;
-# le repère seine_aval-gel-3 n'est pas posé. Commit du gel 3 proposé (9e334a9, 27/11/2026, noms des postes compris).
-repere_3 = "9e334a9"
+# Repère de la navigation gelée face auquel terre.py contrôle le maître : commit du repère seine_aval-gel-3 (cfd88ce,
+# pieux sous les trois balises compris, 27/11/2026).
+repere_3 = "cfd88ce"
 # Repère du gel 2 face auquel terre.py contrôle squelette et fonds et rejoue navigation : le gel 2 est proposé
 # (34749b3), le repère seine_aval-gel-2 n'est pas posé.
 repere_2 = "34749b3"
