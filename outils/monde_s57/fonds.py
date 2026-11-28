@@ -29,10 +29,7 @@ Dans le contour, le maître fait foi :
 - terre-pleins et digues à plat à leur cote (x3d_hauteur ; question ouverte 11) ;
 - cale : plan incliné de sa tête (x3d_hauteur, bout du côté des terres) à son pied (« bas » de son INFORM) ;
 - pied de quai : à moins de PIED d'un ouvrage droit (SLCONS_L hors enrochement et digue), le fond mesuré, mêlé au mur,
-  est remplacé par le fond devant lui, prolongé jusqu'au mur ;
-- face de quai, lecture étroite : dans chaque carré de quatre nœuds coupé par une face, les nœuds lus à terre (pas
-  sous la PM95) du côté eau de la face passent à la cote du pied (devant_quais) ; ils ne sont plus « terre sans cote »
-  au contrôle du trait de côte. Ceux de derrière restent à terre.
+  est remplacé par le fond devant lui, prolongé jusqu'au mur.
 
 Sous l'eau et sur l'estran, la carte marine recalée prime (§ 7.4.2) : le maître en porte le relevé (tables carte_*,
 python -m outils.monde_s57.releve_carte <zone>, à faire avant), et le fond mesuré n'y sert plus que là où la carte ne
@@ -104,8 +101,6 @@ FONDU_TERRE = 10   # mailles : ESTIME, 50 m ; deux levés LiDAR en IGN69 ne diff
 FONDU_MER = 10     # mailles : ESTIME, 50 m, une demi-maille du MNT de façade
 PIED = 10.0        # m : ESTIME, deux mailles ; le Litto3D rééchantillonné mêle le mur au fond sur cette largeur
 TALUS = (1, 2, 8, 9)   # CATSLC sans mur droit (catalogue S-57 : digue, épi, enrochement, perré) : fond mesuré gardé
-SONDE = 20.0       # m : ESTIME, deux fois PIED ; côté eau d'une face de quai : celui où la terre du maître (LNDARE_A,
-#                    SLCONS_A) ne revient pas à cette distance du milieu du segment (étude monde_quai_c_creux, 28/11/2026)
 SEMIS = 5.0        # m : une maille ; pas des points semés le long des isobathes et des limites de fonds dragués
 TEMOIN = 5         # une sonde de la carte sur TEMOIN reste hors de l'interpolation, pour la contrôler
 PLAT = 1e-6        # m² : ESTIME, un millimètre carré ; triangle plus petit : trois points alignés (mesuré au Havre : 35
@@ -268,7 +263,6 @@ class Milieux:
         self.quais = [o for o in lignes if o["CATSLC"] not in TALUS]   # CATSLC nul : mur droit
         self.enroches = shapely.union_all([o["geometry"] for o in [*ouvrages, *lignes] if o["CATSLC"] in TALUS])
         self.terre_maitre = shapely.union_all([o["geometry"] for o in self.terres])
-        self.solide_quais = shapely.union_all([self.terre_maitre, *(o["geometry"] for o in ouvrages)])   # devant_quais
         boite = shapely.box(*grille.boite)
         voies, eaux, _, _ = squelette.lire_osm(SOURCES / fiche["sources"]["osm"])
         terres_osm, digues_osm, _, _ = squelette.terre_mer(voies, eaux, boite, fiche.get("squelette", {}).get(
@@ -332,52 +326,6 @@ def composer(fiche: dict, grille: Grille, milieux: Milieux) -> tuple[np.ndarray,
         z[dans] = o["x3d_hauteur"] + np.clip(t, 0.0, 1.0) * (bas - o["x3d_hauteur"])
     origine[(m.dedans & m.terre & np.isfinite(cote)) | m.cale] = OUVRAGE
     return z.astype("float32"), origine
-
-
-def devant_quais(grille: Grille, milieux: Milieux, z: np.ndarray, pm95: float) -> np.ndarray:
-    """Lecture étroite de la face de quai (décision d'ETDEL du 28/11/2026) : dans chaque carré de quatre nœuds coupé par
-    une face, les nœuds lus à terre (pas sous la PM95, en simple précision comme le MNT) du côté eau de la face passent à la cote du pied ; ceux de
-    derrière restent à terre. z est modifié en place ; rend les nœuds changés."""
-    terre = milieux.solide_quais
-    segments, cotes = [], []   # côté eau : +1 à gauche du sens de la ligne, −1 à droite, 0 indécis (face ignorée)
-    for o in milieux.quais:
-        c = shapely.get_coordinates(o["geometry"])
-        for a, b in zip(c[:-1], c[1:]):
-            longueur = np.hypot(*(b - a))
-            if longueur < 1e-6:
-                continue
-            n = np.array([a[1] - b[1], b[0] - a[0]]) / longueur   # normale à gauche
-            g, d = (terre.contains(shapely.Point(*((a + b) / 2 + s * SONDE * n))) for s in (1, -1))
-            segments.append(shapely.LineString([a, b]))
-            cotes.append(int(d and not g) - int(g and not d))
-    change = np.zeros(grille.forme, bool)
-    if cotes.count(0):
-        print(f"  faces de quai : {cotes.count(0)} segments sur {len(cotes)} au côté eau indécis (terre des deux côtés ou "
-              f"d'aucun à {SONDE:g} m), ignorés")
-    if not segments:
-        return change
-    p, (n0, n1) = grille.pas, grille.forme
-    carres = rasterio.features.rasterize([o["geometry"] for o in milieux.quais], (n0 - 1, n1 - 1), all_touched=True,
-                                         transform=rasterio.Affine(p, 0, grille.boite[0] + p / 2, 0, -p,
-                                                                   grille.boite[3] - p / 2)).astype(bool)
-    coins = np.zeros(grille.forme, bool)
-    for i, j in ((0, 0), (1, 0), (0, 1), (1, 1)):
-        coins[i:i + n0 - 1, j:j + n1 - 1] |= carres
-    pm = np.float32(pm95)   # la grille lit l'eau sous la PM95 ; une maille terre ou eau ramenée à la PM95 y est sèche
-    ii, jj = np.nonzero(coins & (z >= pm))
-    x, y = grille.X[ii, jj], grille.Y[ii, jj]
-    proche = shapely.STRtree(segments).nearest(shapely.points(x, y))
-    s, cote = np.array([segments[k].coords for k in proche]), np.array(cotes)[proche]
-    gauche = np.sign((s[:, 1, 0] - s[:, 0, 0]) * (y - s[:, 0, 1]) - (s[:, 1, 1] - s[:, 0, 1]) * (x - s[:, 0, 0]))
-    eau, avant = z < pm, z.copy()
-    for i, j in zip(ii[(cote != 0) & (gauche == cote)], jj[(cote != 0) & (gauche == cote)]):
-        # Cote du pied : ESTIME, la plus profonde des mailles d'eau voisines (huit voisines, sinon couronne de 5 × 5).
-        for r in (1, 2):
-            v = avant[max(i - r, 0):i + r + 1, max(j - r, 0):j + r + 1][eau[max(i - r, 0):i + r + 1, max(j - r, 0):j + r + 1]]
-            if len(v):
-                z[i, j], change[i, j] = v.min(), True
-                break
-    return change
 
 
 def reservoirs(fiche: dict, grille: Grille, terre: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -874,9 +822,6 @@ def main() -> None:
         origine[grille.trame([o["geometry"]])] = DRAGUE
         print(f"  {o['id_monde']} : {o['geometry'].area / 1e4:.2f} ha, DRVAL1 {o['DRVAL1']:.1f} m — {o['OBJNAM']} — "
               f"{o['INFORM']}")
-    devant = devant_quais(grille, milieux, z, fiche["niveaux"]["pm95"])
-    origine[devant] = OUVRAGE   # cote du pied de la face de quai : plus « terre sans cote » au contrôle du trait de côte
-    print(f"  faces de quai, lecture étroite : {int(devant.sum())} nœuds devant les faces passés au pied")
     with rasterio.open(chemin.with_name("mnt_maitre.tif"), "w", driver="GTiff", height=grille.forme[0],
                        width=grille.forme[1], count=1, dtype="float32", crs=gabarit.scr(),
                        transform=grille.transformation, compress="deflate") as fichier:

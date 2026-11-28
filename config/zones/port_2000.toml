@@ -275,7 +275,7 @@ cellule_u4 = "P2APP"   # XX4P2APP.000
 # entrés au contour (chambre du sas de la Citadelle, bassins de la Citadelle, de la Barre, Vauban, Paul Vatine, bassin
 # fluvial ; décision d'ETDEL du 18/11/2026).
 # Édition 5 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
-# Édition 6 du 27/11/2026 : un centre de maille posé sur le bord d'une terre est à terre (derives, R1) : 100 m² d'estran au pied de la plage passent en 0-2 m. Le 28/11/2026, dans la même édition (non publiée) : réservoirs au MNS (question 73) et quai, voie C (fonds.devant_quais).
+# Édition 6 du 27/11/2026 : un centre de maille posé sur le bord d'une terre est à terre (derives, R1) : 100 m² d'estran au pied de la plage passent en 0-2 m. Le 28/11/2026, dans la même édition (non publiée) : réservoirs au MNS (question 73).
 edition = 6
 date = 2026-11-28
 # Titre de chaque cellule (COMT du DSID, ASCII), suivi de l'échelle et de « NOT FOR NAVIGATION - simulation » ;
