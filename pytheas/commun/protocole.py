@@ -560,11 +560,12 @@ MODES_PAS_VARIABLE = ("combine", "manoeuvre")
 HELICE_PAS_FIXE = "FPP"
 HELICE_PAS_VARIABLE = "CPP"
 
-# Balisage AISM, région A (§ 7) : couleurs et voyants sont dessinés par les clients.
+# Balisage AISM, région A (§ 7) : couleurs et voyants sont dessinés par les clients. bateau_feu : bateau-feu ou feu
+# flottant (S-57 LITVES, LITFLT ; 0.29.0).
 GENRES_BALISES = (
     "laterale_babord", "laterale_tribord",
     "cardinale_nord", "cardinale_est", "cardinale_sud", "cardinale_ouest",
-    "danger_isole", "eaux_saines", "speciale",
+    "danger_isole", "eaux_saines", "speciale", "bateau_feu",
 )
 
 # Zone, décor de la vue 3D (J12a, 0.11.0). Couleurs des feux (un nom inconnu est lu tel quel : feu blanc) ; altitude

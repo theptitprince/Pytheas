@@ -628,9 +628,11 @@ _GENRES_CLASSES = {"ISD": "danger_isole", "SAW": "eaux_saines", "SPP": "speciale
 
 
 def _genre_balise(objet: dict) -> str | None:
-    """Genre (protocole.GENRES_BALISES) d'un objet de balisage.json ; None : ni bouée ni balise (feu, voyant : les
-    postes les lisent dans balisage.json), ou catégorie sans genre."""
+    """Genre (protocole.GENRES_BALISES) d'un objet de balisage.json ; None : ni bouée, ni balise, ni bateau-feu (feu,
+    voyant : les postes les lisent dans balisage.json), ou catégorie sans genre."""
     classe, attributs = str(objet["classe"]), objet["attributs"]
+    if classe in ("LITFLT", "LITVES"):
+        return "bateau_feu"
     if classe[:3] not in ("BOY", "BCN"):
         return None
     if classe[3:] == "LAT":

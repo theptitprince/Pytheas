@@ -96,6 +96,16 @@ PERIODE_ENVOI = 0.02                 # s d'horloge entre deux passages du thread
 # `balisage.json` du monde le dira, RADRFL) : toutes sans réflecteur.
 SIGMA_BALISE = {"X": 5.0, "S": 0.5}
 HAUTEUR_BALISE = 3.5
+# Bateau-feu (genre bateau_feu, S-57 LITVES et LITFLT) : MSC.192(79), tableau 2, n'en donne pas, ni la NGA Pub 114 (« Red
+# hull, light tower amidships ») ni Trinity House la coque. σ d'un navire (`sigma_navire`, Skolnik) de déplacement
+# 40,57 × 8,08 × 3,2 m × Cb 0,5 × 1,025 t/m³ ≈ 0,54 kt (σ ≈ 1 990 m² en bande X, 1 130 m² en S). Longueur et largeur :
+# LV 21 de Trinity House, 40,57 × 8,08 m, creux 3,81 m, sans tirant (National Historic Ships UK, registre n° 2330,
+# https://www.nationalhistoricships.org.uk/register/2330/light-vessel-21). ESTIME : tirant 3,2 m (sous le creux, non
+# sourcé), Cb 0,5, et sigma_navire extrapolée sous son domaine (quelques kilotonnes et plus). Diffuseurs répartis de l'eau au sommet, comme un navire ; sommet 12 m : hauteur du feu
+# de Greenwich, au haut de la tour (OSM seamark:light:height, nœud 1445191917 ; Sandettie 15 m), la plus basse des deux.
+DEPLACEMENT_BATEAU_FEU = 40.57 * 8.08 * 3.2 * 0.5 * 1.025 / 1000.0     # kt
+# ESTIME : LV 21 (coque) et le feu de Greenwich (sommet) appliqués à tout bateau-feu, seul bateau-feu documenté trouvé, pris pour type.
+SOMMET_BATEAU_FEU = 12.0             # m
 # Sommet d'un navire sans [silhouette] : ESTIME, rapport toit de la timonerie / L_OA de l'E-Flexer (26,6 / 214,5 m).
 RAPPORT_SOMMET = 0.124
 # Diffuseurs d'une coque : espacés d'un tiers d'ouverture horizontale à leur distance, entre 1 et DIFFUSEURS_MAX.
@@ -443,10 +453,15 @@ def cibles(exercice: _Exercice, noms: tuple, poses: tuple, n_a: float, e_a: floa
         for t in (np.arange(nombre) + 0.5) / nombre * 2.0 - 1.0:
             dn.append(n + t * demi_l * math.cos(cap)), de.append(e + t * demi_l * math.sin(cap))
             ds.append(sigma / nombre), dbas.append(0.0), dhaut.append(sommet), dprop.append(indice)
-    for _nom, _genre, n, e in exercice.donnees["monde"]["balises"]:
-        dn.append(n), de.append(e), ds.append(SIGMA_BALISE[antenne.bande]), dbas.append(HAUTEUR_BALISE)
-        dhaut.append(HAUTEUR_BALISE)
-        dprop.append(-1)
+    sigma_bateau_feu = sigma_navire(DEPLACEMENT_BATEAU_FEU, antenne.frequence)
+    for _nom, genre, n, e in exercice.donnees["monde"]["balises"]:
+        # shortcut: un bateau-feu est un seul point sans coque qui masque (cap inconnu, il évite sur son corps-mort) ; à
+        # reprendre si son écho doit s'étaler en gisement ou cacher ce qui est derrière lui.
+        if genre == "bateau_feu":
+            ds.append(sigma_bateau_feu), dbas.append(0.0), dhaut.append(SOMMET_BATEAU_FEU)
+        else:
+            ds.append(SIGMA_BALISE[antenne.bande]), dbas.append(HAUTEUR_BALISE), dhaut.append(HAUTEUR_BALISE)
+        dn.append(n), de.append(e), dprop.append(-1)
     a = np.asarray
     return (Coques(a(cn, float), a(ce, float), a(ccap, float), a(cl, float), a(cb, float), a(ch, float)),
             Diffuseurs(a(dn, float), a(de, float), a(ds, float), a(dbas, float), a(dhaut, float), a(dprop, int)))
