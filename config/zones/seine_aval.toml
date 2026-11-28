@@ -311,6 +311,11 @@ bibliotheque = "bibliotheque_3d_ancienne"
 # [relief].boite (1 103 bâtiments et réservoirs sur 4 802). Dossier à part : le MNT maître garde [sources].relief (gel 2
 # inchangé).
 relief_bati = "telechargements/ign_lidar_hd_seine_aval_bati"
+# IGN, LiDAR HD, MNT et MNS à 0,5 m, fenêtre de 200 m (Lambert Manche 631 673 à 631 873, 472 283 à 472 483) autour du
+# pylône de Radicatel (SHOM FR000010179300003), service WMS raster de la Géoplateforme, Licence Ouverte 2.0, téléchargée
+# le 28/11/2026 sur l'accord permanent d'ETDEL (registre : ign_lidar_hd_seine_aval_pylone ; source.toml du dossier) :
+# sommet et sol du pylône ([terre.amers], clé `relief`).
+relief_pylone = "telechargements/ign_lidar_hd_seine_aval_pylone"
 # Sources de l'étape 2 sans clé ici, déjà là : SHOM Balisage maritime (17/06/2026 : ducs-d'Albe, balises et feux de quai),
 # Réglementation de la navigation (2021 : zone d'évitage RESARE FR000017491500001, chenal FAIRWY), Informations portuaires,
 # Références Altimétriques Maritimes (2025) ; axe OSM de la Seine (osm_overpass_seine_axe) ; NGA Pub 114 et Pub 191.
@@ -1541,7 +1546,7 @@ s14_s15 = [636000, 468700, 637150, 469800, 1.0]
 # la carte 7419 ni le SHOM ne portent d'autre amer (ni clocher, ni château d'eau, ni cheminée) dans le rectangle.
 autres = [
     "SHOM, mât FR100012472600001 (CATLMK 7, CONVIS 2, sans hauteur ni structure) et sa station de signaux FR000012472500001, Tancarville (629 719 / 470 657), 1 281 m à l'Ouest du rectangle, dans la tuile 15/16425/11187 de la zone fine : non admis hors du patch. À son point, la BD ORTHO à 20 cm montre l'eau et la vase au pied du musoir de l'écluse ; le LiDAR HD à 0,5 m (fenêtre z4947223_45682) ne voit rien de plus de 0,8 m au-dessus du sol à moins de 5 m, 6,0 m au plus dans toute la fenêtre (un lampadaire ou mât du musoir, à une quinzaine de mètres) ; comme le château d'eau de Saint-Jouin à Antifer, listé à l'inventaire, à trancher par ETDEL (ou par le maître de Tancarville)",
-    "SHOM, pylône FR000010179300003 (631 773 / 472 383, dans le contour ; CATPYL 1, CONVIS 2) et son feu d'obstacle aérien FR000010179200003 (« Pyl(Lt) de Radicatel », carte 7419) : classe PYLONS, non un amer (LNDMRK) ; ni table PYLONS_P au gabarit ni lecture par terre.py : non repris ; il faut outils/monde_s57/gabarit.py (+1 table, « PYLONS_P ») et terre.py (lecture de la couche pylons, une dizaine de lignes), à décider par ETDEL",
+    "SHOM, feu d'obstacle aérien FR000010179200003 du pylône de Radicatel (« Pyl(Lt) de Radicatel », carte 7419 ; CATLIT 6, LITVIS 2, sans couleur ni caractère au SHOM) : non repris ; le pylône entre en amer (ci-dessous, [terre.amers]), sans son feu : l'export exige COLOUR et LITCHR de tout feu (outils/monde_s57/exporteur.py, manquants), et un feu au maître est à l'étape 6 (LIGHTS_P)",
     "SHOM, signaux de marée SISTAW du contour : FR000009947000003 (634 274 / 472 080, échelle de marée, CATSIW 13), FR000009947300003 (635 073 / 470 598, échelle, ponton du feu de S09 ; « SS(marée) » de la carte), FR000009947100003 (636 510 / 469 473, marégraphe, CATSIW 12 ; « SS(marée) » de S14) ; hors du contour FR000009946500003 et FR000009946800003 (Tancarville) : ni table SISTAW_P au gabarit ni lecture par terre.py, et aucun amer du SHOM ne les porte : non repris ; il faut gabarit.py (+1 table « SISTAW_P ») et terre.py (couche sistaw, rattachée par id_support au ponton, au duc-d'Albe ou à l'ouvrage qui la porte), à décider par ETDEL",
     "IGN BD TOPO, constructions ponctuelles du rectangle : 97 torchères, 16 cheminées, 6 antennes (30 à 42,3 m), 3 clochers (dont celui de l'église de Quillebeuf, 634 671 / 470 826), 1 croix, 2 autres constructions élevées : ni au SHOM ni sur la carte 7419 ni dans la bibliothèque, non repris (clochers : du bâti) ; l'antenne CONSPONC0000000064139297 est la vigie",
     "Bibliothèque 3D d'ETDEL, modèles positionnés hors du rectangle : pont_de_tancarville (724 m à l'Ouest ; décor lointain de seine_estuaire, [decor_lointain]) et ancien_phare_pointe_de_la_roque (3,6 km) : non repris ici",
@@ -1565,6 +1570,24 @@ references = [
 # (règle du pilote, comme la vigie de Honfleur), la 3D remet le modèle à la charte au point du maître.
 modele = "vigie_lillebonne"
 
+[terre.amers."FR000010179300003"]   # pylône de Radicatel, dans le contour (décision du 27/11/2026)
+# Classe PYLONS au SHOM (CATPYL 1, CONVIS 2, sans hauteur ni structure), entrée en amer LNDMRK : CATLMK 7 « mast » (OHI
+# S-57 éd. 3.1, s57expectedinput de GDAL), CONVIS 2 du SHOM. Le LiDAR HD à 0,5 m ne voit pas le treillis (7,87 m NM au
+# plus à moins de 5 m du point du SHOM, sol 4,75 m NM ; mesure du 28/11/2026) : sommet ESTIME par l'ombre portée.
+# Ombre (BD ORTHO 20 cm, dalle 517600_6934800, prise de vue du 30/06/2025 au graphe de mosaïquage de l'IGN, WFS
+# ORTHOIMAGERY.ORTHOPHOTOS.GRAPHE-MOSAIQUAGE:graphe_bdortho, PVA 2025, dép. 76) : du centre des quatre pieds
+# (631 772,1 / 472 368,3 ; pieds SE et SO relevés, côté de 23,6 m) à la pointe (631 736,4 / 472 430,1) : 71,4 m,
+# azimut vrai 331,4°. L'heure n'est pas publiée (pva:image ne porte que la date) : elle se déduit de l'azimut du soleil,
+# 151,4°, atteint le 30/06/2025 à 11 h 04 UTC, hauteur 61,30° (algorithme NOAA d'après Meeus). Structure : 71,4 × tan
+# 61,30° = 130,5 m, sol plat (MNT 5,25 m IGN69 au pied, 5,07 à la pointe) : 130 m retenus. Plage : pointe lue de 68,2 à
+# 72,8 m, azimut 326° (ombre d'un lampadaire voisin) à 331° : 124 à 133 m ; la pointe touche une haie (y compris
+# elle, au plus 78 m d'ombre, 142 m) ; aucune ombre au-delà, sur l'accotement et la route. Le centre des pieds est à 15,1 m au Sud du
+# point du SHOM ; l'amer reste au point du SHOM.
+attributs = { CATLMK = "7" }
+relief = "relief_pylone"
+motif = "porté PYLONS au SHOM (FR000010179300003), entré en amer faute de table au gabarit"
+sommet = { pied = 4.66, structure = 130.0, source = "pied IGN LiDAR HD à 0,5 m (MNT au centre des quatre pieds) 4,66 m NM + structure 130 m, ESTIME : ombre de 71,4 m sur la BD ORTHO 20 cm du 30/06/2025, soleil à 61,3° de hauteur pour l'azimut de l'ombre (NOAA)", recoupement = "lectures de la pointe et de l'azimut de l'ombre : 124 à 133 m de structure" }
+
 # Modèles positionnés du rectangle sans objet au maître : aucun (le seul, vigie_lillebonne, est à la vigie).
 [terre.non_repris]
 
@@ -1579,6 +1602,8 @@ modele = "vigie_lillebonne"
 # Vues rapprochées (build/apercus/seine_aval/terre_<nom>.png) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis
 # le pas. ESTIME (cadrage).
 vigie = [633430, 472495, 633540, 472605, 0.2]
+# Pylône de Radicatel : son pied, la pointe de son ombre et le point du SHOM.
+pylone = [631700, 472340, 631820, 472460, 0.2]
 
 # Bâti (seconde partie, outils/monde_s57/bati.py) : règle du pilote et de Port 2000, avec les règles du 19/11/2026
 # (faîtages au MNS du LiDAR HD dans les deux sens, médiane et trois classes, robe des cuves, styles). Le bâti entre sur

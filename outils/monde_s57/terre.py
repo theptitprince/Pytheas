@@ -82,6 +82,7 @@ from outils.monde_s57.navigation import DATE_SHOM, GELEES, NAVIGATION, SHOM, ecr
 from pytheas.commun import geo
 
 AMERS = {"lndmrk": "LNDMRK_P", "siltnk": "SILTNK_P"}          # couche du SHOM → table du maître
+NOMMES = {"pylons": "LNDMRK_P"}   # couche dont seul l'objet que la fiche nomme ([terre.amers]) entre, en amer, sans son feu
 EQUIPEMENTS = {"sistat": "SISTAT_P", "radsta": "RADSTA_P"}   # champ où le SHOM cite les équipements d'un amer → table
 PORT = ("CRANES_P", "BRIDGE_A")                              # grues et ponts de la fiche ([[terre.port]])
 TERRE = (*AMERS.values(), "BUISGL_P", *EQUIPEMENTS.values(), *PORT)
@@ -323,12 +324,12 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
         return id_monde
 
     # --- Amers du SHOM et leurs équipements.
-    for couche, table in AMERS.items():
+    for couche, table in (AMERS | NOMMES).items():
         champs = gabarit.SCHEMA[table][1]
         for m in shom[couche]:
             # Réservoir du SHOM sans hauteur ni entrée de fiche : bâti (SILTNK_A de la BD TOPO), comme à l'inventaire.
-            if m.get("lights") or (couche == "siltnk" and nul(m.get("height")) and m["inspireid"] not in terre.get(
-                    "amers", {})):
+            if (m.get("lights") if couche in AMERS else m["inspireid"] not in terre.get("amers", {})) or (
+                    couche == "siltnk" and nul(m.get("height")) and m["inspireid"] not in terre.get("amers", {})):
                 continue
             entree = terre.get("amers", {}).get(m["inspireid"], {})
             ailleurs = entree.get("position") == "modele"
@@ -547,8 +548,8 @@ def rapport(zone: str, fiche: dict, emprise, maitre: dict) -> None:
     urbanisme = bati.zone_du_bati(fiche)   # le rectangle et l'emprise de l'urbanisme visible du navire
     shom = lire_shom(SHOM, rectangle.buffer(LOIN))
     au_maitre = {source(o): o for table in TERRE for o in maitre[table]}
-    amers = [m | {"table": table} for couche, table in AMERS.items() for m in shom[couche]
-             if couche == "lndmrk" or not nul(m.get("height")) or m["inspireid"] in au_maitre]
+    amers = [m | {"table": table} for couche, table in (AMERS | NOMMES).items() for m in shom[couche]
+             if couche == "lndmrk" or (couche in AMERS and not nul(m.get("height"))) or m["inspireid"] in au_maitre]
     donnes = {}   # {modèle: amers des sources auxquels la fiche le donne}
     for i, entree in terre.get("amers", {}).items():
         donnes.setdefault(entree.get("modele"), []).append(i)
