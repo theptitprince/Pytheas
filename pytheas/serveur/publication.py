@@ -255,7 +255,9 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
     serveur réseau (champ « exercice », publié seulement s'il n'est pas nul : le pas repart de 0 à chaque exercice
     servi, et un client ne doit plus écarter ces états comme déréglés).
     """
-    navires = list(navires_publies_ou(exercice, instantane, navires_calcules).values())
+    # Marée et visibilité locale au navire, comme le flux monde (fenêtre tout_en_un) ; copies : dicts partagés.
+    navires = [{**navire, **champs_locaux_monde(exercice, instantane, navire)}
+               for navire in navires_publies_ou(exercice, instantane, navires_calcules).values()]
     decalage = float((eclairage or {}).get("decalage", 0.0))           # 0.16.0 : heure d'éclairage
     message = {
         "type": ETAT,

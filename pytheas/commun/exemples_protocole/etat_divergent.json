@@ -81,6 +81,8 @@
         "tangage": 0.0,
         "u": null,
         "u_eau": null,
+        "maree": null,
+        "visibilite": null,
         "v": 0.0,
         "v_arriere": null,
         "v_avant": null,
