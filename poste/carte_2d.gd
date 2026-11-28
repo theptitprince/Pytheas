@@ -76,6 +76,8 @@
 class_name Carte2D
 extends Control
 
+const CarteMarine := preload("res://socle/carte_s57/carte_s57.gd")
+
 const Protocole := preload("res://reseau/protocole.gd")
 const Repere := preload("res://socle/repere.gd")
 const Unites := preload("res://socle/unites.gd")
@@ -995,9 +997,10 @@ func _dessiner_balises(c: CanvasItem, vue: Transform2D) -> void:
 		var p := vue * _points_balises[i]
 		var nom := _zone.balises[i].nom
 		var taille := police.get_string_size(nom, HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE)
-		var cadre := Rect2(p.x + 9.0, p.y - 12.0 - taille.y * 0.5, taille.x, taille.y)
+		var d := maxf(9.0, CarteMarine.cadre_symbole(_zone.balises[i].genre, Vector2.ZERO).end.x + 2.0)   # comme la carte S-57
+		var cadre := Rect2(p.x + d, p.y - 12.0 - taille.y * 0.5, taille.x, taille.y)
 		if cadre.end.x > size.x - 4.0:
-			cadre.position.x = p.x - 9.0 - taille.x   # près du bord droit : nom à gauche du symbole
+			cadre.position.x = p.x - d - taille.x   # près du bord droit : nom à gauche du symbole
 		if not _place_prise(places, cadre):
 			c.draw_string(police, Vector2(cadre.position.x, cadre.position.y + taille.y * 0.8), nom,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE, Habillage.TEXTE_CARTE)
@@ -1118,6 +1121,12 @@ func _dessiner_balise(c: Object, p: Vector2, genre: String) -> void:
 			var centre := Vector2(p.x, haut_corps - 5.0)
 			c.draw_line(centre + Vector2(-3.5, -3.5), centre + Vector2(3.5, 3.5), Habillage.BALISE_JAUNE, TRAIT_FORT, true)
 			c.draw_line(centre + Vector2(-3.5, 3.5), centre + Vector2(3.5, -3.5), Habillage.BALISE_JAUNE, TRAIT_FORT, true)
+		"bateau_feu":              # coque rouge et mât (NGA Pub 114 : « Red hull, light tower amidships »)
+			var coque := PackedVector2Array([Vector2(p.x - 7.0, p.y - 2.0), Vector2(p.x - 10.0, p.y - 7.0),
+					Vector2(p.x + 10.0, p.y - 7.0), Vector2(p.x + 7.0, p.y - 2.0)])
+			c.draw_colored_polygon(coque, Habillage.BALISE_ROUGE)
+			c.draw_polyline(coque + PackedVector2Array([coque[0]]), Habillage.BALISE_LISERE, TRAIT_FIN, true)
+			c.draw_line(Vector2(p.x, p.y - 7.0), Vector2(p.x, p.y - 15.0), Habillage.BALISE_LISERE, TRAIT, true)
 		_:                         # genre inconnu (version future du protocole) : cercle neutre
 			c.draw_arc(Vector2(p.x, p.y - 8.0), 5.0, 0.0, TAU, 24, Habillage.BALISE_LISERE, TRAIT, true)
 	c.draw_circle(p, 2.0, Habillage.BALISE_LISERE, true, -1.0, true)

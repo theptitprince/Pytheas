@@ -1243,10 +1243,10 @@ func _couleurs_marque(a: Dictionary) -> Array[Color]:
 var _couleurs_marques := {}
 
 
-## Vrai pour une aide à la navigation (case « Balisage ») : bouée, balise, voyant, feu.
+## Vrai pour une aide à la navigation (case « Balisage ») : bouée, balise, bateau-feu, voyant, feu.
 static func est_balisage(p: Dictionary) -> bool:
 	var k: String = p["k"]
-	return p["c"] == "LIGHTS" or k.begins_with("bouee:") or k.begins_with("balise:") or k == "voyant"
+	return p["c"] == "LIGHTS" or k.begins_with("bouee:") or k.begins_with("balise:") or k == "voyant" or k == "bateau_feu"
 
 
 ## Place (px) d'un symbole dessiné à `o`, prise avant les textes et les sondes ; vide pour un nom seul, un voyant ou un
@@ -1256,6 +1256,8 @@ static func cadre_symbole(k: String, o: Vector2) -> Rect2:
 		return Rect2()
 	if k.begins_with("bouee:") or k.begins_with("balise:"):
 		return Rect2(o + Vector2(-7.0, -22.0), Vector2(14.0, 23.0))     # corps, voyant et flottaison
+	if k == "bateau_feu":
+		return Rect2(o + Vector2(-12.0, -6.0), Vector2(24.0, 12.0))      # coque et mât (LITVES02, LITFLT02)
 	return Rect2(o - Vector2(6.0, 6.0), Vector2(12.0, 12.0))             # amers, postes et petits symboles (rayon 6 au plus)
 
 
@@ -1301,7 +1303,10 @@ func _dessiner_points(liste: Array, occupation: Dictionary) -> void:
 			places = [Vector2(10.0, 14.0), Vector2(10.0, -6.0), Vector2(-10.0 - largeur, 14.0),
 					Vector2(-10.0 - largeur, -6.0), Vector2(10.0, 28.0), Vector2(10.0, -20.0)]
 		else:
-			places = [Vector2(9.0, -6.0), Vector2(9.0, 14.0), Vector2(-9.0 - largeur, -6.0), Vector2(-9.0 - largeur, 14.0)]
+			# À 2 px du cadre du symbole (symétrique), 9 px au moins : bouées et petits symboles inchangés, le nom
+			# d'un bateau-feu (cadre de ±12 px) hors de son symbole.
+			var d := maxf(9.0, cadre_symbole(p["k"], Vector2.ZERO).end.x + 2.0)
+			places = [Vector2(d, -6.0), Vector2(d, 14.0), Vector2(-d - largeur, -6.0), Vector2(-d - largeur, 14.0)]
 		for place: Vector2 in places:
 			var position := o + place
 			if not _occupe(occupation, Rect2(position - Vector2(0.0, taille), Vector2(largeur, taille + 3.0))):
@@ -1401,8 +1406,24 @@ func _dessiner_symbole(p: Dictionary, o: Vector2) -> void:
 			_lot_contour(_cercle(o, 5.0), encre, TRAIT_FIN, true)
 		"voyant", "feu":
 			pass
+		"bateau_feu":
+			_dessiner_bateau_feu(p["c"] == "LITVES", o, encre)
 		_:
 			_lot_polygone(_cercle(o, 2.0), encre)
+
+
+## Bateau-feu (LITVES02 : coque pleine et mât) ou feu flottant (LITFLT02 : coque pleine et rouf), symboles simplifiés de
+## la S-52 (bibliothèque de présentation, chartsymbols.xml d'OpenCPN) ; HPGL en 0,01 mm autour du pivot, 0,32 mm par px.
+func _dessiner_bateau_feu(navire: bool, o: Vector2, encre: Color) -> void:
+	if navire:
+		_lot_polygone(PackedVector2Array([o + Vector2(-7.8, 5.7), o + Vector2(-11.6, -0.7), o + Vector2(11.7, -0.7),
+				o + Vector2(7.5, 5.7)]), encre)
+		_lot_contour(PackedVector2Array([o + Vector2(0.0, -0.7), o + Vector2(0.0, -5.7)]), encre, TRAIT_FIN, false)
+	else:
+		_lot_polygone(PackedVector2Array([o + Vector2(-9.6, -2.0), o + Vector2(-6.6, 3.5), o + Vector2(6.9, 3.5),
+				o + Vector2(9.5, -2.0)]), encre)
+		_lot_contour(PackedVector2Array([o + Vector2(-3.3, -2.0), o + Vector2(-3.3, -3.5), o + Vector2(3.3, -3.5),
+				o + Vector2(3.3, -2.0)]), encre, TRAIT_FIN, false)
 
 
 ## Marque de balisage : bouée (charpente, cylindrique, conique, sphérique, espar, tonne) ou balise fixe (tourelle,
