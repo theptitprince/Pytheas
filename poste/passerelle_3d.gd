@@ -93,6 +93,7 @@ const DecorZone := preload("res://poste/vue3d/decor_zone.gd")
 const DecorTuiles := preload("res://poste/vue3d/decor_tuiles.gd")
 const DecorBalisage := preload("res://poste/vue3d/decor_balisage.gd")
 const DecorObjets := preload("res://poste/vue3d/decor_objets.gd")
+const DecorPortes := preload("res://poste/vue3d/decor_portes.gd")
 const Sillages := preload("res://poste/vue3d/sillages.gd")
 const Timonerie := preload("res://poste/vue3d/timonerie.gd")
 const Jumelles := preload("res://poste/vue3d/jumelles.gd")
@@ -188,6 +189,7 @@ var _fichiers_monde := {}              # 0.28.0 : monde.json et tuiles/index.jso
 var _decor3d: Node3D                   # 0.21.0 : décor en tuiles (vue3d/decor_tuiles.gd), hors du décor simple
 var _decor_tuiles: DecorTuiles = null
 var _decor_balisage: DecorBalisage = null   # 0.29.0 : balisage du monde au contrat (vue3d/decor_balisage.gd)
+var _decor_portes: DecorPortes = null  # portes d'écluse fermées en maquette grise (vue3d/decor_portes.gd)
 var _decor_objets: DecorObjets = null  # 0.25.0 : constructions posées sur le terrain (vue3d/decor_objets.gd)
 var _clair_de_lune_decor := 0.0        # 0.25.0 : dernier clair de lune donné au décor
 var _zone: Protocole.Zone = null
@@ -433,6 +435,8 @@ func _construire_zone(zone: Protocole.Zone) -> void:
 	_signature_mer = PackedFloat64Array()
 	if _decor_balisage != null and (zone == null or (_zone != null and _zone.nom != zone.nom)):
 		_decor_balisage.vider()                    # 0.29.0 : autre zone, autre balisage
+	if _decor_portes != null and (zone == null or (_zone != null and _zone.nom != zone.nom)):
+		_decor_portes.vider()
 	if zone == null:
 		_zone = null
 		if _decor_tuiles != null:
@@ -708,6 +712,9 @@ func charger_monde_local(dossier: String) -> bool:
 	var banque: Variant = JSON.parse_string(FileAccess.get_file_as_string(dossier.path_join("banque/catalogue.json")))
 	if typeof(balisage) == TYPE_DICTIONARY and typeof(banque) == TYPE_DICTIONARY:
 		charger_balisage(donnees, balisage, banque, dossier)
+	var plans: Variant = JSON.parse_string(FileAccess.get_file_as_string(dossier.path_join("plans_eau.json")))
+	if typeof(plans) == TYPE_DICTIONARY:
+		charger_portes(donnees, plans)
 	return typeof(tuiles) == TYPE_DICTIONARY and charger_monde(donnees, tuiles, dossier)
 
 
@@ -721,6 +728,22 @@ func charger_balisage(donnees_monde: Dictionary, balisage: Dictionary, catalogue
 	_decor_balisage.maree = maree_affichee()
 	_decor_balisage.zh = float(donnees_monde.get("niveaux", {}).get("zh", 0.0))
 	return _decor_balisage.charger(balisage, catalogue, dossier)
+
+
+## Portes d'écluse du monde (plans_eau.json déjà lu) : pavé gris des portes visibles en cabine, montré quand le serveur la
+## donne fermée (regler_portes_fermees).
+func charger_portes(donnees_monde: Dictionary, plans_eau: Dictionary) -> void:
+	if _decor_portes == null:
+		_decor_portes = DecorPortes.new(_decor3d)
+	_decor_portes.maree = maree_affichee()
+	_decor_portes.zh = float(donnees_monde.get("niveaux", {}).get("zh", 0.0))
+	print("PHILEAS vue 3D : %d porte(s) d'écluse visible(s) en cabine" % _decor_portes.charger(plans_eau))
+
+
+## Id des portes d'écluse fermées visibles en cabine (`monde.portes_fermees` du serveur).
+func regler_portes_fermees(ids: Array) -> void:
+	if _decor_portes != null:
+		_decor_portes.regler_fermees(ids)
 
 
 ## Balisage du monde (essais) : null tant qu'aucun n'est chargé.
@@ -1425,6 +1448,8 @@ func _process(delta: float) -> void:
 		_decor_objets.mettre_a_jour(_n, _e, horloge.call())
 	if _decor_balisage != null:
 		_decor_balisage.mettre_a_jour(_n, _e)
+	if _decor_portes != null:
+		_decor_portes.mettre_a_jour(_n, _e)
 	_navire.basis = Repere.basis_godot(_cap_grille, 0.0, _gite)
 	var decalage := Vector2(fposmod(_e, 1000.0), fposmod(-_n, 1000.0))
 	# Sillages : trace du navire joué et des autres (poses interpolées), rubans reconstruits.
@@ -1840,6 +1865,8 @@ func _appliquer_maree(forcer := false) -> void:
 		_decor_objets.regler_maree(hauteur)
 	if _decor_balisage != null:
 		_decor_balisage.regler_maree(hauteur)
+	if _decor_portes != null:
+		_decor_portes.regler_maree(hauteur)
 	for m in _materiaux_vagues:
 		m.set_shader_parameter("maree_fonds", hauteur)
 
