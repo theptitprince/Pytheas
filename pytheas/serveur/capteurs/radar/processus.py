@@ -104,6 +104,7 @@ HAUTEUR_BALISE = 3.5
 # sourcé), Cb 0,5, et sigma_navire extrapolée sous son domaine (quelques kilotonnes et plus). Diffuseurs répartis de l'eau au sommet, comme un navire ; sommet 12 m : hauteur du feu
 # de Greenwich, au haut de la tour (OSM seamark:light:height, nœud 1445191917 ; Sandettie 15 m), la plus basse des deux.
 DEPLACEMENT_BATEAU_FEU = 40.57 * 8.08 * 3.2 * 0.5 * 1.025 / 1000.0     # kt
+# ESTIME : LV 21 (coque) et le feu de Greenwich (sommet) appliqués à tout bateau-feu, seul bateau-feu documenté trouvé, pris pour type.
 SOMMET_BATEAU_FEU = 12.0             # m
 # Sommet d'un navire sans [silhouette] : ESTIME, rapport toit de la timonerie / L_OA de l'E-Flexer (26,6 / 214,5 m).
 RAPPORT_SOMMET = 0.124

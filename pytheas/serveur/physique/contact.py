@@ -428,6 +428,8 @@ def obstacles_zone(zone: Any, journal=print) -> tuple[Obstacle, ...]:
         journal(f"contacts : {len(ecartes)} face(s) de quai sans côté terre décidé, écartée(s) (x, y du plan) : "
                 + " ; ".join(ecartes))
     for balise in getattr(zone, "balises", ()):
+        if balise.genre == "bateau_feu":     # shortcut: coque de 40 m sans contact, à reprendre au jalon Amarrage (J15)
+            continue
         centre = (float(balise.n), float(balise.e))
         if zone.a_terre(*centre):            # tourelle bâtie sur une roche : la roche fait l'échouage
             continue
