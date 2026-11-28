@@ -275,8 +275,9 @@ cellule_u4 = "P2APP"   # XX4P2APP.000
 # entrés au contour (chambre du sas de la Citadelle, bassins de la Citadelle, de la Barre, Vauban, Paul Vatine, bassin
 # fluvial ; décision d'ETDEL du 18/11/2026).
 # Édition 5 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
-edition = 5
-date = 2026-11-24
+# Édition 6 du 27/11/2026 : un centre de maille posé sur le bord d'une terre est à terre (derives, R1) : 100 m² d'estran au pied de la plage passent en 0-2 m.
+edition = 6
+date = 2026-11-27
 # Titre de chaque cellule (COMT du DSID, ASCII), suivi de l'échelle et de « NOT FOR NAVIGATION - simulation » ;
 # facultatif (le pilote n'en a pas : ses cellules portent la mention seule). Décision d'ETDEL du 15/11/2026.
 titre = "Port 2000"

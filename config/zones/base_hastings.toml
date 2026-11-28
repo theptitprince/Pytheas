@@ -188,9 +188,9 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres
 [s57]
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3HASTI.000 ; édition (§ 7.11.3).
 cellule = "HASTI"
-# Édition 2 : chenal balisé de Newhaven à la profondeur publiée ([[fonds.chenaux]], § 7.10.5) ; date (EDTN, UADT et ISDT) : 26/11/2026.
+# Édition 2 du 27/11/2026 : chenal balisé de Newhaven à la profondeur publiée ([[fonds.chenaux]], § 7.10.5) et MNT de base au seuil EMODnet à la maille (base_fonds).
 edition = 2
-date = 2026-11-26
+date = 2026-11-27
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
@@ -201,7 +201,8 @@ transformateur_exact = true
 # 241,70 m NM sur le rectangle ; terre : OS Terrain 50, 121,7 km² relevés à la PM95 du lieu (Pevensey Levels, vallées de
 # l'Ouse et de la Cuckmere) ; mer : MNT de façade, et EMODnet sur 22 525 mailles sans MNT de façade (frange côtière, port
 # de Newhaven, l'Ouse), ses pixels plus hauts que la PM95 écartés (terre) ; 803 mailles de mer comblées dans la fenêtre).
-empreinte = "9233d710be34519708073c98d87c29802446b93ed9a22dbc1f23fcca9b009c77"
+# 27/11/2026 : seuil EMODnet à la maille (PM95 − ZH au centre du pixel, base_fonds) ; deux passes aux mêmes octets ; avant : 9233d710….
+empreinte = "ff3d969356a8017946efc3a1e8cf5e049cef06037c65707346749724452bb3fd"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

@@ -571,7 +571,8 @@ def terre_de(fiche: dict, grille: Grille, emprise, chemin) -> np.ndarray:
     rectangle = shapely.box(*grille.boite)
     terres = base_terre.terres_de(base_terre.lire_cote(fiche, rectangle), rectangle,
                                   base_terre.fenetre_de(fiche).get("toute_terre", False),
-                                  base_terre.eau_de(fiche, rectangle), fiche.get("eau", {}).get("biefs", {}))
+                                  base_terre.eau_de(fiche, rectangle), fiche.get("eau", {}).get("biefs", {}),
+                                  base_terre.voisinage(fiche))
     # Liseré pris jusqu'à TOLERANCE_LIMITE en deçà de la limite : un sommet de la coupe par la limite (le fleuve à 0°30' E)
     # est sur la grille du maître, à quelques millimètres d'elle, et ne laisse ainsi aucune fente entre les deux terres.
     return grille.trame([*(o["geometry"] for o in lire(chemin, "LNDARE_A")),
