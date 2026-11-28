@@ -60,8 +60,8 @@ le 12/11/2026).
   moins AIRE_ROBE (un réservoir d'eau au sol, sous les arbres de Sainte-Adresse, prendrait leur cime).
   Registre : `ecart` et `ecart_motif` (cotes d'avant et d'après, tête RELEVE ou RELEVE_HAUT selon le
   sens) ; SORIND dit les deux sources (règle 9, décision de l'orchestrateur du 19/11/2026) : la BD TOPO en tête, pour
-  l'emprise, puis LIDAR pour la hauteur. Ni les hauteurs de la fiche ni celles prises au MNS à 2 m ne sont touchées,
-  ni les réservoirs (bac à toit flottant : le cœur voit le liquide, la robe est au mur).
+  l'emprise, puis LIDAR pour la hauteur. Ni les hauteurs de la fiche ni celles prises au MNS à 2 m ne sont touchées.
+  Les réservoirs reçoivent la même règle d'abaissement, non le relèvement (ETDEL, 27/11/2026, question 73).
 - Sans aucune hauteur à la BD TOPO : toit plat à la médiane du MNS de l'IGN (mns/ du même dossier) sur l'emprise,
   ESTIME, dit dans SORIND, si elle dépasse de VU le sol (`altitude_minimale_sol`, à défaut la médiane du MNT du même
   dossier) ; sinon le bâtiment n'entre pas, et il est listé.
@@ -476,10 +476,10 @@ def dessiner(fiche: dict, chemin: Path) -> tuple[dict[str, list[dict]], list[str
         if donne:   # cotes de la fiche, en m au-dessus du NM
             o["egout"], o["faitage"], o["mns"] = donne["egout"] + nm, donne["faitage"] + nm, False
         sol, o["releve"] = terrain(o["geometry"]), None
-        # Réservoirs écartés : le cœur d'un bac à toit flottant voit le toit au niveau du liquide, la robe reste au mur
-        # (mesuré à Port 2000 : cœur 7 à 13 m NM, murs 18 à 26 m NM, au-dessus de la BD TOPO).
-        mesure = None if donne or o["mns"] or not o["cleabs"].startswith("BATIMENT") else toit(o["geometry"])
-        haut = (bool(mesure) and mesure[2] - o["faitage"] > ECART_FAITE   # plus de la moitié du cœur au-dessus,
+        # Faîtage repris au MNS pour les réservoirs aussi (ETDEL, 27/11/2026, question 73) ; seuls les bâtiments sont relevés.
+        mesure = None if donne or o["mns"] else toit(o["geometry"])
+        haut = (bool(mesure) and o["cleabs"].startswith("BATIMENT")   # seuls les bâtiments sont relevés
+                and mesure[2] - o["faitage"] > ECART_FAITE   # plus de la moitié du cœur au-dessus,
                 and not porteurs.intersects(o["geometry"])   # sinon l'amer (cheminée, clocher) porte le haut,
                 and o["cleabs"] not in non_montes
                 and (r := toit(o["geometry"], True)) is not None
