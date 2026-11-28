@@ -1,0 +1,100 @@
+{
+  "description": "flux etat (fenêtre tout_en_un) avec la marée au navire et une visibilité locale de zone, comme monde.navires[]",
+  "trame": "{\"type\":\"etat\",\"pas\":1500,\"heure\":30.0,\"pause\":false,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[{\"nom\":\"propre\",\"n\":-5881.51160304,\"e\":-7500.22056792,\"lat\":45.94704436,\"lon\":-6.09673065435,\"cap_grille\":0.01833984158,\"cap_vrai\":0.0171264868105,\"u\":4.03778911186,\"v\":-0.0780432895645,\"r\":0.00112615417928,\"vitesse_fond\":4.0385432605,\"route_fond\":6.28098597704,\"vitesse_surface\":4.0385432605,\"v_avant\":0.10214137912,\"v_arriere\":-0.258227958249,\"barre_ordonnee\":0.174532925199,\"barres\":[0.174532925199],\"regime_ordonne\":1.2285,\"regimes\":[1.2285],\"alertes\":[],\"maree\":5.14,\"visibilite\":1500.0}],\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.771666666667,\"direction\":1.57079632679}}}",
+  "lu": {
+    "type": "etat",
+    "pas": 1500.0,
+    "heure": 30.0,
+    "pause": false,
+    "acceleration": 1.0,
+    "retard": 0.0,
+    "navires": [
+      {
+        "nom": "propre",
+        "n": -5881.51160304,
+        "e": -7500.22056792,
+        "lat": 45.94704436,
+        "lon": -6.09673065435,
+        "cap_grille": 0.01833984158,
+        "cap_vrai": 0.0171264868105,
+        "u": 4.03778911186,
+        "v": -0.0780432895645,
+        "r": 0.00112615417928,
+        "vitesse_fond": 4.0385432605,
+        "route_fond": 6.28098597704,
+        "vitesse_surface": 4.0385432605,
+        "u_eau": null,
+        "maree": 5.14,
+        "visibilite": 1500.0,
+        "v_avant": 0.10214137912,
+        "v_arriere": -0.258227958249,
+        "gite": 0.0,
+        "p": 0.0,
+        "tangage": 0.0,
+        "pilonnement": 0.0,
+        "barre_ordonnee": 0.174532925199,
+        "barres": [
+          0.174532925199
+        ],
+        "regime_ordonne": 1.2285,
+        "regimes": [
+          1.2285
+        ],
+        "pas_ordonnes": [],
+        "pas": [],
+        "drapeaux": [],
+        "puissances": [],
+        "propulseurs": [],
+        "leviers": [],
+        "modes": [],
+        "pression_air": null,
+        "compresseurs_air": false,
+        "alarmes_machine": [],
+        "sonde": null,
+        "hsq": null,
+        "squat": null,
+        "sondes": [],
+        "alertes": [],
+        "fige": null,
+        "en_service": null,
+        "choisis": null,
+        "feux": 0.0,
+        "marques": "",
+        "route": null,
+        "statut": "",
+        "barres_ordonnees": [
+          0.174532925199
+        ],
+        "regimes_ordonnes": [
+          1.2285
+        ]
+      }
+    ],
+    "environnement": {
+      "vent": {
+        "vitesse": 10.2888888889,
+        "direction": 4.71238898038
+      },
+      "courant": {
+        "vitesse": 0.771666666667,
+        "direction": 1.57079632679
+      },
+      "visibilite": 18520.0,
+      "nuages": 0.4,
+      "pluie": 0.0,
+      "rafales": 1.0
+    },
+    "soleil": null,
+    "lune": null,
+    "exercice": 0.0,
+    "declenche": true,
+    "eclairage": {
+      "decalage": 0.0,
+      "transition": 5.0,
+      "changement": 0.0
+    },
+    "partie": 0.0,
+    "parties": 1.0,
+    "portes_fermees": []
+  }
+}
