@@ -230,7 +230,8 @@ transformateur_exact = true
 # qui s'arrête s'il en diffère (première production, 22/11/2026 ; deux passes aux mêmes octets ; RGE ALTI 33,9 % des
 # mailles, GLO-30 14,3 %, MNT de façade 23,7 %, EMODnet 2 590 mailles, terre relevée à la PM95 28,0 % : polders de la
 # plaine maritime flamande sous la PM du coefficient 95, de 1,9 m en moyenne ; mer comblée 0,15 % de la fenêtre).
-empreinte = "f73b6973ab09d3bc3a664b9ded5cc713e74e253d462992500aaf7f6130e6c6ac"
+# 27/11/2026 : seuil EMODnet à la maille (PM95 − ZH au centre du pixel, base_fonds) ; deux passes aux mêmes octets ; avant : f73b6973….
+empreinte = "3cceaedacc0ca306dae87196fbb5d4eb37b4f022368ac6ca742f660f00ae0251"
 
 [mnt.relief_secours]
 # Terre belge (question 57) : le WMS du RGE ALTI rend aussi des altitudes en Belgique (dalles de 25 m toutes valides hors

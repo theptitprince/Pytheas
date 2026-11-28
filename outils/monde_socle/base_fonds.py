@@ -27,6 +27,12 @@ si son centre y est. « Mer » ci-dessous : toute maille d'eau, fleuve compris.
   depuis la même rivière, ou fond du bief au niveau tenu moins le mouillage (fonds_rivieres).
 - Sans donnée : comblé depuis les mailles connues du même milieu (fonds.combler). Puis le trait de côte passe à la PM
   du coefficient 95 du lieu (maree/PM95.f32, § 7.6.4) : terre relevée à elle, eau rabaissée à elle.
+- Chenal balisé d'un port simulé que le fond mesuré ferme à la BM ([[fonds.chenaux]] de la fiche : nom, axe
+  [[longitude, latitude]] WGS84 d'après le balisage, largeur en m, profondeur publiée en m sous le ZH du lieu, source
+  citée ; tracé et largeur ESTIME dits dans la fiche) : « impose au fond la profondeur publiée le long du chenal
+  balisé » (ETDEL, 26/11/2026, § 7.10.5). Sur les mailles d'eau à moins d'une demi-largeur de l'axe, fond = le plus
+  profond du fond mesuré et de ZH du lieu − profondeur publiée : jamais plus profond que le publié, une fosse plus
+  profonde gardée ; ni quai ni ouvrage (fonds_chenaux).
 """
 
 import argparse
@@ -540,12 +546,32 @@ def fonds_mer_carte(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarra
     return z, code
 
 
+def fonds_chenaux(fiche: dict, grille: Grille, z: np.ndarray, terre: np.ndarray, zh) -> tuple[np.ndarray, np.ndarray]:
+    """Chenaux balisés d'un port simulé ([[fonds.chenaux]] : nom, axe [[longitude, latitude]] WGS84, largeur en m,
+    profondeur publiée en m sous le ZH du lieu, source) : sur les mailles d'eau dont le centre est à moins d'une
+    demi-largeur de l'axe, le fond devient le plus profond du fond mesuré et du publié (ETDEL, 26/11/2026, § 7.10.5) ;
+    une fosse plus profonde que le publié est gardée. Ni quai ni ouvrage. Rend aussi les mailles approfondies."""
+    approfondi = np.zeros(grille.forme, bool)
+    for c in fiche.get("fonds", {}).get("chenaux", []):
+        lon, lat = np.array(c["axe"], float).T
+        m = grille.trame([shapely.LineString(np.column_stack(geo.geo_vers_monde(lat, lon))).buffer(c["largeur"] / 2)]) & ~terre
+        publie = zh - c["profondeur"]
+        ici = m & (z > publie)
+        ecart = (z - publie)[ici].max(initial=0.0)
+        z = np.where(ici, publie, z).astype("float32")
+        approfondi |= ici
+        print(f"  chenal {c['nom']} : {m.sum()} mailles d'eau, {ici.sum()} approfondies à {c['profondeur']:.2f} m sous le "
+              f"ZH du lieu, de {ecart:.2f} m au plus ({c['source']})")
+    return z, approfondi
+
+
 def terre_de(fiche: dict, grille: Grille, emprise, chemin) -> np.ndarray:
     """Mailles de terre : le maître dans la fenêtre, le trait de côte OSM sur le reste du rectangle."""
     rectangle = shapely.box(*grille.boite)
     terres = base_terre.terres_de(base_terre.lire_cote(fiche, rectangle), rectangle,
                                   base_terre.fenetre_de(fiche).get("toute_terre", False),
-                                  base_terre.eau_de(fiche, rectangle), fiche.get("eau", {}).get("biefs", {}))
+                                  base_terre.eau_de(fiche, rectangle), fiche.get("eau", {}).get("biefs", {}),
+                                  base_terre.voisinage(fiche))
     # Liseré pris jusqu'à TOLERANCE_LIMITE en deçà de la limite : un sommet de la coupe par la limite (le fleuve à 0°30' E)
     # est sur la grille du maître, à quelques millimètres d'elle, et ne laisse ainsi aucune fente entre les deux terres.
     return grille.trame([*(o["geometry"] for o in lire(chemin, "LNDARE_A")),
@@ -778,6 +804,7 @@ def main() -> None:
     # Mer comblée depuis la seule mer : les rivières (fonds_rivieres, déjà pleines) ne sont ni comblées ni sources.
     z = combler(combler(z, terre), ~terre & (riviere == 0)).astype("float32")
     z, riviere = fonds_mer_carte(fiche, grille, z, terre, zh, pm95, riviere)
+    z, _ = fonds_chenaux(fiche, grille, z, terre, zh)
     releve, rabaisse = terre & (z < pm95), ~terre & (z > pm95)
     print(f"  terre relevée à la PM95 : {releve.sum() * grille.pas ** 2 / 1e6:.1f} km², de {(pm95 - z)[releve].mean():.2f} m "
           f"en moyenne, {(pm95 - z)[releve].max(initial=0.0):.2f} m au plus ; eau rabaissée : "

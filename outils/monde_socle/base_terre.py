@@ -119,8 +119,8 @@ def emprise_de(fiche: dict) -> shapely.Polygon:
 
 def lire(fiche: dict, emprise, couche: str, filtre: str, cle: str = "osm"):
     """[(champs, géométrie WGS84)] d'une couche des extraits OSM de la fiche ([sources].<cle>), pour ce qui touche
-    l'emprise élargie de squelette.VOISINAGE (terre_mer y cherche la mer)."""
-    x0, y0, x1, y1 = emprise.buffer(squelette.VOISINAGE).bounds
+    l'emprise élargie du voisinage de la fiche (terre_mer y cherche la mer)."""
+    x0, y0, x1, y1 = emprise.buffer(voisinage(fiche)).bounds
     lat, lon = geo.monde_vers_geo(np.array([x0, x0, x1, x1]), np.array([y0, y1, y0, y1]))
     lus = []
     for nom in fiche["sources"][cle]:
@@ -131,6 +131,12 @@ def lire(fiche: dict, emprise, couche: str, filtre: str, cle: str = "osm"):
                                                  bbox=(lon.min(), lat.min(), lon.max(), lat.max()))
         lus += [(dict(zip(meta["fields"], ligne)), g) for *ligne, g in zip(*valeurs, shapely.from_wkb(wkb))]
     return lus
+
+
+def voisinage(fiche: dict) -> float:
+    """Distance au-delà de la fenêtre où l'eau cherche la mer : [squelette].voisinage de la fiche (comme un patch), à
+    défaut squelette.VOISINAGE. base_wight : la Medina rejoint le trait de côte à 2,9 km au nord de la fenêtre."""
+    return fiche.get("squelette", {}).get("voisinage", squelette.VOISINAGE)
 
 
 COTE_LIGNES = "other_tags LIKE '%\"natural\"=>\"coastline\"%'"
@@ -257,13 +263,14 @@ def rivieres_de(fiche: dict, emprise, fleuve: dict) -> dict:
     return {c: shapely.union_all(gardes[c]) for c in sorted(gardes)}
 
 
-def terres_de(voies: dict, emprise, toute_terre: bool = False, eaux: dict | None = None, biefs=()) -> list:
+def terres_de(voies: dict, emprise, toute_terre: bool = False, eaux: dict | None = None, biefs=(),
+              voisin: float = squelette.VOISINAGE) -> list:
     """Terres de squelette.terre_mer, l'eau du fleuve passée avec le trait de côte. Sans trait de côte à VOISINAGE de
     l'emprise (terre_mer ne le prend pas) : aucune, fenêtre toute en mer (fenêtres du large, mesuré : rapport
     monde_base_extension_preparation), ou toute l'emprise moins l'eau du fleuve si la fiche le dit
     ([fenetre].toute_terre : Seine aval, le trait de côte OSM fermant le fleuve en aval). Les biefs (clés de eaux) sont
     retirés des terres après coup : terre_mer ne garderait pas un plan d'eau que l'écluse sépare de la mer."""
-    terres = _terres(voies, emprise, toute_terre, eaux)
+    terres = _terres(voies, emprise, toute_terre, eaux, voisin)
     retires = [g for k, g in (eaux or {}).items() if k in biefs]
     if not retires:
         return terres
@@ -271,14 +278,15 @@ def terres_de(voies: dict, emprise, toute_terre: bool = False, eaux: dict | None
     return [g for g in squelette.morceaux(reste, 2) if g.area >= squelette.AIRE_MIN]
 
 
-def _terres(voies: dict, emprise, toute_terre: bool = False, eaux: dict | None = None) -> list:
+def _terres(voies: dict, emprise, toute_terre: bool = False, eaux: dict | None = None,
+            voisin: float = squelette.VOISINAGE) -> list:
     eaux = list((eaux or {}).values())
-    if not shapely.intersects(list(voies.values()), emprise.buffer(squelette.VOISINAGE)).any():
+    if not shapely.intersects(list(voies.values()), emprise.buffer(voisin)).any():
         if not (toute_terre and eaux):
             return [emprise] if toute_terre else []
         terre = shapely.transform(shapely.difference(emprise, shapely.union_all(eaux)), lambda p: au_dehors(p, emprise))
         return [g for g in squelette.morceaux(shapely.make_valid(terre), 2) if g.area >= squelette.AIRE_MIN]
-    return squelette.terre_mer({v: ({"natural": "coastline"}, g) for v, g in voies.items()}, eaux, emprise)[0]
+    return squelette.terre_mer({v: ({"natural": "coastline"}, g) for v, g in voies.items()}, eaux, emprise, voisin)[0]
 
 
 def au_dehors(sommets: np.ndarray, emprise) -> np.ndarray:
@@ -323,7 +331,7 @@ def dessiner(fiche: dict, emprise, voies: dict) -> dict[str, list[dict]]:
     code, date = fiche["zone"]["code"], fiche["sources"]["date_osm"]
     eaux = eau_de(fiche, emprise)
     terres = sorted(terres_de(voies, emprise, fenetre_de(fiche).get("toute_terre", False), eaux,
-                              fiche.get("eau", {}).get("biefs", {})), key=lambda g: -g.area)
+                              fiche.get("eau", {}).get("biefs", {}), voisinage(fiche)), key=lambda g: -g.area)
     bord = squelette.segments(shapely.get_rings(terres)) if terres else np.empty(0, object)
     milieux = shapely.line_interpolate_point(bord, 0.5, normalized=True)
     cote = ~shapely.dwithin(milieux, emprise.boundary, TOLERANCE_LIMITE)
