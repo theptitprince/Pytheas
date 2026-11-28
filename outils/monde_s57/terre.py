@@ -706,6 +706,7 @@ def main() -> None:
     elif batir:
         ecrire(chemin, bati.dessiner(fiche, chemin)[0])
         print(f"Bâti écrit : {chemin}")
+    navigation.refaire_a_neuf(chemin)   # tout est écrit : octets indépendants du fichier de départ
     maitre = controler(arguments.zone, fiche, emprise, chemin)
     rapport(arguments.zone, fiche, emprise, maitre)
     navigation.apercus(BUILD / "apercus" / arguments.zone, fiche, emprise, chemin, maitre, "terre", tracer)
