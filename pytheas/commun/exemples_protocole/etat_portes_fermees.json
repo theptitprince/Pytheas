@@ -1,0 +1,42 @@
+{
+  "description": "0.29.0 : flux etat (fenêtre tout_en_un) avec les portes d'écluse fermées visibles en cabine, comme monde.portes_fermees",
+  "trame": "{\"type\":\"etat\",\"pas\":0,\"heure\":0.0,\"pause\":true,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[],\"portes_fermees\":[\"HBF-PORTE-0001\",\"PDM-PORTE-0001\"]}",
+  "lu": {
+    "type": "etat",
+    "pas": 0.0,
+    "heure": 0.0,
+    "pause": true,
+    "acceleration": 1.0,
+    "retard": 0.0,
+    "navires": [],
+    "environnement": {
+      "vent": {
+        "vitesse": 0.0,
+        "direction": 0.0
+      },
+      "courant": {
+        "vitesse": 0.0,
+        "direction": 0.0
+      },
+      "visibilite": 18520.0,
+      "nuages": 0.4,
+      "pluie": 0.0,
+      "rafales": 1.0
+    },
+    "soleil": null,
+    "lune": null,
+    "exercice": 0.0,
+    "declenche": true,
+    "eclairage": {
+      "decalage": 0.0,
+      "transition": 5.0,
+      "changement": 0.0
+    },
+    "partie": 0.0,
+    "parties": 1.0,
+    "portes_fermees": [
+      "HBF-PORTE-0001",
+      "PDM-PORTE-0001"
+    ]
+  }
+}

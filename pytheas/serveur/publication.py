@@ -276,6 +276,9 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
     if not declenche:                     # 0.16.0 : exercice lancé en pause, temps pas encore déclenché
         message["declenche"] = False
     message.update(champs_eclairage(eclairage))
+    fermees = portes_fermees_cabine(exercice, instantane)
+    if fermees:                                    # 0.29.0 : comme le flux monde (fenêtre tout_en_un)
+        message["portes_fermees"] = fermees
     return message
 
 

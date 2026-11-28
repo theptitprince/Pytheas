@@ -40,7 +40,8 @@ par la grille `bathy/` (altitudes au niveau moyen ramenées en cotes au ZH de `n
 d'une grille, eau profonde hors du monde ; marée fixe du scénario
 comptée depuis ce ZH ; à terre : cote de la grille au-dessus de la PM du coefficient 95 (`niveaux.pm95`) ; balises
 tirées de `balisage.json` ; obstacles de `obstacles.json` gardés tels quels (`obstacles_monde`) ; `monde.json`,
-`balisage.json`, l'index des tuiles et le catalogue de la banque (`banque/catalogue.json`) publiés aux postes, les
+`balisage.json`, l'index des tuiles, le catalogue de la banque (`banque/catalogue.json`) et, quand le monde le livre,
+`plans_eau.json` (rôle `plans_eau` : géométrie des portes d'écluse de la vue 3D) publiés aux postes, les
 fichiers des tuiles, les modèles de la banque et ceux des remarquables (`remarquables/*.glb`) demandables (fichiers
 secondaires).
 Cellules S-57 livrées avec le monde (`ecdis/ENC_ROOT/`) : rendues pour la carte du poste instructeur (rôle
@@ -77,7 +78,7 @@ from pytheas.commun.geo import NOM_LAMBERT_MANCHE, PROJ_LAMBERT_MANCHE, PlanMond
 from pytheas.commun.mer import mer_monde
 from pytheas.commun.protocole import (
     ALTITUDE_TERRE_DEFAUT, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_BANQUE, ROLE_FICHIER_MER, ROLE_FICHIER_MONDE,
-    ROLE_FICHIER_TUILES, ZONE, ErreurProtocole, angle_0_2pi, encoder_ligne,
+    ROLE_FICHIER_PLANS_EAU, ROLE_FICHIER_TUILES, ZONE, ErreurProtocole, angle_0_2pi, encoder_ligne,
 )
 
 # Positions n, e du message « zone » arrondies au centimètre : la donnée source (1e-7 degré) n'est pas plus fine,
@@ -819,6 +820,9 @@ def _charger_monde(chemin: Path) -> Zone:
         secondaires.update(pieces_mer)
     empreinte = hashlib.sha256(json.dumps([[f["chemin"], f["sha256"]] for f in
                                            (*publies, *employes, *secondaires.values())]).encode()).hexdigest()
+    # 0.29.0 : plans_eau.json aussi publié aux postes (géométrie des portes de la vue 3D), après l'empreinte : il y est
+    # déjà compté parmi les employés, elle reste celle des sessions journalisées.
+    publies += [{**f, "role": ROLE_FICHIER_PLANS_EAU} for f in employes if f["chemin"] == "plans_eau.json"]
     zone = Zone(
         nom=dossier.name, titre=str(monde["nom"]),
         synthetique=False,                     # le contrat ne le dit pas : une zone du monde est tenue pour réelle

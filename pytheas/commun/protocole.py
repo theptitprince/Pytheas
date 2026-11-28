@@ -261,6 +261,9 @@ ROLE_FICHIER_BANQUE = "banque"
 # l'abri et la teinte de la vue 3D ; `pytheas.commun.mer`), dont les pièces (carte/mer/<colonne>_<ligne>.bin) sont
 # secondaires.
 ROLE_FICHIER_MER = "mer"
+# 0.29.0 : plans d'eau et portes d'écluse du monde (plans_eau.json, § 7.12.1) : la vue 3D y lit la géométrie des portes
+# visibles en cabine (id, segment, epaisseur, dessus) ; leur état vient de monde.portes_fermees.
+ROLE_FICHIER_PLANS_EAU = "plans_eau"
 # 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
 PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/", "carte/mer/")
 ROUTE_POINTS_MAX = 50
@@ -2061,6 +2064,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "eclairage": (_ECLAIRAGE_FLUX, _ECLAIRAGE_DEFAUT),
         # 0.18.0 : découpage d'un état trop grand pour un datagramme (partie de 0 à parties − 1).
         "partie": (_entier, 0.0), "parties": (_entier, 1.0),
+        "portes_fermees": (_tableau(_chaine), []),       # 0.29.0 : comme monde.portes_fermees (fenêtre tout_en_un)
     }, _parties_coherentes),
     # 0.16.0 (J9a) : flux « monde » (fenêtres de vue : pose de tous les navires, mer, météo visible, éclairage) et
     # « instruments » (navire de la cabine : commandes, alarmes, instruments en service ; aucune mesure, qui part en

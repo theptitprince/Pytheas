@@ -1,0 +1,5 @@
+{
+  "description": "etat : portes_fermees n'est pas un tableau",
+  "trame": "{\"type\":\"etat\",\"pas\":0,\"heure\":0.0,\"pause\":true,\"acceleration\":1.0,\"retard\":0.0,\"navires\":[],\"portes_fermees\":{\"HBF-PORTE-0001\":true}}",
+  "motif": "tableau"
+}
