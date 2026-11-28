@@ -106,7 +106,9 @@ puissance absorbée 2π·n·Q ne dépasse pas la puissance maximale de la ligne 
 puissance_max_kW). Au coefficient d'avance J du moment, {pas : K_Q ≤ K_Q,max} est un intervalle [0, pas_limite]
 dès que le pas nul ne surcharge pas (K_Q linéaire en pas sous 0,6, croissant au-dessus) : le plus grand pas admissible
 `pas_limite` (fraction) est la racine de K_Q(J, pas) = K_Q,max, avec K_Q,max = P_max·η_R/(2π·ρ·n³·D⁵), cherchée
-par dichotomie sur [0, max(pas réel, pas ordonné)] seulement quand ce pas surcharge la machine. Pas effectif =
+par dichotomie sur [0, max(pas réel, pas ordonné)] seulement quand ce pas surcharge la machine ; à grand J, où le
+pas nul surcharge aussi, plus grand pas admis sous ce pas, ou pas de moindre couple si aucun ne l'est (docstring de
+`pas_limite_charge`). Pas effectif =
 min(pas réel, pas_limite) : la puissance n'excède jamais P_max ; le module machine ramène aussi le pas réel vers
 min(ordre, pas_limite) (servomoteur de pas), de sorte que pas réel et pas effectif ne diffèrent que le temps de ce
 retour. Publié : limite_charge = vrai quand le pas effectif ou l'ordre sont rognés.
