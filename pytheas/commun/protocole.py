@@ -261,6 +261,9 @@ ROLE_FICHIER_BANQUE = "banque"
 # l'abri et la teinte de la vue 3D ; `pytheas.commun.mer`), dont les pièces (carte/mer/<colonne>_<ligne>.bin) sont
 # secondaires.
 ROLE_FICHIER_MER = "mer"
+# 0.29.0 : plans d'eau et portes d'écluse du monde (plans_eau.json, § 7.12.1) : la vue 3D y lit la géométrie des portes
+# visibles en cabine (id, segment, epaisseur, dessus) ; leur état vient de monde.portes_fermees.
+ROLE_FICHIER_PLANS_EAU = "plans_eau"
 # 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
 PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/", "carte/mer/")
 ROUTE_POINTS_MAX = 50

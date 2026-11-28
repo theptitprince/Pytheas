@@ -77,7 +77,7 @@ from pytheas.commun.geo import NOM_LAMBERT_MANCHE, PROJ_LAMBERT_MANCHE, PlanMond
 from pytheas.commun.mer import mer_monde
 from pytheas.commun.protocole import (
     ALTITUDE_TERRE_DEFAUT, ROLE_FICHIER_BALISAGE, ROLE_FICHIER_BANQUE, ROLE_FICHIER_MER, ROLE_FICHIER_MONDE,
-    ROLE_FICHIER_TUILES, ZONE, ErreurProtocole, angle_0_2pi, encoder_ligne,
+    ROLE_FICHIER_PLANS_EAU, ROLE_FICHIER_TUILES, ZONE, ErreurProtocole, angle_0_2pi, encoder_ligne,
 )
 
 # Positions n, e du message « zone » arrondies au centimètre : la donnée source (1e-7 degré) n'est pas plus fine,
@@ -819,6 +819,9 @@ def _charger_monde(chemin: Path) -> Zone:
         secondaires.update(pieces_mer)
     empreinte = hashlib.sha256(json.dumps([[f["chemin"], f["sha256"]] for f in
                                            (*publies, *employes, *secondaires.values())]).encode()).hexdigest()
+    # 0.29.0 : plans_eau.json aussi publié aux postes (géométrie des portes de la vue 3D), après l'empreinte : il y est
+    # déjà compté parmi les employés, elle reste celle des sessions journalisées.
+    publies += [{**f, "role": ROLE_FICHIER_PLANS_EAU} for f in employes if f["chemin"] == "plans_eau.json"]
     zone = Zone(
         nom=dossier.name, titre=str(monde["nom"]),
         synthetique=False,                     # le contrat ne le dit pas : une zone du monde est tenue pour réelle
