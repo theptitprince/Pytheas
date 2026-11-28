@@ -52,7 +52,8 @@ marégraphe ni nœud : ils suivent la grille (autres_simules, listés à chaque 
   les fenêtres de base de la zone (la base ignore les ports, § 7.5.2 : son trait de côte passe au large des ouvrages,
   et la grille de 1 500 m n'y porte que le courant du large prolongé), hors des plans d'eau et du couloir des cours
   d'eau simulés : bassins, avant-ports et darses à l'abri des digues (ESTIME) ;
-- `portes` (clé facultative, lue par les moteurs récents) : portes des fiches, triées par id (id, nom, segment, entre, mats).
+- `portes` (clé facultative, lue par les moteurs récents) : portes des fiches, triées par id (id, nom, segment, entre, mats ;
+  sur les écluses navigables : cabine, epaisseur en m, dessus en m NM, cote du bajoyer).
 """
 
 import argparse
@@ -567,9 +568,11 @@ def controle_zone(ident: str, nom: str, p: dict, emprise) -> None:
 
 
 def portes_livrees(portes: dict) -> list:
-    """Portes des fiches pour le moteur : triées par id, `mats` seulement s'il est dans la fiche."""
+    """Portes des fiches pour le moteur : triées par id ; `mats`, `cabine`, `epaisseur` et `dessus` seulement s'ils sont
+    dans la fiche."""
     return [{"id": p["id"], "nom": p["nom"], "segment": [[round(float(x), 2), round(float(y), 2)] for x, y in p["segment"]],
-             "entre": p["entre"]} | ({"mats": p["mats"]} if "mats" in p else {}) for _, p in sorted(portes.items())]
+             "entre": p["entre"]} | {k: p[k] for k in ("mats", "cabine", "epaisseur", "dessus") if k in p}
+            for _, p in sorted(portes.items())]
 
 
 def plans_eau(couloirs: list[shapely.Geometry]) -> dict:
