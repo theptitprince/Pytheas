@@ -137,8 +137,9 @@ cellule_u4 = "LHAPP"
 # anse Notre-Dame, bassin du Roy et tête Ouest du sas de la Citadelle entrés au contour en décor (décision d'ETDEL du
 # 18/11/2026).
 # Édition 5 du 24/11/2026 : isobathes arrêtées à la dernière maille qui touche l'eau (question 64) et sondes de la question 66 (une par carré au moins à moitié en eau).
-edition = 5
-date = 2026-11-24
+# Édition 6 du 27/11/2026 : un centre de maille posé sur le bord d'une terre ou d'une cale est à terre (derives, R1) ; anneaux des dérivés refermés (derives.sans_doublons).
+edition = 6
+date = 2026-11-27
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6)

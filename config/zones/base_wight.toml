@@ -123,6 +123,24 @@ largeur = 40.0   # m : ESTIME, la plus étroite des portes latérales (bouées d
 profondeur = 3.0   # m sous le ZH du lieu
 source = "eOceanic, Wootton Creek (Fishbourne), guide de navigation, lu le 26/11/2026"
 
+# La Medina, de la Folly Inn au quai de Newport (orchestrateur général, 27/11/2026, règle d'ETDEL du 26/11/2026 appliquée
+# telle quelle) : fond imposé à la cote publiée de Newport, une profondeur négative étant une cote au-dessus du ZH du
+# lieu (fonds_chenaux : fond = le plus bas du fond de la base et de ZH du lieu + 1,6 m).
+[[fonds.chenaux]]
+nom = "Medina"
+# Axe ESTIME, par les milieux des coupes Est–Ouest de la surface d'eau OSM de la Medina (relation/4091032, Geofabrik
+# isle-of-wight), tous les 300 m environ, de la Folly Inn (50,739° N) à la pointe Sud de l'eau gardée par rivieres_de
+# devant le quai de Newport (50,704° N) ; 4,15 km, tout dans l'eau gardée (mesuré le 27/11/2026).
+axe = [[-1.28769, 50.73901], [-1.28466, 50.73601], [-1.28277, 50.73301], [-1.28052, 50.73001], [-1.28094, 50.72701],
+       [-1.28277, 50.72401], [-1.28444, 50.72101], [-1.28604, 50.71801], [-1.28764, 50.71501], [-1.28863, 50.71201],
+       [-1.28977, 50.70901], [-1.29083, 50.70751], [-1.29174, 50.70600], [-1.29112, 50.70451], [-1.29100, 50.70400]]
+largeur = 50.0   # m : ESTIME, [eau].largeur_rivieres : rivieres_de ne garde que l'eau plus large, donc au plus le lit
+# « the harbour dries out at 1.6m. (1.9 for the visitors berths) » ; zéro non dit, pris au zéro des cartes, soit le ZH
+# du lieu (ESTIME, comme Fishbourne). Texte lu par un extrait de recherche le 27/11/2026, le document n'a pas pu être
+# ouvert (accès refusé) : formulation à revérifier.
+profondeur = -1.6   # m sous le ZH du lieu : le fond assèche de 1,6 m
+source = "Isle of Wight Council, Tidal curve info Newport Harbour (10/07/2019)"
+
 [eau.classement]
 # Classement des ports et des cours d'eau (§ 7.5.2 ; tâche monde_base_254_172 ; inventaire monde_sources_254_172).
 # Sources : NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 2.21 (libre de droits) ;
@@ -149,7 +167,8 @@ regime = "simule"
 # (SHOM sous le niveau 14) ni Litto3D : le fond de mer de la base (EMODnet, comblé), ESTIME. La Folly Inn (50,738° N)
 # est juste au nord du bord : « from here the River dries completely » (Visit My Harbour, Medina, lu le 26/11/2026) ;
 # Newport assèche de 1,6 m (Isle of Wight Council, note de marée du port de Newport, 10/07/2019). Toute la Medina de la
-# tuile assèche donc à la BM (base : ZH + 0,25 à + 3,5 m en médiane par bief) : aucun chenal imposé.
+# tuile assèche donc à la BM (base : ZH + 0,25 à + 3,5 m en médiane par bief) ; fond imposé au plus à la cote publiée
+# de Newport, de la Folly Inn au quai ([[fonds.chenaux]] Medina, 27/11/2026).
 [eau.classement.island_harbour]   # Island Harbour, marina à écluse sur la rive Est de la Medina (portes OSM vers 50,725° N 1,2797° O)
 regime = "decor"
 # Marina à écluse, plaisance, hors commerce de 50 m : décor ; pas de [[plans_eau]], ni quai ni ouvrage.
@@ -178,10 +197,11 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_wight/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
-# qui s'arrête s'il en diffère (26/11/2026 ; de −87,01 à 241,56 m NM sur le rectangle ; terre : OS Terrain 50 ; mer :
-# MNT de façade, et EMODnet sur 17 437 mailles d'eau sans MNT de façade, 1 348 comblées ; Medina : 2 043 mailles du
-# rectangle, fond de mer, ESTIME ; chenal de Fishbourne : 43 mailles approfondies à 3,0 m sous le ZH du lieu).
-empreinte = "088adc7f11e82563b87d5a549d9bce7dd291892cda47fa63e1ed5d021208a1f9"
+# qui s'arrête s'il en diffère (27/11/2026, seuil EMODnet à la maille ; de −87,01 à 241,56 m NM sur le rectangle ;
+# terre : OS Terrain 50 ; mer : MNT de façade, et EMODnet sur 16 488 mailles d'eau sans MNT de façade, 2 297 comblées ;
+# Medina : 2 043 mailles du rectangle, fond de mer, ESTIME, et 59 abaissées à ZH + 1,6 m au plus le long du chenal ;
+# chenal de Fishbourne : 43 mailles approfondies à 3,0 m sous le ZH du lieu).
+empreinte = "0224619719df4329bcb14a08a0299518807f19f6e1550b8605c371b9dcae510f"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

@@ -776,7 +776,13 @@ def main() -> None:
             # le relief vient de la source de terre, § 7.4.1) : écarté avant le bilinéaire, qui sinon mêle la falaise au
             # fond (Beachy Head, décision de l'orchestrateur du 24/11/2026). L'estran, du LAT à la PM95, reste à EMODnet.
             source = f.read(1).astype("float32")
-            source = np.where(source > float((pm95 - zh)[~terre].max()), np.nan, source)
+            # Seuil au pixel (orchestrateur général, 27/11/2026) : PM95 − ZH de la marée au centre du pixel ; hors de la
+            # marée (nan), le plus haut de la mer du rectangle, comme avant.
+            lon, lat = rasterio.transform.xy(f.transform, *np.indices(source.shape), offset="center")
+            px, py = geo.geo_vers_monde(np.reshape(lat, source.shape), np.reshape(lon, source.shape))
+            seuil = surface("PM95", px, py) - surface("ZH", px, py)
+            seuil = np.where(np.isfinite(seuil), seuil, float((pm95 - zh)[~terre].max()))
+            source = np.where(source > seuil, np.nan, source)
             rasterio.warp.reproject(source, secours, src_transform=f.transform, src_crs=f.crs, src_nodata=np.nan,
                                     dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
                                     resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
