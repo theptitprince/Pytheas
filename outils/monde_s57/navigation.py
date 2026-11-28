@@ -48,6 +48,8 @@ Codes S-57 : catalogue OHI S-57 éd. 3.1, table livrée avec GDAL (s57expectedin
 
 import argparse
 import json
+import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -516,6 +518,30 @@ def ecrire(chemin: Path, objets: dict[str, list[dict]]) -> None:
                  for c, type_ in champs.items()], list(champs),
                 field_mask=[np.array([v is None for v in valeurs[c]], dtype=bool) for c in champs],
                 layer=table, driver="GPKG", geometry_type=geometrie, crs=gabarit.scr() if geometrie else None)
+
+
+
+def refaire_a_neuf(chemin: Path) -> None:
+    """Refait le GeoPackage d'un trait : ses octets ne dépendent plus du fichier de départ. Les tables du système
+    perdent l'ordre que leur laissent les réécritures de tables (lignes remises dans l'ordre de leur clé), puis
+    `VACUUM INTO` et remplacement ; le cookie de schéma, qui suit celui du fichier de départ, est remis à 1."""
+    cles = {"gpkg_contents": "table_name", "gpkg_ogr_contents": "table_name", "gpkg_geometry_columns": "table_name",
+            "gpkg_extensions": "table_name, column_name, extension_name", "sqlite_sequence": "name"}
+    neuf = chemin.with_name(chemin.name + ".neuf")
+    neuf.unlink(missing_ok=True)
+    base = sqlite3.connect(chemin)
+    for table, cle in cles.items():
+        base.execute(f"CREATE TEMP TABLE rangee AS SELECT * FROM {table} ORDER BY {cle}")
+        base.execute(f"DELETE FROM {table}")
+        base.execute(f"INSERT INTO {table} SELECT * FROM rangee ORDER BY rowid")
+        base.execute("DROP TABLE rangee")
+    base.commit()
+    base.execute("VACUUM INTO ?", (str(neuf),))
+    base.close()
+    base = sqlite3.connect(neuf)
+    base.execute("PRAGMA schema_version = 1")
+    base.close()
+    os.replace(neuf, chemin)
 
 
 # --- Contrôles -------------------------------------------------------------------------------------------------------
