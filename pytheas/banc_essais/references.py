@@ -578,6 +578,18 @@ E4_18_TOLERANCE = E4_8_TOLERANCE   # ±10 % sur les durées, convention du banc 
 # 1 % admis pour le combinateur, E4_10_ECART_TRANSITOIRE_COMBINE).
 E4_18_RECUL_MAX = 0.01
 E4_18_DUREE_MONTEE_S = 400.0    # ESTIME du banc : 50 + 180 s de programme, plus la fin de la course du pas
+
+# E4-19 : limiteur de charge à grand J (§ 5.4), E-Flexer en mode combiné, navire libre. Séquence de la recette A1 du
+# 28/11/2026, point 5 (défaut 5-a, journal recette_a1) : depuis le Stop établi, En avant toute (cran 0,942 du
+# [transmetteur]) à t = 0, Demi en avant (cran 0,381) à 360 s, Stop à 480 s, fin à 560 s (ordres de la recette à 40,28 ;
+# 400,3 ; 520,3 s, fin à 600 s).
+E4_19_INSTANTS_S = (360.0, 480.0, 560.0)
+# Grille propre au banc pour dire si un pas de [0, pas visé] est admis (2π·n·Q ≤ puissance admise, § 5.4) : 201 points,
+# pas de grille ≤ 0,005 de P_D_max (ESTIME du banc : plus fine que tout intervalle admis observé, 0,31 à 0,71 au p5).
+E4_19_POINTS_GRILLE = 201
+# Égalité du pas limite et du pas réel quand aucun pas n'est admis (critère 2) : 1e-9 de P_D_max (ESTIME du banc :
+# arrondi de calcul, la loi demande l'égalité).
+E4_19_EGALITE_PAS = 1e-9
 E4_18_DUREE_URGENCE_S = 120.0   # ESTIME du banc : urgence en 50 s, inversion du pas comprise
 E4_18_DUREE_DESCENTE_S = 60.0   # ESTIME du banc : descente en 30 s, deux fois
 
