@@ -177,6 +177,7 @@ class Serie:
     machine: list[dict]
     ordres: list[tuple[float, dict]] = field(default_factory=list)
     limiteur: list[list[dict]] = field(default_factory=list)
+    sondes: list = field(default_factory=list)      # rendus de `sonde` (simuler), un par échantillon
 
     @property
     def t(self) -> np.ndarray:
@@ -194,12 +195,15 @@ def simuler(modele: ModeleNavire, etat: EtatNavire, programme: Sequence[tuple[fl
             duree: float = 60.0, env: EnvironnementLocal | None = None, dt: float = PAS_NOMINAL,
             loi: Callable[[float], Mapping | None] | None = None,
             arret: Callable[[EtatNavire, float], bool] | None = None, sonder_tous: int = 1,
-            cinematique: bool = False, essai: str = "J4", U0: float = 0.0, Lpp: float = 1.0) -> Serie:
+            cinematique: bool = False, essai: str = "J4", U0: float = 0.0, Lpp: float = 1.0,
+            sonde: Callable[[ModeleNavire, EtatNavire, Commandes, EnvironnementLocal, dict], object] | None = None
+            ) -> Serie:
     """Manœuvre depuis `etat` : ordres du `programme` ((instant, ordres), appliqués au début du premier pas qui
     commence à cet instant ou après, comme un ordre reçu d'un poste, § 4.8), puis ordres de `loi(t)` à chaque pas (si
     elle rend des ordres), jusqu'à `duree` ou jusqu'à ce que `arret(etat, t)` soit vrai (testé après chaque pas).
     `cinematique` : vitesses imposées (celles de `etat`), seuls les actionneurs évoluent. Les grandeurs du contexte
-    sont relevées avec les ordres en vigueur pendant le pas qui suit l'échantillon."""
+    sont relevées avec les ordres en vigueur pendant le pas qui suit l'échantillon ; `sonde(modele, etat, ordres, env,
+    ctx)`, si donnée, est appelée à chaque échantillon et son rendu gardé dans `Serie.sondes`."""
     env = env or EnvironnementLocal()
     m = dataclasses.replace(modele, dynamique=False) if cinematique else modele
     familles = familles_modele(m)
@@ -211,7 +215,7 @@ def simuler(modele: ModeleNavire, etat: EtatNavire, programme: Sequence[tuple[fl
         nom_air = None
     a_donner = sorted(((float(i), dict(o)) for i, o in programme), key=lambda x: x[0])
     courantes = Commandes()
-    n_P, T, pression, tau, machine, donnes, limiteur = [], [], [], [], [], [], []
+    n_P, T, pression, tau, machine, donnes, limiteur, sondes = [], [], [], [], [], [], [], []
     barre = 0.0
     nombre_pas = int(math.ceil(duree / dt - 1e-9))
     debut = time.perf_counter()
@@ -244,6 +248,8 @@ def simuler(modele: ModeleNavire, etat: EtatNavire, programme: Sequence[tuple[fl
             tau.append(np.asarray(ctx["tau"], dtype=float)[[0, 1, 5]])
             machine.append(etats_machine(etat_courant, ctx))
             limiteur.append([{c: h[c] for c in SONDES_LIMITEUR if c in h} for h in helices])
+            if sonde is not None:
+                sondes.append(sonde(m, etat_courant, courantes, env, ctx))
         if dernier:
             break
         monde.avancer()
@@ -251,7 +257,7 @@ def simuler(modele: ModeleNavire, etat: EtatNavire, programme: Sequence[tuple[fl
                              {"essai": essai, "pas": monde.numero_pas})
     nh = max((len(x) for x in n_P), default=0)
     return Serie(rec_final, np.array(n_P, dtype=float).reshape(len(n_P), nh),
-                 np.array(T, dtype=float).reshape(len(T), nh), np.array(pression), np.array(tau), machine, donnes, limiteur)
+                 np.array(T, dtype=float).reshape(len(T), nh), np.array(pression), np.array(tau), machine, donnes, limiteur, sondes)
 
 
 def en_service(modele: ModeleNavire, etat: EtatNavire, ordres: Mapping) -> EtatNavire:
