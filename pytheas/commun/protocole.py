@@ -2064,6 +2064,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "eclairage": (_ECLAIRAGE_FLUX, _ECLAIRAGE_DEFAUT),
         # 0.18.0 : découpage d'un état trop grand pour un datagramme (partie de 0 à parties − 1).
         "partie": (_entier, 0.0), "parties": (_entier, 1.0),
+        "portes_fermees": (_tableau(_chaine), []),       # 0.29.0 : comme monde.portes_fermees (fenêtre tout_en_un)
     }, _parties_coherentes),
     # 0.16.0 (J9a) : flux « monde » (fenêtres de vue : pose de tous les navires, mer, météo visible, éclairage) et
     # « instruments » (navire de la cabine : commandes, alarmes, instruments en service ; aucune mesure, qui part en

@@ -36,6 +36,7 @@
       "azimut": 4.7106,
       "hauteur": -0.3241
     },
-    "type": "etat"
+    "type": "etat",
+    "portes_fermees": []
   }
 }

@@ -40,7 +40,8 @@ par la grille `bathy/` (altitudes au niveau moyen ramenées en cotes au ZH de `n
 d'une grille, eau profonde hors du monde ; marée fixe du scénario
 comptée depuis ce ZH ; à terre : cote de la grille au-dessus de la PM du coefficient 95 (`niveaux.pm95`) ; balises
 tirées de `balisage.json` ; obstacles de `obstacles.json` gardés tels quels (`obstacles_monde`) ; `monde.json`,
-`balisage.json`, l'index des tuiles et le catalogue de la banque (`banque/catalogue.json`) publiés aux postes, les
+`balisage.json`, l'index des tuiles, le catalogue de la banque (`banque/catalogue.json`) et, quand le monde le livre,
+`plans_eau.json` (rôle `plans_eau` : géométrie des portes d'écluse de la vue 3D) publiés aux postes, les
 fichiers des tuiles, les modèles de la banque et ceux des remarquables (`remarquables/*.glb`) demandables (fichiers
 secondaires).
 Cellules S-57 livrées avec le monde (`ecdis/ENC_ROOT/`) : rendues pour la carte du poste instructeur (rôle

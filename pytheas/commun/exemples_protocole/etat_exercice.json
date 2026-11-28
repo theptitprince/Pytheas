@@ -92,6 +92,7 @@
     "pause": true,
     "retard": 0.0,
     "soleil": null,
-    "type": "etat"
+    "type": "etat",
+    "portes_fermees": []
   }
 }
