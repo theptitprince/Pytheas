@@ -153,6 +153,9 @@ SEUIL_DRAPEAU = 0.5          # ordre « drapeau_<nom> » : 1 débrayée (≥ 0,5
 ZONE_LINEAIRE_PAS = 0.05
 # Dichotomie du limiteur de charge : 52 itérations ramènent l'intervalle sous 2⁻⁵² de la course de pas.
 ITERATIONS_LIMITEUR = 52
+# Grille du limiteur quand le pas nul surcharge (grand J) : 64 points sur [0, haut], pas de 0,016 au plus. Choix de
+# calcul, sans effet sur la physique tant qu'aucun intervalle admis n'est plus étroit.
+POINTS_LIMITEUR = 64
 
 
 def ordre_pas(cmd: Commandes, nom: str) -> float:
@@ -161,19 +164,41 @@ def ordre_pas(cmd: Commandes, nom: str) -> float:
 
 
 def pas_limite_charge(K_Q_de_pas: Callable[[float], float], K_Q_max: float, haut: float) -> float:
-    """Plus grand pas p de [0, haut] tel que K_Q(p) ≤ K_Q_max, ensemble qui est un intervalle
-    issu de 0 (limiteur de charge).
+    """Plus grand pas p de [0, haut] tel que K_Q(p) ≤ K_Q_max (limiteur de charge).
 
-    `haut` si ce pas ne surcharge pas la machine (cas courant : aucune recherche) ; 0 si même le pas nul la
-    surcharge ; sinon la racine de K_Q(p) = K_Q_max, par dichotomie (ITERATIONS_LIMITEUR itérations, nombre fixe :
-    même suite d'opérations à chaque appel, résultat déterministe). Le bas de l'intervalle final est rendu : la
-    puissance n'excède jamais le maximum.
+    `haut` si ce pas ne surcharge pas la machine (cas courant : aucune recherche). Sinon, si le pas nul est admis,
+    la racine de K_Q(p) = K_Q_max sur [0, haut]. Si le pas nul surcharge aussi : à grand J, K_Q décroît du pas nul
+    jusque vers P/D 0,6 puis croît (CourbesCPP.K_Q), et les pas admis forment un intervalle qui ne part pas de 0 ;
+    une grille de POINTS_LIMITEUR pas parcourue de `haut` vers 0 donne le premier pas admis, la racine est cherchée
+    juste au-dessus. Aucun pas admis : le pas de moindre couple de la grille (`haut` s'il l'est, 0 compris) ; réduire
+    le pas là où K_Q croît quand le pas baisse chargerait la machine davantage, le limiteur ne fait que réduire la
+    surcharge, le reste revient au limiteur de couple du régulateur de régime (§ 5.4).
+    Racines par dichotomie (ITERATIONS_LIMITEUR itérations, nombre fixe : même suite d'opérations pour les mêmes
+    entrées, résultat déterministe). Le bas de l'intervalle final est rendu : la puissance n'excède jamais le maximum.
     """
-    if K_Q_de_pas(haut) <= K_Q_max:
+    K_haut = K_Q_de_pas(haut)
+    if K_haut <= K_Q_max:
         return haut
-    if K_Q_de_pas(0.0) > K_Q_max:
-        return 0.0
-    bas = 0.0
+    K_nul = K_Q_de_pas(0.0)
+    if K_nul <= K_Q_max:
+        return _racine_limiteur(K_Q_de_pas, K_Q_max, 0.0, haut)
+    # Raccourci : un intervalle admis plus étroit que haut / POINTS_LIMITEUR échappe à la grille (non observé) ;
+    # resserrer la grille si un tel cas apparaît.
+    pas_grille = haut / POINTS_LIMITEUR
+    moindre, K_moindre, dessus = haut, K_haut, haut
+    for k in range(POINTS_LIMITEUR - 1, 0, -1):
+        x = k * pas_grille
+        K = K_Q_de_pas(x)
+        if K <= K_Q_max:
+            return _racine_limiteur(K_Q_de_pas, K_Q_max, x, dessus)
+        if K < K_moindre:
+            moindre, K_moindre = x, K
+        dessus = x
+    return 0.0 if K_nul < K_moindre else moindre
+
+
+def _racine_limiteur(K_Q_de_pas: Callable[[float], float], K_Q_max: float, bas: float, haut: float) -> float:
+    """Dichotomie de pas_limite_charge sur [bas, haut], bas admis et haut non admis : bas de l'intervalle final."""
     for _ in range(ITERATIONS_LIMITEUR):
         milieu = 0.5 * (bas + haut)
         if K_Q_de_pas(milieu) <= K_Q_max:
