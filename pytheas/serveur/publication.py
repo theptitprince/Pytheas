@@ -344,8 +344,7 @@ def _navire_pnj(exercice: Exercice, navire: NavireExercice, nom: str, etat: Etat
         **_fond(fond, _sondes(exercice, navire, nom, env, n, e, psi_g, fond, instantane.numero_pas)),
         **_fige(etat), **_feux(etat), **_marques(etat), **_route(etat),
         "statut": exercice.monde.statut_pnj(nom, etat),             # 0.26.0 : vérité (§ 9.3)
-        "alertes": _alertes(exercice, navire, n, e, psi_g) + ([ECHOUAGE] if fond is not None and fond["echouage"]
-                                                              else []),
+        "alertes": _alertes(exercice, navire, n, e, psi_g) + _alerte_echouage(fond, etat),
     }
 
 
@@ -484,8 +483,7 @@ def _navire(exercice: Exercice, navire: NavireExercice, nom: str, etat: EtatNavi
         **_feux(etat),
         **_marques(etat),
         **_route(etat),
-        "alertes": _alertes(exercice, navire, n, e, psi_g) + ([ECHOUAGE] if fond is not None and fond["echouage"]
-                                                              else []),
+        "alertes": _alertes(exercice, navire, n, e, psi_g) + _alerte_echouage(fond, etat),
     }
 
 
@@ -510,6 +508,14 @@ def _route(etat: EtatNavire) -> dict[str, Any]:
     if not isinstance(suivi, dict):
         return {}
     return {"route": etat_public_route(suivi, float(etat.nu[0]))}
+
+
+def _alerte_echouage(fond: dict | None, etat: EtatNavire) -> list[str]:
+    """Alerte `echouage` : critère de hauteur sous quille publiée, ou navire figé pour cause `echouage` (le figeage
+    retient aussi le squat et la bande, que la hauteur publiée ne voit plus une fois le navire arrêté)."""
+    fige = etat.discrets.get("fige")
+    fige_echouage = isinstance(fige, dict) and fige.get("cause") == "echouage"
+    return [ECHOUAGE] if fige_echouage or (fond is not None and fond["echouage"]) else []
 
 
 def _fige(etat: EtatNavire) -> dict[str, Any]:
