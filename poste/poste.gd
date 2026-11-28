@@ -1127,6 +1127,8 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	if pour_vue and _passerelle != null:
 		_passerelle.periode_etats = _client.bienvenue.periode_etats    # trafic interpolé comme le navire joué
 		_passerelle.recevoir_etat(etat)
+		if etat.flux == Protocole.MONDE:
+			_passerelle.regler_portes_fermees(etat.portes_fermees)   # 0.29.0 : portes d'écluse fermées (pavé gris)
 	var changement := _pause_publiee != etat.pause
 	_pause_publiee = etat.pause
 	if pour_cabine:

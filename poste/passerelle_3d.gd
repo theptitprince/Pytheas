@@ -525,7 +525,7 @@ func brancher_decor3d(client: Object) -> void:
 			and not (client.index_objets3d as Dictionary).is_empty():
 		recevoir_index_paquet("objets3d", client.index_objets3d)
 	if "index_paquet" in client:               # 0.28.0 : monde.json et index des tuiles reçus avant le branchement
-		for role: String in ["monde", "tuiles", "balisage", "banque", "mer"]:
+		for role: String in ["monde", "tuiles", "balisage", "banque", "mer", "plans_eau"]:
 			if (client.index_paquet as Dictionary).has(role):
 				recevoir_index_paquet(role, client.index_paquet[role])
 
@@ -539,8 +539,11 @@ func recevoir_index_paquet(role: String, donnees: Dictionary) -> void:
 		_charger_index_objets(donnees, "")
 	elif role == "mer":
 		_charger_mer(donnees)
-	elif role in ["monde", "tuiles", "balisage", "banque"]:   # 0.28.0 : monde au contrat ; 0.29.0 : son balisage et sa banque
+	elif role in ["monde", "tuiles", "balisage", "banque", "plans_eau"]:   # 0.28.0 : monde ; 0.29.0 : balisage, banque, portes
 		_fichiers_monde[role] = donnees
+		if _fichiers_monde.has("monde") and _fichiers_monde.has("plans_eau"):
+			charger_portes(_fichiers_monde["monde"], _fichiers_monde["plans_eau"])
+			_fichiers_monde.erase("plans_eau")
 		if _fichiers_monde.has("monde") and _fichiers_monde.has("tuiles"):
 			charger_monde(_fichiers_monde["monde"], _fichiers_monde["tuiles"])
 			_fichiers_monde.erase("tuiles")
