@@ -301,6 +301,8 @@ const ROLE_FICHIER_BANQUE := "banque"
 ## 0.29.0 : mer d'un monde en pyramide (carte/mer/index.json : masque terre-mer et cote des fonds au pas de 25 m, pour
 ## l'abri et la teinte de la vue 3D), dont les pièces (carte/mer/<colonne>_<ligne>.bin) sont secondaires.
 const ROLE_FICHIER_MER := "mer"
+## 0.29.0 : plans d'eau et portes d'écluse du monde (plans_eau.json) : géométrie des portes visibles en cabine pour la vue 3D.
+const ROLE_FICHIER_PLANS_EAU := "plans_eau"
 ## 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
 const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/",
 		"carte/mer/"]
@@ -1153,6 +1155,8 @@ class Etat:
 	## (partie 0, parties 1).
 	var partie := 0
 	var parties := 1
+	## 0.29.0 (flux etat et monde) : id des portes d'écluse fermées visibles en cabine (vide : aucune).
+	var portes_fermees: Array = []
 
 	## État du navire `nom`, null s'il n'est pas publié.
 	func navire(nom: String) -> EtatNavire:
@@ -3605,6 +3609,8 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["declenche"] = l.booleen(m, "declenche") if m.has("declenche") else true
 	c["eclairage"] = _eclairage_flux(m, l)
 	_parties(m, c, l)
+	# 0.29.0 : comme monde.portes_fermees (fenêtre tout_en_un, mode labo ; absent = aucune).
+	c["portes_fermees"] = l.textes(m, "portes_fermees") if m.has("portes_fermees") else []
 	return c
 
 
@@ -4180,6 +4186,7 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		etat.navires.append(en)
 	etat.environnement = _reglages(c["environnement"])
 	_lire_eclairage(c, etat)
+	etat.portes_fermees = c["portes_fermees"]
 	return etat
 
 
@@ -4214,6 +4221,7 @@ static func lire_monde(m: Dictionary, l: Lecteur) -> Etat:
 		etat.navires.append(en)
 	etat.environnement = _reglages(c["environnement"])
 	_lire_eclairage(c, etat)
+	etat.portes_fermees = c["portes_fermees"]
 	return etat
 
 
