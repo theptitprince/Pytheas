@@ -19,6 +19,9 @@ LNDMRK, MORFAC) viennent avec la zone fine de chaque port.
   base ; il n'est écarté que s'il tombe dans la terre (LNDARE_A) de la fenêtre ou d'une fenêtre de la base voisine,
   listé « eaux de port, hors zone fine » ; le doublon d'un maître fin est ôté par unir (donnees_moteur), pas ici.
   Aucune liste de ports, aucun rayon, aucune exception. Essai : --essai, sur le jeu étiqueté base_balisage_essai.csv ;
+- source déclarée = source employée (§ 7.5.2, décision du 29/11/2026) : le SHOM n'est lu pour une fenêtre que si sa
+  fiche nomme shom_balisage dans [mentions].registre, OpenSeaMap que si elle nomme osm_overpass_manche, chacune à part ;
+  une fiche qui n'en nomme aucune ne reçoit aucun flotteur ;
 - bateaux-feux : position d'OpenSeaMap, feux, RACON, corne et MMSI de la NGA Pub 114, 2026 August Edition (PUB114) ;
   écarts listés ;
 - AIS AtoN : il n'a pas d'objet S-57 ; INFORM de la structure, « … aid to navigation, MMSI <n> » (UOC 4.4.0,
@@ -166,8 +169,10 @@ def dessiner(zone: str, fiche: dict, emprise, terres: list, fidn: int) -> tuple[
     {"retenus": {classe: n}, "ecartes": [ligne], "remarques": [ligne]}."""
     code = fiche["zone"]["code"]
     large = emprise.buffer(RAYON_OSM + 1000.0)
-    shom = lire_shom(SHOM, large)
-    osm = flottants_osm(large)
+    # Source déclarée = source employée : chaque source n'est lue que si [mentions].registre de la fiche la nomme.
+    registre = set(fiche.get("mentions", {}).get("registre", []))
+    shom = {c: m if "shom_balisage" in registre else [] for c, m in lire_shom(SHOM, large).items()}
+    osm = flottants_osm(large) if "osm_overpass_manche" in registre else []
     du_shom = [(c.upper(), m) for c in FLOTTANTS for m in shom[c]]
     paires, _, _ = rapprocher({c: shom[c] for c in FLOTTANTS} | {"lndmrk": [], "morfac": [], "lights": shom["lights"],
                                                                 "topmar": shom["topmar"]},
@@ -383,6 +388,14 @@ def essai(sorts: dict[str, list]) -> None:
     assert set(notes) <= {"bien gardée", "bien écartée"}, "essai : classement différent du jeu étiqueté"
 
 
+def essai_sans_mentions(zone: str, fiche: dict, terres: list) -> None:
+    """Fiche factice : celle de `zone` sans [mentions].registre ; elle ne doit recevoir aucun flotteur."""
+    factice = fiche | {"mentions": {"registre": [], "autres": []}}
+    objets, _ = dessiner(zone, factice, shapely.Polygon(fiche["emprise"]["contour"]), terres, 0)
+    assert not any(objets[t] for t in TABLES), "essai : flotteurs posés sans source déclarée"
+    print(f"Essai sans mentions sur la fiche factice de {zone} : aucun flotteur")
+
+
 def main() -> None:
     arguments = argparse.ArgumentParser(description="Balisage flottant d'une fenêtre de la base")
     choix = arguments.add_mutually_exclusive_group(required=True)
@@ -413,6 +426,8 @@ def main() -> None:
             _, rapport = dessiner(zone, fiche, shapely.Polygon(fiche["emprise"]["contour"]),
                                   [o["geometry"] for o in tables["LNDARE_A"]], 0)
             sorts[zone] = rapport["sorts"]
+            if a.essai and zone == zones[0]:
+                essai_sans_mentions(zone, fiche, [o["geometry"] for o in tables["LNDARE_A"]])
             if not a.essai:
                 rendre(rapport, "balisage flottant (compté, rien n'est écrit)")
         else:
