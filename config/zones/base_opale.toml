@@ -93,9 +93,10 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres
 # Pas CALAI, le nom de la fiche pilote base_calais, jamais produite, pour ne pas confondre.
 cellule = "OPALE"
 # Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 23/11/2026.
-# Édition 2 du 26/11/2026 : balisage flottant de la base (outils/monde_s57/base_balisage.py).
+# Édition 2, non publiée : balisage flottant de la base (outils/monde_s57/base_balisage.py, 26/11/2026) et marge Ouest
+# refaite avec les sources de base_douvres (terre anglaise, EMODnet, 27/11/2026) ; date (EDTN, UADT et ISDT) : 29/11/2026.
 edition = 2
-date = 2026-11-26
+date = 2026-11-29
 
 [eau]
 # Bassins dont les fonds suivent le relevé de la carte du SHOM (§ 7.4.2) au lieu du MNT de façade (base_terre.rivieres_de,
@@ -241,13 +242,22 @@ transformateur_exact = true
 # qui s'arrête s'il en diffère (première production, 23/11/2026 ; RGE ALTI 26,8 % des mailles, MNT de façade 63,3 %,
 # carte du SHOM 0,08 % (Grand Bassin, Bassin Henri Ravisse), terre relevée à la PM95 9,7 % : 267 km², polders du
 # Calaisis et marais de Guînes, fonds des carrières de Marquise ; mer comblée 0,04 % de la fenêtre).
-empreinte = "b2bf8b8781e8f3e70238b0811bff14e6ed41dbd69f6c63f3d209646b377197f8"
+empreinte = "fce3c850bb3c07b4ef6229ed53004a6e7f62091a3fdc918b616805b49d14d1c5"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
 # OpenStreetMap, extrait Geofabrik du Nord-Pas-de-Calais (02/11/2026), ODbL 1.0 : trait de côte (natural=coastline,
 # § 7.4.1) et surfaces d'eau de [eau].
-osm = ["telechargements/osm_geofabrik/nord-pas-de-calais-261102.osm.pbf"]
+osm = ["telechargements/osm_geofabrik/nord-pas-de-calais-261102.osm.pbf",
+# Marge Ouest du rectangle, côte anglaise (Kingsdown, à 59 m de la borne) : les extraits Overpass de base_douvres
+# (« Sussex et Kent » et « Tamise et Essex », 07/11/2026, ODbL 1.0), lus par base_terre.lire_overpass. La marge d'un MNT
+# de base est lue par les dérivés, l'exporteur et la bathy du moteur : elle se fait avec les sources de la voisine
+# (décision de l'orchestrateur général, 26/11/2026). Aucune voie anglaise n'entre dans la fenêtre.
+       "telechargements/osm_overpass_etendue/sussex_kent_overpass.json",
+       "telechargements/osm_overpass_etendue/tamise_essex_overpass.json"]
+# Surfaces d'eau de [eau] : l'extrait Geofabrik seul (base_terre.surfaces lit osm_eau s'il est là ; un extrait Overpass
+# ne porte que le trait de côte), comme base_hastings.
+osm_eau = ["telechargements/osm_geofabrik/nord-pas-de-calais-261102.osm.pbf"]
 date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date de l'extrait (261102 dans son nom)
 # Étape du MNT (outils/monde_socle/base_fonds.py) :
 # IGN, RGE ALTI du WMS de la Géoplateforme, dalles de 10 km de 5 m, Lambert-93, altitudes NGF-IGN69, −99999 sans
@@ -261,11 +271,40 @@ relief_dalles = [
     [610000, 7090000], [620000, 7070000], [620000, 7080000], [620000, 7090000], [620000, 7100000], [630000, 7070000],
     [630000, 7080000], [630000, 7090000], [630000, 7100000],
 ]
+# Ordnance Survey, OS Terrain 50 (OS OpenData), version 2026-07, grille ASCII de 50 m, British National Grid, m ODN :
+# relief de la terre anglaise de la marge Ouest, comme base_douvres (question 45). Dalles de 10 km qui touchent la marge
+# (E 637 000 à 641 103) : TR33 et TR34 ; TR30 à TR32 et TR40 à TR44, en mer, n'existent pas dans le paquet. Lu par
+# base_fonds.relief_odn. À faire avant le MNT (26/11/2026) : base_fonds.py ne prend relief_odn que pour une terre toute
+# anglaise (« shortcut » de main) ; ici il faut le RGE ALTI à terre française et OS Terrain 50 là où il n'y a pas de RGE ALTI.
+relief_odn = [
+    "telechargements/os_terrain_50/extrait/data/tr/tr33_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr34_OST50GRID_20260529.zip",
+]
+# Niveau moyen en ODN des marégraphes de la côte anglaise, liste unique de la côte (§ 7.4.4 ; décision de l'orchestrateur
+# général du 27/11/2026), comme base_wight : MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory
+# (« Tide Predictions 2026 », 30/09/2025), lu le 23/11/2026 (Brighton Marina, Hastings Pier) et le 26/11/2026 (Sandown
+# Pier p. 19, Arun Platform p. 1, Lymington p. 13) ; positions PSMSL (2414, 2413, 2278, 2280, 2281). Interpolation par
+# l'inverse du carré de la distance (base_fonds.niveau_moyen), ESTIME. Swanage Pier (voie ouest, 91dfe2e) : CCO « Tide
+# Predictions 2026 », MSL +0,27 m OD (+1,67 m CD) ; position ESTIME, jetée OSM way/877685629.
+nm_odn = [
+    {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
+    {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
+    {site = "Sandown Pier", lat = 50.651, lon = -1.153, nm = 0.32},
+    {site = "Arun Platform", lat = 50.770, lon = -0.492, nm = 0.21},
+    {site = "Lymington", lat = 50.740, lon = -1.507, nm = 0.15},
+    {site = "Swanage Pier", lat = 50.609, lon = -1.950, nm = 0.27},
+]
 # SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
 # 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
 large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
 # Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
 large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# EMODnet Digital Bathymetry (DTM, emodnet__mean), extrait WCS de 50,73 à 51,18° N et de 0,71° O à 1,41° E, téléchargé le
+# 25/11/2026, CC-BY 4.0 : la source de mer de base_douvres, prise en entier pour la marge Ouest (décision de l'orchestrateur
+# général du 27/11/2026 : une fenêtre prend en entier les sources de sa voisine) ; il ne couvre que jusqu'à 1,409° E.
+# Altitudes au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME) ; pixels plus hauts que PM95 − ZH
+# de leur maille écartés (base_fonds.py).
+large_secours = "telechargements/emodnet_bathymetrie_angleterre_est/emodnet_angleterre_est.tif"
 # SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
 # en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre (Dunkerque 0,547 m, Calais 0,571 m,
 # Boulogne-sur-Mer 0,618 m), pour ramener le relief au niveau moyen.
@@ -277,8 +316,11 @@ ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
 registre = [
     "osm_geofabrik_nord_pas_de_calais",   # [sources].osm : trait de côte (SORIND « OSM … ») et surfaces d'eau de [eau]
     "ign_rge_alti_base",                  # [sources].relief : relief à terre (base_fonds.py)
+    "osm_overpass_etendue",               # [sources].osm : côte anglaise de la marge Ouest (base_douvres)
+    "os_terrain_50",                      # [sources].relief_odn : relief anglais de la marge Ouest ; « Contains OS data © Crown copyright and database right 2026 » (question 45)
     "shom_homonim_atlantique_nm",         # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
     "shom_homonim_atlantique",            # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "emodnet_bathymetrie_angleterre_est", # [sources].large_secours : mer de la marge Ouest sans MNT de façade (base_douvres)
     "shom_ram",                           # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
     "copernicus_maree",                   # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
     "shom_balisage",                  # balisage flottant (outils/monde_s57/base_balisage.py) : bouées, feux, voyants, RACON

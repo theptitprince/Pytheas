@@ -89,6 +89,12 @@ base_large_hague = 81
 # Voie de la côte anglaise est (rangs 90 à 99), tuile 9/256/171 (25/11/2026) : base_hastings (XX3HASTI), fenêtre bornée sur
 # toute la tuile, de Seaford à Hastings et la terre du Sussex jusqu'au bord du monde (OS Terrain 50, question 45).
 base_hastings = 90
+# Voie de la côte anglaise est, tuile 9/257/171 (26/11/2026) : base_douvres (XX3DOVER), fenêtre bornée sur toute la tuile,
+# de Rye à Douvres, côté Ouest sur base_hastings, côté Est sur base_opale, côté Sud sur base_large_berck.
+base_douvres = 91
+# Voie de la côte anglaise est, tuile 9/255/171 (27/11/2026) : base_brighton (XX3BRIGH), fenêtre bornée sur toute la
+# tuile, de Bognor Regis à Peacehaven, côté Est sur base_hastings, côté Sud sur base_large_sussex.
+base_brighton = 92
 # Antifer (22/11/2026) : maître de zone fine, rang donné par la session « monde », zéro propre (ZH −4,56, PM95 3,24 ;
 # niveaux du maître qui fournit la maille ou l'objet, décision du 23/11/2026)
 antifer = 100
@@ -135,7 +141,9 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_large_neville", "base_large_wight",   # voie du large, 24/11/2026 : tuile 9/254/173, hors de base_large_barfleur (XX3LNEVI, XX3LWIGH)
         "base_large_hurd",   # voie ouest (Angleterre), 25/11/2026 : tuile 9/253/173 entière, le large de la fosse Centrale (XX3LHURD)
         "base_hastings",   # voie de la côte anglaise est, 25/11/2026 : tuile 9/256/171 entière, de Seaford à Hastings (XX3HASTI)
-        "base_wight"]   # voie ouest (Angleterre), 26/11/2026 : tuile 9/254/172 entière, Wight et Selsey Bill (XX3WIGHT)
+        "base_wight",   # voie ouest (Angleterre), 26/11/2026 : tuile 9/254/172 entière, Wight et Selsey Bill (XX3WIGHT)
+        "base_douvres",    # voie de la côte anglaise est, 26/11/2026 : tuile 9/257/171 entière, de Rye à Douvres (XX3DOVER)
+        "base_brighton"]   # voie de la côte anglaise est, 27/11/2026 : tuile 9/255/171 entière, de Bognor Regis à Peacehaven (XX3BRIGH)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -340,11 +348,24 @@ tuiles_13 = [
 #       Sandown, Shanklin), 1019/688 (Selsey Bill), 1016/689 (St Catherine's Point), 1017/689 (Ventnor) ; les onze autres,
 #       toutes en mer, restent au 9 (1018/688 à 1,07 km de la côte, 1018/689 à 5,41 km, 1016/690 à 6,82 km, 1017/690 à
 #       7,60 km, 1019/689 à 10,82 km, les autres à 13,1 km au moins) (5) : y688: 1016-1017, 1019 ; y689: 1016-1017
+#   tuile 9/257/171 (26/11/2026, voie de la côte anglaise est) : les six tuiles de 11 qui portent la côte ou un estran
+#       au-dessus du ZH du lieu, mesurées sur le maître et le MNT de base_douvres : 1030/684 (Hythe, Folkestone ; 13,4 km de
+#       côte), 1031/684 (Douvres ; 31,3 km), 1029/685 (Romney ; 13,4 km), 1030/685 (Dungeness Est ; 4,1 km), 1028/686 (Rye,
+#       Camber ; 16,6 km), 1029/686 (Dungeness ; 12,5 km) ; les dix autres restent au 9 : à terre 1029/684 (1,1 km de la
+#       côte), 1028/685 (2,3 km), 1028/684 (9,6 km) ; en mer 1031/685 (2,6 km), 1030/686 (5,1 km), 1028/687 (5,6 km), les
+#       autres à 7 km au moins (6) : y684: 1030-1031 ; y685: 1029-1030 ; y686: 1028-1029
+#   tuile 9/255/171 (27/11/2026, voie de la côte anglaise est) : les cinq tuiles de 11 qui portent la côte ou un estran,
+#       mesurées sur le maître et le MNT de base_brighton : 1020/687 (18,2 km de côte), 1021/687 (12,7 km), 1022/687
+#       (27,4 km), 1023/687 (19,2 km), 1022/686 (l'Adur jusqu'à 50,853° N ; 1,7 km) ; les onze autres, toutes à terre,
+#       restent au 9 (1023/686 à 2,6 km de la côte, 1021/686 à 3,6 km, 1020/686 à 4,0 km, les autres à 11,8 km au moins)
+#       (5) : y686: 1022 ; y687: 1020-1023
 tuiles_11 = [
     [1026, 686], [1027, 686],
     [1024, 687], [1025, 687], [1026, 687], [1027, 687],
     [1025, 688],
     [1016, 688], [1017, 688], [1019, 688], [1016, 689], [1017, 689],   # voie ouest (Angleterre), 26/11/2026 : 9/254/172
+    [1030, 684], [1031, 684], [1029, 685], [1030, 685], [1028, 686], [1029, 686],   # côte anglaise est, 26/11/2026 : 9/257/171
+    [1022, 686], [1020, 687], [1021, 687], [1022, 687], [1023, 687],   # côte anglaise est, 27/11/2026 : 9/255/171
     [1032, 684], [1037, 684], [1038, 684], [1039, 684],
     [1034, 685], [1035, 685], [1036, 685], [1037, 685], [1038, 685],
     [1032, 686], [1033, 686], [1034, 686],
@@ -393,8 +414,13 @@ tuiles_11 = [
 #       base_beachy_head, bord Nord au bord du monde (1) : y171: 256
 #   tuile 9/254/172 (26/11/2026, voie ouest (Angleterre)) : le sud et l'est de Wight, Selsey Bill et le large, toute dans
 #       base_wight (1) : y172: 254
+#   tuile 9/257/171 (26/11/2026, voie de la côte anglaise est) : de Rye à Douvres, toute dans base_douvres, côté Ouest
+#       sur base_hastings, côté Est sur base_opale (1) : y171: 257
+#   tuile 9/255/171 (27/11/2026, voie de la côte anglaise est) : de Bognor Regis à Peacehaven, toute dans base_brighton,
+#       côté Est sur base_hastings, côté Sud sur base_large_sussex (1) : y171: 255
 tuiles_9 = [
     [256, 171], [258, 171], [259, 171],
+    [255, 171], [257, 171],   # voie de la côte anglaise est, 26 et 27/11/2026
     [254, 172], [255, 172], [256, 172], [257, 172], [258, 172],   # [254, 172] : voie ouest (Angleterre), 26/11/2026
     [253, 173], [254, 173], [255, 173], [256, 173], [257, 173], [258, 173],   # [253, 173] : voie ouest (Angleterre), 25/11/2026
     [253, 174], [254, 174], [255, 174], [256, 174],
