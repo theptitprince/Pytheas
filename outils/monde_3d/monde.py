@@ -121,11 +121,13 @@ def preparer(zone, monde):
     # ZH de référence de la zone, celui du maître le plus ancien (décision du 23/11/2026) : coupe des matériaux du
     # terrain et tuile d'eau ; chaque maître convertit ses données à ses propres niveaux
     S["zh"], sols, objets, sorind, S["cales"] = fiches[S["maitres"][0]]["niveaux"]["zh"], {}, [], {}, {}
+    dalles = {}
     S["habillage"], S["flancs"], S["couleurs"] = {}, {}, {}
     for m in S["maitres"]:
         maitre = gen.lire_maitre(MAITRES / m / "maitre.gpkg")
         z, (x0, y0, _, _) = S["mnt"][m]
-        sols[m] = gen.sol(z, 5, x0, y0, gen.plateformes(maitre))
+        dalles[m] = gen.plateformes(maitre)
+        sols[m] = gen.sol(z, 5, x0, y0, dalles[m])
         noeuds_m, pieces = gen.pieces_cotees(maitre, fiches[m], z, 5, x0, y0)
         objets += [(m, *p) for p in pieces]
         sorind |= {o["id_monde"]: o.get("SORIND") or "" for c in maitre.values() for o in c}
@@ -149,16 +151,19 @@ def preparer(zone, monde):
     X0, Y0 = S["boite"]
     qui = np.full(S["f5"].shape, -1, np.int8)
     S["sol5"] = np.full(S["f5"].shape, np.nan, np.float32)
+    S["abaisse"] = np.zeros(S["f5"].shape, bool)
     for k, m in enumerate(S["maitres"]):   # la règle de grilles.preparer : dans son contour seulement, par rang
         z, (x0, y0, _, _) = S["mnt"][m]
         l, c = round((y0 - Y0) / 5), round((x0 - X0) / 5)
         fen = (slice(l, l + z.shape[0]), slice(c, c + z.shape[1]))
-        libre = (qui[fen] < 0) & shapely.contains_xy(S["contour"][m], *np.meshgrid(
-            x0 + 2.5 + 5 * np.arange(z.shape[1]), y0 + 2.5 + 5 * np.arange(z.shape[0])))
+        centres = np.meshgrid(x0 + 2.5 + 5 * np.arange(z.shape[1]), y0 + 2.5 + 5 * np.arange(z.shape[0]))
+        libre = (qui[fen] < 0) & shapely.contains_xy(S["contour"][m], *centres)
         qui[fen][libre], S["sol5"][fen][libre] = k, sols[m][libre]
+        # sous une plate-forme (le terrain de generer.sol), par la géométrie : une maille du MNT déjà à la cote que
+        # generer.sol lui donne (pied d'une face de quai, fonds.devant_quais) reste sous la dalle
+        S["abaisse"][fen][libre] = shapely.contains_xy(shapely.union_all([g for g, _ in dalles[m]]), *centres)[libre]
     assert np.array_equal(qui < 0, np.isnan(S["f5"])), "maître des mailles de 5 m autre que dans grilles.preparer"
     assert len(S["maitres"]) <= 8, "bits sur un octet : huit maîtres par zone au plus"
-    S["abaisse"] = (qui >= 0) & (S["sol5"] != S["f5"])
     S["bits"] = {15: np.where(qui >= 0, np.left_shift(1, np.maximum(qui, 0)), 0).astype(np.uint8)}
     for n in (13, 11, 9):   # blocs de F5 complets : les maîtres de leurs mailles
         k = PAS[n] // 5
