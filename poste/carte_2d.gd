@@ -1276,6 +1276,12 @@ func _vecteur_fond_ecran(etat: Protocole.EtatNavire, cap_grille: float) -> Vecto
 	return Repere.point_carte(vitesse.x, vitesse.y) * DUREE_VECTEUR * _echelle
 
 
+## Point écran à plus de 10 000 px de la vue (invisible) : Godot ne triangule plus un polygone de quelques px à ces coordonnées
+## (« triangulation failed », constaté dès 4·10⁴ px) ; une coque ou une pointe visible reste à moins de 10 000 px de la vue.
+func _loin_de_la_vue(p: Vector2) -> bool:
+	return not Rect2(Vector2.ZERO, size).grow(10000.0).has_point(p)
+
+
 ## Vecteur vitesse fond gradué par minute, trait de `largeur` px (0.18.0 : TRAIT pour les autres navires, TRAIT_FORT
 ## pour le navire propre de la cabine), pointe pleine bordée d'un trait fin.
 func _dessiner_vecteur(c: CanvasItem, o: Vector2, vecteur: Vector2, largeur := TRAIT) -> void:
@@ -1290,6 +1296,8 @@ func _dessiner_vecteur(c: CanvasItem, o: Vector2, vecteur: Vector2, largeur := T
 		for minute in range(1, 6):
 			var repere_minute := o + vecteur * (minute / 6.0)
 			c.draw_line(repere_minute - travers * 3.0, repere_minute + travers * 3.0, Habillage.VECTEUR, TRAIT_FIN, true)
+	if _loin_de_la_vue(fin):
+		return
 	var pointe := PackedVector2Array([fin, fin - direction * 8.0 + travers * 3.5, fin - direction * 8.0 - travers * 3.5])
 	c.draw_colored_polygon(pointe, Habillage.VECTEUR)
 	bordure(c, pointe, Habillage.VECTEUR)
@@ -1322,6 +1330,8 @@ func _dessiner_marques(c: CanvasItem, vue: Transform2D, etat: Protocole.EtatNavi
 func _dessiner_coque(c: CanvasItem, vue: Transform2D, description: Protocole.DescriptionNavire,
 		n: float, e: float, cap_grille: float, contour: Color, remplissage: Color, largeur := TRAIT) -> void:
 	var points := _points_coque(vue, description, n, e, cap_grille)
+	if _loin_de_la_vue(points[0]):
+		return
 	c.draw_colored_polygon(points, remplissage)
 	points.append(points[0])
 	c.draw_polyline(points, contour, largeur, true)
