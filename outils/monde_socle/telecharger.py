@@ -209,6 +209,12 @@ TABLE += [
     # une seule source pour la couture base_brighton / base_wight (les extraits par tuile ont des bords différents).
     ("emodnet_bathymetrie_angleterre", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(50.18,51.22)&subset=Long(-2.13,1.52)&format=image/tiff", "", None,
      "emodnet_bathymetrie_angleterre/emodnet_angleterre.tif"),
+    # Tuile 9/254/171 (Solent, voie ouest de la côte anglaise) : surfaces d'eau du Hampshire (Itchen, Test, Hamble, docks, Portsmouth, Langstone).
+    ("osm_geofabrik_hampshire", "fichier", "https://download.geofabrik.de/europe/united-kingdom/england/hampshire-latest.osm.pbf", "", None,
+     "osm_geofabrik_hampshire/hampshire.osm.pbf"),
+    # Tuile 9/254/171 : profondeur publiée au poste de Kendalls Wharf (Langstone), [[fonds.chenaux]] de base_solent.
+    ("lhb_kendalls", "fichier", "https://www.langstoneharbour.org.uk/_files/ugd/3a32f8_93f7807d9b45411dad73032dd868bad9.pdf", "", None,
+     "lhb_kendalls/LHB_PNM_01_2019_Kendalls_Wharf.pdf"),
 ]
 
 
