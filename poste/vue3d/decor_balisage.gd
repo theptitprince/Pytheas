@@ -17,6 +17,11 @@ const SHADER_DECOR := preload("res://poste/vue3d/decor.gdshader")
 # shortcut: un feu à plusieurs couleurs (alternatif) prend la première ; à reprendre quand un maître en contient.
 const COULEURS_S57 := {1: "blanc", 3: "rouge", 4: "vert", 6: "jaune", 10: "violet"}
 
+## m : portée de rendu d'un feu sans portée dans la source (VALNMR absent). ESTIME : valeurs retenues par ETDEL le 27/11/2026
+## pour les feux sans portée de Seine aval (gel 3, point 1), 2 milles pour un feu porté par un flotteur, 4 milles pour un feu fixe.
+const PORTEE_DEFAUT_FLOTTANT := 2.0 * Feux.METRES_PAR_MILLE
+const PORTEE_DEFAUT_FIXE := 4.0 * Feux.METRES_PAR_MILLE
+
 var parent: Node3D
 var racine: Node3D
 var dossier_local := ""                 # dossier du monde sur ce PC ; "" : fichiers demandés par `demandeur`
@@ -157,8 +162,12 @@ func _feu(id: String, entree: Dictionary) -> Node3D:
 	feu.e = float(entree["x"])
 	var codes: Array = donnees.get("couleur", [])
 	feu.couleur = COULEURS_S57.get(int(codes[0]) if not codes.is_empty() else 1, "blanc")
-	if donnees.get("portee") != null:
-		feu.portee = float(donnees["portee"]) * Feux.METRES_PAR_MILLE
+	# Rendu seulement : la portée publiée reste absente sur la carte et l'ECDIS ; un feu sans portée brille quand même.
+	var publiee: Variant = donnees.get("portee")
+	if publiee != null and float(publiee) > 0.0:
+		feu.portee = float(publiee) * Feux.METRES_PAR_MILLE
+	else:
+		feu.portee = PORTEE_DEFAUT_FLOTTANT if entree["flottant"] else PORTEE_DEFAUT_FIXE
 	var secteur: Variant = donnees.get("secteur_grille")
 	if typeof(secteur) == TYPE_ARRAY:
 		feu.secteurs = [[deg_to_rad(float(secteur[0])), deg_to_rad(float(secteur[1])), feu.couleur]]
