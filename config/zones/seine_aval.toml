@@ -1649,6 +1649,10 @@ port_jerome = [635200, 468000, 638020, 472300, 2.0]
 [terre.bati.hauteurs]
 "BATIMENT0000000241176640" = { egout = 19.52, faitage = 19.52, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 19,52 m NM, 1,23 m au-dessus du sol dehors ; lanière de 144 m² le long d'un immeuble courbe à la BD ORTHO à 1 m (classe « bas »)" }
 
+# Église de Quillebeuf (RPJ-BUISGL-2728, BD TOPO BATIMENT0000000338763007, 697 m²) : égout inchangé (toit plat de la BD TOPO),
+# faîtage = égout + 10 m (au-delà, bati.py mettrait le volume haut au centre de l'emprise).
+"BATIMENT0000000338763007" = { egout = 14.81, faitage = 24.81, source = "écart volontaire, décision d'ETDEL du 29/11/2026 : toit à pans ; LiDAR HD MNS 33,94 m NM au clocher, 90 % de l'emprise sous 25,19 m NM ; faîtage = égout + 10 m (ESTIME), le clocher viendra en modèle" }
+
 [terre.bati.exclus]
 "BATIMENT0000000064139166" = "au sol (relecture du 27/11/2026) : cour goudronnée d'une zone d'activités à la BD ORTHO à 20 cm, rien de bâti ; MNS au sol"
 "BATIMENT0000000064140236" = "au sol (relecture du 27/11/2026) : bande dans un pré à la BD ORTHO à 1 m, rien de bâti ; MNS au sol"
