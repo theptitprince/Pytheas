@@ -5,7 +5,7 @@
 
 **Physics first: a ship that answers like the real one, then the bridge around it.**
 
-![Version](https://img.shields.io/badge/version-0.27.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.29.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DOF-013243?logo=numpy&logoColor=white)
@@ -20,7 +20,7 @@
 ---
 
 > [!NOTE]
-> **Version 0.27.0; world foundation (0.28.0) in progress.** The simulation server, the ships (MMG physics validated on the
+> **Version 0.29.0; Channel world as a tile pyramid.** The simulation server, the ships (MMG physics validated on the
 > test bench, 3D models) and the Phileas stations are in place; the world (S-57 charts and 3D scenery of the English
 > Channel, pilot area Le Havre) is produced separately and arrives step by step. Meanwhile only the synthetic test area ships.
 
@@ -33,7 +33,7 @@ on one or several screens, on one or several PCs.
 Technical principle: **Python computes, Godot displays.** Everything goes through the network, even on a
 single PC.
 
-Current version: 0.27.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
+Current version: 0.29.0 — the release history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
 ## Contents
 

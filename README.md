@@ -5,7 +5,7 @@
 
 **La physique d'abord : un navire qui répond comme le vrai, puis la passerelle autour.**
 
-![Version](https://img.shields.io/badge/version-0.27.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.29.0-2ea44f)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-RK4%206DDL-013243?logo=numpy&logoColor=white)
@@ -20,7 +20,7 @@
 ---
 
 > [!NOTE]
-> **Version 0.27.0 ; socle du monde (0.28.0) en cours.** Le serveur de simulation, les navires (physique MMG validée au banc
+> **Version 0.29.0 ; monde de la Manche en pyramide de tuiles.** Le serveur de simulation, les navires (physique MMG validée au banc
 > d'essais, modèles 3D) et les postes Phileas sont en place ; le monde (cartes S-57 et décor 3D de la Manche, zone pilote
 > Le Havre) est reproduit à part et arrive par étapes. En attendant, seule la zone d'essai synthétique est livrée.
 
@@ -32,7 +32,7 @@ passerelle et transmettent les commandes, sur un ou plusieurs écrans, sur un ou
 
 Principe technique : **Python calcule, Godot affiche.** Tout passe par le réseau, même sur un seul PC.
 
-Version actuelle : 0.27.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : 0.29.0 — l'historique des livraisons est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Sommaire
 

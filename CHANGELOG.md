@@ -145,6 +145,40 @@ Travail vers 0.28.0, 0.29.0, 0.30.0 et 0.31.0, livré à la clôture de son jalo
 
 ---
 
+## 0.29.0 — 29/11/2026 — Monde de la Manche
+
+Jalon clos : le monde `manche` en pyramide de tuiles remplace l'ancien découpage ; marée, portes d'écluse, fond des
+quais et poste instructeur sont repris en conséquence. Pytheas et Phileas vont ensemble.
+
+- **Monde en pyramide de tuiles** : le serveur charge le monde `manche` (tuiles par niveau de détail, fonds lus d'après
+  l'index du monde) ; Le Havre et Port 2000 se jouent dessus. Mer d'un monde (masque terre-mer et cotes des fonds
+  au pas de 25 m, abri des vagues dans la vue 3D). Le radar garde sa grille quand le monde ne change pas, voit le
+  monde en fenêtre fine de 5 m et de 20 m jusqu'à 6 milles, et la marée.
+- **Marée d'un monde** : mer, cours d'eau, plans d'eau et masques de courant évalués par le serveur, rejoués au bit près ;
+  coefficient, port de référence et heure de PM réglables au poste instructeur, avant et pendant l'exercice ; coefficient
+  et hauteurs d'eau des ports publiés. Marée au navire et visibilité locale aussi dans le flux `etat`.
+- **Portes d'écluse** : état dérivé de la marée, forçage (ouverte ou fermée) par l'instructeur, journalisé et rejoué ;
+  une porte fermée visible en cabine est un obstacle (contact) ; portes affichées sur la carte du poste instructeur
+  (vert ouvertes, rouge fermées) et en maquette grise dans la vue 3D ; géométrie publiée aux postes (rôle `plans_eau`).
+- **Fond au pied des faces de quai** : un point de carène lu à terre à moins d'un pas de grille d'une face prend la
+  hauteur lue un pas devant elle ; un navire le long d'un quai n'est plus déclaré échoué à tort.
+- **Limiteur de charge** : à grand J, le plus grand pas admis sous le pas visé au lieu de zéro ; essai E4-19 du banc
+  (E-Flexer, En avant toute, Demi puis Stop en mode combiné).
+- **Palier des quatre-temps** : l'enveloppe de charge part de la charge réelle, premier palier conforme au programme du
+  constructeur ; essai E4-10 et E4-18 du banc ajustés.
+- **Alerte d'échouage** : levée aussi tant que le navire est figé pour cause d'échouage (navire joué et trafic).
+- **Bateau-feu** : nouveau genre de balise (bateau-feu LV 21), avec écho radar, symbole sur l'ECDIS, la carte S-57 et la
+  carte du poste instructeur ; vue 3D : portée par défaut des feux sans portée (2 milles flotteur, 4 milles fixe).
+- **Poste instructeur** : un clic choisit un navire, un glissé le déplace (cap et vitesse gardés, vitesse bornée à
+  30 nd) ; une cabine reconnectée reprend son écran ; phase de route « arrêté » et vitesse du dernier point d'une
+  route gardée ; trafic interpolé dans la vue 3D.
+- **Scénarios** : Le Havre, Port 2000 et le bassin d'essai sur le monde `manche` ; chalutier de 20 m dans le chenal
+  d'accès du Havre ; routes du radar d'essai ramenées dans la zone ; scénario du navire « mouillé » au statut mouillage.
+- **Phileas** : ECDIS sans plantage sur le monde `manche`, sortie propre, message d'erreur pour un navire demandé absent
+  du scénario, chargement du décor sans gel, pas de clignotement du pupitre de la timonerie.
+
+---
+
 ## 0.27.0 — 13/11/2026 — Appareils
 
 Jalon prévu en 0.31.0, clos le premier : livré sous le numéro suivant la 0.26.0 ; la feuille de route est renumérotée
