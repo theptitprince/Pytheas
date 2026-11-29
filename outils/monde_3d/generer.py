@@ -158,16 +158,22 @@ SANS_VOLUME = {"LNDARE": "terrain : terre sans cote de dessus, ou terre d'un ouv
                "SISTAT": "sans volume : station de signaux, dans le modèle de son amer",
                "RADSTA": "sans volume : station radar, dans le modèle de son amer",
                "FOGSIG": "pas encore porté (§ 7.12.1) : signal de brume",
-               "RADRFL": "pas encore porté (§ 7.12.1) : réflecteur radar"}
+               "RADRFL": "pas encore porté (§ 7.12.1) : réflecteur radar",
+               "RTPBCN": "pas encore porté (§ 7.12.1) : RACON, au maître et à la cellule seulement"}
 
 
 def texte(contenu) -> bytes:
     return json.dumps(contenu, ensure_ascii=False, indent=1).encode("utf-8")
 
 
+def flottante(classe: str) -> bool:
+    """Vrai pour une aide qui flotte : bouée, feu flottant (LITFLT) et bateau-feu (LITVES) ; cible radar ponctuelle."""
+    return classe[:3] == "BOY" or classe in ("LITFLT", "LITVES")
+
+
 def balise(classe: str) -> bool:
-    """Vrai pour une classe que porte balisage.json : bouée, balise, voyant, feu."""
-    return classe[:3] in ("BOY", "BCN") or classe in ("LIGHTS", "TOPMAR")
+    """Vrai pour une classe que porte balisage.json : bouée, balise, feu flottant, bateau-feu, voyant, feu."""
+    return flottante(classe) or classe[:3] == "BCN" or classe in ("LIGHTS", "TOPMAR")
 
 
 def tetes_ducs(ducs: list[tuple]) -> dict[str, float]:
@@ -179,10 +185,18 @@ def tetes_ducs(ducs: list[tuple]) -> dict[str, float]:
             for i, x, y, categorie, h in ducs if h is not None or cotes}
 
 
+def couches(chemin: Path) -> list[str]:
+    """Couches du gabarit présentes dans un maître : un maître gelé, plus ancien que le gabarit, n'a pas les dernières
+    (comme outils/monde_s57/exporteur.couches_maitre)."""
+    presentes = set(pyogrio.list_layers(chemin)[:, 0])
+    return [couche for couche in gabarit.COUCHES if couche in presentes]
+
+
 def lire_maitre(chemin: Path) -> dict[str, list[dict]]:
-    """{couche: [objet]} : champs du gabarit et géométrie shapely de chaque objet ; un champ nul vaut None."""
-    maitre = {}
-    for couche in gabarit.COUCHES:
+    """{couche: [objet]} : champs du gabarit et géométrie shapely de chaque objet ; un champ nul vaut None. Une couche
+    du gabarit absente du maître y est vide."""
+    maitre = {couche: [] for couche in gabarit.COUCHES}
+    for couche in couches(chemin):
         meta, _, wkb, valeurs = pyogrio.raw.read(chemin, layer=couche)
         # pyogrio rend en flottant une colonne qui contient des nuls : le nul y est NaN
         maitre[couche] = [dict(zip(meta["fields"], (None if isinstance(v, float) and v != v else v for v in ligne)),

@@ -41,7 +41,8 @@ import shapely
 
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, REGISTRE
 from maree.evaluation import surface   # ZH du lieu (maree/ZH.f32) pour un maître sans [niveaux] : la base
-from outils.monde_3d.generer import lire_maitre, non_construits   # ce que le générateur ne construit pas, avec son motif
+from outils.monde_3d import donnees_moteur   # clé de garde des doublons (unir)
+from outils.monde_3d.generer import balise, flottante, lire_maitre, non_construits   # ce que le générateur ne construit pas, avec son motif
 from outils.monde_3d.bati import (AIRE_PENTE, DISTANCES as DISTANCES_BATI, PENTE_MAX,
                                   TOLERANCE as TOLERANCE_BATI)   # contrat du bâti collé
 from outils.monde_3d.bati_enrichi import SAILLIE as SAILLIE_DETAIL   # saillie du nœud « detail » du bâti
@@ -381,7 +382,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         return monde is None or str(i).startswith(fiche["zone"]["code"] + "-")
 
     balises = {i: o for i, o in par_id.items()
-               if (o["classe"][:3] in ("BOY", "BCN") or o["classe"] in ("TOPMAR", "LIGHTS")) and i not in ecartes}   # § 7.8.5
+               if balise(o["classe"]) and i not in ecartes}   # § 7.8.5
     with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as raster:
         mnt, x0, y0, pas = raster.read(1)[::-1], raster.bounds.left, raster.bounds.bottom, raster.res[0]
     # Zone à données : le contour du patch, où le maître fait foi ; à défaut le rectangle de la zone (§ 7.5.1).
@@ -628,8 +629,10 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
             if not o:
                 continue
             porteur = par_id.get(o["id_support"], o)   # un objet suit l'eau si lui ou son porteur est une bouée
-            if (e["support"], e["flottant"]) != (o["id_support"], "BOY" in (o["classe"][:3], porteur["classe"][:3])):
+            if (e["support"], e["flottant"]) != (o["id_support"], flottante(o["classe"]) or flottante(porteur["classe"])):
                 anomalies.append(f"{i} : support {e['support']}, flottant {e['flottant']} : pas ceux du maître")
+            if e["cible_radar"] != (flottante(o["classe"]) or o["classe"][:3] == "BCN"):
+                anomalies.append(f"{i} : cible_radar {e['cible_radar']} : pas celle de la classe {o['classe']}")
             # Modèle de la banque livrée (§ 7.9.1), celui que nomme le maître s'il en nomme un ; aucun pour un feu,
             # ni pour une marque posée comme un remarquable (§ 7.8.4).
             if ((e["modele"] is None) != (e["classe"] == "LIGHTS" or i in poses) or e["modele"] not in (None, *banque)
@@ -1076,17 +1079,40 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
     def bouees():
         e, profondeur = fond()
         terre = shapely.union_all([o["geom"] for o in objets if o["couche"] in ("LNDARE_A", "SLCONS_A")])
-        livre = {i: b for i, b in objets_livres("balisage.json").items() if b["classe"].startswith("BOY")}
-        anomalies, mini = [], math.inf
+        livre = {i: b for i, b in objets_livres("balisage.json").items() if flottante(b["classe"])}   # bouées, LITFLT, LITVES
+        # Estran de la cellule : DEPARE dont DRVAL1 < 0 (la zone découvre au-dessus du ZH, sous le trait de côte de la PM95).
+        # Seul un flottant contenu dans l'un d'eux est toléré ; classe à part, listée, jamais un passage silencieux.
+        depare = [o for o in cellule().get("DEPARE", ()) if o["geom"] is not None] if cellules else []
+        estran = shapely.union_all([o["geom"] for o in depare if o["DRVAL1"] is not None and o["DRVAL1"] < 0] or [shapely.Polygon()])
+        anomalies, toleres, mini = [], [], math.inf
         for i, b in livre.items():
             # ESTIME (choix de recette) : « en eau » = fond sous le ZH, la bouée flotte à toute hauteur de marée.
             eau = float(profondeur[maille(e, b["x"], b["y"])])
             mini = min(mini, eau)
-            if shapely.distance(shapely.Point(b["x"], b["y"]), terre) == 0:
+            point = shapely.Point(b["x"], b["y"])
+            if shapely.distance(point, terre) == 0:
                 anomalies.append(f"{i} : sur la terre ou dans un ouvrage")
             elif not eau > 0:
-                anomalies.append(f"{i} : fond à {-eau:.2f} m au-dessus du ZH, pas en eau")
-        return f"{len(livre)} bouées de balisage.json ; fond le moins profond à {mini:.2f} m sous le ZH", anomalies
+                # Fond rapporté au NM comme fond() : cote = ZH du lieu − profondeur sous le ZH ; PM95 du lieu : la fiche si le
+                # maître a des [niveaux], sinon la surface maree/PM95.f32 (maree.evaluation.surface, comme base_fonds.py).
+                lieu_zh = zh if "niveaux" in fiche else float(surface("ZH", b["x"], b["y"]))
+                lieu_pm95 = pm95 if "niveaux" in fiche else float(surface("PM95", b["x"], b["y"]))
+                cote = lieu_zh - eau
+                if estran.covers(point) and cote < lieu_pm95:
+                    toleres.append(f"{i} (fond {cote:.2f} m au NM, {-eau:.2f} m au-dessus du ZH, PM95 {lieu_pm95:.2f} m)")
+                elif estran.covers(point):
+                    anomalies.append(f"{i} : fond à {cote:.2f} m au NM, au-dessus de la PM95 du lieu ({lieu_pm95:.2f} m), "
+                                     f"dans un estran de la cellule ; x = {b['x']:.1f}, y = {b['y']:.1f}")
+                else:
+                    drval = [o["DRVAL1"] for o in depare if o["geom"].covers(point)]
+                    anomalies.append(f"{i} : fond à {-eau:.2f} m au-dessus du ZH, pas en eau, hors d'un estran de la cellule "
+                                     f"(DEPARE DRVAL1 : {', '.join(f'{d:g}' for d in drval) if drval else 'aucune DEPARE'} à cet endroit ; "
+                                     f"x = {b['x']:.1f}, y = {b['y']:.1f})")
+        mesure = f"{len(livre)} bouées de balisage.json ; fond le moins profond à {mini:.2f} m sous le ZH"
+        if toleres:
+            mesure += (f" ; {len(toleres)} tolérés sur un estran de la cellule (DEPARE, DRVAL1 < 0, fond sous la PM95 ; classe à part, sans échec) : "
+                       + ", ".join(toleres))
+        return mesure, anomalies
 
     def marques_fixes():
         portes = [o for o in objets if o["id_support"] in par_id]
@@ -1591,10 +1617,12 @@ def objets_maitre(nom: str) -> list[dict]:
             if re.fullmatch(r"[A-Z_]{6}_[PLA]", c) for o in lire_couche(chemin, c)]
 
 
-def doublons(objets: dict, contours: dict, rangs: dict) -> list[tuple[str, str, str]]:
-    """[(gardé, écarté, « contour » ou « rang »)] : rien ne se crée deux fois entre maîtres (§ 7.5.2 ; § 7.8.1, étape
+def doublons(objets: dict, contours: dict, rangs: dict, bases: frozenset | set = frozenset()) -> list[tuple[str, str, str]]:
+    """[(gardé, écarté, « base », « contour » ou « rang »)] : rien ne se crée deux fois entre maîtres (§ 7.5.2 ; § 7.8.1, étape
     8). Doublon : même classe (couche du maître) et même clé de source, sinon même classe à moins de 5 cm (distance de
-    Hausdorff) ; gardé l'objet du maître dont le contour le contient, sinon celui du plus ancien. Écrit ici à part de
+    Hausdorff) ; gardé l'objet d'un maître fin face à celui d'une fenêtre de la base `bases`, quel que soit le rang (règle
+    de donnees_moteur.unir, tâche monde_balisage_base), puis celui du maître dont le contour le contient, sinon celui du
+    plus ancien. Écrit ici à part de
     outils/monde_3d (monde.py, donnees_moteur.py), qui l'appliquent chacun à ce qu'ils construisent."""
     tous = [(m, o) for m in objets for o in objets[m] if o["geom"] is not None and not o["geom"].is_empty]
     formes = np.array([o["geom"] for _, o in tous], dtype=object)
@@ -1608,11 +1636,11 @@ def doublons(objets: dict, contours: dict, rangs: dict) -> list[tuple[str, str, 
                 and shapely.hausdorff_distance(formes[a], formes[b]) < TOL:
             paires.add((a, b))
 
-    def cle(k):
-        return not contours[tous[k][0]].contains(formes[k]), rangs[tous[k][0]]
-    return [(tous[g][1]["id_monde"], tous[e][1]["id_monde"], "contour" if cle(a)[0] != cle(b)[0] else "rang")
+    def cle(k):   # règle de donnees_moteur.unir : la plus grande clé l'emporte, à égalité le plus ancien
+        return donnees_moteur.cle_de_garde(tous[k][0], bases, contours[tous[k][0]], formes[k])
+    return [(tous[g][1]["id_monde"], tous[e][1]["id_monde"], donnees_moteur.motif_de_garde(cle(g), cle(e)))
             for a, b in sorted(p for p in paires if tous[p[0]][0] != tous[p[1]][0])
-            for g, e in [sorted((a, b), key=cle)]]
+            for g, e in [sorted((a, b), key=lambda k: (cle(k), -rangs[tous[k][0]]), reverse=True)]]
 
 
 def lire_json(chemin: Path) -> tuple[dict, list]:
@@ -1776,8 +1804,8 @@ def rien_deux_fois(racine: Path, paires: list, codes: dict, fiches: dict):
     classes = Counter(e.split("-")[1] for e in ecartes)
     raisons = Counter(r for *_, r in paires)
     return (f"{len(ecartes)} objets écartés comme doublons d'un autre maître (" + ", ".join(
-        f"{n} {c}" for c, n in sorted(classes.items())) + f" ; {len(paires)} paires, gardé par le contour "
-        f"{raisons['contour']}, par le rang {raisons['rang']}), aucun construit ; "
+        f"{n} {c}" for c, n in sorted(classes.items())) + f" ; {len(paires)} paires, gardé face à la base "
+        f"{raisons['base']}, par le contour {raisons['contour']}, par le rang {raisons['rang']}), aucun construit ; "
             f"identifiants de {len(codes)} maîtres et de l'habillage seulement ; aucune clé JSON en double"), anomalies
 
 
@@ -2203,7 +2231,7 @@ def controler_monde(racine: Path = BUILD / "monde") -> dict:
     fiches = {z: tomllib.loads((CONFIG / "zones" / f"{z}.toml").read_text(encoding="utf-8")) for z in ordre}
     objets = {z: objets_maitre(z) for z in ordre}
     contours = {z: shapely.Polygon(fiches[z]["emprise"]["contour"]) for z in ordre}
-    paires = doublons(objets, contours, rangs)
+    paires = doublons(objets, contours, rangs, set(bases))
     ecartes = {e: g for g, e, _ in paires}
     niveaux = json.loads((racine / "monde.json").read_text(encoding="utf-8"))["niveaux"]
     batiments = [o for z in ordre for o in objets[z] if o["couche"] in BATI]

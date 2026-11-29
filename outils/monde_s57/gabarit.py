@@ -45,7 +45,10 @@ COUCHES = ("SLCONS_L", "SLCONS_A", "LNDARE_A", "COALNE_L", "DRGARE_A", "BOYLAT_P
            # bâti d'une zone réelle (bati.py) : réservoirs en surface, à côté des bâtiments (BUISGL_A)
            "SILTNK_A",
            # port d'une zone réelle (terre.py) : grue (UOC, § 4.6.9.3), pont sur l'eau navigable (UOC, § 4.8.10)
-           "CRANES_P", "BRIDGE_A")
+           "CRANES_P", "BRIDGE_A",
+           # balisage flottant de la base (base_balisage.py) : danger isolé, eaux saines, RACON, feu flottant et
+           # bateau-feu ; en fin de liste, l'ordre des objets des cellules déjà écrites ne change pas
+           "BOYISD_P", "BOYSAW_P", "RTPBCN_P", "LITFLT_P", "LITVES_P")
 # Bâti en surface : celui de tout le rectangle d'une zone entre au maître, dans le patch et hors du patch (bati.py) ;
 # seul celui de la zone à données est dans la cellule (exporteur.py).
 BATI = ("BUISGL_A", "SILTNK_A")

@@ -173,6 +173,35 @@
    }
   ]
  },
+ "bateau_feu": {
+  "famille": "bateau",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 8.08,
+   "longueur": 40.57,
+   "hauteur": 12.5,
+   "enfoncement": 3.2,
+   "visible": 12.5
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "feu": 12.0
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "LITVES",
+   "attributs": {
+    "COLOUR": "3"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "NGA Pub. 114 (2026), « Red hull, light tower amidships » ; foyer à 12 m : OSM, Greenwich Lightvessel ; coque 40,57 × 8,08 m et creux 3,81 m : LV 21 de Trinity House, registre National Historic Ships n° 2330 (https://nationalhistoricships.org.uk/register/2330/light-vessel-21-varne) ; tirant d'eau 3,2 m, tour et lanterne ESTIME",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bateau_feu.glb",
+  "triangles": 204
+ },
  "bollard": {
   "famille": "bollard",
   "categorie": "portuaire",
