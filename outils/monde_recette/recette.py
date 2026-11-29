@@ -18,9 +18,11 @@ Preuve que la recette sait échouer : python -m outils.monde_recette.preuve --zo
 """
 
 import argparse
+import contextlib
 import csv
 import functools
 import hashlib
+import io
 import json
 import math
 import re
@@ -29,6 +31,7 @@ import sys
 import tomllib
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pyogrio
@@ -46,6 +49,7 @@ from outils.monde_3d.generer import balise, flottante, lire_maitre, non_construi
 from outils.monde_3d.bati import (AIRE_PENTE, DISTANCES as DISTANCES_BATI, PENTE_MAX,
                                   TOLERANCE as TOLERANCE_BATI)   # contrat du bâti collé
 from outils.monde_3d.bati_enrichi import SAILLIE as SAILLIE_DETAIL   # saillie du nœud « detail » du bâti
+from outils.monde_s57 import fonds as fonds_s57   # devant_quais, rejoué pour la classe des nœuds abaissés au bord
 from outils.monde_3d.donnees_moteur import MAREE_LIVREE   # fichiers de maree/ livrés au monde (§ 7.12.1)
 
 REGION = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
@@ -54,6 +58,8 @@ COTE = REGION["tuiles"]["pas_m"]   # m : côté d'une tuile (§ 7.5.2)
 PROJ = pyproj.Proj(REGION["projection"]["proj"])
 
 TOL = 0.05          # m : concordance de position par identifiant (§ 7.10.1) ; même valeur pour les cotes (5 cm)
+BORD_QUAI = 2.5     # m : nœud abaissé par devant_quais admis à moins de cette distance du bord d'une emprise cotée
+#                     (décision de l'orchestrateur général, 29/11/2026)
 ACCROCHAGE = 20.0   # m : distance d'une marque fixe à son support (§ 7.6.3, § 7.10.1)
 # ESTIME : pas de densification d'un segment de la cellule avant projection, en degrés (11 m en latitude). Un segment
 # droit en WGS84 n'est pas droit en Lambert Manche ; sur 11 m sa flèche est inférieure à 0,01 mm.
@@ -292,6 +298,34 @@ def ecart_dragage(altitude: np.ndarray, attendue: float, un_cote: bool) -> tuple
             int((ecart < -TOL).sum()) if un_cote else 0, float(-ecart.min()) if un_cote and (ecart < -TOL).any() else 0.0)
 
 
+def noeuds_devant_quais(fiche: dict, chemin: Path, mnt_nord: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """x, y des nœuds que monde_s57/fonds.py devant_quais abaisse dans une emprise cotée, rejoué sur le maître et le
+    MNT maître (lignes du Nord au Sud) : plates-formes remises à leur cote, puis lecture étroite des faces de quai."""
+    g = fonds_s57.Grille(fiche)
+    if g.forme != mnt_nord.shape:
+        return np.empty(0), np.empty(0)
+    terres, ouvrages = fonds_s57.lire(chemin, "LNDARE_A"), fonds_s57.lire(chemin, "SLCONS_A")
+    quais = [o for o in fonds_s57.lire(chemin, "SLCONS_L") if o["CATSLC"] not in fonds_s57.TALUS]
+    z = mnt_nord.copy()
+    for o in terres + ouvrages:
+        if o.get("x3d_hauteur") is not None and np.isfinite(o["x3d_hauteur"]) and o.get("CATSLC") not in (12, 13):
+            z[g.trame([o["geometry"]])] = o["x3d_hauteur"]
+    solide = shapely.union_all([o["geometry"] for o in terres + ouvrages])
+    with contextlib.redirect_stdout(io.StringIO()):   # ses messages sont ceux de fonds.py, pas de la recette
+        change = fonds_s57.devant_quais(g, SimpleNamespace(quais=quais, solide_quais=solide), z, fiche["niveaux"]["pm95"])
+    return g.X[change], g.Y[change]
+
+
+def juger_emprise(cote: np.ndarray, abaisse: np.ndarray, x: np.ndarray, y: np.ndarray, forme, attendue: float
+                  ) -> tuple[np.ndarray, list[tuple[float, float]]]:
+    """Mailles d'une emprise cotée (cote au NM, abaissée par devant_quais ou non, centre x, y) → cotes à juger, et nœuds
+    admis [(distance au bord, écart)] : un nœud abaissé à moins de BORD_QUAI du bord sort du jugement ; tout autre reste."""
+    d = shapely.distance(shapely.points(x[abaisse], y[abaisse]), forme.boundary)
+    admis = np.zeros(cote.size, bool)
+    admis[np.flatnonzero(abaisse)[d < BORD_QUAI]] = True
+    return cote[~admis], [(float(a), float(abs(c - attendue))) for a, c in zip(d[d < BORD_QUAI], cote[abaisse][d < BORD_QUAI])]
+
+
 def convergence(x: float, y: float) -> float:
     """Convergence des méridiens en (x, y), en degrés : cap grille = cap vrai − convergence (§ 7.3.2)."""
     return PROJ.get_factors(*PROJ(x, y, inverse=True)).meridian_convergence
@@ -508,6 +542,18 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         e, _ = fond()
         return graver(e, [(monde["autres"], 1)], dtype="uint8") == 1 if not monde["autres"].is_empty \
             else np.zeros((e["lignes"], e["colonnes"]), bool)
+
+    @functools.cache
+    def abaisse() -> np.ndarray:
+        """Mailles de la grille du fond où devant_quais abaisse un nœud d'une emprise cotée (maître à [niveaux])."""
+        e, _ = fond()
+        m = np.zeros((e["lignes"], e["colonnes"]), bool)
+        if "niveaux" in fiche:
+            x, y = noeuds_devant_quais(fiche, chemin, mnt[::-1])
+            dedans = ((x >= e["origine"]["x"]) & (x < e["origine"]["x"] + e["colonnes"] * e["pas_m"])
+                      & (y >= e["origine"]["y"]) & (y < e["origine"]["y"] + e["lignes"] * e["pas_m"]))
+            m[maille(e, x[dedans], y[dedans])] = True
+        return m
 
     def maille(e, x, y):
         """Indices (ligne, colonne) de la maille qui contient chaque point."""
@@ -1189,12 +1235,19 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         # cale (CATSLC 12 ou 13, § 7.6.3) est en pente.
         e, profondeur = fond()
         creux = []   # fonds dragués jugés d'un seul côté : information, non arrêtante
+        bord = []    # nœuds abaissés par devant_quais à moins de BORD_QUAI du bord d'une emprise cotée : admis, listés
         for o in objets:
             attendue = (zh - o["DRVAL1"] if o["classe"] == "DRGARE" and o["DRVAL1"] is not None else o["x3d_hauteur"]
                         if o["couche"] in ("LNDARE_A", "SLCONS_A") and o.get("CATSLC") not in (12, 13) else None)
-            ici = profondeur[(graver(e, [(o["geom"], 1)], dtype="uint8") == 1) & quinze()] if attendue is not None \
-                else np.empty(0)
+            masque = (graver(e, [(o["geom"], 1)], dtype="uint8") == 1) & quinze() if attendue is not None else None
+            ici = profondeur[masque] if attendue is not None else np.empty(0)
             nombre["mailles de plates-formes et de fonds dragués"] += ici.size
+            if ici.size and o["classe"] != "DRGARE":
+                r, c = np.nonzero(masque)
+                cote, pris = juger_emprise(zh - ici, abaisse()[masque], e["origine"]["x"] + e["pas_m"] * (c + 0.5),
+                                           e["origine"]["y"] + e["pas_m"] * (r + 0.5), o["geom"], attendue)
+                ici = zh - cote
+                bord += [f"{o['id_monde']} à {d:.2f} m du bord, écart {ec:.2f} m" for d, ec in pris]
             un_cote = o["classe"] == "DRGARE" and bool(fiche.get("fonds", {}).get("sondes_dans_dragues"))
             if ici.size:
                 echec, plus_profondes, creux_max = ecart_dragage(zh - ici, attendue, un_cote)
@@ -1211,7 +1264,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                 f"d'une marque fixe face au dessus de son support + VERLEN, listé : {', '.join(cimes) or 'aucune'} ; "
                 f"feu sous le plus haut de son support (nœud « feu » au plus haut), admis : {', '.join(sous) or 'aucun'} ; "
                 f"foyer au-dessus du sommet de son modèle, admis : {', '.join(admis) or 'aucun'} ; fonds dragués d'un seul "
-                f"côté (sondes_dans_dragues), information : {', '.join(creux) or 'aucun'}"), anomalies
+                f"côté (sondes_dans_dragues), information : {', '.join(creux) or 'aucun'} ; nœud abaissé devant une face de quai "
+                f"à moins de {BORD_QUAI:g} m du bord d'une emprise cotée, admis : {', '.join(bord) or 'aucun'}"), anomalies
 
     def journal():
         marques = [o for o in objets if o["ecart"]]
