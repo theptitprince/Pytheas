@@ -327,6 +327,8 @@ registre = [
     "emodnet_bathymetrie_angleterre",       # [sources].large_secours : frange côtière et ports sans MNT de façade (base_fonds.py)
     "shom_ram",                             # [sources].ram : lu, aucun site à moins de 20 km
     "copernicus_maree",                     # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                        # balisage flottant (outils/monde_s57/base_balisage.py) : lu, aucune bouée du SHOM dans la fenêtre (compté le 30/11/2026)
+    "osm_overpass_manche",                  # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
 ]
 # Sources hors du registre, non ouvertes ou seulement consultées.
 autres = [
