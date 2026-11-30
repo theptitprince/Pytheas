@@ -2,6 +2,8 @@
 # Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux. Manœuvres des
 # cibles par les points de leur route (pytheas/serveur/trafic/cinematique.py) ; rayons ESTIME, au-dessus du rayon
 # minimal de chaque modèle (1,5·Lpp). Manœuvres du navire propre données par le client de contrôle de l'essai.
+# Dernier point de chaque route ramené dans l emprise de la zone (±12 km, controler_route) : même direction depuis le point
+# précédent (cap du plan, PlanMonde), distance réduite jusqu à 1 km du bord (ESTIME : marge) ; avant : 76 à 80 km, hors emprise.
 
 [identite]
 nom = "Essai radar — manœuvres, cibles qui manœuvrent"
@@ -43,8 +45,8 @@ lat = 45.9606046
 lon = -6.0488683
 rayon_m = 500.0
 [[navires.route.points]]
-lat = 46.2021987
-lon = -7.0231032
+lat = 45.9838011
+lon = -6.1405169
 
 [[navires]]
 nom = "route90"
@@ -64,8 +66,8 @@ lat = 45.9686669
 lon = -6.1270487
 rayon_m = 400.0
 [[navires.route.points]]
-lat = 46.6774902
-lon = -5.9471369
+lat = 46.0947929
+lon = -6.0953904
 
 [[navires]]
 nom = "giration"
@@ -97,8 +99,8 @@ lat = 45.9411539
 lon = -6.0282157
 rayon_m = 300.0
 [[navires.route.points]]
-lat = 46.6635540
-lon = -6.0285893
+lat = 46.0977370
+lon = -6.0282958
 
 [[navires]]
 nom = "vitesse"
@@ -122,5 +124,5 @@ lat = 45.9721869
 lon = -6.0538787
 vitesse_noeuds = 12.0
 [[navires.route.points]]
-lat = 45.2951145
-lon = -6.4020514
+lat = 45.8969597
+lon = -6.0930246
