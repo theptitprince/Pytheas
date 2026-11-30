@@ -77,6 +77,21 @@ contour = [
     [568550.00, 444826.64], [567943.39, 444819.07],
 ]
 
+[[fonds.chenaux]]
+# Avant-port Sud de Tancarville, de la Seine à la porte HBF-PORTE-0006 de l'écluse Sud (question 77, décision d'ETDEL par
+# l'orchestrateur général, 30/11/2026) ; base_fonds.fonds_chenaux. Axe ESTIME : droit, de (630 200 / 470 800) m Lambert
+# Manche, en bord de Seine, à la porte (629 601 / 470 741), convertis en WGS84 par geo.monde_vers_geo. Largeur ESTIME : 23,8 m,
+# celle de l'écluse Sud (le plus qu'on puisse en dire de l'accès ; au plus). Profondeur publiée : « The S lock is 200m long
+# and 23.8m wide with a depth of 3m over the sill » (NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd.,
+# 2022, § 5.12, p. 157 imprimée ; Pub191bk.pdf, jeu msi_nga_pub191), relue le 30/11/2026 ; le zéro n'est pas nommé : sous
+# le ZH du lieu, ESTIME (méthode de Newhaven, base_hastings.toml). La Nord : « 0.4m over the sill », non employée (aucun
+# chenal ne la dessert dans la fiche).
+nom = "Tancarville, avant-port Sud"
+axe = [[0.463508, 49.473415], [0.455225, 49.473014]]
+largeur = 23.8
+profondeur = 3.0
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 5.12, p. 157 : écluse Sud, 3 m sur le seuil"
+
 [echelles]
 u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 
@@ -162,27 +177,27 @@ biefs."way/28590322" = { niveau_ign69 = 3.40, mouillage = 9.8, zero_ign69 = -4.0
 #                  la PM du jour moins 0,50 m. Recoupement non retenu : le RGE ALTI porte la surface du canal à −2,76 m
 #                  IGN69, plate sur 71 002 pixels de 5 m (5 % et 95 % à −2,77 et −2,76 ; mesuré le 24/11/2026, script
 #                  rge_canal.py du scratchpad), 6 m sous la cote de la règle : valeur comblée sur l'eau, non retenue.
-#   mouillage    : 10,54 m, ESTIME. Aucun mouillage publié trouvé (Guide du port du Havre 2016 : longueurs et largeurs des
-#                  écluses seulement ; carte du SHOM de la collection d'ETDEL : 04-LeHavre-Caen ne couvre pas le canal).
-#                  Le plan du port du Havre du SHOM (RasterMarine, vues du 24/11/2026, havre_bassins.toml [fonds.carte])
-#                  teinte le canal dans la tranche de 0 à 5 m sans mention ni sonde, la même teinte (199, 221, 242) que le
-#                  bassin de Lancement qu'il prolonge sans porte, où la mention est « 3,0 m ». Règle du § 7.3, « plan d'eau
-#                  sans lecture » (question 70, tranchée par l'orchestrateur général) : la sonde la plus proche et la plus
-#                  profonde. La plus proche lecture du plan est cette mention « 3,0m » (chiffre vers 610 356 / 472 748, à
-#                  453 m de la surface OSM du canal ; ensuite « 4,0m » du canal de Bossière à 1 296 m et les sondes de
-#                  l'estran à l'Est de François Ier à 2 625 m ; aucune sur le canal jusqu'au cadre du plan, x = 612 100 ;
-#                  vérifié sur carte.tif le 24/11/2026). Fond : celui du bassin de Lancement au MNT maître de havre_bassins
-#                  (−7,89 m NM, la mention ramenée au ZH du monde), à plat ; mouillage = 2,65 + 7,89. Le fond du canal est
-#                  donc niveau_ign69 − NM du lieu − mouillage, −7,89 m NM au Havre, sans marche avec le bassin. Écart connu :
-#                  canal CEMT Va, limité aux navires de moins de 14 m de large (Guide p. 24), au mouillage réel
-#                  probablement moindre : la carte et l'ECDIS sont du côté non sûr. Une valeur d'ETDEL primera.
+#   mouillage    : 3,5 m, ESTIME (lecture). Source publiée : NGA, Sailing Directions (Enroute) Pub 191, English Channel,
+#                  20e éd., 2022, § 5.12, p. 157 imprimée (Monde/sources/telechargements/msi_nga/Pub191bk.pdf, jeu
+#                  msi_nga_pub191), relue le 30/11/2026 : « Between these berths and the locks at Tancarville the maximum
+#                  permitted draft is 3.5m » (décision d'ETDEL par l'orchestrateur général, 30/11/2026 ; question 77).
+#                  Recoupement, avis HAROPA no 2022/044 (havre-port.com, avis aux usagers, lu le 30/11/2026) : tirant d'eau
+#                  maximum dans le canal de Tancarville fixé à 3,50 m depuis le 07/03/2022, jusqu'à nouvel ordre (remplace
+#                  le 2020/015) ; Fluviacarte (fiche du canal) : 3,50 m. Concordance. Wikipédia (fr) dit « mouillage 3,50 m ».
+#                  Aucune source ne donne le mouillage ni le pied de pilote : le tirant d'eau est une limite, pas une
+#                  profondeur. Lecture : mouillage = tirant d'eau maximal, sans pied de pilote (le moins profond des deux
+#                  lectures, côté sûr de la carte et de l'ECDIS ; avec un pied de pilote de 10 %, 3,85 m). Le zéro des
+#                  profondeurs de la Pub 191 n'est pas nommé : le plan d'eau est tenu, le mouillage se compte sous lui. Fond
+#                  à plat : niveau_ign69 − NM du lieu − mouillage = −0,85 m NM au Havre. Il remonte donc de 7,04 m par
+#                  rapport au bassin de Lancement (−7,89 m NM, plan « 3,0 m »), que le canal prolonge sans porte : marche
+#                  au raccord, conséquence de la source, à reprendre si ETDEL en décide autrement. Une valeur d'ETDEL primera.
 #   écluses      : les chambres des deux écluses de Tancarville et leurs portes jusqu'aux segments de HBF-PORTE-0005 et
 #                  0006 (le `prolongement` de HBF-PLANS-0001 hors de la surface OSM : base_terre.ecluses_de) sont en eau,
 #                  au fond du canal (même règle, ESTIME) ; le bief tenu est pris entier, sans l'ouverture de 50 m.
 #   zero_ign69   : −4,375 m IGN69, zéro hydrographique réel du Havre (RAM 2025, site « Le Havre », ZH_Ref ;
-#                  havre_bassins.toml, [niveaux]) : un port, un zéro ; sonde 10,54 − (3,235 + 4,375) = 2,93 m (la carte
-#                  dit 3,0 m au bassin de Lancement ; écart : ZH du monde et arrondi de la mention).
-biefs."relation/1742700" = { niveau_ign69 = 3.235, mouillage = 10.54, zero_ign69 = -4.375, plan = "HBF-PLANS-0001" }
+#                  havre_bassins.toml, [niveaux]) : un port, un zéro ; sonde 3,5 − (3,235 + 4,375) = −4,11 m (le fond du
+#                  canal découvre de 4,11 m au-dessus du ZH ; il est tenu en eau par le plan d'eau, à 3,5 m sous lui).
+biefs."relation/1742700" = { niveau_ign69 = 3.235, mouillage = 3.5, zero_ign69 = -4.375, plan = "HBF-PLANS-0001" }
 
 # Relevé de la carte des rivières (base_fonds.carte_tranches et fonds_carte) : carte marine raster du SHOM de la
 # collection d'ETDEL (MBTiles, « Updated on 2025-11-11 »), non ouverte, jamais diffusée (§ 7.4.2) ; niveau le plus fin
