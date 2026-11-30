@@ -32,4 +32,18 @@ def test_sol():
     assert classer(av, {a: "b", g: "x"}, LISTES, None, (), True)[1]   # altitude.bin change aussi : arrêt
 
 
-test_admis(); test_arret(); test_cellule(); test_sol(); print("ok")
+def test_classes():
+    E, M = "build/enc/ENC_ROOT/", "build/monde/ecdis/ENC_ROOT/"
+    ap = {"build/apercus/base_hastings/a.png": "x", "build/apercus/autre/a.png": "x", "build/rapports/base_hastings_amers.md": "x",
+          "build/rapports/base_wight_amers.md": "x", "build/monde/plans_eau.json": "x", "build/monde/remarquables/bati_15_1_1.glb": "x",
+          "build/monde/remarquables/bati_15_2_2.glb": "x", "build/derives/ailleurs/d.gpkg": "x", "build/derives/egal/d.gpkg": "x",
+          E + "XX3HASTI.000": "x", E + "XX3AUTRE.000": "x", M + "XX3AUTRE.000": "x", E + "XX3SEINE.000": "x", M + "XX3HASTI.000": "y"}
+    av = {k: "a" for k in ap}
+    z = ["base_hastings"]
+    st = {k for _, _, k in classer(av, ap, set(), None, z, False, ["base", "base_hastings", "base_wight"], lambda *t: t == (15, 1, 1),
+                                   True, lambda k: "egal" in k)[1]}
+    assert st == {"build/apercus/autre/a.png", "build/rapports/base_wight_amers.md", "build/monde/remarquables/bati_15_2_2.glb",
+                  "build/derives/ailleurs/d.gpkg", E + "XX3AUTRE.000", M + "XX3AUTRE.000"}   # E+XX3HASTI : cellule du monde classée ; E+XX3SEINE : cellule du monde inchangée ; XX3AUTRE : arrêt
+
+
+test_admis(); test_arret(); test_cellule(); test_sol(); test_classes(); print("ok")
