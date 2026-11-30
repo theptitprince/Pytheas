@@ -1,6 +1,7 @@
 # ETDEL © 2026 — Barfleur (Brittany Ferries) : navire simulable, cabine ou trafic, fiche construite par estimation
 # Écrite par pytheas/outils/estimer_navire.py : à la main, seulement [identite], [estimation], [dimensions], [ais], [postes_de_vue], [silhouette],
 # [apparence], [modele_3d] ; le reste se réécrit (python -m pytheas.outils.estimer_navire <nom>). Positions dans le repère O du navire, angles en degrés.
+# ne pas relancer importer_modele --fiches sans figer l'échelle du modèle : B vient d'une source publiée, plus du modèle ([modele_3d] echelle = "uniforme" : échelle sur L_OA seule, B de la fiche sans effet)
 
 [identite]
 nom = "Barfleur (Brittany Ferries)"
@@ -26,17 +27,17 @@ safran_vent = "Molland & Turnock (2007), Marine Rudders and Control Surfaces ; F
 [dimensions]
 # fr.wikipedia.org, Barfleur (ferry)
 Lpp = 146.35     # m, source dans [sources], sinon ESTIME : 93 à 96 % de L_OA
-B = 22.63                    # m, ESTIME : largeur du modèle reçu à son échelle (navire réel : 23,3 m)
+B = 23.3     # m, Deltamarin (https://deltamarin.com/references/ropax_ferry/barfleur/ B 23,30 m) ; Wikipédia, MV Barfleur ; recherches_r3, 30/11/2026 ; mesure du modèle reçu : 22,63 m (ancienne valeur)
 d = 5.4                     # m
 C_b = 0.6     # ESTIME, valeur courante du type
-deplacement_volume = 10730.6     # m³ : C_b × Lpp × B × d
+deplacement_volume = 11048.3     # m³ : C_b × Lpp × B × d
 
 [masse]
 # ESTIME : x_G au centre de carène de Guldhammer & Harvald, lcb = -2.06 % de L ; z_G = GM − KM + d ; k_xx rapporté à B : [estimation] ; k_zz/Lpp = 0,25 (Okuda et al. 2021).
 masse_volumique_eau = 1025.0
 x_G = -4.91
 y_G = 0.0
-z_G = -3.37
+z_G = -3.82
 k_xx = 0.458
 k_zz = 0.25
 
@@ -44,11 +45,11 @@ k_zz = 0.25
 # ESTIME : méthode de référence de Taimuri et al. (2020, éq. 24), ferry bi-hélice d'Okuda et al. (2021) pour référence : Söding, Clarke 1983 et Kijima 1990 × publié/formule (fiche de l'E-Flexer, § 3.3, 3.4).
 # Termes non linéaires et X′ : ferry d'Okuda et al. (2021, tableau 3, profond), repris tels quels (Kijima n'est pas transposable : forme quadratique, le MMG est cubique).
 modele = "MMG"
-m_x_prime = 0.005240711
-m_y_prime = 0.1123615
-J_z_prime = 0.007820034
-Y_v_prime = -0.348308
-Y_r_prime = 0.05232534
+m_x_prime = 0.005501857
+m_y_prime = 0.1127638
+J_z_prime = 0.007794484
+Y_v_prime = -0.3537572
+Y_r_prime = 0.0539805
 N_v_prime = -0.09741032
 N_r_prime = -0.05291315
 X_vv_prime = -0.0821
@@ -65,17 +66,17 @@ N_vrr_prime = -0.145
 N_rrr_prime = -0.0352
 
 [coque.resistance]
-# ESTIME : Holtrop & Mennen (1982, 1984), appendices bi-hélice. Calage nommé : ΔC_A = 0.000999 (facteur 1.353 sur la résistance à 19.5 nœuds), pour tenir la vitesse de service à 87.5% de la puissance.
+# ESTIME : Holtrop & Mennen (1982, 1984), appendices bi-hélice. Calage nommé : ΔC_A = 0.000911 (facteur 1.320 sur la résistance à 19.5 nœuds), pour tenir la vitesse de service à 87.5% de la puissance.
 # L_WL 150.0 m, C_M 0.971, C_P 0.603, C_WP 0.730, lcb -2.06 %.
 U_noeuds = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 22.42]
-R_prime = [0.01986232, 0.01861998, 0.01793121, 0.01744583, 0.01706455, 0.016746, 0.01646974, 0.01622597, 0.01601212, 0.01583114, 0.01568954, 0.01559534, 0.01555615, 0.01557767, 0.01566384, 0.01581519, 0.0160217, 0.01637797, 0.01685455, 0.01741978, 0.01792262, 0.01824968, 0.01834129]
+R_prime = [0.01988638, 0.01861617, 0.01791167, 0.01741502, 0.01702474, 0.01669852, 0.01641543, 0.01616532, 0.01594541, 0.01575861, 0.01561172, 0.01551329, 0.01547165, 0.01549332, 0.01558293, 0.01574229, 0.01596083, 0.01633303, 0.01683319, 0.01743817, 0.01799058, 0.01835764, 0.01846017]
 
 [coque.basse_vitesse]
 # ESTIME : modèle de Yoshimura (2009). C_D : droite de Hoerner en B/(2d) entre le KVLCC2 et l'E-Flexer ; C_rY = 0,520·L/B − 1,062, L/B borné à 6,9 ;
 # C_rN : celui du navire de référence, au rapport des N′_rrr, au moins 0,3 ; k_A et bornes du raccord : valeurs du navire de référence.
 modele = "yoshimura_2009"
-C_D = 0.661
-C_rY = 2.301
+C_D = 0.644
+C_rY = 2.204
 C_rN = 1.08
 k_A = 1.09
 beta1_deg = 25.0
@@ -131,13 +132,13 @@ positions = [
 ]
 
 [[helices]]
-# ESTIME : pas variable, série B Z = 4, A_E/A_0 = 0.460 (Keller, K = 0.1), P/D 1.074 à la vitesse de service, P_D_max = P/D / 0.942. y_P = 0,18·B. Sillage, succion, efforts en arrière : ferry d'Okuda et al. (2021), fiche de l'E-Flexer.
+# ESTIME : pas variable, série B Z = 4, A_E/A_0 = 0.469 (Keller, K = 0.1), P/D 1.074 à la vitesse de service, P_D_max = P/D / 0.942. y_P = 0,18·B. Sillage, succion, efforts en arrière : ferry d'Okuda et al. (2021), fiche de l'E-Flexer.
 nom = "babord"
 type = "CPP"
 D_P = 3.9
 Z = 4
-AE_A0 = 0.46
-P_D_max = 1.1401
+AE_A0 = 0.469
+P_D_max = 1.1403
 regime_tr_min = 177.1
 vitesse_pas_P_D_s = 0.08
 eta_R = 0.979
@@ -151,7 +152,7 @@ main = "gauche"
 Y_etoile_arriere = -0.048
 N_etoile_arriere = 0.0166
 x_P_prime = -0.48
-y_P = -4.07
+y_P = -4.19
 t_P = 0.105
 sillage = "gaussien"
 w_P_max = 0.33
@@ -160,13 +161,13 @@ C_0 = -8.0
 vitesse_axiale_locale = true
 
 [[helices]]
-# ESTIME : pas variable, série B Z = 4, A_E/A_0 = 0.460 (Keller, K = 0.1), P/D 1.074 à la vitesse de service, P_D_max = P/D / 0.942. y_P = 0,18·B. Sillage, succion, efforts en arrière : ferry d'Okuda et al. (2021), fiche de l'E-Flexer.
+# ESTIME : pas variable, série B Z = 4, A_E/A_0 = 0.469 (Keller, K = 0.1), P/D 1.074 à la vitesse de service, P_D_max = P/D / 0.942. y_P = 0,18·B. Sillage, succion, efforts en arrière : ferry d'Okuda et al. (2021), fiche de l'E-Flexer.
 nom = "tribord"
 type = "CPP"
 D_P = 3.9
 Z = 4
-AE_A0 = 0.46
-P_D_max = 1.1401
+AE_A0 = 0.469
+P_D_max = 1.1403
 regime_tr_min = 177.1
 vitesse_pas_P_D_s = 0.08
 eta_R = 0.979
@@ -180,7 +181,7 @@ main = "droite"
 Y_etoile_arriere = -0.048
 N_etoile_arriere = 0.0166
 x_P_prime = -0.48
-y_P = 4.07
+y_P = 4.19
 t_P = 0.105
 sillage = "gaussien"
 w_P_max = 0.33
@@ -269,7 +270,7 @@ f_N = [1.0, 0.55, 0.55]
 # au-dessus de la flottaison. C : centre de A_L en avant du milieu de L_OA, H_C : sa hauteur au-dessus de la flottaison.
 methode = "fujiwara_2005"
 L_OA = 157.65
-A_F = 599.9552
+A_F = 599.936
 A_L = 3201.997
 A_OD = 1868.576
 C = 0.2132804
@@ -282,10 +283,10 @@ x_milieu_L_OA = 0.0
 vitesse_essai_noeuds = 19.5
 
 [roulis]
-# ESTIME : GM de [estimation] ; KM = 10.57 m (Normand, Murray) ; bras et extinction de l'E-Flexer.
+# ESTIME : GM de [estimation] ; KM = 11.02 m (Normand, Murray) ; bras et extinction de l'E-Flexer.
 ddl = 4
 GM = 1.8
-KM = 10.57
+KM = 11.02
 z_H_sur_d = 0.334
 z_R_sur_d = 0.588
 z_T_sur_d = 0.5
@@ -346,6 +347,7 @@ chateau_hauteur = 11.7     # m au-dessus du pont : toit de la timonerie
 gabarit = "ferry_hiroshima"           # secours : notre modèle généré, si le modèle 3D n'est pas installé sur ce poste
 
 [modele_3d]
+echelle = "uniforme"   # échelle sur L_OA seule (valeur par défaut de l'import), explicite : B publié ne rééchelonne pas le modèle
 source = "barfleur"         # dossier de modeles_tiers/navires_recus
 fichier = "barfleur.zip"
 flottaison = 4.5             # m au-dessus du point le plus bas du modèle : trait de peinture (ETDEL : coque d'origine, entière)
@@ -353,11 +355,11 @@ mats = [[47.1, 28.0], [-23.6, 32.6]]   # têtes de mât du modèle, x et z en m,
 etrave_plus = false   # sens de l'axe long, vu en images (revue du 07/11/2026) : le score de l'import, souvent proche de zéro, ne décide plus
 
 [pilote]
-# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-23), grille gain × contre-barre
+# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-30), grille gain × contre-barre
 # puis affinage ; barre la plus calme (course la plus petite) qui tient les critères du § 6.9 : dépassement < 2°,
 # écart résiduel < 0,5°, cap tenu à ±0,5° moins de 2 min après le virage ; changements de cap de ±30° et ±90° à
 # 19,5 nœuds, sans vent et avec vent de 30 nœuds du travers tribord du cap à suivre.
-# Mesures, pire des cas sans vent / avec vent : dépassement 0,77° / 1,74°, écart résiduel 0,00° / 0,02°,
-# tenue à ±0,5° 25 s / 86 s ; course de barre 185° sur les huit cas.
-gain = 2.0
-contre_barre = 0.71
+# Mesures, pire des cas sans vent / avec vent : dépassement 0,18° / 1,64°, écart résiduel 0,00° / 0,03°,
+# tenue à ±0,5° 5 s / 118 s ; course de barre 171° sur les huit cas.
+gain = 1.41
+contre_barre = 1.41

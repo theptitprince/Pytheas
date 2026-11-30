@@ -1,6 +1,7 @@
 # ETDEL © 2026 — Ferry du type Côte d'Opale (modèle Knossos Palace repeint) : navire simulable, cabine ou trafic, fiche construite par estimation
 # Écrite par pytheas/outils/estimer_navire.py : à la main, seulement [identite], [estimation], [dimensions], [ais], [postes_de_vue], [silhouette],
 # [apparence], [modele_3d] ; le reste se réécrit (python -m pytheas.outils.estimer_navire <nom>). Positions dans le repère O du navire, angles en degrés.
+# ne pas relancer importer_modele --fiches sans figer l'échelle du modèle : B vient d'une source publiée, plus du modèle ([modele_3d] echelle = "uniforme" : échelle sur L_OA seule, B de la fiche sans effet)
 
 [identite]
 nom = "Ferry du type Côte d'Opale (modèle Knossos Palace repeint)"
@@ -15,9 +16,9 @@ copie_de = "ferry_eflexer"
 [dimensions]
 # en.wikipedia.org, E-Flexer-class ferry ; L_OA ESTIME dans la plage de la classe
 Lpp = 202.5     # m, celle de l'E-Flexer (navires/ferry_eflexer/navire.toml : NI Ferry Site)
-B = 25.55                    # m, ESTIME : largeur du modèle reçu à son échelle
+B = 27.8     # m, DFDS, classe E-Flexer, même B que ferry_eflexer (Deltamarin, Stena Estrid : https://deltamarin.com/references/ropax_ferry/stena-estrid/ B 27,80 m ; recherches_r3, 30/11/2026) ; mesure du modèle Knossos : 25,55 m (ancienne valeur)
 d = 6.4     # m
-C_b = 0.653     # CALCULÉ : volume de l'E-Flexer (21 617,3 m³) / (Lpp·B·d), avec la largeur du modèle
+C_b = 0.6     # CALCULÉ : volume de l'E-Flexer (21 617,3 m³) / (Lpp·B·d), B = 27,8 m, soit le C_b de l'E-Flexer
 deplacement_volume = 21617.3
 
 [masse]
@@ -273,7 +274,7 @@ f_N = [1.0, 0.55, 0.55]
 # au-dessus de la flottaison. C : centre de A_L en avant du milieu de L_OA, H_C : sa hauteur au-dessus de la flottaison.
 methode = "fujiwara_2005"
 L_OA = 214.5
-A_F = 716.5305
+A_F = 716.3538
 A_L = 4855.34
 A_OD = 2917.028
 C = -2.523852
@@ -350,6 +351,7 @@ chateau_hauteur = 15.5     # m au-dessus du pont : toit de la timonerie
 gabarit = "ferry_eflexer"           # secours : notre modèle généré, si le modèle 3D n'est pas installé sur ce poste
 
 [modele_3d]
+echelle = "uniforme"   # échelle sur L_OA seule (valeur par défaut de l'import), explicite : B publié ne rééchelonne pas le modèle
 source = "knossos_palace"         # dossier de modeles_tiers/navires_recus
 fichier = "knossos+palace-finish.zip"
 flottaison = 6.99             # m au-dessus du point le plus bas du modèle : même flottaison que validée par ETDEL
@@ -369,11 +371,11 @@ recolorer = [
 ]
 
 [pilote]
-# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-23), grille gain × contre-barre
+# ESTIME, méthode : banc du pilote (python -m pytheas.banc_essais --regler-pilote, 2026-11-30), grille gain × contre-barre
 # puis affinage ; barre la plus calme (course la plus petite) qui tient les critères du § 6.9 : dépassement < 2°,
 # écart résiduel < 0,5°, cap tenu à ±0,5° moins de 2 min après le virage ; changements de cap de ±30° et ±90° à
 # 22,4 nœuds, sans vent et avec vent de 30 nœuds du travers tribord du cap à suivre.
-# Mesures, pire des cas sans vent / avec vent : dépassement 0,75° / 1,61°, écart résiduel 0,01° / 0,04°,
-# tenue à ±0,5° 36 s / 105 s ; course de barre 162° sur les huit cas.
+# Mesures, pire des cas sans vent / avec vent : dépassement 0,75° / 1,58°, écart résiduel 0,01° / 0,04°,
+# tenue à ±0,5° 36 s / 104 s ; course de barre 162° sur les huit cas.
 gain = 1.41
 contre_barre = 0.71
