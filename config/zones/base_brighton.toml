@@ -321,6 +321,7 @@ ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
 registre = [
     "osm_overpass_etendue",                 # [sources].osm : trait de côte
     "osm_geofabrik_west_sussex",            # [eau.classement] : surfaces, écluses, ponts et feux lus pour le classement et les chenaux
+    "osm_geofabrik_east_sussex",            # [eau.classement] : extrait « east-sussex » lu pour le classement (Brighton Marina)
     "os_terrain_50",                        # [sources].relief_odn : relief à terre (base_fonds.py)
     "shom_homonim_atlantique_nm",           # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
     "shom_homonim_atlantique",              # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
