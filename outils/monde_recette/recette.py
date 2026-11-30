@@ -2286,7 +2286,7 @@ print(json.dumps(None if m is None else [len(m.plans), len(m.masques), len(m.por
 
 
 def pytheas_distribue() -> Path | None:
-    """Dossier du Pytheas distribué : le premier parent qui a un dossier Pytheas avec pytheas\__init__.py (comme chemins.SOURCES)."""
+    """Dossier du Pytheas distribué : le premier parent qui a un dossier Pytheas avec pytheas/__init__.py (comme chemins.SOURCES)."""
     from outils.chemins import RACINE
     return next((p / "Pytheas" for p in RACINE.parents if (p / "Pytheas" / "pytheas" / "__init__.py").is_file()), None)
 
@@ -2299,7 +2299,7 @@ def plans_eau_lus(racine: Path):
     import os, subprocess
     dossier = pytheas_distribue()
     if dossier is None:
-        return "Pytheas introuvable", ["aucun parent de la copie n'a Pytheas\pytheas\__init__.py"]
+        return "Pytheas introuvable", ["aucun parent de la copie n'a Pytheas/pytheas/__init__.py"]
     git = subprocess.run(["git", "-C", str(dossier), "log", "-1", "--format=%h"], capture_output=True, text=True)
     commit = git.stdout.strip() or "commit inconnu"
     env = {**os.environ, "PYTHONPATH": str(dossier), "PYTHONIOENCODING": "utf-8"}
