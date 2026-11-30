@@ -161,7 +161,9 @@ JOURNAL_SERVEUR = "serveur.log"
 ORDRE_FICHIERS = (ORDRES, ANOMALIES, TRACE, JOURNAL_SERVEUR)
 
 PERIODE_TRACE = 1.0          # s de simulation entre deux lignes de trace
-PERIODE_EXAMEN = 0.2         # s de simulation entre deux examens d'instantané (alertes, calcul non fini)
+# s de simulation entre deux examens d'instantané (alertes, calcul non fini) : la période des états publiés
+# (PERIODE_ETATS), pour qu'une alerte vue en cabine (0,1 s suffit) soit au journal.
+PERIODE_EXAMEN = 0.1
 PERIODE_VIDAGE = 1.0         # s d'horloge entre deux vidages des tampons dans les fichiers
 CAPACITE_FILE = 20_000       # dépôts en attente au plus ; au-delà, perdus et comptés
 DELAI_FERMETURE = 5.0        # s d'horloge accordées au thread d'écriture pour finir à l'arrêt
@@ -250,7 +252,7 @@ def edition_zone(chemin_zone: Path) -> dict[str, Any]:
     try:
         paquet = tomllib.loads((dossier / "empreinte.toml").read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"editions": {}, "empreinte_paquet": ""}
+        return _edition_pyramide(dossier)
     editions = {}
     for publie in paquet.get("publies", []):
         if isinstance(publie, dict) and publie.get("role") == "carte_s57":
@@ -260,6 +262,17 @@ def edition_zone(chemin_zone: Path) -> dict[str, Any]:
                 continue
             editions[str(rendu.get("cellule", ""))] = str(rendu.get("edition", ""))
     return {"editions": dict(sorted(editions.items())), "empreinte_paquet": str(paquet.get("empreinte", ""))}
+
+
+def _edition_pyramide(dossier: Path) -> dict[str, Any]:
+    """Monde en pyramide : `paquet.json` à la racine de la zone (« version », « cellules » {nom: {"edition"}}) ;
+    vides s'il manque ou est illisible."""
+    try:
+        paquet = json.loads((dossier / "paquet.json").read_text(encoding="utf-8"))
+        cellules = {str(nom): str(c.get("edition", "")) for nom, c in paquet.get("cellules", {}).items()}
+        return {"editions": dict(sorted(cellules.items())), "empreinte_paquet": str(paquet.get("version", ""))}
+    except (OSError, ValueError, AttributeError):
+        return {"editions": {}, "empreinte_paquet": ""}
 
 
 @functools.lru_cache(maxsize=1)
