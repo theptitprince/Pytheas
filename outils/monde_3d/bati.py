@@ -108,6 +108,11 @@ AVEUGLE = 0.125        # abscisse de l'image prise pour un pan aveugle : du mur 
 # 0,65 mrad ; à 600 m une fenêtre (0,87 m de large, palette « reconstruction ») fait 2 pixels, la corniche et le débord
 # (0,3 à 0,4 m) un seul : au-delà, le détail ne se voit plus.
 DISTANCES = {"corps": None, "detail": 600.0}
+# Part du pied (points tous les PAS_PIED) sous le niveau moyen (sol <= 0) au-delà de laquelle le bâtiment reste posé au
+# plus bas de tout son pied, fond compris ; en deçà il est posé au plus bas de sa seule partie à terre. # ESTIME :
+# vues de RPJ-BUISGL-3239 (emprise débordant sur l'eau, mur jusqu'au fond), PDM-BUISGL-15769 (99 % du pied en eau,
+# suspendu au-dessus de l'eau si posé à terre), 15846 et LHV-BUISGL-8544 (captures monde_tuiles, étude du 30/11/2026).
+PART_EAU_MAX = 0.5
 MOTIF_POSE = "faîtage sous le sol 3D, posé sur le sol 3D (décision d'ETDEL du 19/11/2026)"   # lu par la recette
 
 
@@ -301,6 +306,14 @@ def parties(morceaux: dict, palette: dict, teintes: dict | None = None) -> list[
     return sortie
 
 
+def plus_bas_a_terre(z) -> float:
+    """Plus bas des cotes `z` du sol le long du pied : sur la seule partie à terre (> 0 m NM) si l'eau couvre au plus
+    PART_EAU_MAX du pied, sinon sur tout le pied."""
+    z = np.asarray(z, float)
+    terre = z > 0.0
+    return float(z[terre].min() if terre.any() and 1.0 - terre.mean() <= PART_EAU_MAX else z.min())
+
+
 def construire(maitre: dict, pm95: float | dict, sol, remarquables: list[tuple], cote: int, garde: float,
                enrichir=None, sol_source=None, sol_pose=None) -> tuple:
     """Bâti du maître par tuile : ({(i, j): octets du .glb}, registre). `enrichir` : étape facultative, sans elle les
@@ -351,15 +364,15 @@ def construire(maitre: dict, pm95: float | dict, sol, remarquables: list[tuple],
         pied = shapely.get_coordinates(shapely.segmentize(simple.boundary, PAS_PIED))
         faitage = o["HEIGHT"] + (pm95[o["id_monde"]] if isinstance(pm95, dict) else pm95)
         egout = faitage if o["x3d_hauteur"] is None else o["x3d_hauteur"]   # sans égout au maître : toit plat
-        plus_bas = float((sol[o["id_monde"]] if isinstance(sol, dict) else sol)(pied[:, 0], pied[:, 1]).min())
+        plus_bas = plus_bas_a_terre((sol[o["id_monde"]] if isinstance(sol, dict) else sol)(pied[:, 0], pied[:, 1]))
         pose = None
         if faitage <= plus_bas and sol_source is None:
             registre[o["id_monde"]] = {"motif": "faîtage sous le sol du monde", "faitage": faitage, "sol": plus_bas}
             continue
         if faitage <= plus_bas:   # posé au plus bas du sol 3D avec sa hauteur propre (en tête du fichier), au cm
             source = sol_source(o)
-            affiche = (plus_bas if sol_pose is None else float((sol_pose[o["id_monde"]] if isinstance(sol_pose, dict)
-                                                                 else sol_pose)(pied[:, 0], pied[:, 1]).min()))
+            affiche = (plus_bas if sol_pose is None else plus_bas_a_terre((sol_pose[o["id_monde"]] if isinstance(sol_pose, dict)
+                                                                            else sol_pose)(pied[:, 0], pied[:, 1])))
             pose = {"base": round(affiche, 2), "hauteur": round(faitage - source, 2), "motif": MOTIF_POSE}
             if not pose["hauteur"] > 0:
                 raise SystemExit(f"{o['id_monde']} : faîtage {faitage:.2f} m NM pas au-dessus du sol de sa source "
