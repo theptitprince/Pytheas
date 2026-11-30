@@ -235,9 +235,16 @@ def mesurer(dossier: Path, xy, rayon: float, nm_ign69: float) -> tuple[float, fl
 
 MARQUE = "feu d'obstacle aérien posé à l'étape 7"   # dans SORIND d'un feu de cette étape : l'étape 6 ne le possède pas
 # Feu d'obstacle aérien d'un ouvrage de 45 à moins de 150 m, que le SHOM donne sans couleur ni caractère : arrêté du
-# 23/04/2018 relatif à la réalisation du balisage des obstacles à la navigation aérienne (Légifrance, TRAA1809923A),
-# annexe I : feu à moyenne intensité de type B, rouge à éclats, 20 éclats par minute (obstacle terrestre non côtier) ;
-# texte non lu en entier, valeurs reprises de la recherche du 30/11/2026 (# ESTIME : à confronter à l'annexe).
+# 23/04/2018 relatif à la réalisation du balisage des obstacles à la navigation aérienne (Légifrance, TRAA1809923A ;
+# texte lu le 30/11/2026, non conservé : Légifrance refuse le téléchargement automatique), annexe I :
+# § 2.2.1, de 45 m à moins de 150 m, le balisage de nuit est « constitué de feux MI de type B et BI de type B » ;
+# § 4.1.1, MI type B : feux « rouges à éclats », 2 000 cd ; BI type B : feux « fixes de couleur rouge », 32 cd ;
+# fréquence : 20 éclats par minute (obstacle terrestre non côtier), 30 (côtier et maritime), 20 à 60 admis en cas de
+# risque de confusion avec une signalisation maritime ; § 4.2.1, feux de sommet au plus près du sommet. Le feu du
+# sommet est donc le MI type B : rouge (COLOUR 3), à éclats (LITCHR 2), 20 éclats/min, SIGPER 3 s ; le feu BI fixe
+# n'est pas posé (les feux intermédiaires, au plus 52 m d'écart, § 4.2.3, ne sont pas au SHOM). Le jour (§ 2.2.2) le
+# balisage est assuré par marques ou feux MI de type A (blancs) : non porté, un feu S-57 n'a que la nuit.
+# L'arrêté ne dit pas si l'ouvrage est côtier : 20 éclats/min pris partout (# ESTIME ; 30 pour un ouvrage côtier).
 HAUTEUR_AERIEN = 150.0   # m : borne haute de la tranche de l'arrêté ; au-delà, le feu n'est pas posé
 FOYER_SOUS_SOMMET = 1.0  # m : # ESTIME, précédent de la Hève et des cheminées de Port 2000 (ETDEL, 15/11/2026)
 PORTEE_AERIEN = 2.0      # M : # ESTIME, même précédent
@@ -255,7 +262,7 @@ def feu_obstacle(valeurs: dict, hauteur_amer) -> tuple[dict | None, str]:
     ajouts = {c: v for c, v in (FEU_AERIEN | {"VALNMR": PORTEE_AERIEN}).items() if c not in valeurs}
     if "HEIGHT" not in valeurs and not nul(hauteur_amer):
         ajouts["HEIGHT"] = round(hauteur_amer - FOYER_SOUS_SOMMET, 2)
-    return valeurs | ajouts, (f"{MARQUE} ; {', '.join(sorted(ajouts))} : arrêté du 23/04/2018 (annexe I), "
+    return valeurs | ajouts, (f"{MARQUE} ; {', '.join(sorted(ajouts))} : arrêté du 23/04/2018 (annexe I, § 2.2.1 et 4.1.1), "
                               f"# ESTIME pour la portée et le foyer sous le sommet (précédent de la Hève)")
 
 
