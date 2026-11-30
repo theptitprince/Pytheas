@@ -2274,6 +2274,30 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: list, objets:
     return " ; ".join(mesures), anomalies
 
 
+def plans_eau_lus(racine: Path):
+    """plans_eau.json livré, chargé par le lecteur du serveur (pytheas.serveur.environnement.maree_monde, importé, non
+    recopié) : un plan, une porte ou un masque illisible, ou toute exception du lecteur, est un échec. Le paquet `pytheas`
+    est celui que trouve l'interprète (le venv de Monde l'installe en mode éditable, comme pour pytheas.commun.geo)."""
+    try:
+        from pytheas.serveur.environnement.maree_monde import maree_monde
+    except ImportError as panne:
+        return "lecteur absent", [f"lecteur du serveur introuvable dans le Pytheas de l'interprète : {panne}"]
+    zone = SimpleNamespace(cote_terre=True, paquet={"dossier": str(racine)}, verticale={"zh": 0.0})   # ce que lit le lecteur
+    try:
+        doc = json.loads((racine / "plans_eau.json").read_text(encoding="utf-8"))
+        m = maree_monde(zone, 0.0)
+    except Exception as erreur:
+        return "lecteur en échec", [f"{type(erreur).__name__} : {erreur}"]
+    if m is None:
+        return "marée non livrée", [f"{racine / 'maree' / 'VE.json'} absent : le lecteur ne charge pas le monde"]
+    lus = (len(m.plans), len(m.masques), len(m.portes))
+    voulus = tuple(len(doc.get(c, ())) for c in ("plans", "masques", "portes"))
+    # un plan « maree » est lu sans plan d'eau propre : seuls ses voisins comptent, d'où l'égalité sur les trois clés
+    anomalies = [] if lus == voulus or lus[1:] == voulus[1:] and lus[0] <= voulus[0] else [
+        f"lus (plans, masques, portes) {lus} pour {voulus} écrits"]
+    return f"{lus[0]} plans, {lus[1]} masques, {lus[2]} portes lus par le serveur", anomalies
+
+
 def controler_monde(racine: Path = BUILD / "monde") -> dict:
     """Recette du monde en pyramide : chaque maître de [maitres] de config/monde.toml face au monde (controler), puis
     le monde lui-même. Rend {"resultats": {maître ou « monde »: [résultats]}, "doublons", "rangs", "bases", "objets",
@@ -2305,6 +2329,9 @@ def controler_monde(racine: Path = BUILD / "monde") -> dict:
              lambda: monde_livre(racine, fiche_monde, rangs, fiches, bases),
              "outils/monde_3d (monde.py, donnees_moteur.py) ou outils/monde_s57/paquet.py, puis régénérer",
              "moyenne : chargement et version du monde faussés, positions intactes"),
+            ("Marée : plans_eau.json lu par le lecteur du serveur",
+             lambda: plans_eau_lus(racine), "outils/monde_socle (plans_eau.json) ou le lecteur de Pytheas (maree_monde.py)",
+             "forte : le monde ne se charge pas dans le serveur"),
             ("Rien ne se crée deux fois : doublons entre maîtres, identifiants",
              lambda: rien_deux_fois(racine, paires, codes, fiches),
              "outils/monde_3d (monde.py, donnees_moteur.py), sinon le maître",
@@ -2529,7 +2556,12 @@ if __name__ == "__main__":
     choix = arguments.add_mutually_exclusive_group(required=True)
     choix.add_argument("--zone", help="zone de l'ancien découpage, lue dans build/godot/")
     choix.add_argument("--monde", action="store_true", help="le monde en pyramide, build/monde/")
+    choix.add_argument("--plans-eau", metavar="RACINE", help="le seul contrôle de plans_eau.json, dans un monde livré")
     lus = arguments.parse_args()
+    if lus.plans_eau:
+        mesure, anomalies = plans_eau_lus(Path(lus.plans_eau))
+        afficher([("plans_eau.json", "ECHEC" if anomalies else "OK", mesure, anomalies, None, None)])
+        sys.exit(1 if anomalies else 0)
     if lus.monde:
         bilan = controler_monde()
         for qui, res in bilan["resultats"].items():
