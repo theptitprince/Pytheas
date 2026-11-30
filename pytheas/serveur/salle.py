@@ -421,14 +421,18 @@ def navires_valides(preparation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def controler_route(route: Mapping[str, Any], zone: Any, nom: str) -> None:
     """0.18.0 : route d'un PNJ (forme canonique) dont les points sont dans l'emprise de la zone et les vitesses de 0 à
-    30 nœuds ; ErreurPreparation sinon (un point sur un banc ou à terre est admis : le PNJ s'y échouerait, comme un
-    vrai navire mal conduit)."""
+    30 nœuds ; ErreurPreparation sinon. Un point tournant à terre (`zone.a_terre`) est refusé, sauf le dernier point
+    de la route (accostage, statut « à quai ») ; un point sur un banc est admis (le PNJ s'y échouerait, comme un vrai
+    navire mal conduit)."""
     vitesses = [float(route["vitesse"])] + [float(p["vitesse"]) for p in route["points"] if p["vitesse"] is not None]
     if any(not 0.0 <= vitesse <= VITESSE_DEPLACEMENT_MAX for vitesse in vitesses):
         raise ErreurPreparation(f"navire « {nom} » : vitesses de route de 0 à 30 nœuds attendues")
     for indice, point in enumerate(route["points"], start=1):
         if not zone.dans_emprise(float(point["n"]), float(point["e"])):
             raise ErreurPreparation(f"navire « {nom} » : point tournant n° {indice} hors de l'emprise de la zone "
+                                    f"(n = {point['n']:.0f} m, e = {point['e']:.0f} m)")
+        if indice < len(route["points"]) and zone.a_terre(float(point["n"]), float(point["e"])):
+            raise ErreurPreparation(f"navire « {nom} » : point tournant n° {indice} à terre "
                                     f"(n = {point['n']:.0f} m, e = {point['e']:.0f} m)")
 
 
