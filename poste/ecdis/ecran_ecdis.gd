@@ -40,6 +40,7 @@ extends Control
 
 const Protocole := preload("res://reseau/protocole.gd")
 const CarteS57 := preload("res://socle/carte_s57/carte_s57.gd")
+const Geo := preload("res://socle/geo.gd")
 const Repere := preload("res://socle/repere.gd")
 const Horloge := preload("res://socle/horloge.gd")
 const CiblesAis := preload("res://socle/cibles_ais.gd")
@@ -853,8 +854,13 @@ func _premier_point(heure: float) -> int:
 # --- Hôte du rendu S-57 ----------------------------------------------------------------------------------------------
 
 func vue_ecran() -> Transform2D:
-	return Transform2D(_rotation, Vector2(echelle_px_par_m(), echelle_px_par_m()), 0.0, _zone_carte.size * 0.5) \
+	return Transform2D(_rotation_nord() if nord_en_haut else _rotation, Vector2(echelle_px_par_m(), echelle_px_par_m()), 0.0, _zone_carte.size * 0.5) \
 			* Transform2D(0.0, -_centre)
+
+
+## N UP : Nord vrai en haut = rotation γ au centre de la vue (Geo.rotation_nord_vrai) ; C UP et H UP gardent _rotation.
+func _rotation_nord() -> float:
+	return Geo.rotation_nord_vrai(_centre.x, -_centre.y) if _zone != null else 0.0
 
 
 func echelle_px_par_m() -> float:

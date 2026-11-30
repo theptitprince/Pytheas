@@ -1,7 +1,9 @@
 # ETDEL © 2026 — carte 2D du poste : eau, terres, balises, quadrillage, navire à l'échelle, vecteurs, sillage, curseur
 #
 # Carte orientée Nord grille en haut, dans le plan de calcul de la zone (§ 4.7) ; toute conversion de
-# repère passe par socle/repere.gd. Vue : centre (point de la carte, m) et échelle (px par m), de
+# repère passe par socle/repere.gd. Exception (Nord vrai, 30/11/2026) : sur la carte S-57 (fond_externe_actif), la vue
+# tourne de la convergence γ au centre de la vue (Geo.rotation_nord_vrai, la même fonction que l'ECDIS en N UP) : le
+# Nord vrai est en haut ; textes et symboles du fond restent droits, les directions passent par la matrice de la vue. Vue : centre (point de la carte, m) et échelle (px par m), de
 # LARGEUR_MIN à LARGEUR_MAX visibles en largeur, ou plus loin s'il le faut pour voir toute la zone (voir_zone).
 #
 # Dessin en deux couches, chacune redessinée seulement quand il le faut :
@@ -77,6 +79,7 @@ class_name Carte2D
 extends Control
 
 const CarteMarine := preload("res://socle/carte_s57/carte_s57.gd")
+const Geo := preload("res://socle/geo.gd")
 
 const Protocole := preload("res://reseau/protocole.gd")
 const Repere := preload("res://socle/repere.gd")
@@ -187,8 +190,7 @@ var fond_externe_actif := false:
 		if valeur == fond_externe_actif:
 			return
 		fond_externe_actif = valeur
-		_fond.queue_redraw()
-		_dessus.queue_redraw()
+		_changer_vue()                             # la rotation Nord vrai apparaît ou disparaît : couches du poste comprises
 ## 0.19.0 : couleur des autres navires (instructeur : foncée sur la carte S-57 de jour).
 var couleur_autres_navires := Habillage.AUTRE_NAVIRE:
 	set(valeur):
@@ -477,8 +479,10 @@ func regler_tuiles(chargeur: Node) -> void:
 
 ## J11c : rectangle de la vue dans le repère de la carte (point_carte, m).
 func rect_vue_carte() -> Rect2:
-	var haut_gauche := _carte_depuis_ecran(Vector2.ZERO)
-	return Rect2(haut_gauche, _carte_depuis_ecran(size) - haut_gauche)
+	var boite := Rect2(_carte_depuis_ecran(Vector2.ZERO), Vector2.ZERO)    # vue tournée : boîte des quatre coins
+	for coin: Vector2 in [Vector2(size.x, 0.0), size, Vector2(0.0, size.y)]:
+		boite = boite.expand(_carte_depuis_ecran(coin))
+	return boite
 
 
 ## J11c : position (n, e) du navire joué dans un Vector2 (x = n, y = e) ; NAN sans pose connue.
@@ -573,7 +577,7 @@ func regler_marge_basse(hauteur: float) -> void:
 	var avant := _point_central()
 	_marge_basse = hauteur
 	if not _suivi:
-		_centre += (_point_central() - avant) / _echelle
+		_centre += (_point_central() - avant).rotated(-_rotation_nord()) / _echelle
 	elif _pose != null:
 		_centre = Repere.point_carte(_pose.n, _pose.e)
 	_changer_vue()
@@ -611,7 +615,7 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion:
 		var mouvement := event as InputEventMouseMotion
 		if _glisser:
-			_centre -= (mouvement.position - _dernier_glisser) / _echelle
+			_centre -= (mouvement.position - _dernier_glisser).rotated(-_rotation_nord()) / _echelle
 			_dernier_glisser = mouvement.position
 			_suivi = false
 			_changer_vue()
@@ -639,9 +643,16 @@ func _notification(quoi: int) -> void:
 
 # --- Vue ---------------------------------------------------------------------------------------------
 
+## Rotation de la vue (rad) : γ au centre de la vue, arrondi à 0,05° (Geo.rotation_nord_vrai, seule source, comme
+## l'ECDIS) sur la carte S-57 ; nulle sur la carte de situation (Nord grille en haut, fond hérité inchangé). Le centre est
+## (e, −n) dans le plan de calcul, donc (x, y) du Lambert Manche = (centre.x, −centre.y).
+func _rotation_nord() -> float:
+	return Geo.rotation_nord_vrai(_centre.x, -_centre.y) if fond_externe_actif else 0.0
+
+
 ## Transformation carte (m) → écran (px du contrôle).
 func _vue() -> Transform2D:
-	return Transform2D(0.0, Vector2(_echelle, _echelle), 0.0, _point_central() - _centre * _echelle)
+	return Transform2D(_rotation_nord(), Vector2(_echelle, _echelle), 0.0, _point_central()) * Transform2D(0.0, -_centre)
 
 
 ## Point de l'écran (px du contrôle) où se dessine le centre de la vue : milieu de la partie libre de la carte.
@@ -650,7 +661,7 @@ func _point_central() -> Vector2:
 
 
 func _carte_depuis_ecran(ecran: Vector2) -> Vector2:
-	return (ecran - _point_central()) / _echelle + _centre
+	return (ecran - _point_central()).rotated(-_rotation_nord()) / _echelle + _centre
 
 
 func _largeur_vue() -> float:
@@ -671,7 +682,7 @@ func _zoomer_autour(facteur: float, ecran: Vector2) -> void:
 		ecran = _vue() * Repere.point_carte(_pose.n, _pose.e)
 	var point := _carte_depuis_ecran(ecran)
 	_regler_echelle(_echelle * facteur)
-	_centre = point - (ecran - _point_central()) / _echelle
+	_centre = point - (ecran - _point_central()).rotated(-_rotation_nord()) / _echelle
 	_changer_vue()
 
 
@@ -1184,7 +1195,8 @@ func _dessiner_echelle(c: CanvasItem) -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1, Habillage.TAILLE_CARTE, Habillage.TEXTE_CARTE)
 
 
-## Flèche du Nord grille (en haut à gauche), convergence des méridiens et mode de la vue.
+## Flèche du Nord (en haut à gauche), convergence des méridiens et mode de la vue : Nord grille sur la carte de situation,
+## Nord vrai (rotation γ) sur la carte S-57, où la flèche est droite (l'arrondi à 0,05° et l'écart au centre ≤ 0,15° sous 24 M).
 func _dessiner_nord(c: CanvasItem) -> void:
 	c.draw_set_transform(Vector2(MARGE_COTES_S57 if fond_externe_actif else 0.0, 0.0))
 	var pointe := Vector2(26.0, 14.0)
@@ -1192,7 +1204,7 @@ func _dessiner_nord(c: CanvasItem) -> void:
 	c.draw_polyline(PackedVector2Array([pointe, Vector2(33.0, 38.0), Vector2(26.0, 32.0), Vector2(19.0, 38.0), pointe]),
 			Habillage.TEXTE_CARTE, TRAIT_FIN, true)
 	var police := get_theme_default_font()
-	var lignes := PackedStringArray(["N grille"])
+	var lignes := PackedStringArray(["N vrai" if fond_externe_actif else "N grille"])
 	if _etat_joue != null:
 		var gamma := rad_to_deg(_gamma)
 		lignes.append("γ %s%s°" % ["+" if gamma > 0.0005 else "", Unites.nombre(gamma, 3)])
@@ -1238,7 +1250,7 @@ func _dessiner_dessus() -> void:
 	var description := _navires.navire(_navire_joue) if _navires != null else null
 	_dessiner_silhouettes(c, vue, description)
 	# Ligne de cap jusqu'au bord de la vue.
-	var direction := Repere.point_carte(cos(_pose.cap_grille), sin(_pose.cap_grille))
+	var direction := vue.basis_xform(Repere.point_carte(cos(_pose.cap_grille), sin(_pose.cap_grille))).normalized()
 	c.draw_line(o, o + direction * (size.length() + o.distance_to(size * 0.5)), Habillage.LIGNE_CAP, TRAIT_FIN, true)
 	if _etat_joue != null:
 		_vecteur_dessine = _vecteur_fond_ecran(_etat_joue, _pose.cap_grille)
@@ -1273,7 +1285,7 @@ func _vecteur_fond_ecran(etat: Protocole.EtatNavire, cap_grille: float) -> Vecto
 	if not is_finite(etat.u) or not is_finite(etat.v) or not is_finite(cap_grille):
 		return Vector2.ZERO                    # 0.16.0 : vitesses inconnues : pas de vecteur
 	var vitesse := Repere.vecteur_plan(etat.u, etat.v, cap_grille)
-	return Repere.point_carte(vitesse.x, vitesse.y) * DUREE_VECTEUR * _echelle
+	return _vue().basis_xform(Repere.point_carte(vitesse.x, vitesse.y)) * DUREE_VECTEUR      # px : la matrice porte échelle et rotation
 
 
 ## Point écran à plus de 10 000 px de la vue (invisible) : Godot ne triangule plus un polygone de quelques px à ces coordonnées

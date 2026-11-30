@@ -73,10 +73,12 @@ func _plan(ecran: Vector2) -> Vector2:
 	return carte.call("plan_depuis_ecran", ecran) if carte != null else Vector2(-ecran.y, ecran.x)
 
 
-## Direction à l'écran (vecteur unité, y vers le bas) d'un vecteur (Nord vrai, Est vrai) : azimut grille = vrai − γ.
+## Direction à l'écran (vecteur unité, y vers le bas) d'un vecteur (Nord vrai, Est vrai) : azimut grille = vrai − γ, puis
+## la matrice de la vue (Nord vrai en haut sur la carte S-57 : rotation γ ; sans carte, Nord grille en haut).
 func direction_ecran(v: Vector2) -> Vector2:
 	var azimut := atan2(v.y, v.x) - gamma
-	return Vector2(sin(azimut), -cos(azimut))
+	var direction := Vector2(sin(azimut), -cos(azimut))
+	return (carte.call("vue_ecran") as Transform2D).basis_xform(direction).normalized() if carte != null else direction
 
 
 func _draw() -> void:
@@ -101,9 +103,11 @@ func _dessiner_teintes() -> void:
 	var pas: float = grille.get("pas")
 	var n_haut: float = float(grille.get("n_min")) + (int(grille.get("lignes")) - 0.5) * pas
 	var e_gauche: float = float(grille.get("e_min")) - 0.5 * pas
-	var coin := _ecran(n_haut, e_gauche)
-	var oppose := _ecran(n_haut - int(grille.get("lignes")) * pas, e_gauche + int(grille.get("colonnes")) * pas)
+	var coin := Vector2(e_gauche, -n_haut)                                    # repère de la carte (e, −n)
+	var oppose := Vector2(e_gauche + int(grille.get("colonnes")) * pas, -(n_haut - int(grille.get("lignes")) * pas))
+	draw_set_transform_matrix(carte.call("vue_ecran"))                         # vue tournée : le rectangle suit la matrice
 	draw_texture_rect(_texture, Rect2(coin, oppose - coin), false)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 # --- Flèches -------------------------------------------------------------------------------------------------
