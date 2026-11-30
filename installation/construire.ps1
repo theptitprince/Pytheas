@@ -167,8 +167,14 @@ function CopierBibliotheque {
     # le modèle de configuration locale, crée monde\ et navires\ avec leur mode d'emploi. Rend le résumé.
     $source = Join-Path $racine 'bibliotheque'
     $cible = Join-Path $sortie 'bibliotheque'
-    if (Test-Path -LiteralPath $cible) { Remove-Item -LiteralPath $cible -Recurse -Force }
-    New-Item -ItemType Directory -Force -Path $cible | Out-Null
+    # cabines\ est refait ; scenarios\ est copié sans rien effacer de ce qu'ETDEL y a mis
+    if (Test-Path -LiteralPath (Join-Path $cible 'cabines')) { Remove-Item -LiteralPath (Join-Path $cible 'cabines') -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path (Join-Path $cible 'scenarios') | Out-Null
+    foreach ($fichier in Get-ChildItem -LiteralPath (Join-Path $racine 'pytheas\banc_essais\scenarios') -Filter *.toml -File) {
+        $dest = Join-Path $cible "scenarios\$($fichier.Name)"
+        Copy-Item -LiteralPath $fichier.FullName -Destination $dest -Force
+        Set-ItemProperty -LiteralPath $dest -Name IsReadOnly -Value $false   # les exe et ETDEL doivent pouvoir les remplacer
+    }
     $origine = Join-Path $source 'cabines'
     if (-not (Test-Path -LiteralPath $origine -PathType Container)) {
         throw "Bibliotheque incomplete : dossier $origine absent."
@@ -417,13 +423,19 @@ try {
     Write-Host "`nCopie de la bibliothèque..."
     $bibliotheque = CopierBibliotheque
     # 0.29.0 : le monde manche, miroir de monde\manche de Pytheas, ce seul dossier (les autres dossiers de monde\ restent) ;
-    # carte\ (rendus S-57 du serveur, refaits par cellule d'après son SHA-256 et le code) n'est ni copié ni effacé.
+    # carte\ (rendus S-57 et cles_rendu_s57.json) est copié à part, sans purge : le serveur ne refait un rendu que si la
+    # clé (SHA-256 de la cellule, empreinte du code) a changé (rendu_s57.py) ; ceux de la cible absents de la source restent.
     $mondeSource = Join-Path $racine 'monde\manche'
     $mondeCible = Join-Path $sortie 'monde\manche'
     if (Test-Path -LiteralPath $mondeSource -PathType Container) {
-        $code = Executer 'robocopy' @($mondeSource, $mondeCible, '/MIR', '/XD', (Join-Path $mondeSource 'carte'),
+        $code = Executer 'robocopy' @($mondeSource, $mondeCible, '/MIR', '/A-:R', '/XD', (Join-Path $mondeSource 'carte'),
                                      (Join-Path $mondeCible 'carte'), '/NFL', '/NDL', '/NJH', '/NP')
         if ($code -ge 8) { throw "Copie du monde manche vers $mondeCible echouee (robocopy, code $code)." }
+        if (Test-Path -LiteralPath (Join-Path $mondeSource 'carte') -PathType Container) {
+            $code = Executer 'robocopy' @((Join-Path $mondeSource 'carte'), (Join-Path $mondeCible 'carte'), '/E', '/A-:R',
+                                         '/NFL', '/NDL', '/NJH', '/NP')
+            if ($code -ge 8) { throw "Copie de la carte du monde manche echouee (robocopy, code $code)." }
+        }
         $bibliotheque += ", monde\manche copie"
     }
 
