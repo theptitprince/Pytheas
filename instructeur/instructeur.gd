@@ -145,6 +145,10 @@ const PAS_ECLAIRAGE: Array[int] = [-3600, -600, 600, 3600]
 ## Cabines proposées à l'attribution (rang 0 : aucune, navire non joué).
 const CABINE_DEFAUT := "Cabine 1"
 const ACCELERATIONS: Array[float] = [1.0, 2.0, 5.0, 10.0, 20.0]
+## ESTIME : écart relatif signalé entre accélération tenue et demandée. Méthode : au-dessus de l'erreur de mesure du
+## serveur (quantification d'un pas de 20 ms sur la fenêtre : 0,4 % sur 5 s, 2 % sur 1 s), sous un écart qui change
+## la conduite de l'exercice (×4 demandé, ×3,8 tenu).
+const ECART_ACCELERATION := 0.05
 const LARGEUR_PANNEAU := 330.0
 ## § 10.2 : la carte a la plus grande place : polices et colonne d'environnement réduites au poste instructeur.
 const TAILLE_TEXTE := 12
@@ -197,6 +201,7 @@ var _confirmation_arret: ConfirmationDialog
 var _id_arret_serveur := -1
 var arret_serveur_accepte := false
 var _accelerations: OptionButton
+var _acceleration_tenue: Label
 var _zones: OptionButton
 var _scenarios: OptionButton
 var _bouton_charger: Button
@@ -507,7 +512,11 @@ func _construire() -> void:
 	_accelerations.item_selected.connect(_choisir_acceleration)
 	_accelerations.tooltip_text = "Accélération de la simulation"
 	ligne.add_child(_accelerations)
-	_bouton_arreter = _bouton("Arrêter", func() -> void: _commander(Protocole.ACTION_ARRETER))
+	_acceleration_tenue = _etiquette("")
+	_acceleration_tenue.name = "AccelerationTenue"
+	_acceleration_tenue.visible = false
+	ligne.add_child(_acceleration_tenue)
+	_bouton_arreter =_bouton("Arrêter", func() -> void: _commander(Protocole.ACTION_ARRETER))
 	_bouton_arreter.tooltip_text = "Arrêter l'exercice : retour en préparation, navires à leur position de départ"
 	ligne.add_child(_bouton_arreter)
 	_heure = _etiquette("--:--:--")
@@ -1080,6 +1089,22 @@ static func texte_acces(bienvenue: Protocole.Bienvenue) -> String:
 	return "Cabines : %s — port %d" % [adresses, bienvenue.reseau_port_tcp]
 
 
+## Accélération tenue par le serveur, à côté de la demandée ; en couleur d'avertissement au-delà de ECART_ACCELERATION.
+## Cachée quand le serveur ne la publie pas (pause, départ, serveur antérieur).
+func _afficher_acceleration_tenue(etat: Protocole.Etat) -> void:
+	_acceleration_tenue.visible = not is_nan(etat.acceleration_effective)
+	if not _acceleration_tenue.visible:
+		return
+	_acceleration_tenue.text = "tenue ×%s" % Unites.nombre(etat.acceleration_effective, 1)
+	var ecart := absf(etat.acceleration_effective / etat.acceleration - 1.0) > ECART_ACCELERATION
+	if ecart:
+		_acceleration_tenue.add_theme_color_override("font_color", Habillage.AVERTISSEMENT)
+	else:
+		_acceleration_tenue.remove_theme_color_override("font_color")
+	_acceleration_tenue.tooltip_text = ("Accélération tenue par le serveur sur les 5 dernières secondes ; retard %s s" %
+			Unites.nombre(etat.retard, 1))
+
+
 func _etiquette(texte: String) -> Label:
 	var etiquette := Label.new()
 	etiquette.text = texte
@@ -1116,6 +1141,7 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 		print("INSTRUCTEUR météo d'essai envoyée (id %d)" % _id_meteo_essai)
 	if etat == ClientPytheas.HORS_LIGNE:
 		salle = null
+		_acceleration_tenue.visible = false
 		carte.oublier_etat()
 		panneau_pnj.oublier()
 	_rafraichir()
@@ -1126,6 +1152,7 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 	carte.recevoir_etat(etat)
 	environnement.afficher_etat(etat)
 	_heure.text = Unites.texte_heure(etat.heure)
+	_afficher_acceleration_tenue(etat)
 	panneau_pnj.actualiser_etat(etat)             # 0.18.0
 	panneau_environnement.actualiser_etat(etat)   # 0.22.0
 	regards.navires = etat.navires
