@@ -1,4 +1,4 @@
-# ETDEL © 2026 — test du contrôle plans_eau.json lu par le serveur (PYTHONPATH=.;<dossier de Pytheas> python -m outils.monde_recette.test_plans_eau)
+# ETDEL © 2026 — test du contrôle plans_eau.json lu par le serveur (python -m outils.monde_recette.test_plans_eau)
 import json, shutil, tempfile
 from pathlib import Path
 
