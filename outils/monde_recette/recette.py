@@ -2274,6 +2274,54 @@ def fonds_du_monde(racine: Path, rangs: dict, fiches: dict, bases: list, objets:
     return " ; ".join(mesures), anomalies
 
 
+LECTEUR = """
+import json, sys
+from types import SimpleNamespace
+import pytheas
+from pytheas.serveur.environnement.maree_monde import maree_monde
+racine = sys.argv[1]
+m = maree_monde(SimpleNamespace(cote_terre=True, paquet={"dossier": racine}, verticale={"zh": 0.0}), 0.0)
+print(json.dumps(None if m is None else [len(m.plans), len(m.masques), len(m.portes), pytheas.__version__]))
+"""
+
+
+def pytheas_distribue() -> Path | None:
+    """Dossier du Pytheas distribué : le premier parent qui a un dossier Pytheas avec pytheas/__init__.py (comme chemins.SOURCES)."""
+    from outils.chemins import RACINE
+    return next((p / "Pytheas" for p in RACINE.parents if (p / "Pytheas" / "pytheas" / "__init__.py").is_file()), None)
+
+
+def plans_eau_lus(racine: Path):
+    """plans_eau.json livré, chargé par le lecteur du serveur (pytheas.serveur.environnement.maree_monde, importé, non
+    recopié) dans un sous-processus du même Python, PYTHONPATH sur le Pytheas distribué (le venv de Monde en installe un
+    autre, plus ancien) : toute exception, une marée non livrée ou des comptes (plans, masques, portes) qui ne suivent
+    pas le fichier sont un échec. La mesure donne la version et le commit du Pytheas employé."""
+    import os, subprocess
+    dossier = pytheas_distribue()
+    if dossier is None:
+        return "Pytheas introuvable", ["aucun parent de la copie n'a Pytheas/pytheas/__init__.py"]
+    git = subprocess.run(["git", "-C", str(dossier), "log", "-1", "--format=%h"], capture_output=True, text=True)
+    commit = git.stdout.strip() or "commit inconnu"
+    env = {**os.environ, "PYTHONPATH": str(dossier), "PYTHONIOENCODING": "utf-8"}
+    r = subprocess.run([sys.executable, "-c", LECTEUR, str(racine)], capture_output=True, text=True, encoding="utf-8",
+                       env=env)
+    if r.returncode:
+        derniere = (r.stderr.strip().splitlines() or ["sans message"])[-1]
+        return f"lecteur en échec (Pytheas {commit})", [derniere]
+    try:
+        doc = json.loads((racine / "plans_eau.json").read_text(encoding="utf-8"))
+        lus = json.loads(r.stdout)
+    except ValueError as erreur:
+        return f"plans_eau.json illisible (Pytheas {commit})", [f"{type(erreur).__name__} : {erreur}"]
+    if lus is None:
+        return f"marée non livrée (Pytheas {commit})", [f"{racine / 'maree' / 'VE.json'} absent : le lecteur ne charge pas le monde"]
+    voulus = tuple(len(doc.get(c, ())) for c in ("plans", "masques", "portes"))
+    # un plan « maree » est lu sans plan d'eau propre : seuls ses voisins comptent
+    anomalies = [] if tuple(lus[:3]) == voulus or lus[1:3] == list(voulus[1:]) and lus[0] <= voulus[0] else [
+        f"lus (plans, masques, portes) {tuple(lus[:3])} pour {voulus} écrits"]
+    return f"{lus[0]} plans, {lus[1]} masques, {lus[2]} portes lus par le serveur (Pytheas {lus[3]}, commit {commit})", anomalies
+
+
 def controler_monde(racine: Path = BUILD / "monde") -> dict:
     """Recette du monde en pyramide : chaque maître de [maitres] de config/monde.toml face au monde (controler), puis
     le monde lui-même. Rend {"resultats": {maître ou « monde »: [résultats]}, "doublons", "rangs", "bases", "objets",
@@ -2305,6 +2353,9 @@ def controler_monde(racine: Path = BUILD / "monde") -> dict:
              lambda: monde_livre(racine, fiche_monde, rangs, fiches, bases),
              "outils/monde_3d (monde.py, donnees_moteur.py) ou outils/monde_s57/paquet.py, puis régénérer",
              "moyenne : chargement et version du monde faussés, positions intactes"),
+            ("Marée : plans_eau.json lu par le lecteur du serveur",
+             lambda: plans_eau_lus(racine), "outils/monde_socle (plans_eau.json) ou le lecteur de Pytheas (maree_monde.py)",
+             "forte : le monde ne se charge pas dans le serveur"),
             ("Rien ne se crée deux fois : doublons entre maîtres, identifiants",
              lambda: rien_deux_fois(racine, paires, codes, fiches),
              "outils/monde_3d (monde.py, donnees_moteur.py), sinon le maître",
@@ -2529,7 +2580,12 @@ if __name__ == "__main__":
     choix = arguments.add_mutually_exclusive_group(required=True)
     choix.add_argument("--zone", help="zone de l'ancien découpage, lue dans build/godot/")
     choix.add_argument("--monde", action="store_true", help="le monde en pyramide, build/monde/")
+    choix.add_argument("--plans-eau", metavar="RACINE", help="le seul contrôle de plans_eau.json, dans un monde livré")
     lus = arguments.parse_args()
+    if lus.plans_eau:
+        mesure, anomalies = plans_eau_lus(Path(lus.plans_eau))
+        afficher([("plans_eau.json", "ECHEC" if anomalies else "OK", mesure, anomalies, None, None)])
+        sys.exit(1 if anomalies else 0)
     if lus.monde:
         bilan = controler_monde()
         for qui, res in bilan["resultats"].items():
