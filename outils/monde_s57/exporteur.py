@@ -240,8 +240,9 @@ def pas_scamin(classe: str, a: dict[str, str]) -> int | None:
 
 
 def manquants(classe: str, a: dict[str, str]) -> list[str]:
-    """Attributs obligatoires absents d'un objet : OBLIGATOIRES ; feux (même tableau), hors feux d'obstacle aérien
-    et détecteurs de brume, que les maîtres n'ont pas ; COLPAT dès qu'il y a plusieurs couleurs, sauf pour un feu
+    """Attributs obligatoires absents d'un objet : OBLIGATOIRES ; feux (même tableau), feux d'obstacle aérien compris :
+    terre.py leur donne couleur, caractère et période (arrêté du 23/04/2018), hors détecteurs de brume, que les maîtres n'ont pas ;
+    COLPAT dès qu'il y a plusieurs couleurs, sauf pour un feu
     (UOC, § 2.4). ORIENT d'un feu directionnel est présent même vide (UOC, § 12.8.6.5). Un attribut présent et vide
     est une valeur inconnue (S-57, partie 3, § 2.1 ; App. B.1, § 3.5.1) : il est présent (base_balisage, CATSPM)."""
     voulus = list(OBLIGATOIRES.get(classe, ()))

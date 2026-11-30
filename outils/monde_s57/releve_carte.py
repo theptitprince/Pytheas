@@ -259,6 +259,8 @@ def poser_sommets(chemin, points: list) -> None:
                 base.execute(f"DELETE FROM {table}")
             base.close()
             ajouter(chemin, table, [o | {"geometry": g} for o, g in zip(objets, formes)])
+    from outils.monde_s57.navigation import refaire_a_neuf   # import tardif : navigation importe fonds
+    refaire_a_neuf(chemin)   # tout est écrit : octets indépendants du fichier de départ
 
 
 def ecrire(chemin, table: str, objets: list[dict], source: dict) -> None:
