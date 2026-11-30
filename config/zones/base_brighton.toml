@@ -321,16 +321,19 @@ ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
 registre = [
     "osm_overpass_etendue",                 # [sources].osm : trait de côte
     "osm_geofabrik_west_sussex",            # [eau.classement] : surfaces, écluses, ponts et feux lus pour le classement et les chenaux
+    "osm_geofabrik_east_sussex",            # [eau.classement] : extrait « east-sussex » lu pour le classement (Brighton Marina)
     "os_terrain_50",                        # [sources].relief_odn : relief à terre (base_fonds.py)
     "shom_homonim_atlantique_nm",           # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
     "shom_homonim_atlantique",              # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
     "emodnet_bathymetrie_angleterre",       # [sources].large_secours : frange côtière et ports sans MNT de façade (base_fonds.py)
     "shom_ram",                             # [sources].ram : lu, aucun site à moins de 20 km
     "copernicus_maree",                     # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                        # balisage flottant (outils/monde_s57/base_balisage.py) : lu, aucune bouée du SHOM dans la fenêtre (compté le 30/11/2026)
+    "osm_overpass_manche",                  # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
 ]
 # Sources hors du registre, non ouvertes ou seulement consultées.
 autres = [
-    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu les 23 et 26/11/2026 : niveau moyen en ODN des marégraphes de Brighton Marina, Hastings Pier, Sandown Pier, Arun Platform et Lymington",
-    "PSMSL, liste des stations, consultée les 23 et 26/11/2026 : positions des marégraphes (2414, 2413, 2278, 2280, 2281)",
+    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu les 23 et 26/11/2026 : niveau moyen en ODN des marégraphes de Brighton Marina, Hastings Pier, Sandown Pier, Arun Platform, Lymington et Swanage Pier",
+    "PSMSL, liste des stations, consultée les 23 et 26/11/2026 : positions des marégraphes de Brighton Marina (2414), Hastings Pier (2413), Sandown Pier (2278), Arun Platform (2280) et Lymington (2281) ; Swanage Pier à la jetée OSM (way/877685629)",
     "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.16 à 7.19 : classement des ports, profondeurs publiées",
 ]
