@@ -44,6 +44,24 @@ MAREGRAPHES = {"brest": "Brest", "cherbourg": "Cherbourg", "le_havre": "Le Havre
 # Douvres n'est pas dans les RAM : position du port prise dans OpenStreetMap (nœud 14116553610, « Dover Marina Office »,
 # sources\telechargements\osm_overpass\pas_de_calais_overpass.json) ; niveau moyen = moyenne de ses observations de 2024.
 DOUVRES = (51.1195557, 1.3130658)
+# Ports anglais de l'emprise : (nom, latitude, longitude, source de la position). Positions : objets OpenStreetMap (ODbL) des
+# extraits de sources\telechargements\osm_overpass*, point du nœud ou centre des nœuds de la voie ; Douvres : DOUVRES ci-dessus.
+# ESTIME : l'objet portuaire (marina, port, station de sauvetage) tient lieu de position du port, sans autorité portuaire ni UKHO.
+# Southampton et Portsmouth n'ont pas de nœud « port » dans les extraits : marinas d'Ocean Village et de Gunwharf Quays.
+# Les marégraphes nm_odn des fiches de zone s'ajoutent (lire_nm_odn), position et niveau des fiches ; Brighton Marina et
+# Lymington y sont déjà et ne sont pas redoublés.
+PORTS_ANGLAIS = [
+    ("Douvres (Dover)", *DOUVRES, "OSM node/14116553610 « Dover Marina Office »"),
+    ("Folkestone", 51.079578, 1.187355, "OSM way/526299822 « Folkestone Harbour », centre des nœuds"),
+    ("Rye Harbour", 50.938475, 0.763967, "OSM way/244184371 « Rye Harbour Lifeboat Station », centre des nœuds"),
+    ("Newhaven", 50.78639, 0.05352, "OSM way/449586007 « Newhaven Marina », centre des nœuds"),
+    ("Shoreham", 50.8303, -0.24903, "OSM way/353420641 « Shoreham Harbour Lifeboat Station », centre des nœuds"),
+    ("Littlehampton", 50.8103664, -0.5554331, "OSM node/270666333 « Littlehampton Marina »"),
+    ("Portsmouth", 50.79478, -1.10806, "OSM way/521545915 « Gunwharf Quays Marina », centre des nœuds"),
+    ("Southampton", 50.89524, -1.39068, "OSM way/262376853 « Ocean Village Marina », centre des nœuds"),
+    ("Cowes", 50.7614678, -1.2966036, "OSM node/1443483796 « Cowes Yacht Haven »"),
+    ("Poole", 50.7082049, -1.9874705, "OSM node/7846074542 « Port of Poole Marina »"),
+]
 PORTS_DU_TABLEAU = ["Brest", "Le Conquet", "Roscoff", "Saint-Malo", "Granville", "Cherbourg", "Barfleur", "Ouistreham",
                     "Le Havre", "Fécamp", "Dieppe", "Boulogne-sur-Mer", "Calais", "Dunkerque"]
 ESTUAIRE = ["Le Havre-Antifer (Terminal pétrolier)", "Le Havre", "PK 364,775 : Balise A", "Trouville-Deauville", "PK 355,850 : Honfleur"]
@@ -60,6 +78,21 @@ ATLAS_POINTS = {
         "large de la Somme": (50.1667, 1.1667), "devant Boulogne": (50.75, 1.4167),
         "milieu du détroit": (51.0, 1.5833), "devant Dunkerque": (51.1333, 2.25)}),
 }
+
+
+def lire_nm_odn() -> dict:
+    """Marégraphes nm_odn des fiches de zone : site → niveau moyen (m ODN) ; une fiche qui en diffère arrête."""
+    sites = {}
+    for f in sorted((CONFIG / "zones").glob("base_*.toml")):
+        for m in tomllib.loads(f.read_text(encoding="utf-8")).get("sources", {}).get("nm_odn", []):
+            assert sites.setdefault(m["site"], (m["lat"], m["lon"], m["nm"])) == (m["lat"], m["lon"], m["nm"]), (f.name, m["site"])
+    return sites
+
+
+def ports_anglais() -> list:
+    """PORTS_ANGLAIS puis les marégraphes nm_odn (position des fiches) qui n'y sont pas ; niveaux nm_odn : lire_nm_odn."""
+    return PORTS_ANGLAIS + [(s, lat, lon, "fiches de zone, [sources].nm_odn : marégraphe, position PSMSL" + (" (ESTIME, jetée OSM way/877685629)" if s == "Swanage Pier" else ""))
+                            for s, (lat, lon, _) in lire_nm_odn().items()]
 
 
 def nombre(texte: str) -> float:
@@ -226,15 +259,18 @@ def main() -> None:
     print("## 2. Niveaux aux ports (RAM du SHOM, édition 2025)\n")
     t, zos, tr, jj, ii, lat_mer, lon_mer = brut["VE"]
     x_mer, y_mer = geo.geo_vers_monde(lat_mer, lon_mer)
+    def lieu(lat, lon):
+        """Position Lambert, distance à la mer du modèle, PM et BM aux coefficients 95 et 45, ZH et PM95 du monde en un point."""
+        x, y = geo.geo_vers_monde(np.float64(lat), np.float64(lon))
+        return {"x": float(x), "y": float(y), "distance": float(np.hypot(x_mer - x, y_mer - y).min()),
+                "ve": modele(lat, lon, 95.0), "me": modele(lat, lon, 45.0), "zh": surface(zh, lat, lon), "pm95": surface(pm95, lat, lon)}
+
     ports, ecarts = {}, []
     for site, r in ram.items():
         if not (emprise["sud"] <= r["latitude"] <= emprise["nord"] and emprise["ouest"] <= r["longitude"] <= emprise["est"]):
             continue
-        x, y = geo.geo_vers_monde(np.float64(r["latitude"]), np.float64(r["longitude"]))
-        distance = float(np.hypot(x_mer - x, y_mer - y).min())
-        ve, me = modele(r["latitude"], r["longitude"], 95.0), modele(r["latitude"], r["longitude"], 45.0)
-        ports[site] = {**r, "x": float(x), "y": float(y), "distance": distance, "ve": ve, "me": me,
-                       "zh": surface(zh, r["latitude"], r["longitude"]), "pm95": surface(pm95, r["latitude"], r["longitude"])}
+        ports[site] = {**r, **lieu(r["latitude"], r["longitude"])}
+        distance, ve, me = ports[site]["distance"], ports[site]["ve"], ports[site]["me"]
         if distance <= DISTANCE_MAX and np.isfinite([r[c] for c in ("pmve", "pmme", "nm", "bmme", "bmve", "pbma")]).all():
             ecarts.append([ve["pm"] - (r["pmve"] - r["nm"]), ve["bm"] - (r["bmve"] - r["nm"]), me["pm"] - (r["pmme"] - r["nm"]),
                            me["bm"] - (r["bmme"] - r["nm"]), ports[site]["zh"] + r["nm"], ports[site]["zh"] - (r["pbma"] - r["nm"])])
@@ -391,20 +427,30 @@ def main() -> None:
     print("## 6. Niveaux du Havre pour la fiche de zone\n")
     print(f"zh = {p['zh']:+.2f} m et pm95 = {p['pm95']:+.2f} m par rapport au niveau moyen, au site RAM « Le Havre » ({p['latitude']} N, {p['longitude']} E) ;"
           f" SHOM : zh = {-p['nm']:+.2f}, PBMA = {p['pbma'] - p['nm']:+.2f}, pm95 = {p['pmve'] - p['nm']:+.2f}.\n")
+    # Ports anglais : niveaux lus sur le modèle (aucune RAM du SHOM à comparer), au point de mer le plus proche.
+    anglais = {nom: {"latitude": lat, "longitude": lon, "source_position": src, **lieu(lat, lon)} for nom, lat, lon, src in ports_anglais()}
+    nm_odn = lire_nm_odn()
+    for nom, p in anglais.items():
+        if nom in nm_odn:
+            p["nm_odn_m"] = nm_odn[nom][2]
+    tous = {**{s: {**p, "source_niveaux": "RAM"} for s, p in ports.items()}, **{s: {**p, "source_niveaux": "modèle"} for s, p in anglais.items()}}
     liste = [{"nom": site, "latitude": p["latitude"], "longitude": p["longitude"], "x": round(p["x"], 1), "y": round(p["y"], 1),
               "decalage_pm_me_s": round(p["me"]["decalage_min"] * 60), "decalage_pm_ve_s": round(p["ve"]["decalage_min"] * 60),
-              "distance_mer_modele_m": round(p["distance"])}
-             for site, p in sorted(ports.items(), key=lambda sp: sp[1]["x"]) if p["distance"] <= DISTANCE_MAX]
+              "distance_mer_modele_m": round(p["distance"]), "source_niveaux": p["source_niveaux"],
+              **({"source_position": p["source_position"]} if "source_position" in p else {}),
+              **({"nm_odn_m": p["nm_odn_m"]} if "nm_odn_m" in p else {})}
+             for site, p in sorted(tous.items(), key=lambda sp: sp[1]["x"]) if p["distance"] <= DISTANCE_MAX]
     assert abs(ports["Brest"]["ve"]["decalage_min"]) < 0.5 and abs(ports["Brest"]["me"]["decalage_min"]) < 0.5  # Brest est l'origine
     (dossier / "ports.json").write_text(json.dumps({
         "format": "maree_ports", "version": 1, "reference": "Brest", "periode_s": PERIODE,
         "decalage": "heure de la PM du port moins heure de la PM de Brest, en secondes, dans [-periode_s/2, periode_s/2[, aux coefficients 45 (me) et 95 (ve), d'après les scénarios ME et VE",
         "positions": "latitude et longitude WGS84 en degrés ; x, y en mètres Lambert Manche",
-        "source": {"ports": "SHOM, Références Altimétriques Maritimes, édition 2025 (sites de l'emprise à moins de %g m de la mer du modèle)" % DISTANCE_MAX,
+        "source": {"ports": "SHOM, Références Altimétriques Maritimes, édition 2025 (sites de l'emprise à moins de %g m de la mer du modèle) ; ports anglais : position citée par port (source_position), source_niveaux = « modèle » (niveaux lus sur maree/VE, ME, ZH, PM95, sans comparaison aux RAM) ; nm_odn_m : niveau moyen en m ODN du marégraphe, d'après les fiches de zone, à part du NM du modèle" % DISTANCE_MAX,
                    "decalages": "scénarios maree/ME et maree/VE"},
         "ports": liste}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
-    print(f"maree/ports.json : {len(liste)} ports ; {len(ports) - len(liste)} sites RAM de l'emprise écartés (à plus de {DISTANCE_MAX / 1000:g} km de la mer du modèle) : "
-          + ", ".join(s for s, p in ports.items() if p["distance"] > DISTANCE_MAX))
+    ecartes = [s for s, p in tous.items() if p["distance"] > DISTANCE_MAX]
+    print(f"maree/ports.json : {len(liste)} ports ({len(anglais)} anglais proposés) ; {len(ecartes)} sites écartés (à plus de {DISTANCE_MAX / 1000:g} km de la mer du modèle) : "
+          + ", ".join(ecartes))
 
 
 if __name__ == "__main__":
