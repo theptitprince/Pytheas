@@ -177,6 +177,8 @@ func _dessiner_fantome() -> void:
 	var o := _ecran(curseur.x, curseur.y)
 	var cap_grille := cap_fantome - gamma
 	var avant := Repere.point_carte(cos(cap_grille), sin(cap_grille))
+	if carte != null:
+		avant = (carte.call("vue_ecran") as Transform2D).basis_xform(avant).normalized()     # vue tournée (Nord vrai en haut)
 	var travers := Vector2(-avant.y, avant.x)
 	var forme := PackedVector2Array([o + avant * 14.0, o - avant * 10.0 + travers * 5.0, o - avant * 10.0 - travers * 5.0])
 	draw_colored_polygon(forme, Color(COULEUR_CHOISIE, 0.35))
