@@ -75,6 +75,15 @@ static func convergence_monde(x: float, y: float) -> float:
 	return atan2(x - LM_X0, _lm_rho0 - (y - LM_Y0))
 
 
+## Rotation d'affichage (rad) qui met le Nord vrai en haut d'un écran en plan Lambert : γ au centre (x, y) de la vue,
+## arrondie à PAS_ROTATION_NORD pour que le fond S-57 ne se redessine qu'au changement de palier. Seule source,
+## appelée par l'ECDIS et la carte de l'instructeur : les deux écrans tournent ensemble. Vue Godot : rotation = +γ.
+const PAS_ROTATION_NORD := 0.05 * PI / 180.0   # 0,05° : erreur d'arrondi ≤ 0,025°, sous la lecture d'un trait (chiffrage nord_vrai)
+
+static func rotation_nord_vrai(x: float, y: float) -> float:
+	return snappedf(convergence_monde(x, y), PAS_ROTATION_NORD)
+
+
 ## t de Snyder (éq. 15-9) : tan(π/4 − φ/2) corrigé de l'excentricité.
 static func _lm_t(phi: float) -> float:
 	var s := _lm_e * sin(phi)
