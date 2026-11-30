@@ -142,7 +142,8 @@ class Flux:
         self.datagrammes[flux] += envois
 
     def publication(self, exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
-                    retard: float, numero_exercice: int, declenche: bool, hors_echeance: bool = False) -> Publication:
+                    retard: float, numero_exercice: int, declenche: bool, hors_echeance: bool = False,
+                    acceleration_effective: float | None = None) -> Publication:
         """Datagrammes de cette échéance, construits à la demande ; ses phrases sont celles dues depuis le pas de la
         précédente. `hors_echeance` : publication faite entre deux échéances (premier état d'une session, changement
         montré en pause) : elle ne porte aucune phrase NMEA, les capteurs et l'AIS n'émettant qu'à leur cadence ; de
@@ -157,7 +158,7 @@ class Flux:
             intervalle = (self.dernier_pas, fin)
             self.dernier_pas = fin
         return Publication(self, exercice, instantane, pause, acceleration, retard, numero_exercice, declenche,
-                           intervalle)
+                           intervalle, acceleration_effective)
 
     def navire_nmea(self, nom: str) -> _NavireNmea:
         if nom not in self._navires:
@@ -169,13 +170,15 @@ class Publication:
     """Datagrammes d'une échéance de publication, construits une fois chacun, à la demande."""
 
     def __init__(self, flux: Flux, exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
-                 retard: float, numero_exercice: int, declenche: bool, intervalle: tuple[int, int] | None) -> None:
+                 retard: float, numero_exercice: int, declenche: bool, intervalle: tuple[int, int] | None,
+                 acceleration_effective: float | None = None) -> None:
         self.flux = flux
         self.exercice = exercice
         self.instantane = instantane
         self.pause = pause
         self.acceleration = acceleration
         self.retard = retard
+        self.acceleration_effective = acceleration_effective
         self.numero_exercice = numero_exercice
         self.declenche = declenche
         # (pas de l'échéance précédente, pas de celle-ci) ; None hors échéance ou en pause : aucune phrase
@@ -209,7 +212,7 @@ class Publication:
         if self._etat is None:
             self._etat = decouper_datagrammes(message_etat(
                 self.exercice, self.instantane, self.pause, self.acceleration, self.retard, self.numero_exercice,
-                self.declenche, self.eclairage, self.navires))
+                self.declenche, self.eclairage, self.navires, self.acceleration_effective))
         return self._etat
 
     def monde(self) -> bytes:

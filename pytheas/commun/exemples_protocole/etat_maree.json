@@ -8,6 +8,7 @@
     "pause": false,
     "acceleration": 1.0,
     "retard": 0.0,
+    "acceleration_effective": null,
     "navires": [
       {
         "nom": "propre",

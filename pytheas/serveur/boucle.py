@@ -6,13 +6,17 @@ Sous Windows, Python 3.11 et plus utilise une minuterie haute résolution pour `
 
 Le nombre de pas dû est calculé à partir du temps écoulé (multiplié par l'accélération, nul en pause) ; la
 boucle rattrape tout pas en retard, sans en sauter : l'heure de simulation (numero_pas × dt) ne dérive pas.
-Un retard persistant (machine trop lente) est mesuré et publié dans les statistiques, jamais masqué.
+Un retard persistant (machine trop lente) est mesuré et publié, jamais masqué : `retard_actuel` compte le temps dû à
+l'instant où on le lit, temps de rattrapage compris (référence posée par la boucle en début de tour), et
+`acceleration_effective` donne l'accélération tenue sur FENETRE_CADENCE s d'horloge. Aucune de ces mesures d'horloge
+n'entre dans le monde : elles ne changent ni l'ordre ni le nombre des pas.
 Les commandes déposées par le réseau sont transmises au monde avant chaque pas, donc appliquées au début du
 pas suivant et journalisées avec son numéro.
 """
 
 from __future__ import annotations
 
+import collections
 import queue
 import threading
 import time
@@ -22,6 +26,11 @@ from typing import Callable, Mapping
 from pytheas.serveur.monde import Monde
 
 ACCELERATION_MAX = 20.0   # ×1 à ×20 en temps réel (§ 3)
+# ESTIME : fenêtre de l'accélération effective, en s d'horloge hors pause. Méthode : l'heure atteinte avance par pas
+# entiers de 20 ms, d'où une erreur de quantification de dt / fenêtre (0,4 % sur 5 s, 2 % sur la durée minimale de
+# 1 s), sous le seuil de 5 % du poste instructeur ; 5 s laissent voir une baisse de cadence en quelques secondes.
+FENETRE_CADENCE = 5.0
+DUREE_CADENCE_MIN = 1.0   # ESTIME : même méthode ; en deçà (départ, reprise, accélération changée), pas de valeur
 
 
 @dataclass
@@ -30,7 +39,7 @@ class Statistiques:
     duree_pas_moyenne: float = 0.0   # s, durée de calcul d'un pas
     duree_pas_max: float = 0.0       # s
     retard: float = 0.0              # s de simulation en retard sur l'horloge (0 en temps réel tenu)
-    retard_max: float = 0.0
+    retard_max: float = 0.0          # aux fins de tour
 
 
 class BouclePhysique(threading.Thread):
@@ -47,6 +56,10 @@ class BouclePhysique(threading.Thread):
         self._verrou = threading.Lock()
         self._apres_pas = apres_pas
         self.stats = Statistiques()
+        # (horloge, temps dû, taux) posé en début de tour : base de `retard_actuel`, lisible de tout thread.
+        self._reference = (time.perf_counter(), monde.numero_pas * monde.dt, 0.0)
+        self._cadence: collections.deque[tuple[float, int]] = collections.deque()
+        self._acceleration_cadence = self._acceleration
 
     # --- Réglages, appelables depuis un autre thread -------------------------------------
     @staticmethod
@@ -75,6 +88,32 @@ class BouclePhysique(threading.Thread):
         with self._verrou:
             self._en_pause = en_pause
 
+    def retard_actuel(self) -> float:
+        """s de simulation dues par l'horloge et pas encore calculées, à l'instant de l'appel (tout thread) : le
+        temps passé à rattraper y entre ; nul en temps réel tenu, à un pas près."""
+        horloge, temps_du, taux = self._reference
+        return max(0.0, temps_du + (time.perf_counter() - horloge) * taux - self.monde.numero_pas * self.monde.dt)
+
+    def acceleration_effective(self) -> float | None:
+        """Heure de simulation gagnée / temps d'horloge écoulé, sur les FENETRE_CADENCE dernières s d'horloge ; None
+        en pause et tant que la fenêtre (vidée en pause et à chaque changement d'accélération) couvre moins de
+        DUREE_CADENCE_MIN s. Un échantillon par appel : un seul lecteur (la publication)."""
+        horloge = time.perf_counter()
+        acceleration, en_pause = self.acceleration, self.en_pause
+        echantillons = self._cadence
+        if en_pause or acceleration != self._acceleration_cadence:
+            echantillons.clear()
+            self._acceleration_cadence = acceleration
+        if en_pause:
+            return None
+        echantillons.append((horloge, self.monde.numero_pas))
+        while horloge - echantillons[0][0] > FENETRE_CADENCE:
+            echantillons.popleft()
+        duree = horloge - echantillons[0][0]
+        if duree < DUREE_CADENCE_MIN:
+            return None
+        return (echantillons[-1][1] - echantillons[0][1]) * self.monde.dt / duree
+
     def envoyer(self, navire: str, ordres: Mapping[str, float]) -> None:
         """Dépose des ordres ; ils seront appliqués au début du prochain pas."""
         self._commandes.put((navire, dict(ordres)))
@@ -97,6 +136,7 @@ class BouclePhysique(threading.Thread):
             if not en_pause:
                 temps_du += (maintenant - precedent) * acceleration
             precedent = maintenant
+            self._reference = (maintenant, temps_du, 0.0 if en_pause else acceleration)
 
             pas_dus = int(temps_du / dt + 1e-9)
             while self.monde.numero_pas < pas_dus and not self._arret.is_set():
@@ -117,7 +157,7 @@ class BouclePhysique(threading.Thread):
                 if self._apres_pas is not None:
                     self._apres_pas(self.monde)
 
-            retard = max(0.0, temps_du - self.monde.numero_pas * dt)
+            retard = self.retard_actuel()          # relu après le rattrapage : son temps y entre
             self.stats.retard = retard
             self.stats.retard_max = max(self.stats.retard_max, retard)
             # Attente jusqu'au prochain pas dû, en temps d'horloge.

@@ -2045,9 +2045,10 @@ class ServeurReseau:
                         fenetres.setdefault(session.navire, []).append(session.fenetre)
                 declarer_unites_principales(self.exercice.monde, fenetres)
             publication = self.flux.publication(self.exercice, instantane, boucle.en_pause, boucle.acceleration,
-                                                boucle.stats.retard, numero_exercice,
+                                                boucle.retard_actuel(), numero_exercice,
                                                 bool(getattr(self.salle, "declenche", True)),
-                                                hors_echeance=not cabines)
+                                                hors_echeance=not cabines,
+                                                acceleration_effective=boucle.acceleration_effective())
             for session in destinataires:
                 adresse = session.adresse_udp
                 if adresse is None or session.terminee:

@@ -2053,6 +2053,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         "pause": (_booleen, _OBLIGATOIRE),
         "acceleration": (_nombre, _OBLIGATOIRE),
         "retard": (_nombre, _OBLIGATOIRE),
+        # Accélération tenue par la boucle (temps simulé / temps d'horloge hors pause, fenêtre glissante) ; null :
+        # inconnue (pause, fenêtre trop courte) ou serveur antérieur.
+        "acceleration_effective": (_NOMBRE_OU_NULL, None),
         "navires": (_tableau(_objet(_SCHEMA_NAVIRE_ETAT)), _OBLIGATOIRE),
         "environnement": (_REGLAGES, _CALME),
         # J12a : hauteur et azimut vrais du soleil au centre de la zone (rad) ; null : non publiés.
