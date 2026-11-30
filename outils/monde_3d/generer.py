@@ -92,7 +92,7 @@ import shapely
 from pytheas.commun import geo
 
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, RACINE, SOURCES
-from outils.monde_3d import banque_choisir, banque_portuaire, bati, decor, sol as habillage
+from outils.monde_3d import banque_balisage, banque_choisir, banque_portuaire, bati, decor, sol as habillage
 from outils.monde_3d.inventaire_bibliotheque import lire_gltf, taille_image
 from outils.monde_s57 import gabarit
 from outils.monde_s57.fonds import pente   # tête, pied et cote du pied d'une cale : le plan du MNT maître
@@ -118,6 +118,13 @@ PAS_JOUR = 1.0             # m : pas du contrôle des jours le long du bord d'un
 # de grandeur d'un monopieu tubulaire (2 à 4 m de diamètre). Amer support de feu : sans source, le rayon du sommet de
 # la tourelle de la banque (banque_balisage.D_TOURELLE).
 RAYONS = {"MORFAC": 1.5, "LNDMRK": 1.2}
+# Rayon d'un MORFAC par CATMOR (S-57 : 1 duc-d'Albe, 2 duc-d'Albe de déviation, 3 bollard, 4 quai d'amarrage, 5 pieu,
+# 6 chaîne ou câble, 7 coffre) : le duc-d'Albe garde RAYONS["MORFAC"] ; bollard, pieu et le reste, le pieu tubulaire de
+# la banque de balisage (D_PIEU, ESTIME) ; le coffre, la bouée de chenal de la banque (D_CHENAL, [ATLANTIC]).
+RAYON_PIEU = banque_balisage.D_PIEU / 2
+RAYONS_CATMOR = {"1": RAYONS["MORFAC"], "2": RAYONS["MORFAC"], "7": banque_balisage.D_CHENAL / 2}
+# Coffre d'amarrage (CATMOR 7) : cylindre flottant, du tirant d'eau des flottants au franc-bord de la bouée de chenal.
+FRANC_BORD_COFFRE = banque_balisage.FRANC_BORD_CHENAL
 # Tablier en l'air (passerelle, pont). ESTIME, sans source : ordres de grandeur d'une passerelle de service et de la
 # hauteur des poutres d'un tablier court ; la cote du dessus, elle, est celle du maître.
 LARGEUR_PASSERELLE = 2.0   # m : une passerelle est tracée au maître par son axe
@@ -176,13 +183,25 @@ def balise(classe: str) -> bool:
     return flottante(classe) or classe[:3] == "BCN" or classe in ("LIGHTS", "TOPMAR")
 
 
+def coffre(o: dict) -> bool:
+    """Vrai pour un MORFAC de CATMOR 7 (coffre d'amarrage) : il flotte, il n'a ni tête ni pieu."""
+    return "7" in str(o["CATMOR"]).split(",")
+
+
+def rayons(maitre) -> dict[str, float]:
+    """{id_monde: rayon du pieu ou du coffre} des objets ponctuels : MORFAC par CATMOR, LNDMRK."""
+    return {o["id_monde"]: RAYONS_CATMOR["7"] if coffre(o) else RAYONS_CATMOR.get(str(o["CATMOR"]).split(",")[0],
+                                                                                   RAYON_PIEU)
+            for o in maitre["MORFAC_P"]} | {o["id_monde"]: RAYONS["LNDMRK"] for o in maitre["LNDMRK_P"]}
+
+
 def tetes_ducs(ducs: list[tuple]) -> dict[str, float]:
     """{id_monde: cote de la tête} des ducs-d'Albe donnés par (id_monde, x, y, CATMOR, x3d_hauteur ou None) : celle
     du maître. ESTIME quand il n'en a pas : celle du duc-d'Albe coté le plus proche, de même CATMOR d'abord (les
     ducs-d'Albe d'un même poste sont de même facture) ; aucun n'est coté : pas de cote, le pieu n'est pas construit."""
-    cotes = [duc for duc in ducs if duc[4] is not None]
+    cotes = [duc for duc in ducs if duc[4] is not None and str(duc[3]) != "7"]
     return {i: h if h is not None else min(cotes, key=lambda c: (c[3] != categorie, np.hypot(c[1] - x, c[2] - y)))[4]
-            for i, x, y, categorie, h in ducs if h is not None or cotes}
+            for i, x, y, categorie, h in ducs if str(categorie) != "7" and (h is not None or cotes)}
 
 
 def couches(chemin: Path) -> list[str]:
@@ -293,6 +312,8 @@ def ouvrages(maitre, pm95: float) -> list[tuple]:
     for o in maitre["MORFAC_P"]:        # duc-d'Albe, sauf s'il vient de la banque
         if o["x3d_modele"] is None and o["id_monde"] in ducs:
             pieces.append((o["id_monde"], "ouvrage", ducs[o["id_monde"]], o["geometry"], None))
+        elif o["x3d_modele"] is None and coffre(o):   # coffre : flotte, coté depuis l'eau comme un ponton
+            pieces.append((o["id_monde"], "flottant", FRANC_BORD_COFFRE, o["geometry"], None))
     # amer sans modèle, ni dans celui d'un autre objet : fût du sol à son sommet (HEIGHT : au-dessus de la PM du
     # coefficient 95). Le bâti en surface n'est pas ici (bati.py le colle par tuile), ni les grues (placements).
     for o in maitre["LNDMRK_P"]:
@@ -613,6 +634,7 @@ def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0
          for p in poses if p["id_monde"] not in grues], tuile_de, ENFOUISSEMENT)
     for (i, j), octets in batis.items():
         (modeles / f"bati_{i}_{j}.glb").write_bytes(octets)
+    rayon = rayons(maitre)
     ajouts, registre_decor = {}, {}   # habillage : placements du décor et du mobilier, par tuile
     if "habillage" in fiche:
         tetes = tetes_ducs([(o["id_monde"], o["geometry"].x, o["geometry"].y, o["CATMOR"], o["x3d_hauteur"])
@@ -644,7 +666,7 @@ def decouper(zone: str, fiche: dict, maitre: dict, z: np.ndarray, pas: float, x0
                         "properties": {"id_monde": id_monde, "categorie": categorie, "haut": haut, "bas": bas,
                                        "materiau": flancs.get(id_monde, categorie) if categorie == "ouvrage"
                                        else categorie,
-                                       **({"rayon": RAYONS[id_monde.split("-")[1]]}
+                                       **({"rayon": rayon[id_monde]}
                                           if morceau.geom_type == "Point" else {})}}
                        for id_monde, categorie, haut, geometrie, matiere, bas in pieces
                        for morceau in morceaux(geometrie, matiere, i, j)]
@@ -788,7 +810,7 @@ def controler(zone: str, fiche: dict, maitre: dict) -> None:
             for nom, sommets in noeuds.items():
                 id_monde, local = nom.removesuffix("-colonly"), sommets[:, :2]
                 geometrie, monde_xy = par_id[id_monde], sommets[:, :2] + (i * COTE, j * COTE)
-                marge = 1e-3 + (RAYONS[id_monde.split("-")[1]] if geometrie.geom_type == "Point" else 0.0)
+                marge = 1e-3 + (rayons(maitre)[id_monde] if geometrie.geom_type == "Point" else 0.0)
                 dans_carre &= (local >= -marge).all() and (local <= COTE + marge).all()
                 if id_monde in OUVERTURES:
                     x, y, angle = OUVERTURES[id_monde]

@@ -121,6 +121,7 @@ def preparer(zone, monde):
     # ZH de référence de la zone, celui du maître le plus ancien (décision du 23/11/2026) : coupe des matériaux du
     # terrain et tuile d'eau ; chaque maître convertit ses données à ses propres niveaux
     S["zh"], sols, objets, sorind, S["cales"] = fiches[S["maitres"][0]]["niveaux"]["zh"], {}, [], {}, {}
+    S["rayons"] = {}
     dalles = {}
     S["habillage"], S["flancs"], S["couleurs"] = {}, {}, {}
     for m in S["maitres"]:
@@ -132,6 +133,7 @@ def preparer(zone, monde):
         objets += [(m, *p) for p in pieces]
         sorind |= {o["id_monde"]: o.get("SORIND") or "" for c in maitre.values() for o in c}
         S["cales"] |= gen.pentes(maitre)
+        S["rayons"] |= gen.rayons(maitre)
         if "habillage" in fiches[m]:   # sol dessiné et couleurs unies du maître, comme generer.decouper
             palette, image = habillage.preparer(
                 fiches[m], maitre, [g for i, c, _, g, mat, _ in pieces if c == "tablier" and mat is None
@@ -313,7 +315,7 @@ def geojson(S, pieces, coin):
         sortie.append({"type": "Feature", "geometry": json.loads(shapely.to_geojson(local)),
                        "properties": {"id_monde": id_monde, "categorie": categorie, "haut": haut, "bas": bas,
                                       "materiau": materiau,
-                                      **({"rayon": gen.RAYONS[id_monde.split("-")[1]]}
+                                      **({"rayon": S["rayons"][id_monde]}
                                          if morceau.geom_type == "Point" else {})}})
     return {"type": "FeatureCollection", "features": sortie}
 

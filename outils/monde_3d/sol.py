@@ -157,7 +157,9 @@ def classer(fiche: dict, maitre: dict, tabliers: list) -> dict[str, list]:
     formes["toit"] = list(shapely.buffer(bati, MARGE_TOIT, quad_segs=2))
     formes["tablier"] = tabliers
     formes["ponton"] = [o["geometry"].buffer(1.0) for o in maitre["PONTON_L"]]
-    formes["pieu"] = [o["geometry"].buffer(1.5) for o in maitre["MORFAC_P"]]   # generer.RAYONS
+    from outils.monde_3d import generer   # ici et non en tête : generer importe ce module
+    rayon = generer.rayons(maitre)
+    formes["pieu"] = [o["geometry"].buffer(rayon[o["id_monde"]]) for o in maitre["MORFAC_P"] if not generer.coffre(o)]
     return formes
 
 
@@ -165,7 +167,7 @@ def materiaux(maitre: dict) -> dict[str, str]:
     """{id_monde: matériau du flanc} des ouvrages : « parement_<classe du dessus> », ou « pieu »."""
     return ({o["id_monde"]: "parement_quai" for couche in ("LNDARE_A", "SLCONS_L") for o in maitre[couche]}
             | {o["id_monde"]: "parement_" + classe_ouvrage(o) for o in maitre["SLCONS_A"]}
-            | {o["id_monde"]: "pieu" for o in maitre["MORFAC_P"]})
+            | {o["id_monde"]: "pieu" for o in maitre["MORFAC_P"]})   # le coffre (flottant) n'a pas de flanc
 
 
 def grille(formes: dict, noms: tuple, cotes: np.ndarray, seuils: tuple, boite, pas: float, mesure: bool) -> np.ndarray:
