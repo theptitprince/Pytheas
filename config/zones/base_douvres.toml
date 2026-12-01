@@ -142,9 +142,11 @@ regime = "decor"
 # Harbour dries out completely at low tide » ; aucune longueur de navire de commerce. La Pub 191 (§ 7.11) : « mostly used
 # by pleasure craft », quai de commerce de 180 m, « Vessels take the muddy ground at LW ». Le tarif 2026-2027 (droits sur
 # les granulats et la pierre) ne dit pas de longueur. Décor, réversible (question 56) ; la Rother reste en eau
-# ([eau].rivieres), comme l'Ouse en amont de Newhaven. Barrière : à l'entrée, entre les murs de guidage, à la balise
-# Rye No. 2 (OSM, 50,92650° N 0,77574° E), de rive à rive, ESTIME.
-barriere = [[50.92680, 0.77520], [50.92640, 0.77620]]
+# ([eau].rivieres), comme l'Ouse en amont de Newhaven. Barrière : sur la Rother du maître, à 50,934° N (raccord du
+# 29/11/2026), de rive à rive (eau du maître de 0,76844 à 0,76940° E, 68 m ; bouts à 6 et 7 m dans la terre ; elle sépare
+# les 2,8 ha d'eau de l'amont, mesuré le 30/11/2026), ESTIME : la base n'a pas les murs de guidage de l'entrée, où
+# l'ancienne barrière (balise Rye No. 2, 50,9266° N) restait en pleine eau.
+barriere = [[50.93400, 0.76835], [50.93400, 0.76950]]
 
 [echelles]
 u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
@@ -252,11 +254,14 @@ registre = [
     "emodnet_bathymetrie_angleterre_est",   # [sources].large_secours : frange côtière, ports et Rother sans MNT de façade (base_fonds.py)
     "shom_ram",                             # [sources].ram : lu, aucun site à moins de 20 km
     "copernicus_maree",                     # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                        # balisage flottant (outils/monde_s57/base_balisage.py) : bouées, feux, voyants, RACON
+    "osm_overpass_manche",                  # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
+    "msi_nga_pub114",                       # balisage flottant : feux, RACON, corne et MMSI du bateau-feu Varne (Pub 114 n° 1224)
 ]
 # Sources hors du registre, non ouvertes ou seulement consultées.
 autres = [
-    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu le 23/11/2026 : niveau moyen en ODN des marégraphes de Brighton Marina et Hastings Pier",
-    "PSMSL, liste des stations, consultée le 23/11/2026 : positions des marégraphes de Brighton Marina (2414) et Hastings Pier (2413)",
+    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu les 23 et 26/11/2026 : niveau moyen en ODN des marégraphes de Brighton Marina, Hastings Pier, Sandown Pier, Arun Platform, Lymington et Swanage Pier",
+    "PSMSL, liste des stations, consultée les 23 et 26/11/2026 : positions des marégraphes de Brighton Marina (2414), Hastings Pier (2413), Sandown Pier (2278), Arun Platform (2280) et Lymington (2281) ; Swanage Pier à la jetée OSM (way/877685629)",
     "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.7 à 7.11 : classement des ports, hauteur de contrôle des falaises",
     "Environment Agency, « Rye Harbour: navigation charges 2026 to 2027 », gov.uk, lu le 26/11/2026 : commerce du port de Rye",
     "Environment Agency, « Rye Harbour: passage, pilot and mooring information for boaters », gov.uk (mis à jour le 23/11/2026), lu le 26/11/2026 : classement de Rye",

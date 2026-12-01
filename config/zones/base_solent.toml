@@ -446,6 +446,8 @@ registre = [
     "emodnet_bathymetrie_angleterre",  # [sources].large_secours : fonds de la frange sans MNT de façade (base_fonds.py)
     "shom_ram",                        # [sources].ram : lu, aucun site en Angleterre
     "copernicus_maree",                # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                  # balisage flottant (outils/monde_s57/base_balisage.py) : bouées, feux, voyants, RACON
+    "osm_overpass_manche",            # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
 ]
 # Sources hors du registre, non ouvertes ou seulement consultées.
 autres = [

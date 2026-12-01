@@ -330,5 +330,7 @@ registre = [
 # Sources hors du registre, non ouvertes ou seulement consultées (comme base.toml) ; la Pub 191 de la NGA (au registre
 # sous msi_nga_pub191), lue pour le classement de [eau] et la position des barrières, n'entre ni au maître ni au MNT.
 autres = [
+    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu les 23 et 26/11/2026 : niveau moyen en ODN des marégraphes de Brighton Marina, Hastings Pier, Sandown Pier, Arun Platform, Lymington et Swanage Pier",
+    "PSMSL, liste des stations, consultée les 23 et 26/11/2026 : positions des marégraphes de Brighton Marina (2414), Hastings Pier (2413), Sandown Pier (2278), Arun Platform (2280) et Lymington (2281) ; Swanage Pier à la jetée OSM (way/877685629)",
     "SHOM, carte marine raster de la collection d'ETDEL (01-LeTreport-Belgique, MBTiles du 11/11/2025), lue le 23/11/2026 : fonds du Grand Bassin Général de Gaulle à Calais ; non diffusée",
 ]
