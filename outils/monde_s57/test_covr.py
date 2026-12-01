@@ -12,13 +12,14 @@ OUEST = dict(ouest=0.703125, est=1.40625, nord=51.1793430)
 EST = dict(ouest=1.40625, est=2.109375, nord=51.1793430)
 
 
-def anneau(fenetre: dict) -> shapely.Polygon:
+def anneau(fenetre: dict, voisine: dict) -> shapely.Polygon:
     """Zone à données d'une cellule, relue des arêtes de sa topologie (positions S-57 entières, longitude puis latitude)."""
     contour, _ = fenetre_lambert(fenetre)
     zone = shapely.Polygon(contour)
     objet = {"classe": "M_COVR", "prim": 3, "geometrie": zone, "attributs": {"CATCOV": "1"}}
     sol = {"classe": "DEPARE", "prim": 3, "geometrie": zone, "attributs": {}}    # le groupe 1 couvre la zone
-    _, noeuds, aretes = exporteur.topologie([objet, sol])
+    voisines = shapely.buffer(shapely.Polygon(fenetre_lambert(voisine)[0]).exterior, 0.05)
+    _, noeuds, aretes = exporteur.topologie([objet, sol], voisines)
     points = []
     for _, rcid, sens, *_ in objet["fspt"]:
         debut, fin, milieu = aretes[rcid - 1]
@@ -29,7 +30,8 @@ def anneau(fenetre: dict) -> shapely.Polygon:
 
 def test_bord_commun_sans_recouvrement_ni_trou():
     for sud_ouest, sud_est in ((50.7364552, 50.7364551), (50.7364551, 50.7364552)):
-        a, b = anneau(dict(OUEST, sud=sud_ouest)), anneau(dict(EST, sud=sud_est))
+        ouest, est = dict(OUEST, sud=sud_ouest), dict(EST, sud=sud_est)
+        a, b = anneau(ouest, est), anneau(est, ouest)
         assert shapely.intersection(a, b).area == 0.0, "recouvrement"
         union = shapely.union(a, b)
         assert union.geom_type == "Polygon" and not union.interiors, "trou"
