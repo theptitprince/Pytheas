@@ -92,6 +92,9 @@ ACCROCHAGE = 0.002
 # rayon du parallèle sur le cône (5 409 km à 49°45' N, _LM_RHO0 de pytheas.commun.geo) : 0,9 mm pour 200 m,
 # 0,37 m pour 4 km ; retrouvé par monde_vers_geo au milieu d'un segment Est-Ouest.
 PAS_DENSIFICATION = 200.0
+# Unités de 1e-7°. ESTIME : en deçà (1,1 m), un pas d'une unité sur chaque axe est un côté court en diagonale, pas
+# la bascule d'un arrondi le long d'un côté qui suit un méridien ou un parallèle (_marches).
+PAS_MARCHE = 100
 # Sommets d'une arête au plus (topologie), au-delà coupée par un nœud connecté : un enregistrement ISO 8211 ne dépasse
 # pas 99 999 octets (longueur sur 5 chiffres du guide d'enregistrement, ISO/IEC 8211 ; refusé par iso8211), soit
 # 12 499 points SG2D de 8 octets (2 × b24). ESTIME : 2 499 points de marge pour les autres champs de l'enregistrement
@@ -432,6 +435,56 @@ def _positions(metres: np.ndarray) -> np.ndarray:
     return np.rint(np.stack([lat, lon], axis=1) * COMF).astype(np.int64)
 
 
+def _sur_grille(metres: np.ndarray) -> np.ndarray:
+    """Positions (x, y) Lambert Manche arrondies au 1e-7° (la grille des coordonnées S-57), de nouveau en mètres."""
+    return np.column_stack(geo_vers_monde(*(_positions(metres).T / COMF)))
+
+
+def _poser_cotes_sur_grille(metres: np.ndarray, ids: list[int], chaine: list[int]) -> None:
+    """Côtés de la limite des données (M_COVR) : leurs bouts sont portés sur la grille S-57 et les sommets que
+    d'autres objets y ont posés (`chaine`, sans les bouts de `ids`) sont ramenés sur la droite entre ces bouts, à 2 mm
+    près au plus (ACCROCHAGE). Le bord commun de deux cellules ne dépend plus alors que de ses bouts arrondis, et non de
+    millimètres de maître que chaque cellule arrondit pour elle seule."""
+    metres[ids] = _sur_grille(metres[ids])
+    rangs, k = [], 0
+    for v in ids:    # rang de chaque bout dans la chaîne (le dernier, qui ferme l'anneau, est aussi le premier)
+        k = chaine.index(v, k)
+        rangs.append(k)
+    for (a, b), (i, j) in zip(itertools.pairwise(ids), itertools.pairwise(rangs)):
+        if j > i + 1:
+            entre = chaine[i + 1:j]
+            d = metres[b] - metres[a]
+            t = ((metres[entre] - metres[a]) @ d) / (d @ d)
+            metres[entre] = metres[a] + t[:, None] * d
+
+
+def _marches(trace: np.ndarray, metres: np.ndarray) -> np.ndarray:
+    """Trace S-57 (entiers) d'un chemin de la limite, de points `metres` sur sa droite : un pas d'une unité sur un
+    axe, le long d'un côté long, est posé au croisement exact de la droite avec le demi-entier, et non à
+    l'échantillon (tous les PAS_DENSIFICATION) où l'arrondi bascule. Les deux cellules d'un bord commun, aux
+    échantillons différents, y posent la même marche (une droite à 0,4 mm d'un méridien bascule d'une unité sur des
+    kilomètres)."""
+    flottants = np.stack(monde_vers_geo(metres[:, 0], metres[:, 1]), axis=1) * COMF
+    sortie = [trace[:1]]
+    for k in range(len(trace) - 1):
+        r1, r2 = trace[k], trace[k + 1]
+        for axe in (0, 1):
+            autre = 1 - axe
+            if abs(r2[axe] - r1[axe]) == 1 and abs(r2[autre] - r1[autre]) >= PAS_MARCHE:
+                f1, f2 = flottants[k], flottants[k + 1]
+                t = ((r1[axe] + r2[axe]) / 2 - f1[axe]) / (f2[axe] - f1[axe])
+                croisement = int(np.rint(f1[autre] + t * (f2[autre] - f1[autre])))
+                marche = np.empty(2, dtype=np.int64)
+                marche[autre] = croisement
+                marche[axe] = r1[axe]
+                sortie.append(marche[None])
+                marche = marche.copy()
+                marche[axe] = r2[axe]
+                sortie.append(marche[None])
+        sortie.append(r2[None])
+    return np.concatenate(sortie)
+
+
 def topologie(objets: list[dict]) -> tuple[list[np.ndarray], np.ndarray, list[tuple[int, int, np.ndarray]]]:
     """Construit les nœuds et les arêtes, pose dans chaque objet « fspt », ses pointeurs (RCNM, RCID, ORNT, USAG,
     MASK), et rend (nœuds isolés, nœuds connectés, arêtes : nœud de début, nœud de fin, points intermédiaires)."""
@@ -464,6 +517,13 @@ def topologie(objets: list[dict]) -> tuple[list[np.ndarray], np.ndarray, list[tu
         k, s, t = k[garde], s[garde], t[garde]
         ordre = np.lexsort((t, k))
         chaines.append(np.insert(ids, k[ordre] + 1, s[ordre]).tolist())
+
+    # --- Limite des données : côtés posés sur la grille S-57 (après la recherche des sommets, faite au millimètre).
+    debut = 0
+    for n, ligne, chaine in zip(proprietaires, lignes, chaines):
+        if objets[n]["classe"] == "M_COVR" and objets[n]["attributs"].get("CATCOV") == "1":
+            _poser_cotes_sur_grille(metres, inverse[debut:debut + len(ligne)], chaine)
+        debut += len(ligne)
 
     # --- Côtés (paires de sommets) : objets qui les empruntent, voisins de chaque sommet.
     usages, voisins = {}, {}
@@ -546,9 +606,12 @@ def topologie(objets: list[dict]) -> tuple[list[np.ndarray], np.ndarray, list[tu
     connectes = _positions(metres[sorted(noeuds)])
     assert len(np.unique(connectes, axis=0)) == len(connectes), "deux nœuds connectés à la même position S-57"
     aretes = []
-    for chemin in chemins:
-        trace = _positions(shapely.get_coordinates(shapely.segmentize(shapely.linestrings(metres[chemin]),
-                                                                      PAS_DENSIFICATION)))
+    for numero, chemin in enumerate(chemins):
+        echantillons = shapely.get_coordinates(shapely.segmentize(shapely.linestrings(metres[chemin]),
+                                                                  PAS_DENSIFICATION))
+        trace = _positions(echantillons)
+        if numero in limite:
+            trace = _marches(trace, echantillons)
         trace = trace[np.r_[True, (np.diff(trace, axis=0) != 0).any(axis=1)]]
         assert len(trace) >= (4 if chemin[0] == chemin[-1] else 2), "arête réduite à un point à la précision S-57"
         aretes.append((rcid_noeud[chemin[0]], rcid_noeud[chemin[-1]], trace[1:-1]))
