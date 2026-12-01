@@ -1,0 +1,46 @@
+{
+ "format": 1,
+ "nom": "clocher_quillebeuf",
+ "objet": "Clocher de l'église Notre-Dame-de-Bon-Port, Quillebeuf-sur-Seine",
+ "origine": {
+  "lambert_manche_m": [
+   634671.46,
+   470826.17
+  ],
+  "wgs84_deg": [
+   49.472672,
+   0.5252014
+  ],
+  "methode": "point du clocher de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 1.9,
+  "grille_deg": 0.52,
+  "convergence_deg": 1.419,
+  "methode": "côté du modèle, grand axe sur X"
+ },
+ "pied": {
+  "source": "LiDAR HD, MNT à 1 m, médiane sous la tour"
+ },
+ "sommet": {
+  "hauteur_m": 26.82,
+  "source": "LiDAR HD, MNS à 1 m, maximum sur la tour"
+ },
+ "mesures": {
+  "sol_ign69_m": 7.71,
+  "pointe_ign69_m": 34.53,
+  "egout_ign69_m": 24.1,
+  "pente": 2.316,
+  "residu_m": 1.49,
+  "mailles": 49
+ },
+ "triangles": 12,
+ "sources": [
+  "Ministère de la Culture, base Mérimée PA00099527 (culture_merimee_seine) : église, 15e siècle, classée MH en 1862",
+  "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : point du clocher CONSPONC0000000000858568, axe de la nef BATIMENT0000000338763007",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (ign_lidar_hd_seine_aval_bati, 27/11/2026, Licence Ouverte 2.0) : sol, pointe et pente de la pyramide",
+  "IGN, BD ORTHO, maille de 1 m (ign_decor_baie_de_seine) : couleur du toit, mesurée (médiane)",
+  "Mondes normands (université de Caen), Quillebeuf : tour carrée à deux niveaux, baies géminées au niveau haut",
+  "demi-côté de la tour ESTIME (profils du MNS) ; maçonnerie pleine de pierre claire et deux baies d'abat-son par face, tailles et teintes ESTIME"
+ ]
+}

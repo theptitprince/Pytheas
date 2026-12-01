@@ -676,6 +676,37 @@
   "chemin": "balisage/bouee_marque_speciale_conique.glb",
   "triangles": 144
  },
+ "bouee_tonneau": {
+  "famille": "bouee",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 2.6,
+   "longueur": 2.6,
+   "hauteur": 0.78,
+   "enfoncement": 0.69,
+   "visible": 0.78
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "voyant": 0.78,
+   "feu": 1.005
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "MORFAC",
+   "attributs": {
+    "BOYSHP": 6,
+    "CATMOR": 7
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "AISM, Système de balisage maritime, région A ; SHOM, Balisage maritime (20260617), FR000009934100003 : BOYSHP 6, CATMOR 7 ; ESTIME : flotteur, franc-bord et tirant d'eau de Sealite ATLANTIC-2600 (2012), fonds de 2,0 m, jaune sans source",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/bouee_tonneau.glb",
+  "triangles": 144
+ },
  "capitainerie_antifer": {
   "famille": "tour_mat",
   "categorie": "remarquables",
@@ -1345,6 +1376,58 @@
    "origine_ign69_m": 5.415
   },
   "images": []
+ },
+ "clocher_quillebeuf": {
+  "famille": "eglise",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 9.0,
+   "longueur": 9.0,
+   "hauteur": 26.819,
+   "enfoncement": 8.0,
+   "boite": [
+    -4.5,
+    -8.0,
+    -4.5,
+    4.5,
+    26.819,
+    4.5
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "bati",
+  "s57": {
+   "classe": "BUISGL",
+   "attributs": {
+    "OBJNAM": "Église de Quillebeuf (clocher)"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, murs prolongés sous le sol",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_amers_seine_aval.py",
+  "source": "Ministère de la Culture, base Mérimée PA00099527 (culture_merimee_seine) : église, 15e siècle, classée MH en 1862 | IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : point du clocher CONSPONC0000000000858568, axe de la nef BATIMENT0000000338763007 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (ign_lidar_hd_seine_aval_bati, 27/11/2026, Licence Ouverte 2.0) : sol, pointe et pente de la pyramide | IGN, BD ORTHO, maille de 1 m (ign_decor_baie_de_seine) : couleur du toit, mesurée (médiane) | Mondes normands (université de Caen), Quillebeuf : tour carrée à deux niveaux, baies géminées au niveau haut | demi-côté de la tour ESTIME (profils du MNS) ; maçonnerie pleine de pierre claire et deux baies d'abat-son par face, tailles et teintes ESTIME",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN, du SHOM et de la base Mérimée",
+  "chemin": "remarquables/clocher_quillebeuf.glb",
+  "triangles": 12,
+  "charte": {
+   "cap_deg": 1.9,
+   "jupe_m": 0.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ]
+  },
+  "images": [
+   {
+    "nom": "quillebeuf_tour.png",
+    "pixels": [
+     64,
+     256
+    ],
+    "octets_video": 87381
+   }
+  ]
  },
  "cma_cgm_le_havre": {
   "famille": "bati",
@@ -6094,6 +6177,98 @@
      128
     ],
     "octets_video": 87381
+   }
+  ]
+ },
+ "pylone_radicatel": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 42.0,
+   "longueur": 23.6,
+   "hauteur": 130.0,
+   "enfoncement": 8.0,
+   "boite": [
+    -7.393,
+    -8.0,
+    -4.972,
+    34.607,
+    130.0,
+    18.628
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "CATLMK": "7"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, murs prolongés sous le sol",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_amers_seine_aval.py",
+  "source": "SHOM, Balisage maritime (20260617) : PYLONS FR000010179300003 (CATPYL 1), point d'origine | IGN, BD ORTHO 20 cm (ign_bd_ortho_seine_aval, prise de vue du 30/06/2025, Licence Ouverte 2.0) : pieds SO et SE et orientation des faces, mesurés ; couleurs regardées | journal monde_seine_aval_pylone (28/11/2026) : centre des pieds, côté de 23,6 m, structure de 130 m ESTIME par l'ombre | grande console de 42 m à 78 m, ESTIME (longueur sur la BD ORTHO, hauteur par l'ombre ; LiDAR HD muet) ; fût, tronçons, tête de 3 m et limite des couleurs ESTIME ; rouge et blanc de la palette du balisage (AISM G1094, RAL 3028 et 9016)",
+  "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN, du SHOM et de la base Mérimée",
+  "chemin": "remarquables/pylone_radicatel.glb",
+  "triangles": 48,
+  "charte": {
+   "cap_deg": 68.8,
+   "jupe_m": 0.0,
+   "origine_m": [
+    0.0,
+    0.0
+   ]
+  },
+  "images": [
+   {
+    "nom": "pylone_blanc_1.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   },
+   {
+    "nom": "pylone_blanc_2.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   },
+   {
+    "nom": "pylone_blanc_3.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   },
+   {
+    "nom": "pylone_console.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   },
+   {
+    "nom": "pylone_rouge_4.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   },
+   {
+    "nom": "pylone_rouge_5.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
    }
   ]
  },

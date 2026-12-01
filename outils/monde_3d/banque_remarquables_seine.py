@@ -211,13 +211,14 @@ TREILLIS_ACIER = (112, 114, 116)   # ESTIME : acier gris, la teinte réelle n'es
 
 
 def dessiner(nom: str) -> bytes:
-    """Image PNG d'une façade : treillis ajouré dessiné ici, sinon neufs.dessiner (motifs)."""
-    if nom != "seine_treillis":
+    """Image PNG d'une façade : treillis ajouré dessiné ici (seine_treillis, ou toute façade qui donne sa teinte
+    « acier », comme le pylône de banque_amers_seine_aval), sinon neufs.dessiner (motifs)."""
+    if nom != "seine_treillis" and "acier" not in FACADES[nom]:
         return neufs.dessiner(nom)
     w, h = FACADES[nom]["pixels"]
     image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     trait = ImageDraw.Draw(image)
-    acier = (*TREILLIS_ACIER, 255)
+    acier = (*FACADES[nom].get("acier", TREILLIS_ACIER), 255)
     for x in (0, w - 4):   # montants d'angle
         trait.rectangle((x, 0, x + 3, h - 1), fill=acier)
     for k in range(2):   # deux panneaux par image : traverse et croix de Saint-André

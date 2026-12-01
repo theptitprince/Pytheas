@@ -89,6 +89,11 @@ SOMMET_CHENAL = 4.12 - 0.69    # m sur l'eau : « the Standard Model shall be 41
                                # hauteur est comptée du dessous du flotteur, d'où le tirant d'eau retranché
 D_MARQUE_LATERALE = 1.6        # m : diamètre de la marque de jour d'une latérale, [G1094] § 8.5.1 ; pour la conique,
                                # c'est le diamètre moyen du cône ([G1094] § 8.5.2), qui part du diamètre du flotteur
+# --- Bouée-tonneau (BOYSHP 6, « barrel (tun) »), coffre d'amarrage (MORFAC CATMOR 7) : aucune dimension ni couleur au
+# SHOM (FR000009934100003 : BOYSHP 6, CATMOR 7 seuls), rien de lisible sur la BD ORTHO 20 cm à 100 m autour du point.
+# ESTIME : flotteur et franc-bord de la bouée de chenal [ATLANTIC], en tonneau debout (révolution, comme les autres
+# bouées), fonds rétrécis à D_FOND_TONNEAU ; jaune, teinte de la marque spéciale, sans source (question ouverte).
+D_FOND_TONNEAU = 2.0           # m. ESTIME, sans source : bouge du tonneau de 0,3 m au rayon
 # --- Bouée charpente, pour les cardinales, le danger isolé, les eaux saines et la marque spéciale.
 D_CHARPENTE = 3.0              # m : coque de 3 m, [G1094] § 8.5.4 (cardinale Sud vue à 1,5 M) et [TRIDENT]
 FRANC_BORD_CHARPENTE = 1.24    # m : « nominal freeboard of 1240mm » [TRIDENT]
@@ -143,6 +148,8 @@ SOURCES = {
     "charpente": "coque et bandes : AISM G1094 éd. 2.0, § 8.1.4 et 8.5.4 ; franc-bord et tirant d'eau : Sealite "
                  "TRIDENT-3000, Purchase Specifications V1 (2012)",
     "espar": "Arctia, Coastal Buoy VPU500, fiche technique",
+    "tonneau": "SHOM, Balisage maritime (20260617), FR000009934100003 : BOYSHP 6, CATMOR 7 ; ESTIME : flotteur, "
+               "franc-bord et tirant d'eau de Sealite ATLANTIC-2600 (2012), fonds de 2,0 m, jaune sans source",
     "perche": "ESTIME, sans source : tube de 0,20 m, 8 m hors du sol, fût de 23 m à pied enfoncé ; bandes sur les "
               "3 m du haut",
     "pieu": "ESTIME : tube de 0,60 m, fût de 23 m à pied enfoncé ; bandes sur les 3 m du haut (VERLEN des balises "
@@ -216,6 +223,9 @@ FORMES = {
         tronc(D_CHENAL, D_CHENAL, -TIRANT_CHENAL, FRANC_BORD_CHENAL, c[0]),
         tronc(D_CHENAL, 2 * D_MARQUE_LATERALE - D_CHENAL, FRANC_BORD_CHENAL, SOMMET_CHENAL, c[0])],
     "espar": lambda c: [tronc(D_ESPAR, D_ESPAR, -TIRANT_ESPAR, SOMMET_ESPAR, c[0])],
+    "tonneau": lambda c: [
+        tronc(D_FOND_TONNEAU, D_CHENAL, -TIRANT_CHENAL, (FRANC_BORD_CHENAL - TIRANT_CHENAL) / 2, c[0]),
+        tronc(D_CHENAL, D_FOND_TONNEAU, (FRANC_BORD_CHENAL - TIRANT_CHENAL) / 2, FRANC_BORD_CHENAL, c[0])],
     "charpente": charpente,
     "charpente_rayee": lambda c: charpente((c,)),   # bandes verticales, sur la coque comme sur la marque de jour
     "perche": lambda c: fut(D_PERCHE, 0.0, H_FUT, MARQUE_FUT, c),
@@ -313,6 +323,8 @@ TABLE = (
     ("voyant_marque_speciale", "voyant_croix", ("jaune",), None, "TOPMAR", {"TOPSHP": 7}),
     # bateau-feu des bases (Greenwich, Sandettie, Varne : Pub. 114), sans voyant
     ("bateau_feu", "bateau_feu", ("rouge",), None, "LITVES", {}),
+    # coffre d'amarrage en tonneau (question 79, RPJ-MORFAC-0029) ; COLOUR None : non représenté, le SHOM n'en donne pas
+    ("bouee_tonneau", "tonneau", ("jaune",), None, "MORFAC", {"BOYSHP": 6, "CATMOR": 7, "COLOUR": None}),
 )
 # Règle de placement et classe radar (§ 7.9.4) par famille, premier mot de l'identifiant. Radar : une bouée porte
 # un réflecteur ([ATLANTIC], [TRIDENT], [VPU500]) ; perche et pieu en acier ; tourelle maçonnée ([CONQUET]).
@@ -345,8 +357,9 @@ def modeles() -> dict[str, dict]:
                 "noeuds": {"feu": FOYER_COQUE} if coque else
                           {"voyant": round(sommet, 3), "feu": round(sommet + FEU, 3)} if support else {},
                 "classe_radar": FAMILLES[famille][1],
-                "s57": {"classe": classe,
-                        "attributs": {**attributs, "COLOUR": ",".join(str(COLOUR[c]) for c in couleurs)}},
+                "s57": {"classe": classe,   # un attribut que TABLE met à None n'est pas représenté
+                        "attributs": {a: v for a, v in {**attributs, "COLOUR": ",".join(
+                            str(COLOUR[c]) for c in couleurs)}.items() if attributs.get(a, v) is not None}},
                 "placement": FAMILLES[famille][0],
                 "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
                 "source": ("" if coque else "AISM, Système de balisage maritime, région A ; ")

@@ -62,12 +62,12 @@ ATTENDU = {
 def main() -> None:
     import pyogrio.raw   # ici seulement : choisir() ne demande que la bibliothèque standard
 
-    from outils.monde_3d.generer import couches
+    from outils.monde_3d.generer import balise, couches
 
     classes = {entree["s57"]["classe"] for entree in catalogue().values() if entree["categorie"] != "remarquables"}
     choisis = {}
     for couche in couches(MAITRES / "essai" / "maitre.gpkg"):   # celles que le maître d'essai a
-        if couche[:6] in classes:
+        if couche[:6] in classes and balise(couche[:6]):   # un duc-d'Albe (MORFAC) n'a de modèle que le coffre
             meta, _, _, valeurs = pyogrio.raw.read(MAITRES / "essai" / "maitre.gpkg", layer=couche,
                                                    read_geometry=False)
             for ligne in zip(*valeurs):
