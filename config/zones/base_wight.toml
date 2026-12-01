@@ -123,6 +123,24 @@ largeur = 40.0   # m : ESTIME, la plus étroite des portes latérales (bouées d
 profondeur = 3.0   # m sous le ZH du lieu
 source = "eOceanic, Wootton Creek (Fishbourne), guide de navigation, lu le 26/11/2026"
 
+# Wootton Creek en amont du terminal (tâche monde_wootton_254_172, 30/11/2026 ; règle d'ETDEL du 26/11/2026 appliquée
+# telle quelle, comme la Medina : une profondeur négative est une cote au-dessus du ZH du lieu). La bouée tribord
+# BWIG-BOYLAT-0020 (OSM node/9156195000) n'est pas sur l'approche des car-ferries : elle est dans la crique, 260 m à
+# l'ouest des bouées du poste, au-delà du terminal, où « the Creek dries out rapidly » (Visit My Harbour). Sans ce
+# chenal, son fond est à la PM95 du lieu (1,75 m NM, ZH + 4,36 m).
+[[fonds.chenaux]]
+nom = "Wootton Creek, du poste à la bouée tribord de la crique"
+# Axe ESTIME : du milieu des bouées du poste (node/9156195005, 9156195004), point de l'axe de Fishbourne, à la bouée
+# tribord node/9156195000, « the deepest water very close to it » (Visit My Harbour, Wootton Creek, lu le 30/11/2026).
+axe = [[-1.21337, 50.73514], [-1.21701, 50.73549]]
+largeur = 40.0   # m : ESTIME, comme Fishbourne
+# « dries to about chart datum +1 metre » (ponton du Royal Victoria Yacht Club, à côté du poste des ferries ; zéro dit :
+# le zéro des cartes, pris au ZH du lieu, ESTIME) ; même page : « drying heights from 1.3 on the inside portion of the
+# pontoon to 0.8 metres on the outside », sans zéro. Plus haut, hors de l'axe : Wootton Bridge 2,6 m, Ashlake 2,8 m.
+# Au-delà du terminal, la crique n'a que des hauteurs d'assèchement publiées, aucune profondeur : la bouée reste sur estran.
+profondeur = -1.0   # m sous le ZH du lieu : le fond assèche de 1,0 m
+source = "eOceanic, Wootton Creek (Fishbourne), guide de navigation, lu le 30/11/2026"
+
 # La Medina, de la Folly Inn au quai de Newport (orchestrateur général, 27/11/2026, règle d'ETDEL du 26/11/2026 appliquée
 # telle quelle) : fond imposé à la cote publiée de Newport, une profondeur négative étant une cote au-dessus du ZH du
 # lieu (fonds_chenaux : fond = le plus bas du fond de la base et de ZH du lieu + 1,6 m).
@@ -200,8 +218,9 @@ transformateur_exact = true
 # qui s'arrête s'il en diffère (27/11/2026, seuil EMODnet à la maille ; de −87,01 à 241,56 m NM sur le rectangle ;
 # terre : OS Terrain 50 ; mer : MNT de façade, et EMODnet sur 16 488 mailles d'eau sans MNT de façade, 2 297 comblées ;
 # Medina : 2 043 mailles du rectangle, fond de mer, ESTIME, et 59 abaissées à ZH + 1,6 m au plus le long du chenal ;
-# chenal de Fishbourne : 43 mailles approfondies à 3,0 m sous le ZH du lieu).
-empreinte = "0224619719df4329bcb14a08a0299518807f19f6e1550b8605c371b9dcae510f"
+# chenal de Fishbourne : 43 mailles approfondies à 3,0 m sous le ZH du lieu ; 30/11/2026, Wootton Creek : 11 mailles
+# abaissées à ZH + 1,0 m).
+empreinte = "45f14af54ad26105cc682c391c49f76bed9d4032402593722b84e6bbb447a764"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -273,6 +292,8 @@ registre = [
     "emodnet_bathymetrie_wight",       # [sources].large_secours : fonds de la frange sans MNT de façade (base_fonds.py)
     "shom_ram",                        # [sources].ram : lu, aucun site en Angleterre
     "copernicus_maree",                # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                  # balisage flottant (outils/monde_s57/base_balisage.py) : bouées, feux, voyants, RACON
+    "osm_overpass_manche",            # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
 ]
 # Sources hors du registre, non ouvertes ou seulement consultées.
 autres = [
