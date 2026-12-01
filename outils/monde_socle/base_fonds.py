@@ -53,6 +53,7 @@ import matplotlib.pyplot as plt   # noqa: E402
 import matplotlib.tri   # noqa: E402
 import numpy as np   # noqa: E402
 import rasterio   # noqa: E402
+import rasterio.fill   # noqa: E402
 import rasterio.merge   # noqa: E402
 import rasterio.transform   # noqa: E402
 import rasterio.warp   # noqa: E402
@@ -82,6 +83,8 @@ LISIERE = -20.0       # m : RGE ALTI, valeurs mêlées au sans-donnée au bord d
 #                       retirées en dessous, puis le pixel du bord (fonds.sources, même règle, appliquée ici à 5 m)
 RAYON_RAM = 20000.0   # m : ESTIME ; sites des RAM au plus à cette distance de la fenêtre (Fécamp à 1 km, Arromanches à
 #                       16 km ; Port-en-Bessin, 26 km, n'y entre pas)
+RAYON_SECOURS = 32    # pixels du fond de secours (1/960°, 116 m sur une latitude, 73 m sur une longitude à 51° N) : ESTIME,
+#                       portée du comblage de ses trous ; au-delà, le comblage à la maille (mesure : journal comblage)
 COMBLE_MAX = (0.01, 0.01)   # part ESTIME des mailles de terre, de mer comblées au-delà de laquelle l'outil s'arrête ;
 #                             mesuré : voir le rapport monde_base_mnt (bassins fermés et fleuve à terre, bord en mer) ;
 #                             une fiche peut donner les siennes ([mnt].comble_max : fenêtre dont l'eau est un fleuve étroit)
@@ -255,6 +258,18 @@ def litto3d(fiche: dict, grille: Grille, masque: np.ndarray) -> np.ndarray:
                             tolerance=tolerance(fiche))
     z[fenetre.toslices()] = bloc
     return np.where(masque, z, np.nan)
+
+
+def combler_pixels(source: np.ndarray) -> np.ndarray:
+    """Trous d'un fond de secours comblés sur ses propres pixels, à RAYON_SECOURS au plus (fillnodata de GDAL borné) : la
+    valeur d'un pixel ne dépend que des pixels à moins du rayon, donc ni du rectangle de la fenêtre ni de l'étendue de
+    l'extrait (deux extraits égaux au bit sur leur recouvrement comblent de même ; essai test_base_fonds). Trous hors de
+    portée : nan."""
+    connu = np.isfinite(source)
+    rempli, atteint = (rasterio.fill.fillnodata(np.where(connu, v, 0.0).astype("float32"), mask=connu,
+                                                max_search_distance=float(RAYON_SECOURS), smoothing_iterations=0)
+                       for v in (source, 1.0))
+    return np.where(connu | (atteint != 0.0), rempli, np.nan).astype("float32")
 
 
 def combler_local(z: np.ndarray, milieu: np.ndarray) -> np.ndarray:
@@ -754,6 +769,7 @@ def main() -> None:
     zone = arguments.parse_args().zone
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     grille, emprise = Grille(fiche), shapely.Polygon(fiche["emprise"]["contour"])
+    fenetre = grille.trame([emprise])
     chemin = MAITRES / zone / "maitre.gpkg"
     terre = terre_de(fiche, grille, emprise, chemin)
     zh, pm95 = surface("ZH", grille.X, grille.Y), surface("PM95", grille.X, grille.Y)
@@ -767,6 +783,7 @@ def main() -> None:
               + f" ; sur la fenêtre de {nm[grille.trame([emprise])].min():.3f} à {nm[grille.trame([emprise])].max():.3f} m")
     fond, t = facade(fiche["sources"]["large"], grille.boite)
     mer = np.full(grille.forme, np.nan, "float32")   # Grille.projeter, à la tolérance de la fiche
+    comble_px = np.zeros(grille.forme, bool)
     rasterio.warp.reproject(fond, mer, src_transform=t, src_crs="EPSG:4326", src_nodata=np.nan,
                             dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
                             resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
@@ -784,13 +801,22 @@ def main() -> None:
             seuil = surface("PM95", px, py) - surface("ZH", px, py)
             seuil = np.where(np.isfinite(seuil), seuil, float((pm95 - zh)[~terre].max()))
             source = np.where(source > seuil, np.nan, source)
-            rasterio.warp.reproject(source, secours, src_transform=f.transform, src_crs=f.crs, src_nodata=np.nan,
-                                    dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
-                                    resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
+            # Trous comblés sur les pixels de l'extrait, avant la mise à la grille : le comblé ne dépend plus du
+            # rectangle, deux fenêtres voisines comblent de même la maille de leur couture (classe I, journal comblage).
+            comble = np.full(grille.forme, np.nan, "float32")
+            for donnee, sortie in ((source, secours), (combler_pixels(source), comble)):
+                rasterio.warp.reproject(donnee, sortie, src_transform=f.transform, src_crs=f.crs, src_nodata=np.nan,
+                                        dst_transform=grille.transformation, dst_crs=gabarit.scr(), dst_nodata=np.nan,
+                                        resampling=rasterio.warp.Resampling.bilinear, tolerance=tolerance(fiche))
         # EMODnet, altitudes au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME, dit dans la fiche)
         pris = ~terre & np.isnan(mer) & np.isfinite(secours)
         mer = np.where(pris, zh + secours, mer).astype("float32")
-        print(f"  fonds de secours ({fiche['sources']['large_secours']}) : {pris.sum()} mailles de mer sans MNT de façade")
+        comble_px = ~terre & np.isnan(mer) & np.isfinite(comble)   # le comblé ne sert qu'aux mailles restées sans fond
+        mer = np.where(comble_px, zh + comble, mer).astype("float32")
+        print(f"  fonds de secours ({fiche['sources']['large_secours']}) : {pris.sum()} mailles de mer sans MNT de façade ; "
+              f"{comble_px.sum()} comblées sur les pixels de l'extrait ({(comble_px & fenetre).sum()} dans la fenêtre), "
+              f"{(~terre & np.isnan(mer)).sum()} laissées au comblage à la maille ({(~terre & np.isnan(mer) & fenetre).sum()} "
+              f"dans la fenêtre)")
     glo = np.zeros(grille.forme, bool)
     if anglaise:
         a_terre = relief_odn(fiche, grille)
@@ -803,8 +829,14 @@ def main() -> None:
         a_terre = np.nan
     z = np.where(terre, a_terre, mer).astype("float32")
     z, riviere = fonds_rivieres(fiche, grille, z, terre, nm if terre.any() and not anglaise else None, zh, pm95)
-    vide = terre & np.isnan(z), (~terre & np.isnan(z)) | (riviere == 7)   # rivière comblée : comptée comme comblée
-    # Mer comblée depuis la seule mer : les rivières (fonds_rivieres, déjà pleines) ne sont ni comblées ni sources.
+    # rivière comblée, mer comblée sur les pixels du fond de secours : comptées comme comblées
+    vide = terre & np.isnan(z), (~terre & np.isnan(z)) | (riviere == 7) | (comble_px & (riviere == 0))
+    # Terre de la fenêtre comblée depuis la seule terre de la fenêtre : sans borne, fillnodata allait chercher la terre
+    # du liseré, jusqu'à la terre anglaise de la marge d'Opale, à 18 km de Calais (journal monde_base_257_171) ; puis le
+    # liseré, depuis toute la terre. Mer comblée depuis la seule mer : les rivières (fonds_rivieres, déjà pleines) ne sont
+    # ni comblées ni sources.
+    if (terre & fenetre & np.isfinite(z)).any():
+        z = combler(z, terre & fenetre)
     z = combler(combler(z, terre), ~terre & (riviere == 0)).astype("float32")
     z, riviere = fonds_mer_carte(fiche, grille, z, terre, zh, pm95, riviere)
     z, _ = fonds_chenaux(fiche, grille, z, terre, zh)
@@ -827,7 +859,7 @@ def main() -> None:
           f"rabaissé {rabaisse.sum()}")
     mesures(fiche, grille, emprise, z, terre, zh)
     apercus(BUILD / "apercus" / zone, fiche, grille, emprise, chemin, z, origine, terre, zh, pm95)
-    controler(fiche, grille, chemin_mnt, terre, vide, pm95, sites, grille.trame([emprise]))
+    controler(fiche, grille, chemin_mnt, terre, vide, pm95, sites, fenetre)
     empreinte = hashlib.sha256(chemin_mnt.read_bytes()).hexdigest()
     print(f"  mnt_maitre.tif : {chemin_mnt.stat().st_size / 1e6:.1f} Mo, sha256 {empreinte} ; durée "
           f"{time.perf_counter() - debut:.0f} s" + ("" if "empreinte" in fiche["mnt"] else " ; à reporter dans la fiche"))
