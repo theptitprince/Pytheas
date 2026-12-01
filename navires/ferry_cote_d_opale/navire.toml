@@ -347,6 +347,10 @@ chateau_arriere = -96.53      # m, ESTIME
 chateau_avant = 84.3     # m, façade de la timonerie
 chateau_hauteur = 15.5     # m au-dessus du pont : toit de la timonerie
 
+[contact]
+# Contour de contact (pytheas/serveur/physique/contact.py) : demi-largeur au tableau, 0,93 x B/2 = 0,93 x 13,9 m.
+demi_largeur_tableau = 12.93   # m, ESTIME : rapport demi-largeur au tableau / demi-largeur 0,93 tiré de la coque de l'E-Flexer dessinée d'après photos (Phileas coque.gd, 12,93 m sur 13,90 m) ; aucun plan publié
+
 [apparence]
 gabarit = "ferry_eflexer"           # secours : notre modèle généré, si le modèle 3D n'est pas installé sur ce poste
 
