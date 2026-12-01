@@ -5,7 +5,10 @@ Thread dédié, hors asyncio (asyncio ne sert qu'au réseau) ; cadence par `time
 Sous Windows, Python 3.11 et plus utilise une minuterie haute résolution pour `time.sleep`.
 
 Le nombre de pas dû est calculé à partir du temps écoulé (multiplié par l'accélération, nul en pause) ; la
-boucle rattrape tout pas en retard, sans en sauter : l'heure de simulation (numero_pas × dt) ne dérive pas.
+boucle rattrape tout pas en retard, sans en sauter : l'heure de simulation (numero_pas × dt) ne dérive pas. Un tour
+de rattrapage dure au plus DUREE_TOUR s d'horloge (plus un pas), puis la boucle relit horloge, pause et accélération ;
+le temps dû non rattrapé reste dû (retard gardé et publié). En pause, aucun pas n'est calculé : le retard dû avant la
+pause est gardé et rattrapé à la reprise.
 Un retard persistant (machine trop lente) est mesuré et publié, jamais masqué : `retard_actuel` compte le temps dû à
 l'instant où on le lit, temps de rattrapage compris (référence posée par la boucle en début de tour), et
 `acceleration_effective` donne l'accélération tenue sur FENETRE_CADENCE s d'horloge. Aucune de ces mesures d'horloge
@@ -31,6 +34,10 @@ ACCELERATION_MAX = 20.0   # ×1 à ×20 en temps réel (§ 3)
 # 1 s), sous le seuil de 5 % du poste instructeur ; 5 s laissent voir une baisse de cadence en quelques secondes.
 FENETRE_CADENCE = 5.0
 DUREE_CADENCE_MIN = 1.0   # ESTIME : même méthode ; en deçà (départ, reprise, accélération changée), pas de valeur
+# ESTIME : durée d'horloge d'un tour de rattrapage, au plus (plus un pas). Méthode : période des états publiés
+# (PERIODE_ETATS, 0,1 s) ; un ordre de pause ou d'accélération prend effet en moins d'une période, quelle que soit la
+# surcharge.
+DUREE_TOUR = 0.1
 
 
 @dataclass
@@ -138,8 +145,9 @@ class BouclePhysique(threading.Thread):
             precedent = maintenant
             self._reference = (maintenant, temps_du, 0.0 if en_pause else acceleration)
 
-            pas_dus = int(temps_du / dt + 1e-9)
-            while self.monde.numero_pas < pas_dus and not self._arret.is_set():
+            pas_dus = self.monde.numero_pas if en_pause else int(temps_du / dt + 1e-9)
+            while self.monde.numero_pas < pas_dus and not self._arret.is_set() \
+                    and time.perf_counter() - maintenant < DUREE_TOUR:
                 while True:
                     try:
                         navire, ordres = self._commandes.get_nowait()
