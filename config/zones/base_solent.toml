@@ -276,13 +276,13 @@ nom = "Southampton, Red Funnel Terminal 1"
 # 419 m). Le bloc est à reprendre tel quel dans base_southampton, où passe l'essentiel de l'axe.
 axe = [[-1.40623, 50.89601], [-1.40641, 50.89570], [-1.41092, 50.89324]]
 largeur = 40.0   # m : ESTIME, comme le poste Red Funnel d'East Cowes
-# Aucune profondeur publiée trouvée pour ce poste : le tableau « Southampton--Berth Information » de la Pub 191 n'a pas de
-# ligne Red Funnel ni Town Quay (relu le 01/12/2026, pdftotext -table, p. 70 à 72 : ses lignes « Fast ferries » sont les
-# postes 48 et 49) ; ABP, Port of Southampton Passage Planning Depths (01/04/2026) non plus. Profondeur ESTIME : tirant
-# d'eau des car-ferries Red Falcon et Red Osprey (2,713 m, Red Funnel) plus 0,3 m de pied de pilote, comme le recoupement
-# de Lymington, arrondi au décimètre au-dessus.
-profondeur = 3.1   # m sous le ZH du lieu
-source = "ESTIME : tirant d'eau des car-ferries Red Funnel (2,713 m) plus 0,3 m ; aucune profondeur publiée (Pub 191, ABP)"
+# Profondeur ESTIME, aucun fond connu pour ce poste : le tableau « Southampton--Berth Information » de la Pub 191 n'a pas
+# de ligne Red Funnel ni Town Quay (relu le 01/12/2026, pdftotext -table, p. 70 à 72 : ses lignes « Fast ferries » sont les
+# postes 48 et 49) ; ABP, Port of Southampton Passage Planning Depths (01/04/2026) non plus. Méthode : tirant d'eau des
+# car-ferries Red Falcon et Red Osprey, 2,713 m (Red Funnel, fiche des car-ferries, inventaire monde_sources_254_171), plus
+# 0,3 m de pied de pilote, comme le recoupement de Lymington, arrondi au décimètre au-dessus.
+profondeur = 3.1   # m sous le ZH du lieu : ESTIME
+source = "ESTIME : tirant d'eau des car-ferries Red Funnel (2,713 m, Red Funnel) plus 0,3 m de pied de pilote ; aucun fond connu (Pub 191, ABP)"
 
 # Portsmouth, Continental Ferry Port (règle d'ETDEL du 28/11/2026 : un port trop court reçoit la profondeur publiée le long
 # de son chenal et à ses postes). Sans eux (MNT du 27/11/2026), le bout des routes de ferry OSM n'a que 1,3 m sous le ZH du
