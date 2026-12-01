@@ -926,7 +926,7 @@ def controler_ouvrages(S, tuiles):
     dedans, du_maitre = union.buffer(-1e-3), {}
     for o in S["objets"]:
         du_maitre.setdefault(o[1], []).append(shapely.get_coordinates(o[4]))
-    compares, sommets, ecarts = 0, 0, []
+    compares, sommets, ecarts, morfac, pire_centre = 0, 0, [], 0, 0.0
     for nom, paquets in sorted(neufs.items()):
         if nom.split("-")[0] not in ("LHV", "PDM"):
             continue
@@ -936,6 +936,12 @@ def controler_ouvrages(S, tuiles):
         neuf = np.concatenate([p[shapely.distance(shapely.points(p[:, :2]), poly.boundary) > 1e-3]
                                for p, poly in paquets])   # hors de la coupe d'une tuile
         ancien = np.concatenate(anciens[nom])
+        if "-MORFAC-" in nom:   # rayon par CATMOR (lot morfac) : l'ancien decoupage garde l'ancien rayon, seul le centre se compare
+            d = float(np.hypot(*(neuf[:, :2].mean(axis=0) - ancien[:, :2].mean(axis=0))))
+            if d > 0.01:
+                ecarts.append(f"{nom} : centre ecarte de {d:.4f} m")
+            morfac, pire_centre = morfac + 1, max(pire_centre, d)
+            continue
         # coupe de l'ancien carré de 1 km : sommet sur une ligne du kilomètre qui n'est pas un sommet du maître (un
         # sommet du maître peut y tomber : PDM-LNDARE-0047 et PDM-SLCONS-0038 à x = 610 000)
         sommet = shapely.dwithin(shapely.points(ancien[:, :2]), shapely.multipoints(np.concatenate(du_maitre[nom])), 1e-3)
@@ -952,6 +958,7 @@ def controler_ouvrages(S, tuiles):
     assert not ecarts, f"{len(ecarts)} ouvrages en ecart a l'ancien decoupage"
     print(f"controle : {compares} ouvrages de Le Havre et Port 2000 a la place de l'ancien decoupage au mm "
           f"({sommets} sommets apparies dans les deux sens, coupes de tuile exclues)")
+    print(f"controle : {morfac} MORFAC au meme centre (a {pire_centre:.2e} m pres), rayon par CATMOR (lot morfac)")
 
 
 def primitives(octets, noeud="corps"):
