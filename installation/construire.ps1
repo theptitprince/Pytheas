@@ -163,7 +163,8 @@ function PoserConsoles {
 }
 
 function CopierBibliotheque {
-    # 0.24.0 : simulateur livré vide : ni navire, ni zone, ni scénario (ETDEL, 04/11/2026). Copie les exemples de cabines et
+    # 0.24.0 : simulateur livré vide (ETDEL, 04/11/2026), remplacé pour le dossier d'essai garni : monde et navires livrés depuis
+    # le 15 et le 22/11/2026, scénarios livrés depuis le 01/12/2026 (ETDEL). Copie les scénarios, les exemples de cabines et
     # le modèle de configuration locale, crée monde\ et navires\ avec leur mode d'emploi. Rend le résumé.
     $source = Join-Path $racine 'bibliotheque'
     $cible = Join-Path $sortie 'bibliotheque'
