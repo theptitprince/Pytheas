@@ -242,7 +242,8 @@ transformateur_exact = true
 # qui s'arrête s'il en diffère (première production, 23/11/2026 ; RGE ALTI 26,8 % des mailles, MNT de façade 63,3 %,
 # carte du SHOM 0,08 % (Grand Bassin, Bassin Henri Ravisse), terre relevée à la PM95 9,7 % : 267 km², polders du
 # Calaisis et marais de Guînes, fonds des carrières de Marquise ; mer comblée 0,04 % de la fenêtre).
-empreinte = "fce3c850bb3c07b4ef6229ed53004a6e7f62091a3fdc918b616805b49d14d1c5"
+# Refait le 01/12/2026 sur le code fusionné ; comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) et terre de la fenêtre comblée depuis elle seule : 88 mailles (8 de terre, à Calais).
+empreinte = "3ac767ac25b4af32ccddcb390c2059b119e14400d19454a9a24603e6a4fa3613"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

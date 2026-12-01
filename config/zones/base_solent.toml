@@ -385,8 +385,9 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3SOLNT.000 ; édition (§ 7.11.3).
 cellule = "SOLNT"
 # Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 27/11/2026.
-edition = 1
-date = 2026-11-27
+# Édition 2 du 01/12/2026 : balisage flottant de la base (outils/monde_s57/base_balisage.py) ; MNT au comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) ; isobathe gardée dans un carré à terre qui porte de l'eau de la carte (derives, question 64, r64) ; chenaux de Wootton Creek, de la Test et de Red Funnel Terminal 1 ; édition non publiée (§ 7.11.3).
+edition = 2
+date = 2026-12-01
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
@@ -401,7 +402,8 @@ transformateur_exact = true
 # ZH + 1,0 m ; 01/12/2026, la Test : 734 mailles
 # à 12,6 m, dont 281 dans la fenêtre et 453 dans le liseré Ouest, et Red Funnel Terminal 1 : 24 mailles à 3,1 m, dont 1 dans
 # la fenêtre).
-empreinte = "d29bd00e35afc57a32e3fadf259f597eae8929143a5a7ab54ce250560a4a70d4"
+# Refait le 01/12/2026 sur le code fusionné ; comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) : 4 124 mailles, avec Wootton Creek (11), la Test (734) et Red Funnel Terminal 1 (24).
+empreinte = "489f6e6b21aaade4662122d35a278195b9987d6e95db163f1460c7248c967d97"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

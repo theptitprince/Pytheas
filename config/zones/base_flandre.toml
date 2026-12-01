@@ -231,7 +231,8 @@ transformateur_exact = true
 # mailles, GLO-30 14,3 %, MNT de façade 23,7 %, EMODnet 2 590 mailles, terre relevée à la PM95 28,0 % : polders de la
 # plaine maritime flamande sous la PM du coefficient 95, de 1,9 m en moyenne ; mer comblée 0,15 % de la fenêtre).
 # 27/11/2026 : seuil EMODnet à la maille (PM95 − ZH au centre du pixel, base_fonds) ; deux passes aux mêmes octets ; avant : f73b6973….
-empreinte = "3cceaedacc0ca306dae87196fbb5d4eb37b4f022368ac6ca742f660f00ae0251"
+# Refait le 01/12/2026 sur le code fusionné ; comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) : 22 mailles.
+empreinte = "66375b636f042e83e5b03b542f8b7af75bd91d0c6c3ca71e7c210ac8e5669ed2"
 
 [mnt.relief_secours]
 # Terre belge (question 57) : le WMS du RGE ALTI rend aussi des altitudes en Belgique (dalles de 25 m toutes valides hors

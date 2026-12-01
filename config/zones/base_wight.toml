@@ -207,8 +207,9 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres
 # Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3WIGHT.000 ; édition (§ 7.11.3).
 cellule = "WIGHT"
 # Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 26/11/2026.
-edition = 1
-date = 2026-11-26
+# Édition 2 du 01/12/2026 : balisage flottant de la base (outils/monde_s57/base_balisage.py) ; MNT au comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) ; chenal de Wootton Creek ; édition non publiée (§ 7.11.3).
+edition = 2
+date = 2026-12-01
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
@@ -220,7 +221,8 @@ transformateur_exact = true
 # Medina : 2 043 mailles du rectangle, fond de mer, ESTIME, et 59 abaissées à ZH + 1,6 m au plus le long du chenal ;
 # chenal de Fishbourne : 43 mailles approfondies à 3,0 m sous le ZH du lieu ; 30/11/2026, Wootton Creek : 11 mailles
 # abaissées à ZH + 1,0 m).
-empreinte = "45f14af54ad26105cc682c391c49f76bed9d4032402593722b84e6bbb447a764"
+# Refait le 01/12/2026 sur le code fusionné ; comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) : 1 830 mailles, avec Wootton Creek (11).
+empreinte = "da2b9e6c59fd37cd38455fb7bff65b57bd73d568dedb37a639779b6b9c3b19e8"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

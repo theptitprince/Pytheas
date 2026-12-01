@@ -67,8 +67,9 @@ cellule = "ANTIF"
 cellule_u4 = "ANAPP"   # XX4ANAPP.000
 # Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
 # Édition 2 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
-edition = 2
-date = 2026-11-24
+# Édition 3 du 01/12/2026 : isobathe gardée dans un carré à terre qui porte de l'eau de la carte (derives, question 64, r64) ; édition non publiée (§ 7.11.3).
+edition = 3
+date = 2026-12-01
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6) : 1 600 × 1 000 mailles

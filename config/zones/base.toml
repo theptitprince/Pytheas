@@ -110,8 +110,9 @@ cellule = "SEINE"
 # Édition 9 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
 # Édition 10 du 24/11/2026 : le canal de Tancarville en eau, bief sondé au zéro du port du Havre (question 69).
 # Édition 11 du 28/11/2026 : isobathe de 20 m du haut-fond de 49,599° N 0,135° O refermée (derives.sans_doublons) ; balisage flottant de la base (outils/monde_s57/base_balisage.py, règle (g)) ; édition non publiée (§ 7.11.3).
-edition = 11
-date = 2026-11-28
+# Édition 12 du 01/12/2026 : MNT au chenal de l'avant-port Sud de Tancarville (3,0 m sous le ZH du lieu, question 77) ; édition non publiée (§ 7.11.3).
+edition = 12
+date = 2026-12-01
 
 [apercus]
 # Vues de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base/cellule_u3_<vue>.png) : x_min,
@@ -355,7 +356,8 @@ transformateur_exact = true
 # l'avant-port de Deauville d'après la carte du SHOM, puis l'Orne, l'avant-port de Ouistreham, la Dives et le canal,
 # puis la Dives amont au Litto3D, sans carte de secours, puis l'Orne maritime sans mesure à sa section mesurée la plus
 # proche ; le 24/11/2026 : le canal de Tancarville en eau, bief de [eau], question 69).
-empreinte = "522765602dc6a1e9d9c72d1a500f507fa33a6e2b067504521b9409cc26b3ebfa"
+# Refait le 01/12/2026 sur le code fusionné ; chenal de l'avant-port Sud de Tancarville : 14 mailles approfondies à 3,0 m sous le ZH du lieu.
+empreinte = "c46f7ccc630bbda604eeebf23138961fca106d8199b852ffff171808e95b2818"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

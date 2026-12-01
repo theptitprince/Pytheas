@@ -190,8 +190,9 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres
 cellule = "HASTI"
 # Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 25/11/2026.
 # Édition 2 du 28/11/2026 : chenal balisé de Newhaven à la profondeur publiée ([[fonds.chenaux]], § 7.10.5) et MNT de base au seuil EMODnet à la maille (base_fonds) ; balisage flottant de la base (outils/monde_s57/base_balisage.py, règle (g)) ; édition non publiée (§ 7.11.3).
-edition = 2
-date = 2026-11-28
+# Édition 3 du 01/12/2026 : MNT au comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) ; édition non publiée (§ 7.11.3).
+edition = 3
+date = 2026-12-01
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
@@ -203,7 +204,8 @@ transformateur_exact = true
 # l'Ouse et de la Cuckmere) ; mer : MNT de façade, et EMODnet sur 22 525 mailles sans MNT de façade (frange côtière, port
 # de Newhaven, l'Ouse), ses pixels plus hauts que la PM95 écartés (terre) ; 803 mailles de mer comblées dans la fenêtre).
 # 27/11/2026 : seuil EMODnet à la maille (PM95 − ZH au centre du pixel, base_fonds) ; deux passes aux mêmes octets ; avant : 9233d710….
-empreinte = "ff3d969356a8017946efc3a1e8cf5e049cef06037c65707346749724452bb3fd"
+# Refait le 01/12/2026 sur le code fusionné ; comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) : 882 mailles.
+empreinte = "ad76b43c8629093aee650777c58c184594121944ffc596b93788d942c5037007"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
