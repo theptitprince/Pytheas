@@ -143,6 +143,21 @@ FRANC_BORD_COQUE = 2.1         # m. ESTIME : creux moulé 5,94 m (19 ft 6 in, LV
 FOYER_COQUE = 12.0             # m sur l'eau : hauteur du feu de Greenwich, lu sur [OSM] (seamark:light:height = 12)
 H_LANTERNE, D_LANTERNE = 1.0, 1.0   # m. ESTIME, sans source : lanterne centrée sur le foyer
 D_TOUR = 1.2                   # m. ESTIME, sans source : tour pleine, du pont au pied de la lanterne
+# --- Feu flottant (LITFLT) de Calshot Spit : catamaran d'acier, superstructure d'aluminium de 6,5 m, rouge [OSM], modèle
+# simple, coque en boîte (le catamaran n'est pas détaillé).
+# [CALSHOT] Maritime Journal, « Calshot Spit Light Float receives a new lease of life » : « steel catamaran », superstructure
+#   d'aluminium de 6,5 m de haut (Hydrosphere), feu Vega VLB-36 ; https://www.maritimejournal.com/news101/navaids/617645.article
+#   (lue le 01/12/2026). Aucune source publique trouvée pour les dimensions de la coque.
+# [OSM2] OpenStreetMap, nœud 672436720 (Calshot Spit) : seamark:light_float:colour = red, seamark:light:colour = white,
+#   seamark:light:height = 12, voyant cylindrique rouge ; non retenus : la hauteur de 12 m (celle de Greenwich, ligne
+#   identique, contredite par la superstructure de 6,5 m de [CALSHOT]) et le voyant (non modélisé).
+LONGUEUR_FLOTTANT, LARGEUR_FLOTTANT = 10.0, 5.0   # m. ESTIME, sans source : ordre de grandeur d'un catamaran de baie
+                               # portant une superstructure de 6,5 m ; à remplacer par une mesure de la coque
+TIRANT_FLOTTANT, FRANC_BORD_FLOTTANT = 1.0, 1.0   # m. ESTIME, sans source : coque basse de catamaran, même méthode
+H_SUPERSTRUCTURE = 6.5         # m, du pont au sommet de la lanterne. [CALSHOT]
+FOYER_FLOTTANT = FRANC_BORD_FLOTTANT + H_SUPERSTRUCTURE - H_LANTERNE / 2   # m sur l'eau. ESTIME : plan focal au
+                               # centre d'une lanterne qui coiffe la superstructure ([CALSHOT] ne donne pas la hauteur du feu)
+D_MAT_FLOTTANT = 0.8           # m. ESTIME, sans source : superstructure en tour pleine, du pont au pied de la lanterne
 
 SOURCES = {
     "chenal": "flotteur et hauteur : Sealite ATLANTIC-2600, Purchase Specifications V2 (2012) ; marque de jour : "
@@ -160,6 +175,9 @@ SOURCES = {
                 "des Renards, 6 m) ; diamètres ESTIME ; à bandes ou grise : fût de 23 m au même fruit, pied enfoncé, "
                 "bandes sur les 6 m du haut, ESTIME",
     "voyant": "AISM G1094 éd. 2.0, § 8.1.8.2 et figure 30, X = 0,75 m (§ 8.5.4)",
+    "flottant": "Maritime Journal, Calshot Spit Light Float receives a new lease of life (catamaran d'acier, "
+                "superstructure d'aluminium de 6,5 m) ; couleur : OpenStreetMap, nœud 672436720 ; dimensions de la "
+                "coque, franc-bord, tirant d'eau, tour et lanterne ESTIME, sans source",
     "bateau": "NGA Pub. 114 (2026), « Red hull, light tower amidships » ; foyer à 12 m : OSM, Greenwich Lightvessel ; "
               "coque 40,57 × 8,08 m et creux 3,81 m : LV 21 de Trinity House, registre National Historic Ships n° 2330 "
               "(https://nationalhistoricships.org.uk/register/2330/light-vessel-21-varne) ; tirant d'eau 3,2 m, "
@@ -247,12 +265,18 @@ FORMES = {
     "bateau_feu": lambda c: [tronc(D_TOUR, D_TOUR, FRANC_BORD_COQUE, FOYER_COQUE - H_LANTERNE / 2, c[0]),
                              tronc(D_LANTERNE, D_LANTERNE, FOYER_COQUE - H_LANTERNE / 2, FOYER_COQUE + H_LANTERNE / 2,
                                    "blanc")],
+    # feu flottant : la superstructure puis sa lanterne (blanche, ESTIME : vitrage), sur le pont de la coque (COQUES)
+    "flottant_feu": lambda c: [tronc(D_MAT_FLOTTANT, D_MAT_FLOTTANT, FRANC_BORD_FLOTTANT, FOYER_FLOTTANT - H_LANTERNE / 2, c[0]),
+                               tronc(D_LANTERNE, D_LANTERNE, FOYER_FLOTTANT - H_LANTERNE / 2,
+                                     FOYER_FLOTTANT + H_LANTERNE / 2, "blanc")],
 }
 # Croix de Saint-André, seule pièce qui n'est pas de révolution : (cote basse, côté du carré, bras, tôle).
 CROIX = {"voyant_croix": (LIBRE, X, BRAS_CROIX, TOLE_CROIX)}
 # Coque en boîte, seconde pièce qui n'est pas de révolution : (longueur, largeur, tirant d'eau, franc-bord), longueur
 # sur l'axe Z du .glb (« longueur » du catalogue), de la couleur de la marque.
-COQUES = {"bateau_feu": (LONGUEUR_COQUE, LARGEUR_COQUE, TIRANT_COQUE, FRANC_BORD_COQUE)}
+COQUES = {"bateau_feu": (LONGUEUR_COQUE, LARGEUR_COQUE, TIRANT_COQUE, FRANC_BORD_COQUE),
+          "flottant_feu": (LONGUEUR_FLOTTANT, LARGEUR_FLOTTANT, TIRANT_FLOTTANT, FRANC_BORD_FLOTTANT)}
+FOYERS = {"bateau_feu": FOYER_COQUE, "flottant_feu": FOYER_FLOTTANT}   # nœud « feu » des modèles à coque
 # Hauteur laissée hors du support par une marque à pied enfoncé ; les autres formes sont posées entières.
 VISIBLE = {"perche": H_PERCHE, "pieu": MARQUE_FUT, "tourelle_haute": H_TOURELLE}
 
@@ -325,6 +349,8 @@ TABLE = (
     ("voyant_marque_speciale", "voyant_croix", ("jaune",), None, "TOPMAR", {"TOPSHP": 7}),
     # bateau-feu des bases (Greenwich, Sandettie, Varne : Pub. 114), sans voyant
     ("bateau_feu", "bateau_feu", ("rouge",), None, "LITVES", {}),
+    # feu flottant de Calshot Spit (LITFLT, OSM 672436720), rouge
+    ("flottant_feu", "flottant_feu", ("rouge",), None, "LITFLT", {}),
     # coffre d'amarrage en tonneau (question 79, RPJ-MORFAC-0029) ; COLOUR None : non représenté, le SHOM n'en donne pas
     ("bouee_tonneau", "tonneau", ("jaune",), None, "MORFAC", {"BOYSHP": 6, "CATMOR": 7, "COLOUR": None}),
 )
@@ -333,7 +359,8 @@ TABLE = (
 FAMILLES = {"bouee": ("niveau_eau", "metal"), "perche": ("sol_ou_dessus_du_support", "metal"),
             "pieu": ("sol_ou_dessus_du_support", "metal"),
             "tourelle": ("sol_ou_dessus_du_support", "beton"), "voyant": ("noeud_voyant_du_support", "metal"),
-            "bateau": ("niveau_eau", "metal")}
+            "bateau": ("niveau_eau", "metal"),
+            "flottant": ("niveau_eau", "metal")}
 
 
 def modeles() -> dict[str, dict]:
@@ -356,7 +383,7 @@ def modeles() -> dict[str, dict]:
                                "visible": round(VISIBLE.get(forme, sommet), 3)},
                 "variantes": [],
                 "collision": "collision-colonly" if support else None,
-                "noeuds": {"feu": FOYER_COQUE} if coque else
+                "noeuds": {"feu": FOYERS[forme]} if coque else
                           {"voyant": round(sommet, 3), "feu": round(sommet + FEU, 3)} if support else {},
                 "classe_radar": FAMILLES[famille][1],
                 "s57": {"classe": classe,   # un attribut que TABLE met à None n'est pas représenté

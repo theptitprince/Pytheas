@@ -3213,6 +3213,35 @@
    }
   ]
  },
+ "flottant_feu": {
+  "famille": "flottant",
+  "categorie": "balisage",
+  "dimensions": {
+   "largeur": 5.0,
+   "longueur": 10.0,
+   "hauteur": 7.5,
+   "enfoncement": 1.0,
+   "visible": 7.5
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {
+   "feu": 7.0
+  },
+  "classe_radar": "metal",
+  "s57": {
+   "classe": "LITFLT",
+   "attributs": {
+    "COLOUR": "3"
+   }
+  },
+  "placement": "niveau_eau",
+  "provenance": "modélisé de zéro par outils/monde_3d/banque_balisage.py",
+  "source": "Maritime Journal, Calshot Spit Light Float receives a new lease of life (catamaran d'acier, superstructure d'aluminium de 6,5 m) ; couleur : OpenStreetMap, nœud 672436720 ; dimensions de la coque, franc-bord, tirant d'eau, tour et lanterne ESTIME, sans source",
+  "licence": "production ETDEL, aucun élément tiers",
+  "chemin": "balisage/flottant_feu.glb",
+  "triangles": 204
+ },
  "gare_le_havre": {
   "famille": "bati",
   "categorie": "remarquables",

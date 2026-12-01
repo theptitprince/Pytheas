@@ -175,8 +175,9 @@ def vue_coque(identifiant: str, modele: dict) -> None:
         maillage.materials.append(materiau(nom, couleur))
     scene.collection.objects.link(bpy.data.objects.new("decor", maillage))
     regard = Vector((math.cos(math.radians(35.0)), math.sin(math.radians(35.0)), -math.tan(PLONGEE)))   # par bâbord
-    eclairer(scene, 1.15 * d["longueur"], 0.6 * d["longueur"], Vector((0.0, 0.0, d["hauteur"] / 3)), regard,
-             table.VUE_COQUE)
+    cadre = max(1.15 * d["longueur"], 3.0 * d["hauteur"])   # large pour la coque, haut pour la tour : le modèle entier
+    eclairer(scene, cadre, 0.52 * cadre, Vector((0.0, 0.0, d["hauteur"] / 3)), regard,
+             table.VUE_COQUE.with_name(identifiant + ".png"))   # une vue par modèle à coque
 
 
 def planche(modeles: dict) -> None:
