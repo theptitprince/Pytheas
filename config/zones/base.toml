@@ -77,6 +77,21 @@ contour = [
     [568550.00, 444826.64], [567943.39, 444819.07],
 ]
 
+[[fonds.chenaux]]
+# Avant-port Sud de Tancarville, de la Seine à la porte HBF-PORTE-0006 de l'écluse Sud (question 77, décision d'ETDEL par
+# l'orchestrateur général, 30/11/2026) ; base_fonds.fonds_chenaux. Axe ESTIME : droit, de (630 200 / 470 800) m Lambert
+# Manche, en bord de Seine, à la porte (629 601 / 470 741), convertis en WGS84 par geo.monde_vers_geo. Largeur ESTIME : 23,8 m,
+# celle de l'écluse Sud (le plus qu'on puisse en dire de l'accès ; au plus). Profondeur publiée : « The S lock is 200m long
+# and 23.8m wide with a depth of 3m over the sill » (NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd.,
+# 2022, § 5.12, p. 157 imprimée ; Pub191bk.pdf, jeu msi_nga_pub191), relue le 30/11/2026 ; le zéro n'est pas nommé : sous
+# le ZH du lieu, ESTIME (méthode de Newhaven, base_hastings.toml). La Nord : « 0.4m over the sill », non employée (aucun
+# chenal ne la dessert dans la fiche).
+nom = "Tancarville, avant-port Sud"
+axe = [[0.463508, 49.473415], [0.455225, 49.473014]]
+largeur = 23.8
+profondeur = 3.0
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 5.12, p. 157 : écluse Sud, 3 m sur le seuil"
+
 [echelles]
 u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
 
