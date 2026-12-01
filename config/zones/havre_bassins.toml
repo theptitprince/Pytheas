@@ -1208,7 +1208,10 @@ source = "OSM way/87825150 ; Guide du port du Havre 2016, p. 25 : 165 m, 23 m"
 # Portes (format accordé le 23/11/2026) : segment d'un bajoyer à l'autre, ligne de contact porte fermée, m Lambert
 # Manche ; entre : les deux plans qu'elle sépare (« mer » : l'eau qui suit la marée) ; mats : mâts de signaux, avec
 # leur source (Guide du port 2016, § 8.13, p. 40 : mâts aux sas Quinette et François Ier et à l'entrée des autres
-# ouvrages ; positions : stations de signaux du SHOM).
+# ouvrages ; positions : stations de signaux du SHOM) ; chaque entrée est [x, y, z], z = cote du sommet du mât en m NM ; une
+# porte sans cote de mât n'a pas de `mats` ; `mats_espacement` (m, entre feux) seulement si une source le donne (aucune à ce jour).
+# Feux de sortie de sas (avis du GPM 2018/015 : 2 rouges ou 2 verts horizontaux, distincts des mâts) : notés, non posés.
+# Tancarville : RPP de Rouen 2015, aucun mât relevé.
 [[portes]]
 id = "HBF-PORTE-0001"
 nom = "Écluse François Ier, porte aval"
@@ -1217,9 +1220,10 @@ nom = "Écluse François Ier, porte aval"
 segment = [[608889.99, 470544.36], [608916.08, 470482.59]]
 entre = ["HBF-PLANS-0002", "mer"]
 cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
-epaisseur = 5.0   # m ; ESTIME : médiane (5 m) des quatre épaisseurs mesurées sur les polygones OSM des portes (4,3 ; 4,7 ; 5 ; 6 m)
+epaisseur = 10.0   # m ; Mer et Marine, 18/09/2006 : porte roulante de l'écluse François Ier de 70 × 10 × 25 m ; niche de roulement mesurée sur le contour OSM du sas (HBF-PLANS-0002, niches comprises) : 10,7 m le long de l'axe, concordante
 dessus = 4.55   # m NM, cote du bajoyer au droit de la porte ; maître havre_bassins, x3d_hauteur du bajoyer HBF-SLCONS-0036 au droit de la porte
-mats = [[608951.4, 470480.9]]   # SHOM, station de signaux FR000002653500001 (CATSIT 3), amer CATLMK 17
+# Mât : SHOM, station de signaux FR000002653500001 (CATSIT 3) sur le poste de commande de tête (CATLMK 17, FR000002653700001),
+# en 608951.4 / 470480.9 ; aucune hauteur (ni SHOM, ni sommet au MNS LiDAR HD, qui ne voit que le sol à 5,96 m NM) : pas de `mats`.
 [[portes]]
 id = "HBF-PORTE-0002"
 nom = "Écluse François Ier, porte amont"
@@ -1227,9 +1231,9 @@ nom = "Écluse François Ier, porte amont"
 segment = [[609269.85, 470704.73], [609296.03, 470642.73]]
 entre = ["HBF-PLANS-0002", "HBF-PLANS-0001"]
 cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
-epaisseur = 5.0   # m ; ESTIME : médiane (5 m) des quatre épaisseurs mesurées sur les polygones OSM des portes (4,3 ; 4,7 ; 5 ; 6 m)
+epaisseur = 10.0   # m ; Mer et Marine, 18/09/2006 : porte roulante de l'écluse François Ier de 70 × 10 × 25 m ; niche de roulement mesurée sur le contour OSM du sas (HBF-PLANS-0002, niches comprises) : 11,8 m le long de l'axe, concordante
 dessus = 4.55   # m NM, cote du bajoyer au droit de la porte ; maître havre_bassins, x3d_hauteur du bajoyer HBF-SLCONS-0036 au droit de la porte
-mats = [[609216.7, 470715.0]]   # SHOM, station de signaux FR000029955900003 (CATSIT 3), amer CATLMK 17
+mats = [[609216.7, 470715.0, 30.41]]   # x, y : SHOM, station de signaux FR000029955900003 (CATSIT 3), poste central de commande (CATLMK 17) ; z : sommet au MNS LiDAR HD à 2 m du point (altitude IGN69 − 0,585 = m NM), le mât du poste n'y est pas distingué ; le SHOM ne donne pas de hauteur. Position vérifiée (01/12/2026) : station SHOM (SISTAT FR000029955900003, CATSIT 3, précision 0,2 m) au sommet de la tour du poste central ; pic du MNS LiDAR HD à 1 m en 609216.5 / 470715.5 (0,6 m du point), 3 à 4 m au-dessus du plateau de la tour (26,4 à 27,4 m NM) : le mât est bien là, z = son sommet à 1 m de pas. Le poste du maître (HEIGHT 29,22 m, soit 32,37 m NM) monte 2 m plus haut que ce sommet : les feux sont dans son volume, défaut du modèle du poste, non du mât
 [[portes]]
 id = "HBF-PORTE-0003"
 nom = "Sas Vétillart, porte Ouest"
@@ -1239,7 +1243,8 @@ entre = ["HBF-PLANS-0003", "PDM-PLANS-0001"]
 cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
 epaisseur = 5.0   # m ; ESTIME : médiane (5 m) des quatre épaisseurs mesurées sur les polygones OSM des portes (4,3 ; 4,7 ; 5 ; 6 m)
 dessus = 4.2   # m NM, cote du bajoyer au droit de la porte ; maître havre_bassins, x3d_hauteur des bajoyers HBF-SLCONS-0004 (5,10) et -0005 (4,20) aux bouts du segment : le plus bas
-mats = [[606592.5, 471100.0]]   # SHOM, amer « Sas Vétillard » (CATLMK 7), station de signaux FR000002612800001 (CATSIT 3)
+# Mât : SHOM, amer « Sas Vétillard » (CATLMK 7, FR100002612700001, précision 5 m), station FR000002612800001 (CATSIT 3), en 606592.5 / 471100.0 ;
+# aucune hauteur (ni SHOM, ni MNS LiDAR HD : sol à 6,12 m NM à 2 m du point) : pas de `mats`.
 [[portes]]
 id = "HBF-PORTE-0004"
 nom = "Sas Vétillart, porte Est"
