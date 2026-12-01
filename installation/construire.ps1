@@ -12,8 +12,10 @@
 #   Pytheas-Instructeur.exe      poste instructeur exporté par Godot (même projet que Phileas, préréglage
 #                                « Pytheas Instructeur », scène instructeur/instructeur.tscn), ouvert par le serveur
 #   _internal\                   Python et les bibliothèques (PyInstaller, mode onedir)
-#   monde\, navires\             un dossier par zone et par navire, à poser (0.24.0, NOTICE_ZONES_NAVIRES.md) ;
-#                                monde\manche copié de monde\manche de Pytheas (0.29.0, miroir de ce seul dossier)
+#   monde\, navires\             un dossier par zone et par navire (0.24.0, NOTICE_ZONES_NAVIRES.md) ;
+#                                monde\manche copié de monde\manche de Pytheas (0.29.0, miroir de ce seul dossier) ;
+#                                navires\ copié de navires\ du dépôt de construction, sans miroir (depuis un chantier,
+#                                les fichiers ignorés par git sont pris dans Pytheas\navires du dossier principal)
 #   bibliotheque\                exemples de cabines
 #   config_locale.exemple.toml   à copier en config_locale.toml pour régler ce poste
 # _SIMU_ESSAI\Phileas\ : les cabines élèves seules (0.16.0 : deux applications du même projet Godot ; plusieurs PC par cabine,
@@ -186,10 +188,33 @@ function CopierBibliotheque {
     }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'NOTICE_ZONES_NAVIRES.md') -Destination $sortie -Force
     Copy-Item -LiteralPath (Join-Path $racine 'config_locale.exemple.toml') -Destination $sortie -Force
-    $zones = @(Get-ChildItem -LiteralPath (Join-Path $sortie 'monde') -Directory).Count
-    $navires = @(Get-ChildItem -LiteralPath (Join-Path $sortie 'navires') -Directory).Count
+    # Navires : fiches, manifestes, modeles, vues copies depuis le depot de construction, sans miroir (rien d'efface dans
+    # la cible). Depuis un chantier, ce que git n'y met pas (manifeste.json, modele_importe.glb...) est pris dans
+    # Pytheas\navires du dossier principal, pour les seuls fichiers absents du chantier (/XC /XN /XO).
+    $origineNavires = Join-Path $racine 'navires'
+    $cibleNavires = Join-Path $sortie 'navires'
+    $copies = 0
+    if (Test-Path -LiteralPath $origineNavires -PathType Container) {
+        $code = Executer 'robocopy' @($origineNavires, $cibleNavires, '/E', '/A-:R', '/NFL', '/NDL', '/NJH', '/NP')
+        if ($code -ge 8) { throw "Copie des navires vers $cibleNavires echouee (robocopy, code $code)." }
+        $copies = @(Get-ChildItem -LiteralPath $origineNavires -Directory).Count
+    }
+    $principal = Join-Path $auDessus 'Pytheas\navires'
+    $complement = ''
+    if ($auDessus -and (Test-Path -LiteralPath $principal -PathType Container) -and
+            (Split-Path -Parent $principal) -ne $racine -and $principal -ne $origineNavires) {
+        $avant = @(Get-ChildItem -LiteralPath $cibleNavires -Recurse -File).Count
+        $code = Executer 'robocopy' @($principal, $cibleNavires, '/E', '/XC', '/XN', '/XO', '/A-:R', '/NFL', '/NDL', '/NJH', '/NP')
+        if ($code -ge 8) { throw "Copie des navires de $principal echouee (robocopy, code $code)." }
+        $apres = @(Get-ChildItem -LiteralPath $cibleNavires -Recurse -File).Count
+        $copies = @(Get-ChildItem -LiteralPath $cibleNavires -Directory).Count
+        $complement = " dont $($apres - $avant) fichier(s) absents du chantier pris dans $principal,"
+    }
+    $presents = @(Get-ChildItem -LiteralPath $cibleNavires -Directory).Count
+    $fiches = @(Get-ChildItem -LiteralPath $cibleNavires -Recurse -Filter navire.toml -File)
+    $plusAncien = if ($fiches.Count) { ($fiches | Sort-Object LastWriteTime | Select-Object -First 1).LastWriteTime.ToString('dd/MM/yyyy') } else { 'aucune' }
     $consoles = PoserConsoles
-    return "$navires navire(s), $zones zone(s) installes, $consoles fichier(s) de console poses, config_locale.exemple.toml, NOTICE_ZONES_NAVIRES.md"
+    return "$copies navire(s) copie(s) ($presents present(s) dans la sortie,$complement navire.toml le plus ancien du $plusAncien), $consoles fichier(s) de console poses, config_locale.exemple.toml, NOTICE_ZONES_NAVIRES.md"
 }
 
 function ExporterGodot([string]$godot, [string]$preset, [string]$cible) {
