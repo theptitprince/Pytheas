@@ -283,7 +283,10 @@ def _construire(zone, debut_unix: float, reglages: Mapping[str, Any], dossier: P
                 raise ErreurMaree(f"{chemin_plans} : porte {q.get('id')!r}, plan {cote!r} absent")
         try:
             (x1, y1), (x2, y2) = q["segment"]
-            mats = tuple((float(y), float(x)) for x, y in q.get("mats", ()))       # (x, y) Lambert → (n, e)
+            if any(len(m) not in (2, 3) for m in q.get("mats", ())):
+                raise ValueError("mât : [x, y] ou [x, y, z] attendu")
+            # (x, y[, z]) Lambert → (n, e) ; z, cote du sommet du mât (m NM), est lu par les postes, pas ici
+            mats = tuple((float(m[1]), float(m[0])) for m in q.get("mats", ()))
             portes.append(Porte(str(q["id"]), str(q.get("nom", "")), ((float(y1), float(x1)), (float(y2), float(x2))),
                                 entre, mats, bool(q.get("cabine", False)),
                                 None if q.get("epaisseur") is None else float(q["epaisseur"])))

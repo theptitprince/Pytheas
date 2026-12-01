@@ -130,9 +130,25 @@ def dimensions_contour(donnees: dict) -> tuple[float, float, float]:
 
 
 def contour_coque(donnees: dict) -> tuple[tuple[float, float], ...]:
-    """Sommets (x, y) du contour de la coque dans le repère navire (m), CONTOUR_COQUE à l'échelle."""
+    """Sommets (x, y) du contour de la coque dans le repère navire (m), CONTOUR_COQUE à l'échelle.
+
+    Fiche avec `[contact] demi_largeur_tableau` w (m) : sommets du tableau en (−0,50 ; ±w/B) et hanche (−0,46 ; ±h),
+    h placée entre la corde fin du flanc (−0,38 ; 0,50) – tableau et le flanc (0,50) dans la même proportion que la
+    hanche du contour générique (0,43 entre sa corde 0,367 et 0,50) : le contour reste convexe pour 0 < w/B < 0,50.
+    Sans le paramètre, CONTOUR_COQUE tel quel (au bit près).
+    """
     longueur, largeur, x_milieu = dimensions_contour(donnees)
-    return tuple((x_milieu + x * longueur, y * largeur) for x, y in CONTOUR_COQUE)
+    forme = CONTOUR_COQUE
+    w = (donnees.get("contact") or {}).get("demi_largeur_tableau")
+    if w is not None:
+        t = float(w) / largeur
+        if not 0.0 < t < 0.5:
+            raise ValueError(f"[contact] demi_largeur_tableau {w} m hors de ]0 ; B/2[ (B = {largeur} m)")
+        (xf, yf), (xh, yh), (xt, yt) = CONTOUR_COQUE[4:7]
+        corde = lambda y_tableau: yf + (y_tableau - yf) * (xh - xf) / (xt - xf)   # noqa: E731
+        h = corde(t) + (yh - corde(yt)) / (yf - corde(yt)) * (yf - corde(t))
+        forme = CONTOUR_COQUE[:5] + ((xh, h), (xt, t), (xt, -t), (xh, -h)) + CONTOUR_COQUE[9:]
+    return tuple((x_milieu + x * longueur, y * largeur) for x, y in forme)
 
 
 def points_plan(contour: Sequence[tuple[float, float]], n: float, e: float,

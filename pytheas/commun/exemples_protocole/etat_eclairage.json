@@ -93,6 +93,7 @@
     "pas": 0.0,
     "pause": true,
     "retard": 0.0,
+    "acceleration_effective": null,
     "soleil": {
       "azimut": 3.2,
       "hauteur": 1.1

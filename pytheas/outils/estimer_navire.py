@@ -57,7 +57,6 @@ RHO = 1025.0
 # Sections réécrites par l'outil ; toute autre section de la fiche est gardée telle quelle (sous-tables comprises).
 SECTIONS_ECRITES = ("sources", "masse", "coque", "machine", "transmetteur", "helices", "safrans", "safran_equivalent", "propulseurs", "vent", "roulis", "essais",
                     "sondeur", "loch", "compas")
-ORDRE_FIN = ("ais", "postes_de_vue", "silhouette", "fiche", "apparence", "modele_3d")
 # Réglages du navire de référence bi-hélice : rapports publié / formule sur le ferry d'Okuda et al. 2021 (fiche de l'E-Flexer, § 3.3 et 3.4).
 RAPPORTS_OKUDA = {"m_x": 0.007 / 0.0152, "m_y": 0.134 / 0.177, "J_z": 0.008 / 0.0089,
                   "Y_v": 1.417, "Y_r": 0.995, "N_v": 1.320, "N_r": 1.538}
@@ -819,8 +818,8 @@ def estimer(nom: str) -> tuple[str, list[str]]:
         morceaux.append(bloc_section("sources", src, []))
     morceaux.append(blocs["dimensions"])
     morceaux.extend(bloc_section(a, b, c) for a, b, c in sections)
-    placees = ("identite", "estimation", "dimensions", *SECTIONS_ECRITES, *ORDRE_FIN)
-    morceaux.extend(blocs[k] for k in (*ORDRE_FIN, *(k for k in blocs if k not in placees)) if k in blocs)
+    placees = ("identite", "estimation", "dimensions", *SECTIONS_ECRITES)
+    morceaux.extend(v for k, v in blocs.items() if k not in placees)     # ordre de la fiche d'origine, sections inconnues comprises
     return "\n".join(morceaux), n.notes
 
 

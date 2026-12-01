@@ -247,13 +247,16 @@ def instantane_initial(monde: Monde) -> Instantane:
 def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, acceleration: float,
                  retard: float, numero_exercice: int = 0, declenche: bool = True,
                  eclairage: Mapping[str, Any] | None = None,
-                 navires_calcules: Mapping[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+                 navires_calcules: Mapping[str, dict[str, Any]] | None = None,
+                 acceleration_effective: float | None = None) -> dict[str, Any]:
     """Message protocole « etat » complet : navires de l'exercice, dans l'ordre du scénario.
 
     pause et acceleration : réglages de la boucle physique au moment de la publication ; retard : s de simulation
     en retard sur l'horloge (statistiques de la boucle). 0.15.2 : numero_exercice, numéro de l'exercice servi par le
     serveur réseau (champ « exercice », publié seulement s'il n'est pas nul : le pas repart de 0 à chaque exercice
-    servi, et un client ne doit plus écarter ces états comme déréglés).
+    servi, et un client ne doit plus écarter ces états comme déréglés). acceleration_effective : accélération tenue
+    par la boucle (`BouclePhysique.acceleration_effective`), publiée seulement si elle est connue ; mesure d'horloge,
+    jamais passée par les journaux (trace, empreintes).
     """
     # Marée et visibilité locale au navire, comme le flux monde (fenêtre tout_en_un) ; copies : dicts partagés.
     navires = [{**navire, **champs_locaux_monde(exercice, instantane, navire)}
@@ -275,6 +278,8 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
         message["lune"] = lune
     if numero_exercice:
         message["exercice"] = int(numero_exercice)
+    if acceleration_effective is not None:
+        message["acceleration_effective"] = _fini(acceleration_effective)
     if not declenche:                     # 0.16.0 : exercice lancé en pause, temps pas encore déclenché
         message["declenche"] = False
     message.update(champs_eclairage(eclairage))

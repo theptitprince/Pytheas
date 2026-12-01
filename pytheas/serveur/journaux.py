@@ -92,11 +92,11 @@ seul fichier en cause (signalée une fois au journal du serveur) ; le service co
   PERIODE_VIDAGE s d'horloge (et aussitôt pour une anomalie), par des écritures non tamponnées : ce qui est écrit est
   confié au système, et un processus tué ne perd que la dernière période. Ordre d'écriture fixe : le journal des
   ordres avant la trace, si bien qu'un état tracé n'a jamais d'ordre manquant.
-- Surveillance du temps réel (thread à part, toutes les PERIODE_SURVEILLANCE s d'horloge) : heure de simulation due
-  d'après l'horloge et l'accélération, moins l'heure atteinte par la boucle physique. Au-delà de SEUIL_RETARD :
-  anomalie « retard_debut » ; fin quand il repasse sous la moitié du seuil (« retard_fin », retard maximal et durée).
-  En pause, au premier relevé après une reprise et à chaque changement d'accélération, la référence est reprise sur
-  l'heure atteinte. (Le « retard » des statistiques de la boucle, mesuré après le rattrapage, reste sous un pas.)
+- Surveillance du temps réel (thread à part, toutes les PERIODE_SURVEILLANCE s d'horloge) : retard de la boucle
+  physique tel qu'elle le mesure et le publie (`BouclePhysique.retard_actuel` : heure due d'après l'horloge et
+  l'accélération, temps de rattrapage compris, moins l'heure atteinte ; une seule mesure pour l'instructeur, la trace,
+  ces anomalies et le bilan de fin). Au-delà de SEUIL_RETARD : anomalie « retard_debut » ; fin quand il repasse sous
+  la moitié du seuil (« retard_fin », retard maximal et durée). Aucun épisode n'est ouvert avant le premier pas.
 
 Coût (PC de développement, essai_libre) : `apres_pas` 0,24 µs par pas en moyenne dans le thread physique (dépôt tous
 les dix pas compris), pour un pas de 120 µs ; dans le thread d'écriture, examen d'un instantané (message « etat »)
@@ -161,7 +161,9 @@ JOURNAL_SERVEUR = "serveur.log"
 ORDRE_FICHIERS = (ORDRES, ANOMALIES, TRACE, JOURNAL_SERVEUR)
 
 PERIODE_TRACE = 1.0          # s de simulation entre deux lignes de trace
-PERIODE_EXAMEN = 0.2         # s de simulation entre deux examens d'instantané (alertes, calcul non fini)
+# s de simulation entre deux examens d'instantané (alertes, calcul non fini) : la période des états publiés
+# (PERIODE_ETATS), pour qu'une alerte vue en cabine (0,1 s suffit) soit au journal.
+PERIODE_EXAMEN = 0.1
 PERIODE_VIDAGE = 1.0         # s d'horloge entre deux vidages des tampons dans les fichiers
 CAPACITE_FILE = 20_000       # dépôts en attente au plus ; au-delà, perdus et comptés
 DELAI_FERMETURE = 5.0        # s d'horloge accordées au thread d'écriture pour finir à l'arrêt
@@ -250,7 +252,7 @@ def edition_zone(chemin_zone: Path) -> dict[str, Any]:
     try:
         paquet = tomllib.loads((dossier / "empreinte.toml").read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"editions": {}, "empreinte_paquet": ""}
+        return _edition_pyramide(dossier)
     editions = {}
     for publie in paquet.get("publies", []):
         if isinstance(publie, dict) and publie.get("role") == "carte_s57":
@@ -260,6 +262,17 @@ def edition_zone(chemin_zone: Path) -> dict[str, Any]:
                 continue
             editions[str(rendu.get("cellule", ""))] = str(rendu.get("edition", ""))
     return {"editions": dict(sorted(editions.items())), "empreinte_paquet": str(paquet.get("empreinte", ""))}
+
+
+def _edition_pyramide(dossier: Path) -> dict[str, Any]:
+    """Monde en pyramide : `paquet.json` à la racine de la zone (« version », « cellules » {nom: {"edition"}}) ;
+    vides s'il manque ou est illisible."""
+    try:
+        paquet = json.loads((dossier / "paquet.json").read_text(encoding="utf-8"))
+        cellules = {str(nom): str(c.get("edition", "")) for nom, c in paquet.get("cellules", {}).items()}
+        return {"editions": dict(sorted(cellules.items())), "empreinte_paquet": str(paquet.get("version", ""))}
+    except (OSError, ValueError, AttributeError):
+        return {"editions": {}, "empreinte_paquet": ""}
 
 
 @functools.lru_cache(maxsize=1)
@@ -1010,25 +1023,16 @@ class JournauxSession:
     def _surveiller(self, boucle: BouclePhysique) -> None:
         """Retard de la boucle physique sur l'horloge (voir la docstring du module), relevé toutes les
         PERIODE_SURVEILLANCE s jusqu'à l'arrêt de la boucle ou de la surveillance."""
-        monde, dt = self._monde, self._dt
+        monde = self._monde
         pas_depart = monde.numero_pas
-        attendu: float | None = None
-        precedent: tuple[float, bool, float] | None = None       # (horloge, pause, accélération)
         debut_retard: float | None = None
         episode_max = 0.0
         while not self._arret_surveillance.wait(PERIODE_SURVEILLANCE):
             if not boucle.is_alive():
                 break
             maintenant = time.perf_counter()
-            pause, acceleration, pas = boucle.en_pause, boucle.acceleration, monde.numero_pas
-            heure = pas * dt
-            if (attendu is None or precedent is None or pause or precedent[1] or acceleration != precedent[2]
-                    or pas == pas_depart):
-                attendu = heure
-            else:
-                attendu = max(attendu + (maintenant - precedent[0]) * acceleration, heure)
-            precedent = (maintenant, pause, acceleration)
-            retard = attendu - heure
+            acceleration, pas = boucle.acceleration, monde.numero_pas
+            retard = boucle.retard_actuel() if pas != pas_depart else 0.0
             self.retard = retard
             self.retard_max = max(self.retard_max, retard)
             if debut_retard is None:

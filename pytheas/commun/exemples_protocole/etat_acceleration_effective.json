@@ -1,0 +1,40 @@
+{
+  "description": "accélération ×4 demandée, ×2,4 tenue (machine trop lente) : retard compté à la publication, accélération effective (instructeur, tout_en_un, mode labo)",
+  "trame": "{\"type\":\"etat\",\"pas\":250,\"heure\":5.0,\"pause\":false,\"acceleration\":4.0,\"retard\":1.25,\"acceleration_effective\":2.4,\"navires\":[]}",
+  "lu": {
+    "type": "etat",
+    "pas": 250.0,
+    "heure": 5.0,
+    "pause": false,
+    "acceleration": 4.0,
+    "retard": 1.25,
+    "acceleration_effective": 2.4,
+    "navires": [],
+    "environnement": {
+      "vent": {
+        "vitesse": 0.0,
+        "direction": 0.0
+      },
+      "courant": {
+        "vitesse": 0.0,
+        "direction": 0.0
+      },
+      "visibilite": 18520.0,
+      "nuages": 0.4,
+      "pluie": 0.0,
+      "rafales": 1.0
+    },
+    "soleil": null,
+    "lune": null,
+    "exercice": 0.0,
+    "declenche": true,
+    "eclairage": {
+      "decalage": 0.0,
+      "transition": 5.0,
+      "changement": 0.0
+    },
+    "partie": 0.0,
+    "parties": 1.0,
+    "portes_fermees": []
+  }
+}

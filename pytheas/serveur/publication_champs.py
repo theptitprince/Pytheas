@@ -6,7 +6,7 @@ instantané, sans rien lire de ce qui évolue dans le monde (comme `publication`
   l'exercice sur une grille régulière du plan de calcul couvrant l'emprise (pas choisi pour tenir en
   CHAMPS_CASES_MAX cases, au moins CHAMPS_PAS_MIN m) : courant (marée du monde + courant réglé, zones de
   l'instructeur comprises ; cm/s entiers, Nord vrai puis Est vrai, sens « vers où il porte »), vent moyen (dm/s
-  entiers, Nord vrai puis Est vrai, sens « vers où va l'air »), marée (cm au-dessus du ZH de la zone) ; coefficient
+  entiers, Nord vrai puis Est vrai, sens « vers où va l'air »), marée (cm au-dessus du ZH du lieu) ; coefficient
   de la marée du monde ; « ports » et « sources » vides ; par navire : courant et vent au navire (vitesse m/s,
   direction vraie : courant vers où il porte, vent d'où il vient), vent instantané rafale comprise (m/s), marée au navire (m au-dessus du ZH de
   référence), visibilité locale (m), masse volumique de l'eau, efforts de chaque module (X, Y, N en N et N·m : mode
@@ -58,6 +58,19 @@ def _fournisseur(exercice: Exercice) -> EnvironnementZone | None:
     return fournisseur if isinstance(fournisseur, EnvironnementZone) else None
 
 
+def _ecart_zh(fournisseur: EnvironnementZone, n, e) -> np.ndarray | float:
+    """ZH du lieu − ZH du monde (m) aux points (n, e) : la hauteur publiée au poste instructeur se compte depuis le ZH
+    du lieu (`maree/ZH.f32`, comme `_zh_ports`). 0 sans grille ZH (zone d'essai, ancien format) : rien ne change."""
+    zone = getattr(fournisseur, "zone", None)
+    trouve = dossiers(zone) if zone is not None and fournisseur.monde is not None else None
+    if trouve is None:
+        return 0.0
+    try:
+        return surface("ZH", np.asarray(e, float), np.asarray(n, float), trouve[0]).astype(float) - float(fournisseur.monde.zh)
+    except (OSError, KeyError, ValueError):
+        return 0.0
+
+
 def grille_champs(exercice: Exercice) -> dict[str, float]:
     """Grille des champs : n_min, e_min, pas (m, multiple de 100), lignes, colonnes (au plus CHAMPS_CASES_MAX)."""
     zone = exercice.zone
@@ -101,7 +114,7 @@ def message_champs(exercice: Exercice, instantane: Instantane, efforts: bool = T
     nord, est = fournisseur.courant_maree(pas_simulation, n, e)
     courant = locaux["courant"] + np.column_stack((nord, est))
     vent = locaux["vent"]
-    maree = np.asarray(fournisseur.surelevation(pas_simulation, n, e), dtype=float) * np.ones(n.size)
+    maree = (np.asarray(fournisseur.surelevation(pas_simulation, n, e), dtype=float) - _ecart_zh(fournisseur, n, e))         * np.ones(n.size)
     t = fournisseur.instant(pas_simulation)
     message: dict[str, Any] = {
         "type": CHAMPS, "pas": pas_simulation, "heure": float(instantane.heure),
@@ -150,8 +163,9 @@ def _navire(exercice: Exercice, fournisseur: EnvironnementZone, nom: str, instan
     entree["vent"] = _vecteur(*_vrai(env.vent_vrai_10m, gamma), vers=False)
     entree["rafale"] = round(float(np.hypot(*(env.vent_vrai_10m + env.rafale))), 2)
     if fournisseur.maree_variable:
-        entree["maree"] = round(float(np.ravel(fournisseur.surelevation(instantane.numero_pas, np.array([n]),
-                                                                         np.array([e])))[0]), 2)
+        point = np.array([n]), np.array([e])
+        entree["maree"] = round(float(np.ravel(fournisseur.surelevation(instantane.numero_pas, *point)
+                                               - _ecart_zh(fournisseur, *point))[0]), 2)
     entree["visibilite"] = round(fournisseur.visibilite_locale(instantane.environnement, n, e), 0)
     entree["masse_volumique"] = round(float(env.masse_volumique_eau), 1)
     navire = exercice.navires.get(nom)
