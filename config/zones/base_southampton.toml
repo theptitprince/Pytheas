@@ -254,9 +254,8 @@ source = "eOceanic, Lymington, guide de navigation (lu en résumé, inventaire m
 # commerce : pas de [[plans_eau]].
 # Décor : Lymington Town Quay (1,4 à 1,5 m), le Yacht Haven et les marinas de Lymington ; la Beaulieu (Bucklers Hard,
 # Beaulieu, mouillages privés) ; Eling, Totton, Redbridge et Eling Creek ; Dibden Bay (sans quai) ; le Test au-dessus de
-# SCT 1 ; Marchwood Industrial Park Terminal (79 m, 2 386 dwt, 1,7 m au poste : granulats, navire de plus de 50 m mais
-# poste à 1,7 m, compté avec Marchwood) ; le haut de Poole et Christchurch, coupés au bord Sud (base_poole). Hythe, Eastern
-# Docks, Keyhaven et Hurst : hors de la tuile.
+# SCT 1 ; le haut de Poole et Christchurch, coupés au bord Sud (base_poole). Hythe, Eastern Docks, Keyhaven et Hurst :
+# hors de la tuile.
 [eau.classement.southampton]   # le Test, des portes Gymp et SG 1 au terminal à conteneurs ; Western Docks, SCT
 surfaces = ["relation/3535360"]
 regime = "simule"
@@ -266,17 +265,21 @@ regime = "simule"
 # 01/12/2026, réunis avec base_solent) : eau à 50 m des postes 101, 104, 105, 109, 203 et SCT 1 à 4 dans la mer reliée à
 # la BM, en 4 et 8 voisines. SCT 5 et le point « 110 » d'OSM (hors du tableau) : au fond d'une encoche, hors de la mer
 # reliée à la BM (à 202 et 230 m), remontés. Red Funnel Terminal 1 (Southampton–East Cowes, 93 m), à 11 m du bord Est :
-# hors de la mer reliée à la BM (à 175 m, dans base_solent), remonté.
+# hors de la mer reliée à la BM (à 175 m, dans base_solent), remonté. Goulet mesuré de la fin du chenal de base_solent
+# (1,39677° O) au bord, dans base_solent : 7,10 m sous le ZH du lieu, pour 12,6 m publiés (classe F, relié à la BM).
 [eau.classement.marchwood]   # Marchwood Military Port (MOD), trois jetées
 regime = "simule"
 # Ro-ro, navires de 85 à 200 m (Pub 191, tableau des postes) ; « the area leading from the main fairway to the piers is
 # dredged to a depth of 8m » (Pub 191, § 2.28) : chenal imposé ([[fonds.chenaux]]). Mesuré : eau à 50 m des trois têtes
-# de jetée dans la mer reliée à la BM, en 4 et 8 voisines.
+# de jetée dans la mer reliée à la BM, en 4 et 8 voisines. Marchwood Industrial Park Terminal (79 m, 2 386 dwt, 1,7 m au
+# poste ; granulats) : simulé, comme Kendalls Wharf (navires de plus de 50 m) ; position ESTIME, point OSM « Marchwood
+# Wharf » (node/699765272), non vue sur une carte : 2 mailles d'eau à 50 m, dans la mer reliée à la BM ; aucun chenal.
 [eau.classement.lymington]   # Lymington, terminal Wightlink vers Yarmouth
 regime = "simule"
 # Wight Light, Wight Sky, Wight Sun : 62,0 à 62,4 m, 2,3 m de tirant d'eau (Wikipédia), commerce de plus de 50 m. Pub 191,
 # § 2.19 : « a small and shallow harbor », sans profondeur. Chenal imposé à 2,2 m (eOceanic, zéro des cartes) du chenal
-# relié à la BM au poste ([[fonds.chenaux]]).
+# relié à la BM au poste ([[fonds.chenaux]]). Mesuré : poste relié à la BM ; goulet du Solent au poste, 0,30 m sous le ZH
+# du lieu (classe F : relié, plus haut que les 2,2 m publiés en aval du chenal imposé).
 [eau.classement.beaulieu]   # la Beaulieu, Bucklers Hard
 regime = "decor"
 
@@ -400,9 +403,10 @@ ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
 # celle d'EMODnet ; les extraits Overpass celle d'OSM, l'extrait Geofabrik celle d'OSM et le découpage Geofabrik GmbH.
 # Ni shom_balisage ni osm_overpass_manche (source déclarée = source employée, § 7.5.2, 29/11/2026 ; tâche
 # monde_base_253_171 : aucune si une bouée de la fenêtre tombe au-dessus de la PM95 du lieu) : mesuré le 01/12/2026 sur le
-# MNT 059d9e62, SG 8 (OSM node/692203330) a son fond à 1,77 m NM, la PM95 du lieu (1,77 m), au bord Sud du Test ; sur 57
-# flottants, 45 sous le ZH du lieu, 11 sur l'estran (SG 6 et SG 14, Gins, Fiddlers, Mulberry, 28, Marchwood, quatre
-# spéciales de Lymington). La fenêtre n'a donc aucun flottant, comme base_wight.
+# MNT 059d9e62, SG 8 (OSM node/692203330) a son fond à 1,7734 m NM, égal à la PM95 du lieu (eau rabaissée à elle), au bord
+# Sud du Test, pas sous elle (la recette juge « fond < PM95 ») ; SG 14 à 1,7707 m, 2,7 mm sous elle. Sur 57 flottants, 45
+# sous le ZH du lieu, 11 sur l'estran (SG 6 et SG 14, Gins, Fiddlers, Mulberry, 28, Marchwood, quatre spéciales de
+# Lymington), 1 à la PM95. La fenêtre n'a donc aucun flottant (les 57 écartés, bouées SG du Test comprises), comme base_wight.
 registre = [
     "osm_overpass_etendue",            # [sources].osm : trait de côte du Dorset et du Hampshire
     "osm_geofabrik_hampshire",         # [sources].osm_eau : surface d'eau du Test
