@@ -1222,8 +1222,7 @@ entre = ["HBF-PLANS-0002", "mer"]
 cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
 epaisseur = 10.0   # m ; Mer et Marine, 18/09/2006 : porte roulante de l'écluse François Ier de 70 × 10 × 25 m ; niche de roulement mesurée sur le contour OSM du sas (HBF-PLANS-0002, niches comprises) : 10,7 m le long de l'axe, concordante
 dessus = 4.55   # m NM, cote du bajoyer au droit de la porte ; maître havre_bassins, x3d_hauteur du bajoyer HBF-SLCONS-0036 au droit de la porte
-# Mât : SHOM, station de signaux FR000002653500001 (CATSIT 3) sur le poste de commande de tête (CATLMK 17, FR000002653700001),
-# en 608951.4 / 470480.9 ; aucune hauteur (ni SHOM, ni sommet au MNS LiDAR HD, qui ne voit que le sol à 5,96 m NM) : pas de `mats`.
+mats = [[608951.4, 470480.9]]   # [x, y] sans z : SHOM, station de signaux FR000002653500001 (CATSIT 3) sur le poste de commande de tête (CATLMK 17, FR000002653700001) ; aucune hauteur sourcée (ni SHOM, ni sommet au MNS LiDAR HD, qui ne voit que le sol à 5,96 m NM)
 [[portes]]
 id = "HBF-PORTE-0002"
 nom = "Écluse François Ier, porte amont"
@@ -1243,8 +1242,7 @@ entre = ["HBF-PLANS-0003", "PDM-PLANS-0001"]
 cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
 epaisseur = 5.0   # m ; ESTIME : médiane (5 m) des quatre épaisseurs mesurées sur les polygones OSM des portes (4,3 ; 4,7 ; 5 ; 6 m)
 dessus = 4.2   # m NM, cote du bajoyer au droit de la porte ; maître havre_bassins, x3d_hauteur des bajoyers HBF-SLCONS-0004 (5,10) et -0005 (4,20) aux bouts du segment : le plus bas
-# Mât : SHOM, amer « Sas Vétillard » (CATLMK 7, FR100002612700001, précision 5 m), station FR000002612800001 (CATSIT 3), en 606592.5 / 471100.0 ;
-# aucune hauteur (ni SHOM, ni MNS LiDAR HD : sol à 6,12 m NM à 2 m du point) : pas de `mats`.
+mats = [[606592.5, 471100.0]]   # [x, y] sans z : SHOM, amer « Sas Vétillard » (CATLMK 7, FR100002612700001, précision 5 m), station de signaux FR000002612800001 (CATSIT 3) ; aucune hauteur sourcée (ni SHOM, ni MNS LiDAR HD : sol à 6,12 m NM à 2 m du point)
 [[portes]]
 id = "HBF-PORTE-0004"
 nom = "Sas Vétillart, porte Est"

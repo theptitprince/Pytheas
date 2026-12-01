@@ -2013,7 +2013,7 @@ nom = "Sas Quinette de Rochemont, porte Ouest"
 segment = [[604788.84, 471298.30], [604788.63, 471328.06]]   # OSM way/1341503805, nœuds extrêmes
 entre = ["PDM-PLANS-0002", "mer"]
 cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
-epaisseur = 12.3   # m ; ESTIME : portes busquées (Herbosch-Kiere ; 4 portes de 220 t, épaisseur d'une vantelle non publiée) ; emprise le long de l'axe du V d'OSM way/1341503805 (flèche de la polyligne, sommet à 12,27 m de la corde)
+epaisseur = 3.0   # m ; ESTIME : épaisseur d'un vantail, lue sur le MNS LiDAR HD à 1 m (largeur de la crête à plus de −1 m NM, au-dessus de l'eau à −4 m, de trois pixels aux huit rangées de 3 m de la porte Ouest, à ±1 m) ; le segment est la corde des nœuds extrêmes d'OSM (talons des vantaux) ; la flèche du V busqué, 12,27 m (way/1341503805, sommet de la polyligne), n'est pas l'épaisseur : une dalle de cette épaisseur déborderait de plus de 6 m sur l'eau du sas et de l'avant-port
 dessus = 4.45   # m NM, cote du bajoyer au droit de la porte ; maître port_2000, x3d_hauteur des bajoyers PDM-SLCONS-0068 (4,45) et -0069 (4,60) aux bouts du segment : le plus bas
 mats = [[604849.0, 471288.0, 36.58]]   # x, y : SHOM, amer « Sas Quinette de Rochemont » (CATLMK 7, FR100002611900001), station FR000002612000001 ; Guide du port 2016, § 8.13. z : sol LiDAR HD 4,58 m NM + structure de 32 m (VERLEN du SHOM) = 36,58 m NM, soit HEIGHT 33,43 du maître (PM95 +3,15 m, maree/PM95.json). HEIGHT 42 m du SHOM : la référence (DSPM, VDAT) n'est pas dans le produit BALISAGE (descriptif de juin 2025, sans cellule S-57) ; confrontée au sol et à la structure, seule la lecture « au-dessus du ZH » colle (42 − 4,79 = 37,21 m NM, 0,63 m d'écart) ; la PMVE réelle (+3,26 m NM, 45,3 m NM) et la PHMA donneraient 8 à 10 m de plus : écartées, ESTIME
 [[portes]]
@@ -2022,7 +2022,7 @@ nom = "Sas Quinette de Rochemont, porte Est"
 segment = [[605050.17, 471303.46], [605050.28, 471333.45]]   # OSM way/1341503806, nœuds extrêmes
 entre = ["PDM-PLANS-0002", "PDM-PLANS-0001"]
 cabine = true   # porte d'écluse navigable : arrête le navire porte fermée (serveur) et se montre en pavé (cabine)
-epaisseur = 13.9   # m ; ESTIME : portes busquées (Herbosch-Kiere ; 4 portes de 220 t, épaisseur d'une vantelle non publiée) ; emprise le long de l'axe du V d'OSM way/1341503806 (flèche de la polyligne, sommet à 13,88 m de la corde)
+epaisseur = 3.0   # m ; ESTIME : épaisseur d'un vantail, lue sur le MNS LiDAR HD à 1 m (largeur de la crête à plus de −1 m NM, au-dessus de l'eau à −4 m, de trois pixels aux huit rangées de 3 m de la porte Ouest, à ±1 m) ; le segment est la corde des nœuds extrêmes d'OSM (talons des vantaux) ; la flèche du V busqué, 13,88 m (way/1341503806, sommet de la polyligne), n'est pas l'épaisseur : une dalle de cette épaisseur déborderait de plus de 6 m sur l'eau du sas et de l'avant-port
 dessus = 4.45   # m NM, cote du bajoyer au droit de la porte ; maître port_2000, x3d_hauteur des bajoyers PDM-SLCONS-0068 (4,45) et -0069 (4,60) aux bouts du segment : le plus bas
 [[portes]]
 id = "PDM-PORTE-0003"

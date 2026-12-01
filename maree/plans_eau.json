@@ -13047,6 +13047,12 @@
     "HBF-PLANS-0002",
     "mer"
    ],
+   "mats": [
+    [
+     608951.4,
+     470480.9
+    ]
+   ],
    "cabine": true,
    "epaisseur": 10.0,
    "dessus": 4.55
@@ -13095,6 +13101,12 @@
    "entre": [
     "HBF-PLANS-0003",
     "PDM-PLANS-0001"
+   ],
+   "mats": [
+    [
+     606592.5,
+     471100.0
+    ]
    ],
    "cabine": true,
    "epaisseur": 5.0,
@@ -13187,7 +13199,7 @@
     ]
    ],
    "cabine": true,
-   "epaisseur": 12.3,
+   "epaisseur": 3.0,
    "dessus": 4.45
   },
   {
@@ -13208,7 +13220,7 @@
     "PDM-PLANS-0001"
    ],
    "cabine": true,
-   "epaisseur": 13.9,
+   "epaisseur": 3.0,
    "dessus": 4.45
   },
   {
