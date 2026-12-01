@@ -209,13 +209,27 @@ source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2
 [[fonds.chenaux]]
 nom = "Southampton, terminal à conteneurs, SCT 1 à SCT 4"
 # SCT 5 (OSM 50,90591° N 1,44454° O) n'est pas sur l'axe : le point est au fond d'une encoche du trait de côte OSM, entre
-# le bout des Western Docks et le terminal, séparée du Test par une langue de terre ; posé sur l'axe, il y creusait une
-# poche à 13,6 m sans lien avec la mer (mesuré le 01/12/2026). Remonté au compte rendu, sans retouche.
+# le bout des Western Docks et le terminal, séparée du Test par une langue de terre ; il a son chenal, ci-dessous.
 axe = [[-1.44919, 50.90378], [-1.45268, 50.90454], [-1.45659, 50.90627], [-1.46041, 50.90788], [-1.46497, 50.90984]]
 largeur = 150.0   # m : ESTIME
 # Les lignes SCT1 à SCT5, No. 20 et No. 21 du tableau sont décalées au texte (pdftotext) : profondeurs lues 13,6 à 16,0 m,
 # sans attache sûre à chaque poste ; la plus faible, 13,6 m, est prise (côté sûr). OSM : SCT 1 « 15 m », SCT 3 « 13.8 m ».
+# Relu le 01/12/2026 (pdftotext -table, lignes alignées) : SCT1 15,0 m, SCT2 14,6, SCT3 14,0, SCT4 13,6, SCT5 16,0.
 profondeur = 13.6   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28, Southampton--Berth Information"
+
+# SCT 5 (règle d'ETDEL du 28/11/2026 ; décision du général du 01/12/2026 : relié à la profondeur de son poste). Sans lui
+# (MNT 059d9e62), aucune eau sous le ZH du lieu à 50 m du poste ; la mer reliée à la BM est à 202 m.
+[[fonds.chenaux]]
+nom = "Southampton, terminal à conteneurs, SCT 5"
+# Axe ESTIME : le point OSM du poste (« Berth SCT 5 », Geofabrik hampshire), puis l'encoche vers l'est jusqu'au bout Ouest
+# des postes 105 à 109 (point OSM « 109 »), seule eau qui la relie au Test (MNT mesuré, 01/12/2026) ; la largeur couvre
+# l'encoche (250 m de large), comme SCT 1 à 4.
+axe = [[-1.44454, 50.90591], [-1.44100, 50.90640], [-1.43806, 50.90734]]
+largeur = 150.0   # m : ESTIME
+# Poste SCT5 : 16,0 m (Pub 191, Southampton--Berth Information, lignes alignées par pdftotext -table), zéro des cartes pris
+# au ZH du lieu (ESTIME). Relié au Test par l'eau des postes 105 à 109 (11,7 m), mesuré.
+profondeur = 16.0   # m sous le ZH du lieu
 source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28, Southampton--Berth Information"
 
 [[fonds.chenaux]]
@@ -230,15 +244,42 @@ largeur = 120.0   # m : ESTIME
 profondeur = 8.0   # m sous le ZH du lieu ; zéro des cartes de la Pub, pris au ZH du lieu (ESTIME)
 source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28"
 
+# Red Funnel Terminal 1, poste des car-ferries Southampton–East Cowes (décision du général du 01/12/2026). Sans lui (MNT
+# 2481d5f5 et base_southampton 059d9e62 réunis), aucune eau sous le ZH du lieu à 50 m du poste ; la mer reliée à la BM est à
+# 175 m à l'ouest (0,06 m sous le ZH du lieu).
+[[fonds.chenaux]]
+nom = "Southampton, Red Funnel Terminal 1"
+# Axe ESTIME : les deux points OSM « Red Funnel Terminal 1 » (amenity=ferry_terminal, cargo=vehicle node/1418768387 et
+# cargo=passengers node/1310467094, Geofabrik hampshire ; gares, pas la face du poste), à 1 m à l'est et 11 m à l'ouest du
+# bord Est (1,40625° O), puis droit au sud-ouest jusqu'à l'axe de la Test (pied de la perpendiculaire,
+# 419 m). Bloc de base_solent repris tel quel (tâche monde_solent_test, B).
+axe = [[-1.40623, 50.89601], [-1.40641, 50.89570], [-1.41092, 50.89324]]
+largeur = 40.0   # m : ESTIME, comme le poste Red Funnel d'East Cowes
+# Profondeur ESTIME, aucun fond connu pour ce poste : le tableau « Southampton--Berth Information » de la Pub 191 n'a pas
+# de ligne Red Funnel ni Town Quay (relu le 01/12/2026, pdftotext -table, p. 70 à 72 : ses lignes « Fast ferries » sont les
+# postes 48 et 49) ; ABP, Port of Southampton Passage Planning Depths (01/04/2026) non plus. Méthode : tirant d'eau des
+# car-ferries Red Falcon et Red Osprey, 2,713 m (Red Funnel, fiche des car-ferries, inventaire monde_sources_254_171), plus
+# 0,3 m de pied de pilote, comme le recoupement de Lymington, arrondi au décimètre au-dessus.
+profondeur = 3.1   # m sous le ZH du lieu : ESTIME
+source = "ESTIME : tirant d'eau des car-ferries Red Funnel (2,713 m, Red Funnel) plus 0,3 m de pied de pilote ; aucun fond connu (Pub 191, ABP)"
+
 # Lymington, poste du ferry Wightlink (règle d'ETDEL du 26/11/2026, § 7.10.5, et décision de l'orchestrateur général du
 # 30/11/2026 : profondeur la plus prudente publiée par eOceanic, avec son zéro). Sans lui (MNT du 01/12/2026), l'eau à 50 m
 # du poste est hors de la mer reliée à la BM (0 maille sur 3, 1,06 m sous le ZH du lieu au plus), qui finit à 71 m.
 [[fonds.chenaux]]
 nom = "Lymington, chenal des ferries jusqu'au poste Wightlink"
-# Axe ESTIME : les balises latérales OSM du chenal (Overpass dorset) No. 11 (node/9156038435), 11A (node/9156019843) et J
-# (node/9156019842), dans la mer reliée à la BM pour la première, puis le poste du ferry (50,7566° N 1,5288° O, inventaire
-# monde_sources_253_171).
-axe = [[-1.52389, 50.75252], [-1.52616, 50.75386], [-1.52805, 50.75473], [-1.52880, 50.75660]]
+# Axe ESTIME. Du Solent à la balise No. 11 (tâche monde_solent_test, 01/12/2026 : prolongé à travers le goulet de 0,30 m
+# sous le ZH du lieu, mesuré à 50,7513° N 1,5181° O, entre Cage Boom et No. 11) : un point à 270 m au sud-est de la porte
+# No. 1–2, dans l'eau de 3 m sous le ZH du lieu du MNT (mesuré), puis les milieux des portes du balisage latéral OSM
+# (Overpass dorset) : No. 1 et 2 Cross Boom (node/879665926, 879665928), 3 et 4 (node/9156019890, 9156019889), 5 et 6
+# (node/9156019886, 9156019887), 7 et 8 (node/9156019883, 9156019882), Tar Barrel et 8A (node/9156019878, 9156019879),
+# Pylewell Boom et Seymour's Post (node/9156019877, 9156019876), Enticott et Bag of Halfpence (node/9156019874,
+# 9156019873), 9 Cage Boom et 10 (node/9156019865, 9156019867), No. 11 et la bâbord node/9156019848. Puis, comme avant,
+# les balises No. 11 (node/9156038435), 11A (node/9156019843) et J (node/9156019842), et le poste du ferry (50,7566° N
+# 1,5288° O, inventaire monde_sources_253_171).
+axe = [[-1.50700, 50.73750], [-1.50884, 50.73975], [-1.51142, 50.74108], [-1.51484, 50.74369], [-1.51707, 50.74531],
+       [-1.51876, 50.74681], [-1.51870, 50.74809], [-1.51859, 50.74938], [-1.51895, 50.75100], [-1.52330, 50.75219],
+       [-1.52389, 50.75252], [-1.52616, 50.75386], [-1.52805, 50.75473], [-1.52880, 50.75660]]
 largeur = 40.0   # m : ESTIME, comme Fishbourne et Cowes (Wight Light, Sky, Sun : 62 m de long)
 # eOceanic, Lymington : minimum 2,4 m jusqu'au Yacht Haven, 2,2 m jusqu'au poste du ferry, au zéro des cartes (« chart
 # datum »), envasement ; la plus prudente, 2,2 m, prise au ZH du lieu (ESTIME). Recoupement, écart connu : Wight Light, Sky
@@ -263,10 +304,10 @@ regime = "simule"
 # main container terminal » (Pub 191, § 2.28) : chenal de base_solent prolongé ([[fonds.chenaux]]). Western Docks 101 à
 # 109 (LOA 211 à 360 m) et SCT 1 à 5 (400 m) : postes aux profondeurs du tableau de la Pub 191. Mesuré (MNT du
 # 01/12/2026, réunis avec base_solent) : eau à 50 m des postes 101, 104, 105, 109, 203 et SCT 1 à 4 dans la mer reliée à
-# la BM, en 4 et 8 voisines. SCT 5 et le point « 110 » d'OSM (hors du tableau) : au fond d'une encoche, hors de la mer
-# reliée à la BM (à 202 et 230 m), remontés. Red Funnel Terminal 1 (Southampton–East Cowes, 93 m), à 11 m du bord Est :
-# hors de la mer reliée à la BM (à 175 m, dans base_solent), remonté. Goulet mesuré de la fin du chenal de base_solent
-# (1,39677° O) au bord, dans base_solent : 7,10 m sous le ZH du lieu, pour 12,6 m publiés (classe F, relié à la BM).
+# la BM, en 4 et 8 voisines. SCT 5 : chenal à 16,0 m (Pub 191) par l'encoche, relié à la BM (01/12/2026). Le point « 110 »
+# d'OSM (hors du tableau) : au fond de la même encoche. Red Funnel Terminal 1 (Southampton–East Cowes, 93 m), à 11 m du
+# bord Est : chenal à 3,1 m ESTIME, même bloc que base_solent, relié à la BM en 4 et 8 voisines (01/12/2026). La Test à
+# 12,6 m dans base_solent aussi (d29bd00e) : goulet de Calshot à SCT 1, 12,60 m sous le ZH du lieu (mesuré).
 [eau.classement.marchwood]   # Marchwood Military Port (MOD), trois jetées
 regime = "simule"
 # Ro-ro, navires de 85 à 200 m (Pub 191, tableau des postes) ; « the area leading from the main fairway to the piers is
@@ -278,8 +319,8 @@ regime = "simule"
 regime = "simule"
 # Wight Light, Wight Sky, Wight Sun : 62,0 à 62,4 m, 2,3 m de tirant d'eau (Wikipédia), commerce de plus de 50 m. Pub 191,
 # § 2.19 : « a small and shallow harbor », sans profondeur. Chenal imposé à 2,2 m (eOceanic, zéro des cartes) du chenal
-# relié à la BM au poste ([[fonds.chenaux]]). Mesuré : poste relié à la BM ; goulet du Solent au poste, 0,30 m sous le ZH
-# du lieu (classe F : relié, plus haut que les 2,2 m publiés en aval du chenal imposé).
+# du Solent au poste ([[fonds.chenaux]], prolongé le 01/12/2026). Mesuré (MNT réunis avec base_solent, base_wight et
+# base_poole) : poste relié à la BM ; goulet du Solent au poste, 2,20 m sous le ZH du lieu (avant : 0,30 m).
 [eau.classement.beaulieu]   # la Beaulieu, Bucklers Hard
 regime = "decor"
 
@@ -309,8 +350,9 @@ comble_max = [0.01, 0.02]
 # MNT de façade, 1 241 comblées ; Test, Itchen et Ocean Dock : fond de mer, ESTIME ; chenaux, mailles approfondies :
 # Southampton (base_solent) 259, Ocean Dock 192, Test Quays 122, Itchen 176, la Test jusqu'au terminal 2 015 à 12,6 m,
 # postes 101 à 104 87 à 10,2 m, 105 à 109 131 à 11,7 m, SCT 1 à 4 221 à 13,6 m, Marchwood 163 à 8,0 m, Lymington 39 à
-# 2,2 m sous le ZH du lieu).
-empreinte = "059d9e622ec69403ab69c0772df7a0fd9babf287d6469fd040d218e618551a0b"
+# 2,2 m sous le ZH du lieu ; 01/12/2026, tâche monde_solent_test : Lymington prolongé 109 à 2,2 m, soit 70 de plus,
+# SCT 5 129 à 16,0 m, Red Funnel Terminal 1 24 à 3,1 m ESTIME).
+empreinte = "3dd9aaa71cd73bc1187b209a48ac171c94811606d7fd5a0e020390ce926882e8"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -424,5 +466,6 @@ autres = [
     "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.19 et 2.28 : classement des ports, profondeurs du chenal et des postes de Southampton et de Marchwood",
     "eOceanic, Lymington (lu en résumé, inventaire du 30/11/2026) : profondeur du chenal des ferries jusqu'au poste Wightlink (2,2 m au zéro des cartes)",
     "Wikipédia, « MV Wight Light », « MV Wight Sky », « MV Wight Sun » ; Wightlink : classement de Lymington, tirant d'eau des ferries (recoupement)",
+    "Red Funnel, fiche des car-ferries (inventaire monde_sources_254_171) : tirant d'eau de 2,713 m, base de la profondeur ESTIME du poste Red Funnel Terminal 1 de Southampton",
     "OpenStreetMap, extrait Overpass « Dorset » et Geofabrik « hampshire » : balisage, postes, jetées et chenaux (seamark), lus pour les axes des chenaux, aucun objet repris",
 ]
