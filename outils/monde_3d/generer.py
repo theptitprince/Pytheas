@@ -1387,7 +1387,7 @@ def main() -> None:
                   + ("" if classe in habillage.CLASSES else " (hors image : couleur unie d'objets)"))
     for id_monde, motif in sorted(non_construits(maitre, fiche["niveaux"]["pm95"]).items()):
         print(f"  non construit : {id_monde}, {motif}")
-    estimes = sorted(o["id_monde"] for o in maitre["MORFAC_P"] if o["x3d_hauteur"] is None)
+    estimes = sorted(o["id_monde"] for o in maitre["MORFAC_P"] if o["x3d_hauteur"] is None and not coffre(o))
     if estimes:
         print(f"  ducs-d'Albe sans cote au maître, tête ESTIME à celle du plus proche coté : {', '.join(estimes)}")
 
