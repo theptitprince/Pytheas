@@ -1,7 +1,7 @@
 # ETDEL © 2026 — Pride of Kent (P&O Ferries) : navire simulable, cabine ou trafic, fiche construite par estimation
 # Écrite par pytheas/outils/estimer_navire.py : à la main, seulement [identite], [estimation], [dimensions], [ais], [postes_de_vue], [silhouette],
 # [apparence], [modele_3d] ; le reste se réécrit (python -m pytheas.outils.estimer_navire <nom>). Positions dans le repère O du navire, angles en degrés.
-# ne pas relancer importer_modele --fiches sans figer l'échelle du modèle : B vient d'une source publiée, plus du modèle ([modele_3d] echelle = "uniforme" : échelle sur L_OA seule, B de la fiche sans effet)
+# ne pas relancer importer_modele --fiches sans figer l'échelle du modèle : B vient d'une source publiée, plus du modèle ([modele_3d] echelle = "uniforme" : échelle sur L_OA seule, B n'agit pas sur l'échelle du modèle importé, mais sur la position des feux de côté posés à l'import et, à l'écran, sur l'étirement du modèle de B de la fiche à B du manifeste)
 
 [identite]
 nom = "Pride of Kent (P&O Ferries)"
