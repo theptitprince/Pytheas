@@ -93,6 +93,7 @@
     "pas": 10.0,
     "pause": true,
     "retard": 0.0,
+    "acceleration_effective": null,
     "soleil": null,
     "type": "etat",
     "portes_fermees": []

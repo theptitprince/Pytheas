@@ -122,6 +122,12 @@ class BoucleArretee:
     def is_alive(self) -> bool:
         return False
 
+    def retard_actuel(self) -> float:
+        return 0.0
+
+    def acceleration_effective(self) -> float | None:
+        return None
+
     def arreter(self, attente: float | None = None) -> None:
         pass
 

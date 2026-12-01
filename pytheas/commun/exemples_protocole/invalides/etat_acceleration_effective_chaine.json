@@ -1,0 +1,5 @@
+{
+  "description": "etat : acceleration_effective n'est pas un nombre",
+  "trame": "{\"type\":\"etat\",\"pas\":250,\"heure\":5.0,\"pause\":false,\"acceleration\":4.0,\"retard\":1.25,\"acceleration_effective\":\"2.4\",\"navires\":[]}",
+  "motif": "nombre"
+}
