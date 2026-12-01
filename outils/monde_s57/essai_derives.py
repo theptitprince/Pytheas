@@ -77,7 +77,7 @@ def essai_fil_en_biais() -> None:
     assert len(isobathes(fond, x0, y0, pas, a_terre)) == 0              # règle 64 seule : le fil n'est pas coupé
     traits = shapely.union_all(np.append(shapely.linestrings(isobathes(fond, x0, y0, pas, a_terre, fil)), fil.boundary))
     faces = [f for f in shapely.get_parts(shapely.polygonize([traits])) if fil.contains(f.representative_point())]
-    p = shapely.points([f.representative_point() for f in faces])
+    p = shapely.point_on_surface(faces)
     signes = np.sign(interpoler(fond, x0, y0, pas, shapely.get_x(p), shapely.get_y(p)))
     assert sorted(signes) == [-1.0, 1.0], signes                        # la partie qui découvre est une face à part
 
