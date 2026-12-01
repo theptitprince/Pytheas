@@ -441,19 +441,25 @@ def _sur_grille(metres: np.ndarray) -> np.ndarray:
 
 
 def _poser_cotes_sur_grille(metres: np.ndarray, ids: list[int], chaine: list[int], voisines) -> set[frozenset]:
-    """Côtés de la limite des données (M_COVR) partagés avec une cellule voisine (sur plus d'un mètre, à 5 cm près :
-    `voisines`, tampon des limites des cellules de même bande) : leurs bouts sont portés sur la grille S-57 et les
-    sommets que d'autres objets y ont posés (`chaine`, sans les bouts de `ids`) sont ramenés sur la droite entre ces
-    bouts, à 2 mm près au plus (ACCROCHAGE). Le bord commun de deux cellules ne dépend plus alors que de ses bouts
-    arrondis, et non de millimètres de maître que chaque cellule arrondit pour elle seule. Rend les paires de sommets
-    consécutifs de la chaîne sur ces côtés."""
+    """Côtés de la limite des données (M_COVR) que la cellule partage avec une cellule voisine (sur plus d'un mètre) et
+    que les deux arrondissent aujourd'hui sur des lignes différentes (`voisines` : limites_voisines) : leurs bouts sont
+    portés sur la grille S-57 et les sommets que d'autres objets y ont posés (`chaine`, sans les bouts de `ids`) sont
+    ramenés sur la droite entre ces bouts, à 2 mm près au plus (ACCROCHAGE). Le bord commun de deux cellules ne dépend
+    plus alors que de ses bouts arrondis, et non de millimètres de maître que chaque cellule arrondit pour elle seule.
+    Un côté dont les deux arrondis s'accordent déjà garde ses octets. Rend les paires de sommets consécutifs de la
+    chaîne sur les côtés posés."""
     rangs, k = [], 0
     for v in ids:    # rang de chaque bout dans la chaîne (le dernier, qui ferme l'anneau, est aussi le premier)
         k = chaine.index(v, k)
         rangs.append(k)
     partagees = set()
     for (a, b), (i, j) in zip(itertools.pairwise(ids), itertools.pairwise(rangs)):
-        if voisines is None or shapely.intersection(shapely.LineString(metres[[a, b]]), voisines).length <= 1.0:
+        if voisines is None:
+            break
+        tampon, arrondi = voisines
+        points = shapely.get_coordinates(shapely.segmentize(shapely.linestrings(metres[[a, b]]), PAS_DENSIFICATION))
+        dedans = shapely.contains_xy(tampon, points[:, 0], points[:, 1])
+        if dedans.sum() < 2 or shapely.distance(shapely.points(_positions(points[dedans])), arrondi).max() < 0.5:
             continue
         metres[[a, b]] = _sur_grille(metres[[a, b]])
         entre = chaine[i + 1:j]
@@ -943,15 +949,22 @@ def raccords(racine: Path) -> None:
 
 
 def limites_voisines(zone: str, bande: int):
-    """Tampon de 5 cm (ESTIME : les contours des fiches sont au centimètre) des limites des autres zones du monde
-    (config/monde.toml) qui ont une cellule à cette bande, ou None : les côtés qu'une cellule partage avec elles
-    sont ceux que `topologie` pose sur la grille S-57."""
+    """(tampon de 5 cm, limites arrondies) des zones du monde (config/monde.toml) qui ont une cellule à cette bande et
+    dont le contour touche celui de `zone`, ou None. Tampon (ESTIME : les contours des fiches sont au centimètre) :
+    où un côté est partagé. Limites arrondies : leurs zones à données (`couverture`) densifiées et arrondies au 1e-7°
+    comme `topologie` le fait aujourd'hui, en (YCOO, XCOO)."""
+    fiches = {nom: tomllib.loads((CONFIG / "zones" / f"{nom}.toml").read_text(encoding="utf-8"))
+              for nom in tomllib.loads((CONFIG / "monde.toml").read_text(encoding="utf-8"))["maitres"]}
+    propre = shapely.LinearRing(fiches[zone]["emprise"]["contour"])
     limites = []
-    for autre in tomllib.loads((CONFIG / "monde.toml").read_text(encoding="utf-8"))["maitres"]:
-        fiche = tomllib.loads((CONFIG / "zones" / f"{autre}.toml").read_text(encoding="utf-8"))
-        if autre != zone and "s57" in fiche and bande in bandes(fiche) and "contour" in fiche["emprise"]:
-            limites.append(shapely.LinearRing(fiche["emprise"]["contour"]))
-    return shapely.buffer(shapely.union_all(limites), 0.05) if limites else None
+    for autre, fiche in fiches.items():
+        if (autre != zone and "s57" in fiche and bande in bandes(fiche) and "contour" in fiche["emprise"]
+                and shapely.dwithin(shapely.LinearRing(fiche["emprise"]["contour"]), propre, 0.05)):
+            limites.append(shapely.segmentize(couverture(fiche, groupe_1_maitre(autre)).exterior, PAS_DENSIFICATION))
+    if not limites:
+        return None
+    arrondies = [shapely.linestrings(_positions(shapely.get_coordinates(ligne))) for ligne in limites]
+    return shapely.buffer(shapely.union_all(limites), 0.05), shapely.multilinestrings(arrondies)
 
 
 def exporter(zone: str, rang: int = 0, racine: Path | None = None) -> list[Path]:

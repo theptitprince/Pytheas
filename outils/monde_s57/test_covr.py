@@ -12,14 +12,15 @@ OUEST = dict(ouest=0.703125, est=1.40625, nord=51.1793430)
 EST = dict(ouest=1.40625, est=2.109375, nord=51.1793430)
 
 
-def anneau(fenetre: dict, voisine: dict) -> shapely.Polygon:
+def anneau(fenetre: dict, voisine: dict, sans_voisine: bool = False) -> shapely.Polygon:
     """Zone à données d'une cellule, relue des arêtes de sa topologie (positions S-57 entières, longitude puis latitude)."""
     contour, _ = fenetre_lambert(fenetre)
     zone = shapely.Polygon(contour)
     objet = {"classe": "M_COVR", "prim": 3, "geometrie": zone, "attributs": {"CATCOV": "1"}}
     sol = {"classe": "DEPARE", "prim": 3, "geometrie": zone, "attributs": {}}    # le groupe 1 couvre la zone
-    voisines = shapely.buffer(shapely.Polygon(fenetre_lambert(voisine)[0]).exterior, 0.05)
-    _, noeuds, aretes = exporteur.topologie([objet, sol], voisines)
+    voisine = shapely.segmentize(shapely.Polygon(fenetre_lambert(voisine)[0]).exterior, exporteur.PAS_DENSIFICATION)
+    voisines = (shapely.buffer(voisine, 0.05), shapely.linestrings(exporteur._positions(shapely.get_coordinates(voisine))))
+    _, noeuds, aretes = exporteur.topologie([objet, sol], None if sans_voisine else voisines)
     points = []
     for _, rcid, sens, *_ in objet["fspt"]:
         debut, fin, milieu = aretes[rcid - 1]
@@ -37,6 +38,12 @@ def test_bord_commun_sans_recouvrement_ni_trou():
         assert union.geom_type == "Polygon" and not union.interiors, "trou"
 
 
+def test_bord_qui_s_accorde_garde_ses_octets():
+    ouest, est = dict(OUEST, sud=50.7364552), dict(EST, sud=50.7364552)
+    assert anneau(ouest, est).wkt == anneau(ouest, est, sans_voisine=True).wkt
+
+
 if __name__ == "__main__":
     test_bord_commun_sans_recouvrement_ni_trou()
-    print("bord commun : 1 essai passé")
+    test_bord_qui_s_accorde_garde_ses_octets()
+    print("bord commun : 2 essais passés")
