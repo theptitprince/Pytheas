@@ -738,6 +738,7 @@ func charger_balisage(donnees_monde: Dictionary, balisage: Dictionary, catalogue
 func charger_portes(donnees_monde: Dictionary, plans_eau: Dictionary) -> void:
 	if _decor_portes == null:
 		_decor_portes = DecorPortes.new(_decor3d)
+		_decor_portes.creer_feu = _point_lumineux
 	_decor_portes.maree = maree_affichee()
 	_decor_portes.zh = float(donnees_monde.get("niveaux", {}).get("zh", 0.0))
 	print("PHILEAS vue 3D : %d porte(s) d'écluse visible(s) en cabine" % _decor_portes.charger(plans_eau))
@@ -1486,7 +1487,8 @@ func _animer_feux() -> void:
 	var oeil := _tete.global_position     # repère de la scène (origine au navire joué)
 	var n_oeil := _n - oeil.z
 	var e_oeil := _e + oeil.x
-	for entree in (_feux if _decor_balisage == null else _feux + _decor_balisage.feux):
+	var tous: Array = _feux + (_decor_balisage.feux if _decor_balisage != null else []) + (_decor_portes.feux if _decor_portes != null else [])
+	for entree in tous:
 		var feu: Protocole.Feu = entree["feu"]
 		var noeud: MeshInstance3D = entree["noeud"]
 		# 0.29.0 : feu de balisage.json : séquence jouée telle quelle, secteur en relèvements grille, distance prise à son nœud.
