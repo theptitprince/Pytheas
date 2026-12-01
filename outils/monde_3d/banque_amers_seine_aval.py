@@ -6,7 +6,7 @@
 banque/remarquables/<nom>.glb et <nom>.json (fiche lue par outils/monde_s57/terre.py), entrées du catalogue, puis une
 planche par modèle : _SIMU/captures/monde_tuiles/banque_<nom>.png (vues de banque_remarquables_neufs_blender.py).
 - pylone_radicatel : pylône électrique en treillis (SHOM FR000010179300003, RPJ-LNDMRK-0003), quatre pieds et quatre
-  faces ajourées (montants d'angle, traverses, croix de Saint-André), sans consoles ni isolateurs ; origine au point du
+  faces ajourées (montants d'angle, traverses, croix de Saint-André), sa grande console, sans isolateurs ; origine au point du
   SHOM, le treillis décalé dans le modèle au centre de ses pieds (journal monde_seine_aval_chiffrage_defauts, défaut c).
 - clocher_quillebeuf : tour carrée et sa pyramide, au point du clocher de la BD TOPO ; la nef reste au bâti du maître
   (toit à pans posé par la fiche, écart volontaire d'ETDEL du 29/11/2026).
@@ -58,6 +58,30 @@ STRUCTURE = 130.0   # m : ESTIME par l'ombre (71,4 m, soleil à 61,3°), même f
 # tombe à 43 m du pied, soit 78 m de haut. Teintes : rouge et blanc de la palette du balisage (RAL 3028, 9016).
 ROUGE = 78.0
 TRONCONS = (0.0, 30.0, 55.0, ROUGE, 104.0, STRUCTURE)   # m : ESTIME, coupes du fût (largeur moyenne de 21 à 4 m)
+# Grande console, rouge, une seule (consoles hautes et isolateurs omis). ESTIME :
+# - envergure 42 m : longueur lue sur la BD ORTHO 20 cm (même dalle), de bout en bout de la console vue en oblique ; un
+#   segment horizontal est déplacé tout entier du même dépôt de relief, sa longueur est gardée (à ±2 m, bouts flous) ;
+# - hauteur ROUGE (78 m) : son ombre portée, à 43 m du pied le long de l'ombre (71,4 m pour 130 m) ; plage de lecture 61 à
+#   78 m, l'ombre se mêle à celle du fût ; le LiDAR HD à 0,5 m (ign_lidar_hd_seine_aval_pylone) n'en voit rien ;
+# - parallèle à un côté du fût (relevé sur l'ortho : 75,6° Lambert-93 contre 67,4° pour les faces, écart d'oblique) ;
+# - section carrée de 3 m (deux tiers de la largeur du fût à cette hauteur, ESTIME sans mesure), treillis à panneaux carrés.
+CONSOLE = {"envergure": 42.0, "hauteur": ROUGE, "section": 3.0}
+
+
+def poutre(centre, longueur: float, z: float, section: float, materiau: str) -> dict:
+    """Poutre en treillis horizontale le long de X (console) : quatre faces de `longueur`, section carrée, {matériau :
+    maillage} ; une image par face en travers, un motif tous les `etage_m` (FACADES) en long."""
+    x0, x1 = centre[0] - longueur / 2, centre[0] + longueur / 2
+    y0, y1, z0, z1 = centre[1] - section / 2, centre[1] + section / 2, z - section / 2, z + section / 2
+    faces = [((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)), ((x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)),
+             ((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)), ((x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0))]
+    pos = np.array(faces, float)
+    n = np.cross(pos[:, 1] - pos[:, 0], pos[:, 3] - pos[:, 0])
+    n = np.repeat(n / np.linalg.norm(n, axis=1, keepdims=True), 4, axis=0)
+    v = -longueur / seine.FACADES[materiau]["etage_m"]
+    uv = np.tile([(0.0, 0.0), (0.0, v), (1.0, v), (1.0, 0.0)], (4, 1)).astype(float)
+    tris = (4 * np.arange(4)[:, None] + (0, 1, 2, 0, 2, 3)).reshape(-1, 3)
+    return {materiau: (pos.reshape(-1, 3), n, uv, tris)}
 
 
 def demi(z: float) -> float:
@@ -79,6 +103,9 @@ def pylone() -> dict:
         seine.FACADES[nom] = {"pixels": (64, 128), "travee_m": None, "etage_m": round(2 * (demi(bas) + demi(haut))),
                               "ajoure": True, "acier": PALETTE[teinte]}
         pieces |= seine.tronc(centre, demi(bas), demi(haut), bas - (JUPE_M if k == 0 else 0.0), haut, nom)
+    seine.FACADES["pylone_console"] = {"pixels": (64, 128), "travee_m": None, "etage_m": 2 * CONSOLE["section"],
+                                       "ajoure": True, "acier": PALETTE["rouge"]}
+    pieces |= poutre(centre, CONSOLE["envergure"], CONSOLE["hauteur"], CONSOLE["section"], "pylone_console")
     return {"titre": "Pylône électrique de Radicatel", "origine": origine, "cap_grille": cap, "pied": 0.0,
             "maillages": pieces, "couleurs": couleurs, "sommet_ref": STRUCTURE, "famille": "tour_mat", "radar": "metal",
             "s57": {"classe": "LNDMRK", "attributs": {"CATLMK": "7"}},
@@ -92,6 +119,7 @@ def pylone() -> dict:
                 "SE et orientation des faces, mesurés ; couleurs regardées",
                 "journal monde_seine_aval_pylone (28/11/2026) : centre des pieds, côté de 23,6 m, structure de 130 m ESTIME "
                 "par l'ombre",
+                "grande console de 42 m à 78 m, ESTIME (longueur sur la BD ORTHO, hauteur par l'ombre ; LiDAR HD muet) ; "
                 "fût, tronçons, tête de 3 m et limite des couleurs ESTIME ; rouge et blanc de la palette du balisage "
                 "(AISM G1094, RAL 3028 et 9016)"]}
 
@@ -107,6 +135,13 @@ LIDAR_BATI = TELE / "ign_lidar_hd_seine_aval_bati"
 DEMI_TOUR = 4.5   # m. ESTIME, profils du MNS à 1 m dans les axes de la nef : la cote tombe de 12–16 m à 7 m entre 4 et
                   # 5 m du point du clocher, au Nord, au Sud et à l'Ouest (à l'Est, le toit du chœur la prolonge)
 AJUSTE = 3.5      # m : mailles prises pour la pente, à 3,5 m au plus du centre (en dedans des murs, hors bord mélangé)
+# Murs : maçonnerie pleine, sans autre ouverture que les baies d'abat-son de l'étage haut. Source : « Mondes normands »
+# (université de Caen, Patrimoine architectural, Roumois, Quillebeuf, lu le 01/12/2026) : tour carrée à deux niveaux et
+# tourelle d'escalier, au niveau haut de grands arcs ouvrant sur des baies géminées. Deux baies cintrées par face
+# (géminées) ; leur taille (largeur, hauteur, sous l'égout, m) ESTIME, sans mesure ; tourelle et arcatures du bas omises.
+# Pierre : PIERRE_CAEN de banque_remarquables_neufs (ESTIME, calcaire clair) ; baies sombres (abat-son, ESTIME).
+ABAT_SON = (1.0, 3.5, 1.0)
+ABAT_SON_TEINTE = (44, 46, 52)
 
 
 def local(xy: np.ndarray, cap: float) -> np.ndarray:
@@ -135,7 +170,12 @@ def clocher() -> dict:
     egout = pointe - pente * DEMI_TOUR
     residu = float(np.sqrt(np.mean((pointe - pente * d[garde] - mns[garde]) ** 2)))
     carre = shapely.box(-DEMI_TOUR, -DEMI_TOUR, DEMI_TOUR, DEMI_TOUR)
-    maillages = neufs.pans(carre, -JUPE_M, egout - sol, "honfleur_pierre")
+    mur = egout - sol + JUPE_M   # hauteur de l'image : une seule sur tout le mur, jupe comprise
+    largeur, haut, sous = ABAT_SON
+    neufs.FACADES["quillebeuf_tour"] = {"pixels": (64, 256), "travee_m": 2 * DEMI_TOUR, "etage_m": None, "motif": {
+        "fond": neufs.PIERRE_CAEN, "baies": 2, "baie": (largeur / DEMI_TOUR, haut / mur, sous / mur),
+        "vitre": ABAT_SON_TEINTE, "arc": True}}
+    maillages = neufs.pans(carre, -JUPE_M, egout - sol, "quillebeuf_tour")
     maillages["clocher_toit"] = neufs.cone((0.0, 0.0), DEMI_TOUR * np.sqrt(2.0), egout - sol, pointe - sol, 4)
     # teinte du toit : BD ORTHO à 1 m (ign_decor_baie_de_seine), médiane sur la tour
     lieu = seine.relief(point.buffer(DEMI_TOUR), 5.0)
@@ -159,8 +199,10 @@ def clocher() -> dict:
                 "IGN, LiDAR HD, MNS et MNT au pas de 1 m (ign_lidar_hd_seine_aval_bati, 27/11/2026, Licence Ouverte 2.0) : "
                 "sol, pointe et pente de la pyramide",
                 "IGN, BD ORTHO, maille de 1 m (ign_decor_baie_de_seine) : couleur du toit, mesurée (médiane)",
-                "demi-côté de la tour ESTIME (profils du MNS) ; murs de pierre claire dessinés (façade honfleur_pierre "
-                "de banque_remarquables_seine), ESTIME, non vus"]}
+                "Mondes normands (université de Caen), Quillebeuf : tour carrée à deux niveaux, baies géminées au niveau "
+                "haut",
+                "demi-côté de la tour ESTIME (profils du MNS) ; maçonnerie pleine de pierre claire et deux baies "
+                "d'abat-son par face, tailles et teintes ESTIME"]}
 
 
 MODELES = {"pylone_radicatel": pylone, "clocher_quillebeuf": clocher}

@@ -1406,7 +1406,7 @@
   },
   "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, murs prolongés sous le sol",
   "provenance": "modélisé de zéro par outils/monde_3d/banque_amers_seine_aval.py",
-  "source": "Ministère de la Culture, base Mérimée PA00099527 (culture_merimee_seine) : église, 15e siècle, classée MH en 1862 | IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : point du clocher CONSPONC0000000000858568, axe de la nef BATIMENT0000000338763007 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (ign_lidar_hd_seine_aval_bati, 27/11/2026, Licence Ouverte 2.0) : sol, pointe et pente de la pyramide | IGN, BD ORTHO, maille de 1 m (ign_decor_baie_de_seine) : couleur du toit, mesurée (médiane) | demi-côté de la tour ESTIME (profils du MNS) ; murs de pierre claire dessinés (façade honfleur_pierre de banque_remarquables_seine), ESTIME, non vus",
+  "source": "Ministère de la Culture, base Mérimée PA00099527 (culture_merimee_seine) : église, 15e siècle, classée MH en 1862 | IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : point du clocher CONSPONC0000000000858568, axe de la nef BATIMENT0000000338763007 | IGN, LiDAR HD, MNS et MNT au pas de 1 m (ign_lidar_hd_seine_aval_bati, 27/11/2026, Licence Ouverte 2.0) : sol, pointe et pente de la pyramide | IGN, BD ORTHO, maille de 1 m (ign_decor_baie_de_seine) : couleur du toit, mesurée (médiane) | Mondes normands (université de Caen), Quillebeuf : tour carrée à deux niveaux, baies géminées au niveau haut | demi-côté de la tour ESTIME (profils du MNS) ; maçonnerie pleine de pierre claire et deux baies d'abat-son par face, tailles et teintes ESTIME",
   "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN, du SHOM et de la base Mérimée",
   "chemin": "remarquables/clocher_quillebeuf.glb",
   "triangles": 12,
@@ -1420,12 +1420,12 @@
   },
   "images": [
    {
-    "nom": "honfleur_pierre.png",
+    "nom": "quillebeuf_tour.png",
     "pixels": [
      64,
-     128
+     256
     ],
-    "octets_video": 43690
+    "octets_video": 87381
    }
   ]
  },
@@ -6184,15 +6184,15 @@
   "famille": "tour_mat",
   "categorie": "remarquables",
   "dimensions": {
-   "largeur": 23.6,
+   "largeur": 42.0,
    "longueur": 23.6,
    "hauteur": 130.0,
    "enfoncement": 8.0,
    "boite": [
-    1.807,
+    -7.393,
     -8.0,
     -4.972,
-    25.407,
+    34.607,
     130.0,
     18.628
    ]
@@ -6209,10 +6209,10 @@
   },
   "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, murs prolongés sous le sol",
   "provenance": "modélisé de zéro par outils/monde_3d/banque_amers_seine_aval.py",
-  "source": "SHOM, Balisage maritime (20260617) : PYLONS FR000010179300003 (CATPYL 1), point d'origine | IGN, BD ORTHO 20 cm (ign_bd_ortho_seine_aval, prise de vue du 30/06/2025, Licence Ouverte 2.0) : pieds SO et SE et orientation des faces, mesurés ; couleurs regardées | journal monde_seine_aval_pylone (28/11/2026) : centre des pieds, côté de 23,6 m, structure de 130 m ESTIME par l'ombre | fût, tronçons, tête de 3 m et limite des couleurs ESTIME ; rouge et blanc de la palette du balisage (AISM G1094, RAL 3028 et 9016)",
+  "source": "SHOM, Balisage maritime (20260617) : PYLONS FR000010179300003 (CATPYL 1), point d'origine | IGN, BD ORTHO 20 cm (ign_bd_ortho_seine_aval, prise de vue du 30/06/2025, Licence Ouverte 2.0) : pieds SO et SE et orientation des faces, mesurés ; couleurs regardées | journal monde_seine_aval_pylone (28/11/2026) : centre des pieds, côté de 23,6 m, structure de 130 m ESTIME par l'ombre | grande console de 42 m à 78 m, ESTIME (longueur sur la BD ORTHO, hauteur par l'ombre ; LiDAR HD muet) ; fût, tronçons, tête de 3 m et limite des couleurs ESTIME ; rouge et blanc de la palette du balisage (AISM G1094, RAL 3028 et 9016)",
   "licence": "production ETDEL, aucun élément tiers ; mesures sur des données de l'IGN, du SHOM et de la base Mérimée",
   "chemin": "remarquables/pylone_radicatel.glb",
-  "triangles": 40,
+  "triangles": 48,
   "charte": {
    "cap_deg": 68.8,
    "jupe_m": 0.0,
@@ -6240,6 +6240,14 @@
    },
    {
     "nom": "pylone_blanc_3.png",
+    "pixels": [
+     64,
+     128
+    ],
+    "octets_video": 43690
+   },
+   {
+    "nom": "pylone_console.png",
     "pixels": [
      64,
      128
