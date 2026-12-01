@@ -32,6 +32,7 @@ from pathlib import Path
 import numpy as np
 import pyogrio.raw
 import rasterio
+import rasterio.features
 import shapely
 
 from maree.evaluation import surface
@@ -216,13 +217,23 @@ def interpoler(fond: np.ndarray, x0: float, y0: float, pas: float, x, y) -> np.n
     return np.where(u + v <= 1.0, a + u * (b - a) + v * (c - a), e + (1.0 - u) * (c - e) + (1.0 - v) * (b - e))
 
 
-def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float, en_eau: np.ndarray) -> np.ndarray:
+def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float, en_eau: np.ndarray, eau=None) -> np.ndarray:
     """Segments (n, 2, 2) des lignes de niveau ISOBATHES du fond de la carte. Le point de passage d'un niveau sur un
     côté de triangle est calculé une fois par côté : deux triangles voisins s'y raccordent au bit près. Un nœud à la
     cote exacte du niveau compte du côté profond. Une isobathe s'arrête à la dernière maille qui touche l'eau
-    (`en_eau`, nœuds du fond) : aucun segment dans un carré dont les quatre nœuds sont à terre ou sur un ouvrage."""
+    (`en_eau`, nœuds du fond, question 64) : aucun segment dans un carré dont les quatre nœuds sont à terre ou sur un
+    ouvrage, sauf s'il porte de l'eau de la carte (`eau` : hors terres et ouvrages, sans ses filets de moins de deux
+    fois la tolérance de position, qui ne s'écrivent pas dans la cellule, § 7.3.5). Sans cela, un fil d'eau plus étroit
+    qu'une maille, en biais entre des centres à terre, n'était coupé par aucune isobathe et prenait la tranche de l'eau
+    où il débouche (Holes Bay et Christchurch, base_poole, 9 mailles découvrantes en 0-2 m, 30/11/2026). Le défaut 64
+    ne revient pas : l'eau des carrés qu'il touchait est sous la cale, sauf un coin de 0,8 m² au carré 804,1241, qui
+    ne fait que deux sommets de plus à l'estran ; les isobathes (DEPCNT) d'Antifer, XX5LEHAV, XX4LHAPP, XX3BESIN et
+    XX3HAGUE sortent identiques (01/12/2026)."""
     lignes, colonnes = fond.shape
     touche = en_eau[:-1, :-1] | en_eau[:-1, 1:] | en_eau[1:, :-1] | en_eau[1:, 1:]
+    if eau is not None and not (eau := shapely.buffer(eau, -TOLERANCE_POSITION)).is_empty:
+        touche |= rasterio.features.rasterize([eau], (lignes - 1, colonnes - 1), all_touched=True, dtype="uint8",
+                                              transform=rasterio.Affine(pas, 0.0, x0, 0.0, -pas, y0)).astype(bool)
     xy = np.stack(np.meshgrid(x0 + pas * np.arange(colonnes), y0 - pas * np.arange(lignes)), axis=-1)
     tout, debut, fin = slice(None), slice(None, -1), slice(1, None)
     segments = []
@@ -367,7 +378,8 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # de la carte en un point intérieur. Bornes : −H (hauteur du trait de côte au-dessus du zéro des sondes) pour
     # l'estran, puis les isobathes (UOC éd. 4.4.0, S-57 App. B.1 annexe A, § 5.4.3 et note (a) de la figure 6).
     eau = shapely.difference(emprise, shapely.union_all([o["geometry"] for o in groupe_1]), grid_size=GRILLE)
-    traits = shapely.union_all(np.append(shapely.linestrings(isobathes(fond, x0, y0, pas, np.pad(np.isfinite(en_mer), 1))),
+    traits = shapely.union_all(np.append(shapely.linestrings(isobathes(fond, x0, y0, pas, np.pad(np.isfinite(en_mer), 1),
+                                                                     shapely.difference(eau, solide, grid_size=GRILLE))),
                                          eau.boundary), grid_size=GRILLE)
     faces = shapely.get_parts(shapely.polygonize([traits]))
     interieurs = shapely.point_on_surface(faces)
