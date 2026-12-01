@@ -126,6 +126,24 @@ largeur = 40.0   # m : ESTIME, la plus étroite des portes latérales (bouées d
 profondeur = 3.0   # m sous le ZH du lieu
 source = "eOceanic, Wootton Creek (Fishbourne), guide de navigation, lu le 26/11/2026"
 
+# Wootton Creek en amont du terminal (tâche monde_wootton_254_172, 30/11/2026 ; règle d'ETDEL du 26/11/2026 appliquée
+# telle quelle, comme la Medina : une profondeur négative est une cote au-dessus du ZH du lieu). La bouée tribord
+# BWIG-BOYLAT-0020 (OSM node/9156195000) n'est pas sur l'approche des car-ferries : elle est dans la crique, 260 m à
+# l'ouest des bouées du poste, au-delà du terminal, où « the Creek dries out rapidly » (Visit My Harbour). Sans ce
+# chenal, son fond est à la PM95 du lieu (1,75 m NM, ZH + 4,36 m).
+[[fonds.chenaux]]
+nom = "Wootton Creek, du poste à la bouée tribord de la crique"
+# Axe ESTIME : du milieu des bouées du poste (node/9156195005, 9156195004), point de l'axe de Fishbourne, à la bouée
+# tribord node/9156195000, « the deepest water very close to it » (Visit My Harbour, Wootton Creek, lu le 30/11/2026).
+axe = [[-1.21337, 50.73514], [-1.21701, 50.73549]]
+largeur = 40.0   # m : ESTIME, comme Fishbourne
+# « dries to about chart datum +1 metre » (ponton du Royal Victoria Yacht Club, à côté du poste des ferries ; zéro dit :
+# le zéro des cartes, pris au ZH du lieu, ESTIME) ; même page : « drying heights from 1.3 on the inside portion of the
+# pontoon to 0.8 metres on the outside », sans zéro. Plus haut, hors de l'axe : Wootton Bridge 2,6 m, Ashlake 2,8 m.
+# Au-delà du terminal, la crique n'a que des hauteurs d'assèchement publiées, aucune profondeur : la bouée reste sur estran.
+profondeur = -1.0   # m sous le ZH du lieu : le fond assèche de 1,0 m
+source = "eOceanic, Wootton Creek (Fishbourne), guide de navigation, lu le 30/11/2026"
+
 [[fonds.chenaux]]
 nom = "Medina"
 # Axe ESTIME, par les milieux des coupes Est–Ouest de la surface d'eau OSM de la Medina (relation/4091032, Geofabrik
@@ -339,8 +357,9 @@ transformateur_exact = true
 # MNT de façade, et EMODnet sur 61 761 mailles d'eau sans MNT de façade, 4 221 comblées ; Test, Itchen, Ocean Dock et
 # Medina : fond de mer, ESTIME ; chenaux, mailles approfondies : Fishbourne 43 à 3,0 m, Medina 1 à −1,6 m, Southampton
 # 3 793 à 12,6 m, Ocean Dock 192 à 10,2 m, Test Quays 122 à 7,1 m, Cowes 126 et East Cowes 14 à 2,0 m, Itchen 447 à
-# 9,1 m, Continental Ferry Port 50 à 7,0 m et 21 à 6,5 m, Kendalls Wharf 10 à 0,3 m sous le ZH du lieu).
-empreinte = "a4e30c8e55d0463390f1ca51c8f25f6b490864d4bb17cf9c2210f341962c165e"
+# 9,1 m, Continental Ferry Port 50 à 7,0 m et 21 à 6,5 m, Kendalls Wharf 10 à 0,3 m sous le ZH du lieu ; 30/11/2026, Wootton Creek : 11 mailles du liseré Sud abaissées à
+# ZH + 1,0 m).
+empreinte = "2481d5f5ce7c0a8b95bc28857fe586b7159dbad0b9604e0904da56732ce9545d"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
