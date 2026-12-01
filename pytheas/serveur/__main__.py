@@ -73,6 +73,7 @@ import os
 import queue
 import signal
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -184,7 +185,8 @@ def main(argv: list[str] | None = None) -> int:
 def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
     """Options vérifiées, salle préparée (exercice du --scenario chargé, ou préparation), puis service en réseau
     jusqu'à l'arrêt."""
-    from pytheas.serveur.salle import Salle, preparation_depuis_exercice, preparation_depuis_scenario, preparation_vide
+    from pytheas.serveur.salle import (Salle, ecrire_scenario, navires_valides, preparation_depuis_exercice,
+                                       preparation_depuis_scenario, preparation_vide)
     from pytheas.serveur.scenario.exercice import charger_exercice, regler_modules_desactives
 
     erreur = _verifier_options(args)
@@ -220,6 +222,7 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
             print(f"--debut {args.debut!r} : date ISO 8601 avec fuseau attendue ({panne})", file=sys.stderr)
             return 2
     exercice = None
+    scenario_source = args.scenario
     try:
         if args.scenario is not None:
             # 0.22.0 : la date de --debut va à l'exercice entier (marée, courants, soleil, Lune, nuit des PNJ).
@@ -230,6 +233,18 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
                 preparation = preparation_depuis_exercice(exercice)
             if args.zone is not None:
                 preparation = preparation_depuis_exercice(exercice)
+            ecartes = [navire for navire in preparation["navires"] if navire.get("motif")]
+            if ecartes:       # même règle qu'au lancement depuis la préparation : navires à motif écartés, dits ici
+                for navire in ecartes:
+                    print(f"navire « {navire['nom']} » écarté : {navire['motif']}", file=sys.stderr)
+                if not navires_valides(preparation):
+                    print("aucun navire valide dans la préparation : rien à lancer", file=sys.stderr)
+                    return 2
+                with tempfile.TemporaryDirectory() as dossier:
+                    fichier = Path(dossier) / f"{preparation['nom']}.toml"
+                    ecrire_scenario(preparation, fichier)
+                    exercice = charger_exercice(fichier, zone=args.zone, debut=debut)
+                scenario_source = None
             acceleration = exercice.acceleration if args.acceleration is None else args.acceleration
             pause = args.pause or exercice.pause
         else:
@@ -256,7 +271,7 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
                                      "modules_desactives": modules_desactives})
     try:
         if exercice is not None:
-            salle = Salle(preparation, exercice, None, scenario_source=args.scenario, zone_option=args.zone,
+            salle = Salle(preparation, exercice, None, scenario_source=scenario_source, zone_option=args.zone,
                           **options)
         else:
             salle = Salle.en_preparation(preparation, repli=args.zone is None and not args.preparation, **options)
