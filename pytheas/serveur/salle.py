@@ -255,6 +255,9 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
         if description["joue"]:
             rang += 1
             cabine = str(description.get("cabine") or f"Cabine {rang}")
+        route = route_scenario(description["route"], zone) if description.get("route") is not None else None
+        # Chargé même fautif : le navire garde son motif (comme après un glissé) ; le lancement l'écarte (navires_valides).
+        motif = " ; ".join(motifs_lieu(zone, simulation["zone"], n, e, None if cabine else route, description["nom"]))
         navires.append({
             "nom": description["nom"], "modele": description["modele"], "titre": description["modele"],
             "cabine": cabine, "lat": lat, "lon": lon, "n": n, "e": e,
@@ -263,7 +266,7 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
             "instruments": list(description.get("instruments", INSTRUMENTS)),
             # 0.18.0 : livrée et route (plan de calcul) d'un navire non joué.
             "livree": str(description.get("livree", "")),
-            "route": route_scenario(description["route"], zone) if description.get("route") is not None else None,
+            "route": route, "motif": motif,
             "statut": str(description.get("statut", "")),                  # 0.26.0
             "_gardees": {cle: description[cle] for cle in _CLES_GARDEES if cle in description},
             "_vitesse_noeuds": float(description["vitesse_noeuds"]),
@@ -364,8 +367,8 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
         else:
             lat, lon = float(navire["lat"]), float(navire["lon"])
             n, e = (float(valeur) for valeur in zone.plan.vers_plan(lat, lon))
-        if not zone.dans_emprise(n, e):
-            motifs.append(f"hors de l'emprise de la zone « {zone_nom} » (n = {n:.0f} m, e = {e:.0f} m)")
+        route = navire.get("route")
+        motifs.extend(motifs_lieu(zone, zone_nom, n, e, None if cabine else route, nom))
         vitesse = float(navire["vitesse"])
         if not 0.0 <= vitesse <= 30.0 * NOEUD:
             motifs.append("vitesse de départ de 0 à 30 nœuds attendue")
@@ -378,15 +381,8 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
         if livree and livree != LIVREE_HASARD and navire["modele"] in modeles and livree not in livrees_modele(
                 chemin_navire(navire["modele"])):
             motifs.append(f"livrée inconnue « {livree} » du modèle {navire['modele']}")
-        route = navire.get("route")
-        if route is not None:
-            if cabine:
-                motifs.append("une route seulement pour un navire de trafic, sans cabine")
-            else:
-                try:
-                    controler_route(route, zone, nom)
-                except ErreurPreparation as panne:
-                    motifs.append(str(panne))
+        if route is not None and cabine:
+            motifs.append("une route seulement pour un navire de trafic, sans cabine")
         if cabine and not motifs:
             cabines[cabine] = nom
         nouveau = {"nom": nom, "modele": navire["modele"], "titre": modeles.get(navire["modele"], navire["modele"]),
@@ -434,6 +430,20 @@ def controler_route(route: Mapping[str, Any], zone: Any, nom: str) -> None:
         if indice < len(route["points"]) and zone.a_terre(float(point["n"]), float(point["e"])):
             raise ErreurPreparation(f"navire « {nom} » : point tournant n° {indice} à terre "
                                     f"(n = {point['n']:.0f} m, e = {point['e']:.0f} m)")
+
+
+def motifs_lieu(zone: Any, zone_nom: str, n: float, e: float, route: Mapping[str, Any] | None, nom: str) -> list[str]:
+    """Motifs d'invalidité de la position (emprise de la zone) et de la route (`controler_route`) d'un navire en
+    préparation : commune à `lire_preparation` et `preparation_depuis_scenario` ; liste vide si tout est en règle."""
+    motifs = []
+    if not zone.dans_emprise(n, e):
+        motifs.append(f"hors de l'emprise de la zone « {zone_nom} » (n = {n:.0f} m, e = {e:.0f} m)")
+    if route is not None:
+        try:
+            controler_route(route, zone, nom)
+        except ErreurPreparation as panne:
+            motifs.append(str(panne))
+    return motifs
 
 
 def _degres(angle: float) -> float:
