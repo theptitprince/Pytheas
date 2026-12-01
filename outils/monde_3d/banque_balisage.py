@@ -135,9 +135,11 @@ FEU = 0.5 * LIBRE              # m au-dessus du sommet du support. ESTIME : plan
 LONGUEUR_COQUE, LARGEUR_COQUE = 40.57, 8.08   # m : longueur hors tout et largeur de [LV21], bateau-feu de Trinity
                                # House ; ESTIME : appliquées aux bateaux-feux de la Pub 114, dont Trinity House ne
                                # publie pas la coque
-TIRANT_COQUE = 3.2             # m. ESTIME, sans source (ni [LV21] ni Trinity House ne le donnent) : ordre de grandeur
-                               # pris par le radar (Pytheas, bateau_feu), sous le creux de [LV21] (3,81 m)
-FRANC_BORD_COQUE = 3.81 - TIRANT_COQUE   # m. ESTIME : creux de [LV21] moins le tirant d'eau retenu
+TIRANT_COQUE = 3.81            # m. [LV21] : 12,5 ft, tirant d'eau de LV 21 (registre National Historic Ships n° 2330, où il
+                               # est libellé « Depth ») et de LV 18 (« Draught 12.5 ft ») ; certitude moyenne
+FRANC_BORD_COQUE = 2.1         # m. ESTIME : creux moulé 5,94 m (19 ft 6 in, LV 22, même gabarit, transposé à la classe) −
+                               # tirant d'eau 3,81 m (12,5 ft, registre National Historic Ships LV 21 n° 2330 ; LV 18 :
+                               # Draught 12.5 ft) ; certitude moyenne (.claude/taches/journal/recherche_franc_bord_lv21.md)
 FOYER_COQUE = 12.0             # m sur l'eau : hauteur du feu de Greenwich, lu sur [OSM] (seamark:light:height = 12)
 H_LANTERNE, D_LANTERNE = 1.0, 1.0   # m. ESTIME, sans source : lanterne centrée sur le foyer
 D_TOUR = 1.2                   # m. ESTIME, sans source : tour pleine, du pont au pied de la lanterne
