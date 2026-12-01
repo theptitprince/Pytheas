@@ -226,7 +226,9 @@ def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float, en_eau: np.nda
     fois la tolérance de position, qui ne s'écrivent pas dans la cellule, § 7.3.5). Sans cela, un fil d'eau plus étroit
     qu'une maille, en biais entre des centres à terre, n'était coupé par aucune isobathe et prenait la tranche de l'eau
     où il débouche (Holes Bay et Christchurch, base_poole, 9 mailles découvrantes en 0-2 m, 30/11/2026). Le défaut 64
-    ne revient pas : l'eau des carrés qu'il touchait est sous une cale (ouvrage), ou un filet le long d'elle."""
+    ne revient pas : l'eau des carrés qu'il touchait est sous la cale, sauf un coin de 0,8 m² au carré 804,1241, qui
+    ne fait que deux sommets de plus à l'estran ; les isobathes (DEPCNT) d'Antifer, XX5LEHAV, XX4LHAPP, XX3BESIN et
+    XX3HAGUE sortent identiques (01/12/2026)."""
     lignes, colonnes = fond.shape
     touche = en_eau[:-1, :-1] | en_eau[:-1, 1:] | en_eau[1:, :-1] | en_eau[1:, 1:]
     if eau is not None and not (eau := shapely.buffer(eau, -TOLERANCE_POSITION)).is_empty:
