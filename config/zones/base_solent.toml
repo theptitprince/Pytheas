@@ -270,8 +270,9 @@ source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2
 # 175 m à l'ouest (0,06 m sous le ZH du lieu).
 [[fonds.chenaux]]
 nom = "Southampton, Red Funnel Terminal 1"
-# Axe ESTIME : les deux points OSM du poste (Red Funnel Terminal 1 et sa rampe des véhicules, Geofabrik hampshire), à 11 et
-# 1 m à l'ouest et à l'est du bord Ouest, puis droit au sud-ouest jusqu'à l'axe de la Test (pied de la perpendiculaire,
+# Axe ESTIME : les deux points OSM « Red Funnel Terminal 1 » (amenity=ferry_terminal, cargo=vehicle node/1418768387 et
+# cargo=passengers node/1310467094, Geofabrik hampshire ; gares, pas la face du poste), à 1 m à l'est et 11 m à l'ouest du
+# bord Ouest, puis droit au sud-ouest jusqu'à l'axe de la Test (pied de la perpendiculaire,
 # 419 m). Le bloc est à reprendre tel quel dans base_southampton, où passe l'essentiel de l'axe.
 axe = [[-1.40623, 50.89601], [-1.40641, 50.89570], [-1.41092, 50.89324]]
 largeur = 40.0   # m : ESTIME, comme le poste Red Funnel d'East Cowes
