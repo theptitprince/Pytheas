@@ -1,4 +1,7 @@
 # ETDEL © 2026 — test du bord commun de deux fenêtres au seuil d'arrondi (python -m outils.monde_s57.test_covr)
+import tempfile
+from pathlib import Path
+
 import numpy as np
 import shapely
 
@@ -43,7 +46,26 @@ def test_bord_qui_s_accorde_garde_ses_octets():
     assert anneau(ouest, est).wkt == anneau(ouest, est, sans_voisine=True).wkt
 
 
+def test_ordre_d_export_sans_effet():
+    """Le remède lit les fiches et les maîtres (limites_voisines), jamais une cellule écrite : DOVER puis OPALE et OPALE
+    puis DOVER donnent les mêmes octets. Demande les dérivés et le MNT de ces deux zones (non versionnés) : sinon, passé."""
+    zones = ("base_douvres", "base_opale")
+    if not all((exporteur.BUILD / "derives" / z).exists() and (exporteur.MAITRES / z / "mnt_maitre.tif").exists()
+               for z in zones):
+        print("  ordre d'export : dérivés ou MNT absents, essai passé sans objet")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        sorties = {}
+        for ordre, noms in (("a", zones), ("b", zones[::-1])):
+            dossier = Path(tmp) / ordre
+            for z in noms:
+                exporteur.exporter(z, 0, dossier)
+            sorties[ordre] = {c.name: c.read_bytes() for c in dossier.glob("*.000")}
+        assert sorties["a"] and sorties["a"] == sorties["b"], "l'ordre d'export change les octets"
+
+
 if __name__ == "__main__":
     test_bord_commun_sans_recouvrement_ni_trou()
     test_bord_qui_s_accorde_garde_ses_octets()
-    print("bord commun : 2 essais passés")
+    test_ordre_d_export_sans_effet()
+    print("bord commun : 3 essais passés")
