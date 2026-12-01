@@ -13,7 +13,8 @@
 #                                « Pytheas Instructeur », scène instructeur/instructeur.tscn), ouvert par le serveur
 #   _internal\                   Python et les bibliothèques (PyInstaller, mode onedir)
 #   monde\, navires\             un dossier par zone et par navire (0.24.0, NOTICE_ZONES_NAVIRES.md) ;
-#                                monde\manche copié de monde\manche de Pytheas (0.29.0, miroir de ce seul dossier) ;
+#                                toutes les zones de monde\ du dépôt de construction copiées, chacune en miroir (carte\ sans purge) ;
+#                                depuis un chantier, une zone absente est prise dans Pytheas\monde du dossier principal ;
 #                                navires\ copié de navires\ du dépôt de construction, sans miroir (depuis un chantier,
 #                                les fichiers ignorés par git sont pris dans Pytheas\navires du dossier principal)
 #   bibliotheque\                exemples de cabines
@@ -162,6 +163,21 @@ function PoserConsoles {
         }
     }
     return $posees
+}
+
+function VersionPaquet([string]$zone) {
+    # Version du paquet d'une zone, comme journaux.py edition_zone : paquet.json « version » (monde en pyramide), sinon
+    # paquet\empreinte.toml « empreinte » (ancien format, 12 premiers caracteres) ; « sans paquet » sinon.
+    try {
+        $j = Get-Content -LiteralPath (Join-Path $zone 'paquet.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($j.version) { return "version $($j.version)" }
+    } catch {}
+    $toml = Join-Path $zone 'paquet\empreinte.toml'
+    if (Test-Path -LiteralPath $toml -PathType Leaf) {
+        $m = Select-String -LiteralPath $toml -Pattern '^\s*empreinte\s*=\s*"([^"]*)"' | Select-Object -First 1
+        if ($m) { return "empreinte " + $m.Matches[0].Groups[1].Value.Substring(0, [Math]::Min(12, $m.Matches[0].Groups[1].Value.Length)) }
+    }
+    return 'sans paquet'
 }
 
 function CopierBibliotheque {
@@ -448,21 +464,42 @@ try {
     # --- 3. Bibliothèque ----------------------------------------------------------------------
     Write-Host "`nCopie de la bibliothèque..."
     $bibliotheque = CopierBibliotheque
-    # 0.29.0 : le monde manche, miroir de monde\manche de Pytheas, ce seul dossier (les autres dossiers de monde\ restent) ;
-    # carte\ (rendus S-57 et cles_rendu_s57.json) est copié à part, sans purge : le serveur ne refait un rendu que si la
-    # clé (SHA-256 de la cellule, empreinte du code) a changé (rendu_s57.py) ; ceux de la cible absents de la source restent.
-    $mondeSource = Join-Path $racine 'monde\manche'
-    $mondeCible = Join-Path $sortie 'monde\manche'
-    if (Test-Path -LiteralPath $mondeSource -PathType Container) {
+    # Toutes les zones de monde\ du depot de construction, comme manche l'etait seule (0.29.0) : chaque zone en miroir de la
+    # source (/MIR : une tuile retiree de la source disparait de la cible ; les zones de la cible absentes de la source
+    # restent), carte\ (rendus S-57 et cles_rendu_s57.json) a part et sans purge : le serveur ne refait un rendu que si la
+    # cle (SHA-256 de la cellule, empreinte du code) a change (rendu_s57.py) ; ceux de la cible absents de la source restent.
+    # Depuis un chantier, une zone absente du chantier est prise dans Pytheas\monde du dossier principal.
+    $zones = [ordered]@{}
+    foreach ($d in @(Get-ChildItem -LiteralPath (Join-Path $racine 'monde') -Directory -ErrorAction SilentlyContinue)) { $zones[$d.Name] = $d.FullName }
+    $mondePrincipal = Join-Path $auDessus 'Pytheas\monde'
+    if ($auDessus -and (Split-Path -Parent $mondePrincipal) -ne $racine -and (Test-Path -LiteralPath $mondePrincipal -PathType Container)) {
+        foreach ($d in @(Get-ChildItem -LiteralPath $mondePrincipal -Directory)) {
+            if (-not $zones.Contains($d.Name)) { $zones[$d.Name] = $d.FullName }
+        }
+    }
+    $bilanZones = @()
+    foreach ($nom in $zones.Keys) {
+        $mondeSource = $zones[$nom]
+        $mondeCible = Join-Path $sortie "monde\$nom"
         $code = Executer 'robocopy' @($mondeSource, $mondeCible, '/MIR', '/A-:R', '/XD', (Join-Path $mondeSource 'carte'),
                                      (Join-Path $mondeCible 'carte'), '/NFL', '/NDL', '/NJH', '/NP')
-        if ($code -ge 8) { throw "Copie du monde manche vers $mondeCible echouee (robocopy, code $code)." }
+        if ($code -ge 8) { throw "Copie de la zone $nom vers $mondeCible echouee (robocopy, code $code)." }
         if (Test-Path -LiteralPath (Join-Path $mondeSource 'carte') -PathType Container) {
             $code = Executer 'robocopy' @((Join-Path $mondeSource 'carte'), (Join-Path $mondeCible 'carte'), '/E', '/A-:R',
                                          '/NFL', '/NDL', '/NJH', '/NP')
-            if ($code -ge 8) { throw "Copie de la carte du monde manche echouee (robocopy, code $code)." }
+            if ($code -ge 8) { throw "Copie de la carte de la zone $nom echouee (robocopy, code $code)." }
         }
-        $bibliotheque += ", monde\manche copie"
+        $version = VersionPaquet $mondeCible
+        $origine = if ($mondeSource.StartsWith($racine, [StringComparison]::OrdinalIgnoreCase)) { '' } else { ' [dossier principal]' }
+        $bilanZones += "$nom ($version)$origine"
+    }
+    $bibliotheque += ", " + $zones.Count + " zone(s) de monde\ copiee(s) : " + ($bilanZones -join ', ')
+    # Index des modeles recus (le reste de modeles_tiers n'est pas livre).
+    $lisezmoi = Join-Path $racine 'modeles_tiers\LISEZMOI.md'
+    if (Test-Path -LiteralPath $lisezmoi -PathType Leaf) {
+        New-Item -ItemType Directory -Force -Path (Join-Path $sortie 'modeles_tiers') | Out-Null
+        Copy-Item -LiteralPath $lisezmoi -Destination (Join-Path $sortie 'modeles_tiers') -Force
+        Set-ItemProperty -LiteralPath (Join-Path $sortie 'modeles_tiers\LISEZMOI.md') -Name IsReadOnly -Value $false
     }
 
     # --- 4. Contrôle de l'exécutable ----------------------------------------------------------
