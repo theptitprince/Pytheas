@@ -620,6 +620,7 @@ def ecrire_dragues(chemin: Path, code: str, objets: list[dict]) -> None:
     with sqlite3.connect(chemin) as base:
         avant = {i for (i,) in base.execute("SELECT id_monde FROM DRGARE_A")}
         base.execute("DELETE FROM DRGARE_A")
+        base.execute("DELETE FROM sqlite_sequence WHERE name = 'DRGARE_A'")   # les fid repartent de 1 à chaque passe
         connus = dict(base.execute("SELECT id_monde, fidn FROM ids"))
     base.close()
     retires = {i for i in connus if i.startswith(f"{code}-DRGARE-")} - avant
@@ -902,6 +903,8 @@ def main() -> None:
     z, origine = composer(fiche, grille, milieux)
     if arguments.ecraser or not lire(chemin, "DRGARE_A"):
         ecrire_dragues(chemin, fiche["zone"]["code"], chenaux(fiche, chemin))
+        from outils.monde_s57.navigation import refaire_a_neuf   # import tardif : navigation importe ce module
+        refaire_a_neuf(chemin)   # octets indépendants du fichier de départ (comme terre.py)
         print(f"Fonds dragués écrits : {chemin}")
     else:
         print(f"Fonds dragués du maître gardés tels quels : {chemin} (--ecraser pour les refaire)")

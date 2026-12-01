@@ -549,7 +549,7 @@ def ajouter(chemin: Path, fiche: dict) -> None:
     terre de même emprise (LNDARE_A : `terre`), toutes deux à la cote de [terre_pleins], ou une cale (surface sans
     `terre`, en eau, à la `cote` de sa tête). Rien n'est écrit quand le maître les porte déjà tels quels."""
     from outils.monde_s57.fonds import lire   # imports tardifs : fonds et navigation importent ce module
-    from outils.monde_s57.navigation import ecrire, lire_ids
+    from outils.monde_s57.navigation import ecrire, lire_ids, refaire_a_neuf
     voulus = {"SLCONS_L": [], "SLCONS_A": [], "LNDARE_A": []}
     for o in fiche.get("squelette", {}).get("ouvrages", []):
         surface = "contour" in o
@@ -574,6 +574,7 @@ def ajouter(chemin: Path, fiche: dict) -> None:
             au_maitre[table][o["id_monde"]] = o   # un identifiant déjà là garde son rang, un nouveau va au bout
     ecrire(chemin, {table: list(objets.values()) for table, objets in au_maitre.items()}
            | {"ids": [{"id_monde": i, "fidn": f} for i, f in ids.items()]})
+    refaire_a_neuf(chemin)   # octets indépendants du fichier de départ
     print(f"  ouvrages de la fiche écrits au maître : {', '.join(o['id_monde'] for t in voulus for o in voulus[t])}")
 
 

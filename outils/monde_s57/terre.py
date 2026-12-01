@@ -82,6 +82,7 @@ from outils.monde_s57.navigation import DATE_SHOM, GELEES, NAVIGATION, SHOM, ecr
 from pytheas.commun import geo
 
 AMERS = {"lndmrk": "LNDMRK_P", "siltnk": "SILTNK_P"}          # couche du SHOM → table du maître
+NOMMES = {"pylons": "LNDMRK_P"}   # couche dont seul l'objet que la fiche nomme ([terre.amers]) entre, en amer
 EQUIPEMENTS = {"sistat": "SISTAT_P", "radsta": "RADSTA_P"}   # champ où le SHOM cite les équipements d'un amer → table
 PORT = ("CRANES_P", "BRIDGE_A")                              # grues et ponts de la fiche ([[terre.port]])
 TERRE = (*AMERS.values(), "BUISGL_P", *EQUIPEMENTS.values(), *PORT)
@@ -232,10 +233,43 @@ def mesurer(dossier: Path, xy, rayon: float, nm_ign69: float) -> tuple[float, fl
             float(np.median(mnt)) - nm_ign69 if mnt.size else np.nan)
 
 
+MARQUE = "feu d'obstacle aérien posé à l'étape 7"   # dans SORIND d'un feu de cette étape : l'étape 6 ne le possède pas
+# Feu d'obstacle aérien d'un ouvrage de 45 à moins de 150 m, que le SHOM donne sans couleur ni caractère : arrêté du
+# 23/04/2018 relatif à la réalisation du balisage des obstacles à la navigation aérienne (Légifrance, TRAA1809923A ;
+# texte lu le 30/11/2026, non conservé : Légifrance refuse le téléchargement automatique), annexe I :
+# § 2.2.1, de 45 m à moins de 150 m, le balisage de nuit est « constitué de feux MI de type B et BI de type B » ;
+# § 4.1.1, MI type B : feux « rouges à éclats », 2 000 cd ; BI type B : feux « fixes de couleur rouge », 32 cd ;
+# fréquence : 20 éclats par minute (obstacle terrestre non côtier), 30 (côtier et maritime), 20 à 60 admis en cas de
+# risque de confusion avec une signalisation maritime ; § 4.2.1, feux de sommet au plus près du sommet. Le feu du
+# sommet est donc le MI type B : rouge (COLOUR 3), à éclats (LITCHR 2), 20 éclats/min, SIGPER 3 s ; le feu BI fixe
+# n'est pas posé (les feux intermédiaires, au plus 52 m d'écart, § 4.2.3, ne sont pas au SHOM). Le jour (§ 2.2.2) le
+# balisage est assuré par marques ou feux MI de type A (blancs) : non porté, un feu S-57 n'a que la nuit.
+# L'arrêté ne dit pas si l'ouvrage est côtier : 20 éclats/min pris partout (# ESTIME ; 30 pour un ouvrage côtier).
+HAUTEUR_AERIEN = 150.0   # m : borne haute de la tranche de l'arrêté ; au-delà, le feu n'est pas posé
+FOYER_SOUS_SOMMET = 1.0  # m : # ESTIME, précédent de la Hève et des cheminées de Port 2000 (ETDEL, 15/11/2026)
+PORTEE_AERIEN = 2.0      # M : # ESTIME, même précédent
+FEU_AERIEN = {"COLOUR": "3", "LITCHR": 2, "SIGGRP": "(1)", "SIGPER": 3.0}   # rouge ; Fl ; 20 éclats/min = 3 s
+
+
+def feu_obstacle(valeurs: dict, hauteur_amer) -> tuple[dict | None, str]:
+    """Feu d'un pylône du SHOM, `valeurs` : ses champs S-57 non nuls. Un feu d'obstacle aérien (CATLIT 6) reçoit ce que
+    le SHOM n'écrit pas : couleur, caractère et période de l'arrêté, portée, foyer un mètre sous le sommet de l'amer
+    (HEIGHT du maître). Hors de la tranche de l'arrêté (HAUTEUR_AERIEN) : (None, motif). Retourne (attributs, note)."""
+    if "6" not in str(valeurs.get("CATLIT", "")).split(","):
+        return valeurs, MARQUE
+    if not nul(hauteur_amer) and hauteur_amer >= HAUTEUR_AERIEN:
+        return None, f"amer de {hauteur_amer:g} m, au-delà de la tranche de 45 à 150 m de l'arrêté du 23/04/2018"
+    ajouts = {c: v for c, v in (FEU_AERIEN | {"VALNMR": PORTEE_AERIEN}).items() if c not in valeurs}
+    if "HEIGHT" not in valeurs and not nul(hauteur_amer):
+        ajouts["HEIGHT"] = round(hauteur_amer - FOYER_SOUS_SOMMET, 2)
+    return valeurs | ajouts, (f"{MARQUE} ; {', '.join(sorted(ajouts))} : arrêté du 23/04/2018 (annexe I, § 2.2.1 et 4.1.1), "
+                              f"# ESTIME pour la portée et le foyer sous le sommet (précédent de la Hève)")
+
+
 def porteurs(chemin: Path) -> set[str]:
     """Amers de l'étape 6 (navigation.py, même règle) : ceux qui portent un feu, reconnus à leurs feux, et non à FUNCTN
     33, que le SHOM ne leur donne pas toujours (« 32,33 » à une tour radar, rien à une cheminée)."""
-    return ({o["id_support"] for o in lire(chemin, "LIGHTS_P")}
+    return ({o["id_support"] for o in lire(chemin, "LIGHTS_P") if MARQUE not in o["SORIND"]}
             if "LIGHTS_P" in set(pyogrio.list_layers(chemin)[:, 0]) else set())
 
 
@@ -259,10 +293,12 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
     lus = porteurs(chemin)
     feux = [o for o in au_maitre["LNDMRK_P"] if o["id_monde"] in lus]   # à la navigation : seuls modèle et cap changent
     anciens = {(table, o["SORIND"].split(" ; ")[0]): o["id_monde"] for table in TERRE for o in au_maitre[table]}
+    lumieres = lire(chemin, "LIGHTS_P") if "LIGHTS_P" in presentes else []   # feux de l'étape 6, gardés ; ceux d'ici refaits
+    anciens |= {("LIGHTS_P", o["SORIND"].split(" ; ")[0]): o["id_monde"] for o in lumieres if MARQUE in o["SORIND"]}
     numeros = {}
     for i in ids:
         numeros[i.split("-")[1]] = max(numeros.get(i.split("-")[1], 0), int(i.rsplit("-", 1)[1]))
-    objets = {table: [] for table in TERRE} | {"ids": [{"id_monde": i, "fidn": f} for i, f in ids.items()]}
+    objets = {table: [] for table in (*TERRE, "LIGHTS_P")} | {"ids": [{"id_monde": i, "fidn": f} for i, f in ids.items()]}
     mesures = {}
 
     def objet(table: str, xy, source: str, date: str, **attributs) -> str:
@@ -323,12 +359,12 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
         return id_monde
 
     # --- Amers du SHOM et leurs équipements.
-    for couche, table in AMERS.items():
+    for couche, table in (AMERS | NOMMES).items():
         champs = gabarit.SCHEMA[table][1]
         for m in shom[couche]:
             # Réservoir du SHOM sans hauteur ni entrée de fiche : bâti (SILTNK_A de la BD TOPO), comme à l'inventaire.
-            if m.get("lights") or (couche == "siltnk" and nul(m.get("height")) and m["inspireid"] not in terre.get(
-                    "amers", {})):
+            if (m.get("lights") if couche in AMERS else m["inspireid"] not in terre.get("amers", {})) or (
+                    couche == "siltnk" and nul(m.get("height")) and m["inspireid"] not in terre.get("amers", {})):
                 continue
             entree = terre.get("amers", {}).get(m["inspireid"], {})
             ailleurs = entree.get("position") == "modele"
@@ -343,6 +379,18 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
                     objet(station, objets[table][-1]["geometry"].coords[0], f"SHOM Balisage maritime {identifiant}",
                           DATE_SHOM, id_support=porteur, **{c.upper(): v for c, v in e.items()
                                                             if c.upper() in gabarit.SCHEMA[station][1] and not nul(v)})
+            if couche in NOMMES:   # le feu d'un pylône : seul feu que l'étape 7 pose (un amer à feu est à l'étape 6)
+                for identifiant in filter(None, (m.get("lights") or "").split(",")):
+                    e = next(e for e in shom["lights"] if e["inspireid"] == identifiant)
+                    valeurs = {c.upper(): v for c, v in e.items() if c.upper() in gabarit.SCHEMA["LIGHTS_P"][1]
+                               and not nul(v)}
+                    valeurs, note = feu_obstacle(valeurs, objets[table][-1]["HEIGHT"])
+                    if valeurs is None:
+                        print(f"  feu {identifiant} non posé : {note}")
+                        continue
+                    source = f"SHOM Balisage maritime {identifiant}"
+                    objet("LIGHTS_P", objets[table][-1]["geometry"].coords[0], f"{source} ; {note}", DATE_SHOM,
+                          id_support=porteur, **valeurs)
     # --- Modèles de la bibliothèque sans amer dans les sources : à la date de leur fiche ; au point de leur fiche, ou
     # au centre de l'emprise qu'OSM en dessine (`osm`) quand il s'en écarte de plus de POSITION ; `position` : ce qui
     # recoupe le point de la fiche quand aucune source ouverte ne porte l'objet.
@@ -396,6 +444,10 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
     for table in TOURS:
         objets[table] = [o | pose(bibliotheque, donnes[source(o)]) if source(o) in donnes else o
                          for o in lire(chemin, table)]
+    if objets["LIGHTS_P"] or any(MARQUE in o["SORIND"] for o in lumieres):   # sinon la table de la navigation n'est pas touchée
+        objets["LIGHTS_P"] = [o for o in lumieres if MARQUE not in o["SORIND"]] + objets["LIGHTS_P"]
+    else:
+        del objets["LIGHTS_P"]
     return objets, mesures
 
 
@@ -502,7 +554,8 @@ def controler(zone: str, fiche: dict, emprise, chemin: Path) -> dict[str, list[d
     # Gel 3 : la navigation telle qu'au repère, hors les amers ajoutés ici et la pose (modèle, cap) des amers porteurs
     # de feu et des tours de feu que la fiche nomme.
     gel = fiche.get("gels", {}).get("repere_3", GEL.format(zone=zone))
-    ecarts_gel = ecarts_au_gel(zone, gel, NAVIGATION, chemin, lambda i, champ: i in mesures or (
+    aeriens = {o["id_monde"] for o in maitre["LIGHTS_P"] if MARQUE in o["SORIND"]}   # feux de l'étape 7 : admis au gel 3
+    ecarts_gel = ecarts_au_gel(zone, gel, NAVIGATION, chemin, lambda i, champ: i in mesures or i in aeriens or (
         champ in POSE and (i in amers or i in tours)))
     ok(not ecarts_gel, f"navigation inchangée depuis {gel} ({len(NAVIGATION)} tables et identifiants), hors les "
                        "amers de l'étape 7 et le modèle et le cap des amers porteurs de feu et des tours de feu "
@@ -547,8 +600,8 @@ def rapport(zone: str, fiche: dict, emprise, maitre: dict) -> None:
     urbanisme = bati.zone_du_bati(fiche)   # le rectangle et l'emprise de l'urbanisme visible du navire
     shom = lire_shom(SHOM, rectangle.buffer(LOIN))
     au_maitre = {source(o): o for table in TERRE for o in maitre[table]}
-    amers = [m | {"table": table} for couche, table in AMERS.items() for m in shom[couche]
-             if couche == "lndmrk" or not nul(m.get("height")) or m["inspireid"] in au_maitre]
+    amers = [m | {"table": table} for couche, table in (AMERS | NOMMES).items() for m in shom[couche]
+             if couche == "lndmrk" or (couche in AMERS and not nul(m.get("height"))) or m["inspireid"] in au_maitre]
     donnes = {}   # {modèle: amers des sources auxquels la fiche le donne}
     for i, entree in terre.get("amers", {}).items():
         donnes.setdefault(entree.get("modele"), []).append(i)
