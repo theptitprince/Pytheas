@@ -559,7 +559,9 @@ E4_18_MONTEE_S = (50.0, 180.0)
 # Premier palier (point 2) : temps de l'ordre au Stop jusqu'à la puissance réelle ≥ palier du programme de la fiche (0,50).
 # Source du temps : Caterpillar/MaK, VM 43 C Project Guide – Propulsion, 08.2012, § 2.4 p. 10, combinateur 1 → 2 en 50
 # (unité non imprimée, secondes supposées). Points 1 (≈ 60 % du régime, ≈ 5 % de puissance) et 2 (≈ 95 %, 51–53 %) :
-# ESTIME, lus sur la figure, non cotés (journal mak_relecture). Bande ±10 % (E4-8) à confirmer par ETDEL.
+# ESTIME, lus sur la figure, non cotés (journal mak_relecture). Bande ±10 % (E4-8), à confirmer par ETDEL :
+# ESTIME : ±10 % = écart relatif entre les 45 s du guide M 43 C et les 50 s du guide VM 43 C 08.2012 § 2.4 (même famille de
+# moteurs) ; aucune tolérance publiée par MaK.
 E4_18_PALIER = 0.50
 E4_18_PALIER_S = 50.0
 E4_18_URGENCE_S = 50.0
@@ -572,7 +574,7 @@ E4_18_MESURE_URGENCE = (0.70, 0.95)   # haut ramené sous l'enveloppe au lâcher
 # Descente 5 → 1 appliquée à la course du pas (ESTIME du banc : les points 5 et 1 sont le pas maximal et le pas nul du
 # combinateur) ; part mesurée de 0,9 à 0,1 de P_D_max (approche des butées écartée).
 E4_18_MESURE_DESCENTE = (0.90, 0.10)
-E4_18_TOLERANCE = E4_8_TOLERANCE   # ±10 % sur les durées, convention du banc pour la machine (E4-8)
+E4_18_TOLERANCE = E4_8_TOLERANCE   # ±10 % sur les durées, convention du banc pour la machine (E4-8) ; ESTIME, méthode ci-dessus (45 s contre 50 s)
 # « Le pas ne recule pas » (défaut relevé le 17/11/2026 : 0,40 → 0,28 en 5 s, coup de fouet Stop → En avant toute) :
 # plus grande baisse du pas sous son maximum atteint, au plus 0,01 de P_D_max (ESTIME du banc : l'écart transitoire de
 # 1 % admis pour le combinateur, E4_10_ECART_TRANSITOIRE_COMBINE).

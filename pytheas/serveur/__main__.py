@@ -365,10 +365,18 @@ async def _executer(salle: Salle, args: argparse.Namespace, ecoute: str, port_tc
     salle.journal = journal
     salle.sortie = lambda texte: _sortie(texte, salle.session)
     if lancer:
+        from pytheas.serveur.journaux import chemin_zone_option, edition_zone
+
+        try:
+            version_monde = edition_zone(chemin_zone_option(exercice, None))["empreinte_paquet"]
+        except Exception:        # l'annonce ne doit jamais empêcher le départ
+            version_monde = ""
         _sortie(f"Pytheas {pytheas.__version__} — serveur de simulation : scénario « {exercice.nom} » "
                 f"({exercice.titre}), zone « {exercice.zone.nom} », navire joué « {exercice.navire_joue} » ; "
                 f"pas {exercice.monde.dt * 1000:g} ms, accélération ×{salle.acceleration:g}"
                 f"{', en pause' if pause else ''}", None)
+        if version_monde:
+            _sortie(f"Monde « {exercice.zone.nom} » : version {version_monde}", None)
     else:
         _sortie(f"Pytheas {pytheas.__version__} — serveur de simulation : exercice en préparation "
                 f"(« {salle.preparation['nom']} », zone « {salle.preparation['zone']} », "
