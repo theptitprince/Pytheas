@@ -6,7 +6,7 @@
  "decalage": "heure de la PM du port moins heure de la PM de Brest, en secondes, dans [-periode_s/2, periode_s/2[, aux coefficients 45 (me) et 95 (ve), d'après les scénarios ME et VE",
  "positions": "latitude et longitude WGS84 en degrés ; x, y en mètres Lambert Manche",
  "source": {
-  "ports": "SHOM, Références Altimétriques Maritimes, édition 2025 (sites de l'emprise à moins de 3000 m de la mer du modèle)",
+  "ports": "SHOM, Références Altimétriques Maritimes, édition 2025 (sites de l'emprise à moins de 3000 m de la mer du modèle) ; ports anglais : position citée par port (source_position), source_niveaux = « modèle » (niveaux lus sur maree/VE, ME, ZH, PM95, sans comparaison aux RAM) ; nm_odn_m : niveau moyen en m ODN du marégraphe, d'après les fiches de zone, à part du NM du modèle",
   "decalages": "scénarios maree/ME et maree/VE"
  },
  "ports": [
@@ -18,7 +18,8 @@
    "y": 362421.0,
    "decalage_pm_me_s": 310,
    "decalage_pm_ve_s": 410,
-   "distance_mer_modele_m": 810
+   "distance_mer_modele_m": 810,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Baie du Stiff (Île d'Ouessant)",
@@ -28,7 +29,8 @@
    "y": 364252.9,
    "decalage_pm_me_s": 590,
    "decalage_pm_ve_s": 680,
-   "distance_mer_modele_m": 734
+   "distance_mer_modele_m": 734,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Île Molène",
@@ -38,7 +40,8 @@
    "y": 356726.6,
    "decalage_pm_me_s": 260,
    "decalage_pm_ve_s": 380,
-   "distance_mer_modele_m": 1133
+   "distance_mer_modele_m": 1133,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Conquet",
@@ -48,7 +51,8 @@
    "y": 351242.4,
    "decalage_pm_me_s": -270,
    "decalage_pm_ve_s": -70,
-   "distance_mer_modele_m": 701
+   "distance_mer_modele_m": 701,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "L'Aber Ildut",
@@ -58,7 +62,8 @@
    "y": 363549.3,
    "decalage_pm_me_s": 460,
    "decalage_pm_ve_s": 560,
-   "distance_mer_modele_m": 2477
+   "distance_mer_modele_m": 2477,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Portsall",
@@ -68,7 +73,8 @@
    "y": 374032.4,
    "decalage_pm_me_s": 1010,
    "decalage_pm_ve_s": 1210,
-   "distance_mer_modele_m": 789
+   "distance_mer_modele_m": 789,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Trez-Hir",
@@ -78,7 +84,8 @@
    "y": 348754.9,
    "decalage_pm_me_s": -610,
    "decalage_pm_ve_s": -420,
-   "distance_mer_modele_m": 269
+   "distance_mer_modele_m": 269,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "L'Aber Benoît",
@@ -88,7 +95,8 @@
    "y": 376517.7,
    "decalage_pm_me_s": 1200,
    "decalage_pm_ve_s": 1400,
-   "distance_mer_modele_m": 410
+   "distance_mer_modele_m": 410,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Dellec",
@@ -98,7 +106,8 @@
    "y": 349863.3,
    "decalage_pm_me_s": -180,
    "decalage_pm_ve_s": -130,
-   "distance_mer_modele_m": 1052
+   "distance_mer_modele_m": 1052,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "L'Aber Wrac'h",
@@ -108,7 +117,8 @@
    "y": 377047.1,
    "decalage_pm_me_s": 1330,
    "decalage_pm_ve_s": 1510,
-   "distance_mer_modele_m": 1504
+   "distance_mer_modele_m": 1504,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Brest",
@@ -118,7 +128,8 @@
    "y": 352855.0,
    "decalage_pm_me_s": 0,
    "decalage_pm_ve_s": 0,
-   "distance_mer_modele_m": 863
+   "distance_mer_modele_m": 863,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Moulin Blanc",
@@ -128,7 +139,8 @@
    "y": 354044.2,
    "decalage_pm_me_s": 20,
    "decalage_pm_ve_s": 10,
-   "distance_mer_modele_m": 1897
+   "distance_mer_modele_m": 1897,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Tinduff",
@@ -138,7 +150,8 @@
    "y": 347280.3,
    "decalage_pm_me_s": 110,
    "decalage_pm_ve_s": 90,
-   "distance_mer_modele_m": 363
+   "distance_mer_modele_m": 363,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Brignogan-Plage",
@@ -148,7 +161,8 @@
    "y": 385210.3,
    "decalage_pm_me_s": 2190,
    "decalage_pm_ve_s": 2660,
-   "distance_mer_modele_m": 1111
+   "distance_mer_modele_m": 1111,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Île de Batz",
@@ -158,7 +172,8 @@
    "y": 391385.6,
    "decalage_pm_me_s": 2790,
    "decalage_pm_ve_s": 3710,
-   "distance_mer_modele_m": 996
+   "distance_mer_modele_m": 996,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Roscoff",
@@ -168,7 +183,8 @@
    "y": 388708.4,
    "decalage_pm_me_s": 2950,
    "decalage_pm_ve_s": 3980,
-   "distance_mer_modele_m": 403
+   "distance_mer_modele_m": 403,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Château du Taureau",
@@ -178,7 +194,8 @@
    "y": 384569.1,
    "decalage_pm_me_s": 3010,
    "decalage_pm_ve_s": 4030,
-   "distance_mer_modele_m": 732
+   "distance_mer_modele_m": 732,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Anse de Primel",
@@ -188,7 +205,8 @@
    "y": 388150.3,
    "decalage_pm_me_s": 3090,
    "decalage_pm_ve_s": 4190,
-   "distance_mer_modele_m": 1116
+   "distance_mer_modele_m": 1116,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Locquirec",
@@ -198,7 +216,8 @@
    "y": 385827.2,
    "decalage_pm_me_s": 3280,
    "decalage_pm_ve_s": 4450,
-   "distance_mer_modele_m": 374
+   "distance_mer_modele_m": 374,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Trébeurden",
@@ -208,7 +227,8 @@
    "y": 393596.6,
    "decalage_pm_me_s": 3340,
    "decalage_pm_ve_s": 4620,
-   "distance_mer_modele_m": 1427
+   "distance_mer_modele_m": 1427,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Locquemeau",
@@ -218,7 +238,8 @@
    "y": 388490.9,
    "decalage_pm_me_s": 3290,
    "decalage_pm_ve_s": 4470,
-   "distance_mer_modele_m": 682
+   "distance_mer_modele_m": 682,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Ploumanac'h",
@@ -228,7 +249,8 @@
    "y": 400697.7,
    "decalage_pm_me_s": 3800,
    "decalage_pm_ve_s": 5780,
-   "distance_mer_modele_m": 155
+   "distance_mer_modele_m": 155,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Perros-Guirec",
@@ -238,7 +260,8 @@
    "y": 398787.1,
    "decalage_pm_me_s": 3830,
    "decalage_pm_ve_s": 5820,
-   "distance_mer_modele_m": 556
+   "distance_mer_modele_m": 556,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Port-Béni",
@@ -248,7 +271,8 @@
    "y": 401252.8,
    "decalage_pm_me_s": 4320,
    "decalage_pm_ve_s": 6820,
-   "distance_mer_modele_m": 837
+   "distance_mer_modele_m": 837,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Les Héaux-de-Bréhat",
@@ -258,7 +282,8 @@
    "y": 407875.9,
    "decalage_pm_me_s": 4590,
    "decalage_pm_ve_s": 7240,
-   "distance_mer_modele_m": 633
+   "distance_mer_modele_m": 633,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Île de Bréhat",
@@ -268,7 +293,8 @@
    "y": 399628.8,
    "decalage_pm_me_s": 4690,
    "decalage_pm_ve_s": 7490,
-   "distance_mer_modele_m": 385
+   "distance_mer_modele_m": 385,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Paimpol",
@@ -278,7 +304,8 @@
    "y": 394566.9,
    "decalage_pm_me_s": 4750,
    "decalage_pm_ve_s": 7650,
-   "distance_mer_modele_m": 1282
+   "distance_mer_modele_m": 1282,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Brehec",
@@ -288,7 +315,8 @@
    "y": 387454.8,
    "decalage_pm_me_s": 4730,
    "decalage_pm_ve_s": 7630,
-   "distance_mer_modele_m": 595
+   "distance_mer_modele_m": 595,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Binic",
@@ -298,7 +326,8 @@
    "y": 373193.6,
    "decalage_pm_me_s": 4720,
    "decalage_pm_ve_s": 7600,
-   "distance_mer_modele_m": 611
+   "distance_mer_modele_m": 611,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Saint-Quay-Portrieux",
@@ -308,7 +337,8 @@
    "y": 378477.1,
    "decalage_pm_me_s": 4730,
    "decalage_pm_ve_s": 7580,
-   "distance_mer_modele_m": 128
+   "distance_mer_modele_m": 128,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Les Roches Douvres",
@@ -318,7 +348,8 @@
    "y": 429244.6,
    "decalage_pm_me_s": 5450,
    "decalage_pm_ve_s": 8250,
-   "distance_mer_modele_m": 563
+   "distance_mer_modele_m": 563,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Légué (Port)",
@@ -328,7 +359,8 @@
    "y": 365662.8,
    "decalage_pm_me_s": 4720,
    "decalage_pm_ve_s": 7590,
-   "distance_mer_modele_m": 832
+   "distance_mer_modele_m": 832,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Légué (Bouée)",
@@ -338,7 +370,8 @@
    "y": 369301.7,
    "decalage_pm_me_s": 4740,
    "decalage_pm_ve_s": 7600,
-   "distance_mer_modele_m": 1011
+   "distance_mer_modele_m": 1011,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Dahouet",
@@ -348,7 +381,8 @@
    "y": 370546.7,
    "decalage_pm_me_s": 4770,
    "decalage_pm_ve_s": 7590,
-   "distance_mer_modele_m": 520
+   "distance_mer_modele_m": 520,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Erquy",
@@ -358,7 +392,8 @@
    "y": 377130.9,
    "decalage_pm_me_s": 4840,
    "decalage_pm_ve_s": 7550,
-   "distance_mer_modele_m": 601
+   "distance_mer_modele_m": 601,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Saint-Cast",
@@ -368,7 +403,8 @@
    "y": 376782.2,
    "decalage_pm_me_s": 4920,
    "decalage_pm_ve_s": 7350,
-   "distance_mer_modele_m": 362
+   "distance_mer_modele_m": 362,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Guildo",
@@ -378,7 +414,8 @@
    "y": 369712.3,
    "decalage_pm_me_s": 4900,
    "decalage_pm_ve_s": 7320,
-   "distance_mer_modele_m": 677
+   "distance_mer_modele_m": 677,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Île des Hébihens",
@@ -388,7 +425,8 @@
    "y": 374343.7,
    "decalage_pm_me_s": 4910,
    "decalage_pm_ve_s": 7330,
-   "distance_mer_modele_m": 573
+   "distance_mer_modele_m": 573,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Saint-Briac-sur-Mer",
@@ -398,7 +436,8 @@
    "y": 376236.2,
    "decalage_pm_me_s": 4920,
    "decalage_pm_ve_s": 7320,
-   "distance_mer_modele_m": 990
+   "distance_mer_modele_m": 990,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Saint-Malo",
@@ -408,7 +447,20 @@
    "y": 376927.4,
    "decalage_pm_me_s": 4930,
    "decalage_pm_ve_s": 7270,
-   "distance_mer_modele_m": 702
+   "distance_mer_modele_m": 702,
+   "source_niveaux": "RAM"
+  },
+  {
+   "nom": "Poole",
+   "latitude": 50.7082049,
+   "longitude": -1.9874705,
+   "x": 453793.7,
+   "y": 606777.1,
+   "decalage_pm_me_s": -13870,
+   "decalage_pm_ve_s": 16500,
+   "distance_mer_modele_m": 2460,
+   "source_niveaux": "modèle",
+   "source_position": "OSM node/7846074542 « Port of Poole Marina »"
   },
   {
    "nom": "Goury",
@@ -418,7 +470,21 @@
    "y": 496196.9,
    "decalage_pm_me_s": 9940,
    "decalage_pm_ve_s": 11830,
-   "distance_mer_modele_m": 706
+   "distance_mer_modele_m": 706,
+   "source_niveaux": "RAM"
+  },
+  {
+   "nom": "Swanage Pier",
+   "latitude": 50.609,
+   "longitude": -1.95,
+   "x": 456349.8,
+   "y": 595719.4,
+   "decalage_pm_me_s": -13890,
+   "decalage_pm_ve_s": 15980,
+   "distance_mer_modele_m": 757,
+   "source_niveaux": "modèle",
+   "source_position": "fiches de zone, [sources].nm_odn : marégraphe, position PSMSL (ESTIME, jetée OSM way/877685629)",
+   "nm_odn_m": 0.27
   },
   {
    "nom": "Herqueville",
@@ -428,7 +494,8 @@
    "y": 489954.3,
    "decalage_pm_me_s": 8750,
    "decalage_pm_ve_s": 10410,
-   "distance_mer_modele_m": 1312
+   "distance_mer_modele_m": 1312,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Les Ardentes",
@@ -438,7 +505,8 @@
    "y": 412820.3,
    "decalage_pm_me_s": 5710,
    "decalage_pm_ve_s": 7890,
-   "distance_mer_modele_m": 1064
+   "distance_mer_modele_m": 1064,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Diélette",
@@ -448,7 +516,8 @@
    "y": 478388.8,
    "decalage_pm_me_s": 8450,
    "decalage_pm_ve_s": 10160,
-   "distance_mer_modele_m": 1079
+   "distance_mer_modele_m": 1079,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Cancale",
@@ -458,7 +527,8 @@
    "y": 381128.8,
    "decalage_pm_me_s": 4880,
    "decalage_pm_ve_s": 7060,
-   "distance_mer_modele_m": 789
+   "distance_mer_modele_m": 789,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Omonville-la-Rogue",
@@ -468,7 +538,8 @@
    "y": 496098.6,
    "decalage_pm_me_s": 11530,
    "decalage_pm_ve_s": 13110,
-   "distance_mer_modele_m": 1031
+   "distance_mer_modele_m": 1031,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Grande-Île (Îles Chausey)",
@@ -478,7 +549,8 @@
    "y": 401882.3,
    "decalage_pm_me_s": 5400,
    "decalage_pm_ve_s": 7560,
-   "distance_mer_modele_m": 229
+   "distance_mer_modele_m": 229,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Carteret",
@@ -488,7 +560,8 @@
    "y": 458155.9,
    "decalage_pm_me_s": 7320,
    "decalage_pm_ve_s": 9250,
-   "distance_mer_modele_m": 888
+   "distance_mer_modele_m": 888,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Portbail",
@@ -498,7 +571,8 @@
    "y": 450798.7,
    "decalage_pm_me_s": 7090,
    "decalage_pm_ve_s": 9100,
-   "distance_mer_modele_m": 1038
+   "distance_mer_modele_m": 1038,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Sénéquet",
@@ -508,7 +582,8 @@
    "y": 427665.0,
    "decalage_pm_me_s": 6310,
    "decalage_pm_ve_s": 8370,
-   "distance_mer_modele_m": 991
+   "distance_mer_modele_m": 991,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Saint-Germain-sur-Ay",
@@ -518,7 +593,8 @@
    "y": 438890.4,
    "decalage_pm_me_s": 6630,
    "decalage_pm_ve_s": 8690,
-   "distance_mer_modele_m": 301
+   "distance_mer_modele_m": 301,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Granville",
@@ -528,7 +604,8 @@
    "y": 398201.2,
    "decalage_pm_me_s": 5300,
    "decalage_pm_ve_s": 7380,
-   "distance_mer_modele_m": 713
+   "distance_mer_modele_m": 713,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Cherbourg",
@@ -538,7 +615,8 @@
    "y": 489052.8,
    "decalage_pm_me_s": 12620,
    "decalage_pm_ve_s": 14090,
-   "distance_mer_modele_m": 1224
+   "distance_mer_modele_m": 1224,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Pointe d'Agon",
@@ -548,7 +626,8 @@
    "y": 415357.2,
    "decalage_pm_me_s": 5830,
    "decalage_pm_ve_s": 7850,
-   "distance_mer_modele_m": 1087
+   "distance_mer_modele_m": 1087,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Mont-Saint-Michel",
@@ -558,7 +637,45 @@
    "y": 375836.1,
    "decalage_pm_me_s": 4750,
    "decalage_pm_ve_s": 6940,
-   "distance_mer_modele_m": 229
+   "distance_mer_modele_m": 229,
+   "source_niveaux": "RAM"
+  },
+  {
+   "nom": "Lymington",
+   "latitude": 50.74,
+   "longitude": -1.507,
+   "x": 487740.7,
+   "y": 610127.0,
+   "decalage_pm_me_s": -14420,
+   "decalage_pm_ve_s": -12500,
+   "distance_mer_modele_m": 679,
+   "source_niveaux": "modèle",
+   "source_position": "fiches de zone, [sources].nm_odn : marégraphe, position PSMSL",
+   "nm_odn_m": 0.15
+  },
+  {
+   "nom": "Southampton",
+   "latitude": 50.89524,
+   "longitude": -1.39068,
+   "x": 495965.0,
+   "y": 627384.8,
+   "decalage_pm_me_s": -15460,
+   "decalage_pm_ve_s": -13250,
+   "distance_mer_modele_m": 437,
+   "source_niveaux": "modèle",
+   "source_position": "OSM way/262376853 « Ocean Village Marina », centre des nœuds"
+  },
+  {
+   "nom": "Cowes",
+   "latitude": 50.7614678,
+   "longitude": -1.2966036,
+   "x": 502591.6,
+   "y": 612501.7,
+   "decalage_pm_me_s": -15260,
+   "decalage_pm_ve_s": -13220,
+   "distance_mer_modele_m": 1079,
+   "source_niveaux": "modèle",
+   "source_position": "OSM node/1443483796 « Cowes Yacht Haven »"
   },
   {
    "nom": "Saint-Vaast-la-Hougue",
@@ -568,7 +685,8 @@
    "y": 481949.5,
    "decalage_pm_me_s": 16670,
    "decalage_pm_ve_s": 17260,
-   "distance_mer_modele_m": 951
+   "distance_mer_modele_m": 951,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Barfleur",
@@ -578,7 +696,21 @@
    "y": 490735.9,
    "decalage_pm_me_s": 16570,
    "decalage_pm_ve_s": 17390,
-   "distance_mer_modele_m": 742
+   "distance_mer_modele_m": 742,
+   "source_niveaux": "RAM"
+  },
+  {
+   "nom": "Sandown Pier",
+   "latitude": 50.651,
+   "longitude": -1.153,
+   "x": 512753.6,
+   "y": 600227.5,
+   "decalage_pm_me_s": -17290,
+   "decalage_pm_ve_s": -16400,
+   "distance_mer_modele_m": 282,
+   "source_niveaux": "modèle",
+   "source_position": "fiches de zone, [sources].nm_odn : marégraphe, position PSMSL",
+   "nm_odn_m": 0.32
   },
   {
    "nom": "Îles Saint-Marcouf",
@@ -588,7 +720,20 @@
    "y": 472217.3,
    "decalage_pm_me_s": 16890,
    "decalage_pm_ve_s": 17320,
-   "distance_mer_modele_m": 878
+   "distance_mer_modele_m": 878,
+   "source_niveaux": "RAM"
+  },
+  {
+   "nom": "Portsmouth",
+   "latitude": 50.79478,
+   "longitude": -1.10806,
+   "x": 515883.9,
+   "y": 616230.8,
+   "decalage_pm_me_s": -16810,
+   "decalage_pm_ve_s": -15900,
+   "distance_mer_modele_m": 969,
+   "source_niveaux": "modèle",
+   "source_position": "OSM way/521545915 « Gunwharf Quays Marina », centre des nœuds"
   },
   {
    "nom": "Grandcamp (Entrée chenal de Carentan)",
@@ -598,7 +743,8 @@
    "y": 463350.8,
    "decalage_pm_me_s": 16890,
    "decalage_pm_ve_s": 17260,
-   "distance_mer_modele_m": 341
+   "distance_mer_modele_m": 341,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Port-en-Bessin",
@@ -608,7 +754,8 @@
    "y": 455833.2,
    "decalage_pm_me_s": 17650,
    "decalage_pm_ve_s": 17650,
-   "distance_mer_modele_m": 147
+   "distance_mer_modele_m": 147,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Arromanches-les-Bains",
@@ -618,7 +765,33 @@
    "y": 456375.0,
    "decalage_pm_me_s": 17960,
    "decalage_pm_ve_s": 17880,
-   "distance_mer_modele_m": 1113
+   "distance_mer_modele_m": 1113,
+   "source_niveaux": "RAM"
+  },
+  {
+   "nom": "Littlehampton",
+   "latitude": 50.8103664,
+   "longitude": -0.5554331,
+   "x": 554830.5,
+   "y": 618225.0,
+   "decalage_pm_me_s": -18730,
+   "decalage_pm_ve_s": -17480,
+   "distance_mer_modele_m": 1615,
+   "source_niveaux": "modèle",
+   "source_position": "OSM node/270666333 « Littlehampton Marina »"
+  },
+  {
+   "nom": "Arun Platform",
+   "latitude": 50.77,
+   "longitude": -0.492,
+   "x": 559351.7,
+   "y": 613782.8,
+   "decalage_pm_me_s": -18870,
+   "decalage_pm_ve_s": -17640,
+   "distance_mer_modele_m": 505,
+   "source_niveaux": "modèle",
+   "source_position": "fiches de zone, [sources].nm_odn : marégraphe, position PSMSL",
+   "nm_odn_m": 0.21
   },
   {
    "nom": "Courseulles-sur-Mer (Large)",
@@ -628,7 +801,8 @@
    "y": 461440.5,
    "decalage_pm_me_s": 18710,
    "decalage_pm_ve_s": 18760,
-   "distance_mer_modele_m": 1065
+   "distance_mer_modele_m": 1065,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Courseulles-sur-Mer",
@@ -638,7 +812,8 @@
    "y": 454218.3,
    "decalage_pm_me_s": 18540,
    "decalage_pm_ve_s": 18660,
-   "distance_mer_modele_m": 507
+   "distance_mer_modele_m": 507,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Alpha-Baie de Seine",
@@ -648,7 +823,20 @@
    "y": 512630.7,
    "decalage_pm_me_s": 21690,
    "decalage_pm_ve_s": -21670,
-   "distance_mer_modele_m": 686
+   "distance_mer_modele_m": 686,
+   "source_niveaux": "RAM"
+  },
+  {
+   "nom": "Shoreham",
+   "latitude": 50.8303,
+   "longitude": -0.24903,
+   "x": 576394.1,
+   "y": 620710.3,
+   "decalage_pm_me_s": -19140,
+   "decalage_pm_ve_s": -17830,
+   "distance_mer_modele_m": 812,
+   "source_niveaux": "modèle",
+   "source_position": "OSM way/353420641 « Shoreham Harbour Lifeboat Station », centre des nœuds"
   },
   {
    "nom": "Ouistreham",
@@ -658,7 +846,21 @@
    "y": 448672.1,
    "decalage_pm_me_s": 18970,
    "decalage_pm_ve_s": 20210,
-   "distance_mer_modele_m": 553
+   "distance_mer_modele_m": 553,
+   "source_niveaux": "RAM"
+  },
+  {
+   "nom": "Brighton Marina",
+   "latitude": 50.812,
+   "longitude": -0.101,
+   "x": 586856.0,
+   "y": 618835.6,
+   "decalage_pm_me_s": -19290,
+   "decalage_pm_ve_s": -17970,
+   "distance_mer_modele_m": 1431,
+   "source_niveaux": "modèle",
+   "source_position": "fiches de zone, [sources].nm_odn : marégraphe, position PSMSL",
+   "nm_odn_m": 0.3
   },
   {
    "nom": "Dives-sur-Mer",
@@ -668,7 +870,20 @@
    "y": 450693.7,
    "decalage_pm_me_s": 19130,
    "decalage_pm_ve_s": 20520,
-   "distance_mer_modele_m": 726
+   "distance_mer_modele_m": 726,
+   "source_niveaux": "RAM"
+  },
+  {
+   "nom": "Newhaven",
+   "latitude": 50.78639,
+   "longitude": 0.05352,
+   "x": 597798.2,
+   "y": 616177.0,
+   "decalage_pm_me_s": -19440,
+   "decalage_pm_ve_s": -18100,
+   "distance_mer_modele_m": 1663,
+   "source_niveaux": "modèle",
+   "source_position": "OSM way/449586007 « Newhaven Marina », centre des nœuds"
   },
   {
    "nom": "Trouville-Deauville",
@@ -678,7 +893,8 @@
    "y": 458341.4,
    "decalage_pm_me_s": 19450,
    "decalage_pm_ve_s": 20860,
-   "distance_mer_modele_m": 586
+   "distance_mer_modele_m": 586,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Havre",
@@ -688,7 +904,8 @@
    "y": 471159.3,
    "decalage_pm_me_s": 19860,
    "decalage_pm_ve_s": 21290,
-   "distance_mer_modele_m": 1229
+   "distance_mer_modele_m": 1229,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "PK 364,775 : Balise A",
@@ -698,7 +915,8 @@
    "y": 465806.9,
    "decalage_pm_me_s": 19590,
    "decalage_pm_ve_s": 20980,
-   "distance_mer_modele_m": 105
+   "distance_mer_modele_m": 105,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Havre-Antifer (Terminal pétrolier)",
@@ -708,7 +926,8 @@
    "y": 489937.3,
    "decalage_pm_me_s": 21040,
    "decalage_pm_ve_s": -21980,
-   "distance_mer_modele_m": 186
+   "distance_mer_modele_m": 186,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Étretat",
@@ -718,7 +937,8 @@
    "y": 497049.1,
    "decalage_pm_me_s": 21690,
    "decalage_pm_ve_s": -21330,
-   "distance_mer_modele_m": 1045
+   "distance_mer_modele_m": 1045,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "PK 355,850 : Honfleur",
@@ -728,7 +948,8 @@
    "y": 464116.9,
    "decalage_pm_me_s": 19560,
    "decalage_pm_ve_s": 20820,
-   "distance_mer_modele_m": 1559
+   "distance_mer_modele_m": 1559,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Fécamp",
@@ -738,7 +959,33 @@
    "y": 502760.7,
    "decalage_pm_me_s": 22110,
    "decalage_pm_ve_s": -20950,
-   "distance_mer_modele_m": 669
+   "distance_mer_modele_m": 669,
+   "source_niveaux": "RAM"
+  },
+  {
+   "nom": "Hastings Pier",
+   "latitude": 50.851,
+   "longitude": 0.573,
+   "x": 634241.5,
+   "y": 624166.1,
+   "decalage_pm_me_s": -19880,
+   "decalage_pm_ve_s": -18290,
+   "distance_mer_modele_m": 198,
+   "source_niveaux": "modèle",
+   "source_position": "fiches de zone, [sources].nm_odn : marégraphe, position PSMSL",
+   "nm_odn_m": 0.17
+  },
+  {
+   "nom": "Rye Harbour",
+   "latitude": 50.938475,
+   "longitude": 0.763967,
+   "x": 647414.0,
+   "y": 634252.8,
+   "decalage_pm_me_s": -20030,
+   "decalage_pm_ve_s": -18450,
+   "distance_mer_modele_m": 809,
+   "source_niveaux": "modèle",
+   "source_position": "OSM way/244184371 « Rye Harbour Lifeboat Station », centre des nœuds"
   },
   {
    "nom": "Saint-Valery-en-Caux",
@@ -748,7 +995,8 @@
    "y": 516846.1,
    "decalage_pm_me_s": -21640,
    "decalage_pm_ve_s": -19990,
-   "distance_mer_modele_m": 759
+   "distance_mer_modele_m": 759,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Dieppe",
@@ -758,7 +1006,32 @@
    "y": 522814.5,
    "decalage_pm_me_s": -21330,
    "decalage_pm_ve_s": -19610,
-   "distance_mer_modele_m": 503
+   "distance_mer_modele_m": 503,
+   "source_niveaux": "RAM"
+  },
+  {
+   "nom": "Folkestone",
+   "latitude": 51.079578,
+   "longitude": 1.187355,
+   "x": 676635.5,
+   "y": 650858.6,
+   "decalage_pm_me_s": -19790,
+   "decalage_pm_ve_s": -18580,
+   "distance_mer_modele_m": 423,
+   "source_niveaux": "modèle",
+   "source_position": "OSM way/526299822 « Folkestone Harbour », centre des nœuds"
+  },
+  {
+   "nom": "Douvres (Dover)",
+   "latitude": 51.1195557,
+   "longitude": 1.3130658,
+   "x": 685284.3,
+   "y": 655607.2,
+   "decalage_pm_me_s": -19540,
+   "decalage_pm_ve_s": -18600,
+   "distance_mer_modele_m": 739,
+   "source_niveaux": "modèle",
+   "source_position": "OSM node/14116553610 « Dover Marina Office »"
   },
   {
    "nom": "Banc du Vergoyer",
@@ -768,7 +1041,8 @@
    "y": 597236.0,
    "decalage_pm_me_s": -20350,
    "decalage_pm_ve_s": -18970,
-   "distance_mer_modele_m": 218
+   "distance_mer_modele_m": 218,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Tréport",
@@ -778,7 +1052,8 @@
    "y": 538693.4,
    "decalage_pm_me_s": -21120,
    "decalage_pm_ve_s": -19410,
-   "distance_mer_modele_m": 239
+   "distance_mer_modele_m": 239,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Bouée entrée Baie de Somme (AT-SO)",
@@ -788,7 +1063,8 @@
    "y": 557705.4,
    "decalage_pm_me_s": -20940,
    "decalage_pm_ve_s": -19280,
-   "distance_mer_modele_m": 1085
+   "distance_mer_modele_m": 1085,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Cayeux-sur-Mer",
@@ -798,7 +1074,8 @@
    "y": 551966.7,
    "decalage_pm_me_s": -21000,
    "decalage_pm_ve_s": -19320,
-   "distance_mer_modele_m": 660
+   "distance_mer_modele_m": 660,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Berck Plage - Fort Mahon",
@@ -808,7 +1085,8 @@
    "y": 569652.2,
    "decalage_pm_me_s": -20780,
    "decalage_pm_ve_s": -19200,
-   "distance_mer_modele_m": 429
+   "distance_mer_modele_m": 429,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Touquet-Étaples",
@@ -818,7 +1096,8 @@
    "y": 589074.1,
    "decalage_pm_me_s": -20460,
    "decalage_pm_ve_s": -19050,
-   "distance_mer_modele_m": 1065
+   "distance_mer_modele_m": 1065,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Boulogne-sur-Mer",
@@ -828,7 +1107,8 @@
    "y": 612701.7,
    "decalage_pm_me_s": -19930,
    "decalage_pm_ve_s": -18660,
-   "distance_mer_modele_m": 288
+   "distance_mer_modele_m": 288,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Hourdel",
@@ -838,7 +1118,8 @@
    "y": 555897.9,
    "decalage_pm_me_s": -20990,
    "decalage_pm_ve_s": -19320,
-   "distance_mer_modele_m": 651
+   "distance_mer_modele_m": 651,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Saint-Valery-sur-Somme",
@@ -848,7 +1129,8 @@
    "y": 552332.3,
    "decalage_pm_me_s": -21010,
    "decalage_pm_ve_s": -19350,
-   "distance_mer_modele_m": 999
+   "distance_mer_modele_m": 999,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Wissant",
@@ -858,7 +1140,8 @@
    "y": 630277.0,
    "decalage_pm_me_s": -19150,
    "decalage_pm_ve_s": -18020,
-   "distance_mer_modele_m": 952
+   "distance_mer_modele_m": 952,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Le Crotoy",
@@ -868,7 +1151,8 @@
    "y": 556083.8,
    "decalage_pm_me_s": -21010,
    "decalage_pm_ve_s": -19340,
-   "distance_mer_modele_m": 222
+   "distance_mer_modele_m": 222,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Calais",
@@ -878,7 +1162,8 @@
    "y": 640419.9,
    "decalage_pm_me_s": -18150,
    "decalage_pm_ve_s": -16900,
-   "distance_mer_modele_m": 890
+   "distance_mer_modele_m": 890,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Banc du Sandettié",
@@ -888,7 +1173,8 @@
    "y": 672179.4,
    "decalage_pm_me_s": -17270,
    "decalage_pm_ve_s": -16290,
-   "distance_mer_modele_m": 1055
+   "distance_mer_modele_m": 1055,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Gravelines",
@@ -898,7 +1184,8 @@
    "y": 646402.3,
    "decalage_pm_me_s": -17460,
    "decalage_pm_ve_s": -16240,
-   "distance_mer_modele_m": 728
+   "distance_mer_modele_m": 728,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Dunkerque Ouest",
@@ -908,7 +1195,8 @@
    "y": 647313.0,
    "decalage_pm_me_s": -17220,
    "decalage_pm_ve_s": -16030,
-   "distance_mer_modele_m": 2008
+   "distance_mer_modele_m": 2008,
+   "source_niveaux": "RAM"
   },
   {
    "nom": "Dunkerque",
@@ -918,7 +1206,8 @@
    "y": 650995.4,
    "decalage_pm_me_s": -16650,
    "decalage_pm_ve_s": -15580,
-   "distance_mer_modele_m": 499
+   "distance_mer_modele_m": 499,
+   "source_niveaux": "RAM"
   }
  ]
 }
