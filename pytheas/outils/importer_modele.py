@@ -1220,7 +1220,8 @@ def reperer_points(soupe: Soupe, fiche: dict, passerelle_remplacee: dict | None,
                 tranche.append((yk, float(hits[-1])))
         if not tranche:
             return y, z, None, None
-        y_bord, h_bord = tranche[0]
+        y_bord = tranche[0][0]
+        h_bord = max(h for _, h in tranche[:2])                        # le livet, pas une saillie mince au premier échantillon
         h_max = max(h for _, h in tranche)
         if h_max < h_bord + FLANC_MINI:
             return math.copysign(y_bord, y), min(z, h_bord + 0.3), None, y_bord
@@ -1489,7 +1490,8 @@ def importer(navire: str, fichier: Path, options: Options) -> dict[str, Any]:
         "version": pytheas.__version__,
         "source": {"fichier": fichier.name, **{k: v for k, v in source.items()
                                                if k in ("titre", "auteur", "lien", "licence", "date", "notes")}},
-        "navire": {k: fiche[k] for k in ("L_OA", "Lpp", "B", "d")},
+        # B = largeur mesurée du modèle posé (B_modele x facteur en X), pas celle de la fiche : Phileas étire le modèle de B_fiche / B_manifeste (modele_tiers.gd).
+        "navire": {**{k: fiche[k] for k in ("L_OA", "Lpp", "d")}, "B": echelle["B_modele"] * echelle["facteurs"][0]},
         "repere": "X tribord, Y haut, Z arrière (étrave vers −Z) ; origine au milieu de Lpp, plan diamétral, flottaison",
         "transformations": {"format_source": scene.format, "unite_source": scene.unite, **orientation,
                             "rotation_orientation": [[round(float(v), 9) for v in ligne] for ligne in matrice[:3, :3]],
