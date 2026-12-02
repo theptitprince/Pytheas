@@ -95,9 +95,9 @@ cellule = "HAGUE"
 # Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 22/11/2026.
 # Édition 2 du 24/11/2026 : isobathes arrêtées à la dernière maille qui touche l'eau (question 64) et sondes de la question 66 (une par carré au moins à moitié en eau).
 # Édition 3 du 26/11/2026 : balisage flottant de la base (outils/monde_s57/base_balisage.py).
-# Édition 4 du 01/12/2026 : isobathe gardée dans un carré à terre qui porte de l'eau de la carte (derives, question 64, r64) ; édition non publiée (§ 7.11.3).
-edition = 4
-date = 2026-12-01
+# Cellules redevenues égales à celles du monde distribué (D) : entre nœuds à terre, une isobathe ne passe que si le MNT atteint son niveau sous l'un d'eux (derives, 02/12/2026) ; édition du distribué.
+edition = 3
+date = 2026-11-26
 
 [apercus]
 # Vue de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base_hague/cellule_u3_<vue>.png) : x_min,
