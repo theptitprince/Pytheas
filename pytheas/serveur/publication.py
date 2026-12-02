@@ -248,7 +248,7 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
                  retard: float, numero_exercice: int = 0, declenche: bool = True,
                  eclairage: Mapping[str, Any] | None = None,
                  navires_calcules: Mapping[str, dict[str, Any]] | None = None,
-                 acceleration_effective: float | None = None) -> dict[str, Any]:
+                 acceleration_effective: float | None = None, retard_abandonne: float = 0.0) -> dict[str, Any]:
     """Message protocole « etat » complet : navires de l'exercice, dans l'ordre du scénario.
 
     pause et acceleration : réglages de la boucle physique au moment de la publication ; retard : s de simulation
@@ -256,7 +256,8 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
     serveur réseau (champ « exercice », publié seulement s'il n'est pas nul : le pas repart de 0 à chaque exercice
     servi, et un client ne doit plus écarter ces états comme déréglés). acceleration_effective : accélération tenue
     par la boucle (`BouclePhysique.acceleration_effective`), publiée seulement si elle est connue ; mesure d'horloge,
-    jamais passée par les journaux (trace, empreintes).
+    jamais passée par les journaux (trace, empreintes). retard_abandonne : cumul des s de simulation dont le retard a
+    été abandonné (`BouclePhysique.retard_abandonne`), publié seulement s'il est > 0.
     """
     # Marée et visibilité locale au navire, comme le flux monde (fenêtre tout_en_un) ; copies : dicts partagés.
     navires = [{**navire, **champs_locaux_monde(exercice, instantane, navire)}
@@ -280,6 +281,8 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
         message["exercice"] = int(numero_exercice)
     if acceleration_effective is not None:
         message["acceleration_effective"] = _fini(acceleration_effective)
+    if retard_abandonne > 0.0:
+        message["retard_abandonne"] = _fini(retard_abandonne)
     if not declenche:                     # 0.16.0 : exercice lancé en pause, temps pas encore déclenché
         message["declenche"] = False
     message.update(champs_eclairage(eclairage))

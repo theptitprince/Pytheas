@@ -1,0 +1,41 @@
+{
+  "description": "retard abandonné après un gel du PC ou une pause : cumul de 30 s de simulation, publié seulement s'il est positif",
+  "trame": "{\"type\":\"etat\",\"pas\":250,\"heure\":5.0,\"pause\":false,\"acceleration\":4.0,\"retard\":1.25,\"retard_abandonne\":30.0,\"navires\":[]}",
+  "lu": {
+    "type": "etat",
+    "pas": 250.0,
+    "heure": 5.0,
+    "pause": false,
+    "acceleration": 4.0,
+    "retard": 1.25,
+    "acceleration_effective": null,
+    "retard_abandonne": 30.0,
+    "navires": [],
+    "environnement": {
+      "vent": {
+        "vitesse": 0.0,
+        "direction": 0.0
+      },
+      "courant": {
+        "vitesse": 0.0,
+        "direction": 0.0
+      },
+      "visibilite": 18520.0,
+      "nuages": 0.4,
+      "pluie": 0.0,
+      "rafales": 1.0
+    },
+    "soleil": null,
+    "lune": null,
+    "exercice": 0.0,
+    "declenche": true,
+    "eclairage": {
+      "decalage": 0.0,
+      "transition": 5.0,
+      "changement": 0.0
+    },
+    "partie": 0.0,
+    "parties": 1.0,
+    "portes_fermees": []
+  }
+}

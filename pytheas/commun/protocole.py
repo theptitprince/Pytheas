@@ -2056,6 +2056,8 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
         # Accélération tenue par la boucle (temps simulé / temps d'horloge hors pause, fenêtre glissante) ; null :
         # inconnue (pause, fenêtre trop courte) ou serveur antérieur.
         "acceleration_effective": (_NOMBRE_OU_NULL, None),
+        # Cumul (s de simulation) du retard abandonné après un gel ou une pause ; absent s'il est nul.
+        "retard_abandonne": (_nombre, 0.0),
         "navires": (_tableau(_objet(_SCHEMA_NAVIRE_ETAT)), _OBLIGATOIRE),
         "environnement": (_REGLAGES, _CALME),
         # J12a : hauteur et azimut vrais du soleil au centre de la zone (rad) ; null : non publiés.

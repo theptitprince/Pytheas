@@ -5,11 +5,17 @@ Thread dédié, hors asyncio (asyncio ne sert qu'au réseau) ; cadence par `time
 Sous Windows, Python 3.11 et plus utilise une minuterie haute résolution pour `time.sleep`.
 
 Le nombre de pas dû est calculé à partir du temps écoulé (multiplié par l'accélération, nul en pause) ; la
-boucle rattrape tout pas en retard, sans en sauter : l'heure de simulation (numero_pas × dt) ne dérive pas.
+boucle ne saute ni ne réordonne aucun pas : l'heure de simulation (numero_pas × dt) ne dérive pas. Un tour de
+rattrapage dure au plus DUREE_TOUR s d'horloge (plus un pas), puis la boucle relit horloge, pause et accélération ;
+en surcharge ordinaire le temps dû non rattrapé reste dû (retard gardé et publié).
+Le retard est en revanche ABANDONNÉ, pas rattrapé (décision d'ETDEL, 01/12/2026), dans deux cas : à la sortie de pause
+(le temps dû est rabattu sur numero_pas × dt) et après un gel de la machine (un saut d'horloge de plus de SEUIL_GEL s
+entre deux tours n'est pas compté en temps dû). Il s'ajoute au cumul `retard_abandonne` (s de simulation depuis le
+début de l'exercice), publié et affiché : jamais masqué. En pause, aucun pas n'est calculé.
 Un retard persistant (machine trop lente) est mesuré et publié, jamais masqué : `retard_actuel` compte le temps dû à
 l'instant où on le lit, temps de rattrapage compris (référence posée par la boucle en début de tour), et
 `acceleration_effective` donne l'accélération tenue sur FENETRE_CADENCE s d'horloge. Aucune de ces mesures d'horloge
-n'entre dans le monde : elles ne changent ni l'ordre ni le nombre des pas.
+n'entre dans le monde : elles ne changent ni l'ordre ni le nombre des pas, seulement le temps dû.
 Les commandes déposées par le réseau sont transmises au monde avant chaque pas, donc appliquées au début du
 pas suivant et journalisées avec son numéro.
 """
@@ -31,6 +37,14 @@ ACCELERATION_MAX = 20.0   # ×1 à ×20 en temps réel (§ 3)
 # 1 s), sous le seuil de 5 % du poste instructeur ; 5 s laissent voir une baisse de cadence en quelques secondes.
 FENETRE_CADENCE = 5.0
 DUREE_CADENCE_MIN = 1.0   # ESTIME : même méthode ; en deçà (départ, reprise, accélération changée), pas de valeur
+# ESTIME : durée d'horloge d'un tour de rattrapage, au plus (plus un pas). Méthode : période des états publiés
+# (PERIODE_ETATS, 0,1 s) ; un ordre de pause ou d'accélération prend effet en moins d'une période, quelle que soit la
+# surcharge.
+DUREE_TOUR = 0.1
+# ESTIME : saut d'horloge entre deux tours au-delà duquel on parle de gel (le retard est abandonné). Méthode : 10 fois
+# DUREE_TOUR ; un tour normal dure au plus DUREE_TOUR plus un pas et un pas lent, un ralentissement ordinaire, quelques
+# dizaines de ms : 1 s est nettement au-delà de tout cela et bien en deçà d'un gel du PC.
+SEUIL_GEL = 1.0
 
 
 @dataclass
@@ -60,6 +74,7 @@ class BouclePhysique(threading.Thread):
         self._reference = (time.perf_counter(), monde.numero_pas * monde.dt, 0.0)
         self._cadence: collections.deque[tuple[float, int]] = collections.deque()
         self._acceleration_cadence = self._acceleration
+        self._retard_abandonne = 0.0       # s de simulation abandonnées depuis le début (écrit par la boucle seule)
 
     # --- Réglages, appelables depuis un autre thread -------------------------------------
     @staticmethod
@@ -93,6 +108,10 @@ class BouclePhysique(threading.Thread):
         temps passé à rattraper y entre ; nul en temps réel tenu, à un pas près."""
         horloge, temps_du, taux = self._reference
         return max(0.0, temps_du + (time.perf_counter() - horloge) * taux - self.monde.numero_pas * self.monde.dt)
+
+    def retard_abandonne(self) -> float:
+        """Cumul, en s de simulation, du retard abandonné (sortie de pause, gel) ; mesure d'horloge, hors du monde."""
+        return self._retard_abandonne
 
     def acceleration_effective(self) -> float | None:
         """Heure de simulation gagnée / temps d'horloge écoulé, sur les FENETRE_CADENCE dernières s d'horloge ; None
@@ -129,17 +148,28 @@ class BouclePhysique(threading.Thread):
         precedent = time.perf_counter()
         temps_du = self.monde.numero_pas * dt      # temps de simulation que l'horloge réclame
         cumul_calcul = 0.0
+        etait_en_pause = False
         while not self._arret.is_set():
             maintenant = time.perf_counter()
             with self._verrou:
                 acceleration, en_pause = self._acceleration, self._en_pause
             if not en_pause:
-                temps_du += (maintenant - precedent) * acceleration
+                if etait_en_pause:               # sortie de pause : le retard dû est abandonné, pas rattrapé
+                    ecart = temps_du - self.monde.numero_pas * dt
+                    if ecart >= dt:              # moins d'un pas : reste de quantification, pas un retard
+                        self._retard_abandonne += ecart
+                    temps_du = self.monde.numero_pas * dt
+                elif maintenant - precedent > SEUIL_GEL:     # gel : ce saut d'horloge n'est pas du temps dû
+                    self._retard_abandonne += (maintenant - precedent) * acceleration
+                else:
+                    temps_du += (maintenant - precedent) * acceleration
+            etait_en_pause = en_pause
             precedent = maintenant
             self._reference = (maintenant, temps_du, 0.0 if en_pause else acceleration)
 
-            pas_dus = int(temps_du / dt + 1e-9)
-            while self.monde.numero_pas < pas_dus and not self._arret.is_set():
+            pas_dus = self.monde.numero_pas if en_pause else int(temps_du / dt + 1e-9)
+            while self.monde.numero_pas < pas_dus and not self._arret.is_set() \
+                    and time.perf_counter() - maintenant < DUREE_TOUR:
                 while True:
                     try:
                         navire, ordres = self._commandes.get_nowait()

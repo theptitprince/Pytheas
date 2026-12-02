@@ -2048,7 +2048,8 @@ class ServeurReseau:
                                                 boucle.retard_actuel(), numero_exercice,
                                                 bool(getattr(self.salle, "declenche", True)),
                                                 hors_echeance=not cabines,
-                                                acceleration_effective=boucle.acceleration_effective())
+                                                acceleration_effective=boucle.acceleration_effective(),
+                                                retard_abandonne=boucle.retard_abandonne())
             for session in destinataires:
                 adresse = session.adresse_udp
                 if adresse is None or session.terminee:

@@ -128,6 +128,9 @@ class BoucleArretee:
     def acceleration_effective(self) -> float | None:
         return None
 
+    def retard_abandonne(self) -> float:
+        return 0.0
+
     def arreter(self, attente: float | None = None) -> None:
         pass
 
