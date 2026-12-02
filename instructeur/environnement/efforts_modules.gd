@@ -40,10 +40,13 @@ class Vecteurs:
 		var origine: Vector2 = carte.call("ecran_depuis_plan", position_plan.x, position_plan.y)
 		var echelle := LONGUEUR_MAX / plus_grand
 		# Repère navire → plan (n, e) → écran : X le long du cap, Y vers tribord.
-		var avant: Vector2 = carte.call("ecran_depuis_plan", position_plan.x + cos(cap_grille),
-				position_plan.y + sin(cap_grille)) - origine
-		var tribord: Vector2 = carte.call("ecran_depuis_plan", position_plan.x - sin(cap_grille),
-				position_plan.y + cos(cap_grille)) - origine
+		var portee: float = 100.0 / maxf(float(carte.call("echelle_px_par_m")), 1e-9)    # m qui donnent 100 px (1 m se perd à l'arrondi aux petites échelles)
+		var avant: Vector2 = carte.call("ecran_depuis_plan", position_plan.x + portee * cos(cap_grille),
+				position_plan.y + portee * sin(cap_grille)) - origine
+		var tribord: Vector2 = carte.call("ecran_depuis_plan", position_plan.x - portee * sin(cap_grille),
+				position_plan.y + portee * cos(cap_grille)) - origine
+		if avant.is_zero_approx() or tribord.is_zero_approx():    # direction perdue à l'arrondi : rien à dessiner
+			return
 		avant = avant.normalized()
 		tribord = tribord.normalized()
 		for module: String in modules:
