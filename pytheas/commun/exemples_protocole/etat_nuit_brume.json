@@ -33,6 +33,7 @@
     "pause": false,
     "retard": 0.0,
     "acceleration_effective": null,
+    "retard_abandonne": 0.0,
     "soleil": {
       "azimut": 4.7106,
       "hauteur": -0.3241

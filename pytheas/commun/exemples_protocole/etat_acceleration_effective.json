@@ -9,6 +9,7 @@
     "acceleration": 4.0,
     "retard": 1.25,
     "acceleration_effective": 2.4,
+    "retard_abandonne": 0.0,
     "navires": [],
     "environnement": {
       "vent": {

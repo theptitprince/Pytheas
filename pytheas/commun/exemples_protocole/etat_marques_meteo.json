@@ -98,6 +98,7 @@
     "pause": false,
     "retard": 0.0,
     "acceleration_effective": null,
+    "retard_abandonne": 0.0,
     "soleil": {
       "azimut": 3.1,
       "hauteur": 0.6
