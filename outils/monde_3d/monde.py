@@ -121,7 +121,7 @@ def preparer(zone, monde):
     # ZH de référence de la zone, celui du maître le plus ancien (décision du 23/11/2026) : coupe des matériaux du
     # terrain et tuile d'eau ; chaque maître convertit ses données à ses propres niveaux
     S["zh"], sols, objets, sorind, S["cales"] = fiches[S["maitres"][0]]["niveaux"]["zh"], {}, [], {}, {}
-    S["rayons"] = {}
+    S["rayons"], S["catmor"] = {}, {}
     dalles = {}
     S["habillage"], S["flancs"], S["couleurs"] = {}, {}, {}
     for m in S["maitres"]:
@@ -134,6 +134,7 @@ def preparer(zone, monde):
         sorind |= {o["id_monde"]: o.get("SORIND") or "" for c in maitre.values() for o in c}
         S["cales"] |= gen.pentes(maitre)
         S["rayons"] |= gen.rayons(maitre)
+        S["catmor"] |= {o["id_monde"]: str(o["CATMOR"]) for o in maitre["MORFAC_P"]}
         if "habillage" in fiches[m]:   # sol dessiné et couleurs unies du maître, comme generer.decouper
             palette, image = habillage.preparer(
                 fiches[m], maitre, [g for i, c, _, g, mat, _ in pieces if c == "tablier" and mat is None
@@ -884,6 +885,39 @@ def mesure(g):
     return {0: 1.0, 1: g.length, 2: g.area}[int(shapely.get_dimensions(g))]
 
 
+def cle_catmor(catmor):
+    """Clé de RAYONS_CATMOR d'un MORFAC, comme generer.rayons : le coffre (7) d'abord, sinon le premier CATMOR."""
+    liste = catmor.split(",")
+    return "7" if "7" in liste else liste[0]
+
+
+def controler_rayons(S, tuiles):
+    """Rayon de chaque MORFAC construit (sommet le plus loin de son point au maître) égal à RAYONS_CATMOR de son CATMOR
+    (RAYON_PIEU sans entrée) ; le coffre (CATMOR 7) dans flottants.glb et dans aucun ouvrages.glb."""
+    points = {o[1]: o[4] for o in S["objets"] if o[1] in S["catmor"]}
+    loin, ou = {}, {}
+    for t in tuiles:
+        if t[0] not in (13, 15):
+            continue
+        for f in GLB[1:]:
+            if (dossier(*t) / f).exists():
+                for nom, (p, _) in lire_glb(dossier(*t) / f).items():
+                    if nom in S["catmor"]:
+                        c = shapely.get_coordinates(points[nom])[0]
+                        xy = p[:, :2] + pyramide.coin_sud_ouest(*t)
+                        loin[nom] = max(loin.get(nom, 0.0), float(np.hypot(*(xy - c).T).max()))
+                        ou.setdefault(nom, set()).add(f)
+    comptes = {}
+    for nom, r in loin.items():
+        cle = cle_catmor(S["catmor"][nom])
+        attendu = gen.RAYONS_CATMOR.get(cle, gen.RAYON_PIEU)
+        assert abs(r - attendu) < 1e-3, (nom, S["catmor"][nom], r, attendu)
+        assert ou[nom] == ({"flottants.glb"} if cle == "7" else {"ouvrages.glb"}), (nom, cle, ou[nom])
+        comptes[cle] = comptes.get(cle, 0) + 1
+    print(f"controle : rayon de {len(loin)} MORFAC egal a RAYONS_CATMOR de leur CATMOR {dict(sorted(comptes.items()))} "
+          f"(1 mm) ; coffres (7) dans flottants.glb seul")
+
+
 def controler_ouvrages(S, tuiles):
     """Chaque id_monde construit une fois ; morceaux sommés égaux à l'objet ; Le Havre et Port 2000 : sommets à la
     place de l'ancien découpage (ANCIEN, <zone>/tuiles/1000, lus en place), tous les objets en écart listés."""
@@ -926,7 +960,7 @@ def controler_ouvrages(S, tuiles):
     dedans, du_maitre = union.buffer(-1e-3), {}
     for o in S["objets"]:
         du_maitre.setdefault(o[1], []).append(shapely.get_coordinates(o[4]))
-    compares, sommets, ecarts, morfac, pire_centre = 0, 0, [], 0, 0.0
+    compares, sommets, ecarts, pire_centre, par_catmor = 0, 0, [], 0.0, {}
     for nom, paquets in sorted(neufs.items()):
         if nom.split("-")[0] not in ("LHV", "PDM"):
             continue
@@ -936,12 +970,16 @@ def controler_ouvrages(S, tuiles):
         neuf = np.concatenate([p[shapely.distance(shapely.points(p[:, :2]), poly.boundary) > 1e-3]
                                for p, poly in paquets])   # hors de la coupe d'une tuile
         ancien = np.concatenate(anciens[nom])
-        if "-MORFAC-" in nom:   # rayon par CATMOR (lot morfac) : l'ancien decoupage garde l'ancien rayon, seul le centre se compare
-            d = float(np.hypot(*(neuf[:, :2].mean(axis=0) - ancien[:, :2].mean(axis=0))))
-            if d > 0.01:
-                ecarts.append(f"{nom} : centre ecarte de {d:.4f} m")
-            morfac, pire_centre = morfac + 1, max(pire_centre, d)
-            continue
+        if "-MORFAC-" in nom:   # règle par le CATMOR du maître, jamais par le résultat (pas de repli au centre)
+            cle = cle_catmor(S["catmor"][nom])
+            if cle not in ("1", "2"):   # lot morfac : l'ancien découpage garde l'ancien rayon, seul le centre se compare (1 cm)
+                d = float(np.hypot(*(neuf[:, :2].mean(axis=0) - ancien[:, :2].mean(axis=0))))
+                if d > 0.01:
+                    ecarts.append(f"{nom} : centre ecarte de {d:.4f} m")
+                pire_centre = max(pire_centre, d)
+                par_catmor.setdefault(f"{cle} (centre)", [nom.split("-")[0], 0])[1] += 1
+                continue
+            par_catmor.setdefault(f"{cle} (mm)", [nom.split("-")[0], 0])[1] += 1
         # coupe de l'ancien carré de 1 km : sommet sur une ligne du kilomètre qui n'est pas un sommet du maître (un
         # sommet du maître peut y tomber : PDM-LNDARE-0047 et PDM-SLCONS-0038 à x = 610 000)
         sommet = shapely.dwithin(shapely.points(ancien[:, :2]), shapely.multipoints(np.concatenate(du_maitre[nom])), 1e-3)
@@ -958,7 +996,8 @@ def controler_ouvrages(S, tuiles):
     assert not ecarts, f"{len(ecarts)} ouvrages en ecart a l'ancien decoupage"
     print(f"controle : {compares} ouvrages de Le Havre et Port 2000 a la place de l'ancien decoupage au mm "
           f"({sommets} sommets apparies dans les deux sens, coupes de tuile exclues)")
-    print(f"controle : {morfac} MORFAC au meme centre (a {pire_centre:.2e} m pres), rayon par CATMOR (lot morfac)")
+    print(f"controle : MORFAC par CATMOR {dict(sorted(par_catmor.items()))} ; ducs-d'Albe (1, 2) au mm, les autres au meme "
+          f"centre a {pire_centre:.2e} m pres (1 cm), leur rayon par controler_rayons")
 
 
 def primitives(octets, noeud="corps"):
@@ -1435,6 +1474,7 @@ def main():
             controler_terrain(S, [t for t, n in listees.items() if n == nom and grille(*t) is not None])   # d'une périmée)
         for S, tuiles, _ in faites:
             controler_ouvrages(S, tuiles)
+            controler_rayons(S, tuiles)
         controler_placements(placees, [placer(S, True) for S, _, _ in faites], placements)
         controler_habillage(placees, placements)
         for S, tuiles, _ in faites:
