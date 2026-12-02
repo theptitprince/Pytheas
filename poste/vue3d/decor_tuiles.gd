@@ -304,6 +304,17 @@ func regler_maree(hauteur: float) -> void:
 	maree = hauteur
 	if racine != null:
 		racine.position.y = -(maree + zh)
+		_caler_flottants()
+
+
+## flottants.glb est coté depuis l'eau (Monde, generer.py : catégorie « flottant », 0 = flottaison, pontons et coffres) ; HYPOTHESE : cette
+## référence est la même pour tous ses objets. Son nœud compense la racine (−(marée + zh)) : y global constant, comme le balisage.
+func _caler_flottants() -> void:
+	for t: Dictionary in tuiles.values():
+		var noeud: Node3D = t["noeud"]
+		var flottants := noeud.get_node_or_null("Flottants") as Node3D if noeud != null else null
+		if flottants != null:
+			flottants.position.y = maree + zh
 
 
 ## 0.25.0 : clair de lune (0 à 1) sur les matériaux de scène, dont la lumière n'est pas celle du moteur.
@@ -801,6 +812,8 @@ static func _assembler_monde(premier: Node3D, tache: Dictionary) -> Node3D:
 			if scene == null:
 				push_warning("décor 3D : fichier illisible (%s)" % autre)
 			else:
+				if autre.ends_with("flottants.glb"):
+					scene.name = "Flottants"
 				tuile.add_child(scene)
 		else:
 			var mobilier: Variant = JSON.parse_string(FileAccess.get_file_as_string(autre))
@@ -925,6 +938,7 @@ func _recolter() -> void:
 			_placer(noeud, entree, _n, _e)
 		racine.add_child(noeud)
 		t["noeud"] = noeud
+		_caler_flottants()
 		t["affiche"] = int(tache["niveau"])
 		_poser(t)
 		_inscrire_nuit(noeud, cle)
