@@ -3,7 +3,7 @@
 centre sur le bord d'une terre est à terre ; le bout d'une isobathe près d'un sommet de côte ne laisse pas de trou ;
 deux sommets à moins de 5 mm qui ferment l'anneau d'une surface n'en font plus qu'un (sans_doublons, comme une paire
 interne) ; une isobathe coupe un fil d'eau en biais entre des nœuds à terre, et ne longe pas une cale sans eau dessous
-(isobathes, question 64)."""
+(isobathes, question 64) ; elle n'y passe pas là où le MNT n'atteint pas son niveau."""
 
 import numpy as np
 import shapely
@@ -74,8 +74,10 @@ def essai_fil_en_biais() -> None:
     fond = np.array([[-1.32, -1.19, 0.50], [-1.32, -1.19, 0.50]])
     a_terre = np.zeros(fond.shape, bool)
     fil = shapely.LineString([(0.0, 25.0), (50.0, 0.0)]).buffer(1.0, cap_style="flat")
+    mnt = np.full(fond.shape, -1.0)   # ESTIME : fond du MNT, à terre sauf sous le nœud à +0,50 m
+    mnt[:, 2] = 0.50
     assert len(isobathes(fond, x0, y0, pas, a_terre)) == 0              # règle 64 seule : le fil n'est pas coupé
-    traits = shapely.union_all(np.append(shapely.linestrings(isobathes(fond, x0, y0, pas, a_terre, fil)), fil.boundary))
+    traits = shapely.union_all(np.append(shapely.linestrings(isobathes(fond, x0, y0, pas, a_terre, fil, mnt)), fil.boundary))
     faces = [f for f in shapely.get_parts(shapely.polygonize([traits])) if fil.contains(f.representative_point())]
     p = shapely.point_on_surface(faces)
     signes = np.sign(interpoler(fond, x0, y0, pas, shapely.get_x(p), shapely.get_y(p)))
@@ -89,9 +91,20 @@ def essai_cale_sans_eau() -> None:
     pas, x0, y0 = 5.0, 0.0, 5.0
     fond = np.array([[6.25, 6.25], [-7.67, -8.31]])
     a_terre = np.zeros(fond.shape, bool)
-    assert len(isobathes(fond, x0, y0, pas, a_terre, shapely.Polygon())) == 0                     # eau sous la cale ôtée
-    assert len(isobathes(fond, x0, y0, pas, a_terre, shapely.box(0.0, 2.46, 5.0, 2.5))) == 0      # filet de 4 cm
-    assert len(isobathes(fond, x0, y0, pas, a_terre, shapely.box(0.0, 2.0, 5.0, 3.0))) > 0       # témoin : 1 m d'eau
+    assert len(isobathes(fond, x0, y0, pas, a_terre, shapely.Polygon(), np.full(fond.shape, 9.0))) == 0                     # eau sous la cale ôtée
+    assert len(isobathes(fond, x0, y0, pas, a_terre, shapely.box(0.0, 2.46, 5.0, 2.5), np.full(fond.shape, 9.0))) == 0      # filet de 4 cm
+    assert len(isobathes(fond, x0, y0, pas, a_terre, shapely.box(0.0, 2.0, 5.0, 3.0), np.full(fond.shape, 9.0))) > 0       # témoin : 1 m d'eau
+
+
+def essai_chenal_sur_mnt_haut() -> None:
+    # base_solent, carré 1946,1652 (02/12/2026) : quatre nœuds à terre, fonds prêtés par sans_terre (-0,60 et +0,79 m),
+    # chenal du maître en travers ; le MNT sous les quatre nœuds est à 4,73 m au-dessus du ZH : aucune isobathe de 0 m.
+    pas, x0, y0 = 25.0, 0.0, 25.0
+    fond = np.array([[-0.60, 0.79], [-0.60, 0.79]])
+    a_terre = np.zeros(fond.shape, bool)
+    chenal = shapely.box(0.0, 10.0, 25.0, 15.0)
+    assert len(isobathes(fond, x0, y0, pas, a_terre, chenal, np.full(fond.shape, -4.73))) == 0
+    assert len(isobathes(fond, x0, y0, pas, a_terre, chenal, np.array([[-4.73, 0.10], [-4.73, -4.73]]))) > 0   # témoin
 
 
 if __name__ == "__main__":
@@ -107,3 +120,5 @@ if __name__ == "__main__":
     print("ok : un fil d'eau en biais entre des nœuds à terre est coupé par l'isobathe de 0 m")
     essai_cale_sans_eau()
     print("ok : aucune isobathe le long d'une cale sans eau dessous, ni sur un filet de 4 cm")
+    essai_chenal_sur_mnt_haut()
+    print("ok : entre nœuds à terre, aucune isobathe d'un niveau que le MNT n'atteint sous aucun d'eux")

@@ -217,7 +217,8 @@ def interpoler(fond: np.ndarray, x0: float, y0: float, pas: float, x, y) -> np.n
     return np.where(u + v <= 1.0, a + u * (b - a) + v * (c - a), e + (1.0 - u) * (c - e) + (1.0 - v) * (b - e))
 
 
-def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float, en_eau: np.ndarray, eau=None) -> np.ndarray:
+def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float, en_eau: np.ndarray, eau=None,
+              profondeur: np.ndarray | None = None) -> np.ndarray:
     """Segments (n, 2, 2) des lignes de niveau ISOBATHES du fond de la carte. Le point de passage d'un niveau sur un
     côté de triangle est calculé une fois par côté : deux triangles voisins s'y raccordent au bit près. Un nœud à la
     cote exacte du niveau compte du côté profond. Une isobathe s'arrête à la dernière maille qui touche l'eau
@@ -228,16 +229,26 @@ def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float, en_eau: np.nda
     où il débouche (Holes Bay et Christchurch, base_poole, 9 mailles découvrantes en 0-2 m, 30/11/2026). Le défaut 64
     ne revient pas : l'eau des carrés qu'il touchait est sous la cale, sauf un coin de 0,8 m² au carré 804,1241, qui
     ne fait que deux sommets de plus à l'estran ; les isobathes (DEPCNT) d'Antifer, XX5LEHAV, XX4LHAPP, XX3BESIN et
-    XX3HAGUE sortent identiques (01/12/2026)."""
+    XX3HAGUE sortent identiques (01/12/2026).
+    Dans un carré gardé par `eau` seule, les nœuds n'ont que le fond que sans_terre leur prête : un niveau n'y passe que
+    si le fond du MNT (`profondeur`, en chaque nœud : la maille du MNT dont il est le centre) l'atteint sous l'un de
+    ses quatre nœuds. Tout point du carré est dans l'une de ces quatre mailles et les a toutes parmi ses neuf voisines : l'isobathe
+    n'y est pas plus profonde que le fond (sinon, à la rencontre de deux fonds prêtés, l'isobathe de 0 m traversait
+    un chenal du maître sur un MNT à 4,7 m au-dessus du ZH : base_solent, 50,7501 N 0,8332 O, 02/12/2026)."""
     lignes, colonnes = fond.shape
     touche = en_eau[:-1, :-1] | en_eau[:-1, 1:] | en_eau[1:, :-1] | en_eau[1:, 1:]
+    seule = np.zeros(touche.shape, bool)
     if eau is not None and not (eau := shapely.buffer(eau, -TOLERANCE_POSITION)).is_empty:
-        touche |= rasterio.features.rasterize([eau], (lignes - 1, colonnes - 1), all_touched=True, dtype="uint8",
-                                              transform=rasterio.Affine(pas, 0.0, x0, 0.0, -pas, y0)).astype(bool)
+        seule = ~touche & rasterio.features.rasterize([eau], (lignes - 1, colonnes - 1), all_touched=True, dtype="uint8",
+                                                      transform=rasterio.Affine(pas, 0.0, x0, 0.0, -pas, y0)).astype(bool)
+        p = profondeur   # fond le plus profond des quatre mailles de chaque carré
+        haut = np.maximum.reduce([p[:-1, :-1], p[:-1, 1:], p[1:, :-1], p[1:, 1:]])
     xy = np.stack(np.meshgrid(x0 + pas * np.arange(colonnes), y0 - pas * np.arange(lignes)), axis=-1)
     tout, debut, fin = slice(None), slice(None, -1), slice(1, None)
     segments = []
     for niveau in ISOBATHES:
+        garde_niveau = touche | (seule & (haut >= niveau)) if seule.any() else touche
+
         def passage(a, b):
             """Point du côté a-b où le fond vaut le niveau ; NaN si le côté ne le franchit pas."""
             franchi = (fond[a] >= niveau) != (fond[b] >= niveau)
@@ -253,7 +264,7 @@ def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float, en_eau: np.nda
             sans_p, sans_q = np.isnan(p[..., 0]), np.isnan(q[..., 0])
             a = np.where(sans_p[..., None], q, p)
             b = np.where((sans_p | sans_q)[..., None], diagonale, q)
-            garde = ~np.isnan(a[..., 0]) & ~np.isnan(b[..., 0]) & (a != b).any(axis=-1) & touche
+            garde = ~np.isnan(a[..., 0]) & ~np.isnan(b[..., 0]) & (a != b).any(axis=-1) & garde_niveau
             segments.append(np.stack([a[garde], b[garde]], axis=1))
     return np.concatenate(segments)
 
@@ -379,7 +390,8 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # l'estran, puis les isobathes (UOC éd. 4.4.0, S-57 App. B.1 annexe A, § 5.4.3 et note (a) de la figure 6).
     eau = shapely.difference(emprise, shapely.union_all([o["geometry"] for o in groupe_1]), grid_size=GRILLE)
     traits = shapely.union_all(np.append(shapely.linestrings(isobathes(fond, x0, y0, pas, np.pad(np.isfinite(en_mer), 1),
-                                                                     shapely.difference(eau, solide, grid_size=GRILLE))),
+                                                                     shapely.difference(eau, solide, grid_size=GRILLE),
+                                                                     np.pad(profondeur, 1, mode="edge"))),
                                          eau.boundary), grid_size=GRILLE)
     faces = shapely.get_parts(shapely.polygonize([traits]))
     interieurs = shapely.point_on_surface(faces)
