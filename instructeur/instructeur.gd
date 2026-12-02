@@ -202,6 +202,7 @@ var _id_arret_serveur := -1
 var arret_serveur_accepte := false
 var _accelerations: OptionButton
 var _acceleration_tenue: Label
+var _retard_abandonne: Label
 var _zones: OptionButton
 var _scenarios: OptionButton
 var _bouton_charger: Button
@@ -516,6 +517,11 @@ func _construire() -> void:
 	_acceleration_tenue.name = "AccelerationTenue"
 	_acceleration_tenue.visible = false
 	ligne.add_child(_acceleration_tenue)
+	_retard_abandonne = _etiquette("")
+	_retard_abandonne.name = "RetardAbandonne"
+	_retard_abandonne.visible = false
+	_retard_abandonne.tooltip_text = "Retard non rattrapé après un gel du PC ou une pause, cumulé depuis le début de l'exercice"
+	ligne.add_child(_retard_abandonne)
 	_bouton_arreter =_bouton("Arrêter", func() -> void: _commander(Protocole.ACTION_ARRETER))
 	_bouton_arreter.tooltip_text = "Arrêter l'exercice : retour en préparation, navires à leur position de départ"
 	ligne.add_child(_bouton_arreter)
@@ -1092,6 +1098,8 @@ static func texte_acces(bienvenue: Protocole.Bienvenue) -> String:
 ## Accélération tenue par le serveur, à côté de la demandée ; en couleur d'avertissement au-delà de ECART_ACCELERATION.
 ## Cachée quand le serveur ne la publie pas (pause, départ, serveur antérieur).
 func _afficher_acceleration_tenue(etat: Protocole.Etat) -> void:
+	_retard_abandonne.visible = etat.retard_abandonne > 0.0
+	_retard_abandonne.text = "retard abandonné %s s" % Unites.nombre(etat.retard_abandonne, 1)
 	_acceleration_tenue.visible = not is_nan(etat.acceleration_effective)
 	if not _acceleration_tenue.visible:
 		return

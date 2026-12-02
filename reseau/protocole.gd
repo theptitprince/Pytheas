@@ -1130,6 +1130,9 @@ class Etat:
 	## Accélération tenue par la boucle du serveur (fenêtre glissante) ; NAN : inconnue (pause, départ, serveur
 	## antérieur). Flux etat seulement (poste instructeur, tout_en_un, mode labo).
 	var acceleration_effective := NAN
+	## Cumul (s de simulation) du retard abandonné par le serveur après un gel ou une pause ; 0 : rien d'abandonné, ou
+	## serveur antérieur.
+	var retard_abandonne := 0.0
 	## 0.15.2 : numéro de l'exercice servi (0 : premier exercice servi, ou serveur antérieur) ; le pas repart de 0 à
 	## chaque nouvel exercice servi (préparation, lancement, arrêt).
 	var exercice := 0
@@ -3574,6 +3577,7 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["acceleration"] = l.nombre(m, "acceleration")
 	c["retard"] = l.nombre(m, "retard")
 	c["acceleration_effective"] = l.nombre_ou_null_facultatif(m, "acceleration_effective")
+	c["retard_abandonne"] = _nombre_facultatif(m, "retard_abandonne", 0.0, "", l)
 	var navires := []
 	var elements := l.tableau(m, "navires")
 	for i in elements.size():
@@ -4156,6 +4160,7 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 	etat.acceleration = c["acceleration"]
 	etat.retard = c["retard"]
 	etat.acceleration_effective = NAN if c["acceleration_effective"] == null else float(c["acceleration_effective"])
+	etat.retard_abandonne = c["retard_abandonne"]
 	var navires: Array = c["navires"]
 	for i in navires.size():
 		var o: Dictionary = navires[i]
