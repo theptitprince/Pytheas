@@ -45,7 +45,7 @@ import shapely
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, REGISTRE
 from maree.evaluation import surface   # ZH du lieu (maree/ZH.f32) pour un maître sans [niveaux] : la base
 from outils.monde_3d import donnees_moteur   # clé de garde des doublons (unir)
-from outils.monde_3d.generer import balise, flottante, lire_maitre, non_construits   # ce que le générateur ne construit pas, avec son motif
+from outils.monde_3d.generer import balise, coffre, flottante, lire_maitre, non_construits   # ce que le générateur ne construit pas, avec son motif
 from outils.monde_3d.bati import (AIRE_PENTE, DISTANCES as DISTANCES_BATI, PENTE_MAX,
                                   TOLERANCE as TOLERANCE_BATI)   # contrat du bâti collé
 from outils.monde_3d.bati_enrichi import SAILLIE as SAILLIE_DETAIL   # saillie du nœud « detail » du bâti
@@ -762,9 +762,12 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         admis = {i: listes[i] for i in set(attendus) - set(livres) if attendus[i]["classe"] == "BRIDGE" and i in listes}
         anomalies = [f"{i} : manquant" for i in sorted(set(attendus) - set(livres) - set(admis))]
         anomalies += [f"{i} : en trop" for i in sorted(set(livres) - set(attendus))]
-        anomalies += [f"{i} : pas dans le bon fichier (un ponton flotte : flottants.glb, § 7.6.6)"
+        # Flotte : un ponton, et un coffre d'amarrage (MORFAC de CATMOR 7, décidé au maître, comme generer.coffre).
+        anomalies += [f"{i} : pas dans le bon fichier (un ponton et un coffre CATMOR 7 flottent : flottants.glb, § 7.6.6)"
                       for i in livres
-                      if (i in flottants) != (i.split("-")[1] == "PONTON") or i in ouvrages and i in flottants]
+                      if (i in flottants) != (i.split("-")[1] == "PONTON" or i.split("-")[1] == "MORFAC"
+                                              and coffre(par_id.get(i, {"CATMOR": None})))
+                      or i in ouvrages and i in flottants]
         pire, largeurs, ponts = 0.0, {}, []
         for i in sorted(set(attendus) & set(livres)):
             o, plan = attendus[i], livres[i][:, :2]
