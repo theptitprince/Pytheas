@@ -35,10 +35,13 @@ func _draw() -> void:
 		var origine: Vector2 = carte.call("ecran_depuis_plan", nv.n, nv.e)
 		var champ := 2.0 * atan(tan(0.5 * vue.champ) * FORMAT) if is_finite(vue.champ) else deg_to_rad(60.0)
 		var points := PackedVector2Array([origine])
+		var portee: float = LONGUEUR / maxf(float(carte.call("echelle_px_par_m")), 1e-9)    # m qui donnent LONGUEUR px (1 m se perdait dans l'arrondi aux petites échelles)
 		for k in 9:
 			var azimut := nv.cap_grille + vue.azimut + champ * (k / 8.0 - 0.5)
-			var bout: Vector2 = carte.call("ecran_depuis_plan", nv.n + cos(azimut), nv.e + sin(azimut))
-			points.append(origine + (bout - origine).normalized() * LONGUEUR)
+			var bout: Vector2 = carte.call("ecran_depuis_plan", nv.n + portee * cos(azimut), nv.e + portee * sin(azimut))
+			points.append(bout)
 		points.append(origine)
+		if points[1].is_equal_approx(origine):    # direction perdue à l'arrondi : rien à dessiner
+			continue
 		draw_colored_polygon(points, Color(Habillage.ACCENT, 0.12))
 		draw_polyline(points, Color(Habillage.ACCENT, 0.7), 1.0, true)

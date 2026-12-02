@@ -32,9 +32,12 @@ func navire_sous(px: Vector2) -> String:
 	var meilleur := ""
 	var meilleure := INF
 	var k: float = echelle.call()
+	var portee := 100.0 / maxf(k, 1e-9)        # m qui donnent 100 px (1 m se perd à l'arrondi aux petites échelles)
 	for nv: Dictionary in navires.call():
 		var o: Vector2 = plan_vers_ecran.call(Vector2(nv["n"], nv["e"]))
-		var avant: Vector2 = plan_vers_ecran.call(Vector2(float(nv["n"]) + cos(float(nv["cap"])), float(nv["e"]) + sin(float(nv["cap"]))))
+		var avant: Vector2 = plan_vers_ecran.call(Vector2(float(nv["n"]) + portee * cos(float(nv["cap"])), float(nv["e"]) + portee * sin(float(nv["cap"]))))
+		if (avant - o).is_zero_approx():       # direction perdue à l'arrondi
+			continue
 		var axe := (avant - o).normalized()
 		var demi := maxf(0.5 * float(nv["lpp"]) * k, 0.0)
 		var d_coque := px.distance_to(Geometry2D.get_closest_point_to_segment(px, o - axe * demi, o + axe * demi))
@@ -95,8 +98,11 @@ func _draw() -> void:
 	for nv: Dictionary in navires.call():
 		if nv["nom"] == _nom:
 			var k: float = echelle.call()
+			var portee := 100.0 / maxf(k, 1e-9)
 			var o: Vector2 = plan_vers_ecran.call(Vector2(nv["n"], nv["e"]))
-			var avant: Vector2 = plan_vers_ecran.call(Vector2(float(nv["n"]) + cos(float(nv["cap"])), float(nv["e"]) + sin(float(nv["cap"]))))
+			var avant: Vector2 = plan_vers_ecran.call(Vector2(float(nv["n"]) + portee * cos(float(nv["cap"])), float(nv["e"]) + portee * sin(float(nv["cap"]))))
+			if (avant - o).is_zero_approx():
+				return
 			var axe := (avant - o).normalized()
 			var demi := maxf(0.5 * float(nv["lpp"]) * k, RAYON_MIN)
 			var couleur := Color(1.0, 0.75, 0.2, 0.9)   # ambre : fantôme, pas la vérité publiée
