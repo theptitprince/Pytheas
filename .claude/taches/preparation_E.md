@@ -1,0 +1,32 @@
+<!-- ETDEL © 2026 — tâche preparation_E (agent monde_s57) -->
+# Préparation de la chaîne E
+
+Lis d'abord le cadre : `D:\CLAUDE_CODE\_SIMU\.claude\taches\monde_cadre_30_11.md`. **Exception à ce cadre** : tu travailles directement dans `chantiers\fusion_seine` (branche `chantier/fusion_seine`, tête 5561f5a). Tu n'ouvres pas de copie, tu ne fusionnes rien et tu ne lances pas la chaîne E : c'est moi qui la lance.
+
+## État
+Ces lots sont fusionnés depuis la chaîne D (monde distribué f31e776bc272, copié dans `fusion_seine\monde_D`) :
+- **comblage**, `combler_pixels` dans base_fonds : fenêtres opale, brighton, hastings, douvres, wight, solent, flandre et beachy_head ;
+- **tancarville** : chenal de l'avant-port Sud dans `base.toml` ; l'empreinte de `base` n'est peut-être pas reportée ;
+- **Wootton** (004e26f) : chenal dans base_wight et base_solent ;
+- **balisage_base** (bad3805) : maîtres de base_douvres, brighton, solent et wight ;
+- **r64** : dérivés, isobathe dans un carré à terre qui porte de l'eau de la carte ;
+- bâti au bord de l'eau, feu aérien, morfac, portes, ports anglais, banque, LITFLT : sans effet sur les MNT.
+
+Les MNT de base (`maitres\base*\mnt_maitre.tif`) ne sont pas versionnés. Leurs empreintes, dans les fiches, peuvent ne plus concorder, car le comblage et Wootton touchent tous deux wight et solent.
+
+## À faire
+1. **Fonds.** Pour chaque fenêtre de base, refais le MNT sur le code fusionné si son entrée a changé : fiche, maître, code de base_fonds ou de base_terre. Au minimum, les huit fenêtres du comblage et `base`. Vérifie ensuite que l'empreinte de chaque fiche concorde avec son MNT, pour toutes les fenêtres, fines comprises.
+2. **Empreintes.** Reporte les nouvelles empreintes dans les fiches. Donne la table ancienne et nouvelle de chaque fenêtre changée.
+3. **Dérivés et cellules.** Lance `derives` sur les zones dont l'entrée a changé (fonds, maître ou code r64 : en pratique toutes les zones qui ont des dérivés), puis l'exporteur avec le dossier de cellules complet. Fais deux passes aux mêmes octets.
+4. **Éditions.** Toute cellule qui diffère du monde distribué (`fusion_seine\monde_D` ou `Pytheas\monde\manche`) prend son édition +1 par rapport au distribué ; les autres gardent la leur. Donne la liste des cellules changées.
+   - Attendu : XX3BRIGH, DOVER, SOLNT et WIGHT (balisage), plus celles du comblage et de r64 (ANTIF, ANAPP, BESIN, HAGUE).
+   - Toute autre cellule changée doit être expliquée.
+5. **maree_cours_eau** : relance-le seulement si son entrée a changé, et dis pourquoi.
+6. **Commit** avec l'identité du cadre. Liste ce qui n'est pas fait ou pas vérifié.
+
+## Contraintes
+- **Deux calculs à la fois au plus**, tous agents confondus : un seul de ton côté, l'autre poste reste libre.
+- Ne touche ni à `build\monde` ni à `monde_D`.
+- Ne lance ni pyramide, ni grilles, ni monde, ni paquet : ces étapes font la chaîne E.
+- Aucune retouche de sortie. Aucune édition de `docs\`.
+- Journal : `.claude\taches\journal\preparation_E.md`.

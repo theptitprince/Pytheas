@@ -1,0 +1,6 @@
+<!-- ETDEL © 2026 — journal : la construction copie toutes les zones du monde -->
+# construire_zones (01/12/2026), commit 736e3d2 sur chantier/construire_zones
+- `construire.ps1` : une boucle sur les zones de `monde\*` du depot de construction (+ zones absentes du chantier prises dans `Pytheas\monde` du dossier principal, bilan `[dossier principal]`). Par zone : `/MIR` hors `carte` (comportement de `manche` conserve : une tuile retiree de la source disparait ; aucune zone de la cible absente de la source n'est touchee), puis `carte` en `/E` sans purge ; `/A-:R`, echec si code >= 8. `modeles_tiers\LISEZMOI.md` copie. Bilan : `zone (version|empreinte|sans paquet)`.
+- Preuve : construction -SansAndroid code 0 ; SHA-256 des 4 zones de `dist\Pytheas\monde` identiques a `Pytheas\monde` (5, 116, 2068, 284 fichiers) ; aucun fichier en lecture seule ; scenarios essai_eflexer_petits_fonds, le_havre_eflexer_maquette, port_2000_eflexer_maquette, manche_eflexer_maquette : code 0.
+- `le_havre` et `port_2000` : « sans paquet » car leur `paquet.json` (ancien format, edition 3) n'a pas de cle `version` et pas de `paquet\empreinte.toml` ; meme lecture que `journaux.edition_zone`.
+- Zone `essai` : seul `zone.toml` differe entre _SIMU_ESSAI et le depot (deux commentaires, Mercator locale -> Lambert Manche) ; aucun effet au chargement.

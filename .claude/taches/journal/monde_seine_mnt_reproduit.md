@@ -1,0 +1,6 @@
+**Contrôle de reproductibilité du MNT de `seine_estuaire` (agent monde_s57, 18/11/2026, chantier 3D ; aucun commit, aucun fichier du dépôt changé).**
+- `fonds.py` et `config/zones/seine_estuaire.toml` d'aujourd'hui (états du chantier, non commités) régénèrent `mnt_maitre.tif` **à l'octet** : SHA-256 identique avant et après (cdc30726…725eef), 3200 × 800 mailles, de -14,80 à 102,36 m NM. `maitre.gpkg` identique aussi (fba1bd1b…250d35c7).
+- Méthode : copies de sauvegarde dans le scratchpad (`sauv\`), régénération en place (l'outil n'écrit qu'en place), hachages comparés ; les fichiers du chantier sont restés ceux d'origine, il n'y a rien eu à remettre. Les aperçus de `build\apercus\seine_estuaire` sont réécrits (dérivés).
+- L'autre agent a donc modifié `fonds.py` (étendue `estime`, identifiants) sans effet sur ce MNT.
+- Erreur connue `fonds.py:571` (tranche ouverte) : toujours là, exit 1, mais **après** l'écriture du MNT (ligne 718) et des aperçus ; elle n'empêche pas ce contrôle. C'est ainsi que le compte rendu des pylônes a produit le MNT : `controler` n'est appelé qu'en dernier (ligne 733). Les contrôles suivants (sondes témoins, pontons, squelette) restent non exécutés.
+- Références : `docs/30_monde.md` § 7.6.4 ; journal `monde_seine_pylones_mnt`.

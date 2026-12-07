@@ -1,0 +1,17 @@
+<!-- ETDEL © 2026 — journal de la tâche monde_angl_est_suites (agent monde_socle, voie de la côte anglaise est, 30/11/2026) -->
+# Suites du raccord 257/255 : points 1 et 3 commités (5226f3c, d71f344), point 2 arrêté sans commit (il touche une autre fenêtre)
+- **1. Fiches (5226f3c)** : `[mentions].autres` de `base_douvres`, `base_brighton` et `base_opale` porte le CCO (six marégraphes, Swanage compris) et PSMSL (2414, 2413, 2278, 2280, 2281 ; Swanage à la jetée OSM), comme `base_solent`. Barrière de Rye portée à 50,934° N, de 0,76835 à 0,76950° E : 68 m d'eau du maître, bouts à 6 et 7 m dans la terre, sépare les 2,8 ha d'amont (l'ancienne ne séparait rien), ESTIME dite. Preuve : `mentions_monde` recalculé en mémoire depuis les fiches (pas contre `build\monde\mentions.md`, resté à a15f105bb0f0) : seules les deux lignes CCO et PSMSL changent ; aucun outil ne lit `barriere` (grep) ; MNT et `maitre.gpkg` aux mêmes sha256.
+- **2. M_COVR DOVER/OPALE : arrêté, sans commit.** Le nœud de quatre fenêtres a deux coins : (693360.79, 613247.26) pour `base_douvres` et `base_large_berck` (sud 50,7364552), 613247.25 pour `base_opale` et `base_opale_sud` (50,7364551). Le méridien en Lambert est à 1,40624993 à 1,40624997°, sur le seuil d'arrondi au 1e-7°. Les deux droites (0,5 mm d'écart) y basculent à des latitudes différentes. Toute correction touche une autre fenêtre ou un outil commun :
+  - un coin seul dans un contour : `base_terre` le refuse (il recalcule le contour depuis `[fenetre]`), et l'écart passe à OPALE/OPSUD ou DOVER/LBERK ;
+  - `sud` d'Opale à 50,7364552 : 87 sommets sur 174 changent, et les 87 sommets communs avec `base_opale_sud` disparaissent ;
+  - sinon : arrondir le bord à la fenêtre exacte dans `derives`/`exporteur`.
+  Aucun export fait. Script : scratchpad `angl_est\suites\covr2.py`.
+- **3. Balisage (d71f344)** : `--compter` sur les fiches de la tête : « aucun », car la source n'est lue que si elle est déclarée. Avec les deux jeux à `[mentions].registre` :
+  - Douvres : BOYCAR 8, BOYSAW 1, BOYSPP 3, LITVES 1, TOPMAR 8, LIGHTS 11, FOGSIG 1, RTPBCN 1, RADRFL 5 ; 3 écartés (E Varne doublon SHOM, deux feux OSM sans SIGPER ou COLOUR) ; SHOM seul : 2 BOYCAR ;
+  - Brighton : BOYLAT 12, tous d'OSM (SHOM lu, aucune bouée : dit en commentaire).
+  `maitre.gpkg` inchangés. `mentions_monde` relancé : il ne change pas.
+- **À la session du balisage** : `python -m outils.monde_s57.base_balisage --zone base_douvres`, puis `--zone base_brighton` (récrit le maître ; puis la chaîne, sur signal). Le LITVES Varne prend feux, RACON, corne et MMSI de la NGA Pub 114 (n° 1224, position OSM à 209 m) : `msi_nga_pub114` est à ajouter à `base_douvres`, comme `base_opale`. Je ne l'ai pas ajouté, la tâche nommant deux jeux.
+- **Non fait, non vérifié** : point 2 (décision de « monde » : quel `sud` aligner, ou l'outil) ; aucune chaîne ni aucun export lancés ; `build\` intact ; geofabrik east-sussex de `base_brighton` (raccord, écart 2) non ajouté, hors de la tâche ; barrière de Rye non vue sur une image.
+## Références
+Utilisés : tâches `monde_angl_est_suites`, `monde_voies_regles` ; journaux `monde_raccord_257_255`, `monde_chaine_257_255` ; outils `paquet.mentions_monde`, `base_terre.fenetre_lambert`, `exporteur._positions`, `derives.couverture`, `base_balisage --compter` ; fiches `base_douvres`, `base_brighton`, `base_opale`, `base_opale_sud`, `base_large_berck`, `base_solent`.
+Utiles : `docs/30_monde.md` § 7.3.5, 7.5.1, 7.5.2, 7.12.1.

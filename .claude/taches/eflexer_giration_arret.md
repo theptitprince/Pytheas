@@ -1,0 +1,17 @@
+<!-- ETDEL © 2026 — tâche : diagnostic du virage de l'E-Flexer stoppé près des quais (monde manche) -->
+# E-Flexer stoppé qui vire de 70° en 50 s : diagnostic
+
+Tu es l'agent `hydro` (définition `D:\CLAUDE_CODE\_SIMU\.claude\agents\hydro.md` ; lis `D:\CLAUDE_CODE\_SIMU\CLAUDE.md`, `docs/10_physique.md`). **Diagnostic seulement : aucun fichier de code ni de fiche modifié**, aucun coefficient touché. Personne pour te répondre : décide et note tes choix.
+
+**Constat (orchestrateur du monde, 19/11/2026)** : en prenant des panoramas, un E-Flexer posé à 0 nœud, barre 0, régime « autopropulsion », vent nul, sans pause, près des quais du Havre, a changé de cap d'environ 70° en 50 s (≈ 1,4 °/s), estimé à l'œil sur deux images. Serveur `chantiers\pyramide` (branche `chantier/pyramide`, monde `manche`), cabine `chantiers\pyramide_phileas`. Scénarios : `C:\Users\Etienne\AppData\Local\Temp\claude\336006df4e0be72a\2019d350-6900-4e98-bde0-12f06637eeaa\scratchpad\pano\*.toml` (03 avant-port, 04 bassin Vauban, 08 rapproché sont près des quais ; lancements dans `serie.ps1`, `lancer.ps1`, sorties dans `img\`). Journal de l'agent : `.claude\taches\journal\rendu3d_panoramas_urbanisme.md` point 4.
+
+## À faire
+1. Reproduis sur le serveur seul (`python -m pytheas.serveur --scenario <toml> --duree 120`, port libre hors 47300 et hors 47810–47960), depuis `chantiers\pyramide` : `D:\CLAUDE_CODE\_SIMU\Pytheas\.venv\Scripts\python.exe` (jamais `python` ni `py` nus), `PYTHONPATH` fixé à `chantiers\pyramide`, `pytheas.__file__` contrôlé. Relève cap, r, u, v, régime et pas d'hélice, poussée des propulseurs, courant et vent subis, profondeur sous quille, contacts, toutes les 5 s, pour 03, 04 et 08 (et un scénario au large, 02 ou 07, en témoin).
+2. Trouve le terme qui fait virer : moment N par module si l'état publié ou la journalisation le donne, sinon `--sans-module <module>` un à un (courant, berges/quais, contact, petits fonds, propulsion…). Dis si c'est la physique attendue (courant de marée de l'estuaire sur un navire stoppé, effet de quai) ou un défaut (régime « autopropulsion » qui pousse à 0 nœud, moment de Munk à vitesse eau nulle, gradient de courant, fond vertical au pied des quais, propulseur latéral non nul…), avec les chiffres. Si c'est un défaut : cause dans le code (fichier:ligne) et la correction la plus petite, **sans l'appliquer**.
+3. Aucune écriture dans `chantiers\pyramide`, `Pytheas`, `_SIMU_ESSAI` ni la cabine d'ETDEL (port 47300, ne l'arrête pas). Sorties, scripts et journaux de session dans `C:\Users\Etienne\AppData\Local\Temp\claude\336006df4e0be72a\cd99ee28-162d-408d-916e-f029112a265f\scratchpad\eflexer_giration\` ; si le serveur journalise malgré tout dans la copie, dis où. Arrête chacun de tes processus par son PID. Aucun commit, pas de `git stash`, aucun téléchargement.
+
+## Compte rendu
+`D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\eflexer_giration_arret.md`, 20 lignes au plus : reproduction (cap à t = 0, 25, 50, 100 s par scénario), terme responsable et ses chiffres, physique attendue ou défaut, correction proposée, ce qui n'a pas été vérifié, références en fin. Réponse finale : cinq lignes au plus.
+
+## Références
+Utilisés : journal `rendu3d_panoramas_urbanisme.md` ; `navires\ferry_eflexer\navire.toml`. Utiles : `docs/10_physique.md` (courant, basse vitesse, berges, fond vertical au pied des ouvrages) ; `docs/30_monde.md` (courants du monde `manche`).

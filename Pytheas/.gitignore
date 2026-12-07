@@ -12,11 +12,6 @@ navires/*/vues.json
 # --- Configuration propre à chaque poste ---
 config_locale.toml
 
-# --- Tests : jamais publiés (ils restent sur le disque) ---
-tests/
-test_*.py
-*_test.py
-.gutconfig.json
 
 # --- Python ---
 __pycache__/
@@ -42,5 +37,3 @@ desktop.ini
 monde/*/*
 !monde/*/zone.toml
 
-# --- Essais de la marée d'un monde (outils de test, jamais publiés) ---
-essais_maree/

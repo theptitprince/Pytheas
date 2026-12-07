@@ -1,0 +1,12 @@
+Tâche (agent instructeur) : statut de navigation et livrée du trafic au poste instructeur, et leur raccord dans Phileas (`docs/50_postes.md` § 9.3, § 9.4 et À faire 0.26.0). Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans le rapport. Lis d'abord `CLAUDE.md`, `.claude/taches/brief_corrections.md`, `docs/50_postes.md` § 9.3, § 9.4 et § 10.2, puis `.claude/taches/journal/trafic_statut_0_26_0.md` (« À faire hors de mon périmètre » : c'est ta liste) et `Pytheas/pytheas/commun/PROTOCOLE_RESEAU.md` (messages `pnj`, `preparation`, `etat.navires[].statut`, `navires`).
+
+Périmètre : `D:\CLAUDE_CODE\_SIMU\Phileas\` : `reseau/protocole.gd` (et `client_pytheas.gd` s'il le faut), `instructeur/` (panneau du trafic, routes, préparation), `navires3d/navire_3d.gd` et `navires3d/livree.gd` pour repeindre une livrée en place. Ni Pytheas (le serveur est fait), ni `navires3d/gabarits.gd` ni `atelier.gd` (une autre tâche y travaille), ni `poste/conning/`.
+
+1. `protocole.gd` : `livree` dans `ACTIONS_PNJ`, `STATUTS_TRAFIC`, défauts nouveaux (`statut`, `pnj.livree`) ; le test `test_constantes_communes_identiques` de Pytheas doit repasser.
+2. Poste instructeur, envoyer : `statut` à l'ajout d'un navire de trafic, dans la préparation et sur chaque point de route ; l'action `pnj livree` (livrée choisie ou « Au hasard »).
+3. Montrer : choix du statut (libellés en français, poste instructeur), « statut au passage » d'un point de route, statut en vigueur et livrée dans la liste du trafic, refus du serveur en clair.
+4. Vue 3D : à un nouveau message `navires`, un navire déjà présent dont la livrée a changé est repeint en place, sans être recréé.
+
+Vérification : `.venv/Scripts/python.exe -m pytest tests -q -m "not lent"` depuis `D:\CLAUDE_CODE\_SIMU\Pytheas` (constantes communes comprises) ; `godot --headless --path D:\CLAUDE_CODE\_SIMU\Phileas --import` sans erreur ; serveur réel sur ports libres et Phileas sans écran en poste instructeur contre lui : 0 « SCRIPT ERROR » ; ajout d'un navire de trafic avec statut, route avec statut au passage, livrée changée ; captures du poste instructeur dans `D:\CLAUDE_CODE\_SIMU\captures\trafic_0_26_0\` (fenêtre de capture qui se ferme seule), regardées.
+
+Rapport (fichiers, écrans, vérifications, ce qui reste à essayer par ETDEL) dans `.claude/taches/journal/trafic_instructeur_0_26_0.md`, rendu aussi en réponse. Aucun commit.

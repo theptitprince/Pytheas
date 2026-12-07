@@ -1,0 +1,58 @@
+# ETDEL © 2026 — preuve des dérivés et des cellules, tuile 9/254/172 (seuil à la maille, MNT de base_wight avec la Medina jusqu'à Newport), 27/11/2026
+# Monde de référence d1f88e72cac4 (chantier/3D 78fcd81) ; monde après la chaîne 16f2279c6424 (chantier/manche_angl_ouest).
+# Dérivés : SHA-256 du contenu (lignes de chaque couche, rowid croissant, hors gpkg_contents ; script scratchpad angl_ouest/contenu_derives.py) ;
+#   « avant » lu dans chantiers/manche_angl_est_255/build/derives (monde d1f88e72cac4, fichiers du 26/11 au plus tard), « après » dans la copie.
+#   Méthode différente de la version précédente de cette preuve : les empreintes ne se comparent pas à elle.
+## Cellules qui changent (fichier ; octets avant ; SHA-256 avant ; octets après ; SHA-256 après)
+ecdis/ENC_ROOT/CATALOG.031 ; 6387 ; ee8f5d5b9d9c1af8202f6f0c3e02888f3a78f88e1360fb220bf92119d8530e77 ; 6556 ; 009e4e3d83fcb9caf86dd7d937d2f406511fd0580ee322865e81eebb9e1f5076
+ecdis/ENC_ROOT/XX3SEINE.000 ; 1022585 ; a2b410ae94aca4c6e2a028124f760f01be598a4f9a43358a100327ef17478d6b ; 1022413 ; 0a91dd39b5b8a6ad3c48fb2ee136ba104f6e432a19aed4b462649a2353212a14
+ecdis/ENC_ROOT/XX3WIGHT.000 ; — ; absent ; 1192056 ; 4f1a17a5b8a16f5017055bf01c313b29952a28755ab6555ed01552fd58b802b6
+#   XX3WIGHT : neuve (base_wight, rang 61, édition 1). XX3SEINE : dérivés de base refaits par derives.sans_doublons de dfe30ca, édition 10 inchangée (réglée par « monde » à la fusion).
+#   CATALOG.031 : une cellule de plus (XX3WIGHT) et les empreintes de XX3SEINE. Aucune autre cellule ne change ; XX3BEACH, XX3HASTI, XX3FLAND aux mêmes octets (MNT non refaits ici).
+## Dérivés qui changent (zone ; fichier ; contenu avant ; contenu après)
+base ; derives_u3.gpkg ; d2a8e8a36182a922f6eb637669cba02f2f377704ed653b2c48592e71cd867d8e ; d3461464196f5bfe76d1956f2342c9a6191b6db9514f8664ca81e4d6a5485b16
+base_wight ; derives_u3.gpkg ; absent ; 7947bd189ddbfb6a2d01eb8e30bc82b3430b7954d0a66d4e0755e43d8747a34f
+## Dérivés restés aux mêmes octets de contenu (zone ; fichier ; contenu)
+antifer ; derives.gpkg ; 605974b0f701bca59127f96a5b17cfe3d1f748d65b93628979cf774fa5493930
+antifer ; derives_u4.gpkg ; 71b3158721294afdd9f19d023598d824013a547709dbc8fd25bbd3605647d0f0
+base_baie_somme ; derives_u3.gpkg ; 8c0a8540be389272153e60f5cb10cb2ee08d30219854113695672c5585f359bc
+base_beachy_head ; derives_u3.gpkg ; 18195c98b3d66d43768bab008b277ab9334d353e7281557dd8738ab4fd5e414e
+base_bessin ; derives_u3.gpkg ; 3306cec7d3ecf99a7de197b3585c102d40948e28ed239dd0ecfe1c97b3f235f1
+base_caen ; derives_u3.gpkg ; 07386727cd00fbed9d11a70c643ef4b65fd28160030063b16722c96886efdcd5
+base_dieppe ; derives_u3.gpkg ; 0f59cdae115d3646c57722652a38f06f6981275ce8b5ae2d344f300f627c09d1
+base_fecamp ; derives_u3.gpkg ; ec9623912f69cf5959891796dbb546c93f6248b2e532e8ec8dbd6b260aecd1c6
+base_flandre ; derives_u3.gpkg ; a69a04be79c36b64f339f876e9d2bafac767c0b3ab61910545a5b36896bc9447
+base_hague ; derives_u3.gpkg ; cc35d66082e9159cc7f783009ebf9c4be82e787ea3b9ba20433cb592549f873f
+base_hastings ; derives_u3.gpkg ; 0bd49a636333749047a4d7907bcd6c248ce518d5dd135c641e9f9dc81f20d189
+base_large_barfleur ; derives_u3.gpkg ; 1392fa705f70f425efaf27a1925e45fc06ad9b8d498c951737fe129287214354
+base_large_berck ; derives_u3.gpkg ; a3f86a2d6921125f0aa514241e4629af0472e663354c125d4202528239d48a70
+base_large_caux ; derives_u3.gpkg ; eb939bf3302471154802b7667dc36dcb15cb5e83d06d057ceb78ad94119238d2
+base_large_cosqueville ; derives_u3.gpkg ; 89541221087ddd22fdcafb54c9775d0f289f34a121db3aa46281e0ae950d6d04
+base_large_dieppe ; derives_u3.gpkg ; 641e3b0cc1a01ca18b416ecad00fe76724b2b6e795257f43157dfdac7c22a177
+base_large_hague ; derives_u3.gpkg ; fa05440cd38cc9d694628b4e409ebc94dce89889066379f742991ebf8f204b9b
+base_large_havre ; derives_u3.gpkg ; af37f4b679ec19e780781640f0d4ef48d4a7f7ca89da2e0051d46cf96617d557
+base_large_hurd ; derives_u3.gpkg ; d94968b707813fa321079de30aef1c6fd17d8134382b69b64ac98f4818a73c11
+base_large_neville ; derives_u3.gpkg ; 0c01b257a5242c0a3e777c8e6a2a58541f16e06d29bdf2c5543365b114eccb85
+base_large_sussex ; derives_u3.gpkg ; 587aaa13669f86159fe63d623510ddf8d310644321f19a1df56abda2e7fbe80e
+base_large_wight ; derives_u3.gpkg ; db4a34e080af2f5615aa4855f00660db59de57a27135b2c88c31098d5889e60a
+base_mers ; derives_u3.gpkg ; b108d52401b6ca3ff91e9aebe573a3bfb98110168ff1d0003ee0f9809c85c6c7
+base_opale ; derives_u3.gpkg ; 205afb15d97a2b21f465bdc6408c44a824f626238be405954085e81ede5c4fde
+base_opale_sud ; derives_u3.gpkg ; 395224e60d695aff0a872de12b22cf80c441c79cf8337d1bb9a76d7fe813864f
+base_seine_aval ; derives_u3.gpkg ; 88eb66d24cc9a90d8be7a427d023496fc53fa50b453e768fe0feaa7af7a9d3d8
+base_val_de_saire ; derives_u3.gpkg ; 60ee8a55f0c8c9dcd3b9b9a11f592c05f14e3571ab21303f20938a9d0d639826
+essai ; derives.gpkg ; 0385cb4cb83420cc97fdfddc72f430d617bbca16ae4c399989898d15d06700c8
+havre_bassins ; derives.gpkg ; 8ad9acd150afb2d56fee0330b2c55c4b7bcfb002aa4f486f1b630aa2de61f48d
+havre_bassins ; derives_u4.gpkg ; 8ad9acd150afb2d56fee0330b2c55c4b7bcfb002aa4f486f1b630aa2de61f48d
+le_havre ; derives.gpkg ; 588886bb3d142c125854dea77a8929be9d7d0a4ad283b2c66941fcc66f30c0d7
+le_havre ; derives_u4.gpkg ; 2f1142376702cd50a73aa6021caf5ea35982f7d88090305370f591745af090db
+port_2000 ; derives.gpkg ; 452eff91ec0c6cc7ec8417a1250fdfda52feeee61ed0b766adcdcf664b9100ea
+port_2000 ; derives_u4.gpkg ; 4ad4a0ca28f663cde179d4780ddb067381b3b39f0cf816192ceb98e6778696f2
+seine_estuaire ; derives.gpkg ; 961bf59834add709c91551c74848b2f52d7da6b1a8db026d3feaf28f3d118fa5
+seine_estuaire ; derives_u4.gpkg ; ffe1bd7ed7953f69c8338443cfedb8a931dd980fc1c027812783a89162043b81
+## XX3SEINE (dérivés de base, couche DEPCNT_L comparée objet par objet)
+#   Sommet retiré : 49,5991195° N 0,1346645° O, voisin à 1e-7° du suivant, ôté de deux DEPARE (10–20 m et 20–30 m) ; 1 631 → 1 629 enregistrements, NOCN 450 → 449, NOED 544 → 543.
+#   Isobathe de 20 m du haut-fond : ouverte, 21 sommets, 175,12 m (24,99 m entre ses bouts) → fermée, 22 sommets, 200,12 m.
+#   Ordre : DEPCNT 0–144 et 169–264 égaux au bit ; l'isobathe passe du rang 145 au rang 168 (base 0) ; les 23 isobathes de 20 m de 146–168 avant sont au bit celles de 145–167 après.
+#   LNAM : FIDN d'un dérivé = rang × FIDN_RANG + 1 + nombre des objets FIDS 2 déjà émis (exporteur.rassembler, l. 307–310), donc l'ordre d'émission ;
+#   l'ordre des DEPCNT est celui des parties que rend shapely.line_merge pour chaque isobathe (derives.py, l. 422–428), propre à la bibliothèque et déterministe ;
+#   la ligne devenue anneau y sort à une autre place : elle et les 23 suivantes changent de FIDN, donc de LNAM, à géométrie égale (24). Effet attendu de la fermeture.

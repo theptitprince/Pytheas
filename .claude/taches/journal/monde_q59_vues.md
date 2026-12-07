@@ -1,0 +1,9 @@
+<!-- ETDEL © 2026 — journal de la tâche monde_q59_vues (agent monde_3d, 27/11/2026) -->
+# Question 59 : trois planches avant/après de l'image du sol (`q59_01` à `q59_03` dans `captures\monde_tuiles\`)
+- **Méthode** : lecture seule des `terrain.glb` (avant : `Pytheas\monde\manche`, après : `chantiers\fusion_seine\build\monde`). L'image « sol » (PNG 1024 × 1024) est extraite ; son calage vient d'un ajustement linéaire UV/position des sommets (repère de la tuile), puis `pyramide.coin_sud_ouest` ; image découpée au contour de la tuile (`pyramide.contour`), tuiles de 9 sous les tuiles de 11, même cadre à gauche et à droite. Script hors dépôt (scratchpad `q59.py`, `glb.py`).
+- **01 Flandre** (9/258/171 et 9/259/171) : avant, un vaste estran clair (zone côtière derrière la plage, jusqu'à 25 km à l'intérieur) ; après, la terre est unie et l'estran se réduit à la frange du trait de côte.
+- **02 Baie de Somme** (11/1032-1033/689-692) : l'estran haut change surtout dans la baie (tuiles 691-692) : l'étendue claire devient d'un seul tenant, plus large, sans les îlots de terre d'avant ; l'estuaire du nord (689-690) gagne une frange d'estran.
+- **03 Ouse** (11/1024/687 avec 9/256/171) : l'avant montre un estran clair dans toute la vallée, de la mer à plus de 12 km en amont ; après, il a disparu et il ne reste que le chenal en eau.
+- **Non vérifié** : seule l'image du sol est comparée (pas le maillage, les cotes ni les grilles) ; couleurs de l'image non reliées à la légende ni à la cote 3,15 m ; l'attribution de chaque différence à la question 59 est supposée, non mesurée ; vues en deux dimensions, pas de rendu 3D.
+## Références
+Utilisés : tâche `monde_q59_vues` ; vues et scripts de `monde_raccord_253_173` et `monde_base_254_172` (journaux) ; `outils/monde_3d/pyramide.py`. Utiles : `docs/30_monde.md` § 7.5.

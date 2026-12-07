@@ -1,0 +1,38 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans ton compte rendu.
+
+Tu es l'agent `monde_3d` du simulateur d'ETDEL : lis d'abord ta définition, `D:\CLAUDE_CODE\_SIMU\.claude\agents\monde_3d.md`, et les documents qu'elle cite (dans `docs/30_monde.md`, surtout § 7.8.4, § 7.9.1 à 7.9.4, § 7.12.1 et les questions ouvertes 13 à 16 du § 7.14). Lis ensuite les journaux `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_le_havre_amers_maitre.md` (amers entrés au maître : à lire en entier, c'est ta donnée d'entrée) et `monde_le_havre_feux_hors_patch_3d.md`. Tu travailles pour l'agent principal, dans la copie `D:\CLAUDE_CODE\_SIMU\chantiers\3D` (branche `chantier/3D`). Aucun commit, aucun push.
+
+**À lancer seulement après la tâche `monde_le_havre_amers_maitre`, relue par l'agent principal.**
+
+## But
+Étape 7 du Havre, les amers en 3D : chaque amer du maître qui nomme un modèle (`x3d_modele`) est posé dans le monde à sa position, à sa cote et à son cap (`x3d_cap`), avec le modèle de la bibliothèque d'ETDEL **remis à la charte** (§ 7.9.3). ETDEL doit reconnaître Le Havre depuis la passerelle.
+
+## Décisions prises (ETDEL et agent principal, 12/11/2026)
+- **Origine d'un remarquable** (question 13) : à l'aplomb du point cartographié, au pied.
+- **Orientation** (question 14) : façade principale vers −Z dans le modèle ; le cap vient du maître (`x3d_cap`, relèvement vrai ; cap grille = vrai − convergence).
+- **Matériaux** : un amer est unique, il garde ses propres textures dessinées ; la palette partagée (question 15) se fera avec le bâti, pas ici.
+- Rien n'est photoplaqué ; position et cote viennent toujours du maître.
+- **Niveau de détail de référence** (ETDEL) : `vigie_le_havre` de sa bibliothèque (432 triangles, 11 images dessinées) : volumes simples, couleurs unies, fenêtres et bandeaux dessinés, plutôt que de petits détails. La remise à la charte ne simplifie ni n'enrichit les modèles du Havre ; elle garde leur aspect. Dis seulement, modèle par modèle, le poids de ses images en mémoire vidéo, et lesquelles pèsent sans rien apporter.
+- **Quartiers collés** : les fronts Perret de la bibliothèque (`perret_front_sud`, `perret_front_ouest`, `perret_avenue_foch`, `perret_porte_oceane`, marqués « écarter » à l'inventaire) vont sur la planche, à part, pour qu'ETDEL juge s'ils valent d'être gardés pour le front de mer ; ne les pose pas.
+
+## Ce que le maître donne (relu par l'agent principal, 12/11/2026)
+- Treize objets nomment un modèle (`x3d_modele`) : `saint_joseph_le_havre`, `vigie_le_havre`, `colonne_champignon_port` (trois mâts : deux de 35 m, un de 19 m), `catene_de_containers`, `residence_de_france`, `hotel_de_ville_le_havre`, `saint_vincent_de_paul`, `silos_le_havre`, `feu_avant_munier`, `feu_arriere_munier`. Le mât du musoir Nord (`LHV-LNDMRK-0010`) n'a pas de modèle : il reste un fût.
+- `x3d_cap` = azimut du grand axe de la fiche du modèle − 90°, **à 180° près** (la fiche donne un axe, non une face), ou valeur de la fiche de zone (catène, résidence). Ce qui compte : la remise à la charte défait exactement la rotation que la pose refait. **Contrôle exigé** : une fois posé, chaque modèle occupe la place que l'ancienne bibliothèque lui donnait (son repère : X à l'Est vrai, Z au Sud vrai, origine à la position de sa fiche), sommets à 5 cm près, hors la jupe retirée et le recalage ci-dessous.
+- **Résidence de France** : le point du maître est le centre de l'emprise d'OSM, 5,98 m à l'Est de la position de la fiche du modèle. L'origine du modèle va à ce point ; les barres restent où OSM et la BD TOPO les dessinent.
+- **Mât de 19 m** (`LHV-LNDMRK-0004`) : le modèle fait 35 m. Ne mets à l'échelle que si la fiche du modèle décrit cette pose ainsi (elle parle de trois poses) ; sinon liste l'écart du sommet, sans retoucher.
+- Hauteurs du maître : mesurées au LiDAR HD, ou estimées (pied + structure) pour les mâts et Saint-Vincent-de-Paul (tour-lanterne tronquée par le LiDAR : 72,70 m NM).
+- **Ne livre pas un monde où les deux pylônes de l'alignement n'ont ni fût ni modèle** : ils nomment maintenant `feu_avant_munier` et `feu_arriere_munier`.
+
+## À faire
+1. **Remise à la charte**, par un outil rejouable de `outils/monde_3d/` (la bibliothèque, `Monde\sources\bibliotheque_3d_ancienne\`, n'est que lue) : pour chaque modèle nommé par le maître, jupe sous le pied retirée (le pied à la cote 0 du modèle), origine à l'aplomb du point cartographié, orientation géographique cuite défaite (façade vers −Z ; l'azimut de la fiche doit redonner `x3d_cap`), collision simplifiée, nom de fichier en ASCII. Sortie dans la banque, catégorie « remarquables », une entrée au catalogue par modèle (dimensions, collision, classe radar, classe et attributs S-57 représentés, provenance, source et licence reprises de la fiche du modèle).
+2. **Pose** : `generer.py` pose chaque remarquable d'après le maître (position, cap, cote du sol ou du support) ; un amer qui a un modèle n'est plus un fût ; livré selon le contrat du § 7.12.1 (`remarquables/*.glb`). Sur un sol en pente, le pied ne flotte pas (règle de pose du mobilier : point le plus bas du sol sous l'emprise) ; dis de combien chaque modèle s'enfonce.
+3. **Contrôles**, sortie réelle dans le compte rendu : chaque remarquable à la position du maître (5 cm), son sommet à la cote du maître (`HEIGHT` + PM du coefficient 95) à 1 m près, sinon l'écart est listé sans retoucher le modèle ; son cap ; le foyer de chaque feu porté sous le sommet et dans le modèle ; aucun modèle sous l'eau ni en l'air ; triangles et octets par modèle et pour la zone.
+4. **Planche pour ETDEL** (`build/apercus/le_havre/amers_planche.png`) : tous les remarquables côte à côte, à la même échelle, avec leur nom et leur hauteur. **Vues en situation** (`[vues_3d]` de la fiche, seule clé que tu touches) : depuis le chenal 1 km avant les musoirs, depuis la passe, depuis l'avant-port vers le Nord (Saint-Joseph, vigie) ; regardées une à une, défauts dits.
+5. **Musoirs** : `LHV-BCNLAT-0011` et `-0013` gardent leur tourelle de la banque de balisage. Mets sur la planche, à côté d'elles, `feu_digue_nord` et `feu_digue_sud` de la bibliothèque remis à la charte, pour qu'ETDEL choisisse ; ne les pose pas.
+6. **Essai de bout en bout, sans fenêtre sur l'écran d'ETDEL** : `generer`, `donnees_moteur`, recopie dans `D:\CLAUDE_CODE\_SIMU\chantiers\geo_monde\monde\le_havre` après une passe à blanc, Pytheas 10 s, vérifications de Phileas (`verifier_tuiles_monde`, `verifier_monde_reseau`). Dis si Phileas pose bien un remarquable tourné ; **ne modifie ni Pytheas ni Phileas**.
+
+## Règles
+Python de Monde : `D:\CLAUDE_CODE\_SIMU\Monde\.venv\Scripts\python.exe`, depuis `chantiers\3D`, `PYTHONIOENCODING=utf-8`. Tu ne touches qu'à `outils/monde_3d/`, à la banque (`banque/`) et à `[vues_3d]` de la fiche : ni le maître, ni `outils/monde_s57/`, ni `docs/`. Rien n'est inventé : chaque valeur avec sa source ou `# ESTIME` et sa méthode. Aucun téléchargement. Modèles tiers : source et licence notées au catalogue. En-tête « ETDEL © 2026 — <rôle> » ; identifiants en français sans accents ; aucune mention de l'outil de développement. Le moins de code possible.
+
+## Compte rendu, 35 lignes au plus
+Chaque modèle (avant, après : origine, jupe, cap, triangles, octets, écart du sommet à la cote du maître) ; la sortie réelle des contrôles ; ce que tu vois sur la planche et les vues ; l'essai Pytheas et Phileas ; ce qui doit changer ailleurs ; ce qui est douteux ou non vérifié ; ce qui doit entrer dans `docs/30_monde.md`. Écris-le aussi dans `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_le_havre_amers_3d.md`, terminé par ses références (documents utilisés, puis documents utiles).

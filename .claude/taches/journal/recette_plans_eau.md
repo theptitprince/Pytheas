@@ -1,0 +1,10 @@
+<!-- ETDEL © 2026 — journal recette_plans_eau -->
+# recette_plans_eau
+- Changement : `outils/monde_recette/recette.py` : `plans_eau_lus` (avant `controler_monde`), nouveau contrôle « Marée : plans_eau.json lu par le lecteur du serveur » dans la recette du monde, et option `--plans-eau <racine du monde livré>` pour le passer seul. Il appelle `maree_monde` (pytheas.serveur.environnement.maree_monde, importé) avec une zone minimale ; échec si le lecteur lève, si la marée n'est pas livrée, ou si les nombres de plans, masques, portes lus ne suivent pas le fichier.
+- Mise à jour : le lecteur tourne dans un sous-processus (même Python, PYTHONPATH sur le Pytheas distribué, trouvé comme chemins.SOURCES : premier parent avec Pytheas/pytheas/__init__.py) ; le venv n'est pas touché. La mesure donne version et commit du Pytheas employé (ici 0.29.0, 1671de2). Le test et la preuve passent sans PYTHONPATH de Pytheas.
+- Pytheas (avant) : le venv de Monde (`.venv`, éditable) pointe sur `D:\CLAUDE_CODE\_SIMU\chantiers\geo_monde\pytheas` (3a48089, branche chantier/geo_monde, 0.28.0) : il n'a PAS `maree_monde.py`. Le contrôle y échoue donc avec « lecteur absent » (voulu : il ne passe pas sans lecteur). Il se joue avec le Pytheas qui sera distribué, `D:\CLAUDE_CODE\_SIMU\Pytheas` (main local, 1671de2) : `PYTHONPATH=.;D:\CLAUDE_CODE\_SIMU\Pytheas`. Le dossier d'essai est construit depuis ce main. À décider (agent principal) : repointer le venv de Monde sur ce Pytheas, sinon la recette du monde échoue sur ce contrôle.
+- Essai : `outils/monde_recette/test_plans_eau.py` : mats à deux nombres passe ; nombre illisible, porte sans segment, fichier corrompu échouent ; trois nombres échoue avec le main d'aujourd'hui (attendu, correction : chantier/mats_hauteur).
+- Preuve : `--plans-eau` sur `chantiers\fusion_seine\monde_D` avec ce main : OK, 7 plans, 3 masques, 10 portes lus (code 0).
+- Monde : rien ne change. Non vérifié : recette complète (interdite), contrôle avec le Pytheas de mats_hauteur.
+## Références
+.claude/taches/monde_cadre_30_11.md ; pytheas/serveur/environnement/maree_monde.py ; docs/30_monde.md § 7.12.1

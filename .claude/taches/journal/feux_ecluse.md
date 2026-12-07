@@ -1,0 +1,12 @@
+<!-- ETDEL © 2026 — journal : feux d'écluse en cabine, trois feux par mât (30/11/2026) -->
+# Feux d'écluse en cabine (Phileas, chantier/feux_ecluse, base 2578e83)
+
+Code : `poste/vue3d/decor_portes.gd` lit `mats` des portes `cabine` ([x, y] ou [x, y, z], `mats_espacement` facultatif) ; 3 feux fixes en colonne sous le sommet, rouges porte fermée (`monde.portes_fermees`), verts sinon, jour et nuit (`exhibition` 1) ; `passerelle_3d.gd` : `creer_feu` donné au décor et `_decor_portes.feux` ajouté à la liste de `_animer_feux` (2 lignes). Porte sans mât : rien. Ni bleu ni clignotement.
+Valeurs ESTIME (constantes de `decor_portes.gd`) : `HAUTEUR_MAT` 29,22 m au-dessus de `dessus` quand z absent (mât du poste central de François Ier, SHOM SISTAT-0002, le plus bas des trois mâts relevés 29,22 / 33,43 / 42 m) ; `ESPACEMENT_FEUX` 1,5 m ; `PORTEE` 4 milles (comme un feu fixe de balisage sans portée). Le plus haut feu est à un espacement sous le sommet.
+Source de la règle : décision d'ETDEL (14/11/2026) « 3 rouges / 3 verts », étayée par le RPP du GPM de Rouen (janv. 2015, p. 22/24, Tancarville) ; simplification : le vrai signal est une autorisation par sens.
+
+Preuves (serveur d'essai lecture seule, copie `chantiers\recette`, ports 47991/47992, scénario au 21/12/2026 11 h puis 22 h UTC ; pilote Godot lisant `_decor_portes.feux`, porte forcée par `environnement.portes_forcees`, navire posé à 110 m du mât, levée à 28 s) : HBF-0001, 0002, 0003 et PDM-0001, jour (soleil +0,275 rad) et nuit (−0,96 rad), `tout_en_un` ; `vue3d` sur HBF-0001. Partout : forcée = les 3 feux de la porte rouges (`fermees` = la porte), levée = 3 verts ; éclat 0,37 de jour (mât proche seul visible), 1,0 de nuit ; aucune erreur de script. Captures : `captures\feux_ecluse\{jour,nuit}_{tout_en_un,vue3d}_<porte>_{forcee,levee}.png` (de jour, les feux sont de petits points ; HBF-0002 est dans la masse du bâtiment du poste central).
+Mât à 3 nombres : le serveur actuel les refuse ; essai sans serveur (pilote headless, plans_eau fabriqué) : [x, y, 40] avec `mats_espacement` 2 → feux à 38 / 36 / 34 m ; mât à 2 nombres → 32,22 / 30,72 / 29,22 (dessus 4,5 + 29,22 − k·1,5) ; porte sans mât : 0 feu ; mât sans z sur porte sans `dessus` : ligne au journal, sans feux ; couleurs rouge puis verte à la levée.
+Reste : 5 ouvrages sans mât dans `plans_eau.json` (pas de feux) ; hauteurs réelles à venir de Monde ; la branche n'est pas rebasée sur main 9be4e54.
+
+Documents utilisés : `recherches_r2.md`, `recette_monde_final_g2.md`, `CLAUDE.md` (règles 2, 4, 9).

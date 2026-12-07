@@ -1,0 +1,32 @@
+# ETDEL © 2026 — table des octets du monde, tuile 9/254/172 : fichiers qui changent face à d1f88e72cac4 (chantier/3D 78fcd81), monde après la chaîne 16f2279c6424, 27/11/2026
+# fichier ; octets avant ; SHA-256 avant ; octets après ; SHA-256 après
+## Partie 1 — seuil à la maille sur base_beachy_head, base_hastings et base_flandre : aucun fichier
+#   Leurs MNT n'ont pas été refaits dans cette copie (consigne : « monde » les refait à la fusion) ; XX3BEACH, XX3HASTI, XX3FLAND et leurs tuiles aux mêmes octets que dans d1f88e72cac4.
+## Partie 2 — Wight (MNT de base_wight au seuil à la maille et avec la Medina, cellule XX3WIGHT, tuile 9/254/172 et ses cinq tuiles de 11) et XX3SEINE (dérivés de base, dfe30ca)
+ecdis/ENC_ROOT/CATALOG.031 ; 6387 ; ee8f5d5b9d9c1af8202f6f0c3e02888f3a78f88e1360fb220bf92119d8530e77 ; 6556 ; 009e4e3d83fcb9caf86dd7d937d2f406511fd0580ee322865e81eebb9e1f5076
+ecdis/ENC_ROOT/XX3SEINE.000 ; 1022585 ; a2b410ae94aca4c6e2a028124f760f01be598a4f9a43358a100327ef17478d6b ; 1022413 ; 0a91dd39b5b8a6ad3c48fb2ee136ba104f6e432a19aed4b462649a2353212a14
+ecdis/ENC_ROOT/XX3WIGHT.000 ; — ; absent ; 1192056 ; 4f1a17a5b8a16f5017055bf01c313b29952a28755ab6555ed01552fd58b802b6
+mentions.md ; 7580 ; 17cfad86f3a8d4f46ca993e98c5d970f1dbf1f945dd2df99e9cd08e1e233e439 ; 8637 ; 6d5117ba82a763d30ef67fca8d3a0d55f1718e1b1f04c1e221144cf18fe1ef2a
+monde.json ; 677 ; d83a6cf274addec072164b47136481bb35aec009f03b23cd879c821c5dd55085 ; 677 ; 97037179ba07a215b80831db1702dcd9add9bd7a6f2f9cb40fb88cf39a6d27ce
+tuiles/11/1016/688/altitude.bin ; — ; absent ; 249000 ; 1f596408d47d17ec1a2fb843cc084c925f54254847cc9c002f8d256580a913e1
+tuiles/11/1016/688/altitude.json ; — ; absent ; 293 ; ff8540a6c377c849d49b586096c7416d0e8ed6f0d45d171a61442af20016a3be
+tuiles/11/1016/688/terrain.glb ; — ; absent ; 2347412 ; 1a2d606e8df36e749e3761337a3e6c7eeb62566939069912dc8a3cd998759b25
+tuiles/11/1016/689/altitude.bin ; — ; absent ; 249000 ; 717d539b255072adc871c8327d554d6a98b33ecbee2dac080dc155def914cdfa
+tuiles/11/1016/689/altitude.json ; — ; absent ; 293 ; edeabd10297dad93fe40230342c86c7a88507c75c28f5e1ff1070d6f6cddccd2
+tuiles/11/1016/689/terrain.glb ; — ; absent ; 2138500 ; 99be2a4c5199f4ebbf993c7caaaf1e702b5b08110e402c20417e38f99754c18d
+tuiles/11/1017/688/altitude.bin ; — ; absent ; 250000 ; c36b17e168b3a5cb31d834a3b6595e57acf2fbb921eb999484fbffb522c169bd
+tuiles/11/1017/688/altitude.json ; — ; absent ; 293 ; 3c637c75721df8d264d19fc3b32ef5d97c91b94238462734bbcce442617d237c
+tuiles/11/1017/688/terrain.glb ; — ; absent ; 1871056 ; 0e76742393da1b486e93fc7fd9adf48ec8f21cf34fefd49368cb64350d2779df
+tuiles/11/1017/689/altitude.bin ; — ; absent ; 251000 ; c15784ab35348481cac9fe5d026f5c72d62aa4c8838293c1266e92a01ea45df0
+tuiles/11/1017/689/altitude.json ; — ; absent ; 293 ; 01aabcd13ef9ae14d58b06dddbb53c8803e137e004e9799f59de05a7e3d68877
+tuiles/11/1017/689/terrain.glb ; — ; absent ; 1714636 ; cdc2802c781a348197b914c237b2e29831be58977c8552dea71c5cf219bd15d3
+tuiles/11/1019/688/altitude.bin ; — ; absent ; 252004 ; f6c27bfa4060922fe3f9a0e97610b28ce708cbac49709f510e44cf72d15cb2d1
+tuiles/11/1019/688/altitude.json ; — ; absent ; 293 ; e4d7f49f130069f3db04a6bb1faf7ad9cce5d0ceec3f17a2a311a26c9ae5b7e5
+tuiles/11/1019/688/terrain.glb ; — ; absent ; 1042860 ; 21871680098375f693673dfc26fcbcdc5cbb708151efb59393dbcd029c6f2eb9
+tuiles/9/254/172/altitude.bin ; — ; absent ; 252004 ; 9ec2194a8fcb6eb42f7d1df4def70c1e1e66f6a19c03502168745585fd5ca430
+tuiles/9/254/172/altitude.json ; — ; absent ; 294 ; ebc6a5c8f1b2a56631649ffa1400ab4204b2c44caef317d293a98c0e7e1c95e8
+tuiles/9/254/172/fonds_25.bin ; — ; absent ; 16023960 ; dbcbe75307a47a697acd8f5401f4f115871158e31722377b918a3c4fb1527d82
+tuiles/9/254/172/fonds_25.json ; — ; absent ; 295 ; 269663f34253d82e47a72d952c5c561a3c34d4afe099213b5c652681a10acfa2
+tuiles/9/254/172/terrain.glb ; — ; absent ; 2331928 ; a269bbbbf5e1d99ecd4afefe4f03e3e4ea801cfe6cf9d9146af063a7bb916a38
+tuiles/index.json ; 219484 ; d47e019cfd2777a9c22f589c2f974d284f85c0ed879e72ddaff6d9a1cdf43b40 ; 221705 ; c22b2279b0d780a569501742eea216f9eb69a3b4913df4ca6b71125ac826a821
+#   Aucun terrain.glb voisin ne change : 9/255/172, 9/254/173 et 9/253/173 n'ont pas de terrain.glb, dans d1f88e72cac4 comme ici ; mentions.md : attribution EMODnet, sources de base_wight, fiche dans la liste ; monde.json : la version.

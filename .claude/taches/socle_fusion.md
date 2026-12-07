@@ -1,0 +1,41 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans le rapport. Tâche : socle 0.28.0, étape 1 — remettre le socle du monde au niveau de `main`, le vérifier, et faire l'inventaire du passage au Lambert Manche seul. Lis d'abord `D:\CLAUDE_CODE\_SIMU\CLAUDE.md`, `docs/00_cadre.md` (§ 4.7, § 4.8), `docs/30_monde.md` (§ 7.12, contrat du monde), `docs/90_organisation.md` (§ 14), puis les tâches et journaux d'origine : `.claude/taches/monde_pytheas_chargeur.md`, `monde_phileas_reseau.md`, `phileas_remarquables_monde.md`, `carte_monde.md` et `.claude/taches/journal/` du même nom.
+
+## Contexte (session principale, 15/11/2026)
+- Décisions d'ETDEL du 15/11/2026 : « Lambert Manche, on corrige sinon (on enlève Mercator quoi) » ; le dossier d'essai doit être prêt dès que les sessions ont fini. Le moteur calculera donc en Lambert Manche seul ; aujourd'hui la branche du socle charge une zone du monde en Lambert Manche « à côté du format actuel » (transverse de Mercator locale de la zone `essai`).
+- Le socle est sur deux branches arrêtées depuis les 10 et 11/11 : Pytheas `chantier/geo_monde` (tête 0ab38c3, 6 commits d'avance sur main, 21 de retard) et Phileas `chantier/monde` (tête 9952545, 5 d'avance, 22 de retard). Depuis, `main` a reçu le radar (message `radar`, `navires[].radars`, Phileas Radar), le plein écran par place, les deux GPS et deux gyros, la ligne TCP de 512 Kio.
+- **Ne touche jamais à `chantiers\geo_monde` ni à `chantiers\monde_phileas`** (lecture seule) : les outils de Monde de quatre sessions importent `pytheas` depuis `chantiers\geo_monde\pytheas` et y lancent des contrôles. Ni changement de branche, ni fichier écrit, ni lien (jonction) qui y pointe.
+
+## Copies de travail (créées, vides de tout travail)
+- `D:\CLAUDE_CODE\_SIMU\chantiers\socle` : Pytheas, branche `chantier/socle`, au niveau de main (8f1ef1f). `.venv`, `modeles_tiers`, `enregistrements` y sont des liens vers `Pytheas\` (partagés : n'y supprime rien).
+- `D:\CLAUDE_CODE\_SIMU\chantiers\socle_phileas` : Phileas, branche `chantier/socle`, au niveau de main (fb37891).
+- Données hors git à **copier** (jamais lier) dans `chantiers\socle\monde\` : `Pytheas\monde\essai\paquet`, et depuis `chantiers\geo_monde\monde\` les mondes `essai_monde`, `le_havre`, `port_2000` (75 Mo en tout).
+- Les tests ne sont pas dans git : ils sont dans `D:\CLAUDE_CODE\_SIMU\Pytheas\tests\`. Lance-les sur le code du chantier (regarde comment : `PYTHONPATH`, dossier courant), et vérifie par `pytheas.__file__` que c'est bien le code de `chantiers\socle` qui est testé.
+
+## Partie A — fusion (code)
+1. Dans `chantiers\socle` : `git merge chantier/geo_monde`. Conflits attendus : `pytheas/commun/PROTOCOLE_RESEAU.md`, `pytheas/outils/rejouer.py`, `pytheas/serveur/journaux.py`.
+2. Dans `chantiers\socle_phileas` : `git merge chantier/monde`. Conflits attendus : `reseau/client_pytheas.gd`, `reseau/protocole.gd`.
+3. Règle de résolution : **les deux côtés sont gardés**. Rien de ce que `main` a reçu ne se perd (radar, plein écran, GPS et gyros, 512 Kio…) ; rien du monde ne se perd (champ `plan` du message `zone`, fichiers du monde publiés, banque, remarquables, manifeste, navire placé en Lambert Manche, tuiles, balisage). Historique des versions de `PROTOCOLE_RESEAU.md` : une seule suite cohérente ; les numéros de version des branches du monde (0.27.0, 0.28.0) datent d'avant la renumérotation de la feuille de route (CLAUDE.md, Jalon en cours) : ne renumérote rien, signale-le dans le rapport. Format des journaux et rejeu (`journaux.py`, `rejouer.py`) : compare les deux versions ligne à ligne, le rejeu au bit près doit rester vrai.
+4. Regarde aussi ce que git fusionne sans conflit mais qui peut se contredire : `protocole.py` contre son miroir `protocole.gd`, `exemples_protocole/` (chaque exemple doit passer les deux côtés), `salle.py`, `zone.py`, `bibliotheque.py`, `poste.gd`, `passerelle_3d.gd`.
+5. Commits de fusion **dans les deux branches `chantier/socle` seulement**. Identité par variables d'environnement à chaque commande : `GIT_AUTHOR_NAME=theptitprince GIT_COMMITTER_NAME=theptitprince GIT_AUTHOR_EMAIL=36377563+theptitprince@users.noreply.github.com GIT_COMMITTER_EMAIL=36377563+theptitprince@users.noreply.github.com`. Aucune mention de l'outil de développement ni « Co-Authored-By » dans les messages. Aucun push. Rien dans `main`.
+
+## Partie B — vérifications (sortie réelle dans le rapport)
+- Suite rapide de Pytheas sur le code du chantier (référence sur main : 2407 passed) ; essais du protocole et des cabines.
+- Banc d'essais : `python -m pytheas.banc_essais --navire kvlcc2 --rapport --sortie <dossier temporaire>` : conforme, et **chiffres identiques à ceux de main** (lance le même essai depuis `Pytheas\` et compare) ; tout écart est signalé, jamais corrigé par un coefficient (règle 1).
+- Rejeu au bit près d'une session enregistrée par le chantier (`python -m pytheas.outils.rejouer`), sur la zone `essai` et sur un monde.
+- Godot : `"$GODOT_PYTHEAS" --headless --path D:\CLAUDE_CODE\_SIMU\chantiers\socle_phileas --import` sans erreur ; `outils/verifier_protocole.gd`, `verifier_geo.gd`, `verifier_tuiles_monde.gd`, `verifier_monde_reseau.gd` sans écran.
+- Lancements réels, serveur de `chantiers\socle` sur ports libres (`.venv/Scripts/python.exe -m pytheas.serveur --scenario <scénario> --port-tcp 0 --port-udp 0 --sans-journaux --sans-nmea --cle-fichier <fichier temporaire>`), arrêté **par son PID seulement** : (1) `essai_eflexer_petits_fonds.toml` (zone `essai`, format actuel) ; (2) `port_2000_eflexer_maquette.toml` (monde). Contre chacun : une fenêtre conning, une fenêtre vue 3D, le poste instructeur et une fenêtre radar de `chantiers\socle_phileas` : 0 « SCRIPT ERROR », navire à la bonne position (WGS84 du scénario contre la position reçue).
+- Fenêtres : hors écran (`--position -6000,-6000 --resolution 1600x900`), qui se ferment seules, sans prendre la main sur l'écran d'ETDEL ; `APPDATA` redirigé vers un dossier temporaire (jamais d'écriture dans ses réglages Godot). Captures dans `D:\CLAUDE_CODE\_SIMU\captures\socle\` : vue 3D de Port 2000 (dézoom maximum, `--champ 75`) et carte du poste instructeur sur Port 2000 ; regarde-les et dis ce qui ne va pas (on sait déjà que la carte est vide sur un monde : tâche `carte_monde.md`, non lancée).
+
+## Partie C — inventaire du Lambert Manche seul (étude, aucun code)
+ETDEL veut retirer la transverse de Mercator locale. Rends un plan chiffré, par étapes livrables :
+- tout ce qui emploie encore la transverse de Mercator ou une origine locale : `pytheas/commun/geo.py`, `zone.py` (format `zone.toml` et `paquet` de la zone `essai`), scénarios, banc d'essais, trafic, capteurs, radar, journaux et rejeu, NMEA, protocole (champ `plan`), Phileas (`socle/geo.gd`, `socle/repere.gd`, vue 3D, cartes 2D, poste instructeur, radar), générateurs et outils hors git ;
+- ce qu'il faut pour que la zone `essai` vive en Lambert Manche (reprojection du paquet ou régénération ; où est son générateur) et ce que cela change aux essais du banc et aux journaux déjà enregistrés ;
+- contrainte : `geo_vers_monde`, `monde_vers_geo` et `convergence` de `pytheas.commun.geo` gardent leur signature et rendent les mêmes valeurs (Monde les appelle) ;
+- effets sur la physique (ψ_g = ψ − γ, grille Nord) : dire lesquels, les chiffrer si possible, sans rien régler ;
+- ce qui manque pour qu'une zone finie soit jouable, d'après la session monde : carte vide sur un monde (`_charger_monde` rend `terres=()`), une seule zone à la fois (une grille de bathymétrie), `plans_eau.json` non lu, feu alterné, un nœud « feu » par modèle, `--navire propre` : confirme ou corrige chaque point d'après le code, sans rien coder.
+
+## Interdits
+Ne touche ni `main`, ni les autres chantiers (`radar`, `ecdis`, `3D`, `antifer`, `seine`, `base`…), ni `Monde\`, ni `_SIMU_ESSAI`, ni `docs\`, ni `CLAUDE.md`. Ne ferme aucun programme d'ETDEL. Aucun téléchargement, aucun compte. Ne supprime rien à travers un lien.
+
+## Rapport
+Court, dans `.claude/taches/journal/socle_fusion.md`, rendu aussi en réponse : commits (hachés), choix de résolution fichier par fichier, vérifications avec leur sortie réelle, ce qui échoue ou n'a pas été vérifié, captures, plan de la partie C. Termine par la liste des références (documents utilisés, puis documents utiles).

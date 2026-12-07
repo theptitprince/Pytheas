@@ -1,0 +1,21 @@
+<!-- ETDEL © 2026 — tâche : marée du navire publiée aussi dans le flux etat (vue 3D de tout_en_un à la marée 0) -->
+Tu tournes sans personne pour te répondre. Travail à cheval sur deux dépôts. Périmètre d'écriture :
+- Pytheas : copie `D:\CLAUDE_CODE\_SIMU\chantiers\maree_etat` (branche `chantier/maree_etat`) : `pytheas\serveur\publication.py`, `pytheas\commun\protocole.py` (schéma `ETAT`), `pytheas\commun\exemples_protocole\` (exemples `etat*.json` valides et invalides), `PROTOCOLE_RESEAU.md`, tests dans `tests\` de la copie (non suivi : chemins listés au journal).
+- Phileas : copie `D:\CLAUDE_CODE\_SIMU\chantiers\maree_etat_phileas` (branche `chantier/maree_etat`) : `reseau\protocole.gd` seulement (et ce que `outils\verifier_protocole.gd` exige). `poste\vue3d\passerelle_3d.gd` **inchangé**.
+- Ton journal `.claude\taches\journal\maree_etat.md` ; un dossier à toi dans le scratchpad.
+Python : `.venv` de la copie, `-m` depuis sa racine, `pytheas.__file__` vérifié ; jamais `python` nu ; pas de `git stash`. Godot : `C:\Users\Etienne\AppData\Local\Programs\Godot\4.7.2-stable\Godot_v4.7.2-stable_win64_console.exe`.
+
+Lis : `CLAUDE.md` (règles 2 et 4), `PROTOCOLE_RESEAU.md` (flux `etat`, `monde`, champs facultatifs ; l'ajout de `portes_fermees` en 0.29.0 et celui de `u_eau` sont les modèles à suivre), `journal\recette_maree_vue.md` (cause et chemin de la valeur).
+
+## Constat
+`champs_locaux_monde` (`publication.py` l. 915) rend `maree` (marée variable seulement) et `visibilite` (seulement quand une zone de l'instructeur la change). Elle n'est fusionnée que dans `message_monde` (l. 797). `tout_en_un` lit le flux `etat`, dont `lire_etat` (`reseau\protocole.gd` l. ~4162-4175) ne lit pas `maree` ; `passerelle_3d.gd:923` se rabat alors sur `_zone.maree` = 0 pour `manche` : mer dessinée 7,93 m trop bas à PM.
+
+## À faire (ajout compatible, version du protocole inchangée)
+1. Pytheas, `message_etat` : publier **`maree` et `visibilite`, tels que les rend `champs_locaux_monde`** (même fonction, sans dupliquer le calcul), pour les mêmes navires et à l'identique de ce que fait `monde` ; ne pas toucher aux dicts partagés (copie). La brume locale est ce qu'on voit par les fenêtres, pas une vérité cachée (orchestrateur général, 28/11/2026). Schéma `ETAT`, exemples (un valide avec `maree` et `visibilite`, un invalide : `maree` non nombre), `PROTOCOLE_RESEAU.md`.
+2. Tests Pytheas : mêmes valeurs de `maree` et `visibilite` dans `etat` et dans `monde` au même pas ; `maree` absente sans marée variable (zone `essai`), `visibilite` absente sans zone de visibilité ; exemples lus ; rejeu au bit près vert (tests de rejeu existants) ; tests du protocole.
+3. Phileas : lecture de `maree` dans le canonique de l'`etat` (l. ~3586-3592 : `nv["maree"] = l.nombre_ou_null_facultatif(o, "maree", chemin)`) et dans `lire_etat` (`en.maree = NAN if o["maree"] == null else float(o["maree"])`, à la forme du code voisin) ; de même `visibilite`, lue comme `lire_monde` la lit (même champ du navire, pour que la vue de `tout_en_un` dessine la brume locale) ; `outils\verifier_protocole.gd` vert (`--headless --script`), exemples de Pytheas lus des deux côtés.
+4. Compatibilité : un poste de l'ancien `main` Phileas (d4be821 : copie `D:\CLAUDE_CODE\_SIMU\chantiers\recette_phileas`, lecture seule) face au serveur neuf : `tout_en_un` tourne sans erreur (journal, stderr) ; et le poste neuf face au serveur de l'ancien `main` (`chantiers\recette`, lecture seule).
+5. **Autres trous** : liste de ce que les rôles qui lisent `etat` (`tout_en_un` et autres) iraient chercher dans `monde` et que `etat` ne porte pas (hors `maree` et `visibilite`, traitées ici) ; constat seulement, sans coder.
+6. Commits sur les deux branches : `GIT_AUTHOR_NAME=theptitprince`, `GIT_AUTHOR_EMAIL=36377563+theptitprince@users.noreply.github.com`, mêmes valeurs pour `GIT_COMMITTER_*`, message en français, aucune mention de l'outil, aucune ligne Co-Authored-By ; en-têtes ETDEL gardés.
+
+Ne lance ni la suite entière ni le banc (l'orchestrateur les fait lancer). La preuve en fenêtres (trois rôles, PM et BM) est faite à part par l'orchestrateur. Compte rendu court : SHA des deux branches, diff résumé, tests et chemins à recopier, point 5, non vérifié.

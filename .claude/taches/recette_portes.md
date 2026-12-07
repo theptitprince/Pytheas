@@ -1,0 +1,12 @@
+<!-- ETDEL © 2026 — tâche de recette : portes d'écluse de manche sur les données réelles (plans_eau.json d'essai de Monde, 8916513) -->
+Tu tournes sans personne pour te répondre. Lis d'abord `.claude\taches\recette_commun.md` (règles), `journal\recette_a2.md` (point 2 et défaut 1 : méthode du contact, poste piloté), `docs\10_physique.md` § 5.8 (portes, ouvrages, figeage) et ce que le code serveur fait des portes (`pytheas\serveur\environnement\maree_monde.py`, `publication.py` l. 800-830, `contacts.py`). Ports : 47960/47961. À rendre avant le 29/11/2026 à 11 h.
+
+## Données
+- Copie `D:\CLAUDE_CODE\_SIMU\chantiers\recette` (branche `chantier/recette`, à mettre au niveau de `main` 0472028 par l'orchestrateur avant toi). Dans `chantiers\recette\monde\manche\`, `plans_eau.json` est **déjà remplacé** par celui d'essai de Monde (`chantiers\portes_cles\maree\plans_eau.json`, commit 8916513 du dépôt Monde : les 10 portes portent `cabine = true`, `epaisseur`, `dessus`). Le fichier distribué d'origine est gardé à côté : `plans_eau.json.distribue`. Ne touche à aucun autre fichier du monde.
+
+## Points (serveur réel ; client Python par le protocole, poste instructeur en `--script` si besoin du forçage par l'interface)
+1. **Chacune des 10 portes** : forcée fermée, un navire lancé dessus perpendiculairement est repoussé à 0,3 m/s et figé « ouvrage » à 0,5 m/s ; forcée ouverte, il passe. Table : id, nom, épaisseur, dessus, verdict 0,3 / 0,5 / ouverte, pas et vitesse normale du figeage.
+2. **Marée** : les portes qui se ferment seules à la marée (règle de `maree_monde.py`) font contact au bon moment : instants de fermeture et d'ouverture relevés sur une marée (port, coefficient, heures), un navire contre la porte avant et après la fermeture. Et **aucun navire posé par un scénario livré** (`pytheas\banc_essais\scenarios\*.toml` sur `manche`) ne se retrouve figé ou pris dans une porte au départ, ni dans les premières minutes de l'exercice.
+3. **Plan d'eau des bassins inchangé** face au fichier distribué : compare `plans_eau.json` et `plans_eau.json.distribue` hors portes (bassins, polygones, niveaux, entre), puis la hauteur d'eau lue par le serveur en quelques points de chaque bassin avec chacun des deux fichiers (même marée, même heure). Toute différence : laquelle, où.
+
+Journal : `journal\recette_portes.md`. Compte rendu court au retour : table par porte, points 2 et 3, défauts avec cause (fichier:ligne) et chiffre ; rien n'est corrigé.

@@ -1,0 +1,9 @@
+<!-- ETDEL © 2026 — compte rendu de la tâche monde_muma_doublon (agent monde_s57) -->
+# Doublons MuMa et Perret sortis du maître de port_2000 (18/11/2026) — aucun commit ; sauvegarde : scratchpad `sauv_muma\`
+- **Fiche `port_2000.toml` `[terre.bati.exclus]`** : les quatre du MuMa (BATIMENT0000000239663944, …953, …8593, …8594 = PDM-BUISGL-0163, -0169, -2146, -2147), motif « déjà dans le modèle muma_le_havre, objet LHV-BUISGL-8591 du maître du Havre ».
+- **Autre cas trouvé** (comparaison des deux listes, puis des SORIND de BUISGL_A des deux maîtres) : BATIMENT0000000239665176 et …177 (PDM-BUISGL-1201, -1202), exclus au Havre pour le modèle perret_front_ouest et encore au maître de port_2000 : exclus de même. ENSM : LHV-BUISGL-8442 (Havre) et PDM-BUISGL-15518 (port_2000) sont bien exclus, vérifié. Cas inverse : seul BATIMENT0000000241150462 (exclu à port_2000 pour le sol, LHV-BUISGL-8263 au Havre) : motif de terrain, pas de modèle, le Havre inchangé.
+- **Chaîne** : `bati.dessiner` + `ecrire` (comme monde_p2000_bati_10477), puis `terre`, `derives`, `exporteur` (deux passes), `apercu`, `releve_carte --cellule` : tous code 0. Maître : BUISGL_A 15 981 → 15 975, six objets de moins, rien d'autre (cmp.py : fid décalés ; `ids` garde les six identifiants).
+- **Cellules** : les six bâtiments sont dans le contour du Havre, hors de la zone à données exportée de port_2000 : les octets ne changent pas, deux passes identiques. XX5P2000 01a64772a295396e0fa8c88d914323c7, XX4P2APP e0f47a119531c23f7bcea492d2af1606, XX5LEHAV f28047566bb1f292154d1bc414b58795, XX4LHAPP 2a97df52a39f4b2ec9fff51dbc17c335.
+- **Pour monde_3d** : le doublon n'était que dans le maître (3D, bâti) ; regénérer le bâti de port_2000. Les six ne sont plus construits sous les modèles.
+## Références
+Utilisés : tâche ; journaux `monde_muma_ensm_maitre`, `monde_ensm_port_2000`, `monde_p2000_bati_10477` ; `outils/monde_s57/bati.py`, `terre.py`. Utiles : OHI S-57 éd. 3.1.

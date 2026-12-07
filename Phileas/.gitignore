@@ -3,5 +3,3 @@
 export_presets.cfg
 *.exe
 *.pck
-tests/
-addons/gut/

@@ -1,0 +1,273 @@
+﻿base (BASE)
+  balisage flottant (compté, rien n'est écrit) : BOYLAT 72, BOYCAR 24, BOYISD 2, BOYSAW 3, BOYSPP 19, TOPMAR 113, LIGHTS 101, RTPBCN 2, RADRFL 9
+    écartés : 90
+      (sans nom) SHOM FR000005534300001 BOYLAT : dans la barrière terre et jetées OSM fermée à 200 m
+      AW SHOM FR000003836500001 BOYLAT : à terre (LNDARE de la base)
+      LH25 SHOM FR000014325500001 BOYLAT : à terre (LNDARE de la base)
+      (sans nom) SHOM FR000014334300001 BOYLAT : à terre (LNDARE de la base)
+      PA2 SHOM FR000014333300001 BOYLAT : à terre (LNDARE de la base)
+      L2 SHOM FR000016896100001 BOYLAT : à terre (LNDARE de la base)
+      L1 SHOM FR000016896700001 BOYLAT : à terre (LNDARE de la base)
+      No3 SHOM FR000003877500001 BOYLAT : à terre (LNDARE de la base)
+      (sans nom) SHOM FR000005536600001 BOYLAT : dans la barrière terre et jetées OSM fermée à 200 m
+      (sans nom) SHOM FR000005537100001 BOYLAT : dans la barrière terre et jetées OSM fermée à 200 m
+      (sans nom) SHOM FR000003845700001 BOYLAT : à terre (LNDARE de la base)
+      LH23 SHOM FR000014163700001 BOYLAT : à terre (LNDARE de la base)
+      PA4 SHOM FR000014333900001 BOYLAT : à terre (LNDARE de la base)
+      No7 SHOM FR000004045900001 BOYLAT : dans la barrière terre et jetées OSM fermée à 200 m
+      D8 SHOM FR000005517500001 BOYLAT : dans la barrière terre et jetées OSM fermée à 200 m
+      (sans nom) SHOM FR000014207800001 BOYLAT : dans la barrière terre et jetées OSM fermée à 200 m
+      (sans nom) SHOM FR000014207600001 BOYLAT : dans la barrière terre et jetées OSM fermée à 200 m
+      MCS SHOM FR000003837600001 BOYLAT : à terre (LNDARE de la base)
+      MCO SHOM FR000003837000001 BOYLAT : à terre (LNDARE de la base)
+      MCN SHOM FR000003838200001 BOYLAT : à terre (LNDARE de la base)
+      No7 SHOM FR000003879600001 BOYLAT : à terre (LNDARE de la base)
+      No10 SHOM FR000003880100001 BOYLAT : à terre (LNDARE de la base)
+      (sans nom) SHOM FR000016070200001 BOYLAT : à terre (LNDARE de la base)
+      No11 SHOM FR000003881600001 BOYLAT : à terre (LNDARE de la base)
+      (sans nom) SHOM FR000016070800001 BOYLAT : à terre (LNDARE de la base)
+      No13 SHOM FR000003882600001 BOYLAT : à terre (LNDARE de la base)
+      No15 SHOM FR000003883600001 BOYLAT : à terre (LNDARE de la base)
+      No16 SHOM FR000003883100001 BOYLAT : à terre (LNDARE de la base)
+      No21 SHOM FR000003886700001 BOYLAT : à terre (LNDARE de la base)
+      No22 SHOM FR000003886200001 BOYLAT : à terre (LNDARE de la base)
+      No25 SHOM FR000003888800001 BOYLAT : à terre (LNDARE de la base)
+      No27 SHOM FR000003889800001 BOYLAT : à terre (LNDARE de la base)
+      No28 SHOM FR000003889300001 BOYLAT : à terre (LNDARE de la base)
+      No29 SHOM FR000003890800001 BOYLAT : à terre (LNDARE de la base)
+      No14 SHOM FR000003882100001 BOYLAT : à terre (LNDARE de la base)
+      No19 SHOM FR000003885700001 BOYLAT : à terre (LNDARE de la base)
+      No26 SHOM FR000003888300001 BOYLAT : à terre (LNDARE de la base)
+      No9 SHOM FR000003880600001 BOYLAT : à terre (LNDARE de la base)
+      No4 SHOM FR000003877000001 BOYLAT : à terre (LNDARE de la base)
+      No23 SHOM FR000003887700001 BOYLAT : à terre (LNDARE de la base)
+      No20 SHOM FR000003885200001 BOYLAT : à terre (LNDARE de la base)
+      No17 SHOM FR000003884600001 BOYLAT : à terre (LNDARE de la base)
+      No6 SHOM FR000003878000001 BOYLAT : à terre (LNDARE de la base)
+      (sans nom) SHOM FR000003872900001 BOYCAR : à terre (LNDARE de la base)
+      L SHOM FR000016901400001 BOYCAR : à terre (LNDARE de la base)
+      LHA SHOM FR000003802000001 BOYSAW, feu FR000050113200003 : LIGHTS sans SIGPER (attribut obligatoire, App. B.1, § 3.5.2)
+      No 2 Dives OSM node/2113143104 : bouée du SHOM à moins de 2 M
+      Houlographe OSM node/2113847761 : bouée du SHOM à moins de 2 M
+      Houlographe OSM node/7038890104 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/8494207356 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/10784121550 : bouée du SHOM à moins de 2 M
+      Houlographe OSM node/11410534928 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/11410534931 : bouée du SHOM à moins de 2 M
+      No 2 OSM node/11410534932 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/11896476057 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/11896476061 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/11896527461 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/11896836253 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907516 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907517 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907518 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907519 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907520 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907521 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907522 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907523 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907524 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907525 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907526 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907527 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907528 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12074907529 : bouée du SHOM à moins de 2 M
+      Altimètre OSM node/12074954280 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173576 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173577 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173578 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173579 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173580 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173581 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173582 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173583 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173584 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173585 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173586 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173587 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173588 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173589 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173590 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/12075173591 : bouée du SHOM à moins de 2 M
+      No 31 OSM node/14030646749 : bouée du SHOM à moins de 2 M
+    remarques : 3
+      MO6 SHOM FR000017320400001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000017484200001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      HOLLANDAIS SHOM FR000005521500001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+base_auge (BAUG)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_baie_somme (BBSO)
+  balisage flottant (compté, rien n'est écrit) : BOYLAT 46, BOYCAR 1, BOYSAW 1, BOYSPP 3, TOPMAR 51, LIGHTS 3, RADRFL 1
+    écartés : 45
+      S1 OSM node/665894422 : bouée du SHOM à moins de 2 M
+      c4 OSM node/1454965863 : bouée du SHOM à moins de 2 M
+      38 OSM node/1454965864 : bouée du SHOM à moins de 2 M
+      8 OSM node/1454965866 : bouée du SHOM à moins de 2 M
+      S2 OSM node/1454965868 : bouée du SHOM à moins de 2 M
+      40 OSM node/1454965876 : bouée du SHOM à moins de 2 M
+      34 OSM node/1454965880 : bouée du SHOM à moins de 2 M
+      21 OSM node/1454965888 : bouée du SHOM à moins de 2 M
+      35 OSM node/1454965892 : bouée du SHOM à moins de 2 M
+      26 OSM node/1454965893 : bouée du SHOM à moins de 2 M
+      7 OSM node/1454965896 : bouée du SHOM à moins de 2 M
+      L3 OSM node/1454965898 : bouée du SHOM à moins de 2 M
+      11 OSM node/1454965900 : bouée du SHOM à moins de 2 M
+      6 OSM node/1454965903 : bouée du SHOM à moins de 2 M
+      36 OSM node/1454965905 : bouée du SHOM à moins de 2 M
+      24 OSM node/1454965906 : bouée du SHOM à moins de 2 M
+      13 OSM node/1454965908 : bouée du SHOM à moins de 2 M
+      L2 OSM node/1454965911 : bouée du SHOM à moins de 2 M
+      12 OSM node/1454965912 : bouée du SHOM à moins de 2 M
+      5 OSM node/1454965913 : bouée du SHOM à moins de 2 M
+      30 OSM node/1454965916 : bouée du SHOM à moins de 2 M
+      L4 OSM node/1454965918 : bouée du SHOM à moins de 2 M
+      14 OSM node/1454965921 : bouée du SHOM à moins de 2 M
+      L6 OSM node/1454965922 : bouée du SHOM à moins de 2 M
+      17 OSM node/1454965924 : bouée du SHOM à moins de 2 M
+      19 OSM node/1454965926 : bouée du SHOM à moins de 2 M
+      46 OSM node/1454965928 : bouée du SHOM à moins de 2 M
+      3 OSM node/1454965931 : bouée du SHOM à moins de 2 M
+      22 OSM node/1454965936 : bouée du SHOM à moins de 2 M
+      42 OSM node/1454965938 : bouée du SHOM à moins de 2 M
+      15 OSM node/1454965939 : bouée du SHOM à moins de 2 M
+      L1 OSM node/1454965940 : bouée du SHOM à moins de 2 M
+      29 OSM node/1454965943 : bouée du SHOM à moins de 2 M
+      28 OSM node/1454965945 : bouée du SHOM à moins de 2 M
+      18 OSM node/1454965946 : bouée du SHOM à moins de 2 M
+      20 OSM node/1454965948 : bouée du SHOM à moins de 2 M
+      4 OSM node/1454965951 : bouée du SHOM à moins de 2 M
+      33 OSM node/1454965953 : bouée du SHOM à moins de 2 M
+      25 OSM node/1454965954 : bouée du SHOM à moins de 2 M
+      10 OSM node/1454965955 : bouée du SHOM à moins de 2 M
+      44 OSM node/1454965959 : bouée du SHOM à moins de 2 M
+      16 OSM node/1454965960 : bouée du SHOM à moins de 2 M
+      27 OSM node/1454965962 : bouée du SHOM à moins de 2 M
+      31 OSM node/1454965968 : bouée du SHOM à moins de 2 M
+      9 OSM node/1454965970 : bouée du SHOM à moins de 2 M
+    remarques : 2
+      (sans nom) SHOM FR000012596600001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000012596200001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+base_beachy_head (BBHD)
+  balisage flottant (compté, rien n'est écrit) : BOYSPP 1, TOPMAR 1, LIGHTS 1, FOGSIG 1
+base_bessin (BBES)
+  balisage flottant (compté, rien n'est écrit) : BOYLAT 24, BOYCAR 21, BOYSAW 2, BOYSPP 25, TOPMAR 58, LIGHTS 19
+    écartés : 10
+      AUAL3 SHOM FR000050490600003 BOYSPP : dans la barrière terre et jetées OSM fermée à 200 m
+      AUAL2 SHOM FR000050490700003 BOYSPP : dans la barrière terre et jetées OSM fermée à 200 m
+      AUAL1 SHOM FR000050490800003 BOYSPP : dans la barrière terre et jetées OSM fermée à 200 m
+      N°2 OSM node/3373153937 : bouée du SHOM à moins de 2 M
+      N°1 OSM node/3387694688 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/10183881788 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/11292770744 : bouée du SHOM à moins de 2 M
+      N°1 OSM node/11417826656 : bouée du SHOM à moins de 2 M
+      N°2 OSM node/11417826657 : bouée du SHOM à moins de 2 M
+      CO OSM node/11801413919 : bouée du SHOM à moins de 2 M
+base_caen (BCAE)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_dieppe (BDIE)
+  balisage flottant (compté, rien n'est écrit) : BOYCAR 4, BOYSPP 12, TOPMAR 12, LIGHTS 13, RADRFL 4
+    écartés : 2
+      (sans nom) OSM node/671236915 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/11502962960 : bouée du SHOM à moins de 2 M
+    remarques : 1
+      (sans nom) SHOM FR000055790000003 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+base_douve (BDOU)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_fecamp (BFEC)
+  balisage flottant (compté, rien n'est écrit) : BOYLAT 1, BOYCAR 1, BOYSPP 10, TOPMAR 12, LIGHTS 12, RTPBCN 1
+base_flandre (BFLA)
+  balisage flottant (compté, rien n'est écrit) : BOYLAT 36, BOYCAR 27, BOYSPP 28, TOPMAR 79, LIGHTS 85, RADRFL 36
+    écartés : 12
+      (sans nom) SHOM FR000003637000001 BOYLAT : à terre (LNDARE de la base)
+      (sans nom) SHOM FR000003637500001 BOYLAT : à terre (LNDARE de la base)
+      (sans nom) SHOM FR000003638000001 BOYLAT : à terre (LNDARE de la base)
+      (sans nom) SHOM FR000003638500001 BOYLAT : à terre (LNDARE de la base)
+      (sans nom) SHOM FR000003639000001 BOYLAT : à terre (LNDARE de la base)
+      TM5 SHOM FR000066528600003 BOYCAR : dans la barrière terre et jetées OSM fermée à 200 m
+      Wk2 OSM node/2545299846 : BOYCAR sans BOYSHP (attribut obligatoire, App. B.1, § 3.5.2)
+      E 12 OSM node/2547407921 : bouée du SHOM à moins de 2 M
+      DW 20 OSM node/2549031503 : bouée du SHOM à moins de 2 M
+      (sans nom) OSM node/4427044774 : bouée du SHOM à moins de 2 M
+      BA6 OSM node/4427748595 : bouée du SHOM à moins de 2 M
+      EOLOS OSM node/7991039342 : bouée du SHOM à moins de 2 M
+    remarques : 5
+      (sans nom) SHOM FR000052310300003 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000016215200003 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000005402800001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      Sile 1 SHOM FR000005404100001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000009221600001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+base_hague (BHAG)
+  balisage flottant (compté, rien n'est écrit) : BOYLAT 6, BOYCAR 6, BOYSAW 1, BOYSPP 24, TOPMAR 27, LIGHTS 17, RADRFL 1
+    remarques : 8
+      (sans nom) SHOM FR000016055800001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000014781100001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000014780800001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000014780400001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      Marine nationale SHOM FR000012461100001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000011821700001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000005627200001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000005622000001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+base_large_barfleur (BLBA)
+  balisage flottant (compté, rien n'est écrit) : BOYSPP 2, TOPMAR 2, LIGHTS 2
+base_large_berck (BLBE)
+  balisage flottant (compté, rien n'est écrit) : BOYLAT 3, BOYCAR 4, TOPMAR 7, LIGHTS 7, RTPBCN 1, RADRFL 4
+    écartés : 1
+      Vergoyer N OSM node/2241141210 : bouée du SHOM à moins de 2 M
+base_large_caux (BLCA)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_large_cosqueville (BLCO)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_large_dieppe (BLDI)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_large_hague (BLHG)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_large_havre (BLHA)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_large_hurd (BLHU)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_large_neville (BLNE)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_large_sussex (BLSU)
+  balisage flottant (compté, rien n'est écrit) : BOYCAR 4, BOYSPP 3, LITVES 1, TOPMAR 4, LIGHTS 7, FOGSIG 4, RTPBCN 2
+    remarques : 2
+      Greenwich Lightvessel OSM node/1445191917 : Pub 114 n° 1128 (A 0839) ; position OSM gardée, à 71 m de celle de la Pub 114 (arrondie à 0,1')
+      Greenwich Lightvessel OSM node/1445191917 : hauteur du feu OSM 12 m non écrite (feu flottant)
+base_large_wight (BLWI)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_mers (BMER)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_opale (BOPA)
+  balisage flottant (compté, rien n'est écrit) : BOYLAT 16, BOYCAR 12, BOYSAW 1, BOYSPP 9, LITFLT 1, TOPMAR 38, LIGHTS 36, FOGSIG 2, RTPBCN 3, RADRFL 8
+    écartés : 6
+      Ruytingen SW OSM node/2241171830 : bouée du SHOM à moins de 2 M
+      DW 6 OSM node/2551469605 : bouée du SHOM à moins de 2 M
+      DW 8 OSM node/2551469645 : bouée du SHOM à moins de 2 M
+      DW 10 OSM node/2551469683 : bouée du SHOM à moins de 2 M
+      DW 7 OSM node/2551520439 : bouée du SHOM à moins de 2 M
+      Houlographe OSM node/7039271613 : bouée du SHOM à moins de 2 M
+    remarques : 4
+      Sandettie OSM node/1431611548 : Pub 114 n° 8932 (A 0994) ; position OSM gardée, à 401 m de celle de la Pub 114 (arrondie à 0,1')
+      Sandettie OSM node/1431611548 : portée OSM 22 M, Pub 114 15 M ; retenue : Pub 114
+      Sandettie OSM node/1431611548 : MMSI OSM 992351029, Pub 114 992357029 ; retenu : Pub 114
+      Sandettie OSM node/1431611548 : hauteur du feu OSM 15 m non écrite (feu flottant)
+base_opale_sud (BOPS)
+  balisage flottant (compté, rien n'est écrit) : BOYLAT 25, BOYCAR 3, BOYSPP 17, TOPMAR 41, LIGHTS 6
+    écartés : 1
+      (sans nom) OSM node/8301373517 : bouée du SHOM à moins de 2 M
+    remarques : 2
+      (sans nom) SHOM FR000012596900001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+      (sans nom) SHOM FR000012597200001 BOYSPP : CATSPM inconnue (ni SHOM ni OSM apparié)
+base_risle (BRIS)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_saint_lo (BSLO)
+  balisage flottant (compté, rien n'est écrit) : aucun
+base_seine_aval (BSAV)
+  balisage flottant (compté, rien n'est écrit) : BOYLAT 6, TOPMAR 6, LIGHTS 6
+    écartés : 1
+      VNAV SHOM FR000003946400001 BOYLAT : dans la barrière terre et jetées OSM fermée à 200 m
+base_val_de_saire (BVSA)
+  balisage flottant (compté, rien n'est écrit) : BOYCAR 2, TOPMAR 2, LIGHTS 2
+    écartés : 1
+      BASSE DU RENIER OSM node/1736384099 : bouée du SHOM à moins de 2 M
+Total : BOYCAR 109, BOYISD 2, BOYLAT 235, BOYSAW 8, BOYSPP 153, FOGSIG 7, LIGHTS 317, LITFLT 1, LITVES 1, RADRFL 63, RTPBCN 9, TOPMAR 453

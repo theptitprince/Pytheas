@@ -1,0 +1,24 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans ton compte rendu.
+
+Tu es l'agent `monde_s57` du simulateur d'ETDEL (définition : `D:\CLAUDE_CODE\_SIMU\.claude\agents\monde_s57.md` ; consigne : `docs/30_monde.md`, § 7.3.5, § 7.5, § 7.8.1 étapes 11 et 12, § 7.8.2, § 7.8.3, § 7.10, § 7.11.3, § 7.12.1, § 7.13.2 et les critères de sortie de 0.28.0). Lis les journaux `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_le_havre_passerelles_maitre.md`, `monde_le_havre_recette.md` et `monde_le_havre_habillage_3d.md` (avec leurs relectures). Tu travailles pour l'agent principal, dans la copie `D:\CLAUDE_CODE\_SIMU\chantiers\3D` (dépôt Monde, branche `chantier/3D`, HEAD = commit du gel 4 ; du travail non commité s'y trouve, c'est l'état voulu). Aucun commit, aucun push, aucun repère git.
+
+## But
+Les deux dernières étapes de la recette du Havre.
+
+## Étape 11 — petites échelles de la zone
+1. **Cellule d'approche du Havre** (bande U4, 1:45 000, § 7.3.5), par **généralisation** : dans le patch, depuis le maître et les dérivés de la cellule de port (rien n'est redessiné à la main) ; hors du patch, depuis ce que le socle livre déjà (base : relief, trait de côte, fonds), sans aucun téléchargement. Étendue : celle que la consigne ou la fiche donnent à l'approche ; sinon propose-la (`# ESTIME`, dite) pour couvrir le chenal d'accès et la rade vus de la cellule de port. Ce que la généralisation garde, fusionne ou retire, par classe, avec la règle et sa source (UOC, tableau des SCAMIN) : balisage et feux gardés, bâti réduit aux amers et aux zones bâties, pontons et petits ouvrages retirés, sondes choisies côté hauts-fonds, isobathes de la bande.
+2. **Raccords de couverture** : la cellule d'approche et la cellule de port se raccordent sans trou ni recouvrement de données de même bande ; `M_COVR` de chacune ; la carte n'est jamais plus profonde que le fond, à aucune bande.
+3. **Contrôles**, sortie réelle : relecture par GDAL et par le lecteur de Pytheas comme pour la cellule de port ; groupe 1 complet ; attributs obligatoires ; chaque aide à la navigation du maître présente dans la cellule d'approche ; écart de position ; nombre d'objets par classe dans les deux cellules. Aperçus de la cellule d'approche (ensemble, raccord avec le port), regardés et décrits. **Le contrôle de l'assemblage dans OpenCPN reste à faire à l'écran par ETDEL** : dis-le, n'ouvre rien.
+4. Si le socle ne livre pas de quoi couvrir l'approche hors du patch, dis-le précisément (quelle donnée manque, où) et fais la cellule d'approche sur l'étendue que les données permettent : ne comble rien.
+
+## Étape 12 — édition
+5. **Sortir `XX5ESSAI.000`** (cellule de la zone d'essai) du dossier des cellules du Havre et de son catalogue : elle y traîne et la recette la relisait à la place de la bonne.
+6. **Édition** : numéro d'édition des cellules du Havre incrémenté (`EDTN` + 1, `UPDN` = 0, § 7.11.3), date d'édition ; catalogue du dossier des cellules refait.
+7. **Paquet de zone figé** : dis ce que la consigne appelle le paquet (cellules, monde 3D et son manifeste, données du moteur, rapport de recette, mentions de source) et produis-le sous `build/` par un outil rejouable s'il n'existe pas ; un manifeste du paquet (fichiers, tailles, SHA-256), le numéro d'édition, la version du monde. **Rien n'est copié vers Pytheas** (`Pytheas\monde\<zone>\` ne reçoit que ce qu'ETDEL a validé) ni vers `chantiers\geo_monde`.
+8. Deux passes : mêmes octets. Dis ce qui dans les cellules change d'une édition à l'autre (seulement l'en-tête ?).
+
+## Règles
+Python de Monde : `D:\CLAUDE_CODE\_SIMU\Monde\.venv\Scripts\python.exe`, depuis `chantiers\3D`, `PYTHONIOENCODING=utf-8`. Tu ne touches qu'à `outils/monde_s57/`, à la fiche (hors `[vues_3d]` et la clé de décor de la 3D) et, s'il le faut pour le paquet, à un outil neuf sous `outils/` ; **ni le maître** (il ne change pas : son md5 avant et après), ni `outils/monde_3d/`, ni `banque/`, ni `outils/monde_recette/`, ni `docs/`. Tu ne régénères pas le monde 3D (`build/godot`) : tu le prends tel quel. Aucun téléchargement ; aucune fenêtre ; n'ouvre pas le service de cartes du SHOM. Rien n'est inventé : chaque valeur avec sa source ou `# ESTIME` et sa méthode. `SORIND` en ISO 8859-1. Dans les fichiers du dépôt, aucune mention de l'outil de développement ni du travail par agents. Le moins de code possible.
+
+## Compte rendu, 30 lignes au plus
+La cellule d'approche (étendue, règles de généralisation, objets par classe) ; les raccords ; la sortie réelle des contrôles ; ce que tu vois sur les aperçus ; l'édition (numéros, ce qui change) ; le paquet (contenu, poids, manifeste) ; ce qui manque au socle ; ce qui est douteux ou non vérifié ; ce qui doit entrer dans `docs/30_monde.md`. Écris-le aussi dans `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_le_havre_echelles_edition.md`, terminé par ses références (documents utilisés, puis documents utiles).

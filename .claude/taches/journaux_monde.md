@@ -1,0 +1,14 @@
+<!-- ETDEL © 2026 — tâche : version du monde au journal de session ; alertes brèves dans anomalies.jsonl -->
+Tu tournes sans personne pour te répondre. Périmètre d'écriture : copie `D:\CLAUDE_CODE\_SIMU\chantiers\journaux_monde` (branche `chantier/journaux_monde`, partie de `main` 8dad577 ; `tests\` copié, non suivi) : `pytheas\serveur\journaux.py` seulement (et un autre fichier du serveur seulement si c'est indispensable, à justifier) ; tests dans `tests\` de la copie (chemins listés au journal) ; ton journal `.claude\taches\journal\journaux_monde.md` ; un dossier à toi dans le scratchpad. Python : `.venv` de la copie, `-m` depuis sa racine, `pytheas.__file__` vérifié ; jamais `python` nu ; pas de `git stash`. Pas de serveur long ; pas de banc. Le monde `manche` n'est pas dans la copie : pour un essai, copie `D:\CLAUDE_CODE\_SIMU\Pytheas\monde\manche\paquet.json` et `manifeste.json` dans une zone fabriquée au scratchpad, ou lis-les en place sans rien y écrire.
+
+Lis : `CLAUDE.md` (règles 7, 9), `journal\recette_monde_final_g1.md` (défaut 1b), `journal\recette_f2.md` et `journal\recette_monde_final_g1.md` (alerte `a_terre` de 0,16 à 0,18 s absente d'`anomalies.jsonl`), `pytheas\serveur\journaux.py` (l. 155-170 : `PERIODE_EXAMEN` ; l. 247-270 : `edition_zone` ; l. ~776 : examen des alertes).
+
+## 1. Version du monde au journal de session
+`edition_zone` ne lit que l'ancien `paquet/empreinte.toml` ; le monde en pyramide livre `paquet.json` (clé `version`, cellules et éditions) et `manifeste.json` à la racine de la zone. Fais lire `paquet.json` quand `empreinte.toml` est absent : `empreinte_paquet` = `version` ; `editions` = éditions des cellules si `paquet.json` les porte (sinon {}). Ancien format inchangé. Vérifie aussi si la sortie du serveur et `serveur.log` peuvent annoncer cette version à la ligne de départ sans toucher `__main__.py` ; sinon dis-le, ne le fais pas.
+
+## 2. Alertes brèves dans `anomalies.jsonl`
+Une alerte publiée à la cabine (états à 0,1 s) peut durer moins que `PERIODE_EXAMEN` (0,2 s) et manquer au journal. Plus petite correction : examiner les alertes à chaque état publié, ou bien à chaque pas, sans changer ce qui est journalisé d'autre (calcul non fini). Déterminisme et rejeu : le journal n'agit pas sur la physique ; montre-le.
+
+## Tests
+Version du monde lue (pyramide et ancien format) ; alerte de 0,1 s journalisée (cas fabriqué) ; rejeu au bit près (tests de rejeu existants) ; tests des journaux existants.
+Commit sur `chantier/journaux_monde` : `GIT_AUTHOR_NAME=theptitprince`, `GIT_AUTHOR_EMAIL=36377563+theptitprince@users.noreply.github.com`, mêmes valeurs pour `GIT_COMMITTER_*`, message en français, aucune mention de l'outil, aucune ligne Co-Authored-By ; en-têtes ETDEL gardés. Pas de suite entière (l'orchestrateur la lance). Compte rendu court : diff résumé, SHA, tests et chemins.

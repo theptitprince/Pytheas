@@ -1,0 +1,19 @@
+<!-- ETDEL © 2026 — compte rendu : chalutiers de 20 m et usé calés sur leur modèle reçu (hélice, safran, k_N_r) -->
+# chalutier_calage — compte rendu (agent navires, 18/11/2026)
+
+- **Décision d'ETDEL (18/11/2026)** : on cale sur le modèle. Seuls changent `navires\peche_chalutier_20m\navire.toml` et `navires\peche_chalutier_use\navire.toml` (copie `chantiers\chalutier`) ; aucun commit, liens durs intacts.
+- **Hélices mesurées** sur les modèles posés (composantes connexes du maillage, cercle englobant autour du moyeu, pales comptées par secteurs) : 20 m, Ø 0,99 m, 5 pales, axe à 1,50 m sous la flottaison ; usé, Ø 1,25 m, 3 pales, axe à 1,58 m, hélice dessinée deux fois à 0,3 m l'une de l'autre. A_E/A_0 et P/D ne se lisent pas : gardés (0,55 ; 0,65). `D_P` 2,3 → 0,99 et 2,5 → 1,25 m, `Z` 4 → 5 et 3. Baird reste cité dans `source_navire`, comme écarté.
+- **Régime** : vitesse en route libre gardée (10,0 et 10,5 nœuds au régime maximal). L'estimation fait suivre le régime maximal, 213 → 831 et 192 → 603 tr/min d'arbre, et le calage k_W, 0,839 → 0,942 et 0,542 → 0,931. Le régime suit la petite hélice et sa charge, et reste à vérifier contre le réducteur des navires types.
+- **Safran** par la méthode de la fiche (`estimer_navire`), qui ne prend aucune mesure sans retouche à la main :
+  - 20 m : H_R 2,42 → 1,60 m (= 0,76·d), A_R 1,60 m², Λ 1,61. Safran du modèle : 1,57 m sur 0,97 m de corde, environ 1,5 m² ; écart −2 % en hauteur, −6 % en surface ;
+  - usé : H_R 2,62 → 1,47 m, A_R 1,14 m², Λ 1,91. Modèle : environ 1,2 m sur 0,75–0,8 m, environ 0,9 m² ; écart +22 % en hauteur, +25 % en surface pour la méthode.
+- **k_N_r** : origine : calage nommé de la question 187 d'ETDEL (« pêche beaucoup moins vive aux petits angles »), commit d007d4c ; `docs/10_physique.md` § 5.15 et question ouverte n° 2 ; cible chiffrée, la même réponse sans dimension que les autres navires de la base : K′ ≈ 0,8, ≈ 70°/min à 5° de barre et 9 nœuds pour `peche_chalutier`, banc du 07/11/2026 ;
+  - même méthode reprise : K′ = r·Lpp/(U·δ) établi, moyen à ±5° de barre, conditions J1 (script du dossier de travail sur `spirale._Essai`). Mesuré aujourd'hui : `peche_chalutier` 0,98 ; 20 m 1,05 et usé 0,94 avec les fiches de `main` ; 1,31 et 1,34 avec les fiches du matin ;
+  - recalage par sécante sur 0,98 : `k_N_r` 1,9 → 2,7 (K′ 0,976) et 1,8 → 2,5 (K′ 1,005) ; commentaire de calage ajouté dans `[estimation]`.
+- **Pilote** (réglé par l'estimation) : 20 m gain 0,35 → 0,5, contre-barre 1,41 → 1 ; usé gain 0,25 → 0,35, contre-barre 1,41 → 1 ; dans les critères.
+- **Banc, avant → après** (`enregistrements\rapports\chalutier_calage\` de la copie) :
+  - 20 m : D′_T 2,59/2,86 → 2,84/3,00 Lpp (tribord/bâbord) ; giration initiale 1,76/1,69 → 2,02/1,95 ; zig-zag 10/10 4,6/5,9 → 3,6/4,4° ; 20/20 14,7/18,0 → 11,7/13,4° ; arrêt 4,20 → 6,46 L, 0,5 → 0,8 min ;
+  - usé : D′_T 2,93/3,32 → 3,40/3,71 ; giration initiale 1,70/1,64 → 1,99/1,92 ; 10/10 4,3/5,5 → 3,4/4,1° ; 20/20 13,0/15,8 → 10,6/12,0° ; arrêt 3,20 → 4,82 L, 0,4 → 0,6 min.
+- **Contrôles** : estimation relancée identique pour les deux ; serveur 10 s sur la zone `essai` (ports 47394/47395 et 47396/47397), 500 pas chacun, arrêt propre ; pytest « not lent » 2441 réussis, 13 échoués, tous dus au chemin : 11 zones `monde` absentes de la copie et 2 `test_estimation_regeneree`, qui comparent à la fiche de `main`.
+- **Douteux** : arrêt plus long, la petite hélice donnant moins de poussée arrière. Régimes d'arbre de 600 à 830 tr/min. Le safran de la méthode est plus grand que celui du modèle usé. Banc `--complet`, tests « lent » (`empreintes_reference.json`), fiche PDF et vues non refaits.
+- **Références** : `docs/40_navires.md` (§ 8.2) ; `docs/10_physique.md` (§ 5.13, § 5.15) ; Kim & Lee (2021), Kijima et al. (1990) ; Baird Maritime (*Crystal River*, *Faithful*, *Fruitful Vine*).

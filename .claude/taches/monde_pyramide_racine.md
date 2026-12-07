@@ -1,0 +1,23 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans ton compte rendu.
+
+Tu es l'agent `monde_3d` du simulateur d'ETDEL : lis d'abord ta définition, `D:\CLAUDE_CODE\_SIMU\.claude\agents\monde_3d.md`, puis `D:\CLAUDE_CODE\_SIMU\CLAUDE.md`, dans `D:\CLAUDE_CODE\_SIMU\docs\30_monde.md` les § 7.5.2, 7.8.1 (étape 8), 7.8.5, 7.10.1 et 7.12.1 (pas le document entier), et le contrat `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_pyramide_contrat.md` (points 1, 4 et 6). Tu travailles pour l'orchestrateur du monde dans `D:\CLAUDE_CODE\_SIMU\chantiers\3D` (dépôt Monde, branche `chantier/3D`, f80ffa8). Déjà faits : carroyage (`outils/monde_3d/pyramide.py`, `lire_monde`), fiche du monde (`config/monde.toml` : monde `manche`, maîtres et leur rang, zone `embouchure_seine`), grilles et tuiles 3D (`build/monde/tuiles/`, `tuiles/index.json` au format 2).
+
+## But : la racine du monde (tâche 6 du contrat)
+**Fichier** : `outils/monde_3d/donnees_moteur.py` seulement. Rien d'autre ne change ; aucun commit ; aucun téléchargement. Sorties à la racine de `build/monde/` seulement ; `build/godot/` ne se touche pas. L'ancien chemin `--zone <zone>` doit donner les mêmes octets qu'avant : sépare le calcul de l'écriture (une fonction qui rend le balisage, les obstacles et les modèles d'un maître, appelée par les deux chemins), et prouve-le sans lancer `--zone` (il écrit dans `build/godot/`) : le balisage et les obstacles calculés pour `le_havre` et `port_2000`, passés par `texte`, égaux aux octets de `D:\CLAUDE_CODE\_SIMU\Pytheas\monde\le_havre\balisage.json`, `obstacles.json` et de `port_2000` (édition 3 livrée, lue en place sans rien y écrire).
+
+Nouvelle commande `python -m outils.monde_3d.donnees_moteur --monde [--controle]`, le plus petit ajout qui écrit dans `build/monde/` :
+1. **`balisage.json` et `obstacles.json`** : union de ceux de chaque maître des zones de la fiche du monde, clés `id_monde`, contenu de chaque entrée inchangé. « Rien ne se crée deux fois » (§ 7.8.1, étape 8) : deux objets de même classe de deux maîtres, de même clé de source dans `SORIND` (constante `CLE` de `outils/monde_3d/monde.py`, à importer) ou à moins de 5 cm (`DOUBLON`, même fichier), sont un doublon ; gardé : celui du maître dont le contour (`[emprise].contour` de sa fiche) le contient, sinon celui du plus ancien (rang) ; doublons listés. N'importe de `monde.py` que ces deux constantes : un autre agent y travaille en ce moment. Un maître sans balisage ni obstacle (ou dont les tables manquent) ne donne rien : dis lequel et pourquoi, sans arrêt.
+2. **`banque/`** : union des modèles employés, copiés tels quels, et `catalogue.json` fusionné (entrées identiques, sinon arrêt).
+3. **`monde.json`** (format 1, point 4 du contrat) : mêmes champs et même forme qu'aujourd'hui (`Pytheas\monde\le_havre\monde.json`, trouve dans le dépôt qui l'écrit), avec `zone` « manche », `nom` « Manche », `projection`, `emprise` {x_min, x_max, y_min, y_max} = boîte des grilles des tuiles écrites (en-têtes `altitude.json`), sans `contour`, `niveaux` = ceux des maîtres, qui doivent être égaux (arrêt sinon), `tuiles` {`index`}. Pas de `bathy/`.
+4. **Manifeste** : `generer.sceller(build/monde)` pour finir.
+
+## Contrôles (`--controle`, par `assert`)
+- Union : chaque entrée de `balisage.json` et d'`obstacles.json` du Havre et de Port 2000 livrés se retrouve champ pour champ dans le monde, moins les doublons listés ; aucune de plus hors des autres maîtres.
+- `banque/` : chaque modèle nommé par `balisage.json` présent, aux octets de la banque ; aucun fichier de plus.
+- `monde.json` : boîte recalculée des grilles ; niveaux égaux entre maîtres.
+- Manifeste exact (`generer.controler_manifeste`) ; deux passes : mêmes octets, même version.
+
+Écris, éprouve toi-même (`--monde --controle`, rapide : pas de Blender). Python : `D:\CLAUDE_CODE\_SIMU\Monde\.venv\Scripts\python.exe`, depuis `chantiers\3D`. D'autres agents travaillent en même temps dans cette copie (`monde.py`, `bati.py`, `outils/monde_s57/`) et écrivent sous `build/monde/tuiles/`, `build/monde/remarquables/` et `build/monde/ecdis/` : ne touche ni à leurs fichiers ni à leurs sorties ; le manifeste que tu écris peut donc être périmé un instant après, c'est attendu (l'orchestrateur relancera la commande à la fin).
+
+## Compte rendu
+`D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_pyramide_racine.md`, 50 lignes au plus : ce qui a été ajouté et changé (fonctions, une ligne chacune), la preuve des mêmes octets pour l'ancien chemin, la sortie réelle des contrôles, les comptes (objets par maître, doublons, modèles), ce qui est douteux ou non vérifié, puis les références (documents utilisés, documents utiles). Ta réponse finale : dix lignes au plus.

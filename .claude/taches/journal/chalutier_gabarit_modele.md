@@ -1,0 +1,15 @@
+<!-- ETDEL © 2026 — compte rendu : chalutier, modèle reçu depuis un chantier et gabarit peche (agent navires, 18/11/2026) -->
+# chalutier_gabarit_modele — compte rendu
+Copie `chantiers\chalutier_phileas` (branche `chantier/chalutier`), rien commité. Fichiers : `navires3d/modele_tiers.gd`, `gabarits.gd`, `vitrine.gd` ; contrôles `tests/essai_modele_tiers.gd`, `tests/essai_gabarit_peche.gd` (ignorés par git).
+- **1. Modèle reçu** : `ModeleTiers.racines_pytheas()` (nouvelle, une seule) = `../<nom>` si projet `<nom>_phileas`, puis `../Pytheas`, puis `../../Pytheas` ; `dossiers()` l. 86 l'appelle, rien retiré. `vitrine.gd` avait le même défaut (l. 154 interpréteur/code Python, l. 514 dossier `navires`) : `_racine_pytheas()` (première racine contenant `pytheas/`) sert aux deux.
+- Contrôle : `dossiers()` = chantiers\chalutier, chantiers\Pytheas, _SIMU\Pytheas (navires puis modeles_tiers) ; `trouver("peche_chalutier_20m")` = `chantiers/chalutier/navires/peche_chalutier_20m` (ce dossier existe donc, avec le modèle ; `_SIMU\Pytheas` serait le suivant).
+- **2. Gabarit peche** (`forme` l. 139-155, `pavois_peche` nouvelle l. 971, `peche()`) : pont du shelter = plancher de la timonerie (`hauteur_oeil` − 1,7 − franc-bord, minimum 1,0 m supprimé) ; shelter commence à `max(chateau_arriere, x_plage_arriere + 1)` (plage arrière sur le pont de travail) ; pavois 1,1 m au plus, réduit pour oeil − haut du pavois ≥ 0,5 m (étrave ; plage arrière). `# ESTIME` : appui d'un pavois de chalutier, vue dégagée dessus. Porte, flanc et fond de timonerie suivent le nouveau départ du shelter.
+- **Cotes (m au-dessus de la flottaison), avant → après**
+  - 20 m (oeil fiche 3,50, plancher 1,80) : pont du shelter 2,50 → 1,80 (x_shelter −9 → −7) ; pont à l'étrave 3,06 → 2,36 ; haut du pavois : milieu 3,60 → 2,40, étrave 4,16 → 2,96 (oeil − pavois : −0,66 → +0,54) ; plage arrière : pont 2,50 → 1,50, marge −0,42 → +0,58 ; plage avant marge 0,17 → 1,37.
+  - 16 m (oeil 5,00) : pont inchangé (3,30 sous la timonerie) ; pavois du shelter 1,1 → 0,6 m, haut à l'étrave 4,94 → 4,44 (marge 0,06 → 0,56).
+- **Écarts fiche/gabarit (non corrigés, fiches en lecture seule)** : plage avant du 20 m : oeil 3,86 pour un pont de 1,89 (flotte de 0,27 m, tonture trop faible pour monter à 2,16 comme le modèle) ; fiche `peche_chalutier_use` : plage arrière à 2,55 sous un pont de travail de 1,8 (plancher 0,85, pavois mini 0,3) et oeil de la timonerie : fiche incohérente avec le franc-bord. `hauteur_oeil` inchangé partout.
+- **Contrôles** : `godot --headless --check-only` des trois scripts sans erreur ; `construire` des trois gabarits : vrai ; les « ERROR leaked » à la sortie sont ceux du rendu factice headless.
+- **Non vérifié** : aspect visuel (`vitrine --vues` exige une fenêtre, non lancé ; il écrirait aussi dans `Pytheas\navires`) ; le shelter bas du 20 m et la porte du shelter à 0,3 m de marche ; reconstruction de l'exe.
+
+## Références
+Utilisés : `.claude\taches\journal\navires_chalutier_franc_bord.md` ; `docs/40_navires.md`. Utiles : `docs/50_postes.md` ; `docs/recherches/j10_pnj.md`.

@@ -1,0 +1,10 @@
+Tâche : corriger la source absente du pilote et l'exemple de cabine. Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans le rapport. Lis d'abord `.claude/taches/brief_corrections.md` et `.claude/taches/journal/serveur_suites_2.md`.
+
+1. `docs/20_instruments.md` § 6.5 : « Interrupteur de chaque afficheur : éteint, écran noir et pas d'alarme ; le capteur mesure toujours. » § 6.10 (déjà écrit) : `pilote:source` = source du cap absente parce que l'instrument est hors service ; un afficheur éteint ne retire pas la source. La tâche précédente a pris l'afficheur éteint pour une source absente (`pytheas/serveur/monde.py`, `sources_absentes()`, et ce qui l'appelle) : retire ce lien, garde le reste (refus du mode AUTO et du changement vers une source hors service, retour en HAND, alarme, voyant dans Phileas). Adapte `tests/serveur/test_pilote_source.py` et `tests/capteurs/test_pilote.py` à cette règle : la source disparaît en cours d'exercice seulement par une panne, qui n'existe pas encore (J22) ; le test sur serveur réel vérifie donc le refus du mode AUTO sur un instrument hors service dès la préparation, et que l'extinction de l'afficheur ne change rien au pilote.
+2. `D:\CLAUDE_CODE\_SIMU\Pytheas\bibliotheque\cabines\exemple_materiel_etdel.toml` nomme les rôles retirés `anemometre` et `ais` : remplace-les par `rd33` et `fa170` (les remplaçants que donne `FENETRES_RETIREES` de `pytheas/commun/protocole.py`), et vérifie que toutes les configurations de `bibliotheque/cabines/` se chargent. Ne touche pas à `dist/` (dossier d'essai d'ETDEL).
+
+Périmètre : `pytheas/serveur/` hors `physique/`, `bibliotheque/cabines/`, `tests/serveur/`, `tests/capteurs/`. Une tâche de propulsion tourne en même temps dans `pytheas/serveur/physique/` : n'y touche pas.
+
+Vérification : `.venv/Scripts/python.exe -m pytest tests -q` (lents compris) depuis `D:\CLAUDE_CODE\_SIMU\Pytheas` ; serveur réel avec session enregistrée et rejeu identique.
+
+À la fin, écris ton rapport dans `.claude/taches/journal/pilote_source.md`, et rends-le aussi en réponse.

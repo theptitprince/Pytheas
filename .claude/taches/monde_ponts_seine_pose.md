@@ -1,0 +1,15 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans ton compte rendu.
+
+Tu es l'agent `monde_3d` du simulateur d'ETDEL (définition : `D:\CLAUDE_CODE\_SIMU\.claude\agents\monde_3d.md` ; lis aussi `D:\CLAUDE_CODE\_SIMU\CLAUDE.md`). Copie `D:\CLAUDE_CODE\_SIMU\chantiers\3D` (branche `chantier/3D`). Lis dans `docs/30_monde.md` le § 7.9.2 (ponts sur eau navigable : toujours ouverts, immeubles), le § 7.8.4 (« Remarquables ») et le § 7.9.3 ; les comptes rendus `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_le_havre_amers_3d.md` (remise à la charte d'un modèle de la bibliothèque d'ETDEL) et `monde_muma_ensm_pose.md` (comment le MuMa et l'ENSM viennent d'être posés comme décor depuis une fiche : **reprends ce même chemin**) ; `.claude/taches/amers_3d/seine.md` (ligne du pont de Normandie : position, sommet, modèle).
+
+## But (ETDEL, 18/11/2026 : « on ne voit pas les décors lointains comme le pont de Normandie ? »)
+Le maître `seine_estuaire` n'est qu'à l'étape 4 (ni amers ni bâti ; décision d'ETDEL : premier monde sans carte de l'estuaire). Poser dès maintenant dans le monde, comme décor vu de loin, sans rien changer au maître ni aux cellules :
+- le **pont de Normandie** (modèle `pont_de_normandie` de la bibliothèque d'ETDEL, `Monde/sources/bibliotheque_3d_ancienne/pont_de_normandie/`, sa fiche `.json`) ;
+- le **pont de Tancarville** (`pont_de_tancarville`), s'il est dans l'emprise du monde (`config/monde.toml`, tuiles écrites) ; sinon dis-le et ne le pose pas.
+Chacun remis à la charte comme les remarquables du Havre (`banque_remarquables`, origine, cap défait, jupe, collision), dans `banque/remarquables/` et `banque/catalogue.json`, posé à la position et au cap de sa fiche de bibliothèque recoupée par OSM (`way/440837974` pour Normandie) et le LiDAR HD si présent, anneau « toujours ». Rien n'est inventé : chaque cote avec sa source ; un écart entre fiche, BD TOPO et LiDAR se liste (sommet 214,77 m contre 235,9 m à la BD TOPO pour Normandie). Fichiers : `banque/`, et la fiche `config/zones/seine_estuaire.toml` (une table de décor seulement, comme `[habillage]` du Havre) ; `outils/monde_3d/` seulement si c'est indispensable (dis pourquoi). Le maître ne change pas. Aucun commit, aucun téléchargement.
+
+## Contrôles
+`python -m outils.monde_3d.monde --tuile <les tuiles qui portent leur point> --controle` : placements présents à leur point au mm, cap et cote de leur fiche, contrôles d'aujourd'hui passants ; une vue de chacun depuis le chenal (œil à 20 m, 3 à 5 km, champ 75° puis 7°), rendue par Blender comme les planches des remarquables, dans `D:\CLAUDE_CODE\_SIMU\captures\monde_ponts_seine\`. Ne lance pas le monde entier. Python : `D:\CLAUDE_CODE\_SIMU\Monde\.venv\Scripts\python.exe` depuis `chantiers\3D`.
+
+## Compte rendu
+`D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_ponts_seine_pose.md`, 25 lignes au plus : ce qui est posé, positions, caps et cotes avec leurs sources, écarts listés, contrôles, douteux, références. Réponse finale : six lignes au plus.

@@ -1,0 +1,13 @@
+<!-- ETDEL © 2026 — tâche de recette : scénarios livrés valides en préparation, correction de essai_radar_trafic -->
+Tu tournes sans personne pour te répondre. Lis d'abord `.claude\taches\recette_commun.md` (règles, sauf ce qui suit), `docs\50_postes.md` § 9 (trafic, routes, préparation) et `journal\recette_a2.md` (défaut 3). Copie : `D:\CLAUDE_CODE\_SIMU\chantiers\recette` (branche `chantier/recette`, à 902e31c = `main`). Ports : 47980/47981. D'autres tâches tournent dans la même copie (A1, A3) : ne modifie que le fichier nommé au point 2.
+
+## 1. Relevé des 12 scénarios livrés (`pytheas\banc_essais\scenarios\*.toml`)
+Pour chacun : chargé par le serveur de la copie en préparation, sans cabine (`python -m pytheas.serveur --scenario <fichier> --preparation …` sur sa zone), puis lu ce que le serveur publie pour chaque navire : valide ou motif (point tournant hors emprise, contact au départ, à terre…). Tableau scénario × navire × verdict × motif. Rien d'autre n'est corrigé que le point 2 : les autres défauts sont relevés seulement.
+
+## 2. Correction de `essai_radar_trafic.toml` (seul fichier que tu modifies)
+Les routes du ferry et du chalutier sortent de l'emprise de la zone `essai` (ferry : point 1 à n 95153, e 75617 ; chalutier : point 1 à n 150071, e 134896). Plus petit changement qui les fait tenir dans l'emprise (lis-la dans `monde\essai\`) en gardant l'intention du scénario (lis ses commentaires et le journal ou la tâche qui l'a créé : `grep -il essai_radar_trafic .claude\taches\*.md .claude\taches\journal\*.md`) : rapports entre navires, aspects radar, vitesses. Toute valeur changée garde ou reçoit son commentaire (règle 9 : `# ESTIME` et sa méthode si besoin). Preuve : en préparation les deux navires sont valides, et un glissé d'un navire (message de préparation par le protocole) est admis ; puis l'exercice lancé 60 s : les navires suivent leurs routes. Commit sur `chantier/recette` seulement : identité par variables d'environnement `GIT_AUTHOR_NAME=theptitprince`, `GIT_AUTHOR_EMAIL=36377563+theptitprince@users.noreply.github.com`, mêmes valeurs pour `GIT_COMMITTER_*`, message en français, aucune mention de l'outil, aucune ligne Co-Authored-By ; en-tête ETDEL gardé.
+
+## 3. `manche_chalutier_maquette.toml` (902e31c)
+Le scénario se charge (préparation puis exercice), le chalutier navigue 120 s : positions, vitesse, aucun figeage ni événement inattendu ; capture de la carte du poste instructeur si simple (sinon série de positions).
+
+Journal : `journal\recette_scenarios.md`. Compte rendu court au retour : tableau du point 1, SHA du commit du point 2 avec avant/après, verdict du point 3.

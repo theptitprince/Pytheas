@@ -1,0 +1,63 @@
+<!-- ETDEL © 2026 — compte rendu de la tâche monde_pyramide_plan (agent monde_recette) -->
+# Plan des tuiles de l'embouchure de la Seine pour ETDEL (17/11/2026)
+
+Trois PNG de 3 000 px de large dans `D:\CLAUDE_CODE\_SIMU\captures\monde_pyramide\` (les deux brouillons sont remplacés). Script : `C:\Users\Etienne\AppData\Local\Temp\claude\5c1cbbfa39c7d54f\80d9780f-0290-4dc7-af6b-9d7d2d21d1f9\scratchpad\plan_tuiles\plan_tuiles.py` (`Monde\.venv\Scripts\python.exe -I plan_tuiles.py <sortie> [1 2 3]`). Les trois images ont été ouvertes et corrigées jusqu'à l'absence de chevauchement (placement automatique des étiquettes, aucune omise).
+
+## Les images
+1. `plan_tuiles_embouchure.png` : toute la zone, niveaux 9, 11, 13, 15 ; chaque tuile de 11 et de 13 nommée `z/x/y`, les trois tuiles de 9 (`9/255/174`, `9/256/174`, `9/256/175`) nommées en gris ; couleurs de niveau validées ; graticule WGS84 tous les 5′ ; échelle 10 km ; villes principales.
+2. `plan_tuiles_ports.png` : Le Havre et Port 2000, 80 tuiles de 15 avec `x` et `y`, tuiles de 13 autour (nommées), bassins nommés, contours des maîtres ; en violet les 10 plans d'eau que traverse le bord 15/13, numérotés, avec la longueur traversée dans un tableau ; graticule 1′, échelle 2 km.
+3. `plan_tuiles_honfleur_estuaire.png` : estuaire au 13 (36 tuiles nommées), bord de la zone fine en noir, digues OSM nommées (Digue Sud, Basse du Nord, du Ratier, François le Chevalier), canal du Havre à Tancarville en bleu foncé, trois cercles numérotés aux points où le bord le coupe, plus la fin amont de la Seine (4) ; Honfleur dans un encart agrandi (9 tuiles de 15 avec `x` et `y`, Vieux Bassin, Avant-Port, Bassin de Retenue).
+
+## Nombres
+- Tuiles : 89 de 15 (80 ports, 9 Honfleur), 36 de 13, 11 de 11, 3 de 9 : comme la tâche. Mon carroyage coïncide avec `bornes` de `pyramide.py` de `chantiers\3D` (écart 0, importé : seul `bornes` servi) ; les contours sont recalculés ici (4 sommets par côté, densifiés au 9).
+- Écart avec l'étude : elle dit 8 tuiles de 13 « sous du 15 » et 28 visibles ; je trouve 3 tuiles de 13 entièrement couvertes par du 15 et 33 visibles au moins en partie (critère différent : je compte la surface, elle un point).
+- Bassins coupés par le bord 15/13 (union des 80 tuiles, plans d'eau OSM nommés hors des maîtres) : Henry Deschênes 1 006 m, Darse de l'Océan 941, Vétillart 429, bassin fluvial 331, Vauban 220, Paul Vatine 119, du Commerce 98, de la Barre 50, du Roy 14 : identiques à l'étude. Un plus : le Grand Canal du Havre, 173 m (hors du total de l'étude, 3 211 m ; le mien 3 379 m avec lui).
+- Canal de Tancarville coupé par le bord de la zone (union 15 et 13) : 47 m (610 786 / 472 957), 261 m (612 401 / 472 990 ; l'étude : 612 397), 98 m (628 453 / 470 960) : retrouvés.
+
+## Sources
+- Tuiles : `pyramide_pas\tuiles.json` (`A_estuaire13`) + `15/16388/11183` à `15/16392/11183`.
+- Fond : terres de la base (`LNDARE_A`) jusqu'à 0°30′ E ; terres, ouvrages et côte des maîtres `le_havre`, `port_2000`, `seine_estuaire` (`LNDARE_A`, `SLCONS_A/L`, `COALNE_L`) ; contours des fiches `[emprise].contour`.
+- OSM (Geofabrik 02/11/2026, `osm.pkl` de l'étude, noms relus dans les `.pbf` locaux) : plans d'eau et leurs noms, axe de la Seine, digues, jetées, noms de lieux. Aucun nom inventé ; un nom sans place libre n'est pas écrit (aucun cas).
+
+## Manques et doutes
+- À l'est de 0°30′ E : fond non dessiné (hachures), seuls l'axe et les plans d'eau OSM paraissent ; dit sur les plans 1 et 3.
+- Le 4ᵉ point (Seine, 575 m, vers 642 500 / 467 340) est repris de l'étude, non recalculé ; ni le bord ouest ni le dragage `LHV-DRGARE-0001` ne sont montrés (non vérifiables, voir l'étude).
+- Les bassins numérotés sont ceux de OSM hors des maîtres ; dans un maître, le bord 15/13 ne traverse aucun bassin d'après l'étude (non revérifié ici).
+- Le point milieu d'un tronçon coupé porte le cercle : pour 261 m, c'est le milieu d'une longue portion qui longe le bord.
+- La convergence (1,08° à gauche) est mesurée au centre du Havre ; elle varie de 1,0 à 1,5° sur la zone (étude).
+- Positions et formes lues à l'écran seulement ; aucun contrôle visuel d'ETDEL encore.
+
+## Références
+### Documents utilisés
+- `.claude/agents/monde_recette.md` ; `CLAUDE.md` ; `docs/30_monde.md` § 7.5.1 à 7.5.3 ; `.claude/taches/monde_pyramide_plan.md` ; `.claude/taches/journal/monde_pyramide_pas.md` (point 1 et questions pour ETDEL).
+- `chantiers/3D/outils/monde_3d/pyramide.py` (`bornes`) ; `chantiers/geo_monde/pytheas/commun/geo.py` (chaîne Lambert Manche).
+### Documents utiles
+- `docs/30_monde.md` § 7.3.1 ; `.claude/taches/journal/monde_seine.md`.
+
+## Bassins et canal dans la zone (17/11/2026)
+Script `scratchpad\plan_tuiles\zone_etendue.py` (importe `pyramide.py` : `contour`, `tuiles_du_contour`, `_portees`, `controle_ecart`) ; sortie `scratchpad\plan_tuiles\zone_embouchure.json` (`15`, `13`, `11`, `9`, `ajoutees`, `ajoutees_15_par_bassin`, `canal_13`, `comblees`, `variante_canal_15`) et `zone_etendue.log`. Les trois PNG sont retracés (hachures et liseré épais = tuiles ajoutées ; les deux défauts du plan 3 corrigés : ligne de texte coupée à droite, numéros du canal illisibles).
+- **Avant → après** : niveau 15 : 89 → 128 (+39) ; 13 : 36 → 46 (+10) ; 11 : 11 → 11 ; 9 : 3 → 3. Règle 2 : `controle_ecart` ne signale rien, et 0 paire voisine à plus d'un niveau d'écart sur un échantillon à 100 m.
+- **Bassins au 15**, tuiles ajoutées (3 passes, plus aucun bassin nommé traversé après la 3ᵉ) : Henry Deschênes 2 (`16400/11185`, `11186`) ; darse de l'Océan 3 (`16401/11187` à `11189`) ; Vétillart 2 (`16396/11185`, `16397/11185`) ; Vauban 2 (`16394/11184`, `16395/11184`) ; Paul Vatine 1 (`16396/11184`) ; **Grand Canal du Havre 22** (`16401` à `16413`, `y` 11186 à 11189) ; fluvial, Commerce, Barre, Roy 0 (déjà dans des tuiles de 15). Passe 2 : bassin de Lancement 4 (`16401/11183`, `16400/11184`, `16401/11184`, `16401/11185`) ; passe 3 : bassin Marcel Despujols 3 (`16399/11184`, `16398/11185`, `16399/11185`). Le Grand Canal pèse à lui seul 22 des 39 tuiles pour une traversée de 173 m (10 km de canal) : choix à confirmer.
+- **Canal au 13** : 9 tuiles le portent (OSM : plan d'eau du canal et deux écluses de Tancarville), dont 7 nouvelles : `13/4100/2795`, `4101/2795`, `4101/2796`, `4102/2796`, `4103/2796`, `4104/2796`, `4105/2796` ; `4100/2796` et `4106/2796` y étaient. Les 3 autres tuiles de 13 ajoutées viennent des anneaux : `4099/2795`, `4101/2797` (anneau des tuiles de 15 du Grand Canal) et le comblement `4107/2797` (cellule de 13 aux quatre côtés en 13 ; seule dans `"comblees"`).
+- **Face à l'attendu d'ETDEL**, tuile de 11 par tuile de 11 : `11/1025/698` : `4100/2795`, `4101/2795` (2, trouvées) ; `11/1025/699` : `4101/2796`, `4102/2796`, `4103/2796` (canal) et le trou `4101/2797` (4, trouvées ; ce dernier vient de l'anneau des 15 ajoutés, non du canal) ; `11/1026/699` : `4104/2796`, `4105/2796` (2, trouvées) plus `4107/2797` (comblement, hors attendu). Hors attendu aussi : `13/4099/2795` dans `11/1024/698` (anneau). Les tuiles de 11 et de 9 ne changent pas.
+- **Ce que les bords traversent encore** (positions en mètres Lambert Manche) : bord 15/13 : aucun bassin nommé ; le canal du Havre à Tancarville, 92 m en 610 892 / 473 046 ; Digue Basse du Nord 27 m en 608 976 / 466 567 ; la Seine/estuaire (plan d'eau sans nom) sur 1 501 m en 613 933 / 465 874, pleine eau au bord de Honfleur ; 5 petits plans d'eau sans nom de 0,8 à 1,4 ha le long du Grand Canal (166, 119, 100, 90 et 76 m, vers 618 à 620 000 / 468 300 à 468 600) et 63 m en 612 635 / 469 857 : hors consigne (non nommés), non traités ; `SLCONS_L` de l'estuaire 2, 28 et 2 m ; aucun `DRGARE_A`. Bord de la zone : le canal n'est plus coupé ; la mare La Grand-Mare 517 m en 634 963 / 465 328 ; la Seine, plans sans nom 439 m (649 462 / 472 449) et 136 m (632 193 / 469 137) ; la fin amont de la Seine (575 m, étude) reste ; aucune digue ni dragage de maître. Le dragage `LHV-DRGARE-0001` à l'ouest reste non vérifiable.
+- **Canal près du port** : le bord 15/13 le coupe en tête de canal, 92 m pour 93 m de large, à 125 m du raccord avec le bassin de Lancement et à 25 à 75 m des ponts (Pont VII bis, embranchement maritime est, voies, OSM) ; le canal se rétrécit à 71 m (étranglement) au Pont VIII (611 179 / 473 100), 290 m à l'est ; une tuile à l'est (≈ 611 690, 89 m de large) ou à l'ouest (dans le bassin de Lancement) n'offre rien de plus naturel : l'endroit actuel est le bon.
+- **Variante « canal entier au 15 »** : 34 tuiles de 15 pour le canal et ses deux écluses (32 de plus que la liste étendue) ; zone 160 / 47 / 11 / 3 tuiles ; règle 2 tenue ; le bord 15/13 ne traverserait plus aucun bassin nommé ni le canal.
+- **Douteux** : choix des « bassins nommés » (OSM, au moins 0,2 ha, hors mares et étangs) ; tuiles de 15 « qui touchent » prises à plus de 1 m² de recouvrement (pas un simple contact) ; position des traversées recalculée sur les contours de `pyramide.py` ; plan 2 : `13/4104/2796` (sliver au bord du cadre) non nommée ; positions et formes lues à l'écran seulement, pas encore vues par ETDEL.
+
+### Références
+- Documents utilisés : `.claude/taches/monde_pyramide_plan_2.md` ; `docs/30_monde.md` § 7.5.1, 7.5.2 (règles 1 et 2) ; `chantiers/3D/outils/monde_3d/pyramide.py` (commit 42f9b6f) ; `.claude/taches/journal/monde_pyramide_pas.md`.
+- Documents utiles : OSM Geofabrik (02/11/2026) pour bassins, canal, ponts et écluses ; maîtres `le_havre`, `port_2000`, `seine_estuaire` (fonds dragués et ouvrages).
+
+## Quais de Seine (17/11/2026)
+Scripts `scratchpad\plan_tuiles\plan_seine_quais.py` (plan 4 et plan d'ensemble) et `zone_quais.py` ; variante écrite dans `scratchpad\plan_tuiles\zone_embouchure_quais.json` (même forme que `zone_embouchure.json`, `"ajoutees"` = les 29 tuiles ; `zone_embouchure.json` identique à la copie du journal, non touché).
+- **Plan 4** `captures\monde_pyramide\plan_tuiles_seine_quais.png` (3 000 px) : deux cadres de la Seine (Honfleur – Tancarville, Tancarville – amont du pont de Brotonne), un agrandi Tancarville – Radicatel – Port-Jérôme (tuiles de 15 proposées avec leurs `x` et `y`, ouvrages OSM, ducs-d'Albe SHOM, PK, zone d'évitage SHOM RESARE), un tableau des 20 sites (numéro, nom, PK, classement, tuiles). Signes : disque plein = niveau 15 proposé (11), losange = niveau 13 suffit (5), triangle = à trancher (S08, S18, S19, S20). S05 à S15 ne sont tracés que sur l'agrandi.
+- **Plan d'ensemble** retracé avec les 29 tuiles en hachures inversées et tirets, légende et sous-titre « proposées, non validées ». Les plans 2 et 3 ne sont pas retouchés.
+- **Nombres** : zone validée 128 / 46 / 11 / 3 (niveaux 15 / 13 / 11 / 9) ; avec les 29 tuiles 157 / 46 / 11 / 3. Les 29 tuiles sont toutes nouvelles.
+- **Anneaux** : aucune tuile de 13 à ajouter (la tuile de 13 qui porte chaque voisine des tuiles proposées est déjà dans la zone) ; ni de 11 ni de 9. Règle 2 : `controle_ecart` ne signale rien.
+- **Règle 1 sur les îlots proposés** : le bord de l'îlot de S05 coupe le canal du Havre à Tancarville et ses sas sur 568 m (140 m en 629 254 / 470 751, 428 m en 629 399 / 470 986), le canal étant tenu au 13 : à trancher par ETDEL (inclure le canal et les sas dans l'îlot de 15, ou retirer les tuiles de S05 qui les touchent). Pour le reste, le bord ne coupe que du fleuve sans nom (pleine eau) et quelques plans d'eau sans nom de moins de 1,2 ha.
+- **Si les quatre sites à trancher passaient au 15** : 13 tuiles de 15 de plus (170 / 52 / 13 / 4) ; il faudrait alors 6 tuiles de 13 de plus (`4111/2794` à `4113/2794`, `4111/2795` à `4113/2795`), 2 de 11 (`1028/698`, `1028/699`) et une de 9 (`257/174`), car S18 à S20 sont au-delà de la zone validée (fin A) ; règle 2 tenue.
+- **Manque ou douteux** : à l'est de 0°30′ E le fond est l'aplat de terre et les plans d'eau OSM (ni relief, ni bâti, ni trait de côte de la base) ; ouvrages et ducs-d'Albe lus dans les extraits de l'inventaire, sans nom de poste ni profondeur ; les ducs-d'Albe du SHOM ne disent pas qu'ils servent ; PK : bornes SHOM, un point par borne, étiquette tous les 5 km sur les cadres ; sur le cadre aval les tuiles de 13 de bord (`4099/279x`, `4107/2797`) ne sont pas nommées et, sur l'agrandi, `4105/2796` ; formes lues à l'écran seulement, pas encore vues par ETDEL.
+### Références
+- Documents utilisés : `.claude/taches/monde_pyramide_plan_3.md` ; `journal/monde_seine_quais_inventaire.md`, `monde_seine_quais.json`, `monde_seine_quais_tuiles_15.json` ; `journal/monde_pyramide_zone_embouchure.json` ; `docs/30_monde.md` § 7.5.2 ; `chantiers/3D/outils/monde_3d/pyramide.py`.
+- Documents utiles : OSM Geofabrik (02/11/2026) ; SHOM Balisage maritime (MORFAC), Réglementation navigation (DISMAR, RESARE).

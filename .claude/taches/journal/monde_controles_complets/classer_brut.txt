@@ -1,0 +1,146 @@
+surface ajoutee aux contours : ed. 4 55.9 ha, depuis 0.00 ha ; otee : 0.00 ha
+maitres : ed. 4 101 ids neufs ou changes, 15 otes ; depuis l'ed. 4 19467 neufs ou changes (dont bati 19449), 27 otes (bati 27 : ['LHV-BUISGL-0014', 'LHV-BUISGL-2581', 'LHV-BUISGL-2582', 'LHV-BUISGL-8138', 'LHV-BUISGL-8206', 'LHV-BUISGL-8207']...)
+chaine 0 avant ancien code le_havre : fait
+chaine 0 avant ancien code port_2000 : fait
+chaine 1 avant le_havre : fait
+chaine 1 avant port_2000 : fait
+chaine 2 ed4 le_havre : fait
+chaine 2 ed4 port_2000 : fait
+chaine 3 neuf le_havre : fait
+chaine 3 neuf port_2000 : fait
+terrain 3D (generer.sol) : mailles qui bougent au pas 1 (departage) : 2860
+terrain 3D (generer.sol) : mailles qui bougent au pas 2 (edition 4) : 57958
+terrain 3D (generer.sol) : mailles qui bougent au pas 3 (maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon)) : 3879
+palette, pas 1 (departage) : 
+palette, pas 2 (edition 4) : le_havre cour (117, 119, 116) -> (116, 119, 116); le_havre quai (162, 166, 161) -> (161, 164, 159); le_havre tablier (107, 115, 120) -> (122, 130, 131); port_2000 bassin (37, 52, 53) -> (38, 59, 57); port_2000 parc (111, 112, 97) -> (111, 113, 98); port_2000 pelouse (116, 115, 99) -> (115, 115, 99); port_2000 ponton (141, 149, 138) -> (152, 153, 149); port_2000 quai (145, 148, 141) -> (144, 146, 139); port_2000 tablier (118, 126, 124) -> (129, 133, 130)
+palette, pas 3 (maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon)) : le_havre cour (116, 119, 116) -> (116, 118, 116); le_havre estran (151, 153, 147) -> (151, 152, 147); le_havre pelouse (114, 113, 96) -> (113, 113, 96); port_2000 terre (142, 145, 140) -> (142, 145, 141)
+maitres de la zone : ['le_havre', 'port_2000', 'seine_estuaire']
+pieds des ouvrages du bout de la chaine = ceux du monde (S['objets']) : 497 ids sur 497
+
+== OUVRAGES : rattachement des ecarts
+  LHV-LNDARE-0008 : 18 neufs/18 anciens sans homologue ; pied : departage 36 ; ecart de cote max 0.328 m -> rattache
+  LHV-LNDARE-0012 : 42 neufs/42 anciens sans homologue ; pied : departage 84 ; ecart de cote max 0.129 m -> rattache
+  LHV-LNDARE-0013 : 30 neufs/20 anciens sans homologue ; sommet aligne sur le trace d'avant (<= 1 cm) 10, pied : edition 4 40 ; ecart de cote max 0.728 m -> rattache
+  LHV-LNDARE-0020 : 4 neufs/4 anciens sans homologue ; pied : departage 8 ; ecart de cote max 0.144 m -> rattache
+  LHV-LNDARE-0022 : 16 neufs/16 anciens sans homologue ; pied : departage 32 ; ecart de cote max 3.313 m -> rattache
+  LHV-LNDARE-0023 : 10 neufs/0 anciens sans homologue ; sommet aligne sur le trace d'avant (<= 1 cm) 10 ; ecart de cote max 0.000 m -> rattache
+  LHV-LNDARE-0029 : 13 neufs/8 anciens sans homologue ; sommet aligne sur le trace d'avant (<= 1 cm) 5, pied : departage + edition 4 16 ; ecart de cote max 1.063 m -> rattache
+  LHV-LNDARE-0043 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-LNDARE-0044 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-LNDARE-0045 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-LNDARE-0046 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-LNDARE-0047 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-LNDARE-0048 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-LNDARE-0049 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-LNDARE-0050 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-LNDARE-0051 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-MORFAC-0006 : 24 neufs/24 anciens sans homologue ; pied : edition 4 48 ; ecart de cote max 0.002 m -> rattache
+  LHV-SLCONS-0001 : 12 neufs/12 anciens sans homologue ; pied : departage 24 ; ecart de cote max 0.129 m -> rattache
+  LHV-SLCONS-0022 : 12 neufs/12 anciens sans homologue ; pied : edition 4 24 ; ecart de cote max 0.711 m -> rattache
+  LHV-SLCONS-0029 : 2 neufs/2 anciens sans homologue ; pied : departage + edition 4 4 ; ecart de cote max 1.075 m -> rattache
+  LHV-SLCONS-0030 : 30 neufs/30 anciens sans homologue ; pied : edition 4 60 ; ecart de cote max 0.115 m -> rattache
+  LHV-SLCONS-0040 : 8 neufs/8 anciens sans homologue ; pied : edition 4 16 ; ecart de cote max 0.029 m -> rattache
+  LHV-SLCONS-0043 : 10 neufs/10 anciens sans homologue ; pied : departage + edition 4 20 ; ecart de cote max 0.077 m -> rattache
+  LHV-SLCONS-0047 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-SLCONS-0048 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-SLCONS-0049 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-SLCONS-0050 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-SLCONS-0051 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-SLCONS-0052 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-SLCONS-0053 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-SLCONS-0054 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  LHV-SLCONS-0055 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0013 : 36 neufs/36 anciens sans homologue ; pied : departage 72 ; ecart de cote max 0.001 m -> rattache
+  PDM-LNDARE-0014 : 40 neufs/40 anciens sans homologue ; pied : edition 4 80 ; ecart de cote max 0.100 m -> rattache
+  PDM-LNDARE-0015 : 16 neufs/16 anciens sans homologue ; pied : departage + edition 4 32 ; ecart de cote max 0.175 m -> rattache
+  PDM-LNDARE-0022 : 12 neufs/12 anciens sans homologue ; pied : departage 24 ; ecart de cote max 0.005 m -> rattache
+  PDM-LNDARE-0033 : 12 neufs/12 anciens sans homologue ; pied : edition 4 24 ; ecart de cote max 0.012 m -> rattache
+  PDM-LNDARE-0035 : 14 neufs/14 anciens sans homologue ; pied : departage 28 ; ecart de cote max 3.053 m -> rattache
+  PDM-LNDARE-0047 : 22 neufs/22 anciens sans homologue ; pied : departage 44 ; ecart de cote max 0.131 m -> rattache
+  PDM-LNDARE-0063 : 64 neufs/64 anciens sans homologue ; pied : departage 128 ; ecart de cote max 0.069 m -> rattache
+  PDM-LNDARE-0069 : 68 neufs/68 anciens sans homologue ; pied : departage 136 ; ecart de cote max 0.099 m -> rattache
+  PDM-LNDARE-0073 : 50 neufs/50 anciens sans homologue ; pied : edition 4 100 ; ecart de cote max 0.048 m -> rattache
+  PDM-LNDARE-0076 : 50 neufs/50 anciens sans homologue ; pied : departage 100 ; ecart de cote max 0.099 m -> rattache
+  PDM-LNDARE-0077 : 72 neufs/72 anciens sans homologue ; pied : departage 144 ; ecart de cote max 0.173 m -> rattache
+  PDM-LNDARE-0078 : 66 neufs/66 anciens sans homologue ; pied : edition 4 132 ; ecart de cote max 0.011 m -> rattache
+  PDM-LNDARE-0093 : 56 neufs/5 anciens sans homologue ; sommet aligne sur le trace d'avant (<= 1 cm) 61 ; ecart de cote max 0.000 m -> rattache
+  PDM-LNDARE-0094 : 198 neufs/33 anciens sans homologue ; surface ajoutee/jonction 138, sommet aligne sur le trace d'avant (<= 1 cm) 93 ; ecart de cote max 0.000 m -> rattache
+  PDM-LNDARE-0095 : 25 neufs/14 anciens sans homologue ; sommet aligne sur le trace d'avant (<= 1 cm) 11, pied : departage + edition 4 28 ; ecart de cote max 0.036 m -> rattache
+  PDM-LNDARE-0096 : 161 neufs/50 anciens sans homologue ; cote seule, objet change ed. 4 a moins de 12,5 m 24, surface ajoutee/jonction 154, sommet aligne sur le trace d'avant (<= 1 cm) 19, pied : departage + edition 4 14 ; ecart de cote max 0.050 m -> rattache
+  PDM-LNDARE-0097 : 119 neufs/47 anciens sans homologue ; surface ajoutee/jonction 125, position, objet au gel ed4 7, sommet aligne sur le trace d'avant (<= 1 cm) 20, pied : departage + edition 4 14 ; ecart de cote max 0.036 m -> rattache
+  PDM-LNDARE-0098 : 75 neufs/28 anciens sans homologue ; surface ajoutee/jonction 62, position, objet au gel ed4 6, cote seule, objet change ed. 4 a moins de 12,5 m 20, pied : edition 4 10, sommet aligne sur le trace d'avant (<= 1 cm) 5 ; ecart de cote max 1.489 m -> rattache
+  PDM-LNDARE-0099 : 14 neufs/14 anciens sans homologue ; pied : edition 4 28 ; ecart de cote max 0.847 m -> rattache
+  PDM-LNDARE-0100 : 26 neufs/26 anciens sans homologue ; pied : edition 4 52 ; ecart de cote max 0.757 m -> rattache
+  PDM-LNDARE-0101 : 51 neufs/26 anciens sans homologue ; sommet aligne sur le trace d'avant (<= 1 cm) 25, pied : departage + edition 4 52 ; ecart de cote max 0.085 m -> rattache
+  PDM-LNDARE-0102 : 158 neufs/35 anciens sans homologue ; sommet aligne sur le trace d'avant (<= 1 cm) 36, surface ajoutee/jonction 115, pied : edition 4 42 ; ecart de cote max 0.085 m -> rattache
+  PDM-LNDARE-0103 : 115 neufs/5 anciens sans homologue ; surface ajoutee/jonction 115, sommet aligne sur le trace d'avant (<= 1 cm) 5 ; ecart de cote max 0.000 m -> rattache
+  PDM-LNDARE-0107 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0108 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0109 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0110 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0111 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0112 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0113 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0114 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0115 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0116 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0117 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0118 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-LNDARE-0119 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-PONTON-0003 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-PONTON-0004 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-PONTON-0005 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-PONTON-0006 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-PONTON-0007 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-PONTON-0008 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-PONTON-0009 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-PONTON-0010 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-PONTON-0011 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0006 : 4 neufs/4 anciens sans homologue ; pied : departage + edition 4 8 ; ecart de cote max 0.175 m -> rattache
+  PDM-SLCONS-0013 : 4 neufs/4 anciens sans homologue ; pied : departage 8 ; ecart de cote max 0.005 m -> rattache
+  PDM-SLCONS-0024 : 4 neufs/4 anciens sans homologue ; pied : edition 4 8 ; ecart de cote max 0.012 m -> rattache
+  PDM-SLCONS-0026 : 4 neufs/4 anciens sans homologue ; pied : departage 8 ; ecart de cote max 3.053 m -> rattache
+  PDM-SLCONS-0064 : 12 neufs/12 anciens sans homologue ; pied : edition 4 24 ; ecart de cote max 0.048 m -> rattache
+  PDM-SLCONS-0069 : 10 neufs/10 anciens sans homologue ; pied : edition 4 20 ; ecart de cote max 0.011 m -> rattache
+  PDM-SLCONS-0085 : 2 neufs/2 anciens sans homologue ; surface ajoutee/jonction 4 ; ecart de cote max 0.000 m -> rattache
+  PDM-SLCONS-0086 : 4 neufs/4 anciens sans homologue ; pied : edition 4 8 ; ecart de cote max 0.038 m -> rattache
+  PDM-SLCONS-0087 : 12 neufs/8 anciens sans homologue ; cote seule, objet change ed. 4 a moins de 12,5 m 6, pied : departage + edition 4 6, surface ajoutee/jonction 8 ; ecart de cote max 0.050 m -> rattache
+  PDM-SLCONS-0088 : 7 neufs/11 anciens sans homologue ; surface ajoutee/jonction 8, position, objet au gel ed4 8, pied : edition 4 2 ; ecart de cote max 0.053 m -> rattache
+  PDM-SLCONS-0089 : 20 neufs/16 anciens sans homologue ; surface ajoutee/jonction 12, position, objet au gel ed4 4, cote seule, objet change ed. 4 a moins de 12,5 m 10, pied : edition 4 10 ; ecart de cote max 1.422 m -> rattache
+  PDM-SLCONS-0090 : 10 neufs/10 anciens sans homologue ; pied : edition 4 20 ; ecart de cote max 0.795 m -> rattache
+  PDM-SLCONS-0091 : 10 neufs/10 anciens sans homologue ; pied : edition 4 20 ; ecart de cote max 0.475 m -> rattache
+  PDM-SLCONS-0092 : 10 neufs/10 anciens sans homologue ; pied : edition 4 20 ; ecart de cote max 0.143 m -> rattache
+  PDM-SLCONS-0096 : 7 neufs/7 anciens sans homologue ; position, objet au gel ed4 8, pied : edition 4 2, surface ajoutee/jonction 4 ; ecart de cote max 0.085 m -> rattache
+  PDM-SLCONS-0102 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0103 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0104 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0105 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0106 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0107 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0108 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0109 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0110 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0111 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0112 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0113 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+  PDM-SLCONS-0114 : absent de l'ancien -> neuf, [gels.admis] edition 4, ed. 4 (dans surface ajoutee)
+bilan ouvrages : {'rattache': 53, 'neuf, [gels.admis] edition 4, ed. 4': 53}
+
+== BATI (bati.py, placer jumeaux, contre Pytheas/monde/<zone>/remarquables/bati_*.glb)
+bati avant ancien code sol MNT maitre : 21899 batiments
+bati avant sol MNT maitre : 21899 batiments
+bati ed4 sol MNT maitre : 21885 batiments
+bati neuf sol MNT maitre : 39466 batiments
+bati neuf : 39466 batiments
+sommets : monde (bati.py) 1580506, ancien 908053 ; neufs sans ancien 898306, anciens sans neuf 226043 ; bout de la chaine (avant, ancien code, MNT maitre sur son rectangle) : neufs sans ancien 40, anciens sans neuf 4696
+neufs sans ancien : {"batiment apparu au pas : maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon), id neuf au maitre": 680110, "chaine : maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon) + sol du monde hors contour (bati en niveaux) / terrain 3D bouge a moins de 15 m (MNT LiDAR)": 5728, "chaine : maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon) + sol du monde hors contour (bati en niveaux) / autre (maitre)": 82, 'chaine : edition 4': 456, 'chaine : departage': 174, 'chaine : edition 4 + sol du monde hors contour (bati en niveaux)': 9712, 'chaine : sol du monde hors contour (bati en niveaux)': 202028, 'chaine : departage + edition 4': 16}
+anciens sans neuf : {'chaine : perdu au pas departage': 190, 'chaine : perdu au pas edition 4': 9169, "chaine : perdu au pas maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon) / terrain 3D bouge a moins de 15 m (MNT LiDAR)": 2186, "chaine : perdu au pas maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon) / autre (maitre)": 10, "chaine : perdu au pas maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon) / bati ote depuis l'ed. 4": 2384, 'chaine : perdu au pas sol du monde hors contour (bati en niveaux)': 207408, np.str_("bati ote depuis l'ed. 4"): 24, np.str_('sous un remarquable (couvert)'): 4672}
+AUTRES neufs (0), batiments : []
+AUTRES anciens (0) : []
+
+== SOL (points loin d'un bord de classe)
+  le_havre : 346 loin d'un bord sur 3469 (2957 egaux, 166 au bord) ; couleur ancienne = une couleur de la palette (avant, ancien code) : 346/346 ; palette cour : edition 4 + maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon) 219, palette quai : edition 4 45, palette estran : maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon) 36, palette pelouse : maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon) 19, surface ajoutee 18, classe changee : bati neuf ou ote depuis l'ed. 4 (cour, toit) 5, sous un remarquable ou bati ote ed. 4 4
+  port_2000 : 2037 loin d'un bord sur 9726 (7352 egaux, 337 au bord) ; couleur ancienne = une couleur de la palette (avant, ancien code) : 2037/2037 ; palette terre : maitres depuis l'ed. 4 (urbanisme, LiDAR, horizon) 1788, palette quai : edition 4 115, surface ajoutee 91, classe changee : bati neuf ou ote depuis l'ed. 4 (cour, toit) 23, palette bassin : edition 4 13, palette pelouse : edition 4 4, palette parc : edition 4 2, sous un remarquable ou bati ote ed. 4 1
+AUTRES points de sol : 0 ; couleurs (ancien -> neuf) : []
+
+== DEFAUTS (0)

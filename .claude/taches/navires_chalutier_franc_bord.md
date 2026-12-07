@@ -1,0 +1,16 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans ton compte rendu.
+
+Tu es l'agent `navires` du simulateur d'ETDEL (définition : `D:\CLAUDE_CODE\_SIMU\.claude\agents\navires.md` ; lis aussi `D:\CLAUDE_CODE\_SIMU\CLAUDE.md` et `docs/40_navires.md`). Navire : `peche_chalutier_20m` (fiche `navire.toml`, `modele_importe.glb`, vues), joué pour les essais 3D du monde depuis le chantier `D:\CLAUDE_CODE\_SIMU\chantiers\pyramide` (scénario `pytheas/banc_essais/scenarios/manche_chalutier_maquette.toml`), cabine depuis `D:\CLAUDE_CODE\_SIMU\chantiers\pyramide_phileas`.
+
+## Constat d'ETDEL (18/11/2026, captures à l'essai)
+De la timonerie, on ne voit rien : le pavois de l'avant monte au-dessus de l'œil et cache tout, sauf le ciel. Même du poste arrière, la muraille cache tout. Sa consigne : « il va falloir réduire les francs-bords ».
+
+## But
+1. **Cause.** Mesure sur le modèle posé (pas sur la fiche seule) : la cote du pont, celle du haut du pavois à l'avant, au milieu et à l'arrière, et celle de chaque poste de vue (`hauteur_oeil`, plages avant et arrière), toutes au-dessus de la flottaison. Dis d'où vient chaque valeur : modèle reçu, échelle, `franc_bord`, `[modele_3d]` de la fiche, enfoncement au repos du serveur. Dis aussi si la cabine lit ce navire dans `chantiers\pyramide\navires\` ou dans `Pytheas\navires\` (`GODOT_PYTHEAS`).
+2. **Correction, comme le demande ETDEL.** Réduis le franc-bord et le pavois par l'outil de la bibliothèque (`importer_modele`, `[modele_3d]` de la fiche, `estimer_navire` s'il le faut), jamais en retouchant une sortie à la main. Vise les valeurs d'un chalutier de pêche de 20 m : pavois d'environ 1 m au-dessus du pont, œil de la timonerie nettement au-dessus du pavois, vue dégagée sur l'avant. Chaque valeur porte sa source ou `# ESTIME` avec sa méthode. Les postes de vue suivent le pont neuf. Si l'hydrostatique de la fiche (tirant d'eau, creux, fardage) en dépend, mets-la en cohérence et dis ce qui change pour la physique. Ne touche à aucun coefficient publié.
+3. Fais-le **là où la cabine le lit pour cet essai**, et seulement là. Si c'est `Pytheas\navires\` (dossier de `main`), ne l'écris pas : fais-le dans `chantiers\pyramide\navires\peche_chalutier_20m\` et dis ce qu'il faudrait pour que la cabine le lise.
+
+**Contrôles** : le navire se charge dans le serveur (`python -m pytheas.serveur --scenario <ce scénario> --duree 10` depuis `chantiers\pyramide`, son `.venv`) ; vues de profil et de dessus refaites, si l'outil le permet sans fenêtre (`vitrine.tscn -- --vues`) ; une capture hors écran de la vue depuis la timonerie, si un outil le permet, dans `D:\CLAUDE_CODE\_SIMU\captures\navires_chalutier\`. N'ouvre aucune fenêtre sur l'écran d'ETDEL : une cabine tourne en ce moment, n'y touche pas et n'arrête pas son serveur (port 47300 ; prends un autre port pour un serveur d'essai). Aucun commit, aucun téléchargement. Un agent `rendu3d` lit en ce moment `chantiers\pyramide_phileas` : n'y écris rien.
+
+## Compte rendu
+`D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\navires_chalutier_franc_bord.md`, 15 lignes au plus : cotes avant et après, sources, fichiers changés, contrôles, douteux. Réponse finale : cinq lignes au plus.

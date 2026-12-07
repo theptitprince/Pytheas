@@ -1,0 +1,11 @@
+Tâche : conformer la physique de la coque aux § 5.9 et § 5.10. Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans le rapport. Lis d'abord `.claude/taches/brief_corrections.md`. Écarts établis par les tests de `D:\CLAUDE_CODE\_SIMU\Pytheas\tests\hydro\` (échecs attendus stricts, lis leurs raisons).
+
+1. § 5.9, petits fonds : « les facteurs de petits fonds sont bornés au domaine publié de leurs formules ». Sur les chalutiers et le porte-conteneurs élancé, ils en sortent : poussée inversée (1 − t_P négatif), sillage négatif, amortissement de lacet inversé (facteur de N′_r de Kijima, exposant 1,5 − 14,28·T/Lpp). ETDEL autorise le téléchargement de Taimuri et al. (2020, accès ouvert, Aalto) pour lire le domaine publié (tableau 7) : télécharge-le dans le dossier temporaire, lis les bornes, et borne chaque facteur au domaine publié de sa formule (Amin & Hasegawa, Kijima…), avec la source en commentaire. Si une borne reste introuvable, `# ESTIME` avec sa méthode, et dis-le.
+2. § 5.9 : le facteur de 1 − t_P d'Amin & Hasegawa ne vaut pas 1 en eau profonde (1 + (29,495 − 14,089·x + 1,6486·x²)/250) ; seul le raccord de h/T 3 à 4 le ramène à 1. Conforme au § (en eau libre, effet nul).
+3. § 5.10, défenses : critère en énergie (½·k·δ² > E_nom), alors que `pytheas/serveur/contacts.py` fige à δ > δ_nom ; avec la raideur bornée pour le pas de 20 ms, le chalutier de 16 m est figé trop tôt. Conforme au critère du §.
+
+Périmètre : `pytheas/serveur/physique/` (coque, petits fonds, berge, contact) et `pytheas/serveur/contacts.py` ; ne touche ni à `machine.py`, `helices.py` (survitesse en cours), ni à `salle.py`, `monde.py`, `reseau.py`. Retire des tests de `tests/hydro/` les marques d'échec attendu que ta correction fait passer, rien d'autre.
+
+Vérification : `.venv/Scripts/python.exe -m pytest tests/hydro tests/noyau -q -m "not lent"` depuis `D:\CLAUDE_CODE\_SIMU\Pytheas` ; banc complet du KVLCC2, de l'E-Flexer, des trois chalutiers et du porte-conteneurs élancé (en parallèle) : aucune valeur ne bouge en eau profonde ; en petits fonds, les valeurs qui changent et pourquoi ; aucun critère OMI perdu.
+
+À la fin, écris ton rapport (sources lues, bornes appliquées, fichiers, chiffres avant et après, ce qui reste) dans `.claude/taches/journal/hydro_conformite.md`, et rends-le aussi en réponse.

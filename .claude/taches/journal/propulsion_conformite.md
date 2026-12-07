@@ -1,0 +1,27 @@
+Rapport — conformité de la propulsion au § 5.4 et au § 5.6 (agent propulsion, 10/11/2026)
+
+1. **§ 5.6, alimentation** : `physique/propulseurs_lateraux.py` (`alimentes`) et `serveur/commandes.py` (`propulseurs_alimentables`) : propulseurs alimentés dès qu'une ligne est dans le mode requis (avant : toutes les lignes) ; machine sans modes publiés : toujours alimentés, comme avant.
+2. **§ 5.4, pas en manœuvre** : `physique/machine.py` lit une nouvelle clé `pas_max_manoeuvre` (pas au levier +100 %, fraction de P_D_max) ; levier ±x → pas ±x·pas_max_manoeuvre, l'arrière multiplié par |pas_arriere_levier|, qui devient une fraction de ce pas maximal. Fiche E-Flexer (écrite à la main, l'outil ne la régénère pas) : `pas_max_manoeuvre = 0.65`, `pas_arriere_levier = -1.0` (1:1). Choix : garder `pas_arriere_levier = -1.0` plutôt que −0,65, parce que Phileas s'en sert comme échelle du levier (`pas_min` publié) ; avec −0,65, l'arrière toute de la cabine aurait donné −0,42 P_D_max. Barfleur, Pride of Kent, Coraggio et Côte d'Opale le reçoivent par l'outil. Vérifié au point fixe : 1 232 kN par ligne à 0,65 P_D_max (96 % de la puissance de la ligne), ce qui confirme les ≈ 1 250 kN du § 5.4.
+3. **§ 5.4, Y\* et N\*** : `outils/estimer_navire.py` : −0,048 et +0,0166 (moyennes de Kitagawa 2024) pour les « mono ». Fiche `peche_chalutier` (écrite à la main, référence des chalutiers) corrigée de même. Fiches régénérées.
+4. **Limiteur de couple** : la cause est la machine. L'outil copiait le limiteur du KVLCC2, [0,4 ; 0,6], sur des hélices au couple de point fixe élevé (2,04 et 2,13 Q_MCR au régime MCR, contre 1,62 pour le KVLCC2). Ce limiteur est ESTIME et sa propre règle (§ 5.4) exige 1,1 : l'outil relève maintenant a au vingtième, avec b = 1 − a. Résultat : Marco Polo [0,55 ; 0,45], élancé [0,65 ; 0,35], les autres navires inchangés.
+5. **Air de lancement** : la capacité (2 × 12 m³ à 30 bar) est LUE chez MAN, je n'y touche pas. Le seuil de 10 bar est ESTIME, mais le banc E4-8 contrôle le refus à 9 bar, je le garde. La consommation k est ESTIME, « calée pour 12 lancements, le 13e refusé », et ce calage ne tenait plus : le 12e partait à 9,91 bar. Je la recale par sa propre méthode sur la fiche du KVLCC2 : k = 0,016 /s (le plus grand au demi-millième près), le 12e part à 10,7 bar et le 13e est refusé. L'outil l'a recopiée sur les six deux-temps estimés.
+6. **Tests** : marques d'échec attendu retirées (5 marques, 6 cas). `pytest tests/propulsion` : 303 réussis. Sur `tests/propulsion tests/navires tests/noyau`, il reste 3 échecs dans `noyau`, étrangers à cette tâche : `trafic/cinematique.py` ligne 119, `FINS_ROUTE` a 5 valeurs pour 4 noms. C'est le travail en cours d'un autre agent.
+7. **Banc complet, avant → après** :
+   - KVLCC2 : 0 non-conformité avant comme après ; les 6 mêmes écarts consignés ; E4-8 « lancements possibles » passe de 14,8 à 15,0.
+   - Marco Polo : 0 → 0 ; arrêt 15,30 → 15,73 L (≤ 20). Les petits écarts J1 viennent de changements du dépôt antérieurs à cette tâche : J1 se fait à régime imposé, où rien de ce que j'ai changé n'agit.
+   - Élancé : 0 → 0, quasi identique.
+   - E-Flexer : écarts consignés 1 → 0, non-conformités 0 → 6. Arrêt 3,14 → 3,04 L ; marche arrière établie −21,5 → −15,6 nœuds (cf. À faire « résistance en marche arrière ») ; crabe ±20 % : 9,9 °/min (12,6 avant) ; E4-10, régime minimal 89,3 → 91,1 % (écart résorbé).
+   - **Aucun critère OMI perdu.**
+8. **Les 6 non-conformités de l'E-Flexer sont toutes dans E4-10** : départ à la butée 0,650 < 0,995 ; vitesse du pas 0,037 P/D/s ; pas nul à 9,3 s ; butée arrière non atteinte ; décharge 10,7 s < 15 s ; régime maximal 179,8 %. Les cinq premières viennent de la conception de l'essai : il donne le levier +100 % en mode manœuvre et attend la butée P_D_max. La physique suit la consigne (9,3 s = 0,65 × 1,14 / 0,08). Le régime à 179,8 % est la survitesse déjà décrite dans `journal/eflexer_pas_regime.md`, mesurée maintenant par une nouvelle ligne du banc.
+9. **Hors de mon périmètre** :
+   - (a) Agent validation : refaire E4-10 en mode combiné ou sur la course réelle, et `banc_essais/fiches.py` `pas_arriere()`, qui lit `pas_arriere_levier` comme une fraction de P_D_max.
+   - (b) Agent principal, protocole et `commandes.pas_min_ligne` : `pas_min` publié est en unités de levier pour une machine à modes. Pour afficher « 100 % » au pas maximal de manœuvre, le conning doit connaître `pas_max_manoeuvre` (protocole, puis agent interface).
+   - (c) Agent validation : E4-8 du banc donne encore 5/12 lancements (période fixe de 45 s), alors que le test qui attend l'arrêt de l'arbre en obtient 12.
+   - (d) `docs/10_physique.md` § 5.4, § 5.6 et À faire : retirer « le code donne… / exigent toutes les lignes ».
+10. **Doutes** :
+    - Est-ce que « décharge en 15 s au moins » vaut pour la course complète ou depuis le pas maximal de manœuvre ? Le code l'applique en pente à partir de 100 % de P_D_max.
+    - J'ai écrit à la main dans deux fiches qui ne sortent pas de l'outil (E-Flexer, `peche_chalutier`), parce que la tâche ne pouvait pas se faire autrement.
+    - Je n'ai pas trouvé pourquoi le calage d'origine de k a dérivé.
+    - Rien de commité.
+
+Références — utilisés : `docs/10_physique.md` § 5.4, 5.6, 5.13, 5.15 ; `docs/00_cadre.md` ; `.claude/taches/brief_corrections.md` ; IACS UR M61 ; MAN S80MC-C8.2 Project Guide § 6.03 ; Kitagawa & Tsukada (2024) ; `journal/eflexer_pas_regime.md`. Utiles : `docs/recherches/eflexer_pas_symetrique.md`, `docs/recherches/j4_arriere_basse_vitesse.md`.

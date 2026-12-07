@@ -1,0 +1,43 @@
+# ETDEL © 2026 — table des octets du monde, tuile 9/254/171 : fichiers qui changent face à 3b7a7c50344c (chantier/3D 9896e34, build recopié de fusion_seine), monde après la chaîne 6deb1729bc29, 28/11/2026 ; confirmée le 29/11/2026 après monde --controle et paquet final (manifeste égal à 6deb1729bc29, octet pour octet)
+# fichier ; octets avant ; SHA-256 avant ; octets après ; SHA-256 après
+## Partie 1 — ce qui ne vient pas du Solent : aucun fichier
+#   Les 23 grilles de 15, 8 de 13, 11/1024/699, 11/1025/699 et 9/256/174 qu'un premier grilles avait réécrites (mnt_maitre.tif suivis recopiés de fusion_seine, ceux de f4687f4) sont revenues aux octets de 3b7a après la remise des quatre MNT à HEAD.
+## Partie 2 — Solent : XX3SOLNT neuve, CATALOG, mentions (sources de base_solent), monde.json (version), index (8 tuiles neuves), tuiles 9/254/171 et ses sept tuiles de 11 ;
+#   voisines de Wight (bord commun à y = 609 600–609 700 m) : altitude.bin de 9/254/172 (54 mailles de terre, 1,1 mm au plus) et de 11/1017/688 (2 mailles de terre, 0,2 mm), terrain.glb de 9/254/172, 11/1016/688, 11/1017/688, 11/1019/688 (bord commun) ; XX3WIGHT inchangée.
+ecdis/ENC_ROOT/CATALOG.031 ; 6556 ; f6af38cfc57f1c367eb993328a856b0c131b0dae37603ef91f57e315843cbc5e ; 6725 ; d0dd22e9a1c14a34cbdfa250bd2bdb344c862673f716f97a2a1b757c68b2ee0b
+ecdis/ENC_ROOT/XX3SOLNT.000 ; — ; absent ; 953457 ; 5f08167ba8f86ed3baac606f7d58fe94d7cbf4162b7a162d15af48b31ca69c47
+mentions.md ; 8637 ; 6d5117ba82a763d30ef67fca8d3a0d55f1718e1b1f04c1e221144cf18fe1ef2a ; 9518 ; 244ae09c965e5117ba761115af71d6bd8fef6ad3d9b52b9f7e6caa997876024f
+monde.json ; 677 ; 9fee63f45fcf390c75f4df640085d8aaa9834645f0b4c5fa5eb79e7337b3d9c6 ; 677 ; 7c5e14f59aaea9470d3ad16275e8f4298d1ebb215811cbc681603bde7eb5782e
+tuiles/11/1016/686/altitude.bin ; — ; absent ; 246016 ; 0e6e153bda885abfe1f11dc4c0ce5f322b7a50929602436888773de1042b50a6
+tuiles/11/1016/686/altitude.json ; — ; absent ; 293 ; 16b6bf45ae4c87d2d650b1619d3fd2df4199bbd52bf55033788ce7a6244920ac
+tuiles/11/1016/686/terrain.glb ; — ; absent ; 2186500 ; 1d55206546a8e4e94c74d368c564bac0a379c3a9c2fc136eee0557503f3364af
+tuiles/11/1016/687/altitude.bin ; — ; absent ; 247008 ; f2db427945b6264f8eaf35bac818f025366bca7c8476fe31df3563afe1a49f9f
+tuiles/11/1016/687/altitude.json ; — ; absent ; 293 ; bbe6312308ab249524db4f83d722cd6d9fd4a9ada1dbbc4811fd0bb598a30d71
+tuiles/11/1016/687/terrain.glb ; — ; absent ; 1747824 ; e1e95dd7a1946832f4770f0afe0b81f9ca07a0705fb6a3a5099a7a942e84d7d9
+tuiles/11/1016/688/terrain.glb ; 2347412 ; 1a2d606e8df36e749e3761337a3e6c7eeb62566939069912dc8a3cd998759b25 ; 2361536 ; 3e6c3861aba6ae5b9135fb0a80b7a396ef99947add93a33d87289cf9d5b0715c
+tuiles/11/1017/686/altitude.bin ; — ; absent ; 247008 ; d2ff53435440c4442ce308a31e1db6acb69cd8e68452a661c04981127a5ed53b
+tuiles/11/1017/686/altitude.json ; — ; absent ; 293 ; c5a70539a1170d7a8d10f8e7d5f26d09757facfd33bde1d93f2f1c6e59165f04
+tuiles/11/1017/686/terrain.glb ; — ; absent ; 2190136 ; 7bdf553976d2c353baafbea25a6ff218a6996ef16ed2b4bb562d140289bd7dce
+tuiles/11/1017/687/altitude.bin ; — ; absent ; 249000 ; b62bc326fd9b11667ec7e73031d4ac34ea44a5840d153c7f5bcac2a93bb775b9
+tuiles/11/1017/687/altitude.json ; — ; absent ; 293 ; b96f05d5e4f31e9499af7108f9469a4bbd064172978e0f5dda46af4293a9aaf7
+tuiles/11/1017/687/terrain.glb ; — ; absent ; 1735264 ; cc12f121c66ca1e932c186f92b0b6a08a27b9c4b40775238be13034b24b5feb8
+tuiles/11/1017/688/altitude.bin ; 250000 ; c36b17e168b3a5cb31d834a3b6595e57acf2fbb921eb999484fbffb522c169bd ; 250000 ; 6699386a6b30fdf4c348e40555b601057bb79da9976f6cdaa3fad0b3cd7cd845
+tuiles/11/1017/688/terrain.glb ; 1871056 ; 0e76742393da1b486e93fc7fd9adf48ec8f21cf34fefd49368cb64350d2779df ; 1875596 ; d494a194bc51d71b365778adf74453e97d10677430fc1c2ec66da653b391cb2d
+tuiles/11/1018/686/altitude.bin ; — ; absent ; 249000 ; 1c4ae0da6c93e921ddf90f1f8d3ce1f9dfe18fe251bde91540efa80807bb5cbb
+tuiles/11/1018/686/altitude.json ; — ; absent ; 293 ; d422a63a6bf45cad5de3bc40185486e4cf51efb1edcbe3c6da0f5a5c74c1dcc8
+tuiles/11/1018/686/terrain.glb ; — ; absent ; 2108248 ; 8f59d94861ae598a8694a5b8d7a98cadfbff46df8e3612f4f168996f1990ba41
+tuiles/11/1018/687/altitude.bin ; — ; absent ; 249000 ; 006bfc00c4c065655e175a2071ac3d444d739767ec4c86b9ae197c5440bb3f27
+tuiles/11/1018/687/altitude.json ; — ; absent ; 293 ; 3e8814f7536f201b025e8c6a46ce4904bfc2423bcb605ae7645389307cc30bcc
+tuiles/11/1018/687/terrain.glb ; — ; absent ; 1244924 ; 0159e580b4df5e17bd18226d7be1d4b92b9920de0baf4c79ad9c45aba5ef4168
+tuiles/11/1019/687/altitude.bin ; — ; absent ; 250000 ; 63ff75d6d8ac7ddc0254788abdf51c28b91848ea7e0c6fb24efd07609b1558f4
+tuiles/11/1019/687/altitude.json ; — ; absent ; 293 ; a0aa1b08079629fd79269957c63e22afb834c2356d84b4c5676b899c3a0d8fee
+tuiles/11/1019/687/terrain.glb ; — ; absent ; 1455664 ; 06f1fb6d583ef2eb27febc8363b78278936e8496a677682a9bc290fca5036ddf
+tuiles/11/1019/688/terrain.glb ; 1042860 ; 21871680098375f693673dfc26fcbcdc5cbb708151efb59393dbcd029c6f2eb9 ; 1048044 ; 2d74c2d871cd1691713776c125acf71f3cc52d4d48901d9c7535ca5da5a3e521
+tuiles/9/254/171/altitude.bin ; — ; absent ; 247008 ; 220fa174fa48b7e0719bd83febb5da3ebed3d623cb5f9b4ccec9cad88ab0aaac
+tuiles/9/254/171/altitude.json ; — ; absent ; 294 ; aa5f78d357f6aacc743f6842bfb7f166f5016416627a85a05b3a1989bda7fd20
+tuiles/9/254/171/fonds_25.bin ; — ; absent ; 15729120 ; e8833e4371dcb6bb3a287e0955e548d345b4a977a5386132c00154951e5c21fc
+tuiles/9/254/171/fonds_25.json ; — ; absent ; 295 ; 9815ef0a1ee8bb14facf0fb31b55c448d4c9de6ea71655a65a9e99dcb816239a
+tuiles/9/254/171/terrain.glb ; — ; absent ; 2710376 ; 784556db390e3721e4b0319e69dd6ca01ddbbfdb39df75c8776750b30855afb0
+tuiles/9/254/172/altitude.bin ; 252004 ; 9ec2194a8fcb6eb42f7d1df4def70c1e1e66f6a19c03502168745585fd5ca430 ; 252004 ; 3350cff05607e641e2bb500e5e1dcb3f5aae5bb18f36000da93a2d57d7bb0eb6
+tuiles/9/254/172/terrain.glb ; 2331928 ; a269bbbbf5e1d99ecd4afefe4f03e3e4ea801cfe6cf9d9146af063a7bb916a38 ; 2348096 ; adefabded044b2dbbd1fadeeb1898b072bed1a317fd9e467b7774376ba751704
+tuiles/index.json ; 221705 ; c22b2279b0d780a569501742eea216f9eb69a3b4913df4ca6b71125ac826a821 ; 224642 ; 6532ec50315b7eed5ddc783b994749f3d2bc0e27428f50e268a696e282448e61

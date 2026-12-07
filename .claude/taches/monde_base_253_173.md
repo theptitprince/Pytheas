@@ -1,0 +1,40 @@
+**Règles de travail (ETDEL, 24/11/2026, pour tous les agents)** : le plus petit changement complet ; réemploi de l'existant avant tout code neuf ; rien d'ajouté qui n'est pas demandé ; toute part de cette tâche que le besoin ne justifie pas, conteste-la avant de la faire. Quand une règle ou une décision d'ETDEL couvre le cas, applique-la telle qu'elle est écrite, même si une source locale suggère plus fin ; l'écart au réel se dit au compte rendu comme écart connu et accepté, sans exception codée ni question. Seules une contradiction entre deux règles ou une impossibilité physique se signalent. Le compte rendu finit par ce qui n'a pas été fait ou vérifié.
+
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide sur le défaut le plus fidèle, et note tes choix dans ton compte rendu.
+
+Tu es l'agent `monde_socle` du simulateur d'ETDEL (définition : `D:\CLAUDE_CODE\_SIMU\.claude\agents\monde_socle.md`), dans la **voie ouest de la côte anglaise** (ETDEL, 25/11/2026 : base seule, niveaux 9 et 11, cellules en édition 1, aucune zone fine). Lis d'abord les règles des voies : `D:\CLAUDE_CODE\_SIMU\.claude\taches\monde_voies_regles.md` ; elles s'appliquent telles quelles. Copie `D:\CLAUDE_CODE\_SIMU\chantiers\manche_angl_ouest`, branche `chantier/manche_angl_ouest`, coupée de `chantier/3D` à bf59821 (monde 2f19920e740e) ; `build\` et les 28 MNT de base y sont recopiés de `chantiers\3D`. Rangs de ta voie : 60 à 69 ; le tien est **60** (61 seulement s'il faut une seconde fenêtre, à justifier). Python : `D:\CLAUDE_CODE\_SIMU\Monde\.venv\Scripts\python.exe` depuis la copie, `PYTHONPATH=.`, `PYTHONIOENCODING=utf-8`. Scripts de mesure : sous-dossier `angl_ouest\` de ton scratchpad.
+
+À lire ensuite, dans `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\` : `monde_base_254_173.md` et `monde_raccord_254_173.md` (modèle de tuile toute en mer, et les sommets du bord Ouest à reprendre), `monde_base_253_174.md` et `monde_raccord_253_174.md` (`base_large_hague`, au sud), `monde_outils_tuile.md`. Ensuite `docs/30_monde.md` § 7.3.4, § 7.4.2, § 7.5.2, § 7.6.4, § 7.12.
+
+## Règle d'ETDEL (21/11/2026)
+Les fonds suivent la recette et les règles : fonds du relevé de la carte (§ 7.4.2, § 7.6.4), mesures seulement là où la carte ne dit rien, à défaut une cote `# ESTIME` dite.
+
+## 0. Point de départ
+Aucune fusion n'a eu lieu : ne refais pas le monde. `paquet --monde --controle` seul : attendu disque = manifeste, version **2f19920e740e**. Sinon arrête-toi et dis-le.
+
+## 1. Tuile 9/253/173, en base seule
+Bornes (`pyramide.bornes(9, 253, 173)`) : 2,109375° O à 1,40625° O, 49,83798245308484° N à 50,28933925329178° N : le large au nord de la Hague, au-dessus de `base_large_hague`.
+- **Terre, à mesurer d'abord** (trait OSM, voies ouvertes et fermées, comme au journal de 9/254/173) : distance de la tuile à la Hague et à Aurigny (Geofabrik basse Normandie), à la côte anglaise (Portland, St Alban's Head, les Needles ; extrait Overpass `osm_overpass_etendue` s'il les couvre, sinon dis-le). Attendu : toute en mer (la Hague à 49,7280° N au plus, Wight à 50,57478° N, mesures des journaux). S'il y a de la terre, arrête-toi et dis-le avant d'aller plus loin : les téléchargements de terre anglaise se demandent à l'orchestrateur général (question 45).
+- **Fenêtre** : une seule, sur toute la tuile, `base_large_<nom>`, rang 60, cellule `XX3<5 car.>` en édition 1. Code de zone (4 car.) et nom de cellule (5 car.) libres sur **toutes** les branches `chantier/*` et dans les copies (pris aujourd'hui, entre autres : BLHA, BLHG, BLNE, BLWI, BLSU ; LHAGU, LNEVI, LWIGH, LSUSX, LCHER) ; avant de les écrire, envoie-les à l'orchestrateur de la voie (`Orchestrateur Angleterre Ouest`, SendMessage) : la voie est nomme ses fenêtres en même temps que toi. Transformateur exact, `[mentions]` complètes, maître sans objet s'il n'y a ni côte ni objet.
+- **Bords** (accord entre les voies du 23/11/2026 : la seconde fenêtre sur un bord reprend exactement les sommets de la première) :
+  - Sud : le côté Nord de `base_large_hague` (tous ses sommets, de [444 182,41 ; 510 073,14] à [494 755,30 ; 509 787,16]) ;
+  - Est (méridien 1,40625° O) : les trois sommets du journal `monde_raccord_254_173`, du Nord au Sud [494 804,06 ; 559 986,15], [494 799,81 ; 555 610,65] (coin en T de LWIGH et LNEVI), [494 755,30 ; 509 787,16] ;
+  - Ouest (2,109375° O) : bord du monde, sans voisine (rien au-delà sans ordre d'ETDEL) ;
+  - Nord (50,2893393° N, borne portée sur la grille 1e-7° et arrondie vers le Nord, comme LWIGH) : tu fixes ses sommets, multiples de 0,5' de longitude, que 9/253/172 reprendra. Écris-les au compte rendu.
+- **Fonds** : dis quel jeu couvre chaque partie. Vérifie que le MNT de façade HOMONIM NM et les surfaces `maree/ZH.f32` et `PM95.f32` couvrent toute la tuile jusqu'à 2,109375° O et 50,2894° N. S'il faut un secours (EMODnet), la règle du commit a7a68d1 (déjà dans ta branche) s'applique ; aucun téléchargement attendu, sinon : sans compte, licence ouverte, au registre en fin de fichier, sous-dossier propre.
+- **ZH unique** : dis si un fond passe au-dessus du ZH unique du monde (−4,79 m NM) et ferait naître un `terrain.glb` (question 59, `monde.py`, outil commun, à ne pas changer).
+- **Tuiles de 11** : aucune attendue. Dis-le après mesure (distance de chacune des seize à la côte la plus proche).
+- **Mailles sans source** : aucune ne doit rester.
+- **Cellules** : les cellules existantes gardent leurs octets, sauf raison dite. Attendu aussi : le `terrain.glb` de 9/253/174 change (son bord Nord lit la tuile neuve, comme celui de 9/254/174 au raccord de 9/254/173) ; dis lesquels changent et pourquoi.
+- **Monde** : lignes de ta voie seulement dans `config/monde.toml` : `base_large_<nom> = 60` entre les rangs 54 et 70 (ordre croissant exigé par `pyramide.py`), la fenêtre en fin de la liste `base`, `[253, 173]` dans `tuiles_9` (rangée y173, triée par x), commentaires datés « voie ouest (Angleterre), 25/11/2026 ». Ensuite `grilles --controle` (une seconde fois s'il s'arrête sur « fonds_25 change ») ; `monde --tuile 9/253/173 --controle` (la palette du sol se mesure sur une emprise fixe dans cette branche : `--tuile` suffit) ; `donnees_moteur --monde --controle`, `paquet --monde --controle`, `recette --monde`, preuve, `monde --controle` ; `paquet --monde --controle` de nouveau, à la même version. Attendu : deux passes aux mêmes octets, recette CONFORME, preuve 27/27.
+- **Vues** dans `D:\CLAUDE_CODE\_SIMU\captures\monde_tuiles\` (préfixe `9_253_173_`), deux au plus : la tuile vue de haut avec ses voisines, la cellule neuve relue avec XX3LHAGU, XX3LNEVI et XX3LWIGH.
+
+N'écris que dans ta copie, ton scratchpad, `Monde\sources\telechargements\` (nouveau jeu seulement) et le dossier des vues. Lance en avant-plan, sauf ce qui dure plus de 10 min : en arrière-plan, par un script à garde `if __name__ == "__main__":`. N'arrête que tes propres processus (d'autres sessions travaillent dans les autres copies). Ne touche ni à `outils/monde_socle/maree_*.py`, ni à `docs/`, ni au suivi.
+
+**Commit** sur `chantier/manche_angl_ouest` :
+- identité par la commande : `GIT_AUTHOR_NAME=theptitprince`, `GIT_AUTHOR_EMAIL=36377563+theptitprince@users.noreply.github.com`, et de même `GIT_COMMITTER_*` ;
+- message en français, commençant par « Monde, travail en cours vers 0.29.0 — tuile 9/253/173 » ;
+- aucune mention de l'outil de développement, aucune ligne Co-Authored-By ; en-tête ETDEL sur tout fichier neuf ; aucun MNT de base dans git.
+
+## Compte rendu
+`D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_base_253_173.md`, 20 lignes au plus, dans cet ordre : point de départ (version) ; terre mesurée ; fenêtre, codes, bords (sommets du bord Nord), fonds par jeu, cellule ; ZH unique ; tuiles de 11 ; mailles sans source ; outils communs, fichier par fichier ; fichiers du monde changés et pourquoi ; monde, recette, preuve ; ce que Fable devra regarder au raccord ; le commit ; ce qui n'a pas été fait ou vérifié. Termine par les références. Réponse finale : cinq lignes.

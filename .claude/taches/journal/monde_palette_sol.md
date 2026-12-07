@@ -1,0 +1,15 @@
+<!-- ETDEL © 2026 — journal de la tâche monde_palette_sol (agent monde_3d, 22/11/2026) -->
+# Palette du sol lointain sur une emprise fixe : une tuile neuve ne la change plus
+- **Cause** : `sol.lointain` mesure déjà ses pixels sur les 306 dalles de la BD ORTHO (`ign_decor_baie_de_seine/source.toml`), mais ne lisait OSM que sur la boîte des tuiles. Les dalles vont jusqu'à 0,81° E, au-delà de cette boîte (0,7754° E). Un pixel de dalle dont le polygone n'était pas lu comptait donc en « terre ». Agrandir la boîte changeait ainsi la palette.
+- **Correction** : `outils/monde_3d/sol.py`, `lointain` (l. 253-260) : OSM est lu sur l'union de la boîte des tuiles et de l'emprise des dalles. Le tracé des tuiles garde la boîte : une tuile hors des dalles garde ses classes OSM. `monde.py` l. 139-140 : commentaire seul. Rien d'autre.
+- **Emprise retenue** : l'emprise des dalles `ortho/` du `source.toml` de la fiche `le_havre`, liste figée. Elle ne bouge pas quand la base s'étend jusqu'à Dunkerque et Cherbourg : seule la boîte des tuiles grandit, et `grille` ne trace que ce qui touche la tuile. Les tuiles hors de l'emprise prennent les couleurs de la baie de Seine. Elles y portent les classes OSM là où vont les deux extraits Geofabrik (Haute et Basse-Normandie), « terre » au-delà.
+  - Dépendances restantes, hors tuiles : un ajout de dalles dans ce dossier, et un nouveau maître habillé (contours `exclus`). L'un comme l'autre changerait la palette de tout le monde.
+- **Ce qui change, une fois** : cinq classes, de 1 à 2/255. Terre 92,102,88 → 94,103,89 ; bâti 99,106,97 → 98,105,95 ; prairie 98,106,90 → 97,105,89 ; lande 73,89,76 → 72,88,75 ; verger 90,108,88 → 88,106,87. Les six autres sont inchangées. 95 `terrain.glb` refaits (4 au 9, 23 au 11, 38 au 13, 30 au 15) et `monde.json`, rien d'autre.
+- **Tuile neuve, contre-épreuve** : `preparer` du monde entier, puis palette mesurée sur sa boîte et sur la boîte élargie de 9/257/173.
+  - Code d'avant : 5 classes diffèrent. Code corrigé : palettes identiques, nombres de pixels compris.
+  - Fait hors de `monde --sortie` : une tuile ajoutée à la fiche n'a pas de grille, et `lire_monde` lit `config/monde.toml` à chemin fixe. Script `mesure_palette.py` au scratchpad.
+- **Monde** : `monde --controle` complet passé (deux passes, bords, sol). `donnees_moteur` et `paquet --monde --controle` passés. `paquet` relancé après tout : même version, disque = manifeste (0 écart sur 759 fichiers). **Monde feec0311874c** (avant fae84748b4c2).
+- **Recette CONFORME 0/164, preuve 27/27.**
+- **Commit** `1cdfa23` sur `chantier/3D` (2 fichiers). `docs/` non touché : le § 7.10 ne dit pas sur quoi se mesure la palette.
+## Références
+Utilisés : tâche `monde_palette_sol.md` ; journaux `monde_raccord_256_173`, `monde_outils_tuile` ; `docs/30_monde.md` § 7.10, 7.12.1 ; `outils/monde_3d/monde.py`, `sol.py`, `pyramide.py` ; `sources/telechargements/ign_decor_baie_de_seine/source.toml` ; extraits OSM Geofabrik du 02/11/2026. Utiles : `docs/90_organisation.md` § 14.6.

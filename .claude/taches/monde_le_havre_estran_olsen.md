@@ -1,0 +1,25 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans ton compte rendu.
+
+Tu es l'agent `monde_s57` du simulateur d'ETDEL (définition : `D:\CLAUDE_CODE\_SIMU\.claude\agents\monde_s57.md` ; consigne : `docs/30_monde.md`, § 7.4.2, § 7.6.3, § 7.8.1 étapes 4 et 5, § 7.8.2, § 7.13.2). Tu travailles pour l'agent principal, dans la copie `D:\CLAUDE_CODE\_SIMU\chantiers\3D` (dépôt Monde, branche `chantier/3D`, HEAD = commit du gel 4, 87fd1ed ; du travail non commité s'y trouve, c'est l'état voulu : ne lance aucun `git checkout`, `git restore`, `git stash` ni `git reset`). Aucun commit, aucun push, aucun repère git.
+
+## Remarque d'ETDEL (13/11/2026)
+« Digue Olsen, je pense qu'il n'y a pas du tout d'estran. Vérifie avec notre carte 1 m/px du SHOM. » La digue Charles Olsen sépare les deux bassins du port de plaisance (tête vers 603 365 / 471 993, racine vers 603 580 / 472 037 ; `LHV-LNDARE-0034`).
+
+## Ce que l'agent principal a constaté
+- Sur le plan du SHOM recalé à 1 m par pixel (`sources/telechargements/shom_raster_marine_le_havre_1m`), les deux flancs de la digue ne portent que le **symbole d'enrochement**, dont les boucles ont seules la teinte verte : aucune plage découvrante.
+- La cellule, elle, dessine un estran de 80 m sur 22 au flanc Sud près de la tête (603 383 à 603 467, 471 973 à 472 010), plus large que le symbole, et de l'estran aux deux angles de la racine.
+- Ta chaîne a déjà une règle pour « les boucles du symbole d'enrochement au pied des digues du maître » (`releve_carte.py`, pied intérieur de la digue Nord, retouche de la fiche) : elle ne joue pas, ou mal, pour la digue Olsen.
+- **État laissé par un essai manqué de l'agent principal, à reprendre** : une retouche ajoutée à la fiche (`[[fonds.carte.retouches]]`, « digue Charles Olsen, flanc Sud près de la tête », profondeur 1.0, quatre sommets) ; `releve_carte le_havre` rejoué avec elle (tables `carte_*` du maître réécrites) ; puis `fonds le_havre --ecraser` **arrêté** sur « RuntimeError: Triangulation is invalid » après avoir écrit les fonds dragués : le maître est donc à moitié réécrit, le MNT maître inchangé (md5 `115b4c7dd314b394314aeee7ebbbf21f`). Retire ou refais cette retouche comme il convient.
+
+## À faire
+1. **Vérifie toi-même sur le plan à 1 m**, flanc par flanc et de la tête à la racine : où est la teinte verte, hors des boucles du symbole ? Dis-le en mètres.
+2. **Corrige au maître, par la procédure** (fiche et outils de l'étape 4, jamais une sortie) : le long de la digue Olsen, pas d'estran là où le plan ne montre que l'enrochement ; l'eau du bassin vient au pied de l'ouvrage. Les deux angles de la racine suivent ce que le plan montre du rivage (dis ce que tu y lis). Ne touche à aucun autre estran de la zone : celui du port de plaisance a été mesuré ouvrage par ouvrage et validé au gel 2.
+3. **Chaîne entière rejouée** dans l'ordre de la procédure (`releve_carte`, `fonds --ecraser`, `derives`, `navigation` si nécessaire, `terre le_havre --ecraser` puis `terre le_havre`, `exporteur`, `apercu`, `releve_carte --cellule`), deux fois : mêmes contenus. Cet écart au gel 2 est **déclaré dans la fiche comme admis par la remarque d'ETDEL du 13/11/2026** ; tout autre écart arrête les outils.
+4. **Contrôles**, sortie réelle : estran de la cellule de port avant (57,03 ha, dont 8,15 ha dans le port de plaisance) et après, en hectares et en mètres carrés d'écart, **et où** ; mailles du MNT maître changées (nombre, étendue, cotes avant et après) : toutes au pied de la digue Olsen ; cellule d'approche : même estran que le port, au mètre carré ; rien d'autre ne change au maître, table par table ; la carte n'est jamais plus profonde que le fond.
+5. Une vue de la digue Olsen sur le plan du SHOM avec l'estran de la cellule, avant et après (hors dépôt, jamais diffusée), regardée, décrite.
+
+## Règles
+Python de Monde : `D:\CLAUDE_CODE\_SIMU\Monde\.venv\Scripts\python.exe`, depuis `chantiers\3D`, `PYTHONIOENCODING=utf-8`. Tu ne touches qu'à `outils/monde_s57/`, à la fiche (hors `[vues_3d]` et `[habillage]`) et aux maîtres de la zone ; ni `outils/monde_3d/`, ni `banque/`, ni `outils/monde_recette/`, ni `docs/`. Tu ne lances ni la 3D ni la recette ni le paquet : l'agent principal le fera. Aucun téléchargement ; aucune fenêtre ; n'ouvre pas le service de cartes du SHOM. Rien de ce qui vient de la carte du SHOM ne sort du dépôt Monde et de `sources/`. Rien n'est inventé : chaque valeur avec sa source ou `# ESTIME` et sa méthode. Dans les fichiers du dépôt, aucune mention de l'outil de développement ni du travail par agents. Le moins de code possible.
+
+## Compte rendu, 20 lignes au plus
+Ce que le plan montre ; ce qui est corrigé et comment ; la sortie réelle des contrôles et les empreintes (maître, MNT maître, deux cellules) ; ce que tu vois sur la vue ; ce qui est douteux ou non vérifié ; ce qui doit entrer dans `docs/30_monde.md`. Écris-le aussi dans `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_le_havre_estran_olsen.md`, terminé par ses références (documents utilisés, puis documents utiles).

@@ -1,0 +1,12 @@
+[   2.9 s] grilles.preparer fait
+[   6.3 s] carte gravée
+Fb+R1+R2 {'prof>1': (3017, 2180), 'haut>1': (1482, 2532), 'prof>5': (397, 133), 'haut>5': (16, 56), 'decouvrant_perdu_ha': 437, 'decouvrant_base_ha': 10356, 'decouvrant_2m_ha': 206, 'bancs': (1675, 21), 'terre_eau': (154, 194), 'eau_terre': (1263, 213)}
+  R2 niveau 15 : 87 mailles abaissées, max 3.65 m
+  R2 niveau 13 : 970 mailles abaissées, max 8.31 m
+  terrain niveau 11 : terre→eau 90 ha, 53 m
+  terrain niveau 9 : terre→eau 377 ha, 294 m
+E+R1+R2 {'prof>1': (3, 27), 'haut>1': (5, 39), 'prof>5': (0, 0), 'haut>5': (0, 0), 'decouvrant_perdu_ha': 4, 'decouvrant_base_ha': 10356, 'decouvrant_2m_ha': 0, 'bancs': (1675, 2), 'terre_eau': (10, 12), 'eau_terre': (454, 18)}
+  R2 niveau 15 : 87 mailles abaissées, max 3.65 m
+  R2 niveau 13 : 970 mailles abaissées, max 8.31 m
+  terrain niveau 11 : terre→eau 78 ha, 18 m
+  terrain niveau 9 : terre→eau 200 ha, 138 m

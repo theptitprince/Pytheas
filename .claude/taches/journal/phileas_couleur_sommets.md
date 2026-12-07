@@ -1,0 +1,7 @@
+<!-- ETDEL © 2026 — compte rendu de la tâche phileas_couleur_sommets (agent rendu3d) -->
+# Couleur de sommets du bâti dans Phileas (20/11/2026) : `chantier/pyramide` de `pyramide_phileas`, commit a2163cb
+- **Fait** : `remarquable.gdshader` : `ALBEDO = c.rgb * COLOR.rgb` (une ligne) ; `_remarquable` inchangé (il remplace déjà les matériaux, COLOR vient du maillage).
+- **Contrôles sans fenêtre** : `bati_15_16391_11183.glb` (teintes neuves) lu par `_remarquable` : 5 surfaces sur 13 portent COLOR_0 (de (1,1,1) à (0,74 ; 0,75 ; 0,76)) ; `phare_de_la_heve.glb` : 0 surface sur 10, donc blanc par défaut. `verifier_tuiles_monde.gd` : conforme (exit 0).
+- **Captures** (cabine sur une copie du monde au scratchpad, tuiles neuves de `teintes\apres` recopiées, manifeste recalculé ; `chantiers\pyramide\monde\manche` intact ; `captures\monde_teintes_ville\cabine\`) : Sainte-Adresse et front de mer, avant (ancien shader) / après : les bâtiments varient de teinte, rien d'autre ne change.
+- **Non concluant** : le phare de la Hève n'est pas dans le cadre des captures (falaise seule : 0 pixel écarté de plus de 30 sur le cadrage serré) ; « mêmes pixels » n'est donc pas démontré à l'image, seulement par l'absence de COLOR_0 (défaut Godot : blanc). Le bruit de la mer fait varier quelques centaines de pixels d'une prise à l'autre.
+- Aucune question ouverte ; le monde de `chantiers\pyramide` aura les teintes à la prochaine production.

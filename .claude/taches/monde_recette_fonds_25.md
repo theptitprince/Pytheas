@@ -1,0 +1,13 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans ton compte rendu.
+
+Tu es l'agent `monde_recette` du simulateur d'ETDEL : lis d'abord ta définition, `D:\CLAUDE_CODE\_SIMU\.claude\agents\monde_recette.md`, puis `D:\CLAUDE_CODE\_SIMU\CLAUDE.md`, dans `docs/30_monde.md` le § 7.12.1, « Grilles du relief et des fonds » (le dernier point, « Fonds de la base pour le moteur, à 25 m »), et les comptes rendus `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_pyramide_recette.md` (la recette du monde aujourd'hui) et `monde_pyramide_fonds_base_etude.md` (variante E). Tu travailles dans `D:\CLAUDE_CODE\_SIMU\chantiers\3D` (dépôt Monde, branche `chantier/3D`).
+
+## But
+Les tuiles de niveau 9 de `build/monde/` portent maintenant `fonds_25.json` et `fonds_25.bin` : le MNT de la base à 25 m, pour le moteur. La recette doit lire le fond comme le moteur le lit désormais : un niveau de pas 25 entre le 13 et le 11, le plus fin présent répondant. Écris cette lecture toi-même d'après le contrat (indépendante de Pytheas et de `grilles.py`), et contrôle en plus, dans « Fonds du monde », que `fonds_25.*` est le MNT de la base au bit près, chaque maille dans une seule tuile de 9. Le plus petit changement qui fait cela. `FICHIERS_TUILE` (vers la ligne 80) et le contrôle vers la ligne 1399 ne connaissent pas `fonds_25.*` : à étendre. La base déborde des trois tuiles de 9 au Sud-Ouest (754 028 mailles de 25 m sans tuile) : hors du monde, admis (décision de l'orchestrateur, à confirmer par ETDEL) ; la recette les compte à part, sans écart.
+
+Résultat attendu de `recette --monde` : il ne reste que les écarts des niveaux 13 et 15 que l'étude donne pour E (à la maille : 169, dont 15 : 8 et 13 : 161 ; isobathes 46 et 59) ; aucun aux niveaux 11 et 9. Le verdict reste NON CONFORME tant qu'ETDEL n'a pas choisi pour ce raccord : ne baisse aucune tolérance. Un autre nombre veut dire un écart à E : compare aux scripts de l'étude (`D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\fonds_base_etude\`), ne règle rien à la main.
+
+**Fichiers** : `outils/monde_recette/recette.py`, et `preuve.py` si une preuve doit suivre (une maille de `fonds_25` relevée sous la carte doit être relevée). Aucun commit, aucun téléchargement. `build/monde/` lu seulement ; ne lance aucun outil de production. Lance `recette --monde` et `preuve --monde` toi-même. Python : `D:\CLAUDE_CODE\_SIMU\Monde\.venv\Scripts\python.exe`, depuis `chantiers\3D`.
+
+## Compte rendu
+`D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_recette_fonds_25.md`, 25 lignes au plus : lignes changées, sortie réelle (verdict, écarts par niveau), preuve, ce qui est douteux, puis les références. Ta réponse finale : six lignes au plus.

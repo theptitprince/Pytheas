@@ -1,0 +1,16 @@
+<!-- ETDEL © 2026 — journal de la tâche monde_preuve_pose_sol (diagnostic, lecture seule) -->
+# Preuve : « base posée décalée de 1 m vers le bas » non détectée — diagnostic
+
+1. **Pose du défaut** (`outils/monde_recette/preuve.py:325-344`) : parmi les bâtiments inscrits à `pose_sol` dans le monde, hors des candidats du faîtage et sans voisin (`seuls`, l. 339), le 1er reçoit +1 m (haut), le 2e −1 m (bas), sommets et `base` ensemble (l. 330-337). Rejeu en lecture seule de `defauts_bati` (aucune écriture) : haut → `LHV-BUISGL-28119` ; bas → **`SES-BUISGL-3548`** (seine_estuaire, `remarquables/bati_13_4101_2798.glb`, base inscrite 9,87 m). Le défaut est bien posé.
+2. **« → None : None »** (`preuve.py:576-577`) : aucun résultat de la recette ne s'appelle « seine_estuaire : Bâti collé… ». Le contrôle « Bâti collé ↔ maître » (`recette.py:1376`, `erreurs_pose` l. 1298-1306) n'est pas lancé pour l'estuaire : `INCOMPLETS["seine_estuaire"]` (`recette.py:100-104`) ne garde que `concordance_ouvrages`, `fonds`, `cotes` (filtre `recette.py:1394-1400`).
+3. **Ce qui a changé** : le monde porte maintenant le bâti de l'estuaire (gel 4) : 834 occurrences `SES-BUISGL-` dans les `bati_*.glb` et 2 inscriptions `pose_sol` SES (`SES-BUISGL-0653`, `-3548`) ; 0 et 0 dans `chantiers\3D\build\monde` (26 contre 24 inscriptions). Le 2e `seuls` y était donc un bâtiment du Havre ou de Port 2000, recetté. `INCOMPLETS` est identique dans `chantier/3D` ; le commit 5a7cdef (Cotes, chenal à sondes) n'y est pour rien.
+4. **Verdict : trou de la recette**, pas de la preuve. Tout le bâti collé de l'estuaire (faîtage, `abaisse`, `pose_sol`, `cuves`, non construits et leurs motifs) passe sans contrôle maître ; seul le contrôle du monde « placements par tuile, sommets » le voit. Le motif d'`INCOMPLETS` (« sans … bâti ») est périmé.
+5. **Correction proposée** (`outils/monde_recette/recette.py:101-104`, agent monde_recette) : ajouter `"bati"` à l'ensemble de seine_estuaire (le filtre lit `c.__name__` de la fonction d'origine `bati`, remplacée ensuite par `bati_monde`) et retirer « bâti » du motif. Ne pas restreindre le choix de la preuve aux maîtres recettés : ce serait masquer le trou.
+6. **Risque** : le contrôle activé peut relever de vrais écarts sur le bâti SES (la recette ne serait plus à 0 échec) ; ils seraient à corriger chez monde_3d (`bati.py`) ou dans la fiche `config/zones/seine_estuaire.toml` ([terre.bati]), pas dans la recette. À vérifier par `recette --monde` puis `preuve --monde` (27 sur 27 attendu).
+7. **Octets** : seul `recette.py` change ; puis les sorties de recette (`build\recette\manche\` rapport et journal) et de preuve. Aucun octet du monde (`build\monde`), du maître ni des cellules. Le texte d'`INCOMPLETS` repris dans `docs/30_monde.md`, s'il y est, serait à mettre à jour par l'agent principal.
+
+## Références
+- `chantiers\fusion_seine\outils\monde_recette\preuve.py` (l. 220-344, 554-582), `recette.py` (l. 100-109, 197-220, 1244-1307, 1376, 1393-1400, 2199-2221), tête 5a7cdef.
+- Log `scratchpad\chaine_fusion.log`, l. 4451-4552 (preuve --monde, 23:58).
+- `chantiers\3D\build\monde` et `chantiers\fusion_seine\build\monde` (lus seulement). Scripts de rejeu : `scratchpad\rejoue_pose.py`, `scratchpad\compte_ses.py`.
+- Utile : `docs/30_monde.md` (recette croisée, monde en pyramide), `docs/00_cadre.md` § 4.7.

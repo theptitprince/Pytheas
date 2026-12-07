@@ -1,0 +1,27 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans ton compte rendu.
+
+Tu travailles pour l'agent principal du simulateur de manœuvre de navires d'ETDEL. Lis d'abord `D:\CLAUDE_CODE\_SIMU\CLAUDE.md`, `docs\00_cadre.md` (§ 2, § 4.4, § 4.7), puis dans `docs\30_monde.md` les § 7.6.6, § 7.8.5, § 7.9 et § 7.12.1, et dans `docs\50_postes.md` ce qui touche le balisage et les feux de la vue 3D.
+
+## But
+Le premier monde est simulable : un poste Phileas connecté au serveur reçoit le port d'essai, place le navire et affiche les tuiles en maquette grise. ETDEL l'a vu : il manque le **balisage**. Fais-le exister de bout en bout : bouées, tourelles, voyants et feux du monde visibles dans la vue 3D, à leur place, avec leurs modèles de la banque et leurs rythmes.
+
+## Trois copies de travail, chacune sur sa branche (tu n'écris que là, aucun commit)
+1. **Monde** : `D:\CLAUDE_CODE\_SIMU\chantiers\3D` (Python : `D:\CLAUDE_CODE\_SIMU\Monde\.venv\Scripts\python.exe`, outils lancés depuis la racine).
+   - Existant : `outils/monde_3d/donnees_moteur.py` écrit `build/godot/balisage.json` (positions, `flottant`, `support`, attributs S-57, et pour un feu couleur, portée, cote du foyer, secteurs vrais et grille, `sequence` au pas de 0,1 s) ; `banque/balisage/*.glb` et `banque/catalogue.json` (24 modèles AISM région A, origine à la flottaison pour un flottant, nœuds vides `voyant` et `feu`, enfant `collision-colonly`) ; `outils/monde_3d/banque_choisir.py` (`choisir(classe, attributs)` → identifiant du catalogue) ; `outils/monde_3d/generer.py` (tuiles, `mobilier.json`).
+   - À faire : chaque objet de `balisage.json` porte le modèle de la banque qui le représente (`modele`, par `banque_choisir`) ; les modèles employés et le catalogue sont livrés avec le monde (`build/godot/banque/…`) ; le balisage n'est plus posé comme mobilier (`maitre_essai.py` met `x3d_modele = "tourelle"` sur les balises, genre absent du catalogue : le balisage se choisit par ses attributs S-57, pas par `x3d_modele`). Régénère le monde d'essai ; les contrôles existants (`maitre_essai`, `generer`, `donnees_moteur`, `banque_balisage`, `python -m outils.monde_recette.recette --zone essai`) doivent rester conformes, adaptés si le format change.
+2. **Pytheas** : `D:\CLAUDE_CODE\_SIMU\chantiers\geo_monde` (Python : `.venv\Scripts\python.exe`).
+   - Existant : une zone au contrat du monde (`monde\essai_monde\`, copie de `chantiers\3D\build\godot`) se charge ; `balisage.json` est publié aux postes (rôle `balisage`), les tuiles par le préfixe `tuiles/`.
+   - À faire : publier aussi les fichiers de la banque livrés avec le monde (préfixe secondaire, tailles et SHA-256 comme pour les tuiles) ; recopier le monde régénéré dans `monde\essai_monde\` ; trames d'exemple et `PROTOCOLE_RESEAU.md` à jour, en ajout compatible. La physique ne change pas : la trace de `--zone essai` reste identique.
+3. **Phileas** : `D:\CLAUDE_CODE\_SIMU\chantiers\monde_phileas` (Godot 4.7.2 : `C:\Users\Etienne\AppData\Local\Programs\Godot\4.7.2-stable\Godot_v4.7.2-stable_win64_console.exe`).
+   - Existant : la vue 3D charge les tuiles du monde (`poste/vue3d/decor_tuiles.gd`, `poste/passerelle_3d.gd`), le client obtient `monde.json` et `tuiles/index.json` ; la vue sait déjà afficher des balises et des feux de l'ancien format de zone (feux, shader, portée).
+   - À faire : à la réception d'une zone du monde, obtenir `balisage.json`, instancier pour chaque objet son modèle de la banque (chargé en cours de partie : le nœud `collision-colonly` est retiré, jamais affiché), à sa position (soustraction de l'origine en double), un flottant suivant le niveau d'eau, un objet fixe à sa cote, le voyant au nœud `voyant` de son support, la lumière au nœud `feu` ; chaque feu joue sa `sequence` sur l'horloge de la simulation (même éclat au même instant sur tous les postes), avec sa couleur, ses secteurs en relèvements grille et sa portée, en réemployant le rendu des feux qui existe plutôt qu'en le doublant. Aucune physique dans Phileas.
+
+## Contrôles
+- Sans affichage : étends `outils/verifier_monde_reseau.gd` (serveur lancé sur `essai_monde`, poste réel connecté) : les 17 objets de balisage instanciés avec leur modèle, à leur position à moins de 5 cm, bouées à la flottaison, feux au bon rythme sur un cycle (comparés à `sequence`).
+- Avec affichage : ETDEL autorise les lancements réels pour contrôler le rendu 3D. Lance le serveur et un poste avec fenêtre, de jour puis de nuit, prends une capture de chaque (vue de la passerelle au dézoom maximum, `--champ 75`) dans `D:\CLAUDE_CODE\_SIMU\Pytheas\captures\monde_balisage\`, regarde-les, puis ferme tout. Si l'ouverture d'une fenêtre t'est refusée, dis-le et donne les commandes exactes.
+
+## Règles
+Python calcule, Godot affiche. Rien n'est inventé : chaque valeur avec sa source ou `# ESTIME` et sa méthode. En-tête « ETDEL © 2026 — <rôle> » ; identifiants en français sans accents ; aucune mention de l'outil de développement, nulle part. Le moins de code possible, dans les structures déjà là. **Aucun commit, aucune poussée.** Ne touche pas à `docs/` : dis ce qui devrait y entrer. Arrête tout serveur et tout poste que tu as lancés.
+
+## Compte rendu, 40 lignes au plus
+Ce qui a changé dans chaque copie de travail ; le format ajouté (`modele`, banque livrée, préfixe publié) ; la sortie réelle des contrôles ; les chemins des captures et ce que tu y vois ; ce que tu n'as pas vérifié.

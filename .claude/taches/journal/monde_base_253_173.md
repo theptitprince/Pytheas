@@ -1,0 +1,39 @@
+<!-- ETDEL © 2026 — journal de la tâche monde_base_253_173 (agent monde_socle, voie ouest de la côte anglaise, 25/11/2026) -->
+# Tuile 9/253/173 (le large au nord de la Hague), en base : `base_large_hurd` au monde, monde 97b884167e07
+- **Point de départ** : `paquet --monde --controle` passé. Version **2f19920e740e**, disque = manifeste (1 316 fichiers, 32 cellules).
+- **Terre mesurée** (trait OSM, voies ouvertes et fermées) : aucune dans la tuile.
+  - La Hague à 12,23 km (way/209777982, 49,72801° N 1,93447° O, Geofabrik basse Normandie) ; Aurigny à 12,37 km (way/614212853).
+  - St Alban's Head à 31,95 km (way/3352137), Portland à 34,97 km, les Needles à 41,24 km (Overpass `osm_overpass_etendue`, extraits `anglo_normandes` et `dorset`).
+  - Ces extraits ne couvrent pas 49,85 à 50,30° N à l'ouest de 1,85° O. Le MNT HOMONIM y est partout en mer.
+- **Fenêtre** `base_large_hurd` (BLHU, rang 60, **XX3LHURD éd. 1**, codes acceptés par l'orchestrateur) : toute la tuile, transformateur exact, `[mentions]` complètes, maître sans objet.
+  - **Bord Sud** : les 86 sommets du côté Nord de LHAGU, à l'identique.
+  - **Bord Est : 2 sommets au lieu des 3 demandés**, [494 804,06 ; 559 986,15] et [494 755,30 ; 509 787,16]. Le coin en T LWIGH/LNEVI [494 799,81 ; 555 610,65] est sur ce méridien à 1 mm près, sans sommet. Cause : `base_terre.fenetre_lambert` ne densifie que les parallèles et refuse tout autre contour. Même cas que LBARF face à LCOSQ et LNEVI. **À voir au raccord.**
+  - **Bord Nord** : 86 sommets, de [444 701,36 ; 560 269,47] à [494 804,06 ; 559 986,15], aux multiples de 0,5' de 2°06' O à 1°24,5' O (liste complète dans `[emprise].contour`).
+- **Fonds** : MNT de façade HOMONIM NM sur 100 % des mailles, sans trou, jusqu'à 2,109375° O et 50,2894° N ; `ZH.f32` et `PM95.f32` sans NaN sur le rectangle.
+  - Le moins profond est à 45,57 m sous le ZH. Le plus profond, 119,14 m NM, est à 49,8970° N 2,0821° O, au bout Est de la fosse Centrale. Carte non lue : elle ne teinte que jusqu'à 10 m.
+  - Maître et MNT : deux passes aux mêmes octets. Dérivés : 70 DEPARE, 69 DEPCNT, 212 sondes. Coutures avec LHAGU, LNEVI et LWIGH : écart nul.
+- **ZH unique** : aucun fond au-dessus de −4,79 m NM. 9/253/173 est une tuile d'eau, sans `terrain.glb`. **Tuiles de 11** : aucune ; les seize sont à 12,2 km au moins de la côte (1012/695). **Mailles sans source** : 0 (`grilles --controle` passé au premier lancement).
+- **Outils communs** : aucun changement.
+- **Fichiers du monde changés face à 2f19920e740e** :
+  - neufs : `XX3LHURD.000`, ainsi que `altitude` et `fonds_25` de 9/253/173 ;
+  - changés : `CATALOG.031`, `mentions.md`, `monde.json` et `index.json`, pour la cellule et la tuile neuves ;
+  - changés : les `terrain.glb` de 9/253/174 (son bord Nord lit la tuile neuve) et de 9/254/174 (voisine par le coin, 2 287 316 → 2 290 936 octets ; cause déduite de la règle des voisines de `monde.py`, non mesurée).
+  - Les autres cellules gardent leurs octets.
+- **Monde 97b884167e07** : `monde --tuile 9/253/173 --controle`, `donnees_moteur --monde --controle` et `paquet --monde --controle` passés (deux passes aux mêmes octets, 33 cellules). **Recette CONFORME, 0 échec sur 458 ; preuve 27/27.** `monde --controle` passé (551 fichiers en deux passes). `paquet` relancé : même version, disque = manifeste (1 321 fichiers).
+- **Pour Fable au raccord** : le bord Est à 2 sommets ; le `terrain.glb` de 9/254/174, qui a changé alors que la tuile n'est que voisine par le coin ; la tuile toute en 50–100 m à la carte, malgré les fosses à 116 m sous le ZH ; le bord Ouest, bord du monde.
+- **Commit `674e3b3`** sur `chantier/manche_angl_ouest` : `monde.toml`, la fiche et `maitre.gpkg`, aucun MNT. **Vues** (`captures\monde_tuiles\`) : `9_253_173_01_vue_de_haut_avec_voisines.png` et `9_253_173_02_cellule_XX3LHURD_relue_avec_voisines.png`.
+- **Non fait ou non vérifié** :
+  - collection SHOM d'ETDEL non ouverte ;
+  - comptes des dérivés non relus dans la cellule livrée (vue 02 seulement) ;
+  - dans `derives_u3.gpkg`, seule la date de `gpkg_contents` change d'une passe à l'autre ;
+  - aucune vue 3D ;
+  - `exporteur` non lancé à part ;
+  - la chaîne a été suspendue de 12 h 26 à 14 h 18 (calme radar) et reprise à `donnees_moteur`.
+## Références
+- **Utilisés** :
+  - tâches `monde_base_253_173` et `monde_voies_regles` ;
+  - journaux `monde_base_254_173`, `monde_raccord_254_173`, `monde_base_253_174`, `monde_raccord_253_174` et `monde_outils_tuile` ;
+  - `docs/30_monde.md` § 7.3.4, 7.4.2, 7.5.2, 7.6.4 et 7.12 ;
+  - les outils `base_terre`, `base_fonds`, `base_couture`, `derives`, `grilles`, `monde`, `donnees_moteur`, `paquet`, `recette`, `preuve` et `pyramide` ;
+  - sources : HOMONIM NM et PBMA, RAM 2025, `maree/ZH.f32` et `PM95.f32`, OSM Geofabrik basse Normandie (02/11/2026), Overpass `osm_overpass_etendue`.
+- **Utiles** : `docs/90_organisation.md` § 14.6.

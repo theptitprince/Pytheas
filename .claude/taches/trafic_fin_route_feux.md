@@ -1,0 +1,11 @@
+Tâche : conformer le trafic de Pytheas et Phileas au § 9.2 (fin de route) et au § 9.3 (feux du navire de pêche). Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans le rapport. Lis d'abord `.claude/taches/brief_corrections.md`. Consigne : `docs/50_postes.md` § 9.2 et § 9.3.
+
+Écarts établis par les tests `tests/scenarios/` (échecs attendus stricts) :
+1. § 9.2 : la fin de route par défaut est « stopper » (`FIN_ROUTE_DEFAUT = FIN_STOPPER` dans `pytheas/commun/protocole.py`) et `FINS_ROUTE` n'a pas de valeur « garder cap et vitesse ». Ajoute cette fin (nom au choix, français sans accents, ex. `continuer`), fais-en le défaut, et dans `pytheas/serveur/trafic/cinematique.py` garde cap et vitesse après le dernier point pour cette fin (`_suivant` rend None, `_arret_au_point` faux). Mets à jour `pytheas/commun/PROTOCOLE_RESEAU.md`, les trames d'exemple concernées de `pytheas/commun/exemples_protocole/`, le miroir de Phileas (`D:\CLAUDE_CODE\_SIMU\Phileas\reseau\protocole.gd`) et les menus du poste instructeur qui proposent les fins de route (`Phileas\instructeur\pnj\`).
+2. § 9.3 : le feu de mât avant du navire de pêche en route est éteint : `FEUX_PECHE_ROUTE` de `pytheas/serveur/feux_navire.py` ; conforme au § 9.3 (et à l'annexe I du RIPAM, règle 26, que le § cite).
+
+Retire les deux marques d'échec attendu de `tests/scenarios/` que ta correction fait passer, rien d'autre.
+
+Vérification : `.venv/Scripts/python.exe -m pytest tests/scenarios tests/noyau -q -m "not lent"` depuis `D:\CLAUDE_CODE\_SIMU\Pytheas` (le test du noyau qui compare les constantes de `protocole.py` et `protocole.gd` doit passer) ; serveur réel sur ports libres (`--port-tcp 0 --port-udp 0 --sans-nmea --enregistrements <dossier temporaire>`) avec un navire de trafic dont la route finit : il garde cap et vitesse ; rejeu identique (`python -m pytheas.outils.rejouer <session> --sans-trace-fine`) ; `godot --headless --path D:\CLAUDE_CODE\_SIMU\Phileas --import` sans erreur et poste instructeur lancé sans écran contre ce serveur sans « SCRIPT ERROR ».
+
+À la fin, écris ton rapport (fichiers modifiés, vérifications, ce qui reste) dans `.claude/taches/journal/trafic_fin_route_feux.md`, et rends-le aussi en réponse.

@@ -1,0 +1,19 @@
+[   2.9 s] grilles.preparer fait
+[   6.3 s] carte gravée
+durée A : 2.2 s
+durée Fb+N+R1 : 2.8 s
+durée E+N+R1 : 2.8 s
+Fb+R1+R2 maille : 0 mailles {} (max 0.00 m, émergées 0), iso 0 {}, sondes 0 ; jugées 2992233, hors monde 414722
+Fb+R1+R2 moteur : 0 mailles {} (max 0.00 m, émergées 0), iso 0 {}, sondes 0 ; jugées 2992233, hors monde 419334
+E+R1+R2 maille : 0 mailles {} (max 0.00 m, émergées 0), iso 0 {}, sondes 0 ; jugées 2992233, hors monde 414722
+E+R1+R2 moteur : 0 mailles {} (max 0.00 m, émergées 0), iso 0 {}, sondes 0 ; jugées 2992233, hors monde 414740
+E+R1 maille : 91 mailles {13: 91} (max 2.61 m, émergées 58), iso 2 {13: 2}, sondes 0 ; jugées 2992233, hors monde 414722
+E+R1 moteur : 116 mailles {13: 116} (max 1.92 m, émergées 71), iso 1 {13: 1}, sondes 0 ; jugées 2992233, hors monde 414740
+N, niveau 15 : 259938 mailles changées, écart p50 0.05 p99 3.08 max 12.29 m
+N, niveau 13 : 3094602 mailles changées, écart p50 0.03 p99 3.72 max 36.56 m
+R1 : mailles de 5 m de MNT de maître hors contour : 1933811 (4835 ha)
+A+N : marche maître | base au niveau 15, en eau : 1957 côtés de maille (9.8 km), p50 0.70 p95 2.48 max 4.43 m ; > 1 m : 676
+A+N+R1 : marche maître | base au niveau 15, en eau : 3221 côtés de maille (16.1 km), p50 0.76 p95 2.83 max 12.49 m ; > 1 m : 1217
+A maille : émergées 3067 par niveau {9: 2779, 11: 243, 13: 42, 15: 3}
+A maille : amas de 5 km des écarts au 9 : [((610, 495), 1013), ((615, 500), 906), ((605, 490), 670), ((620, 500), 353), ((605, 485), 236), ((600, 455), 211), ((610, 490), 169), ((610, 500), 159), ((605, 460), 104), ((580, 490), 72)]
+A maille : amas de 5 km des écarts au 11 : [((605, 480), 74), ((605, 485), 52), ((605, 460), 50), ((600, 475), 39), ((600, 480), 21), ((605, 465), 4)]

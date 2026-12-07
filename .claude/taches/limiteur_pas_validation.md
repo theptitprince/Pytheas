@@ -1,0 +1,10 @@
+<!-- ETDEL © 2026 — tâche : validation indépendante du limiteur de charge (chantier/limiteur_pas 0ea5270) -->
+Tu tournes sans personne pour te répondre. Tu es l'agent `validation`, indépendant de `propulsion` : tu juges la correction, tu ne la modifies pas. Écriture permise : ton journal `.claude\taches\journal\limiteur_pas_validation.md`, `D:\CLAUDE_CODE\_SIMU\captures\recette_main\` (préfixe `lim_`), un dossier à toi dans le scratchpad (sorties du banc avec `--sortie` dedans). Aucun fichier suivi modifié, aucun commit. Python : le `.venv` de chaque copie, `-m` depuis sa racine, `pytheas.__file__` vérifié ; jamais `python` nu.
+
+Lis : `docs\10_physique.md` § 5.4 et § 5.13 (essais E4), `journal\recette_a1.md` (défaut 5-a), `journal\limiteur_pas.md` (rapport de `propulsion`), le diff `git -C D:\CLAUDE_CODE\_SIMU\chantiers\limiteur_pas show 0ea5270`.
+
+## À faire
+1. **Essais E4** (groupe `machine` ; `python -m pytheas.banc_essais --help` pour choisir `--navire`/`--essais`) de l'E-Flexer et de **tous les navires à pas variable** (liste tirée des fiches `navires\*\navire.toml`), sur deux copies : **avant** = `D:\CLAUDE_CODE\_SIMU\Pytheas` (main 0472028 ; lecture seule, sortie dans ton scratchpad) et **après** = `D:\CLAUDE_CODE\_SIMU\chantiers\limiteur_pas` (902e31c + 0ea5270). Table avant/après par navire et par critère : valeur, tolérance, verdict ; tout changement de verdict expliqué. Empreintes du banc : lesquelles changent.
+2. **Jugement physique** du choix « aucun pas admis : pas de moindre couple » (docstring de `pas_limite_charge`) : cohérent avec § 5.4 et le limiteur de couple du régulateur ? Effet au Stop et en baisse d'allure (rejoue la séance `C:\Users\Etienne\AppData\Local\Temp\claude\3ace44b05365e095\69f6e167-4ea8-4c8e-a90f-da233cf78496\scratchpad\a1\` p5_essai sur les deux copies si utile : pas publié, puissance, actionneur). Dis aussi si `limite_charge` publié faux au Stop quand aucun pas n'est admis est un défaut.
+
+Pas de banc complet, pas de suite de tests (l'orchestrateur la lance). Le PC est partagé : un banc à la fois. Compte rendu court : table, verdict (correction acceptée ou non, avec raisons), réserves.

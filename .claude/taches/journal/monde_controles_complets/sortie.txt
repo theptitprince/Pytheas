@@ -1,0 +1,421 @@
+zone embouchure_seine : 150 tuiles avec grille, 718 pieces, doublons []
+  habillage : 1 decors, 38 portiques, 870 poses de mobilier en 20 fichiers ; doublons aucun ; mobilier hors des tuiles ecrites : 0
+== index : VERT
+   controle : index, 150 tuiles une fois, triees par z, y, x ; dossier present, fichiers = ceux du dossier (terrain.glb d'abord), source non vide, coins recalcules par pyramide.contour egaux au mm
+== terrain : VERT
+   controle : terrain de 120 tuiles, sommets des noeuds a la cote de la grille, ceux de la coupe au ZH : ecart max 0.003 mm ; 27646 sommets sous une dalle (generer.sol) ; aucune face hors des mailles du masque
+   controle : bord commun 9/256/174 - 9/256/175 : 191 sommets identiques des deux cotes (tolerance 8.81 mm)
+   controle : bord commun 11/1024/698 - 11/1025/698 : 258 sommets identiques des deux cotes (tolerance 2.95 mm)
+   controle : bord commun 11/1024/698 - 11/1024/699 : 264 sommets identiques des deux cotes (tolerance 2.95 mm)
+   controle : bord commun 11/1025/698 - 11/1026/698 : 260 sommets identiques des deux cotes (tolerance 2.95 mm)
+   controle : bord commun 11/1025/698 - 11/1025/699 : 261 sommets identiques des deux cotes (tolerance 2.95 mm)
+   controle : bord commun 11/1026/698 - 11/1026/699 : 245 sommets identiques des deux cotes (tolerance 2.95 mm)
+   controle : bord commun 11/1024/699 - 11/1025/699 : 267 sommets identiques des deux cotes (tolerance 2.95 mm)
+   controle : bord commun 11/1025/699 - 11/1026/699 : 262 sommets identiques des deux cotes (tolerance 2.95 mm)
+   controle : bord commun 11/1025/699 - 11/1025/700 : 261 sommets identiques des deux cotes (tolerance 2.95 mm)
+   controle : bord commun 13/4097/2795 - 13/4098/2795 : 324 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4097/2795 - 13/4097/2796 : 328 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4098/2795 - 13/4099/2795 : 324 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4098/2795 - 13/4098/2796 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4099/2795 - 13/4100/2795 : 323 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4099/2795 - 13/4099/2796 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4100/2795 - 13/4101/2795 : 323 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4100/2795 - 13/4100/2796 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4101/2795 - 13/4101/2796 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4097/2796 - 13/4098/2796 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4097/2796 - 13/4097/2797 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4098/2796 - 13/4099/2796 : 332 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4098/2796 - 13/4098/2797 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4099/2796 - 13/4100/2796 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4099/2796 - 13/4099/2797 : 328 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4100/2796 - 13/4101/2796 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4100/2796 - 13/4100/2797 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4101/2796 - 13/4102/2796 : 324 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4101/2796 - 13/4101/2797 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4102/2796 - 13/4103/2796 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4102/2796 - 13/4102/2797 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4103/2796 - 13/4104/2796 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4103/2796 - 13/4103/2797 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4104/2796 - 13/4105/2796 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4104/2796 - 13/4104/2797 : 328 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4105/2796 - 13/4106/2796 : 324 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4105/2796 - 13/4105/2797 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4106/2796 - 13/4107/2796 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4106/2796 - 13/4106/2797 : 328 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4107/2796 - 13/4107/2797 : 239 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4097/2797 - 13/4098/2797 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4097/2797 - 13/4097/2798 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4098/2797 - 13/4099/2797 : 330 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4098/2797 - 13/4098/2798 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4099/2797 - 13/4100/2797 : 329 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4099/2797 - 13/4099/2798 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4100/2797 - 13/4101/2797 : 328 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4100/2797 - 13/4100/2798 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4101/2797 - 13/4102/2797 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4101/2797 - 13/4101/2798 : 328 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4102/2797 - 13/4103/2797 : 325 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4102/2797 - 13/4102/2798 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4103/2797 - 13/4104/2797 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4103/2797 - 13/4103/2798 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4104/2797 - 13/4105/2797 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4104/2797 - 13/4104/2798 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4105/2797 - 13/4106/2797 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4106/2797 - 13/4107/2797 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4097/2798 - 13/4098/2798 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4098/2798 - 13/4099/2798 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4099/2798 - 13/4100/2798 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4100/2798 - 13/4101/2798 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4101/2798 - 13/4102/2798 : 328 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4101/2798 - 13/4101/2799 : 327 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4102/2798 - 13/4103/2798 : 328 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4102/2798 - 13/4102/2799 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4103/2798 - 13/4104/2798 : 328 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 13/4101/2799 - 13/4102/2799 : 326 sommets identiques des deux cotes (tolerance 1.49 mm)
+   controle : bord commun 15/16390/11183 - 15/16391/11183 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16391/11183 - 15/16392/11183 : 161 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16391/11183 - 15/16391/11184 : 166 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16392/11183 - 15/16392/11184 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16391/11184 - 15/16392/11184 : 166 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16392/11184 - 15/16393/11184 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16392/11184 - 15/16392/11185 : 167 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11184 - 15/16394/11184 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11184 - 15/16393/11185 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11184 - 15/16395/11184 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11184 - 15/16394/11185 : 166 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11184 - 15/16396/11184 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11184 - 15/16395/11185 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11184 - 15/16396/11185 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16392/11185 - 15/16393/11185 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16392/11185 - 15/16392/11186 : 166 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11185 - 15/16394/11185 : 166 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11185 - 15/16393/11186 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11185 - 15/16395/11185 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11185 - 15/16394/11186 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11185 - 15/16396/11185 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11185 - 15/16395/11186 : 166 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11185 - 15/16396/11186 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16392/11186 - 15/16393/11186 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11186 - 15/16394/11186 : 166 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11186 - 15/16393/11187 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11186 - 15/16395/11186 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11186 - 15/16394/11187 : 167 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11186 - 15/16396/11186 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11186 - 15/16395/11187 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11186 - 15/16397/11186 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11186 - 15/16396/11187 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16397/11186 - 15/16398/11186 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16397/11186 - 15/16397/11187 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16398/11186 - 15/16399/11186 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16398/11186 - 15/16398/11187 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16399/11186 - 15/16399/11187 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11187 - 15/16394/11187 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11187 - 15/16393/11188 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11187 - 15/16395/11187 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11187 - 15/16394/11188 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11187 - 15/16396/11187 : 166 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11187 - 15/16395/11188 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11187 - 15/16397/11187 : 166 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11187 - 15/16396/11188 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16397/11187 - 15/16398/11187 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16397/11187 - 15/16397/11188 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16398/11187 - 15/16399/11187 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16398/11187 - 15/16398/11188 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16399/11187 - 15/16400/11187 : 161 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16399/11187 - 15/16399/11188 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16400/11187 - 15/16400/11188 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11188 - 15/16394/11188 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11188 - 15/16393/11189 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11188 - 15/16395/11188 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11188 - 15/16394/11189 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11188 - 15/16396/11188 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11188 - 15/16395/11189 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11188 - 15/16397/11188 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11188 - 15/16396/11189 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16397/11188 - 15/16398/11188 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16397/11188 - 15/16397/11189 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16398/11188 - 15/16399/11188 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16398/11188 - 15/16398/11189 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16399/11188 - 15/16400/11188 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16399/11188 - 15/16399/11189 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16400/11188 - 15/16400/11189 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16392/11189 - 15/16393/11189 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16392/11189 - 15/16392/11190 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11189 - 15/16394/11189 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11189 - 15/16393/11190 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11189 - 15/16395/11189 : 167 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11189 - 15/16394/11190 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11189 - 15/16396/11189 : 166 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11189 - 15/16397/11189 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11189 - 15/16396/11190 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16397/11189 - 15/16398/11189 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16397/11189 - 15/16397/11190 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16398/11189 - 15/16399/11189 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16398/11189 - 15/16398/11190 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16399/11189 - 15/16400/11189 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16399/11189 - 15/16399/11190 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16400/11189 - 15/16400/11190 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16392/11190 - 15/16393/11190 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16392/11190 - 15/16392/11191 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11190 - 15/16394/11190 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11190 - 15/16393/11191 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11190 - 15/16394/11191 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11190 - 15/16397/11190 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11190 - 15/16396/11191 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16397/11190 - 15/16398/11190 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16397/11190 - 15/16397/11191 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16398/11190 - 15/16399/11190 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16398/11190 - 15/16398/11191 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16399/11190 - 15/16400/11190 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16399/11190 - 15/16399/11191 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16400/11190 - 15/16400/11191 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16392/11191 - 15/16393/11191 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16393/11191 - 15/16394/11191 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16394/11191 - 15/16395/11191 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16395/11191 - 15/16396/11191 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16396/11191 - 15/16397/11191 : 167 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16397/11191 - 15/16398/11191 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16398/11191 - 15/16399/11191 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16399/11191 - 15/16400/11191 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16409/11192 - 15/16410/11192 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16409/11192 - 15/16409/11193 : 164 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16410/11192 - 15/16410/11193 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16404/11193 - 15/16405/11193 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16405/11193 - 15/16406/11193 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16405/11193 - 15/16405/11194 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16406/11193 - 15/16406/11194 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16409/11193 - 15/16410/11193 : 165 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16405/11194 - 15/16406/11194 : 163 sommets identiques des deux cotes (tolerance 1.12 mm)
+   controle : bord commun 15/16406/11194 - 15/16407/11194 : 162 sommets identiques des deux cotes (tolerance 1.12 mm)
+== ouvrages : ROUGE AssertionError : 101 ouvrages en ecart a l'ancien decoupage
+   controle : 497 id_monde dans les tuiles de 15 et de 13, ceux de leurs morceaux et eux seuls dans chaque tuile, aucun des 0 doublons construit ; 718 pieces coupees : longueurs et aires des morceaux sommees egales a la piece dans les tuiles a 2.33e-08 pres (m ou m2), points une fois
+     ecart a l'ancien decoupage : LHV-LNDARE-0013 : 30 sommets neufs sans ancien [[604697.98, 471708.0, 4.0], [604703.0, 471708.4, 4.0]], 20 anciens sans neuf [[604700.0, 471708.0, -10.733], [604674.61, 471708.0, -10.733]]
+     ecart a l'ancien decoupage : LHV-LNDARE-0020 : 4 sommets neufs sans ancien [[604113.13, 470863.79, -19.157], [604141.62, 470905.98, -19.157]], 4 anciens sans neuf [[604113.13, 470863.79, -19.013], [604141.62, 470905.98, -19.013]]
+     ecart a l'ancien decoupage : LHV-LNDARE-0022 : 16 sommets neufs sans ancien [[604781.0, 471298.14, -11.754], [604297.53, 471130.1, -11.754]], 16 anciens sans neuf [[604281.97, 471133.61, -11.777], [604297.53, 471130.1, -11.777]]
+     ecart a l'ancien decoupage : LHV-LNDARE-0023 : 10 sommets neufs sans ancien [[604925.0, 471689.67, 4.25], [604928.18, 471664.65, 4.25]], 0 anciens sans neuf []
+     ecart a l'ancien decoupage : LHV-LNDARE-0029 : 13 sommets neufs sans ancien [[604942.08, 471619.47, 3.9], [604918.17, 471625.46, -7.89]], 8 anciens sans neuf [[604918.17, 471625.46, -6.827], [604930.32, 471613.29, -6.827]]
+     ecart a l'ancien decoupage : LHV-LNDARE-0043 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-LNDARE-0044 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-LNDARE-0045 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-LNDARE-0046 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-LNDARE-0047 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-LNDARE-0048 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-LNDARE-0049 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-LNDARE-0050 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-LNDARE-0051 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-MORFAC-0006 : 24 sommets neufs sans ancien [[604578.669, 471359.14, -12.479], [604578.87, 471359.89, -12.479]], 24 anciens sans neuf [[604578.669, 471359.14, -12.481], [604578.87, 471359.89, -12.481]]
+     ecart a l'ancien decoupage : LHV-SLCONS-0020 : 20 sommets neufs sans ancien [[604768.75, 471257.84, -15.272], [604771.39, 471257.39, -15.272]], 20 anciens sans neuf [[604274.09, 471195.9, -15.294], [604281.97, 471133.61, -15.294]]
+     ecart a l'ancien decoupage : LHV-SLCONS-0022 : 12 sommets neufs sans ancien [[604904.99, 471638.66, -7.89], [604932.62, 471650.24, -7.89]], 12 anciens sans neuf [[604904.99, 471638.66, -7.179], [604932.62, 471650.24, -7.179]]
+     ecart a l'ancien decoupage : LHV-SLCONS-0029 : 2 sommets neufs sans ancien [[604937.65, 471633.9, -7.89], [604918.17, 471625.46, -7.89]], 2 anciens sans neuf [[604937.65, 471633.9, -6.815], [604918.17, 471625.46, -6.815]]
+     ecart a l'ancien decoupage : LHV-SLCONS-0030 : 30 sommets neufs sans ancien [[603653.7, 471697.32, -5.135], [603661.66, 471694.74, -5.135]], 30 anciens sans neuf [[603661.66, 471694.74, -5.021], [603669.39, 471693.29, -5.021]]
+     ecart a l'ancien decoupage : LHV-SLCONS-0040 : 8 sommets neufs sans ancien [[604896.03, 471692.89, -5.73], [604882.5, 471675.2, -5.73]], 8 anciens sans neuf [[604882.5, 471675.2, -5.701], [604889.3, 471667.04, -5.701]]
+     ecart a l'ancien decoupage : LHV-SLCONS-0043 : 10 sommets neufs sans ancien [[604899.0, 471555.0, -11.226], [604888.0, 471555.0, -11.226]], 10 anciens sans neuf [[604899.0, 471555.0, -11.216], [604888.0, 471555.0, -11.216]]
+     ecart a l'ancien decoupage : LHV-SLCONS-0047 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-SLCONS-0048 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-SLCONS-0049 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-SLCONS-0050 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-SLCONS-0051 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-SLCONS-0052 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-SLCONS-0053 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-SLCONS-0054 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : LHV-SLCONS-0055 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0014 : 40 sommets neufs sans ancien [[605286.22, 471419.12, -10.49], [605285.1, 471420.13, -10.49]], 40 anciens sans neuf [[605138.47, 471419.35, -10.59], [605136.09, 471409.16, -10.59]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0015 : 16 sommets neufs sans ancien [[605138.47, 471419.36, -10.422], [605139.51, 471423.8, -10.422]], 16 anciens sans neuf [[605069.97, 471384.07, -10.597], [605085.99, 471394.8, -10.597]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0022 : 12 sommets neufs sans ancien [[605875.5, 469855.4, -10.785], [605863.45, 469846.45, -10.785]], 12 anciens sans neuf [[605884.91, 469834.17, -10.78], [605884.3, 469849.6, -10.78]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0031 : 40 sommets neufs sans ancien [[606660.26, 470154.03, -11.604], [606669.28, 470135.18, -11.604]], 40 anciens sans neuf [[606660.26, 470154.03, -11.789], [606669.28, 470135.18, -11.789]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0033 : 12 sommets neufs sans ancien [[608302.98, 470617.97, -19.858], [608305.75, 470633.42, -19.858]], 12 anciens sans neuf [[608094.99, 470602.92, -19.846], [608097.68, 470588.15, -19.846]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0040 : 14 sommets neufs sans ancien [[609247.3, 469826.5, -4.771], [609238.93, 469814.05, -4.771]], 14 anciens sans neuf [[609306.19, 469839.95, -7.079], [609293.66, 469847.7, -7.079]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0061 : 18 sommets neufs sans ancien [[606032.1, 470257.9, -9.754], [606036.44, 470272.34, -9.754]], 18 anciens sans neuf [[605975.67, 470289.26, -9.829], [605974.3, 470272.6, -9.829]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0063 : 64 sommets neufs sans ancien [[604851.24, 470467.01, -10.385], [604851.49, 470466.76, -10.385]], 64 anciens sans neuf [[604947.69, 470390.41, -10.44], [604950.65, 470391.86, -10.44]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0073 : 50 sommets neufs sans ancien [[608097.68, 470588.15, -18.693], [608094.99, 470602.92, -18.693]], 50 anciens sans neuf [[608035.08, 470500.52, -18.742], [608036.4, 470500.0, -18.742]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0078 : 66 sommets neufs sans ancien [[605086.34, 471349.18, -10.862], [605085.51, 471349.92, -10.862]], 66 anciens sans neuf [[604781.0, 471342.9, -10.872], [604781.0, 471327.9, -10.872]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0093 : 56 sommets neufs sans ancien [[605411.07, 471798.68, 4.4], [605411.78, 471797.39, 4.4]], 5 anciens sans neuf [[605412.46, 471796.15, 4.4], [605412.46, 471796.15, 4.4]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0094 : 198 sommets neufs sans ancien [[605482.23, 472004.51, 4.35], [605482.26, 472004.5, 4.35]], 33 anciens sans neuf [[605492.49, 471996.82, 4.35], [605494.27, 471996.71, 4.35]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0095 : 25 sommets neufs sans ancien [[605562.42, 472037.25, 3.95], [605562.42, 472037.25, 3.95]], 14 anciens sans neuf [[605562.42, 472037.26, -7.926], [605555.1, 472018.6, -7.926]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0096 : 161 sommets neufs sans ancien [[605555.1, 472018.6, 4.45], [605539.78, 472012.99, 4.45]], 50 anciens sans neuf [[605518.86, 472007.24, 4.4], [605518.86, 472007.24, 4.4]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0097 : 119 sommets neufs sans ancien [[605647.32, 471897.44, 4.3], [605647.21, 471897.12, 4.3]], 47 anciens sans neuf [[605637.1, 471892.1, 4.3], [605636.42, 471890.7, 4.3]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0098 : 75 sommets neufs sans ancien [[605545.28, 471472.86, 4.4], [605545.14, 471472.83, 4.4]], 28 anciens sans neuf [[605547.87, 471527.56, 4.35], [605564.14, 471521.71, 4.35]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0099 : 14 sommets neufs sans ancien [[605571.71, 471543.6, -9.232], [605564.14, 471521.71, -9.232]], 14 anciens sans neuf [[605579.46, 471559.08, -10.079], [605577.11, 471560.97, -10.079]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0100 : 26 sommets neufs sans ancien [[605582.37, 471576.31, -9.271], [605577.11, 471560.97, -9.271]], 26 anciens sans neuf [[605603.93, 471643.03, -10.028], [605594.21, 471613.32, -10.028]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0101 : 51 sommets neufs sans ancien [[605594.71, 471662.87, 4.35], [605597.2, 471663.09, 4.35]], 26 anciens sans neuf [[605592.87, 471662.43, -9.324], [605591.5, 471662.1, -9.324]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0102 : 158 sommets neufs sans ancien [[605603.54, 471663.19, 4.4], [605603.12, 471663.21, 4.4]], 35 anciens sans neuf [[605653.1, 471844.6, 4.4], [605662.66, 471827.35, 4.4]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0103 : 115 sommets neufs sans ancien [[605511.7, 471415.37, 4.35], [605513.42, 471413.74, 4.35]], 5 anciens sans neuf [[605520.89, 471400.81, 4.35], [605520.89, 471400.81, 4.35]]
+     ecart a l'ancien decoupage : PDM-LNDARE-0107 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0108 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0109 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0110 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0111 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0112 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0113 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0114 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0115 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0116 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0117 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0118 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-LNDARE-0119 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-PONTON-0003 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-PONTON-0004 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-PONTON-0005 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-PONTON-0006 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-PONTON-0007 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-PONTON-0008 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-PONTON-0009 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-PONTON-0010 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-PONTON-0011 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0006 : 4 sommets neufs sans ancien [[605088.6, 471423.9, -10.422], [605136.09, 471409.16, -10.422]], 4 anciens sans neuf [[605088.6, 471423.9, -10.597], [605136.09, 471409.16, -10.597]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0013 : 4 sommets neufs sans ancien [[605879.37, 469850.6, -10.785], [605875.5, 469855.4, -10.785]], 4 anciens sans neuf [[605879.37, 469850.6, -10.78], [605875.5, 469855.4, -10.78]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0024 : 4 sommets neufs sans ancien [[608147.69, 470599.04, -19.858], [608302.98, 470617.97, -19.858]], 4 anciens sans neuf [[608147.69, 470599.04, -19.846], [608302.98, 470617.97, -19.846]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0031 : 6 sommets neufs sans ancien [[609269.62, 469810.96, -4.771], [609247.3, 469826.5, -4.771]], 6 anciens sans neuf [[609269.62, 469810.96, -7.079], [609247.3, 469826.5, -7.079]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0064 : 12 sommets neufs sans ancien [[608083.0, 470586.0, -18.693], [608097.68, 470588.15, -18.693]], 12 anciens sans neuf [[608083.0, 470586.0, -18.742], [608097.68, 470588.15, -18.742]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0069 : 10 sommets neufs sans ancien [[605069.61, 471333.85, -10.862], [605101.39, 471334.51, -10.862]], 10 anciens sans neuf [[604781.0, 471327.9, -10.872], [605069.61, 471333.85, -10.872]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0085 : 2 sommets neufs sans ancien [[605500.11, 472000.14, 4.35], [605500.11, 472000.14, -9.89]], 2 anciens sans neuf [[605497.7, 471996.5, 4.35], [605497.7, 471996.5, -9.89]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0086 : 4 sommets neufs sans ancien [[605559.9, 472009.2, -7.89], [605582.4, 472019.0, -7.89]], 4 anciens sans neuf [[605559.9, 472009.2, -7.928], [605582.4, 472019.0, -7.928]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0087 : 12 sommets neufs sans ancien [[605555.1, 472018.6, 4.45], [605539.78, 472012.99, 4.45]], 8 anciens sans neuf [[605555.1, 472018.6, 4.4], [605539.78, 472012.99, 4.4]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0088 : 7 sommets neufs sans ancien [[605636.9, 471884.6, 4.3], [605626.3, 471910.73, 4.3]], 11 anciens sans neuf [[605626.47, 471910.54, 4.3], [605626.47, 471910.54, -7.943]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0089 : 20 sommets neufs sans ancien [[605531.22, 471469.03, 4.4], [605531.16, 471479.2, 4.4]], 16 anciens sans neuf [[605564.14, 471521.71, 4.35], [605547.87, 471527.56, 4.35]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0090 : 10 sommets neufs sans ancien [[605555.36, 471549.18, -9.284], [605571.71, 471543.6, -9.284]], 10 anciens sans neuf [[605555.36, 471549.18, -10.079], [605571.71, 471543.6, -10.079]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0091 : 10 sommets neufs sans ancien [[605566.57, 471581.17, -9.553], [605582.37, 471576.31, -9.553]], 10 anciens sans neuf [[605566.57, 471581.17, -10.028], [605582.37, 471576.31, -10.028]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0092 : 10 sommets neufs sans ancien [[605603.06, 471644.78, -9.28], [605603.93, 471643.03, -9.28]], 10 anciens sans neuf [[605603.06, 471644.78, -9.422], [605603.93, 471643.03, -9.422]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0096 : 7 sommets neufs sans ancien [[605628.76, 471773.35, 4.4], [605628.76, 471773.35, -9.239]], 7 anciens sans neuf [[605628.76, 471773.34, 4.4], [605628.76, 471773.34, -9.324]]
+     ecart a l'ancien decoupage : PDM-SLCONS-0102 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0103 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0104 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0105 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0106 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0107 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0108 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0109 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0110 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0111 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0112 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0113 : absent de l'ancien decoupage
+     ecart a l'ancien decoupage : PDM-SLCONS-0114 : absent de l'ancien decoupage
+== placements : ROUGE AssertionError : bati complet : 9942 sommets neufs sans ancien [[608585.48, 472072.83, 2.635], [608550.05, 472056.54, 2.635], [608550.05, 472056.54, 2.635]], 14137 anciens sans neuf, dont [[603996.69, 471515.3, 4.983], [603999.5, 471517.06, 4.983], [603999.5, 471517.06, 11.21]]
+   controle : 122 placements une fois, fichiers presents et eux seuls ; 28 remarquables et grues de Le Havre et Port 2000 de l'ancien decoupage retrouves (doublons ecartes : ['LHV-LNDMRK-0002', 'LHV-SILTNK-0001', 'PDM-LNDMRK-0007', 'PDM-LNDMRK-0008']), position au mm (ecart max 0.00e+00 m), cap et cote (ecart max 0.00e+00), drapeaux, octets des fichiers (hors parties otees : ["LHV-BUISGL-0002 perret_front_sud : ancien MuMa, remplacé par le modèle muma_le_havre, demande d'ETDEL du 17/11/2026"]) ; aucun de plus ; amers faits de zero a la cote de leur fiche : [('LHV-BUISGL-8591', 4.89), ('PDM-BUISGL-16037', 4.4)]
+== habillage : VERT
+   controle : 37 decors et portiques de Le Havre et Port 2000 de l'ancien decoupage a la meme position (ecart max 0.00e+00 m), cap, cote, drapeaux et octets, aucun de plus, anneaux proche (decor) et moyen (portiques) ; portique_pont_de_normandie : écart 0.000 mm, cap 358.773163, cote -0.585 m NM (origine à 0 m IGN69), anneau toujours, sans collision, radar metal ; portique_pont_de_tancarville : écart 0.000 mm, cap 358.627751, cote -0.585 m NM (origine à 0 m IGN69), anneau toujours, sans collision, radar metal ; mobilier colle (20 fichiers, anneau proche) : 64704 sommets apparies au mm dans les deux sens ({'mobilier_bollard': 22944, 'mobilier_defense': 9408} neufs), hors 0 poses ecartees ou hors des tuiles ecrites
+== sol : VERT
+   controle : sol dessine de 120 tuiles, image dans terrain.glb seul, sur le seul terrain_emerge, 1024 px ; ouvrages.glb et flottants.glb sans image ; coordonnees = position dans le cadre (ecart max 1.6e-07)
+       9/256/174 : image 309041 octets, terrain.glb 1865572 octets
+       9/256/175 : image 118568 octets, terrain.glb 763392 octets
+       11/1024/698 : image 107654 octets, terrain.glb 1666764 octets
+       11/1025/698 : image 231874 octets, terrain.glb 2613708 octets
+       11/1026/698 : image 182418 octets, terrain.glb 2471908 octets
+       11/1024/699 : image 111424 octets, terrain.glb 1432676 octets
+       11/1025/699 : image 192998 octets, terrain.glb 2052076 octets
+       11/1026/699 : image 123855 octets, terrain.glb 1300048 octets
+       11/1025/700 : image 114661 octets, terrain.glb 2445872 octets
+       13/4097/2795 : image 39900 octets, terrain.glb 827136 octets
+       13/4098/2795 : image 36461 octets, terrain.glb 1060668 octets
+       13/4099/2795 : image 30318 octets, terrain.glb 1174468 octets
+       13/4100/2795 : image 90079 octets, terrain.glb 1450888 octets
+       13/4101/2795 : image 54523 octets, terrain.glb 1064248 octets
+       13/4097/2796 : image 4549 octets, terrain.glb 318932 octets
+       13/4098/2796 : image 163756 octets, terrain.glb 1654608 octets
+       13/4099/2796 : image 75365 octets, terrain.glb 876056 octets
+       13/4100/2796 : image 43260 octets, terrain.glb 569004 octets
+       13/4101/2796 : image 36723 octets, terrain.glb 690196 octets
+       13/4102/2796 : image 54374 octets, terrain.glb 749216 octets
+       13/4103/2796 : image 38079 octets, terrain.glb 1106260 octets
+       13/4104/2796 : image 20188 octets, terrain.glb 603032 octets
+       13/4105/2796 : image 16962 octets, terrain.glb 560264 octets
+       13/4106/2796 : image 60202 octets, terrain.glb 1044372 octets
+       13/4107/2796 : image 22273 octets, terrain.glb 237784 octets
+       13/4097/2797 : image 4549 octets, terrain.glb 213036 octets
+       13/4098/2797 : image 15737 octets, terrain.glb 486480 octets
+       13/4099/2797 : image 64499 octets, terrain.glb 906024 octets
+       13/4100/2797 : image 45953 octets, terrain.glb 694208 octets
+       13/4101/2797 : image 36400 octets, terrain.glb 544632 octets
+       13/4102/2797 : image 37057 octets, terrain.glb 477244 octets
+       13/4103/2797 : image 33348 octets, terrain.glb 312900 octets
+       13/4104/2797 : image 24033 octets, terrain.glb 393036 octets
+       13/4105/2797 : image 39372 octets, terrain.glb 339312 octets
+       13/4106/2797 : image 28389 octets, terrain.glb 288200 octets
+       13/4107/2797 : image 6815 octets, terrain.glb 188480 octets
+       13/4097/2798 : image 4549 octets, terrain.glb 173676 octets
+       13/4098/2798 : image 5619 octets, terrain.glb 259324 octets
+       13/4099/2798 : image 10519 octets, terrain.glb 322704 octets
+       13/4100/2798 : image 45783 octets, terrain.glb 789976 octets
+       13/4101/2798 : image 84132 octets, terrain.glb 1088676 octets
+       13/4102/2798 : image 47305 octets, terrain.glb 757432 octets
+       13/4103/2798 : image 49015 octets, terrain.glb 1124852 octets
+       13/4104/2798 : image 42485 octets, terrain.glb 717704 octets
+       13/4101/2799 : image 75908 octets, terrain.glb 1170284 octets
+       13/4102/2799 : image 46632 octets, terrain.glb 1148588 octets
+       15/16390/11183 : image 4817 octets, terrain.glb 51948 octets
+       15/16391/11183 : image 15836 octets, terrain.glb 121424 octets
+       15/16392/11183 : image 31606 octets, terrain.glb 218156 octets
+       15/16391/11184 : image 4549 octets, terrain.glb 60104 octets
+       15/16392/11184 : image 81060 octets, terrain.glb 325184 octets
+       15/16393/11184 : image 53323 octets, terrain.glb 246900 octets
+       15/16394/11184 : image 18011 octets, terrain.glb 112980 octets
+       15/16395/11184 : image 31749 octets, terrain.glb 183600 octets
+       15/16396/11184 : image 24915 octets, terrain.glb 101000 octets
+       15/16392/11185 : image 29269 octets, terrain.glb 251324 octets
+       15/16393/11185 : image 111830 octets, terrain.glb 415596 octets
+       15/16394/11185 : image 111596 octets, terrain.glb 485456 octets
+       15/16395/11185 : image 51867 octets, terrain.glb 331508 octets
+       15/16396/11185 : image 16510 octets, terrain.glb 97036 octets
+       15/16392/11186 : image 14402 octets, terrain.glb 146788 octets
+       15/16393/11186 : image 48382 octets, terrain.glb 361836 octets
+       15/16394/11186 : image 21957 octets, terrain.glb 219536 octets
+       15/16395/11186 : image 23984 octets, terrain.glb 220048 octets
+       15/16396/11186 : image 32589 octets, terrain.glb 202408 octets
+       15/16397/11186 : image 18571 octets, terrain.glb 96148 octets
+       15/16398/11186 : image 16444 octets, terrain.glb 125544 octets
+       15/16399/11186 : image 20090 octets, terrain.glb 114340 octets
+       15/16393/11187 : image 17983 octets, terrain.glb 150532 octets
+       15/16394/11187 : image 59386 octets, terrain.glb 405236 octets
+       15/16395/11187 : image 29792 octets, terrain.glb 344732 octets
+       15/16396/11187 : image 29388 octets, terrain.glb 271388 octets
+       15/16397/11187 : image 42844 octets, terrain.glb 237684 octets
+       15/16398/11187 : image 15401 octets, terrain.glb 160720 octets
+       15/16399/11187 : image 36382 octets, terrain.glb 268024 octets
+       15/16400/11187 : image 17142 octets, terrain.glb 111304 octets
+       15/16393/11188 : image 11300 octets, terrain.glb 130732 octets
+       15/16394/11188 : image 11098 octets, terrain.glb 130080 octets
+       15/16395/11188 : image 15477 octets, terrain.glb 158420 octets
+       15/16396/11188 : image 40131 octets, terrain.glb 231732 octets
+       15/16397/11188 : image 41197 octets, terrain.glb 266788 octets
+       15/16398/11188 : image 67125 octets, terrain.glb 367448 octets
+       15/16399/11188 : image 74571 octets, terrain.glb 388796 octets
+       15/16400/11188 : image 43650 octets, terrain.glb 231144 octets
+       15/16392/11189 : image 4557 octets, terrain.glb 52288 octets
+       15/16393/11189 : image 6553 octets, terrain.glb 56408 octets
+       15/16394/11189 : image 12182 octets, terrain.glb 145816 octets
+       15/16395/11189 : image 7418 octets, terrain.glb 139176 octets
+       15/16396/11189 : image 8130 octets, terrain.glb 111944 octets
+       15/16397/11189 : image 11948 octets, terrain.glb 136332 octets
+       15/16398/11189 : image 15316 octets, terrain.glb 144720 octets
+       15/16399/11189 : image 19437 octets, terrain.glb 157616 octets
+       15/16400/11189 : image 56151 octets, terrain.glb 281932 octets
+       15/16392/11190 : image 4556 octets, terrain.glb 56408 octets
+       15/16393/11190 : image 4549 octets, terrain.glb 52604 octets
+       15/16394/11190 : image 4549 octets, terrain.glb 54788 octets
+       15/16396/11190 : image 4549 octets, terrain.glb 50304 octets
+       15/16397/11190 : image 9730 octets, terrain.glb 120528 octets
+       15/16398/11190 : image 9045 octets, terrain.glb 112276 octets
+       15/16399/11190 : image 10192 octets, terrain.glb 115216 octets
+       15/16400/11190 : image 8397 octets, terrain.glb 150476 octets
+       15/16392/11191 : image 4745 octets, terrain.glb 63304 octets
+       15/16393/11191 : image 4875 octets, terrain.glb 67104 octets
+       15/16394/11191 : image 4809 octets, terrain.glb 80032 octets
+       15/16395/11191 : image 4826 octets, terrain.glb 84464 octets
+       15/16396/11191 : image 4791 octets, terrain.glb 72300 octets
+       15/16397/11191 : image 4795 octets, terrain.glb 77256 octets
+       15/16398/11191 : image 4781 octets, terrain.glb 71380 octets
+       15/16399/11191 : image 4791 octets, terrain.glb 86684 octets
+       15/16400/11191 : image 4748 octets, terrain.glb 75396 octets
+       15/16409/11192 : image 5276 octets, terrain.glb 65892 octets
+       15/16410/11192 : image 8352 octets, terrain.glb 97736 octets
+       15/16404/11193 : image 21111 octets, terrain.glb 177740 octets
+       15/16405/11193 : image 18335 octets, terrain.glb 187784 octets
+       15/16406/11193 : image 8033 octets, terrain.glb 184916 octets
+       15/16409/11193 : image 16296 octets, terrain.glb 216088 octets
+       15/16410/11193 : image 10562 octets, terrain.glb 181876 octets
+       15/16405/11194 : image 57243 octets, terrain.glb 176476 octets
+       15/16406/11194 : image 32579 octets, terrain.glb 140124 octets
+       15/16407/11194 : image 14103 octets, terrain.glb 90236 octets
+   controle : sol, le_havre : 3469 points (+ 6531 sans ancienne image), 3027 egaux, 151 differents au bord d'une classe (4.35%), 291 differents loin d'un bord [(np.float64(604133.04), np.float64(472115.44), [117, 119, 116], [116, 119, 116]), (np.float64(603710.93), np.float64(472164.79), [117, 119, 116], [116, 119, 116]), (np.float64(603814.37), np.float64(471959.0), [117, 119, 116], [116, 119, 116]), (np.float64(604827.51), np.float64(471747.53), [162, 166, 161], [161, 164, 159]), (np.float64(604003.18), np.float64(472252.06), [117, 119, 116], [116, 119, 116])]
+   controle : sol, port_2000 : 9726 points (+ 274 sans ancienne image), 9307 egaux, 193 differents au bord d'une classe (1.98%), 226 differents loin d'un bord [(np.float64(605692.77), np.float64(472183.91), [37, 52, 53], [72, 95, 90]), (np.float64(605960.49), np.float64(472284.86), [37, 52, 53], [72, 95, 90]), (np.float64(609091.04), np.float64(469920.24), [145, 148, 141], [144, 146, 139]), (np.float64(605449.5), np.float64(471902.05), [122, 124, 120], [144, 146, 139]), (np.float64(605764.32), np.float64(471901.91), [37, 52, 53], [72, 95, 90])]
+== sol (seuil reel 0) le_havre : ROUGE : 291 points differents loin d'un bord sur 3469
+== sol (seuil reel 0) port_2000 : ROUGE : 226 points differents loin d'un bord sur 9726

@@ -1,0 +1,37 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans ton compte rendu.
+
+Tu es l'agent `monde_s57` du simulateur d'ETDEL : lis ta définition, `D:\CLAUDE_CODE\_SIMU\.claude\agents\monde_s57.md`, puis dans `D:\CLAUDE_CODE\_SIMU\docs\30_monde.md` les § 7.3.4, 7.4.2 **en entier** (règle « le SHOM prime », relevé de la carte recalée), 7.6.4, 7.8.1 (étape 4 et gels), 7.8.2 et 7.8.3. Lis ensuite, dans `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\` : `monde_seine_estuaire_plan_shom.md` (les deux cartes recalées de ce tronçon et ce que le service sert), `monde_seine_estuaire_digues.md`, `monde_seine.md`, et `monde_port_2000_fonds.md` (ce que l'étape a coûté sur un port et les fautes qui y ont été faites). Lis l'en-tête de `outils/monde_s57/releve_carte.py` et de `fonds.py`, et les tables `[fonds]`, `[fonds.carte]`, `[derives]` de `config/zones/port_2000.toml` avec leurs commentaires : c'est le modèle. Tu travailles pour l'agent principal, dans la copie `D:\CLAUDE_CODE\_SIMU\chantiers\seine` (dépôt Monde, branche `chantier/seine`, HEAD = 49aa222, repère `seine_estuaire-gel-1`, copie de travail propre). Aucun commit, aucun push, aucun repère git ; aucun `git checkout`, `restore`, `stash` ni `reset`.
+
+## Décision d'ETDEL (15/11/2026)
+L'étape 4 du tronçon `seine_estuaire` se fait maintenant, le gel 1 étant posé. Sous l'eau et sur l'estran la carte du SHOM prime ; rien n'est estimé là où elle parle.
+
+## Les cartes
+- `Monde\sources\telechargements\shom_raster_marine_seine_estuaire_1m\carte.tif` (1 m par pixel) : plan de l'entrée du chenal de Rouen et de Honfleur. **À l'Est de 500 700 en Lambert-93, et au Nord de la digue basse du Nord à l'Est de 497 700, ce n'est que la carte au 1:60 000 agrandie** : là elle ne vaut que comme secours.
+- `...\shom_raster_marine_seine_estuaire_5m\carte.tif` (5 m par pixel) : la carte au 1:60 000 à une échelle honnête, pour l'Est (pont de Normandie, limite amont).
+- Le service de cartes du SHOM ne s'ouvre pas : tu travailles sur ces deux images. Le cartouche n'a pas été lu : le zéro de la carte est pris comme celui de la fiche (`zh_carte`), à dire comme hypothèse.
+
+## À faire : étape 4, de bout en bout
+1. **Fiche** : tables `[fonds]` et `[fonds.carte]` de `config/zones/seine_estuaire.toml`, sur le modèle de Port 2000 : image à 1 m, secours à 5 m là où le plan manque (dis la surface en secours), sondes lues à l'œil avec leur position, cercles de danger, contours lus des étendues draguées avec leur mention, retouches là où un texte cache un trait, `traits_vus`. Chaque valeur porte `# lu sur la carte`.
+2. `python -m outils.monde_s57.releve_carte seine_estuaire`, puis `fonds`, `derives`, `exporteur`, `apercu`, puis `releve_carte seine_estuaire --cellule` : **la chaîne doit aller jusqu'à la cellule et à ses superpositions**. Si le temps manque, rends une chaîne complète sur ce qui est sûr plutôt qu'un relevé parfait sans cellule, et dis ce qui reste.
+3. **Inscris au registre** les deux dossiers de vues (date 15/11/2026, niveaux 10 et 8, emprises), comme l'a été celui de Port 2000 ; l'erreur ancienne de l'outil du registre sur `ign_rge_alti` n'est pas à corriger : passe par une copie comme l'ont fait les tâches précédentes, seules tes lignes changent.
+
+## Ce que ce tronçon a de particulier
+- **Deux styles de carte** dans la même image (teintes, taille des sondes, isobathes 0, 2, 5, 7 près de Honfleur) et des limites de carte visibles : vérifie que le relevé des tranches par les teintes tient sur chacun ; ne prends jamais une limite de carte ni un trait magenta pour une isobathe.
+- **Le chenal de Rouen** est une bande claire entre deux tiretés magenta, « (voir nota) » : dis ce que la carte porte vraiment (mention de profondeur ou non). Sans mention lisible, ce n'est pas un fond dragué coté : son fond vient des sondes et des isobathes. À l'Est du pont, une étendue à mention « Profondeur… » : lis-la sur la carte à 5 m.
+- **Grands estrans** (banc du Ratier, vasières au Nord de la digue basse du Nord, vasière à l'Est du pont) avec sondes soulignées ; les boucles d'enrochement des digues ne sont pas un estran (§ 7.4.2).
+- **Digues submersibles** du gel 1 : dis comment `fonds` les porte dans le MNT maître (question ouverte 11 : à leur crête) et ce que cela donne là où une digue n'a pas de cote (`SES-SLCONS-0023`, `-0055`).
+- **Le gel 1 ne se touche pas** : aucun objet du squelette ne change. Ce que la carte contredit (un seuil coté 3,2 découvrant sur la digue du Ratier, une cote de digue, un trait) se liste pour ETDEL, sans rien modifier.
+
+## Les fautes de Port 2000 à ne pas refaire
+- **Chaque étendue draguée et chaque contour lu** : une vue agrandie de la carte avec ton contour dessus, la teinte de la carte mesurée dessous (part de chaque tranche), le texte de la mention et sa position. Une limite qui pose une profondeur sur une teinte moins profonde est fausse : corrige-la avant de continuer.
+- **Un sommet dit « lu » se voit** sur une vue que tu as regardée après l'avoir rendue.
+- Les sondes : relis chaque sonde entrée sur un agrandissement ; une sonde entre parenthèses ou hors position n'est pas employée.
+
+## Si un outil ne suffit pas
+Tu ne modifies **aucun fichier de `outils/`**. Si le relevé ne tient pas sur un style de carte, sur le secours à 5 m ou sur un fleuve, arrête-toi sur ce point précis, écris quoi changer, où, en combien de lignes, et mène le reste de la chaîne sur la partie où l'outil tient (dis laquelle).
+
+## Règles
+Python de Monde : `D:\CLAUDE_CODE\_SIMU\Monde\.venv\Scripts\python.exe`, depuis `chantiers\seine`, avec `PYTHONPATH=.` et `PYTHONIOENCODING=utf-8` (n'installe rien) ; géodésie : `from pytheas.commun import geo`. **Tu ne modifies que** `config/zones/seine_estuaire.toml`, `maitres/seine_estuaire/` (tables du relevé, fonds dragués, MNT maître : jamais les objets du gel 1), `build/`, et tes lignes de `sources/registre.csv`. Scripts et essais dans `C:\Users\Etienne\AppData\Local\Temp\claude\7d150e70e4277fd7\497aff6a-d054-464f-be93-c0d9f2626dc9\scratchpad\seine_estuaire\fonds\`. **Toute image qui montre la carte du SHOM reste dans `build/` de la copie de travail ou dans `Monde\sources`** : rien dans `captures\`, rien ailleurs. Aucune fenêtre, aucun téléchargement. Rien n'est inventé : chaque valeur avec `# lu sur la carte`, sa source, ou `# ESTIME` et sa méthode. Dans les fichiers du dépôt : aucune mention de l'outil de développement, du travail par agents ni de « l'agent principal ». Le moins de code possible. Une commande de plus de deux minutes se lance en arrière-plan.
+
+## Compte rendu, 40 lignes au plus
+Ce que la carte porte (étendues draguées et mentions, chenal, estrans, sondes : combien, où) ; la part en secours ; les tables de la fiche ; le relevé (tranches, isobathes, étendues, sondes) ; le MNT maître et les fonds dragués ; les contrôles un par un avec leurs chiffres (sondes témoins, isobathes de la cellule face à la carte : médiane et 95 %, carte jamais plus profonde que le fond, gel 1 inchangé) ; les marches d'isobathe qui restent ; ce que la carte contredit au gel 1 ; ce qu'un outil ne sait pas faire ; ce qui est douteux ou non vérifié ; le chemin de chaque vue (`build/apercus/seine_estuaire/`), dont une vue agrandie par étendue draguée. Écris-le aussi dans `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_seine_estuaire_fonds.md`, terminé par ses références (documents utilisés, puis documents utiles).

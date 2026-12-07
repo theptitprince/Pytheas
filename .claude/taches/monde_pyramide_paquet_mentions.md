@@ -1,0 +1,28 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans ton compte rendu.
+
+Tu es l'agent `monde_s57` du simulateur d'ETDEL : lis d'abord ta définition, `D:\CLAUDE_CODE\_SIMU\.claude\agents\monde_s57.md`, puis `D:\CLAUDE_CODE\_SIMU\CLAUDE.md`, dans `D:\CLAUDE_CODE\_SIMU\docs\30_monde.md` les § 7.4.3, 7.8.1 (étape 12), 7.10.1 (« racine ») et 7.12.1 (« Racine du monde ») (pas le document entier), et le compte rendu `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_pyramide_cellules.md` (ce que fait déjà `paquet --monde`). Tu travailles pour l'orchestrateur du monde dans `D:\CLAUDE_CODE\_SIMU\chantiers\3D` (dépôt Monde, branche `chantier/3D`). Un autre agent vient d'y modifier `outils/monde_3d/monde.py`, `sol.py`, `decor.py` et `construire_blender.py` (non commités) : n'y touche pas.
+
+## But : `mentions.md` et `paquet.json` du monde (fin de la tâche 7 du contrat)
+`python -m outils.monde_s57.paquet --monde` écrit aujourd'hui les cellules dans `build/monde/ecdis/ENC_ROOT` et scelle le manifeste. Il doit écrire en plus, à la racine de `build/monde/` :
+
+1. **`mentions.md`** (unique) : union des jeux du registre (`sources/registre.csv`) de tous les maîtres de `[maitres]` de `config/monde.toml`, triés, sans doublon, puis union de leurs sources hors registre (`autres`), dans l'ordre des rangs, sans doublon ; même présentation que la fonction `mentions` d'aujourd'hui (titre « Mentions de source — Manche », « Ne pas utiliser pour la navigation. », références). Il est couvert par le manifeste.
+   - Les fiches `config/zones/base.toml` et `config/zones/seine_estuaire.toml` n'ont pas de table `[mentions]` : écris-la, par la méthode notée en tête de celle de `le_havre.toml` (relevé sur `[sources]`, `[niveaux]`, `[habillage]`, `[navigation]`, `[terre]` de la fiche et les `SORIND` du maître ; un commentaire par jeu dit d'où il vient). Rien d'inventé : un jeu absent du registre arrête ; une source hors registre va dans `autres`. N'y change rien d'autre.
+   - Un maître de `[maitres]` sans table `[mentions]` arrête.
+2. **`paquet.json`** (unique, `"format": 2`, § 7.12.1) : `monde` (« manche », de `config/monde.toml`), `date`, `version` (celle du manifeste scellé), `recette`, `cellules` {nom de la cellule : {`maitre`, `edition`}} ; plus de liste `fichiers`.
+   - `date` : la plus récente des dates des cellules écrites (déterministe ; pas la date du jour).
+   - `recette` : le verdict (2ᵉ ligne de `build/recette/manche/rapport.md`, comme aujourd'hui pour une zone) ; `null` tant que ce rapport n'existe pas (la recette du monde, tâche 9, n'est pas faite : marque-le `shortcut:` en commentaire).
+   - `paquet.json` porte la version du manifeste : il ne peut pas être dans le manifeste. Il est écrit **après** le scellement et **écarté** de la liste du manifeste : `generer.sceller` et `generer.controler_manifeste` (`outils/monde_3d/generer.py`, lignes 1244-1272) l'écartent comme `manifeste.json` (deux lignes ; c'est le seul changement permis dans `generer.py`). `build/godot/` n'a jamais de `paquet.json` : l'ancien chemin est inchangé.
+   - **Ordre de production** : `paquet --monde` passe en dernier (`grilles`, `monde`, `donnees_moteur --monde`, `paquet --monde`) : il écrit les cellules et `mentions.md`, scelle, puis écrit `paquet.json`. Sans `build/monde/monde.json` : arrêt avec un message clair (lancer `donnees_moteur --monde` d'abord). Vérifie que `donnees_moteur --monde` ne lit ni `ecdis/` ni `mentions.md` ; s'il scelle déjà, il continue de le faire. `donnees_moteur.py` ne change pas, sauf si son contrôle du manifeste casse à cause de `paquet.json` : dis-le alors, avec les lignes.
+
+**Fichiers** : `outils/monde_s57/paquet.py`, les deux lignes de `generer.py`, les tables `[mentions]` des deux fiches. Aucun commit, aucun téléchargement. Sorties sous `build/monde/` seulement (`ecdis/`, `mentions.md`, `paquet.json`, `manifeste.json`, `monde.json`) : **ne touche pas `build/monde/tuiles/` ni `remarquables/`**. Hors tâche : le paquet figé `build/paquet/` du monde (il attend la recette).
+
+## Contrôles (`--monde --controle`, par `assert`, en plus de ceux d'aujourd'hui)
+- Ancien chemin, mêmes octets : `mentions("le_havre", fiche)` et `mentions("port_2000", fiche)` égaux aux `mentions.md` de `D:\CLAUDE_CODE\_SIMU\Pytheas\monde\le_havre\` et `port_2000\` (lus en place, rien n'y est écrit). `paquet --zone` n'est pas lancé.
+- `mentions.md` : chaque jeu de chaque table `[mentions]` des maîtres y a sa ligne (attribution, licence du registre) ; chaque dossier de `sources/telechargements/` que nomme la table `[sources]` d'une fiche de maître appartient à un jeu de sa table `[mentions]` (colonne `fichiers` du registre) ou est expliqué dans `autres`, sinon arrêt avec la liste.
+- `paquet.json` : `version` = celle de `manifeste.json` et de `monde.json` ; `cellules` = les `.000` de `ENC_ROOT` et eux seuls, édition relue dans chaque cellule ; absent du manifeste, qui reste exact (`controler_manifeste`) avec `mentions.md` et `ecdis/` dedans.
+- Deux passes : mêmes octets pour `mentions.md`, `paquet.json`, `manifeste.json`.
+
+Lance toi-même `paquet --monde --controle` (2 min environ) ; ne lance ni `grilles`, ni `monde`, ni `donnees_moteur`. Python : `D:\CLAUDE_CODE\_SIMU\Monde\.venv\Scripts\python.exe`, depuis `chantiers\3D`.
+
+## Compte rendu
+`D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_pyramide_paquet_mentions.md`, 40 lignes au plus : lignes changées (une ligne par fonction), les tables `[mentions]` écrites et d'où vient chaque jeu, la sortie réelle des contrôles, le contenu de `paquet.json`, ce qui est douteux ou non vérifié, puis les références (documents utilisés, documents utiles). Ta réponse finale : huit lignes au plus.

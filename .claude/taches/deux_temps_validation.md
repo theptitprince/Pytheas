@@ -1,0 +1,20 @@
+<!-- ETDEL © 2026 — tâche : deux-temps en manœuvre, étape 3 : validation indépendante et banc d'essais -->
+Tu tournes sans personne pour te répondre : en cas de doute, prends le défaut le plus simple, note-le dans ton compte rendu et continue. Ne commite rien, ne fusionne rien, n'ouvre aucune fenêtre sur l'écran.
+
+Agent : `validation`, **indépendant de l'agent `propulsion`** : tu écris tes essais d'après les documents et la source publiée, jamais d'après le code testé. Lis ta définition, `CLAUDE.md`, `docs/00_cadre.md`, `docs/90_organisation.md`, dans `docs/10_physique.md` le § 5.4 « Machines » (encore écrit pour l'ancienne loi : filtre de 50 s, programme au-dessus de 90 % du MCR), le § 5.13 (banc) et la **question ouverte 8** (décisions d'ETDEL du 17/11/2026 et défauts pris) ; la note `docs/recherches/rtflex_manoeuvre.md` en entier (tableau 5-2 de WinGD). Ne lis `pytheas/serveur/physique/machine.py` qu'après avoir écrit tes essais, et seulement pour comprendre un écart.
+
+## Ce qui a changé (branche `chantier/deux_temps`, commit du 17/11/2026)
+La consigne de régime des sept navires à deux-temps réversible (`kvlcc2`, `conteneurs_blandine_delmas`, `conteneurs_cma_cgm_marco_polo`, `conteneurs_elance`, `petrolier_panamax`, `petrolier_vlcc`, `transporteur_voitures_k`) suit les temps du constructeur par plage de régime, au lieu d'un filtre du premier ordre de 50 s ; le programme de charge commence à 70 % au lieu de 90 % du MCR.
+
+## Travail, copie de travail `D:\CLAUDE_CODE\_SIMU\chantiers\deux_temps`
+Python : `D:\CLAUDE_CODE\_SIMU\chantiers\deux_temps\.venv\Scripts\python.exe`, toujours par ce chemin complet, lancé **depuis la racine du chantier** par `-m` (ou avec `PYTHONPATH=D:\CLAUDE_CODE\_SIMU\chantiers\deux_temps`) : sinon `pytheas` se résout vers `main`. Contrôle-le une fois (`pytheas.__file__`). Jamais `python` ni `py` nus.
+1. **Essais indépendants de la loi**, écrits d'après le tableau du constructeur et la question ouverte 8, sur le modèle du jeu (navire assemblé comme le serveur) : aucune attente sous 45 % ; la plage de 45 à 55 % parcourue en 6 s ; celle de 60 à 70 % en 30 s ; descente en moitié moins de temps ; mêmes plages en arrière ; au-dessus de 70 %, programme de charge en montée avant ; le régime réel de l'arbre suit-il la consigne (limiteur de couple, inertie) ? Pour les sept navires. Tolérances justifiées, pas ajustées au résultat. Range-les où le banc range ses essais de machine (`pytheas/banc_essais/`, ton périmètre) ou dans `tests\` du chantier, selon ce que fait déjà le dépôt ; dis-le.
+2. **Banc d'essais** : repasse, pour les sept navires, les essais et les lignes de fiche qui emploient la machine du jeu (arrêts et inversions de `arriere.py`, E4-5, E4-8, lancements alternés, « Stop → Demi », et tout autre que tu trouves) ; donne l'avant (relevé sur `main`, `D:\CLAUDE_CODE\_SIMU\Pytheas`, en lecture seule, même commande lancée depuis sa racine) et l'après, critère par critère. Un critère qui tombe ne se « répare » pas : tu le signales, avec ce que disent sa source et la nouvelle loi. Ne modifie une référence du banc que si elle recopiait l'ancienne loi, en le justifiant par les documents.
+3. Les essais à régime imposé (J1, essais publiés) ne doivent pas bouger d'un bit : vérifie-le sur le KVLCC2 (giration, zig-zag, autopropulsion).
+4. Le banc complet de tous les navires (plus de deux heures) n'est pas à toi : l'orchestrateur le lance ensuite. Donne la commande exacte et ce qu'il faudra y regarder.
+
+## Interdits
+Tu ne touches ni à `machine.py`, ni aux fiches `navire.toml`, ni à `estimer_navire.py`. Aucun coefficient publié retouché, aucune tolérance élargie pour faire passer un essai. Pas de `git stash`. Rien dans `D:\CLAUDE_CODE\_SIMU\Pytheas` (lecture seule).
+
+## Compte rendu
+`D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\deux_temps_validation.md` : essais écrits et leur source, tableau avant et après du banc, critères qui tombent ou qui changent, ce qui n'a pas été vérifié ; références à la fin (documents utilisés, puis utiles). Ta réponse finale en reprend l'essentiel.

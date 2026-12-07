@@ -1,0 +1,31 @@
+<!-- ETDEL © 2026 — journal de la tâche pytheas_maree_monde (agent environnement, 21/11/2026) -->
+# Marée et courant d'un monde dans Pytheas (`chantier/maree_monde`, 3c089fe et 70b39e9)
+- **État des lieux.** Ce que chaque morceau apporte : `_charger` lit le `[maree]` J12 (fixe, synthétique ou harmonique), qu'aucune zone n'emploie. `_charger_monde` donne le ZH + `maree_m`, sans courant, et ne lit pas `maree/`. `maree.py` porte la J12 datée et l'atlas (gardés). `champs.py` alimente la publication par `surelevation`, `courant_maree` et `maree_variable`. `evaluation.py` évalue VE et ME à six termes. Ce qui manquait : la lecture des grilles par le serveur, les réglages d'exercice, les cours d'eau, les plans d'eau et les masques.
+- **Grille réelle.** Aucune hauteur n'est nulle. Les 23 928 zéros sont 997 nœuds à courant exactement nul, 24 valeurs chacun. J'en déduis, d'après le code de `prolonger` (qui ne remplit que les NaN), que le produit y vaut 0 ; je ne l'ai pas lu dans la source. 133 de ces nœuds sont dans le monde : 118 à terre, 15 en eau, tous dans la Seine en amont de Honfleur. Contrôle au pas de 150 m : aucun point d'eau hors de la Seine n'a pour coin un nœud nul. Le moteur interpole donc en bilinéaire pur, sans traitement du bord ; dans la Seine, la loi du fleuve remplace la grille.
+- **Contrat proposé (1/2).** `maree/VE|ME` et `maree/ports.json` restent tels quels. Neuf : `maree/fleuves.json`, format « maree_fleuves » v1 : `periode_s`, `harmoniques` [0 à 6], `coefficients` {ME 45, VE 95}, `fleuves` [{`nom`, `noeuds` [{`x`, `y`, `demi_largeur_m`, `ME`/`VE` : {`hauteur`, `courant` : 7 × [re, im]}}]}]. Le rang 0 est le niveau moyen propre (m NM) et le courant moyen. Nœuds de l'aval vers l'amont ; courant positif vers l'amont. Le premier nœud est en mer, avec les valeurs de la grille en ce point.
+- **Contrat proposé (2/2).** Écart entre nœuds voisins : 90° de phase au plus sur chaque terme de plus de 1 cm. L'ambiguïté commence à 180° ; 90° laisse une marge de 2. Au rang 6, c'est 31 min de propagation, environ 18 km à √(g·10 m) (`# ESTIME`). Le moteur le vérifie au lancement de l'exercice, au coefficient choisi. `plans_eau.json` (format 1, Lambert) : `plans` [{`id`, `regime` `niveau_fixe` + `niveau_m` | `ecluse` + `porte` [x, y] | `maree`, `contour`}] et `masques` [{`id`, `facteur` 0 à 1, `bordure_m`, `contour`}].
+- **Moteur.** Fichiers : `maree.py` (évaluateur de Monde sous les mêmes noms, `decalage_pm`, `Fleuve`), `environnement/maree_monde.py` (neuf) et `champs.py`. Dans une zone du monde sans `maree_m`, dans l'ordre :
+  - la mer au coefficient ;
+  - le cours d'eau (amplitude et phase à part, niveau moyen compris), raccordé à la mer sur son premier segment ;
+  - les masques : courant × (1 − w·(1 − facteur)) ;
+  - le plan d'eau : niveau fixe, ou écluse à max(marée à la porte, PM − 0,50 m), courant nul.
+  - Le courant est pris aux trois points de la coque. `courant_maree` le publie en vrai (rotation de +γ) ; `surelevation` = niveau − ZH de la zone. Le protocole ne change pas.
+- **Choix faits sans réponse.**
+  - Clés de `[environnement]` : `maree_coefficient` (un nombre ; VE = 95, ME = 45 ; défaut 95), `maree_port` (défaut Brest), `maree_pm_h` (heures depuis le début de l'exercice, défaut 0).
+  - Fichiers lus : `<monde>/maree/` ; pour les essais seulement, à défaut, le dossier de la variable `PYTHEAS_MAREE_ESSAI`. Une session enregistrée ainsi ne se rejoue qu'avec la même variable.
+  - Un fichier faux ou incomplet est refusé avec son motif. `zone.py` (4 lignes) met `maree/*` et `plans_eau.json` dans l'empreinte du paquet.
+- **Lignes touchées.** La fusion à blanc avec `chantier/instructeur` et `chantier/pyramide` ne donne aucun conflit. `salle.py` : 70, 278, 410, 483, 539. `exercice.py` : 328 à 336 et 429. `bibliotheque.py` : 197 à 201, 252, 271 à 274, 1595 et 1596, 1622 à 1629. `rejouer.py` reprend les clés sans changement, par la copie du scénario.
+- **Essais** (`essais_maree\essais.py`, 0 échec ; jeu d'essai de 5 nœuds, un plan à niveau fixe, une écluse, deux masques) :
+  - loi du nœud aux nœuds : écart de 2e-15 m ; continuité au pas de 1 m, de la mer au dernier nœud : 0,4 mm et 0,4 mm/s ;
+  - niveau tenu dans le plan ; écluse ouverte 194 min par marée ; masque : courant éteint, 0,75 à mi-bordure ; nœuds trop espacés refusés ; port inconnu refusé avec son motif ; fournisseur picklable.
+- **Grilles réelles.** ZH (minimum au coefficient 120) au bit partout. PM95 (maximum au coefficient 95) au bit hors des 70 nœuds de la Seine refaits par `maree_fleuve.py`. PM de 8 ports à ±5 s de `ports.json` (Le Havre, VE : −2 s). PM du Havre réglée à 2 h : maximum à 2,0000 h, 3,148 m NM.
+- **Non-régression.** `essai`, `le_havre`, `port_2000` et `manche` se rejouent au bit près, `manche` aussi avec la variable posée (`maree_m` garde la marée fixe). Banc KVLCC2 identique, hors temps de calcul. Session avec la marée du monde : rejouée au bit près ; le courant dévie le navire ; 1 091 µs de calcul par pas au lieu de 891.
+- **Ce qui manque.**
+  - **Côté Monde** : `maree/` (VE, ME, ports.json) dans le monde et son manifeste ; le `fleuves.json` de la Seine (Hub'Eau, courant CurviSeine) ; le `plans_eau.json` (masques des bassins du Havre et de Port 2000 ; canal de Caen à 3,40 m IGN69 ramené au NM).
+  - **Hors de mon périmètre** : `marees` et le `coefficient` de `champs` restent vides pour une zone du monde (`publication_champs.py`). Le radar prend toujours `zone.maree`, la marée fixe (`capteurs/radar/grille.py`).
+  - **Non fait** : l'état de la porte d'écluse et ses signaux. L'intégrateur ne lit que le courant du milieu.
+- **Commit.** 3c089fe et 70b39e9 sur `chantier/maree_monde` : 8 fichiers, dont `maree_monde.py`, neuf, avec son en-tête. Aucune donnée ni outil de test n'entre dans git (`essais_maree/` est dans `.gitignore`).
+
+## Références
+Utilisés : la tâche ; `CLAUDE.md` ; `docs/00_cadre.md` § 4.5 et § 4.8 ; `docs/10_physique.md` § 5.8 ; `docs/30_monde.md` § 7.3.4, 7.5.2, 7.6.6, 7.7 et 7.12 ; le journal `monde_seine_eau_maree` ; `chantiers\3D\maree\` ; `maree_ajuster.py`.
+Utiles : `publication_champs.py`, `capteurs/radar/grille.py` ; Copernicus NWSHELF_ANALYSISFORECAST_PHY_004_013 ; Hub'Eau ; CurviSeine (Ifremer).

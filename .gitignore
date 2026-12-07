@@ -1,0 +1,25 @@
+# ETDEL © 2026 — fichiers jamais versionnés du dépôt unique (les .gitignore de Pytheas, Phileas et monde_production complètent)
+
+# Copies de travail, captures et vues de référence, outils installés : jamais versionnés
+/chantiers/
+/captures/
+/outils/
+
+# Gnomon a son propre dépôt
+/Gnomon/
+
+# Réglages propres au poste, clés de signature
+.claude/settings.local.json
+*.keystore
+*.jks
+
+# Données tierces et copies de maîtres rangées dans les journaux : jamais versionnées
+/docs/recherches/*.pdf
+/docs/references_visuelles/
+/.claude/**/*.gpkg
+/.claude/**/*.tif
+/.claude/**/*.pkl
+
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,18 @@
+Tu tournes sans personne pour te répondre : ne pose aucune question, décide, et note tes choix dans ton plan.
+
+Tu es l'agent `monde_s57` du simulateur d'ETDEL (définition : `D:\CLAUDE_CODE\_SIMU\.claude\agents\monde_s57.md` ; lis aussi `D:\CLAUDE_CODE\_SIMU\CLAUDE.md`). Copie `D:\CLAUDE_CODE\_SIMU\chantiers\3D` (dépôt Monde, branche `chantier/3D`), en lecture seule : **c'est un plan, pas du code** ; aucun fichier du dépôt modifié, rien sous `build/`, aucun commit, aucun téléchargement. Des calculs courts de vérification sont permis dans ton scratchpad.
+
+Lis : dans `D:\CLAUDE_CODE\_SIMU\docs\30_monde.md` les § 7.5.2, 7.8.1 (étapes 8 à 12), 7.8.2, 7.12.1 (« Grilles du relief et des fonds », dont « Eau de la base et toile ») et les questions ouvertes 27 et 34 ; les comptes rendus `D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_pyramide_raccord_etude.md` (§ 2, R3 et la borne de l'estran), `monde_pyramide_toile.md` et `monde_pyramide_controle_pm95.md` ; le code `outils/monde_s57/derives.py` (borne de l'estran, DRVAL1, LNDARE), `outils/monde_socle/base_fonds.py`, `outils/monde_3d/grilles.py` (toile), `config/zones/base.toml`, `config/monde.toml`.
+
+## Le sujet
+ETDEL envisage, au lieu de la seule toile, de **reprendre la base d'après les maîtres, par lot d'une tuile de niveau 9** : quand un port s'ajoute, seuls le lot de niveau 9 qui le porte et la cellule de la base qui le couvre (rééditée) sont refaits ; la base et sa carte prennent alors le trait de côte et le relief du maître le long de son contour, et la marche au contour disparaît à la source (y compris là où la base est à terre et le maître en eau, que la toile ne règle pas). Premier obstacle connu : refaite avec les MNT fins, la carte de la base portait la borne de l'estran de −8,2 à −17,2 m, au-delà du marnage (`derives` pose le DRVAL1 de tout l'estran à −H, H la plus grande hauteur au-dessus du ZH sur l'eau de la zone).
+
+## Ce que le plan doit donner (`D:\CLAUDE_CODE\_SIMU\.claude\taches\journal\monde_base_par_lot_plan.md`, 60 lignes au plus)
+1. **La borne de l'estran** : ce que fait `derives` aujourd'hui (lignes), pourquoi c'est faux avec des terres fines, et la règle juste d'après la norme (S-57/UOC : DRVAL1 d'un estran) et le marnage du lieu ; la plus petite correction, et ce qu'elle change aux cellules déjà livrées (Le Havre, Port 2000 : mêmes octets ou non).
+2. **La base par lot** : ce qu'est un lot (tuile de 9, fenêtre de `base.toml`, cellule de la base), ce qui se refait à l'ajout d'un port et ce qui ne bouge pas ; l'ordre de production (maîtres → lot de base → grilles → monde → cellules) ; ce que deviennent la toile, la base à 25 m pour le moteur, la recette.
+3. **Étapes**, une par ligne : quoi, quels fichiers, quel agent et quel modèle (Sonnet si bornée, Opus sinon), quel contrôle prouve qu'elle est faite, ce qui peut se faire en parallèle. Petites étapes ; d'abord celles qui lèvent un doute (une étude chiffrée avant tout code si un chiffre manque).
+4. **Risques et inconnues**, avec la façon de les lever ; **les choix qui reviennent à ETDEL**, chacun avec un défaut.
+5. **Ce qu'on garde si on n'y va pas** (la toile seule) et ce que ça laisse (39 côtés > 1 m au niveau 15).
+Terminé par les références (documents utilisés, documents utiles). Rien n'est inventé ; un chiffre sans calcul est marqué comme estimation.
+
+Python : `D:\CLAUDE_CODE\_SIMU\Monde\.venv\Scripts\python.exe`, depuis `chantiers\3D`. Une production tourne en ce moment dans cette copie (`build/monde`) : n'y lance rien qui écrive, ne lis pas `build/monde` pendant qu'elle tourne. Ta réponse finale : huit lignes au plus.

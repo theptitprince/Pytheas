@@ -1,0 +1,1606 @@
+{
+ "meta": {
+  "emprise": "tête des digues (x = 603 300) à l'amont du pont de Brotonne (48,9 km de l'axe OSM, PK 307,5 environ)",
+  "abscisse": "km le long de l'axe OSM « La Seine » depuis Honfleur ; PK interpolé sur les bornes km du SHOM (DISMAR, depuis le pont Marie, Paris)",
+  "tuiles": "tuiles de niveau 15 (z/x/y, y = rangée) par tuiles_du_contour : ouvrage + 25 m, toute la largeur du fleuve, 300 m en amont et en aval de l'ouvrage ; E15 = 89 tuiles déjà prévues",
+  "bilan_tuiles": {
+   "sites_niveau_15": {
+    "S02": 4,
+    "S03": 4,
+    "S05": 6,
+    "S06": 6,
+    "S07": 4,
+    "S10": 4,
+    "S11": 4,
+    "S12": 4,
+    "S13": 2,
+    "S14": 4,
+    "S15": 4
+   },
+   "sites_niveau_15_nouvelles": {
+    "S02": 4,
+    "S03": 4,
+    "S05": 6,
+    "S06": 6,
+    "S07": 4,
+    "S10": 4,
+    "S11": 4,
+    "S12": 4,
+    "S13": 2,
+    "S14": 4,
+    "S15": 4
+   },
+   "total_niveau_15_distinctes": 29,
+   "total_niveau_15_nouvelles": 29,
+   "a_trancher": {
+    "S08": 4,
+    "S18": 3,
+    "S19": 3,
+    "S20": 4
+   },
+   "a_trancher_nouvelles_en_plus": 13,
+   "deja_prevues": 89
+  }
+ },
+ "sites": [
+  {
+   "id": "S01",
+   "nom": "Appontement ex Miroline (ancien, friche)",
+   "rive": "gauche",
+   "pk_km": [
+    353.4,
+    353.4
+   ],
+   "abscisse_axe_km": [
+    2.77,
+    2.8
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.428602,
+     "lon": 0.266316,
+     "texte": "49°25.716' N 0°15.979' E"
+    },
+    "lambert_manche_m": [
+     616020,
+     465494
+    ]
+   },
+   "longueur_m": 55,
+   "nature": "service/inactif : appontement du site pétrolier Miroline, friche industrielle depuis 2012, accès restreint, construit en 1963",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 553299425 (Appontement Miroline (anciennement)), 1250009435 (Ex appontement Miroline, description), 1250012054 (Tripodal Aval Appontement ex Miroline), 618586643 (friche)",
+   "classement": "niveau 13 suffit",
+   "motif": "appontement hors service (friche depuis 2012), aucun accostage de commerce",
+   "structures": {
+    "osm": [
+     "553299425",
+     "1250009435",
+     "1250012054"
+    ],
+    "shom": []
+   },
+   "tuiles_15": [
+    [
+     16407,
+     11192
+    ],
+    [
+     16408,
+     11192
+    ],
+    [
+     16407,
+     11193
+    ],
+    [
+     16408,
+     11193
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16407,
+     11192
+    ],
+    [
+     16408,
+     11192
+    ],
+    [
+     16407,
+     11193
+    ],
+    [
+     16408,
+     11193
+    ]
+   ]
+  },
+  {
+   "id": "S02",
+   "nom": "Appontements granulat (trois appontements sur pieux, six ducs-d'Albe)",
+   "rive": "gauche",
+   "pk_km": [
+    352.1,
+    352.4
+   ],
+   "abscisse_axe_km": [
+    3.82,
+    4.15
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.429218,
+     "lon": 0.283047,
+     "texte": "49°25.753' N 0°16.983' E"
+    },
+    "lambert_manche_m": [
+     617232,
+     465589
+    ]
+   },
+   "longueur_m": 328,
+   "nature": "commerce : appontements à granulats (nom lu sur le feu OSM « Appontements granulat ») ; trois appontements sur pieux et six ducs-d'Albe",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 553299424/421/422 (man_made=pier, sans nom), 13997806464 (feu, seamark:name « Appontements granulat »), 13997806468-75 (postes sur pieux) ; SHOM Balisage maritime MORFAC CATMOR=1 (6 ducs-d'Albe)",
+   "classement": "niveau 15",
+   "motif": "appontements de commerce (granulats) sur pieux et ducs-d'Albe, accessibles à un caboteur de 50 m ; nom et activité tirés d'un seul objet OSM",
+   "structures": {
+    "osm": [
+     "553299424",
+     "553299421",
+     "553299422",
+     "13997806464",
+     "13997806468",
+     "13997806469",
+     "13997806470",
+     "13997806471",
+     "13997806472",
+     "13997806473",
+     "13997806474",
+     "13997806475"
+    ],
+    "shom": [
+     "FR000021761200003",
+     "FR000021761500003",
+     "FR000021762300003",
+     "FR000021762400003",
+     "FR000021762500003",
+     "FR000021762600003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16409,
+     11192
+    ],
+    [
+     16410,
+     11192
+    ],
+    [
+     16409,
+     11193
+    ],
+    [
+     16410,
+     11193
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16409,
+     11192
+    ],
+    [
+     16410,
+     11192
+    ],
+    [
+     16409,
+     11193
+    ],
+    [
+     16410,
+     11193
+    ]
+   ]
+  },
+  {
+   "id": "S03",
+   "nom": "Appontement de Fatouville",
+   "rive": "gauche",
+   "pk_km": [
+    349.7,
+    349.9
+   ],
+   "abscisse_axe_km": [
+    6.35,
+    6.48
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.431708,
+     "lon": 0.315847,
+     "texte": "49°25.902' N 0°18.951' E"
+    },
+    "lambert_manche_m": [
+     619604,
+     465917
+    ]
+   },
+   "longueur_m": 138,
+   "nature": "commerce (produit non trouvé) : appontement nommé sur un feu OSM ; deux ducs-d'Albe SHOM et un poste sur pieu ; aucun ouvrage OSM (pier) ; la jauge de marée REFMAR de Fatouville est ici (journal monde_seine)",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 13997806463 (feu, seamark:name « Appontement de Fatouville »), 13997806462 (jauge) ; SHOM Balisage maritime MORFAC FR000021761700003 et FR000021762700003 (CATMOR=1), PILPNT FR000009941200003 ; journal monde_seine (6,4 km)",
+   "classement": "niveau 15",
+   "motif": "appontement de commerce nommé, ducs-d'Albe actifs au balisage SHOM ; longueur et forme non trouvées (aucun pier OSM)",
+   "structures": {
+    "osm": [
+     "13997806463",
+     "13997806462"
+    ],
+    "shom": [
+     "FR000021761700003",
+     "FR000021762700003",
+     "FR000009941200003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16412,
+     11192
+    ],
+    [
+     16413,
+     11192
+    ],
+    [
+     16412,
+     11193
+    ],
+    [
+     16413,
+     11193
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16412,
+     11192
+    ],
+    [
+     16413,
+     11192
+    ],
+    [
+     16412,
+     11193
+    ],
+    [
+     16413,
+     11193
+    ]
+   ]
+  },
+  {
+   "id": "S04",
+   "nom": "Le Hode : ancien bac (ruines) et cale",
+   "rive": "les deux",
+   "pk_km": [
+    345.9,
+    346.1
+   ],
+   "abscisse_axe_km": [
+    10.08,
+    10.26
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.443369,
+     "lon": 0.365477,
+     "texte": "49°26.602' N 0°21.929' E"
+    },
+    "lambert_manche_m": [
+     623173,
+     467294
+    ]
+   },
+   "longueur_m": 1709,
+   "nature": "bac désaffecté (ruines du pont du bac du Hode, ex-embarcadère) ; cale de mise à l'eau (leisure=slipway)",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 9483755235 (ancien bac du Hode, historic=ruins), 6484221616 (Ex Embarcadère du Bac du Hode), 7859320014 (slipway)",
+   "classement": "niveau 13 suffit",
+   "motif": "bac désaffecté et cale : aucun accostage de commerce",
+   "structures": {
+    "osm": [
+     "9483755235",
+     "6484221616",
+     "7859320014"
+    ],
+    "shom": []
+   },
+   "tuiles_15": [
+    [
+     16417,
+     11190
+    ],
+    [
+     16416,
+     11191
+    ],
+    [
+     16417,
+     11191
+    ],
+    [
+     16416,
+     11192
+    ],
+    [
+     16417,
+     11192
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16417,
+     11190
+    ],
+    [
+     16416,
+     11191
+    ],
+    [
+     16417,
+     11191
+    ],
+    [
+     16416,
+     11192
+    ],
+    [
+     16417,
+     11192
+    ]
+   ]
+  },
+  {
+   "id": "S05",
+   "nom": "Tancarville : ducs-d'Albe d'attente et entrée des écluses (Nouvelle écluse, Écluse de Tancarville)",
+   "rive": "droite",
+   "pk_km": [
+    337.7,
+    339.0
+   ],
+   "abscisse_axe_km": [
+    17.42,
+    18.62
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.473985,
+     "lon": 0.456829,
+     "texte": "49°28.439' N 0°27.410' E"
+    },
+    "lambert_manche_m": [
+     629715,
+     470852
+    ]
+   },
+   "longueur_m": 1183,
+   "nature": "commerce : estacade de ducs-d'Albe (CATMOR=1) devant l'entrée du canal du Havre à Tancarville ; deux sas (Tancarville South Lock 209 m, North Lock 240 m selon OSM ; nouvelle écluse 456 m de contour) ; passage des navires de mer vers le canal",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "SHOM Balisage maritime MORFAC CATMOR=1 (FR000021799800003 à FR000021802200003) ; OSM 13547875 (Écluse de Tancarville, water=lock), 82884771 (Nouvelle Écluse de Tancarville), 247267539/247267540 (lock_name) ; balises et feux de l'entrée : SHOM BCNLAT/LIGHTS à 18,1-18,6 km",
+   "classement": "niveau 15",
+   "motif": "ouvrage d'accostage d'attente (ducs-d'Albe) et entrée d'écluse sur le chemin des navires de mer ; accostage de 50 m possible. Le canal et ses sas restent hors zone (limite « à sa porte »)",
+   "structures": {
+    "osm": [
+     "13547875",
+     "82884771"
+    ],
+    "shom": [
+     "FR000021799800003",
+     "FR000021800000003",
+     "FR000021800200003",
+     "FR000021800300003",
+     "FR000021800400003",
+     "FR000021800600003",
+     "FR000021800700003",
+     "FR000021800800003",
+     "FR000021800900003",
+     "FR000021801000003",
+     "FR000021801100003",
+     "FR000021801200003",
+     "FR000021801300003",
+     "FR000021801400003",
+     "FR000021801500003",
+     "FR000021801600003",
+     "FR000021801700003",
+     "FR000021801800003",
+     "FR000021801900003",
+     "FR000021802000003",
+     "FR000021802100003",
+     "FR000021802200003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16426,
+     11186
+    ],
+    [
+     16427,
+     11186
+    ],
+    [
+     16425,
+     11187
+    ],
+    [
+     16426,
+     11187
+    ],
+    [
+     16427,
+     11187
+    ],
+    [
+     16425,
+     11188
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16426,
+     11186
+    ],
+    [
+     16427,
+     11186
+    ],
+    [
+     16425,
+     11187
+    ],
+    [
+     16426,
+     11187
+    ],
+    [
+     16427,
+     11187
+    ],
+    [
+     16425,
+     11188
+    ]
+   ]
+  },
+  {
+   "id": "S06",
+   "nom": "Radicatel : quai de Radicatel (terminal Roll)",
+   "rive": "droite",
+   "pk_km": [
+    335.6,
+    336.3
+   ],
+   "abscisse_axe_km": [
+    20.0,
+    20.7
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.486574,
+     "lon": 0.485449,
+     "texte": "49°29.194' N 0°29.127' E"
+    },
+    "lambert_manche_m": [
+     631754,
+     472301
+    ]
+   },
+   "longueur_m": 803,
+   "nature": "commerce : terminal roulier (OSM landuse=harbour « Roll - Terminal de Radicatel », opérateur Roll), quai bordé de balises et de feux de quai (BCNLAT 7600126, 7600127, 7600677, 7600128 « Radicatel »), appontement-pont OSM 764623541 de 167 m",
+   "profondeur_entretenue": "chenal d'accès : DRVAL1 = 6,3 m (SHOM Réglementation, FAIRWY « Chenal d'accès à Rouen (balisé) ») ; extension du quai -10,60 ou -11,10 m CMH (HAROPA via journal monde_seine, non revérifié) ; profondeur du poste : non trouvé",
+   "sources": "OSM 777166459 (landuse=harbour, 1 900 m de pourtour), 764623541 (man_made=pier, bridge=yes) ; SHOM Balisage maritime BCNLAT numald 7600126-7600128, 7600677 et PYLONS FR000010179200003 ; journal monde_seine (quai de 420 m, extension de 240 à 250 m à -10,60 ou -11,10 m CMH, HAROPA, non revérifié)",
+   "classement": "niveau 15",
+   "motif": "quai de commerce (terminal Radicatel) avec feux de quai, accessible à un navire de 50 m",
+   "structures": {
+    "osm": [
+     "777166459",
+     "764623541"
+    ],
+    "shom": [
+     "FR000003925800001",
+     "FR000003926300001",
+     "FR000003926800001",
+     "FR000014484100001",
+     "FR000010179300003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16427,
+     11185
+    ],
+    [
+     16428,
+     11185
+    ],
+    [
+     16429,
+     11185
+    ],
+    [
+     16427,
+     11186
+    ],
+    [
+     16428,
+     11186
+    ],
+    [
+     16429,
+     11186
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16427,
+     11185
+    ],
+    [
+     16428,
+     11185
+    ],
+    [
+     16429,
+     11185
+    ],
+    [
+     16427,
+     11186
+    ],
+    [
+     16428,
+     11186
+    ],
+    [
+     16429,
+     11186
+    ]
+   ]
+  },
+  {
+   "id": "S07",
+   "nom": "Radicatel, huit ducs-d'Albe (Saint-Jean-de-Folleville)",
+   "rive": "droite",
+   "pk_km": [
+    334.4,
+    334.8
+   ],
+   "abscisse_axe_km": [
+    21.37,
+    21.75
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.487381,
+     "lon": 0.505576,
+     "texte": "49°29.243' N 0°30.335' E"
+    },
+    "lambert_manche_m": [
+     633210,
+     472426
+    ]
+   },
+   "longueur_m": 425,
+   "nature": "commerce (à confirmer) : alignement de huit ducs-d'Albe (CATMOR=1) sur 420 m, balises de quai « Saint-Jean de Folleville » (BCNLAT 7600131, 7600132) et station radar (LNDMRK CATLMK 17)",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "SHOM Balisage maritime MORFAC FR000021798100003 à FR000021797400003 (numald 7600704-7600707) ; OSM 8491986208-8491986211 (seamark:mooring dolphin, mêmes objets)",
+   "classement": "niveau 15",
+   "motif": "poste à ducs-d'Albe de 420 m ; la longueur concorde avec « le quai de 420 m » de HAROPA du journal : on ne sait pas si c'est le « Quai de Radicatel » de la carte, ou un second poste",
+   "structures": {
+    "osm": [],
+    "shom": [
+     "FR000021797400003",
+     "FR000021797500003",
+     "FR000021797600003",
+     "FR000021797700003",
+     "FR000021797800003",
+     "FR000021797900003",
+     "FR000021798000003",
+     "FR000021798100003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16429,
+     11185
+    ],
+    [
+     16430,
+     11185
+    ],
+    [
+     16429,
+     11186
+    ],
+    [
+     16430,
+     11186
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16429,
+     11185
+    ],
+    [
+     16430,
+     11185
+    ],
+    [
+     16429,
+     11186
+    ],
+    [
+     16430,
+     11186
+    ]
+   ]
+  },
+  {
+   "id": "S08",
+   "nom": "Quillebeuf amont : appontement rive droite et deux ducs-d'Albe",
+   "rive": "droite",
+   "pk_km": [
+    332.4,
+    332.5
+   ],
+   "abscisse_axe_km": [
+    23.43,
+    23.52
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.476979,
+     "lon": 0.529854,
+     "texte": "49°28.619' N 0°31.791' E"
+    },
+    "lambert_manche_m": [
+     634997,
+     471313
+    ]
+   },
+   "longueur_m": 88,
+   "nature": "inconnu (probablement lié aux installations pétrolières riveraines : Trapil station d'expédition, Esso lubrifiants) : appontement de 45 m et deux ducs-d'Albe, sans nom",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 686457288 (man_made=pier) ; SHOM Balisage maritime MORFAC FR000021796800003 et FR000021796900003 (numald 7600558-559) ; OSM 508201203 et 686452333 (installations voisines)",
+   "classement": "à trancher par ETDEL",
+   "motif": "activité non confirmée ; défaut niveau 15 (deux ducs-d'Albe actifs au balisage, installation pétrolière à 500 m), il ne coûte que quelques tuiles",
+   "structures": {
+    "osm": [
+     "686457288"
+    ],
+    "shom": [
+     "FR000021796800003",
+     "FR000021796900003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16431,
+     11186
+    ],
+    [
+     16432,
+     11186
+    ],
+    [
+     16431,
+     11187
+    ],
+    [
+     16432,
+     11187
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16431,
+     11186
+    ],
+    [
+     16432,
+     11186
+    ],
+    [
+     16431,
+     11187
+    ],
+    [
+     16432,
+     11187
+    ]
+   ]
+  },
+  {
+   "id": "S09",
+   "nom": "Bac de Quillebeuf (Quillebeuf - Port-Jérôme), deux gares",
+   "rive": "les deux",
+   "pk_km": [
+    331.7,
+    331.9
+   ],
+   "abscisse_axe_km": [
+    24.08,
+    24.23
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.471175,
+     "lon": 0.533206,
+     "texte": "49°28.271' N 0°31.992' E"
+    },
+    "lambert_manche_m": [
+     635256,
+     470674
+    ]
+   },
+   "longueur_m": 475,
+   "nature": "bac : ligne de 523 m, 10 min de traversée, toutes les 20 min, opérateur « Bacs de Seine », véhicules de 3,5 t au plus",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 501020973 (route=ferry), 4902511616 (gare rive gauche), 4919299938 (gare rive droite)",
+   "classement": "niveau 13 suffit",
+   "motif": "bac : ni commerce ni poste à quai ; la gare rive droite est à 130 m des ducs-d'Albe du poste PJ2M, les tuiles se recouvrent",
+   "structures": {
+    "osm": [
+     "501020973",
+     "4902511616",
+     "4919299938"
+    ],
+    "shom": []
+   },
+   "tuiles_15": [
+    [
+     16432,
+     11187
+    ],
+    [
+     16433,
+     11187
+    ],
+    [
+     16432,
+     11188
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16432,
+     11187
+    ],
+    [
+     16433,
+     11187
+    ],
+    [
+     16432,
+     11188
+    ]
+   ]
+  },
+  {
+   "id": "S10",
+   "nom": "Port-Jérôme, poste PJ2M (poste 2 amont) : appontement et six ducs-d'Albe",
+   "rive": "droite",
+   "pk_km": [
+    331.3,
+    331.7
+   ],
+   "abscisse_axe_km": [
+    24.21,
+    24.65
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.469703,
+     "lon": 0.538454,
+     "texte": "49°28.182' N 0°32.307' E"
+    },
+    "lambert_manche_m": [
+     635640,
+     470520
+    ]
+   },
+   "longueur_m": 434,
+   "nature": "commerce : poste pétrolier de la raffinerie de Port-Jérôme-Gravenchon (opérateur North Atlantic Raffinage selon OSM) ; nom lu sur l'objet OSM « PJ2M - poste 2 amont »",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 13743772452 (seamark:pile post, nom), 135913530 (pier, boat=yes, contour fermé) ; SHOM Balisage maritime MORFAC FR000021796300003 à FR000021796000003 (6 ducs-d'Albe)",
+   "classement": "niveau 15",
+   "motif": "poste de commerce sur appontement et ducs-d'Albe, accessible à un navire de 50 m",
+   "structures": {
+    "osm": [
+     "135913530",
+     "13743772452"
+    ],
+    "shom": [
+     "FR000021796000003",
+     "FR000021796100003",
+     "FR000021796200003",
+     "FR000021796300003",
+     "FR000021796400003",
+     "FR000021796500003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16432,
+     11187
+    ],
+    [
+     16433,
+     11187
+    ],
+    [
+     16432,
+     11188
+    ],
+    [
+     16433,
+     11188
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16432,
+     11187
+    ],
+    [
+     16433,
+     11187
+    ],
+    [
+     16432,
+     11188
+    ],
+    [
+     16433,
+     11188
+    ]
+   ]
+  },
+  {
+   "id": "S11",
+   "nom": "Port-Jérôme, appontement de 172 m et cinq ducs-d'Albe (nom non trouvé)",
+   "rive": "droite",
+   "pk_km": [
+    331.0,
+    331.3
+   ],
+   "abscisse_axe_km": [
+    24.65,
+    24.97
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.468061,
+     "lon": 0.540221,
+     "texte": "49°28.084' N 0°32.413' E"
+    },
+    "lambert_manche_m": [
+     635772,
+     470341
+    ]
+   },
+   "longueur_m": 309,
+   "nature": "commerce probable : appontement sur pieux et cinq ducs-d'Albe (numald 7600146 et 7600147)",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 776973293 (man_made=pier, 172 m) ; SHOM Balisage maritime MORFAC FR000021795700003 à FR000021795300003",
+   "classement": "niveau 15",
+   "motif": "poste de commerce probable de la raffinerie ; nom et numéro (P1, P3, P30 du journal) non rattachés faute de source sur le disque",
+   "structures": {
+    "osm": [
+     "776973293"
+    ],
+    "shom": [
+     "FR000021795300003",
+     "FR000021795400003",
+     "FR000021795500003",
+     "FR000021795600003",
+     "FR000021795700003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16432,
+     11187
+    ],
+    [
+     16433,
+     11187
+    ],
+    [
+     16432,
+     11188
+    ],
+    [
+     16433,
+     11188
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16432,
+     11187
+    ],
+    [
+     16433,
+     11187
+    ],
+    [
+     16432,
+     11188
+    ],
+    [
+     16433,
+     11188
+    ]
+   ]
+  },
+  {
+   "id": "S12",
+   "nom": "Port-Jérôme, appontement de 147 m (nom non trouvé)",
+   "rive": "droite",
+   "pk_km": [
+    330.8,
+    330.9
+   ],
+   "abscisse_axe_km": [
+    25.03,
+    25.18
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.465515,
+     "lon": 0.543248,
+     "texte": "49°27.931' N 0°32.595' E"
+    },
+    "lambert_manche_m": [
+     635999,
+     470063
+    ]
+   },
+   "longueur_m": 148,
+   "nature": "commerce probable : appontement OSM de 147 m, sans ducs-d'Albe ni nom",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 776976002 (man_made=pier)",
+   "classement": "niveau 15",
+   "motif": "ouvrage d'accostage de la même raffinerie, au milieu de la file de postes",
+   "structures": {
+    "osm": [
+     "776976002"
+    ],
+    "shom": []
+   },
+   "tuiles_15": [
+    [
+     16433,
+     11187
+    ],
+    [
+     16432,
+     11188
+    ],
+    [
+     16433,
+     11188
+    ],
+    [
+     16433,
+     11189
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16433,
+     11187
+    ],
+    [
+     16432,
+     11188
+    ],
+    [
+     16433,
+     11188
+    ],
+    [
+     16433,
+     11189
+    ]
+   ]
+  },
+  {
+   "id": "S13",
+   "nom": "Port-Jérôme, poste PJ 40 (duc-d'Albe aval et amont)",
+   "rive": "droite",
+   "pk_km": [
+    330.5,
+    330.6
+   ],
+   "abscisse_axe_km": [
+    25.35,
+    25.43
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.463448,
+     "lon": 0.545859,
+     "texte": "49°27.807' N 0°32.752' E"
+    },
+    "lambert_manche_m": [
+     636194,
+     469838
+    ]
+   },
+   "longueur_m": 79,
+   "nature": "commerce : poste à quai à face ouverte (seamark:shoreline_construction=open_face_wharf, 122 m de contour), deux ducs-d'Albe nommés",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 1248868066 (Poste PJ 40, open_face_wharf), 11608238401 (PJ40 - Duc d'Albe aval), 11608193049 (PJ40 - Amont)",
+   "classement": "niveau 15",
+   "motif": "poste à quai de commerce nommé, au bord de la zone d'évitage",
+   "structures": {
+    "osm": [
+     "1248868066",
+     "11608238401",
+     "11608193049"
+    ],
+    "shom": []
+   },
+   "tuiles_15": [
+    [
+     16433,
+     11188
+    ],
+    [
+     16433,
+     11189
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16433,
+     11188
+    ],
+    [
+     16433,
+     11189
+    ]
+   ]
+  },
+  {
+   "id": "S14",
+   "nom": "Port-Jérôme, sept ducs-d'Albe et deux appontements (nom non trouvé)",
+   "rive": "droite",
+   "pk_km": [
+    329.9,
+    330.4
+   ],
+   "abscisse_axe_km": [
+    25.57,
+    26.01
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.460289,
+     "lon": 0.549541,
+     "texte": "49°27.617' N 0°32.972' E"
+    },
+    "lambert_manche_m": [
+     636469,
+     469493
+    ]
+   },
+   "longueur_m": 438,
+   "nature": "commerce probable : sept ducs-d'Albe, appontements de 37 m et de 65 m, balise de poste (BCNLAT 636563/469399)",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 776976005 (pier, 37 m), 776976008 (pier, 65 m) ; SHOM Balisage maritime MORFAC FR000021786600003 à FR000021786100003",
+   "classement": "niveau 15",
+   "motif": "dernier groupe de postes avant la zone d'évitage",
+   "structures": {
+    "osm": [
+     "776976005",
+     "776976008"
+    ],
+    "shom": [
+     "FR000021786100003",
+     "FR000021786200003",
+     "FR000021786300003",
+     "FR000021786400003",
+     "FR000021786500003",
+     "FR000021786600003",
+     "FR000021786700003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16433,
+     11188
+    ],
+    [
+     16434,
+     11188
+    ],
+    [
+     16433,
+     11189
+    ],
+    [
+     16434,
+     11189
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16433,
+     11188
+    ],
+    [
+     16434,
+     11188
+    ],
+    [
+     16433,
+     11189
+    ],
+    [
+     16434,
+     11189
+    ]
+   ]
+  },
+  {
+   "id": "S15",
+   "nom": "Port-Jérôme, zone d'évitage (PK 330)",
+   "rive": "les deux",
+   "pk_km": [
+    329.4,
+    330.4
+   ],
+   "abscisse_axe_km": [
+    25.54,
+    26.54
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.457841,
+     "lon": 0.549251,
+     "texte": "49°27.470' N 0°32.955' E"
+    },
+    "lambert_manche_m": [
+     636455,
+     469221
+    ]
+   },
+   "longueur_m": 999,
+   "nature": "plan d'eau d'évitage : RESARE CATREA=25 du SHOM (comme les cercles d'évitage de Port 2000), 28 ha, 745 m sur 840 m",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "SHOM Réglementation - navigation RESARE_polygon FR000017491500001 (CATREA=25) ; km 330 : bornes DISMAR",
+   "classement": "niveau 15",
+   "motif": "plan d'eau où l'on manoeuvre devant les postes de Port-Jérôme (règle : l'ouvrage et son plan d'eau)",
+   "structures": {
+    "osm": [],
+    "shom": []
+   },
+   "tuiles_15": [
+    [
+     16433,
+     11188
+    ],
+    [
+     16433,
+     11189
+    ],
+    [
+     16434,
+     11189
+    ],
+    [
+     16434,
+     11190
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16433,
+     11188
+    ],
+    [
+     16433,
+     11189
+    ],
+    [
+     16434,
+     11189
+    ],
+    [
+     16434,
+     11190
+    ]
+   ]
+  },
+  {
+   "id": "S16",
+   "nom": "Aizier : cale et quais romains (site archéologique)",
+   "rive": "gauche",
+   "pk_km": [
+    323.5,
+    324.4
+   ],
+   "abscisse_axe_km": [
+    31.76,
+    32.68
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.426933,
+     "lon": 0.610068,
+     "texte": "49°25.616' N 0°36.604' E"
+    },
+    "lambert_manche_m": [
+     640951,
+     465897
+    ]
+   },
+   "longueur_m": 1047,
+   "nature": "cale de mise à l'eau (leisure=slipway) et vestiges des quais romains d'Aizier (site classé)",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 319936175 (slipway), 9642977995 (Quais romains d'Aizier, historic=archaeological_site)",
+   "classement": "niveau 13 suffit",
+   "motif": "aucun ouvrage de commerce",
+   "structures": {
+    "osm": [
+     "319936175",
+     "9642977995"
+    ],
+    "shom": []
+   },
+   "tuiles_15": [
+    [
+     16439,
+     11192
+    ],
+    [
+     16440,
+     11192
+    ],
+    [
+     16439,
+     11193
+    ],
+    [
+     16440,
+     11193
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16439,
+     11192
+    ],
+    [
+     16440,
+     11192
+    ],
+    [
+     16439,
+     11193
+    ],
+    [
+     16440,
+     11193
+    ]
+   ]
+  },
+  {
+   "id": "S17",
+   "nom": "Heurteauville (41,5 km) : un duc-d'Albe isolé",
+   "rive": "gauche",
+   "pk_km": [
+    314.9,
+    314.9
+   ],
+   "abscisse_axe_km": [
+    41.45,
+    41.45
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.498468,
+     "lon": 0.67116,
+     "texte": "49°29.908' N 0°40.270' E"
+    },
+    "lambert_manche_m": [
+     645169,
+     473966
+    ]
+   },
+   "longueur_m": 0,
+   "nature": "inconnu : un seul duc-d'Albe (CATMOR=1), aucun ouvrage OSM alentour",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "SHOM Balisage maritime MORFAC FR000021779300003",
+   "classement": "niveau 13 suffit",
+   "motif": "un duc-d'Albe isolé ne fait pas un poste de commerce ; à reprendre si ETDEL y connaît un usage",
+   "structures": {
+    "osm": [],
+    "shom": [
+     "FR000021779300003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16444,
+     11183
+    ],
+    [
+     16445,
+     11183
+    ],
+    [
+     16444,
+     11184
+    ],
+    [
+     16445,
+     11184
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16444,
+     11183
+    ],
+    [
+     16445,
+     11183
+    ],
+    [
+     16444,
+     11184
+    ],
+    [
+     16445,
+     11184
+    ]
+   ]
+  },
+  {
+   "id": "S18",
+   "nom": "PK 313 (43,2 km) : deux ducs-d'Albe et un pieu (nom non trouvé)",
+   "rive": "droite",
+   "pk_km": [
+    313.2,
+    313.2
+   ],
+   "abscisse_axe_km": [
+    43.22,
+    43.24
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.514281,
+     "lon": 0.677094,
+     "texte": "49°30.857' N 0°40.626' E"
+    },
+    "lambert_manche_m": [
+     645551,
+     475735
+    ]
+   },
+   "longueur_m": 20,
+   "nature": "inconnu : deux ducs-d'Albe et un pieu avec station de signaux de marée, sans ouvrage OSM",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "SHOM Balisage maritime MORFAC FR000021785400003, FR000021785300003 ; PILPNT FR000009948100003",
+   "classement": "à trancher par ETDEL",
+   "motif": "ouvrage d'accostage possible (deux ducs-d'Albe, un pieu) mais aucun nom ni activité ; défaut niveau 13",
+   "structures": {
+    "osm": [],
+    "shom": [
+     "FR000021785300003",
+     "FR000021785400003",
+     "FR000009948100003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16445,
+     11181
+    ],
+    [
+     16446,
+     11181
+    ],
+    [
+     16445,
+     11182
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16445,
+     11181
+    ],
+    [
+     16446,
+     11181
+    ],
+    [
+     16445,
+     11182
+    ]
+   ]
+  },
+  {
+   "id": "S19",
+   "nom": "Caudebec-en-Caux : pontons, quai de ville, poste de pilotes",
+   "rive": "droite",
+   "pk_km": [
+    309.6,
+    310.7
+   ],
+   "abscisse_axe_km": [
+    45.81,
+    46.94
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.523892,
+     "lon": 0.726454,
+     "texte": "49°31.434' N 0°43.587' E"
+    },
+    "lambert_manche_m": [
+     649095,
+     476901
+    ]
+   },
+   "longueur_m": 1172,
+   "nature": "plaisance et escale fluviale : cinq pontons flottants (20 à 123 m, « Appontement René et Lucien Morvan »), quai de ville (arrêts de bus « Quai »), ancien bac désaffecté depuis 1977 ; poste d'embarquement des pilotes (PILBOP) à 45,85 km",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 801548465, 749269637, 749269636, 227027563, 801548459 (man_made=pier, floating) ; SHOM Informations portuaires PILBOP FR000009934400003 ; OSM 9335324187 et 13797129693 (ex bac)",
+   "classement": "à trancher par ETDEL",
+   "motif": "quai de ville sans géométrie d'ouvrage trouvée et pontons de plaisance ; défaut niveau 13 ; un navire de 50 m (paquebot fluvial) peut y accoster",
+   "structures": {
+    "osm": [
+     "801548465",
+     "749269637",
+     "749269636",
+     "227027563",
+     "801548459"
+    ],
+    "shom": [
+     "FR000009934400003",
+     "FR000009948300003"
+    ]
+   },
+   "tuiles_15": [
+    [
+     16448,
+     11180
+    ],
+    [
+     16449,
+     11180
+    ],
+    [
+     16450,
+     11180
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16448,
+     11180
+    ],
+    [
+     16449,
+     11180
+    ],
+    [
+     16450,
+     11180
+    ]
+   ]
+  },
+  {
+   "id": "S20",
+   "nom": "Brotonne amont : appontement et grues (Saint-Wandrille-Rançon, « Le Port »)",
+   "rive": "droite",
+   "pk_km": [
+    307.6,
+    307.9
+   ],
+   "abscisse_axe_km": [
+    48.83,
+    49.15
+   ],
+   "position": {
+    "wgs84": {
+     "lat": 49.520176,
+     "lon": 0.752886,
+     "texte": "49°31.211' N 0°45.173' E"
+    },
+    "lambert_manche_m": [
+     651019,
+     476540
+    ]
+   },
+   "longueur_m": 331,
+   "nature": "commerce possible : appontement de 40 m à 48,8 km et deux grues (man_made=crane) à 49,1 km, soit à la limite de l'emprise B ; arrêts de bus « SAINT-WANDRILLE-RANÇON - Le Port »",
+   "profondeur_entretenue": "non trouvé",
+   "sources": "OSM 801541912 (pier), 1242226779 et 1242226724 (crane), 4851217357 et 7306487600 (arrêts)",
+   "classement": "à trancher par ETDEL",
+   "motif": "l'appontement est dans l'emprise (48,83 km), les grues à 200 m au-delà de sa fin (48,9 km) ; défaut hors zone, niveau 13",
+   "structures": {
+    "osm": [
+     "801541912",
+     "1242226779",
+     "1242226724"
+    ],
+    "shom": []
+   },
+   "tuiles_15": [
+    [
+     16452,
+     11180
+    ],
+    [
+     16453,
+     11180
+    ],
+    [
+     16452,
+     11181
+    ],
+    [
+     16453,
+     11181
+    ]
+   ],
+   "tuiles_15_nouvelles": [
+    [
+     16452,
+     11180
+    ],
+    [
+     16453,
+     11180
+    ],
+    [
+     16452,
+     11181
+    ],
+    [
+     16453,
+     11181
+    ]
+   ]
+  }
+ ],
+ "hors_inventaire_deja_niveau_15": [
+  {
+   "nom": "Honfleur : avant-port, Vieux Bassin, bassin Carnot, quai Herbo, quais en Seine et sas",
+   "pk_km": "355,8 à 356,2",
+   "motif": "hors zone (limite à l'entrée de l'avant-port, décision d'ETDEL du 15/11/2026) ; ses points clés tombent dans les tuiles 15/16405/11193, 15/16405/11194, 15/16406/11194, déjà prévues",
+   "sources": "OSM 136629459, 200953834, 659704448, 553299427/28, 7904756 ; journal monde_seine"
+  },
+  {
+   "nom": "Port 2000 et Le Havre (Sud) : Quai du Havre, Terminal de France, postes 11 et 12, zone d'évitage de Port 2000 (RESARE CATREA 25 FR000010162600003)",
+   "pk_km": "tête des digues, environ 366",
+   "motif": "maître port_2000 ; tuiles 15/16397 à 16400/11189 déjà prévues ; aucun poste entre les digues du chenal (digue basse du Nord OSM 221964559, digue du Ratier 137003262)",
+   "sources": "OSM 261472407, 518702537, 690916254, 6482562567, 6482562566 ; SHOM Réglementation RESARE FR000010162600003"
+  }
+ ]
+}
