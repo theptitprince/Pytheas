@@ -1,0 +1,41 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Phileas"
+config/description="Poste de conduite de Pytheas, simulateur de manœuvre de navires."
+config/version="0.29.0"
+run/main_scene="res://poste/poste.tscn"
+run/main_scene.instructeur="res://instructeur/instructeur.tscn"
+config/name.instructeur="Pytheas Instructeur"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+run/flush_stdout_on_print=true
+boot_splash/bg_color=Color(0.039, 0.055, 0.075, 1)
+
+[debug]
+
+gdscript/warnings/untyped_declaration=1
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/resizable=true
+window/stretch/mode="disabled"
+window/energy_saving/keep_screen_on=true
+window/handheld/orientation=6
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.039, 0.055, 0.075, 1)

@@ -1,0 +1,7 @@
+# ETDEL © 2026 — fichiers jamais versionnés de Phileas
+.godot/
+export_presets.cfg
+*.exe
+*.pck
+tests/
+addons/gut/
