@@ -1,0 +1,471 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/253/171 : la New Forest, le Test et les Western Docks de Southampton, Lymington et la Beaulieu (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_253_171)
+# Base « basique » de toute la tuile 9/253/171, générée automatiquement depuis les sources, comme base_solent : lot =
+# tuile de 9 (voie ouest de la côte anglaise, ETDEL 25/11/2026 : base seule, aucune zone fine, aucun port au détail).
+# Trait de côte OSM tel quel, aucun ouvrage. Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32
+# et maree/PM95.f32.
+# Contient (inventaire du 30/11/2026, journal monde_sources_253_171, trait OSM des extraits Overpass dorset et
+# solent_sussex) : la côte du Solent de Lymington à l'entrée de la Beaulieu, le haut de Poole et la baie de Christchurch
+# (coupés au bord Sud), le Test de la porte Gymp et SG 1 à Redbridge (Western Docks, terminal à conteneurs, Marchwood),
+# la New Forest et la terre du Hampshire, du Dorset et du Wiltshire jusqu'au bord du monde.
+# Côtés : Sud, les 87 sommets du côté Nord de base_poole (branche chantier/manche_angl_ouest_253, b5e907f, égaux au
+# calcul de base_terre) ; Est, les deux sommets du côté Ouest de base_solent ; Ouest, le bord du monde (méridien de
+# 2,109375° O) ; Nord, le bord du monde (51,1793430° N), sommets aux multiples de 0,5' de longitude et aux deux bouts.
+
+[zone]
+code = "BSOT"   # identifiants BSOT-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, Southampton et la New Forest"
+
+[fenetre]
+# Bornes de la tuile 9/253/171 : 2,109375° O à 1,40625° O, de 50,7364552° N (bord Nord de base_poole) au bord du monde,
+# 51,1793430° N (borne portée sur la grille des coordonnées S-57 à 1e-7°, § 7.3.5, arrondie vers le Nord, comme
+# base_solent) ; degrés décimaux WGS84, bornes par outils/monde_3d/pyramide.bornes(9, 253, 171). Lue par
+# outils/monde_socle/base_terre.py et base_fonds.py.
+ouest = -2.109375
+sud = 50.7364552
+est = -1.40625
+nord = 51.1793430
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE).
+x_min = 445000
+x_max = 496000
+y_min = 609000
+y_max = 660000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,2 mm) : côté Est aux
+# deux sommets du côté Ouest de base_solent, [494900.24, 658995.91] et [494852.37, 609720.99] ; côté Sud aux 87 sommets
+# du côté Nord de base_poole. Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [445724.91, 659273.98], [445797.76, 659273.23], [446380.56, 659267.24], [446963.36, 659261.32],
+    [447546.16, 659255.47], [448128.96, 659249.68], [448711.76, 659243.95], [449294.56, 659238.29],
+    [449877.37, 659232.69], [450460.17, 659227.16], [451042.98, 659221.69], [451625.78, 659216.29],
+    [452208.59, 659210.95], [452791.39, 659205.68], [453374.20, 659200.47], [453957.01, 659195.33],
+    [454539.82, 659190.25], [455122.62, 659185.24], [455705.43, 659180.29], [456288.24, 659175.40],
+    [456871.05, 659170.58], [457453.86, 659165.83], [458036.68, 659161.14], [458619.49, 659156.51],
+    [459202.30, 659151.95], [459785.11, 659147.45], [460367.93, 659143.02], [460950.74, 659138.65],
+    [461533.55, 659134.35], [462116.37, 659130.11], [462699.18, 659125.94], [463282.00, 659121.83],
+    [463864.82, 659117.79], [464447.63, 659113.81], [465030.45, 659109.89], [465613.27, 659106.04],
+    [466196.08, 659102.26], [466778.90, 659098.54], [467361.72, 659094.88], [467944.54, 659091.29],
+    [468527.36, 659087.76], [469110.18, 659084.30], [469693.00, 659080.91], [470275.82, 659077.57],
+    [470858.64, 659074.31], [471441.46, 659071.10], [472024.28, 659067.97], [472607.11, 659064.89],
+    [473189.93, 659061.88], [473772.75, 659058.94], [474355.57, 659056.06], [474938.40, 659053.25],
+    [475521.22, 659050.50], [476104.05, 659047.81], [476686.87, 659045.19], [477269.69, 659042.64],
+    [477852.52, 659040.14], [478435.34, 659037.72], [479018.17, 659035.36], [479601.00, 659033.06],
+    [480183.82, 659030.83], [480766.65, 659028.66], [481349.47, 659026.56], [481932.30, 659024.52],
+    [482515.13, 659022.55], [483097.95, 659020.64], [483680.78, 659018.79], [484263.61, 659017.01],
+    [484846.44, 659015.30], [485429.26, 659013.65], [486012.09, 659012.06], [486594.92, 659010.54],
+    [487177.75, 659009.09], [487760.58, 659007.70], [488343.41, 659006.37], [488926.24, 659005.11],
+    [489509.06, 659003.91], [490091.89, 659002.78], [490674.72, 659001.71], [491257.55, 659000.71],
+    [491840.38, 658999.77], [492423.21, 658998.90], [493006.04, 658998.09], [493588.87, 658997.34],
+    [494171.70, 658996.66], [494754.53, 658996.05], [494900.24, 658995.91], [494852.37, 609720.99],
+    [494705.30, 609721.13], [494117.00, 609721.75], [493528.70, 609722.44], [492940.40, 609723.19],
+    [492352.10, 609724.01], [491763.80, 609724.89], [491175.50, 609725.83], [490587.20, 609726.85],
+    [489998.90, 609727.92], [489410.60, 609729.07], [488822.30, 609730.27], [488234.00, 609731.55],
+    [487645.71, 609732.89], [487057.41, 609734.29], [486469.11, 609735.76], [485880.81, 609737.30],
+    [485292.51, 609738.90], [484704.21, 609740.56], [484115.92, 609742.29], [483527.62, 609744.09],
+    [482939.32, 609745.95], [482351.02, 609747.88], [481762.73, 609749.87], [481174.43, 609751.92],
+    [480586.13, 609754.05], [479997.84, 609756.23], [479409.54, 609758.49], [478821.25, 609760.81],
+    [478232.95, 609763.19], [477644.66, 609765.64], [477056.36, 609768.15], [476468.07, 609770.73],
+    [475879.77, 609773.38], [475291.48, 609776.09], [474703.18, 609778.86], [474114.89, 609781.71],
+    [473526.60, 609784.61], [472938.30, 609787.58], [472350.01, 609790.62], [471761.72, 609793.72],
+    [471173.43, 609796.89], [470585.14, 609800.12], [469996.85, 609803.42], [469408.55, 609806.78],
+    [468820.26, 609810.21], [468231.97, 609813.71], [467643.68, 609817.27], [467055.40, 609820.89],
+    [466467.11, 609824.58], [465878.82, 609828.34], [465290.53, 609832.16], [464702.24, 609836.04],
+    [464113.96, 609839.99], [463525.67, 609844.01], [462937.38, 609848.09], [462349.10, 609852.24],
+    [461760.81, 609856.45], [461172.53, 609860.73], [460584.24, 609865.07], [459995.96, 609869.48],
+    [459407.68, 609873.95], [458819.39, 609878.49], [458231.11, 609883.10], [457642.83, 609887.77],
+    [457054.55, 609892.50], [456466.27, 609897.30], [455877.99, 609902.17], [455289.71, 609907.10],
+    [454701.43, 609912.09], [454113.15, 609917.15], [453524.87, 609922.28], [452936.60, 609927.47],
+    [452348.32, 609932.73], [451760.04, 609938.05], [451171.77, 609943.44], [450583.49, 609948.89],
+    [449995.22, 609954.41], [449406.94, 609960.00], [448818.67, 609965.65], [448230.40, 609971.36],
+    [447642.13, 609977.14], [447053.85, 609982.98], [446465.58, 609988.89], [445877.31, 609994.87],
+    [445289.04, 610000.91], [445215.51, 610001.67],
+]
+
+[relecture]
+# Tables lues par outils/monde_socle/base_terre.py et base_fonds.py (base_terre.relecture). Agrandissements [[ouest, sud,
+# est, nord] en degrés WGS84, pas du graticule en minutes] ; cadrages ESTIME, choisis sur la carte.
+apercus.southampton_test = [[-1.50, 50.86, -1.40, 50.93], 1]
+apercus.lymington_beaulieu = [[-1.58, 50.736, -1.40, 50.83], 2]
+
+[eau]
+# Rivières à marée (§ 7.5.2 ; base_terre.rivieres_de) : surfaces d'eau OSM ([sources].osm_eau), en eau là où elles sont
+# plus larges que la maille du niveau 11 et d'un seul tenant avec la mer, comme base_solent. Le trait de côte OSM ferme
+# Southampton Water vers 50,885° N (inventaire) : le Test au-dessus (Western Docks, terminal à conteneurs, Marchwood) est
+# la surface d'eau OSM relation/3535360 (Geofabrik hampshire), déjà nommée par base_solent.
+largeur_rivieres = 50.0   # m : la maille du niveau 11, comme les autres fenêtres
+rivieres = [
+    "relation/3535360",   # River Test (water=river, tidal=yes), docks de Southampton
+    # Reprises de base_solent, à l'est du bord Est, dans le liseré du rectangle (mêmes mailles de part et d'autre du bord)
+    "relation/3534881",   # River Itchen (water=river, tidal=yes, wikidata Q7337528), Itchen Quays
+    "relation/3520479",   # Ocean Dock (natural=water), Ocean Cruise Terminal, postes 43 à 47
+]
+
+# Chenaux de base_solent qui touchent le rectangle de cette fenêtre (liseré à l'est du bord Est, 494,85 à 496 km), repris
+# tels quels (mêmes axes entiers, valeurs et sources ; tâche monde_base_253_171), comme base_solent reprend ceux de
+# base_wight : fonds_chenaux les trame sur tout le rectangle, et la couture compare les mailles de part et d'autre du bord.
+# Chenal dragué de Southampton (ETDEL, 26/11/2026, § 7.10.5 : « impose au fond la profondeur publiée le long du chenal
+# balisé »). Sans lui (MNT mesuré le 27/11/2026, coupes Est–Ouest), le plus profond de Southampton Water est de 8,2 m sous
+# le ZH du lieu à 50,795° N (Thorn Channel) et de 2,5 à 6,5 m de 50,865 à 50,875° N, pour 12,6 m publiés.
+[[fonds.chenaux]]
+nom = "Southampton, Thorn Channel, Calshot Reach et la Test"
+# Axe ESTIME, par les milieux des portes du balisage OSM (Overpass solent_sussex) : ouest de West Bramble (node/672436767),
+# Thorn Knoll et Bourne Gap (node/672436798, 672436865), North Thorn (node/672436908), Calshot et Castle Point
+# (node/672436827, 672436883), Reach et Black Jack (node/672436706, 672436777), Hook et la balise bâbord node/3804317992,
+# devant les postes de Fawley et Fawley Deep (node/3800035232), Cadland et Greenland (node/675344991, 675345151), Deans
+# Lake et After Barn (node/729188225, 729188071), Lains Lake et Hound (node/675345507, 675345313), Deans Elbow et NW Netley
+# (node/675345114, 675344905), Test et Moorhead (node/3799650710, 729188277), Hyth Knock et Weston Shelf (node/675345170,
+# 675345423), jusqu'à la dernière porte de la tuile, Gymp et SG 1 (node/675345397, 675345385) : les 12,6 m s'arrêtent là
+# (50,8840° N 1,3968° O, 600 m à l'est du bord Ouest) ; aucune porte entre elle et le bord ; 9/253/171 reprendra la clé
+# de ce point vers le terminal à conteneurs.
+axe = [[-1.30664, 50.79437], [-1.30174, 50.79780], [-1.28923, 50.80953], [-1.29783, 50.81818],
+       [-1.31130, 50.82760], [-1.32350, 50.84000], [-1.34114, 50.85115], [-1.35319, 50.85776], [-1.35992, 50.86073],
+       [-1.37991, 50.87094], [-1.38625, 50.87617], [-1.39214, 50.87944], [-1.39677, 50.88400]]
+largeur = 200.0   # m : ESTIME, sous la plus étroite des portes (Lains Lake–Hound 232 m, Cadland–Greenland 245 m)
+# « The fairway is dredged to a depth of 12.6m through Thorn Channel, Calshot Reach, and the River Test, as far as the main
+# container terminal » ; zéro des cartes (« charted datum ») de la Pub, pris au ZH du lieu (ESTIME ; LAT à −0,1 m du zéro
+# à Southampton, Pub 191, Tidal Ranges). Recoupement : Hamble Oil Terminal, navires de 13,0 m de tirant d'eau à la marée
+# (inventaire) ; tankers de Fawley jusqu'à 14,4 m (tableau de la Pub, colonnes à confirmer) : à la marée, contrôle seulement.
+profondeur = 12.6   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28"
+
+[[fonds.chenaux]]
+nom = "Southampton, Ocean Dock"
+# Axe ESTIME : ligne médiane du rectangle minimal du bassin OSM (relation/3520479), prolongée de 470 m au sud jusqu'au
+# chenal de la Test ; largeur du bassin (126 m, mesurée sur le rectangle).
+axe = [[-1.39837, 50.89435], [-1.39993, 50.88989], [-1.40150, 50.88570]]
+largeur = 126.0   # m : ESTIME, largeur du bassin
+# Ocean Cruise Terminal, postes 43 à 47 : 10,2 à 11,7 m le long (Pub 191, Southampton--Berth Information), zéro des cartes
+# pris au ZH du lieu (ESTIME) ; la plus faible. Bassin hors de la mer reliée à la BM sans elle (MNT du 27/11/2026).
+profondeur = 10.2   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28, Southampton--Berth Information"
+
+[[fonds.chenaux]]
+nom = "Southampton, Test Quays 38 à 41 et 48 à 50"
+# Axe ESTIME : les points OSM des postes (« Berth 38 » à « Berth 50 », Geofabrik hampshire), qui sont la face du quai ; la
+# largeur couvre 60 m d'eau devant elle. Sans lui, l'eau le long des postes 40, 41 et 48 à 50 est à ZH + 0,8 à + 1,4 m, la
+# mer reliée à la BM à 53 à 88 m (MNT du 27/11/2026).
+axe = [[-1.39640, 50.88393], [-1.39740, 50.88548], [-1.39821, 50.88674], [-1.39897, 50.88784], [-1.40137, 50.89062],
+       [-1.40123, 50.89185], [-1.40232, 50.89303]]
+largeur = 120.0   # m : ESTIME
+# Postes 38 et 39 : 10,5 m ; 40 : 9,3 m ; 41 : 8,7 m ; 48 et 49 : 7,1 m le long (Pub 191, Southampton--Berth Information),
+# zéro des cartes pris au ZH du lieu (ESTIME) ; la plus faible sur tout le quai.
+profondeur = 7.1   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28, Southampton--Berth Information"
+
+
+[[fonds.chenaux]]
+nom = "Southampton, l'Itchen jusqu'aux Eastern Docks et à l'Empress Dock"
+# Axe ESTIME, par le balisage OSM : de la porte Test–Moorhead, entre la balise tribord No.1 (node/851071632) et les quais
+# 34 à 36, la balise bâbord node/881511042 et la tribord No.2 (node/851071717), puis Bank et No.4 (node/881511067,
+# 851071595), devant l'Empress Dock.
+axe = [[-1.38625, 50.87617], [-1.38950, 50.88200], [-1.39150, 50.88700], [-1.39177, 50.88812], [-1.38742, 50.89359]]
+largeur = 150.0   # m : ESTIME, sous la plus étroite des portes (Bank–No.4, 172 m)
+# « The area leading through the River Itchen to Eastern Docks and Empress Docks is dredged to a depth of 9.1m » ; zéro
+# des cartes de la Pub, pris au ZH du lieu (ESTIME). Recoupement : postes 30 à 36 de 9,1 à 9,9 m le long (Pub 191).
+profondeur = 9.1   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28"
+
+# Prolongement du chenal dragué de Southampton (ETDEL, 26/11/2026, § 7.10.5) dans le Test, de la porte Gymp et SG 1, où
+# s'arrête celui de base_solent, jusqu'au terminal à conteneurs : mêmes valeurs et même source (tâche monde_base_253_171).
+[[fonds.chenaux]]
+nom = "Southampton, la Test jusqu'au terminal à conteneurs"
+# Axe ESTIME : premier point, le dernier de l'axe de base_solent (porte Gymp et SG 1) ; puis les milieux de coupes, tous
+# les huitièmes de longueur, des chenaux OSM (seamark:type=fairway, Geofabrik hampshire : Junction Channel way/53417699,
+# Western Docks way/55037094, Bury Reach way/384598758, terminal à conteneurs way/384598761, de 93 à 466 m de large,
+# médiane 174 m), simplifiés à 10 m, jusqu'au droit de SCT 1.
+axe = [[-1.39677, 50.88400], [-1.40681, 50.89023], [-1.41348, 50.89511], [-1.41383, 50.89674], [-1.42007, 50.90020],
+       [-1.42405, 50.90171], [-1.42826, 50.90299], [-1.43250, 50.90411], [-1.43667, 50.90483], [-1.44689, 50.90267],
+       [-1.45159, 50.90302], [-1.45590, 50.90484], [-1.45830, 50.90556], [-1.46296, 50.90748], [-1.46350, 50.90833],
+       [-1.46756, 50.91035]]
+largeur = 200.0   # m : ESTIME, celle de base_solent
+# « The fairway is dredged to a depth of 12.6m through Thorn Channel, Calshot Reach, and the River Test, as far as the main
+# container terminal » ; zéro des cartes (« charted datum ») de la Pub, pris au ZH du lieu (ESTIME), comme base_solent.
+profondeur = 12.6   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28"
+
+# Postes de Southampton dans la tuile (règle d'ETDEL du 28/11/2026 : un port trop court reçoit la profondeur publiée le
+# long de son chenal et à ses postes ; comme à Portsmouth dans base_solent) : Pub 191, Southampton--Berth Information,
+# zéro des cartes pris au ZH du lieu (ESTIME). Axes : les points OSM des postes (Geofabrik hampshire : seamark:type=berth
+# « 101 » à « 109 », « Berth SCT 1 » à « SCT 5 », « Berth 203 »), qui sont sur la face (bord Nord du chenal OSM à 30 m
+# au plus) ; la largeur couvre 75 m d'eau devant la face, comme à Portsmouth.
+[[fonds.chenaux]]
+nom = "Southampton, Western Docks, postes 101 à 104"
+axe = [[-1.41454, 50.89959], [-1.41764, 50.90057], [-1.42047, 50.90161], [-1.42356, 50.90257]]
+largeur = 150.0   # m : ESTIME
+# Postes 101 à 103 : 10,2 m ; 104 : 10,5 m (tableau de la Pub 191, lignes lisibles) : la plus faible.
+profondeur = 10.2   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28, Southampton--Berth Information"
+
+[[fonds.chenaux]]
+nom = "Southampton, Western Docks, postes 105 à 109"
+axe = [[-1.42642, 50.90357], [-1.42982, 50.90468], [-1.43286, 50.90571], [-1.43548, 50.90651], [-1.43806, 50.90734]]
+largeur = 150.0   # m : ESTIME
+# Postes 105 à 109 : 11,7 m (tableau de la Pub 191, lignes lisibles).
+profondeur = 11.7   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28, Southampton--Berth Information"
+
+[[fonds.chenaux]]
+nom = "Southampton, terminal à conteneurs, SCT 1 à SCT 4"
+# SCT 5 (OSM 50,90591° N 1,44454° O) n'est pas sur l'axe : le point est au fond d'une encoche du trait de côte OSM, entre
+# le bout des Western Docks et le terminal, séparée du Test par une langue de terre ; il a son chenal, ci-dessous.
+axe = [[-1.44919, 50.90378], [-1.45268, 50.90454], [-1.45659, 50.90627], [-1.46041, 50.90788], [-1.46497, 50.90984]]
+largeur = 150.0   # m : ESTIME
+# Les lignes SCT1 à SCT5, No. 20 et No. 21 du tableau sont décalées au texte (pdftotext) : profondeurs lues 13,6 à 16,0 m,
+# sans attache sûre à chaque poste ; la plus faible, 13,6 m, est prise (côté sûr). OSM : SCT 1 « 15 m », SCT 3 « 13.8 m ».
+# Relu le 01/12/2026 (pdftotext -table, lignes alignées) : SCT1 15,0 m, SCT2 14,6, SCT3 14,0, SCT4 13,6, SCT5 16,0.
+profondeur = 13.6   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28, Southampton--Berth Information"
+
+# SCT 5 (règle d'ETDEL du 28/11/2026 ; décision du général du 01/12/2026 : relié à la profondeur de son poste). Sans lui
+# (MNT 059d9e62), aucune eau sous le ZH du lieu à 50 m du poste ; la mer reliée à la BM est à 202 m.
+[[fonds.chenaux]]
+nom = "Southampton, terminal à conteneurs, SCT 5"
+# Axe ESTIME : le point OSM du poste (« Berth SCT 5 », Geofabrik hampshire), puis l'encoche vers l'est jusqu'au bout Ouest
+# des postes 105 à 109 (point OSM « 109 »), seule eau qui la relie au Test (MNT mesuré, 01/12/2026) ; la largeur couvre
+# l'encoche (250 m de large), comme SCT 1 à 4.
+axe = [[-1.44454, 50.90591], [-1.44100, 50.90640], [-1.43806, 50.90734]]
+largeur = 150.0   # m : ESTIME
+# Poste SCT5 : 16,0 m (Pub 191, Southampton--Berth Information, lignes alignées par pdftotext -table), zéro des cartes pris
+# au ZH du lieu (ESTIME). Relié au Test par l'eau des postes 105 à 109 (11,7 m), mesuré.
+profondeur = 16.0   # m sous le ZH du lieu
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28, Southampton--Berth Information"
+
+[[fonds.chenaux]]
+nom = "Marchwood Military Port"
+# « The area leading from the main fairway to the piers is dredged to a depth of 8m » (Pub 191, § 2.28). Axe ESTIME : du
+# chenal du Test (droit de SG 2) au point OSM « Marchwood Channel » (node/699765622), puis par les feux des têtes des trois
+# jetées (node/3879077553, 3879077556, 3879077768, Geofabrik hampshire). Largeur ESTIME : 60 m de part et d'autre des têtes.
+# Postes du tableau : Falkland 8,0 m ; les autres de 3,0 à 4,9 m, colonnes décalées, non attachés à chaque jetée : non
+# imposés ; l'accès à 8 m les couvre (plus profond que publié : classe G).
+axe = [[-1.42405, 50.90171], [-1.42424, 50.89940], [-1.42826, 50.89850], [-1.43245, 50.89873], [-1.43532, 50.89967]]
+largeur = 120.0   # m : ESTIME
+profondeur = 8.0   # m sous le ZH du lieu ; zéro des cartes de la Pub, pris au ZH du lieu (ESTIME)
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.28"
+
+# Red Funnel Terminal 1, poste des car-ferries Southampton–East Cowes (décision du général du 01/12/2026). Sans lui (MNT
+# 2481d5f5 et base_southampton 059d9e62 réunis), aucune eau sous le ZH du lieu à 50 m du poste ; la mer reliée à la BM est à
+# 175 m à l'ouest (0,06 m sous le ZH du lieu).
+[[fonds.chenaux]]
+nom = "Southampton, Red Funnel Terminal 1"
+# Axe ESTIME : les deux points OSM « Red Funnel Terminal 1 » (amenity=ferry_terminal, cargo=vehicle node/1418768387 et
+# cargo=passengers node/1310467094, Geofabrik hampshire ; gares, pas la face du poste), à 1 m à l'est et 11 m à l'ouest du
+# bord Est (1,40625° O), puis droit au sud-ouest jusqu'à l'axe de la Test (pied de la perpendiculaire,
+# 419 m). Bloc de base_solent repris tel quel (tâche monde_solent_test, B).
+axe = [[-1.40623, 50.89601], [-1.40641, 50.89570], [-1.41092, 50.89324]]
+largeur = 40.0   # m : ESTIME, comme le poste Red Funnel d'East Cowes
+# Profondeur ESTIME, aucun fond connu pour ce poste : le tableau « Southampton--Berth Information » de la Pub 191 n'a pas
+# de ligne Red Funnel ni Town Quay (relu le 01/12/2026, pdftotext -table, p. 70 à 72 : ses lignes « Fast ferries » sont les
+# postes 48 et 49) ; ABP, Port of Southampton Passage Planning Depths (01/04/2026) non plus. Méthode : tirant d'eau des
+# car-ferries Red Falcon et Red Osprey, 2,713 m (Red Funnel, fiche des car-ferries, inventaire monde_sources_254_171), plus
+# 0,3 m de pied de pilote, comme le recoupement de Lymington, arrondi au décimètre au-dessus.
+profondeur = 3.1   # m sous le ZH du lieu : ESTIME
+source = "ESTIME : tirant d'eau des car-ferries Red Funnel (2,713 m, Red Funnel) plus 0,3 m de pied de pilote ; aucun fond connu (Pub 191, ABP)"
+
+# Lymington, poste du ferry Wightlink (règle d'ETDEL du 26/11/2026, § 7.10.5, et décision de l'orchestrateur général du
+# 30/11/2026 : profondeur la plus prudente publiée par eOceanic, avec son zéro). Sans lui (MNT du 01/12/2026), l'eau à 50 m
+# du poste est hors de la mer reliée à la BM (0 maille sur 3, 1,06 m sous le ZH du lieu au plus), qui finit à 71 m.
+[[fonds.chenaux]]
+nom = "Lymington, chenal des ferries jusqu'au poste Wightlink"
+# Axe ESTIME. Du Solent à la balise No. 11 (tâche monde_solent_test, 01/12/2026 : prolongé à travers le goulet de 0,30 m
+# sous le ZH du lieu, mesuré à 50,7513° N 1,5181° O, entre Cage Boom et No. 11) : un point à 270 m au sud-est de la porte
+# No. 1–2, dans l'eau de 3 m sous le ZH du lieu du MNT (mesuré), puis les milieux des portes du balisage latéral OSM
+# (Overpass dorset) : No. 1 et 2 Cross Boom (node/879665926, 879665928), 3 et 4 (node/9156019890, 9156019889), 5 et 6
+# (node/9156019886, 9156019887), 7 et 8 (node/9156019883, 9156019882), Tar Barrel et 8A (node/9156019878, 9156019879),
+# Pylewell Boom et Seymour's Post (node/9156019877, 9156019876), Enticott et Bag of Halfpence (node/9156019874,
+# 9156019873), 9 Cage Boom et 10 (node/9156019865, 9156019867), No. 11 et la bâbord node/9156019848. Puis, comme avant,
+# les balises No. 11 (node/9156038435), 11A (node/9156019843) et J (node/9156019842), et le poste du ferry (50,7566° N
+# 1,5288° O, inventaire monde_sources_253_171).
+axe = [[-1.50700, 50.73750], [-1.50884, 50.73975], [-1.51142, 50.74108], [-1.51484, 50.74369], [-1.51707, 50.74531],
+       [-1.51876, 50.74681], [-1.51870, 50.74809], [-1.51859, 50.74938], [-1.51895, 50.75100], [-1.52330, 50.75219],
+       [-1.52389, 50.75252], [-1.52616, 50.75386], [-1.52805, 50.75473], [-1.52880, 50.75660]]
+largeur = 40.0   # m : ESTIME, comme Fishbourne et Cowes (Wight Light, Sky, Sun : 62 m de long)
+# eOceanic, Lymington : minimum 2,4 m jusqu'au Yacht Haven, 2,2 m jusqu'au poste du ferry, au zéro des cartes (« chart
+# datum »), envasement ; la plus prudente, 2,2 m, prise au ZH du lieu (ESTIME). Recoupement, écart connu : Wight Light, Sky
+# et Sun calent 2,3 m (Wikipédia), plus 0,3 m de pied de pilote (ESTIME) : 2,6 m, plus que 2,2 m, comme à Yarmouth.
+profondeur = 2.2   # m sous le ZH du lieu
+source = "eOceanic, Lymington, guide de navigation (lu en résumé, inventaire monde_sources_253_171, 30/11/2026)"
+
+[eau.classement]
+# Classement des ports et des cours d'eau (§ 7.5.2 ; inventaire monde_sources_253_171, accordé). Sources : NGA, Sailing
+# Directions (Enroute) Pub 191, English Channel, 2022, § 2.19 et 2.28 (profondeurs au zéro des cartes) ; OSM (Geofabrik
+# hampshire : postes, chenaux et jetées ; Overpass dorset et solent_sussex : balisage) ; Wightlink, Wikipédia, eOceanic
+# (inventaire). Base seule (ETDEL, 25/11/2026) : aucun port au détail, aucune barrière portée ; aucun bassin à écluse de
+# commerce : pas de [[plans_eau]].
+# Décor : Lymington Town Quay (1,4 à 1,5 m), le Yacht Haven et les marinas de Lymington ; la Beaulieu (Bucklers Hard,
+# Beaulieu, mouillages privés) ; Eling, Totton, Redbridge et Eling Creek ; Dibden Bay (sans quai) ; le Test au-dessus de
+# SCT 1 ; le haut de Poole et Christchurch, coupés au bord Sud (base_poole). Hythe, Eastern Docks, Keyhaven et Hurst :
+# hors de la tuile.
+[eau.classement.southampton]   # le Test, des portes Gymp et SG 1 au terminal à conteneurs ; Western Docks, SCT
+surfaces = ["relation/3535360"]
+regime = "simule"
+# « The fairway is dredged to a depth of 12.6m through Thorn Channel, Calshot Reach, and the River Test, as far as the
+# main container terminal » (Pub 191, § 2.28) : chenal de base_solent prolongé ([[fonds.chenaux]]). Western Docks 101 à
+# 109 (LOA 211 à 360 m) et SCT 1 à 5 (400 m) : postes aux profondeurs du tableau de la Pub 191. Mesuré (MNT du
+# 01/12/2026, réunis avec base_solent) : eau à 50 m des postes 101, 104, 105, 109, 203 et SCT 1 à 4 dans la mer reliée à
+# la BM, en 4 et 8 voisines. SCT 5 : chenal à 16,0 m (Pub 191) par l'encoche, relié à la BM (01/12/2026). Le point « 110 »
+# d'OSM (hors du tableau) : au fond de la même encoche. Red Funnel Terminal 1 (Southampton–East Cowes, 93 m), à 11 m du
+# bord Est : chenal à 3,1 m ESTIME, même bloc que base_solent, relié à la BM en 4 et 8 voisines (01/12/2026). La Test à
+# 12,6 m dans base_solent aussi (d29bd00e) : goulet de Calshot à SCT 1, 12,60 m sous le ZH du lieu (mesuré).
+[eau.classement.marchwood]   # Marchwood Military Port (MOD), trois jetées
+regime = "simule"
+# Ro-ro, navires de 85 à 200 m (Pub 191, tableau des postes) ; « the area leading from the main fairway to the piers is
+# dredged to a depth of 8m » (Pub 191, § 2.28) : chenal imposé ([[fonds.chenaux]]). Mesuré : eau à 50 m des trois têtes
+# de jetée dans la mer reliée à la BM, en 4 et 8 voisines. Marchwood Industrial Park Terminal (79 m, 2 386 dwt, 1,7 m au
+# poste ; granulats) : simulé, comme Kendalls Wharf (navires de plus de 50 m) ; position ESTIME, point OSM « Marchwood
+# Wharf » (node/699765272), non vue sur une carte : 2 mailles d'eau à 50 m, dans la mer reliée à la BM ; aucun chenal.
+[eau.classement.lymington]   # Lymington, terminal Wightlink vers Yarmouth
+regime = "simule"
+# Wight Light, Wight Sky, Wight Sun : 62,0 à 62,4 m, 2,3 m de tirant d'eau (Wikipédia), commerce de plus de 50 m. Pub 191,
+# § 2.19 : « a small and shallow harbor », sans profondeur. Chenal imposé à 2,2 m (eOceanic, zéro des cartes) du chenal
+# du Solent au poste ([[fonds.chenaux]], prolongé le 01/12/2026). Mesuré (MNT réunis avec base_solent, base_wight et
+# base_poole) : poste relié à la BM ; goulet du Solent au poste, 2,20 m sous le ZH du lieu (avant : 0,30 m).
+[eau.classement.beaulieu]   # la Beaulieu, Bucklers Hard
+regime = "decor"
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3SOUTH.000 ; édition (§ 7.11.3).
+cellule = "SOUTH"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 30/11/2026.
+edition = 1
+date = 2026-11-30
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# Part des mailles comblées au-delà de laquelle base_fonds s'arrête ([mnt].comble_max, comme base_seine_aval : fenêtre
+# dont l'eau est surtout faite de rivières étroites) : la mer de la fenêtre n'a que 50 km² (80 646 mailles), surtout la
+# Test, la Beaulieu et la rivière de Lymington, où ni le MNT de façade ni EMODnet (pixels au-dessus de la PM95 non lus,
+# seuil à la maille) n'ont de valeur ; mesuré le 01/12/2026 : 1,90 % de la mer de la fenêtre comblée (seuil par défaut
+# 1 %). Terre inchangée (1 %) ; mer 2 % (ESTIME, la part mesurée arrondie au-dessus).
+comble_max = [0.01, 0.02]
+# SHA-256 du MNT de base (maitres/base_southampton/mnt_maitre.tif), hors du dépôt : refait par
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (01/12/2026, deux passes aux mêmes octets ; de −20,55 à
+# 276,70 m NM sur le rectangle ; terre : OS Terrain 50 ; mer : MNT de façade, et EMODnet sur 15 496 mailles de mer sans
+# MNT de façade, 1 241 comblées ; Test, Itchen et Ocean Dock : fond de mer, ESTIME ; chenaux, mailles approfondies :
+# Southampton (base_solent) 259, Ocean Dock 192, Test Quays 122, Itchen 176, la Test jusqu'au terminal 2 015 à 12,6 m,
+# postes 101 à 104 87 à 10,2 m, 105 à 109 131 à 11,7 m, SCT 1 à 4 221 à 13,6 m, Marchwood 163 à 8,0 m, Lymington 39 à
+# 2,2 m sous le ZH du lieu ; 01/12/2026, tâche monde_solent_test : Lymington prolongé 109 à 2,2 m, soit 70 de plus,
+# SCT 5 129 à 16,0 m, Red Funnel Terminal 1 24 à 3,1 m ESTIME).
+empreinte = "3dd9aaa71cd73bc1187b209a48ac171c94811606d7fd5a0e020390ce926882e8"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, API Overpass, extraits « Dorset » (3,00 à 1,50° O) et « Solent et Sussex » (1,50° O à 0°) du
+# 07/11/2026, ODbL 1.0 : trait de côte (natural=coastline, § 7.4.1), lu par base_terre.lire_overpass ; une voie présente
+# dans les deux n'est gardée qu'une fois (base_terre.lire_cote). Au nord de 51,00° N, aucune côte (inventaire).
+osm = ["telechargements/osm_overpass_etendue/dorset_overpass.json",
+       "telechargements/osm_overpass_etendue/solent_sussex_overpass.json"]
+date_osm = "20261107"   # SORDAT des objets tirés d'OSM : date des données des extraits (source.toml)
+# OpenStreetMap, extrait Geofabrik « hampshire » (données du 26/11/2026, téléchargé le 27/11/2026), ODbL 1.0 : surface
+# d'eau du Test ([eau].rivieres), lue par base_terre.surfaces ; le trait de côte n'y est pas lu.
+osm_eau = ["telechargements/osm_geofabrik_hampshire/hampshire.osm.pbf"]
+# Relief français (RGE ALTI) : aucun, pas de terre française dans la fenêtre.
+relief = []
+# Ordnance Survey, OS Terrain 50 (OS OpenData), version 2026-07, grille ASCII de 50 m, British National Grid
+# (EPSG:27700), m ODN : relief à terre (§ 7.4.1 ; question 45). Les 36 dalles de la tuile (inventaire
+# monde_sources_253_171). Lu par base_fonds.relief_odn.
+relief_odn = [
+    "telechargements/os_terrain_50/extrait/data/sy/sy99_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/st/st90_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/st/st91_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/st/st92_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/st/st93_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/st/st94_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz09_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz19_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz29_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz39_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz49_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su00_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su01_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su02_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su03_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su04_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su10_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su11_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su12_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su13_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su14_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su20_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su21_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su22_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su23_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su24_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su30_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su31_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su32_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su33_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su34_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su40_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su41_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su42_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su43_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/su/su44_OST50GRID_20260529.zip",
+]
+# Niveau moyen en ODN des marégraphes de la côte anglaise : la liste unique de la côte (§ 7.4.4), celle de base_poole
+# avec Swanage (commit 91dfe2e), telle quelle. MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory
+# (« Tide Predictions 2026 », 30/09/2025), lu les 23 et 26/11/2026 (Swanage Pier : journal monde_base_253_172) ;
+# positions : PSMSL (Swanage : ESTIME, OSM way/877685629). Interpolation par l'inverse du carré de la distance
+# (base_fonds.niveau_moyen), ESTIME. Rien de calculé n'y entre : Southampton (+0,17 m, Pub 191 et NTSLF) ne sert qu'au
+# recoupement (journal monde_base_253_171).
+nm_odn = [
+    {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
+    {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
+    {site = "Sandown Pier", lat = 50.651, lon = -1.153, nm = 0.32},
+    {site = "Arun Platform", lat = 50.770, lon = -0.492, nm = 0.21},
+    {site = "Lymington", lat = 50.740, lon = -1.507, nm = 0.15},
+    {site = "Swanage Pier", lat = 50.609, lon = -1.950, nm = 0.27},
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer, eaux anglaises comprises. La carte du SHOM de la collection d'ETDEL ne
+# couvre la tuile qu'à petite échelle (France1-12) : sous le niveau 14 (base_fonds.CARTE_NIVEAU_MIN), aucun relevé.
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# EMODnet Digital Bathymetry (DTM 2024, emodnet__mean), 1/16' d'arc, extrait WCS commun de la côte anglaise (50,18 à
+# 51,22° N, 2,13° O à 1,52° E), téléchargé le 27/11/2026 par la voie est, CC BY 4.0, SHA-256 dbbb3774…c8a ; pixels égaux
+# au bit à ceux d'emodnet_bathymetrie_poole et d'emodnet_bathymetrie_wight sur leurs recouvrements (inventaire) : fonds
+# de la frange de mer sans MNT de façade (secours du § 7.4.1). Altitudes au-dessus des PBMA, prises au ZH du lieu
+# (ESTIME) ; seuil à la maille (base_fonds.py, fc2b14b).
+large_secours = "telechargements/emodnet_bathymetrie_angleterre/emodnet_angleterre.tif"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : lues
+# (base_fonds.sites_ram) ; elles ne couvrent pas l'Angleterre.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources] ; relevé le 30/11/2026. os_terrain_50 porte au
+# registre l'attribution « Contains OS data © Crown copyright and database right 2026 » ; emodnet_bathymetrie_angleterre
+# celle d'EMODnet ; les extraits Overpass celle d'OSM, l'extrait Geofabrik celle d'OSM et le découpage Geofabrik GmbH.
+# Ni shom_balisage ni osm_overpass_manche (source déclarée = source employée, § 7.5.2, 29/11/2026 ; tâche
+# monde_base_253_171 : aucune si une bouée de la fenêtre tombe au-dessus de la PM95 du lieu) : mesuré le 01/12/2026 sur le
+# MNT 059d9e62, SG 8 (OSM node/692203330) a son fond à 1,7734 m NM, égal à la PM95 du lieu (eau rabaissée à elle), au bord
+# Sud du Test, pas sous elle (la recette juge « fond < PM95 ») ; SG 14 à 1,7707 m, 2,7 mm sous elle. Sur 57 flottants, 45
+# sous le ZH du lieu, 11 sur l'estran (SG 6 et SG 14, Gins, Fiddlers, Mulberry, 28, Marchwood, quatre spéciales de
+# Lymington), 1 à la PM95. La fenêtre n'a donc aucun flottant (les 57 écartés, bouées SG du Test comprises), comme base_wight.
+registre = [
+    "osm_overpass_etendue",            # [sources].osm : trait de côte du Dorset et du Hampshire
+    "osm_geofabrik_hampshire",         # [sources].osm_eau : surface d'eau du Test
+    "os_terrain_50",                   # [sources].relief_odn : relief à terre (base_fonds.py)
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "emodnet_bathymetrie_angleterre",  # [sources].large_secours : fonds de la frange sans MNT de façade (base_fonds.py)
+    "shom_ram",                        # [sources].ram : lu, aucun site en Angleterre
+    "copernicus_maree",                # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées.
+autres = [
+    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu les 23 et 26/11/2026 : niveau moyen en ODN de Brighton Marina, Hastings Pier, Sandown Pier, Arun Platform, Lymington et Swanage Pier",
+    "PSMSL, liste des stations, consultée le 26/11/2026 : positions des marégraphes",
+    "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.19 et 2.28 : classement des ports, profondeurs du chenal et des postes de Southampton et de Marchwood",
+    "eOceanic, Lymington (lu en résumé, inventaire du 30/11/2026) : profondeur du chenal des ferries jusqu'au poste Wightlink (2,2 m au zéro des cartes)",
+    "Wikipédia, « MV Wight Light », « MV Wight Sky », « MV Wight Sun » ; Wightlink : classement de Lymington, tirant d'eau des ferries (recoupement)",
+    "Red Funnel, fiche des car-ferries (inventaire monde_sources_254_171) : tirant d'eau de 2,713 m, base de la profondeur ESTIME du poste Red Funnel Terminal 1 de Southampton",
+    "OpenStreetMap, extrait Overpass « Dorset » et Geofabrik « hampshire » : balisage, postes, jetées et chenaux (seamark), lus pour les axes des chenaux, aucun objet repris",
+]
