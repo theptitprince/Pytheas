@@ -339,10 +339,12 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # Part des mailles comblées au-delà de laquelle base_fonds s'arrête ([mnt].comble_max, comme base_seine_aval : fenêtre
-# dont l'eau est surtout faite de rivières étroites) : la mer de la fenêtre n'a que 50 km² (80 646 mailles), surtout la
-# Test, la Beaulieu et la rivière de Lymington, où ni le MNT de façade ni EMODnet (pixels au-dessus de la PM95 non lus,
+# dont l'eau est surtout faite de rivières étroites) : la mer du rectangle n'a que 50 km² (80 646 mailles, 47 334 dans la
+# fenêtre), surtout la Test, la Beaulieu et la rivière de Lymington, où ni le MNT de façade ni EMODnet (pixels au-dessus de la PM95 non lus,
 # seuil à la maille) n'ont de valeur ; mesuré le 01/12/2026 : 1,90 % de la mer de la fenêtre comblée (seuil par défaut
-# 1 %). Terre inchangée (1 %) ; mer 2 % (ESTIME, la part mesurée arrondie au-dessus).
+# 1 %). Terre inchangée (1 %) ; mer 2 % (ESTIME, la part mesurée arrondie au-dessus). Remesuré le 07/12/2026 après le
+# comblé sur les pixels : 899 mailles sur 47 334, 1,90 %, inchangé. Seuil relevé sans décision (§ 7.10.5) : question
+# remontée à l'orchestrateur du monde pour ETDEL le 07/12/2026.
 comble_max = [0.01, 0.02]
 # SHA-256 du MNT de base (maitres/base_southampton/mnt_maitre.tif), hors du dépôt : refait par
 # outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (01/12/2026, deux passes aux mêmes octets ; de −20,55 à
@@ -351,8 +353,10 @@ comble_max = [0.01, 0.02]
 # Southampton (base_solent) 259, Ocean Dock 192, Test Quays 122, Itchen 176, la Test jusqu'au terminal 2 015 à 12,6 m,
 # postes 101 à 104 87 à 10,2 m, 105 à 109 131 à 11,7 m, SCT 1 à 4 221 à 13,6 m, Marchwood 163 à 8,0 m, Lymington 39 à
 # 2,2 m sous le ZH du lieu ; 01/12/2026, tâche monde_solent_test : Lymington prolongé 109 à 2,2 m, soit 70 de plus,
-# SCT 5 129 à 16,0 m, Red Funnel Terminal 1 24 à 3,1 m ESTIME).
-empreinte = "3dd9aaa71cd73bc1187b209a48ac171c94811606d7fd5a0e020390ce926882e8"
+# SCT 5 129 à 16,0 m, Red Funnel Terminal 1 24 à 3,1 m ESTIME). 07/12/2026, deux passes aux mêmes octets sur la tête du
+# chantier fusion_monde : comblé de mer sur les pixels de l'extrait EMODnet (journal comblage) ; 1 241 mailles comblées
+# sur les pixels, aucune à la maille ; 1 071 mailles changées (813 dans la fenêtre, 258 dans la marge), de −2,76 à +1,01 m.
+empreinte = "7d8840e1b87e0e546e15639e2424a1644a238f9757a8e4321aff59eb8cc32f81"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).

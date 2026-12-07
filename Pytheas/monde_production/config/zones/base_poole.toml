@@ -196,8 +196,10 @@ transformateur_exact = true
 # qui s'arrête s'il en diffère (28/11/2026, seuil EMODnet à la maille ; de −86,93 à 202,30 m NM sur le rectangle ;
 # terre : OS Terrain 50 ; mer : MNT de façade, et EMODnet sur 31 479 mailles d'eau sans MNT de façade, 6 551 comblées ;
 # chenal de Poole : 1 222 mailles approfondies à 7,5 m sous le ZH du lieu ; Yarmouth : 11 mailles de l'approche à 2,5 m,
-# 3 du port à 2,0 m).
-empreinte = "7bf96e0d1ddad51dd0d4c03a8a59b6e42e2d6597a5ed6b56e6f5909361fb3de6"
+# 3 du port à 2,0 m). 07/12/2026, deux passes aux mêmes octets sur la tête du chantier fusion_monde : comblé de mer sur
+# les pixels de l'extrait EMODnet (journal comblage) ; 6 372 mailles comblées sur les pixels, 179 à la maille ; 6 504
+# mailles changées (5 996 dans la fenêtre, 508 dans la marge), de −5,33 à +8,72 m.
+empreinte = "1abf1688f105831efc2113459045549618e39f94ebffcf33da98c85e3688dbea"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
