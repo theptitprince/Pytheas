@@ -59,7 +59,11 @@ Modèles générés (E-Flexer, Hiroshima, KVLCC2, chalutier de 16 m) : `coherenc
 
 ## Vérifications
 - `tests\navires` et `tests\outils` : 461 passés, 0 échec, 0 sauté, 3 xfail (40 s).
-- Suite entière : RESULTAT_SUITE.
+- Suite entière : 2861 passés, 1 échec, 9 sautés, 13 xfail en 2 h 22. Référence de `main` : 2862 / 0 / 9 / 13.
+  - Les 9 sautés sont les mêmes que la référence : 8 de `test_depot.py` (le chantier n'est pas un dépôt git) et 1 `essai_monde` absent.
+  - L'échec : `tests\serveur\test_trafic_statut.py::test_session_statut_change_a_un_point_de_route_rejouee`, marques `BB` au lieu de `BLB` au moment où le statut a changé.
+  - Le fichier repassé seul 3 fois donne 3/3 passés à chaque fois. C'est un test de temps réel (serveur lancé), passé ici sous charge (machine partagée) : il est instable, sans lien avec les fiches.
+  - Les 7 `y_borde_plage_*` changés ne sont lus par aucun test du trafic.
 - Godot `--headless --path ..\Phileas --import` : code 0, aucune erreur.
 - Conning hors écran : fait sur l'E-Flexer, qui a une jauge de régime. Serveur `essai_eflexer_petits_fonds` sur la zone `essai`, Godot `--headless --role conning --quitter-apres 20`. Bilan : `connecte=true etats=188 zone=true navires=true erreurs=0`, code 0. Le rendu des étiquettes de la jauge n'a pas été vu (pas de fenêtre).
 - Banc d'essais : non repassé. Aucune valeur physique ne change : `git diff f3079be HEAD` ne touche que des `y_borde_plage_*`. Le vent réestimé du chalutier est celui que `main` a déjà, et son banc a été passé au report du 22/11 (`docs/40_navires.md` § 8.6).
