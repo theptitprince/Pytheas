@@ -334,7 +334,7 @@ y_borde_plage_avant = 0.85     # m : bord du pont à cet x (le plus étroit des 
 x_plage_arriere = -98.25     # m, ESTIME : coin arrière mesuré sur le modèle (0,3 m en dedans du tableau)
 hauteur_plage_arriere = 10.77     # m : pont du modèle à ce point (9,07 m) + 1,70 m
 x_borde_plage_arriere = -98.25     # m
-y_borde_plage_arriere = 13.22     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m
+y_borde_plage_arriere = 12.99     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m, sur le modèle affiché (élargi par Phileas de B fiche / B manifeste = 0,9833 depuis le réimport du 02/12/2026 ; lancers verticaux sur le LOD0 de modele_importe.glb ainsi élargi, même retrait au bord qu'au relevé du 19/11/2026)
 
 [silhouette]
 L_OA = 199.0     # m, navire réel ; modèle reçu mis à cette échelle
