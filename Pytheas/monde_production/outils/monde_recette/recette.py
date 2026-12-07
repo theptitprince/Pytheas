@@ -2290,8 +2290,8 @@ print(json.dumps(None if m is None else [len(m.plans), len(m.masques), len(m.por
 
 def pytheas_distribue() -> Path | None:
     """Dossier du Pytheas distribué : le premier parent qui a un dossier Pytheas avec pytheas/__init__.py (comme chemins.SOURCES)."""
-    from outils.chemins import RACINE
-    return next((p / "Pytheas" for p in RACINE.parents if (p / "Pytheas" / "pytheas" / "__init__.py").is_file()), None)
+    from outils.chemins import PYTHEAS
+    return PYTHEAS if (PYTHEAS / "pytheas" / "__init__.py").is_file() else None
 
 
 def plans_eau_lus(racine: Path):

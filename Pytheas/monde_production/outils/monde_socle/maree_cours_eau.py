@@ -66,7 +66,7 @@ import pyogrio.raw
 import shapely
 
 from maree import evaluation
-from outils.chemins import BUILD, CONFIG, MAITRES, RACINE, SOURCES
+from outils.chemins import BUILD, CAPTURES as _CAPTURES, CONFIG, MAITRES, RACINE, SOURCES
 from outils.monde_3d import pyramide
 from outils.monde_socle import base_fonds, base_terre
 from outils.monde_socle import maree_fleuve as mf
@@ -118,7 +118,7 @@ NM_HUBEAU = 5.03                        # m : NM de Honfleur au-dessus du ZH (RA
 FACTEUR_MASQUE = 0.0                    # ESTIME : courant de marée éteint dans les bassins et derrière les digues
 BORDURE_MASQUE = 100.0                  # m : ESTIME, raccord linéaire du masque
 AIRE_MASQUE = 5000.0                    # m² : ESTIME, plus petit bassin masqué
-CAPTURES = next(p for p in RACINE.parents if (p / "captures").is_dir()) / "captures" / "maree_seine"
+CAPTURES = _CAPTURES / "maree_seine"
 
 
 # --- Lecture

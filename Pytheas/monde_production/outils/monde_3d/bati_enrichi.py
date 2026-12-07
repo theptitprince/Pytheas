@@ -63,7 +63,7 @@ import rasterio.features
 import shapely
 from PIL import Image, ImageDraw, ImageFont
 
-from outils.chemins import CONFIG, MAITRES, RACINE, SOURCES
+from outils.chemins import CAPTURES as _CAPTURES, CONFIG, MAITRES, RACINE, SOURCES
 from outils.monde_3d import bati, visibilite
 from outils.monde_3d.banque_bati import PIXELS, STYLES, VITRAGE
 from outils.monde_s57 import gabarit, squelette
@@ -612,7 +612,7 @@ def maitre_de(o) -> str:
 def identite() -> None:
     """Bâti des maîtres par bati.py du dernier commit et par bati.py d'aujourd'hui sans l'étape : mêmes octets de
     chaque .glb, même registre (tuiles carrées de 1 km, comme generer)."""
-    texte = subprocess.run(["git", "show", "HEAD:outils/monde_3d/bati.py"], cwd=RACINE, capture_output=True,
+    texte = subprocess.run(["git", "show", "HEAD:./outils/monde_3d/bati.py"], cwd=RACINE, capture_output=True,
                            check=True).stdout
     spec = importlib.util.spec_from_loader("bati_avant", loader=None)
     avant = importlib.util.module_from_spec(spec)
@@ -631,7 +631,7 @@ def identite() -> None:
           f"et d'aujourd'hui sans l'étape : mêmes octets, même registre (SHA-256 {empreinte(a)[:12]} = {empreinte(b)[:12]})")
 
 
-CAPTURES = next(p for p in RACINE.parents if (p / "captures").is_dir()) / "captures" / "monde_bati_enrichi"
+CAPTURES = _CAPTURES / "monde_bati_enrichi"
 YEUX = (10.0, 25.0)            # m NM : hauteur d'œil, passerelle basse et haute (tâche du prototype)
 DISTANCES = (300.0, 1000.0)    # m : de l'œil au point de la façade le plus proche de l'eau : bornes de la bande
 CHAMP = 40.0                   # degrés : champ vertical de la vue normale de Phileas (socle/postes_vue.gd, CHAMP_DEFAUT)

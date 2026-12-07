@@ -293,8 +293,8 @@ amers = "telechargements/ign_lidar_hd_amers"
 bibliotheque = "bibliotheque_3d_ancienne"
 # Modèles faits de zéro des bords de Seine (outils/monde_3d/banque_remarquables_seine.py, chantier 3D, 19/11/2026 ;
 # journal monde_modeles_seine), pas encore entrés dans la banque : lus en place par terre.py, sans rien y écrire.
-# Chemin relatif à sources/, comme [fonds.carte].source.
-neufs = "../../chantiers/3D/build/banque_neufs_seine"
+# Copie dans sources/reprises/ ; chemin relatif à sources/, comme [fonds.carte].source.
+neufs = "reprises/banque_neufs_seine"
 # IGN, BD TOPO, thèmes bâtiment et réservoir (bdtopo/ de ce dossier : dalles GeoJSON, extrait de la Géoplateforme du
 # 03/11/2026, Licence Ouverte 2.0) ; MNS et MNT à 2 m du même dossier ([terre.bati], bati.py ; sous les réservoirs, le
 # sol de fonds.py).
@@ -975,8 +975,9 @@ raccord_dragues = 0.1
 # patch. `source` : vues du 15/11/2026 au niveau 10 (1 m par pixel), 55 vues du tronçon et 13 de Port 2000
 # (sources/telechargements/shom_raster_marine_seine_estuaire_1m/source.toml), assemblées par outils/monde_s57/carte_shom.py
 # sur la boîte élargie à celle de la carte à 5 m (603 200 à 618 700, 464 300 à 467 700) : la boîte du dossier à 1 m
-# s'arrête à 615 400, et l'outil ne pose le secours que sur la grille de l'image principale. Assemblage dans build/ de la
-# copie de travail (chemin relatif à sources/), en attendant que la boîte du dossier à 1 m soit élargie de même.
+# s'arrête à 615 400, et l'outil ne pose le secours que sur la grille de l'image principale. Assemblage fait dans build/
+# d'une copie de travail, gardé dans sources/reprises/ (chemin relatif à sources/), en attendant que la boîte du dossier
+# à 1 m soit élargie de même.
 # `secours` : vues du niveau 8 (5 m par pixel) ; elles donnent la carte au 1:60 000 à l'Est de 615 400.
 # Trois styles dans l'image (lu sur la carte, vues de build/releve_seine/) :
 # - plan de l'entrée du chenal de Rouen (603 200 à 612 165) : teintes de Port 2000 (estran, 0 à 5, 5 à 10, plus de
@@ -989,7 +990,7 @@ raccord_dragues = 0.1
 #   isobathe 2 m en trait bleu ; relevée telle quelle, sauf la bande blanche à l'Est du pont (retouche, fin de table).
 # Zéro de la carte : celui de la fiche (zh_carte), hypothèse, le cartouche n'ayant pas été lu. Jamais diffusé.
 [fonds.carte]
-source = "../../chantiers/seine/build/carte_shom/seine_estuaire"
+source = "reprises/carte_shom_seine_estuaire"
 secours = "telechargements/shom_raster_marine_seine_estuaire_5m"
 date = "20261115"
 # Traits magenta (limites, rose des vents) et verts (limite « MR ») qui croisent l'isobathe 2 m l'interrompent, comme à

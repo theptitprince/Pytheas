@@ -104,7 +104,7 @@ FLECHE = 25.0          # m : ESTIME, longueur de la flèche du cap sur les aper�
 # banque/remarquables/<nom>.json.
 NEUFS = BANQUE / "remarquables"
 # Modèles faits de zéro pas encore entrés dans la banque ([sources].neufs de la fiche, relatif à sources/ : sortie de
-# outils/monde_3d/banque_remarquables_seine.py, build/banque_neufs_seine/ de chantiersD pour la Seine) ; lus par
+# outils/monde_3d/banque_remarquables_seine.py, gardée dans sources/reprises/banque_neufs_seine/ pour la Seine) ; lus par
 # modeles() comme NEUFS, en lecture seule (main).
 SUPPLEMENTS: list[Path] = []
 

@@ -45,7 +45,7 @@ import numpy as np
 import shapely
 from PIL import Image, ImageDraw
 
-from outils.chemins import BUILD, CONFIG, RACINE, SOURCES
+from outils.chemins import BUILD, CAPTURES, CONFIG, RACINE, SOURCES
 from outils.monde_3d import bati, generer
 from outils.monde_3d.banque_balisage import lire_glb
 from outils.monde_3d.banque_remarquables import video
@@ -53,7 +53,7 @@ from outils.monde_s57 import squelette
 from pytheas.commun import geo
 
 SORTIE = BUILD / "banque_neufs"
-PLANCHES = next(p for p in RACINE.parents if (p / "captures").is_dir()) / "captures" / "monde_muma_ensm"
+PLANCHES = CAPTURES / "monde_muma_ensm"
 TELE = SOURCES / "telechargements"
 # IGN, BD TOPO, thème bâtiment, extrait du 03/11/2026 (ign_decor_baie_de_seine, Licence Ouverte 2.0) : dalle de 2 km
 # qui porte chaque emprise (source.toml, boîtes).

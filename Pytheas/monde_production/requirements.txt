@@ -1,9 +1,10 @@
-# ETDEL © 2026 — paquets Python de l'outillage de Monde, versions figées (docs/30_monde.md, § 7.11.2)
-# Installation : uv venv .venv --python 3.15, puis uv pip install --python .venv -r requirements.txt
-# Le module géo vient de Pytheas (pytheas/commun/geo.py, § 7.12.2), employé sans copie :
-#   uv pip install --python .venv --no-deps -e ..\Pytheas
-# (tant que le Lambert Manche n'est pas fusionné dans le main de Pytheas : ..\chantiers\geo_monde à la place.)
-# Contrôle contre PROJ : python -m outils.monde_socle.verifier_geo
+# ETDEL © 2026 — paquets Python de la production du monde (Pytheas\monde_production), versions figées (docs/30_monde.md, § 7.11.2)
+# Installation, depuis Pytheas\monde_production : uv venv .venv --python 3.15, puis
+#   uv pip install --python .venv -r requirements.txt
+# Le module géo vient de Pytheas du même dépôt (pytheas/commun/geo.py, § 7.12.2), employé sans copie :
+#   uv pip install --python .venv --no-deps -e ..
+# Contrôle contre PROJ : .venv\Scripts\python.exe -m outils.monde_socle.verifier_geo
+# Sources hors du dépôt : ..\..\..\_SAUVEGARDE_SOURCES_SIMU\sources_monde, ou la variable SIMU_SOURCES (outils/chemins.py).
 
 numpy==2.5.4      # calcul ; même version que Pytheas
 pyproj==3.8.0     # PROJ : référence de contrôle du module géo, définition du Lambert Manche dans les fichiers

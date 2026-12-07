@@ -32,12 +32,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from maree import evaluation
-from outils.chemins import RACINE, SOURCES
+from outils.chemins import CAPTURES, RACINE, SOURCES
 from outils.monde_socle import maree_cours_eau as mc
 from pytheas.commun import geo
 
 DOSSIER = SOURCES / "telechargements" / "ea_maregraphes_manche"
-SORTIE = next(p for p in RACINE.parents if (p / "captures").is_dir()) / "captures" / "maree_angleterre"
+SORTIE = CAPTURES / "maree_angleterre"
 STATIONS = {"Plymouth": "plymouth", "Weymouth": "weymouth", "Bournemouth": "bournemouth", "Portsmouth": "portsmouth",
             "Newhaven": "newhaven", "Dover": "dover"}
 JOURS = {"VE": ("2026-10-26", "2026-10-27"), "ME": ("2026-11-03", "2026-11-04")}

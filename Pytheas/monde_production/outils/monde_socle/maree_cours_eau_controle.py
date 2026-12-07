@@ -25,11 +25,14 @@ import sys
 import numpy as np
 import shapely
 
-from outils.chemins import RACINE
+from outils.chemins import BUILD, PYTHEAS
 from outils.monde_socle import maree_cours_eau as mce
 
-MOTEUR = next(p for p in RACINE.parents if (p / "chantiers").is_dir()) / "chantiers" / "maree_monde"
-MONDE_MOTEUR = MOTEUR / "monde" / "manche"      # monde sans maree/ : le moteur lit PYTHEAS_MAREE_ESSAI
+MOTEUR = PYTHEAS                                 # Pytheas du même dépôt
+# Monde donné au moteur : un dossier sans maree/ (il n'a pas à exister), pour que le lecteur prenne PYTHEAS_MAREE_ESSAI
+# et non la marée du monde livré (Pytheas\monde\manche\maree, que maree_monde.py lirait d'abord).
+MONDE_MOTEUR = BUILD / "moteur_sans_maree"
+assert not (MONDE_MOTEUR / "maree" / "VE.json").exists(), MONDE_MOTEUR
 ZH_ZONE = -4.79                                  # m NM : ZH de la zone (Le Havre, § 7.3.4) ; surélévation seule
 TOLERANCE_NOEUD = 2e-4                           # m, m/s : arrondi des amplitudes au 1e-5 dans le JSON, sept termes
 PORT_JEROME = "Petiville Saint-Léonard"

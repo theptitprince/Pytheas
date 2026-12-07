@@ -1298,8 +1298,8 @@ fermetures = []
 
 # Relevé de la carte marine du SHOM recalée sur le monde (§ 7.4.2), pour toute l'eau du patch. `source` : plan du port du
 # Havre au niveau 10 du service RasterMarine d'Esri France, 1 m par pixel, 36 vues du 24/11/2026, assemblées par
-# outils/monde_s57/carte_shom.py, rangées hors du dépôt (captures\monde_havre_bassins\rastermarine, chemin relatif à
-# sources/) ; il s'arrête au cadre du plan, x = 612 100. `secours` : la carte du niveau 9 (5 vues du 24/11/2026, 2,5 m
+# outils/monde_s57/carte_shom.py, rangées hors du dépôt (sources\reprises\rastermarine_havre_bassins, chemin relatif
+# à sources/) ; il s'arrête au cadre du plan, x = 612 100. `secours` : la carte du niveau 9 (5 vues du 24/11/2026, 2,5 m
 # par pixel, capture réduite à 0,78), sur le grand canal à l'Est : canal en blanc, sans isobathe, sonde ni mention ;
 # l'image est portée au `cadre`. Surface au secours : l'étendue du grand canal à l'Est du cadre (296,0 ha), ESTIME à plat à 12,2 m (méthode :
 # la sonde la plus proche et la plus profonde, § 7.4.2 ; point à faire juger par ETDEL). Profondeurs
@@ -1309,8 +1309,8 @@ fermetures = []
 # lecture retenue (orchestrateur, 24/11/2026) : les mentions valent au zéro du port, comme sur tout le plan. Jamais
 # diffusé.
 [fonds.carte]
-source = "../../captures/monde_havre_bassins/rastermarine"
-secours = ["../../captures/monde_havre_bassins/rastermarine_9"]
+source = "reprises/rastermarine_havre_bassins"
+secours = ["reprises/rastermarine_9_havre_bassins"]
 cadre = [606500, 468700, 620900, 473700]   # source (606 500 à 612 100, 468 700 à 473 700) portée à x = 620 900
 date = "20261124"
 traits_colores = true
