@@ -193,10 +193,11 @@ pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
 # Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
 transformateur_exact = true
 # SHA-256 du MNT de base (maitres/base_poole/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
-# qui s'arrête s'il en diffère (27/11/2026 ; de −86,93 à 202,30 m NM sur le rectangle ; terre : OS Terrain 50 ; mer :
-# MNT de façade, et EMODnet sur 34 220 mailles d'eau sans MNT de façade, 3 810 comblées ; chenal de Poole : 1 222 mailles
-# approfondies à 7,5 m sous le ZH du lieu ; Yarmouth : 11 mailles de l'approche à 2,5 m, 3 du port à 2,0 m).
-empreinte = "8d3aeed05f2e1d52ab854f4ba207390c6f753e3fcd27c7ca7eedf3cc035ac01d"
+# qui s'arrête s'il en diffère (28/11/2026, seuil EMODnet à la maille ; de −86,93 à 202,30 m NM sur le rectangle ;
+# terre : OS Terrain 50 ; mer : MNT de façade, et EMODnet sur 31 479 mailles d'eau sans MNT de façade, 6 551 comblées ;
+# chenal de Poole : 1 222 mailles approfondies à 7,5 m sous le ZH du lieu ; Yarmouth : 11 mailles de l'approche à 2,5 m,
+# 3 du port à 2,0 m).
+empreinte = "7bf96e0d1ddad51dd0d4c03a8a59b6e42e2d6597a5ed6b56e6f5909361fb3de6"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
