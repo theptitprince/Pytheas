@@ -1,0 +1,283 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/253/172 : Purbeck, Poole, Bournemouth, Christchurch, Hurst et l'ouest de Wight (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_253_172)
+# Base « basique » de toute la tuile 9/253/172, générée automatiquement depuis les sources, comme base_wight : lot =
+# tuile de 9 (voie ouest de la côte anglaise, ETDEL 25/11/2026 : base seule, aucune zone fine, aucun port au détail).
+# Trait de côte OSM tel quel, aucun ouvrage. Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32
+# et maree/PM95.f32.
+# Contient (inventaire du 27/11/2026, journal monde_sources_253_172, trait OSM des extraits Overpass dorset et
+# solent_sussex) : 266,5 km² de terre en 40 morceaux : Purbeck et l'ouest de Poole, Bournemouth et Christchurch, Milford et
+# Hurst (coupés au bord Nord), l'ouest de Wight (Needles, Yarmouth) ; la baie de Poole, Brownsea et Holes Bay sont dans
+# le trait de côte ; le large au sud.
+# Côtés : Sud, les 87 sommets du côté Nord de base_large_hurd ; Est, les deux sommets du côté Ouest de base_wight ; Ouest,
+# le bord du monde (méridien de 2,109375° O) ; Nord (borne de la tuile, face à 9/253/171, absente) fixé ici comme
+# base_wight : parallèle aux multiples de 0,5' de longitude et aux deux bouts. Le coin Nord-Est de base_large_hurd
+# [494 804,06 ; 559 986,15] est le coin Sud-Est de la fenêtre (sommet commun avec base_wight).
+
+[zone]
+code = "BPOO"   # identifiants BPOO-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, Poole et Purbeck"
+
+[fenetre]
+# Bornes de la tuile 9/253/172 : 2,109375° O à 1,40625° O, de 50,2893393° N (bord Nord de base_large_hurd) à sa borne
+# Nord ; degrés décimaux WGS84, bornes par outils/monde_3d/pyramide.bornes(9, 253, 172). Lue par
+# outils/monde_socle/base_terre.py et base_fonds.py. Bord Nord : la borne de la tuile (50,73645513701065° N) portée sur
+# la grille des coordonnées S-57 (1e-7°, § 7.3.5), arrondie vers le Nord, comme base_wight.
+ouest = -2.109375
+sud = 50.2893393
+est = -1.40625
+nord = 50.7364552
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE).
+x_min = 444000
+x_max = 495000
+y_min = 559000
+y_max = 611000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,2 mm) : côté Est aux
+# deux sommets du côté Ouest de base_wight, [494852.37, 609720.99] et [494804.06, 559986.15] ; côté Sud aux 87 sommets
+# du côté Nord de base_large_hurd. Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [445215.51, 610001.67], [445289.04, 610000.91], [445877.31, 609994.87], [446465.58, 609988.89],
+    [447053.85, 609982.98], [447642.13, 609977.14], [448230.40, 609971.36], [448818.67, 609965.65],
+    [449406.94, 609960.00], [449995.22, 609954.41], [450583.49, 609948.89], [451171.77, 609943.44],
+    [451760.04, 609938.05], [452348.32, 609932.73], [452936.60, 609927.47], [453524.87, 609922.28],
+    [454113.15, 609917.15], [454701.43, 609912.09], [455289.71, 609907.10], [455877.99, 609902.17],
+    [456466.27, 609897.30], [457054.55, 609892.50], [457642.83, 609887.77], [458231.11, 609883.10],
+    [458819.39, 609878.49], [459407.68, 609873.95], [459995.96, 609869.48], [460584.24, 609865.07],
+    [461172.53, 609860.73], [461760.81, 609856.45], [462349.10, 609852.24], [462937.38, 609848.09],
+    [463525.67, 609844.01], [464113.96, 609839.99], [464702.24, 609836.04], [465290.53, 609832.16],
+    [465878.82, 609828.34], [466467.11, 609824.58], [467055.40, 609820.89], [467643.68, 609817.27],
+    [468231.97, 609813.71], [468820.26, 609810.21], [469408.55, 609806.78], [469996.85, 609803.42],
+    [470585.14, 609800.12], [471173.43, 609796.89], [471761.72, 609793.72], [472350.01, 609790.62],
+    [472938.30, 609787.58], [473526.60, 609784.61], [474114.89, 609781.71], [474703.18, 609778.86],
+    [475291.48, 609776.09], [475879.77, 609773.38], [476468.07, 609770.73], [477056.36, 609768.15],
+    [477644.66, 609765.64], [478232.95, 609763.19], [478821.25, 609760.81], [479409.54, 609758.49],
+    [479997.84, 609756.23], [480586.13, 609754.05], [481174.43, 609751.92], [481762.73, 609749.87],
+    [482351.02, 609747.88], [482939.32, 609745.95], [483527.62, 609744.09], [484115.92, 609742.29],
+    [484704.21, 609740.56], [485292.51, 609738.90], [485880.81, 609737.30], [486469.11, 609735.76],
+    [487057.41, 609734.29], [487645.71, 609732.89], [488234.00, 609731.55], [488822.30, 609730.27],
+    [489410.60, 609729.07], [489998.90, 609727.92], [490587.20, 609726.85], [491175.50, 609725.83],
+    [491763.80, 609724.89], [492352.10, 609724.01], [492940.40, 609723.19], [493528.70, 609722.44],
+    [494117.00, 609721.75], [494705.30, 609721.13], [494852.37, 609720.99], [494804.06, 559986.15],
+    [494655.61, 559986.29], [494061.79, 559986.92], [493467.97, 559987.61], [492874.14, 559988.37],
+    [492280.32, 559989.19], [491686.50, 559990.08], [491092.68, 559991.04], [490498.86, 559992.06],
+    [489905.04, 559993.15], [489311.22, 559994.30], [488717.40, 559995.52], [488123.58, 559996.81],
+    [487529.76, 559998.16], [486935.94, 559999.58], [486342.12, 560001.06], [485748.30, 560002.61],
+    [485154.48, 560004.23], [484560.66, 560005.91], [483966.84, 560007.65], [483373.03, 560009.47],
+    [482779.21, 560011.34], [482185.39, 560013.29], [481591.57, 560015.30], [480997.75, 560017.38],
+    [480403.93, 560019.52], [479810.12, 560021.73], [479216.30, 560024.00], [478622.48, 560026.34],
+    [478028.67, 560028.75], [477434.85, 560031.22], [476841.03, 560033.76], [476247.22, 560036.36],
+    [475653.40, 560039.03], [475059.59, 560041.77], [474465.77, 560044.57], [473871.96, 560047.44],
+    [473278.14, 560050.37], [472684.33, 560053.37], [472090.52, 560056.43], [471496.70, 560059.57],
+    [470902.89, 560062.76], [470309.08, 560066.03], [469715.27, 560069.36], [469121.45, 560072.75],
+    [468527.64, 560076.21], [467933.83, 560079.74], [467340.02, 560083.33], [466746.21, 560086.99],
+    [466152.40, 560090.71], [465558.59, 560094.50], [464964.78, 560098.36], [464370.97, 560102.28],
+    [463777.17, 560106.27], [463183.36, 560110.33], [462589.55, 560114.45], [461995.74, 560118.63],
+    [461401.94, 560122.88], [460808.13, 560127.20], [460214.33, 560131.58], [459620.52, 560136.03],
+    [459026.72, 560140.55], [458432.91, 560145.13], [457839.11, 560149.78], [457245.31, 560154.49],
+    [456651.51, 560159.27], [456057.70, 560164.12], [455463.90, 560169.03], [454870.10, 560174.00],
+    [454276.30, 560179.05], [453682.50, 560184.16], [453088.70, 560189.33], [452494.91, 560194.57],
+    [451901.11, 560199.88], [451307.31, 560205.25], [450713.51, 560210.69], [450119.72, 560216.19],
+    [449525.92, 560221.76], [448932.13, 560227.40], [448338.33, 560233.10], [447744.54, 560238.87],
+    [447150.75, 560244.70], [446556.96, 560250.60], [445963.16, 560256.57], [445369.37, 560262.60],
+    [444775.58, 560268.70], [444701.36, 560269.47],
+]
+
+[relecture]
+# Tables lues par outils/monde_socle/base_terre.py et base_fonds.py (base_terre.relecture). Agrandissements [[ouest, sud,
+# est, nord] en degrés WGS84, pas du graticule en minutes] ; cadrages ESTIME, choisis sur la carte.
+apercus.poole = [[-2.06, 50.65, -1.90, 50.73], 2]
+apercus.yarmouth = [[-1.52, 50.69, -1.48, 50.74], 1]
+
+# Chenal balisé du port simulé de Poole (base_fonds.fonds_chenaux ; ETDEL, 26/11/2026, § 7.10.5 : « impose au fond la
+# profondeur publiée le long du chenal balisé »). Le MNT de façade n'a aucune valeur sur 921 pixels de la baie de Poole
+# (inventaire) et ne résout pas un dragage de 100 à 200 m de large.
+[[fonds.chenaux]]
+nom = "Poole"
+# Axe ESTIME, par les milieux des portes du balisage OSM (Overpass dorset) : entrée du Swash Channel (fairway
+# way/1242661059, ses deux bouts au large), portes du Swash (node/9932166928-9932166929, 9932166933-9932166934,
+# 9932166938-9932166939, 9932166940-9932166941), goulet de Sandbanks par le Middle Ship Channel (fairway way/1242368726,
+# sommets opposés), portes no 18-17 (node/1095059111, 1095059234), 20-19 (node/1095059090, 1095059137), 24-23
+# (node/1095059096, 1095059072), 26-25 (node/1095059130, 1095059077), 28-29 (node/1134244482, 1134244411), puis le poste
+# de Hamworthy (50,7078° N 1,9870° O, à 17 m du trait de côte OSM ; inventaire monde_sources_253_172).
+axe = [[-1.919465, 50.65517], [-1.925915, 50.662335], [-1.931135, 50.669465], [-1.937005, 50.6746], [-1.94655, 50.68105],
+       [-1.95407, 50.68603], [-1.95296, 50.68986], [-1.951675, 50.69475], [-1.952265, 50.69792], [-1.96346, 50.70214],
+       [-1.972275, 50.70438], [-1.982325, 50.706385], [-1.98700, 50.70780]]
+largeur = 100.0   # m : ESTIME, la plus étroite des portes latérales du chenal (24-23, 114 m), arrondie en dessous
+# Profondeur entretenue de 7,5 m du chenal jusqu'à Hamworthy (Ships Monthly ; Poole Harbour Commissioners, plan directeur
+# 2019 ; inventaire monde_sources_253_172), zéro non dit, pris au zéro des cartes, soit le ZH du lieu (ESTIME). Recoupe :
+# South Quay, poste de 210 à 220 m à 8,5 m (même source). ESTIME : la valeur attend une carte ou une mesure d'ETDEL.
+profondeur = 7.5   # m sous le ZH du lieu
+source = "Ships Monthly et Poole Harbour Commissioners (plan directeur 2019), chenal de Poole entretenu à 7,5 m, d'après l'inventaire monde_sources_253_172"
+
+# Port simulé de Yarmouth (décision de l'orchestrateur général du 27/11/2026) : les fonds publiés tels qu'ils sont, en deux
+# tronçons, chacun au zéro que dit la source. Recoupe par le tirant d'eau (contrôle, pas motif d'arrêt) : Wight Light,
+# 2,30 m (Wikipédia, « MV Wight Light », infobox, lu le 27/11/2026), plus un pied de pilote de 0,3 m comme à Fishbourne :
+# 2,6 m. Le publié laisse 0,2 m sous la quille à l'approche et rien au poste (il manque 0,1 et 0,6 m) près des plus
+# basses mers : écart connu, listé à ETDEL.
+[[fonds.chenaux]]
+nom = "Yarmouth, approche"
+# Axe ESTIME : la route du ferry Wightlink Lymington–Yarmouth (OSM relation/368066, extrait Geofabrik isle-of-wight du
+# 24/11/2026), sur l'alignement des marques au 187,5° (eOceanic), du Solent jusqu'au tronçon du port : l'axe s'arrête à
+# 147,4 m du poste le long de la route (fin du tronçon du port plus deux demi-largeurs), pour que son bout arrondi
+# n'entre pas dans le tronçon du port (ESTIME).
+axe = [[-1.50592, 50.73278], [-1.50068, 50.70783]]
+largeur = 40.0   # m : ESTIME, comme Fishbourne ; ni la largeur du chenal ni celle de l'entrée ne sont publiées dans les sources lues
+# « The approach channel … has a minimum depth of 2.5 metres chart datum » (eOceanic, Yarmouth) : zéro des cartes, pris
+# au ZH du lieu (ESTIME).
+profondeur = 2.5   # m sous le ZH du lieu
+source = "eOceanic, Yarmouth (Isle of Wight), guide de navigation, lu le 27/11/2026 : chenal d'approche à 2,5 m au zéro des cartes"
+
+[[fonds.chenaux]]
+nom = "Yarmouth, port"
+# Axe ESTIME : la route du ferry, de l'arrêt « Yarmouth Quay » du ferry Wightlink (OSM, extrait Geofabrik isle-of-wight ;
+# le nœud est à terre ; la route coupe le trait de côte du maître à 45,0 m) jusqu'à une longueur de navire (62,4 m,
+# Wight Light) au-delà de cette face du quai, soit 107,4 m du poste, par le sommet de la route à l'entrée du port.
+axe = [[-1.50064, 50.70651], [-1.50053, 50.70713], [-1.50060, 50.70747]]
+largeur = 40.0   # m : ESTIME, comme l'approche
+# « The whole harbour area has a maintained depth of 2.0 metres LAT » (eOceanic, Yarmouth) : plus basses mers
+# astronomiques, prises au ZH du lieu (ESTIME : ZH des cartes voisin des PBMA, comme EMODnet).
+profondeur = 2.0   # m sous le ZH du lieu
+source = "eOceanic, Yarmouth (Isle of Wight), guide de navigation, lu le 27/11/2026 : port entretenu à 2,0 m LAT"
+
+[eau.classement]
+# Classement des ports et des cours d'eau (§ 7.5.2 ; tâche monde_base_253_172 ; inventaire monde_sources_253_172,
+# accordé). Sources : Wikipédia (Port of Poole, Commodore Clipper), Ships Monthly, Poole Harbour Commissioners, eOceanic,
+# wightlink.co.uk ; OSM (Overpass dorset et solent_sussex). Base seule (ETDEL, 25/11/2026) : aucun port au détail, aucune
+# barrière portée ; aucun bassin à écluse : pas de [[plans_eau]]. Cours d'eau à terre : le Frome et le Piddle (Wareham),
+# plus étroits que 50 m ; aucune surface d'eau rouverte ([eau].rivieres absent).
+[eau.classement.poole]   # Poole : port de commerce (Poole Harbour Commissioners), quais de Hamworthy
+regime = "simule"
+# Simulé par sa fonction de port de commerce (South Quay, 210 à 220 m à 8,5 m, Ships Monthly), pas par une ligne de ferry
+# précise ; pilotage obligatoire à 50 m. Chenal : [[fonds.chenaux]] « Poole ».
+[eau.classement.yarmouth]   # Yarmouth : terminal du ferry Wightlink Lymington–Yarmouth
+regime = "simule"
+# Wight Light, Wight Sky, Wight Sun, 62,4 m (Wikipédia, Wightlink) : commerce, simulé, sans détail de port (base seule).
+# Poste (OSM, arrêt « Yarmouth Quay ») vers 50,7065° N 1,5006° O. Chenal : [[fonds.chenaux]] « Yarmouth, approche » et
+# « Yarmouth, port ».
+[eau.classement.christchurch]   # Christchurch Harbour et Mudeford
+regime = "decor"
+# Port qui découvre, plaisance : sous 50 m.
+[eau.classement.swanage]   # Swanage
+regime = "decor"
+# Jetée de 70 m, bateaux d'excursion : aucun commerce de 50 m.
+[eau.classement.studland]   # baie de Studland
+regime = "decor"
+# Mouillage, sans port.
+[eau.classement.bournemouth]   # Bournemouth et Boscombe
+regime = "decor"
+# Jetées, sans port.
+[eau.classement.keyhaven]   # Keyhaven et Hurst
+regime = "decor"
+# Port d'échouage de plaisance ; le passage des Needles et de Hurst est de l'eau simulée, sans port.
+[eau.classement.sandbanks]   # Sandbanks : bac à chaîne de Studland
+regime = "decor"
+# Bac à chaîne, sous 50 m, dans le goulet que le chenal de Poole traverse.
+[eau.classement.wareham]   # Wareham, le Frome et le Piddle
+regime = "decor"
+# Rivières plus étroites que 50 m : à terre.
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3POOLE.000 ; édition (§ 7.11.3).
+cellule = "POOLE"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 27/11/2026.
+edition = 1
+date = 2026-11-27
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_poole/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
+# qui s'arrête s'il en diffère (28/11/2026, seuil EMODnet à la maille ; de −86,93 à 202,30 m NM sur le rectangle ;
+# terre : OS Terrain 50 ; mer : MNT de façade, et EMODnet sur 31 479 mailles d'eau sans MNT de façade, 6 551 comblées ;
+# chenal de Poole : 1 222 mailles approfondies à 7,5 m sous le ZH du lieu ; Yarmouth : 11 mailles de l'approche à 2,5 m,
+# 3 du port à 2,0 m).
+empreinte = "7bf96e0d1ddad51dd0d4c03a8a59b6e42e2d6597a5ed6b56e6f5909361fb3de6"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, API Overpass, extraits « Dorset » (3,00 à 1,50° O) et « Solent et Sussex » (1,50° O à 0°) du
+# 07/11/2026, ODbL 1.0 : trait de côte (natural=coastline, § 7.4.1), lu par base_terre.lire_overpass ; une voie présente
+# dans les deux n'est gardée qu'une fois (base_terre.lire_cote).
+osm = ["telechargements/osm_overpass_etendue/dorset_overpass.json",
+       "telechargements/osm_overpass_etendue/solent_sussex_overpass.json"]
+date_osm = "20261107"   # SORDAT des objets tirés d'OSM : date des données des extraits (source.toml)
+# Relief français (RGE ALTI) : aucun, pas de terre française dans la fenêtre.
+relief = []
+# Ordnance Survey, OS Terrain 50 (OS OpenData), version 2026-07, grille ASCII de 50 m, British National Grid
+# (EPSG:27700), m ODN : relief à terre (§ 7.4.1 ; question 45). Les 13 dalles de la terre de la tuile (inventaire
+# monde_sources_253_172). Lu par base_fonds.relief_odn.
+relief_odn = [
+    "telechargements/os_terrain_50/extrait/data/sy/sy97_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sy/sy98_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sy/sy99_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz07_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz08_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz09_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz19_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz28_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz29_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz38_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz39_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz48_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz49_OST50GRID_20260529.zip",
+]
+# Niveau moyen en ODN des marégraphes de la côte anglaise (liste unique de la côte, § 7.4.4 ; celle de base_wight, plus
+# Swanage Pier), pour ramener le relief au NM (§ 7.3.4) : MSL en m OD des prédictions de marée 2026 du Channel Coastal
+# Observatory (« Tide Predictions 2026 », National Network of Regional Coastal Monitoring Programmes of England,
+# 30/09/2025), lu le 23, le 26 et le 27/11/2026 (Swanage Pier : MSL +0,27 m OD, +1,67 m CD) ; positions : PSMSL (2414,
+# 2413, 2278, 2280, 2281), Swanage Pier ESTIME (jetée OSM way/877685629, position PSMSL non lue). Interpolation par
+# l'inverse du carré de la distance (base_fonds.niveau_moyen), ESTIME. Poole, Bournemouth, Christchurch : aucun MSL en
+# ODN lu ; recoupement NTSLF Bournemouth −0,05 m (journal monde_base_254_172).
+nm_odn = [
+    {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
+    {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
+    {site = "Sandown Pier", lat = 50.651, lon = -1.153, nm = 0.32},
+    {site = "Arun Platform", lat = 50.770, lon = -0.492, nm = 0.21},
+    {site = "Lymington", lat = 50.740, lon = -1.507, nm = 0.15},
+    {site = "Swanage Pier", lat = 50.609, lon = -1.950, nm = 0.27},
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer, eaux anglaises comprises. La carte du SHOM de la collection d'ETDEL ne
+# couvre la tuile qu'à petite échelle (France1-12) : sous le niveau 14 (base_fonds.CARTE_NIVEAU_MIN), aucun relevé.
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# EMODnet Digital Bathymetry (DTM 2024, profondeur moyenne emodnet__mean), 1/16' d'arc, extrait WCS de 50,28 à 50,75° N
+# et de 2,12 à 1,40° O, téléchargé le 27/11/2026, CC BY 4.0 (fiche Sextant du DTM 2024 lue le 27/11/2026) : fonds de la
+# frange de mer sans MNT de façade (secours du § 7.4.1). Altitudes au-dessus des plus basses mers astronomiques, prises
+# au ZH du lieu (ESTIME : ZH des cartes voisin des PBMA) ; les pixels plus hauts que la PM95 sont de la terre et ne sont
+# pas lus (base_fonds.py, règle de a7a68d1).
+large_secours = "telechargements/emodnet_bathymetrie_poole/emodnet_poole.tif"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : lues
+# (base_fonds.sites_ram) ; elles ne couvrent pas l'Angleterre.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources] ; relevé le 27/11/2026. os_terrain_50 porte au
+# registre l'attribution « Contains OS data © Crown copyright and database right 2026 » ; emodnet_bathymetrie_poole
+# celle d'EMODnet (produit d'EMODnet, propriété de l'UE, CC BY 4.0) ; osm_overpass_etendue celle d'OpenStreetMap (ODbL).
+registre = [
+    "osm_overpass_etendue",            # [sources].osm : trait de côte du Dorset, du Hampshire et de l'ouest de Wight
+    "os_terrain_50",                   # [sources].relief_odn : relief à terre (base_fonds.py)
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "emodnet_bathymetrie_poole",       # [sources].large_secours : fonds de la frange sans MNT de façade (base_fonds.py)
+    "shom_ram",                        # [sources].ram : lu, aucun site en Angleterre
+    "copernicus_maree",                # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées.
+autres = [
+    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu le 23, le 26 et le 27/11/2026 : niveau moyen en ODN de Brighton Marina, Hastings Pier, Sandown Pier, Arun Platform, Lymington et Swanage Pier",
+    "PSMSL, liste des stations, consultée le 26/11/2026 : positions des marégraphes 2414, 2413, 2278, 2280 et 2281",
+    "Ships Monthly ; Poole Harbour Commissioners, plan directeur 2019 : chenal de Poole entretenu à 7,5 m, South Quay",
+    "Wikipédia, « Port of Poole », « MV Commodore Clipper », « MV Wight Light » : classement des ports, tirant d'eau du ferry de Yarmouth (recoupement)",
+    "eOceanic, Yarmouth (Isle of Wight), lu le 27/11/2026 : profondeurs publiées du chenal d'approche (2,5 m au zéro des cartes) et du port (2,0 m LAT)",
+    "OpenStreetMap, extrait Geofabrik « isle-of-wight » (24/11/2026) : route et arrêt du ferry de Yarmouth, lus pour l'axe du chenal, aucun objet repris",
+]

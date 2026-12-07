@@ -217,6 +217,9 @@ TABLE += [
     # Tuile 9/254/171 : profondeur publiée au poste de Kendalls Wharf (Langstone), [[fonds.chenaux]] de base_solent.
     ("lhb_kendalls", "fichier", "https://www.langstoneharbour.org.uk/_files/ugd/3a32f8_93f7807d9b45411dad73032dd868bad9.pdf", "", None,
      "lhb_kendalls/LHB_PNM_01_2019_Kendalls_Wharf.pdf"),
+    # Tuile 9/253/172 (Purbeck, Poole, ouest de Wight) : frange de mer sans MNT de façade (inventaire monde_sources_253_172).
+    ("emodnet_bathymetrie_poole", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(50.28,50.75)&subset=Long(-2.12,-1.40)&format=image/tiff", "", None,
+     "emodnet_bathymetrie_poole/emodnet_poole.tif"),
 ]
 
 
