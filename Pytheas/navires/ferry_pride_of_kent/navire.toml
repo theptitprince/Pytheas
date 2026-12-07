@@ -330,11 +330,11 @@ x_feu_cote = 38.5     # m, feux de côté pas en avant du feu de mât avant (ann
 x_plage_avant = 89.82     # m, ESTIME : coin avant mesuré sur le modèle (demi-largeur du pont ≥ 1,0 m)
 hauteur_plage_avant = 10.79     # m : pont du modèle à ce point (9,09 m) + 1,70 m
 x_borde_plage_avant = 89.82     # m
-y_borde_plage_avant = 1.95     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m
+y_borde_plage_avant = 1.90     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m, sur le modèle affiché (élargi par Phileas de B fiche / B manifeste = 0,9799 depuis le réimport du 02/12/2026 ; lancers verticaux sur le LOD0 de modele_importe.glb ainsi élargi, même retrait au bord qu'au relevé du 19/11/2026)
 x_plage_arriere = -86.91     # m, ESTIME : coin arrière mesuré sur le modèle (0,3 m en dedans du tableau)
 hauteur_plage_arriere = 10.79     # m : pont du modèle à ce point (9,09 m) + 1,70 m
 x_borde_plage_arriere = -86.91     # m
-y_borde_plage_arriere = 6.77     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m
+y_borde_plage_arriere = 6.62     # m : bord du pont à cet x (le plus étroit des deux) moins 0,3 m, sur le modèle affiché (élargi par Phileas de B fiche / B manifeste = 0,9799 depuis le réimport du 02/12/2026 ; lancers verticaux sur le LOD0 de modele_importe.glb ainsi élargi, même retrait au bord qu'au relevé du 19/11/2026)
 
 [silhouette]
 L_OA = 179.7                  # m
