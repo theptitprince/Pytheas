@@ -1,0 +1,38 @@
+{
+  "format": "maree_surface",
+  "version": 1,
+  "grandeur": "basse mer du coefficient 120, cote en m par rapport au niveau moyen",
+  "projection": "+proj=lcc +lat_0=49.75 +lon_0=-1.3333333333 +lat_1=48.8333333333 +lat_2=50.6666666667 +x_0=500000 +y_0=500000 +datum=WGS84 +units=m +no_defs",
+  "x0": 115500.0,
+  "y0": 337500.0,
+  "pas": 1500.0,
+  "nx": 452,
+  "ny": 233,
+  "ordre": "j (Sud vers Nord), i (Ouest vers Est)",
+  "source": {
+    "produit": "NWSHELF_ANALYSISFORECAST_PHY_004_013",
+    "jeux": [
+      "cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT15M-i",
+      "cmems_mod_nws_phy-cur_anfc_1.5km-2D_PT15M-i"
+    ],
+    "port": "Brest",
+    "citation": "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00054",
+    "ME": {
+      "debut": "2026-06-24T00:00:00Z",
+      "coefficient_du_jour": 46.5,
+      "pm_reference": "2026-06-24T11:39:21Z"
+    },
+    "VE": {
+      "debut": "2026-06-16T00:00:00Z",
+      "coefficient_du_jour": 94.5,
+      "pm_reference": "2026-06-16T04:24:23Z"
+    }
+  },
+  "fleuve": "Seine en amont de Honfleur : gardé, cote marine du Havre (zéro des cartes du fleuve), à 4 cm près ; outils/monde_socle/maree_fleuve.py",
+  "donnees": "ZH.f32",
+  "type": "<f4",
+  "forme": [
+    233,
+    452
+  ]
+}

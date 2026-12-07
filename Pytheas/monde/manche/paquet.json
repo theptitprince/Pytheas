@@ -1,0 +1,169 @@
+{
+ "format": 2,
+ "monde": "manche",
+ "date": "2026-12-01",
+ "version": "0fc43c5735c4",
+ "recette": "Recette croisée — monde manche : CONFORME",
+ "cellules": {
+  "XX3BEACH": {
+   "maitre": "base_beachy_head",
+   "edition": 3
+  },
+  "XX3BESIN": {
+   "maitre": "base_bessin",
+   "edition": 5
+  },
+  "XX3BRIGH": {
+   "maitre": "base_brighton",
+   "edition": 2
+  },
+  "XX3BSOMM": {
+   "maitre": "base_baie_somme",
+   "edition": 3
+  },
+  "XX3DIEPP": {
+   "maitre": "base_dieppe",
+   "edition": 3
+  },
+  "XX3DOVER": {
+   "maitre": "base_douvres",
+   "edition": 2
+  },
+  "XX3FECAM": {
+   "maitre": "base_fecamp",
+   "edition": 3
+  },
+  "XX3FLAND": {
+   "maitre": "base_flandre",
+   "edition": 2
+  },
+  "XX3HAGUE": {
+   "maitre": "base_hague",
+   "edition": 3
+  },
+  "XX3HASTI": {
+   "maitre": "base_hastings",
+   "edition": 3
+  },
+  "XX3LBARF": {
+   "maitre": "base_large_barfleur",
+   "edition": 3
+  },
+  "XX3LBERK": {
+   "maitre": "base_large_berck",
+   "edition": 3
+  },
+  "XX3LCAUX": {
+   "maitre": "base_large_caux",
+   "edition": 2
+  },
+  "XX3LCOSQ": {
+   "maitre": "base_large_cosqueville",
+   "edition": 2
+  },
+  "XX3LDIEP": {
+   "maitre": "base_large_dieppe",
+   "edition": 2
+  },
+  "XX3LHAGU": {
+   "maitre": "base_large_hague",
+   "edition": 2
+  },
+  "XX3LHAVR": {
+   "maitre": "base_large_havre",
+   "edition": 2
+  },
+  "XX3LHURD": {
+   "maitre": "base_large_hurd",
+   "edition": 1
+  },
+  "XX3LNEVI": {
+   "maitre": "base_large_neville",
+   "edition": 2
+  },
+  "XX3LSUSX": {
+   "maitre": "base_large_sussex",
+   "edition": 3
+  },
+  "XX3LWIGH": {
+   "maitre": "base_large_wight",
+   "edition": 2
+  },
+  "XX3MERSB": {
+   "maitre": "base_mers",
+   "edition": 1
+  },
+  "XX3OPALE": {
+   "maitre": "base_opale",
+   "edition": 2
+  },
+  "XX3OPSUD": {
+   "maitre": "base_opale_sud",
+   "edition": 2
+  },
+  "XX3PCAEN": {
+   "maitre": "base_caen",
+   "edition": 2
+  },
+  "XX3SAVAL": {
+   "maitre": "base_seine_aval",
+   "edition": 2
+  },
+  "XX3SEINE": {
+   "maitre": "base",
+   "edition": 12
+  },
+  "XX3SOLNT": {
+   "maitre": "base_solent",
+   "edition": 2
+  },
+  "XX3VSAIR": {
+   "maitre": "base_val_de_saire",
+   "edition": 3
+  },
+  "XX3WIGHT": {
+   "maitre": "base_wight",
+   "edition": 2
+  },
+  "XX4ANAPP": {
+   "maitre": "antifer",
+   "edition": 2
+  },
+  "XX4HBAPP": {
+   "maitre": "havre_bassins",
+   "edition": 1
+  },
+  "XX4LHAPP": {
+   "maitre": "le_havre",
+   "edition": 6
+  },
+  "XX4P2APP": {
+   "maitre": "port_2000",
+   "edition": 6
+  },
+  "XX4SEAPP": {
+   "maitre": "seine_estuaire",
+   "edition": 1
+  },
+  "XX5ANTIF": {
+   "maitre": "antifer",
+   "edition": 2
+  },
+  "XX5LEHAV": {
+   "maitre": "le_havre",
+   "edition": 6
+  },
+  "XX5LHBAF": {
+   "maitre": "havre_bassins",
+   "edition": 1
+  },
+  "XX5P2000": {
+   "maitre": "port_2000",
+   "edition": 6
+  },
+  "XX5SESTU": {
+   "maitre": "seine_estuaire",
+   "edition": 1
+  }
+ }
+}

@@ -1,0 +1,658 @@
+{
+ "format": 1,
+ "objets": {
+  "ANT-OBSTRN-0001": {
+   "classe": "OBSTRN",
+   "x": 602881.17,
+   "y": 491561.06,
+   "lat": 49.66533328612415,
+   "lon": 0.0920332635001273,
+   "rayon": 5.0,
+   "cote": -28.759999999999998,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "2",
+    "VALSOU": 24.2,
+    "WATLEV": 3,
+    "INFORM": "1ere det. : Reliquat d'anciens mouillages, composé de 3 morceaux de 13 à 30 m de long.",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000016755200003 (CC BY-SA 4.0)"
+   }
+  },
+  "ANT-OBSTRN-0002": {
+   "classe": "OBSTRN",
+   "x": 604631.53,
+   "y": 491422.45,
+   "lat": 49.66378573733914,
+   "lon": 0.1162405598074372,
+   "rayon": 5.0,
+   "cote": -20.789999542236327,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 16.229999542236328,
+    "WATLEV": 3,
+    "INFORM": "Bloc de béton, morceau brisé de l'ancien appontement pétrolier.",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000013319400001 (CC BY-SA 4.0)"
+   }
+  },
+  "ANT-WRECKS-0001": {
+   "classe": "WRECKS",
+   "x": 605867.95,
+   "y": 490008.02,
+   "lat": 49.65085348284452,
+   "lon": 0.13298296935650455,
+   "rayon": 5.0,
+   "cote": -27.17000061035156,
+   "decouvrant": false,
+   "attributs": {
+    "OBJNAM": "POSTRENUM",
+    "QUASOU": "6",
+    "VALSOU": 22.610000610351562,
+    "WATLEV": 3,
+    "INFORM": "épave posé à plat, en bon état.",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000584100001 (CC BY-SA 4.0)"
+   }
+  },
+  "LHV-OBSTRN-0001": {
+   "classe": "OBSTRN",
+   "x": 603034.18,
+   "y": 470970.54,
+   "lat": 49.4801859683412,
+   "lon": 0.08874902668998175,
+   "rayon": 5.0,
+   "cote": -5.559999980926514,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 0.7699999809265137,
+    "WATLEV": 3,
+    "INFORM": "Hauteur au dessus du fond = 1,4m.",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000579900001 (CC BY-SA 4.0)"
+   }
+  },
+  "LHV-OBSTRN-0002": {
+   "classe": "OBSTRN",
+   "x": 600233.11,
+   "y": 470124.95,
+   "lat": 49.47305410485209,
+   "lon": 0.04988237841450882,
+   "rayon": 5.0,
+   "cote": -11.590000190734862,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 6.800000190734863,
+    "WATLEV": 3,
+    "INFORM": "Hauteur au dessus du fond = 0,8m.",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000581800001 (CC BY-SA 4.0)"
+   }
+  },
+  "LHV-OBSTRN-0003": {
+   "classe": "OBSTRN",
+   "x": 600101.21,
+   "y": 471944.69,
+   "lat": 49.489436843562466,
+   "lon": 0.04852479842580237,
+   "rayon": 5.0,
+   "cote": -9.25999979019165,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 4.46999979019165,
+    "WATLEV": 3,
+    "INFORM": "Hauteur au dessus du fond = 2m.",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000583000001 (CC BY-SA 4.0)"
+   }
+  },
+  "LHV-OBSTRN-0004": {
+   "classe": "OBSTRN",
+   "x": 602731.25,
+   "y": 472540.64,
+   "lat": 49.494353796823894,
+   "lon": 0.08497836554505511,
+   "rayon": 5.0,
+   "cote": -4.760000000670552,
+   "decouvrant": true,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": -0.029999999329447746,
+    "WATLEV": 4,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000583300001 (CC BY-SA 4.0)"
+   }
+  },
+  "LHV-WRECKS-0001": {
+   "classe": "WRECKS",
+   "x": 601889.22,
+   "y": 472336.33,
+   "lat": 49.49265936917364,
+   "lon": 0.07330314879510524,
+   "rayon": 5.0,
+   "cote": -6.960000076293945,
+   "decouvrant": false,
+   "attributs": {
+    "OBJNAM": "MIANTONOMAH",
+    "QUASOU": "6",
+    "VALSOU": 2.1700000762939453,
+    "WATLEV": 3,
+    "INFORM": "Hauteur au dessus du fond = 2,4m",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000569300001 (CC BY-SA 4.0)"
+   }
+  },
+  "LHV-WRECKS-0002": {
+   "classe": "WRECKS",
+   "x": 603128.43,
+   "y": 471418.67,
+   "lat": 49.48419890635043,
+   "lon": 0.09016683285236127,
+   "rayon": 5.0,
+   "cote": -14.659999885559081,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 9.869999885559082,
+    "WATLEV": 3,
+    "INFORM": "1ère détermination: 1991, vérifiée et retrouvée par le port du Havre sur demande de l'EPSHOM",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000586100001 (CC BY-SA 4.0)"
+   }
+  },
+  "LHV-WRECKS-0003": {
+   "classe": "WRECKS",
+   "x": 603141.81,
+   "y": 471841.83,
+   "lat": 49.48800112556692,
+   "lon": 0.09046224767152466,
+   "rayon": 5.0,
+   "cote": -1.8599999332427979,
+   "decouvrant": true,
+   "attributs": {
+    "CATWRK": 5,
+    "QUASOU": "6",
+    "VALSOU": -2.930000066757202,
+    "WATLEV": 4,
+    "INFORM": "longueur = 70m, orientation = 122.",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000575000001 (CC BY-SA 4.0)"
+   }
+  },
+  "LHV-WRECKS-0004": {
+   "classe": "WRECKS",
+   "x": 601256.99,
+   "y": 470035.45,
+   "lat": 49.472078921314974,
+   "lon": 0.06398567494250074,
+   "rayon": 5.0,
+   "cote": -5.559999980926514,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 0.7699999809265137,
+    "WATLEV": 3,
+    "INFORM": "07/09/1984 : Hauteur au-dessus du fond = 4 m.",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000567400001 (CC BY-SA 4.0)"
+   }
+  },
+  "LHV-WRECKS-0005": {
+   "classe": "WRECKS",
+   "x": 602319.55,
+   "y": 470392.0,
+   "lat": 49.47510578465912,
+   "lon": 0.07873781848337558,
+   "rayon": 5.0,
+   "cote": -5.559999980926514,
+   "decouvrant": false,
+   "attributs": {
+    "OBJNAM": "ARTOIS",
+    "QUASOU": "6",
+    "VALSOU": 0.7699999809265137,
+    "WATLEV": 3,
+    "INFORM": "Hauteur au dessus du fond = 1,5m",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000570600001 (CC BY-SA 4.0)"
+   }
+  },
+  "PDM-OBSTRN-0001": {
+   "classe": "OBSTRN",
+   "x": 605798.19,
+   "y": 470292.93,
+   "lat": 49.473616696213654,
+   "lon": 0.12670663981876373,
+   "rayon": 5.0,
+   "cote": -4.69,
+   "decouvrant": true,
+   "attributs": {
+    "EXPSOU": 1,
+    "QUASOU": "2",
+    "VALSOU": -0.1,
+    "WATLEV": 4,
+    "INFORM": "Extrémité ouest d'une rangée de pieux de 61 m orienté au 100",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010161700003 (CC BY-SA 4.0)"
+   }
+  },
+  "PDM-OBSTRN-0002": {
+   "classe": "OBSTRN",
+   "x": 605861.63,
+   "y": 470285.63,
+   "lat": 49.473539966448264,
+   "lon": 0.12757994545904694,
+   "rayon": 5.0,
+   "cote": -2.29,
+   "decouvrant": true,
+   "attributs": {
+    "EXPSOU": 1,
+    "QUASOU": "2",
+    "VALSOU": -2.5,
+    "WATLEV": 4,
+    "INFORM": "Extrémité Est d'une rangée de pieux de 61 m orienté au 100",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010163900003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0001": {
+   "classe": "OBSTRN",
+   "x": 612287.17,
+   "y": 465579.35,
+   "lat": 49.43006998713666,
+   "lon": 0.21489000117583146,
+   "rayon": 5.0,
+   "cote": -10.989999809265136,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 6.199999809265137,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010161900003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0002": {
+   "classe": "OBSTRN",
+   "x": 612434.6,
+   "y": 465321.52,
+   "lat": 49.42772462448386,
+   "lon": 0.21684879628071485,
+   "rayon": 5.0,
+   "cote": -0.6599998855590821,
+   "decouvrant": true,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": -4.130000114440918,
+    "WATLEV": 4,
+    "INFORM": "20/05/2008 : Il n'y a plus d'échelle d'eau ni d'instrument de mesure. La structure en béton est toujours en place, d'une hauteur de 0,60 mètre environ. Socle en béton (ancien marégraphe).",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000015580600001 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0003": {
+   "classe": "OBSTRN",
+   "x": 612759.55,
+   "y": 466173.29,
+   "lat": 49.435321969891575,
+   "lon": 0.22157095656032766,
+   "rayon": 5.0,
+   "cote": -3.9600000166893006,
+   "decouvrant": true,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": -0.8299999833106995,
+    "WATLEV": 4,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010167000003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0004": {
+   "classe": "OBSTRN",
+   "x": 612859.55,
+   "y": 466175.14,
+   "lat": 49.43531996880347,
+   "lon": 0.2229500461918974,
+   "rayon": 5.0,
+   "cote": -6.559999980926514,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 1.7699999809265137,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010167100003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0005": {
+   "classe": "OBSTRN",
+   "x": 612937.4,
+   "y": 466016.81,
+   "lat": 49.43388199925081,
+   "lon": 0.22397796780080625,
+   "rayon": 5.0,
+   "cote": -5.860000052452087,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 1.0700000524520874,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010167200003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0006": {
+   "classe": "OBSTRN",
+   "x": 613610.7,
+   "y": 466108.68,
+   "lat": 49.43458197523739,
+   "lon": 0.23328595236105798,
+   "rayon": 5.0,
+   "cote": -5.959999957084656,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 1.1699999570846558,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010167300003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0007": {
+   "classe": "OBSTRN",
+   "x": 613911.25,
+   "y": 466125.42,
+   "lat": 49.43467600018735,
+   "lon": 0.23743396711486753,
+   "rayon": 5.0,
+   "cote": -5.7600000286102295,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 0.9700000286102295,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010167400003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0008": {
+   "classe": "OBSTRN",
+   "x": 614104.07,
+   "y": 465948.6,
+   "lat": 49.43305001246901,
+   "lon": 0.24004096307564282,
+   "rayon": 5.0,
+   "cote": -6.559999980926514,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 1.7699999809265137,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010167500003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0009": {
+   "classe": "OBSTRN",
+   "x": 614102.29,
+   "y": 466047.67,
+   "lat": 49.433941024230585,
+   "lon": 0.24004505425131129,
+   "rayon": 5.0,
+   "cote": -5.460000016689301,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 0.6700000166893005,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010167600003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0010": {
+   "classe": "OBSTRN",
+   "x": 614202.25,
+   "y": 466030.52,
+   "lat": 49.433767992321464,
+   "lon": 0.24141805744747558,
+   "rayon": 5.0,
+   "cote": -5.259999998807907,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 0.4699999988079071,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010167800003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0011": {
+   "classe": "OBSTRN",
+   "x": 614204.14,
+   "y": 465950.47,
+   "lat": 49.43304795669209,
+   "lon": 0.2414209586358993,
+   "rayon": 5.0,
+   "cote": -5.559999980926514,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 0.7699999809265137,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010167700003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0012": {
+   "classe": "OBSTRN",
+   "x": 614201.28,
+   "y": 466090.56,
+   "lat": 49.43430795708203,
+   "lon": 0.24142205112343618,
+   "rayon": 5.0,
+   "cote": -6.79,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 2.0,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010167900003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0013": {
+   "classe": "OBSTRN",
+   "x": 614200.89,
+   "y": 466160.63,
+   "lat": 49.434937985815594,
+   "lon": 0.2414369414656221,
+   "rayon": 5.0,
+   "cote": -6.059999980926514,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 1.2699999809265137,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010168000003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0014": {
+   "classe": "OBSTRN",
+   "x": 614311.86,
+   "y": 466102.9,
+   "lat": 49.43439802955992,
+   "lon": 0.24294999619758073,
+   "rayon": 5.0,
+   "cote": -5.559999980926514,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 0.7699999809265137,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010168100003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0015": {
+   "classe": "OBSTRN",
+   "x": 614946.28,
+   "y": 465863.54,
+   "lat": 49.43212598269488,
+   "lon": 0.25162594787204284,
+   "rayon": 5.0,
+   "cote": -6.2600000286102295,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 1.4700000286102295,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010168300003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0016": {
+   "classe": "OBSTRN",
+   "x": 615271.51,
+   "y": 466072.19,
+   "lat": 49.43393998328811,
+   "lon": 0.25617001734190126,
+   "rayon": 5.0,
+   "cote": -6.160000004768372,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 1.3700000047683716,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010239100003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0017": {
+   "classe": "OBSTRN",
+   "x": 616143.82,
+   "y": 466089.62,
+   "lat": 49.43392997284225,
+   "lon": 0.2681999762970122,
+   "rayon": 5.0,
+   "cote": -6.7600000286102295,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 1.9700000286102295,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010239200003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0018": {
+   "classe": "OBSTRN",
+   "x": 616657.46,
+   "y": 466189.59,
+   "lat": 49.434729979279346,
+   "lon": 0.2753100469399783,
+   "rayon": 5.0,
+   "cote": -6.2600000286102295,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 1.4700000286102295,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010239300003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0019": {
+   "classe": "OBSTRN",
+   "x": 616979.79,
+   "y": 466245.45,
+   "lat": 49.43516998125535,
+   "lon": 0.2797699872353405,
+   "rayon": 5.0,
+   "cote": -7.159999885559082,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 2.369999885559082,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010173900003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-OBSTRN-0020": {
+   "classe": "OBSTRN",
+   "x": 617295.25,
+   "y": 466035.16,
+   "lat": 49.43321838359134,
+   "lon": 0.284056236994644,
+   "rayon": 5.0,
+   "cote": -7.460000076293945,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 2.6700000762939453,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010174000003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-WRECKS-0001": {
+   "classe": "WRECKS",
+   "x": 603594.89,
+   "y": 466532.41,
+   "lat": 49.44018830423672,
+   "lon": 0.09532044874879375,
+   "rayon": 5.0,
+   "cote": -5.160000004768372,
+   "decouvrant": false,
+   "attributs": {
+    "QUASOU": "6",
+    "VALSOU": 0.3700000047683716,
+    "WATLEV": 3,
+    "INFORM": "Coque en ciment.",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000580200001 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-WRECKS-0002": {
+   "classe": "WRECKS",
+   "x": 612592.08,
+   "y": 465741.87,
+   "lat": 49.43147448883524,
+   "lon": 0.2191392612321863,
+   "rayon": 5.0,
+   "cote": -9.860000171661376,
+   "decouvrant": false,
+   "attributs": {
+    "OBJNAM": "ADA",
+    "QUASOU": "6",
+    "VALSOU": 5.070000171661377,
+    "WATLEV": 3,
+    "INFORM": "1ère det : épave supposée de la partie arrière du cargo ADA.",
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010254400003 (CC BY-SA 4.0)"
+   }
+  },
+  "SES-WRECKS-0003": {
+   "classe": "WRECKS",
+   "x": 614687.64,
+   "y": 466155.16,
+   "lat": 49.4347967972227,
+   "lon": 0.2481453976882051,
+   "rayon": 5.0,
+   "cote": -6.559999980926514,
+   "decouvrant": false,
+   "attributs": {
+    "OBJNAM": "SOMERTON",
+    "QUASOU": "6",
+    "VALSOU": 1.7699999809265137,
+    "WATLEV": 3,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000010166900003 (CC BY-SA 4.0)"
+   }
+  }
+ }
+}

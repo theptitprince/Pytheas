@@ -1,0 +1,17 @@
+{
+ "format": 1,
+ "fichier": "fonds_25.bin",
+ "type": "float32",
+ "boutisme": "petit",
+ "colonnes": 2095,
+ "lignes": 2090,
+ "pas_m": 25.0,
+ "origine": {
+  "x": 695175,
+  "y": 513375
+ },
+ "calage": "centre_de_maille",
+ "ordre_lignes": "sud_vers_nord",
+ "unite": "m",
+ "reference": "niveau moyen"
+}

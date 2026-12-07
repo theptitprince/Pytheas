@@ -1,0 +1,17 @@
+{
+ "format": 1,
+ "fichier": "altitude.bin",
+ "type": "float32",
+ "boutisme": "petit",
+ "colonnes": 163,
+ "lignes": 163,
+ "pas_m": 5.0,
+ "origine": {
+  "x": 602125,
+  "y": 472785
+ },
+ "calage": "centre_de_maille",
+ "ordre_lignes": "sud_vers_nord",
+ "unite": "m",
+ "reference": "niveau moyen"
+}

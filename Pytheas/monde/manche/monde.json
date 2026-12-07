@@ -1,0 +1,37 @@
+{
+ "format": 1,
+ "zone": "manche",
+ "nom": "Manche",
+ "version": "0fc43c5735c4",
+ "projection": {
+  "nom": "Lambert Manche",
+  "proj": "+proj=lcc +lat_0=49.75 +lon_0=-1.3333333333 +lat_1=48.8333333333 +lat_2=50.6666666667 +x_0=500000 +y_0=500000 +datum=WGS84 +units=m +no_defs"
+ },
+ "emprise": {
+  "x_min": 443600,
+  "x_max": 792600,
+  "y_min": 407800,
+  "y_max": 667000
+ },
+ "niveaux": {
+  "reference": "niveau moyen",
+  "nm_ign69": 0.585,
+  "pbma_nm": -4.66,
+  "pm95": 3.15,
+  "site": [
+   49.481667,
+   0.106167
+  ],
+  "zh": -4.79,
+  "zh_carte": -4.96
+ },
+ "tuiles": {
+  "index": "tuiles/index.json"
+ },
+ "bati": {
+  "noeuds": {
+   "corps": null,
+   "detail": 600.0
+  }
+ }
+}

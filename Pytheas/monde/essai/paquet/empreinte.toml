@@ -1,0 +1,33 @@
+# ETDEL © 2026 — empreinte du paquet de la zone « essai » ; rendus S-57 et empreinte tenus par
+# python -m pytheas.outils.rendu_s57 : ne pas retoucher.
+zone = "essai"
+version_pytheas = "0.25.0"
+version_atelier = 1
+date = "2026-11-03T03:02:23"
+empreinte = "dec9e2dbb0afe9af539a3e7596e6b64a8cd731ed3179929710608d8042b892f7"
+
+[parties]
+carte = "5f8fab3e6665827865b408e5e55df50723a208349cd5c63fe082ecf1e8c0ac11"
+
+[[publies]]
+chemin = "carte/rendu_s57/XX5ESSAI.json"
+role = "carte_s57"
+titre = "Zone d'essai"
+echelle = 12000
+taille = 417489
+sha256 = "811bdbeafa041a5776f9afc2837b1b6e8192ccf17e3179ac40ef5488f48965dc"
+
+[[fichiers]]
+chemin = "carte/rendu_s57/XX5ESSAI.json"
+taille = 417489
+sha256 = "811bdbeafa041a5776f9afc2837b1b6e8192ccf17e3179ac40ef5488f48965dc"
+
+[[fichiers]]
+chemin = "ecdis/ENC_ROOT/XX5ESSAI.000"
+taille = 105735
+sha256 = "54797d51001e79b85da4e259820c6fbc9c4490876a365ca8e90167f0659e143a"
+
+[[fichiers]]
+chemin = "ecdis/opencpn_cabine1.ini"
+taille = 483
+sha256 = "d4522b2ca22de3110118ffe0651980e71fe5ac2e32543df40938c1420bcea97b"
