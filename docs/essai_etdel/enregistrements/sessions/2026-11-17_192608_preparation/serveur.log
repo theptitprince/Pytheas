@@ -1,0 +1,26 @@
+2026-11-17 19:26:08.664 [00:00:00.00] exercice lancé : « preparation » (Exercice en préparation), 2 navire(s), accélération ×1
+2026-11-17 19:26:08.664 [00:00:00.00] session 1 (phileas) : exercice : lancer
+2026-11-17 19:26:18.016 [00:00:00.00] session 2 (phileas) ouverte : version 0.27.0, rôle cabine, fenêtre ecran, depuis 192.168.1.250:53562
+2026-11-17 19:26:18.053 [00:00:00.00] session 2 (phileas) : abonnement UDP depuis 192.168.1.250:53354
+2026-11-17 19:26:18.071 [00:00:00.00] session 2 (phileas) : écran 1 « DESKTOP-AIDAN7D#1@1920x1080 » (vue)
+2026-11-17 19:26:29.414 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 10.00 M, nuages 0.38, pluie 0.00
+2026-11-17 19:26:29.598 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 10.00 M, nuages 0.25, pluie 0.00
+2026-11-17 19:26:29.781 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 10.00 M, nuages 0.12, pluie 0.00
+2026-11-17 19:26:29.948 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 10.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:26:30.748 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 20.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:26:30.948 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:26:35.998 [00:00:00.00] session 1 (phileas) : heure d'éclairage : décalage +0 s, transition 5 s
+2026-11-17 19:26:35.998 [00:00:00.00] [instructeur] INSTRUCTEUR heure d'éclairage (id 39) : 2026-06-21T10:00:00Z, fondu 5 s
+2026-11-17 19:26:44.130 [00:00:00.00] [instructeur] INSTRUCTEUR exercice : declencher
+2026-11-17 19:26:44.130 [00:00:00.00] déclenchement du temps de l'exercice
+2026-11-17 19:26:44.130 [00:00:00.00] session 1 (phileas) : exercice : declencher
+2026-11-17 19:26:51.380 [00:00:07.26] session 1 (phileas) : environnement : vent 0.0 nœuds du 010°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:26:51.763 [00:00:07.64] session 1 (phileas) : environnement : vent 0.0 nœuds du 020°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:26:52.780 [00:00:08.66] session 1 (phileas) : environnement : vent 0.0 nœuds du 010°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:26:52.980 [00:00:08.86] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:26:53.863 [00:00:09.74] session 1 (phileas) : environnement : vent 5.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:26:54.263 [00:00:10.14] session 1 (phileas) : environnement : vent 10.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:27:09.634 [00:00:25.50] session 3 (phileas) ouverte : version 0.27.0, rôle cabine, fenêtre ecran, depuis 192.168.1.250:53566
+2026-11-17 19:27:09.661 [00:00:25.54] session 3 (phileas) : abonnement UDP depuis 192.168.1.250:61616
+2026-11-17 19:27:09.676 [00:00:25.54] session 3 (phileas) : écran 2 « DESKTOP-AIDAN7D#1@1920x1080/2 » (radar)
+2026-11-17 19:27:16.195 [00:00:32.06] [instructeur] INSTRUCTEUR exercice : arreter

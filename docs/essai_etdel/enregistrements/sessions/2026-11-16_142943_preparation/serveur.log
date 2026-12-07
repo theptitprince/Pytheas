@@ -1,0 +1,46 @@
+2026-11-16 14:29:43.658 [00:00:00.00] radar de « conteneurs_cma_cgm_marco_polo_1 » : TX A (X, XN24AF) à 49.1 m, x = 30.0 m, TX B (S, SN36AF) à 46.1 m, x = 30.0 m ; vidéo vers 192.168.1.250:47302
+2026-11-16 14:29:43.664 [00:00:00.00] exercice lancé : « preparation » (Exercice en préparation), 3 navire(s), accélération ×1
+2026-11-16 14:29:43.665 [00:00:00.00] session 1 (phileas) : exercice : lancer
+2026-11-16 14:29:44.926 [00:00:00.00] déclenchement du temps de l'exercice
+2026-11-16 14:29:44.926 [00:00:00.00] session 1 (phileas) : exercice : declencher
+2026-11-16 14:29:44.927 [00:00:00.00] [instructeur] INSTRUCTEUR exercice : declencher
+2026-11-16 14:29:53.584 [00:00:08.64] session 2 (phileas) : afficheur « sondeur/sondeur@DESKTOP-AIDAN7D#1@1920x1080 » de « conteneurs_cma_cgm_marco_polo_1 » allumé (pas 432)
+2026-11-16 14:30:00.594 [00:00:15.66] session 3 (phileas) : radar de « conteneurs_cma_cgm_marco_polo_1 » : {'portee_milles': 3.0, 'impulsion_us': 0.7}
+2026-11-16 14:30:00.958 [00:00:16.02] session 3 (phileas) : radar de « conteneurs_cma_cgm_marco_polo_1 » : {'portee_milles': 3.0, 'impulsion_us': 0.15}
+2026-11-16 14:30:01.459 [00:00:16.52] session 3 (phileas) : radar de « conteneurs_cma_cgm_marco_polo_1 » : {'portee_milles': 1.5, 'impulsion_us': 0.07}
+2026-11-16 14:30:13.391 [00:00:28.46] session 3 (phileas) : radar de « conteneurs_cma_cgm_marco_polo_1 » : {'portee_milles': 3.0, 'impulsion_us': 0.15}
+2026-11-16 14:30:23.941 [00:00:39.00] session 3 (phileas) : radar de « conteneurs_cma_cgm_marco_polo_1 » : {'portee_milles': 1.5, 'impulsion_us': 0.07}
+2026-11-16 14:30:36.890 [00:00:51.96] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 189) en n=469151.6 e=605567.5, cap 283°, 0,0 nd
+2026-11-16 14:30:36.891 [00:00:51.96] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.463395, 0.123218 (n = 469151.6 m, e = 605567.5 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:30:36.893 [00:00:51.96] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:30:36.909 [00:00:51.98] [instructeur] INSTRUCTEUR déplacement accusé (id 189)
+2026-11-16 14:30:41.973 [00:00:57.04] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 190) en n=469152.0 e=605554.1, cap 283°, 0,0 nd
+2026-11-16 14:30:41.974 [00:00:57.04] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.463401, 0.123034 (n = 469152.0 m, e = 605554.1 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:30:41.976 [00:00:57.04] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:30:41.992 [00:00:57.06] [instructeur] INSTRUCTEUR déplacement accusé (id 190)
+2026-11-16 14:30:42.340 [00:00:57.40] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 191) en n=469152.8 e=605554.1, cap 283°, 0,0 nd
+2026-11-16 14:30:42.340 [00:00:57.40] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.463408, 0.123034 (n = 469152.8 m, e = 605554.1 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:30:42.342 [00:00:57.40] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:30:42.358 [00:00:57.42] [instructeur] INSTRUCTEUR déplacement accusé (id 191)
+2026-11-16 14:30:43.057 [00:00:58.12] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 192) en n=469109.1 e=605864.3, cap 283°, 0,0 nd
+2026-11-16 14:30:43.057 [00:00:58.12] session 1 (phileas) : erreur : navire « conteneurs_blandine_delmas_1 » : le flanc tribord à terre après le déplacement (49.4629614, 0.1273011, zone « port_2000 »)
+2026-11-16 14:30:43.073 [00:00:58.14] [instructeur] PHILEAS erreur du serveur (message 192) : navire « conteneurs_blandine_delmas_1 » : le flanc tribord à terre après le déplacement (49.4629614, 0.1273011, zone « port_2000 »)
+2026-11-16 14:30:43.073 [00:00:58.14] [instructeur] INSTRUCTEUR refusé par le serveur : navire « conteneurs_blandine_delmas_1 » : le flanc tribord à terre après le déplacement (49.4629614, 0.1273011, zone « port_2000 »)
+2026-11-16 14:30:43.423 [00:00:58.48] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 193) en n=469100.0 e=605839.5, cap 283°, 0,0 nd
+2026-11-16 14:30:43.424 [00:00:58.48] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.462884, 0.126956 (n = 469100.0 m, e = 605839.5 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:30:43.427 [00:00:58.50] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:30:43.442 [00:00:58.50] [instructeur] INSTRUCTEUR déplacement accusé (id 193)
+2026-11-16 14:30:45.523 [00:01:00.58] [instructeur] INSTRUCTEUR route de conteneurs_blandine_delmas_1 envoyée (id 194) : sans route
+2026-11-16 14:30:45.523 [00:01:00.58] route de « conteneurs_blandine_delmas_1 » réglée par l'instructeur : sans route
+2026-11-16 14:30:45.523 [00:01:00.58] session 1 (phileas) : route de « conteneurs_blandine_delmas_1 » réglée en direct
+2026-11-16 14:30:49.489 [00:01:04.56] route de « conteneurs_blandine_delmas_1 » réglée par l'instructeur : sans route
+2026-11-16 14:30:49.489 [00:01:04.56] session 1 (phileas) : route de « conteneurs_blandine_delmas_1 » réglée en direct
+2026-11-16 14:30:49.490 [00:01:04.56] [instructeur] INSTRUCTEUR route de conteneurs_blandine_delmas_1 envoyée (id 195) : sans route
+2026-11-16 14:32:22.886 [00:02:37.94] session 1 (phileas) : zones d'environnement : aucune
+2026-11-16 14:32:22.886 [00:02:37.94] [instructeur] INSTRUCTEUR zones envoyées (id 196) : 0 zone(s)
+2026-11-16 14:32:22.902 [00:02:37.96] [instructeur] INSTRUCTEUR zones accusées : 0 zone(s)
+2026-11-16 14:32:31.598 [00:02:46.66] session 4 (phileas) ouverte : version 0.27.0, rôle cabine, fenêtre ecran, depuis 192.168.1.250:54673
+2026-11-16 14:32:31.603 [00:02:46.66] session 4 (phileas) : abonnement UDP depuis 192.168.1.250:55102
+2026-11-16 14:32:31.638 [00:02:46.70] session 4 (phileas) : écran 3 « DESKTOP-AIDAN7D#1@1920x1080/3 » (ecdis)
+2026-11-16 14:32:36.351 [00:02:51.42] session 1 (phileas) : pause
+2026-11-16 14:32:37.635 [00:02:51.42] [instructeur] INSTRUCTEUR exercice : arreter

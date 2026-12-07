@@ -1,0 +1,91 @@
+{
+  "format": 1,
+  "pytheas": "0.27.0",
+  "python": "3.15.0 (tags/v3.15.0:d220409, Oct  9 2026, 11:55:56) [MSC v.1951 64 bit (AMD64)]",
+  "numpy": "2.5.4",
+  "plateforme": "Windows-11-10.0.26300-SP0",
+  "executable": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\Pytheas.exe",
+  "fige": true,
+  "code": {
+    "methode": "executable",
+    "empreinte": "aace47f59644d9f82ca4b52f61baae17b321fd972ac7f9150614b26474b5704e",
+    "git": null
+  },
+  "ligne_de_commande": [
+    "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\Pytheas.exe",
+    "serveur",
+    "--preparation",
+    "--port-tcp",
+    "47300",
+    "--port-udp",
+    "47301",
+    "--instructeur",
+    "--ecoute",
+    "0.0.0.0"
+  ],
+  "debut": "2026-11-17T19:28:51.074+01:00",
+  "scenario": {
+    "nom": "preparation",
+    "titre": "Exercice en préparation",
+    "option": "C:\\Users\\Etienne\\AppData\\Local\\Temp\\pytheas_salle_wpj69mq_\\preparation.toml",
+    "chemin": "C:\\Users\\Etienne\\AppData\\Local\\Temp\\pytheas_salle_wpj69mq_\\preparation.toml",
+    "empreinte": "28048084995d93602be60d0f50c66b9ac470b5f5d8a4303fe06db89e4dc52cf7",
+    "copie": "preparation.toml"
+  },
+  "zone": {
+    "nom": "le_havre",
+    "option": null,
+    "chemin": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\monde\\le_havre\\monde.json",
+    "empreinte": "bb3bce35a4dc56526a8f04ca648049cc81a22e8208e092110cd881a16db492ad",
+    "editions": {},
+    "empreinte_paquet": ""
+  },
+  "navires": [
+    {
+      "nom": "conteneurs_blandine_delmas_1",
+      "modele": "conteneurs_blandine_delmas",
+      "joue": false,
+      "chemin": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\navires\\conteneurs_blandine_delmas\\navire.toml",
+      "empreinte": "1d2355f051c6f4515c2925a804eaa3ee2faf2fbf8a52ce080773f6b8fa4a6b29",
+      "pilote": {
+        "gain": 5.66,
+        "contre_barre": 0.5
+      }
+    },
+    {
+      "nom": "ferry_eflexer_1",
+      "modele": "ferry_eflexer",
+      "joue": true,
+      "chemin": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\navires\\ferry_eflexer\\navire.toml",
+      "empreinte": "657c57f0604741d67428becf18d5812511894897b1163eaf07850e93d5c4a22e",
+      "pilote": {
+        "gain": 1.41,
+        "contre_barre": 0.71
+      }
+    }
+  ],
+  "navire_joue": "ferry_eflexer_1",
+  "graine": 20261028,
+  "date_exercice": "2026-06-21T10:00:00Z",
+  "dt": 0.02,
+  "periode_trace": 1.0,
+  "options": [
+    "--preparation",
+    "--port-tcp",
+    "47300",
+    "--port-udp",
+    "47301",
+    "--instructeur",
+    "--ecoute",
+    "0.0.0.0"
+  ],
+  "duree": 0.0,
+  "periode_etats": 0.1,
+  "ecoute": "0.0.0.0",
+  "port_tcp": 47300,
+  "port_udp": 47301,
+  "modules_desactives": [],
+  "acceleration": 1.0,
+  "pause": true,
+  "lancement": 2
+}

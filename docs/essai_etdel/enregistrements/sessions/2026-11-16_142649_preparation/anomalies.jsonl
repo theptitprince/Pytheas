@@ -1,0 +1,8 @@
+{"horloge":"2026-11-16T14:27:05.452+01:00","pas":6,"heure":0.12,"genre":"route","evenement":"route","quoi":"point","point":0,"navire":"conteneurs_blandine_delmas_1"}
+{"horloge":"2026-11-16T14:27:05.452+01:00","pas":6,"heure":0.12,"genre":"route","evenement":"route","quoi":"fin","fin":"continuer","navire":"conteneurs_blandine_delmas_1"}
+{"horloge":"2026-11-16T14:28:21.690+01:00","pas":3818,"heure":76.36,"genre":"contact","evenement":"bouee","navire":"conteneurs_blandine_delmas_1","objet":"PDM-BCNLAT-0005","n":469212.81,"e":605353.54}
+{"horloge":"2026-11-16T14:28:33.076+01:00","pas":4387,"heure":87.74,"genre":"contact","evenement":"figeage","navire":"conteneurs_blandine_delmas_1","cause":"abordage","objet":"peche_chalutier_1","n":469197.7161821702,"e":605345.5033070588,"vitesse_normale":5.140381539739597,"energie":513528275.8733911}
+{"horloge":"2026-11-16T14:28:33.076+01:00","pas":4387,"heure":87.74,"genre":"contact","evenement":"figeage","navire":"peche_chalutier_1","cause":"abordage","objet":"conteneurs_blandine_delmas_1","n":469186.0625,"e":605363.1875,"vitesse_normale":5.140381539739597,"energie":1585368.4042218796}
+{"horloge":"2026-11-16T14:28:40.972+01:00","pas":4782,"heure":95.64,"genre":"contact","evenement":"liberation","navire":"conteneurs_blandine_delmas_1","cause":"abordage"}
+{"horloge":"2026-11-16T14:28:43.208+01:00","pas":4894,"heure":97.88,"genre":"contact","evenement":"figeage","navire":"conteneurs_blandine_delmas_1","cause":"abordage","objet":"peche_chalutier_1","n":469169.15625,"e":605434.5,"vitesse_normale":0.0,"energie":0.0}
+{"horloge":"2026-11-16T14:28:43.710+01:00","pas":4919,"heure":98.38,"genre":"contact","evenement":"liberation","navire":"conteneurs_blandine_delmas_1","cause":"abordage"}

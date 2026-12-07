@@ -1,0 +1,325 @@
+{
+ "format": 1,
+ "modele": "peche_chalutier_use",
+ "fichier": "modele_importe.glb",
+ "date": "2026-12-01 15:27:58",
+ "version": "0.29.0",
+ "source": {
+  "fichier": "salt-beaten_fishing_trawler_game-ready.zip",
+  "titre": "Salt-Beaten Fishing Trawler (Game-Ready)",
+  "auteur": "Moon Moon",
+  "lien": "https://sketchfab.com/3d-models/salt-beaten-fishing-trawler-game-ready-fd28c35b76754c9386b32aa281a0e238",
+  "licence": "CC-BY 4.0 ; auteur à créditer",
+  "date": "2026-11-04",
+  "notes": "Trafic. Échelle à fixer."
+ },
+ "navire": {
+  "L_OA": 24.0,
+  "Lpp": 23.04,
+  "d": 1.94,
+  "B": 5.731687
+ },
+ "repere": "X tribord, Y haut, Z arrière (étrave vers −Z) ; origine au milieu de Lpp, plan diamétral, flottaison",
+ "transformations": {
+  "format_source": "glTF 2.0",
+  "unite_source": 1.0,
+  "haut_fichier": "Y",
+  "indices_etrave": {
+   "finesse": 0.877786,
+   "carene": -0.662834,
+   "score": 0.214952,
+   "demi_largeur_plus": 0.034487,
+   "demi_largeur_moins": 0.082961,
+   "ecart_fond_plus": 0.069119,
+   "ecart_fond_moins": 0.020039
+  },
+  "lacet_auto": -180.0,
+  "etrave_fichier": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "rotation_orientation": [
+   [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    -0.0,
+    0.0,
+    -1.0
+   ]
+  ],
+  "echelle": {
+   "L_modele": 0.740448,
+   "B_modele": 0.176834,
+   "facteurs": [
+    32.412813,
+    32.412813,
+    32.412813
+   ],
+   "mode": "uniforme",
+   "centre_source": [
+    -0.00032,
+    0.0,
+    -0.015517
+   ]
+  },
+  "flottaison": {
+   "decalage": -0.779298,
+   "sans_carene": false,
+   "haut_flanc_milieu": 2.819442
+  }
+ },
+ "nettoyage": {
+  "retires": [],
+  "cameras": 0,
+  "lumieres": 0
+ },
+ "passerelle": {
+  "remplacee": false,
+  "separee": true,
+  "boite": {
+   "x0": -2.0,
+   "x1": 6.59,
+   "x_oeil": 3.8,
+   "y": 1.83,
+   "z0": 1.7,
+   "z1": 5.75,
+   "plancher": 2.2,
+   "toit": 5.0,
+   "z0_avant": 2.7,
+   "x_facade": 5.0,
+   "y_mur": 1.33
+  },
+  "triangles_retires": 19568
+ },
+ "materiaux": {
+  "materiaux_source": 1,
+  "materiaux_fusionnes": 0,
+  "materiaux_gardes": 1,
+  "textures": 1
+ },
+ "lod": [
+  {
+   "noeud": "LOD0",
+   "triangles": 70390,
+   "maille": 0.0,
+   "debut": 0.0,
+   "fin": 360.0
+  },
+  {
+   "noeud": "LOD1",
+   "triangles": 29733,
+   "maille": 0.0285,
+   "debut": 360.0,
+   "fin": 960.0
+  },
+  {
+   "noeud": "LOD2",
+   "triangles": 5620,
+   "maille": 0.1577,
+   "debut": 960.0,
+   "fin": 2400.0
+  },
+  {
+   "noeud": "LOD3",
+   "triangles": 1479,
+   "maille": 0.5967,
+   "debut": 2400.0,
+   "fin": 0.0
+  }
+ ],
+ "points": {
+  "feux": [
+   {
+    "nom": "mat_avant",
+    "x": 5.55,
+    "y": 0.0,
+    "z": 7.85,
+    "z_publie": 8.3,
+    "releve": false,
+    "tient": true,
+    "sous": 5.803,
+    "x_modele": 5.55,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "cote_babord",
+    "x": 4.6,
+    "y": -2.615,
+    "z": 2.515,
+    "z_publie": 4.4,
+    "releve": false,
+    "tient": true,
+    "sous": 2.214,
+    "x_modele": 4.6,
+    "y_modele": -2.615,
+    "borde": 2.615
+   },
+   {
+    "nom": "cote_tribord",
+    "x": 4.6,
+    "y": 2.615,
+    "z": 2.515,
+    "z_publie": 4.4,
+    "releve": false,
+    "tient": true,
+    "sous": 2.214,
+    "x_modele": 4.6,
+    "y_modele": 2.615,
+    "borde": 2.615
+   },
+   {
+    "nom": "poupe",
+    "x": -11.8,
+    "y": 0.0,
+    "z": 3.511,
+    "z_publie": 5.75,
+    "releve": false,
+    "tient": false,
+    "sous": 2.011,
+    "x_modele": -11.8,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_avant",
+    "x": 3.7,
+    "y": 0.0,
+    "z": 5.7,
+    "z_publie": 5.7,
+    "releve": false,
+    "tient": false,
+    "sous": 4.309,
+    "x_modele": 3.7,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "rouge_1",
+    "x": 5.55,
+    "y": 0.25,
+    "z": 6.85,
+    "z_publie": 8.0,
+    "releve": false,
+    "tient": true,
+    "sous": 5.803,
+    "x_modele": 5.55,
+    "y_modele": 0.25
+   },
+   {
+    "nom": "blanc_2",
+    "x": 5.55,
+    "y": 0.25,
+    "z": 5.85,
+    "z_publie": 7.0,
+    "releve": false,
+    "tient": true,
+    "sous": 5.754,
+    "x_modele": 5.55,
+    "y_modele": 0.25
+   },
+   {
+    "nom": "rouge_3",
+    "x": 5.55,
+    "y": 0.25,
+    "z": 4.85,
+    "z_publie": 6.0,
+    "releve": false,
+    "tient": true,
+    "sous": 2.262,
+    "x_modele": 5.55,
+    "y_modele": 0.25
+   },
+   {
+    "nom": "ponts",
+    "x": -11.3,
+    "y": 0.0,
+    "z": 1.705,
+    "z_publie": 6.45,
+    "releve": false,
+    "tient": false,
+    "sous": 0.205,
+    "x_modele": -11.3,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "peche_vert",
+    "x": 5.55,
+    "y": -0.25,
+    "z": 6.85,
+    "z_publie": 7.5,
+    "releve": false,
+    "tient": true,
+    "sous": 5.803,
+    "x_modele": 5.55,
+    "y_modele": -0.25
+   },
+   {
+    "nom": "peche_blanc",
+    "x": 5.55,
+    "y": -0.25,
+    "z": 5.85,
+    "z_publie": 6.5,
+    "releve": false,
+    "tient": true,
+    "sous": 5.754,
+    "x_modele": 5.55,
+    "y_modele": -0.25
+   }
+  ],
+  "marques": {
+   "x": 5.55,
+   "y": 1.0,
+   "haut": 6.2,
+   "z_vergue": 6.6,
+   "sous": 2.258,
+   "y_mat": 0.0
+  },
+  "supports": [
+   {
+    "feu": "mat_avant",
+    "pied": [
+     5.55,
+     0.0,
+     7.2
+    ],
+    "bout": [
+     5.55,
+     0.0,
+     7.85
+    ],
+    "cote": 0.15,
+    "passerelle": true
+   }
+  ]
+ },
+ "statistiques": {
+  "triangles_source": 77070,
+  "triangles_apres_nettoyage": 77070,
+  "triangles_lod0": 75522,
+  "octets_glb": 7547292,
+  "lecture_s": 0.067,
+  "lod_s": 1.568,
+  "total_s": 3.113
+ },
+ "etapes": [
+  "lecture : salt-beaten_fishing_trawler_game-ready.zip (glTF 2.0), 3 objets, 77070 triangles, 1 matériaux, 3 images ; axe vertical du fichier Y, 1 m par unité",
+  "orientation : étrave reconnue vers (+0.00, +0.00, +1.00) du fichier, amenée vers −Z (indices de finesse +0.88 et de carène -0.66)",
+  "échelle : L_OA du modèle 0.740 unités → 24.0 m (× 32.413) ; largeur de coque au milieu 5.73 m pour B = 5.73 m (+0.0 %) ; mode uniforme",
+  "flottaison : trait de peinture du modèle, 2.20 m au-dessus de son point le plus bas ; haut du flanc au milieu 2.8 m (franc-bord de navire.toml 0.8 m ; superstructures à fleur de bordé comprises)",
+  "matériaux : 0 repeints, 0 transparents rendus opaques, 0 textures ajourées découpées",
+  "matériaux : 0 unis fusionnés (couleur dans les sommets), 1 gardés (texture ou transparence), 1 texture(s) intégrée(s) telles quelles",
+  "petits détails (sous 0.15 m, fins sous 0.05 m) : 16 petites pièces et 136 pièces fines retirées, 18 ramenées à un prisme ; 77070 → 70390 triangles",
+  "niveaux de détail : LOD0 70390 triangles, 0 à 360 m ; LOD1 29733 triangles (maille 0.03 m), 360 à 960 m ; LOD2 5620 triangles (maille 0.16 m), 960 à 2400 m ; LOD3 1479 triangles (maille 0.60 m), 2400 à ∞ (1.6 s)",
+  "feux : mat_avant à x = 5.5 m, z = 7.8 m (tête du modèle : 5.5 m, 7.2 m), mât de 0.6 m ajouté (annexe I 2 a, 2 i, 3 a)",
+  "feux : 11 points repérés ; 3 ne tiennent à rien du modèle (poteau ou bras dessiné par Phileas) : poupe, mouillage_avant, ponts",
+  "passerelle : 19568 triangles à part dans le LOD0 (nœud PasserelleModele), montrés au trafic, retirés sur le navire conduit"
+ ],
+ "alertes": []
+}

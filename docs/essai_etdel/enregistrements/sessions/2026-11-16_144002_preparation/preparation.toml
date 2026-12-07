@@ -1,0 +1,53 @@
+# ETDEL © 2026 — préparation du poste instructeur, écrite par le serveur (J6a)
+[identite]
+nom = "Exercice en préparation"
+format = 1
+
+[simulation]
+zone = "port_2000"
+graine = 20261028
+acceleration = 1.0
+pause = false
+debut = "2026-06-21T10:00:00Z"
+
+[environnement]
+vent_noeuds = 0.0
+vent_direction_deg = 0.0
+courant_noeuds = 0.0
+courant_direction_deg = 0.0
+visibilite_milles = 50.0
+nuages = 0.0
+
+[[navires]]
+nom = "conteneurs_cma_cgm_marco_polo_1"
+modele = "conteneurs_cma_cgm_marco_polo"
+joue = true
+cabine = "Cabine 1"
+lat = 49.470329505
+lon = 0.100527179
+cap_vrai_deg = 133.0
+vitesse_noeuds = 8.5
+regime = "autopropulsion"
+
+[[navires]]
+nom = "conteneurs_blandine_delmas_1"
+modele = "conteneurs_blandine_delmas"
+joue = false
+lat = 49.462621636
+lon = 0.12665703
+cap_vrai_deg = 283.0
+vitesse_noeuds = 10.0
+regime = "autopropulsion"
+livree = "hasard"
+statut = "mouillage"
+
+[[navires]]
+nom = "peche_chalutier_1"
+modele = "peche_chalutier"
+joue = false
+lat = 49.458023544
+lon = 0.136039298
+cap_vrai_deg = 285.0
+vitesse_noeuds = 10.0
+regime = "autopropulsion"
+livree = "hasard"

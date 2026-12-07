@@ -14,8 +14,6 @@
 *.jks
 
 # Données tierces et copies de maîtres rangées dans les journaux : jamais versionnées
-/docs/recherches/*.pdf
-/docs/references_visuelles/
 /.claude/**/*.gpkg
 /.claude/**/*.tif
 /.claude/**/*.pkl

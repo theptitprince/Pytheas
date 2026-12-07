@@ -1,0 +1,4 @@
+{"pas":0,"genre":"ordres","navire":"conteneurs_cma_cgm_marco_polo_1","ordres":{"barre":0.0,"regime":0.6036638246696837,"propulseur_etrave_1":0.0,"propulseur_etrave_2":0.0}}
+{"pas":0,"genre":"declenchement"}
+{"pas":0,"genre":"route","navire":"conteneurs_blandine_delmas_1","route":null}
+{"pas":81,"genre":"deplacement","navire":"conteneurs_blandine_delmas_1","n":469083.53125,"e":605855.875,"cap_grille":4.919825592071961,"vitesse":0.0}

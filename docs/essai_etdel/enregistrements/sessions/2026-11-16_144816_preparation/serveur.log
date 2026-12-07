@@ -1,0 +1,37 @@
+2026-11-16 14:48:16.690 [00:00:00.00] exercice lancé : « preparation » (Exercice en préparation), 1 navire(s), accélération ×1
+2026-11-16 14:48:16.690 [00:00:00.00] session 2 (phileas) : exercice : lancer
+2026-11-16 14:48:48.095 [00:00:00.00] poste aux commandes de « ferry_cote_d_opale_1 » : machines f1
+2026-11-16 14:48:50.662 [00:00:00.00] poste aux commandes de « ferry_cote_d_opale_1 » : machines f1, safran_babord f1, safran_tribord f1
+2026-11-16 14:48:51.095 [00:00:00.00] poste aux commandes de « ferry_cote_d_opale_1 » : machines f1, safran_babord f1, safran_tribord f1, propulseurs f1
+2026-11-16 14:48:58.238 [00:00:00.00] déclenchement du temps de l'exercice
+2026-11-16 14:48:58.238 [00:00:00.00] session 2 (phileas) : exercice : declencher
+2026-11-16 14:48:58.239 [00:00:00.00] [instructeur] INSTRUCTEUR exercice : declencher
+2026-11-16 14:49:13.473 [00:00:15.22] [instructeur] INSTRUCTEUR navire ferry_cote_d_opale_1 déplacé (id 15) en n=470885.3 e=604904.3, cap 120°, 0,0 nd
+2026-11-16 14:49:13.475 [00:00:15.24] session 2 (phileas) : erreur : navire « ferry_cote_d_opale_1 » : l'arrière à terre après le déplacement (49.4790977, 0.1145316, zone « port_2000 »)
+2026-11-16 14:49:13.488 [00:00:15.24] [instructeur] PHILEAS erreur du serveur (message 15) : navire « ferry_cote_d_opale_1 » : l'arrière à terre après le déplacement (49.4790977, 0.1145316, zone « port_2000 »)
+2026-11-16 14:49:13.488 [00:00:15.24] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_cote_d_opale_1 » : l'arrière à terre après le déplacement (49.4790977, 0.1145316, zone « port_2000 »)
+2026-11-16 14:49:16.121 [00:00:17.88] [instructeur] INSTRUCTEUR navire ferry_cote_d_opale_1 déplacé (id 16) en n=470655.3 e=605019.3, cap 120°, 0,0 nd
+2026-11-16 14:49:16.122 [00:00:17.88] navire « ferry_cote_d_opale_1 » déplacé par l'instructeur en 49.477010, 0.116056 (n = 470655.3 m, e = 605019.2 m), cap 120.0°, 0.0 nœuds
+2026-11-16 14:49:16.123 [00:00:17.88] session 2 (phileas) : « ferry_cote_d_opale_1 » déplacé
+2026-11-16 14:49:16.139 [00:00:17.90] [instructeur] INSTRUCTEUR déplacement accusé (id 16)
+2026-11-16 14:49:22.237 [00:00:24.00] [instructeur] INSTRUCTEUR navire ferry_cote_d_opale_1 déplacé (id 17) en n=470853.0 e=604478.6, cap 120°, 0,0 nd
+2026-11-16 14:49:22.238 [00:00:24.00] navire « ferry_cote_d_opale_1 » déplacé par l'instructeur en 49.478881, 0.108649 (n = 470853.0 m, e = 604478.6 m), cap 120.0°, 0.0 nœuds
+2026-11-16 14:49:22.239 [00:00:24.00] session 2 (phileas) : « ferry_cote_d_opale_1 » déplacé
+2026-11-16 14:49:22.255 [00:00:24.02] [instructeur] INSTRUCTEUR déplacement accusé (id 17)
+2026-11-16 14:50:17.918 [00:01:19.68] [instructeur] INSTRUCTEUR navire ferry_cote_d_opale_1 déplacé (id 18) en n=470815.1 e=604724.4, cap 120°, 0,0 nd
+2026-11-16 14:50:17.918 [00:01:19.68] navire « ferry_cote_d_opale_1 » déplacé par l'instructeur en 49.478498, 0.112030 (n = 470815.1 m, e = 604724.4 m), cap 120.0°, 0.0 nœuds
+2026-11-16 14:50:17.920 [00:01:19.68] session 2 (phileas) : « ferry_cote_d_opale_1 » déplacé
+2026-11-16 14:50:17.936 [00:01:19.70] [instructeur] INSTRUCTEUR déplacement accusé (id 18)
+2026-11-16 14:50:26.651 [00:01:28.40] [instructeur] INSTRUCTEUR arrêt du serveur demandé
+2026-11-16 14:50:26.652 [00:01:28.40] session 2 (phileas) : arrêt du serveur demandé par le poste instructeur
+2026-11-16 14:50:26.652 [00:01:28.40] arrêt : arrêt demandé par le poste instructeur
+2026-11-16 14:50:26.658 [00:01:28.42] session 1 (phileas) fermée : connexion fermée par le client
+2026-11-16 14:50:26.658 [00:01:28.42] poste aux commandes de « ferry_cote_d_opale_1 » : vacant
+2026-11-16 14:50:26.667 [00:01:28.42] [instructeur] INSTRUCTEUR serveur arrêté à la demande du poste : fermeture
+2026-11-16 14:50:26.667 [00:01:28.42] [instructeur] INSTRUCTEUR bilan connecte=true etats=1651 zone=true navires=true dernier_pas=4418 erreurs=1 salle=true
+2026-11-16 14:50:26.668 [00:01:28.42] session 2 (phileas) fermée : connexion fermée par le client
+2026-11-16 14:50:26.668 [00:01:28.42] serveur réseau arrêté : « fin » envoyé à 2 client(s)
+2026-11-16 14:50:26.668 [00:01:28.42] Fermeture du poste…
+2026-11-16 14:50:26.668 [00:01:28.42] [instructeur] PHILEAS serveur arrêté : arrêt du serveur : arrêt demandé par le poste instructeur
+2026-11-16 14:50:26.893 Heure de simulation 00:01:28.64 (88.64 s) pour 167.40 s d'horloge ; 4432 pas, calcul moyen 1344 µs, max 2966 µs ; retard max 4.6 ms
+2026-11-16 14:50:26.893 Réseau : 2 session(s), 0 refus ; 14 ordres acceptés, 1 erreurs ; 1660 états publiés en 1651 datagrammes (0 sautés, 0 erreurs UDP), construits et codés en 1863 µs en moyenne (297878 µs au plus), 1703 octets au plus

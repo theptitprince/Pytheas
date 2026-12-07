@@ -1,0 +1,66 @@
+2026-11-16 14:40:02.119 [00:00:00.00] exercice lancé : « preparation » (Exercice en préparation), 3 navire(s), accélération ×1
+2026-11-16 14:40:02.119 [00:00:00.00] session 1 (phileas) : exercice : lancer
+2026-11-16 14:40:02.663 [00:00:00.00] déclenchement du temps de l'exercice
+2026-11-16 14:40:02.663 [00:00:00.00] session 1 (phileas) : exercice : declencher
+2026-11-16 14:40:02.664 [00:00:00.00] [instructeur] INSTRUCTEUR exercice : declencher
+2026-11-16 14:40:07.480 [00:00:04.82] session 5 (phileas) : radar de « conteneurs_cma_cgm_marco_polo_1 » : {'emission': True}
+2026-11-16 14:40:07.485 [00:00:04.82] radar de « conteneurs_cma_cgm_marco_polo_1 » : TX A (X, XN24AF) à 49.1 m, x = 30.0 m, TX B (S, SN36AF) à 46.1 m, x = 30.0 m ; vidéo vers 192.168.1.250:47302
+2026-11-16 14:40:09.930 [00:00:07.28] session 5 (phileas) : radar de « conteneurs_cma_cgm_marco_polo_1 » : {'portee_milles': 3.0, 'impulsion_us': 0.7}
+2026-11-16 14:40:10.997 [00:00:08.34] session 5 (phileas) : radar de « conteneurs_cma_cgm_marco_polo_1 » : {'portee_milles': 3.0, 'impulsion_us': 0.15}
+2026-11-16 14:40:32.796 [00:00:30.14] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 253) en n=469115.4 e=605621.3, cap 283°, 0,0 nd
+2026-11-16 14:40:32.796 [00:00:30.14] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.463061, 0.123950 (n = 469115.4 m, e = 605621.2 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:40:32.798 [00:00:30.14] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:40:32.814 [00:00:30.16] [instructeur] INSTRUCTEUR déplacement accusé (id 253)
+2026-11-16 14:40:37.462 [00:00:34.80] [instructeur] INSTRUCTEUR route de conteneurs_blandine_delmas_1 envoyée (id 254) : sans route
+2026-11-16 14:40:37.462 [00:00:34.80] route de « conteneurs_blandine_delmas_1 » réglée par l'instructeur : sans route
+2026-11-16 14:40:37.462 [00:00:34.80] session 1 (phileas) : route de « conteneurs_blandine_delmas_1 » réglée en direct
+2026-11-16 14:40:41.379 [00:00:38.72] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 255) en n=469102.3 e=605788.3, cap 283°, 0,0 nd
+2026-11-16 14:40:41.379 [00:00:38.72] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.462914, 0.126251 (n = 469102.3 m, e = 605788.3 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:40:41.381 [00:00:38.72] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:40:41.397 [00:00:38.74] [instructeur] INSTRUCTEUR déplacement accusé (id 255)
+2026-11-16 14:40:46.661 [00:00:44.00] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 256) en n=468631.2 e=606291.4, cap 283°, 0,0 nd
+2026-11-16 14:40:46.662 [00:00:44.00] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.458590, 0.133063 (n = 468631.2 m, e = 606291.4 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:40:46.664 [00:00:44.00] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:40:46.680 [00:00:44.02] [instructeur] INSTRUCTEUR déplacement accusé (id 256)
+2026-11-16 14:40:57.514 [00:00:54.86] [instructeur] INSTRUCTEUR navire peche_chalutier_1 déplacé (id 257) en n=469087.3 e=605829.6, cap 285°, 0,0 nd
+2026-11-16 14:40:57.515 [00:00:54.86] navire « peche_chalutier_1 » déplacé par l'instructeur en 49.462772, 0.126817 (n = 469087.3 m, e = 605829.6 m), cap 285.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-16 14:40:57.517 [00:00:54.86] session 1 (phileas) : « peche_chalutier_1 » déplacé et libéré
+2026-11-16 14:40:57.530 [00:00:54.88] [instructeur] INSTRUCTEUR déplacement accusé (id 257)
+2026-11-16 14:41:30.393 [00:01:27.74] [instructeur] INSTRUCTEUR navire peche_chalutier_1 déplacé (id 258) en n=468619.9 e=606270.7, cap 285°, 0,0 nd
+2026-11-16 14:41:30.394 [00:01:27.74] navire « peche_chalutier_1 » déplacé par l'instructeur en 49.458492, 0.132775 (n = 468619.9 m, e = 606270.7 m), cap 285.0°, 0.0 nœuds
+2026-11-16 14:41:30.396 [00:01:27.74] session 1 (phileas) : « peche_chalutier_1 » déplacé
+2026-11-16 14:41:30.411 [00:01:27.76] [instructeur] INSTRUCTEUR déplacement accusé (id 258)
+2026-11-16 14:41:31.809 [00:01:29.16] [instructeur] INSTRUCTEUR navire peche_chalutier_1 déplacé (id 259) en n=468642.4 e=606124.3, cap 285°, 0,0 nd
+2026-11-16 14:41:31.810 [00:01:29.16] navire « peche_chalutier_1 » déplacé par l'instructeur en 49.458720, 0.130762 (n = 468642.4 m, e = 606124.3 m), cap 285.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-16 14:41:31.813 [00:01:29.16] session 1 (phileas) : « peche_chalutier_1 » déplacé et libéré
+2026-11-16 14:41:31.828 [00:01:29.16] [instructeur] INSTRUCTEUR déplacement accusé (id 259)
+2026-11-16 14:41:36.459 [00:01:33.80] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 260) en n=469098.5 e=605775.2, cap 283°, 0,0 nd
+2026-11-16 14:41:36.460 [00:01:33.80] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.462882, 0.126069 (n = 469098.5 m, e = 605775.2 m), cap 283.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-16 14:41:36.462 [00:01:33.80] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé et libéré
+2026-11-16 14:41:36.478 [00:01:33.82] [instructeur] INSTRUCTEUR déplacement accusé (id 260)
+2026-11-16 14:41:38.742 [00:01:36.08] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 261) en n=469121.1 e=605780.8, cap 283°, 0,0 nd
+2026-11-16 14:41:38.759 [00:01:36.10] [instructeur] PHILEAS erreur du serveur (message 261) : navire « conteneurs_blandine_delmas_1 » : le flanc tribord à terre après le déplacement (49.4630839, 0.1261525, zone « port_2000 »)
+2026-11-16 14:41:38.759 [00:01:36.10] [instructeur] INSTRUCTEUR refusé par le serveur : navire « conteneurs_blandine_delmas_1 » : le flanc tribord à terre après le déplacement (49.4630839, 0.1261525, zone « port_2000 »)
+2026-11-16 14:41:39.226 [00:01:36.56] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 262) en n=469111.7 e=605767.7, cap 283°, 0,0 nd
+2026-11-16 14:41:39.227 [00:01:36.56] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.463002, 0.125969 (n = 469111.7 m, e = 605767.7 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:41:39.229 [00:01:36.56] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:41:39.244 [00:01:36.58] [instructeur] INSTRUCTEUR déplacement accusé (id 262)
+2026-11-16 14:41:50.258 [00:01:47.60] [instructeur] INSTRUCTEUR route de peche_chalutier_1 envoyée (id 263) : sans route
+2026-11-16 14:41:50.258 [00:01:47.60] route de « peche_chalutier_1 » réglée par l'instructeur : sans route
+2026-11-16 14:41:50.258 [00:01:47.60] session 1 (phileas) : route de « peche_chalutier_1 » réglée en direct
+2026-11-16 14:42:09.908 [00:02:07.24] [instructeur] INSTRUCTEUR route de peche_chalutier_1 envoyée (id 264) : sans route
+2026-11-16 14:42:09.908 [00:02:07.24] route de « peche_chalutier_1 » réglée par l'instructeur : sans route
+2026-11-16 14:42:09.908 [00:02:07.24] session 1 (phileas) : route de « peche_chalutier_1 » réglée en direct
+2026-11-16 14:42:24.223 [00:02:21.56] [instructeur] INSTRUCTEUR route de peche_chalutier_1 envoyée (id 265) : 5 points, garder cap et vitesse
+2026-11-16 14:42:24.224 [00:02:21.56] route de « peche_chalutier_1 » réglée par l'instructeur : 5 point(s), fin continuer
+2026-11-16 14:42:24.224 [00:02:21.56] session 1 (phileas) : route de « peche_chalutier_1 » réglée en direct
+2026-11-16 14:42:57.448 [00:02:54.78] poste aux commandes de « conteneurs_cma_cgm_marco_polo_1 » : machines f2
+2026-11-16 14:42:57.847 [00:02:55.18] poste aux commandes de « conteneurs_cma_cgm_marco_polo_1 » : machines f2, barre f2
+2026-11-16 14:43:35.554 [00:03:32.90] session 5 (phileas) : radar de « conteneurs_cma_cgm_marco_polo_1 » : {'portee_milles': 1.5, 'impulsion_us': 0.07}
+2026-11-16 14:44:22.360 [00:04:19.70] poste aux commandes de « conteneurs_cma_cgm_marco_polo_1 » : machines f2, barre f2, propulseurs f2
+2026-11-16 14:44:27.043 [00:04:24.38] session 2 (phileas) : alarme « fige:echouage » de « conteneurs_cma_cgm_marco_polo_1 » acquittée (pas 13219)
+2026-11-16 14:44:34.892 [00:04:32.24] session 2 (phileas) : afficheur « sondeur/sondeur@DESKTOP-AIDAN7D#1@1920x1080 » de « conteneurs_cma_cgm_marco_polo_1 » allumé (pas 13612)
+2026-11-16 14:44:57.339 [00:04:54.68] session 5 (phileas) fermée : au revoir du client
+2026-11-16 14:44:57.423 [00:04:54.76] Radar de « conteneurs_cma_cgm_marco_polo_1 » vers 192.168.1.250:47302 : 2898 instantanés déposés par le thread physique (4.4 µs en moyenne, 46.8 µs au plus), 0 jetés (file pleine) ; processus : 2896 lots, 237241 rayons envoyés en 254.3 Mo, calcul moyen 18.4 ms par lot (73.0 ms au plus), 2 instantanés sautés, 0 erreurs d'envoi, grille 1400×1400 au pas de 5 m en 0.22 s
+2026-11-16 14:44:59.733 [00:04:57.08] session 1 (phileas) : pause
+2026-11-16 14:45:01.133 [00:04:57.08] [instructeur] INSTRUCTEUR exercice : arreter

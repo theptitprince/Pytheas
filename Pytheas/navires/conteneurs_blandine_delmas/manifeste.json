@@ -1,0 +1,358 @@
+{
+ "format": 1,
+ "modele": "conteneurs_blandine_delmas",
+ "fichier": "modele_importe.glb",
+ "date": "2026-12-01 15:24:35",
+ "version": "0.29.0",
+ "source": {
+  "fichier": "BLANDINE+DELMAS.zip",
+  "titre": "Blandine Delmas",
+  "auteur": "PM3D",
+  "lien": "https://3dwarehouse.sketchup.com/model/f4aaf2ab50ced18798b8c800ae001b66",
+  "licence": "3D Warehouse (licence générale des modèles) ; usage privé d'ETDEL et de son cercle proche",
+  "date": "2026-11-03",
+  "notes": "Trafic. Propre."
+ },
+ "navire": {
+  "L_OA": 176.29,
+  "Lpp": 168.0,
+  "d": 9.9,
+  "B": 29.698392
+ },
+ "repere": "X tribord, Y haut, Z arrière (étrave vers −Z) ; origine au milieu de Lpp, plan diamétral, flottaison",
+ "transformations": {
+  "format_source": "Collada 1.4.1",
+  "unite_source": 0.0254,
+  "haut_fichier": "Z",
+  "indices_etrave": {
+   "finesse": 0.322388,
+   "carene": 0.005894,
+   "score": 0.328281,
+   "demi_largeur_plus": 10.066332,
+   "demi_largeur_moins": 13.895766,
+   "ecart_fond_plus": 1.980369,
+   "ecart_fond_moins": 2.079114
+  },
+  "lacet_auto": -90.0,
+  "etrave_fichier": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "rotation_orientation": [
+   [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    1.0,
+    0.0,
+    -0.0
+   ]
+  ],
+  "echelle": {
+   "L_modele": 167.546144,
+   "B_modele": 28.225373,
+   "facteurs": [
+    1.052188,
+    1.052188,
+    1.052188
+   ],
+   "mode": "uniforme",
+   "centre_source": [
+    21.343712,
+    0.0,
+    83.773072
+   ]
+  },
+  "flottaison": {
+   "decalage": -9.87,
+   "sans_carene": false,
+   "haut_flanc_milieu": 13.253798
+  }
+ },
+ "nettoyage": {
+  "retires": [],
+  "cameras": 1,
+  "lumieres": 0
+ },
+ "passerelle": {
+  "remplacee": false,
+  "separee": true,
+  "boite": {
+   "x0": -63.4,
+   "x1": -54.81,
+   "x_oeil": -57.6,
+   "y": 14.4,
+   "z0": 19.7,
+   "z1": 23.75,
+   "plancher": 20.2,
+   "toit": 23.0
+  },
+  "triangles_retires": 1497
+ },
+ "materiaux": {
+  "materiaux_source": 73,
+  "materiaux_fusionnes": 56,
+  "materiaux_gardes": 17,
+  "textures": 12
+ },
+ "lod": [
+  {
+   "noeud": "LOD0",
+   "triangles": 88810,
+   "maille": 0.0,
+   "debut": 0.0,
+   "fin": 2644.3
+  },
+  {
+   "noeud": "LOD1",
+   "triangles": 29877,
+   "maille": 0.1109,
+   "debut": 2644.3,
+   "fin": 7051.6
+  },
+  {
+   "noeud": "LOD2",
+   "triangles": 5769,
+   "maille": 1.3714,
+   "debut": 7051.6,
+   "fin": 17629.0
+  },
+  {
+   "noeud": "LOD3",
+   "triangles": 1464,
+   "maille": 3.9428,
+   "debut": 17629.0,
+   "fin": 0.0
+  }
+ ],
+ "points": {
+  "feux": [
+   {
+    "nom": "mat_avant",
+    "x": 72.4,
+    "y": 0.0,
+    "z": 26.8,
+    "z_publie": 27.53,
+    "releve": false,
+    "tient": true,
+    "sous": 26.147,
+    "x_modele": 72.4,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mat_arriere",
+    "x": -63.7,
+    "y": 0.0,
+    "z": 31.6,
+    "z_publie": 32.03,
+    "releve": false,
+    "tient": true,
+    "sous": 29.653,
+    "x_modele": -63.7,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "cote_babord",
+    "x": -57.6,
+    "y": -14.75,
+    "z": 21.6,
+    "z_publie": 21.6,
+    "releve": false,
+    "tient": true,
+    "sous": 20.15,
+    "x_modele": -57.6,
+    "y_modele": -14.75,
+    "borde": 14.75
+   },
+   {
+    "nom": "cote_tribord",
+    "x": -57.6,
+    "y": 14.75,
+    "z": 21.6,
+    "z_publie": 21.6,
+    "releve": false,
+    "tient": true,
+    "sous": 20.15,
+    "x_modele": -57.6,
+    "y_modele": 14.75,
+    "borde": 14.75
+   },
+   {
+    "nom": "poupe",
+    "x": -87.14,
+    "y": 0.0,
+    "z": 12.369,
+    "z_publie": 12.37,
+    "releve": false,
+    "tient": false,
+    "sous": 10.869,
+    "x_modele": -87.14,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_avant",
+    "x": 85.14,
+    "y": 0.0,
+    "z": 16.369,
+    "z_publie": 16.37,
+    "releve": false,
+    "tient": false,
+    "sous": 10.95,
+    "x_modele": 85.14,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_arriere",
+    "x": -85.14,
+    "y": 0.0,
+    "z": 11.869,
+    "z_publie": 11.87,
+    "releve": false,
+    "tient": false,
+    "sous": 10.869,
+    "x_modele": -85.14,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "rouge_1",
+    "x": -63.7,
+    "y": 0.5,
+    "z": 29.6,
+    "z_publie": 33.0,
+    "releve": false,
+    "tient": true,
+    "sous": 22.815,
+    "x_modele": -63.7,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "blanc_2",
+    "x": -63.7,
+    "y": 0.5,
+    "z": 27.6,
+    "z_publie": 31.0,
+    "releve": false,
+    "tient": true,
+    "sous": 22.815,
+    "x_modele": -63.7,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_3",
+    "x": -63.7,
+    "y": 0.5,
+    "z": 25.6,
+    "z_publie": 29.0,
+    "releve": false,
+    "tient": true,
+    "sous": 22.815,
+    "x_modele": -63.7,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_4",
+    "x": -63.7,
+    "y": 0.5,
+    "z": 23.6,
+    "z_publie": 27.0,
+    "releve": false,
+    "tient": true,
+    "sous": 22.815,
+    "x_modele": -63.7,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "ponts",
+    "x": 0.0,
+    "y": 0.0,
+    "z": 9.423,
+    "z_publie": 16.42,
+    "releve": false,
+    "tient": false,
+    "sous": 7.923,
+    "x_modele": 0.0,
+    "y_modele": 0.0
+   }
+  ],
+  "marques": {
+   "x": 72.4,
+   "y": 1.0,
+   "haut": 25.8,
+   "z_vergue": 26.2,
+   "sous": 10.95,
+   "y_mat": 0.0
+  },
+  "supports": [
+   {
+    "feu": "cote_babord",
+    "pied": [
+     -57.6,
+     -14.212,
+     20.05
+    ],
+    "bout": [
+     -57.6,
+     -14.75,
+     20.05
+    ],
+    "cote": 0.2,
+    "passerelle": true
+   },
+   {
+    "feu": "cote_tribord",
+    "pied": [
+     -57.6,
+     14.267,
+     20.05
+    ],
+    "bout": [
+     -57.6,
+     14.75,
+     20.05
+    ],
+    "cote": 0.2,
+    "passerelle": true
+   }
+  ]
+ },
+ "statistiques": {
+  "triangles_source": 128687,
+  "triangles_apres_nettoyage": 128687,
+  "triangles_lod0": 89966,
+  "octets_glb": 7602776,
+  "lecture_s": 0.458,
+  "lod_s": 1.762,
+  "total_s": 4.676
+ },
+ "etapes": [
+  "lecture : BLANDINE+DELMAS.zip (Collada 1.4.1), 2965 objets, 128687 triangles, 80 matériaux, 12 images ; axe vertical du fichier Z, 0.0254 m par unité",
+  "nettoyage : 1 caméra(s) et 0 lumière(s) écartées",
+  "orientation : étrave reconnue vers (-1.00, +0.00, +0.00) du fichier, amenée vers −Z (indices de finesse +0.32 et de carène +0.01)",
+  "échelle : L_OA du modèle 167.546 unités → 176.3 m (× 1.0522) ; largeur de coque au milieu 29.70 m pour B = 30.00 m (-1.0 %) ; mode uniforme ; unités du fichier proches des pouces",
+  "flottaison : trait de peinture du modèle, 9.87 m au-dessus de son point le plus bas ; haut du flanc au milieu 13.3 m (franc-bord de navire.toml 8.4 m ; superstructures à fleur de bordé comprises)",
+  "faces : 24537 triangles écrits d'un seul côté, dessinés des deux",
+  "matériaux : 7 triangles de __Color_002_1 repeints en Color_007",
+  "matériaux : 267 triangles de __Color_002_1 repeints en Color_007",
+  "matériaux : 53 triangles de l’autre côté repeints en __0136_Charcoal_3",
+  "matériaux : 10 triangles de __Metal_Aluminum_Anodized_1 repeints en Color_004",
+  "matériaux : 236 triangles de l’autre côté repeints en Color_B01",
+  "matériaux : 14 triangles de l’autre côté repeints en material",
+  "matériaux : 0 repeints, 6 transparents rendus opaques, 0 textures ajourées découpées",
+  "matériaux : 56 unis fusionnés (couleur dans les sommets), 17 gardés (texture ou transparence), 12 texture(s) intégrée(s) telles quelles",
+  "petits détails (sous 0.44 m, fins sous 0.18 m) : 99 petites pièces et 223 pièces fines retirées, 41 ramenées à un prisme ; 127097 → 88810 triangles",
+  "niveaux de détail : LOD0 88810 triangles, 0 à 2644 m ; LOD1 29877 triangles (maille 0.11 m), 2644 à 7052 m ; LOD2 5769 triangles (maille 1.37 m), 7052 à 17629 m ; LOD3 1464 triangles (maille 3.94 m), 17629 à ∞ (1.8 s)",
+  "feux : cote_babord au bordé, y = -14.75 m, sur un bras de 0.5 m ajouté (annexe I 3 b)",
+  "feux : cote_tribord au bordé, y = 14.75 m, sur un bras de 0.5 m ajouté (annexe I 3 b)",
+  "feux : 12 points repérés ; 4 ne tiennent à rien du modèle (poteau ou bras dessiné par Phileas) : poupe, mouillage_avant, mouillage_arriere, ponts",
+  "passerelle : 1497 triangles à part dans le LOD0 (nœud PasserelleModele), montrés au trafic, retirés sur le navire conduit"
+ ],
+ "alertes": []
+}

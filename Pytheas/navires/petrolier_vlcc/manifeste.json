@@ -1,0 +1,1143 @@
+{
+ "format": 1,
+ "modele": "petrolier_vlcc",
+ "fichier": "modele_importe.glb",
+ "date": "2026-12-01 15:28:26",
+ "version": "0.29.0",
+ "source": {
+  "fichier": "ULCC+2.zip",
+  "titre": "TI Africa ULCC",
+  "auteur": "Adonis Limes",
+  "lien": "https://3dwarehouse.sketchup.com/model/6a43eb690d0157bddeadc9ca0263db5a",
+  "licence": "3D Warehouse (licence générale des modèles) ; usage privé d'ETDEL et de son cercle proche",
+  "date": "2026-11-03",
+  "notes": "Trafic, adapté au VLCC. Environ 3,4× trop grand, safran détaché."
+ },
+ "navire": {
+  "L_OA": 320.0,
+  "Lpp": 307.2,
+  "d": 20.8,
+  "B": 57.208659
+ },
+ "repere": "X tribord, Y haut, Z arrière (étrave vers −Z) ; origine au milieu de Lpp, plan diamétral, flottaison",
+ "transformations": {
+  "format_source": "Collada 1.4.1",
+  "unite_source": 0.0254,
+  "haut_fichier": "Z",
+  "indices_etrave": {
+   "finesse": 0.259609,
+   "carene": 0.038865,
+   "score": 0.298474,
+   "demi_largeur_plus": 57.785838,
+   "demi_largeur_moins": 74.914912,
+   "ecart_fond_plus": 9.627108,
+   "ecart_fond_moins": 14.604668
+  },
+  "lacet_auto": -180.0,
+  "etrave_fichier": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lacet_manuel": 180.0,
+  "rotation_orientation": [
+   [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "echelle": {
+   "L_modele": 1280.744257,
+   "B_modele": 228.96769,
+   "facteurs": [
+    0.249855,
+    0.249855,
+    0.249855
+   ],
+   "mode": "uniforme",
+   "centre_source": [
+    -2.977896,
+    0.0,
+    638.420844
+   ]
+  },
+  "flottaison": {
+   "decalage": -9.967891,
+   "sans_carene": false,
+   "haut_flanc_milieu": -10.774922
+  }
+ },
+ "nettoyage": {
+  "retires": [
+   {
+    "nom": "SketchUp/SketchUp_Instance_5/Office_Desk_OfficeSuite/SketchUp_Instance_6/Executive_Chair01/SketchUp_Instance_7/ExecChairBase/ID561#0",
+    "raison": "nom (« base »)",
+    "triangles": 164
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_5/Office_Desk_OfficeSuite/SketchUp_Instance_8/Executive_Chair01/SketchUp_Instance_7/ExecChairBase/ID561#0",
+    "raison": "nom (« base »)",
+    "triangles": 164
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_5/Office_Desk_OfficeSuite/SketchUp_Instance_9/ExecChairBase/ID561#0",
+    "raison": "nom (« base »)",
+    "triangles": 164
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_182/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID1994#0",
+    "raison": "nom (« lamp »)",
+    "triangles": 52
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_182/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID2004#0",
+    "raison": "nom (« lamp »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_182/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID2004#1",
+    "raison": "nom (« lamp »)",
+    "triangles": 2
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_190/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID1994#0",
+    "raison": "nom (« lamp »)",
+    "triangles": 52
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_190/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID2004#0",
+    "raison": "nom (« lamp »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_190/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID2004#1",
+    "raison": "nom (« lamp »)",
+    "triangles": 2
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_200/Spot_light/ID2653#0",
+    "raison": "nom (« light »)",
+    "triangles": 140
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_200/Spot_light/ID2668#0",
+    "raison": "nom (« light »)",
+    "triangles": 120
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_200/Spot_light/ID2676#0",
+    "raison": "nom (« light »)",
+    "triangles": 126
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_200/Spot_light/ID2684#0",
+    "raison": "nom (« light »)",
+    "triangles": 22
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_200/Spot_light/ID2692#0",
+    "raison": "nom (« light »)",
+    "triangles": 53
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_200/Spot_light/ID2700#0",
+    "raison": "nom (« light »)",
+    "triangles": 27
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_200/Spot_light/ID2715#0",
+    "raison": "nom (« light »)",
+    "triangles": 22
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_200/Spot_light/ID2723#0",
+    "raison": "nom (« light »)",
+    "triangles": 44
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3063#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3089#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3113#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3137#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3161#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3185#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3209#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3233#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3249#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3265#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3063#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3089#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3113#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3137#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3161#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3185#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3209#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3233#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3249#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3265#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3063#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3089#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3113#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3137#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3161#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3185#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3209#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3233#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3249#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3265#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3063#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3089#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3113#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3137#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3161#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3185#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3209#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3233#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3249#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3265#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4866#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4890#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4914#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4938#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4962#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4986#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID5010#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID5034#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID5050#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID5066#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4866#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4890#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4914#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4938#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4962#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4986#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID5010#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID5034#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID5050#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID5066#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4866#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4890#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4914#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4938#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4962#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4986#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID5010#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID5034#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID5050#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID5066#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4866#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4890#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4914#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4938#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4962#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4986#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID5010#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID5034#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID5050#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID5066#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3063#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3089#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3113#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3137#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3161#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3185#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3209#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3233#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3249#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3265#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3063#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3089#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3113#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3137#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3161#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3185#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3209#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3233#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3249#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3265#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/ID10281#0",
+    "raison": "nom (« water »)",
+    "triangles": 2
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/ID10306#0",
+    "raison": "nom (« floor »)",
+    "triangles": 8
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_263/Light_Fluorescent_Ceiling_48in/ID6719#0",
+    "raison": "nom (« light »)",
+    "triangles": 52
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_263/Light_Fluorescent_Ceiling_48in/ID6729#0",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_263/Light_Fluorescent_Ceiling_48in/ID6729#1",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_265/Light_Fluorescent_Ceiling_48in/ID6719#0",
+    "raison": "nom (« light »)",
+    "triangles": 52
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_265/Light_Fluorescent_Ceiling_48in/ID6729#0",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_265/Light_Fluorescent_Ceiling_48in/ID6729#1",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_266/Light_Fluorescent_Ceiling_48in/ID6719#0",
+    "raison": "nom (« light »)",
+    "triangles": 52
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_266/Light_Fluorescent_Ceiling_48in/ID6729#0",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_266/Light_Fluorescent_Ceiling_48in/ID6729#1",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_269/Light_Fluorescent_Ceiling_48in/ID6719#0",
+    "raison": "nom (« light »)",
+    "triangles": 52
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_269/Light_Fluorescent_Ceiling_48in/ID6729#0",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_269/Light_Fluorescent_Ceiling_48in/ID6729#1",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_270/Light_Fluorescent_Ceiling_48in/ID6719#0",
+    "raison": "nom (« light »)",
+    "triangles": 52
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_270/Light_Fluorescent_Ceiling_48in/ID6729#0",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_270/Light_Fluorescent_Ceiling_48in/ID6729#1",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_271/Light_Fluorescent_Ceiling_48in/ID6719#0",
+    "raison": "nom (« light »)",
+    "triangles": 52
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_271/Light_Fluorescent_Ceiling_48in/ID6729#0",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_271/Light_Fluorescent_Ceiling_48in/ID6729#1",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   }
+  ],
+  "cameras": 1,
+  "lumieres": 0
+ },
+ "passerelle": {
+  "remplacee": false,
+  "separee": true,
+  "boite": {
+   "x0": -120.0,
+   "x1": -111.41,
+   "x_oeil": -114.2,
+   "y": 21.1,
+   "z0": 21.0,
+   "z1": 25.05,
+   "plancher": 21.5,
+   "toit": 24.3
+  },
+  "triangles_retires": 9524
+ },
+ "materiaux": {
+  "materiaux_source": 106,
+  "materiaux_fusionnes": 74,
+  "materiaux_gardes": 32,
+  "textures": 23
+ },
+ "lod": [
+  {
+   "noeud": "LOD0",
+   "triangles": 349230,
+   "maille": 0.0,
+   "debut": 0.0,
+   "fin": 4800.0
+  },
+  {
+   "noeud": "LOD1",
+   "triangles": 29196,
+   "maille": 0.3009,
+   "debut": 4800.0,
+   "fin": 12800.0
+  },
+  {
+   "noeud": "LOD2",
+   "triangles": 5049,
+   "maille": 1.3206,
+   "debut": 12800.0,
+   "fin": 32000.0
+  },
+  {
+   "noeud": "LOD3",
+   "triangles": 1411,
+   "maille": 4.4047,
+   "debut": 32000.0,
+   "fin": 0.0
+  }
+ ],
+ "points": {
+  "feux": [
+   {
+    "nom": "mat_avant",
+    "x": 139.8,
+    "y": 0.0,
+    "z": 23.4,
+    "z_publie": 30.0,
+    "releve": false,
+    "tient": true,
+    "sous": 6.2,
+    "x_modele": 139.8,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mat_arriere",
+    "x": -119.3,
+    "y": 0.0,
+    "z": 38.0,
+    "z_publie": 34.5,
+    "releve": false,
+    "tient": true,
+    "sous": 37.421,
+    "x_modele": -119.3,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "cote_babord",
+    "x": -114.2,
+    "y": -23.605,
+    "z": 9.616,
+    "z_publie": 22.9,
+    "releve": false,
+    "tient": true,
+    "sous": 9.316,
+    "x_modele": -114.2,
+    "y_modele": -23.605,
+    "borde": 23.605
+   },
+   {
+    "nom": "cote_tribord",
+    "x": -114.2,
+    "y": 23.605,
+    "z": 9.616,
+    "z_publie": 22.9,
+    "releve": false,
+    "tient": true,
+    "sous": 9.316,
+    "x_modele": -114.2,
+    "y_modele": 23.605,
+    "borde": 23.605
+   },
+   {
+    "nom": "poupe",
+    "x": -159.0,
+    "y": 0.0,
+    "z": 7.7,
+    "z_publie": 7.7,
+    "releve": false,
+    "tient": false,
+    "sous": 6.2,
+    "x_modele": -159.0,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_avant",
+    "x": 157.0,
+    "y": 0.0,
+    "z": 12.2,
+    "z_publie": 12.7,
+    "releve": false,
+    "tient": false,
+    "sous": 8.831,
+    "x_modele": 157.0,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_arriere",
+    "x": -157.0,
+    "y": 0.0,
+    "z": 7.2,
+    "z_publie": 8.2,
+    "releve": false,
+    "tient": false,
+    "sous": 6.2,
+    "x_modele": -157.0,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "rouge_1",
+    "x": -119.3,
+    "y": 0.5,
+    "z": 36.0,
+    "z_publie": 34.3,
+    "releve": false,
+    "tient": true,
+    "sous": 34.436,
+    "x_modele": -119.3,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "blanc_2",
+    "x": -119.3,
+    "y": 0.5,
+    "z": 34.0,
+    "z_publie": 32.3,
+    "releve": false,
+    "tient": true,
+    "sous": 24.659,
+    "x_modele": -119.3,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_3",
+    "x": -119.3,
+    "y": 0.5,
+    "z": 32.0,
+    "z_publie": 30.3,
+    "releve": false,
+    "tient": true,
+    "sous": 24.659,
+    "x_modele": -119.3,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_4",
+    "x": -119.3,
+    "y": 0.5,
+    "z": 30.0,
+    "z_publie": 28.3,
+    "releve": false,
+    "tient": true,
+    "sous": 24.659,
+    "x_modele": -119.3,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "ponts",
+    "x": 0.0,
+    "y": 0.0,
+    "z": 9.685,
+    "z_publie": 14.2,
+    "releve": false,
+    "tient": false,
+    "sous": 8.185,
+    "x_modele": 0.0,
+    "y_modele": 0.0
+   }
+  ],
+  "marques": {
+   "x": 139.8,
+   "y": -1.0,
+   "haut": 22.4,
+   "z_vergue": 22.8,
+   "sous": 6.2,
+   "y_mat": 0.0
+  },
+  "supports": []
+ },
+ "statistiques": {
+  "triangles_source": 543901,
+  "triangles_apres_nettoyage": 537017,
+  "triangles_lod0": 356078,
+  "octets_glb": 22285688,
+  "lecture_s": 0.64,
+  "lod_s": 5.51,
+  "total_s": 24.797
+ },
+ "etapes": [
+  "lecture : ULCC+2.zip (Collada 1.4.1), 5671 objets, 543901 triangles, 120 matériaux, 26 images ; axe vertical du fichier Z, 0.0254 m par unité",
+  "nettoyage : 1 caméra(s) et 0 lumière(s) écartées",
+  "nettoyage : « SketchUp/SketchUp_Instance_5/Office_Desk_OfficeSuite/SketchUp_Instance_6/Executive_Chair01/SketchUp_Instance_7/ExecChairBase/ID561#0 » retiré (nom (« base »), 164 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_5/Office_Desk_OfficeSuite/SketchUp_Instance_8/Executive_Chair01/SketchUp_Instance_7/ExecChairBase/ID561#0 » retiré (nom (« base »), 164 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_5/Office_Desk_OfficeSuite/SketchUp_Instance_9/ExecChairBase/ID561#0 » retiré (nom (« base »), 164 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_182/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID1994#0 » retiré (nom (« lamp »), 52 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_182/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID2004#0 » retiré (nom (« lamp »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_182/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID2004#1 » retiré (nom (« lamp »), 2 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_190/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID1994#0 » retiré (nom (« lamp »), 52 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_190/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID2004#0 » retiré (nom (« lamp »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_190/gff/SketchUp_Instance_183/Fluorescent_ceiling_lamp_48_inches/ID2004#1 » retiré (nom (« lamp »), 2 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_200/Spot_light/ID2653#0 » retiré (nom (« light »), 140 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_200/Spot_light/ID2668#0 » retiré (nom (« light »), 120 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_200/Spot_light/ID2676#0 » retiré (nom (« light »), 126 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_200/Spot_light/ID2684#0 » retiré (nom (« light »), 22 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_200/Spot_light/ID2692#0 » retiré (nom (« light »), 53 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_200/Spot_light/ID2700#0 » retiré (nom (« light »), 27 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_200/Spot_light/ID2715#0 » retiré (nom (« light »), 22 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_200/Spot_light/ID2723#0 » retiré (nom (« light »), 44 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3063#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3089#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3113#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3137#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3161#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3185#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3209#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3233#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3249#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_209/Componente_11/SketchUp_Instance_210/ske320/ID3265#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3063#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3089#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3113#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3137#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3161#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3185#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3209#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3233#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3249#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_212/Componente_11/SketchUp_Instance_210/ske320/ID3265#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3063#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3089#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3113#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3137#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3161#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3185#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3209#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3233#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3249#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_228/Componente_11/SketchUp_Instance_210/ske320/ID3265#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3063#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3089#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3113#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3137#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3161#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3185#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3209#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3233#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3249#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_229/Componente_11/SketchUp_Instance_210/ske320/ID3265#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4866#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4890#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4914#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4938#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4962#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID4986#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID5010#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID5034#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID5050#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_230/Componente_11/SketchUp_Instance_210/ske320/ID5066#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4866#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4890#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4914#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4938#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4962#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID4986#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID5010#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID5034#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID5050#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_231/Componente_11/SketchUp_Instance_210/ske320/ID5066#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4866#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4890#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4914#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4938#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4962#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID4986#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID5010#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID5034#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID5050#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_232/Componente_11/SketchUp_Instance_210/ske320/ID5066#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4866#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4890#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4914#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4938#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4962#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID4986#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID5010#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID5034#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID5050#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_233/Componente_11/SketchUp_Instance_210/ske320/ID5066#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3063#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3089#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3113#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3137#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3161#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3185#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3209#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3233#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3249#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_234/Componente_11/SketchUp_Instance_210/ske320/ID3265#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3063#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3089#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3113#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3137#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3161#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3185#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3209#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3233#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3249#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_235/Componente_11/SketchUp_Instance_210/ske320/ID3265#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/ID10281#0 » retiré (nom (« water »), 2 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/ID10306#0 » retiré (nom (« floor »), 8 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_263/Light_Fluorescent_Ceiling_48in/ID6719#0 » retiré (nom (« light »), 52 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_263/Light_Fluorescent_Ceiling_48in/ID6729#0 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_263/Light_Fluorescent_Ceiling_48in/ID6729#1 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_265/Light_Fluorescent_Ceiling_48in/ID6719#0 » retiré (nom (« light »), 52 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_265/Light_Fluorescent_Ceiling_48in/ID6729#0 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_265/Light_Fluorescent_Ceiling_48in/ID6729#1 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_266/Light_Fluorescent_Ceiling_48in/ID6719#0 » retiré (nom (« light »), 52 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_266/Light_Fluorescent_Ceiling_48in/ID6729#0 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_266/Light_Fluorescent_Ceiling_48in/ID6729#1 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_269/Light_Fluorescent_Ceiling_48in/ID6719#0 » retiré (nom (« light »), 52 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_269/Light_Fluorescent_Ceiling_48in/ID6729#0 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_269/Light_Fluorescent_Ceiling_48in/ID6729#1 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_270/Light_Fluorescent_Ceiling_48in/ID6719#0 » retiré (nom (« light »), 52 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_270/Light_Fluorescent_Ceiling_48in/ID6729#0 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_270/Light_Fluorescent_Ceiling_48in/ID6729#1 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_271/Light_Fluorescent_Ceiling_48in/ID6719#0 » retiré (nom (« light »), 52 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_271/Light_Fluorescent_Ceiling_48in/ID6729#0 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_258/hsgffg/SketchUp_Instance_271/Light_Fluorescent_Ceiling_48in/ID6729#1 » retiré (nom (« light »), 12 triangles)",
+  "orientation : étrave reconnue vers (+0.00, +0.00, +1.00) du fichier, amenée vers −Z (indices de finesse +0.26 et de carène +0.04)",
+  "échelle : L_OA du modèle 1280.744 unités → 320.0 m (× 0.24985) ; largeur de coque au milieu 57.21 m pour B = 57.21 m (-0.0 %) ; mode uniforme",
+  "flottaison : trait de peinture du modèle, 14.94 m au-dessus de son point le plus bas ; haut du flanc au milieu -10.8 m (franc-bord de navire.toml 6.2 m ; superstructures à fleur de bordé comprises)",
+  "faces : 19141 triangles écrits d'un seul côté, dessinés des deux",
+  "matériaux : 0 repeints, 7 transparents rendus opaques, 1 textures ajourées découpées",
+  "matériaux : 74 unis fusionnés (couleur dans les sommets), 32 gardés (texture ou transparence), 23 texture(s) intégrée(s) telles quelles",
+  "petits détails (sous 0.80 m, fins sous 0.32 m) : 149 petites pièces et 338 pièces fines retirées, 47 ramenées à un prisme ; 532720 → 349230 triangles",
+  "niveaux de détail : LOD0 349230 triangles, 0 à 4800 m ; LOD1 29196 triangles (maille 0.30 m), 4800 à 12800 m ; LOD2 5049 triangles (maille 1.32 m), 12800 à 32000 m ; LOD3 1411 triangles (maille 4.40 m), 32000 à ∞ (5.5 s)",
+  "feux : 12 points repérés ; 4 ne tiennent à rien du modèle (poteau ou bras dessiné par Phileas) : poupe, mouillage_avant, mouillage_arriere, ponts",
+  "passerelle : 9524 triangles à part dans le LOD0 (nœud PasserelleModele), montrés au trafic, retirés sur le navire conduit"
+ ],
+ "alertes": []
+}

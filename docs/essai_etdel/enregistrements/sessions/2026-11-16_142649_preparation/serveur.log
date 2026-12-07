@@ -1,0 +1,61 @@
+2026-11-16 14:26:49.697 [00:00:00.00] exercice lancé : « preparation » (Exercice en préparation), 3 navire(s), accélération ×1
+2026-11-16 14:26:49.698 [00:00:00.00] session 1 (phileas) : exercice : lancer
+2026-11-16 14:26:58.200 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 10.00 M, nuages 0.38, pluie 0.00
+2026-11-16 14:26:58.386 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 10.00 M, nuages 0.25, pluie 0.00
+2026-11-16 14:26:58.567 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 10.00 M, nuages 0.12, pluie 0.00
+2026-11-16 14:26:58.717 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 10.00 M, nuages 0.00, pluie 0.00
+2026-11-16 14:26:59.584 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 20.00 M, nuages 0.00, pluie 0.00
+2026-11-16 14:26:59.750 [00:00:00.00] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-16 14:27:05.317 [00:00:00.00] déclenchement du temps de l'exercice
+2026-11-16 14:27:05.317 [00:00:00.00] session 1 (phileas) : exercice : declencher
+2026-11-16 14:27:05.317 [00:00:00.00] [instructeur] INSTRUCTEUR exercice : declencher
+2026-11-16 14:27:18.933 [00:00:13.62] [instructeur] INSTRUCTEUR navire peche_chalutier_1 déplacé (id 170) en n=468587.7 e=606385.3, cap 285°, 0,0 nd
+2026-11-16 14:27:18.933 [00:00:13.62] navire « peche_chalutier_1 » déplacé par l'instructeur en 49.458183, 0.134347 (n = 468587.7 m, e = 606385.3 m), cap 285.0°, 0.0 nœuds
+2026-11-16 14:27:18.936 [00:00:13.62] session 1 (phileas) : « peche_chalutier_1 » déplacé
+2026-11-16 14:27:18.951 [00:00:13.64] [instructeur] INSTRUCTEUR déplacement accusé (id 170)
+2026-11-16 14:27:28.532 [00:00:23.22] [instructeur] INSTRUCTEUR route de peche_chalutier_1 envoyée (id 171) : 6 points, boucler
+2026-11-16 14:27:28.532 [00:00:23.22] route de « peche_chalutier_1 » réglée par l'instructeur : 6 point(s), fin boucler
+2026-11-16 14:27:28.532 [00:00:23.22] session 1 (phileas) : route de « peche_chalutier_1 » réglée en direct
+2026-11-16 14:28:25.553 [00:01:20.24] poste aux commandes de « conteneurs_cma_cgm_marco_polo_1 » : machines f2
+2026-11-16 14:28:27.953 [00:01:22.64] poste aux commandes de « conteneurs_cma_cgm_marco_polo_1 » : machines f2, barre f2
+2026-11-16 14:28:33.050 [00:01:27.72] [instructeur] INSTRUCTEUR navire peche_chalutier_1 déplacé (id 172) en n=469186.1 e=605363.2, cap 285°, 0,0 nd
+2026-11-16 14:28:33.052 [00:01:27.74] navire « peche_chalutier_1 » déplacé par l'instructeur en 49.463741, 0.120409 (n = 469186.1 m, e = 605363.2 m), cap 285.0°, 0.0 nœuds
+2026-11-16 14:28:33.056 [00:01:27.74] session 1 (phileas) : « peche_chalutier_1 » déplacé
+2026-11-16 14:28:33.066 [00:01:27.74] [instructeur] INSTRUCTEUR déplacement accusé (id 172)
+2026-11-16 14:28:40.962 [00:01:35.64] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 173) en n=469182.3 e=605383.8, cap 283°, 0,0 nd
+2026-11-16 14:28:40.963 [00:01:35.64] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.463704, 0.120693 (n = 469182.3 m, e = 605383.8 m), cap 283.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-16 14:28:40.965 [00:01:35.64] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé et libéré
+2026-11-16 14:28:40.981 [00:01:35.66] [instructeur] INSTRUCTEUR déplacement accusé (id 173)
+2026-11-16 14:28:43.195 [00:01:37.88] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 174) en n=469169.2 e=605434.5, cap 283°, 0,0 nd
+2026-11-16 14:28:43.196 [00:01:37.88] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.463577, 0.121388 (n = 469169.2 m, e = 605434.5 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:28:43.198 [00:01:37.88] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:28:43.214 [00:01:37.90] [instructeur] INSTRUCTEUR déplacement accusé (id 174)
+2026-11-16 14:28:43.695 [00:01:38.38] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 175) en n=469163.5 e=605458.9, cap 283°, 0,0 nd
+2026-11-16 14:28:43.696 [00:01:38.38] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.463522, 0.121723 (n = 469163.5 m, e = 605458.9 m), cap 283.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-16 14:28:43.698 [00:01:38.38] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé et libéré
+2026-11-16 14:28:43.714 [00:01:38.40] [instructeur] INSTRUCTEUR déplacement accusé (id 175)
+2026-11-16 14:28:44.795 [00:01:39.48] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 176) en n=469084.7 e=605802.4, cap 283°, 0,0 nd
+2026-11-16 14:28:44.796 [00:01:39.48] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.462753, 0.126440 (n = 469084.7 m, e = 605802.4 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:28:44.798 [00:01:39.48] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:28:44.814 [00:01:39.50] [instructeur] INSTRUCTEUR déplacement accusé (id 176)
+2026-11-16 14:28:46.879 [00:01:41.56] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 177) en n=469069.7 e=605811.8, cap 283°, 0,0 nd
+2026-11-16 14:28:46.879 [00:01:41.56] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.462617, 0.126565 (n = 469069.7 m, e = 605811.8 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:28:46.881 [00:01:41.56] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:28:46.897 [00:01:41.58] [instructeur] INSTRUCTEUR déplacement accusé (id 177)
+2026-11-16 14:28:49.896 [00:01:44.58] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.462675, 0.126478 (n = 469076.1 m, e = 605805.2 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:28:49.896 [00:01:44.58] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 178) en n=469076.1 e=605805.3, cap 283°, 0,0 nd
+2026-11-16 14:28:49.898 [00:01:44.58] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:28:49.914 [00:01:44.60] [instructeur] INSTRUCTEUR déplacement accusé (id 178)
+2026-11-16 14:28:50.762 [00:01:45.44] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 179) en n=469075.1 e=605805.3, cap 283°, 0,0 nd
+2026-11-16 14:28:50.762 [00:01:45.44] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.462667, 0.126477 (n = 469075.1 m, e = 605805.2 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:28:50.764 [00:01:45.44] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:28:50.781 [00:01:45.46] [instructeur] INSTRUCTEUR déplacement accusé (id 179)
+2026-11-16 14:28:51.529 [00:01:46.22] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 180) en n=469112.0 e=605780.1, cap 283°, 0,0 nd
+2026-11-16 14:28:51.529 [00:01:46.22] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.463002, 0.126140 (n = 469112.0 m, e = 605780.1 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:28:51.531 [00:01:46.22] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:28:51.547 [00:01:46.22] [instructeur] INSTRUCTEUR déplacement accusé (id 180)
+2026-11-16 14:29:11.074 [00:02:05.76] session 3 (phileas) ouverte : version 0.27.0, rôle cabine, fenêtre ecran, depuis 192.168.1.250:54669
+2026-11-16 14:29:11.098 [00:02:05.78] session 3 (phileas) : abonnement UDP depuis 192.168.1.250:52448
+2026-11-16 14:29:11.112 [00:02:05.80] session 3 (phileas) : écran 2 « DESKTOP-AIDAN7D#1@1920x1080/2 » (radar)
+2026-11-16 14:29:14.086 [00:02:08.76] session 3 (phileas) : écran 2 « DESKTOP-AIDAN7D#1@1920x1080/2 » (radar)
+2026-11-16 14:29:19.827 [00:02:14.50] [instructeur] INSTRUCTEUR exercice : arreter

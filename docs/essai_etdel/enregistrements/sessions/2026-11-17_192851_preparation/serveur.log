@@ -1,0 +1,498 @@
+2026-11-17 19:28:51.084 [00:00:00.00] exercice lancé : « preparation » (Exercice en préparation), 2 navire(s), accélération ×1
+2026-11-17 19:28:51.084 [00:00:00.00] session 1 (phileas) : exercice : lancer
+2026-11-17 19:28:51.085 [00:00:00.00] lancement de l'exercice : construction des navires…
+2026-11-17 19:28:51.085 [00:00:00.00] session 1 (phileas) : erreur : exercice déjà en cours
+2026-11-17 19:28:51.105 [00:00:00.00] [instructeur] PHILEAS erreur du serveur (message 66) : exercice déjà en cours
+2026-11-17 19:28:51.105 [00:00:00.00] [instructeur] INSTRUCTEUR refusé par le serveur : exercice déjà en cours
+2026-11-17 19:28:52.391 [00:00:00.00] déclenchement du temps de l'exercice
+2026-11-17 19:28:52.391 [00:00:00.00] session 1 (phileas) : exercice : declencher
+2026-11-17 19:28:52.391 [00:00:00.00] [instructeur] INSTRUCTEUR exercice : declencher
+2026-11-17 19:29:21.706 [00:00:29.30] [instructeur] INSTRUCTEUR TRAFIC peche_chalutier_use_1 (peche_chalutier_use, livrée hasard, statut Par défaut) ajouté (id 68) en n=471736.3 e=601076.4, cap 300°, 0,0 nd en direct
+2026-11-17 19:29:21.706 [00:00:29.30] Trafic : « peche_chalutier_use_1 » : établissement en route droite…
+2026-11-17 19:29:21.773 [00:00:29.38] Trafic : « peche_chalutier_use_1 » (peche_chalutier_use) ajouté par l'instructeur
+2026-11-17 19:29:21.777 [00:00:29.38] session 1 (phileas) : Trafic : « peche_chalutier_use_1 » ajouté en direct
+2026-11-17 19:29:21.795 [00:00:29.40] [instructeur] INSTRUCTEUR TRAFIC peche_chalutier_use_1 ajouté (accusé)
+2026-11-17 19:29:41.072 [00:00:48.68] [instructeur] INSTRUCTEUR heure d'éclairage (id 69) : 2026-06-21T10:00:48Z, fondu 5 s
+2026-11-17 19:29:41.072 [00:00:48.68] session 1 (phileas) : heure d'éclairage : décalage -1 s, transition 5 s
+2026-11-17 19:29:44.288 [00:00:51.88] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 20.00 M, nuages 0.40, pluie 0.00
+2026-11-17 19:29:44.622 [00:00:52.22] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.40, pluie 0.00
+2026-11-17 19:29:45.322 [00:00:52.92] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.38, pluie 0.00
+2026-11-17 19:29:45.538 [00:00:53.14] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.25, pluie 0.00
+2026-11-17 19:29:45.722 [00:00:53.32] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.12, pluie 0.00
+2026-11-17 19:29:45.922 [00:00:53.52] session 1 (phileas) : environnement : vent 0.0 nœuds du 000°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:29:48.438 [00:00:56.04] session 1 (phileas) : environnement : vent 0.0 nœuds du 010°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:29:48.655 [00:00:56.26] session 1 (phileas) : environnement : vent 0.0 nœuds du 020°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:29:49.355 [00:00:56.96] session 1 (phileas) : environnement : vent 5.0 nœuds du 020°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:29:49.555 [00:00:57.16] session 1 (phileas) : environnement : vent 10.0 nœuds du 020°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:30:19.453 [00:01:27.06] route de « peche_chalutier_use_1 » réglée par l'instructeur : 2 point(s), fin boucler
+2026-11-17 19:30:19.453 [00:01:27.06] session 1 (phileas) : route de « peche_chalutier_use_1 » réglée en direct
+2026-11-17 19:30:19.454 [00:01:27.06] [instructeur] INSTRUCTEUR route de peche_chalutier_use_1 envoyée (id 80) : 2 points, boucler
+2026-11-17 19:30:40.974 [00:01:48.58] poste aux commandes de « ferry_eflexer_1 » : machines f7
+2026-11-17 19:30:41.508 [00:01:49.10] poste aux commandes de « ferry_eflexer_1 » : machines f7, safran_babord f7
+2026-11-17 19:30:42.159 [00:01:49.76] poste aux commandes de « ferry_eflexer_1 » : machines f7, safran_babord f7, safran_tribord f7
+2026-11-17 19:30:42.742 [00:01:50.34] poste aux commandes de « ferry_eflexer_1 » : machines f7, safran_babord f7, safran_tribord f7, propulseurs f7
+2026-11-17 19:32:05.165 [00:03:12.76] session 1 (phileas) : heure d'éclairage : décalage +3598 s, transition 5 s
+2026-11-17 19:32:05.165 [00:03:12.76] [instructeur] INSTRUCTEUR heure d'éclairage (id 81) : 2026-06-21T11:03:11Z, fondu 5 s
+2026-11-17 19:32:05.348 [00:03:12.94] session 1 (phileas) : heure d'éclairage : décalage +7198 s, transition 5 s
+2026-11-17 19:32:05.349 [00:03:12.94] [instructeur] INSTRUCTEUR heure d'éclairage (id 82) : 2026-06-21T12:03:11Z, fondu 5 s
+2026-11-17 19:32:05.532 [00:03:13.14] [instructeur] INSTRUCTEUR heure d'éclairage (id 83) : 2026-06-21T13:03:11Z, fondu 5 s
+2026-11-17 19:32:05.532 [00:03:13.14] session 1 (phileas) : heure d'éclairage : décalage +10798 s, transition 5 s
+2026-11-17 19:32:05.715 [00:03:13.32] session 1 (phileas) : heure d'éclairage : décalage +14398 s, transition 5 s
+2026-11-17 19:32:05.715 [00:03:13.32] [instructeur] INSTRUCTEUR heure d'éclairage (id 84) : 2026-06-21T14:03:11Z, fondu 5 s
+2026-11-17 19:32:05.898 [00:03:13.50] session 1 (phileas) : heure d'éclairage : décalage +17998 s, transition 5 s
+2026-11-17 19:32:05.899 [00:03:13.50] [instructeur] INSTRUCTEUR heure d'éclairage (id 85) : 2026-06-21T15:03:11Z, fondu 5 s
+2026-11-17 19:32:06.081 [00:03:13.68] session 1 (phileas) : heure d'éclairage : décalage +21597 s, transition 5 s
+2026-11-17 19:32:06.082 [00:03:13.68] [instructeur] INSTRUCTEUR heure d'éclairage (id 86) : 2026-06-21T16:03:11Z, fondu 5 s
+2026-11-17 19:32:06.282 [00:03:13.88] session 1 (phileas) : heure d'éclairage : décalage +25197 s, transition 5 s
+2026-11-17 19:32:06.282 [00:03:13.88] [instructeur] INSTRUCTEUR heure d'éclairage (id 87) : 2026-06-21T17:03:11Z, fondu 5 s
+2026-11-17 19:32:06.432 [00:03:14.04] session 1 (phileas) : heure d'éclairage : décalage +28797 s, transition 5 s
+2026-11-17 19:32:06.432 [00:03:14.04] [instructeur] INSTRUCTEUR heure d'éclairage (id 88) : 2026-06-21T18:03:11Z, fondu 5 s
+2026-11-17 19:32:06.632 [00:03:14.24] session 1 (phileas) : heure d'éclairage : décalage +32397 s, transition 5 s
+2026-11-17 19:32:06.632 [00:03:14.24] [instructeur] INSTRUCTEUR heure d'éclairage (id 89) : 2026-06-21T19:03:11Z, fondu 5 s
+2026-11-17 19:32:06.815 [00:03:14.42] session 1 (phileas) : heure d'éclairage : décalage +35997 s, transition 5 s
+2026-11-17 19:32:06.815 [00:03:14.42] [instructeur] INSTRUCTEUR heure d'éclairage (id 90) : 2026-06-21T20:03:11Z, fondu 5 s
+2026-11-17 19:32:06.981 [00:03:14.58] session 1 (phileas) : heure d'éclairage : décalage +39596 s, transition 5 s
+2026-11-17 19:32:06.982 [00:03:14.58] [instructeur] INSTRUCTEUR heure d'éclairage (id 91) : 2026-06-21T21:03:11Z, fondu 5 s
+2026-11-17 19:32:07.165 [00:03:14.76] session 1 (phileas) : heure d'éclairage : décalage +43196 s, transition 5 s
+2026-11-17 19:32:07.165 [00:03:14.76] [instructeur] INSTRUCTEUR heure d'éclairage (id 92) : 2026-06-21T22:03:11Z, fondu 5 s
+2026-11-17 19:32:07.698 [00:03:15.30] session 1 (phileas) : heure d'éclairage : décalage +43196 s, transition 5 s
+2026-11-17 19:32:07.699 [00:03:15.30] [instructeur] INSTRUCTEUR heure d'éclairage (id 93) : 2026-06-21T22:03:11Z, fondu 5 s
+2026-11-17 19:32:19.414 [00:03:27.02] session 1 (phileas) : heure d'éclairage : décalage +46784 s, transition 5 s
+2026-11-17 19:32:19.415 [00:03:27.02] [instructeur] INSTRUCTEUR heure d'éclairage (id 94) : 2026-06-21T23:03:11Z, fondu 5 s
+2026-11-17 19:32:19.631 [00:03:27.24] [instructeur] INSTRUCTEUR heure d'éclairage (id 95) : 2026-06-22T00:03:11Z, fondu 5 s
+2026-11-17 19:32:19.632 [00:03:27.24] session 1 (phileas) : heure d'éclairage : décalage +50384 s, transition 5 s
+2026-11-17 19:32:19.798 [00:03:27.40] session 1 (phileas) : heure d'éclairage : décalage +53984 s, transition 5 s
+2026-11-17 19:32:19.798 [00:03:27.40] [instructeur] INSTRUCTEUR heure d'éclairage (id 96) : 2026-06-22T01:03:11Z, fondu 5 s
+2026-11-17 19:32:19.998 [00:03:27.60] session 1 (phileas) : heure d'éclairage : décalage +57583 s, transition 5 s
+2026-11-17 19:32:19.998 [00:03:27.60] [instructeur] INSTRUCTEUR heure d'éclairage (id 97) : 2026-06-22T02:03:11Z, fondu 5 s
+2026-11-17 19:32:20.198 [00:03:27.80] session 1 (phileas) : heure d'éclairage : décalage +61183 s, transition 5 s
+2026-11-17 19:32:20.198 [00:03:27.80] [instructeur] INSTRUCTEUR heure d'éclairage (id 98) : 2026-06-22T03:03:11Z, fondu 5 s
+2026-11-17 19:32:20.364 [00:03:27.96] [instructeur] INSTRUCTEUR heure d'éclairage (id 99) : 2026-06-22T04:03:11Z, fondu 5 s
+2026-11-17 19:32:20.364 [00:03:27.96] session 1 (phileas) : heure d'éclairage : décalage +64783 s, transition 5 s
+2026-11-17 19:32:20.547 [00:03:28.14] session 1 (phileas) : heure d'éclairage : décalage +68383 s, transition 5 s
+2026-11-17 19:32:20.548 [00:03:28.14] [instructeur] INSTRUCTEUR heure d'éclairage (id 100) : 2026-06-22T05:03:11Z, fondu 5 s
+2026-11-17 19:32:20.732 [00:03:28.34] [instructeur] INSTRUCTEUR heure d'éclairage (id 101) : 2026-06-22T06:03:11Z, fondu 5 s
+2026-11-17 19:32:20.732 [00:03:28.34] session 1 (phileas) : heure d'éclairage : décalage +71983 s, transition 5 s
+2026-11-17 19:32:21.314 [00:03:28.92] session 1 (phileas) : heure d'éclairage : décalage +71982 s, transition 5 s
+2026-11-17 19:32:21.314 [00:03:28.92] [instructeur] INSTRUCTEUR heure d'éclairage (id 102) : 2026-06-22T06:03:11Z, fondu 5 s
+2026-11-17 19:32:30.480 [00:03:38.08] session 1 (phileas) : heure d'éclairage : décalage +68373 s, transition 5 s
+2026-11-17 19:32:30.481 [00:03:38.08] [instructeur] INSTRUCTEUR heure d'éclairage (id 103) : 2026-06-22T05:03:11Z, fondu 5 s
+2026-11-17 19:32:30.631 [00:03:38.24] [instructeur] INSTRUCTEUR heure d'éclairage (id 104) : 2026-06-22T04:03:11Z, fondu 5 s
+2026-11-17 19:32:30.632 [00:03:38.24] session 1 (phileas) : heure d'éclairage : décalage +64773 s, transition 5 s
+2026-11-17 19:32:30.814 [00:03:38.42] session 1 (phileas) : heure d'éclairage : décalage +61173 s, transition 5 s
+2026-11-17 19:32:30.814 [00:03:38.42] [instructeur] INSTRUCTEUR heure d'éclairage (id 105) : 2026-06-22T03:03:11Z, fondu 5 s
+2026-11-17 19:32:31.013 [00:03:38.62] session 1 (phileas) : heure d'éclairage : décalage +57572 s, transition 5 s
+2026-11-17 19:32:31.014 [00:03:38.62] [instructeur] INSTRUCTEUR heure d'éclairage (id 106) : 2026-06-22T02:03:11Z, fondu 5 s
+2026-11-17 19:32:31.447 [00:03:39.04] session 1 (phileas) : heure d'éclairage : décalage +53972 s, transition 5 s
+2026-11-17 19:32:31.447 [00:03:39.04] [instructeur] INSTRUCTEUR heure d'éclairage (id 107) : 2026-06-22T01:03:11Z, fondu 5 s
+2026-11-17 19:32:35.864 [00:03:43.46] session 1 (phileas) : heure d'éclairage : décalage +57568 s, transition 5 s
+2026-11-17 19:32:35.864 [00:03:43.46] [instructeur] INSTRUCTEUR heure d'éclairage (id 108) : 2026-06-22T02:03:11Z, fondu 5 s
+2026-11-17 19:32:36.397 [00:03:44.00] session 1 (phileas) : heure d'éclairage : décalage +61167 s, transition 5 s
+2026-11-17 19:32:36.397 [00:03:44.00] [instructeur] INSTRUCTEUR heure d'éclairage (id 109) : 2026-06-22T03:03:11Z, fondu 5 s
+2026-11-17 19:32:36.597 [00:03:44.20] session 1 (phileas) : heure d'éclairage : décalage +64767 s, transition 5 s
+2026-11-17 19:32:36.597 [00:03:44.20] [instructeur] INSTRUCTEUR heure d'éclairage (id 110) : 2026-06-22T04:03:11Z, fondu 5 s
+2026-11-17 19:32:36.813 [00:03:44.42] session 1 (phileas) : heure d'éclairage : décalage +68367 s, transition 5 s
+2026-11-17 19:32:36.814 [00:03:44.42] [instructeur] INSTRUCTEUR heure d'éclairage (id 111) : 2026-06-22T05:03:11Z, fondu 5 s
+2026-11-17 19:32:36.980 [00:03:44.58] session 1 (phileas) : heure d'éclairage : décalage +71966 s, transition 5 s
+2026-11-17 19:32:36.981 [00:03:44.58] [instructeur] INSTRUCTEUR heure d'éclairage (id 112) : 2026-06-22T06:03:11Z, fondu 5 s
+2026-11-17 19:32:37.180 [00:03:44.78] session 1 (phileas) : heure d'éclairage : décalage +75566 s, transition 5 s
+2026-11-17 19:32:37.180 [00:03:44.78] [instructeur] INSTRUCTEUR heure d'éclairage (id 113) : 2026-06-22T07:03:11Z, fondu 5 s
+2026-11-17 19:32:37.380 [00:03:44.98] [instructeur] INSTRUCTEUR heure d'éclairage (id 114) : 2026-06-22T08:03:11Z, fondu 5 s
+2026-11-17 19:32:37.380 [00:03:44.98] session 1 (phileas) : heure d'éclairage : décalage +79166 s, transition 5 s
+2026-11-17 19:32:37.563 [00:03:45.16] session 1 (phileas) : heure d'éclairage : décalage +82766 s, transition 5 s
+2026-11-17 19:32:37.563 [00:03:45.16] [instructeur] INSTRUCTEUR heure d'éclairage (id 115) : 2026-06-22T09:03:11Z, fondu 5 s
+2026-11-17 19:32:37.730 [00:03:45.32] [instructeur] INSTRUCTEUR heure d'éclairage (id 116) : 2026-06-22T10:03:11Z, fondu 5 s
+2026-11-17 19:32:37.730 [00:03:45.32] session 1 (phileas) : heure d'éclairage : décalage +86366 s, transition 5 s
+2026-11-17 19:32:38.197 [00:03:45.80] [instructeur] INSTRUCTEUR heure d'éclairage (id 117) : heure de l'exercice, fondu 5 s
+2026-11-17 19:32:38.197 [00:03:45.80] session 1 (phileas) : heure d'éclairage : décalage +0 s, transition 5 s
+2026-11-17 19:32:39.130 [00:03:46.72] session 1 (phileas) : heure d'éclairage : décalage +86364 s, transition 5 s
+2026-11-17 19:32:39.130 [00:03:46.72] [instructeur] INSTRUCTEUR heure d'éclairage (id 118) : 2026-06-22T10:03:11Z, fondu 5 s
+2026-11-17 19:35:18.122 [00:06:25.72] session 1 (phileas) : heure d'éclairage : décalage +89805 s, transition 30 s
+2026-11-17 19:35:18.122 [00:06:25.72] [instructeur] INSTRUCTEUR heure d'éclairage (id 119) : 2026-06-22T11:03:11Z, fondu 30 s
+2026-11-17 19:35:18.323 [00:06:25.92] session 1 (phileas) : heure d'éclairage : décalage +93405 s, transition 30 s
+2026-11-17 19:35:18.323 [00:06:25.92] [instructeur] INSTRUCTEUR heure d'éclairage (id 120) : 2026-06-22T12:03:11Z, fondu 30 s
+2026-11-17 19:35:18.539 [00:06:26.14] session 1 (phileas) : heure d'éclairage : décalage +97005 s, transition 30 s
+2026-11-17 19:35:18.539 [00:06:26.14] [instructeur] INSTRUCTEUR heure d'éclairage (id 121) : 2026-06-22T13:03:11Z, fondu 30 s
+2026-11-17 19:35:18.756 [00:06:26.36] session 1 (phileas) : heure d'éclairage : décalage +100605 s, transition 30 s
+2026-11-17 19:35:18.756 [00:06:26.36] [instructeur] INSTRUCTEUR heure d'éclairage (id 122) : 2026-06-22T14:03:11Z, fondu 30 s
+2026-11-17 19:35:19.006 [00:06:26.60] session 1 (phileas) : heure d'éclairage : décalage +104204 s, transition 30 s
+2026-11-17 19:35:19.006 [00:06:26.60] [instructeur] INSTRUCTEUR heure d'éclairage (id 123) : 2026-06-22T15:03:11Z, fondu 30 s
+2026-11-17 19:35:19.222 [00:06:26.82] session 1 (phileas) : heure d'éclairage : décalage +107804 s, transition 30 s
+2026-11-17 19:35:19.222 [00:06:26.82] [instructeur] INSTRUCTEUR heure d'éclairage (id 124) : 2026-06-22T16:03:11Z, fondu 30 s
+2026-11-17 19:35:22.572 [00:06:30.18] session 1 (phileas) : heure d'éclairage : décalage +107801 s, transition 30 s
+2026-11-17 19:35:22.572 [00:06:30.18] [instructeur] INSTRUCTEUR heure d'éclairage (id 125) : 2026-06-22T16:03:11Z, fondu 30 s
+2026-11-17 19:35:28.522 [00:06:36.12] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 126) en n=471867.6 e=601612.7, cap 107°, 0,0 nd
+2026-11-17 19:35:28.522 [00:06:36.12] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.488491, 0.069365 (n = 471867.6 m, e = 601612.7 m), cap 107.0°, 0.0 nœuds
+2026-11-17 19:35:28.524 [00:06:36.12] session 1 (phileas) : « peche_chalutier_use_1 » déplacé
+2026-11-17 19:35:28.540 [00:06:36.14] [instructeur] INSTRUCTEUR déplacement accusé (id 126)
+2026-11-17 19:35:31.939 [00:06:39.54] [instructeur] INSTRUCTEUR route de peche_chalutier_use_1 retirée (id 127)
+2026-11-17 19:35:31.939 [00:06:39.54] route de « peche_chalutier_use_1 » réglée par l'instructeur : sans route
+2026-11-17 19:35:31.939 [00:06:39.54] session 1 (phileas) : route de « peche_chalutier_use_1 » réglée en direct
+2026-11-17 19:35:56.254 [00:07:03.86] [instructeur] INSTRUCTEUR route de peche_chalutier_use_1 envoyée (id 128) : 6 points, mouiller (j14)
+2026-11-17 19:35:56.254 [00:07:03.86] route de « peche_chalutier_use_1 » réglée par l'instructeur : 6 point(s), fin mouiller
+2026-11-17 19:35:56.254 [00:07:03.86] session 1 (phileas) : route de « peche_chalutier_use_1 » réglée en direct
+2026-11-17 19:36:45.301 [00:07:52.90] session 1 (phileas) : environnement : vent 0.0 nœuds du 020°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:41:14.755 [00:12:22.36] session 1 (phileas) : environnement : vent 5.0 nœuds du 020°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:41:14.955 [00:12:22.56] session 1 (phileas) : environnement : vent 10.0 nœuds du 020°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:46:49.189 [00:17:56.78] [instructeur] INSTRUCTEUR heure d'éclairage (id 132) : 2026-06-22T17:14:37Z, fondu 30 s
+2026-11-17 19:46:49.189 [00:17:56.78] session 1 (phileas) : heure d'éclairage : décalage +111400 s, transition 30 s
+2026-11-17 19:46:49.373 [00:17:56.98] session 1 (phileas) : heure d'éclairage : décalage +115000 s, transition 30 s
+2026-11-17 19:46:49.373 [00:17:56.98] [instructeur] INSTRUCTEUR heure d'éclairage (id 133) : 2026-06-22T18:14:37Z, fondu 30 s
+2026-11-17 19:46:49.556 [00:17:57.16] [instructeur] INSTRUCTEUR heure d'éclairage (id 134) : 2026-06-22T19:14:37Z, fondu 30 s
+2026-11-17 19:46:49.556 [00:17:57.16] session 1 (phileas) : heure d'éclairage : décalage +118600 s, transition 30 s
+2026-11-17 19:46:49.989 [00:17:57.58] session 1 (phileas) : heure d'éclairage : décalage +122199 s, transition 30 s
+2026-11-17 19:46:49.990 [00:17:57.58] [instructeur] INSTRUCTEUR heure d'éclairage (id 135) : 2026-06-22T20:14:37Z, fondu 30 s
+2026-11-17 19:46:50.856 [00:17:58.46] session 1 (phileas) : heure d'éclairage : décalage +122199 s, transition 30 s
+2026-11-17 19:46:50.856 [00:17:58.46] [instructeur] INSTRUCTEUR heure d'éclairage (id 136) : 2026-06-22T20:14:37Z, fondu 30 s
+2026-11-17 19:47:00.539 [00:18:08.14] [instructeur] INSTRUCTEUR heure d'éclairage (id 137) : heure de l'exercice, fondu 30 s
+2026-11-17 19:47:00.539 [00:18:08.14] session 1 (phileas) : heure d'éclairage : décalage +0 s, transition 30 s
+2026-11-17 19:47:08.805 [00:18:16.40] session 1 (phileas) : heure d'éclairage : décalage +125781 s, transition 30 s
+2026-11-17 19:47:08.806 [00:18:16.40] [instructeur] INSTRUCTEUR heure d'éclairage (id 138) : 2026-06-22T21:14:37Z, fondu 30 s
+2026-11-17 19:47:09.072 [00:18:16.68] session 1 (phileas) : heure d'éclairage : décalage +129380 s, transition 30 s
+2026-11-17 19:47:09.072 [00:18:16.68] [instructeur] INSTRUCTEUR heure d'éclairage (id 139) : 2026-06-22T22:14:37Z, fondu 30 s
+2026-11-17 19:47:09.522 [00:18:17.12] [instructeur] INSTRUCTEUR heure d'éclairage (id 140) : 2026-06-22T23:14:37Z, fondu 30 s
+2026-11-17 19:47:09.522 [00:18:17.12] session 1 (phileas) : heure d'éclairage : décalage +132980 s, transition 30 s
+2026-11-17 19:47:09.955 [00:18:17.56] session 1 (phileas) : heure d'éclairage : décalage +136579 s, transition 30 s
+2026-11-17 19:47:09.955 [00:18:17.56] [instructeur] INSTRUCTEUR heure d'éclairage (id 141) : 2026-06-23T00:14:37Z, fondu 30 s
+2026-11-17 19:47:10.972 [00:18:18.58] [instructeur] INSTRUCTEUR heure d'éclairage (id 142) : 2026-06-23T00:14:37Z, fondu 30 s
+2026-11-17 19:47:10.972 [00:18:18.58] session 1 (phileas) : heure d'éclairage : décalage +136578 s, transition 30 s
+2026-11-17 19:47:14.855 [00:18:22.46] session 1 (phileas) : heure d'éclairage : décalage +140175 s, transition 30 s
+2026-11-17 19:47:14.855 [00:18:22.46] [instructeur] INSTRUCTEUR heure d'éclairage (id 143) : 2026-06-23T01:14:37Z, fondu 30 s
+2026-11-17 19:47:15.038 [00:18:22.64] [instructeur] INSTRUCTEUR heure d'éclairage (id 144) : 2026-06-23T02:14:37Z, fondu 30 s
+2026-11-17 19:47:15.038 [00:18:22.64] session 1 (phileas) : heure d'éclairage : décalage +143774 s, transition 30 s
+2026-11-17 19:47:15.221 [00:18:22.82] session 1 (phileas) : heure d'éclairage : décalage +147374 s, transition 30 s
+2026-11-17 19:47:15.222 [00:18:22.82] [instructeur] INSTRUCTEUR heure d'éclairage (id 145) : 2026-06-23T03:14:37Z, fondu 30 s
+2026-11-17 19:47:15.705 [00:18:23.30] session 1 (phileas) : heure d'éclairage : décalage +147374 s, transition 30 s
+2026-11-17 19:47:15.705 [00:18:23.30] [instructeur] INSTRUCTEUR heure d'éclairage (id 146) : 2026-06-23T03:14:37Z, fondu 30 s
+2026-11-17 19:47:30.187 [00:18:37.78] route de « peche_chalutier_use_1 » réglée par l'instructeur : 6 point(s), fin boucler
+2026-11-17 19:47:30.187 [00:18:37.78] session 1 (phileas) : route de « peche_chalutier_use_1 » réglée en direct
+2026-11-17 19:47:30.188 [00:18:37.78] [instructeur] INSTRUCTEUR route de peche_chalutier_use_1 envoyée (id 147) : 6 points, boucler
+2026-11-17 19:47:41.471 [00:18:49.08] [instructeur] INSTRUCTEUR heure d'éclairage (id 148) : 2026-06-23T04:15:02Z, fondu 30 s
+2026-11-17 19:47:41.471 [00:18:49.08] session 1 (phileas) : heure d'éclairage : décalage +150973 s, transition 30 s
+2026-11-17 19:47:41.671 [00:18:49.28] [instructeur] INSTRUCTEUR heure d'éclairage (id 149) : 2026-06-23T05:15:02Z, fondu 30 s
+2026-11-17 19:47:41.671 [00:18:49.28] session 1 (phileas) : heure d'éclairage : décalage +154573 s, transition 30 s
+2026-11-17 19:47:41.853 [00:18:49.46] session 1 (phileas) : heure d'éclairage : décalage +158173 s, transition 30 s
+2026-11-17 19:47:41.854 [00:18:49.46] [instructeur] INSTRUCTEUR heure d'éclairage (id 150) : 2026-06-23T06:15:02Z, fondu 30 s
+2026-11-17 19:47:42.053 [00:18:49.66] session 1 (phileas) : heure d'éclairage : décalage +161772 s, transition 30 s
+2026-11-17 19:47:42.054 [00:18:49.66] [instructeur] INSTRUCTEUR heure d'éclairage (id 151) : 2026-06-23T07:15:02Z, fondu 30 s
+2026-11-17 19:47:42.237 [00:18:49.84] session 1 (phileas) : heure d'éclairage : décalage +165372 s, transition 30 s
+2026-11-17 19:47:42.237 [00:18:49.84] [instructeur] INSTRUCTEUR heure d'éclairage (id 152) : 2026-06-23T08:15:02Z, fondu 30 s
+2026-11-17 19:47:42.420 [00:18:50.02] session 1 (phileas) : heure d'éclairage : décalage +168972 s, transition 30 s
+2026-11-17 19:47:42.420 [00:18:50.02] [instructeur] INSTRUCTEUR heure d'éclairage (id 153) : 2026-06-23T09:15:02Z, fondu 30 s
+2026-11-17 19:47:42.603 [00:18:50.20] [instructeur] INSTRUCTEUR heure d'éclairage (id 154) : 2026-06-23T10:15:02Z, fondu 30 s
+2026-11-17 19:47:42.604 [00:18:50.20] session 1 (phileas) : heure d'éclairage : décalage +172572 s, transition 30 s
+2026-11-17 19:47:42.803 [00:18:50.40] session 1 (phileas) : heure d'éclairage : décalage +176172 s, transition 30 s
+2026-11-17 19:47:42.804 [00:18:50.40] [instructeur] INSTRUCTEUR heure d'éclairage (id 155) : 2026-06-23T11:15:02Z, fondu 30 s
+2026-11-17 19:47:42.987 [00:18:50.58] session 1 (phileas) : heure d'éclairage : décalage +179771 s, transition 30 s
+2026-11-17 19:47:42.987 [00:18:50.58] [instructeur] INSTRUCTEUR heure d'éclairage (id 156) : 2026-06-23T12:15:02Z, fondu 30 s
+2026-11-17 19:47:43.187 [00:18:50.78] [instructeur] INSTRUCTEUR heure d'éclairage (id 157) : 2026-06-23T13:15:02Z, fondu 30 s
+2026-11-17 19:47:43.187 [00:18:50.78] session 1 (phileas) : heure d'éclairage : décalage +183371 s, transition 30 s
+2026-11-17 19:47:43.403 [00:18:51.00] session 1 (phileas) : heure d'éclairage : décalage +186971 s, transition 30 s
+2026-11-17 19:47:43.404 [00:18:51.00] [instructeur] INSTRUCTEUR heure d'éclairage (id 158) : 2026-06-23T14:15:02Z, fondu 30 s
+2026-11-17 19:47:43.603 [00:18:51.20] session 1 (phileas) : heure d'éclairage : décalage +190571 s, transition 30 s
+2026-11-17 19:47:43.604 [00:18:51.20] [instructeur] INSTRUCTEUR heure d'éclairage (id 159) : 2026-06-23T15:15:02Z, fondu 30 s
+2026-11-17 19:47:43.837 [00:18:51.44] session 1 (phileas) : heure d'éclairage : décalage +194171 s, transition 30 s
+2026-11-17 19:47:43.837 [00:18:51.44] [instructeur] INSTRUCTEUR heure d'éclairage (id 160) : 2026-06-23T16:15:02Z, fondu 30 s
+2026-11-17 19:47:44.020 [00:18:51.62] session 1 (phileas) : heure d'éclairage : décalage +197770 s, transition 30 s
+2026-11-17 19:47:44.020 [00:18:51.62] [instructeur] INSTRUCTEUR heure d'éclairage (id 161) : 2026-06-23T17:15:02Z, fondu 30 s
+2026-11-17 19:47:44.220 [00:18:51.82] session 1 (phileas) : heure d'éclairage : décalage +201370 s, transition 30 s
+2026-11-17 19:47:44.221 [00:18:51.82] [instructeur] INSTRUCTEUR heure d'éclairage (id 162) : 2026-06-23T18:15:02Z, fondu 30 s
+2026-11-17 19:47:44.453 [00:18:52.06] session 1 (phileas) : heure d'éclairage : décalage +204970 s, transition 30 s
+2026-11-17 19:47:44.454 [00:18:52.06] [instructeur] INSTRUCTEUR heure d'éclairage (id 163) : 2026-06-23T19:15:02Z, fondu 30 s
+2026-11-17 19:47:44.687 [00:18:52.28] session 1 (phileas) : heure d'éclairage : décalage +208570 s, transition 30 s
+2026-11-17 19:47:44.687 [00:18:52.28] [instructeur] INSTRUCTEUR heure d'éclairage (id 164) : 2026-06-23T20:15:02Z, fondu 30 s
+2026-11-17 19:47:45.986 [00:18:53.58] session 1 (phileas) : heure d'éclairage : décalage +204968 s, transition 30 s
+2026-11-17 19:47:45.987 [00:18:53.58] [instructeur] INSTRUCTEUR heure d'éclairage (id 165) : 2026-06-23T19:15:02Z, fondu 30 s
+2026-11-17 19:47:46.153 [00:18:53.76] session 1 (phileas) : heure d'éclairage : décalage +201368 s, transition 30 s
+2026-11-17 19:47:46.154 [00:18:53.76] [instructeur] INSTRUCTEUR heure d'éclairage (id 166) : 2026-06-23T18:15:02Z, fondu 30 s
+2026-11-17 19:47:46.337 [00:18:53.94] session 1 (phileas) : heure d'éclairage : décalage +197768 s, transition 30 s
+2026-11-17 19:47:46.337 [00:18:53.94] [instructeur] INSTRUCTEUR heure d'éclairage (id 167) : 2026-06-23T17:15:02Z, fondu 30 s
+2026-11-17 19:47:46.537 [00:18:54.14] session 1 (phileas) : heure d'éclairage : décalage +194168 s, transition 30 s
+2026-11-17 19:47:46.537 [00:18:54.14] [instructeur] INSTRUCTEUR heure d'éclairage (id 168) : 2026-06-23T16:15:02Z, fondu 30 s
+2026-11-17 19:47:46.753 [00:18:54.36] session 1 (phileas) : heure d'éclairage : décalage +190568 s, transition 30 s
+2026-11-17 19:47:46.754 [00:18:54.36] [instructeur] INSTRUCTEUR heure d'éclairage (id 169) : 2026-06-23T15:15:02Z, fondu 30 s
+2026-11-17 19:47:47.903 [00:18:55.50] session 1 (phileas) : heure d'éclairage : décalage +186966 s, transition 30 s
+2026-11-17 19:47:47.904 [00:18:55.50] [instructeur] INSTRUCTEUR heure d'éclairage (id 170) : 2026-06-23T14:15:02Z, fondu 30 s
+2026-11-17 19:47:49.071 [00:18:56.68] [instructeur] INSTRUCTEUR heure d'éclairage (id 171) : 2026-06-23T14:15:02Z, fondu 30 s
+2026-11-17 19:47:49.071 [00:18:56.68] session 1 (phileas) : heure d'éclairage : décalage +186965 s, transition 30 s
+2026-11-17 19:48:48.984 [00:19:56.58] [instructeur] INSTRUCTEUR route de peche_chalutier_use_1 envoyée (id 172) : 17 points, boucler
+2026-11-17 19:48:48.984 [00:19:56.58] route de « peche_chalutier_use_1 » réglée par l'instructeur : 17 point(s), fin boucler
+2026-11-17 19:48:48.984 [00:19:56.58] session 1 (phileas) : route de « peche_chalutier_use_1 » réglée en direct
+2026-11-17 19:48:59.266 [00:20:06.86] [instructeur] INSTRUCTEUR route de peche_chalutier_use_1 envoyée (id 173) : 18 points, boucler
+2026-11-17 19:48:59.267 [00:20:06.86] route de « peche_chalutier_use_1 » réglée par l'instructeur : 18 point(s), fin boucler
+2026-11-17 19:48:59.267 [00:20:06.86] session 1 (phileas) : route de « peche_chalutier_use_1 » réglée en direct
+2026-11-17 19:50:08.830 [00:21:16.42] [instructeur] INSTRUCTEUR route de peche_chalutier_use_1 envoyée (id 174) : 18 points, garder cap et vitesse
+2026-11-17 19:50:08.830 [00:21:16.42] route de « peche_chalutier_use_1 » réglée par l'instructeur : 18 point(s), fin continuer
+2026-11-17 19:50:08.830 [00:21:16.42] session 1 (phileas) : route de « peche_chalutier_use_1 » réglée en direct
+2026-11-17 19:50:14.713 [00:21:22.32] [instructeur] INSTRUCTEUR route de peche_chalutier_use_1 retirée (id 175)
+2026-11-17 19:50:14.713 [00:21:22.32] route de « peche_chalutier_use_1 » réglée par l'instructeur : sans route
+2026-11-17 19:50:14.713 [00:21:22.32] session 1 (phileas) : route de « peche_chalutier_use_1 » réglée en direct
+2026-11-17 19:50:15.630 [00:21:23.22] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 176) en n=471699.8 e=604757.2, cap 011°, 0,0 nd
+2026-11-17 19:50:15.630 [00:21:23.22] session 1 (phileas) : erreur : navire « peche_chalutier_use_1 » : l'étrave à terre après le déplacement (49.4864469, 0.1127181, zone « le_havre ») (les suivantes ne sont plus journalisées)
+2026-11-17 19:50:15.647 [00:21:23.24] [instructeur] PHILEAS erreur du serveur (message 176) : navire « peche_chalutier_use_1 » : l'étrave à terre après le déplacement (49.4864469, 0.1127181, zone « le_havre »)
+2026-11-17 19:50:15.647 [00:21:23.24] [instructeur] INSTRUCTEUR refusé par le serveur : navire « peche_chalutier_use_1 » : l'étrave à terre après le déplacement (49.4864469, 0.1127181, zone « le_havre »)
+2026-11-17 19:50:16.296 [00:21:23.90] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 177) en n=471548.0 e=604591.0, cap 011°, 0,0 nd
+2026-11-17 19:50:16.297 [00:21:23.90] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.485110, 0.110384 (n = 471548.0 m, e = 604591.0 m), cap 011.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 19:50:16.299 [00:21:23.90] session 1 (phileas) : « peche_chalutier_use_1 » déplacé et libéré
+2026-11-17 19:50:16.303 [00:21:23.90] [instructeur] INSTRUCTEUR déplacement accusé (id 177)
+2026-11-17 19:50:18.779 [00:21:26.38] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 178) en n=471395.2 e=604311.4, cap 011°, 0,0 nd
+2026-11-17 19:50:18.780 [00:21:26.38] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.483785, 0.106485 (n = 471395.2 m, e = 604311.4 m), cap 011.0°, 0.0 nœuds
+2026-11-17 19:50:18.782 [00:21:26.38] session 1 (phileas) : « peche_chalutier_use_1 » déplacé
+2026-11-17 19:50:18.798 [00:21:26.40] [instructeur] INSTRUCTEUR déplacement accusé (id 178)
+2026-11-17 19:50:46.861 [00:21:54.46] [instructeur] INSTRUCTEUR route de peche_chalutier_use_1 envoyée (id 179) : 21 points, garder cap et vitesse
+2026-11-17 19:50:46.862 [00:21:54.46] route de « peche_chalutier_use_1 » réglée par l'instructeur : 21 point(s), fin continuer
+2026-11-17 19:50:46.862 [00:21:54.46] session 1 (phileas) : route de « peche_chalutier_use_1 » réglée en direct
+2026-11-17 19:51:24.011 [00:22:31.62] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 180) en n=471296.1 e=603707.4, cap 288°, 0,0 nd
+2026-11-17 19:51:24.013 [00:22:31.62] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.482998, 0.098124 (n = 471296.1 m, e = 603707.4 m), cap 288.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 19:51:24.017 [00:22:31.62] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé et libéré
+2026-11-17 19:51:24.029 [00:22:31.62] [instructeur] INSTRUCTEUR déplacement accusé (id 180)
+2026-11-17 19:51:27.443 [00:22:35.04] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 181) en n=471362.2 e=604293.4, cap 011°, 0,0 nd
+2026-11-17 19:51:27.443 [00:22:35.04] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.483491, 0.106229 (n = 471362.2 m, e = 604293.4 m), cap 011.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 19:51:27.445 [00:22:35.04] session 1 (phileas) : « peche_chalutier_use_1 » déplacé et libéré
+2026-11-17 19:51:27.462 [00:22:35.06] [instructeur] INSTRUCTEUR déplacement accusé (id 181)
+2026-11-17 19:51:31.492 [00:22:39.10] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 182) en n=471358.6 e=603965.6, cap 011°, 0,0 nd
+2026-11-17 19:51:31.493 [00:22:39.10] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.483515, 0.101703 (n = 471358.6 m, e = 603965.6 m), cap 011.0°, 0.0 nœuds
+2026-11-17 19:51:31.495 [00:22:39.10] session 1 (phileas) : « peche_chalutier_use_1 » déplacé
+2026-11-17 19:51:31.512 [00:22:39.12] [instructeur] INSTRUCTEUR déplacement accusé (id 182)
+2026-11-17 19:51:33.742 [00:22:41.34] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 183) en n=471146.0 e=603845.0, cap 011°, 0,0 nd
+2026-11-17 19:51:33.743 [00:22:41.34] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.481625, 0.099984 (n = 471146.0 m, e = 603845.0 m), cap 011.0°, 0.0 nœuds
+2026-11-17 19:51:33.745 [00:22:41.34] session 1 (phileas) : « peche_chalutier_use_1 » déplacé
+2026-11-17 19:51:33.762 [00:22:41.36] [instructeur] INSTRUCTEUR déplacement accusé (id 183)
+2026-11-17 19:52:13.424 [00:23:21.02] session 1 (phileas) : environnement : vent 5.0 nœuds du 020°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:52:13.624 [00:23:21.22] session 1 (phileas) : environnement : vent 0.0 nœuds du 020°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 19:58:47.605 [00:29:55.20] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 186) en n=471330.9 e=604650.7, cap 282°, 0,0 nd
+2026-11-17 19:58:47.606 [00:29:55.20] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.483149, 0.111150 (n = 471330.9 m, e = 604650.7 m), cap 282.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 19:58:47.608 [00:29:55.20] session 1 (phileas) : « peche_chalutier_use_1 » déplacé et libéré
+2026-11-17 19:58:47.624 [00:29:55.22] [instructeur] INSTRUCTEUR déplacement accusé (id 186)
+2026-11-17 19:58:48.988 [00:29:56.58] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 187) en n=471319.5 e=604646.1, cap 282°, 0,0 nd
+2026-11-17 19:58:48.989 [00:29:56.58] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.483047, 0.111084 (n = 471319.5 m, e = 604646.1 m), cap 282.0°, 0.0 nœuds
+2026-11-17 19:58:48.995 [00:29:56.60] session 1 (phileas) : « peche_chalutier_use_1 » déplacé
+2026-11-17 19:58:49.007 [00:29:56.60] [instructeur] INSTRUCTEUR déplacement accusé (id 187)
+2026-11-17 20:02:09.912 [00:33:17.52] session 1 (phileas) : environnement : vent 5.0 nœuds du 020°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 20:02:15.795 [00:33:23.40] session 1 (phileas) : environnement : vent 10.0 nœuds du 020°, courant 0.0 nœuds au 000°, visibilité 50.00 M, nuages 0.00, pluie 0.00
+2026-11-17 20:04:11.283 [00:35:18.88] session 7 (phileas) : alarme « fige:echouage » de « ferry_eflexer_1 » acquittée (pas 105944)
+2026-11-17 20:04:19.259 [00:35:26.86] [instructeur] [erreurs] ERROR: Invalid polygon data, triangulation failed.
+2026-11-17 20:04:19.259 [00:35:26.86] [instructeur] [erreurs]    at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+2026-11-17 20:04:19.259 [00:35:26.86] [instructeur] [erreurs]    GDScript backtrace (most recent call first):
+2026-11-17 20:04:19.259 [00:35:26.86] [instructeur] [erreurs]        [0] _fleche (res://instructeur/pnj/trace_routes.gd:196)
+2026-11-17 20:04:19.259 [00:35:26.86] [instructeur] [erreurs]        [1] _dessiner_route (res://instructeur/pnj/trace_routes.gd:93)
+2026-11-17 20:04:19.259 [00:35:26.86] [instructeur] [erreurs]        [2] _draw (res://instructeur/pnj/trace_routes.gd:66)
+2026-11-17 20:04:19.263 [00:35:26.86] [instructeur] [erreurs] ERROR: Invalid polygon data, triangulation failed.
+2026-11-17 20:04:19.264 [00:35:26.86] [instructeur] [erreurs]    at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+2026-11-17 20:04:19.264 [00:35:26.86] [instructeur] [erreurs]    GDScript backtrace (most recent call first):
+2026-11-17 20:04:19.264 [00:35:26.86] [instructeur] [erreurs]        [0] _fleche (res://instructeur/pnj/trace_routes.gd:196)
+2026-11-17 20:04:19.264 [00:35:26.86] [instructeur] [erreurs]        [1] _dessiner_route (res://instructeur/pnj/trace_routes.gd:93)
+2026-11-17 20:04:19.264 [00:35:26.86] [instructeur] [erreurs]        [2] _draw (res://instructeur/pnj/trace_routes.gd:66)
+2026-11-17 20:04:19.359 [00:35:26.96] [instructeur] [erreurs] ERROR: Invalid polygon data, triangulation failed.
+2026-11-17 20:04:19.359 [00:35:26.96] [instructeur] [erreurs]    at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+2026-11-17 20:04:19.359 [00:35:26.96] [instructeur] [erreurs]    GDScript backtrace (most recent call first):
+2026-11-17 20:04:19.359 [00:35:26.96] [instructeur] [erreurs]        [0] _fleche (res://instructeur/pnj/trace_routes.gd:196)
+2026-11-17 20:04:19.359 [00:35:26.96] [instructeur] [erreurs]        [1] _dessiner_route (res://instructeur/pnj/trace_routes.gd:93)
+2026-11-17 20:04:19.359 [00:35:26.96] [instructeur] [erreurs]        [2] _draw (res://instructeur/pnj/trace_routes.gd:66)
+2026-11-17 20:04:19.461 [00:35:27.06] [instructeur] [erreurs] ERROR: Invalid polygon data, triangulation failed.
+2026-11-17 20:04:19.461 [00:35:27.06] [instructeur] [erreurs]    at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+2026-11-17 20:04:19.461 [00:35:27.06] [instructeur] [erreurs]    GDScript backtrace (most recent call first):
+2026-11-17 20:04:19.461 [00:35:27.06] [instructeur] [erreurs]        [0] _fleche (res://instructeur/pnj/trace_routes.gd:196)
+2026-11-17 20:04:19.461 [00:35:27.06] [instructeur] [erreurs]        [1] _dessiner_route (res://instructeur/pnj/trace_routes.gd:93)
+2026-11-17 20:04:19.461 [00:35:27.06] [instructeur] [erreurs]        [2] _draw (res://instructeur/pnj/trace_routes.gd:66)
+2026-11-17 20:04:19.542 [00:35:27.14] [instructeur] [erreurs] ERROR: Invalid polygon data, triangulation failed.
+2026-11-17 20:04:19.543 [00:35:27.14] [instructeur] [erreurs]    at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+2026-11-17 20:04:19.543 [00:35:27.14] [instructeur] [erreurs]    GDScript backtrace (most recent call first):
+2026-11-17 20:04:19.543 [00:35:27.14] [instructeur] [erreurs]        [0] _fleche (res://instructeur/pnj/trace_routes.gd:196)
+2026-11-17 20:04:19.543 [00:35:27.14] [instructeur] [erreurs]        [1] _dessiner_route (res://instructeur/pnj/trace_routes.gd:93)
+2026-11-17 20:04:19.543 [00:35:27.14] [instructeur] [erreurs]        [2] _draw (res://instructeur/pnj/trace_routes.gd:66)
+2026-11-17 20:04:22.472 [00:35:30.08] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 190) en n=471539.4 e=604734.8, cap 282°, 0,0 nd
+2026-11-17 20:04:22.473 [00:35:30.08] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.485008, 0.112367 (n = 471539.4 m, e = 604734.8 m), cap 282.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 20:04:22.475 [00:35:30.08] session 1 (phileas) : « peche_chalutier_use_1 » déplacé et libéré
+2026-11-17 20:04:22.492 [00:35:30.10] [instructeur] INSTRUCTEUR déplacement accusé (id 190)
+2026-11-17 20:04:56.904 [00:36:04.50] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 191) en n=471566.6 e=604677.4, cap 235°, 0,0 nd
+2026-11-17 20:04:56.905 [00:36:04.50] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.485262, 0.111582 (n = 471566.6 m, e = 604677.4 m), cap 235.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 20:04:56.907 [00:36:04.50] session 1 (phileas) : « peche_chalutier_use_1 » déplacé et libéré
+2026-11-17 20:04:56.923 [00:36:04.52] [instructeur] INSTRUCTEUR déplacement accusé (id 191)
+2026-11-17 20:05:01.370 [00:36:08.98] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 192) en n=471546.4 e=604751.9, cap 255°, 0,0 nd
+2026-11-17 20:05:01.371 [00:36:08.98] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.485069, 0.112604 (n = 471546.4 m, e = 604751.9 m), cap 255.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 20:05:01.373 [00:36:08.98] session 1 (phileas) : « ferry_eflexer_1 » déplacé et libéré
+2026-11-17 20:05:01.390 [00:36:09.00] [instructeur] INSTRUCTEUR déplacement accusé (id 192)
+2026-11-17 20:05:02.054 [00:36:09.66] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 193) en n=471543.2 e=604754.8, cap 255°, 0,0 nd
+2026-11-17 20:05:02.054 [00:36:09.66] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.485039, 0.112644 (n = 471543.2 m, e = 604754.8 m), cap 255.0°, 0.0 nœuds
+2026-11-17 20:05:02.057 [00:36:09.66] session 1 (phileas) : « ferry_eflexer_1 » déplacé
+2026-11-17 20:05:02.073 [00:36:09.68] [instructeur] INSTRUCTEUR déplacement accusé (id 193)
+2026-11-17 20:05:02.404 [00:36:10.00] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 194) en n=471539.9 e=604757.4, cap 255°, 0,0 nd
+2026-11-17 20:05:02.404 [00:36:10.00] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.485009, 0.112678 (n = 471539.9 m, e = 604757.4 m), cap 255.0°, 0.0 nœuds
+2026-11-17 20:05:02.407 [00:36:10.00] session 1 (phileas) : « ferry_eflexer_1 » déplacé
+2026-11-17 20:05:02.424 [00:36:10.02] [instructeur] INSTRUCTEUR déplacement accusé (id 194)
+2026-11-17 20:05:02.637 [00:36:10.24] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 195) en n=471536.2 e=604762.1, cap 255°, 0,0 nd
+2026-11-17 20:05:02.638 [00:36:10.24] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.484975, 0.112743 (n = 471536.2 m, e = 604762.1 m), cap 255.0°, 0.0 nœuds
+2026-11-17 20:05:02.640 [00:36:10.24] session 1 (phileas) : « ferry_eflexer_1 » déplacé
+2026-11-17 20:05:02.657 [00:36:10.26] [instructeur] INSTRUCTEUR déplacement accusé (id 195)
+2026-11-17 20:05:02.872 [00:36:10.48] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 196) en n=471533.7 e=604765.1, cap 255°, 0,0 nd
+2026-11-17 20:05:02.872 [00:36:10.48] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.484951, 0.112783 (n = 471533.7 m, e = 604765.1 m), cap 255.0°, 0.0 nœuds
+2026-11-17 20:05:02.875 [00:36:10.48] session 1 (phileas) : « ferry_eflexer_1 » déplacé
+2026-11-17 20:05:02.891 [00:36:10.50] [instructeur] INSTRUCTEUR déplacement accusé (id 196)
+2026-11-17 20:05:03.104 [00:36:10.70] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 197) en n=471530.3 e=604768.4, cap 255°, 0,0 nd
+2026-11-17 20:05:03.104 [00:36:10.70] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.484921, 0.112827 (n = 471530.3 m, e = 604768.4 m), cap 255.0°, 0.0 nœuds
+2026-11-17 20:05:03.107 [00:36:10.70] session 1 (phileas) : « ferry_eflexer_1 » déplacé
+2026-11-17 20:05:03.123 [00:36:10.72] [instructeur] INSTRUCTEUR déplacement accusé (id 197)
+2026-11-17 20:05:03.321 [00:36:10.92] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 198) en n=471528.2 e=604770.6, cap 255°, 0,0 nd
+2026-11-17 20:05:03.337 [00:36:10.94] [instructeur] PHILEAS erreur du serveur (message 198) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849010, 0.1128570, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:03.337 [00:36:10.94] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849010, 0.1128570, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:03.571 [00:36:11.18] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 199) en n=471526.3 e=604772.0, cap 255°, 0,0 nd
+2026-11-17 20:05:03.587 [00:36:11.18] [instructeur] PHILEAS erreur du serveur (message 199) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4848842, 0.1128764, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:03.587 [00:36:11.18] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4848842, 0.1128764, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:04.037 [00:36:11.64] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 200) en n=471524.5 e=604774.9, cap 255°, 0,0 nd
+2026-11-17 20:05:04.053 [00:36:11.66] [instructeur] PHILEAS erreur du serveur (message 200) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848674, 0.1129164, zone « le_havre »)
+2026-11-17 20:05:04.054 [00:36:11.66] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848674, 0.1129164, zone « le_havre »)
+2026-11-17 20:05:04.404 [00:36:12.00] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 201) en n=471521.2 e=604780.8, cap 255°, 0,0 nd
+2026-11-17 20:05:04.420 [00:36:12.02] [instructeur] PHILEAS erreur du serveur (message 201) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848366, 0.1129966, zone « le_havre »)
+2026-11-17 20:05:04.420 [00:36:12.02] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848366, 0.1129966, zone « le_havre »)
+2026-11-17 20:05:04.904 [00:36:12.50] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 202) en n=471523.4 e=604782.3, cap 255°, 0,0 nd
+2026-11-17 20:05:04.920 [00:36:12.52] [instructeur] PHILEAS erreur du serveur (message 202) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848563, 0.1130171, zone « le_havre »)
+2026-11-17 20:05:04.920 [00:36:12.52] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848563, 0.1130171, zone « le_havre »)
+2026-11-17 20:05:05.137 [00:36:12.74] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 203) en n=471527.4 e=604779.7, cap 255°, 0,0 nd
+2026-11-17 20:05:05.153 [00:36:12.76] [instructeur] PHILEAS erreur du serveur (message 203) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848930, 0.1129828, zone « le_havre »)
+2026-11-17 20:05:05.154 [00:36:12.76] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848930, 0.1129828, zone « le_havre »)
+2026-11-17 20:05:05.353 [00:36:12.96] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 204) en n=471529.6 e=604777.5, cap 255°, 0,0 nd
+2026-11-17 20:05:05.371 [00:36:12.98] [instructeur] PHILEAS erreur du serveur (message 204) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849130, 0.1129532, zone « le_havre »)
+2026-11-17 20:05:05.372 [00:36:12.98] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849130, 0.1129532, zone « le_havre »)
+2026-11-17 20:05:05.937 [00:36:13.54] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 205) en n=471533.3 e=604772.0, cap 255°, 0,0 nd
+2026-11-17 20:05:05.953 [00:36:13.56] [instructeur] PHILEAS erreur du serveur (message 205) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849469, 0.1128782, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:05.953 [00:36:13.56] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849469, 0.1128782, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:06.203 [00:36:13.80] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 206) en n=471535.8 e=604769.1, cap 255°, 0,0 nd
+2026-11-17 20:05:06.220 [00:36:13.82] [instructeur] PHILEAS erreur du serveur (message 206) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849704, 0.1128384, zone « le_havre » : 6.4 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:06.220 [00:36:13.82] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849704, 0.1128384, zone « le_havre » : 6.4 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:08.328 [00:36:15.92] session 7 (phileas) : alarme « fige:echouage » de « ferry_eflexer_1 » acquittée (pas 108796)
+2026-11-17 20:05:11.523 [00:36:19.12] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 207) en n=471550.5 e=604727.4, cap 255°, 0,0 nd
+2026-11-17 20:05:11.524 [00:36:19.12] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.485109, 0.112267 (n = 471550.5 m, e = 604727.4 m), cap 255.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 20:05:11.526 [00:36:19.12] session 1 (phileas) : « ferry_eflexer_1 » déplacé et libéré
+2026-11-17 20:05:11.539 [00:36:19.14] [instructeur] INSTRUCTEUR déplacement accusé (id 207)
+2026-11-17 20:05:12.986 [00:36:20.58] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 208) en n=471535.5 e=604818.5, cap 255°, 0,0 nd
+2026-11-17 20:05:13.003 [00:36:20.60] [instructeur] PHILEAS erreur du serveur (message 208) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849585, 0.1135205, zone « le_havre »)
+2026-11-17 20:05:13.003 [00:36:20.60] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849585, 0.1135205, zone « le_havre »)
+2026-11-17 20:05:13.637 [00:36:21.24] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 209) en n=471537.7 e=604817.4, cap 255°, 0,0 nd
+2026-11-17 20:05:13.637 [00:36:21.24] [instructeur] PHILEAS erreur du serveur (message 209) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849783, 0.1135056, zone « le_havre »)
+2026-11-17 20:05:13.637 [00:36:21.24] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849783, 0.1135056, zone « le_havre »)
+2026-11-17 20:05:13.937 [00:36:21.54] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 210) en n=471538.8 e=604772.4, cap 255°, 0,0 nd
+2026-11-17 20:05:13.938 [00:36:21.54] [instructeur] PHILEAS erreur du serveur (message 210) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849962, 0.1128849, zone « le_havre » : 6.2 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:13.938 [00:36:21.54] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849962, 0.1128849, zone « le_havre » : 6.2 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:14.136 [00:36:21.74] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 211) en n=471539.1 e=604753.0, cap 255°, 0,0 nd
+2026-11-17 20:05:14.137 [00:36:21.74] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.485003, 0.112618 (n = 471539.1 m, e = 604753.0 m), cap 255.0°, 0.0 nœuds
+2026-11-17 20:05:14.139 [00:36:21.74] session 1 (phileas) : « ferry_eflexer_1 » déplacé
+2026-11-17 20:05:14.156 [00:36:21.76] [instructeur] INSTRUCTEUR déplacement accusé (id 211)
+2026-11-17 20:05:14.536 [00:36:22.14] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 212) en n=471528.9 e=604775.3, cap 255°, 0,0 nd
+2026-11-17 20:05:14.537 [00:36:22.14] [instructeur] PHILEAS erreur du serveur (message 212) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849067, 0.1129228, zone « le_havre »)
+2026-11-17 20:05:14.537 [00:36:22.14] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849067, 0.1129228, zone « le_havre »)
+2026-11-17 20:05:14.920 [00:36:22.52] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 213) en n=471520.8 e=604789.2, cap 255°, 0,0 nd
+2026-11-17 20:05:14.936 [00:36:22.54] [instructeur] PHILEAS erreur du serveur (message 213) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848321, 0.1131121, zone « le_havre »)
+2026-11-17 20:05:14.936 [00:36:22.54] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848321, 0.1131121, zone « le_havre »)
+2026-11-17 20:05:15.337 [00:36:22.94] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 214) en n=471524.1 e=604789.9, cap 255°, 0,0 nd
+2026-11-17 20:05:15.353 [00:36:22.96] [instructeur] PHILEAS erreur du serveur (message 214) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848614, 0.1131233, zone « le_havre »)
+2026-11-17 20:05:15.353 [00:36:22.96] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848614, 0.1131233, zone « le_havre »)
+2026-11-17 20:05:15.587 [00:36:23.18] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 215) en n=471525.6 e=604784.4, cap 255°, 0,0 nd
+2026-11-17 20:05:15.603 [00:36:23.20] [instructeur] PHILEAS erreur du serveur (message 215) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848756, 0.1130478, zone « le_havre »)
+2026-11-17 20:05:15.603 [00:36:23.20] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848756, 0.1130478, zone « le_havre »)
+2026-11-17 20:05:15.753 [00:36:23.36] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 216) en n=471526.0 e=604774.9, cap 255°, 0,0 nd
+2026-11-17 20:05:15.755 [00:36:23.36] [instructeur] PHILEAS erreur du serveur (message 216) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848806, 0.1129168, zone « le_havre »)
+2026-11-17 20:05:15.755 [00:36:23.36] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848806, 0.1129168, zone « le_havre »)
+2026-11-17 20:05:15.970 [00:36:23.56] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 217) en n=471525.6 e=604770.6, cap 255°, 0,0 nd
+2026-11-17 20:05:15.987 [00:36:23.58] [instructeur] PHILEAS erreur du serveur (message 217) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4848780, 0.1128563, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:15.987 [00:36:23.58] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4848780, 0.1128563, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:16.187 [00:36:23.78] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 218) en n=471516.1 e=604780.4, cap 255°, 0,0 nd
+2026-11-17 20:05:16.203 [00:36:23.80] [instructeur] PHILEAS erreur du serveur (message 218) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4847909, 0.1129901, zone « le_havre »)
+2026-11-17 20:05:16.203 [00:36:23.80] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4847909, 0.1129901, zone « le_havre »)
+2026-11-17 20:05:16.453 [00:36:24.06] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 219) en n=471520.5 e=604795.8, cap 255°, 0,0 nd
+2026-11-17 20:05:16.472 [00:36:24.08] [instructeur] PHILEAS erreur du serveur (message 219) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848275, 0.1132034, zone « le_havre »)
+2026-11-17 20:05:16.472 [00:36:24.08] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848275, 0.1132034, zone « le_havre »)
+2026-11-17 20:05:28.686 [00:36:36.28] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 220) en n=471564.0 e=604744.2, cap 255°, 0,0 nd
+2026-11-17 20:05:28.686 [00:36:36.28] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.485228, 0.112503 (n = 471564.0 m, e = 604744.2 m), cap 255.0°, 0.0 nœuds
+2026-11-17 20:05:28.689 [00:36:36.28] session 1 (phileas) : « ferry_eflexer_1 » déplacé
+2026-11-17 20:05:28.705 [00:36:36.30] [instructeur] INSTRUCTEUR déplacement accusé (id 220)
+2026-11-17 20:05:30.503 [00:36:38.10] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 221) en n=471530.3 e=604785.6, cap 255°, 0,0 nd
+2026-11-17 20:05:30.519 [00:36:38.12] [instructeur] PHILEAS erreur du serveur (message 221) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849181, 0.1130646, zone « le_havre »)
+2026-11-17 20:05:30.519 [00:36:38.12] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849181, 0.1130646, zone « le_havre »)
+2026-11-17 20:05:31.469 [00:36:39.08] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 222) en n=471520.8 e=604791.4, cap 255°, 0,0 nd
+2026-11-17 20:05:31.486 [00:36:39.08] [instructeur] PHILEAS erreur du serveur (message 222) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848317, 0.1131432, zone « le_havre »)
+2026-11-17 20:05:31.486 [00:36:39.08] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848317, 0.1131432, zone « le_havre »)
+2026-11-17 20:05:31.819 [00:36:39.42] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 223) en n=471535.8 e=604780.4, cap 255°, 0,0 nd
+2026-11-17 20:05:31.835 [00:36:39.44] [instructeur] PHILEAS erreur du serveur (message 223) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849684, 0.1129953, zone « le_havre »)
+2026-11-17 20:05:31.836 [00:36:39.44] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4849684, 0.1129953, zone « le_havre »)
+2026-11-17 20:05:32.102 [00:36:39.70] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 224) en n=471536.9 e=604774.9, cap 255°, 0,0 nd
+2026-11-17 20:05:32.119 [00:36:39.72] [instructeur] PHILEAS erreur du serveur (message 224) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849792, 0.1129197, zone « le_havre » : 6.0 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:32.119 [00:36:39.72] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849792, 0.1129197, zone « le_havre » : 6.0 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:33.142 [00:36:40.74] session 7 (phileas) : alarme « fige:abordage » de « ferry_eflexer_1 » acquittée (pas 110037)
+2026-11-17 20:05:34.955 [00:36:42.56] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 225) en n=471527.1 e=604771.6, cap 255°, 0,0 nd
+2026-11-17 20:05:34.969 [00:36:42.58] [instructeur] PHILEAS erreur du serveur (message 225) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4848910, 0.1128714, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:34.969 [00:36:42.58] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4848910, 0.1128714, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:35.602 [00:36:43.20] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 226) en n=471562.2 e=604749.3, cap 255°, 0,0 nd
+2026-11-17 20:05:35.603 [00:36:43.20] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.485211, 0.112573 (n = 471562.2 m, e = 604749.3 m), cap 255.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 20:05:35.605 [00:36:43.20] session 1 (phileas) : « ferry_eflexer_1 » déplacé et libéré
+2026-11-17 20:05:35.621 [00:36:43.22] [instructeur] INSTRUCTEUR déplacement accusé (id 226)
+2026-11-17 20:05:36.202 [00:36:43.80] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 227) en n=471531.8 e=604786.3, cap 255°, 0,0 nd
+2026-11-17 20:05:36.219 [00:36:43.82] [instructeur] PHILEAS erreur du serveur (message 227) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849312, 0.1130754, zone « le_havre » : 2.0 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:36.219 [00:36:43.82] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849312, 0.1130754, zone « le_havre » : 2.0 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:36.585 [00:36:44.18] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 228) en n=471537.7 e=604771.6, cap 255°, 0,0 nd
+2026-11-17 20:05:36.602 [00:36:44.20] [instructeur] PHILEAS erreur du serveur (message 228) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849863, 0.1128742, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:36.602 [00:36:44.20] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849863, 0.1128742, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:37.036 [00:36:44.64] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 229) en n=471562.2 e=604757.8, cap 255°, 0,0 nd
+2026-11-17 20:05:37.037 [00:36:44.64] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.485209, 0.112689 (n = 471562.2 m, e = 604757.8 m), cap 255.0°, 0.0 nœuds
+2026-11-17 20:05:37.039 [00:36:44.64] session 1 (phileas) : « ferry_eflexer_1 » déplacé
+2026-11-17 20:05:37.055 [00:36:44.66] [instructeur] INSTRUCTEUR déplacement accusé (id 229)
+2026-11-17 20:05:38.054 [00:36:45.66] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 230) en n=471562.6 e=604758.5, cap 255°, 0,0 nd
+2026-11-17 20:05:38.054 [00:36:45.66] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.485212, 0.112700 (n = 471562.6 m, e = 604758.5 m), cap 255.0°, 0.0 nœuds
+2026-11-17 20:05:38.056 [00:36:45.66] session 1 (phileas) : « ferry_eflexer_1 » déplacé
+2026-11-17 20:05:38.071 [00:36:45.68] [instructeur] INSTRUCTEUR déplacement accusé (id 230)
+2026-11-17 20:05:38.702 [00:36:46.30] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 231) en n=471528.9 e=604774.2, cap 255°, 0,0 nd
+2026-11-17 20:05:38.718 [00:36:46.32] [instructeur] PHILEAS erreur du serveur (message 231) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849069, 0.1129072, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:38.719 [00:36:46.32] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849069, 0.1129072, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:39.402 [00:36:47.00] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 232) en n=471528.2 e=604781.9, cap 255°, 0,0 nd
+2026-11-17 20:05:39.418 [00:36:47.02] [instructeur] PHILEAS erreur du serveur (message 232) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848991, 0.1130131, zone « le_havre »)
+2026-11-17 20:05:39.418 [00:36:47.02] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848991, 0.1130131, zone « le_havre »)
+2026-11-17 20:05:39.619 [00:36:47.22] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 233) en n=471527.1 e=604784.8, cap 255°, 0,0 nd
+2026-11-17 20:05:39.619 [00:36:47.22] [instructeur] PHILEAS erreur du serveur (message 233) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848887, 0.1130534, zone « le_havre »)
+2026-11-17 20:05:39.619 [00:36:47.22] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848887, 0.1130534, zone « le_havre »)
+2026-11-17 20:05:42.552 [00:36:50.14] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 234) en n=471519.0 e=604765.1, cap 255°, 0,0 nd
+2026-11-17 20:05:42.555 [00:36:50.16] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.484820, 0.112779 (n = 471519.0 m, e = 604765.1 m), cap 255.0°, 0.0 nœuds
+2026-11-17 20:05:42.557 [00:36:50.16] session 1 (phileas) : « ferry_eflexer_1 » déplacé
+2026-11-17 20:05:42.571 [00:36:50.18] [instructeur] INSTRUCTEUR déplacement accusé (id 234)
+2026-11-17 20:05:44.685 [00:36:52.28] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 235) en n=471525.6 e=604776.4, cap 255°, 0,0 nd
+2026-11-17 20:05:44.702 [00:36:52.30] [instructeur] PHILEAS erreur du serveur (message 235) : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848770, 0.1129374, zone « le_havre »)
+2026-11-17 20:05:44.702 [00:36:52.30] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : l'arrière à terre après le déplacement (49.4848770, 0.1129374, zone « le_havre »)
+2026-11-17 20:05:45.202 [00:36:52.80] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 236) en n=471528.2 e=604773.5, cap 255°, 0,0 nd
+2026-11-17 20:05:45.218 [00:36:52.82] [instructeur] PHILEAS erreur du serveur (message 236) : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849005, 0.1128976, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:45.218 [00:36:52.82] [instructeur] INSTRUCTEUR refusé par le serveur : navire « ferry_eflexer_1 » : échoué après le déplacement (49.4849005, 0.1128976, zone « le_havre » : 6.3 m d'eau pour un tirant d'eau de 6.4 m)
+2026-11-17 20:05:45.569 [00:36:53.16] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 237) en n=471530.7 e=604765.4, cap 255°, 0,0 nd
+2026-11-17 20:05:45.570 [00:36:53.16] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.484925, 0.112787 (n = 471530.7 m, e = 604765.4 m), cap 255.0°, 0.0 nœuds
+2026-11-17 20:05:45.574 [00:36:53.18] session 1 (phileas) : « ferry_eflexer_1 » déplacé
+2026-11-17 20:05:45.588 [00:36:53.18] [instructeur] INSTRUCTEUR déplacement accusé (id 237)
+2026-11-17 20:05:58.651 [00:37:06.24] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 238) en n=471553.0 e=604640.5, cap 232°, 0,0 nd
+2026-11-17 20:05:58.653 [00:37:06.26] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.485147, 0.111069 (n = 471553.0 m, e = 604640.5 m), cap 232.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 20:05:58.656 [00:37:06.26] session 1 (phileas) : « peche_chalutier_use_1 » déplacé et libéré
+2026-11-17 20:05:58.671 [00:37:06.28] [instructeur] INSTRUCTEUR déplacement accusé (id 238)
+2026-11-17 20:06:51.276 [00:37:58.88] session 7 (phileas) : alarme « fige:echouage » de « ferry_eflexer_1 » acquittée (pas 113944)
+2026-11-17 20:06:54.368 [00:38:01.96] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 239) en n=471514.7 e=604723.1, cap 232°, 0,0 nd
+2026-11-17 20:06:54.369 [00:38:01.96] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.484788, 0.112199 (n = 471514.7 m, e = 604723.1 m), cap 232.0°, 0.0 nœuds
+2026-11-17 20:06:54.372 [00:38:01.98] session 1 (phileas) : « peche_chalutier_use_1 » déplacé
+2026-11-17 20:06:54.384 [00:38:01.98] [instructeur] INSTRUCTEUR déplacement accusé (id 239)
+2026-11-17 20:06:55.915 [00:38:03.52] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 240) en n=471553.9 e=604575.6, cap 232°, 0,0 nd
+2026-11-17 20:06:55.915 [00:38:03.52] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.485166, 0.110173 (n = 471553.9 m, e = 604575.6 m), cap 232.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 20:06:55.918 [00:38:03.52] session 1 (phileas) : « peche_chalutier_use_1 » déplacé et libéré
+2026-11-17 20:06:55.934 [00:38:03.54] [instructeur] INSTRUCTEUR déplacement accusé (id 240)
+2026-11-17 20:06:56.365 [00:38:03.96] [instructeur] INSTRUCTEUR navire peche_chalutier_use_1 déplacé (id 241) en n=471534.9 e=604592.9, cap 232°, 0,0 nd
+2026-11-17 20:06:56.366 [00:38:03.96] navire « peche_chalutier_use_1 » déplacé par l'instructeur en 49.484992, 0.110407 (n = 471534.9 m, e = 604592.9 m), cap 232.0°, 0.0 nœuds
+2026-11-17 20:06:56.368 [00:38:03.98] session 1 (phileas) : « peche_chalutier_use_1 » déplacé
+2026-11-17 20:06:56.384 [00:38:03.98] [instructeur] INSTRUCTEUR déplacement accusé (id 241)
+2026-11-17 20:06:59.331 [00:38:06.94] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 242) en n=471514.7 e=604723.4, cap 256°, 0,0 nd
+2026-11-17 20:06:59.332 [00:38:06.94] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.484788, 0.112202 (n = 471514.7 m, e = 604723.4 m), cap 256.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 20:06:59.334 [00:38:06.94] session 1 (phileas) : « ferry_eflexer_1 » déplacé et libéré
+2026-11-17 20:06:59.351 [00:38:06.96] [instructeur] INSTRUCTEUR déplacement accusé (id 242)
+2026-11-17 20:08:11.404 [00:39:19.00] session 7 (phileas) : afficheur « sondeur/sondeur@DESKTOP-AIDAN7D#1@1920x1080 » de « ferry_eflexer_1 » allumé (pas 117950)
+2026-11-17 20:09:11.409 [00:40:19.02] [instructeur] INSTRUCTEUR navire ferry_eflexer_1 déplacé (id 243) en n=471463.1 e=604578.6, cap 256°, 0,0 nd
+2026-11-17 20:09:11.410 [00:40:19.02] navire « ferry_eflexer_1 » déplacé par l'instructeur en 49.484349, 0.110190 (n = 471463.1 m, e = 604578.6 m), cap 256.0°, 0.0 nœuds ; libéré (ordres remis à zéro)
+2026-11-17 20:09:11.414 [00:40:19.02] session 1 (phileas) : « ferry_eflexer_1 » déplacé et libéré
+2026-11-17 20:09:11.428 [00:40:19.02] [instructeur] INSTRUCTEUR déplacement accusé (id 243)
+2026-11-17 20:09:14.252 [00:40:21.86] session 7 (phileas) : alarme « fige:echouage » de « ferry_eflexer_1 » acquittée (pas 121093)
+2026-11-17 20:20:55.133 [00:52:02.74] session 7 (phileas) fermée : au revoir du client
+2026-11-17 20:20:55.133 [00:52:02.74] poste aux commandes de « ferry_eflexer_1 » : vacant
+2026-11-17 20:20:56.775 [00:52:04.38] [instructeur] INSTRUCTEUR bilan connecte=true etats=34590 zone=true navires=true dernier_pas=156212 erreurs=42 salle=true
+2026-11-17 20:20:56.776 [00:52:04.38] session 1 (phileas) fermée : au revoir du client
+2026-11-17 20:20:57.089 [00:52:04.68] poste instructeur fermé (code 0) : l'exercice continue
+2026-11-17 20:21:04.891 [00:52:12.50] connexion 8 (127.0.0.1:54373) refusée : clé du poste instructeur absente ou fausse : seul le poste ouvert par le serveur a ce rôle

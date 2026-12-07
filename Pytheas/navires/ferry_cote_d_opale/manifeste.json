@@ -1,0 +1,431 @@
+{
+ "format": 1,
+ "modele": "ferry_cote_d_opale",
+ "fichier": "modele_importe.glb",
+ "date": "2026-12-01 15:25:13",
+ "version": "0.29.0",
+ "source": {
+  "fichier": "knossos+palace-finish.zip",
+  "titre": "Knossos Palace",
+  "auteur": "phaxmodels",
+  "lien": "https://3dwarehouse.sketchup.com/model/uf42a98bd-8c9e-42a6-8dca-6084aa36f7e1",
+  "licence": "3D Warehouse (licence générale des modèles) ; usage privé d'ETDEL et de son cercle proche",
+  "date": "2026-11-03",
+  "notes": "Trafic, recoloré et mis à l'échelle pour approcher le Côte d'Opale. Silhouette humaine à retirer."
+ },
+ "navire": {
+  "L_OA": 214.5,
+  "Lpp": 202.5,
+  "d": 6.4,
+  "B": 25.550073
+ },
+ "repere": "X tribord, Y haut, Z arrière (étrave vers −Z) ; origine au milieu de Lpp, plan diamétral, flottaison",
+ "transformations": {
+  "format_source": "Collada 1.4.1",
+  "unite_source": 0.0254,
+  "haut_fichier": "Z",
+  "indices_etrave": {
+   "finesse": -0.388711,
+   "carene": -0.155338,
+   "score": -0.544049,
+   "demi_largeur_plus": 19.101091,
+   "demi_largeur_moins": 12.949211,
+   "ecart_fond_plus": 8.359994,
+   "ecart_fond_moins": 5.00192
+  },
+  "lacet_auto": 90.0,
+  "etrave_fichier": [
+   1.0,
+   0.0,
+   -0.0
+  ],
+  "rotation_orientation": [
+   [
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "echelle": {
+   "L_modele": 216.178526,
+   "B_modele": 25.750009,
+   "facteurs": [
+    0.992235,
+    0.992235,
+    0.992235
+   ],
+   "mode": "uniforme",
+   "centre_source": [
+    -22.146978,
+    0.0,
+    -99.888858
+   ]
+  },
+  "flottaison": {
+   "decalage": -6.99,
+   "sans_carene": false,
+   "haut_flanc_milieu": 22.161704
+  }
+ },
+ "nettoyage": {
+  "retires": [
+   {
+    "nom": "SketchUp/ID2635#0",
+    "raison": "nom (« *ID2635* »)",
+    "triangles": 208
+   },
+   {
+    "nom": "SketchUp/ID2864#0",
+    "raison": "nom (« *ID2864* »)",
+    "triangles": 208
+   },
+   {
+    "nom": "SketchUp/ID6437#0",
+    "raison": "nom (« water »)",
+    "triangles": 2
+   },
+   {
+    "nom": "SketchUp/ID7306#0",
+    "raison": "nom (« floor »)",
+    "triangles": 4
+   },
+   {
+    "nom": "SketchUp/ID7331#0",
+    "raison": "nom (« floor »)",
+    "triangles": 4
+   },
+   {
+    "nom": "SketchUp/ID7349#0",
+    "raison": "nom (« floor »)",
+    "triangles": 4
+   },
+   {
+    "nom": "SketchUp/ID7409#0",
+    "raison": "nom (« floor »)",
+    "triangles": 4
+   },
+   {
+    "nom": "SketchUp/ID7652#0",
+    "raison": "nom (« floor »)",
+    "triangles": 4
+   },
+   {
+    "nom": "SketchUp/ID7672#0",
+    "raison": "nom (« floor »)",
+    "triangles": 4
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_5/Susan/ID321#0",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_5/Susan/ID441#0",
+    "raison": "nom (« light »)",
+    "triangles": 4
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_10/Susan/ID321#0",
+    "raison": "nom (« light »)",
+    "triangles": 12
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_10/Susan/ID441#0",
+    "raison": "nom (« light »)",
+    "triangles": 4
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_13/Komponente_3/ID2046#0",
+    "raison": "nom (« *logominoan* »)",
+    "triangles": 4
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_13/Komponente_3/ID2061#0",
+    "raison": "nom (« *logominoan* »)",
+    "triangles": 4
+   }
+  ],
+  "cameras": 1,
+  "lumieres": 0
+ },
+ "passerelle": {
+  "remplacee": false,
+  "separee": true,
+  "boite": {
+   "x0": 77.3,
+   "x1": 85.89,
+   "x_oeil": 83.1,
+   "y": 16.1,
+   "z0": 21.7,
+   "z1": 25.75,
+   "plancher": 22.2,
+   "toit": 25.0
+  },
+  "triangles_retires": 1898
+ },
+ "materiaux": {
+  "materiaux_source": 264,
+  "materiaux_fusionnes": 35,
+  "materiaux_gardes": 229,
+  "textures": 226
+ },
+ "lod": [
+  {
+   "noeud": "LOD0",
+   "triangles": 82074,
+   "maille": 0.0,
+   "debut": 0.0,
+   "fin": 3217.5
+  },
+  {
+   "noeud": "LOD1",
+   "triangles": 29890,
+   "maille": 0.1093,
+   "debut": 3217.5,
+   "fin": 8580.0
+  },
+  {
+   "noeud": "LOD2",
+   "triangles": 5888,
+   "maille": 2.1964,
+   "debut": 8580.0,
+   "fin": 21450.0
+  },
+  {
+   "noeud": "LOD3",
+   "triangles": 1398,
+   "maille": 7.3058,
+   "debut": 21450.0,
+   "fin": 0.0
+  }
+ ],
+ "points": {
+  "feux": [
+   {
+    "nom": "mat_avant",
+    "x": 83.1,
+    "y": 0.0,
+    "z": 29.5,
+    "z_publie": 29.83,
+    "releve": false,
+    "tient": true,
+    "sous": 24.887,
+    "x_modele": 83.1,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mat_arriere",
+    "x": -29.4,
+    "y": 0.0,
+    "z": 34.5,
+    "z_publie": 34.33,
+    "releve": false,
+    "tient": true,
+    "sous": 32.316,
+    "x_modele": -29.4,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "cote_babord",
+    "x": 42.9,
+    "y": -12.5,
+    "z": 22.302,
+    "z_publie": 23.6,
+    "releve": false,
+    "tient": true,
+    "sous": 21.969,
+    "x_modele": 42.9,
+    "y_modele": -12.5,
+    "borde": 12.5
+   },
+   {
+    "nom": "cote_tribord",
+    "x": 42.9,
+    "y": 12.5,
+    "z": 22.302,
+    "z_publie": 23.6,
+    "releve": false,
+    "tient": true,
+    "sous": 21.969,
+    "x_modele": 42.9,
+    "y_modele": 12.5,
+    "borde": 12.5
+   },
+   {
+    "nom": "poupe",
+    "x": -103.25,
+    "y": 0.0,
+    "z": 15.9,
+    "z_publie": 15.9,
+    "releve": false,
+    "tient": false,
+    "sous": 15.655,
+    "x_modele": -103.25,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_avant",
+    "x": 104.25,
+    "y": 0.0,
+    "z": 15.5,
+    "z_publie": 19.9,
+    "releve": false,
+    "tient": false,
+    "sous": 8.649,
+    "x_modele": 104.25,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_arriere",
+    "x": -103.25,
+    "y": 0.0,
+    "z": 16.655,
+    "z_publie": 15.4,
+    "releve": false,
+    "tient": false,
+    "sous": 15.655,
+    "x_modele": -103.25,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "rouge_1",
+    "x": -29.4,
+    "y": 0.5,
+    "z": 32.5,
+    "z_publie": 35.0,
+    "releve": false,
+    "tient": true,
+    "sous": 32.323,
+    "x_modele": -29.4,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "blanc_2",
+    "x": -29.4,
+    "y": 0.5,
+    "z": 30.5,
+    "z_publie": 33.0,
+    "releve": false,
+    "tient": true,
+    "sous": 24.928,
+    "x_modele": -29.4,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_3",
+    "x": -29.4,
+    "y": 0.5,
+    "z": 28.5,
+    "z_publie": 31.0,
+    "releve": false,
+    "tient": true,
+    "sous": 24.928,
+    "x_modele": -29.4,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_4",
+    "x": -29.4,
+    "y": 0.5,
+    "z": 26.5,
+    "z_publie": 29.0,
+    "releve": false,
+    "tient": true,
+    "sous": 24.928,
+    "x_modele": -29.4,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "ponts",
+    "x": 0.0,
+    "y": 0.0,
+    "z": 27.121,
+    "z_publie": 17.5,
+    "releve": true,
+    "tient": true,
+    "sous": 25.821,
+    "x_modele": 0.0,
+    "y_modele": 0.0
+   }
+  ],
+  "marques": {
+   "x": 55.2,
+   "y": 3.0,
+   "haut": 28.5,
+   "z_vergue": 28.9,
+   "sous": 24.789,
+   "y_mat": 0.0
+  },
+  "supports": [
+   {
+    "feu": "mat_avant",
+    "pied": [
+     83.1,
+     0.0,
+     24.887
+    ],
+    "bout": [
+     83.1,
+     0.0,
+     29.5
+    ],
+    "cote": 0.154,
+    "passerelle": true
+   }
+  ]
+ },
+ "statistiques": {
+  "triangles_source": 122138,
+  "triangles_apres_nettoyage": 121656,
+  "triangles_lod0": 83290,
+  "octets_glb": 8517112,
+  "lecture_s": 0.366,
+  "lod_s": 1.652,
+  "total_s": 4.384
+ },
+ "etapes": [
+  "lecture : knossos+palace-finish.zip (Collada 1.4.1), 2058 objets, 122138 triangles, 284 matériaux, 232 images ; axe vertical du fichier Z, 0.0254 m par unité",
+  "nettoyage : 1 caméra(s) et 0 lumière(s) écartées",
+  "nettoyage : « SketchUp/ID2635#0 » retiré (nom (« *ID2635* »), 208 triangles)",
+  "nettoyage : « SketchUp/ID2864#0 » retiré (nom (« *ID2864* »), 208 triangles)",
+  "nettoyage : « SketchUp/ID6437#0 » retiré (nom (« water »), 2 triangles)",
+  "nettoyage : « SketchUp/ID7306#0 » retiré (nom (« floor »), 4 triangles)",
+  "nettoyage : « SketchUp/ID7331#0 » retiré (nom (« floor »), 4 triangles)",
+  "nettoyage : « SketchUp/ID7349#0 » retiré (nom (« floor »), 4 triangles)",
+  "nettoyage : « SketchUp/ID7409#0 » retiré (nom (« floor »), 4 triangles)",
+  "nettoyage : « SketchUp/ID7652#0 » retiré (nom (« floor »), 4 triangles)",
+  "nettoyage : « SketchUp/ID7672#0 » retiré (nom (« floor »), 4 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_5/Susan/ID321#0 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_5/Susan/ID441#0 » retiré (nom (« light »), 4 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_10/Susan/ID321#0 » retiré (nom (« light »), 12 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_10/Susan/ID441#0 » retiré (nom (« light »), 4 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_13/Komponente_3/ID2046#0 » retiré (nom (« *logominoan* »), 4 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_13/Komponente_3/ID2061#0 » retiré (nom (« *logominoan* »), 4 triangles)",
+  "orientation : étrave reconnue vers (+1.00, +0.00, -0.00) du fichier, amenée vers −Z (indices de finesse -0.39 et de carène -0.16)",
+  "échelle : plan diamétral pris au milieu du bordage, à -2.875 unités du milieu de la boîte",
+  "échelle : L_OA du modèle 216.179 unités → 214.5 m (× 0.99224) ; largeur de coque au milieu 25.55 m pour B = 27.80 m (-8.1 %) ; mode uniforme ; unités du fichier proches des pouces",
+  "flottaison : trait de peinture du modèle, 6.99 m au-dessus de son point le plus bas ; haut du flanc au milieu 22.2 m (franc-bord de navire.toml 9.5 m ; superstructures à fleur de bordé comprises)",
+  "faces : 510 triangles écrits d'un seul côté, dessinés des deux",
+  "matériaux : 5 repeints, 1 transparents rendus opaques, 1 textures ajourées découpées",
+  "matériaux : 35 unis fusionnés (couleur dans les sommets), 229 gardés (texture ou transparence), 226 texture(s) intégrée(s) telles quelles",
+  "petits détails (sous 0.54 m, fins sous 0.21 m) : 2 petites pièces et 1 pièces fines retirées, 0 ramenées à un prisme ; 118762 → 82074 triangles",
+  "niveaux de détail : LOD0 82074 triangles, 0 à 3218 m ; LOD1 29890 triangles (maille 0.11 m), 3218 à 8580 m ; LOD2 5888 triangles (maille 2.20 m), 8580 à 21450 m ; LOD3 1398 triangles (maille 7.31 m), 21450 à ∞ (1.7 s)",
+  "feux : mat_avant à x = 83.1 m, z = 29.5 m (tête du modèle : 55.2 m, 29.5 m), mât de 4.6 m ajouté (annexe I 2 a, 2 i, 3 a)",
+  "feux : ponts pris dans une superstructure du modèle, dessiné à 27.1 m (publié 17.5 m)",
+  "feux : 12 points repérés ; 3 ne tiennent à rien du modèle (poteau ou bras dessiné par Phileas) : poupe, mouillage_avant, mouillage_arriere",
+  "passerelle : 1898 triangles à part dans le LOD0 (nœud PasserelleModele), montrés au trafic, retirés sur le navire conduit"
+ ],
+ "alertes": [
+  "feux : mouillage avant à moins de 4.5 m au-dessus de l'arrière, faute de place sur le modèle"
+ ]
+}

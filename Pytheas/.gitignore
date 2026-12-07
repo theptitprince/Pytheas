@@ -1,13 +1,7 @@
 # ETDEL © 2026 — fichiers jamais versionnés
 
 # --- Données tierces, paquets du monde et modèles importés (§ 14.5) : jamais publiés ---
-monde/*/paquet/
 enregistrements/
-modeles_tiers/
-navires/*/modele_importe.glb
-navires/*/manifeste.json
-navires/*/vue_*.png
-navires/*/vues.json
 
 # --- Configuration propre à chaque poste ---
 config_locale.toml
@@ -33,7 +27,4 @@ dist/
 Thumbs.db
 desktop.ini
 
-# --- Zones livrées par le projet Monde (contrat du § 7.12.1) : jamais versionnées ---
-monde/*/*
-!monde/*/zone.toml
 

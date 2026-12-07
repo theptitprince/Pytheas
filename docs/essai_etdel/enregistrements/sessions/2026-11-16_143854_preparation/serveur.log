@@ -1,0 +1,27 @@
+2026-11-16 14:38:54.623 [00:00:00.00] exercice lancé : « preparation » (Exercice en préparation), 3 navire(s), accélération ×1
+2026-11-16 14:38:54.624 [00:00:00.00] session 1 (phileas) : exercice : lancer
+2026-11-16 14:39:00.917 [00:00:00.00] route de « conteneurs_blandine_delmas_1 » réglée par l'instructeur : sans route
+2026-11-16 14:39:00.917 [00:00:00.00] session 1 (phileas) : route de « conteneurs_blandine_delmas_1 » réglée en direct
+2026-11-16 14:39:00.918 [00:00:00.00] [instructeur] INSTRUCTEUR route de conteneurs_blandine_delmas_1 envoyée (id 242) : sans route
+2026-11-16 14:39:04.949 [00:00:00.00] [instructeur] INSTRUCTEUR exercice : declencher
+2026-11-16 14:39:04.950 [00:00:00.00] déclenchement du temps de l'exercice
+2026-11-16 14:39:04.950 [00:00:00.00] session 1 (phileas) : exercice : declencher
+2026-11-16 14:39:06.566 [00:00:01.62] [instructeur] INSTRUCTEUR navire conteneurs_blandine_delmas_1 déplacé (id 244) en n=469083.5 e=605855.9, cap 283°, 0,0 nd
+2026-11-16 14:39:06.567 [00:00:01.62] navire « conteneurs_blandine_delmas_1 » déplacé par l'instructeur en 49.462733, 0.127178 (n = 469083.5 m, e = 605855.9 m), cap 283.0°, 0.0 nœuds
+2026-11-16 14:39:06.569 [00:00:01.62] session 1 (phileas) : « conteneurs_blandine_delmas_1 » déplacé
+2026-11-16 14:39:06.585 [00:00:01.64] [instructeur] INSTRUCTEUR déplacement accusé (id 244)
+2026-11-16 14:39:23.549 [00:00:18.60] session 3 (phileas) fermée : au revoir du client
+2026-11-16 14:39:30.249 [00:00:25.30] [instructeur] INSTRUCTEUR configurateur : identifier (id 245)
+2026-11-16 14:39:30.249 [00:00:25.30] session 1 (phileas) : configurateur : identification de l'écran 1
+2026-11-16 14:39:44.442 [00:00:39.50] session 5 (phileas) ouverte : version 0.27.0, rôle cabine, fenêtre ecran, depuis 192.168.1.250:50969
+2026-11-16 14:39:44.449 [00:00:39.50] session 5 (phileas) : abonnement UDP depuis 192.168.1.250:57717
+2026-11-16 14:39:44.462 [00:00:39.52] session 5 (phileas) : écran 2 « DESKTOP-AIDAN7D#1@1920x1080/2 » (radar)
+2026-11-16 14:39:44.476 [00:00:39.54] session 5 (phileas) : erreur : radar refusé : la fenêtre « ecdis » n'a pas de radar (fenêtres admises : radar)
+2026-11-16 14:39:44.476 [00:00:39.54] session 5 (phileas) : erreur : radar refusé : la fenêtre « ecdis » n'a pas de radar (fenêtres admises : radar)
+2026-11-16 14:39:45.451 [00:00:40.50] session 5 (phileas) : écran 2 « DESKTOP-AIDAN7D#1@1920x1080/2 » (radar)
+2026-11-16 14:39:50.848 [00:00:45.90] [instructeur] INSTRUCTEUR configurateur : identifier (id 246)
+2026-11-16 14:39:50.848 [00:00:45.90] session 1 (phileas) : configurateur : identification de l'écran 2
+2026-11-16 14:39:51.265 [00:00:46.32] [instructeur] INSTRUCTEUR configurateur : identifier (id 247)
+2026-11-16 14:39:51.265 [00:00:46.32] session 1 (phileas) : configurateur : identification de l'écran 2
+2026-11-16 14:39:54.315 [00:00:49.38] session 1 (phileas) : pause
+2026-11-16 14:39:55.564 [00:00:49.38] [instructeur] INSTRUCTEUR exercice : arreter

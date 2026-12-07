@@ -1,0 +1,69 @@
+{
+ "ecrans": {
+  "DESKTOP-AIDAN7D#1@1920x1080": {
+   "numero": 1,
+   "mode": "simulation",
+   "appareil": "63b32afe5d93698b",
+   "poste": "DESKTOP-AIDAN7D",
+   "ecran": 1,
+   "largeur": 1920,
+   "hauteur": 1080,
+   "largeur_mm": 0.0,
+   "hauteur_mm": 0.0,
+   "fenetre_largeur": 1600,
+   "fenetre_hauteur": 900,
+   "application": "vue",
+   "plateforme": "windows"
+  }
+ },
+ "dispositions": {
+  "Cabine 1": {
+   "oeil": {
+    "x": 0.0,
+    "y": 0.0,
+    "hauteur": 1.2
+   },
+   "places": [
+    {
+     "nom": "vue centre",
+     "ident": "DESKTOP-AIDAN7D#1@1920x1080",
+     "roles": "vue_conning",
+     "x": 0.00022016838192939758,
+     "y": 1.009935736656189,
+     "orientation": 0.0,
+     "largeur": 0.5313124060630798,
+     "hauteur": 0.2988632321357727,
+     "bas": 1.0505683839321136,
+     "pose": "debout",
+     "vue": {
+      "azimut": 0.0,
+      "gauche": -0.26282467786360997,
+      "droite": 0.2632606825992348,
+      "bas": -0.14796150947449555,
+      "haut": 0.14796150947449555
+     },
+     "ecrans": [],
+     "son": false,
+     "portrait": false,
+     "gps": 1,
+     "gyro": 1,
+     "plein_ecran": false
+    }
+   ],
+   "instruments": [
+    "gps1",
+    "gps2",
+    "gyro1",
+    "gyro2",
+    "magnetique",
+    "loch",
+    "sondeur",
+    "anemometre",
+    "clinometre",
+    "ais"
+   ],
+   "type_navire": "ferry",
+   "nom": ""
+  }
+ }
+}

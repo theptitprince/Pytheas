@@ -1,0 +1,325 @@
+{
+ "format": 1,
+ "modele": "roulier_coraggio",
+ "fichier": "modele_importe.glb",
+ "date": "2026-12-01 15:28:30",
+ "version": "0.29.0",
+ "source": {
+  "fichier": "Coraggio.zip",
+  "titre": "Ro Ro vessel Coraggio",
+  "auteur": "PM3D",
+  "lien": "https://3dwarehouse.sketchup.com/model/4fbc7c634bd4488798b8c800ae001b66",
+  "licence": "3D Warehouse (licence générale des modèles) ; usage privé d'ETDEL et de son cercle proche",
+  "date": "2026-11-03",
+  "notes": "Trafic. Échelle plausible."
+ },
+ "navire": {
+  "L_OA": 199.0,
+  "Lpp": 176.92,
+  "d": 6.4,
+  "B": 27.051336
+ },
+ "repere": "X tribord, Y haut, Z arrière (étrave vers −Z) ; origine au milieu de Lpp, plan diamétral, flottaison",
+ "transformations": {
+  "format_source": "Collada 1.4.1",
+  "unite_source": 0.0254,
+  "haut_fichier": "Z",
+  "indices_etrave": {
+   "finesse": -0.314699,
+   "carene": 0.178819,
+   "score": -0.13588,
+   "demi_largeur_plus": 13.500341,
+   "demi_largeur_moins": 9.855367,
+   "ecart_fond_plus": 1.158813,
+   "ecart_fond_moins": 4.710481
+  },
+  "lacet_auto": 90.0,
+  "etrave_fichier": [
+   1.0,
+   0.0,
+   -0.0
+  ],
+  "rotation_orientation": [
+   [
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "echelle": {
+   "L_modele": 198.617891,
+   "B_modele": 26.999394,
+   "facteurs": [
+    1.001924,
+    1.001924,
+    1.001924
+   ],
+   "mode": "uniforme",
+   "centre_source": [
+    1.59898,
+    0.0,
+    96.776565
+   ]
+  },
+  "flottaison": {
+   "decalage": -3.276329,
+   "sans_carene": false,
+   "haut_flanc_milieu": 18.621659
+  }
+ },
+ "nettoyage": {
+  "retires": [],
+  "cameras": 1,
+  "lumieres": 0
+ },
+ "passerelle": {
+  "remplacee": false,
+  "separee": true,
+  "boite": {
+   "x0": 71.5,
+   "x1": 80.09,
+   "x_oeil": 77.3,
+   "y": 16.6,
+   "z0": 20.6,
+   "z1": 24.65,
+   "plancher": 21.1,
+   "toit": 23.9
+  },
+  "triangles_retires": 2188
+ },
+ "materiaux": {
+  "materiaux_source": 34,
+  "materiaux_fusionnes": 31,
+  "materiaux_gardes": 3,
+  "textures": 1
+ },
+ "lod": [
+  {
+   "noeud": "LOD0",
+   "triangles": 57156,
+   "maille": 0.0,
+   "debut": 0.0,
+   "fin": 2985.0
+  },
+  {
+   "noeud": "LOD1",
+   "triangles": 29998,
+   "maille": 0.0637,
+   "debut": 2985.0,
+   "fin": 7960.0
+  },
+  {
+   "noeud": "LOD2",
+   "triangles": 5874,
+   "maille": 1.3353,
+   "debut": 7960.0,
+   "fin": 19900.0
+  },
+  {
+   "noeud": "LOD3",
+   "triangles": 1449,
+   "maille": 4.6464,
+   "debut": 19900.0,
+   "fin": 0.0
+  }
+ ],
+ "points": {
+  "feux": [
+   {
+    "nom": "mat_avant",
+    "x": 67.4,
+    "y": 0.0,
+    "z": 30.9,
+    "z_publie": 27.9,
+    "releve": false,
+    "tient": true,
+    "sous": 24.639,
+    "x_modele": 67.4,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mat_arriere",
+    "x": -48.8,
+    "y": 0.0,
+    "z": 35.7,
+    "z_publie": 32.4,
+    "releve": false,
+    "tient": true,
+    "sous": 35.361,
+    "x_modele": -48.8,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "cote_babord",
+    "x": 65.67,
+    "y": -13.5,
+    "z": 21.446,
+    "z_publie": 22.5,
+    "releve": false,
+    "tient": true,
+    "sous": 21.146,
+    "x_modele": 65.67,
+    "y_modele": -13.5,
+    "borde": 13.5
+   },
+   {
+    "nom": "cote_tribord",
+    "x": 65.67,
+    "y": 13.5,
+    "z": 21.446,
+    "z_publie": 22.5,
+    "releve": false,
+    "tient": true,
+    "sous": 21.146,
+    "x_modele": 65.67,
+    "y_modele": 13.5,
+    "borde": 13.5
+   },
+   {
+    "nom": "poupe",
+    "x": -97.5,
+    "y": 0.0,
+    "z": 14.34,
+    "z_publie": 14.34,
+    "releve": false,
+    "tient": false,
+    "sous": 13.051,
+    "x_modele": -97.5,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_avant",
+    "x": 96.5,
+    "y": 0.0,
+    "z": 18.84,
+    "z_publie": 19.34,
+    "releve": false,
+    "tient": false,
+    "sous": 9.603,
+    "x_modele": 96.5,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_arriere",
+    "x": -96.5,
+    "y": 0.0,
+    "z": 10.14,
+    "z_publie": 14.84,
+    "releve": false,
+    "tient": false,
+    "sous": 9.14,
+    "x_modele": -96.5,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "rouge_1",
+    "x": -48.8,
+    "y": 0.5,
+    "z": 33.7,
+    "z_publie": 33.9,
+    "releve": false,
+    "tient": true,
+    "sous": 8.076,
+    "x_modele": -48.8,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "blanc_2",
+    "x": -48.8,
+    "y": 0.5,
+    "z": 31.7,
+    "z_publie": 31.9,
+    "releve": false,
+    "tient": true,
+    "sous": 8.076,
+    "x_modele": -48.8,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_3",
+    "x": -48.8,
+    "y": 0.5,
+    "z": 29.7,
+    "z_publie": 29.9,
+    "releve": false,
+    "tient": true,
+    "sous": 8.076,
+    "x_modele": -48.8,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_4",
+    "x": -48.8,
+    "y": 0.5,
+    "z": 27.7,
+    "z_publie": 27.9,
+    "releve": false,
+    "tient": true,
+    "sous": 8.076,
+    "x_modele": -48.8,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "ponts",
+    "x": 0.0,
+    "y": 0.0,
+    "z": 10.575,
+    "z_publie": 20.84,
+    "releve": false,
+    "tient": false,
+    "sous": 9.075,
+    "x_modele": 0.0,
+    "y_modele": 0.0
+   }
+  ],
+  "marques": {
+   "x": -48.8,
+   "y": 1.0,
+   "haut": 34.7,
+   "z_vergue": 35.1,
+   "sous": 8.076,
+   "y_mat": 0.0
+  },
+  "supports": []
+ },
+ "statistiques": {
+  "triangles_source": 61114,
+  "triangles_apres_nettoyage": 61114,
+  "triangles_lod0": 58208,
+  "octets_glb": 5390084,
+  "lecture_s": 0.226,
+  "lod_s": 1.418,
+  "total_s": 3.739
+ },
+ "etapes": [
+  "lecture : Coraggio.zip (Collada 1.4.1), 1743 objets, 61114 triangles, 41 matériaux, 1 images ; axe vertical du fichier Z, 0.0254 m par unité",
+  "nettoyage : 1 caméra(s) et 0 lumière(s) écartées",
+  "orientation : étrave reconnue vers (+1.00, +0.00, -0.00) du fichier, amenée vers −Z (indices de finesse -0.31 et de carène +0.18)",
+  "échelle : L_OA du modèle 198.618 unités → 199.0 m (× 1.0019) ; largeur de coque au milieu 27.05 m pour B = 26.60 m (+1.7 %) ; mode uniforme ; unités du fichier proches des pouces",
+  "flottaison : trait de peinture du modèle, 8.24 m au-dessus de son point le plus bas ; haut du flanc au milieu 18.6 m (franc-bord de navire.toml 12.8 m ; superstructures à fleur de bordé comprises)",
+  "faces : 13116 triangles écrits d'un seul côté, dessinés des deux",
+  "matériaux : 2078 triangles de l’autre côté repeints en Color_I16",
+  "matériaux : 24 triangles de l’autre côté repeints en Color_004",
+  "matériaux : 176 triangles de l’autre côté repeints en Color_B01",
+  "matériaux : 132 triangles de l’autre côté repeints en Color_000",
+  "matériaux : 0 repeints, 2 transparents rendus opaques, 0 textures ajourées découpées",
+  "matériaux : 31 unis fusionnés (couleur dans les sommets), 3 gardés (texture ou transparence), 1 texture(s) intégrée(s) telles quelles",
+  "petits détails (sous 0.50 m, fins sous 0.20 m) : 0 petites pièces et 125 pièces fines retirées, 22 ramenées à un prisme ; 60464 → 57156 triangles",
+  "niveaux de détail : LOD0 57156 triangles, 0 à 2985 m ; LOD1 29998 triangles (maille 0.06 m), 2985 à 7960 m ; LOD2 5874 triangles (maille 1.34 m), 7960 à 19900 m ; LOD3 1449 triangles (maille 4.65 m), 19900 à ∞ (1.4 s)",
+  "feux : 12 points repérés ; 4 ne tiennent à rien du modèle (poteau ou bras dessiné par Phileas) : poupe, mouillage_avant, mouillage_arriere, ponts",
+  "passerelle : 2188 triangles à part dans le LOD0 (nœud PasserelleModele), montrés au trafic, retirés sur le navire conduit"
+ ],
+ "alertes": [
+  "lecture : texture model/Blinds_Vertical_Stripe_Gray.psd ni PNG ni JPEG : ignorée"
+ ]
+}

@@ -1,0 +1,109 @@
+# ETDEL © 2026 — exemple de configuration de cabine : Matériel d'ETDEL : gros PC (deux vues), PC tactile (conduite), petit PC (ECDIS), tablette, deux téléphones
+# Exemple de la bibliothèque (chargé au configurateur du poste instructeur, places sans écran : y glisser les écrans).
+# Tailles d'image d'écrans 16:9 (27″ : 0,598 × 0,336 m ; 24″ : 0,531 × 0,299 m), tablette 10″, téléphone 6,5″ ;
+# œil à 1,20 m (assis) ; distances 0,45 à 0,8 m : ESTIME, à mesurer dans la cabine.
+# Repère de la cabine vue de dessus : x vers tribord, y vers l'avant, m ; hauteurs au-dessus du plancher ;
+# orientation_deg : direction du regard vers l'écran, relative à l'avant, > 0 vers tribord ;
+# ident : écran de la place (nom du PC, numéro d'écran de Windows, résolution) ; "" : place libre ;
+# pose : "debout" (défaut) ou "plat" (posé sur le pupitre : hauteur = profondeur de l'image, bas = hauteur du plan) ;
+# la tablette Android est posée à plat sur le pupitre (0.18.0), son image à 0,76 m du plancher (ESTIME : plateau
+# de bureau à 0,75 m, tablette de 1 cm).
+[configuration]
+nom = "exemple_materiel_etdel"
+cabine = ""
+type_navire = ""
+instruments = [
+    "gps1",
+    "gps2",
+    "gyro1",
+    "gyro2",
+    "magnetique",
+    "loch",
+    "sondeur",
+    "anemometre",
+    "clinometre",
+    "ais",
+]
+
+[oeil]
+x = 0.0
+y = 0.0
+hauteur = 1.2
+
+[[places]]
+nom = "vue gauche (gros PC)"
+ident = ""
+roles = "vue3d"
+x = -0.2777
+y = 0.6967
+orientation_deg = -21.735522
+largeur = 0.598
+hauteur = 0.336
+bas = 1.05
+
+[[places]]
+nom = "vue droite (gros PC)"
+ident = ""
+roles = "vue3d"
+x = 0.2777
+y = 0.6967
+orientation_deg = 21.735522
+largeur = 0.598
+hauteur = 0.336
+bas = 1.05
+
+[[places]]
+nom = "conduite (PC tactile)"
+ident = ""
+roles = "conduite,pilote"
+x = 0.0
+y = 0.55
+orientation_deg = 0.0
+largeur = 0.531
+hauteur = 0.299
+bas = 0.72
+
+[[places]]
+nom = "ECDIS (petit PC)"
+ident = ""
+roles = "ecdis"
+x = 0.4015
+y = 0.5734
+orientation_deg = 35.0
+largeur = 0.531
+hauteur = 0.299
+bas = 0.75
+
+[[places]]
+nom = "tablette"
+ident = ""
+roles = "sondeur,feux,signaux"
+x = -0.2868
+y = 0.4096
+orientation_deg = -35.0
+largeur = 0.217
+hauteur = 0.136
+bas = 0.76
+pose = "plat"
+
+[[places]]
+nom = "téléphone 1"
+ident = ""
+roles = "gps,loch,rd33"
+x = 0.1539
+y = 0.4229
+orientation_deg = 20.0
+largeur = 0.069
+hauteur = 0.149
+bas = 0.78
+
+[[places]]
+nom = "téléphone 2"
+ident = ""
+roles = "gyro,fa170"
+x = -0.1165
+y = 0.4347
+orientation_deg = -15.0
+largeur = 0.069
+hauteur = 0.149
+bas = 0.78

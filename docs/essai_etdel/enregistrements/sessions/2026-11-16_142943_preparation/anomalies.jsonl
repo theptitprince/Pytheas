@@ -1,0 +1,3 @@
+{"horloge":"2026-11-16T14:29:45.068+01:00","pas":6,"heure":0.12,"genre":"route","evenement":"route","quoi":"point","point":0,"navire":"conteneurs_blandine_delmas_1"}
+{"horloge":"2026-11-16T14:29:45.068+01:00","pas":6,"heure":0.12,"genre":"route","evenement":"route","quoi":"fin","fin":"continuer","navire":"conteneurs_blandine_delmas_1"}
+{"horloge":"2026-11-16T14:30:43.057+01:00","pas":2906,"heure":58.120000000000005,"genre":"message_refuse","message":"session 1 (phileas) : erreur : navire « conteneurs_blandine_delmas_1 » : le flanc tribord à terre après le déplacement (49.4629614, 0.1273011, zone « port_2000 »)"}

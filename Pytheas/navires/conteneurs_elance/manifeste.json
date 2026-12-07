@@ -1,0 +1,306 @@
+{
+ "format": 1,
+ "modele": "conteneurs_elance",
+ "fichier": "modele_importe.glb",
+ "date": "2026-12-01 15:24:51",
+ "version": "0.29.0",
+ "source": {
+  "fichier": "container.zip",
+  "titre": "container ship",
+  "auteur": "RBI",
+  "lien": "https://3dwarehouse.sketchup.com/model/3b7552b496c52868c1aef9f756f99e0b",
+  "licence": "3D Warehouse (licence générale des modèles) ; usage privé d'ETDEL et de son cercle proche",
+  "date": "2026-11-03",
+  "notes": "Trafic. Très élancé."
+ },
+ "navire": {
+  "L_OA": 294.0,
+  "Lpp": 283.0,
+  "d": 12.0,
+  "B": 26.932545
+ },
+ "repere": "X tribord, Y haut, Z arrière (étrave vers −Z) ; origine au milieu de Lpp, plan diamétral, flottaison",
+ "transformations": {
+  "format_source": "Collada 1.4.1",
+  "unite_source": 0.0254,
+  "haut_fichier": "Z",
+  "indices_etrave": {
+   "finesse": 0.12641,
+   "carene": -9.037312,
+   "score": -8.910903,
+   "demi_largeur_plus": 9.983193,
+   "demi_largeur_moins": 11.3284,
+   "ecart_fond_plus": 291.456867,
+   "ecart_fond_moins": 5.54736
+  },
+  "lacet_auto": 90.0,
+  "etrave_fichier": [
+   1.0,
+   0.0,
+   -0.0
+  ],
+  "lacet_manuel": 180.0,
+  "rotation_orientation": [
+   [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    1.0,
+    0.0,
+    -0.0
+   ]
+  ],
+  "echelle": {
+   "L_modele": 316.365631,
+   "B_modele": 28.9814,
+   "facteurs": [
+    0.929304,
+    0.929304,
+    0.929304
+   ],
+   "mode": "uniforme",
+   "centre_source": [
+    -0.0,
+    0.0,
+    141.031725
+   ]
+  },
+  "flottaison": {
+   "decalage": -0.61406,
+   "sans_carene": false,
+   "haut_flanc_milieu": null
+  }
+ },
+ "nettoyage": {
+  "retires": [
+   {
+    "nom": "SketchUp/ID1426#1",
+    "raison": "nom (« light »)",
+    "triangles": 263
+   }
+  ],
+  "cameras": 1,
+  "lumieres": 0
+ },
+ "passerelle": {
+  "remplacee": false,
+  "separee": true,
+  "boite": {
+   "x0": -89.4,
+   "x1": -80.81,
+   "x_oeil": -83.6,
+   "y": 14.1,
+   "z0": 25.5,
+   "z1": 29.55,
+   "plancher": 26.0,
+   "toit": 28.8
+  },
+  "triangles_retires": 4658
+ },
+ "materiaux": {
+  "materiaux_source": 37,
+  "materiaux_fusionnes": 26,
+  "materiaux_gardes": 11,
+  "textures": 11
+ },
+ "lod": [
+  {
+   "noeud": "LOD0",
+   "triangles": 26335,
+   "maille": 0.0,
+   "debut": 0.0,
+   "fin": 0.0
+  }
+ ],
+ "points": {
+  "feux": [
+   {
+    "nom": "mat_avant",
+    "x": 142.66,
+    "y": 0.0,
+    "z": 24.6,
+    "z_publie": 34.4,
+    "releve": false,
+    "tient": true,
+    "sous": 10.503,
+    "x_modele": 142.66,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mat_arriere",
+    "x": -96.8,
+    "y": 0.0,
+    "z": 33.4,
+    "z_publie": 38.9,
+    "releve": false,
+    "tient": true,
+    "sous": 30.842,
+    "x_modele": -96.8,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "cote_babord",
+    "x": -83.6,
+    "y": -10.45,
+    "z": 11.164,
+    "z_publie": 27.4,
+    "releve": false,
+    "tient": true,
+    "sous": 10.864,
+    "x_modele": -83.6,
+    "y_modele": -10.45,
+    "borde": 10.45
+   },
+   {
+    "nom": "cote_tribord",
+    "x": -83.6,
+    "y": 10.45,
+    "z": 11.164,
+    "z_publie": 27.4,
+    "releve": false,
+    "tient": true,
+    "sous": 10.864,
+    "x_modele": -83.6,
+    "y_modele": 10.45,
+    "borde": 10.45
+   },
+   {
+    "nom": "poupe",
+    "x": -146.0,
+    "y": 0.0,
+    "z": 12.364,
+    "z_publie": 12.5,
+    "releve": false,
+    "tient": false,
+    "sous": 10.864,
+    "x_modele": -146.0,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_avant",
+    "x": 144.0,
+    "y": 0.0,
+    "z": 17.0,
+    "z_publie": 17.5,
+    "releve": false,
+    "tient": false,
+    "sous": 14.204,
+    "x_modele": 144.0,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_arriere",
+    "x": -144.0,
+    "y": 0.0,
+    "z": 11.864,
+    "z_publie": 13.0,
+    "releve": false,
+    "tient": false,
+    "sous": 10.864,
+    "x_modele": -144.0,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "rouge_1",
+    "x": -96.8,
+    "y": 0.5,
+    "z": 31.4,
+    "z_publie": 38.8,
+    "releve": false,
+    "tient": true,
+    "sous": 31.057,
+    "x_modele": -96.8,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "blanc_2",
+    "x": -96.8,
+    "y": 0.5,
+    "z": 29.4,
+    "z_publie": 36.8,
+    "releve": false,
+    "tient": true,
+    "sous": 27.811,
+    "x_modele": -96.8,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_3",
+    "x": -96.8,
+    "y": 0.5,
+    "z": 27.4,
+    "z_publie": 34.8,
+    "releve": false,
+    "tient": true,
+    "sous": 25.982,
+    "x_modele": -96.8,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_4",
+    "x": -96.8,
+    "y": 0.5,
+    "z": 25.4,
+    "z_publie": 32.8,
+    "releve": false,
+    "tient": true,
+    "sous": 21.149,
+    "x_modele": -96.8,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "ponts",
+    "x": 0.0,
+    "y": 0.0,
+    "z": 19.0,
+    "z_publie": 19.0,
+    "releve": false,
+    "tient": false,
+    "sous": 18.79,
+    "x_modele": 0.0,
+    "y_modele": 0.0
+   }
+  ],
+  "marques": {
+   "x": 142.66,
+   "y": 1.0,
+   "haut": 23.6,
+   "z_vergue": 24.0,
+   "sous": 14.204,
+   "y_mat": 0.0
+  },
+  "supports": []
+ },
+ "statistiques": {
+  "triangles_source": 54072,
+  "triangles_apres_nettoyage": 53809,
+  "triangles_lod0": 26599,
+  "octets_glb": 1349060,
+  "lecture_s": 0.162,
+  "lod_s": 0.0,
+  "total_s": 0.821
+ },
+ "etapes": [
+  "lecture : container.zip (Collada 1.4.1), 1153 objets, 54072 triangles, 44 matériaux, 11 images ; axe vertical du fichier Z, 0.0254 m par unité",
+  "nettoyage : 1 caméra(s) et 0 lumière(s) écartées",
+  "nettoyage : « SketchUp/ID1426#1 » retiré (nom (« light »), 263 triangles)",
+  "orientation : étrave reconnue vers (+1.00, +0.00, -0.00) du fichier, amenée vers −Z (indices de finesse +0.13 et de carène -9.04)",
+  "échelle : L_OA du modèle 316.366 unités → 294.0 m (× 0.9293) ; largeur de coque au milieu 26.93 m pour B = 26.90 m (+0.1 %) ; mode uniforme ; unités du fichier proches des pouces",
+  "flottaison : trait de peinture du modèle, 12.00 m au-dessus de son point le plus bas ; haut du flanc au milieu nan m (franc-bord de navire.toml 11.0 m ; superstructures à fleur de bordé comprises)",
+  "faces : 2561 triangles écrits d'un seul côté, dessinés des deux",
+  "matériaux : 0 repeints, 3 transparents rendus opaques, 2 textures ajourées découpées",
+  "matériaux : 26 unis fusionnés (couleur dans les sommets), 11 gardés (texture ou transparence), 11 texture(s) intégrée(s) telles quelles",
+  "petits détails (sous 0.73 m, fins sous 0.29 m) : 6 petites pièces et 0 pièces fines retirées, 0 ramenées à un prisme ; 53277 → 26335 triangles",
+  "niveaux de détail : LOD0 26335 triangles, 0 à ∞ (0.0 s)",
+  "feux : 12 points repérés ; 4 ne tiennent à rien du modèle (poteau ou bras dessiné par Phileas) : poupe, mouillage_avant, mouillage_arriere, ponts",
+  "passerelle : 4658 triangles à part dans le LOD0 (nœud PasserelleModele), montrés au trafic, retirés sur le navire conduit"
+ ],
+ "alertes": []
+}

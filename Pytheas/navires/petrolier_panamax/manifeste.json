@@ -1,0 +1,351 @@
+{
+ "format": 1,
+ "modele": "petrolier_panamax",
+ "fichier": "modele_importe.glb",
+ "date": "2026-12-01 15:28:01",
+ "version": "0.29.0",
+ "source": {
+  "fichier": "tanker_suezmax.glb",
+  "titre": "Tanker Ship Suezmax",
+  "auteur": "Art Blender",
+  "lien": "https://sketchfab.com/3d-models/96ebf61af42b4062ae98a6ad848e1a25",
+  "licence": "CC-BY 4.0 ; auteur à créditer",
+  "date": "2026-11-03",
+  "notes": "Trafic. Environ 0,6×, sans textures. tanker_suezmax.glb converti depuis le .blend."
+ },
+ "navire": {
+  "L_OA": 260.0,
+  "Lpp": 249.6,
+  "d": 12.2,
+  "B": 32.285378
+ },
+ "repere": "X tribord, Y haut, Z arrière (étrave vers −Z) ; origine au milieu de Lpp, plan diamétral, flottaison",
+ "transformations": {
+  "format_source": "glTF 2.0",
+  "unite_source": 1.0,
+  "haut_fichier": "Y",
+  "indices_etrave": {
+   "finesse": 0.073373,
+   "carene": -0.05874,
+   "score": 0.014633,
+   "demi_largeur_plus": 7.13827,
+   "demi_largeur_moins": 7.681721,
+   "ecart_fond_plus": 2.805184,
+   "ecart_fond_moins": 1.852074
+  },
+  "lacet_auto": -180.0,
+  "etrave_fichier": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lacet_manuel": 180.0,
+  "rotation_orientation": [
+   [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "echelle": {
+   "L_modele": 162.258174,
+   "B_modele": 20.148333,
+   "facteurs": [
+    1.602385,
+    1.602385,
+    1.602385
+   ],
+   "mode": "uniforme",
+   "centre_source": [
+    1.4e-05,
+    0.0,
+    23.489334
+   ]
+  },
+  "flottaison": {
+   "decalage": -0.171533,
+   "sans_carene": false,
+   "haut_flanc_milieu": 9.727385
+  }
+ },
+ "nettoyage": {
+  "retires": [],
+  "cameras": 0,
+  "lumieres": 0
+ },
+ "passerelle": {
+  "remplacee": false,
+  "separee": true,
+  "boite": {
+   "x0": -101.0,
+   "x1": -92.41,
+   "x_oeil": -95.2,
+   "y": 16.1,
+   "z0": 21.3,
+   "z1": 25.35,
+   "plancher": 21.8,
+   "toit": 24.6
+  },
+  "triangles_retires": 465
+ },
+ "materiaux": {
+  "materiaux_source": 20,
+  "materiaux_fusionnes": 20,
+  "materiaux_gardes": 0,
+  "textures": 0
+ },
+ "lod": [
+  {
+   "noeud": "LOD0",
+   "triangles": 83716,
+   "maille": 0.0,
+   "debut": 0.0,
+   "fin": 3900.0
+  },
+  {
+   "noeud": "LOD1",
+   "triangles": 29457,
+   "maille": 0.1411,
+   "debut": 3900.0,
+   "fin": 10400.0
+  },
+  {
+   "noeud": "LOD2",
+   "triangles": 5662,
+   "maille": 1.3827,
+   "debut": 10400.0,
+   "fin": 26000.0
+  },
+  {
+   "noeud": "LOD3",
+   "triangles": 1424,
+   "maille": 4.2301,
+   "debut": 26000.0,
+   "fin": 0.0
+  }
+ ],
+ "points": {
+  "feux": [
+   {
+    "nom": "mat_avant",
+    "x": 118.4,
+    "y": 0.0,
+    "z": 23.6,
+    "z_publie": 29.8,
+    "releve": false,
+    "tient": true,
+    "sous": 19.224,
+    "x_modele": 118.4,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mat_arriere",
+    "x": -99.4,
+    "y": 0.0,
+    "z": 35.1,
+    "z_publie": 34.3,
+    "releve": false,
+    "tient": true,
+    "sous": 31.502,
+    "x_modele": -99.4,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "cote_babord",
+    "x": -95.2,
+    "y": -15.65,
+    "z": 19.7,
+    "z_publie": 23.2,
+    "releve": false,
+    "tient": true,
+    "sous": 19.4,
+    "x_modele": -95.2,
+    "y_modele": -15.65,
+    "borde": 15.65
+   },
+   {
+    "nom": "cote_tribord",
+    "x": -95.2,
+    "y": 15.65,
+    "z": 19.7,
+    "z_publie": 23.2,
+    "releve": false,
+    "tient": true,
+    "sous": 19.4,
+    "x_modele": -95.2,
+    "y_modele": 15.65,
+    "borde": 15.65
+   },
+   {
+    "nom": "poupe",
+    "x": -129.0,
+    "y": 0.0,
+    "z": 9.5,
+    "z_publie": 9.5,
+    "releve": false,
+    "tient": false,
+    "sous": 8.97,
+    "x_modele": -129.0,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_avant",
+    "x": 127.0,
+    "y": 0.0,
+    "z": 14.0,
+    "z_publie": 14.5,
+    "releve": false,
+    "tient": false,
+    "sous": 7.681,
+    "x_modele": 127.0,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_arriere",
+    "x": -127.0,
+    "y": 0.0,
+    "z": 8.681,
+    "z_publie": 10.0,
+    "releve": false,
+    "tient": false,
+    "sous": 7.681,
+    "x_modele": -127.0,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "rouge_1",
+    "x": -99.4,
+    "y": 0.5,
+    "z": 33.1,
+    "z_publie": 34.6,
+    "releve": false,
+    "tient": true,
+    "sous": 30.831,
+    "x_modele": -99.4,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "blanc_2",
+    "x": -99.4,
+    "y": 0.5,
+    "z": 31.1,
+    "z_publie": 32.6,
+    "releve": false,
+    "tient": true,
+    "sous": 30.831,
+    "x_modele": -99.4,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_3",
+    "x": -99.4,
+    "y": 0.5,
+    "z": 29.1,
+    "z_publie": 30.6,
+    "releve": false,
+    "tient": true,
+    "sous": 21.81,
+    "x_modele": -99.4,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_4",
+    "x": -99.4,
+    "y": 0.5,
+    "z": 27.1,
+    "z_publie": 28.6,
+    "releve": false,
+    "tient": true,
+    "sous": 21.81,
+    "x_modele": -99.4,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "ponts",
+    "x": 0.0,
+    "y": 0.0,
+    "z": 11.903,
+    "z_publie": 16.0,
+    "releve": false,
+    "tient": false,
+    "sous": 10.403,
+    "x_modele": 0.0,
+    "y_modele": 0.0
+   }
+  ],
+  "marques": {
+   "x": 118.4,
+   "y": 1.0,
+   "haut": 22.6,
+   "z_vergue": 23.0,
+   "sous": 15.009,
+   "y_mat": 0.0
+  },
+  "supports": [
+   {
+    "feu": "cote_babord",
+    "pied": [
+     -95.2,
+     -12.75,
+     19.3
+    ],
+    "bout": [
+     -95.2,
+     -15.65,
+     19.3
+    ],
+    "cote": 0.2,
+    "passerelle": false
+   },
+   {
+    "feu": "cote_tribord",
+    "pied": [
+     -95.2,
+     12.752,
+     19.3
+    ],
+    "bout": [
+     -95.2,
+     15.65,
+     19.3
+    ],
+    "cote": 0.2,
+    "passerelle": false
+   }
+  ]
+ },
+ "statistiques": {
+  "triangles_source": 193100,
+  "triangles_apres_nettoyage": 193100,
+  "triangles_lod0": 83872,
+  "octets_glb": 8382960,
+  "lecture_s": 0.031,
+  "lod_s": 1.659,
+  "total_s": 3.784
+ },
+ "etapes": [
+  "lecture : tanker_suezmax.glb (glTF 2.0), 48 objets, 193100 triangles, 20 matériaux, 0 images ; axe vertical du fichier Y, 1 m par unité",
+  "orientation : étrave reconnue vers (+0.00, +0.00, +1.00) du fichier, amenée vers −Z (indices de finesse +0.07 et de carène -0.06)",
+  "échelle : L_OA du modèle 162.258 unités → 260.0 m (× 1.6024) ; largeur de coque au milieu 32.29 m pour B = 32.30 m (-0.0 %) ; mode uniforme",
+  "flottaison : trait de peinture du modèle, 8.25 m au-dessus de son point le plus bas ; haut du flanc au milieu 9.7 m (franc-bord de navire.toml 8.0 m ; superstructures à fleur de bordé comprises)",
+  "matériaux : 0 repeints, 1 transparents rendus opaques, 0 textures ajourées découpées",
+  "matériaux : 20 unis fusionnés (couleur dans les sommets), 0 gardés (texture ou transparence), 0 texture(s) intégrée(s) telles quelles",
+  "petits détails (sous 0.65 m, fins sous 0.26 m) : 286 petites pièces et 493 pièces fines retirées, 5 ramenées à un prisme ; 193084 → 83716 triangles",
+  "niveaux de détail : LOD0 83716 triangles, 0 à 3900 m ; LOD1 29457 triangles (maille 0.14 m), 3900 à 10400 m ; LOD2 5662 triangles (maille 1.38 m), 10400 à 26000 m ; LOD3 1424 triangles (maille 4.23 m), 26000 à ∞ (1.7 s)",
+  "feux : cote_babord au bordé, y = -15.65 m, sur un bras de 2.9 m ajouté (annexe I 3 b)",
+  "feux : cote_tribord au bordé, y = 15.65 m, sur un bras de 2.9 m ajouté (annexe I 3 b)",
+  "feux : 12 points repérés ; 4 ne tiennent à rien du modèle (poteau ou bras dessiné par Phileas) : poupe, mouillage_avant, mouillage_arriere, ponts",
+  "passerelle : 465 triangles à part dans le LOD0 (nœud PasserelleModele), montrés au trafic, retirés sur le navire conduit"
+ ],
+ "alertes": []
+}

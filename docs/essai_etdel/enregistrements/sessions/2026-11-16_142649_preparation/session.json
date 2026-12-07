@@ -1,0 +1,115 @@
+{
+  "format": 1,
+  "pytheas": "0.27.0",
+  "python": "3.15.0 (tags/v3.15.0:d220409, Oct  9 2026, 11:55:56) [MSC v.1951 64 bit (AMD64)]",
+  "numpy": "2.5.4",
+  "plateforme": "Windows-11-10.0.26300-SP0",
+  "executable": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\Pytheas.exe",
+  "fige": true,
+  "code": {
+    "methode": "executable",
+    "empreinte": "aace47f59644d9f82ca4b52f61baae17b321fd972ac7f9150614b26474b5704e",
+    "git": null
+  },
+  "ligne_de_commande": [
+    "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\Pytheas.exe",
+    "serveur",
+    "--preparation",
+    "--port-tcp",
+    "47300",
+    "--port-udp",
+    "47301",
+    "--instructeur",
+    "--ecoute",
+    "0.0.0.0"
+  ],
+  "debut": "2026-11-16T14:26:49.687+01:00",
+  "scenario": {
+    "nom": "preparation",
+    "titre": "Exercice en préparation",
+    "option": "C:\\Users\\Etienne\\AppData\\Local\\Temp\\pytheas_salle_e_0hubcl\\preparation.toml",
+    "chemin": "C:\\Users\\Etienne\\AppData\\Local\\Temp\\pytheas_salle_e_0hubcl\\preparation.toml",
+    "empreinte": "07c669eec6b55a3815cff582b57ada2ac6cbcb6df8ed5e91ee111f8034ad6602",
+    "copie": "preparation.toml"
+  },
+  "zone": {
+    "nom": "port_2000",
+    "option": null,
+    "chemin": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\monde\\port_2000\\monde.json",
+    "empreinte": "b3eea3751ec902aa6c5f9c31e5f7ded43971345951830e64943212e2d7f552f8",
+    "editions": {},
+    "empreinte_paquet": ""
+  },
+  "navires": [
+    {
+      "nom": "conteneurs_cma_cgm_marco_polo_1",
+      "modele": "conteneurs_cma_cgm_marco_polo",
+      "joue": true,
+      "chemin": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\navires\\conteneurs_cma_cgm_marco_polo\\navire.toml",
+      "empreinte": "292ccffa9fd250c060c75cd4c58f2e29df4e9a60dcd66ad7713ed02a01880f98",
+      "pilote": {
+        "gain": 2.0,
+        "contre_barre": 8.0
+      }
+    },
+    {
+      "nom": "conteneurs_blandine_delmas_1",
+      "modele": "conteneurs_blandine_delmas",
+      "joue": false,
+      "chemin": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\navires\\conteneurs_blandine_delmas\\navire.toml",
+      "empreinte": "1d2355f051c6f4515c2925a804eaa3ee2faf2fbf8a52ce080773f6b8fa4a6b29",
+      "pilote": {
+        "gain": 5.66,
+        "contre_barre": 0.5
+      }
+    },
+    {
+      "nom": "peche_chalutier_1",
+      "modele": "peche_chalutier",
+      "joue": false,
+      "chemin": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\navires\\peche_chalutier\\navire.toml",
+      "empreinte": "2e204bfdf7e222f67a4b1d7a52aaf0108bc4c71f5bce9b182df33771de1fbb11",
+      "pilote": {
+        "gain": 0.5,
+        "contre_barre": 1.41
+      }
+    }
+  ],
+  "navire_joue": "conteneurs_cma_cgm_marco_polo_1",
+  "graine": 20261028,
+  "date_exercice": "2026-06-21T10:00:00Z",
+  "dt": 0.02,
+  "periode_trace": 1.0,
+  "options": [
+    "--preparation",
+    "--port-tcp",
+    "47300",
+    "--port-udp",
+    "47301",
+    "--instructeur",
+    "--ecoute",
+    "0.0.0.0"
+  ],
+  "duree": 0.0,
+  "periode_etats": 0.1,
+  "ecoute": "0.0.0.0",
+  "port_tcp": 47300,
+  "port_udp": 47301,
+  "modules_desactives": [],
+  "acceleration": 1.0,
+  "pause": true,
+  "lancement": 2,
+  "fin": {
+    "horloge": "2026-11-16T14:29:19.830+01:00",
+    "pas": 6725,
+    "heure": 134.5,
+    "motif": "arrêt par l'instructeur",
+    "code": 0,
+    "ordres": 4,
+    "reglages_environnement": 6,
+    "lignes_trace": 408,
+    "retard_max": 0.022750800000685523,
+    "pertes": {},
+    "erreurs_ecriture": {}
+  }
+}

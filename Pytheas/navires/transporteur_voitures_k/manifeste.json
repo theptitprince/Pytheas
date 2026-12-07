@@ -1,0 +1,593 @@
+{
+ "format": 1,
+ "modele": "transporteur_voitures_k",
+ "fichier": "modele_importe.glb",
+ "date": "2026-12-01 15:28:35",
+ "version": "0.29.0",
+ "source": {
+  "fichier": "k+line.zip",
+  "titre": "Transporteur de voitures, marque K, à identifier par ETDEL",
+  "auteur": "inconnu",
+  "lien": "",
+  "licence": "3D Warehouse supposé (.dae SketchUp) ; source à retrouver",
+  "date": "2026-11-03",
+  "notes": "Trafic. Environ 3,4× trop grand."
+ },
+ "navire": {
+  "L_OA": 200.0,
+  "Lpp": 192.0,
+  "d": 9.5,
+  "B": 37.904455
+ },
+ "repere": "X tribord, Y haut, Z arrière (étrave vers −Z) ; origine au milieu de Lpp, plan diamétral, flottaison",
+ "transformations": {
+  "format_source": "Collada 1.4.1",
+  "unite_source": 0.0254,
+  "haut_fichier": "Z",
+  "indices_etrave": {
+   "finesse": -0.042286,
+   "carene": -0.050982,
+   "score": -0.093269,
+   "demi_largeur_plus": 61.335765,
+   "demi_largeur_moins": 58.796171,
+   "ecart_fond_plus": 3.505812,
+   "ecart_fond_moins": 0.0
+  },
+  "lacet_auto": 0.0,
+  "etrave_fichier": [
+   0.0,
+   0.0,
+   -1.0
+  ],
+  "rotation_orientation": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "echelle": {
+   "L_modele": 687.652249,
+   "B_modele": 130.325419,
+   "facteurs": [
+    0.290845,
+    0.290845,
+    0.290845
+   ],
+   "mode": "uniforme",
+   "centre_source": [
+    -0.225473,
+    0.0,
+    347.800199
+   ]
+  },
+  "flottaison": {
+   "decalage": -2.496943,
+   "sans_carene": false,
+   "haut_flanc_milieu": 29.00806
+  }
+ },
+ "nettoyage": {
+  "retires": [
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID571#0",
+    "raison": "nom (« light »)",
+    "triangles": 142
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID585#0",
+    "raison": "nom (« light »)",
+    "triangles": 46
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID593#0",
+    "raison": "nom (« light »)",
+    "triangles": 16
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID601#0",
+    "raison": "nom (« light »)",
+    "triangles": 355
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID609#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID617#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID625#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID633#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID641#0",
+    "raison": "nom (« light »)",
+    "triangles": 22
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID649#0",
+    "raison": "nom (« light »)",
+    "triangles": 144
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID672#0",
+    "raison": "nom (« light »)",
+    "triangles": 22
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID680#0",
+    "raison": "nom (« light »)",
+    "triangles": 144
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID688#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID696#0",
+    "raison": "nom (« light »)",
+    "triangles": 22
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID704#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID712#0",
+    "raison": "nom (« light »)",
+    "triangles": 66
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID720#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID728#0",
+    "raison": "nom (« light »)",
+    "triangles": 96
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID736#0",
+    "raison": "nom (« light »)",
+    "triangles": 118
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID744#0",
+    "raison": "nom (« light »)",
+    "triangles": 22
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3205#0",
+    "raison": "nom (« light »)",
+    "triangles": 142
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3215#0",
+    "raison": "nom (« light »)",
+    "triangles": 46
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3230#0",
+    "raison": "nom (« light »)",
+    "triangles": 16
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3238#0",
+    "raison": "nom (« light »)",
+    "triangles": 355
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3248#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3258#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3268#0",
+    "raison": "nom (« light »)",
+    "triangles": 70
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3278#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3288#0",
+    "raison": "nom (« light »)",
+    "triangles": 22
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3298#0",
+    "raison": "nom (« light »)",
+    "triangles": 144
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3318#0",
+    "raison": "nom (« light »)",
+    "triangles": 22
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3328#0",
+    "raison": "nom (« light »)",
+    "triangles": 144
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3338#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3348#0",
+    "raison": "nom (« light »)",
+    "triangles": 22
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3358#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3368#0",
+    "raison": "nom (« light »)",
+    "triangles": 66
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3378#0",
+    "raison": "nom (« light »)",
+    "triangles": 48
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3388#0",
+    "raison": "nom (« light »)",
+    "triangles": 96
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3398#0",
+    "raison": "nom (« light »)",
+    "triangles": 118
+   },
+   {
+    "nom": "SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3408#0",
+    "raison": "nom (« light »)",
+    "triangles": 22
+   }
+  ],
+  "cameras": 1,
+  "lumieres": 0
+ },
+ "passerelle": {
+  "remplacee": false,
+  "separee": true,
+  "boite": {
+   "x0": 65.5,
+   "x1": 74.09,
+   "x_oeil": 71.3,
+   "y": 17.6,
+   "z0": 26.6,
+   "z1": 30.65,
+   "plancher": 27.1,
+   "toit": 29.9
+  },
+  "triangles_retires": 6176
+ },
+ "materiaux": {
+  "materiaux_source": 75,
+  "materiaux_fusionnes": 59,
+  "materiaux_gardes": 16,
+  "textures": 13
+ },
+ "lod": [
+  {
+   "noeud": "LOD0",
+   "triangles": 99085,
+   "maille": 0.0,
+   "debut": 0.0,
+   "fin": 3000.0
+  },
+  {
+   "noeud": "LOD1",
+   "triangles": 29907,
+   "maille": 0.0956,
+   "debut": 3000.0,
+   "fin": 8000.0
+  },
+  {
+   "noeud": "LOD2",
+   "triangles": 5685,
+   "maille": 0.8081,
+   "debut": 8000.0,
+   "fin": 20000.0
+  },
+  {
+   "noeud": "LOD3",
+   "triangles": 1496,
+   "maille": 3.2597,
+   "debut": 20000.0,
+   "fin": 0.0
+  }
+ ],
+ "points": {
+  "feux": [
+   {
+    "nom": "mat_avant",
+    "x": 71.3,
+    "y": 0.0,
+    "z": 38.0,
+    "z_publie": 38.0,
+    "releve": false,
+    "tient": true,
+    "sous": 31.187,
+    "x_modele": 71.3,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mat_arriere",
+    "x": -28.7,
+    "y": 0.0,
+    "z": 42.5,
+    "z_publie": 42.5,
+    "releve": false,
+    "tient": true,
+    "sous": 24.489,
+    "x_modele": -28.7,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "cote_babord",
+    "x": 71.3,
+    "y": -18.7,
+    "z": 28.5,
+    "z_publie": 28.5,
+    "releve": false,
+    "tient": true,
+    "sous": 28.208,
+    "x_modele": 71.3,
+    "y_modele": -18.7,
+    "borde": 18.7
+   },
+   {
+    "nom": "cote_tribord",
+    "x": 71.3,
+    "y": 18.45,
+    "z": 28.5,
+    "z_publie": 28.5,
+    "releve": false,
+    "tient": true,
+    "sous": 27.541,
+    "x_modele": 71.3,
+    "y_modele": 18.45,
+    "borde": 18.45
+   },
+   {
+    "nom": "poupe",
+    "x": -97.5,
+    "y": 0.0,
+    "z": 31.188,
+    "z_publie": 27.5,
+    "releve": false,
+    "tient": false,
+    "sous": 29.688,
+    "x_modele": -97.5,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_avant",
+    "x": 97.0,
+    "y": 0.0,
+    "z": 32.0,
+    "z_publie": 32.5,
+    "releve": false,
+    "tient": false,
+    "sous": 24.816,
+    "x_modele": 97.0,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_arriere",
+    "x": -97.0,
+    "y": 0.0,
+    "z": 26.285,
+    "z_publie": 28.0,
+    "releve": false,
+    "tient": false,
+    "sous": 25.285,
+    "x_modele": -97.0,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "rouge_1",
+    "x": -28.7,
+    "y": 0.5,
+    "z": 40.5,
+    "z_publie": 39.9,
+    "releve": false,
+    "tient": true,
+    "sous": 24.489,
+    "x_modele": -28.7,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "blanc_2",
+    "x": -28.7,
+    "y": 0.5,
+    "z": 38.5,
+    "z_publie": 37.9,
+    "releve": false,
+    "tient": true,
+    "sous": 24.489,
+    "x_modele": -28.7,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_3",
+    "x": -28.7,
+    "y": 0.5,
+    "z": 36.5,
+    "z_publie": 35.9,
+    "releve": false,
+    "tient": true,
+    "sous": 24.489,
+    "x_modele": -28.7,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_4",
+    "x": -28.7,
+    "y": 0.5,
+    "z": 34.5,
+    "z_publie": 33.9,
+    "releve": false,
+    "tient": true,
+    "sous": 24.489,
+    "x_modele": -28.7,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "ponts",
+    "x": 0.0,
+    "y": 0.0,
+    "z": 29.426,
+    "z_publie": 34.0,
+    "releve": false,
+    "tient": false,
+    "sous": 27.926,
+    "x_modele": 0.0,
+    "y_modele": 0.0
+   }
+  ],
+  "marques": {
+   "x": -25.1,
+   "y": 1.0,
+   "haut": 33.0,
+   "z_vergue": 33.4,
+   "sous": 24.489,
+   "y_mat": 0.0
+  },
+  "supports": [
+   {
+    "feu": "mat_avant",
+    "pied": [
+     71.3,
+     0.0,
+     31.187
+    ],
+    "bout": [
+     71.3,
+     0.0,
+     38.0
+    ],
+    "cote": 0.227,
+    "passerelle": true
+   },
+   {
+    "feu": "mat_arriere",
+    "pied": [
+     -28.7,
+     0.0,
+     24.489
+    ],
+    "bout": [
+     -28.7,
+     0.0,
+     42.5
+    ],
+    "cote": 0.6,
+    "passerelle": false
+   }
+  ]
+ },
+ "statistiques": {
+  "triangles_source": 123608,
+  "triangles_apres_nettoyage": 120374,
+  "triangles_lod0": 101417,
+  "octets_glb": 8487140,
+  "lecture_s": 0.338,
+  "lod_s": 2.066,
+  "total_s": 4.938
+ },
+ "etapes": [
+  "lecture : k+line.zip (Collada 1.4.1), 1594 objets, 123608 triangles, 86 matériaux, 13 images ; axe vertical du fichier Z, 0.0254 m par unité",
+  "nettoyage : 1 caméra(s) et 0 lumière(s) écartées",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID571#0 » retiré (nom (« light »), 142 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID585#0 » retiré (nom (« light »), 46 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID593#0 » retiré (nom (« light »), 16 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID601#0 » retiré (nom (« light »), 355 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID609#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID617#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID625#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID633#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID641#0 » retiré (nom (« light »), 22 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID649#0 » retiré (nom (« light »), 144 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID672#0 » retiré (nom (« light »), 22 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID680#0 » retiré (nom (« light »), 144 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID688#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID696#0 » retiré (nom (« light »), 22 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID704#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID712#0 » retiré (nom (« light »), 66 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID720#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID728#0 » retiré (nom (« light »), 96 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID736#0 » retiré (nom (« light »), 118 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_2/Componente_15/ID744#0 » retiré (nom (« light »), 22 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3205#0 » retiré (nom (« light »), 142 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3215#0 » retiré (nom (« light »), 46 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3230#0 » retiré (nom (« light »), 16 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3238#0 » retiré (nom (« light »), 355 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3248#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3258#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3268#0 » retiré (nom (« light »), 70 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3278#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3288#0 » retiré (nom (« light »), 22 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3298#0 » retiré (nom (« light »), 144 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3318#0 » retiré (nom (« light »), 22 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3328#0 » retiré (nom (« light »), 144 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3338#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3348#0 » retiré (nom (« light »), 22 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3358#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3368#0 » retiré (nom (« light »), 66 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3378#0 » retiré (nom (« light »), 48 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3388#0 » retiré (nom (« light »), 96 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3398#0 » retiré (nom (« light »), 118 triangles)",
+  "nettoyage : « SketchUp/SketchUp_Instance_0/hgg/SketchUp_Instance_77/Componente_15/ID3408#0 » retiré (nom (« light »), 22 triangles)",
+  "orientation : étrave reconnue vers (+0.00, +0.00, -1.00) du fichier, amenée vers −Z (indices de finesse -0.04 et de carène -0.05)",
+  "échelle : L_OA du modèle 687.652 unités → 200.0 m (× 0.29084) ; largeur de coque au milieu 37.90 m pour B = 37.90 m (+0.0 %) ; mode uniforme",
+  "flottaison : trait de peinture du modèle, 5.00 m au-dessus de son point le plus bas ; haut du flanc au milieu 29.0 m (franc-bord de navire.toml 26.0 m ; superstructures à fleur de bordé comprises)",
+  "faces : 10688 triangles écrits d'un seul côté, dessinés des deux",
+  "matériaux : 0 repeints, 3 transparents rendus opaques, 2 textures ajourées découpées",
+  "matériaux : 59 unis fusionnés (couleur dans les sommets), 16 gardés (texture ou transparence), 13 texture(s) intégrée(s) telles quelles",
+  "petits détails (sous 0.50 m, fins sous 0.20 m) : 66 petites pièces et 72 pièces fines retirées, 3 ramenées à un prisme ; 119067 → 99085 triangles",
+  "niveaux de détail : LOD0 99085 triangles, 0 à 3000 m ; LOD1 29907 triangles (maille 0.10 m), 3000 à 8000 m ; LOD2 5685 triangles (maille 0.81 m), 8000 à 20000 m ; LOD3 1496 triangles (maille 3.26 m), 20000 à ∞ (2.1 s)",
+  "feux : mat_avant à x = 71.3 m, z = 38.0 m (tête du modèle : 92.4 m, 28.8 m), mât de 6.8 m ajouté (annexe I 2 a, 2 i, 3 a)",
+  "feux : mat_arriere à x = -28.7 m, z = 42.5 m (tête du modèle : -25.1 m, 34.0 m), mât de 18.0 m ajouté (annexe I 2 a, 2 i, 3 a)",
+  "feux : 12 points repérés ; 4 ne tiennent à rien du modèle (poteau ou bras dessiné par Phileas) : poupe, mouillage_avant, mouillage_arriere, ponts",
+  "passerelle : 6176 triangles à part dans le LOD0 (nœud PasserelleModele), montrés au trafic, retirés sur le navire conduit"
+ ],
+ "alertes": []
+}

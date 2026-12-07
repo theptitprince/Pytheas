@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "pytheas": "0.27.0",
+  "python": "3.15.0 (tags/v3.15.0:d220409, Oct  9 2026, 11:55:56) [MSC v.1951 64 bit (AMD64)]",
+  "numpy": "2.5.4",
+  "plateforme": "Windows-11-10.0.26300-SP0",
+  "executable": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\Pytheas.exe",
+  "fige": true,
+  "code": {
+    "methode": "executable",
+    "empreinte": "aace47f59644d9f82ca4b52f61baae17b321fd972ac7f9150614b26474b5704e",
+    "git": null
+  },
+  "ligne_de_commande": [
+    "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\Pytheas.exe",
+    "serveur",
+    "--preparation",
+    "--port-tcp",
+    "47300",
+    "--port-udp",
+    "47301",
+    "--instructeur",
+    "--ecoute",
+    "0.0.0.0"
+  ],
+  "debut": "2026-11-16T14:46:07.939+01:00",
+  "scenario": {
+    "nom": "preparation",
+    "titre": "Exercice en préparation",
+    "option": "C:\\Users\\Etienne\\AppData\\Local\\Temp\\pytheas_salle_e_0hubcl\\preparation.toml",
+    "chemin": "C:\\Users\\Etienne\\AppData\\Local\\Temp\\pytheas_salle_e_0hubcl\\preparation.toml",
+    "empreinte": "6c48485573e2f1ca152e069ec2b7c49ca26d5c36e7a0ad9efe04164624d8a18c",
+    "copie": "preparation.toml"
+  },
+  "zone": {
+    "nom": "le_havre",
+    "option": null,
+    "chemin": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\monde\\le_havre\\monde.json",
+    "empreinte": "bb3bce35a4dc56526a8f04ca648049cc81a22e8208e092110cd881a16db492ad",
+    "editions": {},
+    "empreinte_paquet": ""
+  },
+  "navires": [
+    {
+      "nom": "ferry_pride_of_kent_1",
+      "modele": "ferry_pride_of_kent",
+      "joue": true,
+      "chemin": "D:\\CLAUDE_CODE\\_SIMU_ESSAI\\Pytheas\\navires\\ferry_pride_of_kent\\navire.toml",
+      "empreinte": "bd141925168044dbbdfeedc73fe482179a12d28d231e48816c0be1d81e964ff8",
+      "pilote": {
+        "gain": 2.0,
+        "contre_barre": 0.71
+      }
+    }
+  ],
+  "navire_joue": "ferry_pride_of_kent_1",
+  "graine": 20261028,
+  "date_exercice": "2026-06-21T10:00:00Z",
+  "dt": 0.02,
+  "periode_trace": 1.0,
+  "options": [
+    "--preparation",
+    "--port-tcp",
+    "47300",
+    "--port-udp",
+    "47301",
+    "--instructeur",
+    "--ecoute",
+    "0.0.0.0"
+  ],
+  "duree": 0.0,
+  "periode_etats": 0.1,
+  "ecoute": "0.0.0.0",
+  "port_tcp": 47300,
+  "port_udp": 47301,
+  "modules_desactives": [],
+  "acceleration": 1.0,
+  "pause": true,
+  "lancement": 6,
+  "fin": {
+    "horloge": "2026-11-16T14:46:19.685+01:00",
+    "pas": 0,
+    "heure": 0.0,
+    "motif": "arrêt par l'instructeur",
+    "code": 0,
+    "ordres": 0,
+    "reglages_environnement": 0,
+    "lignes_trace": 1,
+    "retard_max": 0.0,
+    "pertes": {},
+    "erreurs_ecriture": {}
+  }
+}

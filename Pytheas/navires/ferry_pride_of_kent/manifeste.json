@@ -1,0 +1,351 @@
+{
+ "format": 1,
+ "modele": "ferry_pride_of_kent",
+ "fichier": "modele_importe.glb",
+ "date": "2026-12-01 15:27:47",
+ "version": "0.29.0",
+ "source": {
+  "fichier": "pride_of_kent.glb",
+  "titre": "Pride of Kent",
+  "auteur": "iPierre",
+  "lien": "https://sketchfab.com/3d-models/f7c269fbb81e4072b72e28b085e52c7e",
+  "licence": "CC-BY 4.0 ; auteur à créditer",
+  "date": "2026-11-03",
+  "notes": "Trafic. Échelle environ 1/20. pride_of_kent.glb converti depuis le .blend."
+ },
+ "navire": {
+  "L_OA": 179.7,
+  "Lpp": 170.0,
+  "d": 6.27,
+  "B": 28.881699
+ },
+ "repere": "X tribord, Y haut, Z arrière (étrave vers −Z) ; origine au milieu de Lpp, plan diamétral, flottaison",
+ "transformations": {
+  "format_source": "glTF 2.0",
+  "unite_source": 1.0,
+  "haut_fichier": "Y",
+  "indices_etrave": {
+   "finesse": -0.131448,
+   "carene": 0.078673,
+   "score": -0.052775,
+   "demi_largeur_plus": 0.473439,
+   "demi_largeur_moins": 0.415123,
+   "ecart_fond_plus": 0.159352,
+   "ecart_fond_moins": 0.230459
+  },
+  "lacet_auto": 0.0,
+  "etrave_fichier": [
+   0.0,
+   0.0,
+   -1.0
+  ],
+  "rotation_orientation": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "echelle": {
+   "L_modele": 9.038214,
+   "B_modele": 1.452638,
+   "facteurs": [
+    19.882246,
+    19.882246,
+    19.882246
+   ],
+   "mode": "uniforme",
+   "centre_source": [
+    -4.1729,
+    0.0,
+    -0.057323
+   ]
+  },
+  "flottaison": {
+   "decalage": 13.477445,
+   "sans_carene": false,
+   "haut_flanc_milieu": 24.621594
+  }
+ },
+ "nettoyage": {
+  "retires": [],
+  "cameras": 0,
+  "lumieres": 0
+ },
+ "passerelle": {
+  "remplacee": false,
+  "separee": true,
+  "boite": {
+   "x0": 56.0,
+   "x1": 64.59,
+   "x_oeil": 61.8,
+   "y": 14.6,
+   "z0": 27.7,
+   "z1": 33.2,
+   "plancher": 28.2,
+   "toit": 31.0
+  },
+  "triangles_retires": 823
+ },
+ "materiaux": {
+  "materiaux_source": 33,
+  "materiaux_fusionnes": 18,
+  "materiaux_gardes": 15,
+  "textures": 14
+ },
+ "lod": [
+  {
+   "noeud": "LOD0",
+   "triangles": 717827,
+   "maille": 0.0,
+   "debut": 0.0,
+   "fin": 2695.5
+  },
+  {
+   "noeud": "LOD1",
+   "triangles": 28395,
+   "maille": 0.5517,
+   "debut": 2695.5,
+   "fin": 7188.0
+  },
+  {
+   "noeud": "LOD2",
+   "triangles": 5346,
+   "maille": 1.9195,
+   "debut": 7188.0,
+   "fin": 17970.0
+  },
+  {
+   "noeud": "LOD3",
+   "triangles": 1410,
+   "maille": 4.9693,
+   "debut": 17970.0,
+   "fin": 0.0
+  }
+ ],
+ "points": {
+  "feux": [
+   {
+    "nom": "mat_avant",
+    "x": 61.8,
+    "y": 0.0,
+    "z": 37.5,
+    "z_publie": 37.67,
+    "releve": false,
+    "tient": true,
+    "sous": 32.461,
+    "x_modele": 61.8,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mat_arriere",
+    "x": -38.05,
+    "y": 0.0,
+    "z": 43.214,
+    "z_publie": 42.17,
+    "releve": false,
+    "tient": true,
+    "sous": 27.272,
+    "x_modele": -38.05,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "cote_babord",
+    "x": 38.5,
+    "y": -13.9,
+    "z": 23.929,
+    "z_publie": 29.6,
+    "releve": false,
+    "tient": true,
+    "sous": 23.629,
+    "x_modele": 38.5,
+    "y_modele": -13.9,
+    "borde": 13.9
+   },
+   {
+    "nom": "cote_tribord",
+    "x": 38.5,
+    "y": 14.15,
+    "z": 23.929,
+    "z_publie": 29.6,
+    "releve": false,
+    "tient": true,
+    "sous": 23.629,
+    "x_modele": 38.5,
+    "y_modele": 14.15,
+    "borde": 14.15
+   },
+   {
+    "nom": "poupe",
+    "x": -88.85,
+    "y": 0.0,
+    "z": 10.587,
+    "z_publie": 11.5,
+    "releve": false,
+    "tient": false,
+    "sous": 9.087,
+    "x_modele": -88.85,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_avant",
+    "x": 86.85,
+    "y": 0.0,
+    "z": 16.0,
+    "z_publie": 16.5,
+    "releve": false,
+    "tient": false,
+    "sous": 9.087,
+    "x_modele": 86.85,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "mouillage_arriere",
+    "x": -86.85,
+    "y": 0.0,
+    "z": 10.087,
+    "z_publie": 12.0,
+    "releve": false,
+    "tient": false,
+    "sous": 9.087,
+    "x_modele": -86.85,
+    "y_modele": 0.0
+   },
+   {
+    "nom": "rouge_1",
+    "x": -38.05,
+    "y": 0.5,
+    "z": 41.214,
+    "z_publie": 41.0,
+    "releve": false,
+    "tient": true,
+    "sous": 27.272,
+    "x_modele": -38.05,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "blanc_2",
+    "x": -38.05,
+    "y": 0.5,
+    "z": 39.214,
+    "z_publie": 39.0,
+    "releve": false,
+    "tient": true,
+    "sous": 27.272,
+    "x_modele": -38.05,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_3",
+    "x": -38.05,
+    "y": 0.5,
+    "z": 37.214,
+    "z_publie": 37.0,
+    "releve": false,
+    "tient": true,
+    "sous": 27.272,
+    "x_modele": -38.05,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "rouge_4",
+    "x": -38.05,
+    "y": 0.5,
+    "z": 35.214,
+    "z_publie": 35.0,
+    "releve": false,
+    "tient": true,
+    "sous": 27.272,
+    "x_modele": -38.05,
+    "y_modele": 0.5
+   },
+   {
+    "nom": "ponts",
+    "x": 0.0,
+    "y": 0.0,
+    "z": 16.995,
+    "z_publie": 18.0,
+    "releve": false,
+    "tient": false,
+    "sous": 15.495,
+    "x_modele": 0.0,
+    "y_modele": 0.0
+   }
+  ],
+  "marques": {
+   "x": 39.0,
+   "y": 1.0,
+   "haut": 36.5,
+   "z_vergue": 36.9,
+   "sous": 23.629,
+   "y_mat": 0.0
+  },
+  "supports": [
+   {
+    "feu": "mat_avant",
+    "pied": [
+     61.8,
+     0.0,
+     32.461
+    ],
+    "bout": [
+     61.8,
+     0.0,
+     37.5
+    ],
+    "cote": 0.168,
+    "passerelle": true
+   },
+   {
+    "feu": "mat_arriere",
+    "pied": [
+     -38.05,
+     0.0,
+     27.272
+    ],
+    "bout": [
+     -38.05,
+     0.0,
+     43.214
+    ],
+    "cote": 0.531,
+    "passerelle": false
+   }
+  ]
+ },
+ "statistiques": {
+  "triangles_source": 870127,
+  "triangles_apres_nettoyage": 870127,
+  "triangles_lod0": 718695,
+  "octets_glb": 61988904,
+  "lecture_s": 0.157,
+  "lod_s": 11.572,
+  "total_s": 153.451
+ },
+ "etapes": [
+  "lecture : pride_of_kent.glb (glTF 2.0), 34 objets, 870127 triangles, 33 matériaux, 14 images ; axe vertical du fichier Y, 1 m par unité",
+  "orientation : étrave reconnue vers (+0.00, +0.00, -1.00) du fichier, amenée vers −Z (indices de finesse -0.13 et de carène +0.08)",
+  "échelle : L_OA du modèle 9.038 unités → 179.7 m (× 19.882) ; largeur de coque au milieu 28.88 m pour B = 28.30 m (+2.1 %) ; mode uniforme",
+  "flottaison : trait de peinture du modèle, 6.27 m au-dessus de son point le plus bas ; haut du flanc au milieu 24.6 m (franc-bord de navire.toml 10.0 m ; superstructures à fleur de bordé comprises)",
+  "matériaux : 0 repeints, 2 transparents rendus opaques, 0 textures ajourées découpées",
+  "matériaux : 18 unis fusionnés (couleur dans les sommets), 15 gardés (texture ou transparence), 14 texture(s) intégrée(s) telles quelles",
+  "petits détails (sous 0.45 m, fins sous 0.18 m) : 535 petites pièces et 324 pièces fines retirées, 0 ramenées à un prisme ; 869763 → 717827 triangles",
+  "niveaux de détail : LOD0 717827 triangles, 0 à 2696 m ; LOD1 28395 triangles (maille 0.55 m), 2696 à 7188 m ; LOD2 5346 triangles (maille 1.92 m), 7188 à 17970 m ; LOD3 1410 triangles (maille 4.97 m), 17970 à ∞ (11.6 s)",
+  "feux : mat_arriere reculé de -28.0 à -38.0 m, hors du volume du modèle (sommet 42.7 m) ; feu à z = 43.2 m (annexe I 2 f i)",
+  "feux : mat_avant à x = 61.8 m, z = 37.5 m (tête du modèle : 39.0 m, 37.5 m), mât de 5.0 m ajouté (annexe I 2 a, 2 i, 3 a)",
+  "feux : mat_arriere à x = -38.0 m, z = 43.2 m (tête du modèle : -18.0 m, 42.5 m), mât de 15.9 m ajouté (annexe I 2 a, 2 i, 3 a)",
+  "feux : 12 points repérés ; 4 ne tiennent à rien du modèle (poteau ou bras dessiné par Phileas) : poupe, mouillage_avant, mouillage_arriere, ponts",
+  "passerelle : 823 triangles à part dans le LOD0 (nœud PasserelleModele), montrés au trafic, retirés sur le navire conduit"
+ ],
+ "alertes": []
+}

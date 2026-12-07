@@ -1,0 +1,32 @@
+- [Étapes dans Claude desktop](claude-p-dabord.md) — task file, detailed to him, his OK, domain subagent (Sonnet or Opus by task; Opus orchestrates and controls at high effort, Fable advisor only), his validation; no claude -p
+- [Consignes dans _SIMU\docs](consignes-dans-docs.md) — every project decision lives in the domain docs, without history; memory keeps only how ETDEL works
+- [Questions regroupées](questions-regroupees.md) — keep working; each question with its default in the domain doc's Questions ouvertes; ask only when he says
+- [Valider le contenu de chaque jalon](valider-contenu-jalon.md) — roadmap docs/90 § 15 is the agreed plan; confirm a milestone's content before starting
+- [Autonomie, gestion des agents](autonomie-gestion-agents.md) — work autonomously, conduct all agents; his validations (OpenCPN, 3D look, realism) stay his
+- [Essai sur son ordre](essai-sur-son-ordre.md) — announce a real test is ready, launch only when he says; if done while he's away, wait
+- [Dire clairement quand c'est fini](dire-clairement-quand-fini.md) — last sentence of the last message; he should not have to ask
+- [Écarts à l'appareil de référence](appareil-reference-ecarts.md) — follow the real device (VisionMaster…); depart only when ETDEL says
+- [Libellés de bord en anglais](libelles-de-bord-anglais.md) — on-board labels English only, as on a real bridge; never French + English in brackets
+- [Public du simulateur](public-simulateur.md) — professional mariners, K-Sim level; instruments show only what real ones show, no explanatory text
+- [Réutiliser l'existant](reutiliser-existant.md) — look for free reusable resources with a compatible licence before coding
+- [Google Earth avant de demander](google-earth-avant-de-demander.md) — to locate a scenery object look first (view only, never capture), ask only if unsettled
+- [Captures dans un dossier](captures-dans-un-dossier.md) — all captures of all projects in _SIMU\captures\<sujet> (rule); bridges at max zoom-out, 75°
+- [Fichiers au plus juste](fichiers-au-plus-juste.md) — no archive of past answers; keep files minimal and current
+- [Pas de fichiers déjà traités](pas-de-fichiers-deja-traites.md) — recycle sources once converted, no duplicate copies; renaming allowed
+- [Téléchargements groupés](telechargements-groupes.md) — list them, then launch all at once so he approves in one go
+- [Téléchargements autorisés si rangés](telechargements-autorises-si-ranges.md) — standing OK for all downloads if filed in sources + registry; still no account, no executing downloads
+- [Carte SHOM par RasterMarine](carte-shom-rastermarine-autorisee.md) — always authorized, don't ask again; never propose a source needing sign-up
+- [Téléchargement LiDAR HD](telechargement-lidar-hd.md) — standing OK for IGN LiDAR HD downloads, no account
+- [Dossier d'essai : données de l'utilisateur](dossier-essai-donnees-utilisateur.md) — compiled sim lives in _SIMU_ESSAI (Pytheas, Phileas), rebuilt at each closed milestone; never mirror/delete over his saved files
+- [Matériel d'ETDEL](materiel-etdel.md) — touch PC, big PC, 2 small PCs, laptop, 3–4 screens, Android tablet + 2 phones
+- [GitHub theptitprince](github-theptitprince.md) — Pytheas and Gnomon private; Phileas repo his call; Monde local only; .bat style
+- [Dépôt unique GitHub](depot-unique-github.md) — since 07/12/2026 one private repo holds all (Pytheas incl. monde_production, Phileas, docs, .claude, tests); supersedes the lines above and below where they differ
+- [GitHub : le résultat seulement](github-resultat-seulement.md) — no generators, tests or working docs published; README fr/en
+- [Commits sans mention de l'outil](pytheas-commits-sans-outil.md) — no Claude/Co-Authored-By; identity theptitprince per command; manual pre-commit check
+- [Commit quand il valide](commit-quand-valide.md) — a step ETDEL validates is committed at once, in every session; his validation is the commit order
+- [Captures dans la discussion](captures-dans-la-discussion.md) — every capture batch also sent into the chat with SendUserFile (selection: planches first)
+- [Évident nautique : pas de question](evident-nautique-sans-question.md) — a river is water with tide; never ask him what any mariner takes for granted
+- [Règles à la lettre](regles-a-la-lettre.md) — apply his rules and decisions as written everywhere; no special case for one place, note the gap to reality instead
+- [Sessions à fermer](sessions-a-fermer.md) — when orchestrating sessions, tell him as soon as one has finished its mandate and can be closed
+- [Copier le monde conforme](copier-monde-conforme.md) — snapshot build\monde of each conforming chain before the next one overwrites it
+- [Sautés dans le verdict](suite-sautes-dans-verdict.md) — a suite is not green while tests are skipped for missing files in the copy; say the skipped count and why

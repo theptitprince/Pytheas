@@ -1,0 +1,52 @@
+# ETDEL © 2026 — scénario « test » enregistré depuis le poste instructeur (J6a)
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+
+[identite]
+nom = "test"
+format = 1
+
+[simulation]
+zone = "le_havre"
+graine = 20261028
+acceleration = 1.0
+pause = false
+debut = "2026-06-21T10:00:00Z"
+
+[environnement]
+vent_noeuds = 0.0
+vent_direction_deg = 0.0
+courant_noeuds = 0.0
+courant_direction_deg = 0.0
+visibilite_milles = 10.0
+
+[[navires]]
+nom = "conteneurs_blandine_delmas_1"
+modele = "conteneurs_blandine_delmas"
+joue = false
+lat = 49.473433107
+lon = 0.095292385
+cap_vrai_deg = 0.0
+vitesse_noeuds = 10.0
+regime = "autopropulsion"
+livree = "hasard"
+
+[navires.route]
+vitesse_noeuds = 10.0
+fin = "continuer"
+points = [
+    { lat = 49.473491239610745, lon = 0.09543210114208023 },
+    { lat = 49.48620851440695, lon = 0.07384191276040042 },
+    { lat = 49.49193458412554, lon = 0.06077362570968603 },
+    { lat = 49.49478991248379, lon = 0.047345937617222944 },
+]
+
+[[navires]]
+nom = "ferry_eflexer_1"
+modele = "ferry_eflexer"
+joue = true
+cabine = "Cabine 1"
+lat = 49.492572087
+lon = 0.047604322
+cap_vrai_deg = 107.0
+vitesse_noeuds = 5.0
+regime = "autopropulsion"

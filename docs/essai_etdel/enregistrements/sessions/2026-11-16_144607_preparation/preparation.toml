@@ -1,0 +1,30 @@
+# ETDEL © 2026 — préparation du poste instructeur, écrite par le serveur (J6a)
+[identite]
+nom = "Exercice en préparation"
+format = 1
+
+[simulation]
+zone = "le_havre"
+graine = 20261028
+acceleration = 1.0
+pause = false
+debut = "2026-06-21T10:00:00Z"
+
+[environnement]
+vent_noeuds = 0.0
+vent_direction_deg = 0.0
+courant_noeuds = 0.0
+courant_direction_deg = 0.0
+visibilite_milles = 50.0
+nuages = 0.0
+
+[[navires]]
+nom = "ferry_pride_of_kent_1"
+modele = "ferry_pride_of_kent"
+joue = true
+cabine = "Cabine 1"
+lat = 49.490391632
+lon = 0.061929933
+cap_vrai_deg = 120.0
+vitesse_noeuds = 0.0
+regime = "autopropulsion"
