@@ -1,0 +1,441 @@
+# ETDEL © 2026 — fiche du monde : maîtres, bases et listes de tuiles de chaque zone fine (docs/30_monde.md, § 7.5)
+# Lue par outils/monde_3d/pyramide.py (lire_monde, --monde, --controle). Un seul monde, la Manche ; la Seine, Antifer et
+# les fenêtres de la base étendue y entrent comme zones fines (décision d'ETDEL du 16/11/2026).
+# Les listes sont explicites : la liste validée n'est pas recalculable des seuls contours (bassins, canal, comblement
+# posés à la main). Tuiles z/x/y des cartes en ligne (§ 7.5.1), écrites [x, y] à leur niveau, une ligne par rangée y,
+# triées par y puis x. Chaque tuile une fois ; règle 2 (jamais plus d'un niveau d'écart) contrôlée par `--controle`.
+
+monde = "manche"
+
+[maitres]
+# Rang d'ancienneté : ne se réattribue jamais (ordre de « rien ne se crée deux fois », préfixe des FIDN). Les trois
+# fenêtres de la base de la tuile 9/256/174 entrent le 20/11/2026, dans l'ordre de leur production (cellules XX3FECAM,
+# XX3DIEPP, XX3SAVAL) ; les deux de la tuile 9/256/175 le 21/11/2026 (XX3PAUGE, XX3RISLE) ; les deux de la tuile
+# 9/255/175 le 21/11/2026 : base_bessin (XX3BESIN, pilote du 15/11/2026, la plus ancienne) puis base_caen (XX3PCAEN) ;
+# Antifer et les fenêtres suivantes prendront les rangs suivants à leur entrée.
+base = 1
+le_havre = 2
+port_2000 = 3
+seine_estuaire = 4
+base_fecamp = 5
+base_dieppe = 6
+base_seine_aval = 7
+base_auge = 8
+base_risle = 9
+base_bessin = 10
+base_caen = 11
+# Voie sud (rangs 12 à 19), tuile 9/255/174 (22/11/2026) : base_large_barfleur (XX3LBARF, pilote du 15/11/2026, refaite
+# au transformateur exact), le large de Barfleur au nord de 49°45' N.
+base_large_barfleur = 12
+# Voie sud, tuile 9/254/175 (22/11/2026) : base_saint_lo puis base_douve, fenêtres toutes à terre bornées sur la tuile,
+# sans cellule (au sud de 49°15' N, et à l'ouest de 1°18' O jusqu'à la borne Nord de la tuile).
+base_saint_lo = 13
+base_douve = 14
+# Voie sud, tuile 9/254/174 (22/11/2026) : base_val_de_saire (XX3VSAIR), la bande de 1,40625° O à 1°18' O, de la borne
+# Nord de base_douve à 49°45' N (côte de Lestre à Quinéville et de Gattemare à Cosqueville) ; puis base_large_cosqueville
+# (XX3LCOSQ), la même bande au nord de 49°45' N, toute en mer.
+base_val_de_saire = 15
+base_large_cosqueville = 16
+# Voie nord (règles des voies, 21/11/2026 : rangs 20 à 29) : base_large_caux, le reste de la tuile 9/256/173 au nord de
+# 50°15' N, tout en mer (XX3LCAUX), le 22/11/2026.
+base_large_caux = 20
+# Voie nord, tuile 9/257/173 (22/11/2026) : base_mers (XX3MERSB), la bande de 1°24' E à la borne Est de la tuile, au sud
+# de 50°15' N (Mers-les-Bains) ; puis base_large_dieppe (XX3LDIEP), le large au nord de 50°15' N, de 0,703125° E à
+# 1,40625° E, tout en mer.
+base_mers = 21
+base_large_dieppe = 22
+# Voie nord, tuile 9/258/173 (22/11/2026) : base_baie_somme (XX3BSOMM), toute la tuile en une fenêtre, de la borne Ouest
+# (bord Est de base_mers et de base_large_dieppe) à la borne Est : Ault, Cayeux, la baie de Somme, le Marquenterre ; pas
+# de coupe à 50°15' N (aucun site des RAM à moins de 20 km de la bande au nord) ; le rang 24 est à base_beachy_head.
+base_baie_somme = 23
+# Voie nord, tuile 9/256/172 (23/11/2026) : base_beachy_head (XX3BEACH), toute la tuile en une fenêtre, le large au sud
+# du Sussex oriental et la pointe de Beachy Head (première terre anglaise : OS Terrain 50, question 45).
+base_beachy_head = 24
+# Rangs en ordre croissant (pyramide.py l'exige ; remis en ordre à la fusion de chantier/manche_large, 23/11/2026).
+# Voie du large (rangs 50 à 59 ; ETDEL, 22/11/2026), tuile 9/255/173 (22/11/2026) : base_large_havre (XX3LHAVR), le reste
+# de la tuile au nord de 50°15' N, de 0,703125° O à 0°, tout en mer.
+base_large_havre = 50
+# Voie du large, tuile 9/255/172 (23/11/2026) : base_large_sussex (XX3LSUSX), toute la tuile, le large au sud de la côte
+# du Sussex, tout en mer.
+base_large_sussex = 51
+# Voie du large, tuile 9/257/172 (23/11/2026) : base_large_berck (XX3LBERK), toute la tuile, le large entre la baie de
+# Somme et Dungeness, tout en mer.
+base_large_berck = 52
+# Voie du large, tuile 9/254/173 (24/11/2026) : le reste de la tuile hors de base_large_barfleur, en deux rectangles, tout
+# en mer : base_large_neville (XX3LNEVI), de 1,40625° O à 1°18' O, du bord Nord de base_large_cosqueville à 50°15' N ;
+# base_large_wight (XX3LWIGH), au nord de 50°15' N sur toute la largeur de la tuile.
+base_large_neville = 53
+base_large_wight = 54
+# Voie ouest (Angleterre), 25/11/2026 (rangs 60 à 69), tuile 9/253/173 : base_large_hurd (XX3LHURD), toute la tuile, le
+# large au nord de la Hague jusqu'à la fosse Centrale, tout en mer.
+base_large_hurd = 60
+# Voie ouest (Angleterre), 26/11/2026, tuile 9/254/172 : base_wight (XX3WIGHT), toute la tuile, le sud et l'est de l'île
+# de Wight, la Medina jusqu'à Newport, Selsey Bill et le large.
+base_wight = 61
+# Voie ouest (Angleterre), 27/11/2026, tuile 9/254/171 : base_solent (XX3SOLNT), toute la tuile, Portsmouth, Southampton
+# Water, Langstone, Chichester, le nord de Wight et la terre du Hampshire jusqu'au bord du monde (rang 62 réservé à 9/253/172).
+base_solent = 63
+# Voie de l'extrême nord (rangs 70 à 79), tuile 9/259/171 (22/11/2026) : base_flandre (XX3FLAND), fenêtre bornée sur toute
+# la tuile, de Gravelines à la frontière et la côte belge jusqu'à Nieuport (partie belge : question 57).
+base_flandre = 70
+# Voie de l'extrême nord, tuile 9/258/171 (23/11/2026) : base_opale (XX3OPALE), fenêtre bornée sur toute la tuile, de
+# Boulogne (nord de la rade) à Calais et à l'Aa, côté Est sur le côté Ouest de base_flandre.
+base_opale = 71
+# Voie de l'extrême nord, tuile 9/258/172 (23/11/2026) : base_opale_sud (XX3OPSUD), fenêtre bornée sur toute la tuile, de
+# Boulogne (sud de la rade) à l'Authie, côté Nord sur base_opale, côté Sud sur base_baie_somme.
+base_opale_sud = 72
+# Voie de l'extrême sud (rangs 80 à 89), tuile 9/253/174 (22/11/2026) : base_hague (XX3HAGUE), Cherbourg et la Hague au
+# sud de 49°45' N, puis base_large_hague (XX3LHAGU), le large au nord, toute en mer ; fenêtres bornées sur la tuile, de
+# 2,109375° O à 1,40625° O (les fiches pilotes base_cherbourg et base_large_cherbourg ne sont pas produites).
+base_hague = 80
+base_large_hague = 81
+# Voie de la côte anglaise est (rangs 90 à 99), tuile 9/256/171 (25/11/2026) : base_hastings (XX3HASTI), fenêtre bornée sur
+# toute la tuile, de Seaford à Hastings et la terre du Sussex jusqu'au bord du monde (OS Terrain 50, question 45).
+base_hastings = 90
+# Voie de la côte anglaise est, tuile 9/257/171 (26/11/2026) : base_douvres (XX3DOVER), fenêtre bornée sur toute la tuile,
+# de Rye à Douvres, côté Ouest sur base_hastings, côté Est sur base_opale, côté Sud sur base_large_berck.
+base_douvres = 91
+# Voie de la côte anglaise est, tuile 9/255/171 (27/11/2026) : base_brighton (XX3BRIGH), fenêtre bornée sur toute la
+# tuile, de Bognor Regis à Peacehaven, côté Est sur base_hastings, côté Sud sur base_large_sussex.
+base_brighton = 92
+# Antifer (22/11/2026) : maître de zone fine, rang donné par la session « monde », zéro propre (ZH −4,56, PM95 3,24 ;
+# niveaux du maître qui fournit la maille ou l'objet, décision du 23/11/2026)
+antifer = 100
+# Zones fines, maîtres jointifs (rang 101 et suivants) : havre_bassins, les bassins à flot du Havre, jointif à port_2000
+# (question 65 de docs/30_monde.md, 24/11/2026 ; cellule XX5LHBAF).
+havre_bassins = 101
+
+[[zones]]
+nom = "embouchure_seine"
+# Le Havre complet et ses chenaux, Port 2000, Honfleur, la Seine jusqu'à Port-Jérôme (§ 7.5.2).
+# Liste validée par ETDEL le 17/11/2026 : 128 tuiles de 15, 46 de 13, 11 de 11, 3 de 9 ; ajouts décidés le même jour :
+# quais de Seine, S08, sas de Tancarville en entier, Honfleur (15/16406/11193), chenal ouest variante A, puis anneaux
+# et comblement par les règles de zone_fine.
+maitres = ["le_havre", "port_2000", "seine_estuaire",   # ordre de priorité (le plus ancien d'abord)
+           "antifer",         # 22/11/2026 : Antifer dans la zone fine de l'embouchure (orchestrateur d'Antifer)
+           "havre_bassins"]   # 24/11/2026 : bassins à flot du Havre (question 65)
+# Fenêtres de la base, jointives (config/zones/<nom>.toml) : en chaque point la fenêtre qui le contient ; hors de toutes,
+# le liseré du premier MNT de la liste qui le couvre (grilles._bases). Les quatre couvrent la tuile 9/256/174 (20/11/2026) :
+# base (baie de Seine, jusqu'à 0°30' E et 49°45' N), base_fecamp et base_dieppe (au nord de 49°45' N, de part et
+# d'autre de 0°30' E), base_seine_aval (0°30' E à la borne Est de la tuile, Seine aval jusqu'à Port-Jérôme, la Seine
+# en eau avec sa marée). Le reste de la tuile 9/256/175, tout à terre (21/11/2026) : base_auge (0° à 0°30' E, de la
+# borne Sud de la tuile à 49°15' N) et base_risle (0°30' E à la borne Est de la tuile, sous base_seine_aval). Chacune a
+# son rang dans [maitres] et sa cellule dans ecdis/ENC_ROOT (paquet --monde), sauf base_auge et base_risle, sans [s57]
+# tant que monde_s57/derives.py s'arrête sur une fenêtre sans eau. La tuile 9/255/175 (21/11/2026) : base (Ouistreham,
+# l'Orne, Cabourg et la Dives, de 0°24' O à 0°), base_bessin (Courseulles et Arromanches, à l'ouest de 0°24' O) et
+# base_caen (au sud de 49°15' N : Caen, l'Orne maritime et le canal de Caen à la mer, en eau), chacune avec sa cellule
+# (XX3BESIN, XX3PCAEN).
+base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "base_risle", "base_bessin", "base_caen",
+        "base_large_barfleur",   # voie sud, 22/11/2026 : tuile 9/255/174, le large au nord de 49°45' N et à l'ouest de 0°24' O (XX3LBARF)
+        "base_large_caux",       # voie nord, 22/11/2026 : tuile 9/256/173, le large au nord de 50°15' N (XX3LCAUX)
+        "base_mers",             # voie nord, 22/11/2026 : tuile 9/257/173, 1°24' E à la borne Est, au sud de 50°15' N (XX3MERSB)
+        "base_large_dieppe",     # voie nord, 22/11/2026 : tuile 9/257/173, le large au nord de 50°15' N (XX3LDIEP)
+        "base_saint_lo", "base_douve",   # voie sud, 22/11/2026 : tuile 9/254/175, au sud de 49°15' N et à l'ouest de 1°18' O, toutes à terre
+        "base_val_de_saire", "base_large_cosqueville",   # voie sud, 22/11/2026 : tuile 9/254/174, à l'ouest de 1°18' O, de part et d'autre de 49°45' N (XX3VSAIR, XX3LCOSQ)
+        "base_baie_somme",       # voie nord, 22/11/2026 : tuile 9/258/173, toute la tuile (XX3BSOMM)
+        "base_large_havre",   # voie du large, 22/11/2026 : tuile 9/255/173, le large au nord de 50°15' N (XX3LHAVR)
+        "base_large_sussex",   # voie du large, 23/11/2026 : tuile 9/255/172 entière, le large du Sussex (XX3LSUSX)
+        "base_beachy_head",    # voie nord, 23/11/2026 : tuile 9/256/172 entière, Beachy Head et le large (XX3BEACH)
+        "base_flandre",   # voie de l'extrême nord, 22/11/2026 : tuile 9/259/171 entière, Dunkerque et la côte belge (XX3FLAND)
+        "base_opale",     # voie de l'extrême nord, 23/11/2026 : tuile 9/258/171 entière, Calais, les caps, l'Aa côté Ouest (XX3OPALE)
+        "base_opale_sud",   # voie de l'extrême nord, 23/11/2026 : tuile 9/258/172 entière, Boulogne, la Canche, l'Authie (XX3OPSUD)
+        "base_hague", "base_large_hague",   # extrême sud, 22/11/2026 : tuile 9/253/174, de part et d'autre de 49°45' N (XX3HAGUE, XX3LHAGU)
+        "base_large_berck",    # voie du large, 23/11/2026 : tuile 9/257/172 entière, le large de Berck (XX3LBERK)
+        "base_large_neville", "base_large_wight",   # voie du large, 24/11/2026 : tuile 9/254/173, hors de base_large_barfleur (XX3LNEVI, XX3LWIGH)
+        "base_large_hurd",   # voie ouest (Angleterre), 25/11/2026 : tuile 9/253/173 entière, le large de la fosse Centrale (XX3LHURD)
+        "base_hastings",   # voie de la côte anglaise est, 25/11/2026 : tuile 9/256/171 entière, de Seaford à Hastings (XX3HASTI)
+        "base_wight",   # voie ouest (Angleterre), 26/11/2026 : tuile 9/254/172 entière, Wight et Selsey Bill (XX3WIGHT)
+        "base_douvres",    # voie de la côte anglaise est, 26/11/2026 : tuile 9/257/171 entière, de Rye à Douvres (XX3DOVER)
+        "base_brighton",   # voie de la côte anglaise est, 27/11/2026 : tuile 9/255/171 entière, de Bognor Regis à Peacehaven (XX3BRIGH)
+        "base_solent"]   # voie ouest (Angleterre), 27/11/2026 : tuile 9/254/171 entière, le Solent nord et Southampton Water (XX3SOLNT)
+
+# Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
+#   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
+#       ; y11186: 16388-16399 ; y11187: 16388-16400 ; y11188: 16392-16400 ; y11189: 16392-16400 ; y11190: 16392-16400
+#       ; y11191: 16392-16400
+#   secteur de Honfleur, liste A_estuaire13 de l'étude des pas (9) : y11193: 16404-16405 ; y11194: 16404-16407 ;
+#       y11195: 16405-16407
+#   bassins à flot du Havre (le bord 15/13 ne traverse plus un bassin) (39) : y11183: 16401 ; y11184: 16394-16396,
+#       16399-16401 ; y11185: 16396-16401 ; y11186: 16400-16403 ; y11187: 16401-16408 ; y11188: 16401, 16405-16413 ;
+#       y11189: 16401, 16411-16413
+#       Bassin Henry Deschênes (2) : y11185: 16400 ; y11186: 16400
+#       Darse de l'Océan (3) : y11187: 16401 ; y11188: 16401 ; y11189: 16401
+#       Bassin Vétillart (2) : y11185: 16396-16397
+#       Bassin Vauban (2) : y11184: 16394-16395
+#       Grand Canal du Havre (22) : y11186: 16401-16403 ; y11187: 16402-16408 ; y11188: 16405-16413 ; y11189:
+#           16411-16413
+#       Bassin Paul Vatine (1) : y11184: 16396
+#       Bassin de Lancement (4) : y11183: 16401 ; y11184: 16400-16401 ; y11185: 16401
+#       Bassin Marcel Despujols (3) : y11184: 16399 ; y11185: 16398-16399
+#   quais de Seine, 29 tuiles des sites S02, S03, S05, S06, S07, S10 à S15 (inventaire monde_seine_quais_inventaire.md
+#       ; ouvrage + 25 m, largeur du fleuve, 300 m en amont et en aval) (29) : y11185: 16427-16430 ; y11186:
+#       16426-16430 ; y11187: 16425-16427, 16432-16433 ; y11188: 16425, 16432-16434 ; y11189: 16433-16434 ; y11190:
+#       16434 ; y11192: 16409-16410, 16412-16413 ; y11193: 16409-16410, 16412-16413
+#       S02 Appontements granulat (4) : y11192: 16409-16410 ; y11193: 16409-16410
+#       S03 Appontement de Fatouville (4) : y11192: 16412-16413 ; y11193: 16412-16413
+#       S05 Tancarville (6) : y11186: 16426-16427 ; y11187: 16425-16427 ; y11188: 16425
+#       S06 Radicatel (6) : y11185: 16427-16429 ; y11186: 16427-16429
+#       S07 Radicatel, huit ducs-d'Albe (4) : y11185: 16429-16430 ; y11186: 16429-16430
+#       S10 Port-Jérôme, poste PJ2M (4) : y11187: 16432-16433 ; y11188: 16432-16433
+#       S11 Port-Jérôme, appontement de 172 m et cinq ducs-d'Albe (4) : y11187: 16432-16433 ; y11188: 16432-16433
+#       S12 Port-Jérôme, appontement de 147 m (4) : y11187: 16433 ; y11188: 16432-16433 ; y11189: 16433
+#       S13 Port-Jérôme, poste PJ 40 (2) : y11188: 16433 ; y11189: 16433
+#       S14 Port-Jérôme, sept ducs-d'Albe et deux appontements (4) : y11188: 16433-16434 ; y11189: 16433-16434
+#       S15 Port-Jérôme, zone d'évitage (4) : y11188: 16433 ; y11189: 16433-16434 ; y11190: 16434
+#   S08, appontement en amont de Quillebeuf (monde_seine_quais.json, même règle ; une de ses 4 tuiles, 16432/11187,
+#       est déjà à S10) (3) : y11186: 16431-16432 ; y11187: 16431
+#   Honfleur, deux « Quai en Seine » (347 m) (1) : y11193: 16406
+#   sas de Tancarville : canal et sas portés d'un bout à l'autre (3) : y11186: 16424-16425 ; y11187: 16424
+#   Honfleur, urbanisme visible (décision d'ETDEL du 19/11/2026 : bâti continu à 1 km de l'eau, 5 269 bâtiments, enveloppe
+#       0,223 à 0,251° E, 49,409 à 49,424° N ; journal monde_notables_seine.md) (4) : y11195: 16404 ; y11196: 16404-16406
+tuiles_15 = [
+    [16388, 11183], [16389, 11183], [16390, 11183], [16391, 11183], [16392, 11183], [16401, 11183],
+    [16388, 11184], [16389, 11184], [16390, 11184], [16391, 11184], [16392, 11184], [16393, 11184], [16394, 11184], [16395, 11184], [16396, 11184], [16399, 11184], [16400, 11184], [16401, 11184],
+    [16388, 11185], [16389, 11185], [16390, 11185], [16391, 11185], [16392, 11185], [16393, 11185], [16394, 11185], [16395, 11185], [16396, 11185], [16397, 11185], [16398, 11185], [16399, 11185], [16400, 11185], [16401, 11185], [16427, 11185], [16428, 11185], [16429, 11185], [16430, 11185],
+    [16388, 11186], [16389, 11186], [16390, 11186], [16391, 11186], [16392, 11186], [16393, 11186], [16394, 11186], [16395, 11186], [16396, 11186], [16397, 11186], [16398, 11186], [16399, 11186], [16400, 11186], [16401, 11186], [16402, 11186], [16403, 11186], [16424, 11186], [16425, 11186], [16426, 11186], [16427, 11186], [16428, 11186], [16429, 11186], [16430, 11186], [16431, 11186], [16432, 11186],
+    [16388, 11187], [16389, 11187], [16390, 11187], [16391, 11187], [16392, 11187], [16393, 11187], [16394, 11187], [16395, 11187], [16396, 11187], [16397, 11187], [16398, 11187], [16399, 11187], [16400, 11187], [16401, 11187], [16402, 11187], [16403, 11187], [16404, 11187], [16405, 11187], [16406, 11187], [16407, 11187], [16408, 11187], [16424, 11187], [16425, 11187], [16426, 11187], [16427, 11187], [16431, 11187], [16432, 11187], [16433, 11187],
+    [16392, 11188], [16393, 11188], [16394, 11188], [16395, 11188], [16396, 11188], [16397, 11188], [16398, 11188], [16399, 11188], [16400, 11188], [16401, 11188], [16405, 11188], [16406, 11188], [16407, 11188], [16408, 11188], [16409, 11188], [16410, 11188], [16411, 11188], [16412, 11188], [16413, 11188], [16425, 11188], [16432, 11188], [16433, 11188], [16434, 11188],
+    [16392, 11189], [16393, 11189], [16394, 11189], [16395, 11189], [16396, 11189], [16397, 11189], [16398, 11189], [16399, 11189], [16400, 11189], [16401, 11189], [16411, 11189], [16412, 11189], [16413, 11189], [16433, 11189], [16434, 11189],
+    [16392, 11190], [16393, 11190], [16394, 11190], [16395, 11190], [16396, 11190], [16397, 11190], [16398, 11190], [16399, 11190], [16400, 11190], [16434, 11190],
+    [16392, 11191], [16393, 11191], [16394, 11191], [16395, 11191], [16396, 11191], [16397, 11191], [16398, 11191], [16399, 11191], [16400, 11191],
+    [16409, 11192], [16410, 11192], [16412, 11192], [16413, 11192],
+    [16404, 11193], [16405, 11193], [16406, 11193], [16409, 11193], [16410, 11193], [16412, 11193], [16413, 11193],
+    [16404, 11194], [16405, 11194], [16406, 11194], [16407, 11194],
+    [16404, 11195], [16405, 11195], [16406, 11195], [16407, 11195],
+    [16404, 11196], [16405, 11196], [16406, 11196],
+    # Contour du maître seine_estuaire (26/11/2026, orchestrateur général par délégation, règle générale du contour ;
+    # décision du 17/11 « chenal au 13 » en attente de confirmation d'ETDEL ; contrôle `pyramide --controle`) (38) :
+    # y11191: 16401-16402, 16408-16410 ; y11192: 16392-16408 ; y11193: 16392-16403, 16407-16408 ; y11194: 16408-16409
+    [16401, 11191], [16402, 11191], [16408, 11191], [16409, 11191], [16410, 11191],
+    [16392, 11192], [16393, 11192], [16394, 11192], [16395, 11192], [16396, 11192], [16397, 11192], [16398, 11192], [16399, 11192], [16400, 11192], [16401, 11192], [16402, 11192], [16403, 11192], [16404, 11192], [16405, 11192], [16406, 11192], [16407, 11192], [16408, 11192],
+    [16392, 11193], [16393, 11193], [16394, 11193], [16395, 11193], [16396, 11193], [16397, 11193], [16398, 11193], [16399, 11193], [16400, 11193], [16401, 11193], [16402, 11193], [16403, 11193], [16407, 11193], [16408, 11193],
+    [16408, 11194], [16409, 11194],
+    # Antifer (22/11/2026 ; liste à blanc pyramide.zone_fine du contour du maître antifer, en attente de la validation
+    # d'ETDEL) : contour du maître, plan d'eau, port de service et cercle d'évitage compris, aucune tuile commune (44) :
+    # y11158: 16392-16393 ; y11159: 16391-16399 ; y11160: 16390-16399 ; y11161: 16390-16399 ; y11162: 16392-16398 ;
+    # y11163: 16393-16398
+    [16392, 11158], [16393, 11158],
+    [16391, 11159], [16392, 11159], [16393, 11159], [16394, 11159], [16395, 11159], [16396, 11159], [16397, 11159], [16398, 11159], [16399, 11159],
+    [16390, 11160], [16391, 11160], [16392, 11160], [16393, 11160], [16394, 11160], [16395, 11160], [16396, 11160], [16397, 11160], [16398, 11160], [16399, 11160],
+    [16390, 11161], [16391, 11161], [16392, 11161], [16393, 11161], [16394, 11161], [16395, 11161], [16396, 11161], [16397, 11161], [16398, 11161], [16399, 11161],
+    [16392, 11162], [16393, 11162], [16394, 11162], [16395, 11162], [16396, 11162], [16397, 11162], [16398, 11162],
+    [16393, 11163], [16394, 11163], [16395, 11163], [16396, 11163], [16397, 11163], [16398, 11163],
+]
+
+# Niveau 13, groupe par groupe :
+#   contours des maîtres au 13 (15) : y2795: 4097-4098 ; y2796: 4097-4100 ; y2797: 4098-4100, 4102 ; y2798: 4098-4102
+#   anneau des tuiles de 15 (la tuile de 13 qui porte chaque voisine) (14) : y2795: 4096, 4099-4100 ; y2796: 4096,
+#       4101-4103 ; y2797: 4096-4097, 4101, 4103 ; y2798: 4097 ; y2799: 4101-4102
+#   canal de Tancarville tenu au 13 (4) : y2795: 4101 ; y2796: 4104-4106
+#   comblement : cellule de 13 aux quatre côtés en 13 (1) : y2797: 4107
+#   estuaire tenu au 13 (liste A_estuaire13 de l'étude des pas) (12) : y2796: 4107-4108 ; y2797: 4104-4106, 4108-4109
+#       ; y2798: 4103-4104, 4108-4110
+#   chenal d'accès du Havre à l'ouest, variante A (dragage jusqu'aux LH3 et LH4 ; monde_chenal_ouest_tuiles.json) (4)
+#       : y2794: 4093 ; y2795: 4093-4095
+#   anneaux des tuiles de 15 ajoutées et comblements : aucune tuile de 13 en plus (le fleuve et les bassins sont déjà au 13)
+#   anneau des quatre tuiles de 15 de Honfleur (19/11/2026) (1) : y2799: 4100
+tuiles_13 = [
+    [4093, 2794],
+    [4093, 2795], [4094, 2795], [4095, 2795], [4096, 2795], [4097, 2795], [4098, 2795], [4099, 2795], [4100, 2795], [4101, 2795],
+    [4096, 2796], [4097, 2796], [4098, 2796], [4099, 2796], [4100, 2796], [4101, 2796], [4102, 2796], [4103, 2796], [4104, 2796], [4105, 2796], [4106, 2796], [4107, 2796], [4108, 2796],
+    [4096, 2797], [4097, 2797], [4098, 2797], [4099, 2797], [4100, 2797], [4101, 2797], [4102, 2797], [4103, 2797], [4104, 2797], [4105, 2797], [4106, 2797], [4107, 2797], [4108, 2797], [4109, 2797],
+    [4097, 2798], [4098, 2798], [4099, 2798], [4100, 2798], [4101, 2798], [4102, 2798], [4103, 2798], [4104, 2798], [4108, 2798], [4109, 2798], [4110, 2798],
+    [4100, 2799], [4101, 2799], [4102, 2799],
+    # Antifer (22/11/2026) : anneau des tuiles de 15 au plus juste ; le chenal dragué hors du contour (ANT-DRGARE-0001,
+    # 66,5 ha) y est déjà en entier (10) : y2789: 4097-4100 ; y2790: 4097-4100 ; y2791: 4098-4099
+    [4097, 2789], [4098, 2789], [4099, 2789], [4100, 2789],
+    [4097, 2790], [4098, 2790], [4099, 2790], [4100, 2790],
+    [4098, 2791], [4099, 2791],
+]
+
+# Antifer (22/11/2026) : ses tuiles de 11 (1024/697, 1025/697, 1024/698, 1025/698) et de 9 (256/174) sont déjà listées.
+# Niveau 11 : tuile de 11 qui porte chaque tuile de 13 et chacune de ses voisines (anneau, règle 2 ; inchangée par les
+#     ajouts de Honfleur du 19/11/2026 compris) (12) : y698: 1023-1027 ; y699: 1023-1027 ; y700: 1024-1025
+#   tuiles de 11 de la tuile 9/256/174 (pyramide.enfants) entrées avec ses quatre fenêtres de base (20/11/2026) ; 1024/696
+#       est toute en mer (8) : y696: 1024-1027 ; y697: 1024-1027
+#   tuile 9/256/175 (21/11/2026) : sa seule tuile de 11 côtière, 1024/700 (Villers-sur-Mer à Trouville, la côte et
+#       l'eau de la tuile y sont toutes, mesuré sur le maître de base), est déjà dans la liste ; les quatorze autres sont
+#       dans les terres et restent au 9 (aucune ajoutée)
+#   tuile 9/255/175 (21/11/2026) : les quatre tuiles de 11 de la côte, d'Arromanches à Cabourg (y700: 1020-1023), et
+#       1022/701, qui porte l'Orne maritime et le canal de Caen à la mer jusqu'à Caen (1,8 km² d'eau : au niveau 9, la
+#       majorité de 200 m les effacerait) ; les onze autres, toutes à terre (mesuré sur les maîtres base, base_bessin et
+#       base_caen), restent au 9 (5) : y700: 1020-1023 ; y701: 1022
+#   tuile 9/255/174 (22/11/2026, voie sud) : toute en mer (base, base_bessin, base_fecamp et base_large_barfleur, aucune
+#       terre dans la tuile), aucune tuile de 11 (aucune ajoutée)
+#   tuile 9/256/173 (22/11/2026, voie nord) : sa seule tuile de 11 côtière, 1027/695 (Les Petites-Dalles à
+#       Saint-Valery-en-Caux, 26,2 km² de terre et 13,7 km de côte, mesuré sur les maîtres base_fecamp et base_dieppe) ;
+#       les quinze autres sont toutes en mer (1026/695 à 695 m de la côte) et restent au 9 (1) : y695: 1027
+#   tuile 9/257/173 (22/11/2026, voie nord) : les six tuiles de 11 qui portent la côte, mesurées sur les maîtres
+#       base_dieppe, base_mers et base_large_dieppe : 1028/695 (Saint-Valery-en-Caux, Veules-les-Roses ; 15,0 km de côte),
+#       1029/695 (Quiberville, pointe d'Ailly, Pourville ; 13,5 km), 1030/695 (Dieppe et son port ; 13,0 km), 1030/694
+#       (Belleville, Penly ; 10,2 km), 1031/694 (Criel-sur-Mer, Le Tréport ; 16,4 km), 1031/693 (Le Tréport, Mers-les-Bains
+#       ; 3,4 km, 2,15 km² de terre) ; les dix autres restent au 9 : neuf en mer (1029/694 à 2,5 km de la côte, les autres
+#       à 5,8 km au moins), et 1031/695, toute à terre, à 3,0 km de la côte (6) : y693: 1031 ; y694: 1030-1031 ; y695: 1028-1030
+#   tuile 9/254/175 (22/11/2026, voie sud) : ses trois tuiles de 11 côtières, mesurées sur les maîtres base_bessin,
+#       base_douve et base_saint_lo : 1017/700 (baie des Veys, la Vire et le canal de Carentan en eau ; 16,2 km² d'eau,
+#       22,6 km de côte), 1018/700 (Grandcamp à Vierville au sud de la borne de la tuile ; 1,5 km² d'eau, 2,6 km de côte),
+#       1019/700 (Omaha et Port-en-Bessin ; 39,0 km² d'eau, 16,4 km de côte) ; les treize autres, toutes à terre, restent
+#       au 9 (3) : y700: 1017-1019
+#   tuile 9/253/174 (22/11/2026, voie de l'extrême sud) : les huit tuiles de 11 qui portent la côte, mesurées sur les
+#       maîtres base_hague et base_large_hague : 1012/696 (cap de la Hague, Gros du Raz ; 0,17 km² de terre, 1,1 km de
+#       côte), 1013/696 (pointe de Jardeheu et ses roches ; 0,30 km², 1,7 km), 1012/697 (Goury, baie d'Écalgrain, raz
+#       Blanchard ; 4,2 km², 11,6 km), 1013/697 (Omonville-la-Rogue, Nez de Jobourg ; 30,6 km), 1014/697 (Querqueville,
+#       Cherbourg, les rades ; 45,8 km), 1015/697 (de Tourlaville à Fermanville ; 28,1 km), 1013/698 (anse de Vauville,
+#       Diélette, Flamanville ; 22,8 km), 1013/699 (du cap de Flamanville au Rozel ; 14,1 km) ; les huit autres restent
+#       au 9 : quatre en mer (1015/696 à 2,1 km de la côte, 1012/698 à 3,2 km, 1012/699 à 4,5 km, 1014/696 à 4,7 km) et
+#       quatre toutes à terre (1014/698, 1015/698, 1014/699, 1015/699) (8) : y696: 1012-1013 ; y697: 1012-1015 ; y698:
+#       1013 ; y699: 1013
+#   tuile 9/255/173 (22/11/2026, voie du large) : toute en mer (base_large_barfleur, base_fecamp et base_large_havre,
+#       aucune terre dans la tuile ; trait de côte OSM le plus proche à 20,1 km, en France), aucune tuile de 11 (aucune ajoutée)
+#   tuile 9/254/174 (22/11/2026, voie sud) : ses sept tuiles de 11 qui portent une côte, mesurées sur les maîtres
+#       base_bessin, base_large_barfleur, base_val_de_saire et base_large_cosqueville : 1016/697 (Barfleur, Gatteville,
+#       côte Nord jusqu'à Cosqueville ; 113,3 km² de terre, 27,7 km de côte), 1017/697 (1,8 km de côte, 0,18 km² de terre
+#       au bord Ouest), 1016/698 (Saint-Vaast, Tatihou, Réville, Quinéville ; 108,5 km², 26,5 km), 1017/698 (îles
+#       Saint-Marcouf ; 0,11 km², 1,9 km), 1016/699 (Montebourg, côte de Ravenoville ; 156,8 km², 4,6 km),
+#       1017/699 (Utah, entrée de la baie des Veys ; 30,8 km², 14,8 km), 1018/699 (Grandcamp, Maisy ; 13,7 km², 14,2 km) ;
+#       les neuf autres, toutes en mer, restent au 9 (1019/699 à 1,2 km de la côte, 1016/696 à 2,0 km, les autres à 4 km
+#       au moins) (7) : y697: 1016-1017 ; y698: 1016-1017 ; y699: 1016-1018
+#   tuile 9/258/173 (22/11/2026, voie nord) : les quatre tuiles de 11 qui portent la côte, mesurées sur le maître
+#       base_baie_somme : 1032/692 (pointe du Hourdel, entrée de la baie, Marquenterre au nord ; 28,5 km de côte, 126,3 km²
+#       d'eau), 1033/692 (fond de la baie, Le Crotoy ; 32,5 km, 31,5 km²), 1032/693 (Ault, Cayeux ; 12,9 km, 40,1 km²),
+#       1033/693 (Saint-Valery-sur-Somme ; 2,9 km, 0,46 km²) ; les douze autres, toutes à terre (1032/694 à 1,9 km de la
+#       côte, les autres à 4,9 km au moins), restent au 9 (4) : y692: 1032-1033 ; y693: 1032-1033
+#   tuile 9/255/172 (23/11/2026, voie du large) : toute en mer (base_large_sussex, aucune terre dans la tuile) ; ses seize
+#       tuiles de 11 sont à 4,0 km au moins de la côte anglaise (1020/688, Selsey ; trait OSM de l'extrait Overpass
+#       osm_overpass_etendue), aucune tuile de 11 (aucune ajoutée)
+#   tuile 9/257/172 (23/11/2026, voie du large) : toute en mer (base_large_berck, aucune terre dans la tuile) ; ses seize
+#       tuiles de 11 sont à 9,4 km au moins de la côte française (1031/691 ; extraits Geofabrik de Picardie et du
+#       Nord-Pas-de-Calais) et à 15,0 km au moins de la côte anglaise (1028/688 ; extrait Overpass osm_overpass_etendue),
+#       aucune tuile de 11 (aucune ajoutée)
+#   tuile 9/254/173 (24/11/2026, voie du large) : toute en mer (base_large_barfleur, base_large_neville et
+#       base_large_wight, aucune terre dans la tuile) ; ses seize tuiles de 11 sont à 14,6 km au moins de la côte
+#       française (1016/695, pointe des Mares ; extrait Geofabrik de basse Normandie) et à 31,7 km au moins de l'île de
+#       Wight (1016/692 ; extrait Overpass osm_overpass_etendue), aucune tuile de 11 (aucune ajoutée)
+#   tuile 9/256/172 (23/11/2026, voie nord) : la seule tuile de 11 qui porte la côte, mesurée sur le maître
+#       base_beachy_head : 1025/688 (Beachy Head ; 0,150 km² de terre, 1,71 km de côte) ; les quinze autres, toutes en mer,
+#       restent au 9 (côte de la fenêtre à 3,5 km de 1024/688, 7,3 km de 1026/688, 12 km au moins des autres) (1) : y688: 1025
+#   tuile 9/259/171 (22/11/2026, voie de l'extrême nord) : les six tuiles de 11 qui portent la côte ou des bancs découvrants,
+#       mesurées sur le maître et le MNT de base_flandre : 1038/684 (Bray-Dunes, La Panne ; 12,9 km de côte), 1039/684
+#       (Coxyde, Nieuport ; 12,6 km), 1036/685 (Gravelines, Dunkerque port Ouest ; 42,3 km), 1037/685 (Dunkerque port Est ;
+#       19,9 km), 1038/685 (Zuydcoote, Bray-Dunes ; 1,1 km, 0,21 km² d'eau), et 1037/684, toute en mer mais à 390 m de la
+#       terre, avec 21 ha de bancs au-dessus du ZH (340 mailles de 25 m ; au niveau 9, la majorité de 200 m les
+#       effacerait) ; les dix autres restent au 9 : 1036/684, en mer, à 2,2 km de la terre, une seule maille à moins de
+#       5 cm au-dessus du ZH (choix réversible : au pied de la lettre, le critère de 11/1029/694, aucune maille au-dessus
+#       du ZH, la ferait passer au 11), et neuf toutes à terre (1039/685, y686 et y687)
+#       (6) : y684: 1037-1039 ; y685: 1036-1038
+#   tuile 9/258/171 (23/11/2026, voie de l'extrême nord) : les huit tuiles de 11 qui portent la côte ou un estran au-dessus du
+#       ZH, mesurées sur le maître et le MNT de base_opale : 1034/685 (Calais, Port Calais 2015 ; 25,9 km de côte), 1035/685
+#       (Marck, Oye-Plage, l'Aa ; 23,2 km), 1032/686 (cap Gris-Nez ; 2,7 km), 1033/686 (Wissant, Blanc-Nez, Sangatte ;
+#       16,4 km), 1034/686 (Sangatte, Blériot-Plage ; 3,4 km), 1033/687 (Audresselles, Ambleteuse, Wimereux ; 16,8 km),
+#       1032/687, toute en mer mais à 59 m de la terre, avec 457 mailles de 25 m d'estran (Wimereux, rade de Boulogne), et
+#       1032/684, toute en mer, avec 142 mailles d'estran du Kent (8,9 ha au plus à 1,4 m au-dessus du ZH, le long de la
+#       borne Ouest ; au niveau 9, la majorité de 200 m les effacerait) ; les huit autres restent au 9 : cinq en mer sans
+#       maille au-dessus du ZH (1033/685 à 1,0 km de la terre, les autres à 5,9 km au moins) et trois toutes à terre
+#       (1035/686, 1034/687, 1035/687)
+#       (8) : y684: 1032 ; y685: 1034-1035 ; y686: 1032-1034 ; y687: 1032-1033
+#   tuile 9/258/172 (23/11/2026, voie de l'extrême nord) : les huit tuiles de 11 qui portent la côte, mesurées sur le maître
+#       et le MNT de base_opale_sud : 1032/688 (Boulogne, Le Portel, Équihen ; 17,1 km de côte), 1033/688 (Boulogne, port
+#       et Liane ; 5,0 km), 1032/689 (Hardelot, pointe de Lornel ; 9,8 km), 1033/689 (la Canche, Étaples ; 15,7 km),
+#       1032/690 (Le Touquet, Stella, Merlimont ; 12,7 km), 1033/690 (la Canche en amont ; 12,5 km), 1032/691 (Berck,
+#       l'Authie, Fort-Mahon ; 18,6 km), 1033/691 (l'Authie en amont ; 14,6 km) ; les huit autres, toutes à terre (1034 et
+#       1035, y688 à y691), restent au 9
+#       (8) : y688: 1032-1033 ; y689: 1032-1033 ; y690: 1032-1033 ; y691: 1032-1033
+#   tuile 9/256/171 (25/11/2026, voie de la côte anglaise est) : les six tuiles de 11 qui portent la côte ou un estran
+#       au-dessus du ZH du lieu, mesurées sur le maître et le MNT de base_hastings : 1024/687 (Newhaven, Seaford ; 24,1 km de
+#       côte), 1025/687 (Cuckmere, Seven Sisters, Eastbourne ; 19,0 km), 1026/687 (Sovereign Harbour, Pevensey, Bexhill ;
+#       12,9 km), 1027/686 (Hastings, Fairlight, Pett Level ; 15,3 km), 1026/686 (0,6 km de côte, 77 mailles d'estran), et
+#       1027/687, toute en mer mais à 0,1 km de la côte, avec 290 mailles de 25 m au-dessus du ZH du lieu (au niveau 9, la
+#       majorité de 200 m les effacerait) ; les dix autres, toutes à terre, restent au 9 (1025/686 à 3,5 km de la côte,
+#       1024/686 à 4,5 km, les autres à 6,7 km au moins) (6) : y686: 1026-1027 ; y687: 1024-1027
+#   tuile 9/254/172 (26/11/2026, voie ouest (Angleterre)) : les cinq tuiles de 11 qui portent la côte, mesurées sur le
+#       maître base_wight : 1016/688 (la Medina jusqu'à Newport, Wootton Creek), 1017/688 (Fishbourne, Ryde, Bembridge,
+#       Sandown, Shanklin), 1019/688 (Selsey Bill), 1016/689 (St Catherine's Point), 1017/689 (Ventnor) ; les onze autres,
+#       toutes en mer, restent au 9 (1018/688 à 1,07 km de la côte, 1018/689 à 5,41 km, 1016/690 à 6,82 km, 1017/690 à
+#       7,60 km, 1019/689 à 10,82 km, les autres à 13,1 km au moins) (5) : y688: 1016-1017, 1019 ; y689: 1016-1017
+#   tuile 9/257/171 (26/11/2026, voie de la côte anglaise est) : les six tuiles de 11 qui portent la côte ou un estran
+#       au-dessus du ZH du lieu, mesurées sur le maître et le MNT de base_douvres : 1030/684 (Hythe, Folkestone ; 13,4 km de
+#       côte), 1031/684 (Douvres ; 31,3 km), 1029/685 (Romney ; 13,4 km), 1030/685 (Dungeness Est ; 4,1 km), 1028/686 (Rye,
+#       Camber ; 16,6 km), 1029/686 (Dungeness ; 12,5 km) ; les dix autres restent au 9 : à terre 1029/684 (1,1 km de la
+#       côte), 1028/685 (2,3 km), 1028/684 (9,6 km) ; en mer 1031/685 (2,6 km), 1030/686 (5,1 km), 1028/687 (5,6 km), les
+#       autres à 7 km au moins (6) : y684: 1030-1031 ; y685: 1029-1030 ; y686: 1028-1029
+#   tuile 9/255/171 (27/11/2026, voie de la côte anglaise est) : les cinq tuiles de 11 qui portent la côte ou un estran,
+#       mesurées sur le maître et le MNT de base_brighton : 1020/687 (18,2 km de côte), 1021/687 (12,7 km), 1022/687
+#       (27,4 km), 1023/687 (19,2 km), 1022/686 (l'Adur jusqu'à 50,853° N ; 1,7 km) ; les onze autres, toutes à terre,
+#       restent au 9 (1023/686 à 2,6 km de la côte, 1021/686 à 3,6 km, 1020/686 à 4,0 km, les autres à 11,8 km au moins)
+#       (5) : y686: 1022 ; y687: 1020-1023
+#   tuile 9/254/171 (27/11/2026, voie ouest (Angleterre)) : les sept tuiles de 11 qui portent la côte, mesurées sur le
+#       maître base_solent (longueur de côte du maître dans la tuile) : 1016/686 (43,1 km), 1017/686 (2,8 km), 1018/686
+#       (0,1 km), 1016/687 (71,5 km), 1017/687 (83,1 km), 1018/687 (119,5 km), 1019/687 (82,9 km) ;
+#       les neuf autres, toutes à terre, restent au 9 (1019/686 à 0,72 km de la côte, 1016/685 à 2,78 km, 1017/685 à
+#       10,80 km, les autres à 12,3 km au moins) (7) : y686: 1016-1018 ; y687: 1016-1019
+tuiles_11 = [
+    [1026, 686], [1027, 686],
+    [1024, 687], [1025, 687], [1026, 687], [1027, 687],
+    [1025, 688],
+    [1016, 688], [1017, 688], [1019, 688], [1016, 689], [1017, 689],   # voie ouest (Angleterre), 26/11/2026 : 9/254/172
+    [1030, 684], [1031, 684], [1029, 685], [1030, 685], [1028, 686], [1029, 686],   # côte anglaise est, 26/11/2026 : 9/257/171
+    [1022, 686], [1020, 687], [1021, 687], [1022, 687], [1023, 687],   # côte anglaise est, 27/11/2026 : 9/255/171
+    [1016, 686], [1017, 686], [1018, 686], [1016, 687], [1017, 687], [1018, 687], [1019, 687],   # voie ouest (Angleterre), 27/11/2026 : 9/254/171
+    [1032, 684], [1037, 684], [1038, 684], [1039, 684],
+    [1034, 685], [1035, 685], [1036, 685], [1037, 685], [1038, 685],
+    [1032, 686], [1033, 686], [1034, 686],
+    [1032, 687], [1033, 687],
+    [1032, 688], [1033, 688],
+    [1032, 689], [1033, 689],
+    [1032, 690], [1033, 690],
+    [1032, 691], [1033, 691],
+    [1032, 692], [1033, 692],
+    [1031, 693], [1032, 693], [1033, 693],
+    [1030, 694], [1031, 694],
+    [1027, 695], [1028, 695], [1029, 695], [1030, 695],
+    [1012, 696], [1013, 696], [1024, 696], [1025, 696], [1026, 696], [1027, 696],
+    [1012, 697], [1013, 697], [1014, 697], [1015, 697], [1016, 697], [1017, 697], [1024, 697], [1025, 697], [1026, 697], [1027, 697],
+    [1013, 698], [1016, 698], [1017, 698], [1023, 698], [1024, 698], [1025, 698], [1026, 698], [1027, 698],
+    [1013, 699], [1016, 699], [1017, 699], [1018, 699], [1023, 699], [1024, 699], [1025, 699], [1026, 699], [1027, 699],
+    [1017, 700], [1018, 700], [1019, 700], [1020, 700], [1021, 700], [1022, 700], [1023, 700], [1024, 700], [1025, 700],
+    [1022, 701],
+]
+
+# Niveau 9 : tuiles porteuses des tuiles de 11 (4) : y174: 255-256 ; y175: 255-256 (9/255/175 le 21/11/2026)
+#   tuile 9/256/173 le 22/11/2026 (voie nord) : côte du pays de Caux de la tuile dans base_fecamp et base_dieppe, le
+#       large au nord de 50°15' N dans base_large_caux (1) : y173: 256
+#   tuile 9/257/173 le 22/11/2026 (voie nord) : côte de Saint-Valery-en-Caux au Tréport dans base_dieppe, la bande de
+#       1°24' E à la borne Est dans base_mers, le large au nord de 50°15' N dans base_large_dieppe (1) : y173: 257
+#   tuile 9/254/175 (22/11/2026, voie sud) (1) : y175: 254 ; cinq tuiles de 9 en tout
+#   tuile 9/255/173 (22/11/2026, voie du large) : le large au nord de la baie de Seine, dans base_large_barfleur et
+#       base_fecamp jusqu'à 50°15' N, au-delà dans base_large_havre (1) : y173: 255
+#   tuile 9/254/174 (22/11/2026, voie sud) : la côte de Grandcamp à Barfleur et Gatteville dans base_bessin, la bande de
+#       1,40625° O à 1°18' O dans base_val_de_saire et base_large_cosqueville, le large dans base_large_barfleur (1) : y174: 254
+#   tuile 9/258/173 le 22/11/2026 (voie nord) : toute la tuile dans base_baie_somme (1) : y173: 258
+#   tuile 9/255/172 (23/11/2026, voie du large) : le large du Sussex, toute dans base_large_sussex (1) : y172: 255
+#   tuile 9/253/174 (22/11/2026, voie de l'extrême sud) : Cherbourg et la Hague dans base_hague, le large au nord de
+#       49°45' N dans base_large_hague (1) : y174: 253
+#   tuile 9/257/172 (23/11/2026, voie du large) : le large de Berck, toute dans base_large_berck (1) : y172: 257
+#   tuile 9/254/173 (24/11/2026, voie du large) : le large au nord du Cotentin, dans base_large_barfleur à l'est de
+#       1°18' O jusqu'à 50°15' N, à l'ouest dans base_large_neville, au nord dans base_large_wight (1) : y173: 254
+#   tuile 9/256/172 (23/11/2026, voie nord) : Beachy Head et le large, toute dans base_beachy_head (1) : y172: 256
+#   tuile 9/259/171 (22/11/2026, voie de l'extrême nord) : toute la tuile dans base_flandre, sans voisine encore faite (1) :
+#       y171: 259
+#   tuile 9/258/171 (23/11/2026, voie de l'extrême nord) : toute la tuile dans base_opale, côté Est sur base_flandre (1) :
+#       y171: 258
+#   tuile 9/258/172 (23/11/2026, voie de l'extrême nord) : toute la tuile dans base_opale_sud, côté Nord sur base_opale,
+#       côté Sud sur base_baie_somme (1) : y172: 258
+#   tuile 9/256/171 (25/11/2026, voie de la côte anglaise est) : toute la tuile dans base_hastings, côté Sud sur
+#       base_beachy_head, bord Nord au bord du monde (1) : y171: 256
+#   tuile 9/254/172 (26/11/2026, voie ouest (Angleterre)) : le sud et l'est de Wight, Selsey Bill et le large, toute dans
+#       base_wight (1) : y172: 254
+#   tuile 9/257/171 (26/11/2026, voie de la côte anglaise est) : de Rye à Douvres, toute dans base_douvres, côté Ouest
+#       sur base_hastings, côté Est sur base_opale (1) : y171: 257
+#   tuile 9/255/171 (27/11/2026, voie de la côte anglaise est) : de Bognor Regis à Peacehaven, toute dans base_brighton,
+#       côté Est sur base_hastings, côté Sud sur base_large_sussex (1) : y171: 255
+#   tuile 9/254/171 (27/11/2026, voie ouest (Angleterre)) : le Solent nord, Portsmouth, Southampton Water et le Hampshire,
+#       toute dans base_solent, côté Sud sur base_wight, bord Nord au bord du monde (1) : y171: 254
+tuiles_9 = [
+    [254, 171],   # voie ouest (Angleterre), 27/11/2026
+    [256, 171], [258, 171], [259, 171],
+    [255, 171], [257, 171],   # voie de la côte anglaise est, 26 et 27/11/2026
+    [254, 172], [255, 172], [256, 172], [257, 172], [258, 172],   # [254, 172] : voie ouest (Angleterre), 26/11/2026
+    [253, 173], [254, 173], [255, 173], [256, 173], [257, 173], [258, 173],   # [253, 173] : voie ouest (Angleterre), 25/11/2026
+    [253, 174], [254, 174], [255, 174], [256, 174],
+    [254, 175], [255, 175], [256, 175],
+]

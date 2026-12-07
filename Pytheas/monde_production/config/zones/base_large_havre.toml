@@ -1,0 +1,137 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/255/173 : large du Havre (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_255_173)
+# Base « basique » du reste de la tuile 9/255/173 au nord de base_large_barfleur et de base_fecamp (qui portent la tuile
+# jusqu'à 50°15' N, de part et d'autre de 0°24' O), générée automatiquement depuis les sources, comme base_large_caux :
+# lot = tuile de 9 (choix C2 du plan monde_base_par_lot_plan), là où base_large_barfleur et base_fecamp existent elles
+# restent, la fenêtre ne fait que le reste. Trait de côte OSM tel quel, aucun ouvrage. Pas de [niveaux] : ZH et PM du
+# coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32.
+# Contient : le large de la Manche au nord de 50°15' N, toute en mer (voie du large, 22/11/2026 ; aucun trait de côte OSM
+# à moins de 1,5 km, squelette.VOISINAGE, mesuré par base_terre le 22/11/2026 ; trait de côte OSM le plus proche, mesuré
+# le 22/11/2026 : île de Wight à 48,4 km (50,599° N 1,182° O, extrait Overpass osm_overpass_etendue), France à 59,7 km
+# (49,769° N 0,369° E, extraits Geofabrik de Normandie)).
+# Une seule fenêtre de la borne Ouest à la borne Est de la tuile, comme base_large_caux à l'est : son côté Est est le côté
+# Ouest de base_large_caux (mêmes deux sommets) ; son côté Sud porte les sommets des côtés Nord de base_large_barfleur et
+# base_fecamp (multiples de 0,5' de longitude, coin commun à 0°24' O) ; son coin Sud-Ouest, sur la borne de la tuile
+# (0,703125° O), est posé sur le côté Nord de base_large_barfleur (jonction en T, celle du bord de tuile, comme le coin
+# Sud-Est de base_large_caux sur base_dieppe).
+
+[zone]
+code = "BLHA"   # identifiants BLHA-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, large du Havre"
+
+[fenetre]
+# Borne Ouest de la tuile 9/255/173 (0,703125° O) à sa borne Est (0°), de 50°15' N (bord Nord de base_large_barfleur et
+# base_fecamp) à sa borne Nord ; degrés décimaux WGS84, bornes de la tuile par outils/monde_3d/pyramide.bornes(9, 255,
+# 173). Lue par outils/monde_socle/base_terre.py et base_fonds.py. Bord Nord : la borne de la tuile (50,28933925329178° N)
+# portée sur la grille des coordonnées S-57 (1e-7°, § 7.3.5), arrondie vers le Nord, comme base_large_caux (même bord).
+ouest = -0.703125
+sud = 50.25
+est = 0.0
+nord = 50.2893393
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 173 m au plus près, au Nord) : tuiles i = 544 à 595, j = 555 à 560 ;
+# coins 50,24291° N 0,71645° O au Sud-Ouest, 50,29073° N 0,01398° E au Nord-Est.
+x_min = 544000
+x_max = 596000
+y_min = 555000
+y_max = 561000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,2 mm) : sommets
+# communs avec base_large_barfleur, base_fecamp et base_large_caux. Calculée et contrôlée par
+# outils/monde_socle/base_terre.py.
+contour = [
+    [544907.22, 560172.13], [545129.90, 560174.00], [545723.70, 560179.05], [546317.50, 560184.16],
+    [546911.30, 560189.33], [547505.09, 560194.57], [548098.89, 560199.88], [548692.69, 560205.25],
+    [549286.49, 560210.69], [549880.28, 560216.19], [550474.08, 560221.76], [551067.87, 560227.40],
+    [551661.67, 560233.10], [552255.46, 560238.87], [552849.25, 560244.70], [553443.04, 560250.60],
+    [554036.84, 560256.57], [554630.63, 560262.60], [555224.42, 560268.70], [555818.21, 560274.86],
+    [556412.00, 560281.09], [557005.78, 560287.39], [557599.57, 560293.75], [558193.36, 560300.18],
+    [558787.14, 560306.67], [559380.93, 560313.23], [559974.71, 560319.85], [560568.50, 560326.54],
+    [561162.28, 560333.30], [561756.06, 560340.12], [562349.84, 560347.01], [562943.62, 560353.97],
+    [563537.40, 560360.99], [564131.18, 560368.07], [564724.96, 560375.23], [565318.74, 560382.45],
+    [565912.52, 560389.73], [566506.29, 560397.08], [567100.07, 560404.50], [567693.84, 560411.98],
+    [568287.62, 560419.53], [568881.39, 560427.14], [569475.16, 560434.82], [570068.93, 560442.56],
+    [570662.70, 560450.38], [571256.47, 560458.25], [571850.24, 560466.20], [572444.01, 560474.21],
+    [573037.77, 560482.28], [573631.54, 560490.42], [574225.30, 560498.63], [574819.07, 560506.90],
+    [575412.83, 560515.24], [576006.59, 560523.65], [576600.35, 560532.12], [577194.11, 560540.65],
+    [577787.87, 560549.25], [578381.63, 560557.92], [578975.39, 560566.66], [579569.14, 560575.46],
+    [580162.90, 560584.32], [580756.65, 560593.26], [581350.41, 560602.25], [581944.16, 560611.32],
+    [582537.91, 560620.45], [583131.66, 560629.64], [583725.41, 560638.90], [584319.16, 560648.23],
+    [584912.91, 560657.63], [585506.65, 560667.08], [586100.40, 560676.61], [586694.14, 560686.20],
+    [587287.88, 560695.86], [587881.63, 560705.58], [588475.37, 560715.37], [589069.11, 560725.23],
+    [589662.84, 560735.15], [590256.58, 560745.13], [590850.32, 560755.19], [591444.05, 560765.30],
+    [592037.79, 560775.49], [592631.52, 560785.74], [593225.25, 560796.05], [593818.98, 560806.44],
+    [594412.71, 560816.88], [595006.44, 560827.40], [595084.15, 556452.59], [594489.94, 556442.07],
+    [593895.73, 556431.61], [593301.51, 556421.22], [592707.29, 556410.90], [592113.07, 556400.64],
+    [591518.85, 556390.45], [590924.63, 556380.32], [590330.41, 556370.26], [589736.19, 556360.26],
+    [589141.96, 556350.33], [588547.74, 556340.47], [587953.51, 556330.67], [587359.28, 556320.94],
+    [586765.05, 556311.28], [586170.83, 556301.68], [585576.59, 556292.15], [584982.36, 556282.68],
+    [584388.13, 556273.28], [583793.90, 556263.94], [583199.66, 556254.67], [582605.42, 556245.47],
+    [582011.19, 556236.33], [581416.95, 556227.26], [580822.71, 556218.26], [580228.47, 556209.32],
+    [579634.23, 556200.44], [579039.99, 556191.64], [578445.75, 556182.90], [577851.50, 556174.22],
+    [577257.26, 556165.61], [576663.01, 556157.07], [576068.76, 556148.59], [575474.52, 556140.18],
+    [574880.27, 556131.83], [574286.02, 556123.55], [573691.77, 556115.34], [573097.52, 556107.19],
+    [572503.26, 556099.11], [571909.01, 556091.09], [571314.76, 556083.14], [570720.50, 556075.26],
+    [570126.25, 556067.44], [569531.99, 556059.69], [568937.73, 556052.00], [568343.47, 556044.38],
+    [567749.21, 556036.83], [567154.95, 556029.34], [566560.69, 556021.92], [565966.43, 556014.56],
+    [565372.17, 556007.27], [564777.91, 556000.05], [564183.64, 555992.89], [563589.38, 555985.80],
+    [562995.11, 555978.77], [562400.84, 555971.81], [561806.58, 555964.92], [561212.31, 555958.09],
+    [560618.04, 555951.33], [560023.77, 555944.63], [559429.50, 555938.00], [558835.23, 555931.44],
+    [558240.96, 555924.94], [557646.69, 555918.51], [557052.41, 555912.14], [556458.14, 555905.84],
+    [555863.86, 555899.60], [555269.59, 555893.44], [554675.31, 555887.33], [554081.04, 555881.30],
+    [553486.76, 555875.33], [552892.48, 555869.42], [552298.20, 555863.58], [551703.92, 555857.81],
+    [551109.64, 555852.10], [550515.36, 555846.46], [549921.08, 555840.89], [549326.80, 555835.38],
+    [548732.52, 555829.94], [548138.24, 555824.56], [547543.95, 555819.25], [546949.67, 555814.00],
+    [546355.38, 555808.82], [545761.10, 555803.71], [545166.81, 555798.66], [544943.96, 555796.79],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3LHAVR.000 ; édition (§ 7.11.3).
+cellule = "LHAVR"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 22/11/2026.
+# Édition 2 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
+edition = 2
+date = 2026-11-24
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_large_havre/mnt_maitre.tif), hors du dépôt : refait par
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (première production, 22/11/2026 ; deux passes aux
+# mêmes octets ; MNT de façade sur 100 % des mailles, de −68,34 à −45,51 m NM, aucun estran).
+empreinte = "3d67f5683a3a73af5b092c68cdcebc8a52e783aee4070af60023e8defc264df1"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait Geofabrik de haute Normandie du 02/11/2026, ODbL 1.0 : trait de côte (natural=coastline,
+# § 7.4.1), lu, aucun à moins de 1,5 km (squelette.VOISINAGE) de la fenêtre, comme base_large_caux.
+osm = ["telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf"]
+date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date des extraits (261102 dans leur nom)
+# Étape du MNT (outils/monde_socle/base_fonds.py) : fenêtre toute en mer, aucun relief.
+relief = []
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources], comme pour base_large_caux ; relevé le 22/11/2026.
+registre = [
+    "osm_geofabrik_haute_normandie",   # [sources].osm : lu, aucun trait de côte près de la fenêtre
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "shom_ram",                        # [sources].ram : lu (base_fonds.py)
+    "copernicus_maree",                # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : aucune.
+autres = []

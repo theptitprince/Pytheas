@@ -1,0 +1,91 @@
+{
+ "format": 1,
+ "nom": "hotel_de_brocques",
+ "objet": "Hôtel de Brocques",
+ "origine": {
+  "lambert_manche_m": [
+   604683.89,
+   471990.59
+  ],
+  "wgs84_deg": [
+   49.4890736,
+   0.1117839
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 288.5,
+  "grille_deg": 287.36,
+  "convergence_deg": 1.103,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 3.68,
+  "ign69_m": 4.265,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 17.6,
+  "ign69_m": 18.19,
+  "height_s57_m": 14.5,
+  "mns_nm_m": 17.95,
+  "ecart_m": -0.35,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000239669121"
+ ],
+ "controles": {
+  "hausdorff_m": 0.81,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "corps",
+    "toit_modele_nm": 15.5,
+    "mns_nm": 15.02,
+    "ecart_m": -0.48,
+    "mailles": 72
+   },
+   {
+    "volume": "aile_sud_1",
+    "toit_modele_nm": 15.36,
+    "mns_nm": 14.53,
+    "ecart_m": -0.81,
+    "mailles": 41
+   },
+   {
+    "volume": "aile_sud_2",
+    "toit_modele_nm": 15.51,
+    "mns_nm": 15.54,
+    "ecart_m": 0.03,
+    "mailles": 93
+   },
+   {
+    "volume": "aile_nord_1",
+    "toit_modele_nm": 15.06,
+    "mns_nm": 15.32,
+    "ecart_m": 0.49,
+    "mailles": 69
+   },
+   {
+    "volume": "aile_nord_2",
+    "toit_modele_nm": 16.2,
+    "mns_nm": 15.98,
+    "ecart_m": -0.15,
+    "mailles": 39
+   }
+  ],
+  "sommet_hors": {
+   "aire_m2": 10.3,
+   "motif": "mur de l'immeuble voisin de 20 m (BD TOPO 239669124) au bord Nord-Ouest de l'emprise (BD Parcellaire recalée, à 3 m près)"
+  }
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239669121",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100698 (ESTIME)"
+ ]
+}

@@ -1,0 +1,281 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/258/173 : baie de Somme (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_258_173)
+# Base « basique » de la tuile 9/258/173, générée automatiquement depuis les sources, comme base_mers et
+# base_large_dieppe, ses voisines à l'ouest : lot = tuile de 9 (choix C2 du plan monde_base_par_lot_plan). Trait de côte
+# OSM tel quel, aucun ouvrage. Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et
+# maree/PM95.f32.
+# Contient : Ault, Cayeux-sur-Mer, le Hourdel, la baie de Somme avec Saint-Valery-sur-Somme et Le Crotoy, le
+# Marquenterre jusqu'à la borne Nord de la tuile, la Somme et le canal maritime jusqu'à Abbeville, le Vimeu, et le large.
+# Une seule fenêtre pour toute la tuile, sans la coupe à 50°15' N du pavage : au nord de 50°15' N, une fenêtre à part
+# n'aurait aucun site des RAM rattaché à l'IGN69 à moins de base_fonds.RAYON_RAM (Le Tréport à 20,6 km, Le
+# Touquet-Étaples à 25,1 km ; mesuré le 22/11/2026), et elle porte de la terre (Marquenterre) ; d'un seul tenant, la
+# fenêtre n'a que le site « Le Tréport » (2,8 km), comme base_mers : terre égale au bit au bord commun.
+# Les fiches pilotes base_somme (E2) et base_boulogne (E3), jamais produites, la recouvrent et débordent des tuiles du
+# monde (défaut de lecture de la recette au bord du monde, journal monde_raccord_256_173 ; base_somme recouvre aussi
+# base_mers, et grilles._bases s'arrête sur un chevauchement) : elles ne sont pas produites.
+
+[zone]
+code = "BBSO"   # identifiants BBSO-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, baie de Somme"
+
+[fenetre]
+# Borne Ouest de la tuile 9/258/173 (1,40625° E, bord Est de base_mers et de base_large_dieppe) à sa borne Est
+# (2,109375° E), de sa borne Sud à sa borne Nord ; degrés décimaux WGS84, bornes par outils/monde_3d/pyramide.bornes(9,
+# 258, 173). Lue par outils/monde_socle/base_terre.py et base_fonds.py. Bords Sud et Nord : les bornes de la tuile
+# (49,83798245308484° N et 50,28933925329178° N) portées sur la grille des coordonnées S-57 (1e-7°, § 7.3.5), arrondies
+# vers l'extérieur, comme base_mers (Sud) et base_large_dieppe (Nord) : mêmes coins Sud-Ouest et Nord-Ouest qu'elles.
+ouest = 1.40625
+sud = 49.8379824
+est = 2.109375
+nord = 50.2893393
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 175 m au plus près) : tuiles i = 695 à 747, j = 513 à 565 ; coins
+# 49,83522° N 1,37817° E au Sud-Ouest, 50,29171° N 2,14837° E au Nord-Est.
+x_min = 695000
+x_max = 748000
+y_min = 513000
+y_max = 566000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,3 mm) : coins
+# Nord-Ouest et Sud-Ouest communs avec base_large_dieppe et base_mers ; leur sommet commun à 50°15' N, sur le côté Ouest,
+# n'en est pas un (jonction en T, comme le coin Sud-Ouest de base_mers sur base_dieppe). Calculée et contrôlée par
+# outils/monde_socle/base_terre.py.
+contour = [
+    [695175.48, 563545.52], [695323.84, 563550.94], [695917.26, 563572.65], [696510.68, 563594.44],
+    [697104.10, 563616.28], [697697.52, 563638.20], [698290.93, 563660.18], [698884.35, 563682.22],
+    [699477.76, 563704.33], [700071.16, 563726.51], [700664.57, 563748.76], [701257.97, 563771.06],
+    [701851.37, 563793.44], [702444.77, 563815.88], [703038.16, 563838.39], [703631.55, 563860.96],
+    [704224.94, 563883.60], [704818.33, 563906.30], [705411.72, 563929.07], [706005.10, 563951.91],
+    [706598.48, 563974.81], [707191.85, 563997.78], [707785.23, 564020.81], [708378.60, 564043.91],
+    [708971.97, 564067.08], [709565.34, 564090.31], [710158.70, 564113.61], [710752.06, 564136.97],
+    [711345.42, 564160.40], [711938.78, 564183.89], [712532.13, 564207.46], [713125.48, 564231.08],
+    [713718.83, 564254.77], [714312.18, 564278.53], [714905.52, 564302.36], [715498.86, 564326.25],
+    [716092.20, 564350.20], [716685.54, 564374.22], [717278.87, 564398.31], [717872.20, 564422.47],
+    [718465.53, 564446.69], [719058.85, 564470.97], [719652.17, 564495.32], [720245.49, 564519.74],
+    [720838.81, 564544.22], [721432.12, 564568.77], [722025.43, 564593.39], [722618.74, 564618.07],
+    [723212.05, 564642.81], [723805.35, 564667.62], [724398.65, 564692.50], [724991.95, 564717.45],
+    [725585.24, 564742.46], [726178.53, 564767.53], [726771.82, 564792.67], [727365.11, 564817.88],
+    [727958.39, 564843.15], [728551.67, 564868.49], [729144.95, 564893.90], [729738.23, 564919.37],
+    [730331.50, 564944.91], [730924.77, 564970.51], [731518.03, 564996.18], [732111.30, 565021.91],
+    [732704.56, 565047.71], [733297.82, 565073.58], [733891.07, 565099.51], [734484.32, 565125.51],
+    [735077.57, 565151.57], [735670.82, 565177.70], [736264.06, 565203.90], [736857.30, 565230.16],
+    [737450.54, 565256.48], [738043.78, 565282.88], [738637.01, 565309.34], [739230.24, 565335.86],
+    [739823.46, 565362.45], [740416.68, 565389.11], [741009.90, 565415.83], [741603.12, 565442.62],
+    [742196.34, 565469.47], [742789.55, 565496.39], [743382.75, 565523.38], [743975.96, 565550.43],
+    [744569.16, 565577.55], [745162.36, 565604.73], [745236.51, 565608.13], [747537.93, 515461.89],
+    [747463.09, 515458.46], [746864.32, 515431.02], [746265.55, 515403.65], [745666.78, 515376.35],
+    [745068.00, 515349.11], [744469.23, 515321.93], [743870.45, 515294.83], [743271.66, 515267.79],
+    [742672.87, 515240.82], [742074.08, 515213.91], [741475.29, 515187.07], [740876.50, 515160.30],
+    [740277.70, 515133.59], [739678.89, 515106.95], [739080.09, 515080.37], [738481.28, 515053.87],
+    [737882.47, 515027.43], [737283.66, 515001.05], [736684.84, 514974.74], [736086.02, 514948.50],
+    [735487.20, 514922.33], [734888.37, 514896.22], [734289.55, 514870.17], [733690.71, 514844.20],
+    [733091.88, 514818.29], [732493.04, 514792.45], [731894.20, 514766.67], [731295.36, 514740.96],
+    [730696.52, 514715.32], [730097.67, 514689.74], [729498.82, 514664.23], [728899.96, 514638.79],
+    [728301.11, 514613.41], [727702.25, 514588.10], [727103.38, 514562.85], [726504.52, 514537.67],
+    [725905.65, 514512.56], [725306.78, 514487.52], [724707.91, 514462.54], [724109.03, 514437.63],
+    [723510.15, 514412.78], [722911.27, 514388.00], [722312.39, 514363.29], [721713.50, 514338.64],
+    [721114.61, 514314.06], [720515.72, 514289.55], [719916.82, 514265.10], [719317.92, 514240.72],
+    [718719.02, 514216.41], [718120.12, 514192.16], [717521.21, 514167.98], [716922.30, 514143.87],
+    [716323.39, 514119.82], [715724.48, 514095.84], [715125.56, 514071.92], [714526.64, 514048.07],
+    [713927.72, 514024.29], [713328.79, 514000.58], [712729.87, 513976.93], [712130.94, 513953.35],
+    [711532.00, 513929.83], [710933.07, 513906.38], [710334.13, 513883.00], [709735.19, 513859.68],
+    [709136.25, 513836.43], [708537.30, 513813.25], [707938.35, 513790.13], [707339.40, 513767.08],
+    [706740.45, 513744.10], [706141.49, 513721.18], [705542.53, 513698.33], [704943.57, 513675.54],
+    [704344.61, 513652.82], [703745.64, 513630.17], [703146.67, 513607.59], [702547.70, 513585.07],
+    [701948.73, 513562.62], [701349.75, 513540.23], [700750.78, 513517.91], [700151.79, 513495.66],
+    [699552.81, 513473.47], [698953.82, 513451.35], [698354.84, 513429.30], [697755.85, 513407.31],
+    [697156.85, 513385.39], [697007.10, 513379.93],
+]
+
+[eau]
+# Baie de Somme (§ 7.4.2, § 7.6.4 ; tâche monde_base_258_173, 22/11/2026) : de la mer pour le trait de côte OSM (Picardie,
+# continu dans la baie : une seule mer, mesuré par base_terre le 22/11/2026), qui suit le bord des mollières ; la baie
+# découvre presque entière. Fond : sous l'eau et sur l'estran la carte du SHOM prime, la mesure ne donne que le relief
+# dans sa tranche (base_fonds.fonds_mer_carte) : la tranche de chaque maille de 25 m est celle que la carte teinte
+# (vert : estran, de la PM95 au ZH ; bleu : de 0 à 10 m ; blanc : plus de 10 m), le relief dans la tranche est celui du
+# MNT de façade du SHOM ([sources].large, au niveau moyen), ramené dans la tranche là où il la contredit. Mesuré le
+# 23/11/2026 (raccord de la tuile, carte lue au niveau 14) sur le contour ci-dessous, hors du bassin de chasse et de ses
+# deux mailles autour (217 095 mailles de mer) : 214 253 teintes par la carte (137 333 en estran, 76 920 en bleu), 2 842
+# sans teinte (textes, symboles : la mesure telle quelle) ; le MNT de façade était déjà dans la tranche de la carte sur
+# toutes les mailles teintes sauf 8 286 (médiane de l'écart 0,66 m ; 3,79 m au plus une fois la mesure rabaissée à la
+# PM95, 25,86 m pour des mailles de mer que le MNT de façade met au-dessus de la PM95, au pied des falaises d'Ault),
+# dont 671 relevées de plus de 2 m, presque toutes l'estran de la plage des bas-champs, d'Ault à la pointe du Hourdel
+# (de Cayeux au Hourdel, 1,48° E : 2,1 à 2,8 m sous le ZH au MNT de façade, découvrant sur la carte ; d'Ault à Cayeux :
+# 1 516 mailles relevées, de 0,54 m en médiane, 3,44 m au plus) ; 7 609 mailles d'estran (5,5 %) forment un palier à
+# ZH + 0,01 m. Les cotes de la carte (hauteurs découvrantes soulignées) ne sont pas lues : le relief dans l'estran est
+# celui du MNT de façade.
+# Carte : carte marine raster du SHOM de la collection d'ETDEL (MBTiles « 01-LeTreport-Belgique »), non ouverte, jamais
+# diffusée (§ 7.4.2) ; niveau 14, qui couvre tout le contour, 13 en secours.
+# Teintes lues sur la carte (lu sur la carte, 22/11/2026) : un seul bleu de 0 à 10 m (sondes de 5 à 9 m dans le bleu,
+# isobathe de 5 m tracée sans teinte), le blanc (240, 246, 252), pris par carte_tranches pour sa teinte 2, au-delà de
+# 10 m (sondes de 10 à 13 m) ; teinte 3 (blanc pur) absente de la mer de la carte.
+[eau.carte."mer/baie_de_somme"]
+# Contour ESTIME de la baie et de ses abords, [latitude, longitude] WGS84 : à 1,7 km au moins du bord Ouest de la
+# fenêtre, pour que la mer y reste égale au bit à celle de base_mers et de base_large_dieppe (base_couture) ; il coupe
+# la côte au pied des falaises d'Ault (50,09° N), où l'estran est étroit, et non sur la plage des bas-champs de Cayeux,
+# où la carte relève l'estran de 2 à 2,8 m au-dessus du MNT de façade (mesuré le 22/11/2026).
+contour = [[50.09, 1.43], [50.30, 1.47], [50.30, 1.80], [50.09, 1.80]]
+mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
+# Niveau 14, non 15 (raccord de la tuile, 23/11/2026) : dans le contour, les dalles du niveau 15 n'existent qu'au sud de
+# 50,177° N et y sont vides (PNG de 334 octets, alpha nul) ; carte_tranches les compte comme lues, sans secours : au
+# niveau 15, les 27 162 mailles d'Ault à Cayeux restaient à la mesure, alors que la carte les teinte au niveau 14.
+niveau = 14
+secours_min = 13
+tranches = [[0.0, 10.0], [10.0, 1000.0], [10.0, 1000.0]]   # m sous le ZH : teintes 1 (bleu), 2 (blanc), 3 (absente)
+# Bassin de chasse du Crotoy (way/1118300711, water=basin, intermittent ; 44 ha, en mer pour le trait de côte OSM) : bleu
+# sur la carte, de l'eau retenue derrière ses vannes, non un fond sous le ZH (le MNT de façade l'y met à 7,6 m au-dessus
+# du ZH en médiane) : laissé à la mesure, ramenée à la PM95 comme toute la mer, avec deux mailles autour
+# (base_fonds.fonds_mer_carte) : le bleu du bassin sur la carte déborde la surface OSM de 45 m à sa pointe Est
+# (50,216° N 1,651° E, vu sur la carte au niveau 14 le 22/11/2026) ; avec une seule maille, ces 2 mailles bleues du
+# bassin, à 7,6 m au-dessus du ZH à la mesure, étaient creusées au ZH.
+exclus = ["way/1118300711"]
+
+# Classement des ports et des cours d'eau de la tuile 9/258/173 (§ 7.5.2, règle des bassins d'un port ; règle et forme
+# des barrières : base.toml, [eau.classement] ; tâche monde_base_258_173, 22/11/2026). La base ignore les ports
+# (§ 7.5.1) : seule l'eau est classée, pour la zone fine ; pas de clé rivieres ni biefs (la Somme et le canal maritime,
+# plus étroits que la maille du niveau 11 ou derrière l'écluse, restent à terre). Simulé : ce que naviguent en commerce
+# des navires de 50 m, jusqu'à un poste à quai de commerce ; le reste en décor, derrière une barrière invisible.
+# Sources consultées le 22/11/2026 : NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022 (§ 6.11 et
+# 6.12 ; sources/telechargements/msi_nga) ; carte du SHOM de la collection d'ETDEL (01-LeTreport-Belgique, niveau 13),
+# non ouverte, jamais diffusée ; OSM Picardie (Geofabrik, 01/11/2026) ; commune de Saint-Valery-sur-Somme, « Le port de
+# plaisance », tarifs visiteurs 2026 (saint-valery-sur-somme.fr) ; Département de la Somme, guide fluvial (somme.fr, vu
+# en résumé de recherche seulement).
+# Aucun bassin simulé tenu par une écluse : rien pour un [[plans_eau]].
+# La baie elle-même reste de la mer, comme la baie des Veys (base_bessin) : « obstructed by drying sand banks », chenal
+# balisé qui découvre et change souvent, « local knowledge is required » (Pub 191, § 6.11) ; les ports qu'elle dessert
+# sont tous en décor, ci-dessous.
+# barriere : [latitude, longitude] WGS84, mesurée sur le maître et les surfaces OSM le 22/11/2026 : contact de la surface
+# en décor avec la mer du maître, coupe de rive à rive de la mer du maître, ou contour fermé d'un port posé dans la mer
+# du trait de côte (sans entrée qui le borne). Défaut de mise en œuvre (§ 7.5.2) : face de contact sans maillage, montrée
+# au seul poste instructeur.
+[eau.classement.port_saint_valery_sur_somme]   # chenal de la Somme et port de plaisance de Saint-Valery-sur-Somme
+regime = "decor"
+# Désaccord des sources, la source d'aujourd'hui prime (question 56, comme Isigny et Saint-Valery-en-Caux) : la Pub 191
+# (§ 6.12) le dit « used by small commercial vessels and recreational craft », « small vessels up to 50m in length and
+# 3.6m draft can be handled at HWS » ; la commune (tarifs 2026) n'y décrit qu'un port de plaisance de 250 places, pour des
+# bateaux de 25 m et 2 m de tirant d'eau au plus, sans poste ni tarif de commerce ; OSM : harbour:category=marina, pontons
+# flottants. Aucun poste de commerce aujourd'hui. Coupe du chenal (105 m) à l'aval des pontons (50,1786 à 50,1827° N),
+# entre la rive de la ville et la digue qui le sépare de la baie.
+barriere = [[50.18300, 1.64389], [50.18300, 1.64536]]
+[eau.classement.canal_maritime_abbeville]   # canal maritime d'Abbeville à Saint-Valery (la Somme canalisée, way/233438900)
+surfaces = ["way/233438900", "way/49202778"]
+regime = "decor"
+# « small port of Abbeville », canal ouvert aux navires de 45 m, 8 m de large, 3,4 m de tirant d'eau (Pub 191, § 6.12) :
+# sous les 50 m ; OSM : CEMT I, boat=yes (navigation de plaisance). Aucun poste de commerce de 50 m. Le sas
+# (way/49202778, écluse de Saint-Valery) est à terre dans le maître, derrière la barrière de Saint-Valery : son contour
+# longe la mer du maître à moins de 5 m sur 55 m, en trois morceaux ; la barrière en joint les deux bouts (34 m), à 5 m
+# de la mer du maître, et n'est pas une coupe de rive à rive (mesuré le 23/11/2026, raccord de la tuile).
+barriere = [[50.17724, 1.64789], [50.17704, 1.64753]]
+[eau.classement.le_crotoy]   # port du Crotoy (marina, way/116080468)
+surfaces = ["way/116080468"]
+regime = "decor"
+# « used by fishing boats and recreational craft », quai qui découvre de 6 m (Pub 191, § 6.12). Aucun poste de commerce.
+# Dans la mer du trait de côte OSM (1,05 ha) : barrière fermée sur le contour de la marina (simplifié à 2 m).
+barriere = [[50.21754, 1.63185], [50.21728, 1.63220], [50.21614, 1.63030], [50.21578, 1.63009], [50.21554, 1.63007],
+            [50.21566, 1.62966], [50.21592, 1.62942], [50.21632, 1.62979], [50.21754, 1.63185]]
+[eau.classement.bassin_de_chasse_le_crotoy]   # bassin de chasse du Crotoy (way/1118300711, water=basin, intermittent)
+surfaces = ["way/1118300711"]
+regime = "decor"
+# Réservoir de chasse, ni port ni poste (carte, OSM) ; en mer pour le trait de côte OSM (43,8 ha) : barrière fermée sur
+# son contour OSM (way/1118300711, 3 070 m, simplifié à 5 m), dont 2 163 m dans la mer du maître, le reste sur la rive
+# (mesuré le 23/11/2026, raccord de la tuile).
+barriere = [[50.21819, 1.64398], [50.21791, 1.64548], [50.21713, 1.64874], [50.21674, 1.64983], [50.21606, 1.65017],
+            [50.21554, 1.64954], [50.21471, 1.64795], [50.21346, 1.64372], [50.21317, 1.64199], [50.21307, 1.63932],
+            [50.21316, 1.63812], [50.21360, 1.63639], [50.21406, 1.63557], [50.21492, 1.63466], [50.21604, 1.63395],
+            [50.21639, 1.63418], [50.21665, 1.63360], [50.21710, 1.63337], [50.21753, 1.63340], [50.21793, 1.63317],
+            [50.21794, 1.63364], [50.21767, 1.63407], [50.21693, 1.63454], [50.21685, 1.63628], [50.21687, 1.63872],
+            [50.21700, 1.64011], [50.21731, 1.64089], [50.21761, 1.64251], [50.21800, 1.64306], [50.21817, 1.64359],
+            [50.21819, 1.64398]]
+[eau.classement.le_hourdel]   # port du Hourdel
+regime = "decor"
+# « The basin dries and is used by recreational craft and fishing boats » (Pub 191, § 6.12). Aucun poste de commerce.
+# Dans la mer du trait de côte OSM, sans surface : barrière fermée autour de ses pontons OSM (enveloppe convexe des
+# relations 941112160, 1211099002 et 1211099003, plus 50 m, ESTIME ; 8,1 ha, dont 6,1 en mer).
+barriere = [[50.21178, 1.56064], [50.21177, 1.56016], [50.21202, 1.55973], [50.21227, 1.55967], [50.21257, 1.55993],
+            [50.21329, 1.56136], [50.21453, 1.56422], [50.21533, 1.56654], [50.21549, 1.56717], [50.21548, 1.56771],
+            [50.21524, 1.56808], [50.21492, 1.56811], [50.21468, 1.56784], [50.21278, 1.56354], [50.21178, 1.56064]]
+# La Maye (Le Crotoy) et la Somme en amont d'Abbeville : à terre (sous la maille du niveau 11), en décor ; la Bresle (en
+# amont d'Eu) : à terre, en décor (canal maritime du Tréport, base_dieppe).
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3BSOMM.000 ; édition (§ 7.11.3).
+cellule = "BSOMM"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 22/11/2026.
+# Édition 2 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
+# Édition 3 du 26/11/2026 : balisage flottant de la base (outils/monde_s57/base_balisage.py).
+edition = 3
+date = 2026-11-26
+
+[apercus]
+# Vues de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base_baie_somme/cellule_u3_<vue>.png) :
+# x_min, y_min, x_max, y_max en mètres Lambert Manche ; cadrages ESTIME : la baie, et le bord Ouest (Ault, Cayeux).
+baie = [699000, 538000, 722000, 564000]
+bord_ouest = [694000, 528000, 704000, 566000]
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_baie_somme/mnt_maitre.tif), hors du dépôt : refait par
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (production du 23/11/2026 ; RGE ALTI 86,75 %,
+# relevé à la PM95 4,90 % (bas-champs de Cayeux, Marquenterre, basse vallée de la Somme : 137,7 km², 0,64 m en
+# moyenne), MNT de façade 3,57 %, tranche de la carte 4,77 %, comblé mer 0,01 % ; niveau moyen du seul site des RAM
+# « Le Tréport » : 0,518 m IGN69).
+empreinte = "c81fcec22709b1c5485d1097002bcfa5809fc5313789ad3501169ae3d662bfd7"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extraits Geofabrik (Picardie ; haute Normandie pour la rive gauche de la Bresle, au Sud-Ouest), ODbL
+# 1.0 : trait de côte (natural=coastline, § 7.4.1).
+osm = ["telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf", "telechargements/osm_geofabrik/picardie-261101.osm.pbf"]
+# SORDAT des objets tirés d'OSM : une seule date, la plus ancienne des extraits employés (Picardie du 01/11/2026), comme
+# base_mers.
+date_osm = "20261101"
+# Étape du MNT (outils/monde_socle/base_fonds.py) :
+# IGN, RGE ALTI rééchantillonné à 5 m par le WMS de la Géoplateforme, dalles de 10 km, Lambert-93, altitudes NGF-IGN69,
+# −99999 sans donnée, Licence Ouverte 2.0 : relief à terre. Dalles de l'extension (ign_rge_alti_base, accord d'ETDEL du
+# 15/11/2026), déjà au disque ; aucune dalle de la baie de Seine (ign_rge_alti/baie_de_seine) ne touche le rectangle.
+relief = ["telechargements/ign_rge_alti/base"]
+# Coin Sud-Ouest (m Lambert-93) de chaque dalle de 10 km de la grille fixe (outils/monde_socle/telecharger.py, dalles)
+# qui touche le rectangle et est au disque (rectangle : x 583 245 à 639 236, y 6 968 894 à 7 024 885 en Lambert-93,
+# mesuré le 22/11/2026) : 40 dalles, toutes déjà dans les fiches pilotes base_somme et base_boulogne (aucun
+# téléchargement) ; les deux autres qui touchent le rectangle (580000 7010000 et 580000 7020000) sont toutes en mer.
+# Lu par outils/monde_socle/telecharger.py.
+relief_dalles = [
+    [580000, 6960000], [580000, 6970000], [580000, 6980000], [580000, 6990000], [580000, 7000000], [590000, 6960000],
+    [590000, 6970000], [590000, 6980000], [590000, 6990000], [590000, 7000000], [590000, 7010000], [590000, 7020000],
+    [600000, 6960000], [600000, 6970000], [600000, 6980000], [600000, 6990000], [600000, 7000000], [600000, 7010000],
+    [600000, 7020000], [610000, 6960000], [610000, 6970000], [610000, 6980000], [610000, 6990000], [610000, 7000000],
+    [610000, 7010000], [610000, 7020000], [620000, 6960000], [620000, 6970000], [620000, 6980000], [620000, 6990000],
+    [620000, 7000000], [620000, 7010000], [620000, 7020000], [630000, 6960000], [630000, 6970000], [630000, 6980000],
+    [630000, 6990000], [630000, 7000000], [630000, 7010000], [630000, 7020000],
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources], comme pour base_mers ; relevé le 22/11/2026.
+registre = [
+    "osm_geofabrik_haute_normandie",   # [sources].osm : trait de côte (SORIND « OSM … »)
+    "osm_geofabrik_picardie",          # [sources].osm : trait de côte de la Somme
+    "ign_rge_alti_base",               # [sources].relief : relief à terre du MNT de base (base_fonds.py)
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "shom_ram",                        # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
+    "copernicus_maree",                # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                  # balisage flottant (outils/monde_s57/base_balisage.py) : bouées, feux, voyants, RACON
+    "osm_overpass_manche",            # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : aucune.
+autres = []

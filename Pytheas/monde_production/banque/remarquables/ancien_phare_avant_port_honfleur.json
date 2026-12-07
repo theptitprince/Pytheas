@@ -1,0 +1,59 @@
+{
+ "format": 1,
+ "nom": "ancien_phare_avant_port_honfleur",
+ "objet": "Ancien phare de l'avant-port, Honfleur",
+ "origine": {
+  "lambert_manche_m": [
+   613772.48,
+   464838.52
+  ],
+  "wgs84_deg": [
+   49.4231324,
+   0.2351503
+  ],
+  "methode": "centroïde des emprises du modèle, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 91.2,
+  "grille_deg": 90.0,
+  "convergence_deg": 1.197,
+  "methode": "relèvement de la façade principale, vers l'eau"
+ },
+ "pied": {
+  "nm_m": 1.63,
+  "ign69_m": 2.22,
+  "source": "RGE ALTI, médiane sous les emprises ; chaque objet posé sur son sol (médiane autour)"
+ },
+ "sommet": {
+  "nm_m": 8.61,
+  "ign69_m": 9.19,
+  "height_s57_m": 5.5,
+  "reference_nm_m": 8.61,
+  "ecart_m": 0.0,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4) ; référence : maximum du MNS sur les emprises"
+ },
+ "bdtopo_remplaces": [
+  "CONSPONC0000000339150758"
+ ],
+ "controles": {
+  "hausdorff_max_m": null,
+  "hausdorff_pire": null,
+  "hauteurs": [],
+  "elances": [
+   {
+    "objet": "CONSPONC0000000339150758",
+    "haut_nm": 8.61,
+    "hauteur_sol_m": 7.0,
+    "source": "MNS",
+    "ecart_position_m": 2.0
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises et natures de 1 objets",
+  "IGN, MNS au pas de 2 m et RGE ALTI au pas de 2 m (même extrait, Licence Ouverte 2.0) : hauteurs et sols, lus au pas de 1 m",
+  "IGN, BD ORTHO, maille de 1 m (même extrait) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche seine_estuaire, [niveaux]) : NM = IGN69 − 0.585 m",
+  "aspect : OSM way/136774955 ; Google Earth, regardé seulement (19/11/2026) ; façades et teintes non mesurées dessinées (ESTIME)"
+ ]
+}

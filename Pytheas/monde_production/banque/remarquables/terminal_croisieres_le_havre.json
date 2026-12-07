@@ -1,0 +1,155 @@
+{
+ "format": 1,
+ "nom": "terminal_croisieres_le_havre",
+ "objet": "Terminal croisières du Havre, pointe de Floride",
+ "origine": {
+  "lambert_manche_m": [
+   604523.14,
+   471076.29
+  ],
+  "wgs84_deg": [
+   49.4808813,
+   0.1093227
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 198.1,
+  "grille_deg": 197.03,
+  "convergence_deg": 1.101,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 5.17,
+  "ign69_m": 5.755,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 16.16,
+  "ign69_m": 16.74,
+  "height_s57_m": 13.0,
+  "mns_nm_m": 16.48,
+  "ecart_m": -0.32,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000241150306",
+  "BATIMENT0000000241150318"
+ ],
+ "controles": {
+  "hausdorff_m": 0.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "hangar_a",
+    "toit_modele_nm": 14.68,
+    "mns_nm": 14.82,
+    "ecart_m": 0.14,
+    "mailles": 18838
+   },
+   {
+    "volume": "hangar_b",
+    "toit_modele_nm": 13.26,
+    "mns_nm": 13.26,
+    "ecart_m": 0.0,
+    "mailles": 38159
+   },
+   {
+    "volume": "hangar_a_hors_lanterneaux",
+    "toit_modele_nm": 14.68,
+    "mns_nm": 14.64,
+    "ecart_m": -0.04,
+    "mailles": 6133
+   },
+   {
+    "volume": "lanterneau_1",
+    "toit_modele_nm": 15.57,
+    "mns_nm": 15.46,
+    "ecart_m": -0.1,
+    "mailles": 652
+   },
+   {
+    "volume": "lanterneau_2",
+    "toit_modele_nm": 15.57,
+    "mns_nm": 15.48,
+    "ecart_m": -0.1,
+    "mailles": 651
+   },
+   {
+    "volume": "lanterneau_3",
+    "toit_modele_nm": 15.57,
+    "mns_nm": 15.47,
+    "ecart_m": -0.06,
+    "mailles": 651
+   },
+   {
+    "volume": "lanterneau_4",
+    "toit_modele_nm": 15.57,
+    "mns_nm": 15.48,
+    "ecart_m": -0.1,
+    "mailles": 650
+   },
+   {
+    "volume": "lanterneau_5",
+    "toit_modele_nm": 15.57,
+    "mns_nm": 15.47,
+    "ecart_m": -0.09,
+    "mailles": 651
+   },
+   {
+    "volume": "lanterneau_6",
+    "toit_modele_nm": 15.57,
+    "mns_nm": 15.5,
+    "ecart_m": -0.07,
+    "mailles": 651
+   },
+   {
+    "volume": "lanterneau_7",
+    "toit_modele_nm": 15.57,
+    "mns_nm": 15.45,
+    "ecart_m": -0.09,
+    "mailles": 652
+   },
+   {
+    "volume": "lanterneau_8",
+    "toit_modele_nm": 15.57,
+    "mns_nm": 15.51,
+    "ecart_m": -0.07,
+    "mailles": 652
+   },
+   {
+    "volume": "lanterneau_9",
+    "toit_modele_nm": 15.57,
+    "mns_nm": 15.47,
+    "ecart_m": -0.07,
+    "mailles": 650
+   },
+   {
+    "volume": "lanterneau_10",
+    "toit_modele_nm": 15.57,
+    "mns_nm": 15.43,
+    "ecart_m": -0.13,
+    "mailles": 652
+   }
+  ],
+  "emprise_hors": {
+   "aire_m2": 1188,
+   "motif": "bout Est du grand hangar : le MNS du LiDAR HD y voit le sol (chantier voisin, OSM way/1415202473), la BD TOPO le compte encore",
+   "mns_mediane_nm": 5.08,
+   "mns_90e_centile_nm": 15.25,
+   "hausdorff_bdtopo_entiere_m": 19.34
+  },
+  "sommet_hors": {
+   "aire_m2": 12.5,
+   "motif": "mât ou cheminée sur le toit du petit hangar (MNS 21,5 m, toit à 14,8 m) : omis par la charte, comme les antennes"
+  }
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241150306, BATIMENT0000000241150318",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après OSM way/69735977 (« warehouse »), way/202013122 (ESTIME)"
+ ]
+}

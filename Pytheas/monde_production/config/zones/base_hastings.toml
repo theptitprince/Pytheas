@@ -1,0 +1,314 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/256/171 : de Seaford à Hastings (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_256_171)
+# Base « basique » de toute la tuile 9/256/171, générée automatiquement depuis les sources, comme base_beachy_head au Sud :
+# lot = tuile de 9 ; aucune fenêtre ne couvrait la tuile. Trait de côte OSM tel quel, aucun ouvrage (la base ignore les
+# ports, § 7.5.2, question 60). Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et PM95.f32.
+# Contient : la côte du Sussex oriental de Peacehaven à Pett Level (Newhaven et l'Ouse, Seaford, la Cuckmere, les Seven
+# Sisters, Eastbourne et Sovereign Harbour, Pevensey, Bexhill, Hastings, Fairlight), le large au Sud et, au Nord, la terre
+# du Sussex et du Kent jusqu'à la borne de la tuile, bord du monde.
+# Côtés : Sud, les 86 sommets du côté Nord de base_beachy_head (repris tels quels) ; Ouest (0°) et Est (0,703125° E), les
+# méridiens droits de la tuile, à reprendre par les tuiles 9/255/171 et 9/257/171 : Ouest [593247.92, 659821.59] et
+# [594123.10, 610554.42] ; Est [642411.65, 660925.27] et [643748.25, 611668.46] ; Nord, la borne de la tuile, bord du monde.
+
+[zone]
+code = "BHAS"   # identifiants BHAS-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, Hastings"
+
+[fenetre]
+# Bornes de la tuile 9/256/171 : 0° à 0,703125° E, de 50,7364552° N (bord Nord de base_beachy_head) à sa borne Nord ;
+# degrés décimaux WGS84, bornes par outils/monde_3d/pyramide.bornes(9, 256, 171). Lue par outils/monde_socle/base_terre.py
+# et base_fonds.py. Bord Nord : la borne de la tuile (51,17934297928927° N) portée sur la grille des coordonnées S-57
+# (1e-7°, § 7.3.5), arrondie vers le Nord, comme base_large_sussex au Sud.
+ouest = 0.0
+sud = 50.7364552
+est = 0.703125
+nord = 51.1793430
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 248 m au plus près, à l'Ouest) : tuiles i = 593 à 643, j = 610 à 661.
+x_min = 593000
+x_max = 644000
+y_min = 610000
+y_max = 662000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,2 mm) : côté Sud aux
+# 86 sommets du côté Nord de base_beachy_head. Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [593247.92, 659821.59], [593830.66, 659831.97], [594413.40, 659842.42], [594996.13, 659852.93],
+    [595578.87, 659863.51], [596161.60, 659874.15], [596744.33, 659884.86], [597327.06, 659895.63],
+    [597909.79, 659906.47], [598492.52, 659917.37], [599075.25, 659928.34], [599657.97, 659939.37],
+    [600240.70, 659950.46], [600823.42, 659961.62], [601406.14, 659972.85], [601988.86, 659984.14],
+    [602571.58, 659995.49], [603154.30, 660006.91], [603737.02, 660018.40], [604319.73, 660029.94],
+    [604902.45, 660041.56], [605485.16, 660053.24], [606067.87, 660064.98], [606650.58, 660076.79],
+    [607233.29, 660088.66], [607816.00, 660100.59], [608398.71, 660112.60], [608981.41, 660124.66],
+    [609564.12, 660136.79], [610146.82, 660148.99], [610729.52, 660161.25], [611312.22, 660173.57],
+    [611894.92, 660185.96], [612477.62, 660198.42], [613060.31, 660210.93], [613643.01, 660223.52],
+    [614225.70, 660236.17], [614808.39, 660248.88], [615391.08, 660261.66], [615973.77, 660274.50],
+    [616556.46, 660287.40], [617139.14, 660300.38], [617721.83, 660313.41], [618304.51, 660326.51],
+    [618887.19, 660339.68], [619469.87, 660352.91], [620052.55, 660366.20], [620635.23, 660379.56],
+    [621217.90, 660392.99], [621800.58, 660406.48], [622383.25, 660420.03], [622965.92, 660433.65],
+    [623548.59, 660447.33], [624131.26, 660461.08], [624713.92, 660474.89], [625296.59, 660488.77],
+    [625879.25, 660502.71], [626461.91, 660516.72], [627044.57, 660530.79], [627627.23, 660544.93],
+    [628209.89, 660559.13], [628792.54, 660573.39], [629375.20, 660587.72], [629957.85, 660602.12],
+    [630540.50, 660616.58], [631123.15, 660631.10], [631705.80, 660645.69], [632288.44, 660660.34],
+    [632871.09, 660675.06], [633453.73, 660689.84], [634036.37, 660704.69], [634619.01, 660719.60],
+    [635201.65, 660734.58], [635784.29, 660749.62], [636366.92, 660764.73], [636949.55, 660779.90],
+    [637532.18, 660795.13], [638114.81, 660810.43], [638697.44, 660825.80], [639280.07, 660841.23],
+    [639862.69, 660856.72], [640445.31, 660872.28], [641027.93, 660887.90], [641610.55, 660903.59],
+    [642193.17, 660919.34], [642411.65, 660925.27], [643748.25, 611668.46], [643527.72, 611662.48],
+    [642939.63, 611646.58], [642351.55, 611630.74], [641763.46, 611614.97], [641175.37, 611599.26],
+    [640587.27, 611583.62], [639999.18, 611568.05], [639411.08, 611552.54], [638822.99, 611537.10],
+    [638234.89, 611521.72], [637646.79, 611506.41], [637058.68, 611491.16], [636470.58, 611475.98],
+    [635882.47, 611460.86], [635294.37, 611445.81], [634706.26, 611430.82], [634118.15, 611415.90],
+    [633530.03, 611401.04], [632941.92, 611386.25], [632353.80, 611371.53], [631765.69, 611356.87],
+    [631177.57, 611342.27], [630589.45, 611327.74], [630001.32, 611313.28], [629413.20, 611298.88],
+    [628825.07, 611284.54], [628236.95, 611270.28], [627648.82, 611256.07], [627060.69, 611241.93],
+    [626472.55, 611227.86], [625884.42, 611213.85], [625296.29, 611199.91], [624708.15, 611186.03],
+    [624120.01, 611172.22], [623531.87, 611158.48], [622943.73, 611144.80], [622355.59, 611131.18],
+    [621767.44, 611117.63], [621179.30, 611104.15], [620591.15, 611090.73], [620003.00, 611077.37],
+    [619414.85, 611064.08], [618826.70, 611050.86], [618238.55, 611037.70], [617650.39, 611024.61],
+    [617062.24, 611011.58], [616474.08, 610998.62], [615885.92, 610985.72], [615297.76, 610972.89],
+    [614709.60, 610960.12], [614121.43, 610947.42], [613533.27, 610934.78], [612945.10, 610922.21],
+    [612356.94, 610909.70], [611768.77, 610897.26], [611180.60, 610884.89], [610592.43, 610872.58],
+    [610004.25, 610860.33], [609416.08, 610848.16], [608827.90, 610836.04], [608239.73, 610823.99],
+    [607651.55, 610812.01], [607063.37, 610800.09], [606475.19, 610788.24], [605887.01, 610776.45],
+    [605298.82, 610764.73], [604710.64, 610753.07], [604122.45, 610741.48], [603534.26, 610729.95],
+    [602946.08, 610718.49], [602357.89, 610707.10], [601769.69, 610695.77], [601181.50, 610684.50],
+    [600593.31, 610673.30], [600005.11, 610662.17], [599416.92, 610651.10], [598828.72, 610640.10],
+    [598240.52, 610629.16], [597652.32, 610618.28], [597064.12, 610607.48], [596475.92, 610596.73],
+    [595887.71, 610586.06], [595299.51, 610575.44], [594711.30, 610564.90], [594123.10, 610554.42],
+]
+
+[relecture]
+# Tables lues par outils/monde_socle/base_terre.py et base_fonds.py (base_terre.relecture). Agrandissements : [[ouest,
+# sud, est, nord] en degrés WGS84, pas du graticule en minutes] ; profils de la mer vers la terre ; cadrages ESTIME,
+# choisis sur la carte. Hauteurs de contrôle (Pub 191 de la NGA, 20e éd., 2022, § 7.12 et 7.14) : Seaford Head 83 m,
+# Fairlight Down 172 m.
+apercus.newhaven = [[0.02, 50.775, 0.09, 50.81], 1]
+apercus.seven_sisters = [[0.10, 50.736, 0.23, 50.78], 1]
+apercus.hastings_fairlight = [[0.52, 50.84, 0.703, 50.91], 2]
+profils."Seaford Head" = [[50.758, 0.120], [50.775, 0.120]]
+profils."Seven Sisters, Haven Brow" = [[50.740, 0.158], [50.760, 0.158]]
+profils."falaise de Fairlight" = [[50.860, 0.650], [50.885, 0.650]]
+
+[eau]
+# Rivières à marée (§ 7.5.2 ; base_terre.rivieres_de) : surfaces d'eau OSM ([sources].osm_eau), en eau là où elles sont
+# plus larges que la maille du niveau 11 et d'un seul tenant avec la mer. Seule l'Ouse passe (mesuré le 25/11/2026 sur
+# toutes les surfaces water=river de la tuile) : 13,76 ha gardés de 31,33, du pont tournant de Newhaven (50,795° N, où le
+# trait de côte OSM ferme le fleuve) à 50,807° N ; la Cuckmere, Pevensey Haven, Combe Haven et les autres restent à terre.
+# Fonds : ni carte (SHOM sous le niveau 14) ni Litto3D : le fond de mer (EMODnet, [sources].large_secours), ESTIME.
+largeur_rivieres = 50.0   # m : la maille du niveau 11, comme les autres fenêtres
+rivieres = ["relation/3343316"]   # River Ouse, de Newhaven à Piddinghoe
+
+[eau.classement]
+# Classement des ports et des cours d'eau (§ 7.5.2 ; tâche monde_base_256_171). Sources : NGA, Sailing Directions
+# (Enroute) Pub 191, English Channel, 20e éd., 2022 (§ 7.12 à 7.15), libre de droits ; OSM (extrait Geofabrik du
+# 24/11/2026). Barrières en WGS84 [latitude, longitude], de rive à rive ; la base ne les porte pas (aucun outil), elles
+# attendent le maître du port. Cours d'eau à terre, en décor : la Cuckmere (Cuckmere Haven ; Pub 191 § 7.14 la nomme
+# seulement), Pevensey Haven, Waller's Haven et les fossés des Pevensey Levels, Combe Haven ; plans d'eau intérieurs sans
+# lien avec la mer : Bewl Water, Weir Wood, Darwell, Arlington, Powdermill, Barcombe, lacs de Langney. Hastings, Bexhill,
+# Eastbourne, Seaford : aucun port (Pub 191 § 7.12 : mouillage au large, bateaux de pêche échoués sur la plage du Stade
+# à Hastings) ; jetées non traitées (question 60).
+[eau.classement.newhaven]   # Newhaven : avant-port, chenal, East Quay, postes des ferries, l'Ouse jusqu'au bout de North Quay
+surfaces = ["relation/3343316"]
+regime = "simule"
+# « The port is used by commercial vessels and cross-channel ferries » ; East Quay, quai de commerce principal, 510 m,
+# 4,5 à 5 m le long ; North Quay, 360 m, 2,1 m le long, en amont du pont tournant ; navires jusqu'à 165 m (Pub 191,
+# § 7.15). Le port au sud du pont est la mer du trait de côte ; l'Ouse du pont (50,795° N) au bout de North Quay est
+# simulée, l'amont en décor (ouse_amont). Pas de barrière au pont : la barrière est à l'amont de North Quay.
+[eau.classement.ouse_amont]   # l'Ouse en amont de North Quay, vers Piddinghoe et Lewes
+surfaces = ["relation/3343316"]
+regime = "decor"
+# Aucun quai de commerce (Pub 191 ; OSM) ; en eau dans la base jusqu'à 50,807° N, plus étroite au-delà, à terre.
+# Barrière : bout Nord de l'emprise portuaire de North Quay (OSM relation/17303584, 50,80344° N), de rive à rive (90 m).
+barriere = [[50.80350, 0.04693], [50.80350, 0.04821]]
+[eau.classement.newhaven_marina]   # marina de Newhaven, rive Ouest du port
+regime = "decor"
+# « There is a marina and berths for small craft on the W side of the harbor » (Pub 191, § 7.15 ; OSM way/449586007).
+# Barrière : le bord de la marina côté chenal (way/449586007, hors du trait de côte).
+barriere = [[50.78507, 0.05426], [50.78555, 0.05511], [50.78770, 0.05403]]
+[eau.classement.sovereign_harbour]   # Sovereign Harbour, Eastbourne : avant-port et bassins à écluse
+surfaces = ["way/303946380", "way/1204585712", "way/1204585711", "way/19578151"]
+regime = "decor"
+# « A marina, protected by breakwaters, is situated close N of Langney Point » (Pub 191, § 7.12) : plaisance seule.
+# Bassins tenus par des écluses, en décor : notés, sans [[plans_eau]]. Barrière à l'entrée de l'avant-port, entre les
+# jetées (bord Sud de way/303946380, ESTIME).
+barriere = [[50.78899, 0.33266], [50.78835, 0.33385]]
+
+[[fonds.chenaux]]
+# Chenal de Newhaven (port simulé, fermé à la BM dans le fond mesuré : EMODnet, port coupé de la mer à basse mer, journal
+# monde_raccord_256_171), § 7.10.5 (ETDEL, 26/11/2026) ; base_fonds.fonds_chenaux. Quatre tronçons, un par profondeur
+# publiée, d'amont en aval ; l'axe de chacun est ESTIME : OSM ne porte aucune bouée ni alignement à Newhaven, seulement les
+# feux des musoirs (Breakwater, 50,77588° N 0,05842° E ; East Pier, 50,78015° N 0,05985° E) ; l'axe passe entre eux, puis
+# suit la partie la plus profonde du fond (EMODnet) de l'entrée au pont tournant (OSM way 1113376441, 50,79495° N
+# 0,05215° E), puis le milieu de l'Ouse du maître jusqu'au bout de North Quay (50,8035° N). Largeurs ESTIME, sauf celle de l'entrée (publiée). Profondeurs
+# de la Pub 191 (NGA, 20e éd., 2022, § 7.15), sous le charted datum de la Pub 191, pris égal au ZH du lieu, # ESTIME ; la valeur basse d'une
+# fourchette, côté sûr (East Quay : 4,5 m, le bas de « 4,5 à 5 m »).
+# Relues mot pour mot le 26/11/2026 au § 7.15, page 226 du fichier msi_nga/Pub191bk.pdf (jeu msi_nga_pub191) : « The
+# entrance channel, which has a least width of 70m, is dredged to a depth of 6m. The S part of the harbor adjacent to the
+# ferry berths is dredged to a depth of 5.5m. [...] East Quay [...] provides five berths with depths of 4.5 to 5m
+# alongside. North Quay is 360m long and has a depth of 2.1m alongside. » Le paragraphe ne nomme pas le zéro de ces
+# profondeurs ; le seul zéro de la page est celui de la table des marées de Newhaven (« Predicted heights are in meters
+# above charted datum ») : le zéro des cartes, pris pour le ZH du lieu.
+nom = "Newhaven, entrée"
+axe = [[0.0602, 50.7759], [0.0592, 50.7790], [0.0589, 50.7805], [0.0580, 50.7815]]
+largeur = 70.0   # Pub 191, § 7.15, page 226 : « The entrance channel, which has a least width of 70m » (valeur publiée)
+profondeur = 6.0
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.15 : chenal d'entrée dragué à 6 m"
+
+[[fonds.chenaux]]
+# Du chenal d'entrée aux postes des ferries (50,7815 à 50,7885° N). Largeur ESTIME : 60 m.
+nom = "Newhaven, postes des ferries"
+axe = [[0.0580, 50.7815], [0.0570, 50.7832], [0.0564, 50.7845], [0.0563, 50.7858], [0.0559, 50.7867], [0.0550, 50.7885]]
+largeur = 60.0
+profondeur = 5.5
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.15 : Sud du port aux postes des ferries, 5,5 m"
+
+[[fonds.chenaux]]
+# East Quay (510 m) et le port jusqu'au pont tournant (50,7885 à 50,7949° N). Largeur ESTIME : 50 m, la maille du niveau 11.
+nom = "Newhaven, East Quay"
+axe = [[0.0550, 50.7885], [0.0540, 50.7894], [0.0535, 50.7903], [0.0531, 50.7912], [0.0530, 50.7921], [0.0525, 50.7939],
+       [0.0520, 50.7949]]
+largeur = 50.0
+profondeur = 4.5
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.15 : East Quay, 4,5 à 5 m le long (valeur basse)"
+
+[[fonds.chenaux]]
+# Du pont tournant au bout de North Quay (360 m ; 50,7949 à 50,8035° N). Largeur ESTIME : 40 m.
+nom = "Newhaven, North Quay"
+axe = [[0.0520, 50.7949], [0.0515, 50.7957], [0.0508, 50.7967], [0.0494, 50.7984], [0.0490, 50.7993], [0.0483, 50.8003],
+       [0.0478, 50.8012], [0.0474, 50.8021], [0.0475, 50.8030], [0.0473, 50.8035]]
+largeur = 40.0
+profondeur = 2.1
+source = "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.15 : North Quay, 2,1 m le long"
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3HASTI.000 ; édition (§ 7.11.3).
+cellule = "HASTI"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 25/11/2026.
+# Édition 2 du 28/11/2026 : chenal balisé de Newhaven à la profondeur publiée ([[fonds.chenaux]], § 7.10.5) et MNT de base au seuil EMODnet à la maille (base_fonds) ; balisage flottant de la base (outils/monde_s57/base_balisage.py, règle (g)) ; édition non publiée (§ 7.11.3).
+# Édition 3 du 01/12/2026 : MNT au comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) ; édition non publiée (§ 7.11.3).
+edition = 3
+date = 2026-12-01
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_hastings/mnt_maitre.tif), hors du dépôt : refait par
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (26/11/2026, avec [[fonds.chenaux]] de Newhaven ; deux passes aux mêmes octets ; de −45,68 à
+# 241,70 m NM sur le rectangle ; terre : OS Terrain 50, 121,7 km² relevés à la PM95 du lieu (Pevensey Levels, vallées de
+# l'Ouse et de la Cuckmere) ; mer : MNT de façade, et EMODnet sur 22 525 mailles sans MNT de façade (frange côtière, port
+# de Newhaven, l'Ouse), ses pixels plus hauts que la PM95 écartés (terre) ; 803 mailles de mer comblées dans la fenêtre).
+# 27/11/2026 : seuil EMODnet à la maille (PM95 − ZH au centre du pixel, base_fonds) ; deux passes aux mêmes octets ; avant : 9233d710….
+# Refait le 01/12/2026 sur le code fusionné ; comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) : 882 mailles.
+empreinte = "ad76b43c8629093aee650777c58c184594121944ffc596b93788d942c5037007"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, API Overpass, extraits « Sussex et Kent » (50,55 à 51,05° N, 0,00 à 1,10° E) et « Solent et Sussex »
+# (50,30 à 51,00° N, 1,50° O à 0,00) du 07/11/2026, ODbL 1.0 : trait de côte (natural=coastline, § 7.4.1), lu par
+# base_terre.lire_overpass, le même que base_beachy_head (égalité au bord Sud) ; le second pour la côte de Peacehaven, à
+# l'Ouest de 0° dans le rectangle (une voie présente dans les deux extraits n'est gardée qu'une fois).
+osm = ["telechargements/osm_overpass_etendue/sussex_kent_overpass.json",
+       "telechargements/osm_overpass_etendue/solent_sussex_overpass.json"]
+# OpenStreetMap, extrait Geofabrik « east-sussex » (données du 24/11/2026), ODbL 1.0 : surfaces d'eau des rivières
+# ([eau].rivieres), lues par base_terre.surfaces ; le trait de côte n'y est pas lu.
+osm_eau = ["telechargements/osm_geofabrik_east_sussex/east-sussex.osm.pbf"]
+date_osm = "20261107"   # SORDAT des objets tirés d'OSM : date des données des extraits Overpass (source.toml)
+# Relief français (RGE ALTI) : aucun, pas de terre française dans la fenêtre.
+relief = []
+# Ordnance Survey, OS Terrain 50 (OS OpenData), version 2026-07, grille ASCII de 50 m, British National Grid
+# (EPSG:27700), m ODN : relief à terre (§ 7.4.1 ; accord de l'orchestrateur général du 23/11/2026, question 45). Dalles
+# de 10 km qui couvrent le rectangle (E 539 624 à 591 105, N 94 325 à 146 797) ; TV39, TV79, TV89, TV99 et TQ90, toutes
+# en mer, n'existent pas dans le paquet. Lu par base_fonds.relief_odn.
+relief_odn = [
+    "telechargements/os_terrain_50/extrait/data/tq/tq30_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq31_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq32_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq33_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq34_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tv/tv49_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq40_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq41_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq42_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq43_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq44_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tv/tv59_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq50_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq51_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq52_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq53_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq54_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tv/tv69_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq60_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq61_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq62_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq63_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq64_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq70_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq71_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq72_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq73_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq74_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq80_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq81_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq82_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq83_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq84_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq91_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq92_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq93_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq94_OST50GRID_20260529.zip",
+]
+# Niveau moyen en ODN des marégraphes les plus proches, pour ramener le relief au NM (§ 7.3.4), comme base_beachy_head :
+# MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory (« Tide Predictions 2026 », National Network
+# of Regional Coastal Monitoring Programmes of England, 30/09/2025 ; analyse UTide, Dhoop 2024), lu le 23/11/2026 ;
+# positions : PSMSL, liste des stations (2414 et 2413). Hastings Pier est dans la tuile, Brighton Marina 7 km à l'Ouest de
+# 0°. Interpolation par l'inverse du carré de la distance (base_fonds.niveau_moyen), ESTIME.
+nm_odn = [
+    {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
+    {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer, eaux anglaises comprises. La carte du SHOM de la collection d'ETDEL ne
+# couvre la tuile qu'à petite échelle (France1-12, dalles des niveaux 9 à 12) : sous le niveau 14
+# (base_fonds.CARTE_NIVEAU_MIN), aucun relevé de la carte n'est pris.
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# EMODnet Digital Bathymetry (DTM, profondeur moyenne emodnet__mean), 1/16' d'arc, extrait WCS de 50,73 à 51,18° N et de
+# 0,71° O à 1,41° E, téléchargé le 25/11/2026, CC-BY 4.0 (accord de l'orchestrateur général du 25/11/2026, question 45) :
+# frange côtière et Ouse sans MNT de façade (secours du § 7.4.1). Altitudes au-dessus des plus basses mers astronomiques,
+# prises au ZH du lieu (ESTIME : ZH des cartes voisin des PBMA) ; les pixels plus hauts que la PM95 sont de la terre et ne
+# sont pas lus (base_fonds.py).
+large_secours = "telechargements/emodnet_bathymetrie_angleterre_est/emodnet_angleterre_est.tif"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : lues
+# (base_fonds.sites_ram) ; elles ne couvrent pas l'Angleterre.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources] ; relevé le 25/11/2026. os_terrain_50 porte au
+# registre l'attribution « Contains OS data © Crown copyright and database right 2026 » (question 45).
+registre = [
+    "osm_overpass_etendue",                 # [sources].osm : trait de côte
+    "osm_geofabrik_east_sussex",            # [sources].osm_eau : surfaces d'eau de l'Ouse
+    "os_terrain_50",                        # [sources].relief_odn : relief à terre (base_fonds.py)
+    "shom_homonim_atlantique_nm",           # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",              # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "emodnet_bathymetrie_angleterre_est",   # [sources].large_secours : frange côtière et Ouse sans MNT de façade (base_fonds.py)
+    "shom_ram",                             # [sources].ram : lu, aucun site à moins de 20 km
+    "copernicus_maree",                     # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                       # balisage flottant (outils/monde_s57/base_balisage.py) : bouées, feux, voyants, RACON
+    "osm_overpass_manche",                 # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
+]
+# Sources hors du registre, non ouvertes ou seulement consultées.
+autres = [
+    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu le 23/11/2026 : niveau moyen en ODN des marégraphes de Brighton Marina et Hastings Pier",
+    "PSMSL, liste des stations, consultée le 23/11/2026 : positions des marégraphes de Brighton Marina (2414) et Hastings Pier (2413)",
+    "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.12 à 7.15 : classement des ports, hauteurs de contrôle des falaises",
+]

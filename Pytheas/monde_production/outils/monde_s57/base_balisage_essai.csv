@@ -1,0 +1,155 @@
+﻿identifiant;nom;lat_N;lon_E;fenetre;etat_actuel;attendu;motif
+BASE-BOYLAT-0057;No1;49.31990;-0.24450;base;gardé;garder;Ouistreham, en mer
+BASE-BOYLAT-0058;No2;49.31957;-0.24033;base;gardé;garder;Ouistreham, en mer
+BASE-BOYLAT-0059;No3;49.31290;-0.24483;base;gardé;garder;Ouistreham, en mer
+BASE-BOYLAT-0060;No4;49.31273;-0.24150;base;gardé;garder;Ouistreham, en mer
+BASE-BOYLAT-0061;No5;49.30715;-0.24537;base;gardé;garder;Ouistreham, en mer
+BASE-BOYLAT-0062;No6;49.30683;-0.24247;base;gardé;garder;Ouistreham, en mer
+BASE-BOYCAR-0015;Merville;49.32757;-0.22301;base;gardé;garder;Ouistreham, en mer
+BASE-BOYCAR-0016;Ouistreham;49.34041;-0.24685;base;gardé;garder;Ouistreham, en mer
+BASE-BOYCAR-0020;;49.30257;-0.26468;base;gardé;garder;Ouistreham, en mer
+BASE-BOYCAR-0021;Lion;49.34490;-0.26717;base;gardé;garder;Ouistreham, en mer
+BASE-BOYCAR-0022;Le Courbet;49.30964;-0.28212;base;gardé;garder;Ouistreham, en mer
+BASE-BOYSAW-0003;DI;49.31957;-0.09733;base;gardé;garder;en mer
+BASE-BOYSPP-0007;HOLLANDAIS;49.30350;-0.23728;base;gardé;garder;Ouistreham, en mer
+FR000005534300001;(sans nom);49.26042;-0.25432;base;écarté port;garder;"canal de Caen ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+FR000016896100001;L2;49.49432;0.18393;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000016896700001;L1;49.49375;0.18437;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003877500001;No3;49.47485;0.19263;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000005536600001;(sans nom);49.25899;-0.25555;base;écarté port;garder;"canal de Caen ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+FR000005537100001;(sans nom);49.25829;-0.25644;base;écarté port;garder;"canal de Caen ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+FR000003845700001;(sans nom);49.47591;0.17957;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000004045900001;No7;49.29824;-0.08818;base;écarté port;trancher;entree de riviere (Dives, Trouville), a 6 a 81 m de la terre
+FR000005517500001;D8;49.29857;-0.08733;base;écarté port;trancher;entree de riviere (Dives, Trouville), a 6 a 81 m de la terre
+FR000014207800001;(sans nom);49.36767;0.07318;base;écarté port;trancher;entree de riviere (Dives, Trouville), a 6 a 81 m de la terre
+FR000014207600001;(sans nom);49.36792;0.07292;base;écarté port;trancher;entree de riviere (Dives, Trouville), a 6 a 81 m de la terre
+FR000003879600001;No7;49.47165;0.21870;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003880100001;No10;49.47175;0.22705;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000016070200001;(sans nom);49.42567;0.23267;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003881600001;No11;49.46982;0.23332;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000016070800001;(sans nom);49.42450;0.23367;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003882600001;No13;49.46915;0.23873;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003883600001;No15;49.46810;0.24715;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003883100001;No16;49.46825;0.25537;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003886700001;No21;49.46455;0.27607;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003886200001;No22;49.46530;0.27625;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003888800001;No25;49.46205;0.30070;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003889800001;No27;49.46103;0.31102;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003889300001;No28;49.46178;0.31123;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003890800001;No29;49.45993;0.31377;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003882100001;No14;49.46935;0.24645;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003885700001;No19;49.46480;0.27252;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003888300001;No26;49.46280;0.30093;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003880600001;No9;49.47065;0.22673;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003877000001;No4;49.47580;0.19432;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003887700001;No23;49.46307;0.29038;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003885200001;No20;49.46583;0.27228;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003884600001;No17;49.46688;0.25708;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003878000001;No6;49.47405;0.20855;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000003872900001;(sans nom);49.49333;0.18667;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+FR000016901400001;L;49.46123;0.31753;base;écarté terre;ecarter;"estuaire de la Seine : LNDARE de la base couvre de l'eau (regle terre) ; re-étiquetée « ecarter » selon la règle (g), 28/11/2026 : eaux de port, hors zone fine"
+BBES-BOYSPP-0022;AUAL4;49.64897;-1.24106;base_bessin;gardé;garder;balisage speciale a la cote (Bessin)
+BBES-BOYSPP-0023;AUAL5;49.64942;-1.23980;base_bessin;gardé;garder;balisage speciale a la cote (Bessin)
+FR000050490600003;AUAL3;49.64939;-1.24171;base_bessin;écarté port;garder;balisage speciale a la cote (Bessin)
+FR000050490700003;AUAL2;49.64990;-1.24159;base_bessin;écarté port;garder;balisage speciale a la cote (Bessin)
+FR000050490800003;AUAL1;49.65040;-1.24145;base_bessin;écarté port;garder;balisage speciale a la cote (Bessin)
+BDIE-BOYCAR-0002;DI;49.95267;1.01978;base_dieppe;gardé;garder;en mer
+BFEC-BOYSPP-0002;ABCO2;49.76248;0.35904;base_fecamp;gardé;garder;en mer
+BFLA-BOYLAT-0005;E4;51.07525;2.40867;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYLAT-0006;E1;51.06779;2.38505;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYLAT-0007;E2;51.07200;2.37198;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYLAT-0008;DW15;51.04500;2.14833;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0009;DW13;51.04967;2.11833;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0010;DW14;51.05933;2.11550;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0011;AP3;51.03193;2.17620;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYLAT-0012;AP4;51.02990;2.17303;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYLAT-0013;AP5;51.02777;2.17223;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYLAT-0014;BA1;51.02132;2.17053;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYLAT-0015;BA3;51.01757;2.17022;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYLAT-0016;BA2;51.02217;2.17445;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYLAT-0017;;51.01923;2.17975;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque, sans nom ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYLAT-0018;AP6;51.03062;2.16653;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYLAT-0019;AP7;51.03480;2.16304;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYLAT-0020;DW16;51.05867;2.14367;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0021;DW17;51.05167;2.17500;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0022;DW18;51.05833;2.17333;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0023;DW19;51.05333;2.20167;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0024;DW20;51.06000;2.20000;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0025;DW21;51.05616;2.22574;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0026;DW22;51.06308;2.22730;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0027;DW23;51.05905;2.25282;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0028;DW24;51.06426;2.25387;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0029;DW25;51.06017;2.27950;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0030;DW26;51.06512;2.27882;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0031;DW27;51.06196;2.30844;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0032;DW28;51.06686;2.30511;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0033;DW29;51.06333;2.33667;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYLAT-0034;DW30;51.06917;2.33725;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYCAR-0015;Urtiga;51.07133;2.36200;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYCAR-0016;DY2;51.15748;2.32367;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYCAR-0017;DY1;51.15000;2.24833;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYCAR-0018;DKB;51.05000;2.15333;base_flandre;gardé;garder;chenal d'acces en mer (Dunkerque)
+BFLA-BOYCAR-0020;Sile O;51.06250;2.39033;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYCAR-0025;TM1;51.03435;2.18362;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYCAR-0026;TM3;51.03650;2.18808;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYCAR-0027;TM4;51.03723;2.19143;base_flandre;gardé;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BFLA-BOYSPP-0017;E;51.07417;2.37266;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYSPP-0018;W;51.08096;2.35456;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYSPP-0020;;51.06168;2.33776;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYSPP-0021;;51.07166;2.43034;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYSPP-0022;Sile 1;51.06633;2.40083;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYSPP-0026;Bouée de la sirène;51.07217;2.35450;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+BFLA-BOYSPP-0028;;51.06835;2.30592;base_flandre;gardé;garder;approches de Dunkerque Est, en mer
+FR000066528600003;TM5;51.03908;2.19038;base_flandre;écarté port;garder;"avant-port Ouest de Dunkerque (entre les jetees) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYLAT-0001;La Truite;49.67211;-1.59074;base_hague;gardé;trancher;marque de passe sur la ligne des digues de Cherbourg
+BHAG-BOYLAT-0002;Jetée des Flamands;49.65742;-1.61024;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYLAT-0003;No1;49.64943;-1.61156;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYLAT-0004;;49.67342;-1.64857;base_hague;gardé;trancher;marque de passe sur la ligne des digues de Cherbourg
+BHAG-BOYLAT-0005;Basse Flamands;49.65656;-1.59174;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYLAT-0006;ROCHES NW;49.67766;-1.58814;base_hague;gardé;garder;large de Cherbourg, au-dela des digues
+BHAG-BOYCAR-0002;La Ténarde;49.66210;-1.63023;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYCAR-0006;;49.67297;-1.64367;base_hague;gardé;trancher;marque de passe sur la ligne des digues de Cherbourg
+BHAG-BOYSAW-0001;CH1;49.72000;-1.70167;base_hague;gardé;garder;large de Cherbourg, au-dela des digues
+BHAG-BOYSPP-0001;;49.69224;-1.54088;base_hague;gardé;garder;large de Cherbourg, au-dela des digues
+BHAG-BOYSPP-0003;;49.66692;-1.58262;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0004;;49.66638;-1.58162;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0005;;49.66608;-1.58272;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0006;;49.67175;-1.61347;base_hague;gardé;trancher;marque de passe sur la ligne des digues de Cherbourg
+BHAG-BOYSPP-0007;Marine nationale;49.66663;-1.67792;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0009;;49.67257;-1.62992;base_hague;gardé;trancher;marque de passe sur la ligne des digues de Cherbourg
+BHAG-BOYSPP-0010;Bouée houlographe Nord Cherbourg;49.69407;-1.62138;base_hague;gardé;garder;large de Cherbourg, au-dela des digues
+BHAG-BOYSPP-0011;;49.65561;-1.62997;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0012;;49.65045;-1.62355;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0013;;49.64936;-1.62143;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0014;BN1;49.65702;-1.61643;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0015;BN2;49.64979;-1.61962;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0019;BN CHERBOURG;49.66967;-1.67583;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0020;BN CHERBOURG;49.66950;-1.67483;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0021;BN CHERBOURG;49.66933;-1.67600;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0022;BN CHERBOURG;49.66917;-1.67500;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0023;BN3;49.65558;-1.62017;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BHAG-BOYSPP-0024;BN4;49.65293;-1.62117;base_hague;gardé;garder;"grande rade de Cherbourg, entre les digues et la cote (decision du general) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BSAV-BOYLAT-0001;R7;49.48548;0.50433;base_seine_aval;gardé;garder;chenal du fleuve (Seine aval)
+BSAV-BOYLAT-0002;R9;49.48362;0.51105;base_seine_aval;gardé;garder;chenal du fleuve (Seine aval)
+BSAV-BOYLAT-0003;Quillebeuf;49.48080;0.52059;base_seine_aval;gardé;garder;chenal du fleuve (Seine aval)
+BSAV-BOYLAT-0004;Petiville;49.42958;0.59983;base_seine_aval;gardé;garder;chenal du fleuve (Seine aval)
+BSAV-BOYLAT-0005;Vieux Port Nord;49.43289;0.62099;base_seine_aval;gardé;garder;chenal du fleuve (Seine aval)
+BSAV-BOYLAT-0006;VNAM;49.45974;0.66368;base_seine_aval;gardé;garder;chenal du fleuve (Seine aval)
+FR000003946400001;VNAV;49.45068;0.65271;base_seine_aval;écarté port;garder;chenal du fleuve (Seine aval)
+BLSU-BOYCAR-0001;Owers;50.64317;-0.68483;base_large_sussex;gardé;garder;en mer
+BLSU-BOYCAR-0002;SOUTH RAMPION SPECIAL MARK;50.64277;-0.28184;base_large_sussex;gardé;garder;en mer
+BLSU-BOYCAR-0003;NORTH RAMPION SPECIAL MARK;50.69670;-0.27996;base_large_sussex;gardé;garder;en mer
+BLSU-BOYCAR-0004;East Borough Head;50.69181;-0.65176;base_large_sussex;gardé;garder;en mer
+BLSU-BOYSPP-0001;CS1;50.56178;-0.06553;base_large_sussex;gardé;garder;en mer
+BLSU-BOYSPP-0002;Rustington Waverider;50.73419;-0.49567;base_large_sussex;gardé;garder;en mer
+BLSU-BOYSPP-0003;;50.53504;-0.49327;base_large_sussex;gardé;garder;en mer
+BLSU-LITVES-0001;Greenwich Lightvessel;50.40897;-0.00159;base_large_sussex;gardé;garder;en mer
+BOPA-BOYLAT-0014;CA1;50.96081;1.76866;base_opale;gardé;garder;en mer
+BOPA-BOYLAT-0015;CA4;50.97300;1.81083;base_opale;gardé;garder;en mer
+BOPA-BOYLAT-0016;CA6;50.97717;1.83200;base_opale;gardé;garder;en mer
+BOPA-BOYCAR-0007;Ridens de Calais-RCA;51.01666;1.80883;base_opale;gardé;garder;en mer
+BOPA-BOYCAR-0012;Approches Boulogne;50.75530;1.51732;base_opale;gardé;garder;en mer
+BOPA-BOYSPP-0005;CPOD;51.00247;1.87970;base_opale;gardé;garder;en mer
+BOPS-BOYLAT-0001;RC1;50.73230;1.57417;base_opale_sud;gardé;garder;"rade de Boulogne, derriere la digue (a trancher par OSM) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BOPS-BOYLAT-0002;RC2;50.73133;1.57897;base_opale_sud;gardé;garder;"rade de Boulogne, derriere la digue (a trancher par OSM) ; re-étiquetée « garder » selon la règle (g), 28/11/2026 : dans l'eau de la base"
+BOPS-BOYLAT-0003;Ophélie;50.73089;1.51395;base_opale_sud;gardé;garder;en mer

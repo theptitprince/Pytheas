@@ -1,0 +1,96 @@
+{
+ "format": 1,
+ "nom": "soget_le_havre",
+ "objet": "Siège de la SOGET, anciens abattoirs",
+ "origine": {
+  "lambert_manche_m": [
+   606163.72,
+   471452.07
+  ],
+  "wgs84_deg": [
+   49.4839741,
+   0.1320619
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 196.2,
+  "grille_deg": 195.1,
+  "convergence_deg": 1.118,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 4.57,
+  "ign69_m": 5.155,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 16.4,
+  "ign69_m": 16.99,
+  "height_s57_m": 13.3,
+  "mns_nm_m": 16.52,
+  "ecart_m": -0.12,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000241156142",
+  "BATIMENT0000000241156145",
+  "BATIMENT0000000241156147"
+ ],
+ "controles": {
+  "hausdorff_m": 0.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "pan_1",
+    "toit_modele_nm": 14.84,
+    "mns_nm": 14.7,
+    "ecart_m": -0.1,
+    "mailles": 416
+   },
+   {
+    "volume": "pan_2",
+    "toit_modele_nm": 14.68,
+    "mns_nm": 14.55,
+    "ecart_m": -0.1,
+    "mailles": 413
+   },
+   {
+    "volume": "pan_3",
+    "toit_modele_nm": 14.73,
+    "mns_nm": 14.7,
+    "ecart_m": -0.02,
+    "mailles": 472
+   },
+   {
+    "volume": "pan_4",
+    "toit_modele_nm": 14.73,
+    "mns_nm": 14.63,
+    "ecart_m": -0.07,
+    "mailles": 460
+   },
+   {
+    "volume": "pan_5",
+    "toit_modele_nm": 14.65,
+    "mns_nm": 14.61,
+    "ecart_m": -0.05,
+    "mailles": 434
+   },
+   {
+    "volume": "pan_6",
+    "toit_modele_nm": 14.31,
+    "mns_nm": 14.23,
+    "ecart_m": -0.06,
+    "mailles": 550
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241156142, BATIMENT0000000241156145, BATIMENT0000000241156147",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; ACR (label 2001) ; OSM way/74818294 (ESTIME)"
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "format": 1,
+ "nom": "hangar_81_aux_cotons",
+ "objet": "Hangar 81, dit hangar aux cotons",
+ "origine": {
+  "lambert_manche_m": [
+   607465.95,
+   471347.43
+  ],
+  "wgs84_deg": [
+   49.4828032,
+   0.1500036
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 157.2,
+  "grille_deg": 156.02,
+  "convergence_deg": 1.132,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 4.45,
+  "ign69_m": 5.035,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 14.2,
+  "ign69_m": 14.79,
+  "height_s57_m": 11.0,
+  "mns_nm_m": 14.56,
+  "ecart_m": -0.36,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000064090852"
+ ],
+ "controles": {
+  "hausdorff_m": 0.62,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "voutes",
+    "toit_modele_nm": 11.74,
+    "mns_nm": 11.91,
+    "ecart_m": 0.05,
+    "mailles": 67440
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000064090852",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; ACR (label 2001) (ESTIME)"
+ ]
+}

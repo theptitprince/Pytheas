@@ -1,0 +1,63 @@
+{
+ "format": 1,
+ "nom": "hotel_dubocage_de_bleville",
+ "objet": "Hôtel Dubocage de Bléville",
+ "origine": {
+  "lambert_manche_m": [
+   604877.27,
+   471992.15
+  ],
+  "wgs84_deg": [
+   49.4890541,
+   0.114453
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 199.7,
+  "grille_deg": 198.6,
+  "convergence_deg": 1.105,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 3.6,
+  "ign69_m": 4.185,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 17.4,
+  "ign69_m": 17.98,
+  "height_s57_m": 14.2,
+  "mns_nm_m": 17.79,
+  "ecart_m": -0.39,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000239669143"
+ ],
+ "controles": {
+  "hausdorff_m": 0.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "corps",
+    "toit_modele_nm": 15.85,
+    "mns_nm": 15.69,
+    "ecart_m": -0.06,
+    "mailles": 574
+   }
+  ],
+  "sommet_hors": {
+   "aire_m2": 15.0,
+   "motif": "mur de l'immeuble voisin de 22 m (BD TOPO 239669144) dans le coin Ouest de l'emprise (BD Parcellaire recalée, à 3 m près)"
+  }
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239669143",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100714 (ESTIME)"
+ ]
+}

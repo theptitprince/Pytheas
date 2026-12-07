@@ -1,0 +1,134 @@
+# ETDEL © 2026 — fiche de la base, fenêtre E2 : Somme Sud (docs/30_monde.md, § 7.5.1 ; tâche monde_base_extension_outils)
+# Base « basique » d'une fenêtre de l'extension de Cherbourg à Dunkerque, générée automatiquement depuis les sources,
+# comme celle de la baie de Seine (config/zones/base.toml) : elle ignore les ports (§ 7.5.1), trait de côte OSM tel
+# quel, aucun ouvrage. Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32.
+# Contient : Mers, Ault, Cayeux, le Hourdel (rive Sud de la baie de Somme).
+# Pavage (fenêtres de 0°54' × 0°30' calées sur la baie de Seine, fenêtre E2), noms et bornes : rapport
+# journal/monde_base_extension_preparation.md, plan validé par ETDEL le 15/11/2026.
+
+[zone]
+code = "BSOM"   # identifiants BSOM-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, Somme Sud"
+
+[fenetre]
+# 1°24' E à 2°18' E, 49°45' N à 50°15' N ; degrés décimaux WGS84. Lue par outils/monde_socle/base_terre.py et base_fonds.py.
+ouest = 1.4
+sud = 49.75
+est = 2.3
+nord = 50.25
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 122 m au plus près) : tuiles i = 694 à 761, j = 503 à 561 ; coins
+# 49,74569° N 1,35929° E au Sud-Ouest, 50,24979° N 2,34186° E au Nord-Est.
+x_min = 694000
+x_max = 762000
+y_min = 503000
+y_max = 562000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés tous les 0,5' de longitude (flèche 8,3 mm) : sommets communs avec les
+# fenêtres voisines sur les bords partagés. Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [694889.70, 559156.69], [695483.61, 559178.36], [696077.52, 559200.09], [696671.42, 559221.89],
+    [697265.33, 559243.76], [697859.23, 559265.69], [698453.13, 559287.69], [699047.03, 559309.75],
+    [699640.92, 559331.88], [700234.82, 559354.08], [700828.71, 559376.34], [701422.59, 559398.66],
+    [702016.48, 559421.06], [702610.36, 559443.52], [703204.24, 559466.04], [703798.12, 559488.63],
+    [704392.00, 559511.29], [704985.87, 559534.01], [705579.74, 559556.80], [706173.61, 559579.66],
+    [706767.47, 559602.58], [707361.33, 559625.57], [707955.19, 559648.62], [708549.05, 559671.74],
+    [709142.91, 559694.92], [709736.76, 559718.17], [710330.61, 559741.49], [710924.45, 559764.87],
+    [711518.30, 559788.32], [712112.14, 559811.83], [712705.98, 559835.41], [713299.82, 559859.06],
+    [713893.65, 559882.77], [714487.48, 559906.55], [715081.31, 559930.39], [715675.14, 559954.30],
+    [716268.96, 559978.28], [716862.78, 560002.32], [717456.60, 560026.43], [718050.41, 560050.60],
+    [718644.23, 560074.84], [719238.04, 560099.14], [719831.84, 560123.52], [720425.65, 560147.95],
+    [721019.45, 560172.46], [721613.25, 560197.02], [722207.05, 560221.66], [722800.84, 560246.36],
+    [723394.63, 560271.13], [723988.42, 560295.96], [724582.20, 560320.86], [725175.99, 560345.82],
+    [725769.77, 560370.85], [726363.54, 560395.95], [726957.32, 560421.11], [727551.09, 560446.34],
+    [728144.86, 560471.63], [728738.62, 560496.99], [729332.39, 560522.42], [729926.15, 560547.91],
+    [730519.91, 560573.47], [731113.66, 560599.09], [731707.41, 560624.78], [732301.16, 560650.54],
+    [732894.91, 560676.36], [733488.65, 560702.24], [734082.39, 560728.20], [734676.13, 560754.22],
+    [735269.86, 560780.30], [735863.59, 560806.45], [736457.32, 560832.67], [737051.05, 560858.95],
+    [737644.77, 560885.30], [738238.49, 560911.71], [738832.21, 560938.19], [739425.92, 560964.74],
+    [740019.63, 560991.35], [740613.34, 561018.03], [741207.05, 561044.78], [741800.75, 561071.59],
+    [742394.45, 561098.46], [742988.14, 561125.40], [743581.84, 561152.41], [744175.53, 561179.48],
+    [744769.21, 561206.62], [745362.90, 561233.83], [745956.58, 561261.10], [746550.26, 561288.44],
+    [747143.93, 561315.84], [747737.61, 561343.31], [748331.27, 561370.84], [748924.94, 561398.45],
+    [749518.60, 561426.11], [750112.26, 561453.84], [750705.92, 561481.64], [751299.57, 561509.51],
+    [751893.22, 561537.44], [752486.87, 561565.43], [753080.52, 561593.50], [753674.16, 561621.62],
+    [754267.79, 561649.82], [754861.43, 561678.08], [755455.06, 561706.40], [756048.69, 561734.80],
+    [756642.32, 561763.25], [757235.94, 561791.78], [757829.56, 561820.37], [758423.17, 561849.02],
+    [759016.79, 561877.74], [761707.25, 506334.74], [761107.47, 506305.72], [760507.69, 506276.77],
+    [759907.90, 506247.88], [759308.11, 506219.06], [758708.32, 506190.31], [758108.53, 506161.62],
+    [757508.73, 506133.00], [756908.93, 506104.45], [756309.12, 506075.96], [755709.32, 506047.54],
+    [755109.51, 506019.19], [754509.69, 505990.90], [753909.88, 505962.68], [753310.06, 505934.53],
+    [752710.23, 505906.44], [752110.41, 505878.42], [751510.58, 505850.46], [750910.74, 505822.58],
+    [750310.91, 505794.76], [749711.07, 505767.00], [749111.23, 505739.31], [748511.38, 505711.69],
+    [747911.54, 505684.14], [747311.68, 505656.65], [746711.83, 505629.23], [746111.97, 505601.87],
+    [745512.11, 505574.59], [744912.25, 505547.36], [744312.38, 505520.21], [743712.51, 505493.12],
+    [743112.64, 505466.10], [742512.77, 505439.14], [741912.89, 505412.25], [741313.01, 505385.43],
+    [740713.12, 505358.68], [740113.24, 505331.99], [739513.35, 505305.37], [738913.45, 505278.81],
+    [738313.56, 505252.32], [737713.66, 505225.90], [737113.76, 505199.54], [736513.85, 505173.25],
+    [735913.95, 505147.03], [735314.04, 505120.87], [734714.12, 505094.79], [734114.21, 505068.76],
+    [733514.29, 505042.81], [732914.36, 505016.92], [732314.44, 504991.09], [731714.51, 504965.34],
+    [731114.58, 504939.65], [730514.65, 504914.02], [729914.71, 504888.47], [729314.77, 504862.98],
+    [728714.83, 504837.55], [728114.89, 504812.20], [727514.94, 504786.91], [726914.99, 504761.68],
+    [726315.03, 504736.53], [725715.08, 504711.43], [725115.12, 504686.41], [724515.16, 504661.45],
+    [723915.19, 504636.56], [723315.23, 504611.74], [722715.26, 504586.98], [722115.28, 504562.29],
+    [721515.31, 504537.67], [720915.33, 504513.11], [720315.35, 504488.62], [719715.37, 504464.19],
+    [719115.38, 504439.84], [718515.39, 504415.54], [717915.40, 504391.32], [717315.41, 504367.16],
+    [716715.41, 504343.07], [716115.41, 504319.05], [715515.41, 504295.09], [714915.40, 504271.20],
+    [714315.39, 504247.37], [713715.38, 504223.61], [713115.37, 504199.92], [712515.36, 504176.30],
+    [711915.34, 504152.74], [711315.32, 504129.24], [710715.29, 504105.82], [710115.27, 504082.46],
+    [709515.24, 504059.17], [708915.21, 504035.94], [708315.17, 504012.78], [707715.14, 503989.69],
+    [707115.10, 503966.67], [706515.06, 503943.71], [705915.01, 503920.81], [705314.97, 503897.99],
+    [704714.92, 503875.23], [704114.87, 503852.54], [703514.81, 503829.91], [702914.76, 503807.35],
+    [702314.70, 503784.86], [701714.64, 503762.43], [701114.57, 503740.07], [700514.51, 503717.78],
+    [699914.44, 503695.55], [699314.37, 503673.39], [698714.29, 503651.30], [698114.22, 503629.27],
+    [697514.14, 503607.31], [696914.06, 503585.42],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml)
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3SOMME.000 ; édition (§ 7.11.3).
+cellule = "SOMME"
+# Édition 1, jamais publiée ; date (EDTN, UADT et ISDT) : celle de la fiche, à reporter au jour de la première cellule.
+edition = 1
+date = 2026-11-15
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# empreinte : SHA-256 du MNT de base, donnée par outils/monde_socle/base_fonds.py à la première production.
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extraits Geofabrik (haute Normandie, Picardie), ODbL 1.0 : trait de côte (natural=coastline, § 7.4.1).
+osm = ["telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf", "telechargements/osm_geofabrik/picardie-261101.osm.pbf"]
+# SORDAT des objets tirés d'OSM : une seule date, la plus ancienne des extraits employés (Picardie du 01/11/2026,
+# les autres du 02/11/2026 : il n'y a pas d'extrait Picardie du 02/11, index de Geofabrik lu le 15/11/2026).
+date_osm = "20261101"
+# Étape du MNT (outils/monde_socle/base_fonds.py) :
+# IGN, RGE ALTI rééchantillonné à 5 m par le WMS de la Géoplateforme, dalles de 10 km, Lambert-93, altitudes NGF-IGN69,
+# −99999 sans donnée, Licence Ouverte 2.0 : relief à terre. Dalles de la baie de Seine (téléchargées le 15/11/2026) et
+# de l'extension (ign_rge_alti_base, accord d'ETDEL du 15/11/2026).
+relief = ["telechargements/ign_rge_alti/baie_de_seine", "telechargements/ign_rge_alti/base"]
+# Coin Sud-Ouest (m Lambert-93) de chaque dalle de 10 km de la grille fixe (outils/monde_socle/telecharger.py, dalles)
+# qui touche la terre française de la fenêtre (tuiles de 1 km sans valeur du MNT de façade, méthode du rapport de
+# préparation), hors des 49 de ign_rge_alti/baie_de_seine : 42 dalles. Lu par outils/monde_socle/telecharger.py.
+relief_dalles = [
+    [580000, 6960000], [580000, 6970000], [580000, 6980000], [580000, 6990000], [580000, 7000000], [590000, 6960000],
+    [590000, 6970000], [590000, 6980000], [590000, 6990000], [590000, 7000000], [590000, 7010000], [600000, 6960000],
+    [600000, 6970000], [600000, 6980000], [600000, 6990000], [600000, 7000000], [600000, 7010000], [610000, 6960000],
+    [610000, 6970000], [610000, 6980000], [610000, 6990000], [610000, 7000000], [610000, 7010000], [620000, 6960000],
+    [620000, 6970000], [620000, 6980000], [620000, 6990000], [620000, 7000000], [620000, 7010000], [630000, 6960000],
+    [630000, 6970000], [630000, 6980000], [630000, 6990000], [630000, 7000000], [630000, 7010000], [640000, 6960000],
+    [640000, 6970000], [640000, 6980000], [640000, 6990000], [640000, 7000000], [640000, 7010000], [650000, 7010000],
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"

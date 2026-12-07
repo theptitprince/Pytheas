@@ -1,0 +1,59 @@
+{
+ "format": 1,
+ "nom": "immeuble_50_52_rue_dauphine",
+ "objet": "Immeubles, 50 et 52 rue Dauphine",
+ "origine": {
+  "lambert_manche_m": [
+   604820.16,
+   471888.65
+  ],
+  "wgs84_deg": [
+   49.4881335,
+   0.1136374
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 19.0,
+  "grille_deg": 17.92,
+  "convergence_deg": 1.104,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 3.61,
+  "ign69_m": 4.195,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 20.9,
+  "ign69_m": 21.48,
+  "height_s57_m": 17.7,
+  "mns_nm_m": 21.32,
+  "ecart_m": -0.42,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000239668748"
+ ],
+ "controles": {
+  "hausdorff_m": 1.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "corps",
+    "toit_modele_nm": 19.22,
+    "mns_nm": 19.89,
+    "ecart_m": 0.21,
+    "mailles": 150
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000239668748",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Google Earth, regardé seulement (19/11/2026) ; Mérimée PA00100703 et PA00100704 (ESTIME)"
+ ]
+}

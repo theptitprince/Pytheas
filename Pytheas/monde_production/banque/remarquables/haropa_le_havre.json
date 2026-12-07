@@ -1,0 +1,83 @@
+{
+ "format": 1,
+ "nom": "haropa_le_havre",
+ "objet": "Siège d'Haropa Port au Havre",
+ "origine": {
+  "lambert_manche_m": [
+   604961.55,
+   471755.03
+  ],
+  "wgs84_deg": [
+   49.4869077,
+   0.115553
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 160.3,
+  "grille_deg": 159.18,
+  "convergence_deg": 1.106,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 5.22,
+  "ign69_m": 5.805,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 43.64,
+  "ign69_m": 44.23,
+  "height_s57_m": 40.5,
+  "mns_nm_m": 43.64,
+  "ecart_m": 0.0,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000241150305",
+  "BATIMENT0000000241150315",
+  "BATIMENT0000000241150333",
+  "BATIMENT0000000241150334"
+ ],
+ "controles": {
+  "hausdorff_m": 1.26,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "edicule",
+    "toit_modele_nm": 43.64,
+    "mns_nm": 42.74,
+    "ecart_m": -0.9,
+    "mailles": 16
+   },
+   {
+    "volume": "lame",
+    "toit_modele_nm": 42.35,
+    "mns_nm": 42.34,
+    "ecart_m": -0.01,
+    "mailles": 2824
+   },
+   {
+    "volume": "bout_est",
+    "toit_modele_nm": 38.6,
+    "mns_nm": 38.6,
+    "ecart_m": -0.0,
+    "mailles": 136
+   },
+   {
+    "volume": "aile",
+    "toit_modele_nm": 11.96,
+    "mns_nm": 11.96,
+    "ecart_m": 0.0,
+    "mailles": 2312
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241150305, BATIMENT0000000241150315, BATIMENT0000000241150333, BATIMENT0000000241150334",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après OSM way/69985787 (« Haropa Port | Le Havre », bureaux, 38 m) (ESTIME)"
+ ]
+}

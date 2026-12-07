@@ -1,0 +1,35 @@
+# ETDEL © 2026 — fiche de la zone d'essai fictive (docs/30_monde.md, § 7.8.1, étape 1 ; À faire 0.27.0, point 10)
+# Zone sans donnée réelle : son maître, produit par outils/monde_s57/maitre_essai.py, sert à écrire et roder le
+# générateur 3D, les tuiles et l'import Godot avant le maître du Havre. Dessin repris du Port de la Rade de la zone
+# d'essai de Pytheas (pytheas/outils/zone_essai.py).
+
+[zone]
+code = "ESS"   # identifiants ESS-<classe>-<numéro> (§ 7.3.7)
+nom = "Zone d'essai"
+
+[emprise]
+# Mètres Lambert Manche, calée sur la grille de tuiles de 1 km (§ 7.5.2) : tuiles i = 146 à 149, j = 92 à 94.
+# ESTIME (choix de conception, zone fictive) : 4 km × 3 km autour du port. Le centre de la zone d'essai de Pytheas
+# (46°00' N 6°00' W) tombe en x = 138 028,575 m, y = 94 061,526 m (pyproj) ; le port est 10 km à l'Est du centre.
+x_min = 146000
+x_max = 150000
+y_min = 92000
+y_max = 95000
+
+[mnt]
+pas_m = 5   # grille d'altitude d'un port (§ 7.3.6)
+
+[niveaux]
+# Mètres par rapport au niveau moyen, zéro du monde 3D (§ 7.3.4). ESTIME (choix de conception, zone fictive, sans
+# scénario de marée) : demi-marnage de 1,5 m au coefficient 95 ; ZH = BM du coefficient 120, soit 1,5 × 120 / 95
+# = 1,9 m sous le niveau moyen, arrondi à 2 m.
+zh = -2.0
+pm95 = 1.5
+
+[terre_pleins]
+# Cote du dessus de chaque terre-plein et de chaque jetée, en mètres par rapport au niveau moyen ; clé : OBJNAM de la
+# LNDARE. ESTIME (choix de conception) : altitudes de zone_essai.py (terre-plein et arête des quais 5 m, jetées 6 m
+# au-dessus du ZH), ramenées au niveau moyen par le ZH ci-dessus.
+"Terre-plein du Port" = 3.0
+"Jetée Nord" = 4.0
+"Jetée Sud" = 4.0

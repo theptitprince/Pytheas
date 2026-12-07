@@ -1,0 +1,80 @@
+{
+ "format": 1,
+ "nom": "cci_seine_estuaire_le_havre",
+ "objet": "Chambre de commerce et d'industrie Seine Estuaire",
+ "origine": {
+  "lambert_manche_m": [
+   606117.83,
+   472355.21
+  ],
+  "wgs84_deg": [
+   49.4921018,
+   0.131672
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 249.3,
+  "grille_deg": 248.21,
+  "convergence_deg": 1.118,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 4.28,
+  "ign69_m": 4.865,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 30.66,
+  "ign69_m": 31.25,
+  "height_s57_m": 27.5,
+  "mns_nm_m": 31.0,
+  "ecart_m": -0.34,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000000241137391"
+ ],
+ "controles": {
+  "hausdorff_m": 0.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "barre_haute",
+    "toit_modele_nm": 30.66,
+    "mns_nm": 30.66,
+    "ecart_m": 0.0,
+    "mailles": 737
+   },
+   {
+    "volume": "barre_ouest",
+    "toit_modele_nm": 24.98,
+    "mns_nm": 24.98,
+    "ecart_m": -0.0,
+    "mailles": 780
+   },
+   {
+    "volume": "barre_est",
+    "toit_modele_nm": 28.28,
+    "mns_nm": 28.28,
+    "ecart_m": 0.0,
+    "mailles": 539
+   },
+   {
+    "volume": "aile_bassin",
+    "toit_modele_nm": 18.15,
+    "mns_nm": 18.15,
+    "ecart_m": 0.0,
+    "mailles": 3342
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000000241137391",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après OSM way/70405935 (« office », 25 m) (ESTIME)"
+ ]
+}

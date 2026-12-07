@@ -1,0 +1,36 @@
+{
+ "format": 1,
+ "nom": "pylone_radicatel",
+ "objet": "Pylône électrique de Radicatel",
+ "origine": {
+  "lambert_manche_m": [
+   631773.17,
+   472383.49
+  ],
+  "wgs84_deg": [
+   49.48731,
+   0.48574
+  ],
+  "methode": "point du SHOM FR000010179300003, au sol ; treillis centré sur ses quatre pieds"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 68.8,
+  "grille_deg": 67.37,
+  "convergence_deg": 1.388,
+  "methode": "côté du modèle, grand axe sur X"
+ },
+ "pied": {
+  "source": "sol du monde au point du SHOM (pieds à 4,66 m NM, LiDAR HD à 0,5 m, fiche seine_aval)"
+ },
+ "sommet": {
+  "hauteur_m": 130.0,
+  "source": "structure de 130 m, ESTIME par l'ombre portée (fiche seine_aval, [terre.amers])"
+ },
+ "triangles": 48,
+ "sources": [
+  "SHOM, Balisage maritime (20260617) : PYLONS FR000010179300003 (CATPYL 1), point d'origine",
+  "IGN, BD ORTHO 20 cm (ign_bd_ortho_seine_aval, prise de vue du 30/06/2025, Licence Ouverte 2.0) : pieds SO et SE et orientation des faces, mesurés ; couleurs regardées",
+  "journal monde_seine_aval_pylone (28/11/2026) : centre des pieds, côté de 23,6 m, structure de 130 m ESTIME par l'ombre",
+  "grande console de 42 m à 78 m, ESTIME (longueur sur la BD ORTHO, hauteur par l'ombre ; LiDAR HD muet) ; fût, tronçons, tête de 3 m et limite des couleurs ESTIME ; rouge et blanc de la palette du balisage (AISM G1094, RAL 3028 et 9016)"
+ ]
+}

@@ -1,0 +1,337 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/258/171 : Côte d'Opale, de Wimereux à Calais et à l'Aa (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_258_171)
+# Base « basique » de toute la tuile 9/258/171, générée automatiquement depuis les sources, comme base_flandre (tuile
+# 9/259/171) : lot = tuile de 9, une seule fenêtre bornée sur la tuile. Trait de côte OSM tel quel, aucun ouvrage. Pas
+# de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32.
+# Contient : le nord de l'avant-port de Boulogne (rade au nord de la borne Sud de la tuile, digue Nord, tête de la digue
+# Carnot), Wimereux, Ambleteuse et la Slack, Audresselles, le cap Gris-Nez, Wissant, le cap Blanc-Nez, Sangatte, Calais
+# (port, Port Calais 2015, bassins), le Calaisis et le marais de Guînes, Oye-Plage, l'Aa côté Ouest (Grand-Fort-Philippe),
+# et le pas de Calais. Aucune terre anglaise : le trait de côte du Kent (OSM, extrait du Kent) passe à 59 m à l'ouest de
+# la borne Ouest de la tuile au plus près (Kingsdown, 51,1747° N 1,4054° E ; mesuré le 23/11/2026).
+# Les fiches pilotes base_calais (1,4167 à 2,3° E, à cheval sur les tuiles 9/258/171 et 9/259/171) et base_boulogne
+# (au sud de 50,75° N, à cheval sur les tuiles 9/258/171 et 9/258/172) la recouvrent ; elles ne sont pas produites. Côté
+# Est sur le côté Ouest de base_flandre (méridien de 2,109375° E, mêmes sommets) ; la tuile 9/258/172 prendra sa fenêtre
+# au sud de la borne Sud.
+
+[zone]
+code = "BOPA"   # identifiants BOPA-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, Côte d'Opale"
+
+[fenetre]
+# Bornes de la tuile 9/258/171 (outils/monde_3d/pyramide.bornes(9, 258, 171) : 1,40625° E à 2,109375° E,
+# 50,73645513701065° N à 51,17934297928927° N) ; degrés décimaux WGS84. Lue par outils/monde_socle/base_terre.py et
+# base_fonds.py. Bords Sud et Nord portés sur la grille des coordonnées S-57 (1e-7°, § 7.3.5), arrondis vers le dehors
+# pour que la fenêtre couvre toute la tuile (même règle que base_flandre, mêmes valeurs).
+ouest = 1.40625
+sud = 50.7364551
+est = 2.109375
+nord = 51.179343
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE) : tuiles i = 691 à 743, j = 613 à 664. Le liseré du rectangle à l'ouest
+# de la fenêtre est en mer (l'extrait du Kent n'est pas lu : aucune terre anglaise dans la fenêtre).
+x_min = 691000
+x_max = 744000
+y_min = 613000
+y_max = 665000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,2 mm) : côté Est
+# sur les sommets du côté Ouest de base_flandre (740697.31, 664513.83 et 742956.37, 615290.69). Calculée et contrôlée
+# par outils/monde_socle/base_terre.py.
+contour = [
+    [691562.88, 662489.39], [691708.50, 662494.71], [692290.94, 662516.03], [692873.37, 662537.41],
+    [693455.81, 662558.85], [694038.24, 662580.36], [694620.67, 662601.93], [695203.10, 662623.57],
+    [695785.53, 662645.27], [696367.95, 662667.04], [696950.37, 662688.87], [697532.79, 662710.77],
+    [698115.21, 662732.73], [698697.62, 662754.75], [699280.03, 662776.84], [699862.44, 662799.00],
+    [700444.85, 662821.22], [701027.25, 662843.50], [701609.65, 662865.85], [702192.05, 662888.26],
+    [702774.45, 662910.74], [703356.84, 662933.28], [703939.23, 662955.89], [704521.62, 662978.56],
+    [705104.01, 663001.30], [705686.39, 663024.10], [706268.78, 663046.97], [706851.15, 663069.90],
+    [707433.53, 663092.89], [708015.90, 663115.95], [708598.28, 663139.08], [709180.64, 663162.27],
+    [709763.01, 663185.52], [710345.37, 663208.84], [710927.73, 663232.22], [711510.09, 663255.67],
+    [712092.45, 663279.19], [712674.80, 663302.76], [713257.15, 663326.40], [713839.50, 663350.11],
+    [714421.85, 663373.88], [715004.19, 663397.72], [715586.53, 663421.62], [716168.86, 663445.58],
+    [716751.20, 663469.61], [717333.53, 663493.71], [717915.86, 663517.87], [718498.19, 663542.09],
+    [719080.51, 663566.38], [719662.83, 663590.73], [720245.15, 663615.15], [720827.47, 663639.63],
+    [721409.78, 663664.18], [721992.09, 663688.79], [722574.40, 663713.47], [723156.70, 663738.21],
+    [723739.00, 663763.01], [724321.30, 663787.88], [724903.60, 663812.82], [725485.89, 663837.82],
+    [726068.18, 663862.88], [726650.47, 663888.01], [727232.76, 663913.20], [727815.04, 663938.46],
+    [728397.32, 663963.78], [728979.60, 663989.17], [729561.87, 664014.62], [730144.14, 664040.14],
+    [730726.41, 664065.72], [731308.68, 664091.37], [731890.94, 664117.08], [732473.20, 664142.85],
+    [733055.46, 664168.69], [733637.71, 664194.60], [734219.96, 664220.57], [734802.21, 664246.60],
+    [735384.46, 664272.70], [735966.70, 664298.86], [736548.94, 664325.09], [737131.18, 664351.38],
+    [737713.41, 664377.74], [738295.64, 664404.16], [738877.87, 664430.64], [739460.09, 664457.20],
+    [740042.32, 664483.81], [740624.54, 664510.49], [740697.31, 664513.83], [742956.37, 615290.69],
+    [742882.91, 615287.32], [742295.23, 615260.39], [741707.54, 615233.52], [741119.85, 615206.72],
+    [740532.16, 615179.99], [739944.46, 615153.32], [739356.76, 615126.71], [738769.06, 615100.17],
+    [738181.36, 615073.70], [737593.65, 615047.29], [737005.94, 615020.95], [736418.23, 614994.67],
+    [735830.51, 614968.46], [735242.79, 614942.31], [734655.07, 614916.23], [734067.34, 614890.21],
+    [733479.62, 614864.26], [732891.89, 614838.37], [732304.15, 614812.55], [731716.42, 614786.79],
+    [731128.68, 614761.10], [730540.94, 614735.48], [729953.19, 614709.92], [729365.44, 614684.42],
+    [728777.69, 614658.99], [728189.94, 614633.63], [727602.18, 614608.33], [727014.43, 614583.10],
+    [726426.66, 614557.93], [725838.90, 614532.82], [725251.13, 614507.78], [724663.36, 614482.81],
+    [724075.59, 614457.90], [723487.81, 614433.06], [722900.04, 614408.28], [722312.25, 614383.57],
+    [721724.47, 614358.93], [721136.68, 614334.34], [720548.89, 614309.83], [719961.10, 614285.38],
+    [719373.31, 614260.99], [718785.51, 614236.67], [718197.71, 614212.41], [717609.91, 614188.22],
+    [717022.10, 614164.10], [716434.29, 614140.04], [715846.48, 614116.05], [715258.67, 614092.12],
+    [714670.85, 614068.25], [714083.04, 614044.45], [713495.21, 614020.72], [712907.39, 613997.05],
+    [712319.56, 613973.45], [711731.73, 613949.91], [711143.90, 613926.44], [710556.07, 613903.03],
+    [709968.23, 613879.69], [709380.39, 613856.42], [708792.55, 613833.20], [708204.70, 613810.06],
+    [707616.86, 613786.98], [707029.01, 613763.96], [706441.15, 613741.01], [705853.30, 613718.13],
+    [705265.44, 613695.31], [704677.58, 613672.55], [704089.72, 613649.86], [703501.85, 613627.24],
+    [702913.99, 613604.68], [702326.12, 613582.19], [701738.24, 613559.76], [701150.37, 613537.40],
+    [700562.49, 613515.10], [699974.61, 613492.87], [699386.73, 613470.70], [698798.84, 613448.60],
+    [698210.96, 613426.56], [697623.07, 613404.59], [697035.17, 613382.69], [696447.28, 613360.84],
+    [695859.38, 613339.07], [695271.48, 613317.36], [694683.58, 613295.71], [694095.68, 613274.13],
+    [693507.77, 613252.62], [693360.79, 613247.25],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3OPALE.000 ; édition (§ 7.11.3).
+# Pas CALAI, le nom de la fiche pilote base_calais, jamais produite, pour ne pas confondre.
+cellule = "OPALE"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 23/11/2026.
+# Édition 2, non publiée : balisage flottant de la base (outils/monde_s57/base_balisage.py, 26/11/2026) et marge Ouest
+# refaite avec les sources de base_douvres (terre anglaise, EMODnet, 27/11/2026) ; date (EDTN, UADT et ISDT) : 29/11/2026.
+edition = 2
+date = 2026-11-29
+
+[eau]
+# Bassins dont les fonds suivent le relevé de la carte du SHOM (§ 7.4.2) au lieu du MNT de façade (base_terre.rivieres_de,
+# base_fonds.fonds_rivieres, comme les rivières de base.toml). Un seul (mesuré le 23/11/2026) : way/1425308941, Grand
+# Bassin Général de Gaulle (Port Calais 2015, natural=water, water=basin, 179,6 ha), en mer dans la base par le trait de
+# côte OSM. Le MNT de façade du SHOM (HOMONIM, 2015) y est antérieur au port : il y donnait l'ancien fond de 1 à 2 m
+# sous le ZH (1,4 m à la zone d'évitage, 1,9 m à l'Est) là où la carte entretient 8 et 8,50 m. Puis relation/8760146, Bassin Henri Ravisse et partie Est de
+# l'avant-port (41,0 ha) : le MNT de façade y était à moins d'un mètre de la carte (9,77 m sous le ZH contre 9,0 m
+# entretenus) mais y laissait une tache de 10 à 20 m de 0,76 ha, dont la zone de profondeur se pinçait à 1,2 cm d'elle-même
+# et que la cellule, au centimètre (1e-7°), rendait invalide (paquet --monde, 23/11/2026) ; la carte la lève. L'arrière-port
+# et la partie Ouest de l'avant-port gardent le MNT de façade (6,54 m sous le ZH contre 7,2 m entretenus ; 9,26 m).
+rivieres = ["way/1425308941", "relation/8760146"]
+largeur_rivieres = 50.0   # m : maille du niveau 11 (§ 7.5.1)
+
+# Relevé de la carte (base_fonds.carte_tranches et fonds_carte) : carte marine raster du SHOM de la collection d'ETDEL
+# (01-LeTreport-Belgique, MBTiles « Updated on 2025-11-11 »), non ouverte, jamais diffusée (§ 7.4.2), niveau 17.
+# Sondes # lu sur la carte le 23/11/2026 : [x, y] en m Lambert Manche (position du chiffre des mètres, à la grille de
+# 10 à 50 m tracée sur la carte recalée, contrôlée en reportant les sondes sur la carte, à ±10 m), profondeur sous le ZH
+# de la carte ; zh_carte : ZH du lieu par rapport au niveau moyen, −NM des RAM 2025 du site Calais (NM 4,03 m
+# au-dessus du ZH).
+# Étendue draguée : la carte porte « Profondeur entretenue 8,50 m » (partie Ouest), « 8 m » (partie Est) et « Zone
+# d'évitage 8,0 m », dans des contours tiretés que la teinte ne dit pas. La mention vaut ici pour la seule teinte de 5 à
+# 10 m (blanc_tranches, base_fonds.fonds_carte) : la bande de 0 à 5 m du Sud (sondes de 0,6 à 4,1 m), l'estran et
+# l'entrée de plus de 10 m (sonde de 10,3 m) gardent leurs sondes et isobathes. ESTIME : la moins profonde des deux
+# mentions (8,0 m) pour toute la teinte de 5 à 10 m, du côté des hauts-fonds. Les sondes de la carte y priment
+# (sondes_dans_blanc, comme [fonds].sondes_dans_dragues des maîtres, § 7.6.4 ; ETDEL, 21/11/2026 : fonds du relevé de la
+# carte) : les sondes naturelles de la teinte hors des contours tiretés, le long de la digue des Ridens et à l'entrée
+# (5,4 ; 6,4 ; 6,5 ; 7,8 ; 7,9 m), y sont le sommet d'un cône. La bande de 2 à 5 m au sud de la ligne des bouées B1, B3,
+# B5 et Q a la teinte que carte_tranches lit « 5 à 10 m » (240, 246, 252, mesuré le 24/11/2026) : la mention la couvrait
+# (229 mailles à 8,0 m sur des sondes de 2,7 à 4,1 m) ; elle en sort par ses sondes (bande_sondes, base_fonds.fonds_carte).
+# Sans la mention, la teinte prenait l'isobathe de 5 m pour tout fond (5,0 m au poste d'évitage, mesuré le 23/11/2026). Dans la
+# cellule, l'étendue n'est pas un plan à cote plate (derives.plans_plats) : elle prend ses voisines comme la mer, la
+# carte y restant moins profonde que le fond (l'estran lu au pied de la digue des Ridens la bordant).
+[eau.carte."way/1425308941"]   # Grand Bassin Général de Gaulle (Port Calais 2015)
+mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
+niveau = 17
+zh_carte = -4.03
+blanc = 8.0              # lu sur la carte : « Profondeur entretenue 8 m » et « Zone d'évitage 8,0 m » (8,50 m à l'Ouest)
+blanc_tranches = [2]     # la teinte de 5 à 10 m seule
+sondes_dans_blanc = true # les sondes de la carte priment dans la mention (cônes, base_fonds.fonds_carte)
+# ESTIME : portée de 140 m, la moitié du plus grand écart entre deux sondes voisines de la bande de 2 à 5 m (275 m, de 3,7
+# à 4,1 m) ; marge de 50 m (deux mailles de 25 m : le centre d'une maille est à 18 m au plus de sa sonde) ; mesuré le
+# 24/11/2026 sur le relevé de la carte.
+bande_sondes = [140.0, 50.0]
+sondes = [   # lu sur la carte
+    [723269, 640930, 3.2], [723434, 640961, 2.7], [723428, 640887, 0.9], [723312, 640840, 0.6], [723524, 641037, 4.1],
+    [723634, 640956, 1.5], [723845, 640999, 1.0], [723919, 641066, 1.4], [723988, 641138, 1.8], [723786, 641127, 3.7],
+    [723972, 641190, 3.2], [724101, 641200, 2.7], [724143, 641079, 1.8], [724285, 641114, 1.8], [724360, 641199, 2.8],
+    [724510, 641143, 1.6], [723072, 641045, 10.3], [723505, 641438, 4.8], [723430, 641373, 5.4], [724490, 641827, 3.4],
+    [725079, 641810, 2.7], [725178, 641786, 0.5], [725148, 641662, 6.5], [723851, 641657, 7.8], [724068, 641718, 7.9],
+    [724260, 641766, 6.4],
+]
+# Bassin Henri Ravisse (« dredged to a depth of 9m », Pub 191, § 6.17) et partie Est de l'avant-port : carte « Profondeur
+# entretenue 9,0 m », teinte de 5 à 10 m et blanc (poste en eau profonde de 11,5 m, couvert par la mention, du côté des
+# hauts-fonds) ; la bande de 0 à 5 m au pied de la jetée Est et au poste NGV garde ses sondes, dont cinq lues juste à
+# l'ouest de la surface, dans la même eau (0,3 à 2,7 m). Postes à 8,0 m du quai Sud : couverts par la mention (ESTIME,
+# jusqu'à 1 m plus profonds que la carte au pied du quai ; détail des postes : zone fine, § 7.5.2, règle 4). Les sondes
+# de la carte priment dans la mention (sondes_dans_blanc, comme au Grand Bassin) : le poste NGV (4,6 m, dans une maille
+# de la teinte de 5 à 10 m, à 9,0 m sans elles) et la sonde de 6,8 m y sont le sommet d'un cône.
+[eau.carte."relation/8760146"]   # Bassin Henri Ravisse (Bassin Est) et partie Est de l'avant-port de Calais
+mbtiles = "etdel/cartes_shom/01-LeTreport-Belgique-SHOM.mbtiles"
+niveau = 17
+zh_carte = -4.03
+blanc = 9.0              # lu sur la carte : « Profondeur entretenue 9,0 m » (avant-port et Bassin Henri Ravisse)
+blanc_tranches = [2, 3]  # teintes de 5 à 10 m et au-delà
+sondes_dans_blanc = true # les sondes de la carte priment dans la mention (cônes, base_fonds.fonds_carte)
+sondes = [   # lu sur la carte
+    [723255, 640616, 2.7], [723306, 640640, 1.9], [723378, 640603, 0.5], [723418, 640558, 0.9], [723478, 640542, 0.3],
+    [724922, 640505, 4.6], [724774, 640535, 6.8],
+]
+
+# Classement des eaux (§ 7.5.2 ; modèle : base_flandre.toml) : simulé ce que les navires de commerce de 50 m naviguent
+# (fonds, marée, courant, contacts), décor le reste, derrière une barrière invisible. Sources : NGA, Sailing Directions
+# (Enroute) Pub 191, English Channel, 20e éd., 2022, § 6.15 à 6.17 ; carte du SHOM de la collection d'ETDEL
+# (01-LeTreport-Belgique, lue le 23/11/2026) ; OSM. Barrières en WGS84, au contact de l'eau gardée en décor et de l'eau
+# simulée, bouts sur des sommets du trait de côte du maître (mesuré le 23/11/2026). Surfaces d'eau OSM au contact de la
+# mer du maître, mesurées le 23/11/2026 : seuls le Grand Bassin, le Bassin Henri Ravisse, l'arrière-port et le bassin
+# Charles Decaix sont en eau ; les autres (bassins de l'Ouest, des Chasses, du Paradis, Carnot, la Slack en amont) sont
+# à terre, le trait de côte les fermant à la porte ou à l'écluse : aucune barrière à poser pour eux.
+[eau.classement.port_calais]   # Calais : chenal entre les jetées, avant-port, Bassin Henri Ravisse, arrière-port
+surfaces = ["relation/8760146", "relation/8760144"]   # Bassin Henri Ravisse (Bassin Est) ; Arrière-Port
+regime = "simule"
+# « the most important port for cross-channel ferry traffic » : chenal de 230 m dragué à 9 m, Bassin Henri Ravisse
+# dragué à 9 m (quais Nord et Sud, navires jusqu'à 245 m), Gare maritime et quai Paul-Devot dans l'arrière-port (Pub 191,
+# § 6.17) ; carte : avant-port et Bassin Henri Ravisse entretenus à 9,0 m, arrière-port à 7,2 m. En eau dans la base.
+# Fonds : carte pour le Bassin Henri Ravisse et la partie Est de l'avant-port ([eau.carte]) ; MNT de façade ailleurs,
+# sans valeur au pied des quais de l'arrière-port et des jetées : ces mailles sont comblées depuis la mer voisine (ESTIME).
+[eau.classement.port_calais_2015]   # Calais : Grand Bassin Général de Gaulle (Port Calais 2015)
+surfaces = ["way/1425308941"]
+regime = "simule"
+# Postes rouliers et transmanche, zone d'évitage de 8,0 m, profondeurs entretenues de 8 et 8,50 m (carte). En eau dans
+# la base ; fonds du relevé de la carte ([eau.carte] ci-dessus). Pas de barrière.
+[eau.classement.bassin_carnot]   # Calais : Bassin Carnot, derrière l'écluse Carnot
+regime = "simule"
+# « maintained at a depth of 7.6m », 1 700 m de quais (quais du Rhône, de la Loire, Crespin, Fournier, de la Volga),
+# navires jusqu'à 150 m ; écluse de 133 × 21 m, 1,8 m sur le seuil (Pub 191, § 6.17). À terre dans la base : le trait de
+# côte OSM ferme l'écluse. Plan d'eau à régime propre, à porter dans un [[plans_eau]] (régime écluse) : écluse Carnot,
+# portes côté marée vers 50,9641 N 1,8557 E (lu sur la carte).
+[eau.classement.bassin_ouest_calais]   # Calais : bassin de l'Ouest, bassin des Chasses, bassin du Paradis
+surfaces = ["way/221260086", "way/156925135", "way/221260087"]
+regime = "decor"
+# Choix, comme Gravelines et Saint-Valery-en-Caux (question 56) : la Pub 191 (§ 6.17) admet au bassin de l'Ouest des
+# navires de 110 m, mais il est « mainly used by small craft and pleasure boats » et la carte y porte le symbole d'un
+# port de plaisance ; bassins des Chasses et du Paradis sans poste. À terre dans la base (porte du bassin de l'Ouest
+# vers 50,9624 N 1,8469 E, lue sur la carte) ; aucune barrière à poser.
+[eau.classement.canaux_calais]   # canal de Calais à Saint-Omer, bassin de la Batellerie, watergangs
+regime = "decor"
+# Navigation intérieure ou drainage, hors de la Pub 191 ; à terre dans la base, derrière le Bassin Carnot.
+[eau.classement.boulogne_nord]   # Boulogne : avant-port (rade) au nord de la borne Sud de la tuile, digue Nord
+regime = "simule"
+# Classé comme Boulogne le sera dans la tuile 9/258/172 : port de commerce et de transmanche (« substantial facilities
+# for commercial shipping, cross-channel ferries », Pub 191, § 6.15), rade protégée par la digue Nord et la digue
+# Carnot. Au nord de la borne Sud : 2,6 km² de rade (de la digue Carnot, dont la tête est à 483 m au nord de la borne,
+# à la digue Nord) ; la carte y porte la « zone réservée à la plaisance » au sud de la digue Nord (Pub 191 : « an area
+# lying between Digue Nord and the shore is reserved »), dans le même plan d'eau que la rade : simulée avec elle. En eau
+# dans la base ; ses deux digues n'y sont pas (la base ignore les ports, question 60). Fonds du MNT de façade, de 0,4 à
+# 0,9 m plus profonds que six sondes de la carte (mesuré le 23/11/2026), sans marche à la borne Sud (même source que la
+# future fenêtre de 9/258/172). Pas de barrière.
+[eau.classement.aa_gravelines]   # l'Aa côté Ouest : chenal entre les jetées, Grand-Fort-Philippe (et dans base_flandre)
+regime = "decor"
+# Choix de base_flandre (question 56) gardé : le site de la ville (ville-gravelines.fr, « le port de plaisance »,
+# consulté par recherche le 23/11/2026) présente le bassin Vauban en port de plaisance, comme la carte du SHOM. En
+# eau dans la base entre les jetées ; barrière entre les musoirs (têtes des jetées Ouest et Est, sommets du trait de
+# côte, 162 m), qui remplace la barrière provisoire de base_flandre sur le méridien de 2,109375° E.
+barriere = [[51.0156106, 2.0916829], [51.0155268, 2.0939881]]   # au 1e-7° (§ 7.3.5) : sépare 22,3 ha de décor
+[eau.classement.slack_ambleteuse]   # la Slack à Ambleteuse
+regime = "decor"
+# Estuaire d'échouage, sans poste (carte ; Pub 191, § 6.16 : Ambleteuse, un repère de la côte). L'estuaire est en eau
+# dans la base (trait de côte OSM), la rivière en amont à terre. Barrière à l'embouchure (41 m, sommets du trait de côte).
+barriere = [[50.805709, 1.6022726], [50.805369, 1.6020341]]   # au 1e-7° : sépare 14,0 ha de décor
+[eau.classement.petits_lieux]   # Wissant, Audresselles, Wimereux, Sangatte, Oye-Plage
+regime = "decor"
+# Plages d'échouage et embouchures de ruisseaux, sans poste ni plan d'eau (carte ; Pub 191, § 6.16). Le Wimereux, le
+# ruisseau d'Audresselles et la rivière de Wissant sont à terre dans la base ; le bassin Charles Decaix (way/38381597,
+# 0,53 ha, bassin sur la plage de Wimereux) et une mare de la plage d'Oye (way/1549874020) sont dans l'eau du trait de
+# côte, sur l'estran : rien à séparer, aucune barrière.
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que base_flandre sur le côté commun.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_opale/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
+# qui s'arrête s'il en diffère (première production, 23/11/2026 ; RGE ALTI 26,8 % des mailles, MNT de façade 63,3 %,
+# carte du SHOM 0,08 % (Grand Bassin, Bassin Henri Ravisse), terre relevée à la PM95 9,7 % : 267 km², polders du
+# Calaisis et marais de Guînes, fonds des carrières de Marquise ; mer comblée 0,04 % de la fenêtre).
+# Refait le 01/12/2026 sur le code fusionné ; comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) et terre de la fenêtre comblée depuis elle seule : 88 mailles (8 de terre, à Calais).
+empreinte = "3ac767ac25b4af32ccddcb390c2059b119e14400d19454a9a24603e6a4fa3613"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait Geofabrik du Nord-Pas-de-Calais (02/11/2026), ODbL 1.0 : trait de côte (natural=coastline,
+# § 7.4.1) et surfaces d'eau de [eau].
+osm = ["telechargements/osm_geofabrik/nord-pas-de-calais-261102.osm.pbf",
+# Marge Ouest du rectangle, côte anglaise (Kingsdown, à 59 m de la borne) : les extraits Overpass de base_douvres
+# (« Sussex et Kent » et « Tamise et Essex », 07/11/2026, ODbL 1.0), lus par base_terre.lire_overpass. La marge d'un MNT
+# de base est lue par les dérivés, l'exporteur et la bathy du moteur : elle se fait avec les sources de la voisine
+# (décision de l'orchestrateur général, 26/11/2026). Aucune voie anglaise n'entre dans la fenêtre.
+       "telechargements/osm_overpass_etendue/sussex_kent_overpass.json",
+       "telechargements/osm_overpass_etendue/tamise_essex_overpass.json"]
+# Surfaces d'eau de [eau] : l'extrait Geofabrik seul (base_terre.surfaces lit osm_eau s'il est là ; un extrait Overpass
+# ne porte que le trait de côte), comme base_hastings.
+osm_eau = ["telechargements/osm_geofabrik/nord-pas-de-calais-261102.osm.pbf"]
+date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date de l'extrait (261102 dans son nom)
+# Étape du MNT (outils/monde_socle/base_fonds.py) :
+# IGN, RGE ALTI du WMS de la Géoplateforme, dalles de 10 km de 5 m, Lambert-93, altitudes NGF-IGN69, −99999 sans
+# donnée, Licence Ouverte 2.0 : relief à terre. Dalles de l'extension (ign_rge_alti_base, accord d'ETDEL du 15/11/2026).
+relief = ["telechargements/ign_rge_alti/base"]
+# Coin Sud-Ouest (m Lambert-93) des dalles de 10 km de la grille fixe (outils/monde_socle/telecharger.py, dalles) qui
+# touchent la terre du maître élargie de 100 m (mesuré le 23/11/2026) : 15 dalles, toutes déjà au disque (aucun
+# téléchargement). Lu par outils/monde_socle/telecharger.py.
+relief_dalles = [
+    [590000, 7080000], [600000, 7070000], [600000, 7080000], [600000, 7090000], [610000, 7070000], [610000, 7080000],
+    [610000, 7090000], [620000, 7070000], [620000, 7080000], [620000, 7090000], [620000, 7100000], [630000, 7070000],
+    [630000, 7080000], [630000, 7090000], [630000, 7100000],
+]
+# Ordnance Survey, OS Terrain 50 (OS OpenData), version 2026-07, grille ASCII de 50 m, British National Grid, m ODN :
+# relief de la terre anglaise de la marge Ouest, comme base_douvres (question 45). Dalles de 10 km qui touchent la marge
+# (E 637 000 à 641 103) : TR33 et TR34 ; TR30 à TR32 et TR40 à TR44, en mer, n'existent pas dans le paquet. Lu par
+# base_fonds.relief_odn. À faire avant le MNT (26/11/2026) : base_fonds.py ne prend relief_odn que pour une terre toute
+# anglaise (« shortcut » de main) ; ici il faut le RGE ALTI à terre française et OS Terrain 50 là où il n'y a pas de RGE ALTI.
+relief_odn = [
+    "telechargements/os_terrain_50/extrait/data/tr/tr33_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr34_OST50GRID_20260529.zip",
+]
+# Niveau moyen en ODN des marégraphes de la côte anglaise, liste unique de la côte (§ 7.4.4 ; décision de l'orchestrateur
+# général du 27/11/2026), comme base_wight : MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory
+# (« Tide Predictions 2026 », 30/09/2025), lu le 23/11/2026 (Brighton Marina, Hastings Pier) et le 26/11/2026 (Sandown
+# Pier p. 19, Arun Platform p. 1, Lymington p. 13) ; positions PSMSL (2414, 2413, 2278, 2280, 2281). Interpolation par
+# l'inverse du carré de la distance (base_fonds.niveau_moyen), ESTIME. Swanage Pier (voie ouest, 91dfe2e) : CCO « Tide
+# Predictions 2026 », MSL +0,27 m OD (+1,67 m CD) ; position ESTIME, jetée OSM way/877685629.
+nm_odn = [
+    {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
+    {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
+    {site = "Sandown Pier", lat = 50.651, lon = -1.153, nm = 0.32},
+    {site = "Arun Platform", lat = 50.770, lon = -0.492, nm = 0.21},
+    {site = "Lymington", lat = 50.740, lon = -1.507, nm = 0.15},
+    {site = "Swanage Pier", lat = 50.609, lon = -1.950, nm = 0.27},
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# EMODnet Digital Bathymetry (DTM, emodnet__mean), extrait WCS de 50,73 à 51,18° N et de 0,71° O à 1,41° E, téléchargé le
+# 25/11/2026, CC-BY 4.0 : la source de mer de base_douvres, prise en entier pour la marge Ouest (décision de l'orchestrateur
+# général du 27/11/2026 : une fenêtre prend en entier les sources de sa voisine) ; il ne couvre que jusqu'à 1,409° E.
+# Altitudes au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME) ; pixels plus hauts que PM95 − ZH
+# de leur maille écartés (base_fonds.py).
+large_secours = "telechargements/emodnet_bathymetrie_angleterre_est/emodnet_angleterre_est.tif"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre (Dunkerque 0,547 m, Calais 0,571 m,
+# Boulogne-sur-Mer 0,618 m), pour ramener le relief au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomment [sources], comme pour base_flandre ; relevé le 23/11/2026.
+registre = [
+    "osm_geofabrik_nord_pas_de_calais",   # [sources].osm : trait de côte (SORIND « OSM … ») et surfaces d'eau de [eau]
+    "ign_rge_alti_base",                  # [sources].relief : relief à terre (base_fonds.py)
+    "osm_overpass_etendue",               # [sources].osm : côte anglaise de la marge Ouest (base_douvres)
+    "os_terrain_50",                      # [sources].relief_odn : relief anglais de la marge Ouest ; « Contains OS data © Crown copyright and database right 2026 » (question 45)
+    "shom_homonim_atlantique_nm",         # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",            # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "emodnet_bathymetrie_angleterre_est", # [sources].large_secours : mer de la marge Ouest sans MNT de façade (base_douvres)
+    "shom_ram",                           # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
+    "copernicus_maree",                   # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                  # balisage flottant (outils/monde_s57/base_balisage.py) : bouées, feux, voyants, RACON
+    "osm_overpass_manche",            # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
+    "msi_nga_pub114",                 # balisage flottant : feux, RACON, corne et MMSI des bateaux-feux
+]
+# Sources hors du registre, non ouvertes ou seulement consultées (comme base.toml) ; la Pub 191 de la NGA (au registre
+# sous msi_nga_pub191), lue pour le classement de [eau] et la position des barrières, n'entre ni au maître ni au MNT.
+autres = [
+    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu les 23 et 26/11/2026 : niveau moyen en ODN des marégraphes de Brighton Marina, Hastings Pier, Sandown Pier, Arun Platform, Lymington et Swanage Pier",
+    "PSMSL, liste des stations, consultée les 23 et 26/11/2026 : positions des marégraphes de Brighton Marina (2414), Hastings Pier (2413), Sandown Pier (2278), Arun Platform (2280) et Lymington (2281) ; Swanage Pier à la jetée OSM (way/877685629)",
+    "SHOM, carte marine raster de la collection d'ETDEL (01-LeTreport-Belgique, MBTiles du 11/11/2025), lue le 23/11/2026 : fonds du Grand Bassin Général de Gaulle à Calais ; non diffusée",
+]

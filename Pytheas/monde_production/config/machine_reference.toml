@@ -1,0 +1,20 @@
+# ETDEL © 2026 — machine de référence et outils figés du projet Monde (docs/30_monde.md, § 7.3.8 et § 7.11.2)
+# Inventaire relevé sur le poste de développement le 10/11/2026 (Get-CimInstance Win32_Processor,
+# Win32_ComputerSystem, Win32_VideoController ; mémoire vidéo : registre, HardwareInformation.qwMemorySize).
+
+[machine]
+processeur = "Intel Core i7-14700K"
+coeurs = 20
+fils = 28
+ram_go = 31.8
+carte_graphique = "NVIDIA GeForce RTX 3050"
+memoire_video_go = 6
+pilote_graphique = "32.0.16.1088"
+ecran = "1920 x 1080, 60 Hz"
+systeme = "Windows 11 Professionnel 10.0.26300"
+
+[outils]
+# Versions installées, figées pour des régénérations identiques ; paquets Python : requirements.txt.
+python = "3.15.0"
+blender = "5.1.2"   # D:\CLAUDE_CODE\_SIMU\outils\blender
+godot = "4.7.2"     # docs/00_cadre.md, § 3

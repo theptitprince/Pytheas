@@ -1,0 +1,115 @@
+{
+ "format": 1,
+ "nom": "horizon_360_le_havre",
+ "objet": "Tour Horizon 360°",
+ "origine": {
+  "lambert_manche_m": [
+   605425.17,
+   472213.98
+  ],
+  "wgs84_deg": [
+   49.4909532,
+   0.1220742
+  ],
+  "methode": "centroïde de l'emprise principale de la BD TOPO, au sol"
+ },
+ "cap": {
+  "x3d_cap_vrai_deg": 181.2,
+  "grille_deg": 180.07,
+  "convergence_deg": 1.111,
+  "methode": "normale sortante du côté de la façade principale"
+ },
+ "pied": {
+  "nm_m": 3.76,
+  "ign69_m": 4.345,
+  "source": "MNT du LiDAR HD, médiane sous l'emprise"
+ },
+ "sommet": {
+  "nm_m": 58.96,
+  "ign69_m": 59.55,
+  "height_s57_m": 55.8,
+  "mns_nm_m": 58.96,
+  "ecart_m": 0.0,
+  "note": "HEIGHT = sommet − PM du coefficient 95 (3.15 m NM, § 7.3.4)"
+ },
+ "bdtopo_remplaces": [
+  "BATIMENT0000002336032831"
+ ],
+ "controles": {
+  "hausdorff_m": 0.0,
+  "hausdorff_sol_m": 0.0,
+  "porte_a_faux": "aucun",
+  "hauteurs": [
+   {
+    "volume": "edicule",
+    "toit_modele_nm": 58.96,
+    "mns_nm": 58.18,
+    "ecart_m": -0.78,
+    "mailles": 12
+   },
+   {
+    "volume": "couronne",
+    "toit_modele_nm": 57.3,
+    "mns_nm": 57.3,
+    "ecart_m": 0.0,
+    "mailles": 586
+   },
+   {
+    "volume": "tour_nord",
+    "toit_modele_nm": 54.53,
+    "mns_nm": 54.53,
+    "ecart_m": -0.0,
+    "mailles": 650
+   },
+   {
+    "volume": "bord_nord",
+    "toit_modele_nm": 7.56,
+    "mns_nm": 7.56,
+    "ecart_m": -0.0,
+    "mailles": 85
+   },
+   {
+    "volume": "tour_sud",
+    "toit_modele_nm": 51.6,
+    "mns_nm": 51.6,
+    "ecart_m": -0.0,
+    "mailles": 315
+   },
+   {
+    "volume": "bloc_16m",
+    "toit_modele_nm": 16.08,
+    "mns_nm": 16.08,
+    "ecart_m": -0.0,
+    "mailles": 556
+   },
+   {
+    "volume": "cour",
+    "toit_modele_nm": 9.15,
+    "mns_nm": 9.15,
+    "ecart_m": -0.0,
+    "mailles": 819
+   },
+   {
+    "volume": "angle_bas",
+    "toit_modele_nm": 22.34,
+    "mns_nm": 22.34,
+    "ecart_m": -0.0,
+    "mailles": 96
+   },
+   {
+    "volume": "corps_ouest",
+    "toit_modele_nm": 29.14,
+    "mns_nm": 29.14,
+    "ecart_m": 0.0,
+    "mailles": 2249
+   }
+  ]
+ },
+ "sources": [
+  "IGN, BD TOPO, bâtiment (extrait ign_decor_baie_de_seine du 03/11/2026, Licence Ouverte 2.0) : emprises BATIMENT0000002336032831",
+  "IGN, LiDAR HD, MNS et MNT au pas de 1 m (extrait ign_lidar_hd_port_2000, Licence Ouverte 2.0) : sol, toits, sommet, lus au pas de 0,5 m",
+  "IGN, BD ORTHO, maille de 1 m (extrait ign_decor_baie_de_seine, Licence Ouverte 2.0) : couleurs des toits, mesurées (médiane), aucune image tirée",
+  "SHOM, Références Altimétriques Maritimes 2025, site « Le Havre » (fiche le_havre, [niveaux]) : NM = IGN69 − 0.585 m",
+  "façades : images dessinées, d'après Horizon 360° : CTBUH, fiche « Horizon 360 » (55 m, 18 niveaux, béton) ; OSM way/1182065598 (ESTIME)"
+ ]
+}

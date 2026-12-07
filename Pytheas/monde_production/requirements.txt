@@ -1,0 +1,15 @@
+# ETDEL © 2026 — paquets Python de l'outillage de Monde, versions figées (docs/30_monde.md, § 7.11.2)
+# Installation : uv venv .venv --python 3.15, puis uv pip install --python .venv -r requirements.txt
+# Le module géo vient de Pytheas (pytheas/commun/geo.py, § 7.12.2), employé sans copie :
+#   uv pip install --python .venv --no-deps -e ..\Pytheas
+# (tant que le Lambert Manche n'est pas fusionné dans le main de Pytheas : ..\chantiers\geo_monde à la place.)
+# Contrôle contre PROJ : python -m outils.monde_socle.verifier_geo
+
+numpy==2.5.4      # calcul ; même version que Pytheas
+pyproj==3.8.0     # PROJ : référence de contrôle du module géo, définition du Lambert Manche dans les fichiers
+shapely==2.2.0    # géométrie des couches du maître
+pyogrio==0.13.0   # GDAL embarqué : lecture et écriture du GeoPackage du maître
+rasterio==1.5.2   # GDAL embarqué : MNT maître en GeoTIFF
+matplotlib==3.11.2  # figures des rapports de contrôle (marée réelle) ; même paquet que le banc d'essais de Pytheas
+pillow==13.0.0    # images de la banque 3D : réduction d'une image d'un remarquable, palette dessinée du bâti (venait
+                  # déjà avec matplotlib ; déclaré parce que outils/monde_3d l'emploie directement)

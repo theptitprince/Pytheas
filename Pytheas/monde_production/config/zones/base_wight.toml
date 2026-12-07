@@ -1,0 +1,308 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/254/172 : le sud et l'est de l'île de Wight, Selsey Bill (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_254_172)
+# Base « basique » de toute la tuile 9/254/172, générée automatiquement depuis les sources, comme base_beachy_head : lot =
+# tuile de 9 ; aucune fenêtre ne couvrait la tuile (voie ouest de la côte anglaise, ETDEL 25/11/2026 : base seule, aucune
+# zone fine, aucun port au détail). Trait de côte OSM tel quel, aucun ouvrage. Pas de [niveaux] : ZH et PM du
+# coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32.
+# Contient (inventaire du 25/11/2026, journal monde_sources_254_172, trait OSM de l'extrait Overpass solent_sussex) :
+# l'île de Wight du sud et de l'est (297,0 km², coupée au bord Nord entre Ryde et Fishbourne), la pointe de Selsey Bill
+# (2,78 km², coupée au bord Nord) et le large au sud.
+# Côtés : Sud, les 86 sommets du côté Nord de base_large_wight ; Est, les deux sommets du côté Ouest de
+# base_large_sussex ; Ouest (méridien de 1,40625° O, face à 9/253/172, absente) et Nord (borne de la tuile, face à
+# 9/254/171, absente) fixés ici : méridien à deux sommets, parallèle aux multiples de 0,5' de longitude. Le coin
+# Nord-Est de base_large_hurd [494 804,06 ; 559 986,15] est le coin Sud-Ouest de la fenêtre (sommet commun).
+
+[zone]
+code = "BWIG"   # identifiants BWIG-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, île de Wight"
+
+[fenetre]
+# Bornes de la tuile 9/254/172 : 1,40625° O à 0,703125° O, de 50,2893393° N (bord Nord de base_large_wight) à sa borne
+# Nord ; degrés décimaux WGS84, bornes par outils/monde_3d/pyramide.bornes(9, 254, 172). Lue par
+# outils/monde_socle/base_terre.py et base_fonds.py. Bord Nord : la borne de la tuile (50,73645513701065° N) portée sur
+# la grille des coordonnées S-57 (1e-7°, § 7.3.5), arrondie vers le Nord, comme base_large_sussex et base_beachy_head.
+ouest = -1.40625
+sud = 50.2893393
+est = -0.703125
+nord = 50.7364552
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE).
+x_min = 494000
+x_max = 546000
+y_min = 559000
+y_max = 611000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,2 mm) : côté Est aux
+# deux sommets du côté Ouest de base_large_sussex, [544489.69, 609905.24] et [544907.22, 560172.13] ; côté Sud aux 86
+# sommets du côté Nord de base_large_wight. Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [494852.37, 609720.99], [495293.60, 609720.58], [495881.90, 609720.09], [496470.20, 609719.66],
+    [497058.50, 609719.30], [497646.80, 609719.01], [498235.10, 609718.78], [498823.40, 609718.62],
+    [499411.70, 609718.52], [500000.00, 609718.49], [500588.30, 609718.52], [501176.60, 609718.62],
+    [501764.90, 609718.78], [502353.20, 609719.01], [502941.50, 609719.30], [503529.80, 609719.66],
+    [504118.10, 609720.09], [504706.40, 609720.58], [505294.70, 609721.13], [505883.00, 609721.75],
+    [506471.30, 609722.44], [507059.60, 609723.19], [507647.90, 609724.01], [508236.20, 609724.89],
+    [508824.50, 609725.83], [509412.80, 609726.85], [510001.10, 609727.92], [510589.40, 609729.07],
+    [511177.70, 609730.27], [511766.00, 609731.55], [512354.29, 609732.89], [512942.59, 609734.29],
+    [513530.89, 609735.76], [514119.19, 609737.30], [514707.49, 609738.90], [515295.79, 609740.56],
+    [515884.08, 609742.29], [516472.38, 609744.09], [517060.68, 609745.95], [517648.98, 609747.88],
+    [518237.27, 609749.87], [518825.57, 609751.92], [519413.87, 609754.05], [520002.16, 609756.23],
+    [520590.46, 609758.49], [521178.75, 609760.81], [521767.05, 609763.19], [522355.34, 609765.64],
+    [522943.64, 609768.15], [523531.93, 609770.73], [524120.23, 609773.38], [524708.52, 609776.09],
+    [525296.82, 609778.86], [525885.11, 609781.71], [526473.40, 609784.61], [527061.70, 609787.58],
+    [527649.99, 609790.62], [528238.28, 609793.72], [528826.57, 609796.89], [529414.86, 609800.12],
+    [530003.15, 609803.42], [530591.45, 609806.78], [531179.74, 609810.21], [531768.03, 609813.71],
+    [532356.32, 609817.27], [532944.60, 609820.89], [533532.89, 609824.58], [534121.18, 609828.34],
+    [534709.47, 609832.16], [535297.76, 609836.04], [535886.04, 609839.99], [536474.33, 609844.01],
+    [537062.62, 609848.09], [537650.90, 609852.24], [538239.19, 609856.45], [538827.47, 609860.73],
+    [539415.76, 609865.07], [540004.04, 609869.48], [540592.32, 609873.95], [541180.61, 609878.49],
+    [541768.89, 609883.10], [542357.17, 609887.77], [542945.45, 609892.50], [543533.73, 609897.30],
+    [544122.01, 609902.17], [544489.69, 609905.24], [544907.22, 560172.13], [544536.10, 560169.03],
+    [543942.30, 560164.12], [543348.49, 560159.27], [542754.69, 560154.49], [542160.89, 560149.78],
+    [541567.09, 560145.13], [540973.28, 560140.55], [540379.48, 560136.03], [539785.67, 560131.58],
+    [539191.87, 560127.20], [538598.06, 560122.88], [538004.26, 560118.63], [537410.45, 560114.45],
+    [536816.64, 560110.33], [536222.83, 560106.27], [535629.03, 560102.28], [535035.22, 560098.36],
+    [534441.41, 560094.50], [533847.60, 560090.71], [533253.79, 560086.99], [532659.98, 560083.33],
+    [532066.17, 560079.74], [531472.36, 560076.21], [530878.55, 560072.75], [530284.73, 560069.36],
+    [529690.92, 560066.03], [529097.11, 560062.76], [528503.30, 560059.57], [527909.48, 560056.43],
+    [527315.67, 560053.37], [526721.86, 560050.37], [526128.04, 560047.44], [525534.23, 560044.57],
+    [524940.41, 560041.77], [524346.60, 560039.03], [523752.78, 560036.36], [523158.97, 560033.76],
+    [522565.15, 560031.22], [521971.33, 560028.75], [521377.52, 560026.34], [520783.70, 560024.00],
+    [520189.88, 560021.73], [519596.07, 560019.52], [519002.25, 560017.38], [518408.43, 560015.30],
+    [517814.61, 560013.29], [517220.79, 560011.34], [516626.97, 560009.47], [516033.16, 560007.65],
+    [515439.34, 560005.91], [514845.52, 560004.23], [514251.70, 560002.61], [513657.88, 560001.06],
+    [513064.06, 559999.58], [512470.24, 559998.16], [511876.42, 559996.81], [511282.60, 559995.52],
+    [510688.78, 559994.30], [510094.96, 559993.15], [509501.14, 559992.06], [508907.32, 559991.04],
+    [508313.50, 559990.08], [507719.68, 559989.19], [507125.86, 559988.37], [506532.03, 559987.61],
+    [505938.21, 559986.92], [505344.39, 559986.29], [504750.57, 559985.73], [504156.75, 559985.24],
+    [503562.93, 559984.81], [502969.11, 559984.45], [502375.29, 559984.15], [501781.46, 559983.92],
+    [501187.64, 559983.76], [500593.82, 559983.66], [500000.00, 559983.62], [499406.18, 559983.66],
+    [498812.36, 559983.76], [498218.54, 559983.92], [497624.71, 559984.15], [497030.89, 559984.45],
+    [496437.07, 559984.81], [495843.25, 559985.24], [495249.43, 559985.73], [494804.06, 559986.15],
+]
+
+[relecture]
+# Tables lues par outils/monde_socle/base_terre.py et base_fonds.py (base_terre.relecture). Agrandissements [[ouest, sud,
+# est, nord] en degrés WGS84, pas du graticule en minutes] et profil de la mer vers la terre, du rivage de Ventnor à
+# la crête de St Boniface Down ; cadrages ESTIME, choisis sur la carte.
+apercus.wight_est = [[-1.30, 50.57, -1.05, 50.74], 2]
+apercus.selsey_bill = [[-0.83, 50.71, -0.76, 50.74], 1]
+profils."de Ventnor à St Boniface Down" = [[50.588, -1.20], [50.610, -1.20]]
+
+[eau]
+# Rivières à marée (§ 7.5.2 ; base_terre.rivieres_de) : surfaces d'eau OSM ([sources].osm_eau), en eau là où elles sont
+# plus larges que la maille du niveau 11 et d'un seul tenant avec la mer, comme base_hastings. La Medina seule (classée
+# simulée ci-dessous) ; Wootton Creek, le Yar de l'Est et les autres surfaces restent à terre.
+largeur_rivieres = 50.0   # m : la maille du niveau 11, comme les autres fenêtres
+rivieres = ["relation/4091032"]   # River Medina, de Cowes à Newport
+
+[squelette]
+# La Medina rejoint le trait de côte OSM à Cowes, de 2,82 à 2,93 km au nord de la fenêtre (mesuré le 26/11/2026) : l'eau
+# y cherche la mer jusqu'à cette distance (base_terre.voisinage), plus 0,57 km de marge ESTIME ; défaut 1,5 km.
+voisinage = 3500.0   # m
+
+# Chenal balisé du port simulé de Fishbourne (base_fonds.fonds_chenaux ; ETDEL, 26/11/2026, § 7.10.5 : « impose au fond la
+# profondeur publiée le long du chenal balisé »). Sans lui, le poste est à ZH + 1,09 m dans le MNT et la mer reliée à la
+# BM à 177 m. La fiche de 9/254/171 reprendra la même clé (le chenal file au nord du bord).
+[[fonds.chenaux]]
+nom = "Fishbourne"
+# Axe ESTIME, par les milieux des portes du balisage OSM (Overpass solent_sussex) : Wootton North (cardinale,
+# node/880872005), portes no 2–3 (node/9156195011, 9156195010), no 4 et tribord suivant (node/9156195009, 9156195008),
+# bouées du poste (node/9156195005, 9156195004), puis les têtes des deux passerelles des car-ferries (way/205009414,
+# 534910905), qui sont le poste.
+axe = [[-1.20260, 50.74216], [-1.20828, 50.73784], [-1.21008, 50.73668], [-1.21337, 50.73514], [-1.21342, 50.73447],
+       [-1.21409, 50.73469]]
+largeur = 40.0   # m : ESTIME, la plus étroite des portes latérales (bouées du poste, 45 m), arrondie en dessous
+# « maintained depth of 3.0 metres as far as the Car Ferry Terminal », sans zéro dit, pris au zéro des cartes, soit le ZH
+# du lieu (ESTIME : écart de −0,05 à +0,02 m entre zéro des cartes et ZH du monde autour de l'île, inventaire).
+# Recoupement (orchestrateur général, 26/11/2026) : service à toute heure de marée ; tirant d'eau des car-ferries de la
+# ligne, St Clare et Victoria of Wight : 2,6 m chacun (Wikipédia, « MV St Clare », « MV Victoria of Wight », lus le
+# 26/11/2026), plus un pied de pilote de 0,3 m (ESTIME, un peu plus de 10 % du tirant d'eau, chenal abrité à petite
+# vitesse) : 2,9 m, couverts par 3,0 m. ESTIME : la valeur attend une carte ou une mesure d'ETDEL.
+profondeur = 3.0   # m sous le ZH du lieu
+source = "eOceanic, Wootton Creek (Fishbourne), guide de navigation, lu le 26/11/2026"
+
+# Wootton Creek en amont du terminal (tâche monde_wootton_254_172, 30/11/2026 ; règle d'ETDEL du 26/11/2026 appliquée
+# telle quelle, comme la Medina : une profondeur négative est une cote au-dessus du ZH du lieu). La bouée tribord
+# BWIG-BOYLAT-0020 (OSM node/9156195000) n'est pas sur l'approche des car-ferries : elle est dans la crique, 260 m à
+# l'ouest des bouées du poste, au-delà du terminal, où « the Creek dries out rapidly » (Visit My Harbour). Sans ce
+# chenal, son fond est à la PM95 du lieu (1,75 m NM, ZH + 4,36 m).
+[[fonds.chenaux]]
+nom = "Wootton Creek, du poste à la bouée tribord de la crique"
+# Axe ESTIME : du milieu des bouées du poste (node/9156195005, 9156195004), point de l'axe de Fishbourne, à la bouée
+# tribord node/9156195000, « the deepest water very close to it » (Visit My Harbour, Wootton Creek, lu le 30/11/2026).
+axe = [[-1.21337, 50.73514], [-1.21701, 50.73549]]
+largeur = 40.0   # m : ESTIME, comme Fishbourne
+# « dries to about chart datum +1 metre » (ponton du Royal Victoria Yacht Club, à côté du poste des ferries ; zéro dit :
+# le zéro des cartes, pris au ZH du lieu, ESTIME) ; même page : « drying heights from 1.3 on the inside portion of the
+# pontoon to 0.8 metres on the outside », sans zéro. Plus haut, hors de l'axe : Wootton Bridge 2,6 m, Ashlake 2,8 m.
+# Au-delà du terminal, la crique n'a que des hauteurs d'assèchement publiées, aucune profondeur : la bouée reste sur estran.
+profondeur = -1.0   # m sous le ZH du lieu : le fond assèche de 1,0 m
+source = "eOceanic, Wootton Creek (Fishbourne), guide de navigation, lu le 30/11/2026"
+
+# La Medina, de la Folly Inn au quai de Newport (orchestrateur général, 27/11/2026, règle d'ETDEL du 26/11/2026 appliquée
+# telle quelle) : fond imposé à la cote publiée de Newport, une profondeur négative étant une cote au-dessus du ZH du
+# lieu (fonds_chenaux : fond = le plus bas du fond de la base et de ZH du lieu + 1,6 m).
+[[fonds.chenaux]]
+nom = "Medina"
+# Axe ESTIME, par les milieux des coupes Est–Ouest de la surface d'eau OSM de la Medina (relation/4091032, Geofabrik
+# isle-of-wight), tous les 300 m environ, de la Folly Inn (50,739° N) à la pointe Sud de l'eau gardée par rivieres_de
+# devant le quai de Newport (50,704° N) ; 4,15 km, tout dans l'eau gardée (mesuré le 27/11/2026).
+axe = [[-1.28769, 50.73901], [-1.28466, 50.73601], [-1.28277, 50.73301], [-1.28052, 50.73001], [-1.28094, 50.72701],
+       [-1.28277, 50.72401], [-1.28444, 50.72101], [-1.28604, 50.71801], [-1.28764, 50.71501], [-1.28863, 50.71201],
+       [-1.28977, 50.70901], [-1.29083, 50.70751], [-1.29174, 50.70600], [-1.29112, 50.70451], [-1.29100, 50.70400]]
+largeur = 50.0   # m : ESTIME, [eau].largeur_rivieres : rivieres_de ne garde que l'eau plus large, donc au plus le lit
+# « the harbour dries out at 1.6m. (1.9 for the visitors berths) » ; zéro non dit, pris au zéro des cartes, soit le ZH
+# du lieu (ESTIME, comme Fishbourne). Texte lu par un extrait de recherche le 27/11/2026, le document n'a pas pu être
+# ouvert (accès refusé) : formulation à revérifier.
+profondeur = -1.6   # m sous le ZH du lieu : le fond assèche de 1,6 m
+source = "Isle of Wight Council, Tidal curve info Newport Harbour (10/07/2019)"
+
+[eau.classement]
+# Classement des ports et des cours d'eau (§ 7.5.2 ; tâche monde_base_254_172 ; inventaire monde_sources_254_172).
+# Sources : NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 2.21 (libre de droits) ;
+# wightlink.co.uk ; bembridgeharbour.co.uk ; OSM (Overpass solent_sussex). Base seule (ETDEL, 25/11/2026) : aucun port au
+# détail, aucune barrière portée (aucun outil de la base) ; le seul bassin à écluse, Island Harbour, est en décor : pas
+# de [[plans_eau]].
+# Cours d'eau à terre : le Yar de l'Est (Bembridge) et Wootton Creek en amont du terminal, plus étroits que 50 m. St
+# Helens, Seaview, Selsey, Sandown, Shanklin : aucun port.
+[eau.classement.fishbourne]   # Fishbourne (Wootton Creek) : terminal des car-ferries Wightlink Portsmouth–Fishbourne
+regime = "simule"
+# Car-ferries St Clare (86 m) et Victoria of Wight (89,7 m) : commerce, simulé, sans détail de port (base seule). Poste
+# (passerelles OSM way/205009413, 205009414, 534910905, mesuré le 26/11/2026) vers 50,7344° N 1,2135° O, dans la tuile,
+# 220 m au sud du bord Nord ; chenal vers le Nord (9/254/171). L'inventaire plaçait le terminal à 1,282–1,288° O : ce
+# sont les pontons de la Medina, près de Folly Pier. Fond mesuré fermé à la BM (poste à ZH + 1,09 m, mer reliée à
+# 177 m) : chenal balisé au fond publié ([[fonds.chenaux]], ETDEL, 26/11/2026).
+[eau.classement.medina]   # la Medina, de la borne Nord de la tuile à Newport
+surfaces = ["relation/4091032"]
+regime = "simule"
+# « Vessels up to 60m in length … can reach Newport » (Pub 191, § 2.27, Cowes Harbour) : commerce de 50 m et plus,
+# simulé jusqu'à Newport (50,70° N). Newport n'est atteint qu'à la marée : 2,9 m de tirant d'eau à la PMVE et 2,1 m à la
+# PMME (Pub 191), pour des PMVE de 4,4 m et PMME de 3,7 m au-dessus du zéro des cartes à Cowes (Pub 191, Tidal Ranges) :
+# le fond de la Medina haute est vers 1,5 m au-dessus du zéro et assèche à la BM (ESTIME, déduit de ces chiffres) ;
+# « coupée à la BM » y est fidèle (de 50,70 à 50,72° N, la base est à ZH + 1,0 à + 3,5 m en médiane). Fonds : ni carte
+# (SHOM sous le niveau 14) ni Litto3D : le fond de mer de la base (EMODnet, comblé), ESTIME. La Folly Inn (50,738° N)
+# est juste au nord du bord : « from here the River dries completely » (Visit My Harbour, Medina, lu le 26/11/2026) ;
+# Newport assèche de 1,6 m (Isle of Wight Council, note de marée du port de Newport, 10/07/2019). Toute la Medina de la
+# tuile assèche donc à la BM (base : ZH + 0,25 à + 3,5 m en médiane par bief) ; fond imposé au plus à la cote publiée
+# de Newport, de la Folly Inn au quai ([[fonds.chenaux]] Medina, 27/11/2026).
+[eau.classement.island_harbour]   # Island Harbour, marina à écluse sur la rive Est de la Medina (portes OSM vers 50,725° N 1,2797° O)
+regime = "decor"
+# Marina à écluse, plaisance, hors commerce de 50 m : décor ; pas de [[plans_eau]], ni quai ni ouvrage.
+[eau.classement.ryde]   # Ryde : petit port d'échouage et jetée
+regime = "decor"
+# « small and shallow harbor » (Pub 191, § 2.21), estran qui découvre sur 1 mille ; catamarans de Ryde Pier sous 50 m.
+[eau.classement.bembridge]   # Bembridge Harbour
+regime = "decor"
+# Découvre à chaque marée, plaisance, postes de 18 m au plus (bembridgeharbour.co.uk).
+[eau.classement.ventnor]   # Ventnor Haven
+regime = "decor"
+# Sèche à chaque marée, bateaux de 10 m au plus.
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3WIGHT.000 ; édition (§ 7.11.3).
+cellule = "WIGHT"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 26/11/2026.
+# Édition 2 du 01/12/2026 : balisage flottant de la base (outils/monde_s57/base_balisage.py) ; MNT au comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) ; chenal de Wootton Creek ; édition non publiée (§ 7.11.3).
+edition = 2
+date = 2026-12-01
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_wight/mnt_maitre.tif), hors du dépôt : refait par outils/monde_socle/base_fonds.py,
+# qui s'arrête s'il en diffère (27/11/2026, seuil EMODnet à la maille ; de −87,01 à 241,56 m NM sur le rectangle ;
+# terre : OS Terrain 50 ; mer : MNT de façade, et EMODnet sur 16 488 mailles d'eau sans MNT de façade, 2 297 comblées ;
+# Medina : 2 043 mailles du rectangle, fond de mer, ESTIME, et 59 abaissées à ZH + 1,6 m au plus le long du chenal ;
+# chenal de Fishbourne : 43 mailles approfondies à 3,0 m sous le ZH du lieu ; 30/11/2026, Wootton Creek : 11 mailles
+# abaissées à ZH + 1,0 m).
+# Refait le 01/12/2026 sur le code fusionné ; comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) : 1 830 mailles, avec Wootton Creek (11).
+empreinte = "da2b9e6c59fd37cd38455fb7bff65b57bd73d568dedb37a639779b6b9c3b19e8"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, API Overpass, extrait « Solent et Sussex » du 07/11/2026 (50,30 à 51,00° N, 1,50° O à 0°), ODbL 1.0 :
+# trait de côte (natural=coastline, § 7.4.1), lu par base_terre.lire_overpass ; aucun extrait Geofabrik du disque ne
+# couvre l'Angleterre.
+osm = ["telechargements/osm_overpass_etendue/solent_sussex_overpass.json"]
+date_osm = "20261107"   # SORDAT des objets tirés d'OSM : date des données de l'extrait (source.toml)
+# OpenStreetMap, extrait Geofabrik « isle-of-wight » (données du 24/11/2026, téléchargé le 26/11/2026, ODbL 1.0) :
+# surfaces d'eau de la Medina ([eau].rivieres), lues par base_terre.surfaces ; le trait de côte n'y est pas lu.
+osm_eau = ["telechargements/osm_geofabrik_isle_of_wight/isle-of-wight.osm.pbf"]
+# Relief français (RGE ALTI) : aucun, pas de terre française dans la fenêtre.
+relief = []
+# Ordnance Survey, OS Terrain 50 (OS OpenData), version 2026-07, grille ASCII de 50 m, British National Grid
+# (EPSG:27700), m ODN : relief à terre (§ 7.4.1 ; question 45). Les 9 dalles de la terre de la tuile (inventaire
+# monde_sources_254_172). Lu par base_fonds.relief_odn.
+relief_odn = [
+    "telechargements/os_terrain_50/extrait/data/sz/sz47_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz48_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz49_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz57_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz58_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz59_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz68_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz69_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/sz/sz89_OST50GRID_20260529.zip",
+]
+# Niveau moyen en ODN des marégraphes de la côte anglaise (liste unique de la côte, § 7.4.4), pour ramener le relief au
+# NM (§ 7.3.4) : MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory (« Tide Predictions 2026 »,
+# National Network of Regional Coastal Monitoring Programmes of England, 30/09/2025 ; analyse UTide, Dhoop 2024), lu le
+# 23/11/2026 (Brighton Marina, Hastings Pier) et le 26/11/2026 (Sandown Pier p. 19, Arun Platform p. 1, Lymington
+# p. 13) ; positions : PSMSL, liste des stations (2414, 2413, 2278, 2280, 2281), lue le 26/11/2026. Interpolation par
+# l'inverse du carré de la distance (base_fonds.niveau_moyen), ESTIME. Recoupement (inventaire) : zéro des cartes du
+# NTSLF moins ZH du monde, −0,05 à +0,02 m autour de l'île.
+nm_odn = [
+    {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
+    {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
+    {site = "Sandown Pier", lat = 50.651, lon = -1.153, nm = 0.32},
+    {site = "Arun Platform", lat = 50.770, lon = -0.492, nm = 0.21},
+    {site = "Lymington", lat = 50.740, lon = -1.507, nm = 0.15},
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer, eaux anglaises comprises. La carte du SHOM de la collection d'ETDEL ne
+# couvre la tuile qu'à petite échelle (France1-12) : sous le niveau 14 (base_fonds.CARTE_NIVEAU_MIN), aucun relevé.
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# EMODnet Digital Bathymetry (DTM 2024, profondeur moyenne emodnet__mean), 1/16' d'arc, extrait WCS de 50,28 à 50,75° N
+# et de 1,41 à 0,70° O, téléchargé le 25/11/2026, CC BY 4.0 (conditions d'emploi d'EMODnet lues le 26/11/2026) : fonds de
+# la frange de mer sans MNT de façade au pied de la côte (secours du § 7.4.1). Altitudes au-dessus des plus basses mers
+# astronomiques, prises au ZH du lieu (ESTIME : ZH des cartes voisin des PBMA) ; les pixels plus hauts que la PM95 sont
+# de la terre et ne sont pas lus (base_fonds.py, règle de a7a68d1).
+large_secours = "telechargements/emodnet_bathymetrie_wight/emodnet_wight.tif"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : lues
+# (base_fonds.sites_ram) ; elles ne couvrent pas l'Angleterre.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources] ; relevé le 26/11/2026. os_terrain_50 porte au
+# registre l'attribution « Contains OS data © Crown copyright and database right 2026 » ; emodnet_bathymetrie_wight
+# celle d'EMODnet (produit d'EMODnet, propriété de l'UE, CC BY 4.0).
+registre = [
+    "osm_overpass_etendue",            # [sources].osm : trait de côte de Wight et de Selsey Bill
+    "osm_geofabrik_isle_of_wight",     # [sources].osm_eau : surfaces d'eau de la Medina
+    "os_terrain_50",                   # [sources].relief_odn : relief à terre (base_fonds.py)
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "emodnet_bathymetrie_wight",       # [sources].large_secours : fonds de la frange sans MNT de façade (base_fonds.py)
+    "shom_ram",                        # [sources].ram : lu, aucun site en Angleterre
+    "copernicus_maree",                # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                  # balisage flottant (outils/monde_s57/base_balisage.py) : bouées, feux, voyants, RACON
+    "osm_overpass_manche",            # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
+]
+# Sources hors du registre, non ouvertes ou seulement consultées.
+autres = [
+    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu le 23 et le 26/11/2026 : niveau moyen en ODN de Brighton Marina, Hastings Pier, Sandown Pier, Arun Platform et Lymington",
+    "PSMSL, liste des stations, consultée le 26/11/2026 : positions des marégraphes 2414, 2413, 2278, 2280 et 2281",
+    "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 2022, § 2.21 et 2.27 ; wightlink.co.uk ; bembridgeharbour.co.uk : classement des ports",
+    "eOceanic, Wootton Creek (Fishbourne), lu le 26/11/2026 : profondeur entretenue du chenal des car-ferries (3,0 m)",
+    "Wikipédia, « MV St Clare » et « MV Victoria of Wight », lus le 26/11/2026 : tirant d'eau des car-ferries (recoupement)",
+    "Visit My Harbour, River Medina (Cowes to Newport), et Isle of Wight Council, note de marée du port de Newport (10/07/2019), lus le 26/11/2026 : la Medina assèche en amont de la Folly Inn",
+]

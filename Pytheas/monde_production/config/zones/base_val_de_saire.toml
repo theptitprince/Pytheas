@@ -1,0 +1,110 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/254/174 : ouest du Val de Saire, de Quinéville à Cosqueville (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_254_174)
+# Base « basique » du reste de la tuile 9/254/174 à l'ouest de base_bessin, au sud de 49°45' N, générée automatiquement
+# depuis les sources, comme base_douve, sa voisine au sud : lot = tuile de 9 (choix C2 du plan monde_base_par_lot_plan),
+# là où une fenêtre existe elle reste, la fenêtre ne fait que le reste. Trait de côte OSM tel quel, aucun ouvrage. Pas
+# de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et maree/PM95.f32.
+# Contient : de la borne Ouest de la tuile (1,40625° O) à 1°18' O, de la borne Nord de base_douve à 49°45' N : la côte
+# Est du Cotentin de Lestre à Quinéville (vers 49,53 à 49,58° N, à 1°18' à 1°18,6' O), Montebourg, l'ouest du Val de
+# Saire, la côte Nord du Cotentin de l'anse de Gattemare à Cosqueville (vers 49,70° N) et la mer devant elle (13,8 km de
+# trait de côte OSM dans la fenêtre, mesuré le 22/11/2026). Au nord de 49°45' N : base_large_cosqueville.
+# La fiche pilote base_cherbourg (A1, 2°06' O à 1°18' O, 49°20' N à 49°45' N, jamais produite) la recouvre ; elle n'est
+# pas produite telle quelle : elle descend à 49°20' N et recouvre base_douve (grilles._bases s'arrête sur un
+# chevauchement), et sa carte s'étend hors des tuiles de 9 du monde. Bornée sur la tuile ; la tuile 9/253/174 fera le
+# reste à son tour.
+
+[zone]
+code = "BVSA"   # identifiants BVSA-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, ouest du Val de Saire"
+
+[fenetre]
+# Borne Ouest de la tuile 9/254/174 (1,40625° O) à 1°18' O (côté Ouest de base_bessin), de la borne Nord de base_douve
+# (49,3823728° N, la borne Sud de la tuile portée sur la grille des coordonnées S-57, 1e-7°, § 7.3.5) à 49°45' N (bord
+# Nord de base_bessin, coupure du pavage) ; degrés décimaux WGS84, bornes de la tuile par
+# outils/monde_3d/pyramide.bornes(9, 254, 174). Lue par outils/monde_socle/base_terre.py et base_fonds.py.
+ouest = -1.40625
+sud = 49.3823728
+est = -1.3
+nord = 49.75
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 117 m au plus près) : tuiles i = 494 à 502, j = 459 à 500 ; coins
+# 49,38129° N 1,41597° O au Sud-Ouest, 49,75898° N 1,29169° O au Nord-Est.
+x_min = 494000
+x_max = 503000
+y_min = 459000
+y_max = 501000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,4 mm) : sommets
+# communs avec base_douve sur le bord Sud et avec base_large_cosqueville sur le bord Nord ; coin Nord-Est, celui de
+# base_bessin ; coin Sud-Est posé sur le côté Ouest de base_bessin (jonction en T, celle de base_douve). Calculée et
+# contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [494745.80, 500002.55], [495196.16, 500002.13], [495796.64, 500001.63], [496397.12, 500001.20],
+    [496997.60, 500000.83], [497598.08, 500000.53], [498198.56, 500000.30], [498799.04, 500000.13],
+    [499399.52, 500000.03], [500000.00, 500000.00], [500600.48, 500000.03], [501200.96, 500000.13],
+    [501801.44, 500000.30], [502401.92, 500000.53], [502420.08, 459117.72], [501815.06, 459117.48],
+    [501210.04, 459117.32], [500605.02, 459117.21], [500000.00, 459117.18], [499394.98, 459117.21],
+    [498789.96, 459117.32], [498184.94, 459117.48], [497579.92, 459117.72], [496974.91, 459118.02],
+    [496369.89, 459118.39], [495764.87, 459118.83], [495159.85, 459119.33], [494706.09, 459119.75],
+]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3VSAIR.000 ; édition (§ 7.11.3).
+cellule = "VSAIR"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 22/11/2026.
+# Édition 2 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
+# Édition 3 du 26/11/2026 : balisage flottant de la base (outils/monde_s57/base_balisage.py).
+edition = 3
+date = 2026-11-26
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_val_de_saire/mnt_maitre.tif), hors du dépôt : refait par
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (première production, 22/11/2026, deux passes aux mêmes
+# octets ; RGE ALTI 79,7 %, MNT de façade 16,5 %, relevé à la PM95 3,6 %, rabaissé 0,2 % ; niveau moyen en IGN69 de 4
+# sites des RAM : Cherbourg, Grandcamp, Saint-Vaast-la-Hougue, Barfleur).
+empreinte = "4fe5ca34c761494def935c8eac39239145d410e3e035910d47bdc2882701df5f"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait Geofabrik de basse Normandie du 02/11/2026, ODbL 1.0 : trait de côte (natural=coastline, § 7.4.1).
+osm = ["telechargements/osm_geofabrik/basse-normandie-261102.osm.pbf"]
+date_osm = "20261102"   # SORDAT des objets tirés d'OSM : date des extraits (261102 dans leur nom)
+# Étape du MNT (outils/monde_socle/base_fonds.py) : IGN, RGE ALTI, dalles de 10 km, Lambert-93, NGF-IGN69, Licence
+# Ouverte 2.0 : relief à terre, à 5 m (ign_rge_alti/base, accord d'ETDEL du 15/11/2026) et à 25 m
+# (ign_rge_alti_manche_25m, 20/11/2026), lus en pixels de 5 m, comme base_douve ; les dalles de 5 m qui touchent le
+# rectangle (x 379 414 à 390 711, y 6 928 671 à 6 971 127 en Lambert-93) sont au disque jusqu'à la rangée 6 960 000 ;
+# aucun téléchargement.
+relief = ["telechargements/ign_rge_alti/base", "telechargements/ign_rge_alti_manche_25m"]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer. Le niveau moyen du SHOM est le zéro du monde (§ 7.3.4).
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : niveau moyen
+# en IGN69 des sites rattachés (ZH_Ref + NM) à moins de 20 km de la fenêtre, pour ramener le relief au niveau moyen.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources], comme pour base_douve ; relevé le 22/11/2026 ; ni
+# [niveaux], ni [habillage], ni [navigation].
+registre = [
+    "osm_geofabrik_basse_normandie",   # [sources].osm : trait de côte (SORIND « OSM … »)
+    "ign_rge_alti_base",               # [sources].relief : relief à terre du MNT de base, à 5 m (base_fonds.py)
+    "ign_rge_alti_manche_25m",         # [sources].relief : relief à terre du MNT de base, à 25 m (base_fonds.py)
+    "shom_homonim_atlantique_nm",      # [sources].large : fonds en mer, rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",         # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "shom_ram",                        # [sources].ram : niveau moyen en IGN69 des sites, pour ramener le relief au niveau moyen
+    "copernicus_maree",                # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                  # balisage flottant (outils/monde_s57/base_balisage.py) : bouées, feux, voyants, RACON
+    "osm_overpass_manche",            # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
+]
+# Sources hors du registre, non ouvertes ou seulement consultées : aucune.
+autres = []

@@ -1,0 +1,271 @@
+# ETDEL © 2026 — fiche de la base, fenêtre de la tuile 9/257/171 : de Rye à Douvres (docs/30_monde.md, § 7.5.1 et 7.5.2 ; tâche monde_base_257_171)
+# Base « basique » de toute la tuile 9/257/171, générée automatiquement depuis les sources, comme base_hastings à l'Ouest :
+# lot = tuile de 9 ; aucune fenêtre ne couvrait la tuile. Trait de côte OSM tel quel, aucun ouvrage (la base ignore les
+# ports, § 7.5.2, question 60). Pas de [niveaux] : ZH et PM du coefficient 95 lus aux surfaces maree/ZH.f32 et PM95.f32.
+# Contient : la côte du Sussex oriental et du Kent de Pett Level à Douvres (Rye et la Rother, Camber, Dungeness, Romney
+# Marsh, Dymchurch, Hythe, Folkestone, Douvres), le large au Sud avec la Varne et le Ridge (Le Colbart) et, au Nord, la
+# terre du Kent jusqu'à la borne de la tuile, bord du monde.
+# Côtés : Ouest (0,703125° E), les deux sommets du côté Est de base_hastings, repris tels quels ; Sud, les 86 sommets du côté
+# Nord de base_large_berck, repris tels quels ; Est (1,40625° E), le méridien droit : coin Nord-Est sur le coin Nord-Ouest de
+# base_opale [691562.88, 662489.39], coin Sud-Est sur le coin Nord-Est de base_large_berck [693360.79, 613247.26], 1 cm au
+# Nord du coin Sud-Ouest de base_opale [693360.79, 613247.25] : les deux ensemble rendent le contour invalide (raccord de
+# 9/257/172) ; recouvrement avec base_opale de 9,0 m² (0,18 mm de large au plus), aucun avec base_large_berck ni
+# base_hastings (mesuré le 26/11/2026) ;
+# Nord, la borne de la tuile, bord du monde.
+
+[zone]
+code = "BDOV"   # identifiants BDOV-<classe>-<numéro> (§ 7.3.7)
+nom = "Base, Douvres"
+
+[fenetre]
+# Bornes de la tuile 9/257/171 : 0,703125° E à 1,40625° E, de 50,7364552° N (bord Nord de base_large_berck) à sa borne
+# Nord ; degrés décimaux WGS84, bornes par outils/monde_3d/pyramide.bornes(9, 257, 171). Lue par
+# outils/monde_socle/base_terre.py et base_fonds.py. Bord Nord : la borne de la tuile (51,17934297928927° N) portée sur la
+# grille des coordonnées S-57 (1e-7°, § 7.3.5), arrondie vers le Nord, comme base_hastings.
+ouest = 0.703125
+sud = 50.7364552
+est = 1.40625
+nord = 51.1793430
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) qui contient la fenêtre avec au moins
+# 100 m de marge (base_terre.MARGE_RECTANGLE ; ici 412 m au plus près, à l'Ouest) : tuiles i = 642 à 693, j = 611 à 662.
+x_min = 642000
+x_max = 694000
+y_min = 611000
+y_max = 663000
+# Limite de la base : la fenêtre [fenetre], sens horaire depuis le Nord-Ouest. Méridiens droits en Lambert Manche (deux
+# sommets), parallèles densifiés sur les multiples de 0,5' de longitude et aux deux bouts (flèche 8,2 mm) : côté Sud aux
+# 86 sommets du côté Nord de base_large_berck. Calculée et contrôlée par outils/monde_socle/base_terre.py.
+contour = [
+    [642411.65, 660925.27], [642775.79, 660935.16], [643358.40, 660951.04], [643941.01, 660966.99],
+    [644523.62, 660983.00], [645106.23, 660999.08], [645688.84, 661015.22], [646271.44, 661031.42],
+    [646854.04, 661047.69], [647436.65, 661064.03], [648019.24, 661080.43], [648601.84, 661096.89],
+    [649184.44, 661113.42], [649767.03, 661130.02], [650349.62, 661146.67], [650932.21, 661163.40],
+    [651514.80, 661180.19], [652097.39, 661197.04], [652679.97, 661213.95], [653262.56, 661230.94],
+    [653845.14, 661247.98], [654427.72, 661265.09], [655010.29, 661282.27], [655592.87, 661299.51],
+    [656175.44, 661316.82], [656758.01, 661334.19], [657340.58, 661351.62], [657923.15, 661369.12],
+    [658505.71, 661386.68], [659088.28, 661404.31], [659670.84, 661422.00], [660253.40, 661439.76],
+    [660835.96, 661457.58], [661418.51, 661475.47], [662001.07, 661493.42], [662583.62, 661511.44],
+    [663166.17, 661529.52], [663748.72, 661547.67], [664331.26, 661565.88], [664913.80, 661584.15],
+    [665496.35, 661602.49], [666078.89, 661620.90], [666661.42, 661639.37], [667243.96, 661657.90],
+    [667826.49, 661676.50], [668409.02, 661695.16], [668991.55, 661713.89], [669574.08, 661732.68],
+    [670156.60, 661751.54], [670739.13, 661770.46], [671321.65, 661789.45], [671904.17, 661808.50],
+    [672486.68, 661827.61], [673069.20, 661846.79], [673651.71, 661866.04], [674234.22, 661885.35],
+    [674816.73, 661904.72], [675399.23, 661924.16], [675981.74, 661943.67], [676564.24, 661963.24],
+    [677146.74, 661982.87], [677729.24, 662002.57], [678311.73, 662022.33], [678894.22, 662042.16],
+    [679476.71, 662062.05], [680059.20, 662082.00], [680641.69, 662102.03], [681224.17, 662122.11],
+    [681806.65, 662142.26], [682389.13, 662162.48], [682971.61, 662182.76], [683554.09, 662203.10],
+    [684136.56, 662223.51], [684719.03, 662243.98], [685301.50, 662264.52], [685883.96, 662285.13],
+    [686466.43, 662305.79], [687048.89, 662326.53], [687631.35, 662347.32], [688213.80, 662368.18],
+    [688796.26, 662389.11], [689378.71, 662410.10], [689961.16, 662431.16], [690543.61, 662452.28],
+    [691126.05, 662473.46], [691562.88, 662489.39], [693360.79, 613247.26], [692919.86, 613231.18],
+    [692331.95, 613209.80], [691744.03, 613188.48], [691156.12, 613167.23], [690568.20, 613146.04],
+    [689980.28, 613124.91], [689392.36, 613103.86], [688804.43, 613082.87], [688216.50, 613061.94],
+    [687628.57, 613041.08], [687040.64, 613020.28], [686452.70, 612999.55], [685864.77, 612978.88],
+    [685276.83, 612958.28], [684688.89, 612937.75], [684100.94, 612917.28], [683512.99, 612896.87],
+    [682925.05, 612876.53], [682337.10, 612856.26], [681749.14, 612836.05], [681161.19, 612815.90],
+    [680573.23, 612795.83], [679985.27, 612775.81], [679397.31, 612755.87], [678809.34, 612735.98],
+    [678221.38, 612716.17], [677633.41, 612696.41], [677045.44, 612676.73], [676457.46, 612657.10],
+    [675869.49, 612637.55], [675281.51, 612618.06], [674693.53, 612598.63], [674105.55, 612579.27],
+    [673517.57, 612559.98], [672929.58, 612540.75], [672341.59, 612521.58], [671753.60, 612502.48],
+    [671165.61, 612483.45], [670577.62, 612464.48], [669989.62, 612445.57], [669401.62, 612426.74],
+    [668813.62, 612407.96], [668225.62, 612389.26], [667637.61, 612370.61], [667049.61, 612352.04],
+    [666461.60, 612333.52], [665873.59, 612315.08], [665285.57, 612296.70], [664697.56, 612278.38],
+    [664109.54, 612260.13], [663521.52, 612241.94], [662933.50, 612223.82], [662345.48, 612205.77],
+    [661757.45, 612187.78], [661169.43, 612169.85], [660581.40, 612151.99], [659993.36, 612134.20],
+    [659405.33, 612116.47], [658817.30, 612098.81], [658229.26, 612081.21], [657641.22, 612063.68],
+    [657053.18, 612046.21], [656465.14, 612028.81], [655877.09, 612011.47], [655289.05, 611994.20],
+    [654701.00, 611976.99], [654112.95, 611959.85], [653524.89, 611942.78], [652936.84, 611925.77],
+    [652348.78, 611908.82], [651760.73, 611891.94], [651172.67, 611875.13], [650584.60, 611858.38],
+    [649996.54, 611841.69], [649408.47, 611825.07], [648820.41, 611808.52], [648232.34, 611792.03],
+    [647644.27, 611775.61], [647056.19, 611759.25], [646468.12, 611742.96], [645880.04, 611726.73],
+    [645291.96, 611710.57], [644703.88, 611694.47], [644115.80, 611678.44], [643748.25, 611668.46],
+]
+
+[relecture]
+# Tables lues par outils/monde_socle/base_terre.py et base_fonds.py (base_terre.relecture). Agrandissements : [[ouest,
+# sud, est, nord] en degrés WGS84, pas du graticule en minutes] ; profils de la mer vers la terre ; cadrages ESTIME,
+# choisis sur la carte. Hauteur de contrôle : Shakespeare Cliff, 103 m (Pub 191 de la NGA, 20e éd., 2022, § 7.8).
+apercus.douvres = [[1.27, 51.10, 1.37, 51.14], 1]
+apercus.folkestone_hythe = [[1.02, 51.05, 1.22, 51.10], 1]
+apercus.rye_dungeness = [[0.703, 50.90, 1.00, 50.96], 2]
+profils."Shakespeare Cliff" = [[51.100, 1.287], [51.115, 1.287]]
+profils."Abbot's Cliff" = [[51.085, 1.240], [51.100, 1.240]]
+
+[eau]
+# Rivières à marée (§ 7.5.2 ; base_terre.rivieres_de) : surfaces d'eau OSM ([sources].osm_eau), en eau là où elles sont
+# plus larges que la maille du niveau 11 et d'un seul tenant avec la mer. La Rother (relation/10703433, water=river,
+# tidal=yes, 41,0 ha) : le trait de côte OSM la ferme à son embouchure (50,933° N). Fonds : ni carte (SHOM sous le
+# niveau 14) ni Litto3D : le fond de mer (EMODnet, [sources].large_secours), ESTIME.
+largeur_rivieres = 50.0   # m : la maille du niveau 11, comme les autres fenêtres
+rivieres = ["relation/10703433"]   # River Rother, de l'embouchure à Rye
+
+[eau.classement]
+# Classement des ports et des cours d'eau (§ 7.5.2 ; tâche monde_base_257_171). Sources : NGA, Sailing Directions
+# (Enroute) Pub 191, English Channel, 20e éd., 2022 (§ 7.7 à 7.11), libre de droits ; Environment Agency, « Rye Harbour:
+# navigation charges 2026 to 2027 » et « Rye Harbour: passage, pilot and mooring information for boaters » (gov.uk, lus
+# le 26/11/2026) ; Wikipédia, « Folkestone Harbour » (lu le 26/11/2026) ;
+# OSM (extraits Geofabrik « kent » du 02/11/2026 et « east-sussex » du 24/11/2026). Barrières en WGS84 [latitude,
+# longitude], de rive à rive, ESTIME ; la base ne les porte pas (aucun outil), elles attendent le maître du port.
+# Cours d'eau et plans d'eau à terre, en décor : le canal militaire royal (Royal Military Canal, de Hythe à Rye, sans
+# lien avec la mer ; OSM way/1302611472 et way/1312655667, water=canal), la Brede et la Tillingham à Rye, les fossés de
+# Romney Marsh et de Walland Marsh, les anciennes gravières de Dungeness et de Lydd (lagune relation/7751976, Castle Water,
+# Long Pit, Narrow Pit, Northpoint Water), les réservoirs. Hythe, Dymchurch, Camber, Dungeness : aucun port (Pub 191
+# § 7.10 et 7.11) ; jetées non traitées (question 60).
+[eau.classement.douvres]   # Douvres : avant-port, Eastern Docks, Western Docks, Inner Harbour
+surfaces = ["relation/18550095", "relation/18550094", "relation/18550093"]
+regime = "simule"
+# « Although of some commercial importance, the port is primarily used as a cross-channel terminal for ro-ro ferries » ;
+# entrées Ouest (225 m) et Est (204 m) « maintained with depths in excess of 10m » ; navires jusqu'à 300 m et 9 m de
+# tirant d'eau ; Eastern Docks, huit postes rouliers ; Western Docks et Admiralty Pier, terminal croisière (Pub 191,
+# § 7.7). Le port est la mer du trait de côte OSM.
+[eau.classement.douvres_marinas]   # Tidal Harbour, Granville Dock, Wellington Dock
+regime = "decor"
+# « Granville Dock and Wellington Dock, two wet basins, are entered from Tidal Harbour and are used as marinas » ; Tidal
+# Harbour, 2,7 m, par un chenal dragué à 5 m depuis l'Inner Harbour (Pub 191, § 7.7). Bassins à écluse en décor : notés,
+# sans [[plans_eau]] ; écluse de Wellington Dock : OSM way/1220493627 (51,1197° N 1,3131° E). Barrière à l'entrée de
+# Tidal Harbour depuis l'Inner Harbour, à poser par le maître du port.
+[eau.classement.folkestone]   # Folkestone : avant-port asséchant, Harbour Arm
+regime = "decor"
+# La Pub 191 (§ 7.9) le dit encore « a terminal for cross-channel ferries », mais « In 2001, all ferry services stopped »
+# et le port est devenu un lieu de loisirs (Wikipédia, « Folkestone Harbour ») ; reste la pêche et la plaisance (« The N
+# side of Outer Harbour is used by fishing vessels and pleasure craft », Pub 191). Décor par choix, comme Saint-Valery-
+# en-Caux (question 56), réversible. Barrière entre la tête du Harbour Arm et la jetée Est, à poser par le maître du port.
+[eau.classement.rye]   # Rye Harbour et la Rother jusqu'à Rye
+surfaces = ["relation/10703433"]
+regime = "decor"
+# Aucune source lue ne dit des navires de commerce de 50 m ou plus (§ 7.5.2, à la lettre ; décision de l'orchestrateur
+# général du 26/11/2026). Le site du port (Environment Agency, « Rye Harbour: passage, pilot and mooring information for
+# boaters », gov.uk, mis à jour le 23/11/2026, lu le 26/11/2026) : « The port of Rye is a fully operational commercial
+# harbour with a large fishing and leisure fleet » ; « Pilotage is compulsory for all ships over 30 metres long » ; « Rye
+# Harbour dries out completely at low tide » ; aucune longueur de navire de commerce. La Pub 191 (§ 7.11) : « mostly used
+# by pleasure craft », quai de commerce de 180 m, « Vessels take the muddy ground at LW ». Le tarif 2026-2027 (droits sur
+# les granulats et la pierre) ne dit pas de longueur. Décor, réversible (question 56) ; la Rother reste en eau
+# ([eau].rivieres), comme l'Ouse en amont de Newhaven. Barrière : sur la Rother du maître, à 50,934° N (raccord du
+# 29/11/2026), de rive à rive (eau du maître de 0,76844 à 0,76940° E, 68 m ; bouts à 6 et 7 m dans la terre ; elle sépare
+# les 2,8 ha d'eau de l'amont, mesuré le 30/11/2026), ESTIME : la base n'a pas les murs de guidage de l'entrée, où
+# l'ancienne barrière (balise Rye No. 2, 50,9266° N) restait en pleine eau.
+barriere = [[50.93400, 0.76835], [50.93400, 0.76950]]
+
+[echelles]
+u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres fenêtres de la base
+
+[s57]
+# Cellule côtière (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX3DOVER.000 ; édition (§ 7.11.3).
+cellule = "DOVER"
+# Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 26/11/2026.
+# Édition 2 du 01/12/2026 : balisage flottant de la base (outils/monde_s57/base_balisage.py) ; MNT au comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) ; édition non publiée (§ 7.11.3).
+edition = 2
+date = 2026-12-01
+
+[mnt]
+pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
+# Transformateur exact de GDAL (base_fonds.tolerance) : mêmes mailles au bit près que les fenêtres voisines qui l'ont.
+transformateur_exact = true
+# SHA-256 du MNT de base (maitres/base_douvres/mnt_maitre.tif), hors du dépôt : refait par
+# outils/monde_socle/base_fonds.py, qui s'arrête s'il en diffère (27/11/2026, liste nm_odn de la côte, seuil EMODnet à la maille ; deux passes aux mêmes octets ; de −69,07 à
+# 190,72 m NM sur le rectangle ; terre : OS Terrain 50, 269,5 km² relevés à la PM95 du lieu (Romney Marsh, Walland Marsh,
+# vallée de la Rother) ; mer : MNT de façade, et EMODnet sur 20 254 mailles sans MNT de façade (frange côtière, ports de
+# Douvres et de Folkestone, la Rother), ses pixels plus hauts que la PM95 écartés (terre) ; mer comblée : 0,03 %).
+# Refait le 01/12/2026 sur le code fusionné ; comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) : 883 mailles.
+empreinte = "b8788ec17a10ffaad9eb3b13bef22d851422794b9646ad59617c698c6af21cd6"
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, API Overpass, extraits « Sussex et Kent » (50,55 à 51,05° N, 0,00 à 1,10° E) et « Tamise et Essex »
+# (51,05 à 51,95° N, 0,00 à 1,60° E) du 07/11/2026, ODbL 1.0 : trait de côte (natural=coastline, § 7.4.1), lu par
+# base_terre.lire_overpass ; le premier est celui de base_hastings (égalité au bord Ouest), le second porte la côte au
+# nord de 51,05° N (Hythe, Folkestone, Douvres). Ensemble, ils portent toutes les voies natural=coastline de l'extrait
+# Geofabrik « kent » qui touchent la tuile (mesuré le 26/11/2026) : aucun extrait de plus n'est téléchargé.
+osm = ["telechargements/osm_overpass_etendue/sussex_kent_overpass.json",
+       "telechargements/osm_overpass_etendue/tamise_essex_overpass.json"]
+# OpenStreetMap, extrait Geofabrik « east-sussex » (données du 24/11/2026), ODbL 1.0 : surface d'eau de la Rother
+# ([eau].rivieres), lue par base_terre.surfaces ; l'extrait « kent » ne la porte pas, et aucune autre rivière n'entre.
+osm_eau = ["telechargements/osm_geofabrik_east_sussex/east-sussex.osm.pbf"]
+date_osm = "20261107"   # SORDAT des objets tirés d'OSM : date des données des extraits Overpass (source.toml)
+# Relief français (RGE ALTI) : aucun, pas de terre française dans la fenêtre.
+relief = []
+# Ordnance Survey, OS Terrain 50 (OS OpenData), version 2026-07, grille ASCII de 50 m, British National Grid
+# (EPSG:27700), m ODN : relief à terre (§ 7.4.1 ; accord de l'orchestrateur général du 23/11/2026, question 45). Dalles
+# de 10 km qui couvrent le rectangle (E 588 601 à 641 103, N 95 782 à 148 285) ; TV89, TV99, TQ90, TW09 à TW49, TR00,
+# TR10, TR11, TR20 à TR22, TR30 à TR32 et TR40 à TR44, toutes en mer, n'existent pas dans le paquet. Lu par
+# base_fonds.relief_odn.
+relief_odn = [
+    "telechargements/os_terrain_50/extrait/data/tq/tq80_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq81_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq82_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq83_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq84_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq91_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq92_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq93_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tq/tq94_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr01_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr02_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr03_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr04_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr12_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr13_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr14_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr23_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr24_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr33_OST50GRID_20260529.zip",
+    "telechargements/os_terrain_50/extrait/data/tr/tr34_OST50GRID_20260529.zip",
+]
+# Niveau moyen en ODN des marégraphes de la côte anglaise, liste unique de la côte (§ 7.4.4 ; décision de l'orchestrateur
+# général du 27/11/2026), comme base_wight : MSL en m OD des prédictions de marée 2026 du Channel Coastal Observatory
+# (« Tide Predictions 2026 », 30/09/2025), lu le 23/11/2026 (Brighton Marina, Hastings Pier) et le 26/11/2026 (Sandown
+# Pier p. 19, Arun Platform p. 1, Lymington p. 13) ; positions PSMSL (2414, 2413, 2278, 2280, 2281). Interpolation par
+# l'inverse du carré de la distance (base_fonds.niveau_moyen), ESTIME. Swanage Pier (voie ouest, 91dfe2e) : CCO « Tide
+# Predictions 2026 », MSL +0,27 m OD (+1,67 m CD) ; position ESTIME, jetée OSM way/877685629.
+nm_odn = [
+    {site = "Brighton Marina", lat = 50.812, lon = -0.101, nm = 0.30},
+    {site = "Hastings Pier", lat = 50.851, lon = 0.573, nm = 0.17},
+    {site = "Sandown Pier", lat = 50.651, lon = -1.153, nm = 0.32},
+    {site = "Arun Platform", lat = 50.770, lon = -0.492, nm = 0.21},
+    {site = "Lymington", lat = 50.740, lon = -1.507, nm = 0.15},
+    {site = "Swanage Pier", lat = 50.609, lon = -1.950, nm = 0.27},
+]
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, rapporté au niveau moyen, téléchargé le
+# 15/11/2026, Licence Ouverte 2.0 : fonds en mer, eaux anglaises comprises. La carte du SHOM de la collection d'ETDEL ne
+# couvre la tuile qu'à petite échelle (France1-12, dalles des niveaux 9 à 12 ; 01-LeTreport-Belgique s'arrête aux eaux
+# françaises) : sous le niveau 14 (base_fonds.CARTE_NIVEAU_MIN), aucun relevé de la carte n'est pris.
+large = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_NM/DONNEES/MNT_ATL100m_HOMONIM_WGS84_NM_ZNEG.asc"
+# Le même, rapporté aux PBMA, téléchargé le 03/11/2026 : mesure de l'écart entre les deux versions, rien d'autre.
+large_pbma = "telechargements/shom_homonim_atlantique/extrait/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc"
+# EMODnet Digital Bathymetry (DTM, profondeur moyenne emodnet__mean), 1/16' d'arc, extrait WCS de 50,73 à 51,18° N et de
+# 0,71° O à 1,41° E, téléchargé le 25/11/2026, CC-BY 4.0 : frange côtière, ports et Rother sans MNT de façade (secours du
+# § 7.4.1). Altitudes au-dessus des plus basses mers astronomiques, prises au ZH du lieu (ESTIME : ZH des cartes voisin
+# des PBMA) ; les pixels plus hauts que la PM95 sont de la terre et ne sont pas lus (base_fonds.py).
+large_secours = "telechargements/emodnet_bathymetrie_angleterre_est/emodnet_angleterre_est.tif"
+# SHOM, Références Altimétriques Maritimes, édition 2025, téléchargées le 03/11/2026, Licence Ouverte 2.0 : lues
+# (base_fonds.sites_ram) ; elles ne couvrent pas l'Angleterre.
+ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
+
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) que nomme [sources] ; relevé le 26/11/2026. os_terrain_50 porte au
+# registre l'attribution « Contains OS data © Crown copyright and database right 2026 » (question 45).
+registre = [
+    "osm_overpass_etendue",                 # [sources].osm : trait de côte
+    "osm_geofabrik_east_sussex",            # [sources].osm_eau : surface d'eau de la Rother
+    "os_terrain_50",                        # [sources].relief_odn : relief à terre (base_fonds.py)
+    "shom_homonim_atlantique_nm",           # [sources].large : fonds rapportés au niveau moyen (base_fonds.py)
+    "shom_homonim_atlantique",              # [sources].large_pbma : mesure de l'écart entre les deux versions du MNT, rien d'autre
+    "emodnet_bathymetrie_angleterre_est",   # [sources].large_secours : frange côtière, ports et Rother sans MNT de façade (base_fonds.py)
+    "shom_ram",                             # [sources].ram : lu, aucun site à moins de 20 km
+    "copernicus_maree",                     # maree/PM95.f32 et ZH.f32 : PM du coefficient 95 et ZH du lieu (base_fonds.py, derives.py)
+    "shom_balisage",                        # balisage flottant (outils/monde_s57/base_balisage.py) : bouées, feux, voyants, RACON
+    "osm_overpass_manche",                  # balisage flottant : flottants hors du SHOM (règle des 2 M), réflecteurs et attributs manquants
+    "msi_nga_pub114",                       # balisage flottant : feux, RACON, corne et MMSI du bateau-feu Varne (Pub 114 n° 1224)
+]
+# Sources hors du registre, non ouvertes ou seulement consultées.
+autres = [
+    "Channel Coastal Observatory, « Tide Predictions 2026 » (30/09/2025), lu les 23 et 26/11/2026 : niveau moyen en ODN des marégraphes de Brighton Marina, Hastings Pier, Sandown Pier, Arun Platform, Lymington et Swanage Pier",
+    "PSMSL, liste des stations, consultée les 23 et 26/11/2026 : positions des marégraphes de Brighton Marina (2414), Hastings Pier (2413), Sandown Pier (2278), Arun Platform (2280) et Lymington (2281) ; Swanage Pier à la jetée OSM (way/877685629)",
+    "NGA, Sailing Directions (Enroute) Pub 191, English Channel, 20e éd., 2022, § 7.7 à 7.11 : classement des ports, hauteur de contrôle des falaises",
+    "Environment Agency, « Rye Harbour: navigation charges 2026 to 2027 », gov.uk, lu le 26/11/2026 : commerce du port de Rye",
+    "Environment Agency, « Rye Harbour: passage, pilot and mooring information for boaters », gov.uk (mis à jour le 23/11/2026), lu le 26/11/2026 : classement de Rye",
+    "Wikipédia, « Folkestone Harbour », lu le 26/11/2026 : fin des lignes de ferries en 2001",
+]
