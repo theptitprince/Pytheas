@@ -21,6 +21,10 @@ pause = false
 maree_m = 4.79
 vent_noeuds = 0.0
 vent_direction_deg = 0.0
+# Demande d'ETDEL du 15/11/2026 pour les scénarios d'essai : ciel dégagé et visibilité maximale (bornes du protocole).
+visibilite_milles = 50.0
+nuages = 0.0
+pluie = 0.0
 
 [[navires]]
 nom = "propre"
