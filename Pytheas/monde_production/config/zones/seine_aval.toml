@@ -1,0 +1,1690 @@
+# ETDEL © 2026 — fiche de la zone Seine aval, Radicatel et Port-Jérôme (docs/30_monde.md, § 7.8.1, étapes 1 à 3)
+# Un seul maître, du quai de Radicatel à la zone d'évitage de Port-Jérôme (décision du 25/11/2026 sur l'accord général
+# d'ETDEL) : postes S06 et S07 (Radicatel), S08 (appontement en amont de Quillebeuf), S10 à S14 (Port-Jérôme) et la zone
+# d'évitage S15 (SHOM RESARE FR000017491500001) ; le bac de Quillebeuf (S09) y tombe et suit la procédure, sans cas
+# particulier. Numéros des sites : inventaire des postes de la Seine (17/11/2026). Rien en amont du premier coude après
+# Port-Jérôme. Zone fine de l'embouchure de la Seine (config/monde.toml) ; rang 102 dans [maitres], donné par la fiche du
+# monde. Tables des étapes 1 à 3 ; celles des étapes suivantes viendront avec elles.
+# Abscisse : le long de l'axe OSM « La Seine » (sources/telechargements/osm_overpass_seine_axe/seine_axe.json), comptée
+# vers l'amont depuis Honfleur (613 183 / 465 894), comme à seine_estuaire.
+
+[zone]
+# Identifiants RPJ-<classe>-<numéro> (§ 7.3.7), Radicatel – Port-Jérôme. Trois majuscules sans chiffre ; la recette
+# cherche [A-Z]{3}-[A-Z_]{6}-\d+ sans ancrage (outils/monde_recette/recette.py, l. 2383), donc aussi les trois dernières
+# lettres des codes de quatre lettres : RPJ n'est ni un code (ANT, ESS, HBF, LHV, PDM, SES) ni la fin d'un code de base
+# (BSAV, BHAS, BLHU…) des fiches de cette copie et des autres chantiers (relu le 25/11/2026).
+code = "RPJ"
+nom = "Seine aval, Radicatel et Port-Jérôme"
+
+[emprise]
+# Mètres Lambert Manche. Rectangle calé sur la grille de tuiles de 1 km (§ 7.5.2) : tuiles i = 631 à 637, j = 468 à 472
+# (35 tuiles) ; il porte les grilles (MNT maître) et ne borne pas la production. Coins en WGS84 (module géo) : 49,44807° N
+# 0,47361° E au Sud-Ouest, 49,49146° N 0,57188° E au Nord-Est. Aucune surface commune avec un autre maître de zone fine.
+x_min = 631000
+x_max = 638000
+y_min = 468000
+y_max = 473000
+# Limite du patch, dans le sens des aiguilles d'une montre depuis le sommet le plus à l'Ouest (rive droite, coupe aval) ;
+# contour validé par ETDEL le 25/11/2026.
+# 529,5 ha : eau 387,8 ha (surface OSM relation/4107891), terre 141,7 ha ; 18 077 m, dont 1 089 m en eau. 119 sommets.
+# Construction (scratchpad de la tâche, contour.py, mesuré le 25/11/2026) :
+# - le fleuve entre deux coupes normales à l'axe : en aval à 19,42 km (300 m sous la passerelle et les deux ducs-d'Albe
+#   sans nom, absents d'OSM et du SHOM, vus sur la BD ORTHO à 20 cm vers 631 425 / 471 930, à 19,73 à 19,84 km ; 212 m
+#   au-dessus du dernier pieu du SHOM vers Tancarville, PILPNT FR000010173600003, à 19,21 km) ; en amont à 26,84 km
+#   (300 m au-dessus du bout amont de la zone d'évitage, 26,54 km). Toute la largeur du fleuve au droit des ouvrages ;
+# - à terre, une bande de 100 m derrière la rive OSM, sur les deux rives ;
+# - les terre-pleins des postes pris entiers : terminal Roll (OSM way/777166459) et 25 m autour ; plate-forme de granulats
+#   (OSM way/976235346) et 15 m autour, et son parc tel que la BD ORTHO à 20 cm le montre (Ouest à x = 632 830, clôture
+#   Nord à y = 472 660), jusqu'à la bande enherbée qui le borde ;
+# - Quillebeuf (rive gauche) : la limite suit l'axe des routes de rive (OSM 473575281, Place du Phare 318570689, Quai de
+#   Seine 318570687, 136344251, Place du Bac 300660244, Quai Bernard Picoult 242921356, 1144269556, Route de Pont-Audemer
+#   1065266584) : la ville est bâtie au ras de la route ;
+# - Port-Jérôme (rive droite) : 25 m derrière la route de rive et le chemin de halage (OSM 776799550, 70186318, 40552704,
+#   97816132, 1534014628), où atterrissent les passerelles des appontements (OSM 776973294 à 776976007, toutes dans le
+#   contour, à 24 m au moins du bord) ;
+# - tout bâtiment ou réservoir de la BD TOPO que ces lignes coupaient est pris entier (rectangle de 6 m autour) ; les quatre
+#   plans d'eau OSM touchés par la bande (deux mares de la rive gauche, deux petits plans d'eau) sont pris entiers ;
+# - la limite reste 1 m en dedans des tuiles de niveau 15 de config/monde.toml, dont 15/16429/11184 (parc de granulats
+#   entier) et 15/16431/11185 (toute la largeur du fleuve entre S07 et S08, § 7.5.2, règle 4), ajoutées par la décision
+#   du 25/11/2026 sur l'accord général d'ETDEL ;
+# - simplification à 20 m près, sans couper le bâti (3 m au moins), les appontements et les cales d'OSM, et sans sortir
+#   des tuiles ; aucun centre de maille de 5 m sur un côté (5 mm).
+# Contrôles du contour : aucun bâtiment ni réservoir de la BD TOPO coupé (le plus proche à 2,1 m) ; aucun appontement,
+# cale ni ligne de bac d'OSM coupé (cales du bac 498912467, 501020970, 501020971, 24586955 et ligne 501020973 dedans) ;
+# 72 marques du SHOM dedans, aucune à moins de 20 m du bord ; zone d'évitage entière dedans.
+# Passages de la rive : coupe aval (631 083 / 471 745 et 631 507 / 471 227), coupe amont (637 126 / 468 736 et
+# 636 803 / 468 468) : la limite n'est en eau que sur ces deux coupes. Elle coupe l'embouchure de la Rivière du Commerce
+# (OSM way/67604899, 0,6 ha) au bord de la tuile 15/16432/11185, non listée : 0,20 ha dans le contour, en décor derrière une barrière invisible.
+# Rive gauche de Quillebeuf à la coupe amont : coteau boisé, de 20 à 43 m IGN69 aux sommets à 40-100 m de la rive.
+# Motif de chaque sommet : usage OSM (extrait Geofabrik du 02/11/2026), ce que montre la BD ORTHO à 20 cm, la règle qui
+# l'a posé, distance à la rive OSM, altitude du LiDAR HD (MNT à 1 m, médiane de 5 × 5 m, IGN69), distance au bâti BD TOPO.
+contour = [
+    [631017.9, 471825.4],   # 1 : champ (OSM 41990912) ; BD ORTHO : champ près d'un carrefour de chemins ; 100 m derrière la rive ; rive à 100 m ; 5,0 m IGN69 ; bâti à 50 m
+    [631479.1, 472188.3],   # 2 : zone industrielle (OSM 42016261 « Zone industrielle de Radicatel ») ; BD ORTHO : voirie de la zone industrielle ; 25 m autour du terminal Roll ; rive à 111 m ; 4,7 m IGN69 ; bâti à 99 m
+    [631439.6, 472306.7],   # 3 : zone industrielle (OSM 42016261 « Zone industrielle de Radicatel ») ; BD ORTHO : voirie de la zone industrielle ; 25 m autour du terminal Roll ; rive à 233 m ; 4,7 m IGN69 ; bâti à 87 m
+    [631636.1, 472409.0],   # 4 : zone industrielle (OSM 42016261 « Zone industrielle de Radicatel ») ; BD ORTHO : voirie de la zone industrielle ; 25 m autour du terminal Roll ; rive à 275 m ; 5,3 m IGN69 ; bâti à 84 m
+    [631686.3, 472401.8],   # 5 : zone industrielle (OSM 42016261 « Zone industrielle de Radicatel ») ; BD ORTHO : giratoire ; 25 m autour du terminal Roll ; rive à 246 m ; 5,2 m IGN69 ; bâti à 54 m
+    [631709.0, 472450.0],   # 6 : zone industrielle (OSM 42016261 « Zone industrielle de Radicatel ») ; BD ORTHO : giratoire ; 25 m autour du terminal Roll ; rive à 279 m ; 4,2 m IGN69 ; bâti à 64 m
+    [631967.1, 472534.3],   # 7 : champ (OSM 276061) ; BD ORTHO : voirie de la zone industrielle ; 25 m autour du terminal Roll ; rive à 213 m ; 5,2 m IGN69 ; bâti à 18 m
+    [631987.5, 472472.2],   # 8 : champ (OSM 276061) ; BD ORTHO : chemin entre deux cours d'entreprise ; 25 m autour du terminal Roll ; rive à 147 m ; 5,3 m IGN69 ; bâti à 29 m
+    [632018.3, 472432.7],   # 9 : champ (OSM 276061) ; BD ORTHO : champ ; 100 m derrière la rive ; 25 m autour du terminal Roll ; rive à 100 m ; 4,5 m IGN69 ; bâti à 61 m
+    [632652.8, 472561.4],   # 10 : champ (OSM 276061) ; BD ORTHO : champ ; 100 m derrière la rive ; rive à 100 m ; 4,1 m IGN69 ; bâti à 408 m
+    [632820.0, 472571.6],   # 11 : champ (OSM 276061) ; BD ORTHO : bande enherbée à l'Ouest du parc de granulats ; 100 m derrière la rive ; rive à 100 m ; 4,3 m IGN69 ; bâti à 242 m
+    [632820.1, 472670.0],   # 12 : champ (OSM 276061) ; BD ORTHO : bande enherbée au Nord du parc de granulats ; raccord entre deux règles (simplification à 20 m près) ; rive à 198 m ; 4,4 m IGN69 ; bâti à 216 m
+    [633350.1, 472644.8],   # 13 : terre sans usage OSM ; BD ORTHO : route départementale ; 15 m autour de la plate-forme de granulats ; rive à 210 m ; 5,0 m IGN69 ; bâti à 29 m
+    [633480.9, 472605.4],   # 14 : terre sans usage OSM ; BD ORTHO : voie ferrée et accotement ; 15 m autour de la plate-forme de granulats ; rive à 199 m ; 4,2 m IGN69 ; bâti à 17 m
+    [633473.8, 472545.2],   # 15 : terre sans usage OSM ; BD ORTHO : pelouse entre bâtiments ; 15 m autour de la plate-forme de granulats ; rive à 138 m ; 5,0 m IGN69 ; bâti à 7 m
+    [633501.7, 472521.2],   # 16 : terre sans usage OSM ; BD ORTHO : pelouse entre bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 122 m ; 4,6 m IGN69 ; bâti à 9 m
+    [633483.4, 472504.4],   # 17 : terre sans usage OSM ; BD ORTHO : pelouse entre bâtiments ; 100 m derrière la rive ; rive à 101 m ; 4,2 m IGN69 ; bâti à 9 m
+    [634242.2, 472246.0],   # 18 : terre sans usage OSM ; BD ORTHO : accotement de route et cour d'entreprise ; 100 m derrière la rive ; rive à 103 m ; 5,3 m IGN69 ; bâti à 8 m
+    [634249.0, 472265.2],   # 19 : zone industrielle (OSM 607458958) ; BD ORTHO : accotement de route et cour d'entreprise ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 116 m ; 5,4 m IGN69 ; bâti à 9 m
+    [634311.7, 472259.9],   # 20 : zone industrielle (OSM 607458958) ; BD ORTHO : cour d'entreprise de la zone industrielle ; 100 m derrière la rive ; rive à 100 m ; 4,8 m IGN69 ; bâti à 6 m
+    [634316.2, 472304.9],   # 21 : zone industrielle (OSM 607458958) ; BD ORTHO : cour d'entreprise de la zone industrielle ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 145 m ; 3,9 m IGN69 ; bâti à 6 m
+    [634351.2, 472301.4],   # 22 : zone industrielle (OSM 607458958) ; BD ORTHO : cour d'entreprise de la zone industrielle ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 150 m ; 6,3 m IGN69 ; bâti à 7 m
+    [634369.9, 472234.2],   # 23 : zone industrielle (OSM 607458958) ; BD ORTHO : cour d'entreprise de la zone industrielle ; 100 m derrière la rive ; rive à 100 m ; 6,3 m IGN69 ; bâti à 25 m
+    [634413.9, 472138.8],   # 24 : broussailles (OSM 98543733) ; BD ORTHO : bois ; 100 m derrière la rive ; rive à 100 m ; 5,3 m IGN69 ; bâti à 96 m
+    [634411.0, 472083.4],   # 25 : broussailles (OSM 98543733) ; BD ORTHO : bois ; 100 m derrière la rive ; rive à 100 m ; 5,4 m IGN69 ; bâti à 151 m
+    [634711.2, 471847.6],   # 26 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 117 m ; 2,9 m IGN69 ; bâti à 210 m
+    [634720.6, 471873.2],   # 27 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 143 m ; 2,9 m IGN69 ; bâti à 207 m
+    [634742.1, 471907.4],   # 28 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 182 m ; 2,8 m IGN69 ; bâti à 191 m
+    [634764.7, 471920.7],   # 29 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 207 m ; 3,6 m IGN69 ; bâti à 173 m
+    [634798.4, 471929.2],   # 30 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 236 m ; 4,3 m IGN69 ; bâti à 145 m
+    [634798.9, 471911.6],   # 31 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 2,9 m IGN69 ; bâti à 138 m
+    [634799.3, 471910.8],   # 32 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.4, 471910.8],   # 33 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.5, 471910.7],   # 34 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.6, 471910.7],   # 35 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.7, 471910.7],   # 36 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.8, 471910.7],   # 37 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 223 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634799.9, 471910.7],   # 38 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 224 m ; 3,0 m IGN69 ; bâti à 137 m
+    [634811.1, 471910.9],   # 39 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; bord de la tuile 15 listée (1 m en dedans) ; rive à 232 m ; 3,6 m IGN69 ; bâti à 126 m
+    [634791.6, 471897.2],   # 40 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 208 m ; 2,8 m IGN69 ; bâti à 141 m
+    [634734.1, 471858.6],   # 41 : broussailles (OSM 98543733) ; BD ORTHO : bois et broussailles au bord du ruisseau ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 140 m ; 3,2 m IGN69 ; bâti à 190 m
+    [634723.8, 471811.9],   # 42 : broussailles (OSM 98543733) ; BD ORTHO : prairie ; 100 m derrière la rive ; rive à 100 m ; 5,4 m IGN69 ; bâti à 193 m
+    [635228.5, 471218.9],   # 43 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 110 m ; 4,7 m IGN69 ; bâti à 9 m
+    [635240.9, 471186.0],   # 44 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 100 m derrière la rive ; rive à 100 m ; 5,2 m IGN69 ; bâti à 35 m
+    [635201.1, 471136.1],   # 45 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 25 m derrière la route de rive de Port-Jérôme ; rive à 38 m ; 5,0 m IGN69 ; bâti à 8 m
+    [635289.6, 471037.9],   # 46 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 40 m ; 5,6 m IGN69 ; bâti à 6 m
+    [635306.9, 471051.6],   # 47 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 62 m ; 5,5 m IGN69 ; bâti à 7 m
+    [635317.3, 471038.6],   # 48 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 61 m ; 5,5 m IGN69 ; bâti à 8 m
+    [635296.8, 471018.1],   # 49 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 25 m derrière la route de rive de Port-Jérôme ; rive à 33 m ; 5,6 m IGN69 ; bâti à 6 m
+    [635308.5, 471003.7],   # 50 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 25 m derrière la route de rive de Port-Jérôme ; rive à 32 m ; 5,6 m IGN69 ; bâti à 5 m
+    [635329.0, 471006.1],   # 51 : zone industrielle (OSM 607458959 « ZA du Front de Seine ») ; BD ORTHO : cour ou parc de stationnement de la zone d'activités ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 50 m ; 5,5 m IGN69 ; bâti à 6 m
+    [635381.1, 470925.8],   # 52 : terre sans usage OSM ; BD ORTHO : voirie et bosquet ; 25 m derrière la route de rive de Port-Jérôme ; rive à 38 m ; 4,6 m IGN69 ; bâti à 39 m
+    [635455.7, 470885.4],   # 53 : terre sans usage OSM ; BD ORTHO : voirie et bosquet ; 25 m derrière la route de rive de Port-Jérôme ; rive à 41 m ; 4,6 m IGN69 ; bâti à 64 m
+    [635470.8, 470802.4],   # 54 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 25 m derrière la route de rive de Port-Jérôme ; rive à 30 m ; 4,4 m IGN69 ; bâti à 15 m
+    [635512.0, 470833.3],   # 55 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 81 m ; 4,5 m IGN69 ; bâti à 17 m
+    [635544.7, 470789.7],   # 56 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 78 m ; 4,3 m IGN69 ; bâti à 17 m
+    [635505.5, 470760.3],   # 57 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 25 m derrière la route de rive de Port-Jérôme ; rive à 29 m ; 4,3 m IGN69 ; bâti à 14 m
+    [635539.9, 470718.6],   # 58 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 25 m derrière la route de rive de Port-Jérôme ; rive à 32 m ; 4,4 m IGN69 ; bâti à 9 m
+    [635561.0, 470754.4],   # 59 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 68 m ; 4,3 m IGN69 ; bâti à 17 m
+    [635608.3, 470726.6],   # 60 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 87 m ; 5,0 m IGN69 ; bâti à 17 m
+    [635580.5, 470679.4],   # 61 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 36 m ; 5,3 m IGN69 ; bâti à 10 m
+    [635589.7, 470681.8],   # 62 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 44 m ; 5,3 m IGN69 ; bâti à 9 m
+    [635631.1, 470637.8],   # 63 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 48 m ; 5,0 m IGN69 ; bâti à 8 m
+    [635963.6, 470224.9],   # 64 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 44 m ; 5,5 m IGN69 ; bâti à 8 m
+    [635989.9, 470241.8],   # 65 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 75 m ; 5,4 m IGN69 ; bâti à 9 m
+    [636027.9, 470233.8],   # 66 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 100 m derrière la rive ; rive à 100 m ; 4,6 m IGN69 ; bâti à 6 m
+    [636018.5, 470244.7],   # 67 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 100 m derrière la rive ; rive à 99 m ; 4,4 m IGN69 ; bâti à 8 m
+    [636057.5, 470284.3],   # 68 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 155 m ; 4,4 m IGN69 ; bâti à 9 m
+    [636087.4, 470249.1],   # 69 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 156 m ; 4,7 m IGN69 ; bâti à 9 m
+    [636072.7, 470215.3],   # 70 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 123 m ; 5,0 m IGN69 ; bâti à 9 m
+    [636020.4, 470159.8],   # 71 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 47 m ; 5,1 m IGN69 ; bâti à 9 m
+    [636079.1, 470077.7],   # 72 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 41 m ; 4,7 m IGN69 ; bâti à 9 m
+    [636094.9, 470078.5],   # 73 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 54 m ; 4,9 m IGN69 ; bâti à 9 m
+    [636104.8, 470047.4],   # 74 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 42 m ; 4,9 m IGN69 ; bâti à 6 m
+    [636120.2, 470045.8],   # 75 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 53 m ; 5,0 m IGN69 ; bâti à 8 m
+    [636126.2, 470030.6],   # 76 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 48 m ; 4,8 m IGN69 ; bâti à 9 m
+    [636112.0, 470022.9],   # 77 : zone industrielle (OSM 25129619 « Raffinerie de Port-Jérôme-Gravenchon ») ; BD ORTHO : pelouse ou voirie de la raffinerie, entre cuvettes et bâtiments ; 25 m derrière la route de rive de Port-Jérôme ; rive à 32 m ; 5,0 m IGN69 ; bâti à 6 m
+    [636503.0, 469565.6],   # 78 : terre sans usage OSM ; BD ORTHO : friche au bord du chemin de halage ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 46 m ; 4,3 m IGN69 ; bâti à 8 m
+    [636587.5, 469438.6],   # 79 : terre sans usage OSM ; BD ORTHO : champ ; 25 m derrière la route de rive de Port-Jérôme ; rive à 32 m ; 4,2 m IGN69 ; bâti à 158 m
+    [636649.2, 469470.7],   # 80 : terre sans usage OSM ; BD ORTHO : champ ; 100 m derrière la rive ; rive à 100 m ; 4,2 m IGN69 ; bâti à 182 m
+    [637203.1, 468800.0],   # 81 : terre sans usage OSM ; BD ORTHO : champ ; prolongement de la coupe à 26,84 km ; 100 m derrière la rive ; rive à 100 m ; 4,4 m IGN69 ; bâti à 661 m
+    [636726.2, 468404.1],   # 82 : terre sans usage OSM ; BD ORTHO : lisière de bois et de champ, sur le coteau ; prolongement de la coupe à 26,84 km ; 100 m derrière la rive ; rive à 100 m ; 42,9 m IGN69 ; bâti à 145 m
+    [636473.8, 468703.5],   # 83 : terre sans usage OSM ; BD ORTHO : lisière de bois et de champ, sur le coteau ; 100 m derrière la rive ; bord de la tuile 15 listée (1 m en dedans) ; rive à 100 m ; 28,7 m IGN69 ; bâti à 256 m
+    [636471.5, 468777.3],   # 84 : bois (OSM 7706697) ; BD ORTHO : lisière de bois et de champ, sur le coteau ; bord de la tuile 15 listée (1 m en dedans) ; rive à 54 m ; 5,8 m IGN69 ; bâti à 223 m
+    [636398.9, 468792.3],   # 85 : bois (OSM 7706697) ; BD ORTHO : lisière de bois et de champ, sur le coteau ; 100 m derrière la rive ; rive à 100 m ; 24,6 m IGN69 ; bâti à 156 m
+    [635764.4, 469545.3],   # 86 : terre sans usage OSM ; BD ORTHO : route ; 100 m derrière la rive ; axe de la route de rive de Quillebeuf ; rive à 100 m ; 21,9 m IGN69 ; bâti à 41 m
+    [635314.1, 470208.0],   # 87 : terre sans usage OSM ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 17 m ; 7,6 m IGN69 ; bâti à 28 m
+    [635284.0, 470210.8],   # 88 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; angle du rectangle de 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 39 m ; 20,3 m IGN69 ; bâti à 9 m
+    [635224.9, 470276.8],   # 89 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 44 m ; 22,1 m IGN69 ; bâti à 9 m
+    [635246.2, 470294.8],   # 90 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 16 m ; 6,6 m IGN69 ; bâti à 6 m
+    [635123.0, 470452.0],   # 91 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 15 m ; 6,5 m IGN69 ; bâti à 4 m
+    [635040.0, 470572.0],   # 92 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 8 m ; 6,2 m IGN69 ; bâti à 4 m
+    [634991.0, 470642.0],   # 93 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 7 m ; 6,1 m IGN69 ; bâti à 13 m
+    [634928.0, 470724.0],   # 94 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 7 m ; 6,0 m IGN69 ; bâti à 4 m
+    [634809.0, 470852.0],   # 95 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 8 m ; 5,9 m IGN69 ; bâti à 3 m
+    [634764.0, 470872.0],   # 96 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 32 m ; 5,8 m IGN69 ; bâti à 5 m
+    [634717.0, 470887.0],   # 97 : zone habitée (OSM 318587171) ; BD ORTHO : chaussée de la route de rive ; axe de la route de rive de Quillebeuf ; rive à 61 m ; 6,0 m IGN69 ; bâti à 17 m
+    [634678.0, 470880.0],   # 98 : zone habitée (OSM 318587171) ; BD ORTHO : jardins et friche ; axe de la route de rive de Quillebeuf ; rive à 96 m ; 6,3 m IGN69 ; bâti à 9 m
+    [634631.1, 470935.9],   # 99 : terre sans usage OSM ; BD ORTHO : jardins et friche ; 100 m derrière la rive ; axe de la route de rive de Quillebeuf ; rive à 100 m ; 5,9 m IGN69 ; bâti à 75 m
+    [634625.0, 471029.0],   # 100 : terre sans usage OSM ; BD ORTHO : jardins et friche ; axe de la route de rive de Quillebeuf ; rive à 46 m ; 5,6 m IGN69 ; bâti à 31 m
+    [634460.8, 471260.9],   # 101 : terre sans usage OSM ; BD ORTHO : prairie et jardins familiaux ; 6 m autour d'un bâtiment de la BD TOPO, pris entier ; rive à 23 m ; 4,3 m IGN69 ; bâti à 9 m
+    [634378.5, 471239.0],   # 102 : terre sans usage OSM ; BD ORTHO : prairie et jardins familiaux ; 100 m derrière la rive ; rive à 100 m ; 4,3 m IGN69 ; bâti à 72 m
+    [633988.1, 471542.1],   # 103 : terre sans usage OSM ; BD ORTHO : friche ; 100 m derrière la rive ; rive à 100 m ; 3,5 m IGN69 ; bâti à 534 m
+    [633986.7, 471541.6],   # 104 : terre sans usage OSM ; BD ORTHO : friche ; 100 m derrière la rive ; rive à 100 m ; 3,5 m IGN69 ; bâti à 535 m
+    [633502.8, 471698.3],   # 105 : terre sans usage OSM ; BD ORTHO : champ ; 100 m derrière la rive ; rive à 100 m ; 4,2 m IGN69 ; bâti à 679 m
+    [633202.8, 471737.2],   # 106 : terre sans usage OSM ; BD ORTHO : champ ; 100 m derrière la rive ; rive à 100 m ; 4,1 m IGN69 ; bâti à 698 m
+    [632911.0, 471703.5],   # 107 : terre sans usage OSM ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 118 m ; 4,3 m IGN69 ; bâti à 787 m
+    [632906.9, 471695.8],   # 108 : terre sans usage OSM ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 125 m ; 4,0 m IGN69 ; bâti à 795 m
+    [632860.5, 471678.7],   # 109 : terre sans usage OSM ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 136 m ; 4,3 m IGN69 ; bâti à 826 m
+    [632852.3, 471684.8],   # 110 : terre sans usage OSM ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 129 m ; 4,2 m IGN69 ; bâti à 824 m
+    [632839.3, 471711.8],   # 111 : terre sans usage OSM ; BD ORTHO : champ ; 100 m derrière la rive ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 100 m ; 4,3 m IGN69 ; bâti à 803 m
+    [632535.6, 471641.6],   # 112 : terre sans usage OSM ; BD ORTHO : champ ; 100 m derrière la rive ; rive à 100 m ; 3,3 m IGN69 ; bâti à 921 m
+    [632035.8, 471422.4],   # 113 : pré (OSM 41931326) ; BD ORTHO : champ ; 100 m derrière la rive ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 100 m ; 4,1 m IGN69 ; bâti à 848 m
+    [632052.5, 471417.6],   # 114 : pré (OSM 41931326) ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 112 m ; 4,2 m IGN69 ; bâti à 857 m
+    [632077.3, 471392.5],   # 115 : pré (OSM 41931326) ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 146 m ; 4,0 m IGN69 ; bâti à 887 m
+    [632073.0, 471377.6],   # 116 : pré (OSM 41931326) ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 157 m ; 3,9 m IGN69 ; bâti à 901 m
+    [632061.3, 471372.2],   # 117 : pré (OSM 41931326) ; BD ORTHO : champ ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 156 m ; 3,7 m IGN69 ; bâti à 903 m
+    [631967.4, 471383.7],   # 118 : pré (OSM 41931326) ; BD ORTHO : champ ; 100 m derrière la rive ; 6 m autour d'un plan d'eau OSM, pris entier ; rive à 100 m ; 4,1 m IGN69 ; bâti à 873 m
+    [631571.0, 471149.8],   # 119 : terre sans usage OSM ; BD ORTHO : champ ; prolongement de la coupe à 19,42 km ; 100 m derrière la rive ; rive à 100 m ; 3,8 m IGN69 ; bâti à 693 m
+]
+
+[eau]
+# Classement (§ 7.5.2 ; règle : un poste à quai de commerce accessible à un navire de 50 m, d'après la carte, les
+# instructions nautiques ou le site du port ; inventaire des postes du 17/11/2026) :
+# - la Seine (OSM relation/4107891, « water=river ») : simulée. Postes de commerce dans le contour : quai du terminal
+#   roulier Roll de Radicatel (OSM way/777166459), ducs-d'Albe de Radicatel (SHOM MORFAC), postes pétroliers de
+#   Port-Jérôme (OSM « PJ2M - poste 2 amont » node/13743772452, « Poste PJ 40 » way/1248868066) ; chenal d'accès à
+#   Rouen balisé (SHOM Réglementation, FAIRWY FR000050120100003). Simulée de rive à rive dans tout le contour ; la marée
+#   du fleuve est celle de base_seine_aval (maree/PM95.f32, maree_fleuve.py) ;
+# - Rivière du Commerce (OSM waterway=river way/520406302, 3 291 m, et way/67604897 ; embouchure natural=water
+#   way/67604899, 0,62 ha, 7,4 m de large en moyenne, 2 × aire / périmètre, extrait Geofabrik du 02/11/2026) : décor,
+#   cours d'eau non navigué en commerce par des navires de 50 m (§ 7.5.2) ; son embouchure est sur la tuile
+#   15/16432/11185, non listée (décision du 25/11/2026 sur l'accord général d'ETDEL). Les 0,20 ha de l'embouchure dans
+#   le contour restent du décor à l'intérieur du maître, derrière une barrière invisible tracée au squelette, comme les
+#   bassins en décor du Havre (§ 7.5.2) ; le reste du ruisseau est à la base ;
+# - quatre mares ou bassins de la bande à terre (OSM natural=water, dont deux « intermittent ») : décor, aucun poste.
+classement.seine = { regime = "simule", surfaces = ["relation/4107891"] }
+classement.riviere_du_commerce = { regime = "decor", surfaces = ["way/67604899"], voies = ["way/520406302", "way/67604897"] }
+
+[echelles]
+# Bandes d'usage produites pour la zone et échelle de compilation (§ 7.3.5 ; config/region_manche.toml), comme aux autres
+# zones fines.
+u5 = 12000   # port
+u4 = 45000   # approche
+
+[s57]
+# Cellule de port (§ 7.3.5) : producteur + bande + ces 5 caractères + .000, soit XX5RADPJ.000. Règle des fiches : les
+# 5 caractères nomment le port ou la zone (LEHAV, P2000, SESTU, ANTIF ; SAVAL est pris par base_seine_aval), ceux de
+# l'approche l'abréviation de la zone suivie de APP. Noms ESTIME (choix) : « RADPJ » et « RPAPP », libres dans toutes les
+# fiches des chantiers (relu le 25/11/2026).
+cellule = "RADPJ"
+cellule_u4 = "RPAPP"   # XX4RPAPP.000
+# Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
+edition = 1
+date = 2026-11-25
+
+[mnt]
+pas_m = 5   # grille d'altitude d'un port (§ 7.3.6) : 1 400 × 1 000 mailles
+
+[niveaux]
+# Mètres par rapport au niveau moyen, zéro du monde 3D (§ 7.3.4). Un zéro pour ce maître (question 58, comme Antifer).
+# Site : l'axe du fleuve à mi-chemin des deux coupes (abscisse 23,13 km, 634 604 / 471 463, pleine eau, au droit de S08,
+# entre Radicatel et Port-Jérôme), arrondi au 0,0001°.
+# ZH et PM du coefficient 95 : surfaces du monde simulé (maree/ZH.f32, maree/PM95.f32, maree.evaluation.surface), lues
+# au site : ZH −4,991, PM95 +3,161. Sur une grille de 25 m dans le contour : ZH −4,991 partout (dans la Seine, la cote
+# marine du Havre, zéro des cartes, question 47 ; surface plate à l'Est de 0,242° E) ; PM95 de +3,142 (rive gauche,
+# coupe amont, 636 843 / 468 504) à +3,173 (rive gauche, coupe aval, 631 493 / 471 254), médiane +3,164 (PM95 du fleuve
+# d'après les marégraphes de HAROPA, ESTIME, outils/monde_socle/maree_fleuve.py). Écart à la fiche : 2 cm au plus.
+# Écarts : à seine_estuaire et au Havre (−4,79 / 3,15) : ZH 0,20 m plus bas, PM95 0,01 m plus haute ; à base_seine_aval
+# et base, qui prennent ces surfaces maille par maille : 0 au site, 2 cm au plus sur le contour.
+site = [49.4784, 0.5245]   # latitude, longitude : ZH −4,991, PM95 +3,161
+zh = -4.99        # zéro hydrographique : BM du coefficient 120 (cote marine du Havre dans la Seine)
+pm95 = 3.16       # PM du coefficient 95 : trait de côte et référence des hauteurs
+# Rattachement des sources au niveau moyen. Aucun site des Références Altimétriques Maritimes (SHOM, édition 2025) en amont
+# de « PK 355,850 : Honfleur » : pas de niveau moyen mesuré au droit du maître. Méthode d'Antifer : le niveau que la base
+# emploie (outils/monde_socle/base_fonds.py, sites_ram et niveau_moyen : inverse du carré de la distance entre les sites
+# rattachés à moins de 20 km de la fenêtre ; lu sans rien écrire), au site. Le site est dans la fenêtre base_seine_aval
+# (sites Honfleur 0,651, Fécamp 0,525, Saint-Valery-en-Caux 0,445 m IGN69) : 0,590 au site, 0,588 à 0,601 le long de
+# la limite à terre (écart à la fiche −0,2 à +1,1 cm). À l'Ouest de 0°30' E (S06, dans la fenêtre base, sites de la baie
+# de Seine) la base emploie 0,556 à 0,561 : écart de 2,9 à 3,4 cm (environ 3 cm) le long de la limite à terre de ce côté,
+# noté, valeur non ajustée.
+# ESTIME : niveau moyen interpolé, sans mesure sur le site.
+nm_ign69 = 0.59   # altitude NGF-IGN69 du niveau moyen ; cote NM = altitude IGN69 − 0,59
+# Zéro des cartes du SHOM dans la Seine : cote marine du Havre, ZH de Honfleur des RAM, −4,379 m IGN69 (§ 7.3.4, question
+# 47) : −4,379 − 0,59 = −4,969. Il est 2,2 cm au-dessus du ZH du monde (−4,991).
+zh_carte = -4.97  # cote NM = −4,97 − profondeur lue sur la carte
+# PBMA : aucun site RAM au droit du maître ; Honfleur (RAM 2025, à 22 km en aval) : PBMA 0,57 m au-dessus du ZH réel.
+# ESTIME : les PBMA de Honfleur posées sur le zéro de la carte, −4,97 + 0,57 = −4,40. outils/monde_s57/fonds.py ne s'en
+# sert que pour le MNT de façade aux PBMA ([sources].large), hors du relevé de la carte, donc hors du contour.
+pbma_nm = -4.40   # cote NM = altitude au-dessus des PBMA − 4,40
+
+[sources]
+# Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
+# OpenStreetMap, extrait de la baie de Seine tiré de l'extrait Geofabrik haute-normandie-261102, état du 02/11/2026
+# 21:21 UTC, ODbL 1.0 (boîte 49,31 à 49,85° N, −0,32 à 0,82° E) : plans d'eau, appontements, terre-pleins. Il n'a aucun
+# natural=coastline dans la zone (le trait de côte OSM ferme la Seine vers 0,36° E) : l'eau du squelette est celle du
+# fleuve, [squelette].fleuve ci-dessous.
+osm = "telechargements/osm_overpass/baie_de_seine_overpass.json"
+# OpenStreetMap, extrait Geofabrik haute-normandie-261102 (02/11/2026), ODbL 1.0 : routes de rive, bac, cales, usages du
+# sol des motifs du contour (il porte ce que l'extrait ci-dessus n'a pas : route=ferry, leisure=slipway, highway).
+osm_complet = "telechargements/osm_geofabrik/haute-normandie-261102.osm.pbf"
+# IGN, LiDAR HD, MNT et MNS à 1 m (altitudes NGF-IGN69), service WMS raster de la Géoplateforme (data.geopf.fr/wms-r),
+# Licence Ouverte 2.0, extrait EPSG:4326 de [relief].boite téléchargé le 26/11/2026 par
+# python -m outils.monde_s57.telecharger_lidar seine_aval (registre : ign_lidar_hd_seine_aval_maitre ; source.toml du
+# dossier). Le couloir en dalles Lambert-93 du 20/11/2026 (ign_lidar_hd_seine_aval) n'est pas lu par squelette.mosaique.
+relief = "telechargements/ign_lidar_hd_seine_aval_maitre"
+# IGN, BD ORTHO, extrait de la Géoplateforme du 03/11/2026, Licence Ouverte 2.0, maille d'environ 1 m : fond des aperçus
+# et contrôle à l'œil du squelette (§ 7.4.1) ; couvre tout le contour.
+ortho = "telechargements/ign_decor_baie_de_seine"
+# IGN, BD ORTHO à 20 cm (ORTHOIMAGERY.ORTHOPHOTOS), Lambert-93, dalles de 400 m, Licence Ouverte 2.0, téléchargée le
+# 20/11/2026 (registre : ign_bd_ortho_seine_aval) : couloir de la Seine aval ; toutes les terres du contour et 100 m
+# autour (aucune dalle manquante). Relevés à la fiche (squelette, ducs-d'Albe, passerelles).
+ortho_20cm = "telechargements/ign_bd_ortho_seine_aval"
+# Trois dalles de 400 m de plus (décision du 25/11/2026 sur l'accord général d'ETDEL), téléchargées le 25/11/2026 par
+# python -m outils.monde_socle.telecharger ign_bd_ortho_seine_aval_pj (dossier ign_bd_ortho/seine_aval) : coin Sud-Ouest
+# en Lambert-93. Elles sont à l'Est de 0,567° E, bout du couloir, au bord du fleuve en amont de la coupe amont : hors du
+# contour (à 629, 851 et 1 164 m) et hors des tuiles de niveau 15 listées. Complément du couloir, pas de ce maître.
+# Étape 7 (27/11/2026, accord permanent d'ETDEL) : 19 dalles de plus, celles hors du couloir que touche l'emprise d'un
+# réservoir de la BD TOPO d'au moins 314 m² du rectangle (97 des 196, à Port-Jérôme) : la BD ORTHO tranche le toit
+# des cuves (§ 7.8.1). Lu par outils/monde_socle/telecharger.py.
+ortho_20cm_dalles = [[523600, 6929600], [523600, 6930000], [523600, 6930400],
+    [521600, 6934000], [521600, 6934400], [522000, 6933200], [522000, 6933600], [522000, 6934400], [522400, 6932800],
+    [522400, 6933200], [522400, 6933600], [522800, 6932400], [522800, 6932800], [522800, 6933200], [522800, 6933600],
+    [522800, 6934000], [523200, 6932800], [523200, 6933200], [523200, 6933600], [523200, 6934000], [523600, 6933600],
+    [523600, 6934000]]
+# IGN, RGE ALTI (MNT du décor, extrait de la Géoplateforme du 03/11/2026, Licence Ouverte 2.0, IGN69, dalles décrites
+# par le source.toml du dossier) : relief hors du contour, dans le rectangle, là où le LiDAR HD manque ; jeu de
+# seine_estuaire, qui couvre tout le rectangle (21 dalles). Le jeu ign_rge_alti_seine_aval_5m de base_seine_aval (.bil
+# Lambert-93 sans source.toml) n'est pas lu par squelette.mosaique : changé à l'étape 4 (26/11/2026), sans changer d'outil.
+relief_large = "telechargements/ign_decor_baie_de_seine"
+# Pas de Litto3D : ses dalles de 1 km s'arrêtent à x = 516 000 m Lambert-93 (shom_litto3d_nhdf, FRA_0515_6932 et 6933),
+# 1 km à l'Ouest de la coupe aval (517 000 m). outils/monde_s57/
+# fonds.py lit la clé « fonds » seulement si elle existe (sources(), l. 227 à 230) : son absence est admise.
+# SHOM, MNT bathymétrique de façade Atlantique (HOMONIM, 2015), 0,001°, WGS84, Licence Ouverte 2.0 : fonds du fleuve là
+# où la carte ne dit rien ; il couvre la Seine jusqu'à Rouen (base_seine_aval). fonds.py lit la grille de source.toml (la
+# version aux PBMA) avec pbma_nm (voir [niveaux]).
+large = "telechargements/shom_homonim_atlantique"
+# IGN, BD TOPO, thèmes bâtiment et réservoir (bdtopo/ de ce dossier : dalles GeoJSON, extrait du 03/11/2026, Licence
+# Ouverte 2.0) : contrôle du contour (aucun bâtiment coupé) ; bâti de l'étape 7.
+bati = "telechargements/ign_decor_baie_de_seine"
+# IGN, LiDAR HD, MNS et MNT à 0,5 m dans des fenêtres autour des amers (index.json du dossier), Licence Ouverte 2.0,
+# téléchargé les 07 et 08/11/2026 (registre : ign_lidar_hd_amers) : sommet et sol des amers (étape 7) ; fenêtres sur la
+# vigie de Saint-Jean-de-Folleville (z4948843_50943) et le mât de Tancarville (z4947223_45682).
+amers = "telechargements/ign_lidar_hd_amers"
+# Bibliothèque 3D d'ETDEL (§ 7.9.3, § 7.11.1) : modèle et cap des amers. Lecture seule, jamais diffusée.
+bibliotheque = "bibliotheque_3d_ancienne"
+# IGN, LiDAR HD, MNS et MNT à 1 m (WMS de la Géoplateforme, Licence Ouverte 2.0, IGN69, EPSG:4326), téléchargé le
+# 27/11/2026 sur [relief].bati par python -m outils.monde_s57.telecharger_lidar sur une fiche temporaire (accord
+# permanent d'ETDEL ; registre : ign_lidar_hd_seine_aval_bati) : faîtages du bâti du rectangle (bati.py) hors de
+# [relief].boite (1 103 bâtiments et réservoirs sur 4 802). Dossier à part : le MNT maître garde [sources].relief (gel 2
+# inchangé).
+relief_bati = "telechargements/ign_lidar_hd_seine_aval_bati"
+# IGN, LiDAR HD, MNT et MNS à 0,5 m, fenêtre de 200 m (Lambert Manche 631 673 à 631 873, 472 283 à 472 483) autour du
+# pylône de Radicatel (SHOM FR000010179300003), service WMS raster de la Géoplateforme, Licence Ouverte 2.0, téléchargée
+# le 28/11/2026 sur l'accord permanent d'ETDEL (registre : ign_lidar_hd_seine_aval_pylone ; source.toml du dossier) :
+# sommet et sol du pylône ([terre.amers], clé `relief`).
+relief_pylone = "telechargements/ign_lidar_hd_seine_aval_pylone"
+# Sources de l'étape 2 sans clé ici, déjà là : SHOM Balisage maritime (17/06/2026 : ducs-d'Albe, balises et feux de quai),
+# Réglementation de la navigation (2021 : zone d'évitage RESARE FR000017491500001, chenal FAIRWY), Informations portuaires,
+# Références Altimétriques Maritimes (2025) ; axe OSM de la Seine (osm_overpass_seine_axe) ; NGA Pub 114 et Pub 191.
+# Carte marine du SHOM : 7419 au 1:60 000, vues du 25/11/2026 (shom_raster_marine_seine_aval_5m), relevée à l'étape 4
+# ([fonds.carte]).
+
+[squelette]
+# Eau sans trait de côte (§ 7.8.1, étape 3) : OSM n'a aucun natural=coastline dans le fleuve. squelette.terre_mer prend
+# pour mer ces surfaces d'eau du fleuve, lues dans [sources].osm_complet (extrait Geofabrik haute-normandie-261102,
+# 02/11/2026, ODbL 1.0) par outils/monde_socle/base_terre.surfaces, et leur bord pour trait de côte. Ce sont les deux
+# surfaces de [seine] de config/region_manche.toml (natural=water, water=river, traversées par l'axe OSM « La Seine ») :
+# relation 4107891 (0,361 à 0,634° E, « boat=yes ») et relation 12043191 (0,631 à 0,820° E, « tidal=yes ») ; la
+# seconde est à plus de 1 500 m (squelette.VOISINAGE) du contour, donc non lue tant que le contour ne va pas jusque-là.
+fleuve = ["relation/4107891", "relation/12043191"]
+
+# Corrections du premier jet (§ 7.6.3), étape 3, 26/11/2026. Ordre : côtes naturelles (trait pm95) d'abord, puis les ouvrages,
+# qui l'emportent là où les zones se chevauchent. Pieds relevés et cotes : méthode écrite dans chaque correction. Ouvrages de rive
+# cotés d'une seule cote (crête, `cote`) : un tronçon par correction.
+[[squelette.corrections]]
+quoi = "Rive droite, du bois à l'embouchure de la Rivière du Commerce : vasière et lisière du bois"
+# OSM trace le bord de l'eau du jour sur la vasière, 50 à 90 m devant la lisière ; côte naturelle : courbe de la PM du coefficient 95.
+zone = [[634176.5, 472030.4], [634101.0, 472071.7], [634077.1, 472093.5], [634065.2, 472111.4], [634054.4, 472141.9], [634052.9, 472174.1], [634060.9, 472205.4], [634077.6, 472233.0], [634092.9, 472248.2], [634110.8, 472260.2], [634130.8, 472268.3], [634152.0, 472272.5], [634173.5, 472272.4], [634194.7, 472268.1], [634234.5, 472249.0], [634256.8, 472261.9], [634288.3, 472270.1], [634320.7, 472268.7], [634351.4, 472257.9], [634392.5, 472228.6], [634406.4, 472211.4], [634416.7, 472191.8], [634422.8, 472170.6], [634424.5, 472148.6], [634418.0, 472090.6], [634622.7, 471920.2], [634662.3, 471883.2], [634685.6, 471878.1], [634705.2, 471869.1], [634722.7, 471856.5], [634737.3, 471840.7], [634752.9, 471812.4], [634759.6, 471780.9], [634756.9, 471748.7], [634744.9, 471718.7], [634732.3, 471701.2], [634716.5, 471686.5], [634686.7, 471666.4], [634667.0, 471657.4], [634646.0, 471652.4], [634624.3, 471651.6], [634603.0, 471655.1], [634582.7, 471662.7], [634556.1, 471681.2], [634478.7, 471753.8], [634321.8, 471886.0], [634223.2, 471958.1], [634195.4, 471989.9]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : vasière, lisière du bois"
+motif = "côte naturelle (vasière) : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+
+[[squelette.corrections]]
+quoi = "Embouchure de la Rivière du Commerce"
+# Chenal du ruisseau dans le marais boisé (décor, [eau] ; OSM way/67604899) : rives naturelles à la PM du coefficient 95.
+zone = [[634600.0, 471700.0], [634830.0, 471700.0], [634830.0, 471940.0], [634600.0, 471940.0]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; OSM natural=water way/67604899"
+motif = "côte naturelle (embouchure du ruisseau) : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+
+[[squelette.corrections]]
+quoi = "Rive gauche, de la coupe aval à Quillebeuf : rive naturelle"
+# Berge en herbe et broussailles, plage de vase (BD ORTHO à 20 cm) : côte naturelle à la PM du coefficient 95 ; bande de 40 m de part et d'autre du premier jet (les prés du marais, derrière, sont en partie sous la PM du coefficient 95 : hors zone).
+zone = [[631565.3, 471318.0], [632098.1, 471618.2], [632184.3, 471658.6], [632493.3, 471775.1], [632708.5, 471835.6], [632949.3, 471867.8], [633201.2, 471877.2], [633322.0, 471872.9], [633532.0, 471835.3], [633708.2, 471787.4], [633892.3, 471714.1], [633954.5, 471684.8], [633978.5, 471685.5], [633990.4, 471693.2], [634006.0, 471696.2], [634047.3, 471691.9], [634061.9, 471687.5], [634234.0, 471548.7], [634241.1, 471539.2], [634254.2, 471508.2], [634342.2, 471444.3], [634475.8, 471340.4], [634623.5, 471165.9], [634630.9, 471152.2], [634632.5, 471136.6], [634626.0, 471118.3], [634608.1, 471103.5], [634585.0, 471101.2], [634567.4, 471109.4], [634420.3, 471282.5], [634293.7, 471380.7], [634195.3, 471452.3], [634186.2, 471463.8], [634172.8, 471495.5], [634027.0, 471613.7], [634020.7, 471614.4], [633999.6, 471602.7], [633980.0, 471603.5], [633966.6, 471598.6], [633950.4, 471599.1], [633861.5, 471640.3], [633685.0, 471710.8], [633516.0, 471756.9], [633316.2, 471793.1], [633202.7, 471797.2], [632958.0, 471788.2], [632721.9, 471756.7], [632516.8, 471698.6], [632214.0, 471584.3], [632133.5, 471546.5], [631610.0, 471251.6], [631527.5, 471192.7], [631504.9, 471187.5], [631486.4, 471193.4], [631475.0, 471204.1], [631468.5, 471218.3], [631468.0, 471233.9], [631473.5, 471248.5], [631484.2, 471259.9]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : berge naturelle"
+motif = "côte naturelle : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+
+[[squelette.corrections]]
+quoi = "Rive gauche, de Quillebeuf à la coupe amont : rive naturelle"
+# Berge boisée au pied du coteau, plage (BD ORTHO à 20 cm) : côte naturelle à la PM du coefficient 95.
+zone = [[635358.4, 470244.1], [636833.7, 468493.8], [636841.2, 468480.2], [636842.9, 468464.7], [636838.6, 468449.7], [636828.9, 468437.5], [636815.2, 468429.9], [636799.7, 468428.2], [636784.7, 468432.5], [636772.5, 468442.3], [635299.9, 470189.6], [635292.4, 470203.3], [635290.6, 470218.8], [635293.3, 470230.2], [635301.8, 470243.3], [635314.7, 470252.2], [635330.0, 470255.4], [635345.3, 470252.6]]
+trait = "pm95"
+classe = "COALNE"
+source = "IGN LiDAR HD (MNT à 1 m), courbe de la PM du coefficient 95 ; IGN BD ORTHO 20 cm : berge naturelle"
+motif = "côte naturelle : contour à la courbe de la PM du coefficient 95 du LiDAR HD"
+
+[[squelette.corrections]]
+quoi = "Rive droite, de la coupe aval au terminal Roll : enrochement"
+# Talus de blocs clairs devant le chemin de rive (BD ORTHO à 20 cm) ; premier jet OSM au bord côté eau des blocs, gardé (relevé du pied à la texture : 93 stations sur 126 sans pied net, médiane 5 m ailleurs).
+zone = [[631084.7, 471760.3], [631300.3, 471940.7], [631410.2, 472028.2], [631500.5, 472089.1], [631592.7, 472143.7], [631598.4, 472145.6], [631604.4, 472145.2], [631612.8, 472139.1], [631634.0, 472098.7], [631634.0, 472090.0], [631627.9, 472081.9], [631618.1, 472079.5], [631610.1, 472082.8], [631594.4, 472109.9], [631516.9, 472064.0], [631427.5, 472003.7], [631319.4, 471917.6], [631096.5, 471731.1], [631088.6, 471727.7], [631081.4, 471728.7], [631074.1, 471733.6], [631070.3, 471738.1], [631068.5, 471743.7], [631069.0, 471749.5], [631072.6, 471755.8], [631078.8, 471759.7]]
+classe = "SLCONS"
+catslc = 8
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.35
+source = "IGN BD ORTHO 20 cm : talus d'enrochement ; OSM natural=water relation/4107891"
+motif = "rive en talus d'enrochement (ouvrage, pas côte naturelle) : catégorie, trait OSM au pied gardé"
+
+[[squelette.corrections]]
+quoi = "Terminal Roll, quai : partie aval"
+# Arête relevée au LiDAR HD (bord du MNT au-dessus de la PM du coefficient 95 sur la face verticale) : sommets aux coudes de ce bord simplifié à 1,5 m, recoupés sur la BD ORTHO à 20 cm (bord des défenses) : coudes vers 631 775 / 472 174 (le décrochement du quai) et 631 902 / 472 234 ; premier jet OSM simplifié jusqu'à 7 m au large.
+ligne = [[631620.0, 472092.5], [631775.0, 472173.8]]
+largeur = 10.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN LiDAR HD (MNT à 1 m) : arête du quai ; IGN BD ORTHO 20 cm : contrôle"
+motif = "quai : arête relevée au LiDAR HD, en deux alignements (décrochement)"
+
+[[squelette.corrections]]
+quoi = "Terminal Roll, quai : partie amont"
+# Même relevé, deux alignements ; bout amont au coin du quai sur la culée du pont de la plate-forme roulière (sommet OSM).
+ligne = [[631775.0, 472173.8], [631902.5, 472234.0], [631990.9, 472270.3]]
+largeur = 10.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+source = "IGN LiDAR HD (MNT à 1 m) : arête du quai ; IGN BD ORTHO 20 cm : contrôle"
+motif = "quai : arête relevée au LiDAR HD, en deux alignements (décrochement)"
+
+[[squelette.corrections]]
+quoi = "Terminal Roll : pont et plate-forme roulière"
+# Plate-forme et pont d'accès, terre d'OSM (natural=water relation/4107891 les contourne) ; tablier à +4,6 à +4,9 m NM au LiDAR HD, au niveau du quai : plate-forme fixe sur pieux, ESTIME (aucune source ne dit si elle flotte).
+zone = [[631984.5, 472292.2], [632083.6, 472320.1], [632085.5, 472318.6], [632092.5, 472293.2], [632091.0, 472291.3], [632024.2, 472273.5], [632022.2, 472274.7], [632017.5, 472287.6], [631989.8, 472279.1], [631992.9, 472270.4], [631992.3, 472268.8], [631990.7, 472268.3], [631989.1, 472269.4], [631985.3, 472279.7], [631985.9, 472281.9], [632018.1, 472292.0], [632020.5, 472290.9], [632025.3, 472277.9], [632088.0, 472294.7], [632082.2, 472315.6], [631983.2, 472287.8], [631981.4, 472289.0], [631972.4, 472311.9], [631972.5, 472313.4], [631973.4, 472314.4], [631974.9, 472314.5], [631976.1, 472313.5]]
+classe = "SLCONS"
+catslc = 4
+# cote donnée : médiane du MNT LiDAR HD sur le tablier (emprise OSM)
+cote = 4.7
+source = "OSM natural=water relation/4107891 (tracé) ; IGN BD ORTHO 20 cm ; IGN LiDAR HD (MNT à 1 m)"
+motif = "plate-forme roulière et son pont : ouvrage (appontement), pas côte naturelle"
+
+[[squelette.corrections]]
+quoi = "Rive droite entre le pont de la plate-forme roulière et l'appontement de 167 m : perré"
+# Rive derrière la plate-forme : pied non relevé (la plate-forme couvre l'eau devant), premier jet OSM gardé.
+zone = [[632100.2, 472346.8], [631976.8, 472305.0], [631970.8, 472306.1], [631967.2, 472311.1], [631967.9, 472316.4], [631971.8, 472320.2], [632094.3, 472361.6], [632099.7, 472361.6], [632104.2, 472357.4], [632104.4, 472351.3]]
+classe = "SLCONS"
+catslc = 9
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.15
+source = "IGN BD ORTHO 20 cm : perré ; OSM natural=water relation/4107891"
+motif = "perré : catégorie ; pied non relevé, premier jet OSM gardé"
+
+[[squelette.corrections]]
+quoi = "Rive droite, de l'appontement de 167 m au bois, plate-forme de granulats (S07) comprise : perré"
+# Pied relevé sur la BD ORTHO à 20 cm (scratchpad pied.py) : profils en travers tous les 5 m depuis le premier jet, bord côté eau des blocs (écart-type de la luminance sur 1,4 m, seuil à 40 % entre les blocs à 1-6 m et la vase ou l'eau à 30-40 m ; début du premier tronçon lisse de 1,6 m vers le large), médiane sur 11 stations, simplifié à 2 m ; stations à navire, devant un appontement ou une passerelle écartées (le pied y suit la droite entre leurs voisines). Premier jet OSM en crête.
+ligne = [[632096.9, 472354.1], [632248.4, 472386.4], [632487.9, 472434.6], [632646.4, 472453.9], [632788.6, 472464.7], [632810.3, 472461.2], [632829.3, 472465.8], [632834.2, 472463.4], [632944.2, 472460.8], [632994.0, 472454.5], [633098.8, 472450.8], [633153.7, 472445.7], [633164.0, 472451.1], [633183.7, 472446.3], [633267.0, 472438.4], [633409.6, 472412.0], [633551.4, 472374.9], [633563.5, 472372.4], [633697.6, 472333.3], [633805.7, 472295.5], [633888.7, 472260.7], [633926.6, 472236.4], [634017.9, 472195.6], [634025.4, 472195.1], [634034.8, 472189.3], [634099.2, 472180.8], [634155.8, 472150.8], [634162.4, 472163.0]]
+largeur = 25.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 9
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.0
+source = "IGN BD ORTHO 20 cm : pied du perré ; premier jet OSM natural=water relation/4107891"
+motif = "rive en perré : trait au pied (§ 7.6.3), relevé sur la BD ORTHO à 20 cm"
+
+[[squelette.corrections]]
+quoi = "Rive droite, de la Rivière du Commerce au bac de Quillebeuf (S08) : enrochement"
+# Pied relevé sur la BD ORTHO à 20 cm comme ci-dessus (pied.py) ; premier jet OSM en crête, au bord du chemin de halage.
+ligne = [[634706.7, 471686.9], [634702.9, 471683.2], [634739.7, 471642.6], [634740.3, 471636.5], [634785.5, 471590.0], [634973.4, 471356.3], [634982.6, 471350.0], [634980.5, 471350.4], [634981.4, 471344.8], [634986.8, 471336.3], [635040.0, 471270.0], [635074.3, 471221.0], [635085.6, 471210.7], [635095.6, 471193.2], [635154.7, 471121.1], [635161.1, 471125.8]]
+largeur = 25.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.55
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement ; premier jet OSM natural=water relation/4107891"
+motif = "talus d'enrochement : trait au pied (§ 7.6.3), relevé sur la BD ORTHO à 20 cm"
+
+[[squelette.corrections]]
+quoi = "Rive droite, Port-Jérôme (S11 à S14) jusqu'à la coupe amont : enrochement"
+# Pied relevé sur la BD ORTHO à 20 cm comme ci-dessus (pied.py) ; premier jet OSM en crête, au bord du chemin de halage.
+ligne = [[635721.3, 470452.3], [635713.1, 470445.6], [635734.1, 470417.5], [635744.4, 470413.0], [635752.8, 470413.4], [635835.0, 470306.3], [635844.4, 470301.0], [635863.9, 470258.8], [635886.5, 470225.7], [635894.6, 470219.4], [635901.5, 470218.6], [635952.4, 470163.3], [636057.9, 470036.4], [636140.8, 469923.3], [636145.9, 469908.2], [636208.3, 469849.3], [636214.2, 469834.8], [636237.4, 469802.1], [636249.5, 469792.6], [636287.5, 469746.2], [636287.0, 469739.3], [636312.3, 469702.0], [636330.2, 469690.7], [636330.4, 469684.4], [636336.2, 469682.7], [636337.5, 469677.3], [636342.9, 469675.2], [636383.1, 469617.7], [636424.6, 469567.7], [636430.5, 469566.1], [636440.4, 469548.3], [636490.4, 469492.3], [636496.9, 469478.2], [636519.0, 469451.1], [636537.0, 469433.5], [636577.7, 469382.7], [636585.1, 469382.4], [636584.0, 469375.0], [636588.7, 469372.4], [636596.2, 469359.1], [637069.8, 468784.1], [637082.9, 468768.9], [637093.6, 468771.3], [637101.5, 468764.8], [637114.3, 468749.4], [637121.6, 468732.4], [637126.1, 468736.1], [637130.0, 468739.3]]
+largeur = 25.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.55
+source = "IGN BD ORTHO 20 cm : pied de l'enrochement ; premier jet OSM natural=water relation/4107891"
+motif = "talus d'enrochement : trait au pied (§ 7.6.3), relevé sur la BD ORTHO à 20 cm"
+
+[[squelette.corrections]]
+quoi = "Rive droite, de la cale en amont de S08 à l'appontement PJ2M (S10) : enrochement, cales et postes"
+# Rive encombrée (cale du bac, postes, tuyauteries) : le relevé du pied à la texture n'y tient pas ; premier jet OSM gardé, en crête (pied non relevé, à reprendre).
+zone = [[635191.9, 471104.4], [635200.2, 471103.7], [635206.3, 471099.3], [635378.0, 470893.3], [635402.5, 470903.3], [635409.6, 470902.5], [635416.4, 470897.4], [635430.8, 470878.2], [635433.0, 470870.1], [635430.4, 470862.0], [635416.2, 470847.3], [635416.8, 470844.1], [635522.2, 470716.7], [635523.3, 470709.5], [635520.9, 470702.7], [635497.3, 470682.0], [635498.8, 470680.2], [635524.8, 470700.0], [635532.1, 470700.4], [635539.8, 470696.3], [635732.9, 470461.8], [635735.7, 470456.7], [635736.3, 470450.8], [635734.6, 470445.2], [635730.9, 470440.7], [635721.4, 470437.3], [635715.6, 470438.4], [635710.8, 470441.7], [635527.1, 470664.6], [635505.0, 470646.6], [635499.6, 470644.4], [635493.8, 470644.4], [635486.1, 470648.5], [635464.7, 470674.3], [635461.4, 470682.3], [635463.7, 470692.1], [635487.3, 470712.7], [635389.7, 470830.3], [635385.4, 470851.4], [635389.6, 470862.1], [635394.1, 470867.6], [635376.3, 470861.2], [635365.9, 470863.6], [635360.1, 470867.9], [635189.9, 471072.1], [635180.5, 471071.4], [635172.1, 471077.0], [635159.3, 471102.9], [635146.9, 471120.7], [635146.2, 471128.0], [635149.0, 471134.7], [635153.4, 471138.7], [635158.9, 471140.6], [635164.7, 471140.3], [635170.0, 471137.8], [635185.1, 471118.5]]
+classe = "SLCONS"
+catslc = 8
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.7
+source = "IGN BD ORTHO 20 cm : talus d'enrochement ; OSM natural=water relation/4107891"
+motif = "talus d'enrochement : catégorie ; pied non relevé, premier jet OSM gardé"
+
+[[squelette.corrections]]
+quoi = "Cale du bac de Quillebeuf (S09), rive droite : tour de la cale"
+# L'encoche d'OSM fait le tour de la cale ; son bord Nord-Est (tête) est porté de 3 m vers le Nord-Est, à la rupture de pente du MNT LiDAR HD (rampe à +4,0 à +4,1 au bord OSM, route à +4,3 à +4,4 m NM, grille de 5 m) ; sommets d'OSM arrondis à 0,1 m.
+ligne = [[635371.6, 470877.5], [635376.2, 470876.2], [635406.8, 470890.2], [635420.4, 470872.2], [635403.0, 470855.2], [635400.4, 470850.1]]
+largeur = 6.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 8
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.75
+source = "IGN LiDAR HD (MNT à 1 m) : rupture de pente de la rampe ; OSM natural=water relation/4107891 (encoche)"
+motif = "tête de la cale du bac à la rupture de pente du LiDAR HD (reprise du 26/11/2026) ; le contour terre fait le tour de la cale"
+
+[[squelette.corrections]]
+quoi = "Rive droite, plate-forme de chargement en aval de PJ2M"
+zone = [[635468.0, 470652.0], [635536.0, 470652.0], [635536.0, 470718.0], [635468.0, 470718.0]]
+classe = "SLCONS"
+catslc = 4
+# cote donnée : médiane du MNT LiDAR HD sur la plate-forme
+cote = 4.65
+source = "OSM natural=water relation/4107891 (tracé) ; IGN BD ORTHO 20 cm : plate-forme de chargement"
+motif = "plate-forme de chargement : ouvrage (appontement)"
+
+[[squelette.corrections]]
+quoi = "Rive gauche, chemin de rive en aval de Quillebeuf : perré"
+# Bande de blocs clairs de 2 à 3 m au bord du chemin de rive, de 633 440 à 633 940 (BD ORTHO à 20 cm, relecture des vues de la rive gauche) : ouvrage, pas côte naturelle. Pied relevé comme sur la rive droite (pied.py, médiane 4,8 m au large du premier jet).
+ligne = [[633942.9, 471646.0], [633943.7, 471647.9], [633866.5, 471686.5], [633699.0, 471752.8], [633578.5, 471787.5], [633524.7, 471800.6], [633441.1, 471815.8], [633440.2, 471811.3]]
+largeur = 15.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 9
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.55
+source = "IGN BD ORTHO 20 cm : pied du perré ; premier jet OSM natural=water relation/4107891"
+motif = "perré du chemin de rive : ouvrage ; trait au pied (§ 7.6.3), relevé sur la BD ORTHO à 20 cm"
+
+[[squelette.corrections]]
+quoi = "Quillebeuf, promenade du phare : perré"
+zone = [[634712.9, 471018.4], [634827.3, 470866.2], [634829.3, 470860.7], [634829.1, 470854.8], [634826.6, 470849.5], [634822.3, 470845.6], [634812.4, 470843.5], [634806.9, 470845.4], [634802.5, 470849.4], [634689.5, 470999.6], [634580.2, 471132.1], [634577.7, 471141.9], [634582.0, 471151.0], [634586.8, 471154.3], [634592.6, 471155.4], [634598.3, 471154.3], [634603.2, 471151.1]]
+classe = "SLCONS"
+catslc = 9
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.35
+source = "IGN BD ORTHO 20 cm : perré maçonné de la promenade ; OSM natural=water relation/4107891"
+motif = "perré (ouvrage) : catégorie, trait OSM au pied du mur gardé"
+
+[[squelette.corrections]]
+quoi = "Quillebeuf, Quai de Seine : quai maçonné"
+# Trait OSM au pied du mur gardé (BD ORTHO à 20 cm). Le contour fait le tour de la cale du bac (S09, RPJ-SLCONS-0131) par quatre sommets : bords Nord et Sud de la rampe et tête à la rupture de pente, relevés au MNT LiDAR HD (grille de 5 m, rampe d'environ 10 % de 635 081 à 635 107, la place à +5,7 m en arrière), comme à Antifer.
+ligne = [[635101.9, 470503.0], [635088.3, 470503.5], [635081.0, 470520.5], [635088.1, 470520.5], [635071.4, 470541.5], [634949.7, 470712.9], [634905.4, 470756.8], [634814.7, 470858.1], [634811.7, 470862.1]]
+largeur = 8.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 6
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 5.4
+source = "IGN BD ORTHO 20 cm : mur de quai ; premier jet OSM natural=water relation/4107891"
+motif = "quai maçonné : ouvrage ; sommets de la tête de la cale"
+
+[[squelette.corrections]]
+quoi = "Quillebeuf, Quai Bernard Picoult : perré"
+ligne = [[635323.2, 470224.1], [635101.9, 470503.0]]
+largeur = 8.0
+trait = "ligne"
+classe = "SLCONS"
+catslc = 9
+# cote donnée (ouvrage ni mesuré ni coupé) : médiane du MNT LiDAR HD de 2 à 10 m derrière le premier jet OSM, en crête
+cote = 4.15
+source = "IGN BD ORTHO 20 cm : perré ; premier jet OSM natural=water relation/4107891"
+motif = "perré : ouvrage ; trait OSM gardé, borne à la tête de la cale"
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0101"
+catslc = 4
+cote = 6.80   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Radicatel (S06) : appontement de 167 m"
+source = "OSM way/764623541 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[632101.22, 472325.69], [632100.68, 472328.84], [632141.26, 472339.89], [632256.16, 472371.16], [632256.89, 472368.58]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0102"
+catslc = 4
+cote = 6.65   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Radicatel (S06) : passerelle de l'appontement"
+source = "OSM way/764623542 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[632141.26, 472339.89], [632135.15, 472361.74]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0103"
+catslc = 4
+cote = 5.35   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Radicatel, aval du terminal : passerelle du duc-d'Albe"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[631393.99, 471995.55], [631427.00, 471952.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0104"
+catslc = 4
+cote = 5.15   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07) : passerelle Ouest"
+source = "OSM way/764641354 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[633117.49, 472448.56], [633116.79, 472438.49]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0105"
+catslc = 4
+cote = 5.50   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07) : tête du convoyeur Ouest"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "tête de chargement du convoyeur sur pieux, au-dessus du perré et de l'eau : absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[633160.49, 472448.70], [633172.00, 472448.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0106"
+catslc = 4
+cote = 5.40   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07) : passerelle du convoyeur Ouest"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[633172.50, 472446.00], [633175.50, 472433.50]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0107"
+catslc = 4
+cote = 3.70   # ESTIME : tablier absent du LiDAR HD au-dessus de l'eau (ouvrage fin), cote de son appui à terre (MNT, médiane sur le tracé hors de l'eau du vol)
+quoi = "Plate-forme de granulats (S07) : passerelle"
+source = "OSM way/764641357 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[633366.93, 472419.39], [633363.06, 472395.07]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0108"
+catslc = 4
+cote = 14.60   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07) : convoyeur Est"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "convoyeur sur pieux au-dessus du perré et de l'eau : absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[633416.76, 472409.61], [633416.00, 472394.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0109"
+catslc = 4
+cote = 3.10   # ESTIME : tablier absent du LiDAR HD au-dessus de l'eau (ouvrage fin), cote de son appui à terre (MNT, médiane sur le tracé hors de l'eau du vol)
+quoi = "Plate-forme de granulats (S07) : passerelle Est"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[633454.03, 472399.86], [633465.00, 472386.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0110"
+catslc = 4
+cote = 4.70   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07), poste amont : appontement"
+source = "OSM way/764641360 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[633567.71, 472370.65], [633566.44, 472366.17], [633563.04, 472354.20]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0111"
+catslc = 4
+cote = 4.05   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07), poste amont : bras Ouest"
+source = "OSM way/764641361 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[633566.44, 472366.17], [633544.86, 472359.36]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0112"
+catslc = 4
+cote = 4.55   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Plate-forme de granulats (S07), poste amont : bras Est"
+source = "OSM way/764641362 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[633566.44, 472366.17], [633574.70, 472350.43]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0113"
+catslc = 4
+cote = 4.60   # ESTIME : tablier absent du LiDAR HD au-dessus de l'eau (ouvrage fin), cote de son appui à terre (MNT, médiane sur le tracé hors de l'eau du vol)
+quoi = "Poste en amont de Quillebeuf (S08) : appontement de 45 m"
+source = "OSM way/686457288 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[635001.53, 471317.14], [634978.75, 471299.48]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0114"
+catslc = 4
+cote = 4.45   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Bac de Quillebeuf (S09), rive gauche : passerelle du ponton à feu"
+source = "IGN BD ORTHO 20 cm (relevé sur la BD ORTHO à 20 cm) ; x3d_hauteur IGN LiDAR HD"
+date = "20261120"
+motif = "passerelle du ponton flottant à feu (SHOM BCNLAT FR000003932300001), absente d'OSM : absent d'OSM et du SHOM : relevé sur la BD ORTHO à 20 cm, arrêté à 0,5 m des terres"
+ligne = [[635067.00, 470551.00], [635099.00, 470575.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0115"
+terre = "RPJ-LNDARE-0115"
+catslc = 4
+# terre et cote (4.70, [terre_pleins]) : IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "PJ2M (S10) : appontement"
+objnam = "PJ2M"   # nom du poste ; OSM node/13743772452 (extrait Geofabrik du 02/11/2026) : « PJ2M - poste 2 amont » ; tracé inchangé
+source = "OSM way/135913530 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres ; nom : OSM node/13743772452 « PJ2M - poste 2 amont »"
+contour = [[635712.54, 470452.90], [635703.83, 470454.81], [635687.12, 470460.20], [635686.39, 470461.28], [635680.80, 470463.39], [635668.60, 470470.14], [635651.91, 470480.73], [635597.95, 470546.24], [635600.72, 470548.51], [635590.56, 470577.55], [635589.35, 470583.19], [635589.03, 470588.79], [635588.65, 470600.35], [635589.59, 470611.47], [635598.04, 470601.20], [635597.20, 470597.68], [635597.70, 470586.76], [635601.00, 470573.63], [635606.66, 470557.13], [635615.96, 470541.64], [635623.58, 470547.53], [635664.67, 470494.77], [635660.89, 470490.57], [635664.34, 470485.94], [635681.84, 470470.90], [635697.85, 470463.89], [635714.01, 470460.37], [635720.59, 470452.37], [635720.38, 470452.19]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0116"
+catslc = 4
+cote = 4.70   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S11) : appontement de 172 m"
+source = "OSM way/776973293 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[635718.15, 470407.59], [635722.33, 470402.42], [635779.20, 470332.13], [635826.58, 470273.60]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0117"
+catslc = 4
+cote = 4.55   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S11) : passerelle"
+source = "OSM way/776973294 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635722.33, 470402.42], [635745.77, 470412.56]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0118"
+catslc = 4
+cote = 4.35   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S11) : passerelle"
+source = "OSM way/776973295 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635779.20, 470332.13], [635801.33, 470349.34]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0119"
+catslc = 4
+cote = 3.90   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S11) : passerelle"
+source = "OSM way/776973296 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635826.58, 470273.60], [635847.40, 470293.31]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0120"
+catslc = 4
+cote = 4.60   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S11) : passerelle"
+source = "OSM way/776973297 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635891.34, 470194.51], [635908.46, 470210.30]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0121"
+catslc = 4
+cote = 4.75   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S12) : appontement de 148 m"
+source = "OSM way/776976002 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[635952.29, 470120.44], [635967.80, 470101.28], [635992.49, 470070.79], [636029.76, 470024.77], [636045.30, 470005.58]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0122"
+catslc = 4
+cote = 4.70   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S12) : passerelle"
+source = "OSM way/776975999 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635967.80, 470101.28], [635988.29, 470119.35]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0123"
+catslc = 4
+cote = 4.70   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S12) : passerelle"
+source = "OSM way/776976000 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[635992.49, 470070.79], [636013.24, 470089.34]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0124"
+catslc = 4
+cote = 4.65   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S12) : passerelle"
+source = "OSM way/776976001 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[636029.76, 470024.77], [636050.77, 470044.20]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0125"
+terre = "RPJ-LNDARE-0125"
+catslc = 16
+# terre et cote (4.50, [terre_pleins]) : IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "PJ 40 (S13) : appontement"
+objnam = "PJ 40"   # nom du poste ; OSM way/1248868066 (extrait Geofabrik du 02/11/2026) : « Poste PJ 40 » ; tracé inchangé
+source = "OSM way/1248868066 (extrait Geofabrik du 02/11/2026) « Poste PJ 40 » ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement (seamark:shoreline_construction:category=open_face_wharf), entré par la fiche, arrêté à 0,5 m des terres"
+contour = [[636194.14, 469829.53], [636195.99, 469827.10], [636191.57, 469823.78], [636188.88, 469826.42], [636184.32, 469823.24], [636180.21, 469827.90], [636181.68, 469829.09], [636173.95, 469838.77], [636179.19, 469843.23], [636184.37, 469835.62], [636205.41, 469851.34], [636207.88, 469849.01], [636210.48, 469842.61]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0126"
+catslc = 4
+cote = 4.15   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S14) : appontement aval"
+source = "OSM way/776976005 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[636325.63, 469670.05], [636299.92, 469697.25]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0127"
+catslc = 4
+cote = 3.65   # IGN LiDAR HD (MNS à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S14) : passerelle de l'appontement aval"
+source = "OSM way/776976004 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[636325.63, 469670.05], [636336.39, 469679.76]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0128"
+catslc = 4
+cote = 3.40   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S14) : appontement amont"
+source = "OSM way/776976008 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "appontement sur pieux (man_made=pier), que le squelette ne lit pas : entré par la fiche, arrêté à 0,5 m des terres"
+ligne = [[636539.43, 469411.59], [636544.90, 469403.11], [636578.16, 469358.67]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0129"
+catslc = 4
+cote = 3.50   # ESTIME : tablier absent du LiDAR HD au-dessus de l'eau (ouvrage fin), cote de son appui à terre (MNT, médiane sur le tracé hors de l'eau du vol)
+quoi = "Port-Jérôme (S14) : passerelle de l'appontement amont"
+source = "OSM way/776976006 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[636478.41, 469491.59], [636486.16, 469496.30]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0130"
+catslc = 4
+cote = 4.15   # IGN LiDAR HD (MNT à 1 m), médiane sur le tablier
+quoi = "Port-Jérôme (S14) : passerelle de l'appontement amont"
+source = "OSM way/776976007 (extrait Geofabrik du 02/11/2026) ; x3d_hauteur IGN LiDAR HD"
+date = "20261102"
+motif = "passerelle sur l'eau (highway=footway, bridge=yes), que le squelette ne lit pas : entrée par la fiche, arrêtée à 0,5 m des terres"
+ligne = [[636544.90, 469403.11], [636554.21, 469411.22]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0131"
+catslc = 12
+cote = 4.85   # tête : médiane du MNT LiDAR HD le long de la tête, à la rupture de pente
+quoi = "Cale du bac de Quillebeuf (S09), rive gauche : haut +4.85 m, bas +2.40 m, niveau moyen ; bas = point le plus bas visible, l'eau du vol LiDAR HD est à +2,2 m"
+source = "IGN LiDAR HD (MNT à 1 m) : rampe, bords, tête et pied visible ; IGN BD ORTHO 20 cm : emprise du radier en eau, à 0,5 m de la rive ; OSM leisure=slipway way/498912467, 501020970, 501020971"
+date = "20261120"
+motif = "cale du bac (§ 7.6.3, CATSLC 12 rampe) : tête à la rupture de pente du LiDAR HD, 15 à 20 m en arrière du trait OSM, menée à 1 m en dedans de la limite du maître (axe de la route) à son bout Sud (reprise du 26/11/2026) ; le contour terre en fait le tour"
+contour = [[635088.30, 470503.50], [635081.00, 470520.50], [635088.10, 470520.50], [635107.00, 470519.00], [635116.00, 470513.50], [635132.00, 470510.00], [635134.00, 470480.00], [635122.20, 470478.20], [635101.90, 470503.00]]
+
+[[squelette.ouvrages]]
+id = "RPJ-SLCONS-0132"
+catslc = 12
+cote = 4.05   # tête : médiane du MNT LiDAR HD le long de la tête, à la rupture de pente
+quoi = "Cale du bac de Quillebeuf (S09), rive droite : haut +4.05 m, bas +2.30 m, niveau moyen ; bas = point le plus bas visible, l'eau du vol LiDAR HD est à +2,2 m"
+source = "IGN LiDAR HD (MNT à 1 m) : rampe, tête et pied visible ; OSM leisure=slipway way/24586955 et natural=water relation/4107891 (encoche) ; IGN BD ORTHO 20 cm : emprise"
+date = "20261120"
+motif = "cale du bac (§ 7.6.3, CATSLC 12 rampe) : encoche d'OSM, tête portée de 3 m à la rupture de pente du LiDAR HD (reprise du 26/11/2026) ; le contour terre en fait le tour"
+contour = [[635376.20, 470876.20], [635406.80, 470890.20], [635420.40, 470872.20], [635403.00, 470855.20], [635390.00, 470842.00], [635370.00, 470860.00]]
+
+[terre_pleins]
+# Cote du dessus de chaque terre-plein (bande de quai) et de chaque digue, en mètres par rapport au niveau moyen ; clé :
+# id_monde de la LNDARE. Mesurées par outils/monde_s57/squelette.py sur le LiDAR HD ([sources].relief), ramenées au
+# niveau moyen par nm_ign69 (§ 7.6.3). Recopiées de la sortie de l'outil ; la cote qui fait foi est x3d_hauteur dans le
+# maître, et l'outil contrôle que les deux concordent.
+"RPJ-LNDARE-0009" = 4.35
+"RPJ-LNDARE-0010" = 4.85
+"RPJ-LNDARE-0011" = 4.85
+"RPJ-LNDARE-0012" = 4.70
+"RPJ-LNDARE-0013" = 4.15
+"RPJ-LNDARE-0014" = 4.00
+"RPJ-LNDARE-0015" = 4.55
+"RPJ-LNDARE-0016" = 4.55
+"RPJ-LNDARE-0017" = 4.70
+"RPJ-LNDARE-0018" = 4.70
+"RPJ-LNDARE-0019" = 4.70
+"RPJ-LNDARE-0020" = 4.75
+"RPJ-LNDARE-0021" = 4.65
+"RPJ-LNDARE-0022" = 4.55
+"RPJ-LNDARE-0023" = 4.55
+"RPJ-LNDARE-0024" = 4.35
+"RPJ-LNDARE-0025" = 5.40
+"RPJ-LNDARE-0026" = 4.15
+"RPJ-LNDARE-0115" = 4.70
+"RPJ-LNDARE-0125" = 4.50
+
+# --- Étape 4, fonds (python -m outils.monde_s57.releve_carte seine_aval, puis fonds, derives, exporteur, apercu) ---
+[fonds]
+# Aucune eau abritée dans le patch (le fleuve d'un seul tenant, sans bassin) : aucune fermeture.
+fermetures = []
+# Règle de toute la Seine (décision d'ETDEL du 19/11/2026, étendue à toute la Seine, § 7.6.4) : les sondes de la carte
+# priment dans les étendues draguées ; la carte 7419 n'en porte aucune dans le contour : la cote vaut partout (fonds.caler
+# garde ce cas depuis le 26/11/2026).
+sondes_dans_dragues = true
+# Bande bleue de la carte (question 71, décision du 26/11/2026 sur l'accord général d'ETDEL) : ESTIME, en pente régulière
+# du bord des fonds dragués à la rive, au zéro de la carte (la carte n'y montre pas d'estran) ; le raccord ci-dessous
+# l'emporte là où il est plus profond.
+rive_zero = true
+# Estran (vert) au LiDAR HD : le MNT du vol (ign_lidar_hd_seine_aval_maitre) porte l'eau du jour du vol vers +2,2 m NM
+# (journal de l'étape 3 ; mesuré le 26/11/2026 sur les 18 506 mailles de l'estran de la carte : médiane +2,11, 95 %
+# sous +2,25, 98 % entre +2,0 et +2,5) ; au-dessus de +2,3 m NM (ESTIME : le 95 % de cette eau, arrondi au-dessus), il
+# voit le sol et donne le fond ; en dessous, l'estran reste triangulé de l'isobathe 0 au trait de côte (PM95).
+estran_lidar = 2.3
+# Raccord aux étendues draguées, comme l'estuaire (décision d'ETDEL du 20/11/2026) : pente du fond non dragué creusé jusqu'à
+# la limite, m par m. ESTIME 1/10 : valeur de seine_estuaire (aucune valeur chiffrée trouvée, PIANC non consulté).
+raccord_dragues = 0.1
+
+# Relevé de la carte marine du SHOM recalée (§ 7.4.2), décision du 26/11/2026 sur l'accord général d'ETDEL (question 71).
+# Carte 7419 au 1:60 000 agrandie (niveau 8, 5 m par pixel), seule carte du SHOM en amont de Honfleur (journal
+# monde_seine_aval_carte). Ce qu'elle porte dans le contour (vues de build/apercus/seine_aval/releve/, lu sur la carte) :
+# - aucune sonde dans l'eau ; aucune isobathe cotée ; cotes à terre seulement ;
+# - une bande blanche entre deux lignes de tirets fins noirs : le chenal, « Maintained depth 6,3 m » (deux fois) ; ses
+#   tirets suivent le chenal FAIRWY FR000050120100003 de SHOM Réglementation (DRVAL1 6,3) ;
+# - la zone d'évitage, cernée de tirets arrondis (« Zone d'évitage / Turning area ») : ses tirets suivent RESARE
+#   FR000017491500001 ; aucune cote ; blanche dans le chenal, bleue dans ses deux renflements hors du chenal ;
+# - de part et d'autre du blanc, une bande bleue jusqu'à la rive (valeur de sa limite non lue : cartouche absent des vues) ;
+# - en rive gauche, de la coupe aval à 634 030 (puis un filet de 400 m² le long de la rive jusqu'à 634 300, non relevé),
+#   une bande verte (estran découvrant), bordée côté eau d'un trait noir en
+#   longs tirets épais (limite, non lue comme isobathe : l'isobathe 0 ci-dessous est la limite de la teinte verte) ;
+# - du vert aussi dans la darse de l'embouchure de la Rivière du Commerce (vers 634 270 / 472 120, environ 0,5 ha, décor),
+#   non relevé ;
+# - « (3̲3) » souligné, entre parenthèses, vers 633 640 / 471 975, contre le symbole d'une balise : hauteur découvrante
+#   d'un objet (pied de balise ou ouvrage submergé), sens douteux et hors position : noté, non employé.
+# Relevé donné par la fiche (carte trop grossière pour ses teintes : JPG à 5 m, une seule teinte bleue sans isobathe) :
+# une borne, 0 m ; isobathe 0 = limite de la teinte verte, mesurée sur l'image (teinte verte, fermée de 2 pixels sur les
+# tirets qui la bordent, lissée de 10 m, simplifiée à 4 m), à ± 5 m (un pixel, largeur des tirets) ; ses bouts sont
+# prolongés de 100 m au-delà de la limite du patch et de la rive.
+# Zéro de la carte : celui de la fiche (zh_carte, ZH de Honfleur des RAM), hypothèse, le cartouche n'ayant pas été lu.
+# Jamais diffusé. Fonds de la question 71 : chenal, évitage et souilles à 6,3 m (étendues ci-dessous) ; la bande bleue
+# en pente régulière du bord du chenal à la rive et l'estran au LiDAR HD ne sont pas faits par outils/monde_s57/fonds.py
+# (journal monde_seine_aval_fonds).
+[fonds.carte]
+source = "telechargements/shom_raster_marine_seine_aval_5m"
+secours = []
+date = "20261125"
+bornes = [0.0]
+sondes = []   # lu sur la carte : aucune sonde dans l'eau du contour
+cercles = []  # lu sur la carte : aucune épave ni obstruction cerclée dans l'eau du contour
+# Les deux cales du bac (RPJ-SLCONS-0131, 0132) découvrent : releve_carte --cellule ne les compte pas comme un estran hors
+# de celui de la carte (comme Antifer).
+cales_hors_estran = true
+# Sondes entre parenthèses (hors position), lues, non employées : x, y, valeur (négative : découvrante).
+hors_position = [
+    [633640, 471975, -3.3],   # lu sur la carte : « (3̲3) » contre une balise, sens douteux
+]
+# Étiquettes des faces entre l'isobathe et le bord, d'après leur teinte : x, y, puis −1 (teinte verte : estran) ou 1
+# (bleu ou blanc : sous le zéro) ; ce ne sont pas des sondes. Les faces de moins de 10 m² sont des éclats d'eau du
+# maître le long des rives.
+etiquettes = [
+    [635421.2, 470465.2, 1],   # teinte de la face
+    [631997.6, 471626.5, -1],   # teinte de la face
+    [636787.6, 468493.0, 1],   # teinte de la face
+    [634233.0, 471473.5, -1],   # teinte de la face
+    [634228.0, 471477.5, 1],   # teinte de la face
+    [634226.2, 471479.5, 1],   # teinte de la face
+]
+
+# Isobathe 0 : limite de la teinte verte (voir plus haut), de la coupe aval à la rive (634 027 / 471 649).
+[[fonds.carte.isobathes]]
+valeur = 0.0
+ligne = [
+    [631337.20, 471282.60], [631471.40, 471408.90], [631512.40, 471432.00], [631589.90, 471499.10],
+    [631602.20, 471501.80], [631709.90, 471589.10], [631722.20, 471591.80], [631829.90, 471674.10],
+    [631845.80, 471676.00], [631861.80, 471694.20], [631886.80, 471701.60], [631942.40, 471737.00],
+    [631957.20, 471754.40], [632040.50, 471785.80], [632111.60, 471821.50], [632125.30, 471834.30],
+    [632185.70, 471859.70], [632296.10, 471899.80], [632315.10, 471900.70], [632371.70, 471934.70],
+    [632392.40, 471930.10], [632407.30, 471940.00], [632537.40, 471950.10], [632556.60, 471959.90],
+    [632666.80, 471974.90], [632687.40, 471970.10], [632702.20, 471979.80], [632721.40, 471975.00],
+    [632827.40, 471985.10], [632851.60, 471994.90], [632902.50, 472000.00], [633037.50, 472000.00],
+    [633097.80, 471990.00], [633147.90, 471990.00], [633247.60, 471970.10], [633263.30, 471974.70],
+    [633276.00, 471965.40], [633303.40, 471964.90], [633337.20, 471955.00], [633351.30, 471969.40],
+    [633340.30, 471986.00], [633340.20, 471998.60], [633362.70, 472034.60], [633397.90, 472035.00],
+    [633448.60, 472025.00], [633467.80, 472029.80], [633483.60, 472020.00], [633504.00, 472020.40],
+    [633516.70, 472028.10], [633539.20, 472008.20], [633538.20, 471996.10], [633505.10, 471989.30],
+    [633463.90, 471970.20], [633409.90, 471959.30], [633401.70, 471949.10], [633406.20, 471938.10],
+    [633424.00, 471922.20], [633438.60, 471924.80], [633449.90, 471915.70], [633525.80, 471890.40],
+    [633548.60, 471889.80], [633620.10, 471855.70], [633689.10, 471834.60], [633704.90, 471820.70],
+    [633724.10, 471819.60], [633784.00, 471781.10], [633824.10, 471769.60], [633839.00, 471756.10],
+    [633854.10, 471754.60], [633939.80, 471709.30], [633944.90, 471703.10], [633943.00, 471687.50],
+    [633964.10, 471665.50], [633994.30, 471674.70], [634104.80, 471586.30],
+]
+
+# Étendues draguées. Sommets : polygones de SHOM Réglementation (FAIRWY FR000050120100003 et FR000050120600003, RESARE
+# FR000017491500001), mis en partition plane au centimètre avec les souilles (sommets communs) ; leurs tirets sur la
+# carte les suivent (vues de build/apercus/seine_aval/releve/), mais releve_carte n'en ajuste aucun côté (au pas de 5 m,
+# moins de 0,5 pixel noir par mètre de côté) : les limites sont celles du SHOM. Côtés de souille hors du chenal en
+# tronçons de moins de 30 m. Cote : la mention du chenal.
+# 6,3 m publiés → DRVAL1 6,2 m (fonds.chenaux) : 6,3 m sous le ZH de la carte (zh_carte −4,97 m NM) = −11,27 m NM ; le ZH
+# du monde est 2 cm plus bas (zh −4,99) : 6,28 m sous lui ; arrondi au décimètre vers le haut-fond (§ 7.6.4) : 6,2 m.
+# Fond du MNT : −11,19 m NM, soit 6,22 m sous le zéro de la carte, 8 cm moins profond que publié (côté sûr).
+[[fonds.carte.chenaux]]
+nom = "Chenal de Rouen, de Radicatel à Port-Jérôme : profondeur entretenue"
+id_monde = "RPJ-DRGARE-0001"
+profondeur = 6.3   # lu sur la carte : « Maintained depth 6,3 m » (deux fois) ; SHOM Réglementation, FAIRWY FR000050120100003, DRVAL1 6,3
+mention = "« Maintained depth 6,3 m » dans la bande blanche entre les tirets du chenal (carte 7419, vues du 25/11/2026) ; SHOM Réglementation, chenal FAIRWY FR000050120100003, DRVAL1 6,3"
+contour = [   # FAIRWY FR000050120100003 hors de la zone d'évitage, prolongé au-delà de la coupe aval
+    [635866.86, 469698.61], [635530.04, 470222.34], [635254.53, 470637.35], [634987.05, 471007.79],
+    [634720.67, 471335.19], [634474.58, 471609.73], [634267.01, 471788.80], [634041.17, 471941.60],
+    [633774.56, 472072.75], [633456.98, 472176.84], [633164.73, 472231.64], [632955.94, 472252.35],
+    [632756.14, 472257.79], [632546.68, 472235.48], [632337.76, 472190.80], [632168.46, 472145.36],
+    [631997.92, 472079.25], [631716.94, 471953.65], [631353.12, 471693.53], [630936.53, 471335.73],
+    [630700.00, 471093.56], [630700.00, 471296.31], [630889.75, 471491.26], [631168.07, 471728.65],
+    [631460.35, 471957.78], [631632.54, 472063.88], [631643.53, 472070.66], [631895.10, 472202.41],
+    [632065.83, 472259.92], [632278.36, 472320.62], [632289.77, 472323.88], [632433.64, 472353.21],
+    [632648.01, 472385.97], [632981.66, 472397.57], [633037.77, 472390.82], [633195.73, 472371.83],
+    [633427.26, 472336.19], [633457.46, 472326.76], [633708.27, 472248.42], [633909.94, 472167.32],
+    [634096.57, 472068.63], [634285.25, 471956.23], [634432.40, 471853.14], [634584.15, 471703.68],
+    [634757.66, 471510.00], [634912.20, 471322.14], [634939.59, 471288.85], [634968.39, 471253.84],
+    [635368.37, 470767.61], [635344.79, 470746.35], [635532.34, 470515.96], [635589.33, 470445.95],
+    [635657.47, 470362.24], [635658.15, 470361.41], [635776.38, 470216.16], [635854.67, 470119.99],
+    [635893.51, 470072.28], [635953.58, 469998.48], [635986.39, 469958.18], [636138.34, 469771.51],
+    [636147.98, 469759.67], [636155.44, 469750.51], [636239.50, 469647.24], [636245.90, 469639.38],
+    [636241.39, 469639.76], [636233.34, 469640.02], [636222.61, 469639.67], [636214.59, 469638.92],
+    [636206.62, 469637.73], [636198.73, 469636.10], [636190.94, 469634.07], [636185.81, 469632.48],
+    [636180.75, 469630.71], [636173.27, 469627.72], [636163.57, 469623.10], [636158.84, 469620.54],
+    [636154.23, 469617.81], [636147.48, 469613.40], [636140.98, 469608.66], [636132.73, 469601.79],
+    [636126.87, 469596.26], [636121.32, 469590.42], [636116.09, 469584.27], [636111.21, 469577.89],
+    [636108.14, 469573.48], [636105.23, 469568.96], [636101.19, 469562.00], [636098.69, 469557.25],
+    [636096.36, 469552.41], [636093.21, 469544.99], [636090.47, 469537.42], [636088.14, 469529.71],
+    [636086.22, 469521.90], [636084.71, 469513.98], [636083.96, 469508.67], [636083.37, 469503.32],
+    [636082.88, 469495.29], [636082.83, 469487.25], [636083.17, 469479.19], [636083.99, 469471.18],
+    [636085.20, 469463.21], [636086.85, 469455.35], [636088.92, 469447.54], [636091.41, 469439.91],
+    [636093.29, 469434.86], [636095.35, 469429.92], [636098.50, 469423.23],
+]
+[[fonds.carte.chenaux]]
+nom = "Zone d'évitage de Port-Jérôme (S15)"
+id_monde = "RPJ-DRGARE-0002"
+profondeur = 6.3   # ESTIME : cote du chenal voisin, la carte ne cote pas l'évitage
+estime = "zone d'évitage à la cote du chenal voisin (« Maintained depth 6,3 m ») : la carte n'y porte aucune cote ; emprise : la partie blanche, RESARE FR000017491500001 (SHOM Réglementation, en tirets sur la carte) dans les chenaux FAIRWY, et trois éclats du chenal (460 m²) ; ses deux renflements hors des chenaux (2,83 et 2,70 ha) sont sous la teinte bleue (73 et 99 % des pixels connus) : laissés à la bande bleue ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "« Zone d'évitage / Turning area », sans cote (carte 7419) ; SHOM Réglementation, RESARE FR000017491500001 (CATREA 25)"
+contour = [   # RESARE FR000017491500001 dans les chenaux FAIRWY, et éclats des chenaux voisins
+    [636241.39, 469639.76], [636245.90, 469639.38], [636272.15, 469607.13], [636288.18, 469629.31],
+    [636298.78, 469643.97], [636337.86, 469597.03], [636440.26, 469474.07], [636520.74, 469377.43],
+    [636522.39, 469374.39], [636545.31, 469332.11], [636638.22, 469160.76], [636760.87, 468922.34],
+    [636804.64, 468870.51], [636800.19, 468863.87], [636795.36, 468857.42], [636791.94, 468853.29],
+    [636788.36, 468849.27], [636784.67, 468845.38], [636778.85, 468839.81], [636772.74, 468834.55],
+    [636768.52, 468831.24], [636761.95, 468826.56], [636757.44, 468823.64], [636752.85, 468820.88],
+    [636745.75, 468817.07], [636740.91, 468814.74], [636733.50, 468811.58], [636728.48, 468809.67],
+    [636720.82, 468807.18], [636713.02, 468805.13], [636711.25, 468804.74], [636633.02, 468896.64],
+    [636298.20, 469185.83], [636098.50, 469423.23], [636095.35, 469429.92], [636093.29, 469434.86],
+    [636091.41, 469439.91], [636088.92, 469447.54], [636086.85, 469455.35], [636085.20, 469463.21],
+    [636083.99, 469471.18], [636083.17, 469479.19], [636082.83, 469487.25], [636082.88, 469495.29],
+    [636083.37, 469503.32], [636083.96, 469508.67], [636084.71, 469513.98], [636086.22, 469521.90],
+    [636088.14, 469529.71], [636090.47, 469537.42], [636093.21, 469544.99], [636096.36, 469552.41],
+    [636098.69, 469557.25], [636101.19, 469562.00], [636105.23, 469568.96], [636108.14, 469573.48],
+    [636111.21, 469577.89], [636116.09, 469584.27], [636121.32, 469590.42], [636126.87, 469596.26],
+    [636132.73, 469601.79], [636140.98, 469608.66], [636147.48, 469613.40], [636154.23, 469617.81],
+    [636158.84, 469620.54], [636163.57, 469623.10], [636173.27, 469627.72], [636180.75, 469630.71],
+    [636185.81, 469632.48], [636190.94, 469634.07], [636198.73, 469636.10], [636206.62, 469637.73],
+    [636214.59, 469638.92], [636222.61, 469639.67], [636233.34, 469640.02],
+]
+[[fonds.carte.chenaux]]
+nom = "Chenal de Rouen, amont de la zone d'évitage"
+id_monde = "RPJ-DRGARE-0003"
+profondeur = 6.3   # ESTIME : cote du chenal aval
+estime = "chenal en amont de l'évitage à la cote du chenal aval : même bande blanche entre tirets, sans mention ; SHOM Réglementation, FAIRWY FR000050120600003, sans DRVAL1 ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "bande blanche entre tirets, sans mention (carte 7419) ; SHOM Réglementation, FAIRWY FR000050120600003 sans DRVAL1"
+contour = [   # FAIRWY FR000050120600003 hors de la zone d'évitage, prolongé au-delà de la coupe amont
+    [636788.36, 468849.27], [636791.94, 468853.29], [636795.36, 468857.42], [636800.19, 468863.87],
+    [636804.64, 468870.51], [637197.55, 468405.28], [637500.00, 468042.75], [637500.00, 468000.00],
+    [637383.03, 468000.00], [637162.35, 468263.52], [636729.68, 468783.08], [636711.25, 468804.74],
+    [636713.02, 468805.13], [636720.82, 468807.18], [636728.48, 468809.67], [636733.50, 468811.58],
+    [636740.91, 468814.74], [636745.75, 468817.07], [636752.85, 468820.88], [636757.44, 468823.64],
+    [636761.95, 468826.56], [636768.52, 468831.24], [636772.74, 468834.55], [636778.85, 468839.81],
+    [636784.67, 468845.38],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Radicatel (S06) : quai du terminal Roll, plate-forme roulière et appontement de 167 m"
+id_monde = "RPJ-DRGARE-0004"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : arête du quai Roll (RPJ-SLCONS-0002, 0003), bout de la plate-forme roulière, appontement RPJ-SLCONS-0101"
+contour = [   # front : arête du quai Roll (RPJ-SLCONS-0002, 0003), bout de la plate-forme roulière, appontement RPJ-SLCONS-0101 ; côté chenal : sommets du chenal
+    [631643.53, 472070.66], [631632.54, 472063.88], [631626.47, 472077.73], [631620.40, 472091.58],
+    [631620.42, 472091.59], [631620.46, 472091.61], [631646.29, 472105.16], [631672.12, 472118.71],
+    [631697.95, 472132.26], [631723.79, 472145.80], [631749.62, 472159.35], [631775.45, 472172.90],
+    [631800.94, 472184.94], [631826.43, 472196.97], [631851.92, 472209.01], [631877.41, 472221.04],
+    [631902.90, 472233.08], [631925.00, 472242.15], [631947.09, 472251.22], [631969.19, 472260.30],
+    [631991.28, 472269.37], [631991.28, 472269.38], [631991.30, 472269.38], [631991.32, 472269.39],
+    [631991.37, 472269.42], [631991.42, 472269.45], [632005.54, 472276.97], [632019.66, 472284.49],
+    [632023.10, 472275.18], [632023.14, 472275.09], [632023.19, 472275.01], [632023.24, 472274.93],
+    [632023.31, 472274.85], [632023.38, 472274.78], [632023.45, 472274.72], [632023.54, 472274.67],
+    [632023.62, 472274.62], [632023.72, 472274.58], [632023.81, 472274.56], [632023.91, 472274.54],
+    [632024.01, 472274.53], [632024.10, 472274.53], [632024.20, 472274.54], [632024.30, 472274.56],
+    [632046.45, 472280.47], [632068.61, 472286.38], [632090.76, 472292.29], [632090.85, 472292.32],
+    [632090.94, 472292.36], [632091.03, 472292.41], [632091.11, 472292.47], [632091.19, 472292.53],
+    [632091.25, 472292.60], [632091.32, 472292.68], [632091.37, 472292.76], [632091.41, 472292.85],
+    [632091.45, 472292.94], [632091.48, 472293.04], [632091.49, 472293.14], [632091.50, 472293.24],
+    [632091.50, 472293.33], [632091.49, 472293.43], [632091.46, 472293.53], [632084.53, 472318.37],
+    [632084.50, 472318.46], [632084.46, 472318.55], [632084.41, 472318.64], [632084.36, 472318.72],
+    [632084.29, 472318.79], [632084.22, 472318.86], [632084.20, 472318.88], [632101.10, 472327.88],
+    [632121.40, 472333.43], [632141.70, 472338.98], [632170.42, 472346.80], [632199.15, 472354.63],
+    [632227.88, 472362.46], [632256.60, 472370.28], [632267.48, 472345.45], [632278.36, 472320.62],
+    [632065.83, 472259.92], [631895.10, 472202.41],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Radicatel (S07) : plate-forme de granulats, huit ducs-d'Albe"
+id_monde = "RPJ-DRGARE-0005"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : ligne des huit ducs-d'Albe du SHOM (MORFAC FR000021798100003 à FR000021797400003)"
+contour = [   # front : ligne des huit ducs-d'Albe du SHOM (MORFAC FR000021798100003 à FR000021797400003) ; côté chenal : sommets du chenal
+    [633195.73, 472371.83], [633037.77, 472390.82], [633041.36, 472416.82], [633044.96, 472442.81],
+    [633065.16, 472441.36], [633085.36, 472439.91], [633105.46, 472438.54], [633125.56, 472437.18],
+    [633145.66, 472435.81], [633175.26, 472433.11], [633190.51, 472431.81], [633205.76, 472430.51],
+    [633225.41, 472429.16], [633245.06, 472427.81], [633266.16, 472421.38], [633287.26, 472414.94],
+    [633308.36, 472408.51], [633334.54, 472404.53], [633360.73, 472400.54], [633386.91, 472396.56],
+    [633413.09, 472392.58], [633439.28, 472388.59], [633465.46, 472384.61], [633461.46, 472355.68],
+    [633457.46, 472326.76], [633427.26, 472336.19],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, poste en amont de Quillebeuf (S08)"
+id_monde = "RPJ-DRGARE-0006"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : les deux ducs-d'Albe du SHOM (MORFAC FR000021796800003, FR000021796900003)"
+contour = [   # front : les deux ducs-d'Albe du SHOM (MORFAC FR000021796800003, FR000021796900003) ; côté chenal : sommets du chenal
+    [634939.59, 471288.85], [634912.20, 471322.14], [634934.02, 471339.58], [634952.42, 471316.55],
+    [634970.82, 471293.51], [634989.22, 471270.48], [634968.39, 471253.84],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Port-Jérôme, PJ2M (S10)"
+id_monde = "RPJ-DRGARE-0007"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : trois ducs-d'Albe du SHOM (MORFAC FR000021796200003, 6100003, 6000003), jusqu'au milieu de l'écart de 7 m avec l'appontement de S11"
+contour = [   # front : trois ducs-d'Albe du SHOM (MORFAC FR000021796200003, 6100003, 6000003), jusqu'au milieu de l'écart de 7 m avec l'appontement de S11 ; côté chenal : sommets du chenal
+    [635589.33, 470445.95], [635532.34, 470515.96], [635550.14, 470530.86], [635567.93, 470545.76],
+    [635585.73, 470560.66], [635597.12, 470546.79], [635597.07, 470546.71], [635597.03, 470546.62],
+    [635596.99, 470546.53], [635596.97, 470546.43], [635596.95, 470546.34], [635596.95, 470546.24],
+    [635596.95, 470546.14], [635596.97, 470546.04], [635596.99, 470545.95], [635597.03, 470545.86],
+    [635597.07, 470545.77], [635597.12, 470545.68], [635597.18, 470545.60], [635615.17, 470523.76],
+    [635633.15, 470501.93], [635651.14, 470480.09], [635651.21, 470480.02], [635651.29, 470479.95],
+    [635651.37, 470479.89], [635652.77, 470479.00], [635666.43, 470462.36], [635682.16, 470444.20],
+    [635697.89, 470426.03], [635713.62, 470407.87], [635713.63, 470407.86], [635695.14, 470392.38],
+    [635676.64, 470376.89], [635658.15, 470361.41], [635657.47, 470362.24],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Port-Jérôme (S11) : appontement de 172 m et cinq ducs-d'Albe"
+id_monde = "RPJ-DRGARE-0008"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : appontement RPJ-SLCONS-0116 et cinq ducs-d'Albe du SHOM (MORFAC FR000021795700003 à 5300003)"
+contour = [   # front : appontement RPJ-SLCONS-0116 et cinq ducs-d'Albe du SHOM (MORFAC FR000021795700003 à 5300003) ; côté chenal : sommets du chenal
+    [635776.38, 470216.16], [635658.15, 470361.41], [635676.64, 470376.89], [635695.14, 470392.38],
+    [635713.63, 470407.86], [635729.78, 470388.74], [635745.93, 470369.62], [635762.07, 470350.49],
+    [635778.22, 470331.37], [635794.22, 470312.04], [635810.22, 470292.70], [635826.22, 470273.37],
+    [635837.12, 470257.47], [635848.02, 470241.57], [635858.72, 470228.57], [635869.42, 470215.57],
+    [635881.92, 470199.87], [635897.22, 470181.67], [635910.62, 470165.47], [635891.97, 470150.31],
+    [635873.32, 470135.15], [635854.67, 470119.99],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Port-Jérôme (S12) : appontement de 148 m"
+id_monde = "RPJ-DRGARE-0009"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : appontement RPJ-SLCONS-0121"
+contour = [   # front : appontement RPJ-SLCONS-0121 ; côté chenal : sommets du chenal
+    [635953.58, 469998.48], [635893.51, 470072.28], [635912.75, 470087.98], [635931.99, 470103.67],
+    [635951.23, 470119.37], [635967.23, 470100.37], [635979.23, 470085.37], [635991.23, 470070.37],
+    [636010.23, 470047.37], [636029.23, 470024.37], [636044.23, 470005.37], [636024.95, 469989.64],
+    [636005.67, 469973.91], [635986.39, 469958.18],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Port-Jérôme, PJ 40 (S13)"
+id_monde = "RPJ-DRGARE-0010"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : face côté chenal de RPJ-SLCONS-0125 (31 m ; aucun duc-d'Albe au SHOM)"
+contour = [   # front : face côté chenal de RPJ-SLCONS-0125 (31 m ; aucun duc-d'Albe au SHOM) ; côté chenal : sommets du chenal
+    [636147.98, 469759.67], [636138.34, 469771.51], [636150.04, 469793.61], [636161.74, 469815.71],
+    [636173.44, 469837.81], [636174.02, 469837.08], [636179.61, 469828.70], [636179.58, 469828.68],
+    [636179.51, 469828.61], [636179.44, 469828.54], [636179.38, 469828.45], [636179.33, 469828.37],
+    [636179.28, 469828.28], [636179.25, 469828.18], [636179.23, 469828.08], [636179.21, 469827.98],
+    [636179.21, 469827.88], [636179.22, 469827.78], [636179.23, 469827.68], [636179.26, 469827.59],
+    [636179.30, 469827.49], [636179.34, 469827.40], [636179.40, 469827.32], [636179.46, 469827.24],
+    [636183.57, 469822.58], [636183.64, 469822.51], [636183.71, 469822.45], [636183.79, 469822.39],
+    [636183.85, 469822.36], [636183.88, 469822.34], [636183.97, 469822.30], [636184.06, 469822.27],
+    [636184.15, 469822.25], [636184.25, 469822.24], [636184.35, 469822.24], [636184.44, 469822.25],
+    [636184.54, 469822.26], [636184.63, 469822.29], [636184.72, 469822.32], [636184.81, 469822.37],
+    [636184.89, 469822.42], [636185.66, 469822.95], [636189.64, 469824.27], [636190.87, 469823.07],
+    [636190.95, 469823.00], [636191.03, 469822.94], [636191.12, 469822.89], [636191.21, 469822.85],
+    [636191.30, 469822.82], [636191.40, 469822.79], [636191.50, 469822.78], [636191.61, 469822.78],
+    [636191.71, 469822.79], [636191.81, 469822.81], [636191.90, 469822.84], [636192.00, 469822.88],
+    [636192.09, 469822.92], [636192.17, 469822.98], [636194.89, 469825.02], [636181.74, 469800.18],
+    [636168.59, 469775.35], [636155.44, 469750.51],
+]
+[[fonds.carte.chenaux]]
+nom = "Souille, Port-Jérôme (S14) : deux appontements et ducs-d'Albe"
+id_monde = "RPJ-DRGARE-0011"
+profondeur = 6.3   # ESTIME : cote du chenal (question 71)
+estime = "souille du poste à la cote du chenal, côté sûr (les vraies souilles sont sans doute plus profondes) ; emprise : du front d'accostage, porté à 1 m côté chenal et tenu à 1 m des terres et ouvrages du maître, jusqu'au bord du chenal ou de l'évitage, sur la longueur du front ; décision du 26/11/2026 sur l'accord général d'ETDEL (question 71, défaut : ETDEL n'a pas ces cotes)"
+mention = "aucune sur la carte : bande bleue devant le poste ; front : appontements RPJ-SLCONS-0126 et 0128, cinq ducs-d'Albe du SHOM côté chenal (MORFAC FR000021786100003 à 6600003)"
+contour = [   # front : appontements RPJ-SLCONS-0126 et 0128, cinq ducs-d'Albe du SHOM côté chenal (MORFAC FR000021786100003 à 6600003) ; côté chenal : sommets du chenal
+    [636245.90, 469639.38], [636239.50, 469647.24], [636259.41, 469663.61], [636279.32, 469679.99],
+    [636299.23, 469696.36], [636312.23, 469682.86], [636325.23, 469669.36], [636343.26, 469651.06],
+    [636361.30, 469632.76], [636379.33, 469614.46], [636395.93, 469592.96], [636412.78, 469572.96],
+    [636429.63, 469552.96], [636446.73, 469531.46], [636465.13, 469510.26], [636479.75, 469490.48],
+    [636494.37, 469470.70], [636508.99, 469450.92], [636523.61, 469431.14], [636538.23, 469411.36],
+    [636551.23, 469393.69], [636564.23, 469376.03], [636577.23, 469358.36], [636561.27, 469345.24],
+    [636545.31, 469332.11], [636522.39, 469374.39], [636520.74, 469377.43], [636440.26, 469474.07],
+    [636337.86, 469597.03], [636298.78, 469643.97], [636288.18, 469629.31], [636272.15, 469607.13],
+]
+
+# Vues de relecture de la cellule posée sur la carte (build/apercus/seine_aval/plan_shom_cellule_<vue>.png) : x_min, y_min,
+# x_max, y_max. ESTIME (cadrage), une par secteur.
+[fonds.carte.vues]
+radicatel = [631000, 471100, 633700, 472700]
+quillebeuf = [633500, 470300, 635500, 472100]
+port_jerome = [635300, 468400, 637300, 470800]
+
+# Secteurs de la comparaison des estrans (releve_carte --cellule). ESTIME : tranches de x, le reste forme « reste ».
+[fonds.carte.secteurs]
+radicatel = [[630900, 468000], [633500, 468000], [633500, 473000], [630900, 473000]]
+quillebeuf = [[633500, 468000], [635300, 468000], [635300, 473000], [633500, 473000]]
+port_jerome = [[635300, 468000], [637500, 468000], [637500, 473000], [635300, 473000]]
+
+[derives]
+# Aucune maille du MNT maître hors du patch ne compte dans les voisinages des dérivés : hors du patch il ne porte le fond
+# d'aucune carte (comme seine_estuaire et port_2000).
+sans_voisines_hors_patch = true
+
+[profils]
+# Profils du MNT maître (fonds.py : aperçu fonds_profils.png) : axe du chenal, milieu des deux bords de SHOM
+# Réglementation FAIRWY FR000050120100003 tous les 25 m, simplifié à 2 m, de S06 au milieu de la zone d'évitage
+# (contrôle : chenal parcourable) ; deux coupes en travers, ESTIME (cadrage), au droit de S07 et de S11.
+chenal_axe = [
+    [631567.6, 471937.3], [631697.6, 472020.7], [631899.8, 472118.8], [631979.9, 472152.2], [632147.9, 472211.3],
+    [632321.9, 472258.9], [632447.6, 472285.1], [632545.9, 472302.6], [632645.0, 472315.5], [632752.6, 472323.6],
+    [632988.5, 472322.8], [633189.5, 472300.1], [633422.1, 472259.2], [633494.3, 472240.1], [633660.9, 472186.8],
+    [633807.2, 472133.8], [633875.5, 472103.3], [634060.5, 472009.3], [634258.1, 471884.6], [634319.3, 471841.5],
+    [634388.2, 471787.1], [634537.4, 471647.8], [634706.1, 471459.2], [635040.5, 471054.6], [635238.7, 470797.6],
+    [635267.7, 470736.1], [635598.3, 470287.2], [635963.5, 469783.6], [636220.8, 469473.0], [636298.7, 469414.0],
+    [636409.5, 469281.6],
+]
+travers_s07 = [[633200, 472500], [633330, 471750]]
+travers_s11 = [[635900, 470400], [635600, 470150]]
+
+[relief]
+# Boîte du relief, en mètres Lambert Manche : les terres du contour élargies de 100 m, arrondies à 10 m ; pas en mètres.
+boite = [630920, 468300, 637300, 472770]
+pas_m = 1.0
+# Boîtes du LiDAR HD à 1 m du bâti ([sources].relief_bati, 27/11/2026) : l'enveloppe du bâti de la BD TOPO du rectangle
+# (630 907 à 638 011 / 467 993 à 473 035), élargie à la dizaine de mètres, en deux boîtes Sud et Nord qui se recouvrent de
+# 500 m (le service rend 5 010 pixels au plus de côté ; un bâtiment se lit dans une seule boîte, la première qui le
+# contient, après [relief].boite).
+bati.sud = [630900, 467990, 638020, 470800]
+bati.nord = [630900, 470300, 638020, 473040]
+
+[apercus]
+# Vues pour la relecture du gel 1 (build/apercus/seine_aval/) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis
+# le pas de l'image en mètres. Choix ESTIME, cadrés sur OSM, le SHOM et la BD ORTHO à 20 cm.
+ensemble = [630900, 468300, 637300, 472800, 4.0]
+s06 = [631300, 471900, 632400, 472600, 1.0]                # S06 : quai Roll, décrochement aval, plate-forme roulière, appontement de 167 m (way/764623541)
+s07 = [632800, 472250, 633650, 472700, 1.0]                # S07 : huit ducs-d'Albe (SHOM MORFAC) devant la plate-forme de granulats
+s08 = [634800, 470950, 635450, 471500, 1.0]                # S08 : appontement de 45 m, cale en amont
+s09 = [634700, 470400, 635550, 470950, 1.0]                # S09 : bac de Quillebeuf (cales des deux rives), ponton à feu, Quillebeuf
+s10_s11 = [635350, 470200, 636000, 470950, 1.0]            # PJ2M (S10), appontement de 172 m et cinq ducs-d'Albe (S11)
+s12_s13 = [635800, 469700, 636350, 470250, 1.0]            # appontement de 147 m (S12), poste PJ 40 (S13)
+s14_s15 = [636000, 468700, 637150, 469800, 1.0]        # sept ducs-d'Albe et deux appontements (S14), zone d'évitage (S15)
+coupe_aval = [630900, 471100, 631700, 472000, 1.0]         # traversée aval, passerelle et ducs-d'Albe sans nom
+coupe_amont = [636600, 468300, 637300, 468900, 1.0]        # traversée amont
+bord_tuile = [633900, 471750, 634900, 472450, 1.0]         # rive droite entre S07 et S08 (tuile 15/16431/11185), embouchure de la Rivière du Commerce
+rg_perre = [633350, 471550, 634050, 471900, 1.0]          # rive gauche : perré du chemin de rive en aval de Quillebeuf (reprise du 26/11/2026)
+poches = [634190, 471445, 634270, 471510, 0.2]           # rive gauche : deux poches d'eau fermées à la terre (reprise 1 de l'étape 4, 26/11/2026)
+
+# Écarts au gel 1 proposé (fd77306) admis par la décision du 26/11/2026 sur l'accord général d'ETDEL (étape 4, reprise 1) :
+# - deux poches d'eau de la courbe de la PM du coefficient 95 dans RPJ-LNDARE-0002 (rive gauche, 634 226 / 471 480 et
+#   634 228 / 471 478 ; 0,5 et 3,0 m², 0,3 et 0,6 m de large ; aucun centre de maille du MNT) fermées à la terre dans le
+#   maître (trous retirés, objet marqué ecart), leurs COALNE_L RPJ-COALNE-0010 et 0011 retirées (identifiants gardés dans
+#   ids) : derives.py s'arrête sur une poche sans maille (« faces étroites sans zone de profondeur voisine »), règle
+#   voulue ; même règlement que l'estuaire (1dae926). squelette --ecraser les referait : à refermer de même ;
+# - OBJNAM de PJ2M et de PJ 40 ; INFORM des deux cales du bac (« bas +x.xx m », format de fonds.pente).
+[gels.admis]
+"RPJ-LNDARE-0002 | geometry" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
+"RPJ-LNDARE-0002 | ecart" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
+"RPJ-LNDARE-0002 | ecart_motif" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
+"RPJ-COALNE-0010 | objet" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
+"RPJ-COALNE-0011 | objet" = "poches d'eau sans maille de RPJ-LNDARE-0002 fermées à la terre (décision du 26/11/2026 sur l'accord général d'ETDEL ; défaut de derives réglé à la source, comme l'estuaire)"
+"RPJ-SLCONS-0115 | OBJNAM" = "nom du poste, PJ2M, sur l'appontement (OSM node/13743772452), trait inchangé"
+"RPJ-SLCONS-0125 | OBJNAM" = "nom du poste, PJ 40, sur l'appontement (OSM way/1248868066), trait inchangé"
+"RPJ-SLCONS-0131 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
+"RPJ-SLCONS-0132 | INFORM" = "format « bas +x.xx m » de fonds.pente, valeur inchangée, accordé le 26/11/2026"
+
+[vues_3d]
+# Vues de contrôle de la maquette 3D : œil x, y, cote, puis cible x, y, cote, en mètres Lambert Manche et au-dessus du
+# niveau moyen (format de outils/monde_3d/generer.py). Œil à 25 m : hauteur de passerelle (demande d'ETDEL). ESTIME
+# (cadrage) : points tirés du maître et de [profils].chenal_axe ; chaque œil vérifié dans le contour, en eau (MNT maître
+# −11,19 m) et dans un fond dragué du maître (RPJ-DRGARE-0001 à 0003).
+# Chenal à l'aval de S06 vers l'amont : œil sur le prolongement aval du premier segment de l'axe, 300 m sous son début ;
+# cible l'axe à 1 800 m de son début (en aval de S07).
+maquette_chenal_aval = [631315.1, 471775.3, 25.0, 633289.2, 472282.6, 5.0]
+# Groupes de postes vus du chenal : œil sur l'axe au point le plus proche du milieu (boîte englobante) des ouvrages du
+# groupe, reculé de 50 m vers l'autre rive (reste dans RPJ-DRGARE-0001 ou 0002) ; cible ce milieu à 5 m.
+# S06 : quai Roll (RPJ-SLCONS-0002, 0003), pont de la plate-forme roulière (0004), appontement de 167 m (0101).
+maquette_s06 = [631990.3, 472102.4, 25.0, 631936.4, 472231.8, 5.0]
+# S07 : passerelles et têtes de convoyeur de la plate-forme de granulats (RPJ-SLCONS-0104 à 0112).
+maquette_s07 = [633315.4, 472227.2, 25.0, 633345.7, 472399.5, 5.0]
+# S08 : passerelle vers la barge (RPJ-SLCONS-0113).
+maquette_s08 = [634856.9, 471198.2, 25.0, 634990.1, 471308.3, 5.0]
+# S09 : les deux cales du bac (RPJ-SLCONS-0131 rive gauche, 0132 rive droite), sur deux rives : œil sur l'axe 700 m en
+# aval du milieu des deux cales, cible ce milieu à 3 m (les deux cales dans le champ).
+maquette_s09 = [634864.8, 471267.1, 25.0, 635250.7, 470684.2, 3.0]
+# S10 et S11 : PJ2M (RPJ-SLCONS-0115), appontement de 172 m (0116).
+maquette_s10_s11 = [635522.3, 470306.1, 25.0, 635707.6, 470442.5, 5.0]
+# S12 et S13 : appontement de 148 m (RPJ-SLCONS-0121), poste PJ 40 (0125).
+maquette_s12_s13 = [635874.2, 469821.6, 25.0, 636081.4, 469971.8, 5.0]
+# S14 et S15 : appontements RPJ-SLCONS-0126 et 0128, vus de la zone d'évitage.
+maquette_s14_s15 = [636262.1, 469379.9, 25.0, 636439.0, 469528.0, 5.0]
+# Zone d'évitage (RPJ-DRGARE-0002) : de l'axe à 160 m de son bout amont (bout aval de l'évitage) vers le centre de
+# l'évitage prolongé de 300 m (rive opposée), cible au niveau moyen.
+maquette_evitage = [636306.8, 469404.3, 25.0, 636603.4, 469036.1, 0.0]
+# De l'amont vers l'aval : du centre de RPJ-DRGARE-0003 (chenal en amont de l'évitage) vers l'appontement de S12.
+maquette_amont_vers_aval = [636861.2, 468714.2, 25.0, 635998.8, 470063.0, 5.0]
+# Étape 6 (navigation), mêmes règles ; chaque œil vérifié dans le contour et en eau (MNT maître −11,19 à −6,52 m).
+# Feu de S09 et son ponton : œil dans le chenal, 210 m au large ; cible le milieu du ponton RPJ-PONTON-0001 à 2 m.
+navigation_s09_ponton = [635290.0, 470660.0, 25.0, 635093.0, 470583.0, 2.0]
+# S07 : les huit ducs-d'Albe du SHOM, les deux relevés et leurs passerelles, vus du chenal à 400 m.
+navigation_s07_ducs = [633255.0, 472025.0, 25.0, 633255.0, 472425.0, 4.0]
+# S14 : les sept ducs-d'Albe du SHOM le long de la rive, vus du chenal à 160 m.
+navigation_s14 = [636300.0, 469470.0, 25.0, 636425.0, 469565.0, 3.0]
+# Étape 7 (terre), mêmes règles ; œil sur un sommet de [profils].chenal_axe (dans le chenal dragué), cible ESTIME (cadrage).
+# Cuves de Port-Jérôme : de l'axe au droit de S12, vers le parc de réservoirs au Nord-Est (BD TOPO, 636 000 à 637 500 /
+# 470 200 à 471 800).
+terre_cuves_pj = [635963.5, 469783.6, 25.0, 636700.0, 470900.0, 15.0]
+# Quillebeuf vu du chenal : de l'axe en amont du bac, vers la ville sur la rive gauche (église à 634 671 / 470 826).
+terre_quillebeuf = [635267.7, 470736.1, 25.0, 634700.0, 470750.0, 10.0]
+# Radicatel : de l'axe à l'aval de S07, vers la plate-forme, les silos (634 008 / 472 626) et la vigie.
+terre_radicatel = [632752.6, 472323.6, 25.0, 633800.0, 472620.0, 20.0]
+# Gel 4 (proposition), mêmes règles. Vigie à radar RPJ-LNDMRK-0002 (633 485,7 / 472 550,0) : de l'axe au droit de S07,
+# cible à mi-hauteur de la vigie.
+terre_vigie = [633422.1, 472259.2, 25.0, 633485.7, 472550.0, 20.0]
+# Pylône de Radicatel RPJ-LNDMRK-0003 (631 773,2 / 472 383,5, sommet 134,66 m NM) : du premier sommet de l'axe, à 490 m,
+# cible à mi-hauteur pour le voir en entier.
+terre_pylone = [631567.6, 471937.3, 25.0, 631773.2, 472383.5, 65.0]
+# Coffre RPJ-MORFAC-0029 (634 894,0 / 470 998,3) : du sommet de l'axe le plus proche, à 157 m.
+terre_coffre_0029 = [635040.5, 471054.6, 25.0, 634894.0, 470998.3, 3.0]
+# Réservoirs abaissés au MNS (RPJ-SILTNK-0003, 0251, 0286, 0512 et voisins, 636 000 à 637 100 / 469 900 à 471 000) : de
+# l'axe au droit de S14 vers le Nord-Est.
+terre_reservoirs = [636220.8, 469473.0, 25.0, 636500.0, 470300.0, 8.0]
+
+# --- Étape 6, navigation (python -m outils.monde_s57.navigation seine_aval --repere <commit du gel 2 proposé>) ---
+[navigation]
+# Étape 6 (§ 7.8.1, § 7.6.5) : ce que outils/monde_s57/navigation.py ne tire pas seul des sources, comme à seine_estuaire.
+# Positions et attributs du balisage : SHOM, Balisage maritime (§ 7.4.1) ; OpenSeaMap comparé ; épaves et obstructions :
+# SHOM (CC BY-SA 4.0, usage interne, attribution dans SORIND).
+# PM de vives-eaux réelle, m au-dessus du niveau moyen : référence des hauteurs des sources. Aucun site des RAM au droit
+# du maître ([niveaux]) ; ESTIME, comme pbma_nm : la PMVE de « PK 355,850 : Honfleur » (RAM 2025 : 8,05 m au-dessus du
+# ZH) posée sur le zéro de la carte, −4,97 + 8,05 = 3,08. Une hauteur du monde (au-dessus de la PM du coefficient 95)
+# = hauteur source − 0,08.
+pm_carte = 3.08
+date_ortho = "20261120"   # BD ORTHO à 20 cm ([sources].ortho_20cm), date du téléchargement (registre)
+# Aucun feu de la NGA Pub 114 dans le contour : sa section « SEINE ESTUARY » s'arrête au n° 8620 (Digue Ouest de
+# Honfleur), puis passe au cap de la Hève (8628) ; aucun feu en amont de Honfleur.
+pub114 = []
+
+# Ducs-d'Albe relevés sur la BD ORTHO à 20 cm (§ 7.6.5), absents du SHOM et d'OSM. Le SHOM en porte 28 dans le contour
+# (8 à S07, 2 à S08, 18 de S10 à S14), tous gardés à sa position ; la BD ORTHO en montre 5 de plus et OSM 2 (PJ 40), ci-dessous.
+# Dévers de la tête : la BD ORTHO couche la tête vers le Nord ; mesuré le 27/11/2026 sur les ducs du SHOM
+# FR000021798100003 et FR000021797600003 (S07) : tête à 1,9 m au Nord du pied visible et du maximum du MNS LiDAR HD
+# (écart Est ±0,6 m, non retenu). Position = centre de la tête sur la BD ORTHO − 1,9 m en y (ESTIME). Cote : MNS LiDAR HD
+# par l'outil (sommet à moins de 4 m), sinon aucune (outil : listés « sans cote »).
+# CATMOR 1 : duc-d'Albe (UOC § 4.6.7).
+ducs = [
+    # S06, passerelle aval (RPJ-SLCONS de la passerelle relevée au squelette) : trois têtes rondes sur la BD ORTHO
+    # cote : le MNS n'y voit que l'eau (4,37 m) ; ESTIME, celle du duc voisin RPJ-MORFAC-0031 (7,35 m au MNS), même tête
+    # ronde sur la BD ORTHO
+    { point = [631427.7, 471949.9], catmor = 1, cote = 7.35 },   # au bout de la passerelle, à 2,2 m de son bout ; relié à elle
+    { point = [631467.7, 471979.9], catmor = 1 },   # isolé, 50 m en amont
+    { point = [631387.5, 471920.2], catmor = 1 },   # isolé, 50 m en aval
+    # S07 : têtes au bout de deux passerelles de la plate-forme de granulats, comme les ducs du SHOM FR000021797800003
+    # et FR000021797400003 au bout des leurs
+    { point = [633114.2, 472437.4], catmor = 1 },   # passerelle à 633 116 / 472 438 ; reliée
+    { point = [633362.9, 472393.6], catmor = 1 },   # passerelle à 633 363 / 472 395 ; reliée
+    # S13, PJ 40 : les deux ducs-d'Albe du poste, absents du SHOM, nœuds d'OSM (seamark:pile:category post), têtes
+    # visibles sous le pétrolier à quai sur la BD ORTHO, à moins de 1 m des nœuds : position d'OSM gardée ; isolés
+    { point = [636153.53, 469860.01], catmor = 1, source = "OSM node/11608238401 « PJ40 - Duc d'Albe aval », extrait Geofabrik du 02/11/2026 ; tête vue sur la BD ORTHO à 20 cm", date = "20261102" },
+    { point = [636203.95, 469799.36], catmor = 1, source = "OSM node/11608193049 « PJ40 - Amont », extrait Geofabrik du 02/11/2026 ; tête vue sur la BD ORTHO à 20 cm", date = "20261102" },
+    # Pieux sous les trois balises à feu sans support (décision d'ETDEL du 27/11/2026, gel 3) : un pieu sous chaque
+    # balise, à la position du SHOM de la balise, qui le prend pour support (0 m). CATMOR 5 : pieu (« post or pile »).
+    # Cote ESTIME : celle de l'ouvrage à dessus plat coté le plus proche (cales exclues, règle de generer.cotes) ; elle
+    # reste sous le foyer du feu porté (HEIGHT du SHOM + PM95) et au-dessus de la PM du coefficient 95 (3,16 m). Le
+    # duc-d'Albe coté le plus proche (RPJ-MORFAC-0027, 9,30 m, à 358 m) passe au-dessus du foyer du feu de la cale.
+    # Marqués `ecart` par [navigation.propositions].
+    # FR000003932300001, feu F.G du ponton de S09 (foyer 8,08 m NM) : quai RPJ-SLCONS-0017 (5,40 m, à 33,9 m)
+    { point = [635072.89, 470597.95], catmor = 5, cote = 5.40, source = "SHOM Balisage maritime, position de la balise FR000003932300001 (pieu sous la balise, décision d'ETDEL du 27/11/2026)", date = "20260617" },
+    # FR000003933300001, feu F.G des pieux de la cale de S09 (foyer 7,18 m NM) : perré RPJ-SLCONS-0018 (4,15 m, à 49,8 m)
+    { point = [635157.77, 470512.63], catmor = 5, cote = 4.15, source = "SHOM Balisage maritime, position de la balise FR000003933300001 (pieu sous la balise, décision d'ETDEL du 27/11/2026)", date = "20260617" },
+    # FR000003931200001, balise « Bac, 800m », F.Vi (foyer 9,08 m NM) : perré RPJ-SLCONS-0016 (4,35 m, à 45,3 m)
+    { point = [634557.65, 471189.86], catmor = 5, cote = 4.35, source = "SHOM Balisage maritime, position de la balise FR000003931200001 (pieu sous la balise, décision d'ETDEL du 27/11/2026)", date = "20260617" },
+]
+
+# Postes : aucun objet « berth » d'OSM ; deux postes nommés, aucun autre nom n'est pris. OBJNAM : le nom du poste,
+# « PJ2M » et « PJ 40 » ; le libellé d'OSM reste dans la source.
+postes = [
+    { point = [635633.87, 470492.62], nom = "PJ2M", id_monde = "RPJ-BERTHS-0001", source = "OSM node/13743772452 « PJ2M - poste 2 amont » (seamark:pile:category post), extrait Geofabrik du 02/11/2026", date = "20261102" },
+    # milieu de la face côté chenal (tête Sud-Ouest) de l'appontement, ESTIME
+    { point = [636177.08, 469833.34], nom = "PJ 40", id_monde = "RPJ-BERTHS-0002", source = "OSM way/1248868066 « Poste PJ 40 » (open_face_wharf), milieu de sa face côté chenal (ESTIME), extrait Geofabrik du 02/11/2026", date = "20261102" },
+]
+
+# Pontons flottants : aucune voie OSM man_made=pier et floating=yes dans le contour. Ponton du feu de S09 (bac de
+# Quillebeuf, rive gauche), absent d'OSM et du SHOM : axe relevé sur la BD ORTHO à 20 cm, milieu des deux bouts du pont
+# (38,8 m, environ 3,6 m de large), quatre pieux de guidage sur son flanc Ouest (non entrés). Flottant : pas de dévers.
+pontons = [
+    { ligne = [[635081.1, 470599.6], [635105.1, 470566.6]], lieu = "ponton flottant du feu, bac de Quillebeuf (S09)" },
+]
+
+# Aides hors du contour : aucune n'est admise. Aucun alignement dans le contour, ni feu hors du contour porté par un
+# ouvrage du contour. Hors du contour, aux abords lus par l'outil (2 km), non admises : balises latérales
+# FR000003919200001 « Tancarville » (495 m), FR000003940700001 « Saint-Léonard Amont » (615 m), FR000005503900001
+# (638 m), FR000003918700001 (817 m), FR000003868000001 (1 276 m), FR000005505900001 (1 112 m) ; cardinales
+# FR000003866900001 et FR000003868500001, bouée cardinale FR000003867400001, bouée latérale FR000011802600001
+# « Tancarville », balise spéciale FR000002656300001 (écluse de Tancarville) ; pieu à feu FR000010173600003 (222 m, coupe
+# aval) ; pylônes à feu FR000013283500001 et FR000013283300001 ; amers FR000012470700001 (11 m, tour sans feu : étape 7)
+# et FR100012472600001.
+[navigation.hors_patch]
+
+# Balises en eau sans support : aucune. Les trois qui l'étaient (FR000003932300001, FR000003933300001,
+# FR000003931200001) sont sur un pieu de `ducs` (décision d'ETDEL du 27/11/2026).
+
+# Cote de la tête d'un duc-d'Albe du SHOM (x3d_hauteur, m NM) que le MNS LiDAR HD ne donne pas juste : à
+# FR000021795300003 et FR000021795400003 (S11), le sommet du MNS à moins de 4 m est l'eau à l'heure du vol (3,68 et
+# 3,81 m, 0,5 et 0,7 m au-dessus de la PM du coefficient 95 ; leurs têtes portent une ombre longue sur la BD ORTHO).
+# ESTIME : la cote du duc-d'Albe coté le plus proche (règle de outils/monde_3d/generer.py, tetes_ducs),
+# FR000021796000003 (PJ2M, 7,68 m au MNS).
+[navigation.cotes]
+"FR000021795300003" = 7.68
+"FR000021795400003" = 7.68
+
+# Feux sans portée ou sans hauteur au SHOM (le poste ne montre pas de nuit un feu sans portée ; un feu fixe exige sa
+# hauteur) ; la carte 7419 n'écrit aucune portée dans le contour. Propositions marquées `ecart`, comme à seine_estuaire.
+[navigation.propositions."RPJ-LIGHTS-0001"]   # R1
+VALNMR = 2.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000), comme à seine_estuaire"
+[navigation.propositions."RPJ-LIGHTS-0002"]   # R3
+VALNMR = 2.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000), comme à seine_estuaire"
+[navigation.propositions."RPJ-LIGHTS-0003"]   # R7
+VALNMR = 2.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000), comme à seine_estuaire"
+[navigation.propositions."RPJ-LIGHTS-0004"]   # R9
+VALNMR = 2.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000), comme à seine_estuaire"
+[navigation.propositions."RPJ-LIGHTS-0005"]   # Quillebeuf, bouée
+VALNMR = 2.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 2 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, portée des bouées lumineuses LH13 à LH16 du pilote (décision d'ETDEL du 15/11/2026 à Port 2000), comme à seine_estuaire"
+[navigation.propositions."RPJ-LIGHTS-0007"]   # F.R, S14
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0008"]   # F.G, file de pieux du bac (S09)
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0009"]   # F.G, ponton du bac (S09)
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0010"]   # F.R, PJ2M (S10)
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0014"]   # F.R, Radicatel (S06)
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0018"]   # F.R.7m, S12
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0019"]   # F.R, Radicatel (S06)
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0020"]   # F.R, S07
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001)"
+[navigation.propositions."RPJ-LIGHTS-0011"]   # F.R, PJ2M (S10)
+VALNMR = 4.0
+HEIGHT = 3.62
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001) ; HEIGHT 3,62 m, absente au SHOM ; ESTIME : celle du feu F.R voisin du même appontement, RPJ-LIGHTS-0010 (3,7 m au SHOM, soit 3,62 m)"
+[navigation.propositions."RPJ-LIGHTS-0012"]   # F.R, S08
+VALNMR = 4.0
+HEIGHT = 4.62
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001) ; HEIGHT 4,62 m, absente au SHOM ; ESTIME : médiane des 8 feux fixes de la zone que le SHOM cote (3,62 à 6,92 m au-dessus de la PM du coefficient 95)"
+[navigation.propositions."RPJ-LIGHTS-0015"]   # F.R, Radicatel (S06)
+VALNMR = 4.0
+HEIGHT = 4.62
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 ; ESTIME : analogie, feux fixes sur perche des rives de l'estuaire, 4 M au SHOM (FR000012475300001, FR000015481700001) ; HEIGHT 4,62 m, absente au SHOM ; ESTIME : celle des feux F.R voisins du même quai, RPJ-LIGHTS-0014 et 0019 (4,7 m au SHOM, soit 4,62 m)"
+[navigation.propositions."RPJ-LIGHTS-0021"]   # Quillebeuf, balise, secteur
+VALNMR = 6.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 6 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 (qui écrit « Quillebeuf Q.G ») ; ESTIME : analogie, feux Q et Oc des balises nommées de la zone, 6 M au SHOM (Radicatel, Saint-Léonard Aval, Saint-Jean de Folleville ; Lillebonne 5 M)"
+[navigation.propositions."RPJ-LIGHTS-0022"]   # Quillebeuf, balise, secteur
+VALNMR = 6.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 6 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 (qui écrit « Quillebeuf Q.G ») ; ESTIME : analogie, feux Q et Oc des balises nommées de la zone, 6 M au SHOM (Radicatel, Saint-Léonard Aval, Saint-Jean de Folleville ; Lillebonne 5 M)"
+[navigation.propositions."RPJ-LIGHTS-0023"]   # Bac, 800m, F.Vi
+VALNMR = 4.0
+motif = "proposition du 27/11/2026, à valider par ETDEL : VALNMR 4 M, portée absente au SHOM, à OpenSeaMap et sur la carte 7419 (qui écrit « Bac F.Vi ») ; ESTIME : analogie, les autres feux fixes de la zone (4 M proposés)"
+
+# Attributs obligatoires absents à la source (App. B.1, § 3.5.2), propositions marquées `ecart`.
+[navigation.propositions."RPJ-BCNLAT-0001"]   # Saint-Léonard Aval
+BCNSHP = 5
+motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 5 (pieu), la source ne donne pas la forme ; ESTIME : analogie, les balises nommées de la même file portent BCNSHP 5 au SHOM (Radicatel, Lillebonne, Tancarville, Saint-Léonard Amont)"
+[navigation.propositions."RPJ-BCNLAT-0011"]   # Saint-Jean de Folleville
+BCNSHP = 5
+motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 5 (pieu), la source ne donne pas la forme ; ESTIME : analogie, les balises nommées de la même file portent BCNSHP 5 au SHOM (Radicatel, Lillebonne, Tancarville, Saint-Léonard Amont)"
+[navigation.propositions."RPJ-BCNLAT-0007"]   # F.R, S08
+BCNSHP = 1
+motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 1 (perche), la source ne donne pas la forme ; ESTIME : analogie, les 7 autres balises à feu fixe (CATLIT 20) de la zone portent BCNSHP 1 au SHOM"
+[navigation.propositions."RPJ-BCNLAT-0010"]   # F.R, S06
+BCNSHP = 1
+motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 1 (perche), la source ne donne pas la forme ; ESTIME : analogie, les 7 autres balises à feu fixe (CATLIT 20) de la zone portent BCNSHP 1 au SHOM"
+[navigation.propositions."RPJ-BCNSPP-0001"]   # Bac, 800m
+BCNSHP = 1
+motif = "proposition du 27/11/2026, à valider par ETDEL : BCNSHP 1 (poteau), la source ne donne pas la forme ; ESTIME : panneau « BAC » (INFORM du SHOM) sur la crête du perré, à la BD ORTHO"
+
+# Pieux sous les balises sans support (`ducs`, décision d'ETDEL du 27/11/2026) : absents des sources, marqués `ecart`.
+[navigation.propositions."RPJ-MORFAC-0037"]   # pieu du feu du ponton de S09
+motif = "pieu sous la balise FR000003932300001 (décision d'ETDEL du 27/11/2026), absent du SHOM et d'OSM : position de la balise ; ESTIME : cote 5,40 m NM, celle du quai coté le plus proche (RPJ-SLCONS-0017, à 33,9 m)"
+[navigation.propositions."RPJ-MORFAC-0038"]   # pieu du feu des pieux de la cale de S09
+motif = "pieu sous la balise FR000003933300001 (décision d'ETDEL du 27/11/2026), absent du SHOM et d'OSM : position de la balise ; ESTIME : cote 4,15 m NM, celle de l'ouvrage à dessus plat coté le plus proche (perré RPJ-SLCONS-0018, à 49,8 m ; cale exclue)"
+[navigation.propositions."RPJ-MORFAC-0039"]   # pieu de la balise « Bac, 800m »
+motif = "pieu sous la balise FR000003931200001 (décision d'ETDEL du 27/11/2026), absent du SHOM et d'OSM : position de la balise ; ESTIME : cote 4,35 m NM, celle de l'ouvrage coté le plus proche (perré RPJ-SLCONS-0016, à 45,3 m)"
+
+[navigation.vues]
+# Vues rapprochées sur la BD ORTHO à 20 cm (build/apercus/seine_aval/navigation_<nom>.png) : x_min, y_min, x_max,
+# y_max en mètres Lambert Manche, puis le pas de l'image en mètres. ESTIME (cadrage), celles de [apercus].
+s06 = [631300, 471880, 632400, 472600, 1.0]
+s07 = [632800, 472250, 633650, 472700, 1.0]
+s08 = [634800, 470950, 635450, 471500, 1.0]
+s09 = [634700, 470400, 635550, 470950, 0.5]
+s10_s11 = [635350, 470200, 636000, 470950, 1.0]
+s12_s13 = [635800, 469700, 636350, 470250, 1.0]
+s14_s15 = [636000, 468700, 637150, 469800, 1.0]
+
+# --- Étape 7, terre (python -m outils.monde_s57.terre seine_aval) ---
+[terre]
+# Étape 7 (§ 7.8.1, § 7.6.5) : amers, bâti, port ; outils/monde_s57/terre.py et bati.py, règles du pilote (le_havre.toml),
+# de Port 2000, d'Antifer et de l'estuaire. Sources : SHOM, Balisage maritime (révision 20260617 : amers lndmrk ; aucun
+# réservoir siltnk à moins de 3 km du rectangle) ; IGN LiDAR HD à 0,5 m ([sources].amers : sommet et sol mesurés, d'où
+# HEIGHT) ; bibliothèque 3D d'ETDEL ([sources].bibliotheque : modèle et axe, d'où le cap). La hauteur du SHOM n'est
+# jamais reprise. Amers du SHOM à moins de 3 km du rectangle (relevé du 27/11/2026) : la vigie à radar de
+# Saint-Jean-de-Folleville (FR000012470700001, « Vigie » et « Ra » de la carte 7419), dans le rectangle, 11 m hors du
+# contour, admise ; le mât à station de signaux de Tancarville (FR100012472600001), non admis (ci-dessous, `autres`). Ni
+# la carte 7419 ni le SHOM ne portent d'autre amer (ni clocher, ni château d'eau, ni cheminée) dans le rectangle.
+autres = [
+    "SHOM, mât FR100012472600001 (CATLMK 7, CONVIS 2, sans hauteur ni structure) et sa station de signaux FR000012472500001, Tancarville (629 719 / 470 657), 1 281 m à l'Ouest du rectangle, dans la tuile 15/16425/11187 de la zone fine : non admis hors du patch. À son point, la BD ORTHO à 20 cm montre l'eau et la vase au pied du musoir de l'écluse ; le LiDAR HD à 0,5 m (fenêtre z4947223_45682) ne voit rien de plus de 0,8 m au-dessus du sol à moins de 5 m, 6,0 m au plus dans toute la fenêtre (un lampadaire ou mât du musoir, à une quinzaine de mètres) ; comme le château d'eau de Saint-Jouin à Antifer, listé à l'inventaire, à trancher par ETDEL (ou par le maître de Tancarville)",
+    "SHOM, feu d'obstacle aérien FR000010179200003 du pylône de Radicatel (« Pyl(Lt) de Radicatel », carte 7419 ; CATLIT 6, LITVIS 2, sans couleur ni caractère au SHOM) : non repris ; le pylône entre en amer (ci-dessous, [terre.amers]), sans son feu : l'export exige COLOUR et LITCHR de tout feu (outils/monde_s57/exporteur.py, manquants), et un feu au maître est à l'étape 6 (LIGHTS_P)",
+    "SHOM, signaux de marée SISTAW du contour : FR000009947000003 (634 274 / 472 080, échelle de marée, CATSIW 13), FR000009947300003 (635 073 / 470 598, échelle, ponton du feu de S09 ; « SS(marée) » de la carte), FR000009947100003 (636 510 / 469 473, marégraphe, CATSIW 12 ; « SS(marée) » de S14) ; hors du contour FR000009946500003 et FR000009946800003 (Tancarville) : ni table SISTAW_P au gabarit ni lecture par terre.py, et aucun amer du SHOM ne les porte : non repris ; il faut gabarit.py (+1 table « SISTAW_P ») et terre.py (couche sistaw, rattachée par id_support au ponton, au duc-d'Albe ou à l'ouvrage qui la porte), à décider par ETDEL",
+    "IGN BD TOPO, constructions ponctuelles du rectangle : 97 torchères, 16 cheminées, 6 antennes (30 à 42,3 m), 3 clochers (dont celui de l'église de Quillebeuf, 634 671 / 470 826), 1 croix, 2 autres constructions élevées : ni au SHOM ni sur la carte 7419 ni dans la bibliothèque, non repris (clochers : du bâti) ; l'antenne CONSPONC0000000064139297 est la vigie",
+    "Bibliothèque 3D d'ETDEL, modèles positionnés hors du rectangle : pont_de_tancarville (724 m à l'Ouest ; décor lointain de seine_estuaire, [decor_lointain]) et ancien_phare_pointe_de_la_roque (3,6 km) : non repris ici",
+]
+references = [
+    "SHOM, Balisage maritime (révision 20260617) ; carte marine raster du SHOM 7419 au 1:60 000 (vues du 25/11/2026).",
+    "IGN, LiDAR HD : MNS et MNT à 0,5 m, fenêtres des amers (07 et 08/11/2026) ; MNS et MNT à 1 m de la zone (`ign_lidar_hd_seine_aval_maitre`, 26/11/2026, et `ign_lidar_hd_seine_aval_bati`, 27/11/2026) ; BD TOPO (bâtiment, réservoir, construction ponctuelle) et MNS à 2 m, extrait du 03/11/2026 ; BD ORTHO à 20 cm (20, 25 et 27/11/2026) et à 1 m (03/11/2026).",
+    "OpenStreetMap, extrait Geofabrik haute-normandie-261102 (état du 02/11/2026).",
+    "ETDEL, bibliothèque 3D (`sources/bibliotheque_3d_ancienne`), fiche du modèle vigie_lillebonne.",
+]
+
+# Amers hors du contour du patch, admis (§ 7.6.5 : dans les tuiles de la zone, avec le motif), et les stations que le
+# SHOM leur rattache (une station est l'esclave de l'amer qui la porte). Clés : identifiants du SHOM.
+[terre.hors_patch]
+"FR000012470700001" = "amer visible de la zone : vigie à radar de Saint-Jean-de-Folleville, dans le rectangle, à 11 m du contour"
+"FR000010180600003" = "station radar de la vigie FR000012470700001, son esclave"
+
+# Par amer du SHOM, ce que la fiche ajoute (clés : tête de [terre] de le_havre.toml).
+[terre.amers."FR000012470700001"]   # vigie à radar de Saint-Jean-de-Folleville, hors du patch
+# Modèle de la bibliothèque « Vigie de Lillebonne », son point à 2,8 m de celui du SHOM : l'amer reste au point du SHOM
+# (règle du pilote, comme la vigie de Honfleur), la 3D remet le modèle à la charte au point du maître.
+modele = "vigie_lillebonne"
+
+[terre.amers."FR000010179300003"]   # pylône de Radicatel, dans le contour (décision du 27/11/2026)
+# Classe PYLONS au SHOM (CATPYL 1, CONVIS 2, sans hauteur ni structure), entrée en amer LNDMRK : CATLMK 7 « mast » (OHI
+# S-57 éd. 3.1, s57expectedinput de GDAL), CONVIS 2 du SHOM. Le LiDAR HD à 0,5 m ne voit pas le treillis (7,87 m NM au
+# plus à moins de 5 m du point du SHOM, sol 4,75 m NM ; mesure du 28/11/2026) : sommet ESTIME par l'ombre portée.
+# Ombre (BD ORTHO 20 cm, dalle 517600_6934800, prise de vue du 30/06/2025 au graphe de mosaïquage de l'IGN, WFS
+# ORTHOIMAGERY.ORTHOPHOTOS.GRAPHE-MOSAIQUAGE:graphe_bdortho, PVA 2025, dép. 76) : du centre des quatre pieds
+# (631 772,1 / 472 368,3 ; pieds SE et SO relevés, côté de 23,6 m) à la pointe (631 736,4 / 472 430,1) : 71,4 m,
+# azimut vrai 331,4°. L'heure n'est pas publiée (pva:image ne porte que la date) : elle se déduit de l'azimut du soleil,
+# 151,4°, atteint le 30/06/2025 à 11 h 04 UTC, hauteur 61,30° (algorithme NOAA d'après Meeus). Structure : 71,4 × tan
+# 61,30° = 130,5 m, sol plat (MNT 5,25 m IGN69 au pied, 5,07 à la pointe) : 130 m retenus. Plage : pointe lue de 68,2 à
+# 72,8 m, azimut 326° (ombre d'un lampadaire voisin) à 331° : 124 à 133 m ; la pointe touche une haie (y compris
+# elle, au plus 78 m d'ombre, 142 m) ; aucune ombre au-delà, sur l'accotement et la route. Le centre des pieds est à 15,1 m au Sud du
+# point du SHOM ; l'amer reste au point du SHOM.
+attributs = { CATLMK = "7" }
+relief = "relief_pylone"
+motif = "porté PYLONS au SHOM (FR000010179300003), entré en amer faute de table au gabarit"
+sommet = { pied = 4.66, structure = 130.0, source = "pied IGN LiDAR HD à 0,5 m (MNT au centre des quatre pieds) 4,66 m NM + structure 130 m, ESTIME : ombre de 71,4 m sur la BD ORTHO 20 cm du 30/06/2025, soleil à 61,3° de hauteur pour l'azimut de l'ombre (NOAA)", recoupement = "lectures de la pointe et de l'azimut de l'ombre : 124 à 133 m de structure" }
+
+# Modèles positionnés du rectangle sans objet au maître : aucun (le seul, vigie_lillebonne, est à la vigie).
+[terre.non_repris]
+
+# Port : aucune grue (OSM man_made=crane, extrait Geofabrik du 02/11/2026) dans le rectangle ; aucun pont sur l'eau
+# navigable du contour (OSM : les seuls « bridge » qui touchent le contour sont les passerelles des appontements et des
+# ducs-d'Albe, déjà au squelette en SLCONS). Rien n'entre.
+[terre.port_ecartes]
+"OSM, passerelles bridge=yes du contour (way/764623541, 764623542, 764641354 à 764641362, 776973294 à 776973297, 776975999 à 776976007, 1356929618)" = "passerelles d'accès aux appontements et aux ducs-d'Albe : ouvrages du squelette (SLCONS, gel 1), pas des ponts sur l'eau navigable"
+"OSM, ponts routiers et ferroviaires du rectangle (A 131, D 103, voies de Port-Jérôme, chemin de l'Écluse)" = "à terre, sur des voies, fossés ou bassins hors de l'eau navigable du contour : mobilier"
+
+[terre.vues]
+# Vues rapprochées (build/apercus/seine_aval/terre_<nom>.png) : x_min, y_min, x_max, y_max en mètres Lambert Manche, puis
+# le pas. ESTIME (cadrage).
+vigie = [633430, 472495, 633540, 472605, 0.2]
+# Pylône de Radicatel : son pied, la pointe de son ombre et le point du SHOM.
+pylone = [631700, 472340, 631820, 472460, 0.2]
+
+# Bâti (seconde partie, outils/monde_s57/bati.py) : règle du pilote et de Port 2000, avec les règles du 19/11/2026
+# (faîtages au MNS du LiDAR HD dans les deux sens, médiane et trois classes, robe des cuves, styles). Le bâti entre sur
+# tout le rectangle (§ 7.8.1 : « dont le centre est dans les tuiles de la zone » ; rectangle calé sur la grille de 1 km,
+# comme à Antifer et à l'estuaire). Quillebeuf (§ 7.5.2, « Port d'une ville ») : ville collée au bac et au Quai de
+# Seine, visible du chenal ; elle est tout entière dans le rectangle, son bâti entre donc par la règle du rectangle, sans
+# surface `urbanisme`.
+[terre.bati]
+# Borne des hauteurs du contrôle (bati.controler) : aucun amer du maître n'est au-dessus du bâti (vigie : 37,57 m au-dessus
+# de la PM du coefficient 95 ; coteau de la rive gauche à 51 m NM, silos de Radicatel de 54 m au-dessus du sol). Plus haute
+# maille du MNS LiDAR HD à 1 m sur [relief].bati ([sources].relief_bati), mesurée le 27/11/2026 : 72,49 m NM (636 837 /
+# 468 000, cimes du bois du coteau), soit 69,33 m au-dessus de la PM du coefficient 95 (pm95 3,16).
+# Cuves (relecture du 27/11/2026, build/apercus/seine_aval/cuves/) : des 196 réservoirs d'au moins 314 m², le MNS du
+# LiDAR HD montre 73 ponts enfoncés de plus de 1 m sous la robe (toit flottant), 74 cônes et 49 toits plats ; sur la BD
+# ORTHO à 20 cm, parmi ces 49, 5 toits flottants pleins au jour du LiDAR (0330, 0530, 0557, 0564, 0719 : échelle
+# roulante, ombre de la robe sur le pont), 5 bassins ouverts ou décanteurs (0039, 0075, 0134, 0258, 1083), 2 emprises
+# qui couvrent chacune une batterie de petits silos (1016, 1017), les autres à toit fixe peu bombé ; 0075, 0134 et 0258 ne dépassent pas 0,9 m au-dessus du sol au MNS mais se
+# dressent à la BD ORTHO avec leur ombre (plus récents que le LiDAR HD, ou vides) : BD TOPO gardée (classe « debout »).
+plafond = { HEIGHT = 69.33, OBJNAM = "plus haute maille du MNS LiDAR HD à 1 m sur [relief].bati, 72,49 m NM" }
+
+[terre.bati.vues]
+# Aperçus du bâti teinté par style de murs sur la BD ORTHO à 1 m ([sources].ortho ; build/apercus/seine_aval/bati_<nom>.png).
+ensemble = [630900, 467990, 638020, 473040, 5.0]
+radicatel = [631000, 471600, 634000, 473040, 1.5]
+quillebeuf = [634300, 470150, 635600, 471250, 1.0]
+port_jerome = [635200, 468000, 638020, 472300, 2.0]
+
+# Relecture du 27/11/2026 des 44 bâtiments dont le MNS du LiDAR HD ne voit rien au-dessus du sol (BD TOPO gardée par la
+# règle), sur la BD ORTHO à 20 cm (32 vignettes), à défaut à 1 m (03/11/2026, 12 vignettes hors des dalles à 20 cm), et le
+# MNS − MNT du LiDAR HD à 1 m (planches build/apercus/seine_aval/releve/relire_*.png), en trois classes (règle du
+# 19/11/2026) : « debout », BD TOPO gardée, 27 : 12 maisons neuves au toit vu (338756747, 338756785, 338757383, 338757410,
+# 338757646, 338757655, 338757786, 338757900, 338757904, 338762971, 338763020, 338763021 : plus récentes que le LiDAR HD),
+# 4 bâtiments au toit vu (241176223, 241176309, 2215763821, 2321526381), 2 au toit vu dans une usine (243416431,
+# 2501517021) et 9 structures de procédé ou équipements vus avec leur ombre (64136179, 64136361, 64136426, 64136665,
+# 64136799, 64136838, 64139203, 241175474, 2501517023 : charpentes ouvertes que le MNS ne voit pas, faîtage de la BD
+# TOPO, jusqu'à 46,0 m NM, non vérifié) ; « bas », toit plat à la médiane du MNS, 1 (ci-dessous) ; « au sol », 16, exclus
+# ([terre.bati].exclus) : 7 sans rien de bâti à la BD ORTHO, et 9 douteux (BD ORTHO peu lisible ou objet bas) dont la
+# médiane du MNS sur l'emprise est à moins de 0,5 m du sol autour : un toit plat à la médiane serait au sol.
+[terre.bati.hauteurs]
+"BATIMENT0000000241176640" = { egout = 19.52, faitage = 19.52, source = "IGN LiDAR HD (MNS à 1 m), médiane sur l'emprise : 19,52 m NM, 1,23 m au-dessus du sol dehors ; lanière de 144 m² le long d'un immeuble courbe à la BD ORTHO à 1 m (classe « bas »)" }
+
+# Église de Quillebeuf (RPJ-BUISGL-2728, BD TOPO BATIMENT0000000338763007, 697 m²) : égout inchangé (toit plat de la BD TOPO),
+# faîtage = égout + 10 m (au-delà, bati.py mettrait le volume haut au centre de l'emprise).
+"BATIMENT0000000338763007" = { egout = 14.81, faitage = 24.81, source = "écart volontaire, décision d'ETDEL du 29/11/2026 : toit à pans ; LiDAR HD MNS 33,94 m NM au clocher, 90 % de l'emprise sous 25,19 m NM ; faîtage = égout + 10 m (ESTIME), le clocher viendra en modèle" }
+
+[terre.bati.exclus]
+"BATIMENT0000000064139166" = "au sol (relecture du 27/11/2026) : cour goudronnée d'une zone d'activités à la BD ORTHO à 20 cm, rien de bâti ; MNS au sol"
+"BATIMENT0000000064140236" = "au sol (relecture du 27/11/2026) : bande dans un pré à la BD ORTHO à 1 m, rien de bâti ; MNS au sol"
+"BATIMENT0000000220008498" = "au sol (relecture du 27/11/2026) : aire de stockage (matériel entreposé) à la BD ORTHO à 20 cm, rien de bâti ; MNS au sol"
+"BATIMENT0000000241176649" = "au sol (relecture du 27/11/2026) : dalle nue de 905 m² à la BD ORTHO à 1 m ; MNS au sol"
+"BATIMENT0000000243416045" = "au sol (relecture du 27/11/2026) : dalle claire entre deux bâtiments à la BD ORTHO à 20 cm ; MNS au sol"
+"BATIMENT0000000243416159" = "au sol (relecture du 27/11/2026) : friche à la BD ORTHO à 20 cm, rien de bâti ; MNS au sol"
+"BATIMENT0000002501517034" = "au sol (relecture du 27/11/2026) : dalle claire à la BD ORTHO à 1 m ; MNS au sol"
+"BATIMENT0000000000876748" = "au sol (relecture du 27/11/2026, doute) : sous les arbres à la BD ORTHO à 20 cm ; médiane du MNS 0,01 m sous le sol dehors"
+"BATIMENT0000000077814278" = "au sol (relecture du 27/11/2026, doute) : BD ORTHO à 1 m peu lisible ; médiane du MNS 0,06 m sous le sol dehors"
+"BATIMENT0000000241175941" = "au sol (relecture du 27/11/2026, doute) : BD ORTHO à 1 m peu lisible ; médiane du MNS 0,01 m sous le sol dehors"
+"BATIMENT0000000241176617" = "au sol (relecture du 27/11/2026, doute) : BD ORTHO à 1 m peu lisible ; médiane du MNS 0,12 m au-dessus du sol dehors"
+"BATIMENT0000000243416143" = "au sol (relecture du 27/11/2026, doute) : petit équipement bleu dans une usine à la BD ORTHO à 20 cm ; médiane du MNS 0,06 m au-dessus du sol dehors"
+"BATIMENT0000000243416150" = "au sol (relecture du 27/11/2026, doute) : équipement entre des cuves à la BD ORTHO à 20 cm ; médiane du MNS 0,14 m au-dessus du sol dehors"
+"BATIMENT0000000338804178" = "au sol (relecture du 27/11/2026, doute) : BD ORTHO à 1 m peu lisible ; médiane du MNS 0,42 m au-dessus du sol dehors"
+"BATIMENT0000002336033343" = "au sol (relecture du 27/11/2026, doute) : dalle grise avec un appentis à la BD ORTHO à 20 cm ; médiane du MNS 0,13 m au-dessus du sol dehors"
+"BATIMENT0000002501517004" = "au sol (relecture du 27/11/2026, doute) : chantier de construction à la BD ORTHO à 1 m ; médiane du MNS sous le sol dehors"
+
+# Faîtage que la règle monterait au MNS sous les arbres (BD ORTHO à 1 m, planche releve/montes_1.png) : non monté,
+# BD TOPO gardée. Les 6 autres montés sont des structures et bâtiments vus à la BD ORTHO.
+[terre.bati.non_montes]
+"BATIMENT0000000241175924" = "sous la frondaison d'un bois (BD ORTHO à 1 m) : le MNS voit les cimes (18,6 m NM), non le toit"
+
+# Bâtiments dont la hauteur ne vient que du MNS (sans hauteur à la BD TOPO) : seuil d'élancement de Port 2000
+# (décision d'ETDEL du 15/11/2026, ESTIME sur son échantillon), contre les arbres et les mâts pris pour des tours.
+[terre.bati.elancement]
+seuil = 3.0
+
+[gels]
+# Repère de la navigation gelée face auquel terre.py contrôle le maître : commit du repère seine_aval-gel-3 (cfd88ce,
+# pieux sous les trois balises compris, 27/11/2026).
+repere_3 = "cfd88ce"
+# Repère du gel 2 face auquel terre.py contrôle squelette et fonds et rejoue navigation : le gel 2 est proposé
+# (34749b3), le repère seine_aval-gel-2 n'est pas posé.
+repere_2 = "34749b3"

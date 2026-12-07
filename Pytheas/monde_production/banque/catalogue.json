@@ -7788,6 +7788,68 @@
    }
   ]
  },
+ "vigie_lillebonne": {
+  "famille": "tour_mat",
+  "categorie": "remarquables",
+  "dimensions": {
+   "largeur": 3.15,
+   "longueur": 3.15,
+   "hauteur": 36.5,
+   "enfoncement": 0.0,
+   "boite": [
+    -1.287,
+    0.0,
+    -4.359,
+    1.863,
+    36.5,
+    -1.209
+   ]
+  },
+  "variantes": [],
+  "collision": "collision-colonly",
+  "noeuds": {},
+  "classe_radar": "beton",
+  "s57": {
+   "classe": "LNDMRK",
+   "attributs": {
+    "CATLMK": "17",
+    "FUNCTN": "28,32",
+    "COLOUR": "7"
+   }
+  },
+  "placement": "au point du maître, façade au cap du maître (x3d_cap) ; origine au sol du monde en ce point, la jupe comble la pente",
+  "provenance": "bibliothèque 3D d'ETDEL, vigie_lillebonne.glb du 2026-11-08 (« ETDEL, lancer_zones.py », 58 triangles), remis à la charte par outils/monde_3d/banque_remarquables.py",
+  "source": "SHOM, base vectorielle balisage : tour/vigie, couleurs S-57 7 | IGN LiDAR HD (MNS, MNT), Licence Ouverte 2.0 : sol 4.84 m, sommet 36.5 m au-dessus",
+  "licence": "modèle produit par ETDEL, bibliothèque jamais diffusée ; licences que citent ses sources : Licence Ouverte 2.0",
+  "chemin": "remarquables/vigie_lillebonne.glb",
+  "triangles": 58,
+  "charte": {
+   "cap_deg": 0.0,
+   "jupe_m": 8.0,
+   "origine_m": [
+    0.288,
+    2.784
+   ]
+  },
+  "images": [
+   {
+    "nom": "m.jpg",
+    "pixels": [
+     128,
+     256
+    ],
+    "octets_video": 174762
+   },
+   {
+    "nom": "t.jpg",
+    "pixels": [
+     64,
+     64
+    ],
+    "octets_video": 21845
+   }
+  ]
+ },
  "voyant_cardinal_est": {
   "famille": "voyant",
   "categorie": "balisage",

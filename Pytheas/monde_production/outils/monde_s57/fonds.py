@@ -21,8 +21,8 @@ Sources, chacune ramenée au niveau moyen par la fiche ([niveaux]) :
   FONDU_MER ; il n'est pas employé dans les eaux abritées ([fonds].fermetures), où il interpole la terre ;
 - ni l'un ni l'autre (« sans mesure ») : interpolé depuis les mailles connues du même milieu, terre ou eau
   (inverse de la distance, GDAL) ; l'aperçu fonds_origine.png montre d'où vient chaque maille.
-Terre et eau : le maître dans le contour du patch, OSM au-dehors (squelette.terre_mer), où les sources restent
-telles quelles.
+Terre et eau : le maître dans le contour du patch, OSM au-dehors (squelette.terre_mer, avec l'eau du fleuve de la
+fiche, squelette.fleuve_de), où les sources restent telles quelles.
 
 Dans le contour, le maître fait foi :
 - l'eau ne dépasse pas la PM du coefficient 95 et la terre sans cote n'est pas en dessous : le trait de côte y passe ;
@@ -61,6 +61,11 @@ dit rien.
   sonde) : dans la tranche la plus profonde de la carte, à plus de MESURE_LOIN + MESURE_FONDU de toute sonde, le fond
   mesuré ci-dessus, jamais moins profond que la borne de la tranche ; en deçà de MESURE_LOIN, la triangulation ; entre
   les deux, leur mélange linéaire. Les fonds dragués restent à leur cote.
+- Rive au zéro (clé [fonds].rive_zero ; Seine aval, carte sans isobathe ni sonde) : hors de l'estran, la rive du
+  maître est semée au zéro de la carte (sauf à moins de RIVE_POSTE d'un appontement porté), et chaque tranche est triangulée sur tous les points : le fond descend en pente
+  régulière de la limite des fonds dragués à la rive.
+- Estran au LiDAR HD (clé [fonds].estran_lidar, cote NM : l'eau du jour du vol) : sur l'estran de la carte, là où le
+  MNT du LiDAR HD est au-dessus de cette cote, il donne le fond, ramené dans la tranche de l'estran.
 - Recul : les dérivés (derives.py) tirent leurs isobathes du moins profond des mailles en eau voisines, deux fois,
   et les reculent ainsi vers le profond de RECUL mailles en ligne et en colonne ; chaque maille hors des fonds
   dragués prend donc ici, deux fois, le plus profond de ses neuf voisines en eau hors des fonds dragués (leurs
@@ -129,6 +134,8 @@ ANNEAU_CUVE = (5.0, 15.0)   # m : ESTIME ; pourtour d'un réservoir où se lit l
 ISOBATHES = (0, 2, 5, 10, 20)   # m sous le ZH : valeurs standard de l'UOC (§ 7.8.2)
 RACCORD_LARGEUR = 10.0   # m : ESTIME, deux mailles ; au-delà de la limite d'une étendue draguée, le raccord reste dans la
 #                          tranche de la carte (le recul des dérivés ramène l'isobathe de la cellule de deux mailles)
+RIVE_POSTE = 60.0   # m : ESTIME, douze mailles ; [fonds].rive_zero ne sème pas la rive à moins de cela d'un appontement porté
+#                     au-dessus de l'eau, et l'eau hors des étendues y est à leur cote (derrière PJ2M, une pointe de 0,8 m)
 ORIGINES = ("sans mesure : interpolé", "LiDAR HD", "Litto3D", "MNT de façade à 100 m", "RGE ALTI",
             "maître : cote d'ouvrage", "maître : fond dragué", "carte : isobathes, sondes et talus")
 SANS_MESURE, FACADE, OUVRAGE, DRAGUE, CARTE = 0, 3, 5, 6, 7
@@ -275,7 +282,7 @@ class Milieux:
         boite = shapely.box(*grille.boite)
         voies, eaux, _, _ = squelette.lire_osm(SOURCES / fiche["sources"]["osm"])
         terres_osm, digues_osm, _, _ = squelette.terre_mer(voies, eaux, boite, fiche.get("squelette", {}).get(
-            "voisinage", squelette.VOISINAGE))
+            "voisinage", squelette.VOISINAGE), squelette.fleuve_de(fiche, boite))
         dehors = shapely.union_all([*terres_osm, *(g for _, g in digues_osm)]).difference(self.emprise)
         relief = fiche.get("relief", {})
         self.exclus_voies = [voies[int(v.removeprefix("way/"))][1] for v in relief.get("exclus", [])]
@@ -522,10 +529,16 @@ def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.nda
     solide = shapely.union_all([milieux.terre_maitre, *(o["geometry"] for o in milieux.cales)])
     semis.append((semer(shapely.union_all([o["geometry"].boundary for o in tranches if o["DRVAL1"] != o["DRVAL1"]])
                         .intersection(solide.buffer(1.0))), zh - pm95))
+    rive = fiche["fonds"].get("rive_zero")   # clé de fiche (Seine aval) : hors estran, le fond descend au zéro à la rive
+    if rive:   # sauf au droit d'un ouvrage porté au-dessus de l'eau ([[squelette.ouvrages]] à `terre`) : c'est le poste
+        portes = {o.get("terre") for o in fiche.get("squelette", {}).get("ouvrages", [])}
+        poste = shapely.union_all([o["geometry"] for o in milieux.terres if o["id_monde"] in portes]).buffer(RIVE_POSTE)
+        semis.append((semer(shapely.union_all([o["geometry"].boundary for o in tranches if o["DRVAL1"] == o["DRVAL1"]])
+                            .intersection(solide.buffer(1.0)).difference(poste)), 0.0))
     points, valeurs = np.concatenate([p for p, _ in semis]), np.concatenate([np.full(len(p), v) for p, v in semis])
     fond = np.full(grille.forme, np.nan)
     for k in range(len(bas)):
-        ici, n = ou & (rang == k), eau if k else len(points)
+        ici, n = ou & (rang == k), eau if k and not rive else len(points)
         _, u = np.unique(points[:n].round(2), axis=0, return_index=True)   # un point par lieu : le premier semé
         triangles = matplotlib.tri.Triangulation(*points[u].T)
         # Triangles plats, nés des points alignés d'une limite droite au bord du semis : aucune maille n'y tombe, mais
@@ -535,6 +548,15 @@ def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.nda
         fond[ici] = matplotlib.tri.LinearTriInterpolator(triangles, np.clip(valeurs[u], bas[k], haut[k]))(
             grille.X[ici], grille.Y[ici]).filled(np.nan)
     fond = np.clip(combler(fond, ou), bas[rang], haut[rang])
+    if rive and dragues:   # au droit d'un appontement porté, l'eau hors des étendues est à la cote des fonds dragués (ESTIME,
+        # côté profond, § 7.10.5 G) : une eau étroite derrière lui ne finit pas en pointe que les dérivés ne bornent pas
+        pres = ou & (rang >= 1) & grille.trame([poste])
+        fond[pres] = np.maximum(fond[pres], min(o["DRVAL1"] for o in dragues))
+    if "estran_lidar" in fiche["fonds"]:   # clé de fiche (Seine aval) : sur l'estran de la carte, le LiDAR HD au-dessus de
+        # cette cote NM (en dessous, il voit l'eau du jour du vol), dans la tranche de la carte
+        sol = squelette.mosaique(SOURCES / fiche["sources"]["relief"], "mnt", grille.boite, grille.pas)[0] - fiche["niveaux"]["nm_ign69"]
+        vu = ou & (rang == 0) & (sol > fiche["fonds"]["estran_lidar"])
+        fond[vu] = np.clip(zh - sol[vu], bas[0], haut[0])
     if fiche["fonds"].get("mesure_tranche_ouverte"):   # clé de fiche : Antifer seule
         # Tranche la plus profonde : le fond mesuré, jamais moins profond que sa borne, à plus de MESURE_LOIN +
         # MESURE_FONDU de toute sonde de la carte ; la triangulation en deçà de MESURE_LOIN ; mêlés linéairement entre.
@@ -563,7 +585,7 @@ def caler(fiche: dict, grille: Grille, milieux: Milieux, chemin: Path, z: np.nda
         # de la distance à la sonde de la carte la plus proche (les cônes ne se recouvrent pas) ; au-delà, la cote.
         cotes = {c["nom"]: np.floor((zh - zh_carte + c["profondeur"]) * 10.0 + 1e-6) / 10.0
                  for c in lire(chemin, "carte_chenaux")}
-        tous = shapely.points([shapely.get_coordinates(s["geometry"])[0] for s in sondes])
+        tous = shapely.points([shapely.get_coordinates(s["geometry"])[0] for s in sondes]) if sondes else []
         for o in dragues:
             dedans, cote = grille.trame([o["geometry"]]), cotes[o["OBJNAM"]]
             fond[dedans] = cote
@@ -791,6 +813,8 @@ def controler(zone: str, fiche: dict, grille: Grille, milieux: Milieux, chemin: 
                   f"{s['geometry'].y:.0f}) : monde {s['sonde'] + ecart:5.1f} m sous le ZH de la carte, écart {ecart:+.1f}"
                   + (" (dans un fond dragué)" if drague.contains(s["geometry"]) else ""))
     for nom, lot in (("témoins, hors de l'interpolation", temoin), ("employées", ~temoin)):
+        if not lot.any():   # carte sans sonde (Seine aval)
+            continue
         e = np.abs(ecarts[lot])
         print(f"  {lot.sum()} sondes {nom} : écart médian {np.median(ecarts[lot]):+.2f} m, en valeur absolue médian "
               f"{np.median(e):.2f} m, 90 % sous {np.quantile(e, 0.9):.2f} m, maximal {e.max():.2f} m")
