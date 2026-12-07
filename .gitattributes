@@ -1,0 +1,4 @@
+# ETDEL © 2026 — fins de ligne à la racine du dépôt (Pytheas, Phileas et monde_production ont les leurs)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

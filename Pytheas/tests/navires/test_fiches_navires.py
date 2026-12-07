@@ -79,12 +79,3 @@ def test_navire_de_peche_feux_de_la_regle_26(nom, publie):
     """§ 8.1 et § 8.7 : [identite] peche = "chalut" donne les feux de pêche (vert sur blanc)."""
     assert fiche(nom)["identite"].get("peche") == "chalut"
     assert {"peche_vert", "peche_blanc"} <= {f["nom"] for f in publie(nom)["feux"]}
-
-
-def test_fichiers_des_modeles_jamais_versionnes():
-    """§ 8.1 : modele_importe.glb, manifeste.json et les vues ne sont jamais versionnés."""
-    import subprocess
-
-    suivis = subprocess.run(["git", "ls-files", "navires"], cwd=NAVIRES.parent, capture_output=True, text=True, check=True)
-    interdits = [f for f in suivis.stdout.splitlines() if not f.endswith("/navire.toml")]
-    assert not interdits

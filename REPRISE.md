@@ -1,0 +1,128 @@
+<!-- ETDEL © 2026 — reprise du travail sur un ordinateur neuf -->
+# Reprise sur un ordinateur neuf
+
+But : repartir d'un clone de GitHub (`theptitprince/Pytheas`, privé) et du dossier de sauvegarde des sources du monde, sans rien d'autre. Chaque étape se termine par une vérification ; ne passer à la suivante que si elle est bonne. Commandes dans `cmd`, sauf mention.
+
+Emplacements attendus (les outils et la mémoire des sessions les supposent) :
+
+| Dossier | Contenu |
+|---|---|
+| `D:\CLAUDE_CODE\_SIMU` | le dépôt (clone) |
+| `D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU` | sources du monde (copie de la sauvegarde) |
+| `D:\CLAUDE_CODE\_SIMU_ESSAI` | dossier d'essai, créé par la construction |
+
+## 1. Logiciels de base
+- Windows 11, 64 bits.
+- **Git pour Windows** (git-scm.com). Vérification : `git --version`.
+- **Python 3.13 ou plus récent, 64 bits** (python.org, cocher « Add python.exe to PATH ») ; version de référence du poste : 3.15.0 (`Pytheas\monde_production\config\machine_reference.toml`). Vérification : `py -3 --version`.
+
+## 2. Cloner le dépôt
+```
+mkdir D:\CLAUDE_CODE
+git clone https://github.com/theptitprince/Pytheas.git D:\CLAUDE_CODE\_SIMU
+```
+Le dépôt est privé : la connexion à GitHub se fait par le compte d'ETDEL. Vérification : `git -C D:\CLAUDE_CODE\_SIMU log -1 --oneline` affiche le dernier commit de `main`, et `D:\CLAUDE_CODE\_SIMU\Pytheas\monde\manche\monde.json` existe.
+
+Pupitre matériel (facultatif, son propre dépôt) : `git clone https://github.com/theptitprince/Gnomon.git D:\CLAUDE_CODE\_SIMU\Gnomon`.
+
+## 3. Reposer la sauvegarde des sources du monde
+Copier le dossier de sauvegarde tel quel en `D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU` (à côté de `_SIMU`). Son `LISEZMOI.md` dit ce qu'il contient, ce qui se retélécharge et ce qui ne se retrouve nulle part ailleurs (données d'ETDEL). Vérification : `dir D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU\sources_monde`.
+
+Sans ce dossier, le simulateur marche (le monde produit `manche` est dans le dépôt) ; seule la production du monde est impossible.
+
+## 4. Environnement Python et Godot
+```
+cd /d D:\CLAUDE_CODE\_SIMU\Pytheas
+installation\installer_dependances.bat modeles
+```
+Crée `Pytheas\.venv`, installe le paquet `pytheas` en mode éditable (extras serveur, outils, banc, dev, construction), puis Godot 4.7.2 (version figée) dans `%LOCALAPPDATA%\Programs\Godot`, la commande `godot`, la variable `GODOT_PYTHEAS` et, avec `modeles`, les modèles d'export (environ 1 Go). Ouvrir ensuite une **nouvelle** console (PATH mis à jour).
+
+Vérification :
+```
+cd /d D:\CLAUDE_CODE\_SIMU\Pytheas
+.venv\Scripts\python.exe -m pytheas --version
+godot --version
+```
+attendu : `Pytheas <version>` et `4.7.2.stable…`.
+
+## 5. Première importation du projet Godot
+```
+cd /d D:\CLAUDE_CODE\_SIMU\Pytheas
+godot --headless --path ..\Phileas --import
+```
+Vérification : `echo %errorlevel%` rend 0 et le dossier `D:\CLAUDE_CODE\_SIMU\Phileas\.godot` existe.
+
+## 6. Configuration locale du poste (facultatif)
+```
+cd /d D:\CLAUDE_CODE\_SIMU\Pytheas
+copy config_locale.exemple.toml config_locale.toml
+```
+Sans ce fichier, les valeurs par défaut s'appliquent. Il n'est jamais versionné.
+
+## 7. Mémoire des sessions
+La mémoire des sessions est versionnée en copie dans `.claude\memoire\`. La reposer dans le dossier de mémoire de l'outil, puis y relier le dossier de projet de `_SIMU` :
+```
+mkdir "%USERPROFILE%\.claude\projects\D--CLAUDE-CODE\memory"
+xcopy /E /I /Y D:\CLAUDE_CODE\_SIMU\.claude\memoire "%USERPROFILE%\.claude\projects\D--CLAUDE-CODE\memory"
+mkdir "%USERPROFILE%\.claude\projects\D--CLAUDE-CODE--SIMU"
+mklink /J "%USERPROFILE%\.claude\projects\D--CLAUDE-CODE--SIMU\memory" "%USERPROFILE%\.claude\projects\D--CLAUDE-CODE\memory"
+```
+Vérification : `type "%USERPROFILE%\.claude\projects\D--CLAUDE-CODE--SIMU\memory\MEMORY.md"` affiche l'index. Les chantiers créés ensuite par `nouveau_chantier.bat` reçoivent le même lien.
+
+## 8. Outils dans `_SIMU\outils` (non versionnés)
+Versions relevées sur le poste de développement le 07/12/2026 (Blender : figé par `machine_reference.toml`) :
+
+| Outil | Version | Place | Sert à |
+|---|---|---|---|
+| Blender | 5.1.2 (archive portable Windows x64, blender.org) | `outils\blender\blender-5.1.2-windows-x64\blender.exe` | production 3D du monde (`monde_production\outils\monde_3d`) |
+| JDK | 17, Eclipse Temurin 17.0.20.1+1 | `outils\jdk-17.0.20.1+1` | export Android de Phileas |
+| SDK Android | cmdline-tools, platform-tools, build-tools 35.0.1, platform android-35, licences acceptées (`sdkmanager --licenses`) | `outils\android-sdk` | export Android de Phileas |
+| Mayara | mayara-server 3.17.6 (Apache-2.0, `github.com/MarineYachtRadar/mayara-server`, release v3.17.6, fichier `mayara-server-v3.17.6-x86_64-pc-windows.zip`) | `outils\mayara` | afficheur de radar de comparaison (`docs\20_instruments.md`) |
+
+Pour l'Android, donner ensuite à Godot les chemins du JDK et du SDK (réglages de l'éditeur ou `JAVA_HOME` et `ANDROID_HOME`) : `Pytheas\installation\NOTICE_ANDROID.md`, construction de l'APK. Sans eux, la construction saute l'APK sans échouer.
+
+Vérification : `D:\CLAUDE_CODE\_SIMU\outils\blender\blender-5.1.2-windows-x64\blender.exe --version` affiche `Blender 5.1.2` ; `D:\CLAUDE_CODE\_SIMU\outils\jdk-17.0.20.1+1\bin\java.exe -version` affiche 17.
+
+## 9. Tests
+```
+cd /d D:\CLAUDE_CODE\_SIMU\Pytheas
+.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider -rfEs
+```
+Attendu sur un clone neuf : aucun échec. Les essais sautés sont listés avec leur motif (`-rs`) ; sur un clone, s'ajoutent ceux qui lisent les enregistrements d'ETDEL (`Pytheas\enregistrements`, jamais versionné).
+
+Démarrage du serveur, quelques secondes, sans écran :
+```
+.venv\Scripts\python.exe -m pytheas.serveur --scenario pytheas\banc_essais\scenarios\le_havre_eflexer_maquette.toml --duree 5 --sans-journaux --sans-nmea
+.venv\Scripts\python.exe -m pytheas.serveur --scenario pytheas\banc_essais\scenarios\essai_eflexer_petits_fonds.toml --zone essai --duree 5 --sans-journaux --sans-nmea
+```
+attendu : `Monde « manche » : version …` puis `PRET`, arrêt au bout de 5 s, code de sortie 0 ; de même sur la zone `essai`.
+
+## 10. Construire le dossier d'essai
+```
+cd /d D:\CLAUDE_CODE\_SIMU\Pytheas
+installation\construire.bat
+```
+Résultat : `D:\CLAUDE_CODE\_SIMU_ESSAI\Pytheas` (Pytheas.exe, Pytheas-Instructeur.exe, monde, navires, scénarios) et `D:\CLAUDE_CODE\_SIMU_ESSAI\Phileas` (cabines), plus `Phileas-Android` si les outils Android sont là. Vérification : le bilan final, et `D:\CLAUDE_CODE\_SIMU_ESSAI\Pytheas\Pytheas.exe --version`.
+
+## 11. Refaire le monde (production)
+Seulement pour produire ou modifier le monde ; le monde produit est déjà dans le dépôt (`Pytheas\monde\manche`).
+1. Sources : l'étape 3, et le `LISEZMOI.md` du dossier de sauvegarde.
+2. Environnement Python de la production, `Pytheas\monde_production\.venv` : la commande exacte est en tête de `Pytheas\monde_production\requirements.txt`.
+3. Blender : l'étape 8.
+4. Procédure et commandes de la chaîne : `docs\30_monde.md`.
+
+Vérification : un outil léger de la production qui lit les sources (par exemple le contrôle du module géo indiqué en tête de `requirements.txt`) passe.
+
+## Références
+### Documents utilisés
+- `LISEZMOI.md` : arborescence du dépôt et chantiers.
+- `Pytheas\installation\installer_dependances.bat`, `installer_godot.ps1`, `construire.ps1` : installation et construction.
+- `Pytheas\installation\NOTICE_ANDROID.md` : outils de l'export Android.
+- `Pytheas\monde_production\config\machine_reference.toml` : versions figées de Python, Blender et Godot.
+- `Pytheas\monde_production\requirements.txt` : environnement de la production du monde.
+- `outils\mayara\source.toml` (poste de développement) : source de Mayara.
+
+### Documents utiles
+- `D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU\LISEZMOI.md` : contenu de la sauvegarde des sources.
+- `docs\00_cadre.md`, `docs\90_organisation.md` : cadre et organisation.
+- `docs\30_monde.md` : procédure de production du monde.

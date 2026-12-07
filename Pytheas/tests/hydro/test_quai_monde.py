@@ -32,7 +32,7 @@ MAREE_PM95 = PM95 - ZH
 PAS = 5.0
 QUAI, FOND = 5.05, -19.89           # altitudes NM de la maille de quai et de sa voisine en eau (étude, Port 2000)
 RACINE = Path(__file__).resolve().parents[2]
-SESSION = Path(r"D:\CLAUDE_CODE\_SIMU\Pytheas\enregistrements\sessions\2026-11-15_180755_port_2000_eflexer_maquette")
+SESSION = RACINE / "enregistrements" / "sessions" / "2026-11-15_180755_port_2000_eflexer_maquette"   # non versionné
 
 
 def grille(altitudes: np.ndarray, terre: bool = True) -> BathymetrieGrille:

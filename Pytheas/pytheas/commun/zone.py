@@ -746,7 +746,7 @@ def _charger_monde(chemin: Path) -> Zone:
     index = str(monde["tuiles"]["index"])
     racine = index.rpartition("/")[0]
     # 0.29.0 : l'index au format 2 aiguille vers le monde en pyramide (tuiles z/x/y, fonds dans les tuiles, § 7.12.1) ;
-    # au format 1 (ancien découpage : le_havre, port_2000), le chemin d'avant, inchangé.
+    # au format 1 (ancien découpage, zones retirées le 07/12/2026), le chemin d'avant, inchangé.
     tuiles = lire_json_monde(dossier / index, {}, formats=(1, 2))
     pyramide = tuiles["format"] == 2
     cle = "tuiles" if pyramide else "niveaux"

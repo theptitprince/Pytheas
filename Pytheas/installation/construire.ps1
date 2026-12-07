@@ -14,9 +14,8 @@
 #   _internal\                   Python et les bibliothèques (PyInstaller, mode onedir)
 #   monde\, navires\             un dossier par zone et par navire (0.24.0, NOTICE_ZONES_NAVIRES.md) ;
 #                                toutes les zones de monde\ du dépôt de construction copiées, chacune en miroir (carte\ sans purge) ;
-#                                depuis un chantier, une zone absente est prise dans Pytheas\monde du dossier principal ;
-#                                navires\ copié de navires\ du dépôt de construction, sans miroir (depuis un chantier,
-#                                les fichiers ignorés par git sont pris dans Pytheas\navires du dossier principal)
+#                                navires\ copié de navires\ du dépôt de construction, sans miroir (monde et modèles des
+#                                navires sont versionnés : un chantier les a tous)
 #   bibliotheque\                exemples de cabines
 #   config_locale.exemple.toml   à copier en config_locale.toml pour régler ce poste
 # _SIMU_ESSAI\Phileas\ : les cabines élèves seules (0.16.0 : deux applications du même projet Godot ; plusieurs PC par cabine,
@@ -83,18 +82,14 @@ $ErrorActionPreference = 'Stop'
 $racine = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $racine '.venv\Scripts\python.exe'
 $build = Join-Path $racine 'build'
-# Projet Phileas : dépôt voisin ; depuis un chantier (_SIMU\chantiers\<nom>), celui de _SIMU, deux niveaux au-dessus.
+# Projet Phileas : voisin, dans le même dépôt (_SIMU, ou un chantier _SIMU\chantiers\<nom>, copie du dépôt entier).
 $voisin = Split-Path $racine -Parent
 $phileas = Join-Path $voisin 'Phileas'
 $auDessus = Split-Path $voisin -Parent
-if ($auDessus -and -not (Test-Path -LiteralPath (Join-Path $phileas 'project.godot')) -and
-        (Test-Path -LiteralPath (Join-Path $auDessus 'Phileas\project.godot'))) {
-    $phileas = Join-Path $auDessus 'Phileas'
-}
-# Dossier d'essai (règle d'ETDEL du 11/11/2026) : _SIMU_ESSAI, à côté du dossier qui contient Pytheas et Phileas
-# (_SIMU). Depuis un chantier, la construction reste dans son dist\ : le dossier d'essai ne reçoit que le dépôt principal.
+# Dossier d'essai (règle d'ETDEL du 11/11/2026) : _SIMU_ESSAI, à côté de _SIMU, pour le dépôt principal seulement (son .git
+# est un dossier). Depuis un chantier (.git est un fichier), la construction reste dans son dist\.
 $dist = Join-Path $racine 'dist'
-if ($auDessus -and $voisin -eq (Split-Path $phileas -Parent)) { $dist = Join-Path $auDessus '_SIMU_ESSAI' }
+if ($auDessus -and (Test-Path -LiteralPath (Join-Path $voisin '.git') -PathType Container)) { $dist = Join-Path $auDessus '_SIMU_ESSAI' }
 $sortie = Join-Path $dist 'Pytheas'
 $pytheasExe = Join-Path $sortie 'Pytheas.exe'
 $sortiePhileas = Join-Path $dist 'Phileas'
@@ -205,8 +200,7 @@ function CopierBibliotheque {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'NOTICE_ZONES_NAVIRES.md') -Destination $sortie -Force
     Copy-Item -LiteralPath (Join-Path $racine 'config_locale.exemple.toml') -Destination $sortie -Force
     # Navires : fiches, manifestes, modeles, vues copies depuis le depot de construction, sans miroir (rien d'efface dans
-    # la cible). Depuis un chantier, ce que git n'y met pas (manifeste.json, modele_importe.glb...) est pris dans
-    # Pytheas\navires du dossier principal, pour les seuls fichiers absents du chantier (/XC /XN /XO).
+    # la cible).
     $origineNavires = Join-Path $racine 'navires'
     $cibleNavires = Join-Path $sortie 'navires'
     $copies = 0
@@ -215,22 +209,11 @@ function CopierBibliotheque {
         if ($code -ge 8) { throw "Copie des navires vers $cibleNavires echouee (robocopy, code $code)." }
         $copies = @(Get-ChildItem -LiteralPath $origineNavires -Directory).Count
     }
-    $principal = Join-Path $auDessus 'Pytheas\navires'
-    $complement = ''
-    if ($auDessus -and (Test-Path -LiteralPath $principal -PathType Container) -and
-            (Split-Path -Parent $principal) -ne $racine -and $principal -ne $origineNavires) {
-        $avant = @(Get-ChildItem -LiteralPath $cibleNavires -Recurse -File).Count
-        $code = Executer 'robocopy' @($principal, $cibleNavires, '/E', '/XC', '/XN', '/XO', '/A-:R', '/NFL', '/NDL', '/NJH', '/NP')
-        if ($code -ge 8) { throw "Copie des navires de $principal echouee (robocopy, code $code)." }
-        $apres = @(Get-ChildItem -LiteralPath $cibleNavires -Recurse -File).Count
-        $copies = @(Get-ChildItem -LiteralPath $cibleNavires -Directory).Count
-        $complement = " dont $($apres - $avant) fichier(s) absents du chantier pris dans $principal,"
-    }
     $presents = @(Get-ChildItem -LiteralPath $cibleNavires -Directory).Count
     $fiches = @(Get-ChildItem -LiteralPath $cibleNavires -Recurse -Filter navire.toml -File)
     $plusAncien = if ($fiches.Count) { ($fiches | Sort-Object LastWriteTime | Select-Object -First 1).LastWriteTime.ToString('dd/MM/yyyy') } else { 'aucune' }
     $consoles = PoserConsoles
-    return "$copies navire(s) copie(s) ($presents present(s) dans la sortie,$complement navire.toml le plus ancien du $plusAncien), $consoles fichier(s) de console poses, config_locale.exemple.toml, NOTICE_ZONES_NAVIRES.md"
+    return "$copies navire(s) copie(s) ($presents present(s) dans la sortie, navire.toml le plus ancien du $plusAncien), $consoles fichier(s) de console poses, config_locale.exemple.toml, NOTICE_ZONES_NAVIRES.md"
 }
 
 function ExporterGodot([string]$godot, [string]$preset, [string]$cible) {
@@ -468,15 +451,8 @@ try {
     # source (/MIR : une tuile retiree de la source disparait de la cible ; les zones de la cible absentes de la source
     # restent), carte\ (rendus S-57 et cles_rendu_s57.json) a part et sans purge : le serveur ne refait un rendu que si la
     # cle (SHA-256 de la cellule, empreinte du code) a change (rendu_s57.py) ; ceux de la cible absents de la source restent.
-    # Depuis un chantier, une zone absente du chantier est prise dans Pytheas\monde du dossier principal.
     $zones = [ordered]@{}
     foreach ($d in @(Get-ChildItem -LiteralPath (Join-Path $racine 'monde') -Directory -ErrorAction SilentlyContinue)) { $zones[$d.Name] = $d.FullName }
-    $mondePrincipal = Join-Path $auDessus 'Pytheas\monde'
-    if ($auDessus -and (Split-Path -Parent $mondePrincipal) -ne $racine -and (Test-Path -LiteralPath $mondePrincipal -PathType Container)) {
-        foreach ($d in @(Get-ChildItem -LiteralPath $mondePrincipal -Directory)) {
-            if (-not $zones.Contains($d.Name)) { $zones[$d.Name] = $d.FullName }
-        }
-    }
     $bilanZones = @()
     foreach ($nom in $zones.Keys) {
         $mondeSource = $zones[$nom]
@@ -490,8 +466,7 @@ try {
             if ($code -ge 8) { throw "Copie de la carte de la zone $nom echouee (robocopy, code $code)." }
         }
         $version = VersionPaquet $mondeCible
-        $origine = if ($mondeSource.StartsWith($racine, [StringComparison]::OrdinalIgnoreCase)) { '' } else { ' [dossier principal]' }
-        $bilanZones += "$nom ($version)$origine"
+        $bilanZones += "$nom ($version)"
     }
     $bibliotheque += ", " + $zones.Count + " zone(s) de monde\ copiee(s) : " + ($bilanZones -join ', ')
     # Index des modeles recus (le reste de modeles_tiers n'est pas livre).

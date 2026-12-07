@@ -484,14 +484,13 @@ def test_deplacer_a_quai_journalise_et_rejoue_au_bit_pres(tmp_path, manche):
 
 
 # --- Fond au pied des faces de quai (§ 5.8, décision B d'ETDEL du 27/11/2026) -------------------------------------------
-# Poses de l'étude `quai_appareillage_etude.md` (relevé trafic_controle, D) : (modèle, n, e, cap grille en degrés), mêmes
-# faces sur les zones de l'édition 3 et sur `manche` ; avance (m) de la première dent de l'isoligne PM95 relevée au
+# Poses de l'étude `quai_appareillage_etude.md` (relevé trafic_controle, D) : (modèle, n, e, cap grille en degrés), sur
+# `manche` (anciennes zones de l'édition 3 retirées) ; avance (m) de la première dent de l'isoligne PM95 relevée au
 # repos, flanc côté quai à écart 0 (même étude, § 1 et § 4).
 COPIE_MONDE = Path(__file__).resolve().parents[2] / "monde"
 POSES = {"joannes_couvert": ("conteneurs_blandine_delmas", 470695.8, 606047.1, 280.0),
          "quai_41": ("ferry_eflexer", 471248.7, 604548.7, 84.0)}
-DENTS = {("port_2000", "joannes_couvert"): 27.5, ("le_havre", "quai_41"): 6.5,
-         ("manche", "joannes_couvert"): 27.2, ("manche", "quai_41"): 6.8}
+DENTS = {("manche", "joannes_couvert"): 27.2, ("manche", "quai_41"): 6.8}
 
 
 def exercice_pose(tmp_path, zone_nom, pose, route=(), vitesse_route=3.0, joue=False, environnement="vent_noeuds = 0.0"):
@@ -571,14 +570,12 @@ def test_pied_de_quai_appareillage_parallele_non_fige(tmp_path, zone_nom, pose):
 
 
 @pytest.mark.parametrize("zone_nom, pose, environnement", [
-    ("port_2000", "joannes_couvert", "maree_m = 1.0"), ("port_2000", "joannes_couvert", "maree_m = 6.0"),
-    ("le_havre", "quai_41", "maree_m = 1.0"), ("le_havre", "quai_41", "maree_m = 6.0"),
     ("manche", "quai_41", "maree_pm_h = 3.0"), ("manche", "quai_41", "maree_pm_h = -3.0"),
     ("manche", "joannes_couvert", "maree_pm_h = 3.0"), ("manche", "joannes_couvert", "maree_pm_h = -3.0")])
 def test_pied_de_quai_navire_joue_le_long_du_quai(tmp_path, zone_nom, pose, environnement):
     """Navire joué (RK4), posé 1 cm au large de la pose collée du trafic, lancé à 4 nœuds le long du quai sans barre ;
-    marée basse et haute (zones à marée fixe), montante et descendante (manche : PM de Brest, port par défaut, dans 3 h
-    = marée descendante au quai, il y a 3 h = montante ; relevé de `surelevation`) : ni figé ni échoué sur 30 m (figé à
+    marée montante et descendante (manche : PM de Brest, port par défaut, dans 3 h = marée descendante au quai, il y a
+    3 h = montante ; relevé de `surelevation`) : ni figé ni échoué sur 30 m (figé à
     6,4 m au quai 41 avant le correctif)."""
     ex, _ = exercice_pose(tmp_path, zone_nom, pose, joue=True, environnement=environnement + "\nvent_noeuds = 0.0")
     monde = ex.monde
