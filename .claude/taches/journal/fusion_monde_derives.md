@@ -2,16 +2,17 @@
 # fusion_monde, agent derives : règle 64 partout, Tancarville, la Test
 
 ## État pour une reprise
-- Étape 1 faite (rejeu `p1` fini, 35 zones, § 1) ; étapes 2 (Tancarville) et 3 (la Test : cause trouvée) en cours.
-  Rien ne tourne ; aucun verrou à moi.
+- **Tâche finie le 08/12 au soir** (étapes 1 à 3 ; remèdes de la Test et de la jonction non appliqués, en attente de
+  décision). Rien ne tourne ; aucun verrou à moi.
 - `build\derives` des 35 zones rejouées est celui de la tête (avec `suivre_mnt`) ; `build\enc` n'est pas refait.
-- Scripts du scratchpad (`derives\`) : `passe.sh` (rejeu par zone), `comparer.py` (face à la référence), `variante.py`
-  (`suivre_mnt` neutralisé, sortie hors de `build`), `derives_var.py` + `variante2.py` (copie de `derives.py` : règle
-  de jonction des faces étroites au choix, journal des jonctions). Relancer depuis `Pytheas\monde_production` :
+- Scripts et sorties, scratchpad
+  `C:\Users\Etienne\AppData\Local\Temp\claude\336006df4e0be72a\e2adf4c3-bf66-42c0-968d-b77a02106220\scratchpad\derives\` :
+  `passe.sh` + `p1\` (rejeu par zone), `comparer.py` + `cmp1.txt` (face à la référence), `variante.py` + `sans\`
+  (`suivre_mnt` neutralisé), `derives_var.py` + `variante2.py` + `jonctions\journal.txt` (règle de jonction au choix,
+  journal), `test_preuve.py` + `couture.py` + `test_tv\`, `test_tv2\` (la Test), `portee.py`, `arret.py`, `tanc*.py`,
+  `transd*.py`, `sondes_cmp.py`. Relancer depuis `Pytheas\monde_production` :
   `SIMU_SOURCES=… PYTHONPATH=… .venv\Scripts\python.exe -m outils.monde_s57.derives --zone <z>`.
-- Sans dérivés (fiches sans `[s57]`) : `base_auge`, `base_risle`, `base_saint_lo`, `base_douve`. Non mesurés face à la
-  référence : `base_poole`, `base_southampton` (absents de la référence, maîtres nouveaux), `base_solent` (maître refait
-  par l'autre agent le 08/12, ses dérivés de la tête sont sur le disque, non rejoués ici) ; `seine_aval` refait ailleurs.
+- Sans dérivés (fiches sans `[s57]`) : `base_auge`, `base_risle`, `base_saint_lo`, `base_douve`.
 - `essai_derives` : 7 essais passés (08/12, après la coquille `xy =np.stack`).
 
 ## 1. Mesure du remède de la règle 64
@@ -44,7 +45,17 @@ qui change de tranche) :
 | base_seine_aval | 0 m : 3/3, −38,5 / +154,8 m, 60,3 m ; 2 m : 1/1, −18,5 / +47,4 m, 33,8 m | 2 191,8 m² | 0 |
 | base_wight | 0 m : 3/3, −50,2 / +79,7 m, 27,4 m | 882,7 m² | 0 |
 
-Sondes : mêmes nombres partout. Tout va du côté sûr, **sauf Antifer** : au pied de la cale ANT-SLCONS-0106 (le lieu de
+Cellules : XX5ANTIF et XX4ANAPP (relue par ETDEL : XX5ANTIF), XX5LEHAV et XX4LHAPP (XX5LEHAV relue par ETDEL),
+XX5P2000 et XX4P2APP, XX5SESTU et XX4SEAPP, XX3FLAND (ces trois-là : sommets seuls), XX3SEINE, XX3BESIN, XX3BRIGH,
+XX3DOVER, XX3HAGUE, XX3OPALE, XX3OPSUD, XX3SAVAL, XX3WIGHT.
+**base_solent (XX3SOLNT)**, dérivé hors de `build` par le journal des jonctions (maître de l'autre agent : un attribut
+de LITFLT, MNT inchangé) et neutralisé, qui redonne la référence aux mêmes octets : effet de `suivre_mnt` seul.
+DEPCNT 0 m : 3/10, −52,8 / +355,1 m ; 2 m : 3/4, −96,1 / +161,4 m, 52,5 m ; 5 m : 1/1, 24,3 m ; DEPARE : 2 895 m² vers
+le moins profond, **16 800 m² estran → 0–2 m** aux deux lieux de la question 64 (0beb335) : 16 591 m² à 50,7507° N
+0,8330° O (31 centres de mailles, fond 0,24 à 1,44 m sous le ZH) et 209 m² à 50,8382° N 0,9859° O (1 centre, 0,82 m) ;
+conforme maille par maille (aucun centre plus haut que le ZH), le contrôle au demi-pas passe. C'est l'état de r64
+(01/12) ; 0beb335 l'avait rendu à l'estran en coupant l'isobathe de 0 m.
+Sondes : mêmes positions et valeurs partout (15 zones changées comparées). Tout va du côté sûr, sauf base_solent (plus profond, conforme maille par maille, ci-dessus) et **Antifer** : au pied de la cale ANT-SLCONS-0106 (le lieu de
 la question 64), une bande de 1,6 m de large et 67,8 m² sans centre de maille passe de l'estran à 5–10 m, où le fond
 interpolé entre centres descend à 0,36 m (cale à −1,6 à −3,7 m sous le ZH). Mécanisme, prouvé (scratchpad
 `derives_var.py`, journal des jonctions) : avec `suivre_mnt`, les nœuds à terre au pied de la cale prennent le fond
@@ -58,15 +69,24 @@ Aucun contrôle ne voit ce cas (ni `deriver` ni la recette : jugés aux centres 
 Rejoué sur 29 zones (toutes celles à côte, plus base_poole, base_southampton, base_solent, seine_aval en lecture ;
 dérivés écrits au scratchpad) en notant, pour chaque face étroite, sa tranche propre (fond interpolé en son point),
 la voisine qu'elle longe le plus (règle de la tête) et la moins profonde (§ 7.8.2) :
-- 660 faces étroites jointes (bande du port seule pour les zones fines) ; **436 prennent une tranche plus profonde que
-  la leur** (80 693 m²) avec la règle de la tête, 430 (73 528 m²) avec la moins profonde : c'est la règle « lue maille
-  par maille » de `deriver`, admise par la recette, non une suite de `suivre_mnt`. Les plus grandes : base_poole 69
+- 660 faces étroites jointes (bande du port seule pour les zones fines) ; 436 prennent une tranche plus profonde que
+  la leur (80 693 m²) avec la règle de la tête, 430 (73 528 m²) avec la moins profonde. **Borne haute**, non un compte
+  de faces fausses : la tranche « propre » est lue sur le fond de la carte, lissé (5 m au-dessus du MNT à Tancarville) ;
+  seule Antifer a été jugée sur le MNT interpolé (0,36 m). C'est la règle « lue maille par maille » de `deriver`,
+  admise par la recette ; on ne sait pas lesquelles de ces faces viennent de `suivre_mnt` (hors Antifer). Les plus grandes : base_poole 69
   faces (23 477 m²), base_solent 40 (18 813 m²), base 15 (7 345 m²), base_hague 34 (7 015 m²), base_flandre 21,
   base_opale 21, seine_aval 45 (526 m²), le_havre 143 (996 m²).
 - Les deux règles ne diffèrent que sur **7 faces** : antifer 1 (ci-dessus), le_havre 2, base_douvres 1,
-  base_seine_aval 1, base 2. Écrire le § 7.8.2 à la lettre (« la voisine la moins profonde ») ne changerait que ces 5
-  cellules. Non appliqué : décision à l'orchestrateur (règle de jonction, et faut-il juger aussi les faces sans centre
-  sur le fond interpolé).
+  base_seine_aval 1, base 2. Écrire le § 7.8.2 à la lettre (« la voisine la moins profonde ») changerait ces 5
+  cellules ; surface qui cesse d'être jointe plus profond que sa tranche : antifer 68,8 m², le_havre 71,6 m²,
+  base_douvres 1 422 m², base_seine_aval 496 m², base 5 176 m². Sortie de cette règle mesurée sur antifer seul.
+  Non appliqué : décision à l'orchestrateur (règle de jonction, et faut-il juger aussi les faces sans centre sur le
+  fond interpolé).
+
+### 1.2 Le contrôle au demi-pas sait s'arrêter
+base_solent dérivé hors de `build` sans `suivre_mnt` et sans la règle de 0beb335 (`haut` = +∞, scratchpad
+`arret.py`) : `deriver` s'arrête sur « 7 points d'isobathe plus profonds que le MNT, jusqu'à 0.56 m en x = 535576.3,
+y = 611322.1 », le défaut de la question 64 du 02/12, chiffre pour chiffre.
 
 ## 2. Tancarville, avant-port Sud (630 150 / 470 795) : expliqué, côté sûr, non corrigé
 - Seul `base` couvre le point (MNT 25 m) ; aucun maître fin (seine_aval commence à x = 631 018). Le point est au bord de
@@ -110,8 +130,9 @@ la voisine qu'elle longe le plus (règle de la tête) et la moins profonde (§ 7
   `base_couture` (carte, bande 3) : discordance 186 m en 46 tronçons → **44 m**, la Test 157 m → **19 m** (31 821–31 840 :
   6 m estran contre 2–5, 13 m 0–2 contre 2–5 ; isobathes 0 et 2 m de Southampton sans pendant, au coin où les côtes des
   deux fenêtres arrivent au bord) ; contrôles de `deriver` passés (dont le demi-pas) ; MNT, terres et côtes inchangés.
-  Reste à expliquer ces 19 m : probablement le même cas, côté Solent (sa voisine `base_southampton` a sa terre
-  BSOT-LNDARE-0004 à 10 m du bord), ou une face étroite (§ 1, Antifer) ; non prouvé.
+  Ces 19 m restent **non expliqués** : côté Solent, la zone 2–5 m au point n'est pas une face étroite (34 979 m², 45
+  centres de mailles) ; Solent rejoué avec la terre de Southampton en voisine : rien ne change à la Test. La preuve
+  n'a passé que les LNDARE de la voisine, alors que `portee.py` compte aussi ses SLCONS_A.
 - **Portée** (scratchpad `portee.py`, sans dériver) : 25 fenêtres de base ont, à 2 mailles au plus d'une maille de
   terre ou d'ouvrage d'une voisine hors de leur patch, des mailles d'eau ; 548 mailles en tout (de 1 à 77 par couture :
   base_southampton ← base_solent 77, base_poole ← base_southampton 76, base_solent ← base_southampton 57,
@@ -124,7 +145,28 @@ la voisine qu'elle longe le plus (règle de la tête) et la moins profonde (§ 7
   seules fiches de la Test serait un cas particulier de lieu.
 
 ## Commits
+70e9a11 (coquille de `derives.py`, journal), aef3d3c (la Test, portée), aad3c20 (jonctions), et celui de cette fin de
+journal. Aucun outil changé d'effet ; aucun maître, aucune fiche, aucun `build\enc` touché.
 
 ## Non mesuré
+- `base_poole`, `base_southampton` : absents de la référence ; l'effet de `suivre_mnt` seul (avec/sans) n'est pas
+  mesuré : `variante.py <dossier> sans_suivre base_poole base_southampton` puis `comparer.py --ref <dossier tête>`.
+- `seine_aval` : maître refait par un autre agent ; dérivé ici une fois (journal des jonctions), non comparé.
+- Les 548 mailles de la portée de la Test sont comptées, leur effet sur les cellules n'est pas dérivé.
+- La règle « moins profonde » n'est dérivée que sur antifer ; ailleurs, seulement journalisée.
+- Aucune vue (OpenCPN, aperçus) ; `build\enc` non refait ; recette non lancée.
+
+## Questions pour l'orchestrateur (avec leur défaut)
+1. La Test et les 25 coutures de la base : `deriver` lit la terre et les ouvrages des fenêtres voisines (`monde.toml`)
+   comme `terres_voisines` ? Défaut : non appliqué, la Test reste « hors classe, côté sûr », listée.
+2. Jonction des faces étroites à la lettre du § 7.8.2 (« la voisine la moins profonde », 7 faces, 5 cellules) ? Défaut :
+   règle de la tête gardée, la bande d'Antifer (67,8 m², 5–10 m sur la cale) listée à ETDEL avec XX5ANTIF.
+3. Tancarville : réduire le recul de la généralisation sur les berges raides de la base ? Défaut : inchangé.
 
 ## Références
+Documents utilisés : tâche `.claude\taches\fusion_monde.md` (points 2 et 3) ; journaux `fusion_monde.md`,
+`fusion_monde_base.md`, `r64.md`, `monde_diag_253_172.md`, `tancarville.md`, `monde_canal_tancarville.md`,
+`monde_base_253_171.md`, `recette_monde_final_g2.md` ; `docs/30_monde.md` § 7.8.2, § 7.10, § 7.10.5, questions 64, 70,
+77 ; outils `derives.py`, `essai_derives.py`, `base_couture.py`, `recette.py` (`carte_fond`) ; Pytheas
+`publication.py` (`_sondes`), `bathymetrie.py` (`BathymetrieNiveaux`), `navires/ferry_eflexer/navire.toml` ([sondeur]).
+Documents utiles : `docs/90_organisation.md` § 14.6.
