@@ -1,7 +1,7 @@
 # ETDEL © 2026 — scénario du monde en pyramide (manche), copie de manche_eflexer_maquette.toml, seul le navire change : chalutier de 20 m dans le chenal d'accès du Havre, 1 km avant les musoirs
 # Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
 # Zone : monde\manche (monde en pyramide de tuiles livré par Monde, hors git, § 7.12.1, 0.29.0) ; positions du scénario
-# du Havre inchangées (le_havre_eflexer_maquette.toml : même point Lambert Manche).
+# du Havre inchangées (manche_eflexer_maquette.toml : même point Lambert Manche).
 
 [identite]
 nom = "Manche (pyramide), Le Havre — chalutier de 20 m dans le chenal d'accès"
