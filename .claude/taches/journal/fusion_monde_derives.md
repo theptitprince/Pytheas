@@ -46,11 +46,27 @@ qui change de tranche) :
 
 Sondes : mêmes nombres partout. Tout va du côté sûr, **sauf Antifer** : au pied de la cale ANT-SLCONS-0106 (le lieu de
 la question 64), une bande de 1,6 m de large et 67,8 m² sans centre de maille passe de l'estran à 5–10 m, où le fond
-interpolé entre centres descend à 0,36 m (cale à −1,6 à −3,7 m sous le ZH). Mécanisme : `suivre_mnt` déplace de 1,6 à
-2,6 m les isobathes 0, 2 et 5 m confondues le long de l'arête de la cale ; la bande qu'elles laissent n'a aucun centre
-de maille, elle est « étroite » et rejoint, selon `deriver`, la voisine qu'elle longe le plus : 5–10 m (44,2 m de
-limite commune) plutôt que l'estran (36,3 m). Le § 7.8.2 dit « rejoint sa voisine la moins profonde ». Aucun
-contrôle ne le voit (ni `deriver` ni la recette : jugés aux centres de mailles).
+interpolé entre centres descend à 0,36 m (cale à −1,6 à −3,7 m sous le ZH). Mécanisme, prouvé (scratchpad
+`derives_var.py`, journal des jonctions) : avec `suivre_mnt`, les nœuds à terre au pied de la cale prennent le fond
+du MNT ; il naît là un anneau 2–5 m (sa tranche propre, interpolée en son point) sans centre de maille, donc
+« étroit » ; `deriver` le joint à la voisine qu'il longe le plus, 5–10 m, au lieu de l'estran. Sans `suivre_mnt`,
+antifer n'a aucune face étroite. Avec la jonction à « la voisine la moins profonde » (texte du § 7.8.2), antifer face à
+la référence : 2,5 m² vers le moins profond, isobathes 0/2/5 déplacées de 3,6 m au plus, rien vers le plus profond.
+Aucun contrôle ne voit ce cas (ni `deriver` ni la recette : jugés aux centres de mailles).
+
+### 1.1 Jonction des faces étroites, partout (journal, sortie hors de `build`, règle de la tête)
+Rejoué sur 29 zones (toutes celles à côte, plus base_poole, base_southampton, base_solent, seine_aval en lecture ;
+dérivés écrits au scratchpad) en notant, pour chaque face étroite, sa tranche propre (fond interpolé en son point),
+la voisine qu'elle longe le plus (règle de la tête) et la moins profonde (§ 7.8.2) :
+- 660 faces étroites jointes (bande du port seule pour les zones fines) ; **436 prennent une tranche plus profonde que
+  la leur** (80 693 m²) avec la règle de la tête, 430 (73 528 m²) avec la moins profonde : c'est la règle « lue maille
+  par maille » de `deriver`, admise par la recette, non une suite de `suivre_mnt`. Les plus grandes : base_poole 69
+  faces (23 477 m²), base_solent 40 (18 813 m²), base 15 (7 345 m²), base_hague 34 (7 015 m²), base_flandre 21,
+  base_opale 21, seine_aval 45 (526 m²), le_havre 143 (996 m²).
+- Les deux règles ne diffèrent que sur **7 faces** : antifer 1 (ci-dessus), le_havre 2, base_douvres 1,
+  base_seine_aval 1, base 2. Écrire le § 7.8.2 à la lettre (« la voisine la moins profonde ») ne changerait que ces 5
+  cellules. Non appliqué : décision à l'orchestrateur (règle de jonction, et faut-il juger aussi les faces sans centre
+  sur le fond interpolé).
 
 ## 2. Tancarville, avant-port Sud (630 150 / 470 795) : expliqué, côté sûr, non corrigé
 - Seul `base` couvre le point (MNT 25 m) ; aucun maître fin (seine_aval commence à x = 631 018). Le point est au bord de
