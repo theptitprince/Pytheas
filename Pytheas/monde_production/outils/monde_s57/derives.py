@@ -271,7 +271,7 @@ def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float, en_eau: np.nda
     touche, seule = carres_en_eau(en_eau, eau, x0, y0, pas)
     if seule.any():
         haut = coins(profondeur, np.maximum)   # fond le plus profond des quatre mailles de chaque carré
-    xy =np.stack(np.meshgrid(x0 + pas * np.arange(colonnes), y0 - pas * np.arange(lignes)), axis=-1)
+    xy = np.stack(np.meshgrid(x0 + pas * np.arange(colonnes), y0 - pas * np.arange(lignes)), axis=-1)
     tout, debut, fin = slice(None), slice(None, -1), slice(1, None)
     segments = []
     for niveau in ISOBATHES:
