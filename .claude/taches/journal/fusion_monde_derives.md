@@ -89,6 +89,23 @@ contrôle ne le voit (ni `deriver` ni la recette : jugés aux centres de mailles
   qu'il lit) : `deriver` les prend pour de l'eau à −4,53 m, et le fond de la carte au bord tombe à l'estran. C'est le
   cas pour lequel existent `[derives].terres_voisines` et `sans_voisines_hors_patch` (fiches de zones fines), jamais
   posé pour une fenêtre de base.
+- **Remède prouvé, hors `build`** (scratchpad `test_preuve.py`, `couture.py`) : terre de la voisine (LNDARE de son
+  maître, hors du patch, dans le rectangle) passée à `deriver` comme `terres_voisines`, pour les deux fenêtres.
+  `base_couture` (carte, bande 3) : discordance 186 m en 46 tronçons → **44 m**, la Test 157 m → **19 m** (31 821–31 840 :
+  6 m estran contre 2–5, 13 m 0–2 contre 2–5 ; isobathes 0 et 2 m de Southampton sans pendant, au coin où les côtes des
+  deux fenêtres arrivent au bord) ; contrôles de `deriver` passés (dont le demi-pas) ; MNT, terres et côtes inchangés.
+  Reste à expliquer ces 19 m : probablement le même cas, côté Solent (sa voisine `base_southampton` a sa terre
+  BSOT-LNDARE-0004 à 10 m du bord), ou une face étroite (§ 1, Antifer) ; non prouvé.
+- **Portée** (scratchpad `portee.py`, sans dériver) : 25 fenêtres de base ont, à 2 mailles au plus d'une maille de
+  terre ou d'ouvrage d'une voisine hors de leur patch, des mailles d'eau ; 548 mailles en tout (de 1 à 77 par couture :
+  base_southampton ← base_solent 77, base_poole ← base_southampton 76, base_solent ← base_southampton 57,
+  base_beachy_head ← base_hastings 35, base_solent ← base_wight 30, base_wight ← base_solent 27…). Le défaut est
+  général aux coutures de la base, pas propre à la Test.
+- **Non appliqué** : le remède uniforme est dans `derives` (lire, pour une fenêtre de base, la terre et les ouvrages
+  des fenêtres voisines de `monde.toml` comme `terres_voisines`) ; il rend les dérivés d'une fenêtre dépendants des
+  maîtres de ses voisines (ordre de production, dérivés à refaire quand une voisine change) et refait les cellules des
+  25 fenêtres. Décision à l'orchestrateur ; la clé de fiche (`terres_voisines` ou `sans_voisines_hors_patch`) sur les
+  seules fiches de la Test serait un cas particulier de lieu.
 
 ## Commits
 
