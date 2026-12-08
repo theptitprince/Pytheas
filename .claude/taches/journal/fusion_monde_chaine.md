@@ -2,8 +2,9 @@
 # fusion_monde, passe de mesure de la chaîne (08/12/2026)
 
 ## État pour une reprise
-- Étape en cours : **3, `monde`, relancée à 18 h 30** sur f067749 (chemin de Blender pris à `PRINCIPAL`) et 1248e5d
-  (`plans_eau.json` commité) ; ≈ 77 min ; verrou `build\verrous\chaine.verrou` posé. Étapes 1 et 2 acquises (tableau).
+- Étape en cours : **5, `paquet --monde --controle`**, lancée à 19 h 18 ; verrou `build\verrous\chaine.verrou` posé.
+  Étapes 1 à 4 acquises (tableau). Étape 3 relancée à 18 h 30 sur f067749 (chemin de Blender pris à `PRINCIPAL`) et
+  1248e5d (`plans_eau.json` commité).
 - Premier essai de l'étape 3 (17 h 35, code 1), cause d'outillage, pas de contrôle :
 - Cause : `FileNotFoundError: [WinError 2]` au lancement de Blender (`monde.py:501`, `construire`), après « sources
   préparées en 260 s ; 1 598 pièces à construire, doublons aucun ; 435 tuiles à construire ». `generer.py:104` (et
@@ -33,6 +34,8 @@
 | 1 | `grilles --controle` | 17 h 24 | 2 min 41 s | passé (code 0) | grilles de 15 : 232 écrites, 20 non écrites (aucune maille sans source) ; 13 : 62 ; 11 : 115 ; 9 : 26 ; contrôles : contours égaux au MNT maître au bit près (6 maîtres dont seine_aval 211 810 mailles), toile 194 291 mailles toutes en mer de la base, chaque maille à une seule tuile à chaque niveau, 2 000 mailles tirées par niveau égales au bit, fonds_25 de 24 tuiles de 9 aux mêmes SHA |
 | 2 | `maree_cours_eau --controle` | 17 h 27 | 2 min 47 s | passé (« Contrôles passés », code 0) | PM95 aux nœuds face à `maree/PM95.f32` −0,17 à −0,00 m ; écluses et bief à courant nul ; images dans `_SIMU\captures\maree_seine` |
 | 3 | `monde` | 17 h 35 | 7 min 56 s | **arrêt, code 1** (Blender introuvable, voir plus haut) | aucune écriture dans `build\monde` |
+| 3 | `monde` (relance) | 19 h 17 | 46 min 46 s (sources 243,5 s, Blender 1 784 s pour 362 tuiles, en tout 2 804 s) | passé (code 0) | 435 tuiles à l'index ; 1 598 pièces, doublons aucun, 0 hors des tuiles écrites ; placements 258 ; bâti construit : antifer 763, le_havre 24 864, port_2000 7 280, seine_aval 4 531 (47 hors des tuiles écrites), seine_estuaire 4 801 ; remarquables 221 fichiers (103 de bâti) ; `manifeste.json` pas réécrit par cette étape |
+| 4 | `donnees_moteur --monde --controle` | 19 h 18 | 1 min 08 s | passé (code 0, deux passes aux mêmes octets) | balisage.json 2 464 objets, 37 modèles ; obstacles.json 38 ; 2 627 objets des maîtres et fenêtres moins 125 doublons ; maree/ et plans_eau.json aux octets du dépôt ; manifeste 1 753 fichiers, 954 257 755 octets, **version 9a3ec5b2f88e** (avant paquet) |
 
 ## Références
 - Documents utilisés : `.claude\taches\fusion_monde.md` (point 4) ; journal `fusion_monde.md` (§ 2) ; `docs\30_monde.md` (§ 7.8.1, § 7.10, § 7.12.1) ; `.claude\taches\reprise_E_02_12.md`.
