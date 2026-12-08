@@ -448,7 +448,10 @@ ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
 # registre l'attribution « Contains OS data © Crown copyright and database right 2026 » ; emodnet_bathymetrie_angleterre
 # celle d'EMODnet ; les extraits Overpass celle d'OSM, l'extrait Geofabrik celle d'OSM et le découpage Geofabrik GmbH.
 # Balisage flottant : shom_balisage et osm_overpass_manche, comme toute fenêtre de la base (règle (g), ETDEL 27/11/2026 :
-# un flotteur est gardé dès qu'il est dans l'eau de la base ; source déclarée = source employée, 29/11/2026 ; § 7.5.2).
+# « toute fenêtre de la base » ; source déclarée = source employée, 29/11/2026 ; § 7.5.2 ; tâche fusion_monde, 08/12/2026).
+# Elles étaient retenues depuis le 01/12/2026 (tâche monde_base_253_171) : SG 8 (OSM node/692203330, BSOT-BOYLAT-0005) a
+# son fond à 1,7734 m NM, égal à la PM95 du lieu (eau rabaissée à elle par base_fonds), et la recette juge « fond < PM95 ».
+# Mesuré le 08/12/2026 sur le MNT 7d8840e1 : toujours vrai ; remède à décider (journal fusion_monde_base, § 3).
 registre = [
     "osm_overpass_etendue",            # [sources].osm : trait de côte du Dorset et du Hampshire
     "osm_geofabrik_hampshire",         # [sources].osm_eau : surface d'eau du Test
