@@ -1,5 +1,5 @@
 # ETDEL © 2026 — tests de la règle « rien n'est inventé » : chaque valeur numérique d'une fiche a sa source ou # ESTIME
-"""CLAUDE.md, règle 9, et docs/40_navires.md § 8 : contrôle par lecture du texte de la fiche (kvlcc2, ferry_eflexer).
+"""Règles du projet, règle 9 (rien n'est inventé), et docs/40_navires.md § 8 : contrôle par lecture du texte de la fiche (kvlcc2, ferry_eflexer).
 
 Une valeur numérique est tenue pour justifiée quand elle porte un commentaire : sur sa ligne ; au-dessus d'elle dans sa
 section, ou juste au-dessus de l'en-tête de sa section ; sur la même clé d'une table précédente du même tableau

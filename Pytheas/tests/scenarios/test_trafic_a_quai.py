@@ -1,5 +1,5 @@
 # ETDEL © 2026 — tests : navire de trafic à quai (accostage, immobile, appareillage, rejeu) sur le monde manche
-"""0.31.0, décisions d'ETDEL du 17/11/2026 (`.claude/taches/trafic_a_quai.md`, étape 2) : un navire de trafic au statut
+"""0.31.0, décisions d'ETDEL du 17/11/2026 (statut « a_quai », docs/50_postes.md) : un navire de trafic au statut
 « a_quai » posé à moins d'une largeur d'une face de quai s'y colle (cap de la face, bord donné par le cap posé), écarté au
 plus juste là où la grille du fond déborde le trait du quai, sinon refusé avec motif ; immobile et jamais figé par son
 quai ; il repasse « route » dès qu'il prend de l'erre et n'est plus à quai au premier point de route ; rejoué au bit

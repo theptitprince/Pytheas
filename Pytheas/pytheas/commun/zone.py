@@ -35,8 +35,8 @@ sont gardées en mémoire (une zone réelle met plusieurs secondes à se lire), 
 
 Zone livrée par le projet Monde (0.28.0, contrat du § 7.12.1), repérée par son `monde.json`, à côté du format zone.toml
 (`_charger_monde`) : plan de calcul = Lambert Manche (`geo.PlanMonde`, (n, e) = (y, x)) ; fonds
-par la grille `bathy/` (altitudes au niveau moyen ramenées en cotes au ZH de `niveaux.zh`) ; 0.29.0, monde en pyramide
-(index des tuiles au format 2) : fonds par les grilles des tuiles `z/x/y` (`BathymetrieNiveaux`), emprise = présence
+monde en pyramide (0.29.0, index des tuiles au format 2) : fonds par les grilles des tuiles `z/x/y`
+(`BathymetrieNiveaux`, altitudes au niveau moyen ramenées en cotes au ZH de `niveaux.zh`), emprise = présence
 d'une grille, eau profonde hors du monde ; marée fixe du scénario
 comptée depuis ce ZH ; à terre : cote de la grille au-dessus de la PM du coefficient 95 (`niveaux.pm95`) ; balises
 tirées de `balisage.json` ; obstacles de `obstacles.json` gardés tels quels (`obstacles_monde`) ; `monde.json`,
@@ -679,29 +679,6 @@ def _fichier_monde(dossier: Path, chemin: str, role: str = "", manifeste: dict |
             "sha256": hashlib.sha256(octets).hexdigest()}
 
 
-def _bathymetrie_monde(fichier: Path, zh: float, emprise: dict, pm95: float) -> BathymetrieGrille:
-    """Grille de fonds d'une zone du monde : en-tête JSON `fichier` et son binaire, float32 petit-boutiste ; terre
-    au-dessus de la PM du coefficient 95 (`cote_terre`)."""
-    entete = lire_json_monde(fichier, {"fichier": (), "type": (), "boutisme": (), "colonnes": (), "lignes": (),
-                                       "pas_m": (), "origine": ("x", "y"), "calage": (), "ordre_lignes": (),
-                                       "reference": ()})
-    for cle, attendu in (("type", "float32"), ("boutisme", "petit"), ("calage", "centre_de_maille"),
-                         ("ordre_lignes", "sud_vers_nord"), ("reference", "niveau moyen")):
-        if entete[cle] != attendu:
-            raise ErreurBibliotheque(f"{fichier} : « {cle} » = {entete[cle]!r} : seul {attendu!r} est lu")
-    try:
-        lignes, colonnes, pas = int(entete["lignes"]), int(entete["colonnes"]), float(entete["pas_m"])
-        altitudes = np.fromfile(fichier.with_name(str(entete["fichier"])), dtype="<f4")
-        if altitudes.size != lignes * colonnes:
-            raise ValueError(f"{altitudes.size} valeurs pour {lignes} lignes de {colonnes} colonnes")
-        return BathymetrieGrille.depuis_monde(altitudes.reshape(lignes, colonnes), float(entete["origine"]["x"]),
-                                              float(entete["origine"]["y"]), pas, zh, **emprise,
-                                              pas_grille_message=_pas_message(pas, emprise), isobathes=(),
-                                              cote_terre=zh - pm95)
-    except (OSError, ValueError, TypeError) as panne:
-        raise ErreurBibliotheque(f"{fichier} : grille de fonds illisible ({panne})") from panne
-
-
 def _pas_message(pas: float, emprise: dict) -> float:
     """Pas de la grille du message « zone » : `pas` doublé jusqu'à COTES_MESSAGE_MAX cotes au plus sur l'emprise."""
     while ((math.ceil((emprise["n_max"] - emprise["n_min"]) / pas) + 1)
@@ -745,37 +722,18 @@ def _charger_monde(chemin: Path) -> Zone:
                                 0.5 * (emprise["n_min"] + emprise["n_max"]))
     index = str(monde["tuiles"]["index"])
     racine = index.rpartition("/")[0]
-    # 0.29.0 : l'index au format 2 aiguille vers le monde en pyramide (tuiles z/x/y, fonds dans les tuiles, § 7.12.1) ;
-    # au format 1 (ancien découpage, zones retirées le 07/12/2026), le chemin d'avant, inchangé.
-    tuiles = lire_json_monde(dossier / index, {}, formats=(1, 2))
-    pyramide = tuiles["format"] == 2
-    cle = "tuiles" if pyramide else "niveaux"
-    if cle not in tuiles:
-        raise ErreurBibliotheque(f"{dossier / index} : clé « {cle} » absente : la zone est à relivrer (projet Monde)")
+    # 0.29.0 : l'index (format 2) décrit le monde en pyramide (tuiles z/x/y, fonds dans les tuiles, § 7.12.1).
+    tuiles = lire_json_monde(dossier / index, {"tuiles": ()}, formats=(2,))
     try:
-        if pyramide:
-            chemins_tuiles = [f"{racine}/{t['z']}/{t['x']}/{t['y']}/{fichier}" for t in tuiles["tuiles"]
-                              for fichier in t["fichiers"]]
-        else:
-            chemins_tuiles = [f"{racine}/{tuile['dossier']}/{fichier}" for niveau in sorted(tuiles["niveaux"])
-                              for tuile in tuiles["niveaux"][niveau] for fichier in tuile["fichiers"]]
+        chemins_tuiles = [f"{racine}/{t['z']}/{t['x']}/{t['y']}/{fichier}" for t in tuiles["tuiles"]
+                          for fichier in t["fichiers"]]
     except (KeyError, TypeError) as panne:
-        raise ErreurBibliotheque(f"{dossier / index} : tuile sans « {'z, x, y' if pyramide else 'dossier'} » ou "
-                                 f"« fichiers » ({panne})") from panne
+        raise ErreurBibliotheque(f"{dossier / index} : tuile sans « z, x, y » ou « fichiers » ({panne})") from panne
     manifeste = _manifeste_monde(dossier)
-    if pyramide:
-        # 0.29.0 : grilles de l'index seulement (altitude.* et fonds_25.* des tuiles de 9), toutes dans l'empreinte.
-        grilles = [c for c in chemins_tuiles if c.rpartition("/")[2] in ("altitude.json", "altitude.bin",
-                                                                         "fonds_25.json", "fonds_25.bin")]
-        bathymetrie = _bathymetrie_pyramide(dossier, [c for c in grilles if c.endswith(".json")], zh, emprise, pm95)
-    else:
-        # shortcut: une seule grille de fonds par zone à l'ancien découpage ; le monde en pyramide lit celles des tuiles.
-        # Noms triés : jamais l'ordre d'un listage.
-        entetes = sorted(fichier.name for fichier in (dossier / "bathy").glob("*.json"))
-        if len(entetes) != 1:
-            raise ErreurBibliotheque(f"{dossier / 'bathy'} : une grille de fonds et une seule attendue (lu : {entetes})")
-        bathymetrie = _bathymetrie_monde(dossier / "bathy" / entetes[0], zh, emprise, pm95)
-        grilles = [f"bathy/{entetes[0]}", f"bathy/{Path(entetes[0]).with_suffix('.bin').name}"]
+    # 0.29.0 : grilles de l'index seulement (altitude.* et fonds_25.* des tuiles de 9), toutes dans l'empreinte.
+    grilles = [c for c in chemins_tuiles if c.rpartition("/")[2] in ("altitude.json", "altitude.bin",
+                                                                     "fonds_25.json", "fonds_25.bin")]
+    bathymetrie = _bathymetrie_pyramide(dossier, [c for c in grilles if c.endswith(".json")], zh, emprise, pm95)
     position = ("classe", "x", "y", "lat", "lon")
     balisage = lire_json_monde(dossier / "balisage.json", {"objets": ()}, (*position, "attributs"))["objets"]
     obstacles = lire_json_monde(dossier / "obstacles.json", {"objets": ()}, position)["objets"]
@@ -814,10 +772,10 @@ def _charger_monde(chemin: Path) -> Zone:
         publies += rendre_monde(dossier, plan, dossier.name, emprise)
         decor = _decor_monde(dossier, plan, pm95 - zh)
         ouvrages = _quais_monde(dossier, plan)
-    if pyramide:     # 0.29.0 : mer du monde (abri et teinte des postes), dans l'empreinte comme les rendus S-57
-        index_mer, pieces_mer = mer_monde(dossier, bathymetrie, str(monde.get("version", "")))
-        publies.append({**index_mer, "role": ROLE_FICHIER_MER})
-        secondaires.update(pieces_mer)
+    # 0.29.0 : mer du monde (abri et teinte des postes), dans l'empreinte comme les rendus S-57
+    index_mer, pieces_mer = mer_monde(dossier, bathymetrie, str(monde.get("version", "")))
+    publies.append({**index_mer, "role": ROLE_FICHIER_MER})
+    secondaires.update(pieces_mer)
     empreinte = hashlib.sha256(json.dumps([[f["chemin"], f["sha256"]] for f in
                                            (*publies, *employes, *secondaires.values())]).encode()).hexdigest()
     # 0.29.0 : plans_eau.json aussi publié aux postes (géométrie des portes de la vue 3D), après l'empreinte : il y est

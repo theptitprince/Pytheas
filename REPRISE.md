@@ -96,7 +96,7 @@ Durée : environ 2 h pour la suite entière, le banc d'essais étant le plus lon
 
 Démarrage du serveur, quelques secondes, sans écran :
 ```
-.venv\Scripts\python.exe -m pytheas.serveur --scenario pytheas\banc_essais\scenarios\le_havre_eflexer_maquette.toml --duree 5 --sans-journaux --sans-nmea
+.venv\Scripts\python.exe -m pytheas.serveur --scenario pytheas\banc_essais\scenarios\manche_eflexer_maquette.toml --duree 5 --sans-journaux --sans-nmea
 .venv\Scripts\python.exe -m pytheas.serveur --scenario pytheas\banc_essais\scenarios\essai_eflexer_petits_fonds.toml --zone essai --duree 5 --sans-journaux --sans-nmea
 ```
 attendu : `Monde « manche » : version …` puis `PRET`, arrêt au bout de 5 s, code de sortie 0 ; de même sur la zone `essai`.

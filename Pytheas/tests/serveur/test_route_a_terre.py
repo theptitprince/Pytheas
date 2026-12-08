@@ -49,7 +49,7 @@ def test_scenarios_livres_valides():
     from pytheas.serveur.salle import preparation_depuis_scenario
     dossier = Path(pytheas.__file__).parent / "banc_essais" / "scenarios"
     fichiers = sorted(dossier.glob("*.toml"))
-    assert len(fichiers) == 11
+    assert len(fichiers) == 10
     for fichier in fichiers:
         preparation = preparation_depuis_scenario(fichier)
         zone = charger_zone(preparation["zone"])
