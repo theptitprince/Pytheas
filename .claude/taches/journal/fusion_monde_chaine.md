@@ -2,9 +2,16 @@
 # fusion_monde, passe de mesure de la chaîne (08/12/2026)
 
 ## État pour une reprise
-- Étape en cours : **5, `paquet --monde --controle`**, lancée à 19 h 18 ; verrou `build\verrous\chaine.verrou` posé.
-  Étapes 1 à 4 acquises (tableau). Étape 3 relancée à 18 h 30 sur f067749 (chemin de Blender pris à `PRINCIPAL`) et
-  1248e5d (`plans_eau.json` commité).
+- **Arrêt à l'étape 5, `paquet --monde --controle` (19 h 31, code 1)** : `SystemExit` « maîtres sans table [mentions] :
+  seine_aval » (`paquet.py:194`, `mentions_monde`). `config\zones\seine_aval.toml` n'a pas de table `[mentions]` (seule
+  des maîtres de `config\monde.toml` ; elle manque aussi à 8 fiches hors du monde). Remède (agent monde_s57) : y poser
+  `[mentions]` avec `registre` (jeux du registre entrés au maître : `ign_bd_ortho_seine_aval_pj`,
+  `ign_lidar_hd_seine_aval_{maitre,bati,pylone}`, `shom_raster_marine_seine_aval_5m` et ceux d'OSM, SHOM…, sur le
+  modèle de `seine_estuaire.toml:313`). Rien ne tourne, verrou retiré.
+- Reprise : refaire l'étape 5 (≈ 13 min) puis 6 et 7 ; étapes 1 à 4 acquises. **`build\monde` est incohérent** tant que
+  l'étape 5 n'a pas fini : `ecdis\ENC_ROOT` (44 cellules et `CATALOG.031`) réécrit à 19 h 21–19 h 31, `paquet.json` et
+  `mentions.md` encore ceux de E (02/12), `manifeste.json` (7c1e51f1…, version 9a3ec5b2f88e) écrit à l'étape 4.
+- Étape 3 relancée à 18 h 30 sur f067749 (chemin de Blender pris à `PRINCIPAL`) et 1248e5d (`plans_eau.json` commité).
 - Premier essai de l'étape 3 (17 h 35, code 1), cause d'outillage, pas de contrôle :
 - Cause : `FileNotFoundError: [WinError 2]` au lancement de Blender (`monde.py:501`, `construire`), après « sources
   préparées en 260 s ; 1 598 pièces à construire, doublons aucun ; 435 tuiles à construire ». `generer.py:104` (et
@@ -36,6 +43,7 @@
 | 3 | `monde` | 17 h 35 | 7 min 56 s | **arrêt, code 1** (Blender introuvable, voir plus haut) | aucune écriture dans `build\monde` |
 | 3 | `monde` (relance) | 19 h 17 | 46 min 46 s (sources 243,5 s, Blender 1 784 s pour 362 tuiles, en tout 2 804 s) | passé (code 0) | 435 tuiles à l'index ; 1 598 pièces, doublons aucun, 0 hors des tuiles écrites ; placements 258 ; bâti construit : antifer 763, le_havre 24 864, port_2000 7 280, seine_aval 4 531 (47 hors des tuiles écrites), seine_estuaire 4 801 ; remarquables 221 fichiers (103 de bâti) ; `manifeste.json` pas réécrit par cette étape |
 | 4 | `donnees_moteur --monde --controle` | 19 h 18 | 1 min 08 s | passé (code 0, deux passes aux mêmes octets) | balisage.json 2 464 objets, 37 modèles ; obstacles.json 38 ; 2 627 objets des maîtres et fenêtres moins 125 doublons ; maree/ et plans_eau.json aux octets du dépôt ; manifeste 1 753 fichiers, 954 257 755 octets, **version 9a3ec5b2f88e** (avant paquet) |
+| 5 | `paquet --monde --controle` | 19 h 31 | 13 min 14 s | **arrêt, code 1** (mentions de seine_aval, voir plus haut) | 44 cellules écrites, contrôles par cellule tous « ok » (GDAL, M_COVR, FOID, écart maître ↔ cellule ≤ 5 cm) ; éditions face à E (`paquet.json` de E, sortie de l'étape) : 40 cellules à la même édition, 4 neuves en édition 1 (XX3POOLE base_poole, XX3SOUTH base_southampton, XX5RADPJ et XX4RPAPP seine_aval), aucune disparue ; `paquet.json` non écrit |
 
 ## Références
 - Documents utilisés : `.claude\taches\fusion_monde.md` (point 4) ; journal `fusion_monde.md` (§ 2) ; `docs\30_monde.md` (§ 7.8.1, § 7.10, § 7.12.1) ; `.claude\taches\reprise_E_02_12.md`.
