@@ -2,8 +2,20 @@
 # fusion_monde, passe de mesure de la chaîne (08/12/2026)
 
 ## État pour une reprise
-- Étape en cours : **3, `monde`**, lancée à 17 h 27 (≈ 77 min attendues ; verrou `build\verrous\chaine.verrou` posé).
-  Étapes 1 et 2 acquises (tableau).
+- **Arrêt à l'étape 3, `monde` (17 h 35, code 1), cause d'outillage, pas de contrôle** : rien ne tourne, verrou retiré.
+  Étapes 1 et 2 acquises (tableau) ; `build\monde` intact (fichiers du 02/12, monde 0fc43c5735c4 non touché).
+  Reprise : corriger le chemin de Blender (ci-dessous), puis relancer à l'étape 3 (≈ 77 min), et la suite.
+- Cause : `FileNotFoundError: [WinError 2]` au lancement de Blender (`monde.py:501`, `construire`), après « sources
+  préparées en 260 s ; 1 598 pièces à construire, doublons aucun ; 435 tuiles à construire ». `generer.py:104` (et
+  `banque_balisage.py:66`) prend `SIMU / "outils" / "blender"`, où `SIMU = RACINE.parents[1]` est le **chantier**
+  (`chantiers\fusion_monde`), qui n'a pas de dossier `outils` (`chantier.py` ne lie que les `.venv`, `enregistrements` et
+  `config_locale.toml`). Blender 5.1.2 est dans `D:\CLAUDE_CODE\_SIMU\outils\blender`. Remède à faire par l'agent
+  monde_3d : `PRINCIPAL` (`outils\chemins.py:20`, déjà fait pour `CAPTURES` et `SOURCES`) au lieu de `SIMU` dans ces deux
+  constantes. Pas de jonction posée à la main dans le chantier : `chantier.py retirer` ne la connaîtrait pas.
+- Effet de bord de l'étape 2 (sortie de la chaîne, non commitée) : `maree\plans_eau.json` réécrit, `masques[0].contour`
+  aux mêmes 611 sommets, anneau commencé à un autre sommet (603 816,31 / 470 857,41) ; mêmes octets aux deux passes du
+  contrôle. À commiter ou non par l'orchestrateur ; l'outil des octets a la classe « plans_eau.json si maree/plans_eau.json
+  a changé depuis --toml-avant ».
 - Commandes, depuis `Pytheas\monde_production`, chacune avec `SIMU_SOURCES=D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU\sources_monde`
   et `PYTHONPATH=D:\CLAUDE_CODE\_SIMU\chantiers\fusion_monde\Pytheas`, par `.venv\Scripts\python.exe -m` :
   1. `outils.monde_3d.grilles --controle`
@@ -20,6 +32,7 @@
 |---|---|---|---|---|---|
 | 1 | `grilles --controle` | 17 h 24 | 2 min 41 s | passé (code 0) | grilles de 15 : 232 écrites, 20 non écrites (aucune maille sans source) ; 13 : 62 ; 11 : 115 ; 9 : 26 ; contrôles : contours égaux au MNT maître au bit près (6 maîtres dont seine_aval 211 810 mailles), toile 194 291 mailles toutes en mer de la base, chaque maille à une seule tuile à chaque niveau, 2 000 mailles tirées par niveau égales au bit, fonds_25 de 24 tuiles de 9 aux mêmes SHA |
 | 2 | `maree_cours_eau --controle` | 17 h 27 | 2 min 47 s | passé (« Contrôles passés », code 0) | PM95 aux nœuds face à `maree/PM95.f32` −0,17 à −0,00 m ; écluses et bief à courant nul ; images dans `_SIMU\captures\maree_seine` |
+| 3 | `monde` | 17 h 35 | 7 min 56 s | **arrêt, code 1** (Blender introuvable, voir plus haut) | aucune écriture dans `build\monde` |
 
 ## Références
 - Documents utilisés : `.claude\taches\fusion_monde.md` (point 4) ; journal `fusion_monde.md` (§ 2) ; `docs\30_monde.md` (§ 7.8.1, § 7.10, § 7.12.1) ; `.claude\taches\reprise_E_02_12.md`.
