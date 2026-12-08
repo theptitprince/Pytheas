@@ -60,7 +60,7 @@ def monde_synthetique(tmp_path):
 
 def test_index_format_2(monde_synthetique):
     index = monde_synthetique / "tuiles" / "index.json"
-    assert lire_json_monde(index, {"tuiles": ()}, formats=(1, 2))["format"] == 2
+    assert lire_json_monde(index, {"tuiles": ()}, formats=(2,))["format"] == 2
     with pytest.raises(ErreurBibliotheque, match="format 2 non pris en charge"):
         lire_json_monde(index, {"tuiles": ()})
 
@@ -97,7 +97,7 @@ def test_hors_du_monde():
     assert fonds.niveaux[-1].z == 9
 
 
-SCENARIOS = ("le_havre_eflexer_maquette", "port_2000_eflexer_maquette", "port_2000_eflexer_eure")
+SCENARIOS = ("manche_eflexer_maquette", "port_2000_eflexer_maquette", "port_2000_eflexer_eure")
 
 
 @reel
