@@ -322,6 +322,31 @@ relief_pylone = "telechargements/ign_lidar_hd_seine_aval_pylone"
 # Carte marine du SHOM : 7419 au 1:60 000, vues du 25/11/2026 (shom_raster_marine_seine_aval_5m), relevée à l'étape 4
 # ([fonds.carte]).
 
+[mentions]
+# Mentions de source du monde (outils/monde_s57/paquet.py : mentions.md ; écran « À propos ») : jeux du registre des
+# sources (sources/registre.csv, colonne `jeu`) dont une donnée est entrée au maître ou l'a contrôlée ; attribution et
+# licence sont celles du registre. Relevé le 08/12/2026 sur [sources], [niveaux], [fonds.carte], [navigation] et les
+# références de la fiche.
+registre = [
+    "osm_extrait_baie_de_seine",       # [sources].osm : plans d'eau, appontements, terre-pleins
+    "osm_geofabrik_haute_normandie",   # [sources].osm_complet et [squelette].fleuve : surfaces du fleuve, routes de rive, bac, cales
+    "osm_overpass_seine_axe",          # axe OSM « La Seine » (abscisse du fleuve)
+    "ign_lidar_hd_seine_aval_maitre",  # [sources].relief : MNT et MNS à 1 m
+    "ign_lidar_hd_seine_aval_bati",    # [sources].relief_bati : faîtages du bâti
+    "ign_lidar_hd_seine_aval_pylone",  # [sources].relief_pylone : pylône
+    "ign_lidar_hd_amers",              # [sources].amers : sommet et sol des amers
+    "ign_bd_ortho_seine_aval",         # [sources].ortho_20cm : BD ORTHO à 20 cm
+    "ign_bd_ortho_seine_aval_pj",      # dalles de Port-Jérôme, complément du couloir BD ORTHO 20 cm
+    "ign_decor_baie_de_seine",         # [sources].ortho, .relief_large, .bati : BD ORTHO 1 m, RGE ALTI, BD TOPO
+    "shom_raster_marine_seine_aval_5m",  # [fonds.carte].source : carte 7419 au 1:60 000
+    "shom_homonim_atlantique",         # [sources].large : fonds du fleuve là où la carte ne dit rien
+    "shom_balisage",                   # [navigation] : balisage, feux, amers (SORIND « SHOM Balisage maritime »)
+    "shom_epaves",                     # [navigation] : épaves et obstructions (SORIND)
+    "shom_ram",                        # [niveaux] : ZH de Honfleur, PBMA, PMVE
+    "msi_nga_pub114",                  # [navigation].pub114 : contrôle des feux (aucun dans le contour)
+    "copernicus_maree",                # [niveaux] : surfaces ZH et PM95 des scénarios de marée
+]
+
 [squelette]
 # Eau sans trait de côte (§ 7.8.1, étape 3) : OSM n'a aucun natural=coastline dans le fleuve. squelette.terre_mer prend
 # pour mer ces surfaces d'eau du fleuve, lues dans [sources].osm_complet (extrait Geofabrik haute-normandie-261102,
