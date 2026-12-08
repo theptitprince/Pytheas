@@ -388,8 +388,8 @@ def dessiner(fiche: dict, emprise, chemin: Path) -> tuple[dict[str, list[dict]],
                     if valeurs is None:
                         print(f"  feu {identifiant} non posé : {note}")
                         continue
-                    source = f"SHOM Balisage maritime {identifiant}"
-                    objet("LIGHTS_P", objets[table][-1]["geometry"].coords[0], f"{source} ; {note}", DATE_SHOM,
+                    objet("LIGHTS_P", objets[table][-1]["geometry"].coords[0],
+                          f"SHOM Balisage maritime {identifiant} ; {note}", DATE_SHOM,
                           id_support=porteur, **valeurs)
     # --- Modèles de la bibliothèque sans amer dans les sources : à la date de leur fiche ; au point de leur fiche, ou
     # au centre de l'emprise qu'OSM en dessine (`osm`) quand il s'en écarte de plus de POSITION ; `position` : ce qui

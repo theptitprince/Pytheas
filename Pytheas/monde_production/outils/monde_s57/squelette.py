@@ -12,7 +12,8 @@ Méthode, tout depuis OSM, source principale du thème (§ 7.4.1) :
   OSM (natural=water) qui communiquent avec elle ; OSM ferme l'entrée d'un port par le trait de côte, le port est
   donc rouvert par ses plans d'eau ;
 - digues : voies man_made=breakwater ou groyne, en surface (contour fermé, ou ouvert à bouts voisins) ou en ligne ;
-- terre : le reste ; une terre de moins d'AIRE_MIN est rendue à l'eau ;
+- terre : le reste ; une terre de moins d'AIRE_MIN est rendue à l'eau (la terre entière : un morceau coupé par la limite
+  du patch reste si sa terre fait au moins AIRE_MIN au-delà) ;
 - le tout est simplifié comme une seule couverture, limites communes comprises (§ 7.6.3 : angles francs, sommets
   minimaux, sommets partagés) ;
 - contour terre hors digues : côte naturelle (COALNE) là où il suit le trait de côte OSM, ouvrage (SLCONS) là où il
@@ -193,8 +194,8 @@ def terre_mer(voies: dict, eaux: list, emprise, voisinage: float = VOISINAGE,
         mer = shapely.union_all(fleuve)
         cote = morceaux(shapely.boundary(mer), 1)
     eau = shapely.union_all([mer, *(e for e in eaux if e.intersects(large))]).intersection(large)
-    eau = shapely.union_all(morceaux(shapely.intersection(shapely.union_all(
-        [g for g in morceaux(eau, 2) if g.intersects(mer)]), emprise, grid_size=PRECISION), 2))   # ce qui communique avec la mer
+    communique = shapely.union_all([g for g in morceaux(eau, 2) if g.intersects(mer)])   # ce qui communique avec la mer
+    eau = shapely.union_all(morceaux(shapely.intersection(communique, emprise, grid_size=PRECISION), 2))
 
     ouvrages = {voie: ligne for voie, (etiquettes, ligne) in voies.items()
                 if etiquettes.get("man_made") in CATSLC and ligne.intersects(emprise)}
@@ -208,8 +209,16 @@ def terre_mer(voies: dict, eaux: list, emprise, voisinage: float = VOISINAGE,
         else:
             jetees.append((voie, ligne))
     solide = shapely.union_all([g for _, g in digues])
-    terres = [g for g in morceaux(shapely.difference(emprise, eau.union(solide), grid_size=PRECISION), 2)
-              if g.area >= AIRE_MIN]
+    terres = morceaux(shapely.difference(emprise, eau.union(solide), grid_size=PRECISION), 2)
+    # AIRE_MIN porte sur la terre entière, pas sur le morceau que la limite du patch en coupe : un morceau plus petit
+    # qui touche la limite reste s'il appartient à une terre d'au moins AIRE_MIN sur l'emprise élargie (sinon le maître
+    # voisin garde l'autre côté et la couture perd un bout de côte : base_poole / base_southampton, voie OSM 680981913)
+    coupe = lambda g: shapely.dwithin(g, emprise.exterior, 2 * PRECISION)
+    entieres = shapely.union_all([t for t in morceaux(shapely.difference(
+        large, communique.union(solide), grid_size=PRECISION), 2) if t.area >= AIRE_MIN]) if any(
+        g.area < AIRE_MIN and coupe(g) for g in terres) else None   # calculée seulement s'il y a un morceau coupé
+    terres = [g for g in terres if g.area >= AIRE_MIN
+              or (coupe(g) and shapely.intersection(g, entieres).area > 0)]
     return terres, digues, jetees, cote
 
 
