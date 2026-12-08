@@ -2,9 +2,9 @@
 # fusion_monde, passe de mesure de la chaîne (08/12/2026)
 
 ## État pour une reprise
-- **Arrêt à l'étape 3, `monde` (17 h 35, code 1), cause d'outillage, pas de contrôle** : rien ne tourne, verrou retiré.
-  Étapes 1 et 2 acquises (tableau) ; `build\monde` intact (fichiers du 02/12, monde 0fc43c5735c4 non touché).
-  Reprise : corriger le chemin de Blender (ci-dessous), puis relancer à l'étape 3 (≈ 77 min), et la suite.
+- Étape en cours : **3, `monde`, relancée à 18 h 30** sur f067749 (chemin de Blender pris à `PRINCIPAL`) et 1248e5d
+  (`plans_eau.json` commité) ; ≈ 77 min ; verrou `build\verrous\chaine.verrou` posé. Étapes 1 et 2 acquises (tableau).
+- Premier essai de l'étape 3 (17 h 35, code 1), cause d'outillage, pas de contrôle :
 - Cause : `FileNotFoundError: [WinError 2]` au lancement de Blender (`monde.py:501`, `construire`), après « sources
   préparées en 260 s ; 1 598 pièces à construire, doublons aucun ; 435 tuiles à construire ». `generer.py:104` (et
   `banque_balisage.py:66`) prend `SIMU / "outils" / "blender"`, où `SIMU = RACINE.parents[1]` est le **chantier**
