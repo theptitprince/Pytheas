@@ -13,20 +13,19 @@ installe `pytheas` en éditable depuis `_SIMU\Pytheas` (dossier principal). Sans
 sans toucher l'environnement commun.
 
 ## État pour une reprise
-- **08/12, 10 h 30 — reprise après la coupure du 07/12 vers 22 h** (PC éteint, orchestrateur et trois sous-agents
-  interrompus). Aucun processus python ne tourne ; verrou périmé `build\verrous\isobathes.verrou` (07/12 20 h 50) retiré.
-- Étape en cours : **2 (remèdes)** ; seine_aval fait (2fe97dc). Lancés ensuite : agent B (derives : mesure règle 64, Tancarville, la Test ; journal `fusion_monde_derives.md`) et agent C (squelette AIRE_MIN, base_poole/southampton/solent ; journal `fusion_monde_base.md`). Mise en ordre des lots non commités laissés par la coupure :
-  - dettes du déménagement : relues, essais passés, `registre.py` rejoué (112 jeux, aucune ligne changée) → commit 7cf6d4b ;
-  - `derives.py` + `essai_derives.py` (règle 64 à Poole : `suivre_mnt` ; contrôle des points d'isobathe au demi-pas dans
-    `deriver`) : essais passés (7/7) → commités tels quels, effet sur les autres cellules **non mesuré** (à faire, § 2.2) ;
-  - `squelette.py` + `essai_squelette.py` (AIRE_MIN sur la terre entière, couture Poole/Southampton) et `terre.py`
-    (réécriture sans effet du feu d'obstacle) : essai passé → commités, effet sur les 36 maîtres de base **non mesuré** ;
-  - maître `seine_aval` (fiche, `maitre.gpkg` écrit à 22 h 05 min 33 s, `mnt_maitre.tif` à 22 h 05 min 02 s) : **non
-    commité**, à contrôler et refaire depuis `HEAD` par ses outils (§ 2.3).
-- `build\` : seules sorties du 07/12 après 20 h : `derives\seine_aval\*`, `enc\ENC_ROOT\{CATALOG.031,XX4RPAPP,XX5RADPJ}`,
-  `rapports\seine_aval_amers.md` (et des aperçus) ; tout est refait par la chaîne (étape 4).
-- Relancer : depuis `Pytheas\monde_production`, `SIMU_SOURCES=… PYTHONPATH=… .venv\Scripts\python.exe -m <module>`
-  (ci-dessus) ; essais : `outils.monde_recette.test_octets`, `outils.monde_s57.essai_derives`, `outils.monde_s57.essai_squelette`.
+- **08/12, 17 h 40.** Arrêt propre prévu à 21 h 30 (PC éteint vers 22 h, consigne d'ETDEL). Tous les remèdes de l'étape 2
+  sont commités (tête : voir `git log`) ; lots de la coupure du 07/12 tous repris (7cf6d4b, fba3ec9, 564be9e, 2fe97dc).
+- Étape en cours : **4, passe de mesure de la chaîne** (grilles, maree_cours_eau, monde, donnees_moteur, paquet,
+  recette ; agent monde_recette, journal `fusion_monde_chaine.md` qui dit l'étape exacte et les empreintes de chaque
+  étape finie). **Pas de CONFORME attendu ce soir** : 4 flotteurs à la PM95 et la bande d'Antifer (§ 2.5) restent ;
+  preuve et copie figée à demain. En parallèle : agent monde_socle sur `base_couture.py` (journal `fusion_monde_couture.md`).
+- Reprise : lire `fusion_monde_chaine.md` ; ne refaire que les étapes non finies (une étape finie a son empreinte) ;
+  `derives` de toutes les zones sont ceux de la tête (agents B, C et seine_aval) : ne pas les refaire sauf remède neuf.
+- Commandes : depuis `Pytheas\monde_production`, `SIMU_SOURCES=… PYTHONPATH=… .venv\Scripts\python.exe -m <module>`
+  (ci-dessus) ; ordre : `outils.monde_3d.grilles --controle`, `outils.monde_socle.maree_cours_eau --controle`,
+  `outils.monde_3d.monde`, `outils.monde_3d.donnees_moteur --monde --controle`, `outils.monde_s57.paquet --monde --controle`,
+  `outils.monde_recette.recette --monde`, `outils.monde_recette.preuve --monde`, puis table des octets
+  (`outils.monde_recette.octets --build-avant build\sauvegardes\E_0fc43c5735c4 …`).
 
 ## 1. Fusions
 | Branche | Tête | Fusion | Conflits | Remarque |
@@ -61,6 +60,41 @@ Référence « avant » figée : `Pytheas\monde_production\build\sauvegardes\E_0
 - Question 79 : tout fait sauf la bouée-tonneau du coffre (ci-dessus) et `SISTAW_P` (question 74, attend ETDEL).
 - Gel 4 non posé (à ETDEL).
 
+### 2.4 AIRE_MIN, base_poole, base_southampton, base_solent (agent monde_socle, bc1ede8, d849ec1 ; `fusion_monde_base.md`)
+- Effet d'AIRE_MIN (564be9e), mesuré sans réécrire de maître (ancienne sortie = nouvelle filtrée, prouvé `equals_exact`) :
+  sur les 36 fenêtres et `base`, seul le maître de base_poole change (terre de 0,260 m², voie OSM 680981913) ; aucune
+  zone fine gelée ne change (seine_estuaire : 0,062 m² hors patch, aucune maille).
+- Maîtres refaits, deux passes aux mêmes octets, MNT inchangés : base_poole 01c7cde9 → 3f53d73e, base_southampton
+  c7644071 → a73a9195, base_solent 3efe822f → 20edf41a (cause : `x3d_modele` du LITFLT, `flottant_feu` arrivé au
+  catalogue ; remède : `base_terre` rejoué, sans code). Cellules XX3POOLE 1b08f323, XX3SOUTH abad4ebb, XX3SOLNT 4b956e64.
+- Règle (g) : `shom_balisage` et `osm_overpass_manche` déclarés dans base_poole et base_southampton (Poole 68 BOYLAT…,
+  Southampton 20 BOYLAT… ; `base_balisage --essai` passé). **4 flotteurs sur un fond à la PM95 exactement**
+  (`base_fonds.py` rabaisse l'eau à la PM95 ; la recette exige `cote < PM95`) : BPOO-BOYLAT-0022 « 36 », -0030 « 34 »,
+  -0045 « SHM » (1,2788 contre 1,2785 m : PM95 évaluée différemment par base_fonds et la recette), BSOT-BOYLAT-0005 « SG 8 »
+  (la retenue du 01/12 de Southampton venait de lui). Question à ETDEL (ci-dessous).
+- Coutures : Wight/Poole passée (MNT 5 mailles, 3,65 cm, classe I ; carte classe B) ; Large Hurd/Poole passée ; bouts
+  de côte Poole/Southampton réglés (13 contre 13, à 10 mm) mais **`base_couture` s'arrête** (« terre face à de l'eau »
+  à 28 238 m : sa sonde est à `DECALAGE` = 0,5 m du bord, le morceau de Poole n'a que 0,32 m de profondeur ; outil, pas
+  maître) ; deux tronçons terre/estran hors classe à la lettre (5 m, même morceau ; 6 m à 30 353, côte oblique).
+  Southampton/Solent : passe, MNT égal au bit, la Test hors classe (§ 2.5).
+
+### 2.5 Règle 64 partout, Tancarville, la Test (agent monde_s57, 70e9a11 à 03bc96b ; `fusion_monde_derives.md`)
+- `suivre_mnt` seul en cause (sans lui, `derives` de la tête redonne E aux mêmes octets sur antifer, le_havre,
+  base_bessin, base_solent). Contrôle au demi-pas passé sur 39 zones, sait s'arrêter (défaut de base_solent du 02/12
+  retrouvé). Sondes identiques partout. 21 zones aux mêmes octets ; changent, côté sûr (vers moins profond) :
+  XX5LEHAV/XX4LHAPP (0 m, 5,5 m), XX3SEINE, XX3BESIN, XX3BRIGH, XX3DOVER, XX3HAGUE (jusqu'à 52 m), XX3OPALE, XX3OPSUD,
+  XX3SAVAL (jusqu'à 60 m), XX3WIGHT ; sommets seuls : P2000, SESTU, FLAND. Vers plus profond : **XX3SOLNT** 1,68 ha
+  d'estran → 0–2 m (retour à r64, conforme maille par maille, 32 centres entre 0,24 et 1,44 m sous le ZH) et
+  **XX5ANTIF/XX4ANAPP : bande de 67,8 m² au pied de la cale ANT-SLCONS-0106**, anneau de 1,6 m sans centre de maille né
+  de `suivre_mnt`, joint à 5–10 m (voisine la plus longée) sur un fond de 0,36 m : **côté non sûr, aucun contrôle ne le
+  voit** (jugés aux centres de mailles). Pas de remède ce soir ; question à ETDEL.
+- Tancarville (630 150 / 470 795) : pas de défaut du monde ; MNT de `base` 6,83 m sous le ZH, la carte 0–2 m vient du
+  recul sûr de `derives` (moins profonde des 9 mailles, lissage) sur la berge raide ; le « 3,92 m » est la distance du
+  transducteur avant de l'E-Flexer (+50,6 m) au fond (4,14 m calculés), relevé G2 non reproduit sur ses autres points.
+- La Test : cause dans `derives` (mailles de terre de la fenêtre voisine, hors patch, prises pour de l'eau à −4,53 m) ;
+  remède prouvé hors build (terre voisine en `terres_voisines` : couture 186 → 44 m, la Test 157 → 19 m ; 19 m
+  inexpliqués) ; même défaut sur 25 fenêtres (548 mailles). Non appliqué : dépendance entre maîtres (choix d'architecture).
+
 ## 2bis. Remèdes
 ## 3. Dettes du déménagement
 - 7cf6d4b : `chemins.py` (`PRINCIPAL` : un chantier, dont `.git` est un fichier, trouve `_SIMU` et la sauvegarde sans
@@ -75,4 +109,14 @@ Référence « avant » figée : `Pytheas\monde_production\build\sauvegardes\E_0
 ## 5. Monde produit
 ## Non vérifié
 ## Questions pour ETDEL (avec leur défaut)
+1. **4 flotteurs à la PM95** (base_poole « 36 », « 34 », « SHM » ; base_southampton « SG 8 ») : chenal dans la fiche
+   d'après une source de profondeur, retenue du balisage, ou règle de `base_fonds` ? Défaut : aucun changement ; la
+   recette les porte en anomalie, le monde n'est pas livrable tant qu'ils restent.
+2. **Bande d'Antifer (67,8 m², côté non sûr)** née de `suivre_mnt` : remède dans `derives` (face sans centre de maille
+   jointe à sa voisine la moins profonde, comme les faces de moins de 10 cm du § 7.8.2 ; 7 faces dans 5 cellules
+   changent) ? Défaut proposé : oui, à appliquer à la reprise.
+3. **La Test et 24 autres coutures** : `derives` lit la terre et les ouvrages des fenêtres voisines ? Défaut : non ;
+   la Test listée hors classe, côté sûr.
+4. Seine aval, gel 4 : à relire (liste dans `fusion_monde_seine_aval.md`), MNT changé de 3 mailles par `devant_quais` ;
+   coffre RPJ-MORFAC-0029 (bouée-tonneau refusée par `generer`) et `SISTAW_P` en attente.
 ## Références
