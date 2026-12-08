@@ -1,3 +1,4 @@
+<!-- ETDEL © 2026 — notes de source : fonds du Havre lus sur la carte SHOM -->
 # Le Havre — profondeurs lues sur la carte SHOM (fonds à l'intérieur des digues)
 
 Lecture du 10/11/2026, à la demande d'ETDEL, faute de fonds mesurés ouverts à l'intérieur des digues (le Litto3D s'arrête à l'estran, le MNT de façade à 100 m interpole la terre à travers le port). Carte : produit RasterMarine du SHOM servi par Esri France (visionneuse « ArcGIS JavaScript »), gammes 1 : 10 000 et 1 : 25 000 ; données sources mises à jour par le SHOM en août 2026, service publié en septembre 2026. Ne pas utiliser pour la navigation.

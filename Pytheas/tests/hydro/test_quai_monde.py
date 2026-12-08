@@ -1,5 +1,5 @@
 # ETDEL © 2026 — tests : fond au pied des quais et faces de quai d'une zone du monde (étude du 15/11/2026)
-"""Écrits d'après `.claude/taches/quai_fond_et_faces.md` et l'étude `echouage_quai.md` (décision d'ETDEL du 15/11/2026),
+"""Écrits d'après la décision d'ETDEL du 15/11/2026 (étude de l'échouage au quai),
 docs/10_physique.md § 5.8 (fond) et § 5.10 (contacts). Étape 1 : sur une zone du monde, une maille au-dessus de la
 PM95 ne relève pas le fond de l'eau voisine (mur vertical) ; plage, talus et « à terre » inchangés. Étape 2 : faces
 de quai tirées des SLCONS de quai des cellules S-57, ouvrage nu (figé au-delà de 0,05 m/s de vitesse normale).
