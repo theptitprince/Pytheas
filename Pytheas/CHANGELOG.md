@@ -13,13 +13,19 @@ Toutes les livraisons de Pytheas, de la plus récente à la plus ancienne.
   précédente ne se relisent plus. `0.x` tant que le simulateur n'est pas jouable.
 
 Le numéro vit à un seul endroit dans le code, `__version__` dans `pytheas/__init__.py` ; il est recopié
-dans `Phileas/project.godot` (dépôt voisin), dans les deux README et ici.
+dans `Phileas/project.godot` (même dépôt), dans les deux README et ici.
 
 ---
 
 ## En cours
 
-Travail vers 0.28.0, 0.29.0, 0.30.0 et 0.31.0, livré à la clôture de son jalon :
+Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), livré à la clôture de son jalon :
+- **Dépôt unique** (07/12/2026) : un seul dépôt git `_SIMU` (Pytheas, Phileas, docs, tâches et journaux), la production du
+  monde dans `Pytheas\monde_production` ; zones à l'ancien découpage `le_havre` et `port_2000` supprimées (seuls le
+  monde `manche` et la zone fictive `essai` restent) ; monde produit et modèles importés versionnés dans le dépôt privé.
+- **Ménage** : scénario `le_havre_eflexer_maquette` retiré (doublon de `manche_eflexer_maquette`) ; lecture de
+  l'index des tuiles au format 1 retirée de `pytheas/commun/zone.py` ; contrôle des fichiers suivis remis en marche
+  sur le dépôt unique.
 - **Module géo Lambert Manche** (0.28.0) : plan de calcul conique conforme sur WGS84 commun à toute la Manche
   (§ 4.7), convergence du méridien comprise ; une zone du monde est calculée dans ce plan, n = y et e = x. Champ
   facultatif `zone.plan` du protocole (`{nom, proj}`) ; Phileas convertit WGS84 et plan dans les deux sens, en
@@ -33,9 +39,9 @@ Travail vers 0.28.0, 0.29.0, 0.30.0 et 0.31.0, livré à la clôture de son jalo
   poste et serveur vont ensemble. Les latitudes et longitudes de la carte du poste instructeur sont justes sur une
   zone du monde ; le curseur du radar donne LAT et LON par navigation plane depuis le GPS. Les sessions archivées
   sur la zone d'essai ne se rejouent plus au bit près.
-- **Zone livrée par le projet Monde** (0.28.0) : `monde\<zone>\monde.json` se charge à côté du format `zone.toml`
+- **Zone livrée par la production du monde** (0.28.0) : `monde\<zone>\monde.json` se charge à côté du format `zone.toml`
   (bathymétrie de la grille du monde, niveaux ZH et PM 95, emprise) ; l'empreinte de la session couvre tous les
-  fichiers de la zone et le rejeu la contrôle. Les fichiers d'une zone du monde ne sont jamais versionnés.
+  fichiers de la zone et le rejeu la contrôle.
 - **Fichiers du monde publiés aux postes** (0.28.0 et 0.29.0) : rôles `monde`, `balisage`, `tuiles`, puis `banque`
   (catalogue des modèles du balisage) ; tuiles, modèles de la banque et remarquables demandés comme fichiers
   secondaires. Un poste antérieur ne sait pas afficher une telle zone.
@@ -44,8 +50,6 @@ Travail vers 0.28.0, 0.29.0, 0.30.0 et 0.31.0, livré à la clôture de son jalo
   ou le code change, dans `carte\rendu_s57`) ; le radar voit le relief de la grille des fonds, le bâti et les amers
   des cellules (sommet HEIGHT au-dessus de la PM du coefficient 95). Physique, contacts et message `zone` inchangés
   (le bâti reste au serveur) ; l'empreinte d'une zone du monde change : une session antérieure le signale au rejeu.
-- **Scénarios de la maquette grise** : Port 2000 (chenal, 650 m avant la darse ; bassin de l'Eure), Le Havre (chenal
-  d'accès, 1 km avant les musoirs) et bassin de la zone d'essai du monde, ferry classe E-Flexer.
 - **Vue 3D sur une zone du monde** (Phileas, 0.28.0 et 0.29.0) : relief et ouvrages par tuiles de 1 km, balisage et
   feux de `balisage.json` aux modèles de la banque, remarquables posés par le mobilier des tuiles.
 - **Trafic nombreux** : une ligne TCP du protocole passe de 64 à 512 Kio ; le message `navires` tient une centaine
@@ -91,23 +95,13 @@ Travail vers 0.28.0, 0.29.0, 0.30.0 et 0.31.0, livré à la clôture de son jalo
 - **CCRP** (MSC.192(79) § 5.9) : tout l'écran et l'ARPA sont rapportés au point de référence du navire, le GNSS en O.
   La vidéo est décalée du bras de levier de l'antenne.
 - **Radar à la demande** : un radar par fenêtre Phileas Radar, démarré à sa première émission (en STBY, rien n'est
-  calculé), vidéo vers la fenêtre (`port_video`). Plus d'option `--radar` au serveur. Sur une zone du monde, le
-  radar ne voit encore ni terre ni ouvrages.
-- **Fond au pied des quais d'une zone du monde** (correction ; accostage d'ETDEL à Port 2000, 15/11/2026) :
-  l'interpolation de la grille des fonds étalait le mur d'un quai en rampe sur une maille, et un navire le long du
-  quai était déclaré échoué (« fond de 6.4 m » avec 19,89 m d'eau au pied du quai). Dans un carré qui mêle des mailles
-  au-dessus de la PM 95 et des mailles en eau, un point en eau ne lit plus que les mailles en eau ; le fond n'est
-  jamais rendu moins profond, « à terre », la carte et la zone d'essai ne changent pas.
+  calculé), vidéo vers la fenêtre (`port_video`). Plus d'option `--radar` au serveur.
 - **Faces de quai d'une zone du monde** (décision d'ETDEL du 15/11/2026 : tous les quais de toutes les cartes) : les
   traits de quai des cellules S-57 de la zone (SLCONS, catégories quai, quai à face pleine, quai à face ajourée ;
   sans doublon d'une cellule à l'autre) sont des ouvrages de contact, quais nus faute de défenses livrées : un navire
   qui touche le quai à plus de 0,4 m/s de vitesse normale (valeur d'ETDEL, à la place de l'estimation de 0,05 m/s) est figé (« ouvrage »), plus doucement il est repoussé. Le
-  côté terre de chaque face se décide sur la grille des fonds ; une face indécise serait écartée et signalée. Le
-  Havre : 6 quais, 1,6 km ; Port 2000 : 26 quais, 13,5 km. Le message « zone » et la carte des postes ne changent pas ;
+  côté terre de chaque face se décide sur la grille des fonds ; une face indécise serait écartée et signalée. Le message « zone » et la carte des postes ne changent pas ;
   le radar ne dessine pas ces faces sans hauteur (le relief porte déjà le quai).
-- **Monde en pyramide de tuiles** (0.28.0 et 0.29.0) : le serveur charge le monde `manche` (tuiles par niveau de
-  détail) ; marée d'un monde (mer, cours d'eau, plans d'eau, masques de courant) évaluée par le serveur, rejouée au
-  bit près, vue par le radar ; coefficient et hauteurs d'eau aux ports publiés au poste instructeur. Protocole inchangé.
 - **Poste instructeur sans clé** (0.30.0) : le champ `cle` du `bonjour` est retiré (version du protocole inchangée ;
   un ancien poste qui l'envoie encore est admis). Le poste se ferme et se rouvre à volonté sur un serveur qui tourne,
   sur tout PC ; un seul à la fois : le second attend, essaie toutes les 2 s et entre dès que le premier est fermé.
