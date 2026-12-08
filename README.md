@@ -21,61 +21,111 @@ Principe technique : **Python calcule, Godot affiche.** Tout passe par le résea
 
 ## Captures
 
+Captures du simulateur tel qu'il est dans `main` (décembre 2026), monde de la Manche, ferry classe E-Flexer en route à 8 nœuds.
+
 ### Passerelle et vue 3D
 
-![Vue de la passerelle](docs/captures/monde_pyramide/21_toile_passerelle_depart.png)
-Vue 3D depuis la timonerie du ferry classe E-Flexer, proue dans l'axe, Le Havre à l'horizon (monde de la Manche en pyramide, maquette).
+![Timonerie, chenal du Havre](docs/captures/accueil_2026-12/vue3d_havre_jour.png)
+Vue 3D depuis la timonerie de l'E-Flexer dans le chenal d'accès du Havre, la ville et le port devant.
 
-![Timoneries](docs/captures/navires_3d/passerelles__planche_cote.jpg)
-Planche des timoneries de douze navires de la bibliothèque, vues depuis le côté de la passerelle.
+![Timonerie, passe du Havre](docs/captures/accueil_2026-12/vue3d_havre_passe.png)
+Arrivée sur la passe du Havre : musoirs des digues Nord et Sud, clocher de l'église Saint-Joseph à gauche.
 
-![Trafic](docs/captures/navires_3d/trafic__ferry_cote_d_opale__jour_tribord_ar.png)
-Trois ferries de trafic en mer, vus de la passerelle de jour.
+![Timonerie au crépuscule](docs/captures/accueil_2026-12/vue3d_havre_crepuscule_passe.png)
+La même approche au crépuscule, feux des musoirs allumés.
+
+![Aileron bâbord au crépuscule](docs/captures/accueil_2026-12/vue3d_havre_crepuscule_babord.png)
+Vue de l'aileron bâbord au crépuscule : cap de la Hève et front de mer du Havre.
+
+![Nuit, champ resserré](docs/captures/accueil_2026-12/vue3d_havre_nuit_jumelles.png)
+De nuit depuis l'aileron bâbord, champ resserré à 20° : feux du balisage et du port du Havre.
 
 ### Conning, instruments et appareils
 
-![Conning](docs/captures/quai/conning_le_havre.png)
-Conning de l'E-Flexer à quai au Havre : gyro, giration, vitesses, régime et pas de chaque ligne, leviers, safrans, propulseurs d'étrave.
+![Conning](docs/captures/accueil_2026-12/conning_conduite.png)
+Conning, onglet CONNING : gyro, taux de giration, vitesses fond et surface, gîte, régime et pas de chaque ligne, leviers, safrans, propulseurs d'étrave.
 
-![RD-50](docs/captures/appareils_0_31_0/rd50.png)
-Appareil d'instrument à son image : afficheur à distance RD-50, page vent relatif (000°, 11,1 kn).
+![Pilote automatique](docs/captures/accueil_2026-12/conning_pilote.png)
+Conning, onglet AUTOPILOT : mode HAND ou AUTO, source du cap (GYRO1, GYRO2, MAG), cap de consigne au clavier, limites de barre et de giration.
+
+![Feux](docs/captures/accueil_2026-12/conning_feux.png)
+Conning, onglet LIGHTS : feux de navigation sur la silhouette et le mât, programmes (en route, au mouillage, non maître de sa manœuvre…) et marques de jour.
+
+![Signaux](docs/captures/accueil_2026-12/conning_signaux.png)
+Conning, onglet SIGNALS : sifflet, signaux de manœuvre et signaux de brume automatiques.
+
+![Indicateurs](docs/captures/accueil_2026-12/app_indicateurs.png)
+Indicateurs d'angle de barre (un par safran) et de taux de giration, comme au plafond de la passerelle.
+
+![Gyrocompas et compas](docs/captures/accueil_2026-12/instrument_gyro.png)
+Gyrocompas et compas magnétique : cap, taux de giration, déviation et déclinaison.
+
+![AIS FA-170](docs/captures/accueil_2026-12/app_fa170.png)
+Transpondeur AIS à l'image du FA-170 : tracé des cibles autour du navire.
+
+![Sondeur FE-700](docs/captures/accueil_2026-12/app_fe700.png)
+Sondeur à l'image du FE-700 : 16,6 m sous les sondes avant et arrière dans le chenal, échelle 20 m, trace du fond.
+
+![Afficheur RD-50](docs/captures/accueil_2026-12/app_rd50.png)
+Afficheur à distance à l'image du RD-50, page vent relatif (099°, 7,4 kn).
+
+![GPS GP-170](docs/captures/accueil_2026-12/app_gp170.png)
+GPS à l'image du GP-170 : position, vitesse et route fond, date et heure UTC.
+
+![Pilote NAVIPILOT](docs/captures/accueil_2026-12/app_navipilot.png)
+Pilote automatique à l'image du NAVIPILOT 4000, en mode HAND, cap du gyro 1, avec son sélecteur de mode de barre.
+
+![Automate de signaux](docs/captures/accueil_2026-12/app_zoellner.png)
+Automate de signaux sonores : signaux des règles 34 et 35, période de 120 s.
+
+![Tableau des feux](docs/captures/accueil_2026-12/app_nl95.png)
+Tableau des feux de navigation : état de chaque feu sur le synoptique et programmes.
 
 ### ECDIS
 
-![ECDIS](docs/captures/livraison_2026-11-15/ecdis_le_havre.png)
-ECDIS devant la passe du Havre : cellules S-57, balisage, prédicteur de manœuvre, panneau de données de bord à gauche.
+![ECDIS au Havre](docs/captures/accueil_2026-12/ecdis_havre.png)
+ECDIS devant la passe du Havre au 1:15 000 : cellules S-57, balisage et feux, vecteur du navire, cibles AIS, alarme de franchissement de l'isobathe de sécurité.
+
+![ECDIS en Seine](docs/captures/accueil_2026-12/ecdis_seine.png)
+ECDIS en Seine au 1:25 000, entre Honfleur et le pont de Normandie : chenal balisé, digues et amers de Honfleur.
 
 ### Radar
 
-![Radar](docs/captures/livraison_2026-11-15/radar_le_havre.png)
-Radar en bande X, échelle 1,5 NM, mode H UP, au large de la jetée du Havre.
+![Radar 3 NM](docs/captures/accueil_2026-12/radar_3nm.png)
+Radar en bande X, échelle 3 NM, mode H UP : échos de la côte, des digues et du port du Havre, calculés depuis l'antenne.
 
-![Vidéo brute](docs/captures/radar_monde/radar_le_havre_0_75M.png)
-Vidéo radar brute de la zone du Havre à 0,75 M, nord en haut (vue de contrôle du moteur de calcul, hors poste de cabine).
+![Radar 1,5 NM](docs/captures/accueil_2026-12/radar_1_5nm.png)
+Le même radar à 1,5 NM à l'approche de la passe.
 
 ### Poste instructeur
 
-![Carte instructeur](docs/captures/livraison_2026-11-15/instructeur_le_havre.png)
-Poste instructeur : carte S-57 du chenal d'accès du Havre avec le navire joué, panneau d'environnement, cabines et fenêtres connectées.
+![Carte du Havre](docs/captures/accueil_2026-12/instr_carte_havre.png)
+Poste instructeur : carte S-57 des accès du Havre avec le navire joué et le trafic, panneau d'environnement, cabines et fenêtres connectées.
 
-![Marée](docs/captures/maree_instructeur/carte_maree_VE_0.png)
-Poste instructeur, onglet Environnement : champ de marée sur la carte de la Manche et courbe de marée du Havre (coefficient 95).
+![Trafic](docs/captures/accueil_2026-12/instr_trafic.png)
+Poste instructeur, page « Trafic et routes » : navires de trafic, leurs routes tracées sur la carte, ajout d'un navire d'un clic.
 
-![Configurateur](docs/captures/configurateur/2_place_1_radar.png)
-Configurateur de cabine : plan vu de dessus avec trois écrans placés (conning, radar, ECDIS) et leurs réglages de place.
+![Environnement et marée](docs/captures/accueil_2026-12/instr_env_courant.png)
+Poste instructeur, page « Environnement » : champ de courant de marée sur la Manche, grandeurs locales du navire choisi et courbe de marée du Havre (coefficient 95).
+
+![Configurateur de cabine](docs/captures/accueil_2026-12/instr_cabines.png)
+Poste instructeur, onglet « Cabines » : configurateur de cabine avec trois écrans annoncés à placer sur le plan et les configurations enregistrées.
 
 ### Monde
 
-![Le Havre](docs/captures/monde_urbanisme_panoramas_3/00_planche.png)
-Planche de panoramas 3D du Havre : passe, avant-port, bassin Vauban, cap de la Hève, Port 2000, embouchure.
+![Carte de la Manche](docs/captures/accueil_2026-12/instr_carte_manche.png)
+Le monde de la Manche en entier sur la carte S-57 du poste instructeur.
 
-![Pont de Normandie](docs/captures/monde_ponts_seine/normandie_large_75.png)
-Pont de Normandie vu de l'eau, en maquette grise (embouchure de la Seine).
+![Le Havre](docs/captures/accueil_2026-12/vue3d_havre_babord.png)
+Le Havre vu de la mer, de jour, depuis l'aileron bâbord : cap de la Hève, Sainte-Adresse, front de mer.
+
+![La Seine](docs/captures/accueil_2026-12/vue3d_seine_pont.png)
+En Seine, à l'approche du pont de Normandie, vu de la timonerie.
 
 ### Navires
 
-![Fiche de manœuvre](docs/captures/fiches/fiche_ferry_eflexer_page1.png)
-Fiche de manœuvre PDF du ferry classe E-Flexer (page 1), générée par le banc d'essais ; valeurs estimées, marquées comme telles.
+![Trafic vu de l'aileron](docs/captures/accueil_2026-12/vue3d_havre_trafic.png)
+Porte-conteneurs de trafic qui suit dans le chenal, vu depuis l'aileron tribord, regard vers l'arrière, champ resserré à 25°.
 
 ## Arborescence
 

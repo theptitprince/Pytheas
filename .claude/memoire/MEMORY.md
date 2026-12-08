@@ -30,3 +30,4 @@
 - [Sessions à fermer](sessions-a-fermer.md) — when orchestrating sessions, tell him as soon as one has finished its mandate and can be closed
 - [Copier le monde conforme](copier-monde-conforme.md) — snapshot build\monde of each conforming chain before the next one overwrites it
 - [Sautés dans le verdict](suite-sautes-dans-verdict.md) — a suite is not green while tests are skipped for missing files in the copy; say the skipped count and why
+- [Sessions lancées par ETDEL](sessions-lancees-par-etdel.md) — I write the prompt, he launches the session; never start one myself
