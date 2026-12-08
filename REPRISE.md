@@ -14,7 +14,9 @@ Emplacements attendus (les outils et la mémoire des sessions les supposent) :
 ## 1. Logiciels de base
 - Windows 11, 64 bits.
 - **Git pour Windows** (git-scm.com). Vérification : `git --version`.
-- **Python 3.13 ou plus récent, 64 bits** (python.org, cocher « Add python.exe to PATH ») ; version de référence du poste : 3.15.0 (`Pytheas\monde_production\config\machine_reference.toml`). Vérification : `py -3 --version`.
+- **Python 64 bits** (python.org, cocher « Add python.exe to PATH ») : 3.13 ou plus récent pour `Pytheas` (`pyproject.toml`) ; **3.15** pour la production du monde (`monde_production\requirements.txt`, `machine_reference.toml` : 3.15.0). Installer 3.15 pour tout faire. Vérification : `py -3 --version`.
+- **uv**, pour l'environnement de la production du monde (§ 11) : `pip install uv` (ou astral.sh/uv), sans compte. Vérification : `uv --version`.
+- Windows PowerShell 5.1 (`powershell`) et `robocopy` : présents dans Windows, employés par l'installation et `construire.ps1`.
 
 ## 2. Cloner le dépôt
 ```
@@ -26,7 +28,7 @@ Le dépôt est privé : la connexion à GitHub se fait par le compte d'ETDEL. V�
 Pupitre matériel (facultatif, son propre dépôt) : `git clone https://github.com/theptitprince/Gnomon.git D:\CLAUDE_CODE\_SIMU\Gnomon`.
 
 ## 3. Reposer la sauvegarde des sources du monde
-Copier le dossier de sauvegarde tel quel en `D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU` (à côté de `_SIMU`). Son `LISEZMOI.md` dit ce qu'il contient, ce qui se retélécharge et ce qui ne se retrouve nulle part ailleurs (données d'ETDEL). Vérification : `dir D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU\sources_monde`.
+Copier le dossier de sauvegarde tel quel en `D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU` (à côté de `_SIMU`). Si le clone n'est pas dans `D:\CLAUDE_CODE`, le poser où l'on veut et définir `SIMU_SOURCES=<chemin>\_SAUVEGARDE_SOURCES_SIMU\sources_monde`. Son `LISEZMOI.md` dit ce qu'il contient, ce qui se retélécharge et ce qui ne se retrouve nulle part ailleurs (données d'ETDEL). Vérification : `dir D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU\sources_monde`.
 
 Sans ce dossier, le simulateur marche (le monde produit `manche` est dans le dépôt) ; seule la production du monde est impossible.
 
@@ -35,7 +37,9 @@ Sans ce dossier, le simulateur marche (le monde produit `manche` est dans le dé
 cd /d D:\CLAUDE_CODE\_SIMU\Pytheas
 installation\installer_dependances.bat modeles
 ```
-Crée `Pytheas\.venv`, installe le paquet `pytheas` en mode éditable (extras serveur, outils, banc, dev, construction), puis Godot 4.7.2 (version figée) dans `%LOCALAPPDATA%\Programs\Godot`, la commande `godot`, la variable `GODOT_PYTHEAS` et, avec `modeles`, les modèles d'export (environ 1 Go). Ouvrir ensuite une **nouvelle** console (PATH mis à jour).
+Crée `Pytheas\.venv`, installe le paquet `pytheas` en mode éditable (extras serveur, outils, banc, dev, construction), puis, par `installer_godot.ps1`, Godot 4.7.2 (version figée, empreinte SHA-512 vérifiée) dans `%LOCALAPPDATA%\Programs\Godot`, la commande `godot` (ajoutée au PATH de l'utilisateur), la variable d'utilisateur `GODOT_PYTHEAS` et, avec `modeles`, les modèles d'export (environ 1 Go). Ouvrir ensuite une **nouvelle** console (PATH mis à jour).
+
+Le script attend une touche à la fin ; l'argument `sans_pause` l'évite (appel depuis un autre script). L'argument `a_blanc` affiche ce qui serait fait sans rien installer. Les arguments se combinent.
 
 Vérification :
 ```
@@ -86,9 +90,9 @@ Vérification : `D:\CLAUDE_CODE\_SIMU\outils\blender\blender-5.1.2-windows-x64\b
 ## 9. Tests
 ```
 cd /d D:\CLAUDE_CODE\_SIMU\Pytheas
-.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider -rfEs
+.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider -rfEs tests
 ```
-Attendu sur un clone neuf : aucun échec. Les essais sautés sont listés avec leur motif (`-rs`) ; sur un clone, s'ajoutent ceux qui lisent les enregistrements d'ETDEL (`Pytheas\enregistrements`, jamais versionné).
+Durée : environ 2 h pour la suite entière, le banc d'essais étant le plus long. Attendu sur un clone neuf : aucun échec ; sautés attendus : 1 (`tests\hydro\test_quai_monde.py` : session d'ETDEL absente, enregistrements jamais versionnés) et 1 (`tests\noyau\test_monde_carte_radar.py` : zone `essai_monde` absente). Tout autre sauté est à expliquer (`-rs` donne le motif).
 
 Démarrage du serveur, quelques secondes, sans écran :
 ```
@@ -102,7 +106,7 @@ attendu : `Monde « manche » : version …` puis `PRET`, arrêt au bout de 5 s,
 cd /d D:\CLAUDE_CODE\_SIMU\Pytheas
 installation\construire.bat
 ```
-Résultat : `D:\CLAUDE_CODE\_SIMU_ESSAI\Pytheas` (Pytheas.exe, Pytheas-Instructeur.exe, monde, navires, scénarios) et `D:\CLAUDE_CODE\_SIMU_ESSAI\Phileas` (cabines), plus `Phileas-Android` si les outils Android sont là. Vérification : le bilan final, et `D:\CLAUDE_CODE\_SIMU_ESSAI\Pytheas\Pytheas.exe --version`.
+Résultat : `D:\CLAUDE_CODE\_SIMU_ESSAI\Pytheas` (Pytheas.exe, Pytheas-Instructeur.exe, monde, navires, scénarios) et `D:\CLAUDE_CODE\_SIMU_ESSAI\Phileas` (cabines), plus `Phileas-Android` : l'APK n'est produit que si le SDK Android (avec ses build-tools), le JDK 17, le modèle d'export Android et la clé de débogage sont trouvés, par les réglages de l'éditeur Godot (`export/android/...`) ou par `JAVA_HOME` et `ANDROID_HOME` ; sinon l'étape est sautée, le bilan dit ce qui manque et la construction réussit (`-SansAndroid` pour s'en passer). Vérification : le bilan final, et `D:\CLAUDE_CODE\_SIMU_ESSAI\Pytheas\Pytheas.exe --version`.
 
 ## 11. Refaire le monde (production)
 Seulement pour produire ou modifier le monde ; le monde produit est déjà dans le dépôt (`Pytheas\monde\manche`).
@@ -111,7 +115,7 @@ Seulement pour produire ou modifier le monde ; le monde produit est déjà dans 
 3. Blender : l'étape 8.
 4. Procédure et commandes de la chaîne : `docs\30_monde.md`.
 
-Vérification : un outil léger de la production qui lit les sources (par exemple le contrôle du module géo indiqué en tête de `requirements.txt`) passe.
+Vérification, depuis `Pytheas\monde_production` : `.venv\Scripts\python.exe -m outils.monde_socle.verifier_geo` (module géo contre PROJ, rapide), puis `.venv\Scripts\python.exe -m outils.monde_socle.registre` (hache toute la sauvegarde, environ une minute ; réécrit `sources\registre.csv`, qui ne doit pas changer).
 
 ## Références
 ### Documents utilisés
