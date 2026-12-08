@@ -7,16 +7,16 @@ Lu par tous les agents, avec `CLAUDE.md` et le document 00 : projets, agents, ch
 
 ### 14.1 Projets et agents
 
-Quatre projets dans `D:\CLAUDE_CODE\_SIMU`, chacun avec son dépôt git :
+`D:\CLAUDE_CODE\_SIMU` est un seul dépôt git, GitHub privé `theptitprince/Pytheas`, qui porte trois projets ; un quatrième, Gnomon, a son dépôt à part :
 
-| Projet | Contenu | Dépôt |
+| Projet | Contenu | Où |
 |---|---|---|
-| `Pytheas` | Serveur de simulation (Python) et exploitation : le code et ce qui est validé (`monde\<zone>\`, `navires\<id>\`, `modeles_tiers\`) | GitHub privé `theptitprince/Pytheas` |
-| `Phileas` | Poste de conduite et poste instructeur (Godot 4) | local ; dépôt GitHub créé par ETDEL |
-| `Monde` | Production du monde S-57 et 3D selon la procédure de référence (document 30), outillage Python ; ses livrables validés entrent dans `Pytheas\monde\<zone>\` | local, créé au socle (0.28.0), jamais diffusé |
-| `Gnomon` | Pupitre matériel (§ 12) | GitHub privé `theptitprince/Gnomon` |
+| `Pytheas` | Serveur de simulation (Python) et exploitation : le code et ce qui est validé (`monde\<zone>\`, `navires\<id>\`, `modeles_tiers\`) | `_SIMU\Pytheas` |
+| `Phileas` | Poste de conduite et poste instructeur (Godot 4) | `_SIMU\Phileas` |
+| `Monde` | Production du monde S-57 et 3D selon la procédure de référence (document 30), outillage Python ; ses livrables validés entrent dans `Pytheas\monde\<zone>\` | `_SIMU\Pytheas\monde_production` |
+| `Gnomon` | Pupitre matériel (§ 12) | dépôt privé `theptitprince/Gnomon`, `_SIMU\Gnomon` |
 
-Communs, hors dépôt : `docs\` (consignes de tous les projets, `recherches\`, `references_visuelles\`), `chantiers\` (§ 14.3), `outils\` (Blender, JDK, SDK Android), `CLAUDE.md`, `LISEZMOI.md`, `chantier.py`, `nouveau_chantier.bat`. Disposition détaillée : document 00, § 4.6.
+Communs, dans le dépôt : `docs\` (consignes, `recherches\`, `captures\` sélection), `.claude\`, `CLAUDE.md`, `LISEZMOI.md`, `REPRISE.md`, `chantier.py`, `nouveau_chantier.bat`. Hors dépôt : `chantiers\` (§ 14.3), `captures\`, `outils\` (Blender, JDK, SDK Android). Disposition détaillée : document 00, § 4.6.
 
 Les agents servent au développement ; à l'exécution, tout est du Python et du GDScript déterministes. Chaque agent, sauf le principal, a une définition qui reprend son périmètre ci-dessous et ses documents. L'agent principal dirige les autres : il avance sans attendre sur ce qui ne demande pas le jugement d'ETDEL et regroupe ce qui l'attend (§ 14.6).
 
@@ -34,14 +34,14 @@ Les agents servent au développement ; à l'exécution, tout est du Python et du
 | `rendu3d` | Phileas | `poste/vue3d/`, `poste/passerelle_3d.gd` | 50, 30 |
 | `instructeur` | Phileas | `instructeur/` (carte marine, configurateur de cabine, environnement, trafic) ; éditeurs (J23) | 50 |
 | `gnomon` | Gnomon | tout le dépôt : `electronique/`, firmware, `NOMENCLATURE.md`, notice, `REQUETES_PHILEAS.md` ; code du joystick dans Phileas à son heure (J25), avec `interface` | 50 (§ 12) |
-| `monde_socle` | Monde | socle géo et marée, données et outils, pas le module d'exécution (module géo et marée dans `pytheas/commun/`, de l'agent principal, employé par Monde) : `config/region_manche.yaml`, registre et téléchargement des sources (`sources/registre.csv`), `maree/` (scénarios VE et ME, liste des ports de marée) | 30 |
-| `monde_s57` | Monde | maître et chaîne S-57 : `maitres/` (gabarit, identifiants, base et maîtres des zones fines), `config/zones/`, dérivés cartographiques, exporteur S-57, petites échelles, éditions (`build/enc/`) | 30 |
-| `monde_3d` | Monde | génération 3D et banque : `banque/`, générateur 3D, tuiles, `balisage.json`, `obstacles.json`, `bathy/`, import Godot (`build/godot/`) | 30 |
-| `monde_recette` | Monde | contrôles et recette : contrôles automatiques, recette croisée maître ↔ cellule ↔ 3D, journal des écarts, préparation des contrôles visuels d'ETDEL | 30 |
+| `monde_socle` | Pytheas (`monde_production`) | socle géo et marée, données et outils, pas le module d'exécution (module géo et marée dans `pytheas/commun/`, de l'agent principal, employé par la production du monde) : `monde_production\config/region_manche.yaml`, registre et téléchargement des sources (`monde_production\sources/registre.csv`), `monde_production\maree/` (scénarios VE et ME, liste des ports de marée) | 30 |
+| `monde_s57` | Pytheas (`monde_production`) | maître et chaîne S-57 : `monde_production\maitres/` (gabarit, identifiants, base et maîtres des zones fines), `config/zones/`, dérivés cartographiques, exporteur S-57, petites échelles, éditions (`build/enc/`) | 30 |
+| `monde_3d` | Pytheas (`monde_production`) | génération 3D et banque : `banque/`, générateur 3D, tuiles, `balisage.json`, `obstacles.json`, `bathy/`, import Godot (`build/godot/`), tous sous `monde_production\` | 30 |
+| `monde_recette` | Pytheas (`monde_production`) | contrôles et recette : contrôles automatiques, recette croisée maître ↔ cellule ↔ 3D, journal des écarts, préparation des contrôles visuels d'ETDEL | 30 |
 
-Arborescence de Monde : procédure de référence (Versionnement) ; dans `outils/`, un sous-dossier par agent. Chaque agent possède aussi les tests de son périmètre (à refaire, § 15).
+Arborescence de la production du monde (`Pytheas\monde_production`) : procédure de référence (Versionnement) ; dans `outils/`, un sous-dossier par agent. Chaque agent possède aussi les tests de son périmètre (à refaire, § 15).
 
-**Interfaces.** Le protocole réseau relie Python et Godot : l'agent principal l'écrit côté serveur et dans `PROTOCOLE_RESEAU.md`, l'agent `interface` l'implémente dans `Phileas/reseau/` ; le jeu de trames d'exemple (`pytheas/commun/exemples_protocole/`) sert aux deux côtés. Le contrat du monde (fichiers livrés, module géo et marée : document 30) relie Monde aux deux autres dépôts : l'agent principal en tient le côté Pytheas, `interface` et `rendu3d` le côté Phileas.
+**Interfaces.** Le protocole réseau relie Python et Godot : l'agent principal l'écrit côté serveur et dans `PROTOCOLE_RESEAU.md`, l'agent `interface` l'implémente dans `Phileas/reseau/` ; le jeu de trames d'exemple (`pytheas/commun/exemples_protocole/`) sert aux deux côtés. Le contrat du monde (fichiers livrés, module géo et marée : document 30) relie la production du monde au serveur et à Phileas : l'agent principal en tient le côté Pytheas, `interface` et `rendu3d` le côté Phileas.
 
 ### 14.2 Règles
 
@@ -57,7 +57,7 @@ Arborescence de Monde : procédure de référence (Versionnement) ; dans `outils
 
 ### 14.3 Chantiers et git
 
-Un chantier est une copie de travail git temporaire d'un dépôt (git worktree), dans `_SIMU\chantiers\<nom>` sur la branche `chantier/<nom>`, une par agent quand plusieurs agents travaillent en même temps sur le même dépôt ; `chantiers\` est vide sinon. Pour Pytheas :
+Un chantier est une copie de travail temporaire du dépôt entier (git worktree : `Pytheas`, `Phileas`, `docs`, `.claude`), dans `_SIMU\chantiers\<nom>` sur la branche `chantier/<nom>`, une par agent quand plusieurs agents travaillent en même temps ; `chantiers\` est vide sinon :
 
 ```
 nouveau_chantier.bat <nom>          crée chantiers\<nom> sur la branche chantier/<nom> (sans argument : liste les chantiers)
@@ -68,7 +68,7 @@ python chantier.py retirer <nom>    retire les liens, puis le dossier ; refusé 
 ```
 
 - **Une session par chantier.** Avant d'écrire, vérifier qu'on est dans son chantier.
-- **Partagé par des liens, donc écrit pour tous** : ce que git ne suit pas (environnement Python, `enregistrements\`, `modeles_tiers\`, paquets de `monde\`, modèles importés des navires, `config_locale.toml`, mémoire de projet des sessions). Propres au chantier : le code et les fiches suivis par git.
+- **Partagé par des liens, donc écrit pour tous** : ce que git ne suit pas (`Pytheas\.venv`, `Pytheas\monde_production\.venv`, `enregistrements\`, `config_locale.toml`, mémoire de projet des sessions). Propres au chantier : tout ce que git suit (code, fiches, modèles, monde produit, maîtres) ; les sorties `monde_production\build` aussi.
 - Avant d'écrire dans un fichier commun (document, donnée partagée) ou de régénérer un livrable du monde, vérifier qu'aucun autre agent n'y travaille.
 - **Commit sur la branche du chantier**, après vérification à la main : en-têtes ETDEL, rien d'interdit publié (§ 14.5), concordance des numéros de version. Message sans mention de l'outil de développement ; identité `theptitprince <36377563+theptitprince@users.noreply.github.com>` ; message d'un commit poussé : « <Dépôt> <version> — <contenu> » pour une version livrée, « <Dépôt>, travail en cours [vers <version>] — <contenu> » sinon.
 - **Fusion dans `main`** : une à la fois, à la demande d'ETDEL, par l'agent principal, après vérification (banc d'essais et lancement réel tant que les tests ne sont pas refaits). Chaque chantier reprend ensuite `main` (`git merge main`, puis `python chantier.py nouveau <nom>`, qui remet les liens).
@@ -76,13 +76,13 @@ python chantier.py retirer <nom>    retire les liens, puis le dossier ; refusé 
 
 ### 14.4 Projets et exploitation
 
-- Le travail du monde se fait dans Monde, celui du code dans le dépôt concerné. Pytheas ne reçoit que ce qu'ETDEL a validé, dans sa version exploitable (`monde\<zone>\`, `navires\<id>\`, `modeles_tiers\`). Rien n'est gardé en double.
-- **Téléchargements** du monde dans `Monde\sources\`, inscrits au registre (document 30) ; accord d'ETDEL : § 14.6.
+- Le travail du monde se fait dans `Pytheas\monde_production`, celui du code dans son dossier. `Pytheas\monde\`, `navires\` et `modeles_tiers\` ne reçoivent que ce qu'ETDEL a validé, dans sa version exploitable. Rien n'est gardé en double.
+- **Téléchargements** du monde dans `D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU\sources_monde` (variable `SIMU_SOURCES`), hors dépôt, inscrits au registre (`Pytheas\monde_production\sources\registre.csv`, document 30) ; accord d'ETDEL : § 14.6.
 - **Dossier d'essai** (règle d'ETDEL) : le simulateur compilé, celui qu'ETDEL utilise pour ses essais et ses simulations, est dans `D:\CLAUDE_CODE\_SIMU_ESSAI`, à côté de `_SIMU`, avec un sous-dossier par programme (`Pytheas`, `Phileas`, `Phileas-Android` ; d'autres si nécessaire) ; nulle part ailleurs. Reconstruit depuis Pytheas à chaque jalon clos (`installation\construire.bat`) ; depuis un chantier, la construction reste dans le `dist\` du chantier. ETDEL y essaie le simulateur tel qu'il est conçu, sans lanceur fait pour l'occasion. Jamais de copie en miroir : les fichiers d'ETDEL (`enregistrements\` : scénarios enregistrés au poste instructeur, cabines ; `config_locale.toml`) ne sont ni effacés ni écrasés. Chaque reconstruction livre le monde `manche` (rendus de carte compris), les navires validés et les scénarios livrés (`bibliotheque\scenarios`), sans rien effacer de ce qu'ETDEL y a posé.
 
 ### 14.5 Ce qui ne part jamais sur GitHub
 
-- Consignes (`docs\`), `CLAUDE.md`, définitions d'agents, `captures\` ; données tierces, paquets du monde, modèles importés ; générateurs et outils de test. Le dépôt Monde n'est jamais diffusé. Seules les mesures propres d'ETDEL sont versionnées, jamais ce qui vient d'une carte ou d'une ENC.
+- Le dépôt est privé et le reste. N'y vont jamais : les sources du monde et les données d'ETDEL (`_SAUVEGARDE_SOURCES_SIMU`), les vues de référence de tiers (Google Earth, cartes SHOM, photos), `captures\`, `outils\`, `chantiers\`, les enregistrements. Le monde produit, les maîtres, les modèles de navires importés et reçus, les consignes (`docs\`), `CLAUDE.md`, les définitions d'agents et les tâches y sont versionnés, jamais publiés.
 - Sur GitHub, seulement le résultat : ce qui construit ou fait marcher le programme. Présentation commune des dépôts publiés : `README.md` en français (fait foi) et `README.en.md`, en-tête ETDEL en commentaire, titre centré et accroche, badges (licence « à définir », statut), encadré NOTE, sommaire, Marques citées, Licence, Références, pied « *<Nom> — ETDEL 2026 — licence à définir* » ; `.gitignore` et `.gitattributes` avec l'en-tête ETDEL ; générateurs et outils dans un dossier ignoré (`outils/`), notes de travail dans `.git/info/exclude` ; texte impersonnel, sans lien vers un fichier non publié.
 - Aucun fichier publié ni message de commit ne nomme l'outil de développement ni le prénom d'ETDEL ; ses mesures s'écrivent « mesure ETDEL ». Un crochet local `commit-msg` refuse un message qui nomme l'outil de développement ou un co-auteur.
 - Aucune poussée sans demande d'ETDEL ; aucune version dont le jalon n'est pas clos, sauf sa demande.
@@ -170,7 +170,7 @@ Ce qui revient à ETDEL n'est jamais décidé à sa place.
 
 1. **Fichiers à la frontière de deux agents** : `fiches.py` et `fiches_pdf.py` dans `pytheas/banc_essais/` ; `navire.toml` partagé entre `hydro`, `propulsion` et `navires` (`estimer_navire` réécrit la physique des navires estimés) ; `passerelle_3d.gd` (consoles et yeux) ; `pilote.py`. Défaut : le partage du § 14.1 ; un agent qui doit toucher un fichier d'un autre le demande à son propriétaire ; une physique changée par `estimer_navire` est chiffrée au banc et signalée.
 2. **Monde et navires dans le dossier d'essai** : `construire.bat` livre `monde\manche` (depuis le 15/11/2026), les navires (depuis le 22/11/2026) et les scénarios livrés dans `bibliotheque\scenarios` (depuis le 01/12/2026), copiés depuis Pytheas, sans miroir.
-3. **Chantiers de Phileas et de Monde** : `chantier.py` ne sert que Pytheas. Défaut : `git worktree add` à la main dans `chantiers\<nom>`, retiré par `git worktree remove` ; aucun lien.
+3. **Chantiers** : un chantier est une copie du dépôt entier ; `chantier.py` crée et retire ses liens (§ 14.3).
 4. **Vérification avant commit** : à refaire en contrôle automatique avec les tests ? Défaut : à la main (§ 14.3).
 5. **Emplacement de `_SIMU_ESSAI`** : à côté de `_SIMU` ou dedans ? Défaut : à côté (`D:\CLAUDE_CODE\_SIMU_ESSAI`), le compilé hors du dossier de développement ; une ligne de `construire.ps1` à changer sinon.
 
@@ -179,11 +179,11 @@ Ce qui revient à ETDEL n'est jamais décidé à sa place.
 ### Documents utilisés
 - `D:\CLAUDE_CODE\_SIMU\CLAUDE.md`, `LISEZMOI.md`, `chantier.py`, `nouveau_chantier.bat` — dossiers, chantiers, liens partagés.
 - Procédure de référence — Monde de simulation S-57 et 3D (08/11/2026) — Plan de démarrage, Versionnement, Interfaces avec le moteur.
-- Arborescence de `D:\CLAUDE_CODE\_SIMU` et des dépôts Pytheas, Phileas, Gnomon (`git branch -a`, `git worktree list`, `git status`, `git remote -v`) ; `Monde\sources\`.
-- `Pytheas\.claude\agents\*.md` — périmètres des agents.
+- Arborescence de `D:\CLAUDE_CODE\_SIMU` et du dépôt Gnomon (`git branch -a`, `git worktree list`, `git status`, `git remote -v`) ; `_SAUVEGARDE_SOURCES_SIMU\sources_monde`.
+- `_SIMU\.claude\agents\*.md` — périmètres des agents.
 - `Pytheas\CHANGELOG.md` — section « En cours ».
 - `Pytheas\.gitignore`, `.git\info\exclude`, `.git\hooks\commit-msg` — ce qui ne part jamais sur GitHub.
-- `Pytheas\installation\construire.ps1` — dossier d'essai, Phileas en dépôt voisin, fichiers d'ETDEL gardés.
+- `Pytheas\installation\construire.ps1` — dossier d'essai, Phileas en dossier voisin, fichiers d'ETDEL gardés.
 - `Pytheas\pytheas\banc_essais\references.py`, `navires\ferry_eflexer\navire.toml`, `docs/recherches/ferry_eflexer_estime.md` — critère J5 de l'E-Flexer.
 - Décisions d'ETDEL consignées dans la mémoire du projet : autonomie et chef d'orchestre, questions regroupées, contenu de chaque jalon, documents au plus juste, téléchargements groupés, LiDAR HD et listes de feux, captures par sujet, fin de travail annoncée, GitHub : le résultat seulement, commits sans mention de l'outil, dossier d'essai, matériel.
 

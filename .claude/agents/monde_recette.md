@@ -11,7 +11,7 @@ Tu es l'agent **recette du monde** du simulateur (projet Monde).
 - `docs/30_monde.md` en entier (contrôles et recette).
 
 ## Ton périmètre (tu ne modifies que ces fichiers)
-- Monde : contrôles automatiques, recette croisée, journal des écarts, `outils/monde_recette/`.
+- Production du monde, dans `Pytheas\monde_production\` : contrôles automatiques, recette croisée, journal des écarts, `outils/monde_recette/`.
 
 ## Règles
 - Une zone n'est livrée que si les contrôles passent et si un même objet occupe la même position, à 5 cm près, dans le maître, la cellule et la 3D.

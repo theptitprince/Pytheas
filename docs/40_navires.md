@@ -8,19 +8,19 @@ Lu par tout agent qui ajoute, estime, importe, habille un navire ou produit ses 
 - **Une seule bibliothèque, tout navire simulable.** Chaque navire peut être conduit en cabine ou mis au trafic ; le choix se fait à l'exercice (§ 9, § 10), jamais à la création du navire. Chaque navire a donc sa physique complète (estimée au besoin, § 8.2), sa passerelle à sa taille (§ 8.6), ses yeux dans le volume de la timonerie de son modèle 3D, et il passe le banc d'essais (§ 5.13).
 - Conduit, un navire suit la physique (§ 5) ; au trafic, il est cinématique (§ 9.1). Le même modèle 3D sert aux deux.
 - **Rien n'est inventé** (§ 2) : chaque valeur porte sa source en commentaire ou `# ESTIME` avec sa méthode. Une donnée d'ETDEL (mesure, livret, essai) prime et sert au calage. Une estimation plausible et vérifiable au banc vaut mieux qu'une attente de données : ETDEL n'a aucune donnée de manœuvre de l'E-Flexer.
-- **Disposition**, dans le dépôt Pytheas : `navires\<id>\` (§ 8.1) ; `modeles_tiers\navires_recus\<source>\` (§ 8.5) ; `modeles_tiers\passerelles\<nom>\` (§ 8.6). Phileas, dépôt voisin (`..\Phileas`), y cherche les modèles (§ 8.5).
-- **Outils**, lancés depuis le dépôt Pytheas, jamais dans le serveur : `estimer_navire` et `holtrop` (§ 8.2, § 5.15) ; `importer_modele`, `modele3d_gltf`, `modele3d_collada`, `modele3d_scene` (§ 8.5) ; fiches par le banc d'essais (§ 8.4).
+- **Disposition**, dans le dossier Pytheas du dépôt : `navires\<id>\` (§ 8.1) ; `modeles_tiers\navires_recus\<source>\` (§ 8.5) ; `modeles_tiers\passerelles\<nom>\` (§ 8.6). Phileas, dossier voisin (`..\Phileas`), y cherche les modèles (§ 8.5).
+- **Outils**, lancés depuis `Pytheas`, jamais dans le serveur : `estimer_navire` et `holtrop` (§ 8.2, § 5.15) ; `importer_modele`, `modele3d_gltf`, `modele3d_collada`, `modele3d_scene` (§ 8.5) ; fiches par le banc d'essais (§ 8.4).
 - Répartition entre agents (fiche, coefficients publiés, banc) : § 14.1.
 
 ### 8.1 Contenu d'un navire (`navires/<id>/`)
 
-Un dossier par navire dans `navires\`, à la racine du dépôt (dossier de `Pytheas.exe` une fois construit) ; `bibliotheque\navires\` est lu en repli. Le nom du navire est celui du dossier : minuscules sans accent, chiffres et `_`. Le serveur voit un dossier ajouté, retiré ou fini de copier sans relance ; une mise à jour de Pytheas ne touche pas `navires\`. Notice d'ajout : `installation/NOTICE_ZONES_NAVIRES.md`.
+Un dossier par navire dans `navires\`, à la racine de `Pytheas` (dossier de `Pytheas.exe` une fois construit) ; `bibliotheque\navires\` est lu en repli. Le nom du navire est celui du dossier : minuscules sans accent, chiffres et `_`. Le serveur voit un dossier ajouté, retiré ou fini de copier sans relance ; une mise à jour de Pytheas ne touche pas `navires\`. Notice d'ajout : `installation/NOTICE_ZONES_NAVIRES.md`.
 
 | Fichier | Contenu | Versionné |
 |---|---|---|
 | `navire.toml` | Fiche du navire, format 1 (`pytheas/commun/bibliotheque.py`) | oui |
-| `modele_importe.glb`, `manifeste.json` | Modèle 3D reçu, importé et validé (§ 8.5) | jamais |
-| `vue_profil.png`, `vue_dessus.png`, `vues.json` | Vues du modèle 3D pour la fiche de manœuvre (§ 8.4) | jamais |
+| `modele_importe.glb`, `manifeste.json` | Modèle 3D reçu, importé et validé (§ 8.5) | oui (dépôt privé, jamais publié) |
+| `vue_profil.png`, `vue_dessus.png`, `vues.json` | Vues du modèle 3D pour la fiche de manœuvre (§ 8.4) | oui (dépôt privé, jamais publiées) |
 
 Sections de `navire.toml` (positions dans le repère O du navire, § 4.7 ; angles en degrés, suffixe `_deg`) :
 
@@ -130,7 +130,7 @@ Fenêtres, sabords et vitres sont opaques sur tous les navires (vitre sombre, ES
 - Export d'un navire généré en `.glb` (essai de la chaîne d'import) et paquet `modele.pck` d'un modèle reçu importé (`--empaqueter`) : Phileas `outils/exporter_navire.gd`.
 
 **Modèles reçus** :
-- **Sources** : modèles téléchargés par ETDEL (3D Warehouse, Sketchfab), admis selon leur licence pour l'usage privé d'ETDEL et de son cercle proche (§ 3). Rangés dans `modeles_tiers\navires_recus\<source>\` : fichier reçu tel que téléchargé et `source.toml` (`titre`, `auteur`, `lien`, `licence`, `date`, `fichier`, `notes`). Jamais versionnés ni publiés. Crédits CC-BY dans l'écran « À propos » (§ 11.8).
+- **Sources** : modèles téléchargés par ETDEL (3D Warehouse, Sketchfab), admis selon leur licence pour l'usage privé d'ETDEL et de son cercle proche (§ 3). Rangés dans `modeles_tiers\navires_recus\<source>\` : fichier reçu tel que téléchargé et `source.toml` (`titre`, `auteur`, `lien`, `licence`, `date`, `fichier`, `notes`). Versionnés dans le dépôt privé, jamais publiés. Crédits CC-BY dans l'écran « À propos » (§ 11.8).
 - Un fichier `.blend` reçu se convertit en `.glb` avec Blender (`_SIMU\outils\blender`), rangé à côté du fichier reçu ; la chaîne d'import n'utilise ni Blender ni bibliothèque d'images (§ 3).
 - **Recette** : section `[modele_3d]` de la fiche du navire. **Import** : `python -m pytheas.outils.importer_modele --fiches [noms]` (sans nom : tous les navires à `[modele_3d]`) écrit `modele_importe.glb` et `manifeste.json` dans `navires\<id>\`, gardés quand ETDEL a validé le modèle. Import isolé : `python -m pytheas.outils.importer_modele <navire> [<fichier>] [options]` (`--aide`). Le B du manifeste est la largeur mesurée du modèle ; Phileas étire le modèle en largeur du rapport B de la fiche / B du manifeste (ETDEL, 01/12/2026 : l'étirement est gardé ; le Côte d'Opale, à ×1,088, reste à juger à l'essai). Les feux de côté se posent sur le livet. Tout réimport se contrôle par `tests\outils\comparer_glb.py` contre le modèle en place : le bloc binaire doit rester identique, seuls les nœuds `feu_cote_*` et le B du manifeste peuvent changer ; tout autre écart arrête le réimport (réimport contrôlé des 12 navires le 02/12/2026, journal `.claude\taches\journal\reimport_controle.md`).
 - **Chaîne** (`pytheas/outils/importer_modele.py`, `modele3d_gltf.py`, `modele3d_collada.py`, `modele3d_scene.py` ; numpy et bibliothèque standard) :

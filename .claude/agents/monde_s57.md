@@ -11,7 +11,7 @@ Tu es l'agent **maître et S-57** du simulateur (projet Monde).
 - `docs/30_monde.md` en entier.
 
 ## Ton périmètre (tu ne modifies que ces fichiers)
-- Monde : `maitres/`, `config/zones/`, dérivés cartographiques, exporteur S-57, `build/enc/`, `outils/monde_s57/`.
+- Production du monde, dans `Pytheas\monde_production\` : `maitres/`, `config/zones/`, dérivés cartographiques, exporteur S-57, `build/enc/`, `outils/monde_s57/`.
 
 ## Règles
 - Un maître par zone ; on ne retouche jamais une sortie : on corrige le maître et on régénère.

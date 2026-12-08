@@ -56,7 +56,7 @@ La passe entre les musoirs ne porte pas de mention lue : elle est entretenue à 
 
 Décision d'ETDEL du 11/11/2026 : sous l'eau et sur l'estran le SHOM prime, recalé en coordonnées sur le monde (`docs/30_monde.md`, § 7.4.2). Le relevé à 2,5 m par pixel (niveau 9 du service) s'est trouvé faux : limite Sud du chenal décalée de 100 m à l'Ouest de LH13, renflement d'isobathe près de LH18 qui était le cercle d'une obstruction, estran trop étendu dans le port. Il est refait sur le niveau 10 du service (1 m par pixel, le plus fin ; carte à plus grande échelle), pour toute l'eau du patch.
 
-- Image : vues du navigateur assemblées par `outils/monde_s57/carte_shom.py` en `Monde\sources\telechargements\shom_raster_marine_le_havre_1m\carte.tif` (6100 × 3000 pixels de 1 m, Lambert Manche) ; l'image à 2,5 m ne sert plus que de secours là où celle à 1 m manque (bord Ouest). Ni versionnée ni diffusée.
+- Image : vues du navigateur assemblées par `outils/monde_s57/carte_shom.py` en `_SAUVEGARDE_SOURCES_SIMU\sources_monde\telechargements\shom_raster_marine_le_havre_1m\carte.tif` (6100 × 3000 pixels de 1 m, Lambert Manche) ; l'image à 2,5 m ne sert plus que de secours là où celle à 1 m manque (bord Ouest). Hors dépôt, jamais diffusée.
 - Relevé : `python -m outils.monde_s57.releve_carte le_havre`, tables `carte_*` du maître : 70 tranches, 108 isobathes, 6 étendues draguées, 187 sondes lues à l'œil (fiche `config/zones/le_havre.toml`, `[fonds.carte]`), sur 1 130,9 ha d'eau.
 - Étendues draguées (contours sur les tirets du plan, mention ramenée au ZH du monde : + 0,17 m) :
 
@@ -83,4 +83,4 @@ Documents utilisés
 Documents utiles
 - `docs/30_monde.md`, § 7.4.2 (publications de contrôle), § 7.6.4 (fonds), § 7.8.1 étape 4, § 7.8.2 (dérivés).
 - `.claude\taches\journal\monde_le_havre_decalque_1m.md` (compte rendu du relevé à 1 m et relecture).
-- Carte SHOM d'ETDEL, `Monde\sources\etdel\cartes_shom\04-LeHavre-Caen-SHOM.mbtiles` (contrôle).
+- Carte SHOM d'ETDEL, `_SAUVEGARDE_SOURCES_SIMU\sources_monde\etdel\cartes_shom\04-LeHavre-Caen-SHOM.mbtiles` (contrôle).

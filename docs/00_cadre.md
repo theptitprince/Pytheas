@@ -44,10 +44,10 @@ Les autres programmes gardent un nom descriptif :
 - **Pytheas Instructeur** : le poste instructeur, scène Godot du projet Phileas ;
 - **Pytheas Éditeurs** : éditeurs de navires et de scénarios (J23, § 15) ;
 - **Pytheas Supervision** : console de supervision facultative (Python, § 4.2) ;
-- **Monde** : la production du monde S-57 et 3D et son outillage Python (§ 7) ;
+- **Monde** : la production du monde S-57 et 3D et son outillage Python (§ 7), dans `Pytheas\monde_production` ;
 - **banc d'essais** : `python -m pytheas.banc_essais` (§ 5.13).
 
-**Dépôts git**, un par projet, côte à côte dans `D:\CLAUDE_CODE\_SIMU`, jamais l'un dans l'autre : `Pytheas` (serveur, outils des navires, banc d'essais, données exploitables), `Phileas` (projet Godot), `Monde` (production du monde, local, jamais diffusé) et `Gnomon` (électronique et firmware du pupitre). `Pytheas` et `Gnomon` sont privés, sur le compte GitHub d'ETDEL (`theptitprince`). La création, la visibilité et la publication des dépôts reviennent à ETDEL ; rien n'est poussé sans sa demande. Rien n'est publié sur PyPI.
+**Dépôts git** : `D:\CLAUDE_CODE\_SIMU` est **un seul dépôt**, privé, sur le compte GitHub d'ETDEL (`theptitprince/Pytheas`) ; il porte `Pytheas` (serveur, outils des navires, banc d'essais, données exploitables, production du monde dans `Pytheas\monde_production`), `Phileas` (projet Godot), `docs` et `.claude`. `Gnomon` (électronique et firmware du pupitre) est un dépôt privé à part, dans `_SIMU\Gnomon`. La création, la visibilité et la publication des dépôts reviennent à ETDEL ; rien n'est poussé sans sa demande, sauf la sauvegarde du dépôt unique qu'il a demandée. Rien n'est publié sur PyPI.
 
 ## 2. Principes directeurs
 
@@ -58,7 +58,7 @@ Les autres programmes gardent un nom descriptif :
 3. **Serveur sans écran.** Le cœur de `pytheas/serveur/` et `pytheas/commun/` n'importe aucune bibliothèque graphique. La console de supervision (Tkinter) est un client observateur dans un processus séparé (§ 4.2) ; le poste instructeur est un client Godot.
 4. **Vérité et mesure : on joue le vrai.** Chaque instrument montre ce que montrerait l'instrument réel d'un vrai navire, rien de plus. Le serveur connaît la vérité physique ; **la cabine lit le monde comme un vrai navire** : le navire subit le vent, le courant et les fonds, mais celui qui conduit n'en connaît que ce que montrent les instruments en service de sa cabine (GPS, loch, sondeur, anémomètre, compas, radar, AIS…) et la vue par les fenêtres. Les instruments n'affichent que des **mesures** produites par les modèles de capteurs du serveur, à partir des instruments en service de la cabine ; leurs défauts (bruit, biais, pannes) font l'objet de J16 (§ 6.2, § 15). Le radar calcule ses échos à partir du monde, jamais à partir d'une liste de cibles ; le prédicteur de l'ECDIS travaille comme celui d'un équipement réel. Aucune vérité n'est affichée en cabine : le poste instructeur, le mode labo et la fenêtre tout-en-un (outil d'essai) l'affichent, signalée comme telle (§ 11.10).
 5. **Déterminisme.** Mêmes conditions initiales et mêmes commandes donnent la même trajectoire, au bit près (§ 4.8).
-6. **Données.** Les sources du monde sont celles de la procédure (§ 7.4) : données ouvertes (OSM, OpenSeaMap, IGN, SHOM, UKHO, Copernicus…), publications officielles (cartes SHOM, NGA) en contrôle seulement, jamais extraites. Les données non ouvertes fournies par ETDEL (ses maquettes 3D des ports, la collection raster du SHOM) s'emploient comme le prévoit la procédure du monde (§ 7.4), jamais diffusées. Aucun achat. Aucune donnée tierce ni livrable du monde n'est versionné dans Pytheas ni publié ; Monde, jamais diffusé, versionne ses maîtres (§ 7.11.2). Seules les mesures propres d'ETDEL sont versionnées dans Pytheas, jamais ce qui vient d'une carte ou d'une ENC.
+6. **Données.** Les sources du monde sont celles de la procédure (§ 7.4) : données ouvertes (OSM, OpenSeaMap, IGN, SHOM, UKHO, Copernicus…), publications officielles (cartes SHOM, NGA) en contrôle seulement, jamais extraites. Les données non ouvertes fournies par ETDEL (ses maquettes 3D des ports, la collection raster du SHOM) s'emploient comme le prévoit la procédure du monde (§ 7.4), jamais diffusées. Aucun achat. Les sources du monde et les données tierces restent hors dépôt (`_SAUVEGARDE_SOURCES_SIMU`) et ne sont jamais publiées ; le dépôt privé versionne le monde produit, les maîtres (§ 7.11.2) et les modèles importés, jamais publiés.
 7. **Progressivité.** Chaque jalon livre une version réelle qu'ETDEL essaie dans son dossier d'essai, reconstruit depuis Pytheas à chaque jalon clos (`installation\construire.bat`, § 14.4) : livrer tôt, itérer. ETDEL essaie le simulateur tel qu'il est conçu, sans lanceur fait pour l'occasion. Le contenu de chaque jalon est validé avec ETDEL avant de commencer (§ 15).
 8. **Rien n'est inventé.** Aucune donnée géographique ni caractéristique de navire n'est reconstituée de mémoire ; aucun port ni navire n'est reconstitué de mémoire. Toute valeur a une source citée en commentaire, vient d'une mesure d'ETDEL ou est marquée `# ESTIME` avec sa méthode. Les mesures, positions et données navire d'ETDEL priment sur toute autre source.
 9. **Simulateur sans missions.** Pytheas fournit le monde et les navires simulés, comme un simulateur de vol, sans mission : pas d'objectifs, de scores ni de textes de mission. L'instructeur définit les exercices à l'oral et agit en direct sur le monde (environnement, trafic, pannes). Un scénario n'est qu'une situation de départ : zone, navires, positions, vitesses, environnement, trafic (§ 10.1).
@@ -72,13 +72,13 @@ Les autres programmes gardent un nom descriptif :
 | Plateformes | Windows 10/11 64 bits pour l'utilisation ; Phileas Instruments aussi sur Android (tablettes, téléphones). Le code Python (`commun`, `serveur`, outils, banc d'essais) tourne aussi sous Linux ; le code propre à Windows est isolé derrière `sys.platform`. Validation finale sur les PC d'ETDEL |
 | Matériel | Serveur sur un PC puissant (calcul, mémoire) ; clients sur PC moyens ; la vue 3D demande une carte graphique correcte. Matériel d'ETDEL et répartition : § 13 |
 | Langages | **Python 3.13 64 bits minimum** pour tout le calcul (`requires-python = ">=3.13"` ; PC de développement en 3.15). **Godot 4.7.2** figé, version standard, installé et vérifié (SHA-512) par `installation/installer_godot.bat` de Pytheas ; langage **GDScript** pour tous les clients Godot (Phileas, instructeur, éditeurs) |
-| Structure | Un paquet Python `pytheas/` (sous-paquets `commun`, `serveur`, `lanceur`, `outils`, `banc_essais`), dépendances déclarées par usage dans `pyproject.toml` : extras `serveur`, `outils`, `banc`, `dev`, `construction` (installation habituelle : `installation\installer_dependances.bat`). Un projet Godot, le dépôt `Phileas`, avec plusieurs applications exportées (§ 4.3) |
+| Structure | Un paquet Python `pytheas/` (sous-paquets `commun`, `serveur`, `lanceur`, `outils`, `banc_essais`), dépendances déclarées par usage dans `pyproject.toml` : extras `serveur`, `outils`, `banc`, `dev`, `construction` (installation habituelle : `installation\installer_dependances.bat`). Un projet Godot, le dossier `Phileas`, avec plusieurs applications exportées (§ 4.3) |
 | Dépendances serveur | `numpy` (cœur commun), `tomli-w` (écriture des fichiers de bibliothèque) ; réseau, processus et configuration en bibliothèque standard (`asyncio`, `socket`, `json`, `multiprocessing`, `threading`, `tomllib`). `scipy` seulement si justifié ; `numba` seulement si les mesures de performance l'exigent (§ 5.14), sans `parallel` ni `fastmath` |
 | Dépendances des outils | Pillow pour le fardage d'`estimer_navire.py` (extra `outils`) ; l'import des modèles (`importer_modele.py`) n'utilise ni bibliothèque d'images ni Blender. Monde a son propre outillage (§ 7) |
 | Dépendances banc, tests et construction | `matplotlib` (graphiques et fiches du banc d'essais, extra `banc`) ; `pytest` (tests, extra `dev`) ; `pyinstaller` (`Pytheas.exe`, extra `construction`). Gnomon est lu par Phileas, sans dépendance Python (§ 4.3) |
 | Clients Godot | Aucune dépendance externe obligatoire. Extensions (`Phileas/addons/`) seulement sous licence compatible (MIT, BSD, zlib), versionnées (mer : GodotOceanWaves, MIT) |
 | Fichiers de bibliothèque | Zones, navires, scénarios et configurations de cabines en **TOML**, lisibles et commentables à la main (sources des coefficients, `# ESTIME`). Seul Python lit et écrit ces fichiers ; les clients Godot les reçoivent et les modifient **par le protocole** (le serveur valide et enregistre) |
-| Diffusion | Dépôt GitHub **privé**, usage réservé à ETDEL et à son cercle proche. `installation/construire.bat` produit `_SIMU_ESSAI\Pytheas` (`Pytheas.exe` par PyInstaller : lanceur, serveur, banc d'essais, rejeu ; `Pytheas-Instructeur.exe` ; `monde\` et `navires\` vides), `_SIMU_ESSAI\Phileas` (`Phileas-Vue.exe`, `Phileas-Instruments.exe`, depuis le dépôt voisin `Phileas`) et, si le JDK et le SDK Android sont là, `_SIMU_ESSAI\Phileas-Android` (`Phileas-Instruments.apk`). Le monde est chargé à l'exécution depuis `monde\<zone>\` ; l'outillage de Monde n'est pas livré |
+| Diffusion | Dépôt GitHub **privé**, usage réservé à ETDEL et à son cercle proche. `installation/construire.bat` produit `_SIMU_ESSAI\Pytheas` (`Pytheas.exe` par PyInstaller : lanceur, serveur, banc d'essais, rejeu ; `Pytheas-Instructeur.exe` ; `monde\` et `navires\` vides), `_SIMU_ESSAI\Phileas` (`Phileas-Vue.exe`, `Phileas-Instruments.exe`, depuis le dossier voisin `Phileas`) et, si le JDK et le SDK Android sont là, `_SIMU_ESSAI\Phileas-Android` (`Phileas-Instruments.apk`). Le monde est chargé à l'exécution depuis `monde\<zone>\` ; l'outillage de Monde n'est pas livré |
 | Publication | Un dépôt publié ne contient que ce qui construit ou fait marcher le programme. Aucun fichier publié ni message de commit ne nomme l'outil de développement ni le prénom de l'utilisateur : ses mesures s'écrivent « mesure ETDEL ». Ce qui ne part jamais sur GitHub, crochet `commit-msg` : § 14.5 |
 | Navires et marques | Noms, logos et livrées réels de navires et de compagnies admis pour cet usage privé. Modèles 3D tiers admis selon leur licence pour cet usage privé (3D Warehouse, CC-BY-NC…), source et licence notées pour chacun (`source.toml`, § 8). Les marques citées restent celles de leurs propriétaires (README, section « Marques citées ») |
 | Licences des données | Données tierces : principe 6. **Décor** modélisé de zéro, sans photoplacage, d'après les sources du § 7.4 ; Google Earth sert à regarder et à comparer, jamais à décalquer ni à texturer ; ses captures se rangent dans `captures\<sujet>\google_earth\`, jamais publiées (§ 7.4.1 ; ETDEL, 19/11/2026). L'agent ne crée aucun compte et ne se connecte à aucun service. Mentions de source regroupées dans l'écran « À propos » ; sur les vues 3D et les cartes ne reste que « Ne pas utiliser pour la navigation » |
@@ -199,33 +199,30 @@ class ModuleForces(Protocol):
 
 ### 4.6 Arborescence
 
-Chaque projet a son dossier dans `D:\CLAUDE_CODE\_SIMU`. Pytheas ne contient que ce qui est validé et exploitable ; le monde se produit dans Monde, dont les livrables validés par ETDEL entrent dans `Pytheas\monde\<zone>\`.
+`D:\CLAUDE_CODE\_SIMU` est un seul dépôt git. `Pytheas` contient le serveur, le monde livré et la production du monde (`Pytheas\monde_production`, § 7) ; les livrables validés par ETDEL entrent dans `Pytheas\monde\<zone>\`.
 
 ```
-D:\CLAUDE_CODE\_SIMU\
-├── CLAUDE.md, LISEZMOI.md         # règles lues par toutes les sessions ; plan du dossier (hors dépôt)
-├── docs\                          # consignes et décisions communes à tous les projets : 00 à 90,
-│                                  # recherches\, references_visuelles\ (hors dépôt)
-├── Pytheas\                       # serveur de simulation, dépôt git, exploitation seulement (détail ci-dessous)
-├── Phileas\                       # poste de conduite Godot, dépôt git (détail ci-dessous)
-├── Monde\                         # production du monde S-57 et 3D, dépôt git local (créé au socle), outillage Python ;
-│                                  # sources\ hors git (détail : § 7.11.1)
-├── Gnomon\                        # dépôt du pupitre : README, NOMENCLATURE.md, electronique\ (§ 12)
-├── chantiers\<nom>\               # copie de travail git temporaire d'un agent ; vide hors travail parallèle
+D:\CLAUDE_CODE\_SIMU\              # dépôt git unique (GitHub privé « Pytheas »)
+├── CLAUDE.md, LISEZMOI.md, REPRISE.md   # règles lues par toutes les sessions ; plan du dossier ; reprise sur un poste neuf
+├── docs\                          # consignes et décisions communes : 00 à 90, recherches\, docs\captures (sélection)
+├── .claude\                       # agents, tâches, journaux, memoire\
+├── Pytheas\                       # serveur de simulation, monde, production du monde (détail ci-dessous)
+├── Phileas\                       # poste de conduite Godot (détail ci-dessous)
+├── Gnomon\                        # dépôt du pupitre, à part : README, NOMENCLATURE.md, electronique\ (§ 12)
+├── chantiers\<nom>\               # copie de travail temporaire du dépôt entier ; vide hors travail parallèle (hors dépôt)
 ├── chantier.py, nouveau_chantier.bat   # création et retrait des chantiers (§ 14.3)
 ├── captures\<sujet>\              # toutes les captures d'écran de travail, de tous les projets (hors dépôt)
-└── outils\                        # blender\, jdk-17…\ et android-sdk\ (construction d'Android)
+└── outils\                        # blender\, jdk-17…\ et android-sdk\ (hors dépôt)
 ```
 
 ```
-Pytheas\                           # dépôt GitHub « Pytheas » (privé)
+Pytheas\                           # serveur de simulation
 ├── README.md, README.en.md        # présentation, installation, pare-feu, attributions, marques
 ├── CHANGELOG.md                   # historique des versions
 ├── pyproject.toml                 # paquet pytheas ; extras serveur, outils, banc, dev, construction
 ├── config_locale.exemple.toml     # modèle versionné ; config_locale.toml reste hors git
 ├── lancer_pytheas.bat
 ├── .gitignore, .gitattributes     # fichiers jamais versionnés ; fins de ligne (CRLF pour .bat, .cmd, .ps1)
-├── .claude\agents\                # fiches des agents de développement (§ 14.1) (hors git)
 ├── installation\                  # installer_godot, installer_dependances, construire (dossier d'essai _SIMU_ESSAI), notices
 ├── pytheas\
 │   ├── __init__.py                # __version__ (source unique) ; OPENBLAS_NUM_THREADS=1 avant numpy
@@ -246,12 +243,13 @@ Pytheas\                           # dépôt GitHub « Pytheas » (privé)
 │   ├── outils\                    # zone_essai, lecture et rendu S-57 (instructeur), opencpn, import et
 │   │                              # estimation des navires, rejouer, mesure_charge : python -m pytheas.outils.…
 │   └── banc_essais\               # essais, rapports, fiches de manœuvre : python -m pytheas.banc_essais
-├── monde\<zone>\                  # zones validées, livrables de Monde (contrat du § 7.12, § 7.16), hors git ;
-│                                  # essai : zone synthétique, zone.toml versionné (zone_essai.py), paquet\ hors git,
-│                                  # gardée jusqu'à la validation du Havre, puis retirée
-├── navires\<id>\                  # navire.toml (versionné) ; modele_importe.glb, manifeste.json,
-│                                  # vue_*.png, vues.json (hors git, § 8)
-├── modeles_tiers\                 # hors git, chaque élément avec son source.toml : passerelles\<console>\
+├── monde\<zone>\                  # monde livré, versionné (contrat du § 7.12, § 7.16) : manche ;
+│                                  # essai : zone fictive du banc et des tests (zone_essai.py)
+├── monde_production\              # production du monde S-57 et 3D (§ 7) : outils\, maitres\, banque\, config\, sources\registre.csv ;
+│                                  # sources (hors dépôt) : D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU\sources_monde (variable SIMU_SOURCES) ;
+│                                  # sorties build\ non versionnées
+├── navires\<id>\                  # navire.toml ; modele_importe.glb, manifeste.json, vue_*.png, vues.json (§ 8)
+├── modeles_tiers\                 # versionné, chaque élément avec son source.toml : passerelles\<console>\
 │                                  # (consoles de timonerie), navires_recus\<navire>\ (fichiers reçus, § 8)
 ├── bibliotheque\                  # cabines\ (configurations d'exemple), modeles_tiers_exemple\ (source.toml)
 └── enregistrements\               # hors git : sessions\, scenarios\ (instructeur), cabines\, banc_essais\,
@@ -259,7 +257,7 @@ Pytheas\                           # dépôt GitHub « Pytheas » (privé)
 ```
 
 ```
-Phileas\                           # dépôt git du projet Godot 4.7.2 : Phileas et Pytheas Instructeur
+Phileas\                           # projet Godot 4.7.2 : Phileas et Pytheas Instructeur
 ├── project.godot                  # numéro de version de Pytheas
 ├── socle\                         # repere.gd (seule conversion de repère), geo.gd, unites.gd,
 │                                  # predicteur_ecdis.gd, rendu, ciel, feux…
@@ -353,11 +351,11 @@ Phileas\                           # dépôt git du projet Godot 4.7.2 : Phileas
 
 ### Documents utilisés
 - Règles du projet, `D:\CLAUDE_CODE\_SIMU\CLAUDE.md` : règles absolues, conventions, ce qui ne part jamais sur GitHub.
-- Décisions d'ETDEL en vigueur : projets séparés (Pytheas, Phileas, Monde, Gnomon), monde repris de zéro selon la procédure, géodésie en Lambert Manche, références verticales et marée de la procédure, décor modélisé de zéro, tests à refaire, feuille de route 0.25.0 à 0.45.0 ; mémoire du projet (serveur monde réel en direct, public et devise, simulateur sans missions, réutiliser l'existant, GitHub : le résultat seulement, aucun fichier publié ne nomme l'outil, fichiers au plus juste, dépôts privés sur le compte `theptitprince`, Gnomon joystick USB).
+- Décisions d'ETDEL en vigueur : dépôt unique `_SIMU` (07/12/2026) et Gnomon à part, monde repris de zéro selon la procédure, géodésie en Lambert Manche, références verticales et marée de la procédure, décor modélisé de zéro, tests à refaire, feuille de route 0.25.0 à 0.45.0 ; mémoire du projet (serveur monde réel en direct, public et devise, simulateur sans missions, réutiliser l'existant, GitHub : le résultat seulement, aucun fichier publié ne nomme l'outil, fichiers au plus juste, dépôts privés sur le compte `theptitprince`, Gnomon joystick USB).
 - ETDEL — *Procédure de référence — Monde de simulation S-57 et 3D* : Lambert Manche, GPS et caps, repères 3D, référentiel vertical, marée, sources, interfaces avec le moteur.
 - `docs/90_organisation.md` (§ 14.1, § 14.3 à § 14.5, À faire) et `CHANGELOG.md`.
 - `pytheas/commun/PROTOCOLE_RESEAU.md` (protocole 1) et `pytheas/commun/protocole.py` (constantes).
-- Code relevé : `pyproject.toml`, `.gitignore`, `.git/info/exclude`, `.git/hooks/commit-msg`, `pytheas/__init__.py`, `pytheas/__main__.py`, `pytheas/commun/chemins.py`, `geo.py`, `maree.py`, `bibliotheque.py`, `pytheas/serveur/__main__.py`, `pytheas/outils/estimer_navire.py`, `installation/construire.ps1`, `installer_godot.ps1`, `installer_dependances.bat`, `config_locale.exemple.toml`, `monde/essai/zone.toml`, `Phileas/project.godot`, `Phileas/.gitignore`, `Phileas/socle/geo.gd`, `Phileas/socle/repere.gd`, `Phileas/navires3d/modele_tiers.gd`, `Phileas/navires3d/vitrine.gd`, `chantier.py`, `.venv/pyvenv.cfg` (Python 3.15.0) ; arborescences de `_SIMU`, `Pytheas`, `Phileas`, `Monde`, `Gnomon` et `outils` ; dépôts distants de chaque projet.
+- Code relevé : `pyproject.toml`, `.gitignore`, `.git/info/exclude`, `.git/hooks/commit-msg`, `pytheas/__init__.py`, `pytheas/__main__.py`, `pytheas/commun/chemins.py`, `geo.py`, `maree.py`, `bibliotheque.py`, `pytheas/serveur/__main__.py`, `pytheas/outils/estimer_navire.py`, `installation/construire.ps1`, `installer_godot.ps1`, `installer_dependances.bat`, `config_locale.exemple.toml`, `monde/essai/zone.toml`, `Phileas/project.godot`, `Phileas/.gitignore`, `Phileas/socle/geo.gd`, `Phileas/socle/repere.gd`, `Phileas/navires3d/modele_tiers.gd`, `Phileas/navires3d/vitrine.gd`, `chantier.py`, `.venv/pyvenv.cfg` (Python 3.15.0) ; arborescences de `_SIMU`, `Pytheas`, `Phileas`, `Gnomon` et `outils` ; dépôts distants.
 - Calculs PROJ (pyproj) sur le Lambert Manche : altération et convergence sur une grille de l'emprise, au Havre, à Dunkerque, aux Scilly et au centre de la zone d'essai.
 - `docs/recherches/ressources_libres.md` : licences des ressources reprises, OpenBridge (AGPL-3.0 pendant 180 jours puis Apache-2.0).
 

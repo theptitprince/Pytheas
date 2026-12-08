@@ -11,7 +11,7 @@ Tu es l'agent **génération 3D** du simulateur (projet Monde).
 - `docs/30_monde.md` en entier.
 
 ## Ton périmètre (tu ne modifies que ces fichiers)
-- Monde : `banque/`, générateur 3D, tuiles, `balisage.json`, `obstacles.json`, `bathy/`, `build/godot/`, `outils/monde_3d/`.
+- Production du monde, dans `Pytheas\monde_production\` : `banque/`, générateur 3D, tuiles, `balisage.json`, `obstacles.json`, `bathy/`, `build/godot/`, `outils/monde_3d/`.
 
 ## Règles
 - La carte commande : position et cote de tout objet cartographié viennent du maître, jamais d'un outil 3D.

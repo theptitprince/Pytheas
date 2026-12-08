@@ -3,7 +3,7 @@
 
 Ce document (§ 9 à § 13) est lu par les agents interface, rendu3d, instructeur, scenarios et gnomon, et par l'agent
 principal pour le protocole, après le document 00. Chemins : `pytheas/`, `installation/`, `monde/`, `navires/`,
-`enregistrements/` dans le dépôt Pytheas ; `Phileas/` : le dépôt Phileas voisin (§ 11).
+`enregistrements/` dans `Pytheas` ; `Phileas/` : le dossier Phileas voisin (§ 11).
 
 ## 9. Trafic : navires cibles
 
