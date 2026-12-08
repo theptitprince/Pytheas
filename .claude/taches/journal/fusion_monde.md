@@ -15,7 +15,7 @@ sans toucher l'environnement commun.
 ## État pour une reprise
 - **08/12, 10 h 30 — reprise après la coupure du 07/12 vers 22 h** (PC éteint, orchestrateur et trois sous-agents
   interrompus). Aucun processus python ne tourne ; verrou périmé `build\verrous\isobathes.verrou` (07/12 20 h 50) retiré.
-- Étape en cours : **2 (remèdes)**, mise en ordre des lots non commités laissés par la coupure :
+- Étape en cours : **2 (remèdes)** ; seine_aval fait (2fe97dc). Lancés ensuite : agent B (derives : mesure règle 64, Tancarville, la Test ; journal `fusion_monde_derives.md`) et agent C (squelette AIRE_MIN, base_poole/southampton/solent ; journal `fusion_monde_base.md`). Mise en ordre des lots non commités laissés par la coupure :
   - dettes du déménagement : relues, essais passés, `registre.py` rejoué (112 jeux, aucune ligne changée) → commit 7cf6d4b ;
   - `derives.py` + `essai_derives.py` (règle 64 à Poole : `suivre_mnt` ; contrôle des points d'isobathe au demi-pas dans
     `deriver`) : essais passés (7/7) → commités tels quels, effet sur les autres cellules **non mesuré** (à faire, § 2.2) ;
@@ -46,6 +46,20 @@ Référence « avant » figée : `Pytheas\monde_production\build\sauvegardes\E_0
 - Coutures : Wight/Poole 21 → 5 mailles (Colwell, 3,65 cm, classe I) ; Large Hurd/Poole égale au bit ; Poole/Southampton : bouts de côte 11 contre 13 (voie OSM 680981913, morceau de 0,26 m² sous `squelette.AIRE_MIN`) **hors classe** ; Southampton/Solent : la Test, carte côté sûr hors classe (dérivés moins profonds que le MNT le long de la Test).
 - Balisage : les deux fiches ne déclarent pas les sources de balisage, contre la règle (g) (« toute fenêtre de la base ») : à reprendre.
 - Maître de `base_solent` : ne se refait pas aux octets sur la tête (`x3d_modele` du seul LITFLT) ; fichier versionné gardé.
+
+### 2.3 Maître seine_aval (agent monde_s57, 2fe97dc ; détail : `fusion_monde_seine_aval.md`)
+- Ce que la coupure avait laissé était sain et complet (rejeu depuis `HEAD` : même GeoPackage à l'octet, e7383306) :
+  pylône de Radicatel au modèle (cap 68,8) et son feu d'obstacle RPJ-LIGHTS-0024, clocher de Quillebeuf
+  (RPJ-BUISGL-3579, CONVIS 2), église RPJ-BUISGL-2728 HEIGHT 11,65 → 21,65.
+- MNT 173449b6 : 3 mailles devant la face RPJ-SLCONS-0017 (635 080 / 470 515) de +5,5 à −5,2 m NM, cause prouvée :
+  `fonds.devant_quais` (lecture étroite de la face de quai, arrivée de `main`), règle appliquée à la lettre. **Le MNT
+  n'est plus celui du gel 2** (tables gelées inchangées) : à dire à ETDEL.
+- Deux passes (fonds, terre --ecraser, derives, exporteur, releve_carte --cellule) aux mêmes octets, contrôles passés.
+  `navigation --ecraser` écarté : il choisit `bouee_tonneau` pour le coffre RPJ-MORFAC-0029, que `generer.placements`
+  refuse (MORFAC hors des classes de balisage de `generer.balise`) ; navigation du gel 3 gardée. Même piège pour
+  PDM-MORFAC-0012 au prochain `navigation --ecraser` de port_2000.
+- Question 79 : tout fait sauf la bouée-tonneau du coffre (ci-dessus) et `SISTAW_P` (question 74, attend ETDEL).
+- Gel 4 non posé (à ETDEL).
 
 ## 2bis. Remèdes
 ## 3. Dettes du déménagement
