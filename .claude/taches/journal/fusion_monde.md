@@ -13,6 +13,10 @@ installe `pytheas` en éditable depuis `_SIMU\Pytheas` (dossier principal). Sans
 sans toucher l'environnement commun.
 
 ## État pour une reprise
+- **08/12, 18 h 35.** Chaîne : étapes 1 (grilles) et 2 (maree_cours_eau) acquises (`fusion_monde_chaine.md`) ;
+  étape 3 (`monde`) arrêtée à 17 h 35 sur le chemin de Blender pris dans le chantier, corrigé (f067749), relancée à
+  18 h 31 avec 4 à 7 ensuite. `maree/plans_eau.json` réécrit par l'étape 2 commité (1248e5d). `base_couture` corrigé
+  (16031fa, § 2.6). Rien d'autre ne tourne.
 - **08/12, 17 h 40.** Arrêt propre prévu à 21 h 30 (PC éteint vers 22 h, consigne d'ETDEL). Tous les remèdes de l'étape 2
   sont commités (tête : voir `git log`) ; lots de la coupure du 07/12 tous repris (7cf6d4b, fba3ec9, 564be9e, 2fe97dc).
 - Étape en cours : **4, passe de mesure de la chaîne** (grilles, maree_cours_eau, monde, donnees_moteur, paquet,
@@ -94,6 +98,16 @@ Référence « avant » figée : `Pytheas\monde_production\build\sauvegardes\E_0
 - La Test : cause dans `derives` (mailles de terre de la fenêtre voisine, hors patch, prises pour de l'eau à −4,53 m) ;
   remède prouvé hors build (terre voisine en `terres_voisines` : couture 186 → 44 m, la Test 157 → 19 m ; 19 m
   inexpliqués) ; même défaut sur 25 fenêtres (548 mailles). Non appliqué : dépendance entre maîtres (choix d'architecture).
+
+### 2.6 base_couture (agent monde_socle, 16031fa, 7ae44cf ; `fusion_monde_couture.md`)
+- Cause : la sonde à `DECALAGE` = 0,5 m manquait le morceau de Poole (0,32 m de profondeur, à 1,7–2,7 mm du bord).
+  Remède : la terre de chaque maître se lit sur le bord, à `TOLERANCE_LIMITE` (`terre_sur_bord`) ; les tranches restent
+  lues à 0,5 m (les DEPARE sont coupées à la limite). Essai `test_base_couture` (4 cas) ; aucun seuil changé.
+- 134 coutures (36 fenêtres, deux ordres) avant/après : Poole/Southampton arrêt → passée (dans les deux ordres) ; aucune
+  passée → arrêt ; 25 coutures voient des tronçons de carte raccourcis (aucun tronçon nouveau) ; 109 identiques ligne à
+  ligne. Plus aucun tronçon terre/eau au-delà de 3 m ; ceux de Poole/Southampton passent de 5 et 6 m à 1–3 m, de la
+  nature des « tronçons obliques de 1 à 3 m » de la classe B (rangés en B par l'orchestrateur, à la lettre du § 7.10.5).
+  Reste listé : 48 m d'estran contre 0–2 m (29 930–29 978 m), déjà vu avant.
 
 ## 2bis. Remèdes
 ## 3. Dettes du déménagement
