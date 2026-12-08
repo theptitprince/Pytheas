@@ -72,7 +72,7 @@ import rasterio
 import shapely
 from pytheas.commun import geo
 
-from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, PYTHEAS, RACINE
+from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, RACINE
 from outils.monde_3d import banque_choisir, bati, generer
 from outils.monde_3d.generer import BLENDER, ECART_MAX, balise, flottante, tetes_ducs
 from outils.monde_s57 import gabarit
@@ -465,7 +465,6 @@ def apercus(zone: str) -> None:
     print(f"Vues de contrôle avec le balisage : {BUILD / 'apercus' / zone}")
 
 
-PYTHEAS_MONDE = PYTHEAS / "monde"   # monde livré, lu en place seulement
 MONDE = BUILD / "monde"   # le monde en pyramide de tuiles (docs/30_monde.md, § 7.5.2, § 7.8.1 étape 8)
 
 
@@ -615,15 +614,6 @@ def controler_monde() -> None:
     balisage, obstacles = _lire(MONDE / "balisage.json")["objets"], _lire(MONDE / "obstacles.json")["objets"]
     tous = sorted(maitres + fenetres_de_base())
     otes = {d[0] for d in unir(tous)[3]}
-    for nom in ("le_havre", "port_2000"):   # édition livrée, lue en place
-        if not (PYTHEAS_MONDE / nom).is_dir():   # ancien découpage retiré de Pytheas\monde : rien à comparer
-            print(f"  non comparé : {PYTHEAS_MONDE / nom} absent (ancien découpage, plus livré)")
-            continue
-        for fichier, monde_ in (("balisage.json", balisage), ("obstacles.json", obstacles)):
-            attendu = _lire(PYTHEAS_MONDE / nom / fichier)["objets"]
-            ok(all(monde_.get(i) == e for i, e in attendu.items() if i not in otes),
-               f"{fichier} : les {len(attendu)} entrées de {nom} livré, champ pour champ dans le monde, moins "
-               f"{len(otes & set(attendu))} doublon(s)")
     sources = set()
     for _, nom in tous:
         sources |= set().union(*calculer(nom)[:2])
