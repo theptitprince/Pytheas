@@ -47,8 +47,12 @@
 | base_mers / base_baie_somme ; base_mers / base_dieppe | 9 → 8 ; 11 → 10 m | 1 → 0 ; 1 → 0 |
 | base_solent / base_brighton | 1 → 0 m | 1 → 0 |
 
-  Les 109 autres coutures : mêmes chiffres. Seuls tronçons terre/estran disparus ou raccourcis, tous de la même nature
-  (terre lue à 0,5 m sur une côte oblique ou un morceau mince).
+  Les 109 autres coutures : bloc carte identique ligne à ligne avant et après. Sur les 25 qui changent, ligne à ligne :
+  seuls des tronçons terre face à estran ou tranche disparaissent ou se raccourcissent ; chaque tronçon listé après
+  qui n'était pas listé tel quel avant est un morceau d'un tronçon d'avant, aux mêmes étiquettes ; aucun tronçon
+  nouveau, aucune autre ligne changée (isobathes, bornes de l'estran, sondes).
+- Tronçons terre/eau de plus de 3 m : sur les 134 coutures, il n'y en a qu'à base_poole/base_southampton avant (5 et
+  6 m ; 5 et 5 m dans l'ordre inverse), aucun après ; aucune autre couture n'en a, ni avant ni après.
 - Classes (§ 7.10.5) : une seule change, base_poole/base_southampton : la discordance de terres (hors classe, arrêt)
   disparaît ; les tronçons terre/estran de 5 et 6 m (hors classe à la lettre) deviennent des tronçons de 1 à 3 m, ce
   que la classe B nomme « tronçons obliques de 1 à 3 m » ; à l'orchestrateur de confirmer qu'ils y entrent. Il reste
