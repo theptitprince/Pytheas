@@ -1550,9 +1550,9 @@ s14_s15 = [636000, 468700, 637150, 469800, 1.0]
 # la carte 7419 ni le SHOM ne portent d'autre amer (ni clocher, ni château d'eau, ni cheminée) dans le rectangle.
 autres = [
     "SHOM, mât FR100012472600001 (CATLMK 7, CONVIS 2, sans hauteur ni structure) et sa station de signaux FR000012472500001, Tancarville (629 719 / 470 657), 1 281 m à l'Ouest du rectangle, dans la tuile 15/16425/11187 de la zone fine : non admis hors du patch. À son point, la BD ORTHO à 20 cm montre l'eau et la vase au pied du musoir de l'écluse ; le LiDAR HD à 0,5 m (fenêtre z4947223_45682) ne voit rien de plus de 0,8 m au-dessus du sol à moins de 5 m, 6,0 m au plus dans toute la fenêtre (un lampadaire ou mât du musoir, à une quinzaine de mètres) ; comme le château d'eau de Saint-Jouin à Antifer, listé à l'inventaire, à trancher par ETDEL (ou par le maître de Tancarville)",
-    "SHOM, feu d'obstacle aérien FR000010179200003 du pylône de Radicatel (« Pyl(Lt) de Radicatel », carte 7419 ; CATLIT 6, LITVIS 2, sans couleur ni caractère au SHOM) : non repris ; le pylône entre en amer (ci-dessous, [terre.amers]), sans son feu : l'export exige COLOUR et LITCHR de tout feu (outils/monde_s57/exporteur.py, manquants), et un feu au maître est à l'étape 6 (LIGHTS_P)",
+    "SHOM, feu d'obstacle aérien FR000010179200003 du pylône de Radicatel (« Pyl(Lt) de Radicatel », carte 7419 ; CATLIT 6, LITVIS 2, sans couleur ni caractère au SHOM) : posé par terre.py sur le pylône entré en amer (ci-dessous, [terre.amers]), couleur, caractère, portée et foyer d'après l'arrêté du 23/04/2018 (terre.feu_obstacle, question 80 : 20 éclats/min, portée 2 M et foyer 1 m sous le sommet ESTIME)",
     "SHOM, signaux de marée SISTAW du contour : FR000009947000003 (634 274 / 472 080, échelle de marée, CATSIW 13), FR000009947300003 (635 073 / 470 598, échelle, ponton du feu de S09 ; « SS(marée) » de la carte), FR000009947100003 (636 510 / 469 473, marégraphe, CATSIW 12 ; « SS(marée) » de S14) ; hors du contour FR000009946500003 et FR000009946800003 (Tancarville) : ni table SISTAW_P au gabarit ni lecture par terre.py, et aucun amer du SHOM ne les porte : non repris ; il faut gabarit.py (+1 table « SISTAW_P ») et terre.py (couche sistaw, rattachée par id_support au ponton, au duc-d'Albe ou à l'ouvrage qui la porte), à décider par ETDEL",
-    "IGN BD TOPO, constructions ponctuelles du rectangle : 97 torchères, 16 cheminées, 6 antennes (30 à 42,3 m), 3 clochers (dont celui de l'église de Quillebeuf, 634 671 / 470 826), 1 croix, 2 autres constructions élevées : ni au SHOM ni sur la carte 7419 ni dans la bibliothèque, non repris (clochers : du bâti) ; l'antenne CONSPONC0000000064139297 est la vigie",
+    "IGN BD TOPO, constructions ponctuelles du rectangle : 97 torchères, 16 cheminées, 6 antennes (30 à 42,3 m), 3 clochers (dont celui de l'église de Quillebeuf, 634 671 / 470 826), 1 croix, 2 autres constructions élevées : ni au SHOM ni sur la carte 7419 ni dans la bibliothèque, non repris (clochers : du bâti ; celui de Quillebeuf en modèle, [[terre.ajouts]]) ; l'antenne CONSPONC0000000064139297 est la vigie",
     "Bibliothèque 3D d'ETDEL, modèles positionnés hors du rectangle : pont_de_tancarville (724 m à l'Ouest ; décor lointain de seine_estuaire, [decor_lointain]) et ancien_phare_pointe_de_la_roque (3,6 km) : non repris ici",
 ]
 references = [
@@ -1567,6 +1567,8 @@ references = [
 [terre.hors_patch]
 "FR000012470700001" = "amer visible de la zone : vigie à radar de Saint-Jean-de-Folleville, dans le rectangle, à 11 m du contour"
 "FR000010180600003" = "station radar de la vigie FR000012470700001, son esclave"
+# Modèle sans amer au SHOM ([[terre.ajouts]]) : clé, le nom du modèle, cité dans SORIND (comme à le_havre).
+"clocher_quillebeuf" = "clocher de l'église de Quillebeuf, à terre dans le rectangle, vu du chenal : modèle demandé avant le gel 4 (question 79)"
 
 # Par amer du SHOM, ce que la fiche ajoute (clés : tête de [terre] de le_havre.toml).
 [terre.amers."FR000012470700001"]   # vigie à radar de Saint-Jean-de-Folleville, hors du patch
@@ -1586,13 +1588,34 @@ modele = "vigie_lillebonne"
 # 61,30° = 130,5 m, sol plat (MNT 5,25 m IGN69 au pied, 5,07 à la pointe) : 130 m retenus. Plage : pointe lue de 68,2 à
 # 72,8 m, azimut 326° (ombre d'un lampadaire voisin) à 331° : 124 à 133 m ; la pointe touche une haie (y compris
 # elle, au plus 78 m d'ombre, 142 m) ; aucune ombre au-delà, sur l'accotement et la route. Le centre des pieds est à 15,1 m au Sud du
-# point du SHOM ; l'amer reste au point du SHOM.
+# point du SHOM ; l'amer reste au point du SHOM. Modèle fait de zéro (banque/remarquables/pylone_radicatel, journal
+# banque_amers du 30/11/2026) : origine au point du SHOM, treillis décalé au centre des pieds dans le modèle ; cap :
+# x3d_cap_vrai_deg de la fiche du modèle (faces à 67,37° grille, pieds SO et SE mesurés sur la BD ORTHO 20 cm).
+modele = "pylone_radicatel"
+cap = 68.8
 attributs = { CATLMK = "7" }
 relief = "relief_pylone"
 motif = "porté PYLONS au SHOM (FR000010179300003), entré en amer faute de table au gabarit"
 sommet = { pied = 4.66, structure = 130.0, source = "pied IGN LiDAR HD à 0,5 m (MNT au centre des quatre pieds) 4,66 m NM + structure 130 m, ESTIME : ombre de 71,4 m sur la BD ORTHO 20 cm du 30/06/2025, soleil à 61,3° de hauteur pour l'azimut de l'ombre (NOAA)", recoupement = "lectures de la pointe et de l'azimut de l'ombre : 124 à 133 m de structure" }
 
-# Modèles positionnés du rectangle sans objet au maître : aucun (le seul, vigie_lillebonne, est à la vigie).
+# Clocher de l'église Notre-Dame-de-Bon-Port de Quillebeuf (question 79, correction avant le gel 4) : modèle fait de
+# zéro (banque/remarquables/clocher_quillebeuf, journal banque_amers, reprise du 01/12/2026), origine au point du clocher
+# de la BD TOPO (CONSPONC0000000000858568) ; la nef reste au bâti (RPJ-BUISGL-2728, [terre.bati.hauteurs]). Sommet
+# mesuré au MNS LiDAR HD à 1 m ([sources].relief_bati), rayon par défaut de 5 m (demi-côté de la tour 4,5 m, ESTIME).
+# Table BUISGL_P, comme les églises de Honfleur (seine_estuaire) : la carte 7419 et le SHOM ne le portent pas en amer.
+[[terre.ajouts]]
+table = "BUISGL_P"
+nom = "Clocher de l'église Notre-Dame-de-Bon-Port (Quillebeuf-sur-Seine)"
+modele = "clocher_quillebeuf"
+position = "de la fiche du modèle (point du clocher de la BD TOPO, CONSPONC0000000000858568)"
+date = "2026-12-01"
+cap = 1.9   # x3d_cap_vrai_deg de la fiche du modèle (axe de la nef, BATIMENT0000000338763007)
+relief = "relief_bati"
+attributs = { CONVIS = 2 }
+motif = "clocher de l'église de Quillebeuf, absent du SHOM et de la carte 7419 : modèle fait de zéro le 30/11/2026, repris le 01/12/2026 (Mérimée PA00099527), demandé par ETDEL avant le gel 4 (question 79), à valider par ETDEL ; CONVIS 2 proposé"
+
+# Modèles positionnés du rectangle sans objet au maître : aucun (vigie_lillebonne, pylone_radicatel et clocher_quillebeuf
+# sont posés ci-dessus).
 [terre.non_repris]
 
 # Port : aucune grue (OSM man_made=crane, extrait Geofabrik du 02/11/2026) dans le rectangle ; aucun pont sur l'eau
