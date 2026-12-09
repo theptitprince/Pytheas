@@ -457,12 +457,12 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # au bout d'une isobathe qui finit sur un quai, filet le long d'un ouvrage étroit dont l'autre bord découvre :
     # aucune maille du MNT ne la porte) rejoint la moins profonde des voisines dont elle partage un côté (§ 7.8.2).
     # Celle qu'elle longe le plus mettait à 5-10 m une bande de 1,6 m au pied de la cale ANT-SLCONS-0106 d'Antifer, où
-    # le fond entre les centres de mailles remonte à 0,36 m (09/12/2026). Aucun contrôle ne la juge (journal
-    # fusion_monde_antifer) : le MNT sous une telle face, au bord d'un quai, est surtout celui des mailles de terre.
+    # le fond entre les centres de mailles remonte à 0,36 m (09/12/2026) ; contrôlé en fin de commande.
     arbre = shapely.STRtree(faces)
     etroites = np.ones(len(faces), bool)
     etroites[arbre.query(shapely.points(X[en_eau], Y[en_eau]), predicate="within")[1]] = False
-    etroites |= shapely.is_empty(shapely.buffer(faces, -TOLERANCE_POSITION))
+    sans_centre = etroites.copy()
+    etroites |=shapely.is_empty(shapely.buffer(faces, -TOLERANCE_POSITION))
     bande = joindre(faces, bande, etroites)
     # Borne haute de l'estran, −H (UOC, § 5.4.3) : là où H varie (base), la plus grande sur l'eau de la zone, qui garde
     # la carte jamais plus profonde que le fond.
@@ -568,6 +568,23 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
         raise AssertionError(f"{n} points d'isobathe plus profonds que le MNT, jusqu'à {exces[k]:.2f} m en "
                              f"x = {points[k, 0]:.1f}, y = {points[k, 1]:.1f}")
     ok(True, f"{len(points)} points d'isobathe, aucun plus profond que les neuf mailles du MNT autour")
+    # Une face sans centre de maille n'est jugée ni aux centres ni aux isobathes : sa DRVAL1 n'est pas plus profonde que
+    # la moins profonde des mailles hors des terres qu'elle touche, ouvrages compris (bande d'Antifer : 5 m sur la
+    # cale à 2,29 m au-dessus du ZH, 09/12/2026).
+    jugees = 0
+    for n in np.flatnonzero(sans_centre):
+        gauche, bas, droite, haut_ = faces[n].bounds
+        i = slice(max(int((y_max - haut_) // pas), 0), int((y_max - bas) // pas) + 1)
+        j = slice(max(int((gauche - x_min) // pas), 0), int((droite - x_min) // pas) + 1)
+        touchees = ~terre[i, j] & shapely.intersects(faces[n], shapely.box(X[i, j] - pas / 2, Y[i, j] - pas / 2,
+                                                                           X[i, j] + pas / 2, Y[i, j] + pas / 2))
+        if touchees.any():
+            jugees += 1
+            if bornes[bande[n]] > profondeur[i, j][touchees].min() + PRECISION_MNT:
+                p = faces[n].representative_point()
+                raise AssertionError(f"face sans centre de maille plus profonde que le MNT : DRVAL1 {bornes[bande[n]]} m,"
+                                     f" fond {profondeur[i, j][touchees].min():.2f} m, en x = {p.x:.1f}, y = {p.y:.1f}")
+    ok(True, f"{jugees} faces sans centre de maille, DRVAL1 ≤ la moins profonde des mailles hors terre qu'elles touchent")
     return sortie
 
 
