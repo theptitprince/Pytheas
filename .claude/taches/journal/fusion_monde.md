@@ -13,6 +13,33 @@ installe `pytheas` en éditable depuis `_SIMU\Pytheas` (dossier principal). Sans
 sans toucher l'environnement commun.
 
 ## État pour une reprise
+- **09/12, 22 h 25. Arrêt propre** (PC éteint à 23 h) : rien ne tourne, aucun verrou, tout commité (tête : `git log`).
+  Acquis le 09/12 :
+  - XX3SEINE, cause établie (`fusion_monde_editions.md`) : `build\enc` est resté celui de E alors que 24 cellules ont
+    changé de contenu à la même édition. Le contrôle s'arrête à la première, XX3SEINE (rang 1). Deux causes voulues :
+    `suivre_mnt` (fba3ec9, 70e9a11 ; XX3SEINE : 695,6 m² passent de 2–5 m à 0–2 m en 578 885 / 448 350) et le remède
+    M_COVR (01542ac, déplacements de 5,7 à 11,1 mm). Seul défaut : la bande d'Antifer. XX3SOLNT diffère de E à la même
+    édition 2, mais passait le contrôle parce que `build\enc` avait été réexporté le 08/12.
+  - Bouées (d568b9b, `fusion_monde_bouees.md`) : faites. MNT de Poole e92a00a1, de Southampton aeca9e7b.
+  - Antifer (ef8e446 à 23617ff, `fusion_monde_antifer.md`) : fait. 7 faces dans 5 cellules, toutes vers l'estran.
+    `build\derives` des 39 zones est écrit, deux passes aux mêmes octets. Le contrôle des faces sans centre de maille
+    a été retiré : il arrête base sur 3 faces d'avant le remède (question 5).
+- **Reprise, dans l'ordre** (depuis `Pytheas\monde_production`, environnement ci-dessus) :
+  1. **Passe des éditions** (agent monde_s57). Pour chaque maître : `outils.monde_s57.exporteur --zone <maître>` à
+     l'édition actuelle, puis comparaison à `build\sauvegardes\E_0fc43c5735c4\enc\ENC_ROOT`. Attendu : les 24 cellules
+     du diagnostic plus XX3SOUTH. Chaque cellule publiée dans E qui diffère passe à `[s57] edition` + 1 dans sa fiche,
+     avec la date du jour. Les cellules neuves (XX3POOLE, XX3SOUTH, XX5RADPJ, XX4RPAPP) restent en édition 1. Puis
+     réexport dans `build\enc`, deux passes aux mêmes octets. XX5LEHAV et XX5P2000, déjà relues par ETDEL, sont à
+     lister à part.
+  2. `outils.monde_3d.grilles --controle` : les MNT de Poole et Southampton ont changé.
+  3. `outils.monde_3d.monde --tuile …` sur les tuiles que touchent Poole et Southampton, ou `monde` entier (47 min).
+  4. `outils.monde_3d.donnees_moteur --monde --controle`.
+  5. `outils.monde_s57.paquet --monde --controle` (26 min).
+  6. `outils.monde_recette.recette --monde` (environ 55 min).
+  7. `outils.monde_recette.octets --build-avant build\sauvegardes\E_0fc43c5735c4 --build-apres build --toml-avant f3079be --zones seine_aval,base_poole,base_southampton,base_solent`.
+  8. Si la recette est CONFORME : `outils.monde_recette.preuve --monde`, puis copie figée de `build\monde`.
+- `build\sauvegardes\derives_09_12_avant` est l'instantané d'avant le remède d'Antifer.
+  `derives_09_12_antifer_essai` et `diag_09_12` sont des sorties d'essai, à retirer quand elles ne servent plus.
 - **08/12, 18 h 35.** Chaîne : étapes 1 (grilles) et 2 (maree_cours_eau) acquises (`fusion_monde_chaine.md`) ;
   étape 3 (`monde`) arrêtée à 17 h 35 sur le chemin de Blender pris dans le chantier, corrigé (f067749), relancée à
   18 h 31 avec 4 à 7 ensuite. `maree/plans_eau.json` réécrit par l'étape 2 commité (1248e5d). `base_couture` corrigé
@@ -123,6 +150,21 @@ Référence « avant » figée : `Pytheas\monde_production\build\sauvegardes\E_0
 ## 5. Monde produit
 ## Non vérifié
 ## Questions pour ETDEL (avec leur défaut)
+Tranchées le 09/12/2026 (ETDEL) :
+- **Question 1, bouées** : fond descendu juste sous la PM95 par la fiche, fait (d568b9b). Texte proposé pour `docs\30_monde.md` : voir `fusion_monde_bouees.md`.
+- **Question 2, Antifer** : remède appliqué dans `derives`, fait (ef8e446). Texte proposé pour le § 7.8.2 : voir `fusion_monde_antifer.md`.
+- Questions 3 et 4 : restent non appliquées.
+
+Nouvelles, du 09/12 :
+5. **Contrôle des faces sans centre de maille** : il arrête base sur 3 faces de 2 à 5 m, 503 m² en tout, sur des
+   mailles en eau du maître à 7–8 m au-dessus du ZH (629 598 / 470 741 et vers 577 560 / 444 952). Défaut : pas de
+   contrôle, l'écart est listé ; la suite serait de corriger le maître de base (options dans `fusion_monde_antifer.md`).
+6. **Remède M_COVR et question 82** : le remède joue à chaque export et change 5 cellules qui n'ont pas d'autre cause
+   (XX3DIEPP, XX3PCAEN, XX3VSAIR, XX3MERSB, XX3LDIEP). Défaut : nouvelle édition pour elles, suivant le § 7.11.3, et
+   la question 82 récrite (« dès la prochaine édition du monde »).
+7. **`_comparer_a_l_edition`** compare à `build\enc` et non à l'édition publiée : un réexport à édition égale le rend
+   aveugle. Défaut : comparer à l'édition publiée et vérifier EDTN + 1 (`fusion_monde_editions.md`). Non codé.
+
 1. **4 flotteurs à la PM95** (base_poole « 36 », « 34 », « SHM » ; base_southampton « SG 8 ») : chenal dans la fiche
    d'après une source de profondeur, retenue du balisage, ou règle de `base_fonds` ? Défaut : aucun changement ; la
    recette les porte en anomalie, le monde n'est pas livrable tant qu'ils restent.

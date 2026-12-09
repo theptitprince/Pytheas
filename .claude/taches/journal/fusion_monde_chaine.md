@@ -35,6 +35,10 @@
   7. `outils.monde_recette.octets --build-avant build\sauvegardes\E_0fc43c5735c4 --build-apres build --toml-avant f3079be --zones seine_aval,base_poole,base_southampton,base_solent`
 - Ne refaire que les étapes sans empreinte ci-dessous. Pas de preuve ce soir, pas de copie figée (chaîne non conforme attendue).
 
+- **09/12** : l'arrêt sur XX3SEINE est expliqué (`fusion_monde_editions.md`), et les deux remèdes d'ETDEL (bouées,
+  Antifer) sont appliqués. La chaîne n'a pas été relancée le 09/12. Reprise : la passe des éditions, puis les étapes 1
+  et 3 à 7 (voir « État pour une reprise » de `fusion_monde.md`).
+
 ## Étapes
 | # | Étape | Fin | Durée | Verdict | Empreinte |
 |---|---|---|---|---|---|
