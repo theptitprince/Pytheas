@@ -287,6 +287,18 @@ largeur = 40.0   # m : ESTIME, comme Fishbourne et Cowes (Wight Light, Sky, Sun 
 profondeur = 2.2   # m sous le ZH du lieu
 source = "eOceanic, Lymington, guide de navigation (lu en résumé, inventaire monde_sources_253_171, 30/11/2026)"
 
+# Bouée sur un fond à la PM95 (décision d'ETDEL du 09/12/2026, tâche fusion_monde) : « descendre le fond sous elles juste
+# sous la PM95 ». Même méthode que base_poole (bouées 36, 34 et SHM) : chenal d'une maille, valeurs ESTIME. Axe ESTIME :
+# de la bouée (maître) au centre de sa maille de 25 m, celle où la recette juge son fond (recette.bouees) ; largeur ESTIME
+# 1 m (seul ce centre) ; profondeur ESTIME : −R + 0,01 m arrondi au mm vers le bas, R = PM95 − ZH du lieu, le plus petit à
+# la bouée et au centre ; cote du fond qui en résulte : PM95 − 1,0 cm au plus haut.
+[[fonds.chenaux]]
+nom = "Bouée SG 8 (BSOT-BOYLAT-0005), fond sous la PM95"
+axe = [[-1.4399701, 50.9030531], [-1.4401223, 50.9030949]]
+largeur = 1.0   # m : ESTIME, une maille (ci-dessus)
+profondeur = -4.523   # m sous le ZH du lieu : ESTIME, R = 4,53366 m à la bouée et au centre (ci-dessus)
+source = "ESTIME, décision d'ETDEL du 09/12/2026 : fond de la maille de la bouée juste sous la PM95 du lieu (1 cm)"
+
 [eau.classement]
 # Classement des ports et des cours d'eau (§ 7.5.2 ; inventaire monde_sources_253_171, accordé). Sources : NGA, Sailing
 # Directions (Enroute) Pub 191, English Channel, 2022, § 2.19 et 2.28 (profondeurs au zéro des cartes) ; OSM (Geofabrik
@@ -356,7 +368,9 @@ comble_max = [0.01, 0.02]
 # SCT 5 129 à 16,0 m, Red Funnel Terminal 1 24 à 3,1 m ESTIME). 07/12/2026, deux passes aux mêmes octets sur la tête du
 # chantier fusion_monde : comblé de mer sur les pixels de l'extrait EMODnet (journal comblage) ; 1 241 mailles comblées
 # sur les pixels, aucune à la maille ; 1 071 mailles changées (813 dans la fenêtre, 258 dans la marge), de −2,76 à +1,01 m.
-empreinte = "7d8840e1b87e0e546e15639e2424a1644a238f9757a8e4321aff59eb8cc32f81"
+# 09/12/2026 (avant : 7d8840e1), deux passes aux mêmes octets : bouée SG 8 (chenal d'une maille ci-dessus) ; 1 maille
+# changée, de 1,77342 à 1,76276 m NM, aucune autre.
+empreinte = "aeca9e7be83246dc1cf3e077b62f3ed17cc82d0effe941cc20a9f07df970d6d9"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
@@ -449,9 +463,8 @@ ram = "telechargements/shom_ram/extrait/RAM_PACK/CSV/RAM.csv"
 # celle d'EMODnet ; les extraits Overpass celle d'OSM, l'extrait Geofabrik celle d'OSM et le découpage Geofabrik GmbH.
 # Balisage flottant : shom_balisage et osm_overpass_manche, comme toute fenêtre de la base (règle (g), ETDEL 27/11/2026 :
 # « toute fenêtre de la base » ; source déclarée = source employée, 29/11/2026 ; § 7.5.2 ; tâche fusion_monde, 08/12/2026).
-# Elles étaient retenues depuis le 01/12/2026 (tâche monde_base_253_171) : SG 8 (OSM node/692203330, BSOT-BOYLAT-0005) a
-# son fond à 1,7734 m NM, égal à la PM95 du lieu (eau rabaissée à elle par base_fonds), et la recette juge « fond < PM95 ».
-# Mesuré le 08/12/2026 sur le MNT 7d8840e1 : toujours vrai ; remède à décider (journal fusion_monde_base, § 3).
+# SG 8 (OSM node/692203330, BSOT-BOYLAT-0005), dont le fond était à la PM95 du lieu (eau rabaissée à elle par base_fonds),
+# a son fond juste sous elle par le chenal d'une maille « Bouée SG 8 » de [[fonds.chenaux]] (ETDEL, 09/12/2026).
 registre = [
     "osm_overpass_etendue",            # [sources].osm : trait de côte du Dorset et du Hampshire
     "osm_geofabrik_hampshire",         # [sources].osm_eau : surface d'eau du Test

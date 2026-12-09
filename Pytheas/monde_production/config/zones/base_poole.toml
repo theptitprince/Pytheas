@@ -141,6 +141,36 @@ largeur = 40.0   # m : ESTIME, comme l'approche
 profondeur = 2.0   # m sous le ZH du lieu
 source = "eOceanic, Yarmouth (Isle of Wight), guide de navigation, lu le 27/11/2026 : port entretenu à 2,0 m LAT"
 
+# Bouées sur un fond à la PM95 (décision d'ETDEL du 09/12/2026, tâche fusion_monde) : « descendre le fond sous elles juste
+# sous la PM95 ». base_fonds rabaisse l'eau à la PM95 du lieu ; la recette (recette.bouees) juge le fond de la maille de
+# 25 m qui contient la bouée, rapporté au point (cote = ZH(bouée) − (ZH(centre) − fond)), contre la PM95 à la bouée, et
+# veut cote < PM95. Pas de profondeur publiée : chenal d'une maille, valeurs ESTIME. Axe ESTIME : de la bouée (maître) au
+# centre de sa maille (geo.monde_vers_geo, 7 décimales) ; largeur ESTIME 1 m : seul ce centre est à moins d'une
+# demi-largeur de l'axe (les voisins sont à 25 m). Profondeur ESTIME, négative (au-dessus du ZH du lieu) : −R + 0,01 m
+# arrondi au mm vers le bas, R = PM95 − ZH (maree/PM95.f32, ZH.f32), le plus petit de R à la bouée (recette) et au centre
+# (base_fonds) ; 0,01 m comme fonds.MARCHE (« juste sous ») : au-dessus de l'écart des deux évaluations (0,6 mm à SHM)
+# et des arrondis float32 (1e-7 m), sous la décimale des sondes. Cote du fond qui en résulte : PM95 − 1,0 cm au plus haut.
+[[fonds.chenaux]]
+nom = "Bouée 36 (BPOO-BOYLAT-0022), fond sous la PM95"
+axe = [[-1.9964326, 50.7050280], [-1.9963635, 50.7051024]]
+largeur = 1.0   # m : ESTIME, une maille (ci-dessus)
+profondeur = -1.976   # m sous le ZH du lieu : ESTIME, R = 1,98641 m à la bouée et au centre (ci-dessus)
+source = "ESTIME, décision d'ETDEL du 09/12/2026 : fond de la maille de la bouée juste sous la PM95 du lieu (1 cm)"
+
+[[fonds.chenaux]]
+nom = "Bouée 34 (BPOO-BOYLAT-0030), fond sous la PM95"
+axe = [[-1.9931742, 50.7049276], [-1.9931755, 50.7048955]]
+largeur = 1.0   # m : ESTIME, une maille (ci-dessus)
+profondeur = -1.976   # m sous le ZH du lieu : ESTIME, R = 1,98641 m à la bouée et au centre (ci-dessus)
+source = "ESTIME, décision d'ETDEL du 09/12/2026 : fond de la maille de la bouée juste sous la PM95 du lieu (1 cm)"
+
+[[fonds.chenaux]]
+nom = "Bouée SHM (BPOO-BOYLAT-0045), fond sous la PM95"
+axe = [[-1.4100721, 50.7224263], [-1.4099794, 50.7224434]]
+largeur = 1.0   # m : ESTIME, une maille (ci-dessus)
+profondeur = -3.296   # m sous le ZH du lieu : ESTIME, R = 3,30659 m à la bouée, 3,30721 au centre (ci-dessus)
+source = "ESTIME, décision d'ETDEL du 09/12/2026 : fond de la maille de la bouée juste sous la PM95 du lieu (1 cm)"
+
 [eau.classement]
 # Classement des ports et des cours d'eau (§ 7.5.2 ; tâche monde_base_253_172 ; inventaire monde_sources_253_172,
 # accordé). Sources : Wikipédia (Port of Poole, Commodore Clipper), Ships Monthly, Poole Harbour Commissioners, eOceanic,
@@ -198,8 +228,10 @@ transformateur_exact = true
 # chenal de Poole : 1 222 mailles approfondies à 7,5 m sous le ZH du lieu ; Yarmouth : 11 mailles de l'approche à 2,5 m,
 # 3 du port à 2,0 m). 07/12/2026, deux passes aux mêmes octets sur la tête du chantier fusion_monde : comblé de mer sur
 # les pixels de l'extrait EMODnet (journal comblage) ; 6 372 mailles comblées sur les pixels, 179 à la maille ; 6 504
-# mailles changées (5 996 dans la fenêtre, 508 dans la marge), de −5,33 à +8,72 m.
-empreinte = "1abf1688f105831efc2113459045549618e39f94ebffcf33da98c85e3688dbea"
+# mailles changées (5 996 dans la fenêtre, 508 dans la marge), de −5,33 à +8,72 m. 09/12/2026 (avant : 1abf1688), deux
+# passes aux mêmes octets : bouées 36, 34 et SHM (chenaux d'une maille ci-dessus) ; 3 mailles changées, de 0,65491 à
+# 0,64450 m NM (36, 34) et de 1,27878 à 1,26757 m NM (SHM), aucune autre.
+empreinte = "e92a00a1bf977d6e6968bf33dfdf838668dcdb339cdbf5b437c48e72557a86d6"
 
 [sources]
 # Fichiers employés, sous sources/ (outils/chemins.py : SOURCES), non versionnés (§ 7.4.3).
