@@ -25,7 +25,7 @@ Chantier `chantiers\fusion_monde`, tête 0bbc63d. Référence : cellules du mond
 | C | de E | neutralisé | **24 sur 24 aux octets de E** |
 | D | de E | actif | 15 changent (covr), 9 aux octets de E |
 | B | de la tête (`build\derives`) | neutralisé | 19 changent (dérivés), 5 aux octets de E |
-| T | de la tête | actif | __T__ |
+| T | de la tête | actif | les 10 cellules à deux causes aux octets de `build\monde` (les 14 autres le sont par B ou D) |
 
 - C prouve que rien d'autre que les dérivés et le remède M_COVR ne change les cellules : ni le reste du diff de
   `exporteur.py`, ni `squelette.py` (AIRE_MIN, 564be9e), ni le maître de base_solent (LITFLT, d849ec1 : `x3d_modele`
@@ -35,7 +35,13 @@ Chantier `chantiers\fusion_monde`, tête 0bbc63d. Référence : cellules du mond
   XX3WIGHT, XX3SOLNT, XX5SESTU, XX4SEAPP aux octets de E.
 - Dérivés : entre f3079be et la tête, `derives.py` n'a changé que par fba3ec9 (`suivre_mnt`, règle 64) et 70e9a11
   (coquille `xy = np.stack`) ; maîtres et MNT de ces zones inchangés (`fusion_monde_derives.md` § 1). Dérivés de la tête
-  sans `suivre_mnt` (scratchpad `derives\variante.py`, sortie hors de build) face à ceux de E : __SANS__
+  sans `suivre_mnt` (scratchpad `derives\variante.py`, sortie hors de build) face à ceux de E : **aux mêmes octets**
+  pour les 11 zones rejouées ici (port_2000, seine_estuaire, base, base_flandre, base_brighton, base_douvres,
+  base_hague, base_opale, base_opale_sud, base_seine_aval, base_wight ; 13 GeoPackage, 107 min) et pour les 4 du
+  journal `fusion_monde_derives.md` (antifer, le_havre, base_bessin, base_solent). Tout l'effet des dérivés est donc
+  celui de `suivre_mnt` (fba3ec9, dans l'état corrigé de 70e9a11), zone par zone.
+- La cellule de `build\monde` est égale à D (covr seul), à B (dérivés seuls) ou à T (les deux) pour chacune des 24 :
+  l'attribution est fermée aux octets.
 
 ## 2. XX3SEINE (base, rang 1, bande 3), en détail
 EDTN 12 et ISDT 20261201 inchangés. 983 objets des deux côtés.
@@ -82,7 +88,9 @@ inchangés pour les 24 (lus dans DSID, tête contre E).
 | XX3SOLNT (base_solent) | 2 | 52, **+13 objets** (1 269 → 1 282) (+442 renumérotés) | dérivés seuls | **16 799 m² estran → 0–2 m** (16 590 m² en 535 362 / 611 427, 209 m² en 524 471 / 621 092 : isobathe de 0 m neuve, d'où 1 096 m d'écart de tracé) ; 2 895 m² vers moins profond (752, 566, 555, 423, 423, 154 m² en 495 176 / 627 112, 516 825 / 618 120, 514 173 / 617 302, 536 696 / 610 501, 495 205 / 627 106, 495 209 / 627 095) ; isobathes 0 m : 129 → 136 | plus profond, conforme maille par maille (retour à r64, question 64) | oui |
 
 Covr « seul » ou « dérivés seuls » : prouvé aux octets (B = E ou D = E, et la cellule de `build\monde` égale à D ou à B).
-Deux causes : __DEUX__
+Deux causes : la cellule de `build\monde` est égale à T ; la part de chacune est mesurée par D et B contre E.
+« Objets d'E changés » : objets d'E sans pendant exact (classe, attributs, sommets au 1e-7°) à la tête, LNAM d'E dans
+`res\lnam.txt` ; « renumérotés » : objets dérivés (FIDS 2) inchangés dont le LNAM change (ordre des dérivés).
 
 ## 4. Les cinq cellules à dérivés inchangés (XX3DIEPP, XX3PCAEN, XX3VSAIR, XX3MERSB, XX3LDIEP)
 - Cause unique, prouvée : le remède M_COVR (01542ac, `exporteur.limites_voisines` et `_poser_cotes_sur_grille`). B (dérivés
@@ -95,7 +103,10 @@ Deux causes : __DEUX__
   édition, sans édition faite pour cela », alors que le remède fusionné joue à chaque export ; ces cinq cellules changent
   donc de contenu sans autre cause, à l'édition de E, contre le § 7.11.3 (« toute régénération publiée crée une nouvelle
   édition »). Choix pour l'orchestrateur, ci-dessous.
-- Trois cellules de la liste ne bougent pas : XX3LCAUX, XX5LHBAF, XX4HBAPP (aux octets de E). __RACCORDS__
+- Trois cellules de la liste ne bougent pas : XX3LCAUX, XX5LHBAF, XX4HBAPP (aux octets de E). `raccords`
+  (lecture seule), lancé sur une copie de `build\monde\ecdis\ENC_ROOT` au scratchpad (`copie_monde\`) : passé, aucun
+  recouvrement de données dans une même bande, chaque bande fine couverte par la suivante ; les côtés déplacés joignent
+  donc leurs voisines restées en place, à la tolérance de `raccords`.
 
 ## 5. Le contrôle `_comparer_a_l_edition` (`paquet.py:155-178`)
 - Il compare la cellule du monde à celle de `build\enc\ENC_ROOT` (dernier export par zone), pas à l'édition publiée.
