@@ -352,6 +352,25 @@ def sondes(fond: np.ndarray, sondable: np.ndarray, X: np.ndarray, Y: np.ndarray,
     return soundg
 
 
+def joindre(faces: np.ndarray, bande: np.ndarray, etroites: np.ndarray) -> np.ndarray:
+    """Tranches (`bande`) des faces où chaque face étroite a pris la moins profonde des voisines non étroites dont
+    elle partage un côté (deriver), de proche en proche : une face étroite peut n'avoir d'abord que des voisines
+    étroites."""
+    arbre, bande, etroites = shapely.STRtree(faces), bande.copy(), etroites.copy()
+    while etroites.any():
+        jointes = {}
+        for n in np.flatnonzero(etroites):
+            v = arbre.query(faces[n], predicate="intersects")
+            v = v[~etroites[v]]
+            commun = shapely.length(shapely.intersection(faces[v], faces[n]))
+            if commun.any():
+                jointes[n] = bande[v[commun > 0]].min()
+        assert jointes, f"faces étroites sans zone de profondeur voisine, dont {faces[etroites][0].representative_point().wkt}"
+        for n, k in jointes.items():
+            bande[n], etroites[n] = k, False
+    return bande
+
+
 def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
@@ -436,23 +455,15 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # Une face moins large que deux fois la tolérance de position (éclat d'isobathe au coin d'une limite : ses côtés
     # de quelques millimètres ne s'écrivent pas dans la cellule, § 7.3.5) ou sans aucun centre de maille en eau (éclat
     # au bout d'une isobathe qui finit sur un quai, filet le long d'un ouvrage étroit dont l'autre bord découvre :
-    # aucune maille du MNT ne la porte) rejoint celle de ses voisines qu'elle longe le plus : lue maille par maille,
-    # la carte n'y est pas plus profonde que le fond, puisque aucun centre de maille n'est dans la face.
+    # aucune maille du MNT ne la porte) rejoint la moins profonde des voisines dont elle partage un côté (§ 7.8.2).
+    # Celle qu'elle longe le plus mettait à 5-10 m une bande de 1,6 m au pied de la cale ANT-SLCONS-0106 d'Antifer, où
+    # le fond entre les centres de mailles remonte à 0,36 m (09/12/2026). Aucun contrôle ne la juge (journal
+    # fusion_monde_antifer) : le MNT sous une telle face, au bord d'un quai, est surtout celui des mailles de terre.
     arbre = shapely.STRtree(faces)
     etroites = np.ones(len(faces), bool)
     etroites[arbre.query(shapely.points(X[en_eau], Y[en_eau]), predicate="within")[1]] = False
     etroites |= shapely.is_empty(shapely.buffer(faces, -TOLERANCE_POSITION))
-    while etroites.any():   # de proche en proche : une face étroite peut n'avoir d'abord que des voisines étroites
-        jointes = {}
-        for n in np.flatnonzero(etroites):
-            v = arbre.query(faces[n], predicate="intersects")
-            v = v[~etroites[v]]
-            commun = shapely.length(shapely.intersection(faces[v], faces[n]))
-            if commun.any():
-                jointes[n] = bande[v[commun.argmax()]]
-        assert jointes, f"faces étroites sans zone de profondeur voisine, dont {faces[etroites][0].representative_point().wkt}"
-        for n, k in jointes.items():
-            bande[n], etroites[n] = k, False
+    bande = joindre(faces, bande, etroites)
     # Borne haute de l'estran, −H (UOC, § 5.4.3) : là où H varie (base), la plus grande sur l'eau de la zone, qui garde
     # la carte jamais plus profonde que le fond.
     bornes = (float(np.floor(min(np.where(en_eau, zh - pm95, np.inf).min(), profondeur[en_eau].min()) * 10.0) / 10.0),

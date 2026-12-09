@@ -4,13 +4,14 @@ centre sur le bord d'une terre est à terre ; le bout d'une isobathe près d'un 
 deux sommets à moins de 5 mm qui ferment l'anneau d'une surface n'en font plus qu'un (sans_doublons, comme une paire
 interne) ; une isobathe coupe un fil d'eau en biais entre des nœuds à terre, et ne longe pas une cale sans eau dessous
 (isobathes, question 64) ; elle n'y passe pas là où le MNT n'atteint pas son niveau, et se reporte au débouché du fil
-(suivre_mnt, fil de Holes Bay mesuré sur le MNT de base_poole)."""
+(suivre_mnt, fil de Holes Bay mesuré sur le MNT de base_poole) ; une face sans centre de maille rejoint la moins
+profonde de ses voisines, non celle qu'elle longe le plus (joindre, bande d'Antifer)."""
 
 import numpy as np
 import shapely
 
-from outils.monde_s57.derives import (ISOBATHES, carres_en_eau, dans, interpoler, isobathes, sans_doublons, sondes,
-                                     suivre_mnt)
+from outils.monde_s57.derives import (ISOBATHES, carres_en_eau, dans, interpoler, isobathes, joindre, sans_doublons,
+                                     sondes, suivre_mnt)
 
 
 def essai_carre_a_moitie_en_eau() -> None:
@@ -149,6 +150,17 @@ def essai_chenal_sur_mnt_haut() -> None:
     assert len(isobathes(fond, x0, y0, pas, a_terre, chenal, np.array([[-4.73, 0.10], [-4.73, -4.73]]))) > 0   # témoin
 
 
+def essai_jonction_moins_profonde() -> None:
+    # Bande d'Antifer (09/12/2026) : une face sans centre de maille de 1,6 m de large (S) borde l'estran (A) sur 2 m et
+    # longe la tranche de 5 à 10 m (D) sur 40 m ; une autre (T) ne touche que S, en bout, et D en un point.
+    faces = np.array([shapely.box(0.0, 0.0, 2.0, 2.0), shapely.box(0.0, 2.0, 40.0, 3.6),
+                      shapely.box(40.0, 2.0, 40.5, 3.6), shapely.box(0.0, 3.6, 40.0, 50.0)])   # A, S, T, D
+    bande = np.array([0, 2, 2, 3])                     # rang dans les bornes : estran, 2-5 m, 5-10 m
+    etroites = np.array([False, True, True, False])
+    assert joindre(faces, bande, etroites).tolist() == [0, 0, 0, 3], joindre(faces, bande, etroites)
+    assert bande.tolist() == [0, 2, 2, 3] and etroites.tolist() == [False, True, True, False]   # entrées intactes
+
+
 if __name__ == "__main__":
     essai_carre_a_moitie_en_eau()
     essai_centre_sur_le_bord()
@@ -164,3 +176,5 @@ if __name__ == "__main__":
     print("ok : aucune isobathe le long d'une cale sans eau dessous, ni sur un filet de 4 cm")
     essai_chenal_sur_mnt_haut()
     print("ok : entre nœuds à terre, aucune isobathe d'un niveau que le MNT n'atteint sous aucun d'eux")
+    essai_jonction_moins_profonde()
+    print("ok : une face sans centre de maille rejoint la moins profonde de ses voisines, non celle qu'elle longe le plus")
