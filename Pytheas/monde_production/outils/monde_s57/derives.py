@@ -457,8 +457,8 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # au bout d'une isobathe qui finit sur un quai, filet le long d'un ouvrage étroit dont l'autre bord découvre :
     # aucune maille du MNT ne la porte) rejoint la moins profonde des voisines dont elle partage un côté (§ 7.8.2).
     # Celle qu'elle longe le plus mettait à 5-10 m une bande de 1,6 m au pied de la cale ANT-SLCONS-0106 d'Antifer, où
-    # le fond entre les centres de mailles remonte à 0,36 m (09/12/2026). Aucun contrôle ne la juge (journal
-    # fusion_monde_antifer) : le MNT sous une telle face, au bord d'un quai, est surtout celui des mailles de terre.
+    # le fond entre les centres de mailles remonte à 0,36 m (09/12/2026). Aucun contrôle ne la juge : celui
+    # qui la verrait arrête base sur trois faces d'avant ce remède (journal fusion_monde_antifer, question ouverte).
     arbre = shapely.STRtree(faces)
     etroites = np.ones(len(faces), bool)
     etroites[arbre.query(shapely.points(X[en_eau], Y[en_eau]), predicate="within")[1]] = False
