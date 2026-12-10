@@ -2,7 +2,7 @@
  "format": 1,
  "zone": "manche",
  "nom": "Manche",
- "version": "0fc43c5735c4",
+ "version": "618882b42f09",
  "projection": {
   "nom": "Lambert Manche",
   "proj": "+proj=lcc +lat_0=49.75 +lon_0=-1.3333333333 +lat_1=48.8333333333 +lat_2=50.6666666667 +x_0=500000 +y_0=500000 +datum=WGS84 +units=m +no_defs"

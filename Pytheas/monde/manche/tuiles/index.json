@@ -3,6 +3,39 @@
  "tuiles": [
   {
    "z": 9,
+   "x": 253,
+   "y": 171,
+   "coins": [
+    [
+     445215.511,
+     610001.664
+    ],
+    [
+     494852.373,
+     609720.98
+    ],
+    [
+     494900.237,
+     658995.904
+    ],
+    [
+     445724.908,
+     659273.979
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "fonds_25.bin",
+    "fonds_25.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 9,
    "x": 254,
    "y": 171,
    "coins": [
@@ -186,6 +219,39 @@
     [
      740697.312,
      664513.828
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "fonds_25.bin",
+    "fonds_25.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 9,
+   "x": 253,
+   "y": 172,
+   "coins": [
+    [
+     444701.359,
+     560269.462
+    ],
+    [
+     494804.063,
+     559986.143
+    ],
+    [
+     494852.373,
+     609720.98
+    ],
+    [
+     445215.511,
+     610001.664
     ]
    ],
    "fichiers": [
@@ -690,6 +756,7 @@
     "seine_estuaire",
     "antifer",
     "havre_bassins",
+    "seine_aval",
     "base"
    ]
   },
@@ -1197,6 +1264,37 @@
   },
   {
    "z": 11,
+   "x": 1015,
+   "y": 686,
+   "coins": [
+    [
+     482483.9,
+     622109.184
+    ],
+    [
+     494864.381,
+     622082.663
+    ],
+    [
+     494876.361,
+     634415.668
+    ],
+    [
+     482524.759,
+     634442.127
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 11,
    "x": 1016,
    "y": 686,
    "coins": [
@@ -1525,6 +1623,99 @@
     [
      717144.365,
      638884.67
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 11,
+   "x": 1012,
+   "y": 687,
+   "coins": [
+    [
+     445215.511,
+     610001.664
+    ],
+    [
+     457624.446,
+     609887.906
+    ],
+    [
+     457723.294,
+     622249.199
+    ],
+    [
+     445343.304,
+     622362.693
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 11,
+   "x": 1014,
+   "y": 687,
+   "coins": [
+    [
+     470033.613,
+     609803.205
+    ],
+    [
+     482442.945,
+     609747.563
+    ],
+    [
+     482483.9,
+     622109.184
+    ],
+    [
+     470103.515,
+     622164.697
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 11,
+   "x": 1015,
+   "y": 687,
+   "coins": [
+    [
+     482442.945,
+     609747.563
+    ],
+    [
+     494852.373,
+     609720.98
+    ],
+    [
+     494864.381,
+     622082.663
+    ],
+    [
+     482483.9,
+     622109.184
     ]
    ],
    "fichiers": [
@@ -1972,6 +2163,130 @@
   },
   {
    "z": 11,
+   "x": 1012,
+   "y": 688,
+   "coins": [
+    [
+     445087.42,
+     597611.893
+    ],
+    [
+     457525.369,
+     597497.868
+    ],
+    [
+     457624.446,
+     609887.906
+    ],
+    [
+     445215.511,
+     610001.664
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 11,
+   "x": 1013,
+   "y": 688,
+   "coins": [
+    [
+     457525.369,
+     597497.868
+    ],
+    [
+     469963.55,
+     597412.97
+    ],
+    [
+     470033.613,
+     609803.205
+    ],
+    [
+     457624.446,
+     609887.906
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 11,
+   "x": 1014,
+   "y": 688,
+   "coins": [
+    [
+     469963.55,
+     597412.97
+    ],
+    [
+     482401.895,
+     597357.198
+    ],
+    [
+     482442.945,
+     609747.563
+    ],
+    [
+     470033.613,
+     609803.205
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 11,
+   "x": 1015,
+   "y": 688,
+   "coins": [
+    [
+     482401.895,
+     597357.198
+    ],
+    [
+     494840.338,
+     597330.552
+    ],
+    [
+     494852.373,
+     609720.98
+    ],
+    [
+     482442.945,
+     609747.563
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 11,
    "x": 1016,
    "y": 688,
    "coins": [
@@ -2145,6 +2460,37 @@
     [
      705761.447,
      613714.562
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 11,
+   "x": 1012,
+   "y": 689,
+   "coins": [
+    [
+     444959.032,
+     585193.313
+    ],
+    [
+     457426.061,
+     585079.022
+    ],
+    [
+     457525.369,
+     597497.868
+    ],
+    [
+     445087.42,
+     597611.893
     ]
    ],
    "fichiers": [
@@ -3741,6 +4087,7 @@
     "altitude.json"
    ],
    "source": [
+    "seine_aval",
     "base"
    ]
   },
@@ -3772,6 +4119,7 @@
     "altitude.json"
    ],
    "source": [
+    "seine_aval",
     "base"
    ]
   },
@@ -4707,6 +5055,37 @@
   },
   {
    "z": 13,
+   "x": 4107,
+   "y": 2795,
+   "coins": [
+    [
+     631578.378,
+     473420.467
+    ],
+    [
+     634760.511,
+     473498.427
+    ],
+    [
+     634681.867,
+     476670.596
+    ],
+    [
+     631501.59,
+     476592.681
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "base"
+   ]
+  },
+  {
+   "z": 13,
    "x": 4096,
    "y": 2796,
    "coins": [
@@ -5051,6 +5430,7 @@
     "altitude.json"
    ],
    "source": [
+    "seine_aval",
     "base"
    ]
   },
@@ -5082,6 +5462,7 @@
     "altitude.json"
    ],
    "source": [
+    "seine_aval",
     "base"
    ]
   },
@@ -5113,6 +5494,7 @@
     "altitude.json"
    ],
    "source": [
+    "seine_aval",
     "base"
    ]
   },
@@ -5525,6 +5907,7 @@
     "altitude.json"
    ],
    "source": [
+    "seine_aval",
     "base"
    ]
   },
@@ -7956,6 +8339,38 @@
   },
   {
    "z": 15,
+   "x": 16429,
+   "y": 11184,
+   "coins": [
+    [
+     632393.236,
+     472646.444
+    ],
+    [
+     633188.886,
+     472665.879
+    ],
+    [
+     633169.45,
+     473459.214
+    ],
+    [
+     632373.916,
+     473439.783
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
    "x": 16388,
    "y": 11185,
    "coins": [
@@ -8405,6 +8820,171 @@
    ],
    "source": [
     "havre_bassins",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16427,
+   "y": 11185,
+   "coins": [
+    [
+     630821.016,
+     471814.465
+    ],
+    [
+     631616.789,
+     471833.67
+    ],
+    [
+     631597.582,
+     472627.126
+    ],
+    [
+     630801.925,
+     472607.924
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16428,
+   "y": 11185,
+   "coins": [
+    [
+     631616.789,
+     471833.67
+    ],
+    [
+     632412.558,
+     471852.991
+    ],
+    [
+     632393.236,
+     472646.444
+    ],
+    [
+     631597.582,
+     472627.126
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16429,
+   "y": 11185,
+   "coins": [
+    [
+     632412.558,
+     471852.991
+    ],
+    [
+     633208.325,
+     471872.428
+    ],
+    [
+     633188.886,
+     472665.879
+    ],
+    [
+     632393.236,
+     472646.444
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16430,
+   "y": 11185,
+   "coins": [
+    [
+     633208.325,
+     471872.428
+    ],
+    [
+     634004.09,
+     471891.982
+    ],
+    [
+     633984.535,
+     472685.43
+    ],
+    [
+     633188.886,
+     472665.879
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16431,
+   "y": 11185,
+   "coins": [
+    [
+     634004.09,
+     471891.982
+    ],
+    [
+     634799.851,
+     471911.652
+    ],
+    [
+     634780.18,
+     472705.097
+    ],
+    [
+     633984.535,
+     472685.43
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
     "base"
    ]
   },
@@ -8927,6 +9507,202 @@
    ],
    "source": [
     "havre_bassins",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16427,
+   "y": 11186,
+   "coins": [
+    [
+     630840.109,
+     471020.891
+    ],
+    [
+     631635.998,
+     471040.098
+    ],
+    [
+     631616.789,
+     471833.67
+    ],
+    [
+     630821.016,
+     471814.465
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16428,
+   "y": 11186,
+   "coins": [
+    [
+     631635.998,
+     471040.098
+    ],
+    [
+     632431.884,
+     471059.422
+    ],
+    [
+     632412.558,
+     471852.991
+    ],
+    [
+     631616.789,
+     471833.67
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16429,
+   "y": 11186,
+   "coins": [
+    [
+     632431.884,
+     471059.422
+    ],
+    [
+     633227.767,
+     471078.862
+    ],
+    [
+     633208.325,
+     471872.428
+    ],
+    [
+     632412.558,
+     471852.991
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16430,
+   "y": 11186,
+   "coins": [
+    [
+     633227.767,
+     471078.862
+    ],
+    [
+     634023.647,
+     471098.419
+    ],
+    [
+     634004.09,
+     471891.982
+    ],
+    [
+     633208.325,
+     471872.428
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16431,
+   "y": 11186,
+   "coins": [
+    [
+     634023.647,
+     471098.419
+    ],
+    [
+     634819.525,
+     471118.092
+    ],
+    [
+     634799.851,
+     471911.652
+    ],
+    [
+     634004.09,
+     471891.982
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16432,
+   "y": 11186,
+   "coins": [
+    [
+     634819.525,
+     471118.092
+    ],
+    [
+     635615.399,
+     471137.882
+    ],
+    [
+     635595.609,
+     471931.439
+    ],
+    [
+     634799.851,
+     471911.652
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
     "base"
    ]
   },
@@ -9616,6 +10392,106 @@
   },
   {
    "z": 15,
+   "x": 16431,
+   "y": 11187,
+   "coins": [
+    [
+     634043.208,
+     470304.741
+    ],
+    [
+     634839.202,
+     470324.417
+    ],
+    [
+     634819.525,
+     471118.092
+    ],
+    [
+     634023.647,
+     471098.419
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16432,
+   "y": 11187,
+   "coins": [
+    [
+     634839.202,
+     470324.417
+    ],
+    [
+     635635.192,
+     470344.209
+    ],
+    [
+     635615.399,
+     471137.882
+    ],
+    [
+     634819.525,
+     471118.092
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "flottants.glb",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16433,
+   "y": 11187,
+   "coins": [
+    [
+     635635.192,
+     470344.209
+    ],
+    [
+     636431.18,
+     470364.118
+    ],
+    [
+     636411.271,
+     471157.788
+    ],
+    [
+     635615.399,
+     471137.882
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
    "x": 16392,
    "y": 11188,
    "coins": [
@@ -10234,6 +11110,104 @@
   },
   {
    "z": 15,
+   "x": 16432,
+   "y": 11188,
+   "coins": [
+    [
+     634858.881,
+     469530.626
+    ],
+    [
+     635654.988,
+     469550.422
+    ],
+    [
+     635635.192,
+     470344.209
+    ],
+    [
+     634839.202,
+     470324.417
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16433,
+   "y": 11188,
+   "coins": [
+    [
+     635654.988,
+     469550.422
+    ],
+    [
+     636451.092,
+     469570.333
+    ],
+    [
+     636431.18,
+     470364.118
+    ],
+    [
+     635635.192,
+     470344.209
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16434,
+   "y": 11188,
+   "coins": [
+    [
+     636451.092,
+     469570.333
+    ],
+    [
+     637247.193,
+     469590.362
+    ],
+    [
+     637227.165,
+     470384.144
+    ],
+    [
+     636431.18,
+     470364.118
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
    "x": 16392,
    "y": 11189,
    "coins": [
@@ -10656,6 +11630,72 @@
   },
   {
    "z": 15,
+   "x": 16433,
+   "y": 11189,
+   "coins": [
+    [
+     635674.787,
+     468756.519
+    ],
+    [
+     636471.007,
+     468776.434
+    ],
+    [
+     636451.092,
+     469570.333
+    ],
+    [
+     635654.988,
+     469550.422
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16434,
+   "y": 11189,
+   "coins": [
+    [
+     636471.007,
+     468776.434
+    ],
+    [
+     637267.224,
+     468796.465
+    ],
+    [
+     637247.193,
+     469590.362
+    ],
+    [
+     636451.092,
+     469570.333
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
    "x": 16392,
    "y": 11190,
    "coins": [
@@ -10935,6 +11975,39 @@
    ],
    "source": [
     "port_2000",
+    "base"
+   ]
+  },
+  {
+   "z": 15,
+   "x": 16434,
+   "y": 11190,
+   "coins": [
+    [
+     636490.925,
+     467982.418
+    ],
+    [
+     637287.258,
+     468002.453
+    ],
+    [
+     637267.224,
+     468796.465
+    ],
+    [
+     636471.007,
+     468776.434
+    ]
+   ],
+   "fichiers": [
+    "terrain.glb",
+    "altitude.bin",
+    "altitude.json",
+    "ouvrages.glb"
+   ],
+   "source": [
+    "seine_aval",
     "base"
    ]
   },
@@ -13850,6 +14923,45 @@
    "epouse_terrain": false,
    "anneau": "toujours"
   },
+  "RPJ-BUISGL-3579": {
+   "modele": "clocher_quillebeuf",
+   "fichier": "remarquables/clocher_quillebeuf.glb",
+   "x": 634671.46,
+   "y": 470826.17,
+   "rotation_deg": 0.4814447574580738,
+   "cote": 6.911784679283494,
+   "reference_cote": "sol",
+   "collision": true,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "toujours"
+  },
+  "RPJ-LNDMRK-0002": {
+   "modele": "vigie_lillebonne",
+   "fichier": "remarquables/vigie_lillebonne.glb",
+   "x": 633485.72,
+   "y": 472549.96,
+   "rotation_deg": 358.59348400808256,
+   "cote": 4.16727551976744,
+   "reference_cote": "sol",
+   "collision": true,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "toujours"
+  },
+  "RPJ-LNDMRK-0003": {
+   "modele": "pylone_radicatel",
+   "fichier": "remarquables/pylone_radicatel.glb",
+   "x": 631773.17,
+   "y": 472383.49,
+   "rotation_deg": 67.41156423986234,
+   "cote": 4.843755886284427,
+   "reference_cote": "sol",
+   "collision": true,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "toujours"
+  },
   "SES-BUISGL-0001": {
    "modele": "honfleur_quai_sainte_catherine",
    "fichier": "remarquables/honfleur_quai_sainte_catherine.glb",
@@ -14167,6 +15279,71 @@
    "fichier": "remarquables/bati_13_4102_2798.glb",
    "x": 615869.798,
    "y": 463530.281,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_13_4106_2796": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_13_4106_2796.glb",
+   "x": 628471.174,
+   "y": 470170.27,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_13_4107_2796": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_13_4107_2796.glb",
+   "x": 631655.21,
+   "y": 470246.411,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_13_4107_2797": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_13_4107_2797.glb",
+   "x": 631732.087,
+   "y": 467070.513,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_13_4108_2796": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_13_4108_2796.glb",
+   "x": 634839.202,
+   "y": 470324.417,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_13_4108_2797": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_13_4108_2797.glb",
+   "x": 634917.938,
+   "y": 467148.563,
    "rotation_deg": 0.0,
    "cote": 0.0,
    "reference_cote": "absolue",
@@ -15025,6 +16202,240 @@
    "fichier": "remarquables/bati_15_16410_11193.glb",
    "x": 617429.486,
    "y": 465153.628,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16427_11185": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16427_11185.glb",
+   "x": 630821.016,
+   "y": 471814.465,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16427_11186": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16427_11186.glb",
+   "x": 630840.109,
+   "y": 471020.891,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16428_11185": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16428_11185.glb",
+   "x": 631616.789,
+   "y": 471833.67,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16429_11184": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16429_11184.glb",
+   "x": 632393.236,
+   "y": 472646.444,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16429_11185": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16429_11185.glb",
+   "x": 632412.558,
+   "y": 471852.991,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16430_11185": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16430_11185.glb",
+   "x": 633208.325,
+   "y": 471872.428,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16431_11185": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16431_11185.glb",
+   "x": 634004.09,
+   "y": 471891.982,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16431_11186": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16431_11186.glb",
+   "x": 634023.647,
+   "y": 471098.419,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16431_11187": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16431_11187.glb",
+   "x": 634043.208,
+   "y": 470304.741,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16432_11186": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16432_11186.glb",
+   "x": 634819.525,
+   "y": 471118.092,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16432_11187": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16432_11187.glb",
+   "x": 634839.202,
+   "y": 470324.417,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16432_11188": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16432_11188.glb",
+   "x": 634858.881,
+   "y": 469530.626,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16433_11187": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16433_11187.glb",
+   "x": 635635.192,
+   "y": 470344.209,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16433_11188": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16433_11188.glb",
+   "x": 635654.988,
+   "y": 469550.422,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16433_11189": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16433_11189.glb",
+   "x": 635674.787,
+   "y": 468756.519,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16434_11188": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16434_11188.glb",
+   "x": 636451.092,
+   "y": 469570.333,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16434_11189": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16434_11189.glb",
+   "x": 636471.007,
+   "y": 468776.434,
+   "rotation_deg": 0.0,
+   "cote": 0.0,
+   "reference_cote": "absolue",
+   "collision": false,
+   "radar": true,
+   "epouse_terrain": false,
+   "anneau": "moyen"
+  },
+  "bati_15_16434_11190": {
+   "modele": "bati",
+   "fichier": "remarquables/bati_15_16434_11190.glb",
+   "x": 636490.925,
+   "y": 467982.418,
    "rotation_deg": 0.0,
    "cote": 0.0,
    "reference_cote": "absolue",

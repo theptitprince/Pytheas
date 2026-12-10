@@ -3433,50 +3433,6 @@
    },
    "modele": "bouee_laterale_babord_charpente"
   },
-  "BASE-BOYLAT-0055": {
-   "classe": "BOYLAT",
-   "x": 631587.53,
-   "y": 471784.05,
-   "lat": 49.4819616796943,
-   "lon": 0.48297816467817256,
-   "flottant": true,
-   "cote": null,
-   "support": null,
-   "cible_radar": true,
-   "hauteur": null,
-   "attributs": {
-    "BOYSHP": 4,
-    "CATLAM": 2,
-    "COLOUR": "4",
-    "OBJNAM": "R1",
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003925200001",
-    "x3d_modele": "bouee_laterale_tribord_charpente"
-   },
-   "modele": "bouee_laterale_tribord_charpente"
-  },
-  "BASE-BOYLAT-0056": {
-   "classe": "BOYLAT",
-   "x": 632351.67,
-   "y": 472166.74,
-   "lat": 49.48523520180383,
-   "lon": 0.49365002387577306,
-   "flottant": true,
-   "cote": null,
-   "support": null,
-   "cible_radar": true,
-   "hauteur": null,
-   "attributs": {
-    "BOYSHP": 4,
-    "CATLAM": 2,
-    "COLOUR": "4",
-    "OBJNAM": "R3",
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003927300001",
-    "x3d_modele": "bouee_laterale_tribord_charpente"
-   },
-   "modele": "bouee_laterale_tribord_charpente"
-  },
   "BASE-BOYLAT-0057": {
    "classe": "BOYLAT",
    "x": 590552.22,
@@ -5959,78 +5915,6 @@
     "sequence": "1111100000"
    }
   },
-  "BASE-LIGHTS-0074": {
-   "classe": "LIGHTS",
-   "x": 631587.53,
-   "y": 471784.05,
-   "lat": 49.4819616796943,
-   "lon": 0.48297816467817256,
-   "flottant": true,
-   "cote": null,
-   "support": "BASE-BOYLAT-0055",
-   "cible_radar": false,
-   "hauteur": null,
-   "attributs": {
-    "COLOUR": "4",
-    "LITCHR": 5,
-    "SIGGRP": "(1)",
-    "SIGPER": 0.5,
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003925500001"
-   },
-   "modele": null,
-   "feu": {
-    "couleur": [
-     4
-    ],
-    "caractere": 5,
-    "categories": [],
-    "exhibition": null,
-    "groupe": "(1)",
-    "periode": 0.5,
-    "portee": null,
-    "cote_foyer": null,
-    "secteur_vrai": null,
-    "secteur_grille": null,
-    "sequence": "11000"
-   }
-  },
-  "BASE-LIGHTS-0075": {
-   "classe": "LIGHTS",
-   "x": 632351.67,
-   "y": 472166.74,
-   "lat": 49.48523520180383,
-   "lon": 0.49365002387577306,
-   "flottant": true,
-   "cote": null,
-   "support": "BASE-BOYLAT-0056",
-   "cible_radar": false,
-   "hauteur": null,
-   "attributs": {
-    "COLOUR": "4",
-    "LITCHR": 4,
-    "SIGGRP": "(1)",
-    "SIGPER": 1.0,
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003927600001"
-   },
-   "modele": null,
-   "feu": {
-    "couleur": [
-     4
-    ],
-    "caractere": 4,
-    "categories": [],
-    "exhibition": null,
-    "groupe": "(1)",
-    "periode": 1.0,
-    "portee": null,
-    "cote_foyer": null,
-    "secteur_vrai": null,
-    "secteur_grille": null,
-    "sequence": "1111100000"
-   }
-  },
   "BASE-LIGHTS-0076": {
    "classe": "LIGHTS",
    "x": 590552.22,
@@ -7858,46 +7742,6 @@
     "x3d_modele": "voyant_lateral_babord"
    },
    "modele": "voyant_lateral_babord"
-  },
-  "BASE-TOPMAR-0081": {
-   "classe": "TOPMAR",
-   "x": 631587.53,
-   "y": 471784.05,
-   "lat": 49.4819616796943,
-   "lon": 0.48297816467817256,
-   "flottant": true,
-   "cote": null,
-   "support": "BASE-BOYLAT-0055",
-   "cible_radar": false,
-   "hauteur": null,
-   "attributs": {
-    "COLOUR": "4",
-    "TOPSHP": 1,
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003925600001",
-    "x3d_modele": "voyant_lateral_tribord"
-   },
-   "modele": "voyant_lateral_tribord"
-  },
-  "BASE-TOPMAR-0082": {
-   "classe": "TOPMAR",
-   "x": 632351.67,
-   "y": 472166.74,
-   "lat": 49.48523520180383,
-   "lon": 0.49365002387577306,
-   "flottant": true,
-   "cote": null,
-   "support": "BASE-BOYLAT-0056",
-   "cible_radar": false,
-   "hauteur": null,
-   "attributs": {
-    "COLOUR": "4",
-    "TOPSHP": 1,
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003927700001",
-    "x3d_modele": "voyant_lateral_tribord"
-   },
-   "modele": "voyant_lateral_tribord"
   },
   "BASE-TOPMAR-0083": {
    "classe": "TOPMAR",
@@ -32625,12 +32469,12 @@
    },
    "modele": "voyant_marque_speciale"
   },
-  "BSAV-BOYLAT-0001": {
-   "classe": "BOYLAT",
-   "x": 633124.45,
-   "y": 472212.5,
-   "lat": 49.485476962198284,
-   "lon": 0.504328695729356,
+  "BPOO-BOYCAR-0001": {
+   "classe": "BOYCAR",
+   "x": 455994.49,
+   "y": 605789.04,
+   "lat": 50.699491440663735,
+   "lon": -1.956199692574387,
    "flottant": true,
    "cote": null,
    "support": null,
@@ -32638,21 +32482,1181 @@
    "hauteur": null,
    "attributs": {
     "BOYSHP": 4,
+    "CATCAM": 2,
+    "COLOUR": "2,6,2",
+    "COLPAT": "1",
+    "OBJNAM": "Aunt Betty",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059283",
+    "x3d_modele": "bouee_cardinale_est"
+   },
+   "modele": "bouee_cardinale_est"
+  },
+  "BPOO-BOYCAR-0002": {
+   "classe": "BOYCAR",
+   "x": 494217.39,
+   "y": 608921.02,
+   "lat": 50.7292583031874,
+   "lon": -1.4152322336492489,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATCAM": 4,
+    "COLOUR": "6,2,6",
+    "COLPAT": "1",
+    "OBJNAM": "Newtown",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/851562543",
+    "x3d_modele": "bouee_cardinale_ouest"
+   },
+   "modele": "bouee_cardinale_ouest"
+  },
+  "BPOO-BOYCAR-0003": {
+   "classe": "BOYCAR",
+   "x": 484210.56,
+   "y": 605615.07,
+   "lat": 50.69935745801067,
+   "lon": -1.5568186433577296,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATCAM": 2,
+    "COLOUR": "2,6,2",
+    "COLPAT": "1",
+    "OBJNAM": "NE Shingles",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665868",
+    "x3d_modele": "bouee_cardinale_est"
+   },
+   "modele": "bouee_cardinale_est"
+  },
+  "BPOO-BOYCAR-0004": {
+   "classe": "BOYCAR",
+   "x": 486546.36,
+   "y": 606666.04,
+   "lat": 50.70886276362411,
+   "lon": -1.5237953938535327,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATCAM": 1,
+    "COLOUR": "2,6",
+    "COLPAT": "1",
+    "OBJNAM": "20 Sconce",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665909",
+    "x3d_modele": "bouee_cardinale_nord"
+   },
+   "modele": "bouee_cardinale_nord"
+  },
+  "BPOO-BOYCAR-0005": {
+   "classe": "BOYCAR",
+   "x": 480127.27,
+   "y": 601272.79,
+   "lat": 50.66019997808963,
+   "lon": -1.6143833431284804,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATCAM": 4,
+    "COLOUR": "6,2,6",
+    "COLPAT": "1",
+    "OBJNAM": "Bridge",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665919",
+    "x3d_modele": "bouee_cardinale_ouest"
+   },
+   "modele": "bouee_cardinale_ouest"
+  },
+  "BPOO-BOYISD-0001": {
+   "classe": "BOYISD",
+   "x": 494667.17,
+   "y": 608202.27,
+   "lat": 50.72280157787582,
+   "lon": -1.4088517790468131,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "COLOUR": "2,3,2",
+    "COLPAT": "1",
+    "OBJNAM": "Newtown Harbour IDM",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/5159894368",
+    "x3d_modele": "bouee_danger_isole"
+   },
+   "modele": "bouee_danger_isole"
+  },
+  "BPOO-BOYLAT-0001": {
+   "classe": "BOYLAT",
+   "x": 456352.95,
+   "y": 606274.81,
+   "lat": 50.703884640905905,
+   "lon": -1.9511827696257171,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
     "CATLAM": 2,
     "COLOUR": "4",
-    "OBJNAM": "R7",
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003927900001",
-    "x3d_modele": "bouee_laterale_tribord_charpente"
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059048",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0002": {
+   "classe": "BOYLAT",
+   "x": 455727.33,
+   "y": 607336.6,
+   "lat": 50.7133823807929,
+   "lon": -1.9601638812742124,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059056",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0003": {
+   "classe": "BOYLAT",
+   "x": 455741.61,
+   "y": 607370.02,
+   "lat": 50.713683861965734,
+   "lon": -1.9599656584074694,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059085",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0004": {
+   "classe": "BOYLAT",
+   "x": 456162.55,
+   "y": 605561.27,
+   "lat": 50.697456531607116,
+   "lon": -1.9537943860352698,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "20",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059090",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0005": {
+   "classe": "BOYLAT",
+   "x": 455462.96,
+   "y": 606034.39,
+   "lat": 50.701656997678676,
+   "lon": -1.963751929907545,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "24",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059096",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0006": {
+   "classe": "BOYLAT",
+   "x": 456202.26,
+   "y": 605263.72,
+   "lat": 50.69478480613649,
+   "lon": -1.9531975939950428,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "18",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059111",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0007": {
+   "classe": "BOYLAT",
+   "x": 455707.22,
+   "y": 607360.88,
+   "lat": 50.71359912174347,
+   "lon": -1.9604514654325271,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059120",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0008": {
+   "classe": "BOYLAT",
+   "x": 455676.39,
+   "y": 607330.46,
+   "lat": 50.713323363010375,
+   "lon": -1.9608843502875004,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059129",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0009": {
+   "classe": "BOYLAT",
+   "x": 454831.27,
+   "y": 606288.68,
+   "lat": 50.703894770697744,
+   "lon": -1.9727236850998793,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "26",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059130",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0010": {
+   "classe": "BOYLAT",
+   "x": 455707.88,
+   "y": 607342.37,
+   "lat": 50.71343278654167,
+   "lon": -1.9604399319661354,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059143",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0011": {
+   "classe": "BOYLAT",
+   "x": 455793.13,
+   "y": 607397.67,
+   "lat": 50.71393626911033,
+   "lon": -1.959239510526828,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059151",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0012": {
+   "classe": "BOYLAT",
+   "x": 455806.27,
+   "y": 606934.07,
+   "lat": 50.70976999023123,
+   "lon": -1.9589987678654097,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059153",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0013": {
+   "classe": "BOYLAT",
+   "x": 455677.39,
+   "y": 607355.66,
+   "lat": 50.71354995874323,
+   "lon": -1.9608731751803248,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059164",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0014": {
+   "classe": "BOYLAT",
+   "x": 456126.53,
+   "y": 604789.59,
+   "lat": 50.69051722280696,
+   "lon": -1.9542138428782323,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "16",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059181",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0015": {
+   "classe": "BOYLAT",
+   "x": 455773.38,
+   "y": 607398.59,
+   "lat": 50.7139430582893,
+   "lon": -1.9595192380221818,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059190",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0016": {
+   "classe": "BOYLAT",
+   "x": 455423.73,
+   "y": 607146.95,
+   "lat": 50.71165476658333,
+   "lon": -1.964439598027269,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059208",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0017": {
+   "classe": "BOYLAT",
+   "x": 456312.23,
+   "y": 606231.12,
+   "lat": 50.70348889900347,
+   "lon": -1.9517540639794504,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059246",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0018": {
+   "classe": "BOYLAT",
+   "x": 456349.46,
+   "y": 606232.69,
+   "lat": 50.703505767581554,
+   "lon": -1.9512272627332834,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059261",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0019": {
+   "classe": "BOYLAT",
+   "x": 455432.07,
+   "y": 607125.76,
+   "lat": 50.71146492167103,
+   "lon": -1.9643190050324222,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059262",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0020": {
+   "classe": "BOYLAT",
+   "x": 456334.84,
+   "y": 606218.35,
+   "lat": 50.70337578389924,
+   "lon": -1.9514325349805972,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059285",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0021": {
+   "classe": "BOYLAT",
+   "x": 483605.31,
+   "y": 608107.71,
+   "lat": 50.72174777741683,
+   "lon": -1.565494473296809,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/11125722762"
    },
    "modele": "bouee_laterale_tribord_charpente"
   },
-  "BSAV-BOYLAT-0002": {
+  "BPOO-BOYLAT-0022": {
    "classe": "BOYLAT",
-   "x": 633616.49,
-   "y": 472018.22,
-   "lat": 49.48362195897431,
-   "lon": 0.5110522524697956,
+   "x": 453157.55,
+   "y": 606429.27,
+   "lat": 50.70502799725225,
+   "lon": -1.9964325603190218,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "36",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244265",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0023": {
+   "classe": "BOYLAT",
+   "x": 453672.06,
+   "y": 605223.47,
+   "lat": 50.69422976283505,
+   "lon": -1.9890004698286532,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244277",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0024": {
+   "classe": "BOYLAT",
+   "x": 453625.46,
+   "y": 605020.69,
+   "lat": 50.692403319511236,
+   "lon": -1.989634863178395,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244394",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0025": {
+   "classe": "BOYLAT",
+   "x": 453805.85,
+   "y": 606489.61,
+   "lat": 50.70562151091735,
+   "lon": -1.9872631683510633,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "30",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244462",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0026": {
+   "classe": "BOYLAT",
+   "x": 454218.66,
+   "y": 606479.36,
+   "lat": 50.70556155607214,
+   "lon": -1.9814184203121954,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "28",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244482",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0027": {
+   "classe": "BOYLAT",
+   "x": 453632.23,
+   "y": 606435.77,
+   "lat": 50.705123926390286,
+   "lon": -1.9897141643203042,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "32",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244544",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0028": {
+   "classe": "BOYLAT",
+   "x": 453647.21,
+   "y": 605119.05,
+   "lat": 50.6932891834607,
+   "lon": -1.9893392330487814,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244559",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0029": {
+   "classe": "BOYLAT",
+   "x": 453604.82,
+   "y": 604931.46,
+   "lat": 50.691599611064845,
+   "lon": -1.9899159045821477,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244581",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0030": {
+   "classe": "BOYLAT",
+   "x": 453387.62,
+   "y": 606416.07,
+   "lat": 50.70492756751377,
+   "lon": -1.993174227371128,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "34",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244598",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0031": {
+   "classe": "BOYLAT",
+   "x": 479864.01,
+   "y": 601153.28,
+   "lat": 50.65911673778851,
+   "lon": -1.6181000495501223,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "Lower Shingles",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/14372683921",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0032": {
+   "classe": "BOYLAT",
+   "x": 453050.72,
+   "y": 603453.54,
+   "lat": 50.67827077220763,
+   "lon": -1.9975720278960125,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1927214769",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0033": {
+   "classe": "BOYLAT",
+   "x": 452939.36,
+   "y": 603520.01,
+   "lat": 50.678859403806584,
+   "lon": -1.9991558083632697,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1927214784",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0034": {
+   "classe": "BOYLAT",
+   "x": 452919.97,
+   "y": 603651.79,
+   "lat": 50.6800424296713,
+   "lon": -1.9994466711772532,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1927214796",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0035": {
+   "classe": "BOYLAT",
+   "x": 455699.12,
+   "y": 606561.29,
+   "lat": 50.70641105737574,
+   "lon": -1.9604715657793577,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2440495373",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0036": {
+   "classe": "BOYLAT",
+   "x": 455676.88,
+   "y": 606577.46,
+   "lat": 50.706554737933445,
+   "lon": -1.9607883013911191,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2440495374",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0037": {
+   "classe": "BOYLAT",
+   "x": 455713.67,
+   "y": 606613.82,
+   "lat": 50.706884338968294,
+   "lon": -1.9602718111336799,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2440495375",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0038": {
+   "classe": "BOYLAT",
+   "x": 455689.24,
+   "y": 606642.63,
+   "lat": 50.70714147571666,
+   "lon": -1.9606210458746602,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2440495376",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0039": {
+   "classe": "BOYLAT",
+   "x": 455715.86,
+   "y": 606660.74,
+   "lat": 50.70730626441203,
+   "lon": -1.9602463569538884,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2440495377",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0040": {
+   "classe": "BOYLAT",
+   "x": 455703.24,
+   "y": 606722.66,
+   "lat": 50.70786191185184,
+   "lon": -1.9604323276446678,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2440495378",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0041": {
+   "classe": "BOYLAT",
+   "x": 455743.67,
+   "y": 606786.43,
+   "lat": 50.708438170935366,
+   "lon": -1.959867530809305,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2440495379",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0042": {
+   "classe": "BOYLAT",
+   "x": 494565.28,
+   "y": 608210.69,
+   "lat": 50.72287633656438,
+   "lon": -1.4102947691685586,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "SHM",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/5159895134",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0043": {
+   "classe": "BOYLAT",
+   "x": 494612.82,
+   "y": 608029.66,
+   "lat": 50.72124946057572,
+   "lon": -1.4096189472875267,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "PHM",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/5159896064"
+   },
+   "modele": "bouee_laterale_babord_charpente"
+  },
+  "BPOO-BOYLAT-0044": {
+   "classe": "BOYLAT",
+   "x": 494711.44,
+   "y": 608151.98,
+   "lat": 50.7223499105349,
+   "lon": -1.4082241595105813,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/5159961191",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0045": {
+   "classe": "BOYLAT",
+   "x": 494580.95,
+   "y": 608160.61,
+   "lat": 50.72242630250235,
+   "lon": -1.4100721404146839,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "SHM",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/5160750038",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0046": {
+   "classe": "BOYLAT",
+   "x": 492729.02,
+   "y": 609134.72,
+   "lat": 50.73116280845581,
+   "lon": -1.4363160936104293,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "Hamstead Ledge",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/851562527",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0047": {
+   "classe": "BOYLAT",
+   "x": 482699.28,
+   "y": 604235.56,
+   "lat": 50.68691429836163,
+   "lon": -1.578145627926176,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "Mid Shingles",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665861",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0048": {
+   "classe": "BOYLAT",
+   "x": 484056.06,
+   "y": 604765.98,
+   "lat": 50.691720611914185,
+   "lon": -1.5589693146603167,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "Warden",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665864",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0049": {
+   "classe": "BOYLAT",
+   "x": 481088.77,
+   "y": 602672.69,
+   "lat": 50.67281576538027,
+   "lon": -1.600856007135775,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "Shingles Elbow",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665865",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0050": {
+   "classe": "BOYLAT",
+   "x": 479340.83,
+   "y": 600569.41,
+   "lat": 50.65385002792753,
+   "lon": -1.6254667454988123,
    "flottant": true,
    "cote": null,
    "support": null,
@@ -32660,21 +33664,389 @@
    "hauteur": null,
    "attributs": {
     "BOYSHP": 4,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "SW Shingles",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665869",
+    "x3d_modele": "bouee_laterale_babord_charpente"
+   },
+   "modele": "bouee_laterale_babord_charpente"
+  },
+  "BPOO-BOYLAT-0051": {
+   "classe": "BOYLAT",
+   "x": 481746.79,
+   "y": 606973.51,
+   "lat": 50.711497674995535,
+   "lon": -1.5917570251543793,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
     "CATLAM": 2,
     "COLOUR": "4",
-    "OBJNAM": "R9",
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003929500001",
-    "x3d_modele": "bouee_laterale_tribord_charpente"
+    "OBJNAM": "North Head",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665889",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0052": {
+   "classe": "BOYLAT",
+   "x": 487544.82,
+   "y": 606748.01,
+   "lat": 50.70962153758899,
+   "lon": -1.5096630587473214,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "21 Black Rock",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665899",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BPOO-BOYLAT-0053": {
+   "classe": "BOYLAT",
+   "x": 488290.26,
+   "y": 606810.04,
+   "lat": 50.71019440815355,
+   "lon": -1.4991117351582943,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665907",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0054": {
+   "classe": "BOYLAT",
+   "x": 487255.35,
+   "y": 607724.84,
+   "lat": 50.71839627240016,
+   "lon": -1.5137943557032827,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "Lymington Bank",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665916",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0055": {
+   "classe": "BOYLAT",
+   "x": 483978.53,
+   "y": 607340.82,
+   "lat": 50.71486433476445,
+   "lon": -1.5601766131186423,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070621"
    },
    "modele": "bouee_laterale_tribord_charpente"
   },
-  "BSAV-BOYLAT-0003": {
+  "BPOO-BOYLAT-0056": {
    "classe": "BOYLAT",
-   "x": 634315.12,
-   "y": 471721.74,
-   "lat": 49.48080198788491,
-   "lon": 0.520590883251117,
+   "x": 483717.94,
+   "y": 607984.31,
+   "lat": 50.720641636650605,
+   "lon": -1.5638941907721176,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070622"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "BPOO-BOYLAT-0057": {
+   "classe": "BOYLAT",
+   "x": 483764.45,
+   "y": 607893.11,
+   "lat": 50.719823107957225,
+   "lon": -1.563231638512292,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070623"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "BPOO-BOYLAT-0058": {
+   "classe": "BOYLAT",
+   "x": 483702.04,
+   "y": 607677.56,
+   "lat": 50.717883772852524,
+   "lon": -1.5641059865309614,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070624"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "BPOO-BOYLAT-0059": {
+   "classe": "BOYLAT",
+   "x": 484160.08,
+   "y": 606919.12,
+   "lat": 50.71107849791967,
+   "lon": -1.5575882785078647,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070629"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "BPOO-BOYLAT-0060": {
+   "classe": "BOYLAT",
+   "x": 484223.88,
+   "y": 606903.63,
+   "lat": 50.710940965130945,
+   "lon": -1.556684377703391,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070630"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "BPOO-BOYLAT-0061": {
+   "classe": "BOYLAT",
+   "x": 484282.55,
+   "y": 606948.61,
+   "lat": 50.71134686546811,
+   "lon": -1.5558556474250054,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070631"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "BPOO-BOYLAT-0062": {
+   "classe": "BOYLAT",
+   "x": 484321.13,
+   "y": 606988.94,
+   "lat": 50.711710426479854,
+   "lon": -1.555311136509573,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070632"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "BPOO-BOYLAT-0063": {
+   "classe": "BOYLAT",
+   "x": 484344.01,
+   "y": 607035.35,
+   "lat": 50.71212822269379,
+   "lon": -1.5549891488213632,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070633"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "BPOO-BOYLAT-0064": {
+   "classe": "BOYLAT",
+   "x": 484340.79,
+   "y": 607100.54,
+   "lat": 50.71271414259553,
+   "lon": -1.5550374628379018,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070634"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "BPOO-BOYLAT-0065": {
+   "classe": "BOYLAT",
+   "x": 484291.34,
+   "y": 607163.03,
+   "lat": 50.71327456207095,
+   "lon": -1.5557401963990856,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070635"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "BPOO-BOYLAT-0066": {
+   "classe": "BOYLAT",
+   "x": 484278.35,
+   "y": 607318.94,
+   "lat": 50.7146757197094,
+   "lon": -1.5559306564415465,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070636",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BPOO-BOYLAT-0067": {
+   "classe": "BOYLAT",
+   "x": 484484.15,
+   "y": 607341.0,
+   "lat": 50.714879470957584,
+   "lon": -1.5530177373041454,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070637"
+   },
+   "modele": "bouee_laterale_babord_charpente"
+  },
+  "BPOO-BOYLAT-0068": {
+   "classe": "BOYLAT",
+   "x": 484504.19,
+   "y": 607393.1,
+   "lat": 50.715348334130724,
+   "lon": -1.5527361544265261,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070638"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "BPOO-BOYSAW-0001": {
+   "classe": "BOYSAW",
+   "x": 477623.09,
+   "y": 598738.31,
+   "lat": 50.637326900329484,
+   "lon": -1.6496472663783095,
    "flottant": true,
    "cote": null,
    "support": null,
@@ -32682,14 +34054,1659 @@
    "hauteur": null,
    "attributs": {
     "BOYSHP": 4,
-    "CATLAM": 2,
-    "COLOUR": "4",
-    "OBJNAM": "Quillebeuf",
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003930600001",
-    "x3d_modele": "bouee_laterale_tribord_charpente"
+    "COLOUR": "3,1",
+    "COLPAT": "2",
+    "OBJNAM": "Needles Fairway",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665866",
+    "x3d_modele": "bouee_eaux_saines"
    },
-   "modele": "bouee_laterale_tribord_charpente"
+   "modele": "bouee_eaux_saines"
+  },
+  "BPOO-BOYSPP-0001": {
+   "classe": "BOYSPP",
+   "x": 464033.8,
+   "y": 607433.29,
+   "lat": 50.71481654174896,
+   "lon": -1.8425707970950498,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "OBJNAM": "Outflow",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2137864700",
+    "x3d_modele": "bouee_marque_speciale"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0002": {
+   "classe": "BOYSPP",
+   "x": 459116.4,
+   "y": 604139.16,
+   "lat": 50.684885188407335,
+   "lon": -1.9118331528356407,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "OBJNAM": "Outflow",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2138136497",
+    "x3d_modele": "bouee_marque_speciale"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0003": {
+   "classe": "BOYSPP",
+   "x": 459599.37,
+   "y": 606256.87,
+   "lat": 50.703954638688366,
+   "lon": -1.9052277169902823,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "OBJNAM": "Branksome Chine",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2138136515",
+    "x3d_modele": "bouee_marque_speciale"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0004": {
+   "classe": "BOYSPP",
+   "x": 468822.41,
+   "y": 607021.05,
+   "lat": 50.71138346056844,
+   "lon": -1.774737290173988,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "OBJNAM": "Outflow",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2138136527",
+    "x3d_modele": "bouee_marque_speciale"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0005": {
+   "classe": "BOYSPP",
+   "x": 469123.23,
+   "y": 607109.61,
+   "lat": 50.71219535754106,
+   "lon": -1.7704857595576868,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "OBJNAM": "Outflow",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2138136542",
+    "x3d_modele": "bouee_marque_speciale"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0006": {
+   "classe": "BOYSPP",
+   "x": 464142.3,
+   "y": 607072.5,
+   "lat": 50.711579999055495,
+   "lon": -1.8410000699287536,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "9",
+    "COLOUR": "6",
+    "OBJNAM": "Boscombe Waverider",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/6665999422"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0007": {
+   "classe": "BOYSPP",
+   "x": 480094.78,
+   "y": 607093.12,
+   "lat": 50.7125194326537,
+   "lon": -1.6151518538809455,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "9",
+    "COLOUR": "6",
+    "OBJNAM": "Milford Waverider",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/6690897114"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0008": {
+   "classe": "BOYSPP",
+   "x": 486701.62,
+   "y": 608090.46,
+   "lat": 50.721670666682165,
+   "lon": -1.5216479877042843,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "OBJNAM": "28 V",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493158"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0009": {
+   "classe": "BOYSPP",
+   "x": 486418.92,
+   "y": 608238.51,
+   "lat": 50.72299506890799,
+   "lon": -1.5256565775891033,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "OBJNAM": "2B Dunford",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493159"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0010": {
+   "classe": "BOYSPP",
+   "x": 487222.12,
+   "y": 609069.49,
+   "lat": 50.73048281889366,
+   "lon": -1.5143107853103288,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "OBJNAM": "2C Colten",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493160"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0011": {
+   "classe": "BOYSPP",
+   "x": 488122.1,
+   "y": 609688.73,
+   "lat": 50.73606805875627,
+   "lon": -1.501583765082387,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493161"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0012": {
+   "classe": "BOYSPP",
+   "x": 485248.76,
+   "y": 607151.97,
+   "lat": 50.71319986367204,
+   "lon": -1.5421844578401078,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "OBJNAM": "2A Embley School",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154615002"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0013": {
+   "classe": "BOYSPP",
+   "x": 488028.0,
+   "y": 606676.76,
+   "lat": 50.70899106030657,
+   "lon": -1.502820358167412,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "OBJNAM": "Poole Belle",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154783746"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0014": {
+   "classe": "BOYSPP",
+   "x": 488621.93,
+   "y": 606743.29,
+   "lat": 50.70960086874834,
+   "lon": -1.4944141674521916,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9155779611"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-BOYSPP-0015": {
+   "classe": "BOYSPP",
+   "x": 484522.73,
+   "y": 607806.83,
+   "lat": 50.71906791110233,
+   "lon": -1.5524907531070937,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9227826263"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BPOO-LIGHTS-0001": {
+   "classe": "LIGHTS",
+   "x": 455994.49,
+   "y": 605789.04,
+   "lat": 50.699491440663735,
+   "lon": -1.956199692574387,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYCAR-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "1",
+    "LITCHR": 4,
+    "SIGGRP": "(3)",
+    "SIGPER": 10.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059283"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     1
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(3)",
+    "periode": 10.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000111110000011111000000000000000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0002": {
+   "classe": "LIGHTS",
+   "x": 494217.39,
+   "y": 608921.02,
+   "lat": 50.7292583031874,
+   "lon": -1.4152322336492489,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYCAR-0002",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "1",
+    "LITCHR": 4,
+    "SIGGRP": "(9)",
+    "SIGPER": 15.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/851562543"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     1
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(9)",
+    "periode": 15.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "111110000011111000001111100000111110000011111000001111100000111110000011111000001111100000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0003": {
+   "classe": "LIGHTS",
+   "x": 486546.36,
+   "y": 606666.04,
+   "lat": 50.70886276362411,
+   "lon": -1.5237953938535327,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYCAR-0004",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "1",
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665909"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     1
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "BPOO-LIGHTS-0004": {
+   "classe": "LIGHTS",
+   "x": 480127.27,
+   "y": 601272.79,
+   "lat": 50.66019997808963,
+   "lon": -1.6143833431284804,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYCAR-0005",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "1",
+    "LITCHR": 5,
+    "SIGGRP": "(9)",
+    "SIGPER": 10.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665919"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     1
+    ],
+    "caractere": 5,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(9)",
+    "periode": 10.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1100011000110001100011000110001100011000110000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0005": {
+   "classe": "LIGHTS",
+   "x": 456162.55,
+   "y": 605561.27,
+   "lat": 50.697456531607116,
+   "lon": -1.9537943860352698,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0004",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059090"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "BPOO-LIGHTS-0006": {
+   "classe": "LIGHTS",
+   "x": 455462.96,
+   "y": 606034.39,
+   "lat": 50.701656997678676,
+   "lon": -1.963751929907545,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0005",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 2.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059096"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 2.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0007": {
+   "classe": "LIGHTS",
+   "x": 456202.26,
+   "y": 605263.72,
+   "lat": 50.69478480613649,
+   "lon": -1.9531975939950428,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0006",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059111"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0008": {
+   "classe": "LIGHTS",
+   "x": 454831.27,
+   "y": 606288.68,
+   "lat": 50.703894770697744,
+   "lon": -1.9727236850998793,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0009",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059130"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0009": {
+   "classe": "LIGHTS",
+   "x": 456126.53,
+   "y": 604789.59,
+   "lat": 50.69051722280696,
+   "lon": -1.9542138428782323,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0014",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059181"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0010": {
+   "classe": "LIGHTS",
+   "x": 453157.55,
+   "y": 606429.27,
+   "lat": 50.70502799725225,
+   "lon": -1.9964325603190218,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0022",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 2.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244265"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 2.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0011": {
+   "classe": "LIGHTS",
+   "x": 453805.85,
+   "y": 606489.61,
+   "lat": 50.70562151091735,
+   "lon": -1.9872631683510633,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0025",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244462"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0012": {
+   "classe": "LIGHTS",
+   "x": 454218.66,
+   "y": 606479.36,
+   "lat": 50.70556155607214,
+   "lon": -1.9814184203121954,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0026",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244482"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "BPOO-LIGHTS-0013": {
+   "classe": "LIGHTS",
+   "x": 453632.23,
+   "y": 606435.77,
+   "lat": 50.705123926390286,
+   "lon": -1.9897141643203042,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0027",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244544"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "BPOO-LIGHTS-0014": {
+   "classe": "LIGHTS",
+   "x": 453387.62,
+   "y": 606416.07,
+   "lat": 50.70492756751377,
+   "lon": -1.993174227371128,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0030",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1134244598"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0015": {
+   "classe": "LIGHTS",
+   "x": 479864.01,
+   "y": 601153.28,
+   "lat": 50.65911673778851,
+   "lon": -1.6181000495501223,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0031",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 5.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/14372683921"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 5.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111111110000000000000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0016": {
+   "classe": "LIGHTS",
+   "x": 492729.02,
+   "y": 609134.72,
+   "lat": 50.73116280845581,
+   "lon": -1.4363160936104293,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0046",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 2,
+    "SIGGRP": "(2)",
+    "SIGPER": 5.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/851562527"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(2)",
+    "periode": 5.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111111000000001111111100000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0017": {
+   "classe": "LIGHTS",
+   "x": 482699.28,
+   "y": 604235.56,
+   "lat": 50.68691429836163,
+   "lon": -1.578145627926176,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0047",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(3)",
+    "SIGPER": 10.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665861"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(3)",
+    "periode": 10.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000011111111110000000000111111111100000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0018": {
+   "classe": "LIGHTS",
+   "x": 484056.06,
+   "y": 604765.98,
+   "lat": 50.691720611914185,
+   "lon": -1.5589693146603167,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0048",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 2.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665864"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 2.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0019": {
+   "classe": "LIGHTS",
+   "x": 481088.77,
+   "y": 602672.69,
+   "lat": 50.67281576538027,
+   "lon": -1.600856007135775,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0049",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(2)",
+    "SIGPER": 5.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665865"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(2)",
+    "periode": 5.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111111000000001111111100000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0020": {
+   "classe": "LIGHTS",
+   "x": 479340.83,
+   "y": 600569.41,
+   "lat": 50.65385002792753,
+   "lon": -1.6254667454988123,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0050",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 2.5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665869"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 2.5,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111110000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0021": {
+   "classe": "LIGHTS",
+   "x": 481746.79,
+   "y": 606973.51,
+   "lat": 50.711497674995535,
+   "lon": -1.5917570251543793,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0051",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 2,
+    "SIGGRP": "(3)",
+    "SIGPER": 10.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665889"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(3)",
+    "periode": 10.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000011111111110000000000111111111100000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0022": {
+   "classe": "LIGHTS",
+   "x": 487544.82,
+   "y": 606748.01,
+   "lat": 50.70962153758899,
+   "lon": -1.5096630587473214,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0052",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 5.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665899"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 5.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111111110000000000000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0023": {
+   "classe": "LIGHTS",
+   "x": 488290.26,
+   "y": 606810.04,
+   "lat": 50.71019440815355,
+   "lon": -1.4991117351582943,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0053",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 2.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665907"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 2.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0024": {
+   "classe": "LIGHTS",
+   "x": 487255.35,
+   "y": 607724.84,
+   "lat": 50.71839627240016,
+   "lon": -1.5137943557032827,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0054",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(2)",
+    "SIGPER": 5.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665916"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(2)",
+    "periode": 5.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111111000000001111111100000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0025": {
+   "classe": "LIGHTS",
+   "x": 484278.35,
+   "y": 607318.94,
+   "lat": 50.7146757197094,
+   "lon": -1.5559306564415465,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0066",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(3)",
+    "SIGPER": 9.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156070636"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(3)",
+    "periode": 9.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "111111111100000000001111111111000000000011111111110000000000000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0026": {
+   "classe": "LIGHTS",
+   "x": 477623.09,
+   "y": 598738.31,
+   "lat": 50.637326900329484,
+   "lon": -1.6496472663783095,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYSAW-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "1",
+    "LITCHR": 3,
+    "SIGGRP": "(1)",
+    "SIGPER": 10.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665866"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     1
+    ],
+    "caractere": 3,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 10.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111111111111100000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0027": {
+   "classe": "LIGHTS",
+   "x": 464142.3,
+   "y": 607072.5,
+   "lat": 50.711579999055495,
+   "lon": -1.8410000699287536,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYSPP-0006",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "LITCHR": 2,
+    "SIGGRP": "(5)",
+    "SIGPER": 20.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/6665999422"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     6
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(5)",
+    "periode": 20.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111111110000000000111111111100000000001111111111000000000011111111110000000000111111111100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BPOO-LIGHTS-0028": {
+   "classe": "LIGHTS",
+   "x": 480094.78,
+   "y": 607093.12,
+   "lat": 50.7125194326537,
+   "lon": -1.6151518538809455,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYSPP-0007",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "LITCHR": 2,
+    "SIGGRP": "(5)",
+    "SIGPER": 20.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/6690897114"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     6
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(5)",
+    "periode": 20.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111111110000000000111111111100000000001111111111000000000011111111110000000000111111111100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BPOO-TOPMAR-0001": {
+   "classe": "TOPMAR",
+   "x": 455994.49,
+   "y": 605789.04,
+   "lat": 50.699491440663735,
+   "lon": -1.956199692574387,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYCAR-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "2",
+    "TOPSHP": 11,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/1095059283",
+    "x3d_modele": "voyant_cardinal_est"
+   },
+   "modele": "voyant_cardinal_est"
+  },
+  "BPOO-TOPMAR-0002": {
+   "classe": "TOPMAR",
+   "x": 494217.39,
+   "y": 608921.02,
+   "lat": 50.7292583031874,
+   "lon": -1.4152322336492489,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYCAR-0002",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "2",
+    "TOPSHP": 10,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/851562543",
+    "x3d_modele": "voyant_cardinal_ouest"
+   },
+   "modele": "voyant_cardinal_ouest"
+  },
+  "BPOO-TOPMAR-0003": {
+   "classe": "TOPMAR",
+   "x": 484210.56,
+   "y": 605615.07,
+   "lat": 50.69935745801067,
+   "lon": -1.5568186433577296,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYCAR-0003",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "2",
+    "TOPSHP": 11,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665868",
+    "x3d_modele": "voyant_cardinal_est"
+   },
+   "modele": "voyant_cardinal_est"
+  },
+  "BPOO-TOPMAR-0004": {
+   "classe": "TOPMAR",
+   "x": 486546.36,
+   "y": 606666.04,
+   "lat": 50.70886276362411,
+   "lon": -1.5237953938535327,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYCAR-0004",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "2",
+    "TOPSHP": 13,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665909",
+    "x3d_modele": "voyant_cardinal_nord"
+   },
+   "modele": "voyant_cardinal_nord"
+  },
+  "BPOO-TOPMAR-0005": {
+   "classe": "TOPMAR",
+   "x": 480127.27,
+   "y": 601272.79,
+   "lat": 50.66019997808963,
+   "lon": -1.6143833431284804,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYCAR-0005",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "2",
+    "TOPSHP": 10,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665919",
+    "x3d_modele": "voyant_cardinal_ouest"
+   },
+   "modele": "voyant_cardinal_ouest"
+  },
+  "BPOO-TOPMAR-0006": {
+   "classe": "TOPMAR",
+   "x": 494667.17,
+   "y": 608202.27,
+   "lat": 50.72280157787582,
+   "lon": -1.4088517790468131,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYISD-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "2",
+    "TOPSHP": 4,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/5159894368",
+    "x3d_modele": "voyant_danger_isole"
+   },
+   "modele": "voyant_danger_isole"
+  },
+  "BPOO-TOPMAR-0007": {
+   "classe": "TOPMAR",
+   "x": 494711.44,
+   "y": 608151.98,
+   "lat": 50.7223499105349,
+   "lon": -1.4082241595105813,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0044",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "TOPSHP": 1,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/5159961191",
+    "x3d_modele": "voyant_lateral_tribord"
+   },
+   "modele": "voyant_lateral_tribord"
+  },
+  "BPOO-TOPMAR-0008": {
+   "classe": "TOPMAR",
+   "x": 479340.83,
+   "y": 600569.41,
+   "lat": 50.65385002792753,
+   "lon": -1.6254667454988123,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYLAT-0050",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665869",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BPOO-TOPMAR-0009": {
+   "classe": "TOPMAR",
+   "x": 477623.09,
+   "y": 598738.31,
+   "lat": 50.637326900329484,
+   "lon": -1.6496472663783095,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYSAW-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 3,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665866",
+    "x3d_modele": "voyant_eaux_saines"
+   },
+   "modele": "voyant_eaux_saines"
+  },
+  "BPOO-TOPMAR-0010": {
+   "classe": "TOPMAR",
+   "x": 464033.8,
+   "y": 607433.29,
+   "lat": 50.71481654174896,
+   "lon": -1.8425707970950498,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYSPP-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2137864700",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BPOO-TOPMAR-0011": {
+   "classe": "TOPMAR",
+   "x": 459116.4,
+   "y": 604139.16,
+   "lat": 50.684885188407335,
+   "lon": -1.9118331528356407,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYSPP-0002",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2138136497",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BPOO-TOPMAR-0012": {
+   "classe": "TOPMAR",
+   "x": 459599.37,
+   "y": 606256.87,
+   "lat": 50.703954638688366,
+   "lon": -1.9052277169902823,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYSPP-0003",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/2138136515",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BPOO-TOPMAR-0013": {
+   "classe": "TOPMAR",
+   "x": 486418.92,
+   "y": 608238.51,
+   "lat": 50.72299506890799,
+   "lon": -1.5256565775891033,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYSPP-0009",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493159",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BPOO-TOPMAR-0014": {
+   "classe": "TOPMAR",
+   "x": 487222.12,
+   "y": 609069.49,
+   "lat": 50.73048281889366,
+   "lon": -1.5143107853103288,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYSPP-0010",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493160",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BPOO-TOPMAR-0015": {
+   "classe": "TOPMAR",
+   "x": 488122.1,
+   "y": 609688.73,
+   "lat": 50.73606805875627,
+   "lon": -1.501583765082387,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYSPP-0011",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493161",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BPOO-TOPMAR-0016": {
+   "classe": "TOPMAR",
+   "x": 485248.76,
+   "y": 607151.97,
+   "lat": 50.71319986367204,
+   "lon": -1.5421844578401078,
+   "flottant": true,
+   "cote": null,
+   "support": "BPOO-BOYSPP-0012",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154615002",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
   },
   "BSAV-BOYLAT-0004": {
    "classe": "BOYLAT",
@@ -32778,114 +35795,6 @@
     "x3d_modele": "bouee_laterale_babord_charpente"
    },
    "modele": "bouee_laterale_babord_charpente"
-  },
-  "BSAV-LIGHTS-0001": {
-   "classe": "LIGHTS",
-   "x": 633124.45,
-   "y": 472212.5,
-   "lat": 49.485476962198284,
-   "lon": 0.504328695729356,
-   "flottant": true,
-   "cote": null,
-   "support": "BSAV-BOYLAT-0001",
-   "cible_radar": false,
-   "hauteur": null,
-   "attributs": {
-    "COLOUR": "4",
-    "LITCHR": 7,
-    "SIGGRP": "(1)",
-    "SIGPER": 4.0,
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003928200001"
-   },
-   "modele": null,
-   "feu": {
-    "couleur": [
-     4
-    ],
-    "caractere": 7,
-    "categories": [],
-    "exhibition": null,
-    "groupe": "(1)",
-    "periode": 4.0,
-    "portee": null,
-    "cote_foyer": null,
-    "secteur_vrai": null,
-    "secteur_grille": null,
-    "sequence": "1111111111111111111100000000000000000000"
-   }
-  },
-  "BSAV-LIGHTS-0002": {
-   "classe": "LIGHTS",
-   "x": 633616.49,
-   "y": 472018.22,
-   "lat": 49.48362195897431,
-   "lon": 0.5110522524697956,
-   "flottant": true,
-   "cote": null,
-   "support": "BSAV-BOYLAT-0002",
-   "cible_radar": false,
-   "hauteur": null,
-   "attributs": {
-    "COLOUR": "4",
-    "LITCHR": 2,
-    "SIGGRP": "(1)",
-    "SIGPER": 4.0,
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003929800001"
-   },
-   "modele": null,
-   "feu": {
-    "couleur": [
-     4
-    ],
-    "caractere": 2,
-    "categories": [],
-    "exhibition": null,
-    "groupe": "(1)",
-    "periode": 4.0,
-    "portee": null,
-    "cote_foyer": null,
-    "secteur_vrai": null,
-    "secteur_grille": null,
-    "sequence": "1111111111000000000000000000000000000000"
-   }
-  },
-  "BSAV-LIGHTS-0003": {
-   "classe": "LIGHTS",
-   "x": 634315.12,
-   "y": 471721.74,
-   "lat": 49.48080198788491,
-   "lon": 0.520590883251117,
-   "flottant": true,
-   "cote": null,
-   "support": "BSAV-BOYLAT-0003",
-   "cible_radar": false,
-   "hauteur": null,
-   "attributs": {
-    "COLOUR": "4",
-    "LITCHR": 5,
-    "SIGGRP": "(1)",
-    "SIGPER": 0.5,
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003930900001"
-   },
-   "modele": null,
-   "feu": {
-    "couleur": [
-     4
-    ],
-    "caractere": 5,
-    "categories": [],
-    "exhibition": null,
-    "groupe": "(1)",
-    "periode": 0.5,
-    "portee": null,
-    "cote_foyer": null,
-    "secteur_vrai": null,
-    "secteur_grille": null,
-    "sequence": "11000"
-   }
   },
   "BSAV-LIGHTS-0004": {
    "classe": "LIGHTS",
@@ -33030,66 +35939,6 @@
     "secteur_grille": null,
     "sequence": "1111100000"
    }
-  },
-  "BSAV-TOPMAR-0001": {
-   "classe": "TOPMAR",
-   "x": 633124.45,
-   "y": 472212.5,
-   "lat": 49.485476962198284,
-   "lon": 0.504328695729356,
-   "flottant": true,
-   "cote": null,
-   "support": "BSAV-BOYLAT-0001",
-   "cible_radar": false,
-   "hauteur": null,
-   "attributs": {
-    "COLOUR": "4",
-    "TOPSHP": 1,
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003928300001",
-    "x3d_modele": "voyant_lateral_tribord"
-   },
-   "modele": "voyant_lateral_tribord"
-  },
-  "BSAV-TOPMAR-0002": {
-   "classe": "TOPMAR",
-   "x": 633616.49,
-   "y": 472018.22,
-   "lat": 49.48362195897431,
-   "lon": 0.5110522524697956,
-   "flottant": true,
-   "cote": null,
-   "support": "BSAV-BOYLAT-0002",
-   "cible_radar": false,
-   "hauteur": null,
-   "attributs": {
-    "COLOUR": "4",
-    "TOPSHP": 1,
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003929900001",
-    "x3d_modele": "voyant_lateral_tribord"
-   },
-   "modele": "voyant_lateral_tribord"
-  },
-  "BSAV-TOPMAR-0003": {
-   "classe": "TOPMAR",
-   "x": 634315.12,
-   "y": 471721.74,
-   "lat": 49.48080198788491,
-   "lon": 0.520590883251117,
-   "flottant": true,
-   "cote": null,
-   "support": "BSAV-BOYLAT-0003",
-   "cible_radar": false,
-   "hauteur": null,
-   "attributs": {
-    "COLOUR": "4",
-    "TOPSHP": 1,
-    "SORDAT": "20260617",
-    "SORIND": "SHOM Balisage maritime FR000003931000001",
-    "x3d_modele": "voyant_lateral_tribord"
-   },
-   "modele": "voyant_lateral_tribord"
   },
   "BSAV-TOPMAR-0004": {
    "classe": "TOPMAR",
@@ -42546,7 +45395,8 @@
     "COLOUR": "3",
     "OBJNAM": "Calshot Spit",
     "SORDAT": "20261120",
-    "SORIND": "OSM node/672436720"
+    "SORIND": "OSM node/672436720",
+    "x3d_modele": "flottant_feu"
    },
    "modele": "flottant_feu"
   },
@@ -44308,6 +47158,2355 @@
     "x3d_modele": "voyant_lateral_babord"
    },
    "modele": "voyant_lateral_babord"
+  },
+  "BSOT-BOYCAR-0001": {
+   "classe": "BOYCAR",
+   "x": 490806.38,
+   "y": 628798.4,
+   "lat": 50.90788782502935,
+   "lon": -1.4640323283053078,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATCAM": 2,
+    "COLOUR": "2,6,2",
+    "COLPAT": "1",
+    "OBJNAM": "Eling",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203256",
+    "x3d_modele": "bouee_cardinale_est"
+   },
+   "modele": "bouee_cardinale_est"
+  },
+  "BSOT-BOYCAR-0002": {
+   "classe": "BOYCAR",
+   "x": 494242.94,
+   "y": 627351.94,
+   "lat": 50.894930219226104,
+   "lon": -1.4151548960382172,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATCAM": 1,
+    "COLOUR": "2,6",
+    "COLPAT": "1",
+    "OBJNAM": "Dibden Bay",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203893",
+    "x3d_modele": "bouee_cardinale_nord"
+   },
+   "modele": "bouee_cardinale_nord"
+  },
+  "BSOT-BOYLAT-0001": {
+   "classe": "BOYLAT",
+   "x": 493623.79,
+   "y": 628014.84,
+   "lat": 50.90088223584143,
+   "lon": -1.423965862114727,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "SG 2",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/3879077804",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0002": {
+   "classe": "BOYLAT",
+   "x": 494551.77,
+   "y": 627302.04,
+   "lat": 50.89448464187564,
+   "lon": -1.4107649563270002,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "Pier Head",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/675345060",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BSOT-BOYLAT-0003": {
+   "classe": "BOYLAT",
+   "x": 494593.63,
+   "y": 626862.94,
+   "lat": 50.89053821116126,
+   "lon": -1.4101636446163752,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "Gymp Elbow",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/675345593",
+    "x3d_modele": "bouee_laterale_babord_charpente"
+   },
+   "modele": "bouee_laterale_babord_charpente"
+  },
+  "BSOT-BOYLAT-0004": {
+   "classe": "BOYLAT",
+   "x": 493111.87,
+   "y": 628245.4,
+   "lat": 50.902948817691794,
+   "lon": -1.431246646390747,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "SG 4",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203175",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0005": {
+   "classe": "BOYLAT",
+   "x": 492498.2,
+   "y": 628257.84,
+   "lat": 50.903053117867664,
+   "lon": -1.439970075770816,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "SG 8",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203330",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0006": {
+   "classe": "BOYLAT",
+   "x": 491665.08,
+   "y": 628176.55,
+   "lat": 50.902311224823684,
+   "lon": -1.4518108848106976,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "Bury",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203360",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0007": {
+   "classe": "BOYLAT",
+   "x": 492011.86,
+   "y": 628139.62,
+   "lat": 50.901984101377906,
+   "lon": -1.446880759558809,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "Millbrook",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203515",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0008": {
+   "classe": "BOYLAT",
+   "x": 490773.01,
+   "y": 628428.31,
+   "lat": 50.904560802990005,
+   "lon": -1.4644975312343433,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "SG 14",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203603",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0009": {
+   "classe": "BOYLAT",
+   "x": 494004.16,
+   "y": 627588.37,
+   "lat": 50.89705296047919,
+   "lon": -1.418552341553351,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "Mulberry",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203726",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0010": {
+   "classe": "BOYLAT",
+   "x": 493904.47,
+   "y": 627809.17,
+   "lat": 50.89903657294867,
+   "lon": -1.4199728585579123,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "Cracknore",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203774",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0011": {
+   "classe": "BOYLAT",
+   "x": 490739.92,
+   "y": 628699.15,
+   "lat": 50.906994687927046,
+   "lon": -1.4649746654083344,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "SG 16",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203782",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0012": {
+   "classe": "BOYLAT",
+   "x": 491276.11,
+   "y": 628432.93,
+   "lat": 50.9046100151929,
+   "lon": -1.457345948393339,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "SG 10",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203901",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0013": {
+   "classe": "BOYLAT",
+   "x": 492727.07,
+   "y": 628309.55,
+   "lat": 50.903520784247206,
+   "lon": -1.4367177462528673,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "SG 6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692204073",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0014": {
+   "classe": "BOYLAT",
+   "x": 491107.62,
+   "y": 628452.91,
+   "lat": 50.90478707652929,
+   "lon": -1.4597415561809441,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "SG 12",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692204089",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0015": {
+   "classe": "BOYLAT",
+   "x": 491328.58,
+   "y": 609804.73,
+   "lat": 50.73716667963458,
+   "lon": -1.4561667665171285,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "Solent Bank",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665940",
+    "x3d_modele": "bouee_laterale_babord_charpente"
+   },
+   "modele": "bouee_laterale_babord_charpente"
+  },
+  "BSOT-BOYLAT-0016": {
+   "classe": "BOYLAT",
+   "x": 486871.71,
+   "y": 610880.15,
+   "lat": 50.7467513100229,
+   "lon": -1.5193372853831306,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "8A",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019879",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0017": {
+   "classe": "BOYLAT",
+   "x": 494483.32,
+   "y": 616797.53,
+   "lat": 50.80006281515402,
+   "lon": -1.411582162924617,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "OBJNAM": "28",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156122275",
+    "x3d_modele": "bouee_laterale_babord_cylindrique"
+   },
+   "modele": "bouee_laterale_babord_cylindrique"
+  },
+  "BSOT-BOYLAT-0018": {
+   "classe": "BOYLAT",
+   "x": 494590.08,
+   "y": 616165.97,
+   "lat": 50.79438680148148,
+   "lon": -1.4100587194793661,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "Mulberry",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156122276",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BSOT-BOYLAT-0019": {
+   "classe": "BOYLAT",
+   "x": 494714.19,
+   "y": 615834.26,
+   "lat": 50.7914062275359,
+   "lon": -1.4082938512634087,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "Fiddlers",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156122277",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BSOT-BOYLAT-0020": {
+   "classe": "BOYLAT",
+   "x": 494640.75,
+   "y": 615033.17,
+   "lat": 50.78420464458854,
+   "lon": -1.409323836745756,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "Gins",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156122278",
+    "x3d_modele": "bouee_laterale_tribord_conique"
+   },
+   "modele": "bouee_laterale_tribord_conique"
+  },
+  "BSOT-BOYSPP-0001": {
+   "classe": "BOYSPP",
+   "x": 487722.39,
+   "y": 610835.32,
+   "lat": 50.74636666421649,
+   "lon": -1.5072832723644183,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/13703696686",
+    "x3d_modele": "bouee_marque_speciale"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0002": {
+   "classe": "BOYSPP",
+   "x": 493481.66,
+   "y": 627879.47,
+   "lat": 50.89966391839379,
+   "lon": -1.4259837450837551,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "OBJNAM": "Marchwood",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/699765374"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0003": {
+   "classe": "BOYSPP",
+   "x": 489152.51,
+   "y": 609753.56,
+   "lat": 50.73667068273317,
+   "lon": -1.486989931755204,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "OBJNAM": "2F Berthon",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493162"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0004": {
+   "classe": "BOYSPP",
+   "x": 488873.21,
+   "y": 610471.13,
+   "lat": 50.74311578181959,
+   "lon": -1.4909675984161197,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493163"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0005": {
+   "classe": "BOYSPP",
+   "x": 490026.89,
+   "y": 610880.53,
+   "lat": 50.74681655806984,
+   "lon": -1.4746342653461113,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493164"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0006": {
+   "classe": "BOYSPP",
+   "x": 490400.02,
+   "y": 609935.89,
+   "lat": 50.73833130152772,
+   "lon": -1.4693234538292472,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "OBJNAM": "2H Draycott's",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493165"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0007": {
+   "classe": "BOYSPP",
+   "x": 491368.04,
+   "y": 611439.94,
+   "lat": 50.7518662961439,
+   "lon": -1.4556455457800723,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "OBJNAM": "2J Zwerver",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493166"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0008": {
+   "classe": "BOYSPP",
+   "x": 493073.95,
+   "y": 612027.91,
+   "lat": 50.757174100961414,
+   "lon": -1.4314842512293922,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "OBJNAM": "2R Powder Byrre",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493170"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0009": {
+   "classe": "BOYSPP",
+   "x": 492835.48,
+   "y": 610915.93,
+   "lat": 50.747175602512236,
+   "lon": -1.434842360705403,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "46",
+    "COLOUR": "6",
+    "OBJNAM": "2K Cowes Radio",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493171"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0010": {
+   "classe": "BOYSPP",
+   "x": 486400.06,
+   "y": 611588.92,
+   "lat": 50.753111778914686,
+   "lon": -1.5260454576287543,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019844"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0011": {
+   "classe": "BOYSPP",
+   "x": 486437.25,
+   "y": 611552.77,
+   "lat": 50.75278768258257,
+   "lon": -1.5255171635274394,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019845"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0012": {
+   "classe": "BOYSPP",
+   "x": 486490.69,
+   "y": 611499.21,
+   "lat": 50.75230745752486,
+   "lon": -1.5247579879956277,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 3,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019846"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0013": {
+   "classe": "BOYSPP",
+   "x": 486849.54,
+   "y": 611327.74,
+   "lat": 50.75077422398387,
+   "lon": -1.5196671338133854,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019856"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0014": {
+   "classe": "BOYSPP",
+   "x": 486843.38,
+   "y": 611326.91,
+   "lat": 50.750766625600335,
+   "lon": -1.5197543875989936,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019857"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0015": {
+   "classe": "BOYSPP",
+   "x": 486828.52,
+   "y": 611288.05,
+   "lat": 50.750416979573394,
+   "lon": -1.5199635746627393,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019858"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0016": {
+   "classe": "BOYSPP",
+   "x": 486816.14,
+   "y": 611257.31,
+   "lat": 50.750140379624646,
+   "lon": -1.5201379055832263,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019859"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0017": {
+   "classe": "BOYSPP",
+   "x": 486836.84,
+   "y": 611246.13,
+   "lat": 50.75004034481125,
+   "lon": -1.5198442110399242,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019860"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0018": {
+   "classe": "BOYSPP",
+   "x": 486849.41,
+   "y": 611276.68,
+   "lat": 50.750315240662125,
+   "lon": -1.5196671799528758,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019861"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0019": {
+   "classe": "BOYSPP",
+   "x": 486863.69,
+   "y": 611308.07,
+   "lat": 50.75059772512266,
+   "lon": -1.519465946895906,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019862"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0020": {
+   "classe": "BOYSPP",
+   "x": 486862.01,
+   "y": 611321.77,
+   "lat": 50.750720837527155,
+   "lon": -1.5194902326544195,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019863"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0021": {
+   "classe": "BOYSPP",
+   "x": 487570.48,
+   "y": 610323.72,
+   "lat": 50.74176467133065,
+   "lon": -1.5094185321822522,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 5,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019881"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0022": {
+   "classe": "BOYSPP",
+   "x": 487148.65,
+   "y": 610479.94,
+   "lat": 50.743159899304075,
+   "lon": -1.5153998130937794,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 5,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019884"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0023": {
+   "classe": "BOYSPP",
+   "x": 487287.46,
+   "y": 610570.62,
+   "lat": 50.74397803840874,
+   "lon": -1.5134363664789987,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 5,
+    "CATSPM": "",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156019885"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0024": {
+   "classe": "BOYSPP",
+   "x": 487119.24,
+   "y": 611310.19,
+   "lat": 50.75062242242924,
+   "lon": -1.5158450639624164,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038419"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0025": {
+   "classe": "BOYSPP",
+   "x": 487095.15,
+   "y": 611289.48,
+   "lat": 50.75043573238458,
+   "lon": -1.5161856869615349,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038420"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0026": {
+   "classe": "BOYSPP",
+   "x": 487058.52,
+   "y": 611253.31,
+   "lat": 50.75010979551209,
+   "lon": -1.5167034534804316,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038421"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0027": {
+   "classe": "BOYSPP",
+   "x": 487033.49,
+   "y": 611233.37,
+   "lat": 50.74993000383485,
+   "lon": -1.5170574150714344,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038422"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0028": {
+   "classe": "BOYSPP",
+   "x": 487007.67,
+   "y": 611203.03,
+   "lat": 50.749656707600444,
+   "lon": -1.517422206138491,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038423"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0029": {
+   "classe": "BOYSPP",
+   "x": 486993.41,
+   "y": 611179.09,
+   "lat": 50.74944119532448,
+   "lon": -1.5176234231119565,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038424"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0030": {
+   "classe": "BOYSPP",
+   "x": 487009.07,
+   "y": 611156.97,
+   "lat": 50.749242702995645,
+   "lon": -1.5174007692881162,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038425"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0031": {
+   "classe": "BOYSPP",
+   "x": 487035.23,
+   "y": 611172.19,
+   "lat": 50.74938009231798,
+   "lon": -1.5170306395694126,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038426"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0032": {
+   "classe": "BOYSPP",
+   "x": 487062.76,
+   "y": 611202.89,
+   "lat": 50.749656660975994,
+   "lon": -1.5166416318660367,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038427"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0033": {
+   "classe": "BOYSPP",
+   "x": 487090.25,
+   "y": 611224.16,
+   "lat": 50.74984846075197,
+   "lon": -1.5162528608202877,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038428"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0034": {
+   "classe": "BOYSPP",
+   "x": 487122.54,
+   "y": 611265.81,
+   "lat": 50.75022356084016,
+   "lon": -1.515796776862942,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038429"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-BOYSPP-0035": {
+   "classe": "BOYSPP",
+   "x": 487145.14,
+   "y": 611294.83,
+   "lat": 50.75048491622966,
+   "lon": -1.5154775516841994,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 2,
+    "CATSPM": "27",
+    "COLOUR": "6",
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156038430"
+   },
+   "modele": "bouee_marque_speciale"
+  },
+  "BSOT-LIGHTS-0001": {
+   "classe": "LIGHTS",
+   "x": 490806.38,
+   "y": 628798.4,
+   "lat": 50.90788782502935,
+   "lon": -1.4640323283053078,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYCAR-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "1",
+    "LITCHR": 4,
+    "SIGGRP": "(3)",
+    "SIGPER": 10.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203256"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     1
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(3)",
+    "periode": 10.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000111110000011111000000000000000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BSOT-LIGHTS-0002": {
+   "classe": "LIGHTS",
+   "x": 494242.94,
+   "y": 627351.94,
+   "lat": 50.894930219226104,
+   "lon": -1.4151548960382172,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYCAR-0002",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "1",
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203893"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     1
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "BSOT-LIGHTS-0003": {
+   "classe": "LIGHTS",
+   "x": 493623.79,
+   "y": 628014.84,
+   "lat": 50.90088223584143,
+   "lon": -1.423965862114727,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 8,
+    "SIGGRP": "(1)",
+    "SIGPER": 6.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/3879077804"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 8,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 6.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "000000000011111111111111111111111111111111111111111111111111"
+   }
+  },
+  "BSOT-LIGHTS-0004": {
+   "classe": "LIGHTS",
+   "x": 494551.77,
+   "y": 627302.04,
+   "lat": 50.89448464187564,
+   "lon": -1.4107649563270002,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0002",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/675345060"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "BSOT-LIGHTS-0005": {
+   "classe": "LIGHTS",
+   "x": 494593.63,
+   "y": 626862.94,
+   "lat": 50.89053821116126,
+   "lon": -1.4101636446163752,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0003",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 8,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/675345593"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 8,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "0000000000111111111111111111111111111111"
+   }
+  },
+  "BSOT-LIGHTS-0006": {
+   "classe": "LIGHTS",
+   "x": 493111.87,
+   "y": 628245.4,
+   "lat": 50.902948817691794,
+   "lon": -1.431246646390747,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0004",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 8,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203175"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 8,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "0000000000111111111111111111111111111111"
+   }
+  },
+  "BSOT-LIGHTS-0007": {
+   "classe": "LIGHTS",
+   "x": 492498.2,
+   "y": 628257.84,
+   "lat": 50.903053117867664,
+   "lon": -1.439970075770816,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0005",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(2)",
+    "SIGPER": 10.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203330"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(2)",
+    "periode": 10.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000011111111110000000000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BSOT-LIGHTS-0008": {
+   "classe": "LIGHTS",
+   "x": 492011.86,
+   "y": 628139.62,
+   "lat": 50.901984101377906,
+   "lon": -1.446880759558809,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0007",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203515"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "BSOT-LIGHTS-0009": {
+   "classe": "LIGHTS",
+   "x": 490773.01,
+   "y": 628428.31,
+   "lat": 50.904560802990005,
+   "lon": -1.4644975312343433,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0008",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 8,
+    "SIGGRP": "(2)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203603"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 8,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(2)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "0000001111110000001111111111111111111111"
+   }
+  },
+  "BSOT-LIGHTS-0010": {
+   "classe": "LIGHTS",
+   "x": 494004.16,
+   "y": 627588.37,
+   "lat": 50.89705296047919,
+   "lon": -1.418552341553351,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0009",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(2)",
+    "SIGPER": 10.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203726"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(2)",
+    "periode": 10.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000011111111110000000000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BSOT-LIGHTS-0011": {
+   "classe": "LIGHTS",
+   "x": 493904.47,
+   "y": 627809.17,
+   "lat": 50.89903657294867,
+   "lon": -1.4199728585579123,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0010",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 8,
+    "SIGGRP": "(1)",
+    "SIGPER": 8.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203774"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 8,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 8.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "00000000001111111111111111111111111111111111111111111111111111111111111111111111"
+   }
+  },
+  "BSOT-LIGHTS-0012": {
+   "classe": "LIGHTS",
+   "x": 490739.92,
+   "y": 628699.15,
+   "lat": 50.906994687927046,
+   "lon": -1.4649746654083344,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0011",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(3)",
+    "SIGPER": 5.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203782"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(3)",
+    "periode": 5.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111100000011111100000011111100000000000000000000"
+   }
+  },
+  "BSOT-LIGHTS-0013": {
+   "classe": "LIGHTS",
+   "x": 491276.11,
+   "y": 628432.93,
+   "lat": 50.9046100151929,
+   "lon": -1.457345948393339,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0012",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203901"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "BSOT-LIGHTS-0014": {
+   "classe": "LIGHTS",
+   "x": 492727.07,
+   "y": 628309.55,
+   "lat": 50.903520784247206,
+   "lon": -1.4367177462528673,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0013",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 3.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692204073"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 3.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "111111100000000000000000000000"
+   }
+  },
+  "BSOT-LIGHTS-0015": {
+   "classe": "LIGHTS",
+   "x": 491107.62,
+   "y": 628452.91,
+   "lat": 50.90478707652929,
+   "lon": -1.4597415561809441,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0014",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(2)",
+    "SIGPER": 5.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692204089"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(2)",
+    "periode": 5.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11111111000000001111111100000000000000000000000000"
+   }
+  },
+  "BSOT-LIGHTS-0016": {
+   "classe": "LIGHTS",
+   "x": 491328.58,
+   "y": 609804.73,
+   "lat": 50.73716667963458,
+   "lon": -1.4561667665171285,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0015",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(3)",
+    "SIGPER": 10.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665940"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(3)",
+    "periode": 10.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000011111111110000000000111111111100000000000000000000000000000000000000000000000000"
+   }
+  },
+  "BSOT-LIGHTS-0017": {
+   "classe": "LIGHTS",
+   "x": 494483.32,
+   "y": 616797.53,
+   "lat": 50.80006281515402,
+   "lon": -1.411582162924617,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0017",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156122275"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000000000000000000000000"
+   }
+  },
+  "BSOT-LIGHTS-0018": {
+   "classe": "LIGHTS",
+   "x": 494590.08,
+   "y": 616165.97,
+   "lat": 50.79438680148148,
+   "lon": -1.4100587194793661,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0018",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156122276"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000000000000000000000000"
+   }
+  },
+  "BSOT-LIGHTS-0019": {
+   "classe": "LIGHTS",
+   "x": 494714.19,
+   "y": 615834.26,
+   "lat": 50.7914062275359,
+   "lon": -1.4082938512634087,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0019",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156122277"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000000000000000000000000"
+   }
+  },
+  "BSOT-LIGHTS-0020": {
+   "classe": "LIGHTS",
+   "x": 494640.75,
+   "y": 615033.17,
+   "lat": 50.78420464458854,
+   "lon": -1.409323836745756,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0020",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9156122278"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000000000000000000000000"
+   }
+  },
+  "BSOT-LIGHTS-0021": {
+   "classe": "LIGHTS",
+   "x": 493481.66,
+   "y": 627879.47,
+   "lat": 50.89966391839379,
+   "lon": -1.4259837450837551,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYSPP-0002",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "1",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 2.5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/699765374"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     1
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 2.5,
+    "portee": null,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111110000000000000000000"
+   }
+  },
+  "BSOT-TOPMAR-0001": {
+   "classe": "TOPMAR",
+   "x": 490806.38,
+   "y": 628798.4,
+   "lat": 50.90788782502935,
+   "lon": -1.4640323283053078,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYCAR-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "2",
+    "TOPSHP": 11,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203256",
+    "x3d_modele": "voyant_cardinal_est"
+   },
+   "modele": "voyant_cardinal_est"
+  },
+  "BSOT-TOPMAR-0002": {
+   "classe": "TOPMAR",
+   "x": 494242.94,
+   "y": 627351.94,
+   "lat": 50.894930219226104,
+   "lon": -1.4151548960382172,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYCAR-0002",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "2",
+    "TOPSHP": 13,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203893",
+    "x3d_modele": "voyant_cardinal_nord"
+   },
+   "modele": "voyant_cardinal_nord"
+  },
+  "BSOT-TOPMAR-0003": {
+   "classe": "TOPMAR",
+   "x": 493623.79,
+   "y": 628014.84,
+   "lat": 50.90088223584143,
+   "lon": -1.423965862114727,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/3879077804",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BSOT-TOPMAR-0004": {
+   "classe": "TOPMAR",
+   "x": 494593.63,
+   "y": 626862.94,
+   "lat": 50.89053821116126,
+   "lon": -1.4101636446163752,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0003",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/675345593",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BSOT-TOPMAR-0005": {
+   "classe": "TOPMAR",
+   "x": 493111.87,
+   "y": 628245.4,
+   "lat": 50.902948817691794,
+   "lon": -1.431246646390747,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0004",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203175",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BSOT-TOPMAR-0006": {
+   "classe": "TOPMAR",
+   "x": 492498.2,
+   "y": 628257.84,
+   "lat": 50.903053117867664,
+   "lon": -1.439970075770816,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0005",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203330",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BSOT-TOPMAR-0007": {
+   "classe": "TOPMAR",
+   "x": 492011.86,
+   "y": 628139.62,
+   "lat": 50.901984101377906,
+   "lon": -1.446880759558809,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0007",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203515",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BSOT-TOPMAR-0008": {
+   "classe": "TOPMAR",
+   "x": 494004.16,
+   "y": 627588.37,
+   "lat": 50.89705296047919,
+   "lon": -1.418552341553351,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0009",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203726",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BSOT-TOPMAR-0009": {
+   "classe": "TOPMAR",
+   "x": 493904.47,
+   "y": 627809.17,
+   "lat": 50.89903657294867,
+   "lon": -1.4199728585579123,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0010",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203774",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BSOT-TOPMAR-0010": {
+   "classe": "TOPMAR",
+   "x": 491276.11,
+   "y": 628432.93,
+   "lat": 50.9046100151929,
+   "lon": -1.457345948393339,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0012",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692203901",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BSOT-TOPMAR-0011": {
+   "classe": "TOPMAR",
+   "x": 492727.07,
+   "y": 628309.55,
+   "lat": 50.903520784247206,
+   "lon": -1.4367177462528673,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0013",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692204073",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BSOT-TOPMAR-0012": {
+   "classe": "TOPMAR",
+   "x": 491107.62,
+   "y": 628452.91,
+   "lat": 50.90478707652929,
+   "lon": -1.4597415561809441,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0014",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/692204089",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BSOT-TOPMAR-0013": {
+   "classe": "TOPMAR",
+   "x": 491328.58,
+   "y": 609804.73,
+   "lat": 50.73716667963458,
+   "lon": -1.4561667665171285,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYLAT-0015",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "TOPSHP": 5,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/879665940",
+    "x3d_modele": "voyant_lateral_babord"
+   },
+   "modele": "voyant_lateral_babord"
+  },
+  "BSOT-TOPMAR-0014": {
+   "classe": "TOPMAR",
+   "x": 489152.51,
+   "y": 609753.56,
+   "lat": 50.73667068273317,
+   "lon": -1.486989931755204,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYSPP-0003",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493162",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BSOT-TOPMAR-0015": {
+   "classe": "TOPMAR",
+   "x": 488873.21,
+   "y": 610471.13,
+   "lat": 50.74311578181959,
+   "lon": -1.4909675984161197,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYSPP-0004",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493163",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BSOT-TOPMAR-0016": {
+   "classe": "TOPMAR",
+   "x": 490026.89,
+   "y": 610880.53,
+   "lat": 50.74681655806984,
+   "lon": -1.4746342653461113,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYSPP-0005",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493164",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BSOT-TOPMAR-0017": {
+   "classe": "TOPMAR",
+   "x": 490400.02,
+   "y": 609935.89,
+   "lat": 50.73833130152772,
+   "lon": -1.4693234538292472,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYSPP-0006",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493165",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BSOT-TOPMAR-0018": {
+   "classe": "TOPMAR",
+   "x": 491368.04,
+   "y": 611439.94,
+   "lat": 50.7518662961439,
+   "lon": -1.4556455457800723,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYSPP-0007",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493166",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BSOT-TOPMAR-0019": {
+   "classe": "TOPMAR",
+   "x": 493073.95,
+   "y": 612027.91,
+   "lat": 50.757174100961414,
+   "lon": -1.4314842512293922,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYSPP-0008",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493170",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
+  },
+  "BSOT-TOPMAR-0020": {
+   "classe": "TOPMAR",
+   "x": 492835.48,
+   "y": 610915.93,
+   "lat": 50.747175602512236,
+   "lon": -1.434842360705403,
+   "flottant": true,
+   "cote": null,
+   "support": "BSOT-BOYSPP-0009",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "6",
+    "TOPSHP": 7,
+    "SORDAT": "20261120",
+    "SORIND": "OSM node/9154493171",
+    "x3d_modele": "voyant_marque_speciale"
+   },
+   "modele": "voyant_marque_speciale"
   },
   "BVSA-BOYCAR-0001": {
    "classe": "BOYCAR",
@@ -53630,6 +58829,1547 @@
     "x3d_modele": "voyant_cardinal_nord"
    },
    "modele": "voyant_cardinal_nord"
+  },
+  "RPJ-BCNLAT-0001": {
+   "classe": "BCNLAT",
+   "x": 636211.65,
+   "y": 469162.31,
+   "lat": 49.457369866502056,
+   "lon": 0.5458732427926236,
+   "flottant": false,
+   "cote": -13.145000000000001,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 5,
+    "CATLAM": 2,
+    "COLOUR": "4,1",
+    "COLPAT": "1",
+    "CONVIS": 2,
+    "OBJNAM": "Saint-Léonard Aval",
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003940200001"
+   },
+   "modele": "pieu_lateral_tribord_bandes"
+  },
+  "RPJ-BCNLAT-0002": {
+   "classe": "BCNLAT",
+   "x": 636563.73,
+   "y": 469399.33,
+   "lat": 49.45942120565712,
+   "lon": 0.5508106386416785,
+   "flottant": false,
+   "cote": -15.645000000000001,
+   "support": "RPJ-SLCONS-0008",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 1,
+    "COLOUR": "2",
+    "CONVIS": 2,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000012468200001"
+   },
+   "modele": "perche_laterale_babord"
+  },
+  "RPJ-BCNLAT-0003": {
+   "classe": "BCNLAT",
+   "x": 635157.77,
+   "y": 470512.63,
+   "lat": 49.4697449375141,
+   "lon": 0.5318024583748695,
+   "flottant": false,
+   "cote": -16.045,
+   "support": "RPJ-MORFAC-0038",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "CONVIS": 2,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003933300001",
+    "x3d_modele": "perche_laterale_tribord"
+   },
+   "modele": "perche_laterale_tribord"
+  },
+  "RPJ-BCNLAT-0004": {
+   "classe": "BCNLAT",
+   "x": 635072.89,
+   "y": 470597.95,
+   "lat": 49.47053088242,
+   "lon": 0.5306608519407234,
+   "flottant": false,
+   "cote": -15.145000000000001,
+   "support": "RPJ-MORFAC-0037",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "CONVIS": 2,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003932300001",
+    "x3d_modele": "perche_laterale_tribord"
+   },
+   "modele": "perche_laterale_tribord"
+  },
+  "RPJ-BCNLAT-0005": {
+   "classe": "BCNLAT",
+   "x": 635518.49,
+   "y": 470689.03,
+   "lat": 49.47124999703218,
+   "lon": 0.5368388605986354,
+   "flottant": false,
+   "cote": -16.445,
+   "support": "RPJ-SLCONS-0013",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 1,
+    "COLOUR": "1,2",
+    "COLPAT": "1",
+    "CONVIS": 2,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003934300001"
+   },
+   "modele": "perche_laterale_babord_bandes"
+  },
+  "RPJ-BCNLAT-0006": {
+   "classe": "BCNLAT",
+   "x": 635493.88,
+   "y": 470706.96,
+   "lat": 49.47141669163005,
+   "lon": 0.5365055421084151,
+   "flottant": false,
+   "cote": -16.445,
+   "support": "RPJ-SLCONS-0013",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "CONVIS": 2,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003933800001",
+    "x3d_modele": "perche_laterale_babord"
+   },
+   "modele": "perche_laterale_babord"
+  },
+  "RPJ-BCNLAT-0007": {
+   "classe": "BCNLAT",
+   "x": 635020.52,
+   "y": 471298.76,
+   "lat": 49.47684253790468,
+   "lon": 0.5301784812552341,
+   "flottant": false,
+   "cote": -15.445,
+   "support": "RPJ-SLCONS-0007",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "CONVIS": 2,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000014482700001"
+   },
+   "modele": "perche_laterale_babord"
+  },
+  "RPJ-BCNLAT-0008": {
+   "classe": "BCNLAT",
+   "x": 634397.07,
+   "y": 471972.49,
+   "lat": 49.48303791814165,
+   "lon": 0.5218070784373765,
+   "flottant": false,
+   "cote": -13.145000000000001,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 5,
+    "CATLAM": 1,
+    "COLOUR": "3,1",
+    "COLPAT": "1",
+    "CONVIS": 2,
+    "OBJNAM": "Lillebonne",
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003930100001",
+    "x3d_modele": "pieu_lateral_babord_bandes"
+   },
+   "modele": "pieu_lateral_babord_bandes"
+  },
+  "RPJ-BCNLAT-0009": {
+   "classe": "BCNLAT",
+   "x": 631618.25,
+   "y": 472095.76,
+   "lat": 49.48475716783503,
+   "lon": 0.4835061438082562,
+   "flottant": false,
+   "cote": -15.445,
+   "support": "RPJ-SLCONS-0002",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 1,
+    "COLOUR": "7",
+    "CONVIS": 2,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003925800001"
+   },
+   "modele": "perche_laterale_babord"
+  },
+  "RPJ-BCNLAT-0010": {
+   "classe": "BCNLAT",
+   "x": 632083.08,
+   "y": 472357.1,
+   "lat": 49.48700518986139,
+   "lon": 0.4900076792823995,
+   "flottant": false,
+   "cote": -15.445,
+   "support": "RPJ-SLCONS-0005",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 1,
+    "COLOUR": "3",
+    "CONVIS": 2,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000014484100001"
+   },
+   "modele": "perche_laterale_babord"
+  },
+  "RPJ-BCNLAT-0011": {
+   "classe": "BCNLAT",
+   "x": 633345.97,
+   "y": 472436.01,
+   "lat": 49.48743742867136,
+   "lon": 0.5074609975725934,
+   "flottant": false,
+   "cote": -11.145000000000001,
+   "support": "RPJ-SLCONS-0006",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 5,
+    "CATLAM": 1,
+    "COLOUR": "3,1",
+    "COLPAT": "1",
+    "CONVIS": 2,
+    "OBJNAM": "Saint-Jean de Folleville",
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003928500001"
+   },
+   "modele": "pieu_lateral_babord_bandes"
+  },
+  "RPJ-BCNLAT-0012": {
+   "classe": "BCNLAT",
+   "x": 632271.22,
+   "y": 472411.71,
+   "lat": 49.48745499579389,
+   "lon": 0.49262216820991966,
+   "flottant": false,
+   "cote": -12.145000000000001,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 5,
+    "CATLAM": 1,
+    "COLOUR": "3,1",
+    "COLPAT": "1",
+    "CONVIS": 2,
+    "OBJNAM": "Radicatel",
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003926800001",
+    "x3d_modele": "pieu_lateral_babord_bandes"
+   },
+   "modele": "pieu_lateral_babord_bandes"
+  },
+  "RPJ-BCNLAT-0013": {
+   "classe": "BCNLAT",
+   "x": 636030.23,
+   "y": 470034.36,
+   "lat": 49.4652499838954,
+   "lon": 0.5436721419247306,
+   "flottant": false,
+   "cote": -13.145000000000001,
+   "support": "RPJ-SLCONS-0121",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 1,
+    "COLOUR": "7",
+    "CONVIS": 2,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003938400001"
+   },
+   "modele": "perche_laterale_babord"
+  },
+  "RPJ-BCNLAT-0014": {
+   "classe": "BCNLAT",
+   "x": 631987.61,
+   "y": 472274.67,
+   "lat": 49.48628501520814,
+   "lon": 0.4886626678306527,
+   "flottant": false,
+   "cote": -15.445,
+   "support": "RPJ-SLCONS-0004",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 1,
+    "COLOUR": "7",
+    "CONVIS": 2,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003926300001"
+   },
+   "modele": "perche_laterale_babord"
+  },
+  "RPJ-BCNLAT-0015": {
+   "classe": "BCNLAT",
+   "x": 633565.95,
+   "y": 472351.26,
+   "lat": 49.48662701745162,
+   "lon": 0.5104677934392896,
+   "flottant": false,
+   "cote": -15.345000000000002,
+   "support": "RPJ-SLCONS-0110",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATLAM": 1,
+    "COLOUR": "7",
+    "CONVIS": 2,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003929000001"
+   },
+   "modele": "perche_laterale_babord"
+  },
+  "RPJ-BCNLAT-0016": {
+   "classe": "BCNLAT",
+   "x": 634704.86,
+   "y": 470983.72,
+   "lat": 49.474080842990695,
+   "lon": 0.5257159623544396,
+   "flottant": false,
+   "cote": -8.145000000000001,
+   "support": "RPJ-SLCONS-0016",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 3,
+    "CATLAM": 2,
+    "COLOUR": "4,7",
+    "COLPAT": "1",
+    "CONVIS": 2,
+    "OBJNAM": "Quillebeuf",
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003931800001"
+   },
+   "modele": "tourelle_laterale_tribord_bandes"
+  },
+  "RPJ-BCNSPP-0001": {
+   "classe": "BCNSPP",
+   "x": 634557.65,
+   "y": 471189.86,
+   "lat": 49.475966714166844,
+   "lon": 0.5237555267046048,
+   "flottant": false,
+   "cote": -14.145000000000001,
+   "support": "RPJ-MORFAC-0039",
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BCNSHP": 1,
+    "CATSPM": "18,37",
+    "COLOUR": "1",
+    "CONVIS": 2,
+    "OBJNAM": "Bac, 800m",
+    "INFORM": "Inscription BAC",
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003931200001"
+   },
+   "modele": "tourelle_speciale"
+  },
+  "RPJ-BOYLAT-0001": {
+   "classe": "BOYLAT",
+   "x": 631587.53,
+   "y": 471784.05,
+   "lat": 49.4819616796943,
+   "lon": 0.48297816467817256,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "R1",
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003925200001",
+    "x3d_modele": "bouee_laterale_tribord_charpente"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "RPJ-BOYLAT-0002": {
+   "classe": "BOYLAT",
+   "x": 632351.67,
+   "y": 472166.74,
+   "lat": 49.48523520180383,
+   "lon": 0.49365002387577306,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "R3",
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003927300001",
+    "x3d_modele": "bouee_laterale_tribord_charpente"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "RPJ-BOYLAT-0003": {
+   "classe": "BOYLAT",
+   "x": 633124.45,
+   "y": 472212.5,
+   "lat": 49.485476962198284,
+   "lon": 0.504328695729356,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "R7",
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003927900001",
+    "x3d_modele": "bouee_laterale_tribord_charpente"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "RPJ-BOYLAT-0004": {
+   "classe": "BOYLAT",
+   "x": 633616.49,
+   "y": 472018.22,
+   "lat": 49.48362195897431,
+   "lon": 0.5110522524697956,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "R9",
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003929500001",
+    "x3d_modele": "bouee_laterale_tribord_charpente"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "RPJ-BOYLAT-0005": {
+   "classe": "BOYLAT",
+   "x": 634315.12,
+   "y": 471721.74,
+   "lat": 49.48080198788491,
+   "lon": 0.520590883251117,
+   "flottant": true,
+   "cote": null,
+   "support": null,
+   "cible_radar": true,
+   "hauteur": null,
+   "attributs": {
+    "BOYSHP": 4,
+    "CATLAM": 2,
+    "COLOUR": "4",
+    "OBJNAM": "Quillebeuf",
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003930600001",
+    "x3d_modele": "bouee_laterale_tribord_charpente"
+   },
+   "modele": "bouee_laterale_tribord_charpente"
+  },
+  "RPJ-LIGHTS-0001": {
+   "classe": "LIGHTS",
+   "x": 631587.53,
+   "y": 471784.05,
+   "lat": 49.4819616796943,
+   "lon": 0.48297816467817256,
+   "flottant": true,
+   "cote": null,
+   "support": "RPJ-BOYLAT-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 5,
+    "SIGGRP": "(1)",
+    "SIGPER": 0.5,
+    "VALNMR": 2.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003925500001 ; SIGPER AISM R0110"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 5,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 0.5,
+    "portee": 2.0,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11000"
+   }
+  },
+  "RPJ-LIGHTS-0002": {
+   "classe": "LIGHTS",
+   "x": 632351.67,
+   "y": 472166.74,
+   "lat": 49.48523520180383,
+   "lon": 0.49365002387577306,
+   "flottant": true,
+   "cote": null,
+   "support": "RPJ-BOYLAT-0002",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "VALNMR": 2.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003927600001 ; SIGPER AISM R0110"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": 2.0,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "RPJ-LIGHTS-0003": {
+   "classe": "LIGHTS",
+   "x": 633124.45,
+   "y": 472212.5,
+   "lat": 49.485476962198284,
+   "lon": 0.504328695729356,
+   "flottant": true,
+   "cote": null,
+   "support": "RPJ-BOYLAT-0003",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 7,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "VALNMR": 2.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003928200001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 7,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": 2.0,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111111111111100000000000000000000"
+   }
+  },
+  "RPJ-LIGHTS-0004": {
+   "classe": "LIGHTS",
+   "x": 633616.49,
+   "y": 472018.22,
+   "lat": 49.48362195897431,
+   "lon": 0.5110522524697956,
+   "flottant": true,
+   "cote": null,
+   "support": "RPJ-BOYLAT-0004",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 2,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "VALNMR": 2.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003929800001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 2,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": 2.0,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111111111000000000000000000000000000000"
+   }
+  },
+  "RPJ-LIGHTS-0005": {
+   "classe": "LIGHTS",
+   "x": 634315.12,
+   "y": 471721.74,
+   "lat": 49.48080198788491,
+   "lon": 0.520590883251117,
+   "flottant": true,
+   "cote": null,
+   "support": "RPJ-BOYLAT-0005",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "LITCHR": 5,
+    "SIGGRP": "(1)",
+    "SIGPER": 0.5,
+    "VALNMR": 2.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003930900001 ; SIGPER AISM R0110"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 5,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 0.5,
+    "portee": 2.0,
+    "cote_foyer": null,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "11000"
+   }
+  },
+  "RPJ-LIGHTS-0006": {
+   "classe": "LIGHTS",
+   "x": 636211.65,
+   "y": 469162.31,
+   "lat": 49.457369866502056,
+   "lon": 0.5458732427926236,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "HEIGHT": 6.92,
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "VALNMR": 6.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003940500001 ; SIGPER AISM R0110"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": 6.0,
+    "cote_foyer": 10.08,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "RPJ-LIGHTS-0007": {
+   "classe": "LIGHTS",
+   "x": 636563.73,
+   "y": 469399.33,
+   "lat": 49.45942120565712,
+   "lon": 0.5508106386416785,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0002",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "20",
+    "COLOUR": "3",
+    "HEIGHT": 4.42,
+    "LITCHR": 1,
+    "MLTYLT": 2,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000012468100001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 1,
+    "categories": [
+     20
+    ],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 7.58,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0008": {
+   "classe": "LIGHTS",
+   "x": 635157.77,
+   "y": 470512.63,
+   "lat": 49.4697449375141,
+   "lon": 0.5318024583748695,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0003",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "20",
+    "COLOUR": "4",
+    "HEIGHT": 4.02,
+    "LITCHR": 1,
+    "MLTYLT": 2,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000009488800001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 1,
+    "categories": [
+     20
+    ],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 7.18,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0009": {
+   "classe": "LIGHTS",
+   "x": 635072.89,
+   "y": 470597.95,
+   "lat": 49.47053088242,
+   "lon": 0.5306608519407234,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0004",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "20",
+    "COLOUR": "4",
+    "HEIGHT": 4.92,
+    "LITCHR": 1,
+    "MLTYLT": 2,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000009488400001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 1,
+    "categories": [
+     20
+    ],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 8.08,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0010": {
+   "classe": "LIGHTS",
+   "x": 635518.49,
+   "y": 470689.03,
+   "lat": 49.47124999703218,
+   "lon": 0.5368388605986354,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0005",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "20",
+    "COLOUR": "3",
+    "HEIGHT": 3.62,
+    "LITCHR": 1,
+    "MLTYLT": 2,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003934600001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 1,
+    "categories": [
+     20
+    ],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 6.78,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0011": {
+   "classe": "LIGHTS",
+   "x": 635493.88,
+   "y": 470706.96,
+   "lat": 49.47141669163005,
+   "lon": 0.5365055421084151,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0006",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "20",
+    "COLOUR": "3",
+    "HEIGHT": 3.62,
+    "LITCHR": 1,
+    "MLTYLT": 2,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000010180200003"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 1,
+    "categories": [
+     20
+    ],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 6.78,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0012": {
+   "classe": "LIGHTS",
+   "x": 635020.52,
+   "y": 471298.76,
+   "lat": 49.47684253790468,
+   "lon": 0.5301784812552341,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0007",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "20",
+    "COLOUR": "3",
+    "HEIGHT": 4.62,
+    "LITCHR": 1,
+    "MLTYLT": 2,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000014483000001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 1,
+    "categories": [
+     20
+    ],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 7.78,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0013": {
+   "classe": "LIGHTS",
+   "x": 634397.07,
+   "y": 471972.49,
+   "lat": 49.48303791814165,
+   "lon": 0.5218070784373765,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0008",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "HEIGHT": 6.92,
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "VALNMR": 5.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003930400001 ; SIGPER AISM R0110"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": 5.0,
+    "cote_foyer": 10.08,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "RPJ-LIGHTS-0014": {
+   "classe": "LIGHTS",
+   "x": 631618.25,
+   "y": 472095.76,
+   "lat": 49.48475716783503,
+   "lon": 0.4835061438082562,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0009",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "20",
+    "COLOUR": "3",
+    "HEIGHT": 4.62,
+    "LITCHR": 1,
+    "MLTYLT": 2,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000009476700001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 1,
+    "categories": [
+     20
+    ],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 7.78,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0015": {
+   "classe": "LIGHTS",
+   "x": 632083.08,
+   "y": 472357.1,
+   "lat": 49.48700518986139,
+   "lon": 0.4900076792823995,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0010",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "20",
+    "COLOUR": "3",
+    "HEIGHT": 4.62,
+    "LITCHR": 1,
+    "MLTYLT": 2,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000014484400001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 1,
+    "categories": [
+     20
+    ],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 7.78,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0016": {
+   "classe": "LIGHTS",
+   "x": 633345.97,
+   "y": 472436.01,
+   "lat": 49.48743742867136,
+   "lon": 0.5074609975725934,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0011",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "HEIGHT": 8.92,
+    "LITCHR": 8,
+    "SIGGRP": "(1)",
+    "SIGPER": 4.0,
+    "VALNMR": 6.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003928800001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 8,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 4.0,
+    "portee": 6.0,
+    "cote_foyer": 12.08,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "0000000000111111111111111111111111111111"
+   }
+  },
+  "RPJ-LIGHTS-0017": {
+   "classe": "LIGHTS",
+   "x": 632271.22,
+   "y": 472411.71,
+   "lat": 49.48745499579389,
+   "lon": 0.49262216820991966,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0012",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "3",
+    "HEIGHT": 7.92,
+    "LITCHR": 4,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "VALNMR": 6.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003927100001 ; SIGPER AISM R0110"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": 6.0,
+    "cote_foyer": 11.08,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1111100000"
+   }
+  },
+  "RPJ-LIGHTS-0018": {
+   "classe": "LIGHTS",
+   "x": 636030.23,
+   "y": 470034.36,
+   "lat": 49.4652499838954,
+   "lon": 0.5436721419247306,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0013",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "20",
+    "COLOUR": "3",
+    "HEIGHT": 6.92,
+    "LITCHR": 1,
+    "MLTYLT": 2,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003938700001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 1,
+    "categories": [
+     20
+    ],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 10.08,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0019": {
+   "classe": "LIGHTS",
+   "x": 631987.61,
+   "y": 472274.67,
+   "lat": 49.48628501520814,
+   "lon": 0.4886626678306527,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0014",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "20",
+    "COLOUR": "3",
+    "HEIGHT": 4.62,
+    "LITCHR": 1,
+    "MLTYLT": 2,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000009476900001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 1,
+    "categories": [
+     20
+    ],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 7.78,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0020": {
+   "classe": "LIGHTS",
+   "x": 633565.95,
+   "y": 472351.26,
+   "lat": 49.48662701745162,
+   "lon": 0.5104677934392896,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0015",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "20",
+    "COLOUR": "3",
+    "HEIGHT": 4.72,
+    "LITCHR": 1,
+    "MLTYLT": 2,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000009477800001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 1,
+    "categories": [
+     20
+    ],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 7.88,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0021": {
+   "classe": "LIGHTS",
+   "x": 634704.86,
+   "y": 470983.72,
+   "lat": 49.474080842990695,
+   "lon": 0.5257159623544396,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0016",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "HEIGHT": 11.92,
+    "LITCHR": 4,
+    "SECTR1": 70.0,
+    "SECTR2": 340.0,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "VALNMR": 6.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003932100001 ; SIGPER AISM R0110"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": 6.0,
+    "cote_foyer": 15.08,
+    "secteur_vrai": [
+     70.0,
+     340.0
+    ],
+    "secteur_grille": [
+     68.58105199324366,
+     338.58105199324365
+    ],
+    "sequence": "1111100000"
+   }
+  },
+  "RPJ-LIGHTS-0022": {
+   "classe": "LIGHTS",
+   "x": 634704.86,
+   "y": 470983.72,
+   "lat": 49.474080842990695,
+   "lon": 0.5257159623544396,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNLAT-0016",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "HEIGHT": 11.92,
+    "LITCHR": 4,
+    "LITVIS": "3",
+    "SECTR1": 340.0,
+    "SECTR2": 70.0,
+    "SIGGRP": "(1)",
+    "SIGPER": 1.0,
+    "VALNMR": 6.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000009488200001 ; SIGPER AISM R0110"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     4
+    ],
+    "caractere": 4,
+    "categories": [],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 1.0,
+    "portee": 6.0,
+    "cote_foyer": 15.08,
+    "secteur_vrai": [
+     340.0,
+     70.0
+    ],
+    "secteur_grille": [
+     338.58105199324365,
+     68.58105199324366
+    ],
+    "sequence": "1111100000"
+   }
+  },
+  "RPJ-LIGHTS-0023": {
+   "classe": "LIGHTS",
+   "x": 634557.65,
+   "y": 471189.86,
+   "lat": 49.475966714166844,
+   "lon": 0.5237555267046048,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-BCNSPP-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "10",
+    "HEIGHT": 5.92,
+    "LITCHR": 1,
+    "SECTR1": 42.0,
+    "SECTR2": 262.0,
+    "VALNMR": 4.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003931500001"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     10
+    ],
+    "caractere": 1,
+    "categories": [],
+    "exhibition": null,
+    "groupe": null,
+    "periode": null,
+    "portee": 4.0,
+    "cote_foyer": 9.08,
+    "secteur_vrai": [
+     42.0,
+     262.0
+    ],
+    "secteur_grille": [
+     40.58254832594674,
+     260.58254832594673
+    ],
+    "sequence": "1"
+   }
+  },
+  "RPJ-LIGHTS-0024": {
+   "classe": "LIGHTS",
+   "x": 631773.17,
+   "y": 472383.49,
+   "lat": 49.48731003164769,
+   "lon": 0.48574002925809623,
+   "flottant": false,
+   "cote": null,
+   "support": "RPJ-LNDMRK-0003",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "CATLIT": "6",
+    "COLOUR": "3",
+    "HEIGHT": 130.5,
+    "LITCHR": 2,
+    "LITVIS": "2",
+    "SIGGRP": "(1)",
+    "SIGPER": 3.0,
+    "VALNMR": 2.0,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000010179200003 ; feu d'obstacle aérien posé à l'étape 7 ; COLOUR, HEIGHT, LITCHR, SIGGRP, SIGPER, VALNMR : arrêté du 23/04/2018 (annexe I, § 2.2.1 et 4.1.1), # ESTIME pour la portée et le foyer sous le sommet (précédent de la Hève)"
+   },
+   "modele": null,
+   "feu": {
+    "couleur": [
+     3
+    ],
+    "caractere": 2,
+    "categories": [
+     6
+    ],
+    "exhibition": null,
+    "groupe": "(1)",
+    "periode": 3.0,
+    "portee": 2.0,
+    "cote_foyer": 133.66,
+    "secteur_vrai": null,
+    "secteur_grille": null,
+    "sequence": "111111100000000000000000000000"
+   }
+  },
+  "RPJ-TOPMAR-0001": {
+   "classe": "TOPMAR",
+   "x": 631587.53,
+   "y": 471784.05,
+   "lat": 49.4819616796943,
+   "lon": 0.48297816467817256,
+   "flottant": true,
+   "cote": null,
+   "support": "RPJ-BOYLAT-0001",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "TOPSHP": 1,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003925600001",
+    "x3d_modele": "voyant_lateral_tribord"
+   },
+   "modele": "voyant_lateral_tribord"
+  },
+  "RPJ-TOPMAR-0002": {
+   "classe": "TOPMAR",
+   "x": 632351.67,
+   "y": 472166.74,
+   "lat": 49.48523520180383,
+   "lon": 0.49365002387577306,
+   "flottant": true,
+   "cote": null,
+   "support": "RPJ-BOYLAT-0002",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "TOPSHP": 1,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003927700001",
+    "x3d_modele": "voyant_lateral_tribord"
+   },
+   "modele": "voyant_lateral_tribord"
+  },
+  "RPJ-TOPMAR-0003": {
+   "classe": "TOPMAR",
+   "x": 633124.45,
+   "y": 472212.5,
+   "lat": 49.485476962198284,
+   "lon": 0.504328695729356,
+   "flottant": true,
+   "cote": null,
+   "support": "RPJ-BOYLAT-0003",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "TOPSHP": 1,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003928300001",
+    "x3d_modele": "voyant_lateral_tribord"
+   },
+   "modele": "voyant_lateral_tribord"
+  },
+  "RPJ-TOPMAR-0004": {
+   "classe": "TOPMAR",
+   "x": 633616.49,
+   "y": 472018.22,
+   "lat": 49.48362195897431,
+   "lon": 0.5110522524697956,
+   "flottant": true,
+   "cote": null,
+   "support": "RPJ-BOYLAT-0004",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "TOPSHP": 1,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003929900001",
+    "x3d_modele": "voyant_lateral_tribord"
+   },
+   "modele": "voyant_lateral_tribord"
+  },
+  "RPJ-TOPMAR-0005": {
+   "classe": "TOPMAR",
+   "x": 634315.12,
+   "y": 471721.74,
+   "lat": 49.48080198788491,
+   "lon": 0.520590883251117,
+   "flottant": true,
+   "cote": null,
+   "support": "RPJ-BOYLAT-0005",
+   "cible_radar": false,
+   "hauteur": null,
+   "attributs": {
+    "COLOUR": "4",
+    "TOPSHP": 1,
+    "SORDAT": "20260617",
+    "SORIND": "SHOM Balisage maritime FR000003931000001",
+    "x3d_modele": "voyant_lateral_tribord"
+   },
+   "modele": "voyant_lateral_tribord"
   },
   "SES-BCNCAR-0001": {
    "classe": "BCNCAR",

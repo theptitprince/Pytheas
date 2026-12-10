@@ -258,6 +258,25 @@
     "SORIND": "SHOM Épaves et obstructions FR000010163900003 (CC BY-SA 4.0)"
    }
   },
+  "RPJ-WRECKS-0001": {
+   "classe": "WRECKS",
+   "x": 633633.71,
+   "y": 471944.82,
+   "lat": 49.48295831817116,
+   "lon": 0.5112649626790073,
+   "rayon": 5.0,
+   "cote": -1.6700000667572024,
+   "decouvrant": true,
+   "attributs": {
+    "CATWRK": 5,
+    "OBJNAM": "PIVOC",
+    "QUASOU": "6",
+    "VALSOU": -3.319999933242798,
+    "WATLEV": 4,
+    "SORDAT": "20260217",
+    "SORIND": "SHOM Épaves et obstructions FR000000570100001 (CC BY-SA 4.0)"
+   }
+  },
   "SES-OBSTRN-0001": {
    "classe": "OBSTRN",
    "x": 612287.17,
