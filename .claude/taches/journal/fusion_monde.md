@@ -19,8 +19,10 @@ sans toucher l'environnement commun.
   inchangée ; table des octets : 40 hors classe sans classe dans l'outil (38 `altitude.*` de 19 tuiles de 15 listées et
   non écrites avant, 2 remarquables copiés d'une banque inchangée), voir l'étape 7. **Preuve FAITE** (27 défauts sur
   27, 18 h 38). **Copie figée** : `build\sauvegardes\618882b42f09\` (`monde`, `derives`, `enc`, 1 850 fichiers aux
-  octets de `build`). Rien ne tourne, tout est commité. Reste à la session principale : décider des 40 hors classe de
-  la table des octets (sans classe dans l'outil), reporter le texte ci-dessous dans `docs\30_monde.md`, fusion.
+  octets de `build`). **Table des octets passée** (étape 7b, code 0, 257 écarts tous classés) après deux classes
+  ajoutées à `octets.py` (tuile de 15 déjà listée écrite par une zone nommée ; remarquable neuf posé par une zone
+  nommée). Rien ne tourne, tout est commité. Reste à la session principale : reporter le texte ci-dessous dans
+  `docs\30_monde.md` (et les deux classes de la table des octets), fusion.
 - **Texte proposé pour `docs\30_monde.md`** (à reprendre par l'agent principal) :
   - l. 564 (contrôle par fenêtre de la base) : « Au niveau 15, le contrôle d'une fenêtre de la base juge chaque maille
     de 25 m de son contour par une seule voie : dans le contour d'un maître fin, par le contrôle de ce maître (son MNT

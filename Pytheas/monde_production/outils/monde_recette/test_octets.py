@@ -2,7 +2,7 @@
 import json, tempfile
 from pathlib import Path
 
-from outils.monde_recette.octets import au_commit, catalogue_lu, classer, git, objets_lus
+from outils.monde_recette.octets import au_commit, catalogue_lu, classer, git, objets_lus, poses_lues
 
 T = "build/monde/tuiles/"
 LISTES = {(15, 10, 10)}
@@ -115,6 +115,30 @@ def test_ouvrages():
     assert arrets({k: "a" for k in ap}, ap, sur_zone=lambda *t: t == (15, 1, 1)) == {T_ + "2/2/flottants.glb"}
 
 
+def test_tuile_listee():
+    """Tuile de 15 neuve déjà listée avant : admise si une zone nommée la recoupe, sinon arrêt."""
+    ap = {**AV, T + "15/10/10/altitude.bin": "n"}
+    assert not classer(AV, ap, LISTES, LISTES, sur_zone=lambda *t: t == (15, 10, 10))[1]
+    assert classer(AV, ap, LISTES, LISTES, sur_zone=lambda *t: False)[1] and classer(AV, ap, LISTES, LISTES)[1]
+
+
+def test_remarquable_pose():
+    """Remarquable neuf, source inchangée : admis aux octets de la source et nommé par un placement neuf d'une zone nommée."""
+    ap = {M + "remarquables/clocher.glb": "x"}
+    k = dict(changee=lambda s: False, empreinte=lambda s: "x")
+    assert not arrets({}, ap, poses=lambda c: True, **k)
+    assert arrets({}, ap, poses=lambda c: False, **k) == set(ap)   # aucun placement neuf d'une zone nommée
+    assert arrets({}, ap, poses=lambda c: True, changee=lambda s: False, empreinte=lambda s: "y") == set(ap)
+    with tempfile.TemporaryDirectory() as d:
+        av_, ap_ = Path(d, "av"), Path(d, "ap")
+        for b, pl in ((av_, {}), (ap_, {"RPJ-BUISGL-1": {"fichier": "remarquables/clocher.glb"}})):
+            (b / "monde/tuiles").mkdir(parents=True)
+            (b / "monde/tuiles/index.json").write_text(json.dumps({"placements": pl}), encoding="utf-8")
+        assert poses_lues((av_, ap_), {"RPJ"})(M + "remarquables/clocher.glb")
+        assert not poses_lues((av_, ap_), {"LHV"})(M + "remarquables/clocher.glb")   # zone non nommée
+        assert not poses_lues((ap_, ap_), {"RPJ"})(M + "remarquables/clocher.glb")   # placement déjà là avant
+
+
 def test_revisions():
     """config/monde.toml se lit à une révision du dépôt unique (7b9c618, greffe) comme de l'ancien historique (0bd736e)."""
     assert au_commit("7b9c618", "config/monde.toml").startswith("7b9c618:./")
@@ -124,4 +148,4 @@ def test_revisions():
 
 
 test_admis(); test_arret(); test_cellule(); test_sol(); test_classes(); test_copie_du_depot(); test_catalogue(); test_balisage()
-test_objets_lus(); test_ouvrages(); test_revisions(); print("ok")
+test_objets_lus(); test_ouvrages(); test_tuile_listee(); test_remarquable_pose(); test_revisions(); print("ok")

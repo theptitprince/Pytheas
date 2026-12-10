@@ -20,7 +20,10 @@ depuis maree/, banque/<f>.glb depuis banque/, remarquables/<n>.glb non bati_ dep
 du dépôt diffère entre --toml-avant et l'arbre de travail et que le fichier de build/ a ses octets ; banque/catalogue.json
 si chaque entrée changée l'a été dans banque/catalogue.json du dépôt ; balisage.json et obstacles.json (flottants compris) si tous les objets changés,
 lus dans les deux build/, portent le code d'une zone nommée ; puis banque/catalogue.json et modèle neuf ou disparu de
-banque/ nommés par ces objets ; ouvrages.glb et flottants.glb d'une tuile qui recoupe l'emprise d'une zone nommée.
+banque/ nommés par ces objets ; ouvrages.glb et flottants.glb d'une tuile qui recoupe l'emprise d'une zone nommée ;
+altitude.* d'une tuile de 15 neuve déjà listée à --toml-avant (non écrite faute de maille) qui recoupe l'emprise d'une
+zone nommée ; remarquables/<n>.glb neuf (non bati_) aux octets de banque/remarquables/<n>.glb inchangé au dépôt, nommé
+par un placement neuf de l'index dont l'identifiant porte le code d'une zone nommée.
 --toml-avant prend une révision de l'ancien historique de Monde (chemins à la racine) ou du dépôt unique (chemins depuis
 monde_production). La classe I (écart de comblé de mer d'au plus 0,10 m, § 7.10) n'a pas de place ici : c'est une tolérance de la recette
 sur des cotes, sans fichier de sortie mesurable ; cet outil compare des octets. Le relevé des voisines est refait ici (±1) et non par
@@ -70,24 +73,27 @@ def listes(texte):
 
 
 def classer(avant, apres, listes_ap, listes_av=None, zones=(), regle_sol=False, connues=(), sur_zone=None, changee=None,
-            egal=None, empreinte=None, objets=None, catalogue=None):
+            egal=None, empreinte=None, objets=None, catalogue=None, poses=None):
     """Retourne (lignes, arretes) : lignes = [(état, classe, chemin)], arretes = chemins hors classe.
     connues : noms de toutes les zones (rapports) ; sur_zone(z, x, y) : la tuile recoupe une zone nommée ; changee(s) :
     la source s du dépôt diffère entre la révision d'avant et l'arbre de travail ; empreinte(s) : SHA-256 de s, None si
     absente ; egal(chemin) : dérivé égal à la lecture ; objets(chemin) : pour balisage.json ou obstacles.json, None si un
     objet changé n'est pas d'une zone nommée (ou si aucun ne change), sinon les chemins build/monde/banque/ des modèles des
     objets changés ; catalogue(nommes) : chaque entrée changée de banque/catalogue.json entre les deux build/ a changé au
-    dépôt, ou est un modèle neuf ou disparu dont le chemin est dans nommes."""
+    dépôt, ou est un modèle neuf ou disparu dont le chemin est dans nommes ; poses(chemin) : un placement neuf d'un objet
+    d'une zone nommée nomme ce fichier de remarquables/."""
     ecarts = {k: ("neuf" if k not in avant else "disparu" if k not in apres else "change")
               for k in set(avant) | set(apres) if avant.get(k) != apres.get(k)}
-    touchees, ok = set(), {}   # tuile dont altitude.* change ; les écarts d'altitude hors liste arrêtent
+    touchees, ok, listees = set(), {}, set()   # tuile dont altitude.* change ; les écarts d'altitude hors liste arrêtent
     for k, e in ecarts.items():
         m = TUILE.match(k)
         if m and m[4].startswith("altitude."):
             t = tuple(map(int, m.groups()[:3]))
             touchees.add(t)
             bon = (t not in listes_ap) if e == "disparu" else (t in listes_ap and not (e == "neuf" and listes_av and t in listes_av))
-            if not bon:
+            if not bon and e == "neuf" and t[0] == 15 and t in listes_ap and sur_zone and sur_zone(*t):
+                listees.add(k)   # déjà listée, non écrite faute de maille, écrite par une zone nommée qui la recoupe
+            elif not bon:
                 ok[k] = "tuile hors liste"
     meres = {(13, x // 4, y // 4) for z, x, y in touchees if z == 15}
     voisines = {(z, x + i, y + j) for z, x, y in touchees for i in (-1, 0, 1) for j in (-1, 0, 1)}
@@ -97,6 +103,7 @@ def classer(avant, apres, listes_ap, listes_av=None, zones=(), regle_sol=False, 
         m, b = TUILE.match(k), BATI.match(k)
         t = tuple(map(int, m.groups()[:3])) if m else None
         if k in ok: c = None
+        elif k in listees: c = "tuile listee (zone nommee)"
         elif m and t in touchees: c = "tuile"
         elif m and t in meres: c = "mere de 13"
         elif m and m[4] == "terrain.glb" and t in voisines: c = "couture (voisine)"
@@ -109,6 +116,8 @@ def classer(avant, apres, listes_ap, listes_av=None, zones=(), regle_sol=False, 
         elif any(k.startswith(f"build/apercus/{z}/") for z in zones): c = "apercu"
         elif (r := RAPPORT.match(k)) and rapport_de(r[1], connues or zones) in zones: c = "rapport"
         elif (s := source(k)) and changee and changee(s) and empreinte(s) == apres.get(k): c = f"copie de {s} (change au depot)"
+        elif e == "neuf" and s and s.startswith("banque/remarquables/") and empreinte and empreinte(s) == apres.get(k) \
+                and poses and poses(k): c = "remarquable pose par une zone nommee"
         elif k == CATALOGUE and catalogue and catalogue(set()): c = "catalogue (entrees changees au depot)"
         elif k in BALISAGE and objets and (n := objets(k)) is not None: modeles |= n; c = "balisage des zones nommees"
         elif b and sur_zone and sur_zone(*map(int, b.groups())): c = "bati (tuile d'une zone nommee)"
@@ -204,6 +213,15 @@ def objets_lus(builds, codes):
     return objets
 
 
+def poses_lues(builds, codes):
+    """poses(chemin) de classer : un placement de l'index d'après, absent de l'index d'avant, dont l'identifiant porte un
+    des codes, nomme le fichier."""
+    av, ap = (json.loads(p.read_text(encoding="utf-8")).get("placements", {}) if (p := Path(b) / "monde/tuiles/index.json")
+              .exists() else {} for b in builds)
+    return lambda k: any(i not in av and i.split("-")[0] in codes and p.get("fichier") == k.removeprefix("build/monde/")
+                         for i, p in ap.items())
+
+
 def catalogue_lu(builds, rev):
     """catalogue(nommes) de classer, d'après les catalogues des deux build/ et banque/catalogue.json du dépôt."""
     def modeles(p):
@@ -256,14 +274,15 @@ def main():
     if a.build_avant:
         egal = lambda k: (Path(a.build_avant) / k[6:]).exists() and (Path(a.build_apres) / k[6:]).exists() and gpkg_egal(
             Path(a.build_avant) / k[6:], Path(a.build_apres) / k[6:])
-    objets, catalogue = None, catalogue_lu((a.build_avant, a.build_apres), a.toml_avant) if a.build_avant else None
+    objets, poses, catalogue = None, None, catalogue_lu((a.build_avant, a.build_apres), a.toml_avant) if a.build_avant else None
     if a.build_avant and zones:
         codes = {tomllib.loads(Path(f"config/zones/{z}.toml").read_text(encoding="utf-8"))["zone"]["code"] for z in zones}
         objets = objets_lus((a.build_avant, a.build_apres), codes)
+        poses = poses_lues((a.build_avant, a.build_apres), codes)
     connues = [p.stem for p in Path("config/zones").glob("*.toml")]
     lignes, stop = classer(avant, apres, listes(Path("config/monde.toml").read_text(encoding="utf-8")), av,
                            zones, a.regle_sol, connues, tuile_sur_zone(zones) if zones else None, changee, egal, empreinte,
-                           objets, catalogue)
+                           objets, catalogue, poses)
     for (e, c, m), n in sorted(Counter((e, c, motif(k)) for e, c, k in lignes).items()):
         print(f"{n:5d} {e:8s} {c:18s} {m}")
     if stop:
