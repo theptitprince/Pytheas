@@ -61,6 +61,7 @@ Sorties : scratchpad `chaine_10_12\`.
 | 2 | `maree_cours_eau --controle` | — | — | sauté : aucune entrée changée depuis la passe du 08/12 (étape 2 acquise) | — |
 | 3 | `monde` (entier) | 13 h 48 | 47 min 23 s (Blender 1 810 s pour 362 tuiles, en tout 2 841 s) | passé (code 0) | 435 tuiles à l'index ; 1 598 pièces, doublons aucun, 0 hors des tuiles écrites ; placements 258 ; bâti : antifer 763, le_havre 24 864, port_2000 7 280, seine_aval 4 531 (47 hors des tuiles écrites), seine_estuaire 4 801 ; remarquables 221 fichiers (103 de bâti) ; mêmes nombres que le 08/12 |
 | 4 | `donnees_moteur --monde --controle` | 13 h 49 | 1 min 03 s | passé (code 0, deux passes aux mêmes octets) | balisage.json 2 464 objets, 37 modèles ; obstacles.json 38 ; 2 627 objets moins 125 doublons ; manifeste 1 757 fichiers, 956 457 077 octets, version 1deb916cfae7 (avant paquet) |
+| 5 | `paquet --monde --controle` | 14 h 17 | 26 min 57 s | passé (code 0) | 44 cellules (24 à l'édition suivante du 20261210, 4 neuves en 1), raccords sans recouvrement, mentions 57 jeux de 42 maîtres, deux passes aux mêmes octets ; manifeste 1 757 fichiers, 956 455 927 octets ; **version 618882b42f09** ; `paquet.json` SHA-256 325be1b3…7aa26 |
 
 
 ## Références
