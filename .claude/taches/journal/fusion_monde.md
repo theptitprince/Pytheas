@@ -13,6 +13,24 @@ installe `pytheas` en éditable depuis `_SIMU\Pytheas` (dossier principal). Sans
 sans toucher l'environnement commun.
 
 ## État pour une reprise
+- **10/12, 16 h 50. Recette CONFORME** (monde 618882b42f09 inchangé ; `fusion_monde_chaine.md`, étapes 6b, 6c, 5b, 7, 8) :
+  deux contrôles de la recette mis d'accord avec la règle écrite (6f79608, `test_fenetres_cuves` 7 essais) ; recette
+  574 OK, 0 échec, 8 non contrôlés ; `paquet` rejoué après elle, `paquet.json` aux mêmes octets (325be1b3…7aa26), version
+  inchangée ; table des octets : 40 hors classe sans classe dans l'outil (38 `altitude.*` de 19 tuiles de 15 listées et
+  non écrites avant, 2 remarquables copiés d'une banque inchangée), voir l'étape 7. **En cours : `preuve --monde`**
+  (lancée à 16 h 50, environ 1 h 50, sortie scratchpad `chaine_10_12\preuve.txt`) ; puis copie figée
+  `build\monde` → `build\sauvegardes\M_618882b42f09` si la preuve est faite. Reprise si coupée : depuis
+  `Pytheas\monde_production`, environnement ci-dessous, `.venv\Scripts\python.exe -m outils.monde_recette.preuve --monde`
+  (code 0 attendu), puis `robocopy build\monde build\sauvegardes\M_618882b42f09 /E` et contrôle du manifeste de la copie.
+- **Texte proposé pour `docs\30_monde.md`** (à reprendre par l'agent principal) :
+  - l. 564 (contrôle par fenêtre de la base) : « Au niveau 15, le contrôle d'une fenêtre de la base juge chaque maille
+    de 25 m de son contour par une seule voie : dans le contour d'un maître fin, par le contrôle de ce maître (son MNT
+    au bit près) ; ailleurs, égale au MNT de la fenêtre au bit près, sauf une maille différente en mer de la base (sous
+    la PM95 du lieu), que la toile change : elle est jugée par le contrôle « Fonds du monde », qui recalcule toute la
+    règle des grilles à 1 mm. Le rapport donne le décompte de chaque voie. »
+  - cuves mitoyennes : « Le plus haut point construit d'une cuve inscrite ne compte pas une face au-dessus de son faîtage
+    que porte un voisin mitoyen (bâtiment à moins de 0,5 m du centre de la face, au faîtage pas plus bas qu'elle, 5 cm
+    près) : même règle que pour le bâti ordinaire ; tolérance inchangée (5 cm). »
 - **10/12, 15 h 20. Chaîne finie, recette NON CONFORME** (`fusion_monde_chaine.md`, passe du 10/12) : monde 618882b42f09,
   `paquet.json` SHA-256 325be1b30daeaa46491b0a5d03353d42d9f41848886437600f6018e7af07aa26. 2 échecs sur 582 : (a) fonds de
   base_seine_aval au niveau 15 (tuiles neuves de seine_aval) ; (b) cuve RPJ-SILTNK-0244 de seine_aval, 10 cm trop haute.
