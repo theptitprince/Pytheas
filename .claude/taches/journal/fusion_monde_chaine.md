@@ -2,6 +2,11 @@
 # fusion_monde, passe de mesure de la chaîne (08/12/2026)
 
 ## État pour une reprise
+- **10/12, 15 h 30** : passe du 10/12 finie (tableau plus bas), recette NON CONFORME, 2 échecs ; options dans
+  `fusion_monde.md` (« État pour une reprise »). Ce qui suit (08/12) est historique.
+- `paquet.json` (écrit à 14 h 17) porte « recette … : CONFORME » : `paquet.py:256` lit `build\recette\manche\rapport.md`
+  tel qu'il était avant la recette du jour (celle de E). Le verdict d'un `paquet.json` n'est donc juste que si la recette
+  a tourné avant lui sur le même monde ; à refaire à la prochaine passe (une ligne, sans relance aujourd'hui).
 - **Arrêt à l'étape 5, `paquet --monde --controle` (19 h 31, code 1)** : `SystemExit` « maîtres sans table [mentions] :
   seine_aval » (`paquet.py:194`, `mentions_monde`). `config\zones\seine_aval.toml` n'a pas de table `[mentions]` (seule
   des maîtres de `config\monde.toml` ; elle manque aussi à 8 fiches hors du monde). Remède (agent monde_s57) : y poser

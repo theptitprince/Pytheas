@@ -18,6 +18,23 @@ sans toucher l'environnement commun.
   base_seine_aval au niveau 15 (tuiles neuves de seine_aval) ; (b) cuve RPJ-SILTNK-0244 de seine_aval, 10 cm trop haute.
   Aucune des anomalies attendues (questions 3, 4, 5) n'est vue par la recette. Ni preuve ni copie figée. Rien ne tourne.
   Arrêt sur la consigne : rien n'est corrigé, en attente du choix de la session principale.
+  Recette : 572 OK, 2 échecs, 8 non contrôlés (cellule et carte de base_auge, base_risle, base_saint_lo, base_douve,
+  sans `[s57]`). Les questions 3 (la Test), 4 (seine_aval, gel 4) et 5 (3 faces de base) ne sont pas contrôlées par la
+  recette : elles ne sont pas levées. Les 4 flotteurs de la PM95 ne sortent plus (bouées en eau : OK partout).
+  Options :
+  - (a) base_seine_aval, « grilles égales au MNT maître » : seule fenêtre de la base qui ait des mailles au niveau 15
+    (15 639, tuiles neuves de seine_aval ; toutes les autres : 0). Le contrôle « Fonds du monde » (règle des grilles,
+    MNT de maître au bit près dans les contours, base ailleurs) et `grilles --controle` passent : l'échec vient
+    probablement du contrôle par maître (`recette.fonds_monde`), qui compare au MNT de 25 m de la fenêtre là où la
+    règle donne le MNT fin de seine_aval ou la base lue au 5 m. Non vérifié maille par maille. Remède : changer ce
+    contrôle pour une fenêtre de la base (la juger par la règle du monde, hors des contours des maîtres fins) ; c'est un
+    choix hors procédure (contrôle modifié), à décider. Coût : environ 30 min de code et d'essai (agent monde_recette),
+    puis recette 53 min.
+  - (b) seine_aval, cuve RPJ-SILTNK-0244 : sommet inscrit 15,91 m, construit 16,01 m (tolérance 5 cm). Cause non
+    établie (bâti de `bati.py`, ou cote au maître). Coût : diagnostic monde_3d 30 min au plus, puis `monde` 47 min,
+    `donnees_moteur` 1 min, `paquet` 27 min, recette 53 min : environ 2 h 40 en tout, une seule recette si (a) et (b)
+    sont traitées ensemble. Si le remède touche le maître de seine_aval : gel 4 d'ETDEL à revoir.
+- La liste « Reprise, dans l'ordre » du 09/12 ci-dessous est faite (étapes 1 à 7) ; reste l'étape 8 si la recette passe.
 - **10/12, 13 h.** Passe des éditions faite (d9c87e5 ; `fusion_monde_editions_passe.md`) : 20 fiches à l'édition
   suivante, datées du 10/12 ; `build\enc` réexporté pour les 41 maîtres, deux passes aux mêmes octets ; 24 cellules à
   EDTN E + 1, 16 aux octets de E, 4 neuves en 1. Chaîne relancée (`fusion_monde_chaine.md`, passe du 10/12) :
