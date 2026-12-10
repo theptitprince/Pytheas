@@ -17,11 +17,10 @@ sans toucher l'environnement commun.
   deux contrôles de la recette mis d'accord avec la règle écrite (6f79608, `test_fenetres_cuves` 7 essais) ; recette
   574 OK, 0 échec, 8 non contrôlés ; `paquet` rejoué après elle, `paquet.json` aux mêmes octets (325be1b3…7aa26), version
   inchangée ; table des octets : 40 hors classe sans classe dans l'outil (38 `altitude.*` de 19 tuiles de 15 listées et
-  non écrites avant, 2 remarquables copiés d'une banque inchangée), voir l'étape 7. **En cours : `preuve --monde`**
-  (lancée à 16 h 50, environ 1 h 50, sortie scratchpad `chaine_10_12\preuve.txt`) ; puis copie figée
-  `build\monde` → `build\sauvegardes\M_618882b42f09` si la preuve est faite. Reprise si coupée : depuis
-  `Pytheas\monde_production`, environnement ci-dessous, `.venv\Scripts\python.exe -m outils.monde_recette.preuve --monde`
-  (code 0 attendu), puis `robocopy build\monde build\sauvegardes\M_618882b42f09 /E` et contrôle du manifeste de la copie.
+  non écrites avant, 2 remarquables copiés d'une banque inchangée), voir l'étape 7. **Preuve FAITE** (27 défauts sur
+  27, 18 h 38). **Copie figée** : `build\sauvegardes\618882b42f09\` (`monde`, `derives`, `enc`, 1 850 fichiers aux
+  octets de `build`). Rien ne tourne, tout est commité. Reste à la session principale : décider des 40 hors classe de
+  la table des octets (sans classe dans l'outil), reporter le texte ci-dessous dans `docs\30_monde.md`, fusion.
 - **Texte proposé pour `docs\30_monde.md`** (à reprendre par l'agent principal) :
   - l. 564 (contrôle par fenêtre de la base) : « Au niveau 15, le contrôle d'une fenêtre de la base juge chaque maille
     de 25 m de son contour par une seule voie : dans le contour d'un maître fin, par le contrôle de ce maître (son MNT
