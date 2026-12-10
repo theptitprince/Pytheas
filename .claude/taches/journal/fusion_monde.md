@@ -13,6 +13,11 @@ installe `pytheas` en éditable depuis `_SIMU\Pytheas` (dossier principal). Sans
 sans toucher l'environnement commun.
 
 ## État pour une reprise
+- **10/12, 15 h 20. Chaîne finie, recette NON CONFORME** (`fusion_monde_chaine.md`, passe du 10/12) : monde 618882b42f09,
+  `paquet.json` SHA-256 325be1b30daeaa46491b0a5d03353d42d9f41848886437600f6018e7af07aa26. 2 échecs sur 582 : (a) fonds de
+  base_seine_aval au niveau 15 (tuiles neuves de seine_aval) ; (b) cuve RPJ-SILTNK-0244 de seine_aval, 10 cm trop haute.
+  Aucune des anomalies attendues (questions 3, 4, 5) n'est vue par la recette. Ni preuve ni copie figée. Rien ne tourne.
+  Arrêt sur la consigne : rien n'est corrigé, en attente du choix de la session principale.
 - **10/12, 13 h.** Passe des éditions faite (d9c87e5 ; `fusion_monde_editions_passe.md`) : 20 fiches à l'édition
   suivante, datées du 10/12 ; `build\enc` réexporté pour les 41 maîtres, deux passes aux mêmes octets ; 24 cellules à
   EDTN E + 1, 16 aux octets de E, 4 neuves en 1. Chaîne relancée (`fusion_monde_chaine.md`, passe du 10/12) :
