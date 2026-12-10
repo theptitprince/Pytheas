@@ -138,8 +138,9 @@ cellule_u4 = "LHAPP"
 # 18/11/2026).
 # Édition 5 du 24/11/2026 : isobathes arrêtées à la dernière maille qui touche l'eau (question 64) et sondes de la question 66 (une par carré au moins à moitié en eau).
 # Édition 6 du 27/11/2026 : un centre de maille posé sur le bord d'une terre ou d'une cale est à terre (derives, R1) ; anneaux des dérivés refermés (derives.sans_doublons). Le 28/11/2026, dans la même édition (non publiée) : réservoirs au MNS (question 73).
-edition = 6
-date = 2026-11-28
+# Édition 7 du 10/12/2026 : fonds suivis au MNT, règle 64 (derives.suivre_mnt), vers moins profond (16 m² de 0–2 m à estran vers 604 796 / 471 720) ; côtés partagés de M_COVR posés sur la grille S-57 (exporteur.limites_voisines, question 82), 11 mm ; faces sans centre de maille jointes à leur voisine la moins profonde (derives, bande d'Antifer), 2 faces (33 m² et 39 m²).
+edition = 7
+date = 2026-12-10
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6)

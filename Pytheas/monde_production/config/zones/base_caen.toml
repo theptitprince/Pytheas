@@ -92,8 +92,9 @@ cellule = "PCAEN"
 # Édition 2, jamais publiée (le canal de Caen à la mer sondé au zéro du port de Ouistreham et d'un seul tenant de 2 à
 # 5 m, sans l'estran que le recul des dérivés posait au bord de la fenêtre, derives.plans_plats, 21/11/2026 ; édition 1 :
 # première cellule) ; date (EDTN, UADT et ISDT) : 21/11/2026.
-edition = 2
-date = 2026-11-21
+# Édition 3 du 10/12/2026 : côtés partagés de M_COVR posés sur la grille S-57 (exporteur.limites_voisines, question 82), 6 mm.
+edition = 3
+date = 2026-12-10
 
 [eau]
 # Fleuves et rivières à marée dans la base (§ 7.5.2, règle d'ETDEL du 20/11/2026), comme dans base : surfaces d'eau OSM

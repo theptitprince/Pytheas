@@ -68,8 +68,9 @@ cellule_u4 = "ANAPP"   # XX4ANAPP.000
 # Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
 # Édition 2 du 24/11/2026 : sondes de la question 66 (une par carré au moins à moitié en eau).
 # Cellules redevenues égales à celles du monde distribué (D) : entre nœuds à terre, une isobathe ne passe que si le MNT atteint son niveau sous l'un d'eux (derives, 02/12/2026) ; édition du distribué.
-edition = 2
-date = 2026-11-24
+# Édition 3 du 10/12/2026 : fonds suivis au MNT, règle 64 (derives.suivre_mnt), vers moins profond ; faces sans centre de maille jointes à leur voisine la moins profonde (derives, bande d'Antifer) : 68,8 m² au pied de la cale ANT-SLCONS-0106 passés de 5 m à l'estran.
+edition = 3
+date = 2026-12-10
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6) : 1 600 × 1 000 mailles

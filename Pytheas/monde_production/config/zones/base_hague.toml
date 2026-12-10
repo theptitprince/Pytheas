@@ -96,8 +96,9 @@ cellule = "HAGUE"
 # Édition 2 du 24/11/2026 : isobathes arrêtées à la dernière maille qui touche l'eau (question 64) et sondes de la question 66 (une par carré au moins à moitié en eau).
 # Édition 3 du 26/11/2026 : balisage flottant de la base (outils/monde_s57/base_balisage.py).
 # Cellules redevenues égales à celles du monde distribué (D) : entre nœuds à terre, une isobathe ne passe que si le MNT atteint son niveau sous l'un d'eux (derives, 02/12/2026) ; édition du distribué.
-edition = 3
-date = 2026-11-26
+# Édition 4 du 10/12/2026 : fonds suivis au MNT, règle 64 (derives.suivre_mnt), vers moins profond (790 m² vers moins profond vers 479 340 / 491 550) ; côtés partagés de M_COVR posés sur la grille S-57 (exporteur.limites_voisines, question 82), 7 mm.
+edition = 4
+date = 2026-12-10
 
 [apercus]
 # Vue de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base_hague/cellule_u3_<vue>.png) : x_min,

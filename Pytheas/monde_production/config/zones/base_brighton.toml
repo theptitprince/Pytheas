@@ -213,8 +213,9 @@ u3 = 180000   # côtier (§ 7.3.5 ; config/region_manche.toml), comme les autres
 cellule = "BRIGH"
 # Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 27/11/2026.
 # Édition 2 du 01/12/2026 : balisage flottant de la base (outils/monde_s57/base_balisage.py) ; MNT au comblage des trous du fond de secours sur ses pixels (base_fonds.combler_pixels) ; édition non publiée (§ 7.11.3).
-edition = 2
-date = 2026-12-01
+# Édition 3 du 10/12/2026 : fonds suivis au MNT, règle 64 (derives.suivre_mnt), vers moins profond (67 m² de 0–2 m à estran vers 576 615 / 620 526).
+edition = 3
+date = 2026-12-10
 
 [mnt]
 pas_m = 25   # grille d'altitude de l'arrière-pays (§ 7.3.6)
