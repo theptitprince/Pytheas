@@ -12,7 +12,8 @@ Méthode, tout depuis OSM, source principale du thème (§ 7.4.1) :
   OSM (natural=water) qui communiquent avec elle ; OSM ferme l'entrée d'un port par le trait de côte, le port est
   donc rouvert par ses plans d'eau ;
 - digues : voies man_made=breakwater ou groyne, en surface (contour fermé, ou ouvert à bouts voisins) ou en ligne ;
-- terre : le reste ; une terre de moins d'AIRE_MIN est rendue à l'eau ;
+- terre : le reste ; une terre de moins d'AIRE_MIN est rendue à l'eau (la terre entière : un morceau coupé par la limite
+  du patch reste si sa terre fait au moins AIRE_MIN au-delà) ;
 - le tout est simplifié comme une seule couverture, limites communes comprises (§ 7.6.3 : angles francs, sommets
   minimaux, sommets partagés) ;
 - contour terre hors digues : côte naturelle (COALNE) là où il suit le trait de côte OSM, ouvrage (SLCONS) là où il
@@ -170,24 +171,31 @@ def morceaux(geometrie, dimension: int) -> list:
     return [g for g in shapely.get_parts(geometrie) if shapely.get_dimensions(g) == dimension and not g.is_empty]
 
 
-def terre_mer(voies: dict, eaux: list, emprise, voisinage: float = VOISINAGE) -> tuple[list, list, list, list]:
+def terre_mer(voies: dict, eaux: list, emprise, voisinage: float = VOISINAGE,
+              fleuve: list | None = None) -> tuple[list, list, list, list]:
     """Terres hors digues, digues en surface [(voie, surface)], digues en ligne [(voie, ligne)], trait de côte OSM.
     La communication avec la mer se cherche jusqu'à `voisinage` au-delà de la limite du patch ([squelette].voisinage
-    de la fiche, VOISINAGE par défaut : bassins à flot du Havre, à plus de 3 km de la mer par l'eau d'OSM)."""
+    de la fiche, VOISINAGE par défaut : bassins à flot du Havre, à plus de 3 km de la mer par l'eau d'OSM).
+    Avec `fleuve` (surfaces d'eau OSM du fleuve, [squelette].fleuve de la fiche), la mer est ce fleuve et sa rive tient
+    lieu de trait de côte : Seine aval, où OSM n'a aucun natural=coastline."""
     large = emprise.buffer(voisinage)
     cote = [ligne for etiquettes, ligne in voies.values()
             if etiquettes.get("natural") == "coastline" and ligne.intersects(large)]
-    faces = [f for f in shapely.get_parts(shapely.polygonize(shapely.get_parts(
-        shapely.union_all([large.boundary, *cote])))) if large.contains(f.representative_point())]
-    # OSM : terre à gauche du trait de côte, mer à droite ; sondes à 1 m du milieu de chaque segment.
-    a, b = (np.concatenate([shapely.get_coordinates(ligne)[tranche] for ligne in cote])
-            for tranche in (slice(None, -1), slice(1, None)))
-    ecart = (b - a)[:, ::-1] * (-1.0, 1.0) / np.hypot(*(b - a).T)[:, None]   # normale unitaire, à gauche
-    mer = shapely.union_all([f for f in faces if shapely.contains_xy(f, *((a + b) / 2 - ecart).T).sum()
-                             > shapely.contains_xy(f, *((a + b) / 2 + ecart).T).sum()])
+    if fleuve is None:
+        faces = [f for f in shapely.get_parts(shapely.polygonize(shapely.get_parts(
+            shapely.union_all([large.boundary, *cote])))) if large.contains(f.representative_point())]
+        # OSM : terre à gauche du trait de côte, mer à droite ; sondes à 1 m du milieu de chaque segment.
+        a, b = (np.concatenate([shapely.get_coordinates(ligne)[tranche] for ligne in cote])
+                for tranche in (slice(None, -1), slice(1, None)))
+        ecart = (b - a)[:, ::-1] * (-1.0, 1.0) / np.hypot(*(b - a).T)[:, None]   # normale unitaire, à gauche
+        mer = shapely.union_all([f for f in faces if shapely.contains_xy(f, *((a + b) / 2 - ecart).T).sum()
+                                 > shapely.contains_xy(f, *((a + b) / 2 + ecart).T).sum()])
+    else:
+        mer = shapely.union_all(fleuve)
+        cote = morceaux(shapely.boundary(mer), 1)
     eau = shapely.union_all([mer, *(e for e in eaux if e.intersects(large))]).intersection(large)
-    eau = shapely.union_all(morceaux(shapely.intersection(shapely.union_all(
-        [g for g in morceaux(eau, 2) if g.intersects(mer)]), emprise, grid_size=PRECISION), 2))   # ce qui communique avec la mer
+    communique = shapely.union_all([g for g in morceaux(eau, 2) if g.intersects(mer)])   # ce qui communique avec la mer
+    eau = shapely.union_all(morceaux(shapely.intersection(communique, emprise, grid_size=PRECISION), 2))
 
     ouvrages = {voie: ligne for voie, (etiquettes, ligne) in voies.items()
                 if etiquettes.get("man_made") in CATSLC and ligne.intersects(emprise)}
@@ -201,8 +209,16 @@ def terre_mer(voies: dict, eaux: list, emprise, voisinage: float = VOISINAGE) ->
         else:
             jetees.append((voie, ligne))
     solide = shapely.union_all([g for _, g in digues])
-    terres = [g for g in morceaux(shapely.difference(emprise, eau.union(solide), grid_size=PRECISION), 2)
-              if g.area >= AIRE_MIN]
+    terres = morceaux(shapely.difference(emprise, eau.union(solide), grid_size=PRECISION), 2)
+    # AIRE_MIN porte sur la terre entière, pas sur le morceau que la limite du patch en coupe : un morceau plus petit
+    # qui touche la limite reste s'il appartient à une terre d'au moins AIRE_MIN sur l'emprise élargie (sinon le maître
+    # voisin garde l'autre côté et la couture perd un bout de côte : base_poole / base_southampton, voie OSM 680981913)
+    coupe = lambda g: shapely.dwithin(g, emprise.exterior, 2 * PRECISION)
+    entieres = shapely.union_all([t for t in morceaux(shapely.difference(
+        large, communique.union(solide), grid_size=PRECISION), 2) if t.area >= AIRE_MIN]) if any(
+        g.area < AIRE_MIN and coupe(g) for g in terres) else None   # calculée seulement s'il y a un morceau coupé
+    terres = [g for g in terres if g.area >= AIRE_MIN
+              or (coupe(g) and shapely.intersection(g, entieres).area > 0)]
     return terres, digues, jetees, cote
 
 
@@ -264,11 +280,22 @@ def corriger(fiche: dict, zones: list, terres: list, digues: list, emprise) -> t
             if g.area >= AIRE_MIN], digues
 
 
+def fleuve_de(fiche: dict, emprise) -> list | None:
+    """Surfaces d'eau OSM du fleuve ([squelette].fleuve de la fiche) qui touchent l'emprise élargie, entières ; sans la
+    clé, None (terre_mer cherche alors la mer par le trait de côte). Lues par dessiner et par fonds.Milieux."""
+    if "fleuve" not in fiche.get("squelette", {}):
+        return None
+    from outils.monde_socle import base_terre   # import tardif : base_terre importe ce module
+    return list(base_terre.surfaces({"sources": {"osm": [fiche["sources"]["osm_complet"]]}}, emprise,
+                                    fiche["squelette"]["fleuve"]).values())
+
+
 def dessiner(fiche: dict, emprise) -> dict[str, list[dict]]:
     """Objets du squelette par table, pour gabarit.creer."""
     code, nm_ign69, pm95 = fiche["zone"]["code"], fiche["niveaux"]["nm_ign69"], fiche["niveaux"]["pm95"]
     voies, eaux, rives, date = lire_osm(SOURCES / fiche["sources"]["osm"])
-    terres, digues, jetees, cote = terre_mer(voies, eaux, emprise, fiche.get("squelette", {}).get("voisinage", VOISINAGE))
+    terres, digues, jetees, cote = terre_mer(voies, eaux, emprise, fiche.get("squelette", {}).get("voisinage", VOISINAGE),
+                                             fleuve_de(fiche, emprise))
     corrections = fiche.get("squelette", {}).get("corrections", [])
     zones = [zone_de(c, voies) for c in corrections]
     if corrections:
@@ -547,7 +574,8 @@ def ajouter(chemin: Path, fiche: dict) -> None:
     """Ouvrages que la fiche ajoute au squelette ([[squelette.ouvrages]]), écrits au maître sous leur identifiant à la
     place de ce qu'il y portait : une ligne (SLCONS_L : `ligne`, `cote`), ou une surface (SLCONS_A : `contour`) et sa
     terre de même emprise (LNDARE_A : `terre`), toutes deux à la cote de [terre_pleins], ou une cale (surface sans
-    `terre`, en eau, à la `cote` de sa tête). Rien n'est écrit quand le maître les porte déjà tels quels."""
+    `terre`, en eau, à la `cote` de sa tête) ; `watlev` et `objnam` facultatifs. Rien n'est écrit quand le maître les
+    porte déjà tels quels."""
     from outils.monde_s57.fonds import lire   # imports tardifs : fonds et navigation importent ce module
     from outils.monde_s57.navigation import ecrire, lire_ids, refaire_a_neuf
     voulus = {"SLCONS_L": [], "SLCONS_A": [], "LNDARE_A": []}
@@ -558,7 +586,7 @@ def ajouter(chemin: Path, fiche: dict) -> None:
                   "SORDAT": o["date"], "ecart": True, "ecart_motif": o["motif"]}
         voulus["SLCONS_A" if surface else "SLCONS_L"].append(
             commun | {"id_monde": o["id"], "CATSLC": o["catslc"], "INFORM": o["quoi"]}
-            | ({"WATLEV": o["watlev"]} if "watlev" in o else {}))
+            | ({"WATLEV": o["watlev"]} if "watlev" in o else {}) | ({"OBJNAM": o["objnam"]} if "objnam" in o else {}))
         if "terre" in o:
             voulus["LNDARE_A"].append(commun | {"id_monde": o["terre"]})
     au_maitre = {table: {o["id_monde"]: o for o in lire(chemin, table)} for table in voulus}

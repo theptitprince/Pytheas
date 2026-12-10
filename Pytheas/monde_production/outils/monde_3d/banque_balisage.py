@@ -56,14 +56,14 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-from outils.chemins import BANQUE, BUILD, CONFIG, RACINE, SIMU
+from outils.chemins import BANQUE, BUILD, CONFIG, PRINCIPAL, RACINE
 
 DOSSIER = BANQUE / "balisage"
 CATALOGUE = BANQUE / "catalogue.json"
 PLANCHE = BUILD / "apercus" / "banque" / "balisage.png"
 VUE_COQUE = BUILD / "apercus" / "banque" / "bateau_feu.png"   # vue à part du bateau-feu, trop grand pour la planche
 # Blender à la version figée de la machine de référence (§ 7.11.2), dans _SIMU\outils\blender.
-BLENDER = (SIMU / "outils" / "blender"
+BLENDER = (PRINCIPAL / "outils" / "blender"
            / "blender-{}-windows-x64".format(tomllib.loads(
                (CONFIG / "machine_reference.toml").read_text(encoding="utf-8"))["outils"]["blender"]) / "blender.exe")
 

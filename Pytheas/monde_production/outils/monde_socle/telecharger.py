@@ -52,6 +52,7 @@ PORT_2000 = [pyproj.Transformer.from_crs(2154, 4326, always_xy=True).transform(x
 COINS_BASE = sorted({tuple(c) for f in (CONFIG / "zones").glob("base_*.toml") for c in tomllib.loads(f.read_text(encoding="utf-8"))["sources"].get("relief_dalles", [])})
 BASE = [pyproj.Transformer.from_crs(2154, 4326, always_xy=True).transform(x + 5000, y + 5000) * 2 for x, y in COINS_BASE]
 ANTIFER = [pyproj.Transformer.from_crs(2154, 4326, always_xy=True).transform(x + 200, y + 200) * 2 for x, y in tomllib.loads((CONFIG / "zones" / "antifer.toml").read_text(encoding="utf-8"))["sources"]["ortho_20cm_dalles"]]  # Antifer, de même
+SEINE_AVAL = [pyproj.Transformer.from_crs(2154, 4326, always_xy=True).transform(x + 200, y + 200) * 2 for x, y in tomllib.loads((CONFIG / "zones" / "seine_aval.toml").read_text(encoding="utf-8"))["sources"]["ortho_20cm_dalles"]]  # Seine aval, de même
 SEINE_ESTUAIRE = [pyproj.Transformer.from_crs(2154, 4326, always_xy=True).transform(x + 200, y + 200) * 2 for x, y in tomllib.loads((CONFIG / "zones" / "seine_estuaire.toml").read_text(encoding="utf-8"))["sources"]["ortho_20cm_dalles"]]
 
 L93 = pyproj.Transformer.from_crs(2154, 4326, always_xy=True)
@@ -121,6 +122,7 @@ TABLE = [
     ("ign_bd_ortho_le_havre", "wms", WMS_IGN, {"couche": "ORTHOIMAGERY.ORTHOPHOTOS", "format": "image/jpeg", "pas": 0.2}, HAVRE, "ign_bd_ortho/le_havre"),
     *[("ign_bd_ortho_port_2000", "wms", WMS_IGN, {"couche": "ORTHOIMAGERY.ORTHOPHOTOS", "format": "image/jpeg", "pas": 0.2}, centre, "ign_bd_ortho/port_2000") for centre in PORT_2000],
     *[("ign_bd_ortho_antifer", "wms", WMS_IGN, {"couche": "ORTHOIMAGERY.ORTHOPHOTOS", "format": "image/jpeg", "pas": 0.2}, centre, "ign_bd_ortho/antifer") for centre in ANTIFER],
+    *[("ign_bd_ortho_seine_aval_pj", "wms", WMS_IGN, {"couche": "ORTHOIMAGERY.ORTHOPHOTOS", "format": "image/jpeg", "pas": 0.2}, centre, "ign_bd_ortho/seine_aval") for centre in SEINE_AVAL],
     *[("ign_bd_ortho_seine_estuaire", "wms", WMS_IGN, {"couche": "ORTHOIMAGERY.ORTHOPHOTOS", "format": "image/jpeg", "pas": 0.2}, centre, "ign_bd_ortho/seine_estuaire") for centre in SEINE_ESTUAIRE],
     ("ign_rge_alti_baie_de_seine", "wms", WMS_IGN, {"couche": "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "format": ALTITUDES, "pas": 5.0}, FENETRE, "ign_rge_alti/baie_de_seine"),  # −99999 en mer ; lire tout ce qui est sous −1000 comme sans donnée (bords rééchantillonnés par le service)
     *[("ign_rge_alti_base", "wms", WMS_IGN, {"couche": "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "format": ALTITUDES, "pas": 5.0}, centre, "ign_rge_alti/base") for centre in BASE],  # accord d'ETDEL du 15/11/2026
@@ -215,6 +217,9 @@ TABLE += [
     # Tuile 9/254/171 : profondeur publiée au poste de Kendalls Wharf (Langstone), [[fonds.chenaux]] de base_solent.
     ("lhb_kendalls", "fichier", "https://www.langstoneharbour.org.uk/_files/ugd/3a32f8_93f7807d9b45411dad73032dd868bad9.pdf", "", None,
      "lhb_kendalls/LHB_PNM_01_2019_Kendalls_Wharf.pdf"),
+    # Tuile 9/253/172 (Purbeck, Poole, ouest de Wight) : frange de mer sans MNT de façade (inventaire monde_sources_253_172).
+    ("emodnet_bathymetrie_poole", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(50.28,50.75)&subset=Long(-2.12,-1.40)&format=image/tiff", "", None,
+     "emodnet_bathymetrie_poole/emodnet_poole.tif"),
 ]
 
 

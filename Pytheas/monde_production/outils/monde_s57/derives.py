@@ -217,6 +217,39 @@ def interpoler(fond: np.ndarray, x0: float, y0: float, pas: float, x, y) -> np.n
     return np.where(u + v <= 1.0, a + u * (b - a) + v * (c - a), e + (1.0 - u) * (c - e) + (1.0 - v) * (b - e))
 
 
+def coins(grille: np.ndarray, reduction) -> np.ndarray:
+    """`reduction` (np.minimum, np.maximum, np.logical_or) des quatre nœuds de chaque carré de nœuds."""
+    return reduction.reduce([grille[:-1, :-1], grille[:-1, 1:], grille[1:, :-1], grille[1:, 1:]])
+
+
+def carres_en_eau(en_eau: np.ndarray, eau, x0: float, y0: float, pas: float) -> tuple[np.ndarray, np.ndarray]:
+    """Carrés de nœuds où une isobathe peut passer (isobathes) : ceux qui touchent un nœud en eau (`touche`), et ceux,
+    tout à terre ou sur un ouvrage, qui portent de l'eau de la carte (`seule` ; `eau` : hors terres et ouvrages,
+    sans ses filets de moins de deux fois la tolérance de position, qui ne s'écrivent pas dans la cellule, § 7.3.5)."""
+    touche = coins(en_eau, np.logical_or)
+    seule = np.zeros(touche.shape, bool)
+    if eau is not None and not (eau := shapely.buffer(eau, -TOLERANCE_POSITION)).is_empty:
+        seule = ~touche & rasterio.features.rasterize([eau], touche.shape, all_touched=True, dtype="uint8",
+                                                      transform=rasterio.Affine(pas, 0.0, x0, 0.0, -pas, y0)).astype(bool)
+    return touche, seule
+
+
+def suivre_mnt(fond: np.ndarray, en_eau: np.ndarray, seule: np.ndarray, profondeur: np.ndarray) -> np.ndarray:
+    """Fond de la carte où les nœuds à terre (ni en eau ni sur un ouvrage en eau) des carrés gardés par l'eau seule
+    (carres_en_eau) prennent le fond du MNT (`profondeur`, en chaque nœud : la maille dont il est le centre) quand il
+    est moins profond que le fond que leur prête sans_terre. Un niveau ne franchit plus un tel carré que si le MNT
+    l'atteint sous l'un de ses nœuds (règle d'isobathes) : l'isobathe se reporte là où le MNT atteint le niveau, au
+    lieu de rester ouverte entre deux fonds prêtés (fil d'eau plus étroit qu'une maille, en biais entre des nœuds à
+    terre : Holes Bay et Christchurch, base_poole, 10 mailles qui découvrent classées 0-2 m, MNT 1abf1688,
+    07/12/2026 ; le fil passe à l'estran). Un nœud est commun à quatre carrés : ses voisins qui touchent l'eau le
+    lisent aussi. Jamais plus profond que le fond : on n'y prend qu'un minimum."""
+    abaisses = np.zeros(fond.shape, bool)
+    for i, j in ((slice(None, -1), slice(None, -1)), (slice(None, -1), slice(1, None)),
+                 (slice(1, None), slice(None, -1)), (slice(1, None), slice(1, None))):
+        abaisses[i, j] |= seule
+    return np.where(abaisses & ~en_eau, np.minimum(fond, profondeur), fond)
+
+
 def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float, en_eau: np.ndarray, eau=None,
               profondeur: np.ndarray | None = None) -> np.ndarray:
     """Segments (n, 2, 2) des lignes de niveau ISOBATHES du fond de la carte. Le point de passage d'un niveau sur un
@@ -227,22 +260,17 @@ def isobathes(fond: np.ndarray, x0: float, y0: float, pas: float, en_eau: np.nda
     fois la tolérance de position, qui ne s'écrivent pas dans la cellule, § 7.3.5). Sans cela, un fil d'eau plus étroit
     qu'une maille, en biais entre des centres à terre, n'était coupé par aucune isobathe et prenait la tranche de l'eau
     où il débouche (Holes Bay et Christchurch, base_poole, 9 mailles découvrantes en 0-2 m, 30/11/2026). Le défaut 64
-    ne revient pas : l'eau des carrés qu'il touchait est sous la cale, sauf un coin de 0,8 m² au carré 804,1241, qui
-    ne fait que deux sommets de plus à l'estran ; les isobathes (DEPCNT) d'Antifer, XX5LEHAV, XX4LHAPP, XX3BESIN et
-    XX3HAGUE sortent identiques (01/12/2026).
+    ne revient pas : l'eau des carrés qu'il touchait est sous la cale, sauf un coin de 0,8 m² au carré 804,1241.
     Dans un carré gardé par `eau` seule, les nœuds n'ont que le fond que sans_terre leur prête : un niveau n'y passe que
     si le fond du MNT (`profondeur`, en chaque nœud : la maille du MNT dont il est le centre) l'atteint sous l'un de
     ses quatre nœuds. Tout point du carré est dans l'une de ces quatre mailles et les a toutes parmi ses neuf voisines : l'isobathe
     n'y est pas plus profonde que le fond (sinon, à la rencontre de deux fonds prêtés, l'isobathe de 0 m traversait
-    un chenal du maître sur un MNT à 4,7 m au-dessus du ZH : base_solent, 50,7501 N 0,8332 O, 02/12/2026)."""
+    un chenal du maître sur un MNT à 4,7 m au-dessus du ZH : base_solent, 50,7501 N 0,8332 O, 02/12/2026). Un fond passé
+    par suivre_mnt ne porte plus de tel niveau : l'isobathe n'y est plus coupée, elle passe ailleurs."""
     lignes, colonnes = fond.shape
-    touche = en_eau[:-1, :-1] | en_eau[:-1, 1:] | en_eau[1:, :-1] | en_eau[1:, 1:]
-    seule = np.zeros(touche.shape, bool)
-    if eau is not None and not (eau := shapely.buffer(eau, -TOLERANCE_POSITION)).is_empty:
-        seule = ~touche & rasterio.features.rasterize([eau], (lignes - 1, colonnes - 1), all_touched=True, dtype="uint8",
-                                                      transform=rasterio.Affine(pas, 0.0, x0, 0.0, -pas, y0)).astype(bool)
-        p = profondeur   # fond le plus profond des quatre mailles de chaque carré
-        haut = np.maximum.reduce([p[:-1, :-1], p[:-1, 1:], p[1:, :-1], p[1:, 1:]])
+    touche, seule = carres_en_eau(en_eau, eau, x0, y0, pas)
+    if seule.any():
+        haut = coins(profondeur, np.maximum)   # fond le plus profond des quatre mailles de chaque carré
     xy = np.stack(np.meshgrid(x0 + pas * np.arange(colonnes), y0 - pas * np.arange(lignes)), axis=-1)
     tout, debut, fin = slice(None), slice(None, -1), slice(1, None)
     segments = []
@@ -324,6 +352,25 @@ def sondes(fond: np.ndarray, sondable: np.ndarray, X: np.ndarray, Y: np.ndarray,
     return soundg
 
 
+def joindre(faces: np.ndarray, bande: np.ndarray, etroites: np.ndarray) -> np.ndarray:
+    """Tranches (`bande`) des faces où chaque face étroite a pris la moins profonde des voisines non étroites dont
+    elle partage un côté (deriver), de proche en proche : une face étroite peut n'avoir d'abord que des voisines
+    étroites."""
+    arbre, bande, etroites = shapely.STRtree(faces), bande.copy(), etroites.copy()
+    while etroites.any():
+        jointes = {}
+        for n in np.flatnonzero(etroites):
+            v = arbre.query(faces[n], predicate="intersects")
+            v = v[~etroites[v]]
+            commun = shapely.length(shapely.intersection(faces[v], faces[n]))
+            if commun.any():
+                jointes[n] = bande[v[commun > 0]].min()
+        assert jointes, f"faces étroites sans zone de profondeur voisine, dont {faces[etroites][0].representative_point().wkt}"
+        for n, k in jointes.items():
+            bande[n], etroites[n] = k, False
+    return bande
+
+
 def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
@@ -389,9 +436,12 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # de la carte en un point intérieur. Bornes : −H (hauteur du trait de côte au-dessus du zéro des sondes) pour
     # l'estran, puis les isobathes (UOC éd. 4.4.0, S-57 App. B.1 annexe A, § 5.4.3 et note (a) de la figure 6).
     eau = shapely.difference(emprise, shapely.union_all([o["geometry"] for o in groupe_1]), grid_size=GRILLE)
-    traits = shapely.union_all(np.append(shapely.linestrings(isobathes(fond, x0, y0, pas, np.pad(np.isfinite(en_mer), 1),
-                                                                     shapely.difference(eau, solide, grid_size=GRILLE),
-                                                                     np.pad(profondeur, 1, mode="edge"))),
+    noeuds_eau, eau_carte = np.pad(np.isfinite(en_mer), 1), shapely.difference(eau, solide, grid_size=GRILLE)
+    fond_noeuds = np.pad(profondeur, 1, mode="edge")
+    # avant les isobathes et le classement des faces, qui lisent le même fond
+    fond = suivre_mnt(fond, noeuds_eau, carres_en_eau(noeuds_eau, eau_carte, x0, y0, pas)[1], fond_noeuds)
+    traits = shapely.union_all(np.append(shapely.linestrings(isobathes(fond, x0, y0, pas, noeuds_eau, eau_carte,
+                                                                     fond_noeuds)),
                                          eau.boundary), grid_size=GRILLE)
     faces = shapely.get_parts(shapely.polygonize([traits]))
     interieurs = shapely.point_on_surface(faces)
@@ -405,23 +455,15 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     # Une face moins large que deux fois la tolérance de position (éclat d'isobathe au coin d'une limite : ses côtés
     # de quelques millimètres ne s'écrivent pas dans la cellule, § 7.3.5) ou sans aucun centre de maille en eau (éclat
     # au bout d'une isobathe qui finit sur un quai, filet le long d'un ouvrage étroit dont l'autre bord découvre :
-    # aucune maille du MNT ne la porte) rejoint celle de ses voisines qu'elle longe le plus : lue maille par maille,
-    # la carte n'y est pas plus profonde que le fond, puisque aucun centre de maille n'est dans la face.
+    # aucune maille du MNT ne la porte) rejoint la moins profonde des voisines dont elle partage un côté (§ 7.8.2).
+    # Celle qu'elle longe le plus mettait à 5-10 m une bande de 1,6 m au pied de la cale ANT-SLCONS-0106 d'Antifer, où
+    # le fond entre les centres de mailles remonte à 0,36 m (09/12/2026). Aucun contrôle ne la juge : celui
+    # qui la verrait arrête base sur trois faces d'avant ce remède (journal fusion_monde_antifer, question ouverte).
     arbre = shapely.STRtree(faces)
     etroites = np.ones(len(faces), bool)
     etroites[arbre.query(shapely.points(X[en_eau], Y[en_eau]), predicate="within")[1]] = False
     etroites |= shapely.is_empty(shapely.buffer(faces, -TOLERANCE_POSITION))
-    while etroites.any():   # de proche en proche : une face étroite peut n'avoir d'abord que des voisines étroites
-        jointes = {}
-        for n in np.flatnonzero(etroites):
-            v = arbre.query(faces[n], predicate="intersects")
-            v = v[~etroites[v]]
-            commun = shapely.length(shapely.intersection(faces[v], faces[n]))
-            if commun.any():
-                jointes[n] = bande[v[commun.argmax()]]
-        assert jointes, f"faces étroites sans zone de profondeur voisine, dont {faces[etroites][0].representative_point().wkt}"
-        for n, k in jointes.items():
-            bande[n], etroites[n] = k, False
+    bande = joindre(faces, bande, etroites)
     # Borne haute de l'estran, −H (UOC, § 5.4.3) : là où H varie (base), la plus grande sur l'eau de la zone, qui garde
     # la carte jamais plus profonde que le fond.
     bornes = (float(np.floor(min(np.where(en_eau, zh - pm95, np.inf).min(), profondeur[en_eau].min()) * 10.0) / 10.0),
@@ -508,6 +550,24 @@ def deriver(zone: str, usage: int = BANDE_PORT) -> Path:
     ok(testees, f"carte jamais plus profonde que le MNT : DRVAL1 ≤ fond en {testees} centres de mailles")
     ok(all(o["sonde"] <= profondeur[int((y_max - o["geometry"].y) // pas), int((o["geometry"].x - x_min) // pas)]
            for o in soundg), f"{len(soundg)} sondes, aucune plus profonde que le MNT")
+    # Clause « points d'isobathe » de la recette (outils/monde_recette/recette.py, carte_fond), ici pour que deriver
+    # s'arrête sur ce qu'elle refuserait : DEPCNT semé tous les demi-pas, VALDCO jamais plus profond que la plus
+    # profonde des neuf mailles du MNT autour de la maille du point (maille comptée depuis le Sud, comme la recette).
+    # Une face sans centre de maille hors des terres n'est jugée par aucun contrôle ci-dessus (base_solent, 02/12/2026).
+    bord = np.pad(profondeur, 1, mode="edge")
+    autour = np.max([bord[i:i + profondeur.shape[0], j:j + profondeur.shape[1]] for i in range(3) for j in range(3)],
+                    axis=0)
+    points = np.vstack([np.column_stack((c := shapely.get_coordinates(shapely.segmentize(o["geometry"], pas / 2)),
+                                         np.full(len(c), o["VALDCO"]))) for o in lire(sortie, "DEPCNT_L")]
+                       + [np.empty((0, 3))])
+    ligne = profondeur.shape[0] - 1 - np.clip(((points[:, 1] - (y_max - pas * profondeur.shape[0])) // pas).astype(int),
+                                              0, profondeur.shape[0] - 1)
+    exces = points[:, 2] - autour[ligne, np.clip(((points[:, 0] - x_min) // pas).astype(int), 0, profondeur.shape[1] - 1)]
+    if (n := int((exces > PRECISION_MNT).sum())):
+        k = int(exces.argmax())
+        raise AssertionError(f"{n} points d'isobathe plus profonds que le MNT, jusqu'à {exces[k]:.2f} m en "
+                             f"x = {points[k, 0]:.1f}, y = {points[k, 1]:.1f}")
+    ok(True, f"{len(points)} points d'isobathe, aucun plus profond que les neuf mailles du MNT autour")
     return sortie
 
 

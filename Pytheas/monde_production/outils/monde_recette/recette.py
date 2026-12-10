@@ -254,6 +254,33 @@ def erreurs_cuve(inscrit: dict, voulu: float, construit: float, couvert_au_somme
     return erreurs
 
 
+def de_voisin(voisins, hauteurs: np.ndarray, pm95: float, point, haut: float) -> bool:
+    """Face plus haute que son bâtiment, expliquée par un voisin mitoyen : un bâtiment d'un maître (arbre `voisins`,
+    HEIGHT `hauteurs`) à moins de 0,5 m de son centre, au faîtage pas plus bas qu'elle (TOL près)."""
+    proches = voisins.query(shapely.Point(point), predicate="dwithin", distance=0.5 + TOL)
+    return bool((hauteurs[proches] + pm95 + TOL >= haut).any())
+
+
+def plus_haut_construit(hauts: np.ndarray, centres: np.ndarray, voulu: float, voisins, hauteurs: np.ndarray,
+                        pm95: float) -> float:
+    """Plus haut point construit d'une cuve parmi les faces à moins de 0,5 m de son emprise (`hauts`, `centres`) : une
+    face au-dessus de son faîtage (`voulu` + TOL) expliquée par un voisin mitoyen (de_voisin, règle du bâti ordinaire)
+    n'est pas la sienne."""
+    siennes = [h for h, c in zip(hauts.tolist(), centres) if not (h > voulu + TOL and de_voisin(
+        voisins, hauteurs, pm95, c, h))]
+    return max(siennes, default=-math.inf)
+
+
+def classer_fonds_15(livre: np.ndarray, mnt: np.ndarray, present: np.ndarray, fin: np.ndarray, mer: np.ndarray
+                     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Mailles de 15 présentes (`present`) d'un maître, face à son MNT (float32) : hors de `fin` (contour d'un maître
+    fin, jugé par le contrôle de ce maître), égales au bit près ; une différente en mer de la base (`mer`), où la toile
+    du § 7.12.1 la change, est renvoyée au contrôle « Fonds du monde ». Rend (au bit, renvoyées, fausses)."""
+    juge = present & ~fin
+    differentes = juge & (livre.view(np.uint32) != np.ascontiguousarray(mnt).view(np.uint32))
+    return juge & ~differentes, differentes & mer, differentes & ~mer
+
+
 def ecart_faite(faite: float, voulu: float, inscrit: dict | None) -> tuple[float, str | None]:
     """(écart, anomalie ou None) du faîtage construit au faîtage du maître `voulu` (HEIGHT + PM95). Contrat de bati.py :
     construit = voulu, sauf un bâtiment inscrit à `abaisse` ({"m": a, "motif": MOTIF_ABAISSE}, a ≥ 0 : bati.py l'arrondit au cm), construit à
@@ -400,7 +427,8 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
     corrige, gravité pour un navire qui manœuvre)]. `godot` et `chemin` (le maître) : des copies, pour la preuve.
     `monde` : le maître `zone` relu dans le monde en pyramide `godot` (build/monde/) : {"rang", "ecartes" ({écarté:
     gardé}, doublons de tous les maîtres), "niveaux" (ceux de monde.json), "autres" (contours des autres maîtres fins),
-    "batiments" (arbre des emprises du bâti de tous les maîtres, et leur HEIGHT)}."""
+    "batiments" (arbre des emprises du bâti de tous les maîtres, et leur HEIGHT), "base" (vrai pour une fenêtre de la
+    base)}."""
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     niveaux = fiche["niveaux"] if monde is None else fiche.get("niveaux", monde["niveaux"])   # la base n'en a pas
     zh, pm95 = niveaux["zh"], niveaux["pm95"]
@@ -1279,19 +1307,30 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
     def fonds_monde():
         """Monde : au niveau 15, chaque maille dont le centre est dans le contour du maître est égale au MNT maître au
         bit près (§ 7.5.1, § 7.10.1) ; une maille du contour sans tuile de 15 écrite est comptée : le 13 y répond, comme
-        le veut la fiche du monde (§ 7.5.2, règle 5)."""
+        le veut la fiche du monde (§ 7.5.2, règle 5). Fenêtre de la base : une maille dans le contour d'un maître fin est
+        jugée par le contrôle de ce maître (son MNT y fait foi) ; une maille différente en mer de la base est renvoyée
+        au contrôle « Fonds du monde », qui recalcule la toile (§ 7.12.1, à 1 mm) ; toute autre est égale au MNT au bit
+        près. Raccourci : l'appartenance à la toile n'est pas lue ici (calculée dans grilles.py et fonds_du_monde),
+        seule sa condition « en mer de la base »."""
         xs, ys = np.meshgrid(x0 + pas * (np.arange(mnt.shape[1]) + 0.5), y0 + pas * (np.arange(mnt.shape[0]) + 0.5))
         dedans = shapely.contains_xy(contour, xs, ys)
         livre = valeurs_niveau(godot, 15, xs, ys)
         present = dedans & ~np.isnan(livre)
-        differentes = present & (livre.view(np.uint32) != np.ascontiguousarray(mnt).view(np.uint32))
+        fin, mer = np.zeros_like(present), np.zeros_like(present)
+        if monde.get("base") and present.any():
+            fin[present] = shapely.contains_xy(monde["autres"], xs[present], ys[present])
+            mer[present] = mnt[present] < surface("PM95", xs[present], ys[present])   # comme mer_b de fonds_du_monde
+        au_bit, renvoyees, fausses = classer_fonds_15(livre, mnt, present, fin, mer)
         anomalies = []
-        if (n := int(differentes.sum())):
+        if (n := int(fausses.sum())):
             anomalies.append(f"niveau 15 : {n} mailles du contour différentes du MNT maître, jusqu'à "
-                             f"{np.abs(livre - mnt)[differentes].max():.3f} m")
-        return (f"{int(dedans.sum())} mailles de {pas:g} m dans le contour : {int(present.sum())} au niveau 15, égales "
-                f"au MNT maître au bit près (écart toléré nul) ; {int((dedans & ~present).sum())} sans tuile de 15 "
-                "écrite, où le 13 répond (fiche du monde)"), anomalies
+                             f"{np.abs(livre - mnt)[fausses].max():.3f} m")
+        voies = (f" : {int(fin.sum())} dans le contour d'un maître fin, jugées par le contrôle de ce maître ; "
+                 f"{int(renvoyees.sum())} différentes du MNT en mer de la base (toile), renvoyées au contrôle « Fonds "
+                 f"du monde » ; {int(au_bit.sum())} hors de ces contours" if monde.get("base") else "")
+        return (f"{int(dedans.sum())} mailles de {pas:g} m dans le contour : {int(present.sum())} au niveau 15{voies}, "
+                f"égales au MNT maître au bit près (écart toléré nul), {int(fausses.sum())} non ; "
+                f"{int((dedans & ~present).sum())} sans tuile de 15 écrite, où le 13 répond (fiche du monde)"), anomalies
 
     def bati_monde():
         """Monde : monde.py tient le registre du bâti en mémoire, sans l'écrire ; le bâti se lit ici par ses faces de
@@ -1314,8 +1353,7 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
         voisins, hauteurs = monde["batiments"]   # bâtiments de tous les maîtres : arbre et faîtage au maître
         trop_hautes = Counter()
         for k, t in zip(k_bat[~propre].tolist(), k_toit[~propre].tolist()):
-            proches = voisins.query(shapely.Point(milieux[t]), predicate="dwithin", distance=0.5 + TOL)
-            if not (hauteurs[proches] + pm95 + TOL >= hauts[t]).any():
+            if not de_voisin(voisins, hauteurs, pm95, milieux[t], hauts[t]):
                 trop_hautes[k] += 1
         emprises, ecrites = list(emprises_remarquables(godot).values()), union_tuiles(godot, 15, 13)
         anomalies, motifs, sur_carte, pire, construits = [], Counter(), Counter(), 0.0, 0
@@ -1371,7 +1409,9 @@ def controler(zone: str, godot: Path = BUILD / "godot", chemin: Path | None = No
                     sommet = cuves[i].get("sommet", math.nan)
                     haut = (k_bat == k) & (hauts[k_toit] >= sommet - TOL)   # faces vers le haut au niveau du sommet
                     anomalies += [f"{i} : {e}" for e in erreurs_cuve(
-                        cuves[i], float(voulu[k]), float(hauts_tous[propres].max()), float(aires[k_toit][haut].sum()),
+                        cuves[i], float(voulu[k]), plus_haut_construit(hauts_tous[propres], centres_tous[propres],
+                                                                       float(voulu[k]), voisins, hauteurs, pm95),
+                        float(aires[k_toit][haut].sum()),
                         forme.area)]
                 continue
             elif i in poses_sol:   # faîtage sous le sol 3D, posé sur le sol 3D : contrôles de erreurs_pose
@@ -2347,7 +2387,7 @@ def controler_monde(racine: Path = BUILD / "monde") -> dict:
         shapely.prepare(autres)
         print(f"recette du maître {z}…", flush=True)
         resultats[z] = controler(z, racine, None, {"rang": rangs[z], "ecartes": ecartes, "niveaux": niveaux,
-                                                   "autres": autres, "batiments": voisins})
+                                                   "autres": autres, "batiments": voisins, "base": z in bases})
     codes = {fiches[z]["zone"]["code"]: z for z in ordre}
     print("recette du monde…", flush=True)
     resultats["monde"] = []

@@ -91,7 +91,7 @@ import rasterio
 import shapely
 from pytheas.commun import geo
 
-from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, RACINE, SIMU, SOURCES
+from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, PRINCIPAL, RACINE, SOURCES
 from outils.monde_3d import banque_balisage, banque_choisir, banque_portuaire, bati, decor, sol as habillage
 from outils.monde_3d.inventaire_bibliotheque import lire_gltf, taille_image
 from outils.monde_s57 import gabarit
@@ -101,7 +101,7 @@ from outils.monde_s57.squelette import PENTES   # CATSLC d'une cale
 REGION = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
 COTE = REGION["tuiles"]["pas_m"]   # m : côté d'une tuile (§ 7.5.2)
 # Blender à la version figée de la machine de référence (§ 7.11.2), dans _SIMU\outils\blender.
-BLENDER = (SIMU / "outils" / "blender"
+BLENDER = (PRINCIPAL / "outils" / "blender"
            / "blender-{}-windows-x64".format(tomllib.loads(
                (CONFIG / "machine_reference.toml").read_text(encoding="utf-8"))["outils"]["blender"]) / "blender.exe")
 

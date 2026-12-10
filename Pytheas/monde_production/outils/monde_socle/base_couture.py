@@ -15,7 +15,9 @@ limites ([emprise].contour des fiches) :
   côté ; les tranches de profondeur (DRVAL1, DRVAL2) de part et d'autre, tronçon par tronçon, l'estran (DRVAL2 = 0)
   comparé comme tel, sa borne −H étant propre à chaque zone (derives.deriver) ;
 - sondes (liste) : distance au bord de la plus proche, de chaque côté.
-Terre et mer se lisent à DECALAGE de part et d'autre du bord, chaque côté dans sa zone.
+La terre se lit sur le bord même (terre de chaque maître à TOLERANCE_LIMITE au plus du point du bord) : un morceau de
+terre posé sur le bord, si mince soit-il, compte ; les tranches de la carte, coupées à la limite, se lisent à DECALAGE
+du bord, chaque côté dans sa zone.
 """
 
 import argparse
@@ -42,7 +44,9 @@ SEUIL_MER = 1e-5      # m : ESTIME, simple précision du MNT (derives.PRECISION_
 # lu ne sort pas d'elles, 13,9 m < 25 m). À ramener à SEUIL_MER seul quand projeter passera à tolerance=0, MNT refaits.
 DEPLACEMENT_MER = 0.125 * 0.001 * 111_320   # m : ESTIME, 0,125 pixel du MNT de façade (pas de 0,001°, en-tête de
 #                                             l'ASC HOMONIM) ; 1° de latitude ≈ 111,32 km, le plus long côté du pixel
-DECALAGE = 0.5        # m : ESTIME, de part et d'autre du bord ; bien plus que l'écart limite–maître (TOLERANCE_LIMITE)
+DECALAGE = 0.5        # m : ESTIME, lecture des tranches de part et d'autre du bord ; bien plus que l'écart limite–maître
+#                       (TOLERANCE_LIMITE). Pas la terre : un morceau de terre sur le bord peut être moins profond (Poole,
+#                       0,32 m à 28 239 m du bord base_poole/base_southampton) ; elle se lit sur le bord (terre_sur_bord)
 PAS_BORD = 1.0        # m : ESTIME, pas de lecture des tranches le long du bord (liste)
 
 
@@ -70,8 +74,14 @@ def de_part_et_d_autre(bord, a, s: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return shapely.points(m + signe * DECALAGE * n), shapely.points(m - signe * DECALAGE * n)
 
 
+def terre_sur_bord(bord, terre, s: np.ndarray) -> np.ndarray:
+    """Terre d'un maître posée sur le bord aux abscisses s : à TOLERANCE_LIMITE au plus du point du bord (le maître est
+    coupé à sa limite à TOLERANCE_LIMITE près)."""
+    return shapely.dwithin(terre, shapely.line_interpolate_point(bord, s), TOLERANCE_LIMITE)
+
+
 def terres_cotes(bord, zones: dict, limites: dict) -> None:
-    (za, a), (zb, _) = limites.items()
+    za, zb = limites
     bouts = {}
     for z in zones:
         cotes = [o["geometry"] for o in lire(MAITRES / z / "maitre.gpkg", "COALNE_L")]
@@ -86,9 +96,8 @@ def terres_cotes(bord, zones: dict, limites: dict) -> None:
     ok(apparies, f"chaque bout de côte posé sur le bord a son pendant de l'autre côté à {SEUIL_COTE * 1000:.0f} mm près")
     s = np.unique(np.r_[0.0, shapely.line_locate_point(bord, pa), bord.length])   # pb : leurs pendants, appariés
     milieux = (s[:-1] + s[1:]) / 2
-    cote_a, cote_b = de_part_et_d_autre(bord, a, milieux)
     terre = [shapely.union_all([o["geometry"] for o in lire(MAITRES / z / "maitre.gpkg", "LNDARE_A")]) for z in zones]
-    ta, tb = shapely.contains(terre[0], cote_a), shapely.contains(terre[1], cote_b)
+    ta, tb = (terre_sur_bord(bord, t, milieux) for t in terre)
     for k in np.flatnonzero(ta != tb):
         print(f"    discordance de {s[k]:.1f} à {s[k + 1]:.1f} m le long du bord : {za} {'terre' if ta[k] else 'eau'}, "
               f"{zb} {'terre' if tb[k] else 'eau'}")
@@ -175,8 +184,9 @@ def carte(bord, zones: dict, limites: dict) -> None:
                         for o in derives[z]["DEPARE_A"]]
             terre = shapely.union_all([o["geometry"] for o in lire(MAITRES / z / "maitre.gpkg", "LNDARE_A")])
             i, j = shapely.STRtree(surfaces).query(points, predicate="within")
-            e = np.where(shapely.contains(terre, points), "terre", "hors carte").astype(object)
-            e[i] = np.array(tranches, object)[j]
+            sur_bord = terre_sur_bord(bord, terre, s)   # terre posée sur le bord : passe avant la tranche lue à DECALAGE
+            e = np.where(sur_bord | shapely.contains(terre, points), "terre", "hors carte").astype(object)
+            e[i[~sur_bord[i]]] = np.array(tranches, object)[j[~sur_bord[i]]]
             etiquettes.append(e)
             h = sorted({o["DRVAL1"] for o in derives[z]["DEPARE_A"] if o["DRVAL2"] == 0})
             print(f"    {z} : borne haute de l'estran (−H) {', '.join(f'{x:g}' for x in h) or '—'} m")

@@ -38,7 +38,7 @@ from pathlib import Path
 import pyogrio
 from pytheas.outils import iso8211, lecteur_s57
 
-from outils.chemins import BUILD, CONFIG, MAITRES, PYTHEAS, REGISTRE
+from outils.chemins import BUILD, CONFIG, MAITRES, REGISTRE
 from outils.monde_s57.derives import bandes, sortie_derives
 from outils.monde_s57.exporteur import FIDN_RANG, catalogue, dossier, exporter, nom_cellule, raccords
 
@@ -280,15 +280,6 @@ def _controler_racine(cellules: list[dict]) -> None:
     racine = BUILD / "monde"
     nom, fiches = _fiches_maitres()
     registre = _registre()
-    # Ancien chemin, mêmes octets : mentions de zone d'une fiche à l'ancien découpage, lues en place dans Pytheas.
-    pytheas = PYTHEAS / "monde"
-    for zone in ("le_havre", "port_2000"):
-        if not (pytheas / zone).is_dir():   # ancien découpage retiré de Pytheas\monde : rien à comparer
-            print(f"  non comparé : {pytheas / zone} absent (ancien découpage, plus livré)")
-            continue
-        fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
-        ok(mentions(zone, fiche).encode("utf-8") == (pytheas / zone / "mentions.md").read_bytes(),
-           f"mentions({zone}) : mêmes octets que Pytheas\\monde\\{zone}\\mentions.md")
     # mentions.md : une ligne par jeu de chaque maître, et chaque dossier de téléchargement expliqué.
     texte = (racine / "mentions.md").read_text(encoding="utf-8")
     jeux = {jeu for fiche in fiches.values() for jeu in fiche["mentions"]["registre"]}

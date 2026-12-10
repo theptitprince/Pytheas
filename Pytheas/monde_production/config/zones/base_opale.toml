@@ -95,8 +95,9 @@ cellule = "OPALE"
 # Édition 1, jamais publiée : première cellule ; date (EDTN, UADT et ISDT) : 23/11/2026.
 # Édition 2, non publiée : balisage flottant de la base (outils/monde_s57/base_balisage.py, 26/11/2026) et marge Ouest
 # refaite avec les sources de base_douvres (terre anglaise, EMODnet, 27/11/2026) ; date (EDTN, UADT et ISDT) : 29/11/2026.
-edition = 2
-date = 2026-11-29
+# Édition 3 du 10/12/2026 : fonds suivis au MNT, règle 64 (derives.suivre_mnt), vers moins profond (563 m² de 5–10 m à 2–5 m vers 723 225 / 640 122) ; côtés partagés de M_COVR posés sur la grille S-57 (exporteur.limites_voisines, question 82), 7 mm.
+edition = 3
+date = 2026-12-10
 
 [eau]
 # Bassins dont les fonds suivent le relevé de la carte du SHOM (§ 7.4.2) au lieu du MNT de façade (base_terre.rivieres_de,

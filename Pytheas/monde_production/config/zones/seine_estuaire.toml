@@ -175,8 +175,9 @@ u4 = 45000   # approche
 cellule = "SESTU"
 cellule_u4 = "SEAPP"   # XX4SEAPP.000
 # Édition des cellules de la zone (EDTN, puis UADT et ISDT ; UPDN reste 0) : + 1 à chaque régénération publiée (§ 7.11.3).
-edition = 1
-date = 2026-11-15
+# Édition 2 du 10/12/2026 : fonds suivis au MNT, règle 64 (derives.suivre_mnt), vers moins profond, sous l'arrondi de la grille (7 mm).
+edition = 2
+date = 2026-12-10
 
 [mnt]
 pas_m = 5   # grille d'altitude d'un port (§ 7.3.6) : 3 200 × 800 mailles

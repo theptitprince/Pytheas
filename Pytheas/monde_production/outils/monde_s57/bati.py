@@ -619,7 +619,9 @@ def controler(fiche: dict, emprise, chemin: Path, maitre: dict[str, list[dict]])
     egouts, faitages = np.round([[o["x3d_hauteur"], o["HEIGHT"] + niveaux["pm95"]] for o in batis], 2).T   # m NM
     # shortcut: suppose un amer coté au maître (première partie de l'étape) ; sans lui, borner les hauteurs autrement.
     amers = [o for table in ("LNDMRK_P", "BUISGL_P", "SILTNK_P") for o in maitre[table] if not nul(o["HEIGHT"])]
-    plafond = max(amers, key=lambda o: o["HEIGHT"])
+    # Sans amer au-dessus du bâti (Seine aval : coteau à 51 m NM, silos de 54 m, vigie à 37,6 m), la borne mesurée de la
+    # fiche ([terre.bati].plafond : HEIGHT au-dessus de la PM du coefficient 95, OBJNAM sa source).
+    plafond = fiche["terre"]["bati"].get("plafond") or max(amers, key=lambda o: o["HEIGHT"])
     ok(np.isfinite(egouts).all() and (faitages >= egouts).all()
        and faitages.max() - niveaux["pm95"] <= plafond["HEIGHT"],
        f"hauteurs : égout et faîtage pour chacun, faîtage jamais sous l'égout, aucun bâtiment plus haut que le plus "

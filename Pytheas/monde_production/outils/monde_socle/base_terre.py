@@ -428,7 +428,9 @@ def controler(chemin, fiche: dict, emprise, voies: dict) -> None:
     # Un bief ([eau].biefs) peut être isolé : ses écluses, à terre dans la base, le séparent de la mer (canal de Tancarville).
     eaux_fenetre = squelette.morceaux(mer, 2)
     biefs = shapely.union_all([g for k, g in eaux.items() if k in fiche.get("eau", {}).get("biefs", {})])
-    isoles = [p for p in eaux_fenetre if not p.intersects(emprise.exterior)]
+    # À TOLERANCE_LIMITE près, comme la côte (dessiner) : une eau bordée par une terre coupée à la limite longe le bord
+    # sans le toucher en flottant (base_southampton : deux eaux à moins de 1 µm du bord, 232 m et 54 m de long).
+    isoles = [p for p in eaux_fenetre if not shapely.dwithin(p, emprise.exterior, TOLERANCE_LIMITE)]
     ok(shapely.intersection(fleuve, terre).area < 1.0 and all(shapely.difference(p, biefs).area < 1.0 for p in isoles),
        f"fleuve en eau : {fleuve.area / 1e6:.2f} km² ({', '.join(eaux) or 'aucun'}), moins de 1 m² sous une terre ; "
        f"chaque eau ({len(eaux_fenetre)}) rejoint le bord de la fenêtre, hors {len(isoles)} bief(s) isolé(s) "

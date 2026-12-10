@@ -111,8 +111,9 @@ cellule = "SEINE"
 # Édition 10 du 24/11/2026 : le canal de Tancarville en eau, bief sondé au zéro du port du Havre (question 69).
 # Édition 11 du 28/11/2026 : isobathe de 20 m du haut-fond de 49,599° N 0,135° O refermée (derives.sans_doublons) ; balisage flottant de la base (outils/monde_s57/base_balisage.py, règle (g)) ; édition non publiée (§ 7.11.3).
 # Édition 12 du 01/12/2026 : MNT au chenal de l'avant-port Sud de Tancarville (3,0 m sous le ZH du lieu, question 77) ; édition non publiée (§ 7.11.3).
-edition = 12
-date = 2026-12-01
+# Édition 13 du 10/12/2026 : fonds suivis au MNT, règle 64 (derives.suivre_mnt), vers moins profond (695,6 m² de 2–5 m à 0–2 m vers 578 885 / 448 350) ; côtés partagés de M_COVR posés sur la grille S-57 (exporteur.limites_voisines, question 82), 6 mm ; faces sans centre de maille jointes à leur voisine la moins profonde (derives, bande d'Antifer), 2 faces (4 692 m² et 484 m² vers 578 931 / 448 670 et 632 776 / 472 441).
+edition = 13
+date = 2026-12-10
 
 [apercus]
 # Vues de relecture de la cellule (outils/monde_s57/apercu.py ; build/apercus/base/cellule_u3_<vue>.png) : x_min,

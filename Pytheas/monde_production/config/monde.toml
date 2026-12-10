@@ -72,9 +72,15 @@ base_large_hurd = 60
 # Voie ouest (Angleterre), 26/11/2026, tuile 9/254/172 : base_wight (XX3WIGHT), toute la tuile, le sud et l'est de l'île
 # de Wight, la Medina jusqu'à Newport, Selsey Bill et le large.
 base_wight = 61
+# Voie ouest (Angleterre), 27/11/2026, tuile 9/253/172 : base_poole (XX3POOLE), toute la tuile, Purbeck, Poole,
+# Bournemouth, Christchurch, Hurst et l'ouest de Wight jusqu'à Yarmouth.
+base_poole = 62
 # Voie ouest (Angleterre), 27/11/2026, tuile 9/254/171 : base_solent (XX3SOLNT), toute la tuile, Portsmouth, Southampton
 # Water, Langstone, Chichester, le nord de Wight et la terre du Hampshire jusqu'au bord du monde (rang 62 réservé à 9/253/172).
 base_solent = 63
+# Voie ouest (Angleterre), 30/11/2026, tuile 9/253/171 : base_southampton (XX3SOUTH), toute la tuile, le Test et les Western
+# Docks de Southampton, Marchwood, Lymington, la Beaulieu, la New Forest et la terre jusqu'au bord du monde.
+base_southampton = 64
 # Voie de l'extrême nord (rangs 70 à 79), tuile 9/259/171 (22/11/2026) : base_flandre (XX3FLAND), fenêtre bornée sur toute
 # la tuile, de Gravelines à la frontière et la côte belge jusqu'à Nieuport (partie belge : question 57).
 base_flandre = 70
@@ -104,6 +110,7 @@ antifer = 100
 # Zones fines, maîtres jointifs (rang 101 et suivants) : havre_bassins, les bassins à flot du Havre, jointif à port_2000
 # (question 65 de docs/30_monde.md, 24/11/2026 ; cellule XX5LHBAF).
 havre_bassins = 101
+seine_aval = 102   # Seine aval, décision du 25/11/2026 sur l'accord général d'ETDEL (cellules XX5RADPJ, XX4RPAPP)
 
 [[zones]]
 nom = "embouchure_seine"
@@ -113,7 +120,8 @@ nom = "embouchure_seine"
 # et comblement par les règles de zone_fine.
 maitres = ["le_havre", "port_2000", "seine_estuaire",   # ordre de priorité (le plus ancien d'abord)
            "antifer",         # 22/11/2026 : Antifer dans la zone fine de l'embouchure (orchestrateur d'Antifer)
-           "havre_bassins"]   # 24/11/2026 : bassins à flot du Havre (question 65)
+           "havre_bassins",   # 24/11/2026 : bassins à flot du Havre (question 65)
+           "seine_aval"]      # Seine aval, décision du 25/11/2026 sur l'accord général d'ETDEL
 # Fenêtres de la base, jointives (config/zones/<nom>.toml) : en chaque point la fenêtre qui le contient ; hors de toutes,
 # le liseré du premier MNT de la liste qui le couvre (grilles._bases). Les quatre couvrent la tuile 9/256/174 (20/11/2026) :
 # base (baie de Seine, jusqu'à 0°30' E et 49°45' N), base_fecamp et base_dieppe (au nord de 49°45' N, de part et
@@ -147,7 +155,9 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
         "base_wight",   # voie ouest (Angleterre), 26/11/2026 : tuile 9/254/172 entière, Wight et Selsey Bill (XX3WIGHT)
         "base_douvres",    # voie de la côte anglaise est, 26/11/2026 : tuile 9/257/171 entière, de Rye à Douvres (XX3DOVER)
         "base_brighton",   # voie de la côte anglaise est, 27/11/2026 : tuile 9/255/171 entière, de Bognor Regis à Peacehaven (XX3BRIGH)
-        "base_solent"]   # voie ouest (Angleterre), 27/11/2026 : tuile 9/254/171 entière, le Solent nord et Southampton Water (XX3SOLNT)
+        "base_solent",   # voie ouest (Angleterre), 27/11/2026 : tuile 9/254/171 entière, le Solent nord et Southampton Water (XX3SOLNT)
+        "base_poole",   # voie ouest (Angleterre), 27/11/2026 : tuile 9/253/172 entière, Purbeck, Poole, ouest de Wight (XX3POOLE)
+        "base_southampton"]   # voie ouest (Angleterre), 30/11/2026 : tuile 9/253/171 entière, le Test, Lymington et la New Forest (XX3SOUTH)
 
 # Niveau 15, groupe par groupe (décision d'ETDEL du 17/11/2026 pour la liste et ses ajouts) :
 #   contours des maîtres le_havre et port_2000 (80) : y11183: 16388-16392 ; y11184: 16388-16393 ; y11185: 16388-16395
@@ -188,10 +198,12 @@ base = ["base", "base_fecamp", "base_dieppe", "base_seine_aval", "base_auge", "b
 #   sas de Tancarville : canal et sas portés d'un bout à l'autre (3) : y11186: 16424-16425 ; y11187: 16424
 #   Honfleur, urbanisme visible (décision d'ETDEL du 19/11/2026 : bâti continu à 1 km de l'eau, 5 269 bâtiments, enveloppe
 #       0,223 à 0,251° E, 49,409 à 49,424° N ; journal monde_notables_seine.md) (4) : y11195: 16404 ; y11196: 16404-16406
+#   Seine aval, décision du 25/11/2026 sur l'accord général d'ETDEL : parc de granulats de S07 entier, toute la largeur
+#       du fleuve entre S07 et S08 (maître seine_aval) (2) : y11184: 16429 ; y11185: 16431
 tuiles_15 = [
     [16388, 11183], [16389, 11183], [16390, 11183], [16391, 11183], [16392, 11183], [16401, 11183],
-    [16388, 11184], [16389, 11184], [16390, 11184], [16391, 11184], [16392, 11184], [16393, 11184], [16394, 11184], [16395, 11184], [16396, 11184], [16399, 11184], [16400, 11184], [16401, 11184],
-    [16388, 11185], [16389, 11185], [16390, 11185], [16391, 11185], [16392, 11185], [16393, 11185], [16394, 11185], [16395, 11185], [16396, 11185], [16397, 11185], [16398, 11185], [16399, 11185], [16400, 11185], [16401, 11185], [16427, 11185], [16428, 11185], [16429, 11185], [16430, 11185],
+    [16388, 11184], [16389, 11184], [16390, 11184], [16391, 11184], [16392, 11184], [16393, 11184], [16394, 11184], [16395, 11184], [16396, 11184], [16399, 11184], [16400, 11184], [16401, 11184], [16429, 11184],
+    [16388, 11185], [16389, 11185], [16390, 11185], [16391, 11185], [16392, 11185], [16393, 11185], [16394, 11185], [16395, 11185], [16396, 11185], [16397, 11185], [16398, 11185], [16399, 11185], [16400, 11185], [16401, 11185], [16427, 11185], [16428, 11185], [16429, 11185], [16430, 11185], [16431, 11185],
     [16388, 11186], [16389, 11186], [16390, 11186], [16391, 11186], [16392, 11186], [16393, 11186], [16394, 11186], [16395, 11186], [16396, 11186], [16397, 11186], [16398, 11186], [16399, 11186], [16400, 11186], [16401, 11186], [16402, 11186], [16403, 11186], [16424, 11186], [16425, 11186], [16426, 11186], [16427, 11186], [16428, 11186], [16429, 11186], [16430, 11186], [16431, 11186], [16432, 11186],
     [16388, 11187], [16389, 11187], [16390, 11187], [16391, 11187], [16392, 11187], [16393, 11187], [16394, 11187], [16395, 11187], [16396, 11187], [16397, 11187], [16398, 11187], [16399, 11187], [16400, 11187], [16401, 11187], [16402, 11187], [16403, 11187], [16404, 11187], [16405, 11187], [16406, 11187], [16407, 11187], [16408, 11187], [16424, 11187], [16425, 11187], [16426, 11187], [16427, 11187], [16431, 11187], [16432, 11187], [16433, 11187],
     [16392, 11188], [16393, 11188], [16394, 11188], [16395, 11188], [16396, 11188], [16397, 11188], [16398, 11188], [16399, 11188], [16400, 11188], [16401, 11188], [16405, 11188], [16406, 11188], [16407, 11188], [16408, 11188], [16409, 11188], [16410, 11188], [16411, 11188], [16412, 11188], [16413, 11188], [16425, 11188], [16432, 11188], [16433, 11188], [16434, 11188],
@@ -234,9 +246,11 @@ tuiles_15 = [
 #       : y2794: 4093 ; y2795: 4093-4095
 #   anneaux des tuiles de 15 ajoutées et comblements : aucune tuile de 13 en plus (le fleuve et les bassins sont déjà au 13)
 #   anneau des quatre tuiles de 15 de Honfleur (19/11/2026) (1) : y2799: 4100
+#   Seine aval, décision du 25/11/2026 sur l'accord général d'ETDEL : anneau de 15/16429/11184 (pyramide._portees ;
+#       4107/2796 et 4108/2796 y étaient déjà) (1) : y2795: 4107
 tuiles_13 = [
     [4093, 2794],
-    [4093, 2795], [4094, 2795], [4095, 2795], [4096, 2795], [4097, 2795], [4098, 2795], [4099, 2795], [4100, 2795], [4101, 2795],
+    [4093, 2795], [4094, 2795], [4095, 2795], [4096, 2795], [4097, 2795], [4098, 2795], [4099, 2795], [4100, 2795], [4101, 2795], [4107, 2795],
     [4096, 2796], [4097, 2796], [4098, 2796], [4099, 2796], [4100, 2796], [4101, 2796], [4102, 2796], [4103, 2796], [4104, 2796], [4105, 2796], [4106, 2796], [4107, 2796], [4108, 2796],
     [4096, 2797], [4097, 2797], [4098, 2797], [4099, 2797], [4100, 2797], [4101, 2797], [4102, 2797], [4103, 2797], [4104, 2797], [4105, 2797], [4106, 2797], [4107, 2797], [4108, 2797], [4109, 2797],
     [4097, 2798], [4098, 2798], [4099, 2798], [4100, 2798], [4101, 2798], [4102, 2798], [4103, 2798], [4104, 2798], [4108, 2798], [4109, 2798], [4110, 2798],
@@ -368,6 +382,18 @@ tuiles_13 = [
 #       (0,1 km), 1016/687 (71,5 km), 1017/687 (83,1 km), 1018/687 (119,5 km), 1019/687 (82,9 km) ;
 #       les neuf autres, toutes à terre, restent au 9 (1019/686 à 0,72 km de la côte, 1016/685 à 2,78 km, 1017/685 à
 #       10,80 km, les autres à 12,3 km au moins) (7) : y686: 1016-1018 ; y687: 1016-1019
+#   tuile 9/253/172 (27/11/2026, voie ouest (Angleterre)) : les cinq tuiles de 11 qui portent la côte (trait OSM des
+#       extraits Overpass dorset et solent_sussex) : 1012/688 (Poole, Holes Bay, Wareham Channel), 1013/688 (Sandbanks,
+#       Bournemouth, Christchurch, Hurst), 1014/688 (Milford, Needles, Totland), 1015/688 (Yarmouth, ouest de Wight),
+#       1012/689 (Purbeck, Swanage, St Alban's Head) ; les onze autres, toutes en mer, restent au 9 (1013/689 à 0,64 km de
+#       la côte, 1015/689 à 0,75 km, 1014/689 à 3,90 km, 1012/690 à 7,02 km, 1013/690 à 8,84 km, 1015/690 à 9,96 km,
+#       1014/690 à 16,32 km, les autres à 19,5 km au moins) (5) : y688: 1012-1015 ; y689: 1012
+#   tuile 9/253/171 (30/11/2026, voie ouest (Angleterre)) : les quatre tuiles de 11 qui portent la côte, mesurées sur le
+#       maître base_southampton (longueur de côte du maître dans la tuile) : 1015/686 (le Test, les Western Docks et
+#       Marchwood ; 17,9 km), 1012/687 (haut de Poole ; 0,6 km), 1014/687 (Christchurch Bay, Milford ; 2,5 km), 1015/687
+#       (Lymington, la Beaulieu ; 37,7 km) ; les douze autres, toutes à terre, restent au 9 (1013/687 à 3,4 km de la
+#       côte, 1015/685 à 4,1 km, 1014/686 à 7,3 km, 1014/685 à 8,5 km, les autres à 12,2 km au moins) (4) : y686: 1015 ;
+#       y687: 1012, 1014-1015
 tuiles_11 = [
     [1026, 686], [1027, 686],
     [1024, 687], [1025, 687], [1026, 687], [1027, 687],
@@ -376,6 +402,8 @@ tuiles_11 = [
     [1030, 684], [1031, 684], [1029, 685], [1030, 685], [1028, 686], [1029, 686],   # côte anglaise est, 26/11/2026 : 9/257/171
     [1022, 686], [1020, 687], [1021, 687], [1022, 687], [1023, 687],   # côte anglaise est, 27/11/2026 : 9/255/171
     [1016, 686], [1017, 686], [1018, 686], [1016, 687], [1017, 687], [1018, 687], [1019, 687],   # voie ouest (Angleterre), 27/11/2026 : 9/254/171
+    [1012, 688], [1013, 688], [1014, 688], [1015, 688], [1012, 689],   # voie ouest (Angleterre), 27/11/2026 : 9/253/172
+    [1015, 686], [1012, 687], [1014, 687], [1015, 687],   # voie ouest (Angleterre), 30/11/2026 : 9/253/171
     [1032, 684], [1037, 684], [1038, 684], [1039, 684],
     [1034, 685], [1035, 685], [1036, 685], [1037, 685], [1038, 685],
     [1032, 686], [1033, 686], [1034, 686],
@@ -430,11 +458,17 @@ tuiles_11 = [
 #       côté Est sur base_hastings, côté Sud sur base_large_sussex (1) : y171: 255
 #   tuile 9/254/171 (27/11/2026, voie ouest (Angleterre)) : le Solent nord, Portsmouth, Southampton Water et le Hampshire,
 #       toute dans base_solent, côté Sud sur base_wight, bord Nord au bord du monde (1) : y171: 254
+#   tuile 9/253/172 (27/11/2026, voie ouest (Angleterre)) : Purbeck, Poole, Bournemouth, l'ouest de Wight et le large,
+#       toute dans base_poole, côté Est sur base_wight, côté Sud sur base_large_hurd, bord Ouest au bord du monde (1) :
+#       y172: 253
+#   tuile 9/253/171 (30/11/2026, voie ouest (Angleterre)) : le Test, Lymington, la Beaulieu et la New Forest, toute dans
+#       base_southampton, côté Sud sur base_poole, côté Est sur base_solent, bords Ouest et Nord au bord du monde (1) : y171: 253
 tuiles_9 = [
     [254, 171],   # voie ouest (Angleterre), 27/11/2026
+    [253, 171],   # voie ouest (Angleterre), 30/11/2026
     [256, 171], [258, 171], [259, 171],
     [255, 171], [257, 171],   # voie de la côte anglaise est, 26 et 27/11/2026
-    [254, 172], [255, 172], [256, 172], [257, 172], [258, 172],   # [254, 172] : voie ouest (Angleterre), 26/11/2026
+    [253, 172], [254, 172], [255, 172], [256, 172], [257, 172], [258, 172],   # [253, 172] et [254, 172] : voie ouest (Angleterre), 27 et 26/11/2026
     [253, 173], [254, 173], [255, 173], [256, 173], [257, 173], [258, 173],   # [253, 173] : voie ouest (Angleterre), 25/11/2026
     [253, 174], [254, 174], [255, 174], [256, 174],
     [254, 175], [255, 175], [256, 175],
