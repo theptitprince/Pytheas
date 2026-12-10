@@ -57,7 +57,10 @@ Sorties : scratchpad `chaine_10_12\`.
 |---|---|---|---|---|---|
 | 0 | éditions : 20 fiches à l'édition suivante (d9c87e5), `exporteur --zone` des 41 maîtres à `[s57]`, deux passes | 13 h 00 env. | 18 min par passe | passé : 24 cellules EDTN E + 1, ISDT 20261210 ; 16 aux octets de E (14 rejouées par `cmp` par l'orchestrateur) ; 4 neuves en 1 ; aucune disparue | `build\enc\ENC_ROOT` 45 fichiers, empreinte e8787b24…c25b aux deux passes (`fusion_monde_editions_passe.md`) |
 | 1 | `grilles --controle` | 11 h 39 | 3 min 05 s | **arrêt, code 1** : `fonds_25 change` (`grilles.py:666`, compare à la sortie précédente) | cause : face à E, fonds_25 de toutes les tuiles de 9 aux mêmes octets sauf 9/253/171 et 9/253/172 (neuves), écrites le 08/12 avec les MNT de Poole et Southampton d'avant les bouées (d568b9b) : changement voulu ; relancé sans rien changer |
+| 1 | `grilles --controle` (relance) | 13 h 00 | 2 min 41 s | passé (code 0) | 15 : 232 écrites, 20 non écrites ; 13 : 62 ; 11 : 115 ; 9 : 26 ; deux passes aux mêmes SHA sur 435 tuiles ; fonds_25 de 26 tuiles de 9 aux mêmes SHA ; contours égaux au MNT maître au bit près (6 maîtres) ; toile 194 291 nœuds de 15, tous en mer de la base ; fonds_25 104 403 134 mailles (36 fenêtres) égales au MNT |
 | 2 | `maree_cours_eau --controle` | — | — | sauté : aucune entrée changée depuis la passe du 08/12 (étape 2 acquise) | — |
+| 3 | `monde` (entier) | 13 h 48 | 47 min 23 s (Blender 1 810 s pour 362 tuiles, en tout 2 841 s) | passé (code 0) | 435 tuiles à l'index ; 1 598 pièces, doublons aucun, 0 hors des tuiles écrites ; placements 258 ; bâti : antifer 763, le_havre 24 864, port_2000 7 280, seine_aval 4 531 (47 hors des tuiles écrites), seine_estuaire 4 801 ; remarquables 221 fichiers (103 de bâti) ; mêmes nombres que le 08/12 |
+| 4 | `donnees_moteur --monde --controle` | 13 h 49 | 1 min 03 s | passé (code 0, deux passes aux mêmes octets) | balisage.json 2 464 objets, 37 modèles ; obstacles.json 38 ; 2 627 objets moins 125 doublons ; manifeste 1 757 fichiers, 956 457 077 octets, version 1deb916cfae7 (avant paquet) |
 
 
 ## Références
