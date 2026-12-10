@@ -13,6 +13,13 @@ installe `pytheas` en éditable depuis `_SIMU\Pytheas` (dossier principal). Sans
 sans toucher l'environnement commun.
 
 ## État pour une reprise
+- **10/12, 13 h.** Passe des éditions faite (d9c87e5 ; `fusion_monde_editions_passe.md`) : 20 fiches à l'édition
+  suivante, datées du 10/12 ; `build\enc` réexporté pour les 41 maîtres, deux passes aux mêmes octets ; 24 cellules à
+  EDTN E + 1, 16 aux octets de E, 4 neuves en 1. Chaîne relancée (`fusion_monde_chaine.md`, passe du 10/12) :
+  `grilles --controle` arrêté sur `fonds_25 change` (tuiles neuves 253/171 et 253/172, MNT d'avant les bouées, voulu),
+  relancé, puis `monde` entier ; suivent `donnees_moteur`, `paquet`, `recette`, `octets`. `maree_cours_eau` sauté
+  (acquis le 08/12, entrées inchangées). `derives_09_12_antifer_essai` retiré ; `diag_09_12` introuvable (ni build ni
+  scratchpad), rien à retirer.
 - **09/12, 22 h 25. Arrêt propre** (PC éteint à 23 h) : rien ne tourne, aucun verrou, tout commité (tête : `git log`).
   Acquis le 09/12 :
   - XX3SEINE, cause établie (`fusion_monde_editions.md`) : `build\enc` est resté celui de E alors que 24 cellules ont
@@ -39,7 +46,6 @@ sans toucher l'environnement commun.
   7. `outils.monde_recette.octets --build-avant build\sauvegardes\E_0fc43c5735c4 --build-apres build --toml-avant f3079be --zones seine_aval,base_poole,base_southampton,base_solent`.
   8. Si la recette est CONFORME : `outils.monde_recette.preuve --monde`, puis copie figée de `build\monde`.
 - `build\sauvegardes\derives_09_12_avant` est l'instantané d'avant le remède d'Antifer.
-  `derives_09_12_antifer_essai` et `diag_09_12` sont des sorties d'essai, à retirer quand elles ne servent plus.
 - **08/12, 18 h 35.** Chaîne : étapes 1 (grilles) et 2 (maree_cours_eau) acquises (`fusion_monde_chaine.md`) ;
   étape 3 (`monde`) arrêtée à 17 h 35 sur le chemin de Blender pris dans le chantier, corrigé (f067749), relancée à
   18 h 31 avec 4 à 7 ensuite. `maree/plans_eau.json` réécrit par l'étape 2 commité (1248e5d). `base_couture` corrigé
@@ -162,6 +168,11 @@ Nouvelles, du 09/12 :
 6. **Remède M_COVR et question 82** : le remède joue à chaque export et change 5 cellules qui n'ont pas d'autre cause
    (XX3DIEPP, XX3PCAEN, XX3VSAIR, XX3MERSB, XX3LDIEP). Défaut : nouvelle édition pour elles, suivant le § 7.11.3, et
    la question 82 récrite (« dès la prochaine édition du monde »).
+   Appliqué le 10/12 (décision de la session principale) : les 5 cellules ont pris l'édition suivante (d9c87e5).
+   Texte proposé pour la dernière puce de la question 82 (`docs\30_monde.md`) : « Défaut retenu : DOVER/OPALE corrigées
+   après la chaîne du 01/12/2026 ; le remède joue à chaque export, donc dès la prochaine édition du monde : les cellules
+   dont il change le bord prennent l'édition suivante, même sans autre cause (§ 7.11.3 ; fait le 10/12/2026 pour XX3DIEPP,
+   XX3PCAEN, XX3VSAIR, XX3MERSB et XX3LDIEP). »
 7. **`_comparer_a_l_edition`** compare à `build\enc` et non à l'édition publiée : un réexport à édition égale le rend
    aveugle. Défaut : comparer à l'édition publiée et vérifier EDTN + 1 (`fusion_monde_editions.md`). Non codé.
 

@@ -50,6 +50,15 @@
 | 5 | `paquet --monde --controle` | 19 h 31 | 13 min 14 s | **arrêt, code 1** (mentions de seine_aval, voir plus haut) | 44 cellules écrites, contrôles par cellule tous « ok » (GDAL, M_COVR, FOID, écart maître ↔ cellule ≤ 5 cm) ; éditions face à E (`paquet.json` de E, sortie de l'étape) : 40 cellules à la même édition, 4 neuves en édition 1 (XX3POOLE base_poole, XX3SOUTH base_southampton, XX5RADPJ et XX4RPAPP seine_aval), aucune disparue ; `paquet.json` non écrit |
 | 5 | `paquet --monde --controle` (relance après la table `[mentions]` de seine_aval, ec98efd) | 19 h 34 à 20 h 00 | 26 min | **arrêt, code 1** : mentions passées, 44 cellules et contrôles « ok », « deux passes, mêmes octets » ok, puis `AssertionError: XX3SEINE.000 : champ SG2D différent hors des FIDN` (`paquet.py:177`, `_comparer_a_l_edition`, cellule de seine_estuaire comparée à `build\enc\ENC_ROOT`) | cause non analysée (non contournée) ; fichiers de `build\monde` écrits par ce lancement, version 188a48ba71a3 non retenue (chaîne non conforme) ; sortie : scratchpad `paquet5.txt` |
 
+### Passe du 10/12/2026 (après la passe des éditions, d9c87e5)
+Sorties : scratchpad `chaine_10_12\`.
+
+| # | Étape | Fin | Durée | Verdict | Empreinte |
+|---|---|---|---|---|---|
+| 0 | éditions : 20 fiches à l'édition suivante (d9c87e5), `exporteur --zone` des 41 maîtres à `[s57]`, deux passes | 13 h 00 env. | 18 min par passe | passé : 24 cellules EDTN E + 1, ISDT 20261210 ; 16 aux octets de E (14 rejouées par `cmp` par l'orchestrateur) ; 4 neuves en 1 ; aucune disparue | `build\enc\ENC_ROOT` 45 fichiers, empreinte e8787b24…c25b aux deux passes (`fusion_monde_editions_passe.md`) |
+| 1 | `grilles --controle` | 11 h 39 | 3 min 05 s | **arrêt, code 1** : `fonds_25 change` (`grilles.py:666`, compare à la sortie précédente) | cause : face à E, fonds_25 de toutes les tuiles de 9 aux mêmes octets sauf 9/253/171 et 9/253/172 (neuves), écrites le 08/12 avec les MNT de Poole et Southampton d'avant les bouées (d568b9b) : changement voulu ; relancé sans rien changer |
+| 2 | `maree_cours_eau --controle` | — | — | sauté : aucune entrée changée depuis la passe du 08/12 (étape 2 acquise) | — |
+
 
 ## Références
 - Documents utilisés : `.claude\taches\fusion_monde.md` (point 4) ; journal `fusion_monde.md` (§ 2) ; `docs\30_monde.md` (§ 7.8.1, § 7.10, § 7.12.1) ; `.claude\taches\reprise_E_02_12.md`.
