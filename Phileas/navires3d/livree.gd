@@ -75,8 +75,7 @@ static func depuis(apparence: Dictionary, gabarit_navire: String, nom_livree := 
 static func cles_connues() -> PackedStringArray:
 	var cles := PackedStringArray(["gabarit"])
 	cles.append_array(PackedStringArray(COULEURS.keys()))
-	for liste: Array in [NOMBRES, VAGUES_X, VAGUES_Z, VAGUES_C, VAGUES_E]:
-		cles.append_array(PackedStringArray(liste))
+	cles.append_array(PackedStringArray(NOMBRES))
 	return cles
 
 

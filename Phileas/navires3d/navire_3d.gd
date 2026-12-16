@@ -288,7 +288,6 @@ static func _peindre(materiaux: Dictionary, livree: Livree) -> void:
 	coque.set_shader_parameter("liseret", livree.liseret)
 	coque.set_shader_parameter("couleur_liseret", livree.liseret_couleur)
 	coque.set_shader_parameter("salissure", livree.salissure)
-	for m: ShaderMaterial in [coque, facade]:
 	facade.set_shader_parameter("couleur_bandeau", livree.bandeau)
 	facade.set_shader_parameter("bandeau_bas", livree.bandeau_bas)
 	facade.set_shader_parameter("bandeau_haut", livree.bandeau_haut)
