@@ -16,7 +16,9 @@ l'instant de pleine mer fixé, puis fait un tour par jour lunaire (deux marées)
 du port moins son angle horaire. Elle est posée sur l'écliptique (latitude nulle : écart au réel de 5° environ au plus)
 au point de cette ascension droite, d'où sa déclinaison ; le passage en hauteur et azimut est celui de l'éphéméride, à la
 parallaxe moyenne. Phase d'après le coefficient : pleine à partir de COEFFICIENT_PLEINE_LUNE, premier quartier au-dessous.
-Coefficient et heure de PM étant libres, la phase peut contredire l'écart au Soleil : défaut admis (docs/50_postes.md).
+Une marée répond au passage supérieur, la suivante à l'inférieur : celui des deux qui s'accorde le mieux avec la phase est
+le supérieur (deux pleines mers successives, même marée, donnent donc le même ciel). Coefficient et heure de PM étant
+libres, il reste un écart entre la phase et l'écart au Soleil, de 90° au plus : défaut admis (docs/50_postes.md).
 
 Sert à l'éclairage des vues (clair de lune) ; aucune incidence sur la physique.
 """
@@ -109,12 +111,24 @@ def _horizontales(ascension: float, declinaison: float, parallaxe: float, jd: fl
     return hauteur - parallaxe * math.cos(hauteur), azimut % (2.0 * math.pi)
 
 
+def _passage_superieur(passage: float, lon_port: float, coefficient: float) -> bool:
+    """Vrai si la Lune au méridien supérieur à l'instant `passage` (s Unix) s'accorde mieux avec sa phase (pleine : à 180° du
+    Soleil en ascension droite ; premier quartier : à 90° à l'Est) que 180° plus loin."""
+    jd = passage / 86400.0 + _UNIX_JD
+    lam = longitude_soleil(jd)
+    soleil = math.atan2(math.cos(_obliquite(jd)) * math.sin(lam), math.cos(lam))
+    voulue = math.pi if coefficient >= COEFFICIENT_PLEINE_LUNE else 0.5 * math.pi
+    return math.cos(_sideral(jd, lon_port) - soleil - voulue) >= 0.0
+
+
 def position_lune_maree(date: datetime, lat_deg: float, lon_deg: float, port: str, lon_port: float, pm_unix: float,
                         periode_maree: float, coefficient: float) -> dict[str, float | bool]:
     """Comme `position_lune`, la Lune calée sur la marée (voir l'en-tête) : `pm_unix`, une pleine mer (s Unix) du port de
     longitude `lon_port` (degrés) ; `periode_maree`, s : un demi-jour lunaire."""
     jd = jour_julien(date)
     passage = pm_unix - 3600.0 * RETARDS_PM_H[port]
+    if not _passage_superieur(passage, lon_port, coefficient):
+        passage += periode_maree
     horaire_port = math.pi * ((jd - _UNIX_JD) * 86400.0 - passage) / periode_maree
     ascension = _sideral(jd, lon_port) - horaire_port
     obliquite = _obliquite(jd)

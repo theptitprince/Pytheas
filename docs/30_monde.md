@@ -360,7 +360,7 @@ La marée tourne en boucle sur deux scénarios précalculés, vives-eaux et mort
 
 - VE = coefficient 95 ; ME = coefficient 45.
 - Un cycle dure 12 h 25. En chaque point de la grille, on stocke la fondamentale et ses cinq premières harmoniques (six termes, décision d'ETDEL du 10/11/2026), pour la hauteur et pour les deux composantes du courant. Le raccord de boucle est parfait par construction.
-- Le temps est compté en heure-marée, depuis la PM du port de référence (Brest, comme le SHOM). L'instructeur peut saisir l'heure de PM de n'importe quel port : le module en déduit la phase.
+- Le temps est compté en heure-marée, depuis la PM du port de référence (Brest, comme le SHOM). L'instructeur fixe l'instant d'une PM au port de référence (Le Havre ; ETDEL, 16/12/2026, § 10.2) : le module en déduit la phase.
 - Les harmoniques portent les effets de petits fonds : la tenue du plein au Havre doit apparaître. C'est un test de la zone pilote.
 - Six termes et non trois (décision d'ETDEL du 10/11/2026) : la fondamentale et ses cinq premières harmoniques. Mesuré sur les données réelles au Havre en vives-eaux : résidu de 8,7 cm à trois termes, 4,7 cm à six, maximum décalé de 71 puis de 30 min ; volume d'environ 30 Mo pour les deux scénarios.
 - Fichiers (`maree/`) : pour VE et pour ME, un en-tête JSON et un fichier float32 brut de forme [3 grandeurs, 6 termes, ny, nx, 2] : hauteur au-dessus du NM, courant vers l'Est et vers le Nord grille, partie réelle puis imaginaire, aux nœuds d'une grille Lambert Manche au pas de 1 500 m ; coefficient, période et origine des temps dans l'en-tête ; `ZH` et `PM95` en surfaces sur la même grille. Outils de Monde : `outils/monde_socle/maree_telecharger.py`, `maree_ajuster.py`, `maree_controle.py` ; évaluation dans `maree/evaluation.py`, à déplacer dans `pytheas/commun/maree.py` (fait sur `chantier/maree_monde`, 3c089fe).
@@ -391,7 +391,7 @@ Volume : environ 30 Mo pour les deux scénarios.
 #### 7.7.5 Limites acceptées
 
 - La même marée revient toutes les 12 h 25 : pas d'inégalité diurne (faible en Manche), pas de progression des VE vers les ME.
-- La lune affichée suit le régime : pleine ou nouvelle en VE, en quartier en ME.
+- La lune affichée suit la marée : sa place vient de l'instant de PM, sa phase du coefficient (ETDEL, 16/12/2026 ; § 11.2).
 - La marée datée reste possible plus tard, derrière la même interface.
 
 ### 7.8 Recette de production d'une zone

@@ -166,6 +166,25 @@ def test_culmination_d_un_point_de_l_ecliptique(jours):
     assert _lune(t)["hauteur"] == pytest.approx(h - math.radians(0.9508) * math.cos(h), abs=1e-4)
 
 
+@pytest.mark.parametrize("heure", range(0, 24, 3))
+@pytest.mark.parametrize("coefficient, voulu", [(95.0, 180.0), (45.0, 90.0)])
+def test_phase_et_ecart_au_soleil(heure, coefficient, voulu):
+    """Quelle que soit l'heure de PM : même ciel pour deux pleines mers successives, et lune à 90° au plus de la place que
+    demande sa phase (écart au Soleil en heures de passage : le Soleil passe vers midi, la pleine lune vers minuit)."""
+    pm = datetime(2026, 6, 21, heure, tzinfo=timezone.utc)
+    lieu = (LAT_HAVRE, LON_HAVRE, "Le Havre", LON_HAVRE)
+    une = position_lune_maree(pm, *lieu, pm.timestamp(), PERIODE, coefficient)
+    autre = position_lune_maree(pm, *lieu, pm.timestamp() + PERIODE, PERIODE, coefficient)
+    ecart = ((heure - RETARDS_PM_H["Le Havre"] - 12.0) / 24.0 * 360.0 - voulu) % 180.0
+    if 5.0 < abs(ecart - 90.0):                                              # loin du partage : un seul choix possible
+        assert autre["azimut"] == pytest.approx(une["azimut"], abs=1e-6)
+    midi = datetime(2026, 6, 21, 12, tzinfo=timezone.utc)
+    passage = max((midi + timedelta(minutes=10 * k) for k in range(-75, 75)), key=lambda t: position_lune_maree(
+        t, *lieu, pm.timestamp(), PERIODE, coefficient)["hauteur"])
+    elongation = (passage - midi).total_seconds() / 86400.0 * 360.0
+    assert abs((elongation - voulu + 180.0) % 360.0 - 180.0) <= 96.0         # 90°, et la marge des pas de 10 min
+
+
 def test_phase_d_apres_le_coefficient():
     assert (_lune(PM, 70.0)["fraction"], _lune(PM, 69.0)["fraction"]) == (1.0, 0.5)
 
@@ -178,7 +197,8 @@ def test_lune_publiee_au_meridien_avant_la_pleine_mer_reglee(heures):
     exercice.monde.environnement = reglage_instructeur(exercice.monde.environnement, 95, (DEBUT + pm).isoformat())[0]
     plan = exercice.zone.plan                # lune publiée au centre de la zone, un peu à l'Est du port : passage plus tôt
     passage = pm.total_seconds() - 3600.0 * RETARDS_PM_H["Le Havre"] - (plan.lon0 - LON_HAVRE) / 360.0 * 2 * PERIODE
-    assert message_lune(exercice, passage)["azimut"] == pytest.approx(math.pi, abs=2e-3)
+    azimut = message_lune(exercice, passage)["azimut"]
+    assert math.sin(azimut) == pytest.approx(0.0, abs=2e-3)                  # au méridien, supérieur ou inférieur
 
 
 def test_exemple_du_protocole():
