@@ -49,17 +49,21 @@ Vérifié dans la vraie chaîne (serveur, vue, conning libre, poste instructeur 
 - **Le serveur joint à la vue relayée les écrans de vue placés ouverts** (`vue.panorama`, champ facultatif, PROTOCOLE reste 1) ; il la renvoie quand ils changent et à une fenêtre sans vue 3D qui arrive. Aucune vue ouverte (reconnexion) : dernier secteur gardé.
 - **Vue libre : l'ouverture horizontale est tenue** ; `champ` reste le champ vertical en 16:9, donc rien ne change dans une fenêtre 16:9. La mire des jumelles suit.
 
-### Lignes touchées dans des fichiers que d'autres sessions peuvent toucher (numéros d'après correction)
+### Lignes touchées (toute la branche contre `main` 88677af, numéros de la branche)
 | Fichier | Lignes |
 |---|---|
-| `Phileas/reseau/protocole.gd` | 1257 ; 2748 à 2750 ; 4438 |
-| `Phileas/poste/poste.gd` | 2163 et 2164 (`_sur_vue`) |
-| `Phileas/poste/conning/onglet_vue.gd` | en-tête ; 36 ; constantes et `format` retirés ; 60 ; 91 ; 98 à 103 ; 147 à 151 |
-| `Phileas/poste/passerelle_3d.gd` | 54, 61 et 62 ; 112 ; 392 ; 1088 ; 1093 à 1098 ; 1219 ; 1223 ; 1232 à 1235 ; 1324 ; 1328 et 1329 |
-| `Phileas/poste/vue3d/panorama.gd` | déplacé en `Phileas/socle/panorama.gd` ; ajouts : en-tête, `FORMAT_REFERENCE`, `champ_horizontal`, `secteurs` |
-| `Pytheas/pytheas/serveur/reseau.py` | 879 ; 895 ; 899 à 909 (`diffuser_salle`) ; 949 ; 1274 ; 1505 et 1506 ; 1526 à 1543 |
-| `Pytheas/pytheas/commun/protocole.py` | 1822 à 1824 |
-| `docs/50_postes.md` | § Regard, § 11.9, question ouverte 23 (numéro à revoir si une autre session en ajoute une) |
+| `Phileas/instructeur/configurateur/configurateur.gd` | 88 à 90 ; 220 à 224 ; 350 à 353 ; 792 à 807 ; 1222 ; 1276 à 1279 |
+| `Phileas/instructeur/configurateur/modele_cabine.gd` | 167 à 183 ; 438 à 440 |
+| `Phileas/instructeur/regards_vues.gd` | 4 à 5 ; 10 à 11 ; retrait après 13 ; 29 à 38 ; retrait après 46 ; 48 à 58 |
+| `Phileas/poste/conning/onglet_vue.gd` | 13 à 14 ; 20 ; 25 à 26 ; 36 ; retrait après 39 ; retrait après 42 ; 60 ; retrait après 72 ; 91 ; 98 à 99 ; 101 à 103 ; 147 à 151 |
+| `Phileas/poste/passerelle_3d.gd` | 54 ; 61 à 62 ; 112 ; 392 ; 1088 ; 1093 à 1098 ; 1118 à 1119 ; 1221 ; 1225 ; retrait après 1234 ; 1237 ; 1326 ; 1330 à 1331 |
+| `Phileas/poste/poste.gd` | 143 ; 339 ; 774 à 775 ; 2167 à 2168 ; 2410 à 2414 ; 2418 ; retrait après 2444 ; 2474 à 2485 ; 2538 |
+| `Phileas/reseau/protocole.gd` | 265 à 268 ; 1261 ; 2526 à 2532 ; 2585 à 2586 ; 2761 à 2763 ; 4451 |
+| `Pytheas/pytheas/serveur/cabines.py` | 52 à 53 ; 62 ; 112 à 125 ; 342 à 348 ; 475 ; 489 à 490 ; 686 à 688 ; 700 à 702 ; 720 à 722 |
+| `Pytheas/pytheas/serveur/reseau.py` | 879 ; 895 ; 899 à 909 ; 949 ; 1274 ; 1505 à 1506 ; 1526 à 1543 |
+| `Pytheas/pytheas/commun/protocole.py` | 300 à 303 ; 1710 à 1723 ; 1725 à 1726 ; 1842 à 1844 ; 1900 à 1902 |
+| `Phileas/poste/vue3d/panorama.gd` | déplacé en `Phileas/socle/panorama.gd` ; ajouts : en-tête, `FORMAT_REFERENCE`, `champ_horizontal`, `secteurs`, `image_utile` |
+| `docs/50_postes.md` | § Regard, § 11.9, configurateur (§ 11.11), questions ouvertes 23 et 24 |
 
 ## Écart mesuré après
 - `Phileas/outils/verifier_secteur_vue.gd` (nouveau) : 352 contrôles (3 vues, 3 ou 4 champs, 4 formats, 4 regards, onglet et carte). Code d'avant : 340 échecs. Code corrigé : 0, **écart au plus 0,00°**.
@@ -127,13 +131,15 @@ Captures : `_SIMU\captures\secteur_vue\point_de_vue\`, `planche_<navire>.png` (6
 | 120° | 4,0 fois | 2,0 fois | limite retenue |
 | 150° | 14,8 fois | 3,9 fois | refusé au configurateur |
 
-L'étirement se compense exactement pour l'œil placé au configurateur ; il se voit de toute autre place. Borne : 60° de part et d'autre de la normale de l'écran (ESTIME), refusée au geste avec un message ; le serveur ne refuse rien, pour qu'une cabine existante s'ouvre toujours. Au-delà : question ouverte 24 (projection cylindrique), avis : non sur un mur plat.
+L'étirement se compense exactement pour l'œil placé au configurateur ; il se voit de toute autre place. Borne : 60° de part et d'autre de la normale de l'écran (ESTIME), refusée au geste avec un message, œil déplacé compris ; le serveur ne refuse rien, et un écran déjà trop ouvert ne bloque pas les autres réglages. Au-delà : question ouverte 24 (projection cylindrique), avis : non sur un mur plat.
 
-**Contrôles** : `verifier_secteur_vue.gd` passe à 400 contrôles (3 ouvertures, 4 bandes : bords, hauteur), écart au plus 0,00° ; `tests/noyau` et `tests/serveur` : 866 passés, 1 sauté (zone `essai_monde` absente), 0 xfail, dont 9 nouveaux ; protocole et configurateur conformes. Captures par la vraie chaîne, en fenêtre de 1600 × 900 : `_SIMU\captures\secteur_vue\bande\` (`planche_bande.png`, `configurateur.png`).
+**Contrôles** : `verifier_secteur_vue.gd` passe à 400 contrôles (3 ouvertures, 4 bandes : bords, hauteur), écart au plus 0,00° ; `tests/noyau` et `tests/serveur` : 866 passés, 1 sauté (zone `essai_monde` absente), 0 xfail, dont 9 nouveaux ; protocole conforme ; `verifier_configurateur_roles.gd` : 27 contrôles, dont 4 sur la limite de 120°. Captures par la vraie chaîne, en fenêtre de 1600 × 900 : `_SIMU\captures\secteur_vue\bande\` (`planche_bande.png`, `configurateur.png`).
 
-**Lignes du configurateur** (numéros d'après le commit 7a5d13a) : `configurateur.gd` 88 à 90, 220 à 224, 350 à 353, 792 à 807, 1222, 1276 à 1279 ; `modele_cabine.gd` 167 à 177, 432 à 434. Autres fichiers partagés : `cabines.py` 52 et 53, 62, 112 à 125, 342 à 348, 475, 489 et 490, 686 à 688, 700 à 702, 720 à 722 ; `protocole.py` 300 à 303, 1710 à 1726, 1900 à 1902 ; `Phileas/reseau/protocole.gd` 265 à 268, 2526 à 2532, 2585 et 2586 ; `poste.gd` 143, 339, 774 et 775, 2410 à 2413, 2417, 2473 à 2484, 2537 ; `passerelle_3d.gd` 1118 et 1119.
+**Configurateur** : seuls `configurateur.gd` et `modele_cabine.gd` changent, pour les places de vue ; lignes au tableau « Lignes touchées ».
 
-**Limites** : rien essayé sur un projecteur ni en plein écran ; le bandeau du poste reste en haut de l'écran, hors de la bande ; en vue et conning, la bande se compte sur tout l'écran et s'arrête à la vue 3D.
+**Sans changement ailleurs** : vues libres 16:9 et vue et conning identiques aux captures d'avant ce réglage ; la disposition gardée dans `etat.json` d'ETDEL (lue sur une copie) donne une image sur tout l'écran.
+
+**Limites** : rien essayé sur un projecteur, en plein écran, avec `Phileas-Vue.exe` exporté, ni aux jumelles dans une bande ; le bandeau du poste reste en haut de l'écran, hors de la bande ; en vue et conning, la bande se compte sur tout l'écran et s'arrête à la vue 3D.
 
 **À juger par ETDEL devant son projecteur** : la hauteur utile qui lui plaît, la limite de 120°, la place de l'image, le bandeau du haut et le plan des points de vue gardés à l'écran. Largeur, bord bas et distance doivent être mesurés : c'est d'eux que viennent l'échelle et la place de l'horizon.
 
@@ -149,8 +155,8 @@ L'étirement se compense exactement pour l'œil placé au configurateur ; il se 
 - Une vue placée ne montre que ±23,1° avec un écran de 27 pouces à 0,70 m : c'est l'angle réel de l'écran. Pour voir plus large : approcher l'écran, l'agrandir ou en ajouter.
 
 ## État pour une reprise
-Terminé, commité sur `chantier/secteur_vue` ; ni poussé, ni fusionné, `_SIMU_ESSAI` non reconstruit. Aucun processus en cours.
+Terminé, commité sur `chantier/secteur_vue` : secteur corrigé, hauteur d'image utile faite, angle de vue diagnostiqué seulement (ETDEL tranche) ; ni poussé, ni fusionné, `_SIMU_ESSAI` non reconstruit. Aucun processus en cours.
 
 ## Références
-Documents utilisés : consignes du dépôt ; `docs/50_postes.md` § 10.2, § 11.9, § 11.11 ; `Pytheas/pytheas/commun/PROTOCOLE_RESEAU.md` (message `vue`, `affectation`) ; journaux de la séance du 14/12/2026 ; `Pytheas/monde/manche/balisage.json` (positions des repères).
+Documents utilisés : consignes du dépôt ; `docs/50_postes.md` § 10.2, § 11.9, § 11.11 ; `docs/40_navires.md` § 8.6 ; `Phileas/poste/vue3d/timonerie.gd` ; `Pytheas/pytheas/commun/PROTOCOLE_RESEAU.md` (message `vue`, `affectation`) ; journaux de la séance du 14/12/2026 ; `Pytheas/monde/manche/balisage.json` (positions des repères).
 Documents utiles : `.claude/taches/defauts_vue3d_correctif.md` (borne de 40° des vues placées) ; Godot 4.7, classe `Camera3D` (`keep_aspect`, `fov`, `unproject_position`).

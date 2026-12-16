@@ -169,6 +169,12 @@ static func champ(place: Dictionary, oeil: Vector2) -> float:
 const DEMI_OUVERTURE_MAX := PI / 3.0
 
 
+## Nombre d'écrans de vue trop ouverts d'une disposition (ceux d'une cabine déjà enregistrée ne bloquent pas ses réglages).
+static func vues_trop_ouvertes(disposition: Dictionary) -> int:
+	var oeil := position_oeil(disposition)
+	return (disposition["places"] as Array).filter(func(p: Dictionary) -> bool: return trop_ouvert(p, oeil)).size()
+
+
 ## Vrai si un bord de l'écran de vue est vu à plus de DEMI_OUVERTURE_MAX de sa normale.
 static func trop_ouvert(place: Dictionary, oeil: Vector2) -> bool:
 	return est_vue(str(place.get("roles", ""))) and atan((absf(decalage_oeil(place, oeil))

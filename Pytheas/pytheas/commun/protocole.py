@@ -297,7 +297,7 @@ LONGUEUR_COPIE = 80
 APPLICATIONS_ECRAN = ("vue", "instruments", "")
 PLACES_MAX = 16                   # places (écrans) d'une cabine
 BAS_ECRAN_DEFAUT = 0.75           # m : bord bas d'un écran au-dessus du plancher (ESTIME : écran posé sur un bureau)
-# Écran de vue : plus petite hauteur d'image utile (part de la hauteur de l'écran) ; places de l'image (défaut : la
+# Écran de vue : plus petite hauteur d'image utile (ESTIME ; part de la hauteur de l'écran) ; places de l'image (défaut : la
 # première).
 IMAGE_HAUTEUR_MIN = 0.3
 IMAGE_POSITIONS = ("centre", "haut", "bas")

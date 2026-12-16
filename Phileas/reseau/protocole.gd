@@ -262,7 +262,7 @@ const LONGUEUR_COPIE := 80
 const APPLICATIONS_ECRAN: Array[String] = ["vue", "instruments", ""]
 const PLACES_MAX := 16
 const BAS_ECRAN_DEFAUT := 0.75
-## Écran de vue : plus petite hauteur d'image utile (part de la hauteur de l'écran), places de l'image (la première par
+## Écran de vue : plus petite hauteur d'image utile (ESTIME ; part de la hauteur de l'écran), places de l'image (la première par
 ## défaut).
 const IMAGE_HAUTEUR_MIN := 0.3
 const IMAGE_POSITIONS: Array[String] = ["centre", "haut", "bas"]

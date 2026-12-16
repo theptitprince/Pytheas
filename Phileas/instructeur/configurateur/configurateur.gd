@@ -217,7 +217,7 @@ func disposition_figee() -> bool:
 
 ## Envoie la copie de travail de la cabine choisie (action disposer) ; rend l'id, ou −1.
 func envoyer_disposition() -> int:
-	if Modele.trop_ouvert(place_choisie(), Modele.position_oeil(disposition)):
+	if Modele.vues_trop_ouvertes(disposition) > Modele.vues_trop_ouvertes(Modele.disposition_de(etat, cabine)):
 		_reprendre_disposition()
 		_rafraichir()
 		montrer_message("Refusé : écran de vue vu à plus de 60° de sa normale (l'éloigner ou le réduire)", true)

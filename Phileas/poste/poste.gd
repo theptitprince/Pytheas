@@ -2409,7 +2409,8 @@ func _creer_passerelle() -> void:
 	_passerelle.brancher_decor3d(_client)          # 0.21.0 (J11c) : décor 3D en tuiles
 	_passerelle.draw.connect(func() -> void:            # hors de l'image utile : noir
 		_passerelle.draw_rect(Rect2(0.0, -_passerelle.position.y, _carte.size.x, _passerelle.position.y), Color.BLACK)
-		_passerelle.draw_rect(Rect2(0.0, _passerelle.size.y, _carte.size.x, _carte.size.y), Color.BLACK))
+		_passerelle.draw_rect(Rect2(0.0, _passerelle.size.y, _carte.size.x,
+				_carte.size.y - _passerelle.position.y - _passerelle.size.y), Color.BLACK))
 	_carte.resized.connect(_placer_image)
 	_passerelle.visible = false
 	_carte.add_child(_passerelle)
