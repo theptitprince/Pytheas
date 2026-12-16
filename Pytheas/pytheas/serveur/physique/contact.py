@@ -97,6 +97,7 @@ RAYON_BOUEE = 1.5                     # m : bouée de 3 m de diamètre (ESTIME)
 MARGE_RECHERCHE = 50.0                # m ajoutés à la demi-longueur du navire pour chercher les obstacles proches
 EPAISSEUR_TEST = 0.25                 # m : point d'essai derrière une face pour choisir sa normale
 RAYON_ANGLE = 0.05                    # m : arrondi des angles saillants d'un ouvrage du monde (ESTIME : émousse un angle droit de 2 cm)
+MARGE_REJET = 1e-6                    # m : au-dessus des arrondis du découpage (1e-10 m aux coordonnées Lambert), `penetration`
 PAS_CONTOUR = 5.0                     # m : pas des points du contour de la coque, celui de la grille la plus fine du monde
 
 # Efforts nuls neutres : −0,0 ajouté à tout flottant le laisse inchangé au bit près (+0,0 changerait −0,0 en +0,0).
@@ -283,7 +284,7 @@ def contact_ouvrage(points: list[tuple[float, float]], obstacle: Obstacle
         milieu = (0.5 * (min(p[0] for p in fond) + max(p[0] for p in fond)),
                   0.5 * (min(p[1] for p in fond) + max(p[1] for p in fond)))
         contour = obstacle.contour
-        if min(_distance_segment(milieu, *cote) for cote in zip(contour, (*contour[1:], contour[0]))) < delta - 1e-6:
+        if any(_distance_segment(milieu, *cote) < delta - 1e-6 for cote in zip(contour, (*contour[1:], contour[0]))):
             return obstacle, 0.0, None
     return obstacle, delta, point
 
@@ -297,8 +298,17 @@ def _distance_segment(p: tuple[float, float], a: tuple[float, float], b: tuple[f
 
 def penetration(points: list[tuple[float, float]], obstacle: Obstacle) -> tuple[float, tuple[float, float] | None]:
     """(écrasement δ, point de contact) d'une coque (sommets dans le plan) contre un segment de défense ou d'ouvrage ;
-    (0, None) sans contact. δ = rayon − min((p − a)·ν) sur la coque coupée à la bande du segment."""
-    a, nu = obstacle.a, obstacle.normale
+    (0, None) sans contact. δ = rayon − min((p − a)·ν) sur la coque coupée à la bande du segment. Coque tout entière hors
+    de la bande (cas de presque toutes les faces d'un port) : rendu sans la couper, à MARGE_REJET près, même résultat."""
+    a, b, nu = obstacle.a, obstacle.b, obstacle.normale
+    h = [(p[0] - a[0]) * nu[0] + (p[1] - a[1]) * nu[1] for p in points]
+    if min(h) > obstacle.rayon + MARGE_REJET or max(h) < -obstacle.rayon - obstacle.profondeur - MARGE_REJET:
+        return 0.0, None
+    tn, te = b[0] - a[0], b[1] - a[1]
+    longueur = math.hypot(tn, te)
+    s = [(p[0] - a[0]) * tn + (p[1] - a[1]) * te for p in points]         # abscisse × longueur
+    if max(s) < -MARGE_REJET * longueur or min(s) > (longueur + MARGE_REJET) * longueur:
+        return 0.0, None
     coupe = _coque_dans_la_bande(points, obstacle)
     if not coupe:
         return 0.0, None

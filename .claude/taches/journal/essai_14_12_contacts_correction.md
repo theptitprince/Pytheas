@@ -4,6 +4,7 @@
 Suite du diagnostic `essai_14_12_contacts.md`. Branche `chantier/contacts`, depuis `main` 88677af. Ni push, ni fusion, ni chaîne du monde : **le monde livré n'a pas à être refait**, les ouvrages sont déjà dans ses cellules S-57.
 
 ## État pour une reprise (16/12/2026)
+- **Suite du 16/12 au soir** : le chantier est fusionné dans `main` ; coût d'un pas mesuré et réduit, à relire et à fusionner : `essai_14_12_contacts_cout.md`.
 - **Fait et prouvé** : tout le mandat (diagnostic, correction, essais, rejeux). Code final : 2843d62 ; les commits suivants ne touchent que les comptes rendus. Preuves plus bas.
 - **En cours** : rien. Aucun processus lancé, aucun fichier hors git, aucune mise de côté.
 - **Reste à l'orchestrateur général** : relire les fichiers du cœur, fusionner `chantier/contacts` dans `main`, porter le texte proposé dans les consignes, reconstruire le dossier d'essai. Aucune chaîne du monde.
