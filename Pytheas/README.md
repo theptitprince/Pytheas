@@ -204,15 +204,15 @@ fenêtre ne tient pas y est grisé (feux, signaux et instruments restent utilisa
 carte), **conduite** (onglet Conduite seul ; il conduit), **conning** (conning complet : tous les onglets ; il conduit), **vue 3D** (passerelle
 seule, pilotée par l'onglet Vue ; niveau de rendu par le bouton Réglages du bandeau), **ECDIS** (provisoire : carte
 2D du navire propre seul, panneau de manœuvre et répétiteur d'anémomètre, en attendant le vrai ECDIS en J18),
-**sondeur**, **feux**, **signaux**, **pilote**, **vue** (un onglet chacun), ou plusieurs de ces onglets dans une
-fenêtre (« Plusieurs onglets », `--role sondeur,feux`) ; radar : à venir. Seules les fenêtres tout-en-un, conduite, conning et vue + conning conduisent ; les feux se commandent aussi depuis une fenêtre feux,
+**feux**, **signaux**, **vue**, instruments et appareils (un onglet chacun), ou plusieurs de ces onglets dans une
+fenêtre (« Plusieurs onglets », `--role fe700,feux`) ; radar : à venir. Seules les fenêtres tout-en-un, conduite, conning et vue + conning conduisent ; les feux se commandent aussi depuis une fenêtre feux,
 les signaux depuis une fenêtre signaux, la vue 3D depuis une fenêtre vue. En ligne de commande :
 
 ```powershell
 Phileas-Vue.exe -- --serveur 192.168.1.10 --navire eflexer --role vue3d --poste PONT-1 --numero 2
 Phileas-Vue.exe -- --serveur 192.168.1.10 --navire eflexer --role vue_conning
 Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role conning
-Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role gps,loch,anemometre
+Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role gp170,ds80,rd33
 godot --path ..\Phileas -- --navire eflexer --role conning   (développement)
 ```
 
@@ -481,7 +481,7 @@ Pytheas.exe banc_essais --fiches                                                
 | `pytheas/banc_essais/` | Manœuvres scriptées (giration, zig-zag ; arrêts, marche arrière, basse vitesse et air de lancement du jalon J4, `arriere.py`), grandeurs OMI, rapport, rapport complet (`rapport_complet.py`, `essais_j4.py`), fiches des navires en PDF (`fiches.py`, `fiches_pdf.py`) |
 | `pytheas/outils/` | Générateur de la zone d'essai (`zone_essai.py`), lecture et rendu des cellules S-57 du poste instructeur, configuration d'OpenCPN, import des modèles 3D et estimation des navires, rejeu d'une session (`rejouer.py`) |
 | `..\Phileas` (dépôt voisin) | Projet Godot 4.7 : `socle/` (`repere.gd`, seule conversion de repère ; `unites.gd` ; prédicteur ECDIS `predicteur_ecdis.gd`), `reseau/` (client du protocole, lecteur JSON strict `json_strict.gd`), `poste/` (cabine : carte 2D, conning, appareils, instruments, vue 3D, commandes, panneaux de manœuvre et d'environnement), `instructeur/` (poste instructeur), `navires3d/` (modèles 3D des navires) |
-| `monde/`, `navires/` | Un dossier par zone validée (`zone.toml`, `paquet/` jamais versionné ; seule `monde/essai` est dans le dépôt) et par navire (`navire.toml`) ; le dossier construit `_SIMU_ESSAI\Pytheas` est livré sans eux (`installation/NOTICE_ZONES_NAVIRES.md`) |
+| `monde/`, `navires/` | Le monde livré `monde/manche` et la zone fictive du banc `monde/essai` ; un dossier par navire (`navire.toml`) ; le dossier construit `_SIMU_ESSAI\Pytheas` est livré sans eux (`installation/NOTICE_ZONES_NAVIRES.md`) |
 | `bibliotheque/` | Exemples de cabines, exemple de fiche de modèle tiers |
 | `installation/` | Installation des dépendances et de Godot, construction des exécutables |
 
@@ -542,6 +542,10 @@ crédits dans l'écran « À propos ».
 Instruments de la cabine dessinés dans le langage visuel d'OpenBridge Design System — OpenBridge Web Components
 v1.0.1 (OpenBridge Components AS, Ocean Industries Concept Lab / AHO), licence Apache-2.0,
 https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents ; redessinés en Godot, aucun fichier repris.
+
+Étoiles de la vue 3D (`Phileas/poste/vue3d/etoiles.json`) : HYG Database v4.4, David Nash (astronexus),
+https://codeberg.org/astronexus/hyg, licence CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) ; extrait
+jusqu'à la magnitude 6 par `pytheas/outils/catalogue_etoiles.py`, sous la même licence.
 
 Mer (océan FFT) : extension GodotOceanWaves d'Ethan Truong (2Retr0), licence MIT,
 https://github.com/2Retr0/GodotOceanWaves — reprise et adaptée dans `..\Phileas\addons\godot_ocean_waves` (avec la FFT

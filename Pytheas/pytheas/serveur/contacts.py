@@ -8,9 +8,10 @@ vrai simulateur ») ; seuls les contacts sans dégât sont simulés (défenses, 
 Examen (`ControleurContacts.examiner`), au début de chaque pas du monde, après les libérations et les ordres du pas,
 sur l'état de début de pas et l'environnement local que le monde vient de calculer pour l'intégrer (aucun calcul de
 plus loin du port) :
-- **échouage**, à toute vitesse : hauteur sous quille négative, calculée comme celle de l'état publié (cinq points de
-  carène, tirant d'eau, squat de Barrass à la vitesse surface : `petits_fonds.grandeurs_fond`) moins
-  ½·B·|sin φ| (gîte : le bouchain du bord qui s'enfonce ; ESTIME, bouchain vif au droit du flanc) ; une terre a une
+- **échouage**, à toute vitesse : hauteur sous quille négative en un point de la coque : hauteur d'eau moins tirant d'eau,
+  squat de Barrass à la vitesse surface (`petits_fonds.grandeurs_fond`, comme l'état publié) et enfoncement y·sin φ du
+  point par la gîte (bord qui s'enfonce seulement ; ESTIME, bouchain vif) ; points : les cinq de la carène et, dans le
+  monde livré, tout le contour (`hauteurs_contour` : un ouvrage passait entre les cinq, 0.29.0) ; une terre a une
   hauteur d'eau nulle : y entrer, c'est s'échouer ;
 - **abordage** : contours des deux coques qui se coupent (`physique.contact.polygones_se_coupent`) : les deux sont
   figés (un navire déjà figé reste un obstacle et garde sa cause) ;
@@ -18,7 +19,8 @@ plus loin du port) :
   pour le pas (`physique.contact.raideur`) ;
 - **ouvrage** sans défense (quai nu, duc-d'Albe sans défense) touché à une vitesse normale d'approche au-delà de
   V_SEUIL_OUVRAGE (0,4 m/s, valeur d'ETDEL) ; plus lentement, le contact est simulé (pénalité du module contacts) ;
-  0.31.0 : jamais pour un navire de trafic à quai (`discrets["quai"]`, jusqu'à son premier point de route) ;
+  0.31.0 : jamais, ni l'échouage sur le contour, pour un navire de trafic à quai (`discrets["quai"]`, jusqu'à son
+  premier point de route : son arrière balaie le quai quand il appareille) ;
 - **bouée** touchée (disque de RAYON_BOUEE) : événement journalisé, sans effet sur le navire ni sur la bouée.
 
 Navire figé : `EtatNavire.discrets["fige"]` = {"cause" (CAUSES_FIGEAGE), "objet" (navire, défense, ouvrage touché, ou
@@ -48,8 +50,8 @@ import numpy as np
 
 from pytheas.commun.types import EnvironnementLocal, EtatNavire
 from pytheas.serveur.physique.contact import (
-    BOUEE, DEFENSE, OUVRAGE, boite, boites_disjointes, contour_coque, distance_point_polygone, energie_defense,
-    penetration, points_plan, polygones_se_coupent, vitesse_point,
+    BOUEE, DEFENSE, OUVRAGE, boite, boites_disjointes, contact_ouvrage, contour_coque, distance_point_polygone,
+    energie_defense, obstacles_atteints, points_contour, points_plan, polygones_se_coupent, vitesse_point,
 )
 from pytheas.serveur.physique.petits_fonds import coefficient_bloc, grandeurs_fond
 
@@ -129,12 +131,12 @@ class ControleurContacts:
             if fond is not None:
                 presents[nom]["echouage"] = fond
                 figeants[nom].add("echouage")
-            for obstacle in getattr(env, "obstacles", ()):
+            for obstacle in obstacles_atteints(points, getattr(env, "obstacles", ())):
                 if obstacle.genre == BOUEE:
                     if distance_point_polygone(obstacle.a, points) < obstacle.rayon:
                         bouees[nom].setdefault(obstacle.nom, obstacle.a)
                     continue
-                delta, point = penetration(points, obstacle)
+                obstacle, delta, point = contact_ouvrage(points, obstacle)
                 if point is None:
                     continue
                 vn, ve = vitesse_point(etat, point)
@@ -265,12 +267,18 @@ class ControleurContacts:
         fond = grandeurs_fond(hauteurs, vitesse, 0.0, geometrie.d, geometrie.C_b)
         if fond is None:
             return None
-        hsq = fond["hsq"] - 0.5 * geometrie.B * abs(math.sin(phi))
-        if hsq >= 0.0:
+        demi = 0.5 * geometrie.B
+        y = np.array((0.0, 0.0, 0.0, -demi, demi))            # POINTS_CARENE : avant, milieu, arrière, bâbord, tribord
+        if env.hauteurs_contour is not None and not etat.discrets.get("quai"):    # trafic à quai : comme pour l'ouvrage
+            hauteurs = np.concatenate((hauteurs, env.hauteurs_contour))
+            y = np.concatenate((y, points_contour(geometrie.contour)[1]))
+        hsq = hauteurs - geometrie.d - fond["squat"] - np.maximum(y * math.sin(phi), 0.0)
+        k = int(np.argmin(hsq))
+        if hsq[k] >= 0.0:
             return None
         n, e = float(etat.eta[0]), float(etat.eta[1])
         vitesse_fond = math.hypot(u, v)
-        return {"cause": "echouage", "objet": f"fond de {fond['h_min']:.1f} m", "point": (n, e),
+        return {"cause": "echouage", "objet": f"fond de {hauteurs[k]:.1f} m", "point": (n, e),
                 "vitesse_normale": vitesse_fond, "energie": 0.5 * geometrie.masse * vitesse_fond ** 2}
 
     @staticmethod

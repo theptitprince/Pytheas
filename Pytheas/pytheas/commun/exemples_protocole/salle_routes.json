@@ -89,7 +89,8 @@
           "route": null,
           "statut": "",
           "titre": "Ferry 215 m",
-          "vitesse": 3.08666666667
+          "vitesse": 3.08666666667,
+          "nom_ais": ""
         },
         {
           "cabine": "",
@@ -117,7 +118,8 @@
           "route": null,
           "statut": "",
           "titre": "ferry_108",
-          "vitesse": 0.0
+          "vitesse": 0.0,
+          "nom_ais": ""
         }
       ],
       "nom": "accostage_rade",

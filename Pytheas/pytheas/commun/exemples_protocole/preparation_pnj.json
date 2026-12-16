@@ -45,7 +45,8 @@
           "route": null,
           "statut": "",
           "titre": "ferry_215",
-          "vitesse": 3.0866667
+          "vitesse": 3.0866667,
+          "nom_ais": ""
         },
         {
           "cabine": "Cabine 2",
@@ -72,7 +73,8 @@
           "route": null,
           "statut": "",
           "titre": "ferry_108",
-          "vitesse": 0.0
+          "vitesse": 0.0,
+          "nom_ais": ""
         },
         {
           "cabine": "",
@@ -137,7 +139,8 @@
           },
           "statut": "",
           "titre": "kvlcc2",
-          "vitesse": 5.14
+          "vitesse": 5.14,
+          "nom_ais": ""
         }
       ],
       "nom": "accostage_rade",

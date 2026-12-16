@@ -301,7 +301,8 @@
           }
         ],
         "type_navire": "ferry",
-        "vitesse_barre": 0.049916416607
+        "vitesse_barre": 0.049916416607,
+        "nom_ais": ""
       }
     ],
     "type": "navires"

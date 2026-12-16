@@ -49,15 +49,17 @@ from typing import Any, Mapping
 
 from pytheas.commun.protocole import (
     BAS_ECRAN_DEFAUT, ECRANS_JOINTS_MAX, FENETRE_CONNING, FENETRE_ECRAN, FENETRE_SIGNAUX, FENETRE_TOUT_EN_UN,
-    FENETRE_VUE3D, FENETRE_VUE_CONNING, FENETRES, FENETRES_CONDUITE, FENETRES_MONDE, INSTRUMENTS, MODE_CONFIGURATION,
+    FENETRE_VUE3D, FENETRE_VUE_CONNING, FENETRES, FENETRES_CONDUITE, FENETRES_MONDE, IMAGE_HAUTEUR_MIN,
+    IMAGE_POSITIONS, INSTRUMENTS, MODE_CONFIGURATION,
     MODE_SIMULATION, MODES_ECRAN, NUMEROS_CAPTEUR, PLACES_MAX, POSE_DEBOUT, POSE_PLAT, POSES_ECRAN, ErreurProtocole,
-    lire_instruments, motif_fenetre, roles_fenetre,
+    lire_instruments, motif_fenetre, remplacer_roles_retires, roles_fenetre,
 )
 
 FICHIER_ETAT = "etat.json"
 DOSSIER_ARCHIVES = "archives"
 MOTIF_NOM = re.compile(r"[a-z0-9_]{1,40}")
 MOTIF_ARCHIVE = re.compile(r"[A-Za-z0-9_\-.]{1,80}\.zip")
+MARGE_HORIZON = 0.1       # ESTIME : part de l'image utile gardée au-dessus et au-dessous de l'horizon
 DISTANCE_MIN = 0.1        # m : l'œil doit être au moins à cette distance devant le plan d'un écran de vue
 OEIL_DEFAUT = {"x": 0.0, "y": 0.0, "hauteur": 1.2}   # ESTIME : œil d'un officier assis devant un bureau (m)
 LONGUEUR_NOM_POSTE = 40
@@ -107,6 +109,20 @@ def vue_place(oeil: Mapping[str, float], place: Mapping[str, Any]) -> dict[str, 
             "bas": bas / distance + 0.0, "haut": (bas + float(place["hauteur"])) / distance + 0.0}
 
 
+def zone_image(oeil: Mapping[str, float], place: Mapping[str, Any]) -> tuple[float, float]:
+    """Bords haut et bas de l'image utile d'un écran de vue, en part de sa hauteur depuis le haut (ETDEL, 16/12/2026).
+    L'horizon (hauteur de l'œil) garde sa place vraie sur l'écran : l'image glisse du nécessaire pour le contenir, à
+    MARGE_HORIZON de sa hauteur de ses bords, tant que l'écran le contient."""
+    part = float(place.get("image_hauteur", 1.0))
+    reste = 1.0 - part
+    haut = {"haut": 0.0, "bas": reste}.get(str(place.get("image_position", IMAGE_POSITIONS[0])), 0.5 * reste)
+    hauteur = float(place["hauteur"])
+    horizon = (float(place["bas"]) + hauteur - float(oeil["hauteur"])) / hauteur
+    marge = MARGE_HORIZON * part
+    haut = min(max(min(max(haut, horizon - part + marge), horizon - marge), 0.0), reste)
+    return haut, haut + part
+
+
 def motif_pose(pose: str, roles: str) -> str:
     """Motif du refus de la pose d'une place, "" si elle est admise : pose parmi POSES_ECRAN ; un écran de vue (vue 3D,
     vue + conning) jamais à plat."""
@@ -123,7 +139,9 @@ def role_de_vue(roles: str) -> bool:
 
 
 def application_des_roles(roles: str) -> str:
-    """Application de Phileas qui affiche ces rôles : « vue » (vue 3D) ou « instruments »."""
+    """Application de Phileas qui affiche ces rôles : « vue » (vue 3D), « radar », « ecdis » ou « instruments »."""
+    if roles in ("radar", "ecdis"):
+        return roles
     return "vue" if role_de_vue(roles) else "instruments"
 
 
@@ -235,8 +253,12 @@ class Cabines:
                                                                                    LONGUEUR_NOM_POSTE):
             ident = actuel
         else:
-            base = identifiant_ecran(annonce["poste"], int(annonce["ecran"]), int(annonce["largeur"]),
-                                     int(annonce["hauteur"]))
+            base, tourne = (identifiant_ecran(annonce["poste"], int(annonce["ecran"]), int(annonce[a]), int(annonce[b]))
+                            for a, b in (("largeur", "hauteur"), ("hauteur", "largeur")))
+            # Un téléphone lancé dans l'autre sens annonce sa résolution tournée : c'est le même écran.
+            if (annonce.get("plateforme") == "android" and self.place_de(base) is None
+                    and appareil and self.ecrans.get(tourne, {}).get("appareil") == appareil):
+                base = tourne
             ident = base
             connu = self.ecrans.get(base)
             if connu is not None and appareil and connu.get("appareil") and connu["appareil"] != appareil:
@@ -247,6 +269,13 @@ class Cabines:
             racine, rang = ident, 2
             while ident in presents:
                 ident, rang = f"{racine}/{rang}", rang + 1
+            # Plusieurs fenêtres calées sur cet écran : celle qui s'ouvre reprend une place de son application.
+            siens = [e for e in self.ecrans if (e == racine or e.startswith(racine + "/")) and e not in presents
+                     and (lieu := self.place_de(e)) is not None
+                     and application_des_roles(self.dispositions[lieu[0]]["places"][lieu[1]]["roles"])
+                     == annonce.get("application")]
+            if siens and ident not in siens:
+                ident = siens[0]
         ecran = self.ecrans.get(ident)
         if ecran is None:
             numeros = {int(e.get("numero", 0)) for e in self.ecrans.values()}
@@ -296,7 +325,7 @@ class Cabines:
         idents: set[str] = set()
         for rang, place in enumerate(places_recues):
             nom = _texte_sur(place.get("nom", ""), LONGUEUR_NOM_PLACE) or f"place {rang + 1}"
-            roles = str(place.get("roles", ""))
+            roles = remplacer_roles_retires(str(place.get("roles", "")))
             motif = motif_roles(roles)
             if motif:
                 raise ErreurCabines(f"place « {nom} » : {motif}")
@@ -323,7 +352,13 @@ class Cabines:
                       "ecrans": ecrans, "son": bool(place.get("son", False)),
                       "portrait": bool(place.get("portrait", False)),
                       "gps": int(capteurs["gps"]), "gyro": int(capteurs["gyro"]),
-                      "plein_ecran": bool(place.get("plein_ecran", False))}
+                      "plein_ecran": bool(place.get("plein_ecran", False)),
+                      "image_hauteur": float(place.get("image_hauteur", 1.0)),
+                      "image_position": str(place.get("image_position", IMAGE_POSITIONS[0]))}
+            if not IMAGE_HAUTEUR_MIN <= propre["image_hauteur"] <= 1.0 \
+                    or propre["image_position"] not in IMAGE_POSITIONS:
+                raise ErreurCabines(f"place « {nom} » : hauteur d'image utile de {IMAGE_HAUTEUR_MIN} à 1 attendue, "
+                                    f"position parmi {', '.join(IMAGE_POSITIONS)}")
             if role_de_vue(roles):
                 propre["vue"] = vue_place(oeil, propre)
                 if propre["vue"] is None:
@@ -331,17 +366,19 @@ class Cabines:
             places.append(propre)
         if sum(place["son"] for place in places) > 1:
             raise ErreurCabines("une seule sortie son par cabine")
-        couverts: dict[tuple[str, int], str] = {}    # (PC, écran de Windows) → place qui le couvre
+        # (PC, écran de Windows) → place qui le couvre ; deux fenêtres d'un même écran (« /2 ») se calent toutes deux,
+        # jamais avec une fenêtre étendue à plusieurs écrans.
+        couverts: dict[tuple[str, int], dict[str, Any]] = {}
         for place in places:
             ecran = self.ecrans.get(place["ident"])
             if ecran is None:
                 continue
             for numero in [int(ecran.get("ecran", 0)), *place["ecrans"]]:
                 cle = (str(ecran.get("poste", "")), numero)
-                if cle in couverts:
+                if cle in couverts and (place["ecrans"] or couverts[cle]["ecrans"]):
                     raise ErreurCabines(f"place « {place['nom']} » : écran {numero + 1} de {cle[0]} déjà couvert par "
-                                        f"« {couverts[cle]} »")
-                couverts[cle] = place["nom"]
+                                        f"« {couverts[cle]['nom']} »")
+                couverts[cle] = place
         # 0.31.0 : anciens noms (gps, gyro) d'une configuration enregistrée : leurs deux capteurs.
         instruments = [nom for nom in lire_instruments(recue.get("instruments", INSTRUMENTS)) if nom in INSTRUMENTS]
         return {"oeil": oeil, "places": places, "instruments": instruments,
@@ -450,7 +487,7 @@ class Cabines:
         message = {"type": "affectation", "ident": ident, "numero": float(ecran.get("numero", 0)),
                    "mode": MODE_CONFIGURATION, "nom": "", "cabine": "", "navire": "", "roles": "", "vue": None,
                    "panorama": [], "clignoter": bool(clignoter), "ecrans": [], "son": True, "portrait": False,
-                   "gps": 1.0, "gyro": 1.0, "plein_ecran": False}
+                   "gps": 1.0, "gyro": 1.0, "plein_ecran": False, "image_haut": 0.0, "image_bas": 1.0}
         lieu = self.place_de(ident)
         if lieu is None:
             return message
@@ -464,6 +501,8 @@ class Cabines:
                         else [], "son": rang_son(places) == rang, "portrait": place["portrait"],
                         "gps": float(place["gps"]), "gyro": float(place["gyro"]),
                         "plein_ecran": place["plein_ecran"]})
+        if place["vue"] is not None:
+            message["image_haut"], message["image_bas"] = zone_image(self.dispositions[cabine]["oeil"], place)
         return message
 
     def etat(self, presents: Mapping[str, Mapping[str, Any]], navires: Mapping[str, str],
@@ -659,7 +698,9 @@ def ecrire_configuration(cabine: str, disposition: Mapping[str, Any]) -> str:
                     "hauteur": p["hauteur"], "bas": p["bas"], "pose": p.get("pose", POSE_DEBOUT),
                     "ecrans": list(p.get("ecrans", [])), "son": bool(p.get("son", False)),
                     "portrait": bool(p.get("portrait", False)), "gps": int(p.get("gps", 1)),
-                    "gyro": int(p.get("gyro", 1)), "plein_ecran": bool(p.get("plein_ecran", False))}
+                    "gyro": int(p.get("gyro", 1)), "plein_ecran": bool(p.get("plein_ecran", False)),
+                    "image_hauteur": float(p.get("image_hauteur", 1.0)),
+                    "image_position": str(p.get("image_position", IMAGE_POSITIONS[0]))}
                    for p in disposition["places"]],
     }
     entete = ("# ETDEL © 2026 — configuration de cabine (configurateur du poste instructeur)\n"
@@ -671,7 +712,9 @@ def ecrire_configuration(cabine: str, disposition: Mapping[str, Any]) -> str:
               "# ecrans : écrans de Windows du même PC couverts en plus par la fenêtre ; son : sortie son de la cabine ;\n"
               "# portrait : écran tourné en portrait (faux : paysage) ; gps, gyro : GPS et gyro (1 ou 2) montrés "
               "par la place ;\n"
-              "# plein_ecran : fenêtre de la place en plein écran (faux : en fenêtre).\n")
+              "# plein_ecran : fenêtre de la place en plein écran (faux : en fenêtre) ;\n"
+              "# image_hauteur : écran de vue, part de sa hauteur où l'image est montrée (0.3 à 1), le reste noir ;\n"
+              "# image_position : \"centre\" (défaut), \"haut\" ou \"bas\".\n")
     return entete + tomli_w.dumps(contenu)
 
 
@@ -689,7 +732,9 @@ def lire_configuration(texte: str) -> tuple[str, dict[str, Any]]:
                        "bas": float(place.get("bas", BAS_ECRAN_DEFAUT)), "pose": str(place.get("pose", POSE_DEBOUT)),
                        "ecrans": [int(n) for n in place.get("ecrans", [])], "son": bool(place.get("son", False)),
                        "portrait": bool(place.get("portrait", False)), "gps": place.get("gps", 1),
-                       "gyro": place.get("gyro", 1), "plein_ecran": bool(place.get("plein_ecran", False))})
+                       "gyro": place.get("gyro", 1), "plein_ecran": bool(place.get("plein_ecran", False)),
+                       "image_hauteur": float(place.get("image_hauteur", 1.0)),
+                       "image_position": str(place.get("image_position", IMAGE_POSITIONS[0]))})
     disposition = {"oeil": {"x": float(oeil.get("x", 0.0)), "y": float(oeil.get("y", 0.0)),
                             "hauteur": float(oeil.get("hauteur", OEIL_DEFAUT["hauteur"]))},
                    "places": places, "instruments": list(section.get("instruments", INSTRUMENTS)),

@@ -65,7 +65,7 @@ func _init() -> void:
 
 
 ## {nom: [description, apparence]} des navires à fiche, tels que le serveur les publierait.
-func _descriptions() -> Dictionary:
+static func _descriptions() -> Dictionary:
 	var racine := ProjectSettings.globalize_path("res://").path_join("../Pytheas").simplify_path()
 	var python := racine.path_join(".venv/Scripts/python.exe")
 	if not FileAccess.file_exists(python):

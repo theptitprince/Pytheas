@@ -52,7 +52,7 @@ journaux et le code). Tout navire de la bibliothèque peut être de trafic ou co
   26 c n'en prévoyant pas) ; « affichés en permanence, jour et nuit » : question 5.
 - **Statuts** (`STATUTS_TRAFIC`, 0.26.0) : route, mouillage, non_maitre, manoeuvre_restreinte, tirant_eau, peche, echoue, a_quai ; vide : pêche pour un navire de pêche, route sinon. Donné à la création (scénario `[[navires]] statut`, préparation, ajout en direct), changé au passage d'un point de route qui porte `statut` (au début du virage sur un point tournant ; question 14), jamais directement en cours d'exercice ; journalisé et rejoué. Table `feux_navire.STATUTS` : feux (r. 23, 26 à 28, 30), feux en plus avec de l'erre (vitesse non nulle), marques jour et nuit, état AIS du message 1. Un navire figé prend échoué ou non maître de sa manœuvre, quel que soit son statut. **À quai** (`a_quai`, AIS 5, version du protocole inchangée) : un navire de trafic posé à moins d'une largeur de navire de la face d'un quai vient s'y coller et tient sa position ; le bord d'accostage est donné par le cap à la pose, l'accostage est calculé par le serveur ; il est collé à la face (à la saillie des défenses si le quai en porte) ; là où la grille des fonds déborde du trait de quai (3 % des points de quai à Port 2000, 11 % au Havre), il est écarté de 5 m au plus, sinon refusé ; aucun feu de navigation (RIPAM), éclairage des ponts la nuit ; mouvements illustratifs gardés ; à l'appareillage par une route à heure de départ, le contact avec son propre quai est ignoré jusqu'au premier point de route ; à basse mer il s'échoue et se fige comme tout navire ; refusé à un point de route et contre un quai à défenses (jusqu'au jalon Amarrage, À faire 0.35.0). Refusé pour un navire de cabine ; pêche refusée pour un modèle sans feux de pêche.
 - Règle de base (`feux_navire.feux_pnj`, refaite à chaque pas, rejouée sans journal propre) : feux allumés quand le
-  centre du soleil est sous −6° à l'heure d'éclairage, bascule nette (décision ETDEL, 17/11/2026 ; écart voulu au RIPAM
+  centre du soleil est sous −6° à l'heure de l'exercice, bascule nette (décision ETDEL, 17/11/2026 ; écart voulu au RIPAM
   r. 20 b ; entre 0° et −6° le navire porte ses marques sans feu ; `feux_navire.HAUTEUR_COUCHER`) et par visibilité de moins de 2 milles (ESTIME) ; en
   route : feux de mât, de côté, de poupe ; échoué : deux feux rouges et feux de mouillage, trois boules ; figé par un
   autre contact : deux feux rouges, deux boules ; navire de pêche : feux et marques de pêche. Positions sur chaque
@@ -113,7 +113,7 @@ ne prend ce rôle. Il voit la vérité, signalée par une mention courte (« Vé
 2. **Préparation** : monde, navires, positions, conditions initiales (vent, courant, visibilité, nuages, pluie, marée,
    date et heure), couche de séance, cabines, trafic ; les cabines disposent leurs écrans (§ 11.11).
 3. **Charger** : le serveur construit le monde (couche de séance appliquée), les navires et le trafic, et les envoie
-   aux écrans des cabines ; le temps reste figé ; les cabines règlent calmement instruments et commandes (ordres
+   aux écrans des cabines (tout écran placé passe en simulation, § 11.11) ; le temps reste figé ; les cabines règlent calmement instruments et commandes (ordres
    déposés, vus aussitôt, appliqués au premier pas ; un réglage d'environnement du pas 0 est une condition initiale,
    sans rampe).
 4. **Lancer / Pause** : un seul bouton, qui ne fait que démarrer ou figer le chrono. En direct, l'instructeur fait
@@ -133,18 +133,23 @@ ses ordres sont remis à zéro (Stop, levier ou pas 0, barre et safrans 0, propu
 drapeaux gardés), journalisés comme ordres. Scénarios : charger, enregistrer la préparation, supprimer un scénario
 enregistré.
 
-**Heures** (deux horloges : § 4.4). L'instructeur change l'heure d'éclairage à tout moment (date ISO, ±1 h, ±10 min,
-fondu en secondes, retour à l'heure de l'exercice), journalisée. Accélération ×1 à ×20 (§ 3).
+**Heure de l'exercice** (ETDEL, 16/12/2026 : une seule horloge, § 4.4). Date et heure UTC, saisie ou ±1 h, ±10 min, au volet
+d'environnement : en préparation, c'est l'heure de début ; en cours, l'instructeur la change à chaud (message `eclairage`,
+journalisé avec son pas, rejoué au bit près). Jour et nuit, marée (hauteur et courant), lune, heure UTC du GPS et des
+instruments la suivent. Pas d'heure d'éclairage ni d'heure-marée à part. Accélération ×1 à ×20 (§ 3).
 
 **Environnement.** Vent, facteur de rafale, courant, visibilité, nuages (en octas), pluie (aucune, faible, modérée,
 forte), marée, en préparation et à chaud, rampe de 60 s, journalisés et rejoués. **Houle** réglée indépendamment du
-vent : direction, hauteur, période (J13 ; § 5.12). **Marée** : coefficient de 20 à 120
-et heure de PM d'un port au choix (heure-marée : le module de marée en déduit la phase, § 7) ; niveau figeable
-(§ 5.8). Marée d'un monde (fait, dans `main` : Pytheas 8e4037e, Phileas d91d9c7, 23/11/2026) :
-coefficient, port de référence (ports publiés dans `marees`) et heure UTC de la PM, au panneau d'environnement, avant
-et pendant l'exercice (objet `maree` du message `environnement`) ; appliqué au début d'un pas, journalisé, rejoué au
-bit près, suivi par le radar ; refusé avec son motif en marée fixe ou pour un port inconnu ; courbe ouverte sur le
-port de référence. **Zones d'environnement** dessinées sur la carte (vent, courant, visibilité, rafales ; polygone et bordure de
+vent : direction, hauteur, période (J13 ; § 5.12). **Marée** (ETDEL, 16/12/2026) :
+deux réglages seulement, avant et pendant l'exercice, en tête de la page Environnement : le **coefficient** (20 à 120) et
+l'**instant d'une pleine mer** (date et heure UTC) au port de référence, Le Havre. La hauteur d'eau se calcule au serveur
+depuis l'heure de l'exercice rapportée à cet instant ; la même marée revient toutes les 12 h 25, coefficient constant
+(§ 7.7.5) : un exercice de plusieurs jours, ou une heure changée à chaud, la déplace. L'heure de PM n'est pas déduite du
+coefficient. Le poste montre la hauteur au port de référence, le sens, les pleines mers voisines et l'effet du dernier
+réglage ; courbe d'un port au choix. Scénario : `maree_coefficient`, `maree_pm` (ISO 8601). Préparation neuve : PM à l'heure
+de début (question 22). Un scénario antérieur (`maree_port`, `maree_pm_h`) garde sa marée : sa PM devient début +
+`maree_pm_h` au même port. Message `environnement`, objet `maree` ; journalisé, rejoué au bit près, suivi par le radar ;
+refusé avec son motif en marée fixe ; niveau figeable (§ 5.8). **Zones d'environnement** dessinées sur la carte (vent, courant, visibilité, rafales ; polygone et bordure de
 raccord réglable) : elles se superposent à la carte sans la modifier et vont dans le scénario, jamais dans le monde.
 Affichages en vérité signalée : champs façon Windy, calculés par le serveur (message `champs`) et seulement
 interpolés et animés par le poste (une couche au choix : courant, vent, marée, en teintes lissées ; flèches pour le
@@ -156,6 +161,16 @@ son exercice dessus), grandeurs locales et efforts par module de chaque navire.
 (question 11) : feu éteint ou modifié, bouée déplacée ou retirée, épave ou obstruction signalée, zone temporaire ;
 les objets du monde y sont désignés par leur identifiant, ou ajoutés. Appliquée au chargement par le serveur
 (physique, instruments, radar) et par Phileas (vue 3D, cartes), sans toucher au monde (§ 7).
+
+**Nom des navires** (ETDEL, 16/12/2026). Chaque navire de l'exercice, joué ou de trafic, peut recevoir un nom (« Nom (AIS) »,
+vingt caractères, facultatif), en préparation, ou à la pose pour un navire de trafic ajouté en direct ; vide, il garde celui
+de son modèle. Gardé dans la préparation et le scénario (`[[navires]] nom_ais`), il prime partout où le navire porte son
+nom : message AIS 5 (cibles de l'ECDIS et du radar), instruments, liste et carte du poste, coque des modèles qui peignent
+leur nom. À l'AIS : majuscules, sans accents (œ : OE), coupé à vingt caractères, espace pour un caractère hors de la table à
+six bits. Deux navires de même nom AIS sont admis, mais signalés en tête du panneau.
+
+**Poser un navire** (16/12/2026). « Placer » puis un clic sur la carte, Échap annule, comme pour le trafic (question 23) ; un
+glissé le déplace. Le serveur s'ouvre sur `manche`. La liste des zones est celle des dossiers de `monde\` (`essai` comprise).
 
 **Trafic** (page « Trafic et routes »). Modèle, livrée (« Au hasard » par défaut), statut, cap vrai, vitesse
 (10 nœuds proposés) ; « Placer sur la carte » montre clairement le mode armé (silhouette au curseur, Échap annule) ;
@@ -263,26 +278,33 @@ professionnel, en fonctions seulement :
   poste à plusieurs écrans, vue 3D sur ses écrans, ECDIS, radar et conning sur les autres. Les consoles de la
   timonerie sont un décor à images fixes, jamais nos instruments (§ 8.6).
 
-**Points de vue** (`[postes_de_vue]` de `navire.toml` ; positions et hauteur d'œil : § 8.6) : timonerie, aileron
-bâbord, aileron tribord, arrière de la passerelle (4 m en arrière des yeux de la timonerie, ESTIME), plages de
+**Points de vue** (`[postes_de_vue]` de `navire.toml` ; positions et hauteur d'œil : § 8.6) : timonerie (officier debout
+derrière le pupitre, recul calculé du pupitre posé, ETDEL, 16/12/2026), aileron
+bâbord, aileron tribord, arrière de la passerelle (4 m en arrière des yeux de la fiche, ESTIME), plages de
 manœuvre avant et arrière au bordé bâbord et tribord (regardant vers le bas et l'extérieur, l'homme se penche
 au-dessus du pavois, site jusqu'à −60°, ESTIME). **Penché borné** : le déplacement des yeux est réduit pour garder 0,25 m entre la caméra et le modèle affiché (ESTIME : plan proche de 0,2 m + 0,05 m), pavois franchi compris, calculé au chargement du modèle (`socle/postes_vue.gd`) ; nul quand les yeux debout sont déjà à moins de 0,25 m (document 40, question 8). Hauteur d'œil réglable dans la vue (À faire 0.31.0).
+**Recul réglable de la timonerie** (ETDEL, 16/12/2026) : Ctrl + ↑ vers les vitres, Ctrl + ↓ en arrière, par pas de
+0,25 m, ou FWD, STD, AFT de l'onglet VIEW ; F6 de nouveau, ou STD : place de l'officier. Bornes : 0,3 m de la façade, et
+le point « arrière de la passerelle » (4 m des yeux de la fiche) ou le fond de la timonerie. Toutes les vues placées de la cabine
+changent ensemble (message `vue`, champ `recul`, compté depuis la place de l'officier) : le raccord entre écrans tient. Le secteur vu
+ne change pas ; affichage seul, sans effet sur la physique ni sur le rejeu. Ni champ agrandi ni vue inclinée par défaut.
 Touches F5 aileron bâbord, F6 timonerie, F7 aileron tribord, F8 arrière, Ctrl + → et Ctrl + ← point suivant et
 précédent. **Plan des points de vue** toujours affiché en petit dans le coin bas gauche : schéma élargi du navire (pas
 à l'échelle), points cliquables, point actif avec la direction du regard.
 
 **Regard.** Sur 360° et en site (±80°) : bouton droit ou du milieu tenu et glissé (le gauche reste aux incrustations),
 touches Suppr et Pg suiv (gauche, droite), Pg préc et Inser (haut, bas), Fin (droit devant ; Maj + Fin : champ par
-défaut, le plus large) ; relatif au navire, mémorisé par point de vue. Molette : champ vertical de 75° à 7° ;
-ouverture au champ le plus large (75°). **Jumelles** : icône (champ de 7°, retour au champ d'avant), masque des
+défaut, le plus large) ; relatif au navire, mémorisé par point de vue. Molette : champ de 75° à 7° (champ vertical
+dans une fenêtre 16:9 ; l'ouverture horizontale qui en résulte, 107,5° à 12,4°, est tenue quel que soit le format de la fenêtre, c'est
+la hauteur vue qui change ; question 25) ; ouverture au champ le plus large (75°). **Jumelles** : icône (champ de 7°, retour au champ d'avant), masque des
 oculaires, réticule gradué en millièmes et relèvement gyro de l'axe de visée au 0,1° (cap gyro + regard ; jamais de
 relèvement magnétique). Relèvement précis : arc de l'onglet VIEW (§ 11.9). Plein écran qu'on peut quitter, fenêtres
 secondaires comprises. Toutes les touches sont dans la table réglable (F2) et l'aide (F1).
 
 **Scène.**
 - **Monde** (contrat : § 7) : `monde.json`, un seul monde en tuiles `z/x/y` de la pyramide, niveaux 9, 11, 13, 15 et
-  16, la plus fine présente l'emportant (`tuiles/index.json`, § 7.5 ; zones livrées aujourd'hui : tuiles de 1 km et
-  niveaux de 2, 4 et 8 km, § 7.16), `remarquables/*.glb`, `balisage.json` ; glTF « +Y up » (X = Est, Y = haut, −Z = Nord, cap grille 0° vers −Z), tuile
+  16, la plus fine présente l'emportant (`tuiles/index.json`, § 7.5),
+  `remarquables/*.glb`, `balisage.json` ; glTF « +Y up » (X = Est, Y = haut, −Z = Nord, cap grille 0° vers −Z), tuile
   relative à son coin sud-ouest, axes convertis à un seul endroit (`Phileas/socle/repere.gd`) ; couche de séance
   appliquée au chargement (§ 10.2).
 - **Chargement par anneaux autour de chaque caméra** (§ 7.5.3) : proche, 3 km (niveaux 15 et 16, mobilier,
@@ -305,10 +327,19 @@ secondaires comprises. Toutes les touches sont dans la table réglable (F2) et l
   sources : `docs/recherches/0151_eau_meteo.md`, `j8_scene_3d.md`.
 - **Sillage** : écume du sillage turbulent, bras divergents à l'angle de Kelvin (19,47°), remous des hélices d'après
   les régimes et pas publiés, ressac le long des rivages et des jetées. Affichage seul.
-- **Ciel** : soleil à la position publiée (heure d'éclairage) ; lune calculée par le serveur (lumière la nuit), phase
-  selon le régime de marée (pleine ou nouvelle en VE, quartier en ME ; question 13) ; étoiles, nuages à la couverture
-  publiée qui dérivent avec le vent ; jour, crépuscule, nuit (nuit très sombre, horizon lisible ; timonerie en
+- **Ciel** : soleil à la position publiée (heure de l'exercice) ; **lune calée sur la marée** (ETDEL, 16/12/2026), calculée
+  par le serveur (lumière la nuit) : elle passe au méridien du port de référence 9 h 25 avant la pleine mer réglée
+  (`lune.RETARDS_PM_H`, ESTIME tiré des journées des scénarios de marée), fait un tour par jour lunaire (deux marées) et se
+  tient sur l'écliptique (latitude nulle : écart au réel de 5° environ au plus), d'où sa déclinaison, son lever, son
+  coucher et sa hauteur ; phase d'après le coefficient (question 13). Zone sans marée du monde : lune d'après la date.
+  Étoiles réelles
+  (ETDEL, 16/12/2026), nuages à la couverture publiée qui dérivent avec le vent ; jour, crépuscule, nuit (nuit très sombre, horizon lisible ; timonerie en
   éclairage rouge discret).
+- **Étoiles** : les 5 070 étoiles du catalogue HYG jusqu'à la magnitude 6, à leur place vraie pour la date et l'heure
+  de l'exercice et la position du navire : le serveur publie l'orientation du ciel (`navires[].ciel`, temps sidéral local
+  et précession, `pytheas/commun/etoiles.py`), le poste tourne le catalogue (`vue3d/etoiles.gd`). Éclat selon la
+  magnitude, teinte des plus brillantes, extinction selon la masse d'air ; cachées par les nuages, la brume épaisse, la
+  clarté du ciel, la lune, le navire et la terre. Ni noms, ni traits, ni Voie lactée, ni planètes, ni scintillement.
 - **Météo** : ciel voilé et mer grise au-delà de 55 % de couverture ou sous la pluie ; pluie en traits autour de l'œil,
   inclinés par le vent apparent, rien sur les vitres ni sur l'écran ; brume selon la visibilité publiée (extinction de
   Koschmieder) et brume locale des zones de l'instructeur. Vitres toujours propres, sans essuie-glaces.
@@ -343,7 +374,7 @@ L'appareil (ECDIS provisoire, OpenCPN, ECDIS définitif de J18, symbologie, cibl
 l'affichage : rôle de fenêtre `ecdis` de Phileas Instruments (ECDIS provisoire), avec le panneau de manœuvre M et le
 répétiteur d'anémomètre ; l'ECDIS définitif sera l'application Phileas ECDIS (J18) ; place dans la cabine : § 11.6, § 11.11. Le prédicteur est tracé par chaque client qui affiche une
 carte, avec ses propres réglages, jamais par le serveur (§ 6.4). Radar et ECDIS côte à côte sur un même écran : à venir.
-Cartes de l'ECDIS (ETDEL, 15/11/2026) : l'ECDIS a **toutes les cellules du monde** (une par bande et par zone, § 7.5.2), pas seulement celles du lieu de l'exercice, comme un appareil réel qui a toutes ses cellules installées ; tant que les zones livrées sont encore chacune un monde (§ 7.16), ce sont les cartes de toutes les zones présentes dans `monde\` du serveur, une zone posée là apparaissant sans autre réglage. Elles arrivent par le serveur et le protocole (règle 2 : Phileas ECDIS peut tourner sur un autre PC), jamais par lecture directe du dossier. Affichage dans le plan Lambert Manche tourné de la convergence au centre de la vue, Nord vrai en haut, comme la carte du poste instructeur (ETDEL, 30/11/2026 ; À faire 0.38.0).
+Cartes de l'ECDIS (ETDEL, 15/11/2026) : l'ECDIS a **toutes les cellules du monde** (une par bande et par zone, § 7.5.2), pas seulement celles du lieu de l'exercice, comme un appareil réel qui a toutes ses cellules installées : ce sont les cartes de toutes les zones présentes dans `monde\` du serveur, une zone posée là apparaissant sans autre réglage. Elles arrivent par le serveur et le protocole (règle 2 : Phileas ECDIS peut tourner sur un autre PC), jamais par lecture directe du dossier. Affichage dans le plan Lambert Manche tourné de la convergence au centre de la vue, Nord vrai en haut, comme la carte du poste instructeur (ETDEL, 30/11/2026 ; À faire 0.38.0).
 
 ### 11.4 Radar (client radar)
 Application **Phileas Radar** (`Phileas-Radar.exe`, Windows, sans 3D) : un client radar par écran radar, sur le PC qui
@@ -395,14 +426,14 @@ en service, lues par Phileas Instruments et par un logiciel externe (OpenCPN).
   Plusieurs navires joués, une cabine par navire ; chaque cabine voit les autres navires (vues, AIS).
 - **Rôles de fenêtre** (`--role`, regroupables par virgule, cases de l'écran d'accueil, ou configurateur ;
   `pytheas/commun/protocole.py`) : `tout_en_un` (défaut, § 11.1), `vue3d` (affichage pur, sans onglets ni pupitre),
-  `vue_conning`, `conning` (conning complet, tous les onglets), un rôle par onglet (`conduite`, `sondeur`, `feux`,
-  `signaux`, `vue`, `pilote`, `mouillage`, `amarrage`), instruments et appareils (§ 6), `mosaique` (appareils côte à
+  `vue_conning`, `conning` (conning complet, tous les onglets), un rôle par onglet (`conduite`, `feux`,
+  `signaux`, `vue`, `mouillage`, `amarrage` ; sondeur et pilote à part : FE-700 et NAVIPILOT), instruments et appareils (§ 6), `mosaique` (appareils côte à
   côte), `ecdis` (§ 11.3), `radar` (§ 11.4), `ecran` (écran en configuration, § 11.11).
 - **Droits par organe**, vérifiés par le serveur (refus explicite) : conduite : `tout_en_un`, `conning`,
   `vue_conning`, `conduite` ; feux et marques : `tout_en_un`, `conning`, `vue_conning`, `feux` (et l'appareil
   `nl95`) ; signaux : `tout_en_un`, `conning`, `vue_conning`, `signaux` (et `zoellner`) ; vue : `tout_en_un`,
-  `conning`, `vue_conning`, `vue`, `vue3d` ; pilote : `tout_en_un`, `conning`, `vue_conning`, `pilote` (et
-  `navipilot`). Une fenêtre sans le droit garde ses touches sans effet. Prise de commande : § 11.12.
+  `conning`, `vue_conning`, `vue`, `vue3d` ; pilote : `tout_en_un`, `conning`, `vue_conning`,
+  `navipilot`. Une fenêtre sans le droit garde ses touches sans effet. Prise de commande : § 11.12.
 - **Plusieurs fenêtres par navire**, sur un ou plusieurs PC ; chaque fenêtre a une identité (`--poste` nom du PC,
   `--numero` rang), listée au poste instructeur par cabine et par PC.
 - **Bandeau de cabine** : état de l'exercice, badge PAUSE, navire figé en rouge avec sa cause (texte entier en
@@ -437,7 +468,7 @@ libellés en anglais, comme tout ce qui est à bord, § 3) :
   verticale (puissance absorbée sur puissance maximale ; à défaut, régime en % titré « RPM » ; vert, orange au-delà de
   85 %, rouge au-delà de 100 %), vitesses (fond, surface, transversales avant et arrière, route fond) et fond ; bloc
   COMMAND avec les boutons TAKE COMMAND (§ 11.12).
-- **ECHO SOUNDER** et **AUTOPILOT** : § 6.8 et § 6.9.
+- **ECHO SOUNDER** et **AUTOPILOT** : § 6.8 et § 6.9 ; dans le conning seulement.
 - **LIGHTS**, **SIGNALS**, **VIEW** : ci-dessous.
 - **ANCHOR** (J14) et **MOORING** (J15) : à venir.
 
@@ -475,11 +506,13 @@ brume de `balisage.json`, § 7.8.5) se font entendre aussi, en son directionnel 
 0.32.0).
 
 **Vue.** Plan du navire avec les points de vue cliquables ; cercle gradué tous les 10° autour du contour, arc épais de
-la largeur du champ horizontal vu (2·atan(tan(champ vertical/2)·format), format 16:9 tant que celui de la vue n'est
-pas connu : 107,5° au champ de 75°, 12,4° aux jumelles), centré sur le relèvement du regard : glissé au dixième de
+la largeur réellement vue (`Phileas/socle/panorama.gd`, `secteurs` : même calcul pour la caméra, cet arc et le cône de
+la carte de l'instructeur) : vue libre, 2·atan(tan(champ/2)·16/9), soit 107,5° au champ de 75° et 12,4° aux jumelles ;
+vue placée par la cabine, bords de l'écran vus de l'œil (§ 11.11), que le serveur joint au message `vue` (une fenêtre libre les
+reçoit ainsi) ; arc tourné du relèvement du regard : glissé au dixième de
 degré (plus fin loin du centre), appui sur le cercle, molette 1° (Maj 5°) ; pendant un glissé, 10 ordres par seconde
 au plus, le dernier au relâchement ; relèvement en convention marine (« 30° STBD ») ; site, horizon, droit devant,
-jumelles. L'onglet pilote les vues 3D du navire, même sur un autre PC (message `vue` relayé par le serveur,
+jumelles ; yeux de la timonerie (FWD, STD, AFT, § 11.2). L'onglet pilote les vues 3D du navire, même sur un autre PC (message `vue` relayé par le serveur,
 journalisé) ; il suit le point de vue publié par une vue 3D changé à son clavier ou à sa souris (au plus quatre envois
 par seconde) ; un secteur par écran de vue de la cabine. Dans la tout-en-un, il pilote sa propre passerelle 3D.
 
@@ -488,7 +521,7 @@ par seconde) ; un secteur par écran de vue de la cabine. Dans la tout-en-un, il
   chaque publication (10 Hz) :
   - `etat` (vérité complète) : poste instructeur, tout-en-un d'essai, toute fenêtre en mode labo ;
   - `monde` (fenêtres de vue) : par navire, pose et mouvements, gîte, vitesse surface, régimes et pas réels (remous),
-    feux et marques ; environnement visible ; soleil à l'heure d'éclairage ; nombres arrondis à la précision de
+    feux et marques ; environnement visible ; soleil à l'heure de l'exercice ; nombres arrondis à la précision de
     l'affichage ;
   - `instruments` (autres fenêtres de cabine, et `vue_conning`) : état des commandes du navire de la cabine, alarmes,
     instruments en service, afficheurs éteints ; aucune grandeur mesurée ;
@@ -504,7 +537,9 @@ IP. En configuration, l'écran affiche son grand numéro, le nom du PC, l'écran
 non attribué ; un écran connu garde son grand numéro et reprend sa place (`enregistrements/cabines/etat.json`) ; deux
 fenêtres sur un même écran se distinguent par « /2 ». Le numéro suit la fenêtre (ETDEL, 14/11/2026) : passée sur un
 autre écran du PC, elle garde son grand numéro et sa place tant qu'elle tourne ; relancée, elle prend ceux de l'écran
-où elle s'ouvre. Une fenêtre qui se reconnecte (même processus) annonce son dernier écran (`ecran.reprise`) et le retrouve, avec son numéro et sa place, si l'ancienne session est muette depuis plus de 1,5 s (`DELAI_REPRISE`) ; Phileas attend 2 s avant de se reconnecter (`DELAI_RECONNEXION`), donc une coupure vue passe. **Limite** : un processus relancé n'a pas de dernier écran à annoncer ; relancé moins de 5 s après le gel ou la coupure, c'est-à-dire avant l'expiration de l'abonnement de l'ancienne session (`DUREE_ABONNEMENT` = 5 s), il devient l'écran « /2 », sans place, et le reste après l'expiration de l'ancienne ; relancé après les 5 s, il prend l'écran de base et sa place. Deux fenêtres vivantes sur un même écran : la seconde reste « /2 ». Chaque fenêtre donne ses informations à l'instructeur, dont la
+où elle s'ouvre, d'abord une place de son application. Deux fenêtres d'un même écran se placent toutes deux dans une
+cabine (la vue et les instruments sur un moniteur), sauf avec une fenêtre étendue à plusieurs écrans. Un téléphone ou
+une tablette garde son numéro et sa place dans les deux sens. Une fenêtre qui se reconnecte (même processus) annonce son dernier écran (`ecran.reprise`) et le retrouve, avec son numéro et sa place, si l'ancienne session est muette depuis plus de 1,5 s (`DELAI_REPRISE`) ; Phileas attend 2 s avant de se reconnecter (`DELAI_RECONNEXION`), donc une coupure vue passe. **Limite** : un processus relancé n'a pas de dernier écran à annoncer ; relancé moins de 5 s après le gel ou la coupure, c'est-à-dire avant l'expiration de l'abonnement de l'ancienne session (`DUREE_ABONNEMENT` = 5 s), il devient l'écran « /2 », sans place, et le reste après l'expiration de l'ancienne ; relancé après les 5 s, il prend l'écran de base et sa place. Deux fenêtres vivantes sur un même écran : la seconde reste « /2 ». Chaque fenêtre donne ses informations à l'instructeur, dont la
 taille physique de l'écran donnée par Windows, saisie à la main en secours, et la taille de la fenêtre. Rien ne se
 configure dans Phileas.
 
@@ -515,12 +550,23 @@ configure dans Phileas.
   bas, pose debout ou à plat (un écran de vue reste debout : refusé à plat par le serveur) ; magnétisme entre écrans,
   réglable ; suppression d'un écran depuis le plan ; plusieurs écrans réunis en une fenêtre ; bouton « Raccorder les
   vues » : écrans de vue jointifs autour de l'œil, à leur distance ;
-- nom lisible de chaque place ; rôles et onglets au choix (radar et ECDIS ne s'y choisissent pas : `Phileas-Radar.exe` et `Phileas-ECDIS.exe` ne font qu'une chose ; la place d'un écran radar ou ECDIS porte son type d'office, liste grisée affichant « Radar » ou « ECDIS », l'instructeur la rattache seulement à une cabine ; une vue déposée sur une telle place la recentre debout) ; GPS (1 ou 2) et gyro (1 ou 2) montrés par la place, proposés quand elle montre une position ou un cap (FA-170 et RD-33 : premier en service, § 6.5) ; plein écran de la fenêtre de la place (case « Plein écran », décochée par défaut, ETDEL, 15/11/2026 : en fenêtre sur son écran ; sans effet sur téléphone et tablette ni pour des écrans joints ; une fenêtre sans place s'ouvre en fenêtre ; F11 bascule toujours) ;
+- **hauteur utile d'un écran de vue** (ETDEL, 16/12/2026, pour un vidéoprojecteur) : part de la hauteur de l'écran où la
+  vue est montrée, de 30 à 100 % (100 % par défaut : tout l'écran), le reste noir ; image centrée (défaut), en haut ou en
+  bas. Le secteur horizontal ne change pas ; l'ouverture verticale est celle de la bande. L'horizon garde sa place vraie
+  sur l'écran (hauteur de l'œil) ; si la bande ne le contient pas, elle glisse du nécessaire pour le garder à 10 % de sa
+  hauteur de ses bords (ESTIME), sans inclinaison de la vue (`pytheas/serveur/cabines.py`, `zone_image`) ;
+- **ouverture d'un écran de vue limitée à 60° de part et d'autre de sa normale** (120° pour un écran de face ; ESTIME) :
+  l'image plane étire ses bords de 1/cos² en largeur et 1/cos en hauteur (90° : 2,0 et 1,4 fois ; 120° : 4,0 et 2,0 ;
+  150° : 14,8 et 3,9). Vu depuis l'œil placé au configurateur, l'étirement se compense exactement ; il se voit de toute
+  autre place. Le configurateur refuse un geste qui la dépasse ; une cabine déjà enregistrée s'ouvre quand même (question 26) ;
+- nom lisible de chaque place ; rôles et onglets au choix : une fenêtre Instruments affiche les onglets cochés, eux seuls (ETDEL, 16/12/2026) ; « Conning complet » coche les siens, en cocher ou décocher un passe à « Onglets au choix » (radar et ECDIS ne s'y choisissent pas : `Phileas-Radar.exe` et `Phileas-ECDIS.exe` ne font qu'une chose ; la place d'un écran radar ou ECDIS porte son type d'office, liste grisée affichant « Radar » ou « ECDIS », l'instructeur la rattache seulement à une cabine ; une vue déposée sur une telle place la recentre debout) ; GPS (1 ou 2) et gyro (1 ou 2) montrés par la place, proposés quand elle montre une position ou un cap (FA-170 et RD-33 : premier en service, § 6.5) ; plein écran de la fenêtre de la place (case « Plein écran », décochée par défaut, ETDEL, 15/11/2026 : en fenêtre sur son écran ; sans effet sur téléphone et tablette ni pour des écrans joints ; une fenêtre sans place s'ouvre en fenêtre ; F11 bascule toujours) ;
   instruments en service (appliqués au navire de la cabine) ;
   identification (le numéro clignote sur le vrai écran) ; remplacement, retrait ; suppression d'un écran absent non
   attribué (ETDEL, 14/11/2026) ; répartition par PC (§ 11.6) ;
 - bascule d'un écran, d'une cabine ou de tous en simulation ou en configuration, par l'instructeur seul ; en
   simulation, le serveur lie la session à sa place et lui envoie son affectation ; la fenêtre suit sans relance ;
+  charger le monde passe en simulation tous les écrans placés, comme celui qui arrive ensuite (la disposition est alors
+  figée : un écran laissé en configuration y resterait) ;
 - écrans absents : place grisée, avertissement par cabine, en rouge sans écran de conduite présent ; le lancement n'est
   jamais bloqué ; un écran qui revient reprend sa place ;
 - configurations enregistrées sur le serveur par cabine et type de navire (`enregistrements/cabines/<nom>.toml`, angles
@@ -528,13 +574,31 @@ configure dans Phileas.
   (archives zip) ;
 - disposition figée pendant que le monde est chargé (question 1) ;
 - fenêtres libres (rôle de la ligne de commande ou de l'écran d'accueil) : annoncées, listées, pilotées seulement si
-  l'instructeur les bascule ou les place.
+  l'instructeur les bascule, ou les place avant leur embarquement ; embarquées, elles gardent rôle et navire quand il
+  dessine la cabine ;
+- sortie du mode « Écran de cabine » : bouton « Changer de rôle » sous le grand numéro, retour à l'accueil.
+
+**Arrêt et rechargement d'un exercice (ETDEL, 16/12/2026).** Aucune fenêtre n'est à fermer ni à relancer.
+- À l'arrêt, chaque écran placé dans une cabine reste ouvert et connecté et passe à son écran d'attente : grand numéro et
+  données techniques.
+- Au lancement du même exercice ou d'un autre, chacun reprend seul ce que l'instructeur a configuré : rôle, navire,
+  instruments cochés. Cela vaut pour Vue, Instruments, ECDIS et radar, et pour une fenêtre libre dont l'écran a une place
+  aux rôles de son application. Une fenêtre libre sans place garde son rôle et se vide à l'arrêt.
+- Les appareils restent comme on les a laissés à l'arrêt, allumés ou éteints (§ 6.5) : GP-170 allumé, l'ECDIS a sa position
+  dès la relance. Éteints au premier lancement et après une relance du serveur.
+- Une fenêtre en attente dont la connexion est tombée se reconnecte seule et suit la même règle.
+- Une vue reprend son secteur et sa hauteur utile ; restée ouverte, elle garde aussi son regard et son recul. Une vue qui
+  s'ouvre ou se reconnecte prend le regard, les jumelles et le recul des vues de la cabine déjà là, sans leur imposer les siens.
+
+**Retour d'un poste** (`Phileas/reseau/client_pytheas.gd`). Serveur relancé, réseau coupé ou appareil en veille : la
+fenêtre le voit seule, rouvre sa session et reprend son rôle et son navire, ou le nouveau navire de sa cabine. La commande
+des organes, rendue à la coupure (§ 11.12), est à reprendre à la main.
 
 **Vue panoramique** (Python calcule : `pytheas/serveur/cabines.py`, `vue_place`). Pour un écran de centre C,
 d'orientation θ (normale n = (sin θ, cos θ), axe r = (cos θ, −sin θ)), de largeur L, de hauteur H, de bord bas z_b, vu
 de l'œil E à la hauteur h : d = (C − E)·n, s = (C − E)·r ; bords en projection décentrée à distance unité :
 gauche (s − L/2)/d, droite (s + L/2)/d, bas (z_b − h)/d, haut (z_b + H − h)/d ; caméra orientée selon la normale,
-frustum décentré (Camera3D en KEEP_HEIGHT, `Phileas/poste/vue3d/panorama.gd`). Écrans jointifs : bords communs dans
+frustum décentré (Camera3D en KEEP_HEIGHT, `Phileas/socle/panorama.gd`). Écrans jointifs : bords communs dans
 la même direction ; écrans de tailles différentes admis. **Regards liés** : le regard tourne l'ensemble, le point de
 vue d'une vue liée est relayé aux autres vues liées du navire. **Jumelles liées** : grossissement
 k = tan(champ normal/2)/tan(champ/2) sur tous les écrans, azimuts des bords divisés par k. Plusieurs écrans de vue dans
@@ -696,7 +760,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
   - ECDIS : trois fois « 3 bips (Alarm) » au départ sur `manche`, sans savoir si c'est l'alarme attendue.
 - Android : pages mises à l'échelle sur téléphone, APK refaite ; essai sur un vrai appareil.
 - Fenêtre de cabine : la reconnexion du même processus reprend son écran (fait, 27/11/2026). Reste : un processus relancé moins de 5 s après le gel devient « /2 » (cause : pas de dernier écran dans un processus neuf, ancienne session non expirée). Défaut : accepté, à reprendre si ETDEL le demande (identifier l'appareil et l'écran plutôt que la session).
-- Essais réels jamais faits : état « à quai » sur `port_2000` et `le_havre` ; poste instructeur ouvert par le lanceur (`Pytheas.exe`, Entrée dans la console) ; page « Trafic et routes » avec le vrai poste (les quatre gênes corrigées n'ont pas été vues à l'écran) ; panneau du configurateur sans radar ni ECDIS dans la liste, flèches ▲ ▼ du conning, homme penché borné en cabine ; cabine sur plusieurs écrans physiques (choix de l'écran, plein écran), gestes du
+- Essais réels jamais faits : état « à quai » à Port 2000 et au Havre ; poste instructeur ouvert par le lanceur (`Pytheas.exe`, Entrée dans la console) ; page « Trafic et routes » avec le vrai poste (les quatre gênes corrigées n'ont pas été vues à l'écran) ; panneau du configurateur sans radar ni ECDIS dans la liste, flèches ▲ ▼ du conning, homme penché borné en cabine ; cabine sur plusieurs écrans physiques (choix de l'écran, plein écran), gestes du
   configurateur avec un vrai pointeur, relance d'une fenêtre Phileas Vue quand la bascule en simulation change son
   moteur de rendu.
 - Adresse du serveur saisie une fois et mémorisée partout ; bandeau « navire figé » : texte entier en infobulle.
@@ -704,7 +768,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 
 ### 0.32.0 — Monde : zones fines suivantes, base de la Manche, vue de loin
 - Brume et pluie vues de loin : bancs et rideaux, d'après les zones de l'instructeur.
-- Feux éteints le jour : fait pour les feux du trafic (§ 9.3) et du balisage (§ 11.2) : soleil sous −6°, bascule nette ; visibilité de moins de 2 milles pour le trafic seul ; feux du navire joué, d'obstacle, lampadaires et fenêtres non concernés ; feux de jour ou permanents (`exhibition` 1 et 2) allumés jour et nuit ; seuil écrit côté serveur (`feux_navire.HAUTEUR_COUCHER`) et côté poste (`socle/feux.gd`). Écart voulu au RIPAM r. 20 b et à l'AISM. Restent : à voir à l'écran (balisage éteint à midi et à −3°, allumé à −7°) ; à confirmer par ETDEL : `exhibition` 1 allumé de jour (10 feux de `port_2000`) et `exhibition` 3 (feu de brume) traité en feu de nuit ; éclairage des ponts du trafic au même seuil (côté serveur, aucun emploi du seuil relevé : à vérifier) ; décor et paysage de la zone d'essai.
+- Feux éteints le jour : fait pour les feux du trafic (§ 9.3) et du balisage (§ 11.2) : soleil sous −6°, bascule nette ; visibilité de moins de 2 milles pour le trafic seul ; feux du navire joué, d'obstacle, lampadaires et fenêtres non concernés ; feux de jour ou permanents (`exhibition` 1 et 2) allumés jour et nuit ; seuil écrit côté serveur (`feux_navire.HAUTEUR_COUCHER`) et côté poste (`socle/feux.gd`). Écart voulu au RIPAM r. 20 b et à l'AISM. Restent : à voir à l'écran (balisage éteint à midi et à −3°, allumé à −7°) ; à confirmer par ETDEL : `exhibition` 1 allumé de jour (10 feux du maître `port_2000`) et `exhibition` 3 (feu de brume) traité en feu de nuit ; éclairage des ponts du trafic au même seuil (côté serveur, aucun emploi du seuil relevé : à vérifier) ; décor et paysage de la zone d'essai.
 - Lumières (feux, villes) selon leur portée et la distance.
 - Nuit sans lune sombre, à juger à l'écran avec ETDEL.
 - Remous des propulseurs d'étrave.
@@ -809,7 +873,11 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 12. **Couche de séance monde chargé** : modifiable ? Défaut : non, appliquée à Charger, changée après Décharger ; un
     feu qui s'éteint en cours d'exercice relève des pannes (J22).
 13. **Lune et régime de marée** : pleine ou nouvelle lune en VE, et quelle phase entre VE et ME ? Défaut : pleine lune
-    à partir du coefficient 70, premier quartier au-dessous ; nouvelle lune au choix de l'instructeur.
+    à partir du coefficient 70, premier quartier au-dessous ; nouvelle lune au choix de l'instructeur. La place de la lune
+    vient de la marée et sa phase du coefficient (ETDEL, 16/12/2026) : les deux étant libres, la phase peut contredire
+    l'écart au soleil. Des deux passages au méridien par jour, le supérieur est celui qui s'accorde le mieux avec la phase :
+    l'écart reste de 90° au plus. Au Havre (heures de PM UTC) : pleine lune bien placée pour une PM vers 9 h 30 ou 22 h, au
+    plus faux (pleine lune à 90° du soleil) vers 3 h 30 ou 16 h ; premier quartier, l'inverse. Défaut : ainsi.
 14. **Statut au point tournant** : le statut change-t-il au début du virage ou au point lui-même ? Défaut : au début du virage.
 15. **Statut changé sans route** en cours d'exercice ? Défaut : non, seulement au passage d'un point de route (§ 9.3).
 16. **Feux de pont au mouillage sous 100 m** (r. 30 c : facultatifs) ? Défaut : allumés.
@@ -817,8 +885,16 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 18. **Navire de trafic rendu joué** depuis le poste instructeur (la page « Général » ne liste que les navires joués) ? Défaut : non ; un navire s'ajoute joué depuis « Général ».
 19. **Navire joué en attente de cabine** (ETDEL, 16/11/2026 ; fait : un navire ajouté sans cabine libre prend une cabine nommée d'office, « Cabine k », visible au configurateur sans écran avec l'avertissement « aucun écran de conduite présent » ; donner à un navire une cabine déjà prise échange les deux). Restent à confirmer : le signal au lancement (défaut : l'avertissement rouge et l'infobulle de « Lancer », sans notification de plus) ; supprimer une cabine au configurateur envoie ses navires au trafic (défaut : inchangé) ; des navires ajoutés l'un sur l'autre au centre de la carte sont invalides (contact) et sortent du scénario enregistré tant qu'ils ne sont pas déplacés (défaut : inchangé, relevé pour la vérification d'ensemble du trafic).
 20. **Coût du penché borné au chargement du modèle** (§ 11.2 ; Phileas `main` 83864ab) : le calcul des fractions de penché ajoute au chargement du modèle jusqu'à 4,5 s sur `ferry_180` (719 000 triangles), 0,4 s sur `petrolier_260` (`.claude\taches\journal\penche_degagement.md`, contrôle rejoué). Défaut : gardé ainsi, calcul une fois par navire au chargement ; à revoir si la gêne se voit à l'essai (calcul en tâche de fond ou faces réduites autour des plages).
-21. **Heure de PM réglée hors des coefficients 45 et 95** : le décalage de la PM d'un port (`maree/ports.json`) n'est connu qu'en ME et VE et s'interpole entre les deux ; la PM du Havre tombe à −8,7 min de l'heure réglée au coefficient 20, +2,8 à 70, −5,7 à 120 (`.claude\taches\journal\pytheas_maree_reglage.md`). Défaut : gardé ainsi ; à demander à Monde (décalage par coefficient) si l'écart gêne. Aussi, défauts gardés : en préparation, changer ensuite la date de début déplace la PM réglée (comptée depuis le début) ; après un réglage, toute la courbe est redessinée, passé compris ; le lot radar du pas même du réglage, quand ce pas est multiple de 5, garde l'ancienne marée.
-22. **Marée d'après la date de l'exercice** (comme l'annuaire : coefficient et heures de PM tirés de la date, réglage forcé en option) ? Défaut : réglage par coefficient et heure de PM d'un port gardé ; la date s'y ajouterait sans toucher au moteur (date → les trois clés). Source à confirmer avant : constantes harmoniques ouvertes de Brest (SHOM, Références Altimétriques Maritimes, Licence Ouverte 2.0, page non lue) ou modèle EOT20 (CC BY 4.0, environ 2 Go) avec pyTMD (MIT) ; formule du coefficient à lire chez le SHOM (`.claude\taches\journal\etude_references_maree.md`).
+21. **Heure de PM réglée hors des coefficients 45 et 95** : le décalage de la PM d'un port (`maree/ports.json`) n'est connu qu'en ME et VE et s'interpole entre les deux ; la PM du Havre tombe à −8,7 min de l'heure réglée au coefficient 20, +2,8 à 70, −5,7 à 120 (`.claude\taches\journal\pytheas_maree_reglage.md`). Réglé au port de référence (16/12/2026) : l'origine est recalée, la PM tombe à l'instant fixé à tout coefficient ; l'écart ne reste que pour les anciens scénarios à port nommé. Défaut gardé : après un réglage, toute la courbe est redessinée, passé compris ; le lot radar du pas même du réglage, quand ce pas est multiple de 5, garde l'ancienne marée.
+22. **Marée d'après la date de l'exercice** (comme l'annuaire : coefficient et heures de PM tirés de la date, réglage forcé en option) ? Défaut : réglage par coefficient et instant de PM gardé (ETDEL, 16/12/2026) ; la date s'y ajouterait sans toucher au moteur (date → les deux clés). À confirmer aussi : la PM d'une préparation neuve, défaut : à l'heure de début, au Havre. Source à confirmer avant : constantes harmoniques ouvertes de Brest (SHOM, Références Altimétriques Maritimes, Licence Ouverte 2.0, page non lue) ou modèle EOT20 (CC BY 4.0, environ 2 Go) avec pyTMD (MIT) ; formule du coefficient à lire chez le SHOM (`.claude\taches\journal\etude_references_maree.md`).
+23. **Pose d'un navire joué** : au point cliqué, ou au centre de la carte comme avant le 16/12/2026 ? Défaut : au point cliqué.
+24. **Nom d'un navire changé en cours d'exercice** ? Défaut : non, en préparation seulement (à la pose pour le trafic en direct).
+25. **Vue libre dans une fenêtre qui n'est pas en 16:9** : tenir l'ouverture horizontale (la hauteur vue change : très haute en
+    portrait, réduite en vue et conning) ou la verticale ? Défaut : l'horizontale, celle que le marin règle et que montre l'arc.
+26. **Vue de plus de 120° sur un seul projecteur** : projection cylindrique (trois caméras et un redressement au rendu) ? Utile
+    sur un écran courbe, ou pour plusieurs spectateurs. Ampleur moyenne, rendu deux à trois fois plus lourd, à refaire pour le
+    secteur, la mire et les jumelles. Défaut : non ; sur un mur plat, l'image plane est la seule juste depuis l'œil, et plusieurs
+    écrans de vue raccordés couvrent déjà plus large.
 
 ## Références
 
@@ -828,7 +904,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
   (heure-marée et coefficient).
 - Pytheas — code : `pytheas/serveur/trafic/cinematique.py`, `feux_navire.py`, `salle.py`, `poste_instructeur.py`,
   `poste_commande.py`, `flux.py`, `cabines.py`, `boucle.py` ; `pytheas/commun/protocole.py`, `bibliotheque.py`,
-  `chemins.py`, `maree.py`, `lune.py`, `PROTOCOLE_RESEAU.md` ; `pytheas/lanceur/__init__.py` ;
+  `chemins.py`, `maree.py`, `lune.py`, `etoiles.py`, `PROTOCOLE_RESEAU.md` ; `pytheas/lanceur/__init__.py` ;
   `installation/construire.ps1`, `ecran_cabine.bat`, `export_presets.modele.cfg` ; `monde/essai/zone.toml` ;
   `CHANGELOG.md`.
 - Phileas — code : `project.godot`, `export_presets.cfg`, `poste/poste.gd`, `arguments.gd`, `passerelle_3d.gd`,

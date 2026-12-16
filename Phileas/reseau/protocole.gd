@@ -262,6 +262,10 @@ const LONGUEUR_COPIE := 80
 const APPLICATIONS_ECRAN: Array[String] = ["vue", "instruments", ""]
 const PLACES_MAX := 16
 const BAS_ECRAN_DEFAUT := 0.75
+## Écran de vue : plus petite hauteur d'image utile (ESTIME ; part de la hauteur de l'écran), places de l'image (la première par
+## défaut).
+const IMAGE_HAUTEUR_MIN := 0.3
+const IMAGE_POSITIONS: Array[String] = ["centre", "haut", "bas"]
 ## 0.18.0 (décision 3 d'ETDEL) : pose d'un écran de cabine : debout (défaut, seule pose des configurations antérieures)
 ## ou à plat sur le pupitre (tablette, écran tactile couché ; jamais un écran de vue : refus du serveur).
 const POSE_DEBOUT := "debout"
@@ -303,7 +307,7 @@ const ROLE_FICHIER_BANQUE := "banque"
 const ROLE_FICHIER_MER := "mer"
 ## 0.29.0 : plans d'eau et portes d'écluse du monde (plans_eau.json) : géométrie des portes visibles en cabine pour la vue 3D.
 const ROLE_FICHIER_PLANS_EAU := "plans_eau"
-## 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
+## 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de l'index des tuiles.
 const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/",
 		"carte/mer/"]
 ## 0.26.0 : livrée d'un navire changée en place (message pnj, action livree) ; statuts de navigation d'un navire de
@@ -360,19 +364,15 @@ const CLIENT := "phileas"
 const ROLE_CABINE := "cabine"
 const ROLE_INSTRUCTEUR := "instructeur"
 const ROLES: Array[String] = [ROLE_CABINE, ROLE_INSTRUCTEUR]
-## J6a : rôles d'une fenêtre de cabine (bonjour.fenetre) ; radar (J20, 0.39.0) : client radar Phileas Radar ; sondeur
-## (0.13.2) : affichage seul, à venir (J7).
+## J6a : rôles d'une fenêtre de cabine (bonjour.fenetre) ; radar (J20, 0.39.0) : client radar Phileas Radar.
 const FENETRE_TOUT_EN_UN := "tout_en_un"
 const FENETRE_ECDIS := "ecdis"
 const FENETRE_CONNING := "conning"
 const FENETRE_VUE3D := "vue3d"
 const FENETRE_RADAR := "radar"
-const FENETRE_SONDEUR := "sondeur"
 const FENETRE_FEUX := "feux"
 const FENETRE_SIGNAUX := "signaux"
 const FENETRE_VUE := "vue"
-## 0.15.1 : onglet Pilote auto du conning.
-const FENETRE_PILOTE := "pilote"
 ## 0.16.0 (J9a) : Phileas Vue sur un seul écran : vue 3D en haut, bande d'instruments à onglets en bas ; elle conduit.
 const FENETRE_VUE_CONNING := "vue_conning"
 ## 0.17.0 (J9b, demande d'ETDEL) : chaque onglet est un rôle regroupable librement : conduite (instruments de conduite
@@ -403,8 +403,8 @@ const APPAREILS: Array[String] = [APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50,
 		APPAREIL_NAVIPILOT, APPAREIL_ZOELLNER, APPAREIL_NL95,
 		APPAREIL_RD33, APPAREIL_INDICATEURS]
 const FENETRE_MOSAIQUE := "mosaique"
-## 0.16.0 (J9a) : instruments d'un navire ; « gps » et « gyro » sont des sortes d'affichage (rôles de fenêtre, onglets du
-## conning regroupables, codes d'afficheur) ; 0.31.0 (ETDEL, 14/11/2026, § 6.5) : deux récepteurs GPS et deux gyrocompas,
+## 0.16.0 (J9a) : instruments d'un navire ; « gps » et « gyro » sont des sortes d'affichage (codes d'afficheur ;
+## « gyro » est aussi un rôle de fenêtre) ; 0.31.0 (ETDEL, 14/11/2026, § 6.5) : deux récepteurs GPS et deux gyrocompas,
 ## chacun en service ou non (INSTRUMENTS).
 const INSTRUMENT_GPS := "gps"
 const INSTRUMENT_GYRO := "gyro"
@@ -427,20 +427,20 @@ const AFFICHEURS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_M
 ## 0.31.0 : capteur attribué à une place (places[].gps, places[].gyro ; affectation) : 1 ou 2.
 const NUMEROS_CAPTEUR: Array[int] = [1, 2]
 ## Rôles de fenêtre des instruments OpenBridge (même nom que l'instrument) ; gyro : gyrocompas et compas magnétique sur
-## une même fenêtre ; AIS et anémomètre se lisent sur le FA-170 et le RD-33 (docs/20_instruments.md § 6.8).
-const FENETRES_INSTRUMENTS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE]
+## une même fenêtre ; GPS, loch, AIS et anémomètre se lisent sur leur appareil Furuno (docs/20_instruments.md § 6.8).
+const FENETRES_INSTRUMENTS: Array[String] = [INSTRUMENT_GYRO, INSTRUMENT_CLINOMETRE]
 ## 0.16.0 : source du cap du pilote automatique (choix d'ETDEL ; 0.31.0 : GYRO 1, GYRO 2 ou compas magnétique).
 const SOURCES_CAP: Array[String] = [INSTRUMENT_GYRO1, INSTRUMENT_GYRO2, INSTRUMENT_MAGNETIQUE]
 const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR,
-		FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING,
-		INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE, FENETRE_CONDUITE, FENETRE_MOUILLAGE,
+		FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_VUE_CONNING,
+		INSTRUMENT_GYRO, INSTRUMENT_CLINOMETRE, FENETRE_CONDUITE, FENETRE_MOUILLAGE,
 		FENETRE_AMARRAGE, FENETRE_ECRAN,
 		APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170, APPAREIL_NAVIPILOT,
 		APPAREIL_ZOELLNER, APPAREIL_NL95, APPAREIL_RD33, APPAREIL_INDICATEURS, FENETRE_MOSAIQUE]
-## J7 : rôles qu'une fenêtre peut regrouper en onglets, séparés par SEPARATEUR_FENETRES (« sondeur,feux ») ; 0.16.0 :
+## J7 : rôles qu'une fenêtre peut regrouper en onglets, séparés par SEPARATEUR_FENETRES (« fe700,feux ») ; 0.16.0 :
 ## avec les instruments.
-const FENETRES_ONGLETS: Array[String] = [FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE,
-		FENETRE_PILOTE, INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE, FENETRE_CONDUITE,
+const FENETRES_ONGLETS: Array[String] = [FENETRE_CONNING, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE,
+		INSTRUMENT_GYRO, INSTRUMENT_CLINOMETRE, FENETRE_CONDUITE,
 		FENETRE_MOUILLAGE, FENETRE_AMARRAGE, APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170,
 		APPAREIL_NAVIPILOT, APPAREIL_ZOELLNER, APPAREIL_NL95, APPAREIL_RD33, APPAREIL_INDICATEURS, FENETRE_MOSAIQUE]
 const SEPARATEUR_FENETRES := ","
@@ -456,12 +456,12 @@ const FENETRES_VUE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETR
 ## 0.15.1 : fenêtres admises pour les marques de jour (celles des feux) et le pilote automatique.
 const FENETRES_MARQUES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING,
 		APPAREIL_NL95]
-const FENETRES_PILOTE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING,
+const FENETRES_PILOTE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING,
 		APPAREIL_NAVIPILOT]
 ## 0.16.0 : fenêtres qui peuvent prendre la commande du navire (message commande) ; fenêtres qui reçoivent la vérité
 ## (etat) et le monde (monde) ; les autres fenêtres de cabine reçoivent instruments et NMEA.
 const FENETRES_COMMANDE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE,
-		FENETRE_PILOTE, APPAREIL_NAVIPILOT]
+		APPAREIL_NAVIPILOT]
 const FENETRES_VERITE: Array[String] = [FENETRE_TOUT_EN_UN]
 const FENETRES_MONDE: Array[String] = [FENETRE_VUE3D, FENETRE_VUE_CONNING]
 ## 0.16.0 : statut de navigation AIS maximal ; fondu de l'heure d'éclairage (s, défaut et borne).
@@ -479,8 +479,8 @@ const FENETRES_ALARMES := {
 	"alerte": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
 	"machine": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
 	"fige": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
-	"sondeur": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING, APPAREIL_FE700],
-	"pilote": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING, APPAREIL_NAVIPILOT],
+	"sondeur": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, APPAREIL_FE700],
+	"pilote": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, APPAREIL_NAVIPILOT],
 	"ais": [APPAREIL_FA170],
 	# J18 : alertes calculées par l'ECDIS sur ses mesures, l'AIS reçu et sa route (§ 6.7, § 6.10).
 	"ecdis": [FENETRE_ECDIS],
@@ -837,6 +837,8 @@ class DescriptionNavire:
 	## (0.18.0) livrée nommée appliquée à ce navire (table apparence.livrees[livree]), résolue par le serveur (jamais
 	## LIVREE_HASARD) ; "" : livrée par défaut du modèle ([apparence]).
 	var livree := ""
+	## Nom émis à l'AIS (message 5), tel qu'un récepteur le lit.
+	var nom_ais := ""
 	## (J20, 0.39.0) antennes radar TX A puis TX B : {"bande", "x", "y", "hauteur"} (m, repère navire depuis O,
 	## hauteur au-dessus de la flottaison au repos) ; vide : non publiées (serveur ancien).
 	var radars: Array[Dictionary] = []
@@ -947,6 +949,9 @@ class EtatNavire:
 	## fixe de la zone, zone.maree) et visibilité locale (m ; NAN : celle de l'environnement).
 	var maree := NAN
 	var visibilite := NAN
+	## Orientation du ciel étoilé vue du navire : du repère équatorial J2000 au repère local (Est, Nord, haut) ; x NAN :
+	## non publiée (PNJ, serveur antérieur).
+	var ciel := Quaternion(NAN, NAN, NAN, NAN)
 	var barre_ordonnee := 0.0      # rad
 	var barres := PackedFloat64Array()     # rad, barre réelle de chaque safran
 	var regime_ordonne := 0.0      # tr/s (moyenne des régimes ordonnés de plusieurs hélices)
@@ -1254,6 +1259,8 @@ class Vue:
 	var azimut := NAN                    # rad, relatif à l'avant, > 0 vers tribord
 	var site := NAN                      # rad
 	var champ := NAN                     # rad
+	var recul := NAN                     # m : yeux de la timonerie en arrière (> 0) de la place de l'officier
+	var panorama: Variant = null         # écrans de vue placés ouverts du navire (tableau ; null : inchangé)
 
 
 ## J6a : navire de la préparation de l'exercice (salle.preparation.navires) : position de départ (WGS84 et plan de
@@ -1277,6 +1284,8 @@ class NavirePrepare:
 	var route := {}
 	## 0.26.0 : statut de navigation au départ d'un navire sans cabine (STATUTS_TRAFIC ; "" : par défaut).
 	var statut := ""
+	## Nom propre à l'exercice, émis à l'AIS ("" : celui du modèle).
+	var nom_ais := ""
 	## 0.31.0 : motif d'un navire invalide, gardé dans la préparation sans être construit ("" : valide).
 	var motif := ""
 
@@ -1853,7 +1862,8 @@ static func signal_sonore(id: int, navire: String, action: String, motif := Pack
 
 
 ## J7 : point de vue de la vue extérieure (poste "" et nombres NAN : inchangés).
-static func vue(id: int, navire: String, poste := "", azimut := NAN, site := NAN, champ := NAN) -> Dictionary:
+static func vue(id: int, navire: String, poste := "", azimut := NAN, site := NAN, champ := NAN,
+		recul := NAN) -> Dictionary:
 	var message := {"type": VUE, "id": id, "navire": navire}
 	if not poste.is_empty():
 		message["poste"] = poste
@@ -1863,6 +1873,8 @@ static func vue(id: int, navire: String, poste := "", azimut := NAN, site := NAN
 		message["site"] = site
 	if not is_nan(champ):
 		message["champ"] = champ
+	if not is_nan(recul):
+		message["recul"] = recul
 	return message
 
 
@@ -1982,7 +1994,7 @@ static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := 
 	# 0.22.0 : facteur de rafale (NAN : inchangé ; borné par le serveur).
 	if not is_nan(rafales):
 		message["rafales"] = rafales
-	# Marée du monde, objet facultatif au niveau du message : {coefficient (20 à 120), port, pm_h (UTC, [0 ; 24[)}.
+	# Marée du monde, objet facultatif au niveau du message : {coefficient (20 à 120), pm (ISO 8601 : une PM du port de référence)}.
 	if not maree.is_empty():
 		message["maree"] = maree
 	# 0.29.0 : jeu complet des portes d'écluse forcées fermées (Array d'id ; [] lève tout ; null : inchangé).
@@ -2350,6 +2362,7 @@ static func _canonique_champs(m: Dictionary, l: Lecteur) -> Dictionary:
 	for cle: String in ["courant", "vent", "maree"]:
 		c[cle] = _entiers_relatifs(m, cle, "", false, l)
 	c["coefficient"] = l.nombre_ou_null_facultatif(m, "coefficient")
+	c["pm"] = l.texte_facultatif(m, "pm", "")      # instant (ISO 8601) de la pleine mer réglée au port de référence
 	c["ports"] = _objets_facultatifs(m, "ports", "", l, func(o: Dictionary, ch: String) -> Dictionary:
 			return {"nom": l.texte(o, "nom", ch), "lat": _latitude(o, "lat", ch, l), "lon": l.nombre(o, "lon", ch),
 					"hauteur": l.nombre(o, "hauteur", ch),
@@ -2518,6 +2531,13 @@ static func _canonique_place(o: Dictionary, ch: String, l: Lecteur) -> Dictionar
 	c["gyro"] = _numero_capteur(o, "gyro", ch, l)
 	# 0.31.0 (ETDEL, 15/11/2026) : fenêtre de la place en plein écran (faux : en fenêtre).
 	c["plein_ecran"] = _booleen_facultatif(o, "plein_ecran", false, ch, l)
+	# Écran de vue (ETDEL, 16/12/2026) : hauteur d'image utile (part de la hauteur de l'écran) et sa place.
+	c["image_hauteur"] = _nombre_facultatif(o, "image_hauteur", 1.0, ch, l)
+	if l.valide() and (c["image_hauteur"] < IMAGE_HAUTEUR_MIN or c["image_hauteur"] > 1.0):
+		l.echouer(ch + "image_hauteur", "part de %s à 1 attendue" % IMAGE_HAUTEUR_MIN)
+	c["image_position"] = l.texte_facultatif(o, "image_position", IMAGE_POSITIONS[0], ch)
+	if l.valide() and not IMAGE_POSITIONS.has(c["image_position"]):
+		l.echouer(ch + "image_position", "position parmi %s attendue" % ", ".join(IMAGE_POSITIONS))
 	return c
 
 
@@ -2570,6 +2590,8 @@ static func _canonique_affectation(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["gps"] = _numero_capteur(m, "gps", "", l)
 	c["gyro"] = _numero_capteur(m, "gyro", "", l)
 	c["plein_ecran"] = _booleen_facultatif(m, "plein_ecran", false, "", l)
+	c["image_haut"] = _nombre_facultatif(m, "image_haut", 0.0, "", l)
+	c["image_bas"] = _nombre_facultatif(m, "image_bas", 1.0, "", l)
 	return c
 
 
@@ -2744,11 +2766,15 @@ static func marques_valides(texte_marques: String) -> bool:
 static func _canonique_vue(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": VUE, "id": l.entier_ou_null_facultatif(m, "id"), "navire": _texte_non_vide(m, "navire", l),
 			"poste": _texte_ou_null(m, "poste", l), "azimut": l.nombre_ou_null_facultatif(m, "azimut"),
-			"site": l.nombre_ou_null_facultatif(m, "site"), "champ": l.nombre_ou_null_facultatif(m, "champ")}
+			"site": l.nombre_ou_null_facultatif(m, "site"), "champ": l.nombre_ou_null_facultatif(m, "champ"),
+			"recul": l.nombre_ou_null_facultatif(m, "recul"),
+			"panorama": null if m.get("panorama") == null else _objets_facultatifs(m, "panorama", "", l,
+					func(o: Dictionary, ch: String) -> Dictionary: return _canonique_vue_ecran(o, ch, l))}
 	if l.valide() and c["champ"] != null and float(c["champ"]) <= 0.0:
 		l.echouer("champ", "nombre > 0 attendu")
-	if l.valide() and c["poste"] == null and c["azimut"] == null and c["site"] == null and c["champ"] == null:
-		l.echouer("vue", "ni « poste » ni « azimut » ni « site » ni « champ »")
+	if l.valide() and c["poste"] == null and c["azimut"] == null and c["site"] == null and c["champ"] == null \
+			and c["recul"] == null:
+		l.echouer("vue", "ni « poste » ni « azimut » ni « site » ni « champ » ni « recul »")
 	return c
 
 
@@ -2821,6 +2847,7 @@ static func _canonique_preparation(p: Dictionary, chemin: String, serveur: bool,
 		nv["livree"] = l.texte_facultatif(o, "livree", "", ch)
 		nv["route"] = _route_ou_null(o, "route", ch, l)
 		nv["statut"] = _statut_trafic(o, ch, l)                     # 0.26.0 : statut au départ, seulement sans cabine
+		nv["nom_ais"] = l.texte_facultatif(o, "nom_ais", "", ch)    # nom propre à l'exercice, émis à l'AIS
 		if serveur:
 			nv["motif"] = l.texte_facultatif(o, "motif", "", ch)    # 0.31.0 : navire invalide, gardé sans être construit
 		if l.valide() and nv["route"] != null and not str(nv["cabine"]).is_empty():
@@ -2969,6 +2996,7 @@ static func _canonique_navire_pnj(o: Dictionary, chemin: String, l: Lecteur) -> 
 	nv["livree"] = l.texte_facultatif(o, "livree", "", chemin)
 	nv["route"] = _route_ou_null(o, "route", chemin, l)
 	nv["statut"] = _statut_trafic(o, chemin, l)
+	nv["nom_ais"] = l.texte_facultatif(o, "nom_ais", "", chemin)
 	return nv
 
 
@@ -3033,18 +3061,17 @@ static func _canonique_environnement(m: Dictionary, l: Lecteur) -> Dictionary:
 	var pluie: Variant = l.nombre_ou_null_facultatif(m, "pluie")
 	# 0.22.0 : facteur de rafale (nombre ou null, borné par le serveur).
 	var rafales: Variant = l.nombre_ou_null_facultatif(m, "rafales")
-	# Marée du monde : coefficient entier de 20 à 120, port (nom), pm_h (UTC, 0 inclus à 24 exclu).
+	# Marée du monde : coefficient entier de 20 à 120, pm (instant ISO 8601 d'une PM du port de référence).
 	var maree: Variant = null
 	if m.get("maree") != null:
 		var o := l.objet(m, "maree")
 		var coefficient := l.entier(o, "coefficient", "maree.")
-		var port := l.texte(o, "port", "maree.")
-		var pm_h := l.nombre(o, "pm_h", "maree.")
+		var pm := l.texte(o, "pm", "maree.")
 		if l.valide() and (coefficient < 20 or coefficient > 120):
 			l.echouer("maree.coefficient", "entier de 20 à 120 attendu")
-		if l.valide() and (port.is_empty() or pm_h < 0.0 or pm_h >= 24.0):
-			l.echouer("maree", "port non vide et pm_h dans [0 ; 24[ attendus")
-		maree = {"coefficient": float(coefficient), "port": port, "pm_h": pm_h}
+		if l.valide() and pm.is_empty():
+			l.echouer("maree.pm", "instant non vide attendu")
+		maree = {"coefficient": float(coefficient), "pm": pm}
 	# 0.29.0 : portes d'écluse forcées fermées (jeu complet d'id ; [] lève tout ; null ou absent : inchangé).
 	var portes_forcees: Variant = null
 	if m.get("portes_forcees") != null:
@@ -3520,6 +3547,7 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 			nv["apparence"] = _apparence(l.objet(o, "apparence", chemin), chemin + "apparence.", l)
 		# 0.18.0 : livrée appliquée (chaîne, défaut "").
 		nv["livree"] = l.texte_facultatif(o, "livree", "", chemin)
+		nv["nom_ais"] = l.texte_facultatif(o, "nom_ais", "", chemin)
 		if not l.valide():
 			return {}
 		liste.append(nv)
@@ -3592,6 +3620,7 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		nv["visibilite"] = l.nombre_ou_null_facultatif(o, "visibilite", chemin)
 		if l.valide() and nv["visibilite"] != null and float(nv["visibilite"]) <= 0.0:
 			l.echouer(chemin + "visibilite", "nombre > 0, ou null, attendu")
+		nv["ciel"] = _ciel_facultatif(o, chemin, l)
 		nv["v_avant"] = l.nombre_ou_null_facultatif(o, "v_avant", chemin)
 		nv["v_arriere"] = l.nombre_ou_null_facultatif(o, "v_arriere", chemin)
 		# J3 : gîte et vitesse de roulis, facultatives (défaut 0 : navire en 3DDL ou serveur antérieur).
@@ -3732,6 +3761,16 @@ static func _lune_facultative(m: Dictionary, l: Lecteur) -> Variant:
 			"croissante": l.booleen(s, "croissante", "lune.") if s.has("croissante") else true}
 
 
+## Orientation du ciel étoilé vue du navire, facultative (défaut null) : quatre nombres (quaternion x, y, z, w).
+static func _ciel_facultatif(o: Dictionary, chemin: String, l: Lecteur) -> Variant:
+	if not l.valide() or o.get("ciel") == null:
+		return null
+	var q := l.nombres_ou_null(o, "ciel", chemin)
+	if l.valide() and (q.size() != 4 or q.has(null)):
+		l.echouer(chemin + "ciel", "tableau de 4 nombres attendu")
+	return q
+
+
 ## 0.16.0 : heure d'éclairage d'un flux (etat, monde) : {decalage (s, défaut 0), transition (s ≥ 0, défaut
 ## TRANSITION_ECLAIRAGE_DEFAUT), changement (entier, défaut 0)}, objet entier par défaut s'il manque.
 static func _eclairage_flux(m: Dictionary, l: Lecteur) -> Dictionary:
@@ -3774,6 +3813,7 @@ static func _canonique_monde(m: Dictionary, l: Lecteur) -> Dictionary:
 		nv["visibilite"] = l.nombre_ou_null_facultatif(o, "visibilite", chemin)
 		if l.valide() and nv["visibilite"] != null and float(nv["visibilite"]) <= 0.0:
 			l.echouer(chemin + "visibilite", "nombre > 0, ou null, attendu")
+		nv["ciel"] = _ciel_facultatif(o, chemin, l)
 		if not l.valide():
 			return {}
 		navires.append(nv)
@@ -4140,6 +4180,7 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 		nv.puissance_max = NAN if o["puissance_max"] == null else float(o["puissance_max"])
 		nv.apparence = (o["apparence"] as Dictionary).duplicate(true)
 		nv.livree = o["livree"]
+		nv.nom_ais = o["nom_ais"]
 		nv.radars.assign(o["radars"])
 		if o["sifflet"] != null:
 			nv.sifflet_frequence = o["sifflet"]["frequence"]
@@ -4182,6 +4223,8 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.u_eau_verite = NAN if o["u_eau"] == null else float(o["u_eau"])
 		en.maree = NAN if o["maree"] == null else float(o["maree"])
 		en.visibilite = NAN if o["visibilite"] == null else float(o["visibilite"])
+		if o["ciel"] != null:
+			en.ciel = Quaternion(o["ciel"][0], o["ciel"][1], o["ciel"][2], o["ciel"][3])
 		en.v_avant = NAN if o["v_avant"] == null else float(o["v_avant"])
 		en.v_arriere = NAN if o["v_arriere"] == null else float(o["v_arriere"])
 		en.gite = _fini(o, "gite", chemin, l)
@@ -4233,6 +4276,8 @@ static func lire_monde(m: Dictionary, l: Lecteur) -> Etat:
 		# 0.22.0 : marée au navire et visibilité locale (NAN : non publiées).
 		en.maree = NAN if o["maree"] == null else float(o["maree"])
 		en.visibilite = NAN if o["visibilite"] == null else float(o["visibilite"])
+		if o["ciel"] != null:
+			en.ciel = Quaternion(o["ciel"][0], o["ciel"][1], o["ciel"][2], o["ciel"][3])
 		if not l.valide():
 			return etat
 		etat.navires.append(en)
@@ -4432,6 +4477,8 @@ static func lire_vue(m: Dictionary, l: Lecteur) -> Vue:
 	vue_lue.azimut = NAN if c["azimut"] == null else float(c["azimut"])
 	vue_lue.site = NAN if c["site"] == null else float(c["site"])
 	vue_lue.champ = NAN if c["champ"] == null else float(c["champ"])
+	vue_lue.recul = NAN if c["recul"] == null else float(c["recul"])
+	vue_lue.panorama = c["panorama"]
 	return vue_lue
 
 
@@ -4453,7 +4500,7 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		var np := NavirePrepare.new()
 		np.nom = o["nom"]
 		np.modele = o["modele"]
-		np.titre = o["titre"]
+		np.titre = o["titre"] if str(o["nom_ais"]).is_empty() else o["nom_ais"]     # le nom donné prime partout où il s'affiche
 		np.cabine = o["cabine"]
 		np.lat = o["lat"]
 		np.lon = o["lon"]
@@ -4463,6 +4510,7 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		np.vitesse = o["vitesse"]
 		np.instruments = PackedStringArray(o["instruments"])
 		np.livree = o["livree"]
+		np.nom_ais = o["nom_ais"]
 		np.route = {} if o["route"] == null else (o["route"] as Dictionary).duplicate(true)
 		np.statut = o["statut"]
 		np.motif = str(o.get("motif", ""))

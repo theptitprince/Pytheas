@@ -34,6 +34,7 @@ signal pnj_choisi(nom: String)
 signal statut_change(nom: String, statut: String)
 ## Cap vrai initial (rad) du navire `nom` choisi en préparation ; le poste change sa préparation.
 signal cap_change(nom: String, cap: float)
+signal nom_ais_change(nom: String, nom_ais: String)     # préparation : nom propre à l'exercice du navire choisi
 ## Vitesse (m/s) du navire `nom` choisi, sans route ; le poste la change (préparation) ou le déplace sur place (exercice).
 signal vitesse_change(nom: String, vitesse: float)
 
@@ -57,6 +58,8 @@ var noms: Array[String] = []
 
 var _modeles: OptionButton
 var _livrees: OptionButton
+var _nom_ais: LineEdit                # navire à placer
+var _nom_ais_choisi: LineEdit         # navire choisi (préparation)
 var _statut: OptionButton
 var _livree_choisi: OptionButton      # navire choisi : livrée changée en place
 var _statut_choisi: OptionButton      # navire choisi : statut au départ (préparation), statut en vigueur (exercice)
@@ -112,6 +115,9 @@ func _construire() -> void:
 	_vitesse.suffix = "nd"
 	_vitesse.value = VITESSE_DEFAUT_NOEUDS
 	ligne_cap.add_child(_vitesse)
+	_nom_ais = PosteInstructeur.champ_nom_ais()
+	_nom_ais.tooltip_text = "Nom du navire à placer, émis à l'AIS ; vide : celui du modèle"
+	add_child(_nom_ais)
 	_bouton_placer = _bouton("Placer sur la carte", func() -> void: regler_placement(not placement))
 	_bouton_placer.name = "BoutonPlacerPnj"
 	_bouton_placer.tooltip_text = "Un clic gauche sur la carte ajoute le navire de trafic à ce point (préparation ou en direct)"
@@ -161,6 +167,13 @@ func _construire() -> void:
 			if not choisi.is_empty():
 				vitesse_change.emit(choisi, valeur * NOEUD))
 	ligne_choisi.add_child(_vitesse_choisi)
+	_nom_ais_choisi = PosteInstructeur.champ_nom_ais()
+	_nom_ais_choisi.name = "NomAisChoisi"
+	_nom_ais_choisi.text_submitted.connect(func(_t: String) -> void: _nom_ais_choisi.release_focus())
+	_nom_ais_choisi.focus_exited.connect(func() -> void:
+			if not choisi.is_empty():
+				nom_ais_change.emit(choisi, _nom_ais_choisi.text))
+	add_child(_nom_ais_choisi)
 	_bouton_retirer = _bouton("Retirer le navire", func() -> void: retirer())
 	_bouton_retirer.name = "BoutonRetirerPnj"
 	_bouton_retirer.tooltip_text = "Retirer le navire de trafic choisi (préparation, ou en direct)"
@@ -430,12 +443,14 @@ func ajouter_au_point(n: float, e: float) -> String:
 			titre = str(m.get("titre", modele))
 	var nom := nom_libre(modele)
 	var navire := {"nom": nom, "modele": modele, "titre": titre, "n": n, "e": e, "cap": deg_to_rad(_cap.value),
-			"vitesse": _vitesse.value * NOEUD, "livree": livree_choisie(), "route": null, "statut": statut_choisi()}
+			"vitesse": _vitesse.value * NOEUD, "livree": livree_choisie(), "route": null, "statut": statut_choisi(),
+			"nom_ais": _nom_ais.text.strip_edges()}
 	var id: int = client.call("envoyer_pnj", "ajouter", navire)
 	if id < 0:
 		return ""
 	_id_ajout = id
 	_nom_ajoute = nom
+	_nom_ais.text = ""                         # le suivant ne reprend pas ce nom
 	_motif_refus.visible = false
 	print("INSTRUCTEUR TRAFIC %s (%s, livrée %s, statut %s) ajouté (id %d) en n=%.1f e=%.1f, cap %03d°, %s nd%s" % [nom,
 			modele, navire["livree"], RoutePnj.texte_statut(navire["statut"]), id, n, e, roundi(_cap.value) % 360,
@@ -629,6 +644,10 @@ func _afficher_choisi(possible: bool) -> void:
 	_cap_choisi.editable = possible and not choisi.is_empty() and not en_cours()
 	_cap_choisi.tooltip_text = ("Cap vrai en vigueur (vérité)" if en_cours()
 			else "Cap vrai initial du navire choisi (préparation)")
+	var prepare := salle.preparation.navire(choisi) if salle != null else null
+	if not _nom_ais_choisi.has_focus():
+		_nom_ais_choisi.text = prepare.nom_ais if prepare != null else ""
+	_nom_ais_choisi.editable = possible and not en_cours() and not choisi.is_empty()
 	var vitesse := vitesse_de(choisi) if not choisi.is_empty() else NAN
 	if is_finite(vitesse) and not _vitesse_choisi.get_line_edit().has_focus():
 		_vitesse_choisi.set_value_no_signal(roundf(vitesse / NOEUD * 10.0) / 10.0)

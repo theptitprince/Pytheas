@@ -295,7 +295,7 @@ def _attendre_depart_sessions(serveur: Serveur) -> None:
     """Le serveur a vu partir les sessions fermées quand une nouvelle fenêtre est seule sur le navire."""
     limite = time.monotonic() + DELAI
     while time.monotonic() < limite:
-        temoin = Client(serveur.port_tcp, role="cabine", fenetre="sondeur", navire=NAVIRE)
+        temoin = Client(serveur.port_tcp, role="cabine", fenetre="clinometre", navire=NAVIRE)
         try:
             if temoin.refus is None:         # sinon : une tout-en-un pas encore partie
                 temoin.jusqua(lambda c: c.salle["cabines"][0]["fenetres"] == 1)

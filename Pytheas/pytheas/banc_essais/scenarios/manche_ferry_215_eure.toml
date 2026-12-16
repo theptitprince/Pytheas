@@ -1,9 +1,9 @@
-# ETDEL © 2026 — scénario de la maquette grise de Port 2000 : ferry de 215 m arrêté dans le bassin de l'Eure
+# ETDEL © 2026 — scénario du monde en pyramide (manche), Port 2000 : ferry de 215 m arrêté dans le bassin de l'Eure
 # Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
-# Zone : monde\manche (monde en pyramide de tuiles livré par Monde, hors git, § 7.12.1) ; ancienne zone port_2000 retirée, positions inchangées.
+# Zone : monde\manche (monde en pyramide de tuiles livré par Monde, hors git, § 7.12.1).
 
 [identite]
-nom = "Port 2000, maquette grise — ferry de 215 m dans le bassin de l'Eure"
+nom = "Manche (pyramide), Port 2000 — ferry de 215 m dans le bassin de l'Eure"
 format = 1
 description = "Ferry de 215 m (estimé) arrêté au milieu du chenal de 4,0 m du bassin de l'Eure, dans son axe, étrave vers le fond du bassin ; mer plate, sans vent ; marée du monde, vives-eaux, pleine mer du Havre au début. Monde en maquette grise : squelette et fonds, sans balisage."
 

@@ -90,6 +90,7 @@ import math
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from pytheas.commun.bibliotheque import ordonnee_safran
+from pytheas.commun.nmea import texte_ais
 from pytheas.commun.types import Commandes
 from pytheas.serveur.feux_navire import feux_navire, genre_peche, noms_feux_navire, sifflet_navire
 from pytheas.commun.protocole import (
@@ -548,6 +549,7 @@ def description_navire(navire: NavireExercice) -> dict[str, Any]:
         description["apparence"] = apparence
     if livree and livree in livrees:
         description["livree"] = livree
+    description["nom_ais"] = texte_ais(str(apparence.get("nom") or donnees["identite"]["nom"]))     # comme `flux._charge_statique`
     return description
 
 

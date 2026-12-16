@@ -21,10 +21,10 @@
 #   --quitter-apres S      essais automatiques : quitte après S s d'horloge, avec une ligne de bilan
 #   --role ROLE            (J6a) rôle de la fenêtre de cabine : tout_en_un (défaut), conning, vue3d ; radar (J20,
 #                          client radar) ; 0.13.2 : seuls tout_en_un et conning conduisent, vue3d affiche seulement ;
-#                          tout_en_un est seule sur son navire ; J7 : sondeur, feux, signaux, vue (onglets du conning),
-#                          regroupables en une fenêtre : --role sondeur,feux ; ecdis (J18 : écran ECDIS à la
+#                          tout_en_un est seule sur son navire ; J7 : feux, signaux, vue (onglets du conning),
+#                          regroupables en une fenêtre : --role fe700,feux ; ecdis (J18 : écran ECDIS à la
 #                          manière du VisionMaster FT, navire propre seul, sans ordre) ; 0.16.0 : vue_conning (vue 3D
-#                          et bande d'instruments, conduit), gps, gyro (gyrocompas et compas), loch, clinometre
+#                          et bande d'instruments, conduit), gyro (gyrocompas et compas), clinometre
 #                          (onglets d'instruments, regroupables) ; chaque application n'admet que ses rôles (poste.gd) ;
 #                          sans --role : tout_en_un dans le projet, vue3d dans Phileas Vue, conning dans Phileas
 #                          Instruments

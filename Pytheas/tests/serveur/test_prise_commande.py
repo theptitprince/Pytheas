@@ -115,12 +115,12 @@ def test_synchro_perdue_safran_par_safran(serveur):
 def test_etat_commande_a_toutes_les_fenetres_du_navire(serveur):
     """§ 11.12 : plusieurs postes se partagent un navire et voient la même chose : `etat_commande` à chaque fenêtre du
     navire, celles qui ne conduisent pas et celle qui arrive ensuite comprises."""
-    conning, sondeur = serveur.cabine("conning"), serveur.cabine("sondeur")
+    conning, autre = serveur.cabine("conning"), serveur.cabine("clinometre")
     groupes = _prendre(conning, "propulseurs")
     moi = conning.bienvenue["fenetre_id"]
     assert groupes == {"machines": "", "safran_babord": "", "safran_tribord": "", "propulseurs": moi}
-    sondeur.jusqua(lambda c: c.commande is not None)
-    assert sondeur.commande == {"type": "etat_commande", "navire": NAVIRE, "groupes": groupes}
+    autre.jusqua(lambda c: c.commande is not None)
+    assert autre.commande == {"type": "etat_commande", "navire": NAVIRE, "groupes": groupes}
     arrivee = serveur.cabine("vue3d")
     arrivee.jusqua(lambda c: c.commande is not None)
     assert arrivee.commande["groupes"] == groupes

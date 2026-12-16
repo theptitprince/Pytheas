@@ -47,7 +47,7 @@ def test_instructeur_recoit_la_preparation_entiere(salles):
     assert instructeur.salle["preparation"]["environnement"]["courant"] == COURANT
 
 
-@pytest.mark.parametrize("fenetre", ["conning", "vue3d", "sondeur", "gps"])
+@pytest.mark.parametrize("fenetre", ["conning", "vue3d", "fe700", "gp170"])
 def test_salle_de_cabine_sans_position_ni_vitesse_vraies(salles, fenetre):
     """§ 11.10 : une fenêtre ne reçoit que ce que voit ou mesure son poste : ni la position, ni le cap, ni la vitesse
     de départ des navires (vérité de la préparation)."""

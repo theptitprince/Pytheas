@@ -17,7 +17,7 @@ Déroulement d'une mesure :
    les cabines (`--sans-nmea`, pour ne rien envoyer à un OpenCPN ouvert sur ce PC ; `--sortie-nmea` la garde) ;
 3. N cabines × M fenêtres simulées s'y connectent : vrais clients du protocole 1 (bonjour avec `role` cabine, `navire`,
    `fenetre`, `poste`, `numero` ; abonnement UDP renouvelé chaque seconde), dans des rôles réalistes par cabine
-   (ROLES_FENETRES : conning, vue3d, « sondeur,feux », vue3d, « gps,loch », puis d'autres) ; plus le poste instructeur
+   (ROLES_FENETRES : conning, vue3d, « fe700,feux », vue3d, « gp170,ds80 », puis d'autres) ; plus le poste instructeur
    (sauf `--sans-instructeur`), qui reçoit la vérité (état, et donc le champ `retard`) ;
 4. après `--echauffement` s, pendant `--duree` s, chaque fenêtre lit et compte tout ce qui arrive (datagrammes etat,
    monde, instruments, NMEA, octets ; messages TCP par type) et les fenêtres échangent comme en exercice, par le
@@ -85,8 +85,8 @@ WINDOWS = sys.platform == "win32"
 # Rôles des fenêtres d'une cabine, dans l'ordre d'ouverture : conning (poste aux commandes : il prend les safrans avant
 # d'ordonner), deux vues 3D (fenêtres avant), un écran d'onglets sondeur et feux, un écran d'instruments GPS et loch ;
 # au-delà de 5 fenêtres, d'autres regroupements d'onglets et des vues 3D.
-ROLES_FENETRES = ("conning", "vue3d", "sondeur,feux", "vue3d", "gps,loch", "signaux,pilote", "gyro,anemometre",
-                  "vue3d", "magnetique,clinometre", "vue3d")
+ROLES_FENETRES = ("conning", "vue3d", "fe700,feux", "vue3d", "gp170,ds80", "signaux,navipilot", "gyro,rd33",
+                  "vue3d", "clinometre", "vue3d")
 SERIE = ((0, 0), (1, 1), (1, 5), (2, 5), (4, 5))   # (cabines, fenêtres par cabine) ; (0, 0) : serveur au repos
 NAVIRES_SERIE = 4
 

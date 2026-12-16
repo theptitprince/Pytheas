@@ -1,9 +1,9 @@
-# ETDEL © 2026 — scénario de la maquette grise de Port 2000 : ferry de 215 m dans le chenal, 650 m avant l'entrée de la darse
+# ETDEL © 2026 — scénario du monde en pyramide (manche), Port 2000 : ferry de 215 m dans le chenal, 650 m avant l'entrée de la darse
 # Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
-# Zone : monde\manche (monde en pyramide de tuiles livré par Monde, hors git, § 7.12.1) ; ancienne zone port_2000 retirée, positions inchangées.
+# Zone : monde\manche (monde en pyramide de tuiles livré par Monde, hors git, § 7.12.1).
 
 [identite]
-nom = "Port 2000, maquette grise — ferry de 215 m dans le chenal"
+nom = "Manche (pyramide), Port 2000 — ferry de 215 m dans le chenal"
 format = 1
 description = "Ferry de 215 m (estimé) à 8 nœuds dans le chenal de Port 2000, sur son axe, 650 m avant l'entrée de la darse, cap sur l'entrée ; mer plate, sans vent ; marée du monde, vives-eaux, pleine mer du Havre au début. Monde en maquette grise : squelette et fonds, sans balisage."
 

@@ -20,11 +20,35 @@ dans `Phileas/project.godot` (même dépôt), dans les deux README et ici.
 ## En cours
 
 Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), livré à la clôture de son jalon :
+- **Retour des postes** (séance d'essai du 14/12/2026 : postes à fermer et rouvrir, téléphone jamais revenu) :
+  - coupure du réseau ou veille : le poste s'en aperçoit (serveur muet 5 s), rouvre sa session et redemande les fichiers
+    de la zone qu'il attendait ;
+  - exercice arrêté : les écrans placés passent à leur écran d'attente ; rechargé : chacun reprend seul le rôle, le navire
+    et les instruments configurés à l'instructeur, ECDIS et radar compris (règle d'ETDEL, 16/12/2026) ;
+  - appareils laissés allumés (GP-170, DS-80…) encore allumés au rechargement : l'ECDIS a sa position dès la relance ;
+  - dessiner la cabine entre deux exercices ne retire plus rôle et navire aux fenêtres libres déjà embarquées ;
+  - « Écran de cabine » : bouton « Changer de rôle » pour en sortir ;
+  - serveur relancé avec un autre navire dans la cabine : le poste le suit.
+- **Contacts du monde** (séance d'essai du 14/12/2026 : l'E-Flexer traversait l'appontement et les ducs-d'Albe du terminal
+  de Grande-Bretagne, et la plate-forme d'Antifer) :
+  - ouvrages de contact tirés des cellules, en plus des quais : ducs-d'Albe et pieux, appontements, passerelles, pontons,
+    digues, et murs que la grille des fonds ne porte pas
+    (`zone._quais_monde`, `physique/contact.py`), nus comme un quai : simulés sous 0,4 m/s, figeage au-delà ;
+  - échouage jugé sur tout le contour de la coque dans le monde livré, et non plus sur cinq points : enrochements,
+    rives et murs sans face de contact arrêtent le navire où qu'il les touche ; une digue basse de Seine, couverte à pleine
+    mer, se franchit selon la hauteur d'eau ;
+  - gîte : chaque point de la coque s'enfonce selon sa distance à l'axe ; l'étrave n'est plus abaissée du bouchain ;
+  - boucle temps réel : baisser l'accélération abandonne le retard (×1 rend tout de suite ×1).
+- **Vrai ciel étoilé** (16/12/2026) : les 5 070 étoiles visibles à l'œil nu (catalogue HYG, CC BY-SA 4.0) à leur place
+  vraie pour la date, l'heure et la position du navire, au lieu de points tirés au hasard ; orientation du ciel calculée
+  par le serveur (`navires[].ciel`, ajout compatible du protocole).
 - **Dépôt unique** (07/12/2026) : un seul dépôt git `_SIMU` (Pytheas, Phileas, docs, tâches et journaux), la production du
   monde dans `Pytheas\monde_production` ; zones à l'ancien découpage `le_havre` et `port_2000` supprimées (seuls le
   monde `manche` et la zone fictive `essai` restent) ; monde produit et modèles importés versionnés dans le dépôt privé.
 - **Ménage** : scénario `le_havre_eflexer_maquette` retiré (doublon de `manche_eflexer_maquette`) ; lecture de
-  l'index des tuiles au format 1 retirée de `pytheas/commun/zone.py` ; contrôle des fichiers suivis remis en marche
+  l'index des tuiles au format 1 retirée de `pytheas/commun/zone.py` et de la vue 3D ; entrées `--zone` de `donnees_moteur`,
+  `paquet`, `recette` et `preuve` retirées (un seul monde, `--monde`) ; scénarios de Port 2000 renommés
+  `manche_ferry_215_darse` et `manche_ferry_215_eure` ; contrôle des fichiers suivis remis en marche
   sur le dépôt unique.
 - **Navires en double retirés** (16/12/2026) : l'E-Flexer (`ferry_eflexer`) et le VLCC TI Africa (`petrolier_vlcc`) quittent
   la bibliothèque. Le navire gardé de la classe E-Flexer est le premier navire joué ; il porte chez lui chaque valeur,

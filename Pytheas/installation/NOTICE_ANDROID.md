@@ -1,8 +1,8 @@
 <!-- ETDEL © 2026 — notice : Phileas Instruments sur tablette et téléphone Android (installation, connexion, mise à jour) -->
 # Phileas Instruments sur Android (tablette et téléphone)
 
-Sur Android, seule l'application **Phileas Instruments** est proposée : conning, onglets d'instruments (GPS, gyro,
-compas, loch, anémomètre, clinomètre, AIS, sondeur), pilote, feux, signaux et onglet Vue. La vue 3D (Phileas Vue)
+Sur Android, seule l'application **Phileas Instruments** est proposée : conning, onglets d'instruments (gyro,
+compas, clinomètre) et appareils (GPS, loch, sondeur, anémomètre, AIS, pilote), feux, signaux et onglet Vue. La vue 3D (Phileas Vue)
 n'existe pas sur Android : elle reste sur les PC de la cabine. L'appareil est une fenêtre d'instruments de la cabine
 comme une autre : il se connecte au serveur de l'instructeur par le Wi-Fi et ne montre que ce que montrent les
 instruments en service du navire.
@@ -62,12 +62,13 @@ On peut ensuite retirer l'autorisation de la source (même réglage, désactivé
    - **adresse** du serveur (192.168.x.y) et **port** (N), puis **Se connecter** ;
    - **navire** : un de ceux que l'instructeur a attribués aux cabines ;
    - **rôle de cette fenêtre** : `conduite` (onglet Conduite ; conduit, si l'appareil prend la COMMANDE), `conning`
-     complet (tous les onglets), ou n'importe quels onglets cochés (conduite, pilote, sondeur, GPS, anémomètre,
+     complet (tous les onglets), ou n'importe quels onglets cochés (conduite, NAVIPILOT, FE-700, GP-170, RD-33,
      feux…) ;
    - **Embarquer**.
    Ou bien (0.17.0) **Écran de cabine** après l'adresse : l'appareil affiche son grand numéro et attend que
    l'instructeur l'installe dans une cabine au configurateur du poste instructeur (onglet Cabines : place, nom,
-   onglets) ; à la séance suivante, relancé, il reprend sa place de lui-même.
+   onglets) ; à la séance suivante, relancé, il reprend sa place de lui-même. Pour en sortir : **Changer de rôle**, sous
+   le grand numéro.
 4. L'écran garde l'orientation de l'appareil (portrait ou paysage, selon la rotation automatique d'Android) ; en
    portrait, les onglets se rangent en colonne. On **glisse du doigt** pour faire défiler la barre des onglets et le
    contenu d'un onglet plus long que l'écran ; un appui bref choisit ou presse. Le bouton **COMMANDE** prend la
@@ -79,7 +80,7 @@ On peut ensuite retirer l'autorisation de la source (même réglage, désactivé
 - **L'écran ne se met pas en veille** tant que Phileas Instruments est au premier plan (réglage de l'application).
   Brancher l'appareil sur son chargeur pour un exercice long.
 - Passée en arrière-plan (autre application, écran éteint à la main), l'application est suspendue par Android et se
-  reconnecte d'elle-même à son retour au premier plan.
+  reconnecte d'elle-même à son retour au premier plan, en moins de 10 s ; reprendre alors la COMMANDE si on l'avait.
 - **Économie d'énergie** : seulement en cas de problème (coupures répétées, application relancée depuis le début à
   son retour, Wi-Fi coupé écran éteint) : Paramètres → Applications → Phileas Instruments → Batterie →
   **Sans restriction** (ou « Non optimisée ») ; Paramètres → Wi-Fi → avancés : Wi-Fi toujours actif en veille, si

@@ -200,8 +200,8 @@ Without options, a welcome screen asks for the server address (127.0.0.1 on the 
 3D bridge with F3; tab bar at the top of the panel, tabs opened over the chart), **conduite** (Conduite tab alone; it
 steers), **conning** (full conning: all the tabs; it steers), **3D view** (bridge only, driven by the View tab; rendering level from the Settings button of the top bar),
 **ECDIS** (provisional: 2D chart of own ship only, manoeuvring panel and anemometer repeater, until the real ECDIS in
-J18), **sondeur**, **feux**, **signaux**, **pilote**, **vue** (one tab each), or several of these tabs in one window
-(“Plusieurs onglets”, `--role sondeur,feux`); radar: upcoming. Only the all-in-one, conduite, conning and view + conning windows steer; lights can
+J18), **feux**, **signaux**, **vue**, instruments and bridge devices (one tab each), or several of these tabs in one window
+(“Plusieurs onglets”, `--role fe700,feux`); radar: upcoming. Only the all-in-one, conduite, conning and view + conning windows steer; lights can
 also be switched from a lights window, signals sounded from a signals window, the 3D view driven from a view window.
 From the command line:
 
@@ -209,7 +209,7 @@ From the command line:
 Phileas-Vue.exe -- --serveur 192.168.1.10 --navire eflexer --role vue3d --poste PONT-1 --numero 2
 Phileas-Vue.exe -- --serveur 192.168.1.10 --navire eflexer --role vue_conning
 Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role conning
-Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role gps,loch,anemometre
+Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role gp170,ds80,rd33
 godot --path ..\Phileas -- --navire eflexer --role conning   (development)
 ```
 
@@ -531,6 +531,10 @@ its `source.toml` (`modeles_tiers/`), import recipe in the `[modele_3d]` section
 Cabin instruments drawn in the visual language of the OpenBridge Design System — OpenBridge Web Components v1.0.1
 (OpenBridge Components AS, Ocean Industries Concept Lab / AHO), Apache-2.0 licence,
 https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents; redrawn in Godot, no file reused.
+
+Stars of the 3D view (`Phileas/poste/vue3d/etoiles.json`): HYG Database v4.4, David Nash (astronexus),
+https://codeberg.org/astronexus/hyg, CC BY-SA 4.0 licence (https://creativecommons.org/licenses/by-sa/4.0/); extract
+down to magnitude 6 by `pytheas/outils/catalogue_etoiles.py`, under the same licence.
 
 Sea (FFT ocean): GodotOceanWaves add-on by Ethan Truong (2Retr0), MIT licence,
 https://github.com/2Retr0/GodotOceanWaves — reused and adapted in `..\Phileas\addons\godot_ocean_waves` (with the

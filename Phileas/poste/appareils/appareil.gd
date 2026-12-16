@@ -78,6 +78,8 @@ var cle_reglages := ""
 var eclairage := NUIT
 var luminosite := NIVEAUX_LUMINOSITE
 var sous_tension := true                   # appareil sans instrument : toujours allumé, ou interrupteur local (RD-50)
+## Interrupteurs locaux manœuvrés (appareil → marche), gardés d'un exercice au suivant, où les onglets sont recréés (§ 6.5).
+static var _interrupteurs := {}
 
 var _nom := ""
 var _instrument := ""
@@ -205,7 +207,7 @@ func en_service() -> bool:
 ## Appareil allumé : afficheur de l'instrument (état publié), sinon interrupteur local.
 func en_marche() -> bool:
 	if instrument().is_empty():
-		return sous_tension
+		return _interrupteurs.get(nom_appareil(), sous_tension)
 	return etat == null or etat.afficheur_allume(instrument(), copie)
 
 
@@ -248,7 +250,7 @@ func _relever_alarmes() -> void:
 ## Interrupteur de l'appareil : afficheur de l'instrument (message afficheur), sinon interrupteur local.
 func basculer_marche() -> void:
 	if instrument().is_empty():
-		sous_tension = not sous_tension
+		_interrupteurs[nom_appareil()] = not en_marche()
 		_relever_alarmes()
 		queue_redraw()
 		return

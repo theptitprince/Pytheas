@@ -8,7 +8,8 @@ Le nombre de pas dû est calculé à partir du temps écoulé (multiplié par l'
 boucle ne saute ni ne réordonne aucun pas : l'heure de simulation (numero_pas × dt) ne dérive pas. Un tour de
 rattrapage dure au plus DUREE_TOUR s d'horloge (plus un pas), puis la boucle relit horloge, pause et accélération ;
 en surcharge ordinaire le temps dû non rattrapé reste dû (retard gardé et publié).
-Le retard est en revanche ABANDONNÉ, pas rattrapé (décision d'ETDEL, 01/12/2026), dans deux cas : à la sortie de pause
+Le retard est en revanche ABANDONNÉ, pas rattrapé (décision d'ETDEL, 01/12/2026), dans trois cas : quand l'instructeur
+baisse l'accélération (sinon ×1 continuerait d'avancer à la vitesse maximale de la machine), à la sortie de pause
 (le temps dû est rabattu sur numero_pas × dt) et après un gel de la machine (un saut d'horloge de plus de SEUIL_GEL s
 entre deux tours n'est pas compté en temps dû). Il s'ajoute au cumul `retard_abandonne` (s de simulation depuis le
 début de l'exercice), publié et affiché : jamais masqué. En pause, aucun pas n'est calculé.
@@ -149,12 +150,13 @@ class BouclePhysique(threading.Thread):
         temps_du = self.monde.numero_pas * dt      # temps de simulation que l'horloge réclame
         cumul_calcul = 0.0
         etait_en_pause = False
+        taux = self._acceleration
         while not self._arret.is_set():
             maintenant = time.perf_counter()
             with self._verrou:
                 acceleration, en_pause = self._acceleration, self._en_pause
             if not en_pause:
-                if etait_en_pause:               # sortie de pause : le retard dû est abandonné, pas rattrapé
+                if etait_en_pause or acceleration < taux:     # sortie de pause, ralentissement : retard abandonné
                     ecart = temps_du - self.monde.numero_pas * dt
                     if ecart >= dt:              # moins d'un pas : reste de quantification, pas un retard
                         self._retard_abandonne += ecart
@@ -163,7 +165,7 @@ class BouclePhysique(threading.Thread):
                     self._retard_abandonne += (maintenant - precedent) * acceleration
                 else:
                     temps_du += (maintenant - precedent) * acceleration
-            etait_en_pause = en_pause
+            etait_en_pause, taux = en_pause, acceleration
             precedent = maintenant
             self._reference = (maintenant, temps_du, 0.0 if en_pause else acceleration)
 

@@ -15,7 +15,8 @@
       "route": null,
       "statut": "peche",
       "titre": "chalutier_16",
-      "vitesse": 1.54
+      "vitesse": 1.54,
+      "nom_ais": ""
     },
     "nom": null,
     "type": "pnj"

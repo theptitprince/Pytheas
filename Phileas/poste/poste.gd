@@ -55,7 +55,7 @@
 # Le journal du poste (sortie standard) préfixe chaque ligne par « PHILEAS ».
 # J7 (0.14.0) : conning à onglets (poste/conning/conning_onglets.gd : Conduite, Sondeur, Feux, Signaux, Vue,
 # Mouillage et Amarrage à venir), thème sombre (0.15.1 : seul thème, décision d'ETDEL). Fenêtre conning : le conning occupe toute la fenêtre (le
-# pupitre dans l'onglet Conduite) ; rôles d'onglets (sondeur, feux, signaux, vue) seuls ou regroupés (« sondeur,feux ») :
+# pupitre dans l'onglet Conduite) ; rôles d'onglets (feux, signaux, vue, appareils) seuls ou regroupés (« fe700,feux ») :
 # leurs onglets, en pleine fenêtre ; tout-en-un : carte et panneau gardés (le panneau ne défile pas à 1 600 × 900 :
 # des cadrans n'y seraient pas lisibles), une barre d'onglets compacte en tête du panneau, au-dessus du conning en
 # texte, et l'onglet choisi s'ouvre en grand en incrustation sur la carte (Conduite sans pupitre : les commandes restent
@@ -140,6 +140,7 @@ const PLANCHERS_BANDEAU_MOBILE: Array[float] = [96.0, 48.0, 40.0, 0.0, 0.0]
 const CHEMIN_PASSERELLE := "res://poste/passerelle_3d.gd"
 const CHEMIN_CADRE_MINI_CARTE := "res://poste/vue3d/cadre_mini_carte.gd"
 const PostesVue := preload("res://socle/postes_vue.gd")
+const Panorama := preload("res://socle/panorama.gd")
 const Applications := preload("res://poste/applications.gd")
 const PERIODE_VUE_PUBLIEE := 0.25            # s : 0.15.1, point de vue publié au plus 4 fois par seconde
 const PlanPostes := preload("res://poste/plan_postes.gd")
@@ -197,6 +198,8 @@ const AIDE := [
 	[["mini_carte"], "Passerelle 3D : mini-carte en incrustation, ouvrir, fermer"],
 	[["poste_babord", "poste_timonerie", "poste_tribord", "poste_arriere"],
 		"Passerelle 3D : aileron bâbord, timonerie, aileron tribord, arrière de la passerelle"],
+	[["yeux_avant", "yeux_arriere"], "Passerelle 3D, timonerie : s'avancer vers les vitres, reculer (touche de la "
+			+ "timonerie : retour à la place de l'officier)"],
 	[["poste_suivant", "poste_precedent"], "Passerelle 3D : point de vue suivant, précédent (regard gardé par point)"],
 	[["regard_gauche", "regard_droite", "regard_haut", "regard_bas", "regard_defaut"],
 		"Passerelle 3D : regard à gauche, à droite, en haut, en bas ; droit devant"],
@@ -296,6 +299,7 @@ var _fin_seconde_ms := 0
 var _salle: Protocole.Salle = null
 var _navire_lie := "-"                  # "-" : aucun encore lié ; "" : aucun navire attribué à la session
 var _choix_envoye := ""                 # navire demandé par un message cabine pas encore accusé
+var _cabine_suivie := ""                # cabine du dernier navire suivi : reprise si son navire change de nom
 var _navire_refuse := ""                # 0.13.2 : navire dont le choix automatique a été refusé (pas redemandé)
 var _motif_refus := ""                  # 0.13.2 : motif du dernier refus d'un choix de navire (message d'attente)
 var _par_accueil := false               # 0.13.2 : fenêtre embarquée par l'écran d'accueil (rouvert sur un refus)
@@ -335,6 +339,7 @@ var _poignee: Control = null
 ## rangée ; la Conduite y met cadrans et pupitre des commandes sur une seule rangée (remarque d'ETDEL : l'ancienne
 ## bande, onglets sur deux rangées et pupitre à part, était illisible à 1 600 × 900).
 var _bande: HBoxContainer = null
+var _image_utile := Vector2(0.0, 1.0)   # écran de vue : haut et bas de l'image, parts de la hauteur de la fenêtre
 var fraction_bande := BANDE_DEFAUT
 var _gamma_connu := 0.0
 var mode_passerelle := false
@@ -618,6 +623,20 @@ func devenir_ecran_de_cabine() -> void:
 	_annoncer_ecran(false)
 
 
+## L'utilisateur quitte le mode « écran de cabine » (sans quoi un appareil qui l'a choisi une fois y revient à chaque
+## lancement) : choix gardé oublié, fenêtre libre, écran d'accueil.
+func _quitter_ecran_de_cabine() -> void:
+	_client.deconnecter()
+	pilotee = false
+	affectation = {}
+	_client.derniere_affectation = {}
+	_client.fenetre = role
+	Accueil.garder_choix(_arguments.serveur, _arguments.port_tcp, "", "")
+	_montrer_ecran_conf(false)
+	_annoncer_ecran(true)
+	ouvrir_accueil()
+
+
 ## 0.31.0 : identité stable de la fenêtre (écran affecté, sinon PC et rang), qui distingue les copies de ses afficheurs.
 func identite_fenetre() -> String:
 	var ident := str(affectation.get("ident", ""))
@@ -684,6 +703,7 @@ func _couvrir_ecrans(ecrans: Array) -> void:
 func _montrer_ecran_conf(montrer: bool) -> void:
 	if montrer and _ecran_conf == null:
 		_ecran_conf = EcranConfiguration.new()
+		_ecran_conf.accueil_demande.connect(_quitter_ecran_de_cabine)
 		add_child(_ecran_conf)
 	if _ecran_conf != null:
 		_ecran_conf.transitoire = false
@@ -711,6 +731,8 @@ func _sur_affectation(recue: Dictionary) -> void:
 		_client.annonce_ecran["libre"] = false
 		print("PHILEAS écran pris en main par l'instructeur")
 	affectation = recue
+	if _onglets != null:                        # même rôle : pas d'appliquer_role, l'identité change quand même
+		_onglets.identite_fenetre = identite_fenetre()
 	if _ecran_conf == null:
 		_montrer_ecran_conf(true)
 		_ecran_conf.visible = false
@@ -769,6 +791,8 @@ func _sur_affectation(recue: Dictionary) -> void:
 		var ecran_vue: Dictionary = (vue as Dictionary).duplicate()
 		ecran_vue["ecran"] = get_window().current_screen
 		_passerelle.regler_panorama([ecran_vue])
+	_image_utile = Vector2(float(recue.get("image_haut", 0.0)), float(recue.get("image_bas", 1.0)))
+	_placer_image()
 	var panorama: Array = recue.get("panorama", [])
 	if not panorama.is_empty() and _onglets != null and _onglets.vue != null \
 			and _onglets.vue.has_method("regler_panorama"):
@@ -795,7 +819,7 @@ func _publier_vue(maintenant: int) -> void:
 	_vue_connue = actuelle
 	_prochaine_vue_ms = maintenant + roundi(PERIODE_VUE_PUBLIEE * 1000.0)
 	_client.envoyer_vue(_client.navire_conduit, nouveau_poste, deg_to_rad(actuelle[1]), deg_to_rad(actuelle[2]),
-			deg_to_rad(actuelle[3]))
+			deg_to_rad(actuelle[3]), actuelle[4])
 	if _onglets != null:
 		var propre := Protocole.Vue.new()
 		propre.navire = _client.navire_conduit
@@ -803,15 +827,17 @@ func _publier_vue(maintenant: int) -> void:
 		propre.azimut = deg_to_rad(actuelle[1])
 		propre.site = deg_to_rad(actuelle[2])
 		propre.champ = deg_to_rad(actuelle[3])
+		propre.recul = actuelle[4]
 		_onglets.afficher_vue(propre)
 
 
-## 0.15.1 : point de vue de la passerelle 3D : [poste du protocole, regard, site, champ en degrés au dixième].
+## 0.15.1 : point de vue de la passerelle 3D : [poste du protocole, regard, site, champ en degrés au dixième, recul (m)].
 func vue_passerelle() -> Array:
 	if _passerelle == null:
 		return []
 	return [str(PostesVue.POSTES_PROTOCOLE.get(_passerelle.poste, "")), snappedf(float(_passerelle.lacet), 0.1),
-			snappedf(float(_passerelle.site), 0.1), snappedf(float(_passerelle.champ), 0.1)]
+			snappedf(float(_passerelle.site), 0.1), snappedf(float(_passerelle.champ), 0.1),
+			float(_passerelle.recul)]
 
 
 func _notification(quoi: int) -> void:
@@ -914,7 +940,13 @@ func executer(action: String) -> void:
 		"poste_babord":
 			_choisir_poste(PostesVue.AILERON_BABORD)
 		"poste_timonerie":
+			if _passerelle.poste == PostesVue.TIMONERIE:       # déjà là : retour à la place de l'officier
+				_passerelle.regler_recul(0.0)
 			_choisir_poste(PostesVue.TIMONERIE)
+		"yeux_avant", "yeux_arriere":
+			if _passerelle.poste == PostesVue.TIMONERIE:
+				_passerelle.regler_recul(float(_passerelle.recul) + PostesVue.PAS_RECUL * (1.0 if action == "yeux_arriere" else -1.0))
+				_notifier("Passerelle 3D — " + _texte_poste())
 		"poste_tribord":
 			_choisir_poste(PostesVue.AILERON_TRIBORD)
 		"poste_arriere":
@@ -968,7 +1000,7 @@ func executer(action: String) -> void:
 ## 0.16.0 : actions de la table qui commandent la vue 3D (sans effet dans une fenêtre qui ne l'a pas).
 const ACTIONS_3D: Array[String] = ["passerelle", "mini_carte", "poste_babord", "poste_timonerie", "poste_tribord",
 		"poste_arriere", "poste_suivant", "poste_precedent", "champ_defaut", "regard_gauche", "regard_droite",
-		"regard_haut", "regard_bas", "regard_defaut", "navire_masque"]
+		"regard_haut", "regard_bas", "regard_defaut", "navire_masque", "yeux_avant", "yeux_arriere"]
 
 
 ## 07/11/2026 : vrai si cette fenêtre peut prendre la commande sans tenir tous les safrans : ses réglages du pilote ne
@@ -1672,10 +1704,12 @@ func _sur_salle(salle: Protocole.Salle) -> void:
 	if _passerelle != null:
 		_passerelle.regler_debut(salle.preparation.debut)   # J8 : lune de la vue 3D
 	_lier_navire()
+	if salle.cabine(_client.navire_conduit) != null:
+		_cabine_suivie = salle.cabine(_client.navire_conduit).cabine
 	if _accueil != null and _accueil.visible:
 		_accueil.afficher_salle(salle)
 	elif _client.navire_conduit.is_empty() and _choix_envoye.is_empty():
-		var voulu := navire_automatique(salle, _client.navire_demande)
+		var voulu := navire_automatique(salle, _client.navire_demande, _cabine_suivie)
 		if not voulu.is_empty() and voulu != _navire_refuse and not _client.sans_navire:
 			_choix_envoye = voulu
 			_client.choisir_navire(voulu)
@@ -1684,13 +1718,18 @@ func _sur_salle(salle: Protocole.Salle) -> void:
 	_rafraichir_connexion()
 
 
-## Navire à demander sans écran d'accueil : `demande` s'il est attribué à une cabine, sinon le premier navire attribué
-## si aucun n'est demandé ; "" sinon (attente).
-static func navire_automatique(salle: Protocole.Salle, demande: String) -> String:
+## Navire à demander sans écran d'accueil : `demande` s'il est attribué à une cabine, sinon le navire qu'a maintenant la
+## cabine suivie jusque-là (`cabine`), sinon le premier navire attribué si aucun n'est demandé ; "" sinon (attente).
+static func navire_automatique(salle: Protocole.Salle, demande: String, cabine := "") -> String:
 	if salle == null:
 		return ""
 	if not demande.is_empty():
-		return demande if salle.cabine(demande) != null else ""
+		if salle.cabine(demande) != null:
+			return demande
+		for c in salle.cabines:
+			if not cabine.is_empty() and c.cabine == cabine:
+				return c.navire
+		return ""
 	return salle.cabines[0].navire if not salle.cabines.is_empty() else ""
 
 
@@ -1701,6 +1740,7 @@ func _lier_navire() -> void:
 	if nom == _navire_lie:
 		return
 	_navire_lie = nom
+	_vue_connue = []                        # vue publiée entière à chaque session et à chaque navire
 	if not nom.is_empty():
 		_motif_refus = ""
 		_navire_refuse = ""
@@ -1814,7 +1854,11 @@ static func texte_role(nom_role: String) -> String:
 		for partie in Protocole.roles_fenetre(nom_role):
 			parties.append(texte_role(partie))
 		return " + ".join(parties)
+	if Applications.LIBELLES_APPAREILS.has(nom_role):
+		return str(Applications.LIBELLES_APPAREILS[nom_role])
 	match nom_role:
+		Protocole.FENETRE_MOSAIQUE:
+			return "côte à côte"
 		Protocole.FENETRE_ECDIS:
 			return "ECDIS"
 		Protocole.FENETRE_CONNING:
@@ -1823,24 +1867,16 @@ static func texte_role(nom_role: String) -> String:
 			return "vue 3D"
 		Protocole.FENETRE_RADAR:
 			return "radar"
-		Protocole.FENETRE_SONDEUR:
-			return "sondeur"
 		Protocole.FENETRE_FEUX:
 			return "feux"
 		Protocole.FENETRE_SIGNAUX:
 			return "signaux sonores"
 		Protocole.FENETRE_VUE:
 			return "vue (pilote de la vue 3D)"
-		Protocole.FENETRE_PILOTE:
-			return "pilote automatique"
 		Protocole.FENETRE_VUE_CONNING:
 			return "vue 3D et bande d'instruments"
-		Protocole.INSTRUMENT_GPS:
-			return "GPS"
 		Protocole.INSTRUMENT_GYRO:
 			return "gyrocompas et compas magnétique"
-		Protocole.INSTRUMENT_LOCH:
-			return "loch"
 		Protocole.INSTRUMENT_CLINOMETRE:
 			return "clinomètre"
 		Protocole.FENETRE_CONDUITE:
@@ -2111,18 +2147,25 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool, bande 
 
 ## J7 : ordre de l'onglet Vue (poste du protocole, degrés ; "" et NAN : inchangés) : envoyé au serveur, qui le relaie
 ## aux fenêtres vue 3D du navire ; dans la tout-en-un, appliqué aussi à sa propre passerelle 3D.
-func _envoyer_vue(poste_vue: String, azimut: float, site: float, champ: float) -> int:
+func _envoyer_vue(poste_vue: String, azimut: float, site: float, champ: float, recul := NAN) -> int:
 	if role_avec_3d(role) and role != Protocole.FENETRE_VUE3D and _passerelle != null:   # tout-en-un, vue_conning
 		if not mode_passerelle:
 			basculer_passerelle(true)
-		appliquer_vue(poste_vue, azimut, site, champ)
-		_vue_connue = vue_passerelle()      # 0.15.1 : ordre de l'onglet, pas un changement à republier
+		appliquer_vue(poste_vue, azimut, site, champ, recul)
+		_noter_vue(recul)                   # 0.15.1 : ordre de l'onglet, pas un changement à republier
 	return _client.envoyer_vue(_client.navire_conduit, poste_vue, NAN if is_nan(azimut) else deg_to_rad(azimut),
-			NAN if is_nan(site) else deg_to_rad(site), NAN if is_nan(champ) else deg_to_rad(champ))
+			NAN if is_nan(site) else deg_to_rad(site), NAN if is_nan(champ) else deg_to_rad(champ), recul)
+
+
+## Vue ordonnée ou reçue : rien à republier, sauf un recul que la timonerie a borné (les autres fenêtres le sauront).
+func _noter_vue(recul: float) -> void:
+	_vue_connue = vue_passerelle()
+	if not is_nan(recul):
+		_vue_connue[4] = recul
 
 
 ## J7 : point de vue appliqué à la passerelle 3D (poste du protocole, degrés ; "" et NAN : inchangés).
-func appliquer_vue(poste_vue: String, azimut: float, site: float, champ: float) -> void:
+func appliquer_vue(poste_vue: String, azimut: float, site: float, champ: float, recul := NAN) -> void:
 	if _passerelle == null:
 		return
 	var interne := PostesVue.poste_du_protocole(poste_vue)
@@ -2133,6 +2176,8 @@ func appliquer_vue(poste_vue: String, azimut: float, site: float, champ: float) 
 				float(_passerelle.site) if is_nan(site) else site)
 	if not is_nan(champ):
 		_passerelle.regler_champ(champ)
+	if not is_nan(recul):
+		_passerelle.regler_recul(recul)
 
 
 ## 0.15.1 : état du pilote automatique d'un navire (serveur) : affiché par l'onglet Pilote auto s'il s'agit du navire
@@ -2160,13 +2205,16 @@ func _sur_acquittements(navire: String, acquittements: Dictionary) -> void:
 ## J7 : point de vue relayé par le serveur (onglet Vue d'une autre fenêtre du navire) : appliqué par une vue 3D (et une
 ## tout-en-un sur sa passerelle) ; le dernier ordre reçu l'emporte sur le clavier et la souris.
 func _sur_vue(vue: Protocole.Vue) -> void:
+	if not (_arguments.arc_panorama + _arguments.panorama).is_empty():
+		vue.panorama = null                 # écrans de la ligne de commande : inconnus du serveur
 	if _onglets != null and vue.navire == _client.navire_conduit:
 		_onglets.afficher_vue(vue)
 	if vue.navire != _client.navire_conduit or not mode_passerelle:
 		return
 	appliquer_vue(vue.poste, NAN if is_nan(vue.azimut) else rad_to_deg(vue.azimut),
-			NAN if is_nan(vue.site) else rad_to_deg(vue.site), NAN if is_nan(vue.champ) else rad_to_deg(vue.champ))
-	_vue_connue = vue_passerelle()          # 0.15.1 : vue reçue, pas renvoyée
+			NAN if is_nan(vue.site) else rad_to_deg(vue.site), NAN if is_nan(vue.champ) else rad_to_deg(vue.champ),
+			vue.recul)
+	_noter_vue(vue.recul)                   # 0.15.1 : vue reçue, pas renvoyée
 	_notifier("Vue pilotée par l'onglet Vue — " + _texte_poste())
 
 
@@ -2258,6 +2306,8 @@ func ouvrir_a_propos() -> void:
 		texte += "• %s\n" % mention
 	if _mentions_zone.is_empty():
 		texte += "• aucune zone chargée\n"
+	texte += ("\nÉtoiles : HYG Database v4.4, David Nash (astronexus), codeberg.org/astronexus/hyg, CC BY-SA 4.0 "
+			+ "(creativecommons.org/licenses/by-sa/4.0) ; extrait jusqu'à la magnitude 6, sous la même licence.\n")
 	var dialogue := AcceptDialog.new()
 	dialogue.title = "À propos"
 	dialogue.dialog_text = texte
@@ -2401,10 +2451,15 @@ func _creer_passerelle() -> void:
 	_passerelle = script_passerelle.new()
 	_passerelle.name = "Passerelle3D"
 	_passerelle.brancher_decor3d(_client)          # 0.21.0 (J11c) : décor 3D en tuiles
-	_passerelle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_passerelle.draw.connect(func() -> void:            # hors de l'image utile : noir
+		_passerelle.draw_rect(Rect2(0.0, -_passerelle.position.y, _carte.size.x, _passerelle.position.y), Color.BLACK)
+		_passerelle.draw_rect(Rect2(0.0, _passerelle.size.y, _carte.size.x,
+				_carte.size.y - _passerelle.position.y - _passerelle.size.y), Color.BLACK))
+	_carte.resized.connect(_placer_image)
 	_passerelle.visible = false
 	_carte.add_child(_passerelle)
 	_carte.move_child(_passerelle, 0)
+	_placer_image()
 	# J8 : cadre déplaçable et redimensionnable (vue3d/cadre_mini_carte.gd), place gardée ; la mini-carte y glisse
 	# aussi au bouton gauche (le fond se déplace, la vue 3D ne tourne pas).
 	_cadre_mini = script_cadre.new()
@@ -2431,7 +2486,6 @@ func _creer_passerelle() -> void:
 	_plan_postes.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_plan_postes.poste_choisi.connect(_choisir_poste)
 	_placer_mini_carte()
-	_carte.resized.connect(_placer_mini_carte)
 	_mini_carte.regler_touche_suivi(touches.texte_groupe(["suivre"]))
 	_mini_carte.nouvelle_session(_client.navire_conduit)
 	if _client.zone != null:
@@ -2459,6 +2513,18 @@ func _creer_passerelle() -> void:
 	# passerelle, même monde 3D), azimuts et champs calculés par le serveur depuis la cabine dessinée.
 	if not _arguments.panorama.is_empty() and _passerelle.has_method("regler_panorama"):
 		_passerelle.regler_panorama(_arguments.panorama)
+
+
+## Vue 3D posée dans l'image utile de l'écran (configurateur des cabines, « Hauteur utile »).
+func _placer_image() -> void:
+	if _passerelle == null:
+		return
+	var image: Rect2 = Panorama.image_utile(_image_utile.x, _image_utile.y, get_viewport_rect().size.y,
+			_carte.get_global_rect())
+	_passerelle.position = image.position
+	_passerelle.size = image.size
+	_passerelle.queue_redraw()
+	_placer_mini_carte()
 
 
 ## Passerelle 3D (vrai) ou carte 2D : la carte garde ses incrustations ; son dessin est masqué sous la vue 3D. 0.16.0 :
@@ -2497,7 +2563,11 @@ func _choisir_poste(nom: String) -> void:
 func _texte_poste() -> String:
 	if _passerelle == null:
 		return ""
-	return str(PostesVue.NOMS_POSTES.get(_passerelle.poste, "timonerie"))
+	var nom := str(PostesVue.NOMS_POSTES.get(_passerelle.poste, "timonerie"))
+	var recul := float(_passerelle.recul)
+	if _passerelle.poste != PostesVue.TIMONERIE or is_zero_approx(recul):
+		return nom
+	return ("%s, yeux %.2f m en %s" % [nom, absf(recul), "arrière" if recul > 0.0 else "avant"]).replace(".", ",")
 
 
 ## Carte que commandent les touches de la carte : la mini-carte sur la passerelle, la carte sinon.
@@ -2513,7 +2583,7 @@ func _placer_mini_carte() -> void:
 	_cadre_mini.placer(_carte.size)
 	if _plan_postes != null:
 		_plan_postes.size = PlanPostes.TAILLE
-		_plan_postes.position = Vector2(12.0, _carte.size.y - PlanPostes.TAILLE.y - 60.0)
+		_plan_postes.position = Vector2(12.0, _passerelle.size.y - PlanPostes.TAILLE.y - 60.0)
 		_passerelle.placer_jumelles()
 
 

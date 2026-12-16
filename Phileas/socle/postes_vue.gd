@@ -60,8 +60,10 @@ const PLAGE_ESTIMEE_RECUL := 0.06
 ## définition de Phileas (timonerie et plages des modèles générés : navires3d/gabarits.gd ; chaîne d'import : Pytheas,
 ## importer_modele.py).
 const HAUTEUR_YEUX := 1.7
-## Arrière de la passerelle : yeux 4 m en arrière de ceux de la timonerie, dans l'axe (ESTIME).
+## Arrière de la passerelle : yeux 4 m en arrière de ceux de la fiche, dans l'axe (ESTIME).
 const RECUL_ARRIERE := 4.0
+## m : pas du recul réglable de la timonerie, au clavier et à l'onglet VIEW (choix d'affichage).
+const PAS_RECUL := 0.25
 ## Regard par défaut de chaque poste (relèvement relatif, degrés) : droit devant ; des ailerons, le long du bord
 ## vers l'arrière n'est qu'un choix parmi d'autres : vers l'extérieur, perpendiculaire à l'axe (accostage).
 ## 0.15.1 : des plages au bordé, le long du bord vers le milieu du navire (de l'avant vers l'arrière, de l'arrière vers
@@ -83,7 +85,10 @@ const SITE_MAX := 80.0                 # degrés
 ## (sans se pencher : `penche`). Plages au bordé : points publiés (borde), sinon au droit de la plage à `plages_coque`
 ## du plan diamétral (tirée de la coque du modèle 3D, avant en x, arrière en y), sinon ESTIME grossière sur les
 ## ailerons (plan des points de vue sans modèle seulement).
-static func position_poste(p: Protocole.Passerelle, nom: String, plages_coque := Vector2(NAN, NAN)) -> Vector3:
+## `recul` (m) : timonerie seulement, yeux en arrière de ceux de la fiche (ETDEL, 16/12/2026 : debout derrière le pupitre,
+## vue3d/timonerie.gd).
+static func position_poste(p: Protocole.Passerelle, nom: String, plages_coque := Vector2(NAN, NAN),
+		recul := 0.0) -> Vector3:
 	match nom:
 		AILERON_BABORD:
 			return Vector3(p.x, -p.y_aileron, p.hauteur_oeil)
@@ -97,7 +102,7 @@ static func position_poste(p: Protocole.Passerelle, nom: String, plages_coque :=
 			var oeil := oeil_plage(p, avant)
 			var borde_x := p.plage_avant_borde_x if avant else p.plage_arriere_borde_x
 			return Vector3(oeil.x if is_nan(borde_x) else borde_x, cote * y_plage(p, avant, plages_coque), oeil.z)
-	return Vector3(p.x, 0.0, p.hauteur_oeil)
+	return Vector3(p.x - recul, 0.0, p.hauteur_oeil)
 
 ## Yeux sur la plage avant (ou arrière), dans l'axe : x et hauteur (y nul).
 static func oeil_plage(p: Protocole.Passerelle, avant: bool) -> Vector3:

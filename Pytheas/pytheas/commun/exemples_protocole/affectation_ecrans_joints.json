@@ -11,6 +11,8 @@
     "gps": 1.0,
     "gyro": 1.0,
     "ident": "GROS-PC#0@1080x1920",
+    "image_bas": 1.0,
+    "image_haut": 0.0,
     "mode": "simulation",
     "navire": "eflexer",
     "nom": "conning",

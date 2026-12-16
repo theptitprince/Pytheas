@@ -66,7 +66,8 @@
           }
         ],
         "type_navire": "Pétrolier VLCC, navire de validation du modèle MMG",
-        "vitesse_barre": 0.0408407044967
+        "vitesse_barre": 0.0408407044967,
+        "nom_ais": ""
       }
     ],
     "type": "navires"

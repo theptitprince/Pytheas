@@ -186,7 +186,8 @@ from pytheas.commun.protocole import (
     INSTRUMENTS, INSTRUMENTS_FLUX, LANCEMENT_REFUSE, MONDE, VITESSE_ROUTE_MIN, angle_0_2pi, message_reglages,
 )
 from pytheas.commun.bibliotheque import positions_loch, positions_sondeur
-from pytheas.commun.lune import position_lune
+from pytheas.commun.etoiles import orientation_ciel
+from pytheas.commun.lune import position_lune, position_lune_maree
 from pytheas.commun.soleil import position_soleil
 from pytheas.commun.types import ROULIS, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import (
@@ -260,9 +261,9 @@ def message_etat(exercice: Exercice, instantane: Instantane, pause: bool, accele
     été abandonné (`BouclePhysique.retard_abandonne`), publié seulement s'il est > 0.
     """
     # Marée et visibilité locale au navire, comme le flux monde (fenêtre tout_en_un) ; copies : dicts partagés.
-    navires = [{**navire, **champs_locaux_monde(exercice, instantane, navire)}
-               for navire in navires_publies_ou(exercice, instantane, navires_calcules).values()]
     decalage = float((eclairage or {}).get("decalage", 0.0))           # 0.16.0 : heure d'éclairage
+    navires = [{**navire, **champs_locaux_monde(exercice, instantane, navire, decalage)}
+               for navire in navires_publies_ou(exercice, instantane, navires_calcules).values()]
     message = {
         "type": ETAT,
         "pas": int(instantane.numero_pas),
@@ -307,13 +308,18 @@ def message_soleil(exercice: Exercice, heure: float) -> dict[str, float] | None:
 
 def message_lune(exercice: Exercice, heure: float) -> dict[str, Any] | None:
     """J12 : hauteur et azimut vrais de la Lune (rad, DECIMALES_SOLEIL), fraction éclairée du disque
-    (DECIMALES_LUNE) et lune croissante, au centre de la zone, à l'heure d'éclairage (`pytheas.commun.lune`) ; None
+    (DECIMALES_LUNE) et lune croissante, au centre de la zone, à l'heure de l'exercice (`pytheas.commun.lune`) : calée
+    sur la marée réglée dans un monde à marée (ETDEL, 16/12/2026), sinon d'après la date ; None
     comme `message_soleil`."""
     debut = getattr(exercice, "debut", None)
     if debut is None or not math.isfinite(heure):
         return None
-    lune = position_lune(debut + timedelta(seconds=float(heure)), float(exercice.zone.plan.lat0),
-                         float(exercice.zone.plan.lon0))
+    date, lat, lon = (debut + timedelta(seconds=float(heure)), float(exercice.zone.plan.lat0),
+                      float(exercice.zone.plan.lon0))
+    maree = getattr(_environnement_retenu(exercice), "monde", None) if hasattr(exercice, "monde") else None
+    lune = (position_lune(date, lat, lon) if maree is None else
+            position_lune_maree(date, lat, lon, maree.port_reference, maree.lon_reference, maree.pm_reference,
+                                maree.periode, maree.coefficient))
     azimut = round(float(lune["azimut"]), DECIMALES_SOLEIL)
     return {"hauteur": round(float(lune["hauteur"]), DECIMALES_SOLEIL),
             "azimut": 0.0 if azimut >= 2.0 * math.pi else azimut,
@@ -747,6 +753,8 @@ DECIMALES_MONDE_LISTES = 3
 # J12 : fraction éclairée de la Lune au millième ; marée publiée (m) au centimètre ; visibilité locale au mètre.
 DECIMALES_LUNE = 3
 DECIMALES_MAREE = 2
+# Quaternion du ciel étoilé : 1e-6 ≈ 0,4″, sous le pixel aux jumelles.
+DECIMALES_CIEL = 6
 
 
 def navires_publies(exercice: Exercice, instantane: Instantane) -> dict[str, dict[str, Any]]:
@@ -795,6 +803,7 @@ def message_monde(exercice: Exercice, instantane: Instantane, pause: bool, numer
     """0.16.0 (J9a) : message « monde » des fenêtres de vue : pose et mouvement de tous les navires (interpolation),
     régimes et pas réels (remous), feux et marques, environnement visible (mer selon le vent et le courant, visibilité,
     nuages, pluie) et éclairage (soleil à l'heure d'éclairage). Aucune commande ni mesure."""
+    decalage = float((eclairage or {}).get("decalage", 0.0))
     liste = []
     for nom, publie in navires_publies_ou(exercice, instantane, navires).items():
         entree: dict[str, Any] = {"nom": nom}
@@ -810,9 +819,8 @@ def message_monde(exercice: Exercice, instantane: Instantane, pause: bool, numer
         for cle in ("feux", "marques"):
             if cle in publie:
                 entree[cle] = publie[cle]
-        entree.update(champs_locaux_monde(exercice, instantane, publie))
+        entree.update(champs_locaux_monde(exercice, instantane, publie, decalage))
         liste.append(entree)
-    decalage = float((eclairage or {}).get("decalage", 0.0))
     message = {"type": MONDE, "pas": int(instantane.numero_pas), "heure": _fini(instantane.heure),
                "pause": bool(pause), "navires": liste,
                "environnement": message_reglages(instantane.environnement),
@@ -890,7 +898,7 @@ def verite_capteurs(exercice: Exercice, instantane: Instantane, nom: str,
     position WGS84, cap vrai, giration, vitesses fond et relatives à l'eau (repère des vitesses du navire, comme
     l'intégrateur), gîte et assiette, distances des transducteurs du sondeur au fond, tirants d'eau, vent vrai à 10 m
     (réglages effectifs : vent uniforme), abscisses des transducteurs du loch, barres réelles, heure UTC (début de
-    l'exercice + temps de l'exercice : l'heure d'éclairage n'y entre pas). None si le navire n'est pas publié."""
+    l'exercice + temps de l'exercice + changement d'heure : une seule horloge). None si le navire n'est pas publié."""
     etat = instantane.etats.get(nom)
     navire = exercice.navires.get(nom)
     if etat is None or navire is None:
@@ -924,16 +932,37 @@ def verite_capteurs(exercice: Exercice, instantane: Instantane, nom: str,
         "vent_vitesse": vent_vitesse, "vent_direction": vent_direction,
         "x_loch_avant": x_avant, "x_loch_arriere": x_arriere,
         "barres": list(publie["barres"]),
-        "utc": None if debut is None else debut + timedelta(seconds=float(instantane.heure)),
+        "utc": None if debut is None else debut + timedelta(
+            seconds=float(instantane.heure) + float(getattr(exercice.monde, "eclairage", {}).get("decalage", 0.0))),
     }
 
 
-def champs_locaux_monde(exercice: Exercice, instantane: Instantane, publie: Mapping[str, Any]) -> dict[str, Any]:
+def message_ciel(exercice: Exercice, heure: float, publie: Mapping[str, Any]) -> list[float] | None:
+    """Orientation du ciel étoilé vue du navire (quaternion x, y, z, w, DECIMALES_CIEL ; `orientation_ciel`) à la date
+    du début de l'exercice plus `heure` s ; None comme `message_soleil`, et pour un PNJ cinématique (aucune vue n'y est
+    prise). Au navire, pas au centre de la zone : d'un bout à l'autre de la Manche, le ciel tourne de plusieurs degrés."""
+    debut = getattr(exercice, "debut", None)
+    est_cinematique = getattr(exercice.monde, "est_cinematique", None)
+    if (debut is None or publie["lat"] is None or publie["lon"] is None or not math.isfinite(heure)
+            or (est_cinematique is not None and est_cinematique(publie["nom"]))):
+        return None
+    quaternion = orientation_ciel(debut + timedelta(seconds=float(heure)), publie["lat"], publie["lon"])
+    return [round(composante, DECIMALES_CIEL) for composante in quaternion]
+
+
+def _environnement_retenu(exercice: Exercice) -> Any:
+    retenu = getattr(exercice.monde, "environnement_retenu", None)
+    return exercice.monde.environnement if retenu is None else retenu()
+
+
+def champs_locaux_monde(exercice: Exercice, instantane: Instantane, publie: Mapping[str, Any],
+                        decalage: float = 0.0) -> dict[str, Any]:
     """J12 : champs du navire dans le flux « monde » : hauteur de la marée au navire au-dessus du ZH de référence de
-    la zone (« maree », m, DECIMALES_MAREE ; marée variable seulement : niveau de la mer de la vue 3D) et visibilité
+    la zone (« maree », m, DECIMALES_MAREE ; marée variable seulement : niveau de la mer de la vue 3D), visibilité
     locale (« visibilite », m, seulement quand une zone de l'instructeur la change : brume à la position de la
-    caméra)."""
-    fournisseur = exercice.monde.environnement
+    caméra) et orientation du ciel étoilé (« ciel », `message_ciel`) à l'heure de l'exercice, changement d'heure compris
+    (`decalage`, s)."""
+    fournisseur = _environnement_retenu(exercice)       # en pause aussi : le niveau suit l'heure et la marée réglées
     champs: dict[str, Any] = {}
     n, e = publie.get("n"), publie.get("e")
     if n is None or e is None:
@@ -946,6 +975,9 @@ def champs_locaux_monde(exercice: Exercice, instantane: Instantane, publie: Mapp
         locale = fournisseur.visibilite_locale(reglages, float(n), float(e))
         if round(locale) != round(float(reglages.visibilite)):
             champs["visibilite"] = float(round(locale))
+    ciel = message_ciel(exercice, instantane.heure + decalage, publie)
+    if ciel is not None:
+        champs["ciel"] = ciel
     return champs
 
 
