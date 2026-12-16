@@ -198,7 +198,8 @@ scénarios enregistrés par l'instructeur, `<enregistrements>/scenarios/<nom>.to
                    0.29.0, marée d'un monde (sans maree_m ; gardées seulement quand elles sont écrites) :
                    maree_coefficient (20 à 120, VE = 95, ME = 45 ; défaut 95), maree_port (port de maree/ports.json
                    du monde, défaut "Brest"), maree_pm_h (heure de la PM de ce port, en heures depuis le début de
-                   l'exercice, de -MAREE_PM_MAX_H à MAREE_PM_MAX_H ; défaut 0)
+                   l'exercice, de -MAREE_PM_MAX_H à MAREE_PM_MAX_H ; défaut 0) ; depuis le 16/12/2026, à la place de
+                   maree_pm_h : maree_pm (instant ISO 8601 d'une PM au port de référence, ou à maree_port)
     [[navires]]    au moins un, exactement un navire joué (J1b) :
                    nom (identifiant unique dans l'exercice), modele (navire de la bibliothèque), joue (booléen),
                    lat, lon (degrés), cap_vrai_deg ([0, 360[), vitesse_noeuds (≥ 0 : route droite établie à cette
@@ -271,7 +272,7 @@ MAREE_MIN = -5.0             # m au-dessus du ZH (bornes larges : marée de vive
 MAREE_MAX = 20.0
 # 0.29.0 : réglages de la marée d'un monde ([environnement]) ; la marée revient toutes les 12 h 25 (§ 7.7.5) : une PM
 # à plus d'une journée du début n'apporte rien.
-CLES_MAREE_MONDE = ("maree_coefficient", "maree_port", "maree_pm_h")
+CLES_MAREE_MONDE = ("maree_coefficient", "maree_port", "maree_pm_h", "maree_pm")
 MAREE_PM_MAX_H = 24.0
 # J12 (0.22.0) : modèles de marée d'une zone ([maree] modele) : fixe (hauteur_m, comme avant), synthétique (zone
 # d'essai : z0_m + amplitude_m·cos(2π·t/periode_h − phase_deg)), harmonique (constantes des ports du paquet).
@@ -342,6 +343,8 @@ _CLES_NAVIRE_SCENARIO_FACULTATIVES = ("barre_deg", "regime", "regime_tr_min", "r
                                       "instruments",
                                       # 0.18.0 : livrée ("" : par défaut ; "hasard" : tirée), route d'un navire non joué.
                                       "livree", "route",
+                                      # nom du navire propre à l'exercice, émis à l'AIS ("" : celui du modèle).
+                                      "nom_ais",
                                       # 0.26.0 : statut de navigation d'un navire non joué ("" : par défaut).
                                       "statut")
 # 0.18.0 (J10) : route d'un navire non joué ([navires.route] et [[navires.route.points]]) : clés et bornes ; 0.26.0 :
@@ -1628,6 +1631,14 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     if "maree_pm_h" in environnement:
         environnement["maree_pm_h"] = v.nombre("[environnement] maree_pm_h", environnement["maree_pm_h"],
                                                -MAREE_PM_MAX_H, MAREE_PM_MAX_H)
+    if "maree_pm" in environnement:           # instant de la PM (ETDEL, 16/12/2026) : date et heure
+        environnement["maree_pm"] = v.chaine("[environnement] maree_pm", environnement["maree_pm"])
+        try:
+            lire_date(environnement["maree_pm"])
+        except ValueError as panne:
+            raise v.erreur(f"[environnement] maree_pm : {panne}") from panne
+        if "maree_pm_h" in environnement:
+            raise v.erreur("[environnement] : maree_pm ou maree_pm_h, pas les deux")
     if "portes_forcees" in environnement:     # 0.29.0 : portes d'écluse forcées fermées (ids vérifiés au lancement)
         brut = environnement["portes_forcees"]
         if not isinstance(brut, list):
@@ -1694,6 +1705,7 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
         if "propulseurs" in navire:
             _verifier_table_de_noms(v, f"{lieu} propulseurs", navire["propulseurs"], -ORDRE_PROPULSEUR_MAX,
                                     ORDRE_PROPULSEUR_MAX, vide_permise=True)
+        navire["nom_ais"] = v.chaine(f"{lieu} nom_ais", navire.get("nom_ais", ""), vide_permise=True)
         navire["livree"] = v.chaine(f"{lieu} livree", navire.get("livree", ""), vide_permise=True)       # 0.18.0
         navire["statut"] = v.chaine(f"{lieu} statut", navire.get("statut", ""), vide_permise=True)       # 0.26.0
         if navire["statut"] and (navire["joue"] or navire["statut"] not in STATUTS_TRAFIC):

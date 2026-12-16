@@ -230,6 +230,7 @@ class ServeurRadar:
         self._noms: tuple[str, ...] = ()
         self._meteo: tuple[float, float, float] | None = None
         self._maree: Any = None                        # marée d'un monde envoyée en dernier (modèle)
+        self._maree_debut = 0.0                        # et son heure (s Unix du pas 0 à l'horloge de l'exercice)
         self._version_maree = 0                        # marées envoyées depuis l'exercice (0 : celle de l'exercice)
         self._processus: Any = None
         # Files créées tout de suite (rapide) : installer et commander servent avant que le processus ne tourne.
@@ -297,6 +298,7 @@ class ServeurRadar:
             "navires": self._dimensions(exercice)}))
         # Exercice publié au thread physique après le message : un « maree » ne précède jamais son « exercice ».
         self._maree = getattr(environnement, "monde", None)
+        self._maree_debut = _debut_maree(environnement)
         self._version_maree = 0
         self._meteo = None
         self._noms = tuple(exercice.monde.etats)
@@ -338,13 +340,14 @@ class ServeurRadar:
         modele = getattr(monde.environnement, "monde", None)
         # shortcut: réglage appliqué au pas N multiple de PAS_PAR_INSTANTANE : l'instantané N, déposé à la fin du pas
         # N − 1, garde l'ancienne marée (déterministe, rejeu compris) ; retenir l'instantané un pas de plus si besoin.
-        if modele is not self._maree:       # marée réglée par l'instructeur (`Monde.regler_maree`), déjà appliquée
-            self._maree = modele
+        debut_maree = _debut_maree(monde.environnement)
+        # marée ou heure de l'exercice réglée par l'instructeur (`Monde.regler_maree`, `regler_eclairage`), déjà appliquée
+        if modele is not self._maree or (modele is not None and debut_maree != self._maree_debut):
+            self._maree, self._maree_debut = modele, debut_maree
             self._version_maree += 1
-            journal = monde.journal_maree
-            self._controle.put(("maree", self._numero, (modele, float(monde.environnement.debut_unix),
-                                                        float(monde.environnement.dt)),
-                                journal[-1][0] if journal else int(monde.numero_pas)))
+            pas = [journal[-1][0] for journal in (monde.journal_maree, monde.journal_eclairage) if journal]
+            self._controle.put(("maree", self._numero, (modele, debut_maree, float(monde.environnement.dt)),
+                                max(pas, default=int(monde.numero_pas))))
         if len(self._depots) == TAILLE_FILE:
             self.jetes += 1                  # le plus vieux part à l'ajout
         self._depots.append((self._numero, int(monde.numero_pas), float(monde.heure), noms, poses, self._meteo,
@@ -823,6 +826,11 @@ def ecart_accord(exercice: _Exercice, reglages: Reglages, heure: float) -> float
         exercice.afc = (heure, manuel)
     debut, depart = exercice.afc
     return depart * max(0.0, 1.0 - (heure - debut) / TEMPS_AFC)
+
+
+def _debut_maree(environnement: Any) -> float:
+    """s Unix du pas 0 à l'horloge de l'exercice (`EnvironnementZone.instant(0)`) ; 0 sans horloge."""
+    return float(environnement.instant(0)) if hasattr(environnement, "instant") else 0.0
 
 
 def meme_monde(avant: Any, maree_avant: Any, zone: Any, maree: Any) -> bool:

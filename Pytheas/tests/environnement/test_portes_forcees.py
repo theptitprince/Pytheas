@@ -112,7 +112,7 @@ def _serveur_et_message(monkeypatch):
     monde = Monde(environnement=f)
     neuf, _ = fournisseur()
     monkeypatch.setattr(reseau, "reglage_instructeur", lambda *a: (neuf, {"maree_coefficient": 95.0,
-                                                                          "maree_port": "X", "maree_pm_h": 0.0}))
+                                                                          "maree_pm": "2026-06-21T06:00:00Z"}))
     journal = []
     serveur = types.SimpleNamespace(
         salle=types.SimpleNamespace(etat=reseau.EXERCICE_EN_COURS), boucle=types.SimpleNamespace(monde=monde),
@@ -120,7 +120,7 @@ def _serveur_et_message(monkeypatch):
         _journal=journal.append)
     appel = lambda forcees: reseau.ServeurReseau._environnement(
         serveur, types.SimpleNamespace(nom="t"),
-        {"type": "environnement", "maree": {"coefficient": 95, "port": "X", "pm_h": 6.0}, "portes_forcees": forcees},
+        {"type": "environnement", "maree": {"coefficient": 95, "pm": "2026-06-21T06:00:00Z"}, "portes_forcees": forcees},
         1)
     return monde, f, neuf, appel
 
