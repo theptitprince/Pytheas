@@ -140,6 +140,7 @@ const PLANCHERS_BANDEAU_MOBILE: Array[float] = [96.0, 48.0, 40.0, 0.0, 0.0]
 const CHEMIN_PASSERELLE := "res://poste/passerelle_3d.gd"
 const CHEMIN_CADRE_MINI_CARTE := "res://poste/vue3d/cadre_mini_carte.gd"
 const PostesVue := preload("res://socle/postes_vue.gd")
+const Panorama := preload("res://socle/panorama.gd")
 const Applications := preload("res://poste/applications.gd")
 const PERIODE_VUE_PUBLIEE := 0.25            # s : 0.15.1, point de vue publié au plus 4 fois par seconde
 const PlanPostes := preload("res://poste/plan_postes.gd")
@@ -335,6 +336,7 @@ var _poignee: Control = null
 ## rangée ; la Conduite y met cadrans et pupitre des commandes sur une seule rangée (remarque d'ETDEL : l'ancienne
 ## bande, onglets sur deux rangées et pupitre à part, était illisible à 1 600 × 900).
 var _bande: HBoxContainer = null
+var _image_utile := Vector2(0.0, 1.0)   # écran de vue : haut et bas de l'image, parts de la hauteur de la fenêtre
 var fraction_bande := BANDE_DEFAUT
 var _gamma_connu := 0.0
 var mode_passerelle := false
@@ -769,6 +771,8 @@ func _sur_affectation(recue: Dictionary) -> void:
 		var ecran_vue: Dictionary = (vue as Dictionary).duplicate()
 		ecran_vue["ecran"] = get_window().current_screen
 		_passerelle.regler_panorama([ecran_vue])
+	_image_utile = Vector2(float(recue.get("image_haut", 0.0)), float(recue.get("image_bas", 1.0)))
+	_placer_image()
 	var panorama: Array = recue.get("panorama", [])
 	if not panorama.is_empty() and _onglets != null and _onglets.vue != null \
 			and _onglets.vue.has_method("regler_panorama"):
@@ -2403,10 +2407,14 @@ func _creer_passerelle() -> void:
 	_passerelle = script_passerelle.new()
 	_passerelle.name = "Passerelle3D"
 	_passerelle.brancher_decor3d(_client)          # 0.21.0 (J11c) : décor 3D en tuiles
-	_passerelle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_passerelle.draw.connect(func() -> void:            # hors de l'image utile : noir
+		_passerelle.draw_rect(Rect2(0.0, -_passerelle.position.y, _carte.size.x, _passerelle.position.y), Color.BLACK)
+		_passerelle.draw_rect(Rect2(0.0, _passerelle.size.y, _carte.size.x, _carte.size.y), Color.BLACK))
+	_carte.resized.connect(_placer_image)
 	_passerelle.visible = false
 	_carte.add_child(_passerelle)
 	_carte.move_child(_passerelle, 0)
+	_placer_image()
 	# J8 : cadre déplaçable et redimensionnable (vue3d/cadre_mini_carte.gd), place gardée ; la mini-carte y glisse
 	# aussi au bouton gauche (le fond se déplace, la vue 3D ne tourne pas).
 	_cadre_mini = script_cadre.new()
@@ -2461,6 +2469,17 @@ func _creer_passerelle() -> void:
 	# passerelle, même monde 3D), azimuts et champs calculés par le serveur depuis la cabine dessinée.
 	if not _arguments.panorama.is_empty() and _passerelle.has_method("regler_panorama"):
 		_passerelle.regler_panorama(_arguments.panorama)
+
+
+## Vue 3D posée dans l'image utile de l'écran (configurateur des cabines, « Hauteur utile »).
+func _placer_image() -> void:
+	if _passerelle == null:
+		return
+	var image: Rect2 = Panorama.image_utile(_image_utile.x, _image_utile.y, get_viewport_rect().size.y,
+			_carte.get_global_rect())
+	_passerelle.position = image.position
+	_passerelle.size = image.size
+	_passerelle.queue_redraw()
 
 
 ## Passerelle 3D (vrai) ou carte 2D : la carte garde ses incrustations ; son dessin est masqué sous la vue 3D. 0.16.0 :

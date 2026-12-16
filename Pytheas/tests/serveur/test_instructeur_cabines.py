@@ -10,6 +10,8 @@ import time
 
 import pytest
 
+from pytheas.serveur import cabines
+
 from .conftest import DELAI, NAVIRE
 
 DISPOSITION_VIDE = {"oeil": {"x": 0.0, "y": 0.0, "hauteur": 1.2}, "places": []}
@@ -94,6 +96,47 @@ def test_vue_relayee_porte_les_ecrans_de_vue_places(salle_preparation):
     assert autre.attendre("vue", navire=NAVIRE)["panorama"] == [placee]
     serveur.cabine("vue3d")
     assert libre.attendre("vue", navire=NAVIRE)["panorama"] == []
+
+
+@pytest.mark.parametrize("part, position, bas, attendu", [
+    (1.0, "centre", 1.0, (0.0, 1.0)),       # défaut : tout l'écran
+    (0.5, "centre", 1.0, (0.25, 0.75)),
+    (0.5, "haut", 1.0, (0.0, 0.5)),         # horizon à 0,4 de l'écran depuis le haut : dans l'image
+    (0.5, "bas", 1.0, (0.35, 0.85)),        # image remontée : horizon à 10 % de sa hauteur du bord
+    (0.3, "haut", 1.0, (0.13, 0.43)),
+    (0.5, "bas", 1.3, (0.5, 1.0)),          # horizon sous l'écran : rien à garder
+    (0.5, "haut", 0.5, (0.0, 0.5)),         # horizon au-dessus de l'écran
+])
+def test_image_utile_garde_l_horizon(part, position, bas, attendu):
+    """§ 11.11 : hauteur d'image utile et place d'une vue ; l'horizon (œil à 1,2 m) reste dans l'image, à sa place."""
+    place = {"hauteur": 1.0 / 3.0, "bas": bas, "image_hauteur": part, "image_position": position}
+    assert cabines.zone_image({"hauteur": 1.2}, place) == pytest.approx(attendu)
+
+
+def test_image_utile_gardee_avec_la_cabine():
+    place = {**_place("vue", roles="vue3d"), "image_hauteur": 0.4, "image_position": "haut"}
+    texte = cabines.ecrire_configuration("Essai", {**DISPOSITION_VIDE, "places": [{**place, "orientation": 0.0,
+                                                                                    "bas": 1.0}]})
+    lue = cabines.lire_configuration(texte)[1]["places"][0]
+    assert (lue["image_hauteur"], lue["image_position"]) == (0.4, "haut")
+    # Cabine enregistrée avant ce réglage : image sur tout l'écran, comme avant.
+    ancien = "\n".join(ligne for ligne in texte.splitlines() if not ligne.startswith("image_"))
+    lue = cabines.lire_configuration(ancien)[1]["places"][0]
+    assert (lue["image_hauteur"], lue["image_position"]) == (1.0, "centre")
+
+
+def test_image_utile_envoyee_a_la_vue(salle_preparation):
+    serveur, instructeur = salle_preparation
+    vue, ident = _annoncer(serveur, "PC-BANDE", 0, application="vue")
+    place = {**_place("bande", ident, roles="vue3d", bas=1.05), "image_hauteur": 0.5}
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Bande",
+                               disposition={**DISPOSITION_VIDE, "places": [place]})["type"] == "accuse"
+    recue = vue.attendre("affectation", nom="bande")
+    assert (recue["image_haut"], recue["image_bas"]) == (0.25, 0.75)
+    place["image_hauteur"] = 0.2
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Bande",
+                               disposition={**DISPOSITION_VIDE, "places": [place]})["type"] == "erreur"
+    assert instructeur.envoyer("configurateur", action="supprimer_cabine", cabine="Bande")["type"] == "accuse"
 
 
 def test_scenario_enregistre_supprime_jamais_celui_de_la_bibliotheque(salle_preparation):

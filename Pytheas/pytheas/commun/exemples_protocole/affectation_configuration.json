@@ -8,6 +8,8 @@
     "gps": 1.0,
     "gyro": 1.0,
     "ident": "GROS-PC#1@1920x1080",
+    "image_bas": 1.0,
+    "image_haut": 0.0,
     "mode": "configuration",
     "navire": "",
     "nom": "",

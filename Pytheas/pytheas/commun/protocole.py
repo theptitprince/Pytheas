@@ -297,6 +297,10 @@ LONGUEUR_COPIE = 80
 APPLICATIONS_ECRAN = ("vue", "instruments", "")
 PLACES_MAX = 16                   # places (écrans) d'une cabine
 BAS_ECRAN_DEFAUT = 0.75           # m : bord bas d'un écran au-dessus du plancher (ESTIME : écran posé sur un bureau)
+# Écran de vue : plus petite hauteur d'image utile (part de la hauteur de l'écran) ; places de l'image (défaut : la
+# première).
+IMAGE_HAUTEUR_MIN = 0.3
+IMAGE_POSITIONS = ("centre", "haut", "bas")
 # 0.18.0 (décision 3 d'ETDEL) : pose d'un écran de cabine : debout (contre un mur ou sur pied, image verticale ;
 # défaut, seule pose des configurations antérieures) ou à plat sur le pupitre (tablette, écran tactile couché : image
 # horizontale, à la hauteur `bas` au-dessus du plancher ; jamais un écran de vue).
@@ -1703,7 +1707,23 @@ def _pose_ecran(valeur: Any, lieu: str) -> str:
     return texte
 
 
+def _image_hauteur(valeur: Any, lieu: str) -> float:
+    part = _nombre(valeur, lieu)
+    if not IMAGE_HAUTEUR_MIN <= part <= 1.0:
+        raise _defaut(lieu, f"part de {IMAGE_HAUTEUR_MIN} à 1 attendue")
+    return part
+
+
+def _image_position(valeur: Any, lieu: str) -> str:
+    texte = _chaine(valeur, lieu)
+    if texte not in IMAGE_POSITIONS:
+        raise _defaut(lieu, f"position parmi {', '.join(IMAGE_POSITIONS)} attendue")
+    return texte
+
+
 _PLACE = _objet({
+    # Écran de vue (ETDEL, 16/12/2026) : hauteur d'image utile (part de la hauteur de l'écran) et sa place.
+    "image_hauteur": (_image_hauteur, 1.0), "image_position": (_image_position, IMAGE_POSITIONS[0]),
     "nom": (_chaine, ""), "ident": (_chaine, ""), "roles": (_chaine, ""),
     "x": (_nombre, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE), "orientation": (_nombre, 0.0),
     "largeur": (_nombre_positif, _OBLIGATOIRE), "hauteur": (_nombre_positif, _OBLIGATOIRE),
@@ -1877,7 +1897,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
                    # 0.31.0 : écran de la place tourné en portrait (faux : paysage) ; GPS et gyro de la place.
                    "portrait": (_booleen, False), "gps": (_numero_capteur, 1.0), "gyro": (_numero_capteur, 1.0),
                    # 0.31.0 : fenêtre de la place en plein écran (faux : en fenêtre).
-                   "plein_ecran": (_booleen, False)},
+                   "plein_ecran": (_booleen, False),
+                   # Zone d'image d'un écran de vue : bords haut et bas, en part de la hauteur depuis le haut.
+                   "image_haut": (_nombre, 0.0), "image_bas": (_nombre, 1.0)},
                   None),
     CONFIGURATEUR: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, ""), "ident": (_chaine, ""),
                      "mode": (_chaine, ""), "nom": (_chaine, ""), "nouveau_nom": (_chaine, ""),

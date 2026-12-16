@@ -518,6 +518,15 @@ configure dans Phileas.
   bas, pose debout ou à plat (un écran de vue reste debout : refusé à plat par le serveur) ; magnétisme entre écrans,
   réglable ; suppression d'un écran depuis le plan ; plusieurs écrans réunis en une fenêtre ; bouton « Raccorder les
   vues » : écrans de vue jointifs autour de l'œil, à leur distance ;
+- **hauteur utile d'un écran de vue** (ETDEL, 16/12/2026, pour un vidéoprojecteur) : part de la hauteur de l'écran où la
+  vue est montrée, de 30 à 100 % (100 % par défaut : tout l'écran), le reste noir ; image centrée (défaut), en haut ou en
+  bas. Le secteur horizontal ne change pas ; l'ouverture verticale est celle de la bande. L'horizon garde sa place vraie
+  sur l'écran (hauteur de l'œil) ; si la bande ne le contient pas, elle glisse du nécessaire pour le garder à 10 % de sa
+  hauteur de ses bords (ESTIME), sans inclinaison de la vue (`pytheas/serveur/cabines.py`, `zone_image`) ;
+- **ouverture d'un écran de vue limitée à 60° de part et d'autre de sa normale** (120° pour un écran de face ; ESTIME) :
+  l'image plane étire ses bords de 1/cos² en largeur et 1/cos en hauteur (90° : 2,0 et 1,4 fois ; 120° : 4,0 et 2,0 ;
+  150° : 14,8 et 3,9). Vu depuis l'œil placé au configurateur, l'étirement se compense exactement ; il se voit de toute
+  autre place. Le configurateur refuse un geste qui la dépasse ; une cabine déjà enregistrée s'ouvre quand même (question 24) ;
 - nom lisible de chaque place ; rôles et onglets au choix (radar et ECDIS ne s'y choisissent pas : `Phileas-Radar.exe` et `Phileas-ECDIS.exe` ne font qu'une chose ; la place d'un écran radar ou ECDIS porte son type d'office, liste grisée affichant « Radar » ou « ECDIS », l'instructeur la rattache seulement à une cabine ; une vue déposée sur une telle place la recentre debout) ; GPS (1 ou 2) et gyro (1 ou 2) montrés par la place, proposés quand elle montre une position ou un cap (FA-170 et RD-33 : premier en service, § 6.5) ; plein écran de la fenêtre de la place (case « Plein écran », décochée par défaut, ETDEL, 15/11/2026 : en fenêtre sur son écran ; sans effet sur téléphone et tablette ni pour des écrans joints ; une fenêtre sans place s'ouvre en fenêtre ; F11 bascule toujours) ;
   instruments en service (appliqués au navire de la cabine) ;
   identification (le numéro clignote sur le vrai écran) ; remplacement, retrait ; suppression d'un écran absent non
@@ -824,6 +833,10 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 22. **Marée d'après la date de l'exercice** (comme l'annuaire : coefficient et heures de PM tirés de la date, réglage forcé en option) ? Défaut : réglage par coefficient et heure de PM d'un port gardé ; la date s'y ajouterait sans toucher au moteur (date → les trois clés). Source à confirmer avant : constantes harmoniques ouvertes de Brest (SHOM, Références Altimétriques Maritimes, Licence Ouverte 2.0, page non lue) ou modèle EOT20 (CC BY 4.0, environ 2 Go) avec pyTMD (MIT) ; formule du coefficient à lire chez le SHOM (`.claude\taches\journal\etude_references_maree.md`).
 23. **Vue libre dans une fenêtre qui n'est pas en 16:9** : tenir l'ouverture horizontale (la hauteur vue change : très haute en
    portrait, réduite en vue et conning) ou la verticale ? Défaut : l'horizontale, celle que le marin règle et que montre l'arc.
+24. **Vue de plus de 120° sur un seul projecteur** : projection cylindrique (trois caméras et un redressement au rendu) ? Utile
+    sur un écran courbe, ou pour plusieurs spectateurs. Ampleur moyenne, rendu deux à trois fois plus lourd, à refaire pour le
+    secteur, la mire et les jumelles. Défaut : non ; sur un mur plat, l'image plane est la seule juste depuis l'œil, et plusieurs
+    écrans de vue raccordés couvrent déjà plus large.
 
 ## Références
 

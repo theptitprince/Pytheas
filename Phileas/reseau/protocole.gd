@@ -262,6 +262,10 @@ const LONGUEUR_COPIE := 80
 const APPLICATIONS_ECRAN: Array[String] = ["vue", "instruments", ""]
 const PLACES_MAX := 16
 const BAS_ECRAN_DEFAUT := 0.75
+## Écran de vue : plus petite hauteur d'image utile (part de la hauteur de l'écran), places de l'image (la première par
+## défaut).
+const IMAGE_HAUTEUR_MIN := 0.3
+const IMAGE_POSITIONS: Array[String] = ["centre", "haut", "bas"]
 ## 0.18.0 (décision 3 d'ETDEL) : pose d'un écran de cabine : debout (défaut, seule pose des configurations antérieures)
 ## ou à plat sur le pupitre (tablette, écran tactile couché ; jamais un écran de vue : refus du serveur).
 const POSE_DEBOUT := "debout"
@@ -2519,6 +2523,13 @@ static func _canonique_place(o: Dictionary, ch: String, l: Lecteur) -> Dictionar
 	c["gyro"] = _numero_capteur(o, "gyro", ch, l)
 	# 0.31.0 (ETDEL, 15/11/2026) : fenêtre de la place en plein écran (faux : en fenêtre).
 	c["plein_ecran"] = _booleen_facultatif(o, "plein_ecran", false, ch, l)
+	# Écran de vue (ETDEL, 16/12/2026) : hauteur d'image utile (part de la hauteur de l'écran) et sa place.
+	c["image_hauteur"] = _nombre_facultatif(o, "image_hauteur", 1.0, ch, l)
+	if l.valide() and (c["image_hauteur"] < IMAGE_HAUTEUR_MIN or c["image_hauteur"] > 1.0):
+		l.echouer(ch + "image_hauteur", "part de %s à 1 attendue" % IMAGE_HAUTEUR_MIN)
+	c["image_position"] = l.texte_facultatif(o, "image_position", IMAGE_POSITIONS[0], ch)
+	if l.valide() and not IMAGE_POSITIONS.has(c["image_position"]):
+		l.echouer(ch + "image_position", "position parmi %s attendue" % ", ".join(IMAGE_POSITIONS))
 	return c
 
 
@@ -2571,6 +2582,8 @@ static func _canonique_affectation(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["gps"] = _numero_capteur(m, "gps", "", l)
 	c["gyro"] = _numero_capteur(m, "gyro", "", l)
 	c["plein_ecran"] = _booleen_facultatif(m, "plein_ecran", false, "", l)
+	c["image_haut"] = _nombre_facultatif(m, "image_haut", 0.0, "", l)
+	c["image_bas"] = _nombre_facultatif(m, "image_bas", 1.0, "", l)
 	return c
 
 

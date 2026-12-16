@@ -72,6 +72,14 @@ static func recadrer(e: Dictionary, part: Rect2) -> Dictionary:
 	return r
 
 
+## Image utile d'un écran de vue, en coordonnées de `zone` (place de la vue 3D dans sa fenêtre, px) : de `haut` à `bas`,
+## parts de la hauteur `hauteur` de la fenêtre depuis le haut, sans sortir de `zone`. `recadrer` y garde la vue exacte.
+static func image_utile(haut: float, bas: float, hauteur: float, zone: Rect2) -> Rect2:
+	var y0 := clampf(haut * hauteur - zone.position.y, 0.0, zone.size.y)
+	var y1 := clampf(bas * hauteur - zone.position.y, y0, zone.size.y)
+	return Rect2(0.0, y0, zone.size.x, y1 - y0)
+
+
 ## Caméra réglée sur l'écran `e` dans une vue de format `format` (largeur / hauteur en pixels) : lacet de l'azimut
 ## (rotation locale) et tronc décentré en garde-largeur.
 static func regler_camera(camera: Camera3D, e: Dictionary, format: float) -> void:

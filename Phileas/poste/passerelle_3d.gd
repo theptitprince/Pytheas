@@ -1115,6 +1115,8 @@ func placer_jumelles() -> void:
 	var plan := get_node_or_null("PlanPostes") as Control
 	var y := (plan.position.y if plan != null else size.y - 260.0) - Jumelles.TAILLE.y - 8.0
 	_jumelles.position = Vector2(12.0, maxf(y, 40.0))
+	if y < 40.0 and plan != null:            # image en bande : pas la place au-dessus du plan, à côté
+		_jumelles.position = Vector2(plan.position.x + plan.size.x + 12.0, size.y - Jumelles.TAILLE.y - 12.0)
 	_regler_masque()
 
 
