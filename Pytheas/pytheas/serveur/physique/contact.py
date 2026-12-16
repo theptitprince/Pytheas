@@ -18,8 +18,8 @@ Géométrie (choix de conception de J6a, simple et déterministe) :
   duc-d'Albe, PROFONDEUR_QUAI pour un quai, le pas de la grille des fonds sur une zone du monde), puis δ = rayon −
   min((p − a)·ν) sur les sommets du polygone coupé ; point de contact : le sommet qui réalise ce minimum ;
 - **ouvrages du monde** (0.29.0, `pytheas.commun.zone._quais_monde`) : quais (ci-dessus) ; appontements en surface, contour
-  fermé dont une face ne répond que de ce qui est entré par elle (`contact_ouvrage`) ; passerelles et pontons tracés par leur
-  axe, deux faces opposées et un rond à chaque sommet ; ducs-d'Albe et pieux, un rond, dont la face est tirée de la coque
+  fermé dont une face ne répond que de ce qui est entré par elle (`contact_ouvrage`), angles saillants arrondis ;
+  passerelles et pontons tracés par leur axe, deux faces opposées et un rond à chaque sommet ; ducs-d'Albe et pieux, un rond, dont la face est tirée de la coque
   (`_face_ronde`) ;
 - **bouées** (balises flottantes de la zone) : disque de rayon RAYON_BOUEE ;
 - abordage : intersection des deux polygones convexes (axes séparateurs).
@@ -94,6 +94,7 @@ SEUIL_MINCE = 0.85                   # ESTIME : rapport 2·aire/périmètre sur 
 RAYON_BOUEE = 1.5                     # m : bouée de 3 m de diamètre (ESTIME)
 MARGE_RECHERCHE = 50.0                # m ajoutés à la demi-longueur du navire pour chercher les obstacles proches
 EPAISSEUR_TEST = 0.25                 # m : point d'essai derrière une face pour choisir sa normale
+RAYON_ANGLE = 0.05                    # m : arrondi des angles saillants d'un ouvrage du monde (ESTIME : émousse un angle droit de 2 cm)
 PAS_CONTOUR = 5.0                     # m : pas des points du contour de la coque, celui de la grille la plus fine du monde
 
 # Efforts nuls neutres : −0,0 ajouté à tout flottant le laisse inchangé au bit près (+0,0 changerait −0,0 en +0,0).
@@ -440,10 +441,25 @@ def _point(p: Any) -> tuple[float, float]:
     return float(p[0]), float(p[1])
 
 
-def _rond(nom: str, centre: tuple[float, float], rayon: float) -> Obstacle:
+def _rond(nom: str, centre: tuple[float, float], rayon: float, profondeur: float = 0.0) -> Obstacle:
     """Ouvrage nu rond (duc-d'Albe, pieu, bout ou coude d'une passerelle), voir `_face_ronde`."""
-    return Obstacle(OUVRAGE, nom, centre, centre, rayon=rayon, frottement=FROTTEMENT_OUVRAGE,
+    return Obstacle(OUVRAGE, nom, centre, centre, rayon=rayon, profondeur=profondeur, frottement=FROTTEMENT_OUVRAGE,
                     amortissement=AMORTISSEMENT_OUVRAGE, boite=_boite_segment(centre, centre, rayon))
+
+
+def _angles_saillants(contour: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Centres des arrondis de RAYON_ANGLE tangents aux deux côtés de chaque angle saillant d'un contour fermé : l'angle qui
+    entre dans un flanc plat y répond par la normale du flanc, ce qu'aucune de ses deux faces ne sait faire."""
+    centres = []
+    sens = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(contour, (*contour[1:], contour[0])))
+    for avant, ici, apres in zip((contour[-1], *contour[:-1]), contour, (*contour[1:], contour[0])):
+        (un, ue), (vn, ve) = ((p[0] - ici[0], p[1] - ici[1]) for p in (avant, apres))
+        lu, lv = math.hypot(un, ue), math.hypot(vn, ve)
+        un, ue, vn, ve = un / lu, ue / lu, vn / lv, ve / lv
+        sinus = un * ve - ue * vn                              # angle saillant : même côté que l'intérieur
+        if sinus * sens < 0.0 and abs(sinus) > 1e-3:
+            centres.append((ici[0] + RAYON_ANGLE * (un + vn) / abs(sinus), ici[1] + RAYON_ANGLE * (ue + ve) / abs(sinus)))
+    return centres
 
 
 def _deux_faces(nom: str, a: tuple[float, float], b: tuple[float, float], demi: float) -> list[Obstacle]:
@@ -530,6 +546,8 @@ def obstacles_zone(zone: Any, journal=print) -> tuple[Obstacle, ...]:
                 obstacles.append(Obstacle(OUVRAGE, ouvrage.nom, a, b, nu, 0.0, demi_cote, None, 0.0, 0.0,
                                           FROTTEMENT_OUVRAGE, AMORTISSEMENT_OUVRAGE, _boite_segment(a, b, demi_cote),
                                           tuple(contour) if du_monde else ()))
+            if du_monde:
+                obstacles += [_rond(ouvrage.nom, angle, RAYON_ANGLE, demi_cote) for angle in _angles_saillants(contour)]
         elif len(ouvrage.points) == 1:           # duc-d'Albe ou pieu du monde : un point, `largeur` = diamètre
             obstacles.append(_rond(ouvrage.nom, _point(ouvrage.points[0]), 0.5 * float(ouvrage.largeur)))
         else:

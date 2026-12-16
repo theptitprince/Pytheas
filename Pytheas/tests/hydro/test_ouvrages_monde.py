@@ -14,7 +14,7 @@ import pytest
 from pytheas.commun.types import EnvironnementLocal, EtatNavire
 from pytheas.commun.zone import Ouvrage
 from pytheas.serveur.contacts import ControleurContacts, GeometrieNavire
-from pytheas.serveur.physique.contact import contact_ouvrage, creer, obstacles_zone, points_contour, points_plan
+from pytheas.serveur.physique.contact import RAYON_ANGLE, contact_ouvrage, creer, obstacles_zone, points_contour, points_plan
 
 from .conftest import fiche
 
@@ -57,6 +57,8 @@ def fige(s, **env):
 
 CAS = {"duc": (duc(0.0, 1.5),), "pieu": (duc(0.0, 0.3, 0.3),), "appontement": (appontement(-20.0, 20.0, 0.0, 15.0),),
        "passerelle": (axe("passerelle", (-30.0, 1.0), (30.0, 1.0)),),
+       "angle": (Ouvrage("angle", "appontement", np.array([[0.0, 0.0], [12.0, 9.0], [0.0, 18.0], [-9.0, 12.0], [0.0, 0.0]])
+                         - (0.0, (math.sqrt(2.0) - 1.0) * RAYON_ANGLE), 0.0),),       # angle droit, arrondi affleurant e = 0
        "ponton": (axe("ponton", (-30.0, 1.25), (0.0, 1.25), (30.0, 1.25), largeur=2.5),)}   # bord Ouest de chacun en e = 0
 
 
@@ -71,11 +73,11 @@ def test_flanc_contre_un_ouvrage(nom, v, cause):
 @pytest.mark.parametrize("nom", CAS)
 def test_l_etrave_qui_arrive_droit_dessus_est_figee(nom):
     """De face à 1 m/s, l'étrave est arrêtée au premier pas où elle entre dans l'ouvrage."""
-    n_bas = {"duc": -1.5, "pieu": -0.3, "appontement": -20.0}.get(nom, -30.0 - 0.5 * CAS[nom][0].largeur)
-    e = {"duc": 1.5, "pieu": 0.3, "appontement": 7.0, "passerelle": 1.0, "ponton": 1.25}[nom]
+    n_bas = {"duc": -1.5, "pieu": -0.3, "appontement": -20.0, "angle": -9.0}.get(nom, -30.0 - 0.5 * CAS[nom][0].largeur)
+    e = {"duc": 1.5, "pieu": 0.3, "appontement": 7.0, "angle": 12.0, "passerelle": 1.0, "ponton": 1.25}[nom]
     avant = max(x for x, _ in GEO.contour)
     assert fige(etat(e, u=1.0, n=n_bas - avant - 0.01), obstacles=faces(*CAS[nom])) is None
-    assert fige(etat(e, u=1.0, n=n_bas - avant + 0.02), obstacles=faces(*CAS[nom]))["cause"] == "ouvrage"
+    assert fige(etat(e, u=1.0, n=n_bas - avant + 0.05), obstacles=faces(*CAS[nom]))["cause"] == "ouvrage"
 
 
 @pytest.mark.parametrize("nom", CAS)
