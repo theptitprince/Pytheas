@@ -35,6 +35,8 @@
 # à droite, Pg préc et Inser en haut et en bas, Fin regard droit devant, Maj + Fin champ par défaut (bloc de six touches
 # au-dessus des flèches) ; F8 arrière de la passerelle, Ctrl + → et Ctrl + ← poste suivant et précédent (Ctrl avec les
 # flèches : libre, la barre prend les flèches seules et avec Maj).
+# Ctrl + ↑ et Ctrl + ↓ (ETDEL, 16/12/2026) : yeux de la timonerie vers les vitres, en arrière ; F6 de nouveau : place de
+# l'officier.
 # 0.15.1 : Ctrl + → et Ctrl + ← parcourent aussi les quatre points au bordé des plages de manœuvre (après les postes
 # de la passerelle : plage avant tribord, arrière tribord, arrière bâbord, avant bâbord ; Passerelle3D.POSTES), qui
 # se choisissent aussi d'un clic sur le plan des points de vue ou dans l'onglet Vue du conning.
@@ -171,6 +173,10 @@ const ACTIONS: Array[Dictionary] = [
 		"defaut": [[FIXE, KEY_INSERT]]},
 	{"id": "poste_arriere", "titre": "Poste de vue : arrière de la passerelle", "groupe": "Passerelle 3D",
 		"repetee": false, "defaut": [[FIXE, KEY_F8]]},
+	{"id": "yeux_avant", "titre": "Timonerie : s'avancer vers les vitres", "groupe": "Passerelle 3D", "repetee": true,
+		"defaut": [[FIXE, KEY_UP, false, true]]},
+	{"id": "yeux_arriere", "titre": "Timonerie : reculer", "groupe": "Passerelle 3D", "repetee": true,
+		"defaut": [[FIXE, KEY_DOWN, false, true]]},
 	{"id": "poste_suivant", "titre": "Poste de vue suivant", "groupe": "Passerelle 3D", "repetee": false,
 		"defaut": [[FIXE, KEY_RIGHT, false, true]]},
 	{"id": "poste_precedent", "titre": "Poste de vue précédent", "groupe": "Passerelle 3D", "repetee": false,

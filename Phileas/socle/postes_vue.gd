@@ -62,6 +62,8 @@ const PLAGE_ESTIMEE_RECUL := 0.06
 const HAUTEUR_YEUX := 1.7
 ## Arrière de la passerelle : yeux 4 m en arrière de ceux de la fiche, dans l'axe (ESTIME).
 const RECUL_ARRIERE := 4.0
+## m : pas du recul réglable de la timonerie, au clavier et à l'onglet VIEW (choix d'affichage).
+const PAS_RECUL := 0.25
 ## Regard par défaut de chaque poste (relèvement relatif, degrés) : droit devant ; des ailerons, le long du bord
 ## vers l'arrière n'est qu'un choix parmi d'autres : vers l'extérieur, perpendiculaire à l'axe (accostage).
 ## 0.15.1 : des plages au bordé, le long du bord vers le milieu du navire (de l'avant vers l'arrière, de l'arrière vers

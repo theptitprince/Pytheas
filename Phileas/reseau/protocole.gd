@@ -1258,6 +1258,7 @@ class Vue:
 	var azimut := NAN                    # rad, relatif à l'avant, > 0 vers tribord
 	var site := NAN                      # rad
 	var champ := NAN                     # rad
+	var recul := NAN                     # m : yeux de la timonerie en arrière (> 0) de la place de l'officier
 	var panorama: Variant = null         # écrans de vue placés ouverts du navire (tableau ; null : inchangé)
 
 
@@ -1858,7 +1859,8 @@ static func signal_sonore(id: int, navire: String, action: String, motif := Pack
 
 
 ## J7 : point de vue de la vue extérieure (poste "" et nombres NAN : inchangés).
-static func vue(id: int, navire: String, poste := "", azimut := NAN, site := NAN, champ := NAN) -> Dictionary:
+static func vue(id: int, navire: String, poste := "", azimut := NAN, site := NAN, champ := NAN,
+		recul := NAN) -> Dictionary:
 	var message := {"type": VUE, "id": id, "navire": navire}
 	if not poste.is_empty():
 		message["poste"] = poste
@@ -1868,6 +1870,8 @@ static func vue(id: int, navire: String, poste := "", azimut := NAN, site := NAN
 		message["site"] = site
 	if not is_nan(champ):
 		message["champ"] = champ
+	if not is_nan(recul):
+		message["recul"] = recul
 	return message
 
 
@@ -2759,12 +2763,14 @@ static func _canonique_vue(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": VUE, "id": l.entier_ou_null_facultatif(m, "id"), "navire": _texte_non_vide(m, "navire", l),
 			"poste": _texte_ou_null(m, "poste", l), "azimut": l.nombre_ou_null_facultatif(m, "azimut"),
 			"site": l.nombre_ou_null_facultatif(m, "site"), "champ": l.nombre_ou_null_facultatif(m, "champ"),
+			"recul": l.nombre_ou_null_facultatif(m, "recul"),
 			"panorama": null if m.get("panorama") == null else _objets_facultatifs(m, "panorama", "", l,
 					func(o: Dictionary, ch: String) -> Dictionary: return _canonique_vue_ecran(o, ch, l))}
 	if l.valide() and c["champ"] != null and float(c["champ"]) <= 0.0:
 		l.echouer("champ", "nombre > 0 attendu")
-	if l.valide() and c["poste"] == null and c["azimut"] == null and c["site"] == null and c["champ"] == null:
-		l.echouer("vue", "ni « poste » ni « azimut » ni « site » ni « champ »")
+	if l.valide() and c["poste"] == null and c["azimut"] == null and c["site"] == null and c["champ"] == null \
+			and c["recul"] == null:
+		l.echouer("vue", "ni « poste » ni « azimut » ni « site » ni « champ » ni « recul »")
 	return c
 
 
@@ -4448,6 +4454,7 @@ static func lire_vue(m: Dictionary, l: Lecteur) -> Vue:
 	vue_lue.azimut = NAN if c["azimut"] == null else float(c["azimut"])
 	vue_lue.site = NAN if c["site"] == null else float(c["site"])
 	vue_lue.champ = NAN if c["champ"] == null else float(c["champ"])
+	vue_lue.recul = NAN if c["recul"] == null else float(c["recul"])
 	vue_lue.panorama = c["panorama"]
 	return vue_lue
 

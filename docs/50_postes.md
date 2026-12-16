@@ -268,6 +268,11 @@ derrière le pupitre, recul calculé du pupitre posé, ETDEL, 16/12/2026), ailer
 bâbord, aileron tribord, arrière de la passerelle (4 m en arrière des yeux de la fiche, ESTIME), plages de
 manœuvre avant et arrière au bordé bâbord et tribord (regardant vers le bas et l'extérieur, l'homme se penche
 au-dessus du pavois, site jusqu'à −60°, ESTIME). **Penché borné** : le déplacement des yeux est réduit pour garder 0,25 m entre la caméra et le modèle affiché (ESTIME : plan proche de 0,2 m + 0,05 m), pavois franchi compris, calculé au chargement du modèle (`socle/postes_vue.gd`) ; nul quand les yeux debout sont déjà à moins de 0,25 m (document 40, question 8). Hauteur d'œil réglable dans la vue (À faire 0.31.0).
+**Recul réglable de la timonerie** (ETDEL, 16/12/2026) : Ctrl + ↑ vers les vitres, Ctrl + ↓ en arrière, par pas de
+0,25 m, ou FWD, STD, AFT de l'onglet VIEW ; F6 de nouveau, ou STD : place de l'officier. Bornes : 0,3 m de la façade, et
+le point « arrière de la passerelle » (4 m des yeux de la fiche) ou le fond de la timonerie. Toutes les vues placées de la cabine
+changent ensemble (message `vue`, champ `recul`, compté depuis la place de l'officier) : le raccord entre écrans tient. Le secteur vu
+ne change pas ; affichage seul, sans effet sur la physique ni sur le rejeu. Ni champ agrandi ni vue inclinée par défaut.
 Touches F5 aileron bâbord, F6 timonerie, F7 aileron tribord, F8 arrière, Ctrl + → et Ctrl + ← point suivant et
 précédent. **Plan des points de vue** toujours affiché en petit dans le coin bas gauche : schéma élargi du navire (pas
 à l'échelle), points cliquables, point actif avec la direction du regard.
@@ -483,7 +488,7 @@ vue placée par la cabine, bords de l'écran vus de l'œil (§ 11.11), que le se
 reçoit ainsi) ; arc tourné du relèvement du regard : glissé au dixième de
 degré (plus fin loin du centre), appui sur le cercle, molette 1° (Maj 5°) ; pendant un glissé, 10 ordres par seconde
 au plus, le dernier au relâchement ; relèvement en convention marine (« 30° STBD ») ; site, horizon, droit devant,
-jumelles. L'onglet pilote les vues 3D du navire, même sur un autre PC (message `vue` relayé par le serveur,
+jumelles ; yeux de la timonerie (FWD, STD, AFT, § 11.2). L'onglet pilote les vues 3D du navire, même sur un autre PC (message `vue` relayé par le serveur,
 journalisé) ; il suit le point de vue publié par une vue 3D changé à son clavier ou à sa souris (au plus quatre envois
 par seconde) ; un secteur par écran de vue de la cabine. Dans la tout-en-un, il pilote sa propre passerelle 3D.
 

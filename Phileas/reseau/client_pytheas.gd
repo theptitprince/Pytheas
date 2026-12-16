@@ -420,12 +420,13 @@ func envoyer_signal(navire: String, action: String, motif := PackedFloat64Array(
 
 
 ## J7 : point de vue de la vue extérieure (poste "" et nombres NAN : inchangés) ; rend l'id, ou −1.
-func envoyer_vue(navire: String, poste := "", azimut := NAN, site := NAN, champ := NAN) -> int:
+func envoyer_vue(navire: String, poste := "", azimut := NAN, site := NAN, champ := NAN,
+		recul := NAN) -> int:
 	if not session_etablie() or navire.is_empty():
 		return -1
-	if poste.is_empty() and is_nan(azimut) and is_nan(site) and is_nan(champ):
+	if poste.is_empty() and is_nan(azimut) and is_nan(site) and is_nan(champ) and is_nan(recul):
 		return -1
-	return _envoyer_avec_id(Protocole.vue(_prochain_id, navire, poste, azimut, site, champ))
+	return _envoyer_avec_id(Protocole.vue(_prochain_id, navire, poste, azimut, site, champ, recul))
 
 
 ## 0.13.2, instructeur : demande l'arrêt du serveur ; rend l'id, ou −1.

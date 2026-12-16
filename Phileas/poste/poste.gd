@@ -198,6 +198,8 @@ const AIDE := [
 	[["mini_carte"], "Passerelle 3D : mini-carte en incrustation, ouvrir, fermer"],
 	[["poste_babord", "poste_timonerie", "poste_tribord", "poste_arriere"],
 		"Passerelle 3D : aileron bâbord, timonerie, aileron tribord, arrière de la passerelle"],
+	[["yeux_avant", "yeux_arriere"], "Passerelle 3D, timonerie : s'avancer vers les vitres, reculer (touche de la "
+			+ "timonerie : retour à la place de l'officier)"],
 	[["poste_suivant", "poste_precedent"], "Passerelle 3D : point de vue suivant, précédent (regard gardé par point)"],
 	[["regard_gauche", "regard_droite", "regard_haut", "regard_bas", "regard_defaut"],
 		"Passerelle 3D : regard à gauche, à droite, en haut, en bas ; droit devant"],
@@ -799,7 +801,7 @@ func _publier_vue(maintenant: int) -> void:
 	_vue_connue = actuelle
 	_prochaine_vue_ms = maintenant + roundi(PERIODE_VUE_PUBLIEE * 1000.0)
 	_client.envoyer_vue(_client.navire_conduit, nouveau_poste, deg_to_rad(actuelle[1]), deg_to_rad(actuelle[2]),
-			deg_to_rad(actuelle[3]))
+			deg_to_rad(actuelle[3]), actuelle[4])
 	if _onglets != null:
 		var propre := Protocole.Vue.new()
 		propre.navire = _client.navire_conduit
@@ -807,15 +809,17 @@ func _publier_vue(maintenant: int) -> void:
 		propre.azimut = deg_to_rad(actuelle[1])
 		propre.site = deg_to_rad(actuelle[2])
 		propre.champ = deg_to_rad(actuelle[3])
+		propre.recul = actuelle[4]
 		_onglets.afficher_vue(propre)
 
 
-## 0.15.1 : point de vue de la passerelle 3D : [poste du protocole, regard, site, champ en degrés au dixième].
+## 0.15.1 : point de vue de la passerelle 3D : [poste du protocole, regard, site, champ en degrés au dixième, recul (m)].
 func vue_passerelle() -> Array:
 	if _passerelle == null:
 		return []
 	return [str(PostesVue.POSTES_PROTOCOLE.get(_passerelle.poste, "")), snappedf(float(_passerelle.lacet), 0.1),
-			snappedf(float(_passerelle.site), 0.1), snappedf(float(_passerelle.champ), 0.1)]
+			snappedf(float(_passerelle.site), 0.1), snappedf(float(_passerelle.champ), 0.1),
+			float(_passerelle.recul)]
 
 
 func _notification(quoi: int) -> void:
@@ -918,7 +922,13 @@ func executer(action: String) -> void:
 		"poste_babord":
 			_choisir_poste(PostesVue.AILERON_BABORD)
 		"poste_timonerie":
+			if _passerelle.poste == PostesVue.TIMONERIE:       # déjà là : retour à la place de l'officier
+				_passerelle.regler_recul(0.0)
 			_choisir_poste(PostesVue.TIMONERIE)
+		"yeux_avant", "yeux_arriere":
+			if _passerelle.poste == PostesVue.TIMONERIE:
+				_passerelle.regler_recul(float(_passerelle.recul) + PostesVue.PAS_RECUL * (1.0 if action == "yeux_arriere" else -1.0))
+				_notifier("Passerelle 3D — " + _texte_poste())
 		"poste_tribord":
 			_choisir_poste(PostesVue.AILERON_TRIBORD)
 		"poste_arriere":
@@ -972,7 +982,7 @@ func executer(action: String) -> void:
 ## 0.16.0 : actions de la table qui commandent la vue 3D (sans effet dans une fenêtre qui ne l'a pas).
 const ACTIONS_3D: Array[String] = ["passerelle", "mini_carte", "poste_babord", "poste_timonerie", "poste_tribord",
 		"poste_arriere", "poste_suivant", "poste_precedent", "champ_defaut", "regard_gauche", "regard_droite",
-		"regard_haut", "regard_bas", "regard_defaut", "navire_masque"]
+		"regard_haut", "regard_bas", "regard_defaut", "navire_masque", "yeux_avant", "yeux_arriere"]
 
 
 ## 07/11/2026 : vrai si cette fenêtre peut prendre la commande sans tenir tous les safrans : ses réglages du pilote ne
@@ -2115,18 +2125,25 @@ func _installer_onglets(nom_role: String, tout_en_un: bool, pleine: bool, bande 
 
 ## J7 : ordre de l'onglet Vue (poste du protocole, degrés ; "" et NAN : inchangés) : envoyé au serveur, qui le relaie
 ## aux fenêtres vue 3D du navire ; dans la tout-en-un, appliqué aussi à sa propre passerelle 3D.
-func _envoyer_vue(poste_vue: String, azimut: float, site: float, champ: float) -> int:
+func _envoyer_vue(poste_vue: String, azimut: float, site: float, champ: float, recul := NAN) -> int:
 	if role_avec_3d(role) and role != Protocole.FENETRE_VUE3D and _passerelle != null:   # tout-en-un, vue_conning
 		if not mode_passerelle:
 			basculer_passerelle(true)
-		appliquer_vue(poste_vue, azimut, site, champ)
-		_vue_connue = vue_passerelle()      # 0.15.1 : ordre de l'onglet, pas un changement à republier
+		appliquer_vue(poste_vue, azimut, site, champ, recul)
+		_noter_vue(recul)                   # 0.15.1 : ordre de l'onglet, pas un changement à republier
 	return _client.envoyer_vue(_client.navire_conduit, poste_vue, NAN if is_nan(azimut) else deg_to_rad(azimut),
-			NAN if is_nan(site) else deg_to_rad(site), NAN if is_nan(champ) else deg_to_rad(champ))
+			NAN if is_nan(site) else deg_to_rad(site), NAN if is_nan(champ) else deg_to_rad(champ), recul)
+
+
+## Vue ordonnée ou reçue : rien à republier, sauf un recul que la timonerie a borné (les autres fenêtres le sauront).
+func _noter_vue(recul: float) -> void:
+	_vue_connue = vue_passerelle()
+	if not is_nan(recul):
+		_vue_connue[4] = recul
 
 
 ## J7 : point de vue appliqué à la passerelle 3D (poste du protocole, degrés ; "" et NAN : inchangés).
-func appliquer_vue(poste_vue: String, azimut: float, site: float, champ: float) -> void:
+func appliquer_vue(poste_vue: String, azimut: float, site: float, champ: float, recul := NAN) -> void:
 	if _passerelle == null:
 		return
 	var interne := PostesVue.poste_du_protocole(poste_vue)
@@ -2137,6 +2154,8 @@ func appliquer_vue(poste_vue: String, azimut: float, site: float, champ: float) 
 				float(_passerelle.site) if is_nan(site) else site)
 	if not is_nan(champ):
 		_passerelle.regler_champ(champ)
+	if not is_nan(recul):
+		_passerelle.regler_recul(recul)
 
 
 ## 0.15.1 : état du pilote automatique d'un navire (serveur) : affiché par l'onglet Pilote auto s'il s'agit du navire
@@ -2171,8 +2190,9 @@ func _sur_vue(vue: Protocole.Vue) -> void:
 	if vue.navire != _client.navire_conduit or not mode_passerelle:
 		return
 	appliquer_vue(vue.poste, NAN if is_nan(vue.azimut) else rad_to_deg(vue.azimut),
-			NAN if is_nan(vue.site) else rad_to_deg(vue.site), NAN if is_nan(vue.champ) else rad_to_deg(vue.champ))
-	_vue_connue = vue_passerelle()          # 0.15.1 : vue reçue, pas renvoyée
+			NAN if is_nan(vue.site) else rad_to_deg(vue.site), NAN if is_nan(vue.champ) else rad_to_deg(vue.champ),
+			vue.recul)
+	_noter_vue(vue.recul)                   # 0.15.1 : vue reçue, pas renvoyée
 	_notifier("Vue pilotée par l'onglet Vue — " + _texte_poste())
 
 
@@ -2519,7 +2539,11 @@ func _choisir_poste(nom: String) -> void:
 func _texte_poste() -> String:
 	if _passerelle == null:
 		return ""
-	return str(PostesVue.NOMS_POSTES.get(_passerelle.poste, "timonerie"))
+	var nom := str(PostesVue.NOMS_POSTES.get(_passerelle.poste, "timonerie"))
+	var recul := float(_passerelle.recul)
+	if _passerelle.poste != PostesVue.TIMONERIE or is_zero_approx(recul):
+		return nom
+	return ("%s, yeux %.2f m en %s" % [nom, absf(recul), "arrière" if recul > 0.0 else "avant"]).replace(".", ",")
 
 
 ## Carte que commandent les touches de la carte : la mini-carte sur la passerelle, la carte sinon.

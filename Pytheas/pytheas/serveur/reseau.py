@@ -193,7 +193,7 @@ from pytheas.commun.protocole import (
     PERIODE_ABONNEMENT,
     EXERCICE_EN_COURS, FENETRE_TOUT_EN_UN, FENETRES_CONDUITE, FIN, LIBERER, ORDRES, PERIODE_ETATS, PORT_TCP_DEFAUT, PORT_UDP_DEFAUT, PREPARATION, PROTOCOLE, ROLE_CABINE,
     ROLE_INSTRUCTEUR, ROLES, SALLE, SCENARIO, SIMULATION, TAILLE_MAX_DATAGRAMME, TAILLE_MAX_LIGNE, TYPES_INSTRUCTEUR,
-    ACTION_DEBUT, ACTION_FIN, ACTION_MOTIF, ACTIONS_SIGNAL, CHAMP_MAX, CHAMP_MIN, DUREE_SIGNAL_MAX, FENETRES_FEUX,
+    ACTION_DEBUT, ACTION_FIN, ACTION_MOTIF, ACTIONS_SIGNAL, CHAMP_MAX, RECUL_VUE_MAX, CHAMP_MIN, DUREE_SIGNAL_MAX, FENETRES_FEUX,
     FENETRE_VUE3D, FENETRES_SIGNAUX, FENETRES_VUE, FEUX, MOTIF_SIGNAL_MAX, POSTES_VUE, SIGNAL, SON, VUE,
     CHAMPS_PILOTE, ETAT_PILOTE, FENETRES_MARQUES, FENETRES_PILOTE, MARQUES, PILOTE, lire_meteo,
     DEPLACER, EXERCICE_PREPARATION, PNJ, ROUTE, ACTION_AJOUTER, COMMANDE_CHOIX_PROPULSEURS, ACQUITTER, ACQUITTEMENTS_MAX, ETAT_ACQUITTEMENTS,
@@ -1503,6 +1503,7 @@ class ServeurReseau:
                   "azimut": None if azimut is None else angle_0_2pi(azimut) + 0.0,
                   "site": None if site is None else min(max(site, -0.5 * math.pi), 0.5 * math.pi) + 0.0,
                   "champ": None if champ is None else min(max(champ, CHAMP_MIN), CHAMP_MAX),
+                  "recul": None if lu["recul"] is None else min(max(lu["recul"], -RECUL_VUE_MAX), RECUL_VUE_MAX),
                   "panorama": self._panorama(nom)}
         depuis_vue3d = FENETRE_VUE3D in roles_fenetre(session.fenetre)
         # 0.17.0 (J9b) : une vue liée (panoramique) relaie aussi aux autres vues liées du navire.

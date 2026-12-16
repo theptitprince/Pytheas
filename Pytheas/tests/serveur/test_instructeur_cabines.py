@@ -98,6 +98,27 @@ def test_vue_relayee_porte_les_ecrans_de_vue_places(salle_preparation):
     assert libre.attendre("vue", navire=NAVIRE)["panorama"] == []
 
 
+def test_recul_des_yeux_relaye_a_toutes_les_vues_de_la_cabine(salle_preparation):
+    """§ 11.2 : le recul réglé à l'onglet Vue, ou au clavier d'une vue, va à toutes les vues placées de la cabine."""
+    serveur, instructeur = salle_preparation
+    vues = [_annoncer(serveur, "PC-VUES", rang, application="vue") for rang in (0, 1)]
+    places = [_place(f"vue {rang}", ident, roles="vue3d", x=0.6 * rang) for rang, (_, ident) in enumerate(vues)]
+    for champs in ({"action": "disposer", "disposition": {**DISPOSITION_VIDE, "places": places}},
+                   {"action": "basculer", "mode": "simulation"}):
+        assert instructeur.envoyer("configurateur", cabine="Cabine 1", **champs)["type"] == "accuse"
+    for vue, _ in vues:
+        vue.attendre("affectation", mode="simulation")
+    conning = serveur.cabine("conning")
+    assert conning.envoyer("vue", navire=NAVIRE, recul=0.75)["type"] == "accuse"
+    for vue, _ in vues:
+        assert vue.attendre("vue", navire=NAVIRE, recul=0.75)["azimut"] is None
+    assert vues[0][0].envoyer("vue", navire=NAVIRE, recul=-9.0)["type"] == "accuse"
+    assert vues[1][0].attendre("vue", navire=NAVIRE)["recul"] == -5.0
+    assert conning.attendre("vue", navire=NAVIRE)["recul"] == -5.0
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1",
+                               disposition=DISPOSITION_VIDE)["type"] == "accuse"
+
+
 @pytest.mark.parametrize("part, position, bas, attendu", [
     (1.0, "centre", 1.0, (0.0, 1.0)),       # défaut : tout l'écran
     (0.5, "centre", 1.0, (0.25, 0.75)),

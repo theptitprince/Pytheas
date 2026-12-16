@@ -500,6 +500,7 @@ POSTES_VUE = ("timonerie", "aileron_babord", "aileron_tribord", "arriere", "plag
 POSTES_VUE_ANCIENS = {"plage_avant": "plage_avant_tribord", "plage_arriere": "plage_arriere_tribord"}
 CHAMP_MIN = 0.0872664626               # rad, 5°
 CHAMP_MAX = 1.5707963268               # rad, 90°
+RECUL_VUE_MAX = 5.0                    # m : recul relayé, en valeur absolue ; la vue le borne à sa timonerie (ESTIME)
 # État de l'exercice (salle.etat), actions de l'instructeur (exercice.action, scenario.action).
 EXERCICE_PREPARATION = "preparation"
 EXERCICE_EN_COURS = "en_cours"
@@ -1014,9 +1015,9 @@ def _au_moins_un(*cles: str) -> Callable[[dict[str, Any], str], None]:
 
 
 def _vue_complete(lus: dict[str, Any], lieu: str) -> None:
-    """Message vue (J7) : au moins l'un de poste, azimut, site, champ."""
-    if all(lus[cle] is None for cle in ("poste", "azimut", "site", "champ")):
-        raise _defaut(lieu, "ni « poste » ni « azimut » ni « site » ni « champ »")
+    """Message vue (J7) : au moins l'un de poste, azimut, site, champ, recul."""
+    if all(lus[cle] is None for cle in ("poste", "azimut", "site", "champ", "recul")):
+        raise _defaut(lieu, "ni « poste » ni « azimut » ni « site » ni « champ » ni « recul »")
 
 
 def _visibilite(valeur: Any, lieu: str) -> float:
@@ -1840,6 +1841,8 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
     VUE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "poste": (_CHAINE_OU_NULL, None),
            "azimut": (_NOMBRE_OU_NULL, None), "site": (_NOMBRE_OU_NULL, None),
            "champ": (_ou_null(_nombre_positif), None),
+           # ETDEL, 16/12/2026 : yeux de la timonerie en arrière (> 0) de la place de l'officier (m).
+           "recul": (_NOMBRE_OU_NULL, None),
            # Écrans de vue placés ouverts sur le navire, joints par le serveur à la vue relayée (secteurs vus).
            "panorama": (_ou_null(_tableau(_VUE_ECRAN)), None)}, _vue_complete),
     # 0.15.1 : marques de jour ("" : aucune) ; réglages du pilote automatique (null : inchangé) ; état du pilote,

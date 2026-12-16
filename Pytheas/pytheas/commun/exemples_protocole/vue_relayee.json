@@ -1,6 +1,6 @@
 {
-  "description": "J7 : vue relayée par le serveur aux autres fenêtres du navire (id null) : travers tribord, jumelles (champ de 7°), écran de vue placé de la cabine",
-  "trame": "{\"type\":\"vue\",\"id\":null,\"navire\":\"eflexer\",\"poste\":null,\"azimut\":1.5707963268,\"site\":-0.05,\"champ\":0.1221730476,\"panorama\":[{\"azimut\":-0.4,\"bas\":-0.28,\"droite\":0.42,\"gauche\":-0.42,\"haut\":0.19}]}",
+  "description": "J7 : vue relayée par le serveur aux autres fenêtres du navire (id null) : travers tribord, jumelles (champ de 7°), écran de vue placé de la cabine, yeux reculés de 1,25 m",
+  "trame": "{\"type\":\"vue\",\"id\":null,\"navire\":\"eflexer\",\"poste\":null,\"azimut\":1.5707963268,\"site\":-0.05,\"champ\":0.1221730476,\"panorama\":[{\"azimut\":-0.4,\"bas\":-0.28,\"droite\":0.42,\"gauche\":-0.42,\"haut\":0.19}],\"recul\":1.25}",
   "lu": {
     "azimut": 1.5707963268,
     "champ": 0.1221730476,
@@ -16,6 +16,7 @@
       }
     ],
     "poste": null,
+    "recul": 1.25,
     "site": -0.05,
     "type": "vue"
   }

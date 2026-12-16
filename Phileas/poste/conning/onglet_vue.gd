@@ -49,7 +49,7 @@ const ZONE_EXTERIEURE := 45.0           # px au-delà du cercle
 const PERIODE_GLISSE := 0.1             # s entre deux ordres pendant un glissé (10 par seconde au plus)
 
 var description: Protocole.DescriptionNavire = null
-## Envoi (Callable(poste: String, azimut, site, champ en degrés, NAN : inchangé) -> int, posé par le conning).
+## Envoi (Callable(poste: String, azimut, site, champ en degrés, recul en m, NAN : inchangé) -> int, posé par le conning).
 var envoyer := Callable()
 var actif := false
 ## Point de vue en vigueur (noms du protocole, degrés ; azimut relatif à l'avant, > 0 vers tribord, dans ]−180, 180]).
@@ -57,6 +57,7 @@ var poste := "timonerie"
 var azimut := 0.0
 var site := 0.0
 var champ := CHAMP_DEPART
+var recul := 0.0                        # m : yeux de la timonerie en arrière (> 0) de la place de l'officier
 ## 0.17.0 : écrans de vue de la cabine (vide : une seule fenêtre de vue, libre).
 var ecrans_panorama: Array[Dictionary] = []
 
@@ -141,6 +142,11 @@ func basculer_jumelles() -> void:
 	_ordonner("", NAN, NAN, CHAMP_DEPART if champ <= CHAMP_JUMELLES + 0.01 else CHAMP_JUMELLES)
 
 
+## Yeux de la timonerie avancés (sens < 0) ou reculés d'un pas ; sens 0 : place de l'officier.
+func deplacer_yeux(sens: float) -> void:
+	_ordonner("", NAN, NAN, NAN, 0.0 if sens == 0.0 else recul + sens * PostesVue.PAS_RECUL)
+
+
 ## Vue relayée par le serveur (ordre d'une autre fenêtre du navire, état de la fenêtre de vue ; radians, "" et NAN :
 ## inchangés) : l'arc la suit.
 func afficher_vue(vue: Protocole.Vue) -> void:
@@ -151,18 +157,21 @@ func afficher_vue(vue: Protocole.Vue) -> void:
 	if _arc_saisi:
 		return
 	_appliquer(vue.poste, NAN if is_nan(vue.azimut) else rad_to_deg(vue.azimut),
-			NAN if is_nan(vue.site) else rad_to_deg(vue.site), NAN if is_nan(vue.champ) else rad_to_deg(vue.champ))
+			NAN if is_nan(vue.site) else rad_to_deg(vue.site), NAN if is_nan(vue.champ) else rad_to_deg(vue.champ),
+			vue.recul)
 
 
-func _ordonner(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float, nouveau_champ: float) -> void:
+func _ordonner(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float, nouveau_champ: float,
+		nouveau_recul := NAN) -> void:
 	if not actif or not envoyer.is_valid():
 		return
-	if int(envoyer.call(nouveau_poste, nouvel_azimut, nouveau_site, nouveau_champ)) < 0:
+	if int(envoyer.call(nouveau_poste, nouvel_azimut, nouveau_site, nouveau_champ, nouveau_recul)) < 0:
 		return
-	_appliquer(nouveau_poste, nouvel_azimut, nouveau_site, nouveau_champ)
+	_appliquer(nouveau_poste, nouvel_azimut, nouveau_site, nouveau_champ, nouveau_recul)
 
 
-func _appliquer(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float, nouveau_champ: float) -> void:
+func _appliquer(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float, nouveau_champ: float,
+		nouveau_recul: float) -> void:
 	if not nouveau_poste.is_empty():
 		var interne := PostesVue.poste_du_protocole(nouveau_poste)
 		poste = PostesVue.POSTES_PROTOCOLE.get(interne, nouveau_poste)
@@ -174,6 +183,8 @@ func _appliquer(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float
 		site = nouveau_site
 	if not is_nan(nouveau_champ):
 		champ = nouveau_champ
+	if not is_nan(nouveau_recul):
+		recul = nouveau_recul
 	queue_redraw()
 
 
@@ -301,6 +312,13 @@ func dessiner() -> void:
 	var jumelles := champ <= CHAMP_JUMELLES + 0.01
 	bouton_lumineux(Rect2(x, 420.0, 200.0, 80.0), "BINOCULARS\n%d°" % roundi(CHAMP_JUMELLES), basculer_jumelles, jumelles,
 			palette.accent, false, 16, actif)
+	# Yeux de la timonerie : vers les vitres, place de l'officier, en arrière.
+	var yeux := etat_bouton if poste == "timonerie" else "inactif"
+	texte_centre(x + 100.0, 532.0, "EYES %s" % ("STD" if is_zero_approx(recul) else "%.2f m %s" % [absf(recul),
+			"AFT" if recul > 0.0 else "FWD"]), 16, palette.texte_fort, true)
+	bouton(Rect2(x, 548.0, 62.0, 64.0), "FWD", deplacer_yeux.bind(-1.0), yeux, 16)
+	bouton(Rect2(x + 69.0, 548.0, 62.0, 64.0), "STD", deplacer_yeux.bind(0.0), yeux, 16)
+	bouton(Rect2(x + 138.0, 548.0, 62.0, 64.0), "AFT", deplacer_yeux.bind(1.0), yeux, 16)
 	if not actif:
 		texte(Vector2(452.0, 610.0), "OFFLINE", 13, palette.avertissement)
 

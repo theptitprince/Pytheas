@@ -22,6 +22,7 @@ extends RefCounted
 const Geometrie := preload("res://poste/vue3d/geometrie.gd")
 const Rendu := preload("res://socle/rendu.gd")
 const ModeleTiers := preload("res://navires3d/modele_tiers.gd")
+const PostesVue := preload("res://socle/postes_vue.gd")
 const SHADER_DECOR := preload("res://poste/vue3d/decor.gdshader")
 
 const PUPITRE := Color(0.11, 0.12, 0.13)
@@ -57,7 +58,8 @@ var racine: Node3D
 ## m (repère navire) : allège retenue (cote publiée du modèle), pour les essais de cohérence.
 var allege := 0.0
 var _pupitre_pose: Node3D               # console reçue, ou notre caisson
-var _fond := 0.0                        # m (repère navire, x) : face intérieure du fond
+var _fond := 0.0                        # m (repère navire, x) : faces intérieures du fond et de la façade
+var _facade := 0.0
 var _ecrans: Array[ShaderMaterial] = []
 var _plafonniers: Array[ShaderMaterial] = []
 ## Matériaux des consoles reçues : avec texture (écrans, panneaux), et unis.
@@ -94,6 +96,7 @@ func _init(cotes: Dictionary) -> void:
 	if grande_console:
 		console.scale = Vector3.ONE * ECHELLE_GRANDE_CONSOLE
 	_fond = -arriere
+	_facade = -avant
 	_pupitre_pose = console
 	if console != null:
 		_poser_console(console, plancher, avant)
@@ -145,6 +148,13 @@ func _init(cotes: Dictionary) -> void:
 ## pupitre posé sans sortir de la timonerie.
 func recul_debout(x_yeux: float) -> float:
 	return clampf(x_yeux - x_arriere_pupitre() + MARGE_DEBOUT, 0.0, maxf(x_yeux - _fond - MARGE_DEBOUT, 0.0))
+
+
+## Reculs admis (m, depuis les yeux `x_yeux` de la fiche ; x le plus en avant, < 0) : de la façade vitrée, où l'officier
+## s'avance, au point « arrière de la passerelle », sans sortir de la timonerie.
+func limites_recul(x_yeux: float) -> Vector2:
+	return Vector2(-maxf(_facade - MARGE_DEBOUT - x_yeux, 0.0), clampf(x_yeux - _fond - MARGE_DEBOUT, 0.0,
+			PostesVue.RECUL_ARRIERE))
 
 
 ## Abscisse (m, repère navire) du bord arrière du pupitre devant l'officier : point le plus en arrière de ses faces, à

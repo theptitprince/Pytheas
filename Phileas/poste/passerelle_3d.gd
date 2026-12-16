@@ -299,6 +299,8 @@ var _glisser := false
 var _regards := {}                     # poste → Vector2(lacet, site) mémorisés en le quittant
 ## 0.15.1 : yeux au bordé des plages avant (x) et arrière (y) tirés de la coque du modèle 3D (NAN : publiés ou inconnus).
 var _plages_coque := Vector2(NAN, NAN)
+## m : yeux de la timonerie en arrière (> 0) de la place de l'officier, réglé au poste (ETDEL, 16/12/2026).
+var recul := 0.0
 var _recul_defaut := 0.0               # m : officier debout derrière le pupitre (Timonerie.recul_debout)
 var _fractions_penche := {}            # plage → fraction admise du penché (PostesVue.fractions_penche)
 ## 0.17.0 (J9b) : vue panoramique : écrans de vue de ce PC (vide : vue normale), et pour chaque écran après le premier,
@@ -874,6 +876,7 @@ func afficher_navires(navires: Protocole.Navires, navire_joue: String) -> void:
 	_modele.add_child(_interieur.racine)
 	_interieur.regler_nuit(maxf(_nuit, 0.0))
 	_recul_defaut = _interieur.recul_debout(passerelle_de(_description).x)
+	regler_recul(recul)
 	_plages_coque = plages_de_la_coque(passerelle_de(_description), _modele)
 	_fractions_penche = PostesVue.fractions_penche(passerelle_de(_description), _modele, _plages_coque)
 	_placer_tete()                      # poste et regard gardés (nouveau navire, même session)
@@ -1049,6 +1052,13 @@ func champ_defaut() -> void:
 	_regler_masque()
 
 
+## Recul réglé, borné à la timonerie du navire (Timonerie.limites_recul).
+func regler_recul(metres: float) -> void:
+	var limites := Vector2.ZERO if _interieur == null else _interieur.limites_recul(passerelle_de(_description).x)
+	recul = snappedf(clampf(metres, limites.x - _recul_defaut, limites.y - _recul_defaut), 0.01)
+	_placer_tete()
+
+
 func regler_regard(relevement_relatif: float, site_regard: float) -> void:
 	lacet = wrapf(relevement_relatif, -180.0, 180.0)
 	site = clampf(site_regard, -SITE_MAX, SITE_MAX)
@@ -1127,7 +1137,7 @@ func position_oeil() -> Vector3:
 	var p := passerelle_de(_description)
 	if p == null:
 		return Vector3(0.0, 0.0, 20.0)
-	return PostesVue.position_poste(p, poste, _plages_coque, _recul_defaut)
+	return PostesVue.position_poste(p, poste, _plages_coque, _recul_defaut + recul)
 
 
 ## 0.16.0 : géométrie des postes de vue (socle/postes_vue.gd).

@@ -143,6 +143,31 @@ L'étirement se compense exactement pour l'œil placé au configurateur ; il se 
 
 **À juger par ETDEL devant son projecteur** : la hauteur utile qui lui plaît, la limite de 120°, la place de l'image, le bandeau du haut et le plan des points de vue gardés à l'écran. Largeur, bord bas et distance doivent être mesurés : c'est d'eux que viennent l'échelle et la place de l'horizon.
 
+## Point « timonerie » derrière le pupitre, recul réglable (ETDEL, 16/12/2026 : « A puis B »)
+**A. Par défaut, l'officier est debout derrière le pupitre.** Le recul se calcule au chargement du navire : bord arrière du pupitre posé, à 0,25 m de l'axe au plus, plus 0,3 m (ESTIME : demi-épaisseur du corps 0,15 m et autant de jeu). `x` de `[postes_de_vue]` n'a pas bougé.
+
+| Navires | Recul |
+|---|---|
+| CMA CGM Marco Polo, Côte d'Opale, E-Flexer, Pride of Kent, KVLCC2, pétroliers Panamax et VLCC, Coraggio, transporteur de voitures (grande console) | 1,15 m |
+| Blandine Delmas, porte-conteneurs élancé, Barfleur, ferry de 100 m (pupitres) | 0,91 m |
+| Chalutiers de 16 m et de 20 m | 0,08 m |
+| Chalutier usé | 0,02 m |
+
+Contrôle `Phileas/outils/verifier_point_timonerie.gd`, 16 navires conformes : yeux derrière le pupitre, dans la timonerie, à 1,70 m du plancher.
+
+**B. Recul réglable.** Ctrl + ↑ et Ctrl + ↓ par pas de 0,25 m, ou FWD, STD, AFT à l'onglet VIEW ; F6 de nouveau ou STD : place de l'officier. Bornes : 0,3 m de la façade, et 4 m des yeux de la fiche ou le fond de la timonerie (E-Flexer : de −1,93 à +2,85 m ; chalutier de 20 m : de −0,86 à +2,70 m). Message `vue`, champ facultatif `recul`, relayé à toutes les vues placées de la cabine ; chaque vue le borne et republie la valeur tenue. Non journalisé, sans effet sur la physique. F8 inchangé.
+
+**Contrôles** : `tests/noyau` et `tests/serveur` : 867 passés, 1 sauté (zone `essai_monde` absente), 0 xfail ; protocole conforme ; secteur : 400 contrôles, écart 0,00° ; touches éprouvées par événements clavier (pas, butée, F6, F8) ; onglet chargé dans le paquet Instruments exporté. Vraie chaîne sur quatre navires, une vue placée et une vue libre commandées depuis un conning : un ordre de ±5 m est ramené à la borne et le conning l'affiche.
+
+**Ce que ça change à l'image** (écran de 27 pouces à 0,70 m) : montants dans le cadre par défaut sur les grands navires, pupitre aussi sur l'E-Flexer seulement ; sur le Barfleur et le porte-conteneurs, il faut encore reculer d'environ 1 m. Aux vitres, l'étrave se voit dans une vue libre, pas dans cette vue placée, qui ne descend qu'à −16° (TILT ou écran plus bas).
+
+### Fiche de manœuvre (zone masquée, SOLAS V/22) : non changée, à trancher
+Elle se calcule depuis `x` de la fiche et la droite qui rase l'étrave. Depuis le point reculé, elle changerait de +0,0 à +1,5 m, et de +10,7 m sur le transporteur de voitures (266,5 → 277,2 m, limite 400 m) ; aucun navire ne passe la limite. Avis : **la laisser au point de la fiche**. Le pupitre, qu'elle ignore, compte parfois plus : derrière celui de l'E-Flexer, la mer se voit à partir de 53 m de l'étrave, contre 38 m à la fiche (limite 429 m). L'y ajouter serait un autre calcul, à décider.
+
+Captures : `_SIMU\captures\secteur_vue\point_de_vue\planche_recul_<navire>.png` (avant, défaut, recul maximal, vitres), originaux dans `recul_reglable\`.
+
+**Non vérifié** : plusieurs écrans de vue placés côte à côte à l'image (le relais à deux vues l'est par test) ; appareil Android réel. Une vue qui s'ouvre ou se reconnecte publie son état de départ (regard droit devant, recul 0) et l'impose aux vues liées, comme avant pour le regard.
+
 ## Non vérifié, limites
 - Sa vraie cabine du 14/12 (plusieurs PC, tablette, téléphone) et plusieurs vues placées en même temps : essayées ni l'une ni l'autre.
 - Vue levée ou baissée (TILT) ou navire gîté : le secteur est donné pour un regard à l'horizon ; aux plages de manœuvre (−35°), les bords vus s'en écartent de quelques degrés.
@@ -155,7 +180,7 @@ L'étirement se compense exactement pour l'œil placé au configurateur ; il se 
 - Une vue placée ne montre que ±23,1° avec un écran de 27 pouces à 0,70 m : c'est l'angle réel de l'écran. Pour voir plus large : approcher l'écran, l'agrandir ou en ajouter.
 
 ## État pour une reprise
-Terminé, commité sur `chantier/secteur_vue` : secteur corrigé, hauteur d'image utile faite, angle de vue diagnostiqué seulement (ETDEL tranche) ; ni poussé, ni fusionné, `_SIMU_ESSAI` non reconstruit. Aucun processus en cours.
+Terminé, commité sur `chantier/secteur_vue` : secteur corrigé, hauteur d'image utile faite, point « timonerie » reculé et réglable ; reste la fiche de manœuvre à trancher ; ni poussé, ni fusionné, `_SIMU_ESSAI` non reconstruit. Aucun processus en cours.
 
 ## Références
 Documents utilisés : consignes du dépôt ; `docs/50_postes.md` § 10.2, § 11.9, § 11.11 ; `docs/40_navires.md` § 8.6 ; `Phileas/poste/vue3d/timonerie.gd` ; `Pytheas/pytheas/commun/PROTOCOLE_RESEAU.md` (message `vue`, `affectation`) ; journaux de la séance du 14/12/2026 ; `Pytheas/monde/manche/balisage.json` (positions des repères).
