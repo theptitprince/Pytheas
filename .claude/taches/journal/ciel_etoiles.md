@@ -61,6 +61,12 @@ Les captures ont révélé un défaut, corrigé : en rendu Compatibilité, les �
 - Accepter la licence CC BY-SA 4.0 du catalogue.
 - Dire s'il veut que le soleil et la lune soient calculés eux aussi au navire.
 
+## État pour une reprise
+- Fait et prouvé : tout le mandat (catalogue, calcul au serveur, protocole, affichage, essais, captures), commité sur `chantier/ciel_etoiles`.
+- En cours : rien. Aucun processus laissé en marche.
+- Suite : fusion dans `main` par l'orchestrateur, puis jugement d'ETDEL. Après la fusion, depuis `Pytheas` :
+  `.venv\Scripts\python.exe -m pytest -q tests/noyau/test_protocole.py tests/noyau/test_etoiles.py tests/serveur/test_ciel_flux.py`
+
 ## Références
 Documents utilisés :
 - HYG Database v4.4, https://codeberg.org/astronexus/hyg (CC BY-SA 4.0).
