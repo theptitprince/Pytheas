@@ -80,5 +80,5 @@ Captures (hors dépôt) : `_SIMU\captures\secteur_vue\` : `planche_*.png` (avant
 Terminé, commité sur `chantier/secteur_vue` ; ni poussé, ni fusionné, `_SIMU_ESSAI` non reconstruit. Aucun processus en cours.
 
 ## Références
-Documents utilisés : `CLAUDE.md` ; `docs/50_postes.md` § 10.2, § 11.9, § 11.11 ; `Pytheas/pytheas/commun/PROTOCOLE_RESEAU.md` (message `vue`, `affectation`) ; journaux de la séance du 14/12/2026 ; `Pytheas/monde/manche/balisage.json` (positions des repères).
+Documents utilisés : consignes du dépôt ; `docs/50_postes.md` § 10.2, § 11.9, § 11.11 ; `Pytheas/pytheas/commun/PROTOCOLE_RESEAU.md` (message `vue`, `affectation`) ; journaux de la séance du 14/12/2026 ; `Pytheas/monde/manche/balisage.json` (positions des repères).
 Documents utiles : `.claude/taches/defauts_vue3d_correctif.md` (borne de 40° des vues placées) ; Godot 4.7, classe `Camera3D` (`keep_aspect`, `fov`, `unproject_position`).
