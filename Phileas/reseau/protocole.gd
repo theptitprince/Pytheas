@@ -1254,6 +1254,7 @@ class Vue:
 	var azimut := NAN                    # rad, relatif à l'avant, > 0 vers tribord
 	var site := NAN                      # rad
 	var champ := NAN                     # rad
+	var panorama: Variant = null         # écrans de vue placés ouverts du navire (tableau ; null : inchangé)
 
 
 ## J6a : navire de la préparation de l'exercice (salle.preparation.navires) : position de départ (WGS84 et plan de
@@ -2744,7 +2745,9 @@ static func marques_valides(texte_marques: String) -> bool:
 static func _canonique_vue(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": VUE, "id": l.entier_ou_null_facultatif(m, "id"), "navire": _texte_non_vide(m, "navire", l),
 			"poste": _texte_ou_null(m, "poste", l), "azimut": l.nombre_ou_null_facultatif(m, "azimut"),
-			"site": l.nombre_ou_null_facultatif(m, "site"), "champ": l.nombre_ou_null_facultatif(m, "champ")}
+			"site": l.nombre_ou_null_facultatif(m, "site"), "champ": l.nombre_ou_null_facultatif(m, "champ"),
+			"panorama": null if m.get("panorama") == null else _objets_facultatifs(m, "panorama", "", l,
+					func(o: Dictionary, ch: String) -> Dictionary: return _canonique_vue_ecran(o, ch, l))}
 	if l.valide() and c["champ"] != null and float(c["champ"]) <= 0.0:
 		l.echouer("champ", "nombre > 0 attendu")
 	if l.valide() and c["poste"] == null and c["azimut"] == null and c["site"] == null and c["champ"] == null:
@@ -4432,6 +4435,7 @@ static func lire_vue(m: Dictionary, l: Lecteur) -> Vue:
 	vue_lue.azimut = NAN if c["azimut"] == null else float(c["azimut"])
 	vue_lue.site = NAN if c["site"] == null else float(c["site"])
 	vue_lue.champ = NAN if c["champ"] == null else float(c["champ"])
+	vue_lue.panorama = c["panorama"]
 	return vue_lue
 
 

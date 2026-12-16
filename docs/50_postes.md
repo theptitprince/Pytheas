@@ -273,8 +273,9 @@ précédent. **Plan des points de vue** toujours affiché en petit dans le coin 
 
 **Regard.** Sur 360° et en site (±80°) : bouton droit ou du milieu tenu et glissé (le gauche reste aux incrustations),
 touches Suppr et Pg suiv (gauche, droite), Pg préc et Inser (haut, bas), Fin (droit devant ; Maj + Fin : champ par
-défaut, le plus large) ; relatif au navire, mémorisé par point de vue. Molette : champ vertical de 75° à 7° ;
-ouverture au champ le plus large (75°). **Jumelles** : icône (champ de 7°, retour au champ d'avant), masque des
+défaut, le plus large) ; relatif au navire, mémorisé par point de vue. Molette : champ de 75° à 7° (champ vertical
+dans une fenêtre 16:9 ; l'ouverture horizontale qui en résulte, 107,5° à 12,4°, est tenue quel que soit le format de la fenêtre, c'est
+la hauteur vue qui change ; question 23) ; ouverture au champ le plus large (75°). **Jumelles** : icône (champ de 7°, retour au champ d'avant), masque des
 oculaires, réticule gradué en millièmes et relèvement gyro de l'axe de visée au 0,1° (cap gyro + regard ; jamais de
 relèvement magnétique). Relèvement précis : arc de l'onglet VIEW (§ 11.9). Plein écran qu'on peut quitter, fenêtres
 secondaires comprises. Toutes les touches sont dans la table réglable (F2) et l'aide (F1).
@@ -475,8 +476,10 @@ brume de `balisage.json`, § 7.8.5) se font entendre aussi, en son directionnel 
 0.32.0).
 
 **Vue.** Plan du navire avec les points de vue cliquables ; cercle gradué tous les 10° autour du contour, arc épais de
-la largeur du champ horizontal vu (2·atan(tan(champ vertical/2)·format), format 16:9 tant que celui de la vue n'est
-pas connu : 107,5° au champ de 75°, 12,4° aux jumelles), centré sur le relèvement du regard : glissé au dixième de
+la largeur réellement vue (`Phileas/poste/vue3d/panorama.gd`, `secteurs` : même calcul pour la caméra, cet arc et le cône de
+la carte de l'instructeur) : vue libre, 2·atan(tan(champ/2)·16/9), soit 107,5° au champ de 75° et 12,4° aux jumelles ;
+vue placée par la cabine, bords de l'écran vus de l'œil (§ 11.11), que le serveur joint au message `vue` (une fenêtre libre les
+reçoit ainsi) ; arc tourné du relèvement du regard : glissé au dixième de
 degré (plus fin loin du centre), appui sur le cercle, molette 1° (Maj 5°) ; pendant un glissé, 10 ordres par seconde
 au plus, le dernier au relâchement ; relèvement en convention marine (« 30° STBD ») ; site, horizon, droit devant,
 jumelles. L'onglet pilote les vues 3D du navire, même sur un autre PC (message `vue` relayé par le serveur,
@@ -819,6 +822,8 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 20. **Coût du penché borné au chargement du modèle** (§ 11.2 ; Phileas `main` 83864ab) : le calcul des fractions de penché ajoute au chargement du modèle jusqu'à 4,5 s sur `ferry_pride_of_kent` (719 000 triangles), 0,4 s sur `petrolier_panamax`, 57 ms sur l'E-Flexer (`.claude\taches\journal\penche_degagement.md`, contrôle rejoué). Défaut : gardé ainsi, calcul une fois par navire au chargement ; à revoir si la gêne se voit à l'essai (calcul en tâche de fond ou faces réduites autour des plages).
 21. **Heure de PM réglée hors des coefficients 45 et 95** : le décalage de la PM d'un port (`maree/ports.json`) n'est connu qu'en ME et VE et s'interpole entre les deux ; la PM du Havre tombe à −8,7 min de l'heure réglée au coefficient 20, +2,8 à 70, −5,7 à 120 (`.claude\taches\journal\pytheas_maree_reglage.md`). Défaut : gardé ainsi ; à demander à Monde (décalage par coefficient) si l'écart gêne. Aussi, défauts gardés : en préparation, changer ensuite la date de début déplace la PM réglée (comptée depuis le début) ; après un réglage, toute la courbe est redessinée, passé compris ; le lot radar du pas même du réglage, quand ce pas est multiple de 5, garde l'ancienne marée.
 22. **Marée d'après la date de l'exercice** (comme l'annuaire : coefficient et heures de PM tirés de la date, réglage forcé en option) ? Défaut : réglage par coefficient et heure de PM d'un port gardé ; la date s'y ajouterait sans toucher au moteur (date → les trois clés). Source à confirmer avant : constantes harmoniques ouvertes de Brest (SHOM, Références Altimétriques Maritimes, Licence Ouverte 2.0, page non lue) ou modèle EOT20 (CC BY 4.0, environ 2 Go) avec pyTMD (MIT) ; formule du coefficient à lire chez le SHOM (`.claude\taches\journal\etude_references_maree.md`).
+23. **Vue libre dans une fenêtre qui n'est pas en 16:9** : tenir l'ouverture horizontale (la hauteur vue change : très haute en
+   portrait, réduite en vue et conning) ou la verticale ? Défaut : l'horizontale, celle que le marin règle et que montre l'arc.
 
 ## Références
 

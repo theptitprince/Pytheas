@@ -1819,7 +1819,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
               "motif": (_tableau(_nombre_positif), [])}, None),
     VUE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "poste": (_CHAINE_OU_NULL, None),
            "azimut": (_NOMBRE_OU_NULL, None), "site": (_NOMBRE_OU_NULL, None),
-           "champ": (_ou_null(_nombre_positif), None)}, _vue_complete),
+           "champ": (_ou_null(_nombre_positif), None),
+           # Écrans de vue placés ouverts sur le navire, joints par le serveur à la vue relayée (secteurs vus).
+           "panorama": (_ou_null(_tableau(_VUE_ECRAN)), None)}, _vue_complete),
     # 0.15.1 : marques de jour ("" : aucune) ; réglages du pilote automatique (null : inchangé) ; état du pilote,
     # envoyé par le serveur aux fenêtres du navire à chaque changement.
     MARQUES: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "marques": (_marques, _OBLIGATOIRE)}, None),

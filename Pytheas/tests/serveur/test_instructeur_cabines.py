@@ -71,6 +71,31 @@ def test_regard_d_une_vue_relaye_au_poste_instructeur(serveur):
 
 
 # --- § 10.2 : suppression d'un scénario enregistré -------------------------------------------------------------------
+def test_vue_relayee_porte_les_ecrans_de_vue_places(salle_preparation):
+    """§ 11.9 : une fenêtre libre (onglet Vue) et le poste instructeur reçoivent les écrans de vue placés ouverts, à
+    l'arrivée, avec chaque regard, et quand ils changent ; gardés tant qu'aucune vue n'est ouverte ; vue libre : liste
+    vide."""
+    serveur, instructeur = salle_preparation
+    vue, ident = _annoncer(serveur, "PC-VUE", 0, application="vue")
+    disposition = {**DISPOSITION_VIDE, "places": [_place("vue centre", ident, roles="vue3d")]}
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1",
+                               disposition=disposition)["type"] == "accuse"
+    assert instructeur.envoyer("configurateur", action="basculer", cabine="Cabine 1",
+                               mode="simulation")["type"] == "accuse"
+    placee = vue.attendre("affectation", mode="simulation")["vue"]
+    assert vue.envoyer("vue", navire=NAVIRE, azimut=0.5, champ=0.7)["type"] == "accuse"
+    assert instructeur.attendre("vue", navire=NAVIRE)["panorama"] == [placee]
+    libre = serveur.cabine("conning")
+    recu = libre.attendre("vue", navire=NAVIRE)
+    assert recu["azimut"] == pytest.approx(0.5) and recu["panorama"] == [placee]
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1",
+                               disposition=DISPOSITION_VIDE)["type"] == "accuse"
+    autre = serveur.cabine("sondeur")                # aucune vue ouverte : dernier secteur gardé
+    assert autre.attendre("vue", navire=NAVIRE)["panorama"] == [placee]
+    serveur.cabine("vue3d")
+    assert libre.attendre("vue", navire=NAVIRE)["panorama"] == []
+
+
 def test_scenario_enregistre_supprime_jamais_celui_de_la_bibliotheque(salle_preparation):
     serveur, instructeur = salle_preparation
     assert instructeur.envoyer("scenario", action="enregistrer", nom="essai_a_supprimer")["type"] == "accuse"

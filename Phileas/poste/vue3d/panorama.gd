@@ -28,7 +28,15 @@
 # Fenêtre partagée (vue_conning : vue 3D en haut, bande d'instruments en bas) : `recadrer` réduit l'écran à la partie
 # où la 3D est dessinée (rectangle normalisé de la fenêtre) ; appliqué après le grossissement, il montre exactement la
 # partie haute de ce que montrerait l'écran entier.
+#
+# Secteur vu (docs/50 § 11.9) : `secteurs` et `champ_horizontal` sont la seule source de l'ouverture horizontale : caméra
+# de la passerelle, arc de l'onglet VIEW et cône de la carte de l'instructeur en viennent tous.
 extends RefCounted
+
+const PostesVue := preload("res://socle/postes_vue.gd")
+
+## Format d'écran où une vue libre a son champ vertical nominal `champ` ; son ouverture horizontale y est prise et tenue.
+const FORMAT_REFERENCE := 16.0 / 9.0
 
 
 ## Grossissement k pour un champ vertical `champ` (degrés) rapporté au champ normal `champ_normal` (degrés).
@@ -104,6 +112,27 @@ static func rayon(e: Dictionary, u: float, v: float) -> Vector3:
 static func secteur(e: Dictionary) -> Vector2:
 	var a := float(e["azimut"])
 	return Vector2(a + atan(float(e["gauche"])), a + atan(float(e["droite"])))
+
+
+## Ouverture horizontale (degrés) d'une vue libre de champ `champ` (degrés), la même dans toute fenêtre : c'est la hauteur
+## vue qui change avec le format.
+static func champ_horizontal(champ: float) -> float:
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(champ) * 0.5) * FORMAT_REFERENCE))
+
+
+## Secteurs vus (degrés relatifs à l'axe du regard, x bord gauche, y bord droit) au champ `champ` (degrés) : un par écran
+## de vue placé de `ecrans` ; sans écran placé, celui de la vue libre. Une vue placée ne dézoome pas au-delà du champ
+## normal (passerelle_3d.gd, _regler_projection).
+static func secteurs(ecrans: Array, champ: float) -> Array[Vector2]:
+	if ecrans.is_empty():
+		var demi := 0.5 * champ_horizontal(champ)
+		return [Vector2(-demi, demi)]
+	var k := grossissement(minf(champ, PostesVue.CHAMP_DEFAUT), PostesVue.CHAMP_DEFAUT)
+	var resultat: Array[Vector2] = []
+	for e: Dictionary in ecrans:
+		var s := secteur(grossir(e, k))
+		resultat.append(Vector2(rad_to_deg(s.x), rad_to_deg(s.y)))
+	return resultat
 
 
 ## Direction horizontale (rad, relative à l'axe du regard) du centre de l'écran `e` (mire des jumelles).

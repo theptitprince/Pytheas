@@ -2160,6 +2160,8 @@ func _sur_acquittements(navire: String, acquittements: Dictionary) -> void:
 ## J7 : point de vue relayé par le serveur (onglet Vue d'une autre fenêtre du navire) : appliqué par une vue 3D (et une
 ## tout-en-un sur sa passerelle) ; le dernier ordre reçu l'emporte sur le clavier et la souris.
 func _sur_vue(vue: Protocole.Vue) -> void:
+	if not (_arguments.arc_panorama + _arguments.panorama).is_empty():
+		vue.panorama = null                 # écrans de la ligne de commande : inconnus du serveur
 	if _onglets != null and vue.navire == _client.navire_conduit:
 		_onglets.afficher_vue(vue)
 	if vue.navire != _client.navire_conduit or not mode_passerelle:

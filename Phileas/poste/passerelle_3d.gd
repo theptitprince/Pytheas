@@ -58,7 +58,8 @@
 # 3D (même World3D : une seule mer, un seul décor), caméra attachée à la même tête et tournée de son azimut. Regard lié
 # (la tête tourne, chaque écran garde son décalage), point de vue commun, jumelles et molette liées (grossissement
 # appliqué à tous les écrans, image continue). Incrustations (mire, masque des jumelles, plan des points de vue) sur
-# la fenêtre principale seulement. Sans panorama, caméra en perspective de champ vertical `champ`, comme avant.
+# la fenêtre principale seulement. Sans panorama, caméra en perspective d'ouverture horizontale tenue
+# (Panorama.champ_horizontal : `champ` est son champ vertical en 16:9), quel que soit le format de la fenêtre.
 # 0.29.0 : balisage du monde au contrat (vue3d/decor_balisage.gd) : bouées, balises et voyants de balisage.json aux modèles de la
 # banque livrée ; ses feux sont animés ici avec ceux du message « zone » (séquence jouée telle quelle, secteurs en relèvements grille).
 # 0.21.0 (J11c, décor 3D réel) : décor en tuiles du paquet de la zone (vue3d/decor_tuiles.gd : terrain du MNT texturé
@@ -388,7 +389,7 @@ func _construire_scene() -> void:
 	_camera = Camera3D.new()
 	_camera.near = 0.2
 	_camera.far = PORTEE_VUE
-	_camera.fov = champ
+	_regler_projection()
 	_camera.current = true
 	_tete.add_child(_camera)
 	_pluie = Pluie.new(_vue)
@@ -1084,19 +1085,17 @@ func _regler_masque() -> void:
 		_regler_mire()
 
 
-## 0.15.1 : mire des jumelles : échelle (millièmes du champ vertical) et relèvement gyro de l'axe de visée (cap du
+## 0.15.1 : mire des jumelles : échelle (millièmes) et relèvement gyro de l'axe de visée (cap du
 ## gyro, ici le cap vrai publié — mesure parfaite jusqu'aux capteurs de J16 —, plus le relèvement relatif du regard).
 func _regler_mire() -> void:
 	if _mire == null or not _mire.visible:
 		return
-	if _ecran_principal.is_empty():
-		_mire.pixels_par_millieme = size.y / maxf(deg_to_rad(champ) * 1000.0, 1e-3)
-	else:
-		# 0.17.0 : hauteur de la vue en tangentes (garde-largeur : largeur du tronc / format de la vue) ; au centre
-		# de l'écran, un millième vaut un millième de tangente (au second ordre près).
-		var largeur := float(_ecran_principal["droite"]) - float(_ecran_principal["gauche"])
-		var hauteur := largeur * size.y / maxf(size.x, 1.0)
-		_mire.pixels_par_millieme = size.y / maxf(hauteur * 1000.0, 1e-3)
+	# Largeur de la vue en tangentes ; au centre de l'écran, un millième vaut un millième de tangente (au second ordre
+	# près).
+	var largeur := 2.0 * tan(deg_to_rad(Panorama.champ_horizontal(champ)) * 0.5)
+	if not _ecran_principal.is_empty():
+		largeur = float(_ecran_principal["droite"]) - float(_ecran_principal["gauche"])
+	_mire.pixels_par_millieme = size.x / maxf(largeur * 1000.0, 1e-3)
 	_mire.releve = releve_jumelles()
 
 
@@ -1221,7 +1220,7 @@ func _orienter_camera() -> void:
 
 ## Écrans de vue de ce PC ({ecran, azimut (rad), gauche, droite, bas, haut (tangentes)}, poste/arguments.gd) : le
 ## premier est cette fenêtre, chacun des autres une fenêtre de vue secondaire ouverte sur l'écran `ecran` du PC. Un
-## tableau vide revient à la vue normale (caméra en perspective de champ vertical `champ`). Écrans mal formés ignorés.
+## tableau vide revient à la vue normale (caméra en perspective). Écrans mal formés ignorés.
 func regler_panorama(ecrans: Array) -> void:
 	_fermer_fenetres()
 	_panorama.clear()
@@ -1231,10 +1230,9 @@ func regler_panorama(ecrans: Array) -> void:
 	if _panorama.is_empty():
 		_ecran_principal = {}
 		_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-		_camera.keep_aspect = Camera3D.KEEP_HEIGHT
 		_camera.frustum_offset = Vector2.ZERO
 		_camera.rotation = Vector3.ZERO
-		_camera.fov = champ
+		_regler_projection()
 		_regler_mire()
 		return
 	for rang in range(1, _panorama.size()):
@@ -1323,11 +1321,12 @@ static func _ecran_valide(e: Dictionary) -> bool:
 	return float(e["gauche"]) < float(e["droite"]) and float(e["bas"]) < float(e["haut"])
 
 
-## Projection des caméras : vue normale, perspective de champ vertical `champ` ; vue panoramique, chaque écran grossi
+## Projection des caméras : vue normale, perspective d'ouverture horizontale tenue ; vue panoramique, chaque écran grossi
 ## (champ → grossissement) en tronc décentré, l'écran principal recadré sur la partie 3D de sa fenêtre.
 func _regler_projection() -> void:
 	if _panorama.is_empty():
-		_camera.fov = champ
+		_camera.keep_aspect = Camera3D.KEEP_WIDTH
+		_camera.fov = Panorama.champ_horizontal(champ)
 		return
 	# Panorama : pas de dézoom au-delà de la géométrie de la cabine (k >= 1), sinon les bords vus à plus de 90° font un tronc
 	# invalide (diagnostic du 27/11/2026) ; le champ lui-même est borné, la molette ne s'accumule pas.
