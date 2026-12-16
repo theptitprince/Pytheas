@@ -826,14 +826,19 @@ def _decor_monde(dossier: Path, plan: PlanMonde, pm95_zh: float) -> dict | None:
     return {"feux": [], "amers": amers, "batiments": batiments, "ouvrages": [], "alignements": []}
 
 
-# S-57 éd. 3.1, CATSLC de SLCONS : 6 quai, 15 quai à face pleine, 16 quai à face ajourée, 4 appontement. Les autres (digues,
-# enrochements, perrés, murs sans catégorie) n'ont pas de face : la grille des fonds les porte, y toucher est un échouage.
+# S-57 éd. 3.1, CATSLC de SLCONS : 6 quai, 15 quai à face pleine, 16 quai à face ajourée, 4 appontement, 1 brise-lames. Les
+# autres (enrochements, perrés, murs sans catégorie) n'ont de face que là où la grille des fonds ne les porte pas (genre
+# « mur ») ; ailleurs, y toucher est un échouage. Digue basse (7) ou ouvrage qui couvre et découvre (WATLEV 4) : la hauteur
+# d'eau seule décide.
 _CATSLC_QUAIS = (6.0, 15.0, 16.0)
 _CATSLC_APPONTEMENT = 4.0
+_CATSLC_SURFACES = (*_CATSLC_QUAIS, _CATSLC_APPONTEMENT, 1.0)
+_CATSLC_DIGUE_BASSE, _WATLEV_COUVRE = 7.0, 4.0
 # Dimensions que les cellules ne portent pas : celles de la 3D du monde (monde_production/outils/monde_3d/generer.py), pour
 # que le contact soit là où l'ouvrage se voit. ESTIME, comme là-bas.
 LARGEUR_PASSERELLE = 2.0             # m : appontement tracé par son axe (generer.LARGEUR_PASSERELLE)
 LARGEUR_PONTON = 2.5                 # m (generer.LARGEUR_PONTON)
+LARGEUR_MUR = 1.0                    # m : ESTIME, ordre de grandeur d'un mur ; la 3D le dresse sans épaisseur
 RAYON_PIEU = 0.3                     # m : pieu, bollard (generer.RAYON_PIEU)
 RAYONS_CATMOR = {1.0: 1.5, 2.0: 1.5, 7.0: 1.3}     # m : ducs-d'Albe, coffre (generer.RAYONS_CATMOR)
 
@@ -842,7 +847,9 @@ def _quais_monde(dossier: Path, plan: PlanMonde) -> tuple[Ouvrage, ...]:
     """Ouvrages de contact d'une zone du monde, nus (§ 5.10 : ni défense ni hauteur livrées), de toutes ses cellules :
     - quais : traits SLCONS de `_CATSLC_QUAIS`, genre « quai » ; côté terre choisi au chargement des obstacles
       (`physique.contact.obstacles_zone`) ;
-    - quais et appontements en surface : contour fermé, genre « appontement » ;
+    - quais, appontements et brise-lames en surface : contour fermé, genre « appontement » (les digues du Havre, de 1 à 7 m
+      de large, passent entre les mailles de 5 m des fonds) ;
+    - autres traits SLCONS : genre « mur », de contact seulement là où il n'y a de terre d'aucun côté ;
     - appontements tracés par leur axe et pontons : ligne à `largeur`, genres « passerelle » et « ponton » ;
     - ducs-d'Albe, pieux et coffres (MORFAC) : un point, `largeur` = diamètre, genre « duc_d_albe ».
     Sans doublon : un objet (même LNAM) porté par plusieurs cellules est pris dans celle à la plus grande échelle ; un
@@ -856,12 +863,15 @@ def _quais_monde(dossier: Path, plan: PlanMonde) -> tuple[Ouvrage, ...]:
             categorie = objet.nombre("CATSLC")
             if objet.classe == "SLCONS" and objet.primitive == 2 and categorie in _CATSLC_QUAIS:
                 genre, largeur, traces = "quai", 0.0, objet.lignes
-            elif objet.classe == "SLCONS" and objet.primitive == 3 and categorie in (*_CATSLC_QUAIS, _CATSLC_APPONTEMENT):
+            elif objet.classe == "SLCONS" and objet.primitive == 3 and categorie in _CATSLC_SURFACES:
                 genre, largeur = "appontement", 0.0
                 traces = [[*anneau, anneau[0]] if anneau[0] != anneau[-1] else anneau
                           for anneau, usage in zip(objet.anneaux, objet.usages) if usage != 2 and len(anneau) >= 3]
             elif objet.classe == "SLCONS" and objet.primitive == 2 and categorie == _CATSLC_APPONTEMENT:
                 genre, largeur, traces = "passerelle", LARGEUR_PASSERELLE, objet.lignes
+            elif (objet.classe == "SLCONS" and objet.primitive == 2 and categorie != _CATSLC_DIGUE_BASSE
+                  and objet.nombre("WATLEV") != _WATLEV_COUVRE):
+                genre, largeur, traces = "mur", LARGEUR_MUR, objet.lignes
             elif objet.classe == "PONTON" and objet.primitive == 2:
                 genre, largeur, traces = "ponton", LARGEUR_PONTON, objet.lignes
             elif objet.classe == "MORFAC" and objet.primitive == 1 and objet.points:

@@ -17,9 +17,10 @@ Géométrie (choix de conception de J6a, simple et déterministe) :
   entre ses deux bouts, profondeur derrière la face bornée à `profondeur` : épaisseur de la défense, demi-côté du
   duc-d'Albe, PROFONDEUR_QUAI pour un quai, le pas de la grille des fonds sur une zone du monde), puis δ = rayon −
   min((p − a)·ν) sur les sommets du polygone coupé ; point de contact : le sommet qui réalise ce minimum ;
-- **ouvrages du monde** (0.29.0, `pytheas.commun.zone._quais_monde`) : quais (ci-dessus) ; appontements en surface, contour
-  fermé dont une face ne répond que de ce qui est entré par elle (`contact_ouvrage`), angles saillants arrondis ;
-  passerelles et pontons tracés par leur axe, deux faces opposées et un rond à chaque sommet ; ducs-d'Albe et pieux, un rond, dont la face est tirée de la coque
+- **ouvrages du monde** (0.29.0, `pytheas.commun.zone._quais_monde`) : quais (ci-dessus) ; appontements et digues en surface,
+  contour fermé dont une face ne répond que de ce qui est entré par elle (`contact_ouvrage`), angles saillants arrondis ;
+  passerelles et pontons tracés par leur axe, deux faces opposées et un rond à chaque sommet (murs aussi, là où ils
+  n'ont de terre d'aucun côté) ; ducs-d'Albe et pieux, un rond, dont la face est tirée de la coque
   (`_face_ronde`) ;
 - **bouées** (balises flottantes de la zone) : disque de rayon RAYON_BOUEE ;
 - abordage : intersection des deux polygones convexes (axes séparateurs).
@@ -73,6 +74,7 @@ OUVRAGE = "ouvrage"
 BOUEE = "bouee"
 GENRE_QUAI = "quai"
 GENRE_DUC_D_ALBE = "duc_d_albe"
+GENRE_MUR = "mur"
 
 # --- Valeurs (ESTIME, voir l'en-tête et la note docs/recherches/j6a_contacts_accostage.md) ---------------------------
 # Énergie nominale d'une défense sans fiche : défense d'un poste de ferry de 20 000 t (PIANC 2002, § 4.2 : énergie
@@ -550,6 +552,13 @@ def obstacles_zone(zone: Any, journal=print) -> tuple[Obstacle, ...]:
                 obstacles += [_rond(ouvrage.nom, angle, RAYON_ANGLE, demi_cote) for angle in _angles_saillants(contour)]
         elif len(ouvrage.points) == 1:           # duc-d'Albe ou pieu du monde : un point, `largeur` = diamètre
             obstacles.append(_rond(ouvrage.nom, _point(ouvrage.points[0]), 0.5 * float(ouvrage.largeur)))
+        elif ouvrage.genre == GENRE_MUR:         # mur du monde que la grille ne porte pas : de l'eau des deux côtés
+            demi, pas = 0.5 * float(ouvrage.largeur), float(zone.bathymetrie.pas)
+            for a, b in _segments(ouvrage.points, False):
+                if not any(zone.a_terre(0.5 * (a[0] + b[0]) + d * nu[0], 0.5 * (a[1] + b[1]) + d * nu[1])
+                           for nu in _normales(a, b) for d in (EPAISSEUR_TEST, 0.5 * pas, pas)):
+                    obstacles += [*_deux_faces(ouvrage.nom, a, b, demi), _rond(ouvrage.nom, a, demi),
+                                  _rond(ouvrage.nom, b, demi)]
         else:
             segments = _segments(ouvrage.points, False)
             choix = [[nu for nu in _normales(a, b)

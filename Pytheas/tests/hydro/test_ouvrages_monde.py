@@ -56,6 +56,7 @@ def fige(s, **env):
 
 
 CAS = {"duc": (duc(0.0, 1.5),), "pieu": (duc(0.0, 0.3, 0.3),), "appontement": (appontement(-20.0, 20.0, 0.0, 15.0),),
+       "mur": (axe("mur", (-30.0, 0.5), (30.0, 0.5), largeur=1.0),),
        "passerelle": (axe("passerelle", (-30.0, 1.0), (30.0, 1.0)),),
        "angle": (Ouvrage("angle", "appontement", np.array([[0.0, 0.0], [12.0, 9.0], [0.0, 18.0], [-9.0, 12.0], [0.0, 0.0]])
                          - (0.0, (math.sqrt(2.0) - 1.0) * RAYON_ANGLE), 0.0),),       # angle droit, arrondi affleurant e = 0
@@ -74,7 +75,7 @@ def test_flanc_contre_un_ouvrage(nom, v, cause):
 def test_l_etrave_qui_arrive_droit_dessus_est_figee(nom):
     """De face à 1 m/s, l'étrave est arrêtée au premier pas où elle entre dans l'ouvrage."""
     n_bas = {"duc": -1.5, "pieu": -0.3, "appontement": -20.0, "angle": -9.0}.get(nom, -30.0 - 0.5 * CAS[nom][0].largeur)
-    e = {"duc": 1.5, "pieu": 0.3, "appontement": 7.0, "angle": 12.0, "passerelle": 1.0, "ponton": 1.25}[nom]
+    e = {"duc": 1.5, "pieu": 0.3, "appontement": 7.0, "angle": 12.0, "mur": 0.5, "passerelle": 1.0, "ponton": 1.25}[nom]
     avant = max(x for x, _ in GEO.contour)
     assert fige(etat(e, u=1.0, n=n_bas - avant - 0.01), obstacles=faces(*CAS[nom])) is None
     assert fige(etat(e, u=1.0, n=n_bas - avant + 0.05), obstacles=faces(*CAS[nom]))["cause"] == "ouvrage"
@@ -153,6 +154,31 @@ def examen(env, n, e, cap_grille, u):
 def test_positions_de_la_seance_du_14_12_2026(manche, lieu, n, e, cap_grille):
     """Positions de la trace où la coque était dans l'ouvrage sans contact ni échouage : figé maintenant."""
     assert examen(manche, n, e, cap_grille, -1.0) is not None, lieu
+
+
+def test_mur_adosse_a_la_terre_sans_face():
+    """Un mur que la grille porte (terre d'un côté) n'ajoute aucune face : l'échouage le juge."""
+    zone = SimpleNamespace(ouvrages=CAS["mur"], balises=(), cote_terre=-8.0, a_terre=lambda n, e: e > 3.0,
+                           bathymetrie=SimpleNamespace(pas=5.0))
+    assert obstacles_zone(zone, journal=pytest.fail) == ()
+
+
+@pytest.mark.parametrize("digue", ("Digue Sud", "Digue Charles Olsen", "Digue Nord"))
+def test_digues_du_havre_arretent_le_navire_a_pleine_mer(manche, digue):
+    """Digues de 1 à 7 m de large, que la grille de 5 m ne porte pas partout : chaque côté de plus de 10 m, abordé par le
+    travers, est un contact, sans compter sur le fond."""
+    contours = [o.points for o in manche.zone.ouvrages if o.nom == digue]
+    assert contours
+    for points in contours:
+        for a, b in zip(points, points[1:]):
+            if math.dist(a, b) < 10.0:
+                continue
+            milieu, cap = 0.5 * (a + b), math.atan2(b[1] - a[1], b[0] - a[0])
+            recul = max(x for x, _ in GEO.contour) - 0.05                  # étrave 5 cm dans la digue, venue d'un bord ou de l'autre
+            coques = [points_plan(GEO.contour, milieu[0] - recul * math.cos(psi), milieu[1] - recul * math.sin(psi), psi)
+                      for psi in (cap + 0.5 * math.pi, cap - 0.5 * math.pi)]
+            assert any(contact_ouvrage(coque, x)[1] > 0.0 for coque in coques
+                       for x in manche.obstacles.proches(*milieu, 5.0) if x.nom == digue), milieu
 
 
 def test_tous_les_ducs_d_albe_arretent_le_navire(manche):
