@@ -1,7 +1,7 @@
 <!-- ETDEL © 2026 — journal : retrait des navires en double, E-Flexer et VLCC TI Africa (16/12/2026) -->
 # tri_navires : compte rendu
 
-Chantier `chantiers\tri_navires`, branche `chantier/tri_navires`, partie de 88677af. Rien poussé, rien fusionné.
+Chantier `chantiers\tri_navires`, branche `chantier/tri_navires`, partie de 88677af, remise à jour sur `main` 7fc8c97 le 16/12/2026. Rien poussé, rien fusionné dans `main`.
 
 Décision d'ETDEL (16/12/2026) : garder le Côte d'Opale et le KVLCC2, supprimer `ferry_eflexer` et `petrolier_vlcc`, ne cacher aucun navire.
 
@@ -13,10 +13,10 @@ Décision d'ETDEL (16/12/2026) : garder le Côte d'Opale et le KVLCC2, supprimer
 | 99f5cf5 | Étape 3 : retrait de `petrolier_vlcc` et de `modeles_tiers\navires_recus\ti_africa_ulcc` |
 | 00a9ee8 | Phileas : boucle vide et constantes orphelines laissées par l'étape 2 |
 | d9aa437 | Étape 4 : consignes, README, CHANGELOG |
-
 | 1f91e5d | Rapport, outils de remise à jour, contrôle E1 et E2 noté dans la fiche |
 | e38dc46 | Étape 5 : navires nommés par leur type et leur longueur, table de remplacement |
 | 040903c | Étape 5 : consignes, tableaux, README, CHANGELOG |
+| d44bc7a | Fusion de `main` 7fc8c97, scénarios et tests arrivés passés au Ferry 215 m |
 
 Seize navires : quatorze joués et deux maquettes.
 
@@ -52,6 +52,17 @@ Décision d'ETDEL (16/12/2026), transmise par l'orchestrateur : type et longueur
 - **Anciens dossiers** : la construction copie `navires\` dans `_SIMU_ESSAI` sans rien effacer. Les anciens dossiers y resteront ; la liste des navires les ignore désormais. Ils peuvent être effacés à la main.
 - **AIS** : le nom est le nom affiché en majuscules, coupé à 20 caractères (« FERRY 215 M », « PORTE-CONTENEURS 396 »). L'indicatif est fictif, tiré du nom d'instance. Deux navires du même modèle ont le même nom AIS : voir la demande d'ETDEL sur le nom des cabines, transmise à l'orchestrateur.
 - **Noms réels restants** : question ouverte 10 du document 40, relevée sur les vues de profil. Aussi : `modeles_tiers\navires_recus\<nom du modèle>`, `source_navire` et `[sources]` des fiches, les manifestes d'import (sources).
+
+## Remise à jour sur `main` (7fc8c97, les sept autres branches)
+- **Conflits** (20 fichiers), tous de renommage sauf un : version de `main` prise, puis `remplacer.py`. Les deux scénarios de Port 2000 gardent les noms et les en-têtes de `retrait_decoupage` : `manche_ferry_215_darse` et `manche_ferry_215_eure` ; mes `port_2000_ferry_215_*` disparaissent. Document 40, § 8.6 : les deux apports gardés (officier debout derrière le pupitre, puis les cotes du Ferry 215 m). Document 00 : un côté en CRLF dans git, l'autre en LF ; fusion refaite après remise en LF.
+- **Tests arrivés portés au Ferry 215 m** : `test_ouvrages_monde.py`, `test_nom_ais.py`, `test_heure_a_chaud.py`, `test_monde_pyramide.py`. Aucune cote à adapter : `test_ouvrages_monde.py` se sert du contour lu dans la fiche.
+- **Noms réels saisis comme nom AIS d'exemple** (« Côte de Nacre », « Côte d'Opale », « Cœur de Lion ») : remplacés par « Navire école », « Baie d'Étretat », « Cœur de mer » dans `test_nom_ais.py`, `verifier_preparation_poste.gd` et deux exemples de protocole.
+- **Nom AIS** : le champ `nom_ais` de l'exercice passe avant le nom par défaut (nom affiché en majuscules) ; tenu par `test_nom_ais.py`.
+- **Table de remplacement** : les préparations viennent d'un fichier de scénario, donc de `lire_scenario`, qui l'applique. Les cabines enregistrées ne nomment aucun modèle, seulement un type (« ferry », « petrolier »), inchangé.
+- **Fichiers d'ETDEL**, chargés sur des copies :
+  - `12345.toml` : `conteneurs_cma_cgm_marco_polo` lu `conteneurs_396`, message au journal ; nom d'instance gardé, nom AIS « PORTE-CONTENEURS 396 » ; marée convertie, PM le 21/06/2026 à 04:11 UTC (début 10:00, `maree_pm_h` −5,817), coefficient 120 et port gardés ; aucun motif de refus ;
+  - `etat.json` : la Cabine 1 (deux places, dix instruments) et les deux écrans sont relus, fichier non modifié au chargement ;
+  - `test.toml` : refusé, zone `le_havre` retirée, comme avant.
 
 ## Étape 0 : inventaire
 | Où | Quoi | Classement |
@@ -111,7 +122,14 @@ Cabines d'exemple (`bibliotheque\cabines`) : aucune ne nomme l'un des deux navir
 - **Banc complet** (état de l'étape 4, 1f91e5d, sur une copie figée ; l'étape 5 ne change que des noms) : 25 essais, 200 mesures, 121 conformes, 0 écart consigné, 0 non conforme, 79 relevés. Les essais que le Côte d'Opale passait déjà sont identiques, sauf E4-15 et E4-16 (navires à `[estimation]`), remplacés par E4-7 et E4-11 de l'E-Flexer. Contre l'E-Flexer d'avant, les seuls écarts viennent du fardage : marche arrière −21,55 nœuds au lieu de −21,53, gîte sous 40 nœuds de travers 2,2° au lieu de 2,6°, pilote à 0,09° près.
 - Rapports d'avant et d'après : `Pytheas\enregistrements\tri_navires` du chantier (hors git).
 - **Étape 5** : tests rapides hors serveur et protocole, 1 983 passés, 1 sauté, 4 xfail ; 694 passés pour les scénarios et le protocole ; les dix fiches estimées se régénèrent à l'identique ; 28 maillages identiques ; serveur réel sur `manche_ferry_215_maquette`, 5 s, `PRET`, code 0 ; les 18 scénarios et sessions d'ETDEL se lisent.
-@SUITE@
+- **Après la fusion de `main`** (d44bc7a) :
+  - suite rapide `-m "not lent" tests`, `tests/serveur` compris : 2 773 passés, 1 sauté (`test_monde_carte_radar.py` : zone `essai_monde` absente), 4 xfail connus, 168 lents écartés, en 10 min ;
+  - tests lents ciblés, fiche de manœuvre et empreintes du banc : 21 passés ;
+  - banc J1 du Ferry 215 m et du KVLCC2 : rapports identiques à la référence, à la ligne du temps de calcul près ;
+  - dix fiches estimées régénérées à l'identique ;
+  - Godot sans fenêtre, aucun défaut : `coherence_navires3d` (6 166 vérifications), protocole (213 trames valides, 251 refusées), point de vue timonerie, secteur de vue, étoiles, reconnexion, préparation, configurateur, onglets cochés, trafic, prise du navire, tuiles du monde (362 sur 362) ;
+  - recul du point de vue du Ferry 215 m : 1,15 m, réglable de −1,93 à +2,85 m, mer vue à 55 m de l'étrave (limite 429 m) ;
+  - serveur réel 5 s : `manche_ferry_215_maquette`, `_darse`, `_eure` et la copie de `12345.toml`, `PRET`, code 0.
 
 ## Contrôle des anciens identifiants
 `git grep` des quinze anciens identifiants hors de `.claude`, `docs\essai_etdel` et du CHANGELOG : seulement la table et son test.
@@ -123,13 +141,16 @@ Cabines d'exemple (`bibliotheque\cabines`) : aucune ne nomme l'un des deux navir
 4. Jalon en cours : « jugement du Côte d'Opale étiré de 8,8 % » → « jugement du Ferry 215 m étiré de 8,8 % ».
 
 ## État pour une reprise
-- Remise à jour sur `main` avant la fusion (cette branche passe la dernière) : `git merge main` ; pour un conflit dû au seul renommage, prendre la version de `main` ; puis, depuis la racine du chantier, `python .claude\taches\journal\tri_navires\remplacer.py .` (renomme identifiants, noms affichés, scénarios et texte, depuis l'état d'avant comme depuis l'état courant ; `--sec` pour voir sans écrire), et depuis `Pytheas`, `python ..\.claude\taches\journal\tri_navires\exemple.py` si le message `navires` a changé. Refaire ensuite le `git grep` ci-dessus, les tests rapides et le contrôle Godot.
-- Les scénarios de `retrait_decoupage` deviendront `manche_ferry_215_darse` et `manche_ferry_215_eure` par le même script.
-- `remplacer.py` ne touche ni les README, ni le CHANGELOG, ni les archives.
-@ETAT@
+- Tout est commité ; aucun processus en cours. Reste à l'orchestrateur : fusion dans `main`, suite complète sur le `main` final, CLAUDE.md, reconstruction de `_SIMU_ESSAI`.
+- Si `main` avance encore : `git merge main`, version de `main` pour un conflit de renommage, puis `remplacer.py .` depuis la racine (`--sec` pour voir sans écrire). Il ne touche ni les README, ni le CHANGELOG, ni les archives.
+- **À retirer de `_SIMU_ESSAI\Pytheas` après la reconstruction**, qui ne purge pas :
+  - `navires\` : `conteneurs_blandine_delmas`, `conteneurs_cma_cgm_marco_polo`, `conteneurs_elance`, `ferry_barfleur`, `ferry_cote_d_opale`, `ferry_eflexer`, `ferry_hiroshima`, `ferry_pride_of_kent`, `peche_chalutier`, `peche_chalutier_20m`, `peche_chalutier_use`, `petrolier_panamax`, `petrolier_vlcc`, `roulier_coraggio`, `transporteur_voitures_k` ; garder `ferry_hiroshima_maquette`, `kvlcc2`, `kvlcc2_l7` ;
+  - `bibliotheque\scenarios\` : `essai_eflexer_petits_fonds.toml`, `manche_eflexer_maquette.toml`, `port_2000_eflexer_eure.toml`, `port_2000_eflexer_maquette.toml`.
 
 ## Non vérifié
-@NONVERIF@
+- Suite complète : jamais menée au bout sur cette branche ; des 168 tests lents, seuls les 21 ci-dessus ont été joués sur l'état final.
+- Banc complet : joué à l'étape 4, pas refait après la fusion (J1 et empreintes refaits).
+- Phileas dans une vraie fenêtre, mise en page de la fiche PDF, construction compilée.
 
 ## Références
 ### Documents utilisés
