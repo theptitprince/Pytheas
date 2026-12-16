@@ -52,18 +52,24 @@ Vérifié dans la vraie chaîne (serveur, vue, conning libre, poste instructeur 
 ### Lignes touchées (toute la branche contre `main` 88677af, numéros de la branche)
 | Fichier | Lignes |
 |---|---|
+| `Phileas/entrees/touches.gd` | 38 à 39 ; 176 à 179 |
+| `Phileas/poste/vue3d/timonerie.gd` | 25 ; 50 à 53 ; 60 à 62 ; 98 à 100 ; 108 ; 147 à 184 |
+| `Phileas/socle/postes_vue.gd` | 63 ; 65 à 66 ; 88 à 91 ; 105 |
+| `Phileas/reseau/client_pytheas.gd` | 423 à 424 ; 427 ; 429 |
+| `Phileas/tests/coherence_navires3d.gd` | 68 |
 | `Phileas/instructeur/configurateur/configurateur.gd` | 88 à 90 ; 220 à 224 ; 350 à 353 ; 792 à 807 ; 1222 ; 1276 à 1279 |
 | `Phileas/instructeur/configurateur/modele_cabine.gd` | 167 à 183 ; 438 à 440 |
 | `Phileas/instructeur/regards_vues.gd` | 4 à 5 ; 10 à 11 ; retrait après 13 ; 29 à 38 ; retrait après 46 ; 48 à 58 |
-| `Phileas/poste/conning/onglet_vue.gd` | 13 à 14 ; 20 ; 25 à 26 ; 36 ; retrait après 39 ; retrait après 42 ; 60 ; retrait après 72 ; 91 ; 98 à 99 ; 101 à 103 ; 147 à 151 |
-| `Phileas/poste/passerelle_3d.gd` | 54 ; 61 à 62 ; 112 ; 392 ; 1088 ; 1093 à 1098 ; 1118 à 1119 ; 1221 ; 1225 ; retrait après 1234 ; 1237 ; 1326 ; 1330 à 1331 |
-| `Phileas/poste/poste.gd` | 143 ; 339 ; 774 à 775 ; 2167 à 2168 ; 2410 à 2414 ; 2418 ; retrait après 2444 ; 2474 à 2485 ; 2538 |
-| `Phileas/reseau/protocole.gd` | 265 à 268 ; 1261 ; 2526 à 2532 ; 2585 à 2586 ; 2761 à 2763 ; 4451 |
+| `Phileas/poste/conning/onglet_vue.gd` | 13 à 14 ; 20 ; 25 à 26 ; 36 ; retrait après 39 ; retrait après 42 ; 52 ; 60 à 61 ; retrait après 73 ; 92 ; 99 à 100 ; 102 à 104 ; 145 à 149 ; 153 à 157 ; 160 à 161 ; 164 à 165 ; 168 ; 170 ; 173 à 174 ; 186 à 187 ; 315 à 321 |
+| `Phileas/poste/passerelle_3d.gd` | 54 ; 61 à 62 ; 112 ; 302 à 304 ; 395 ; 878 à 879 ; 1055 à 1061 ; 1100 ; 1105 à 1110 ; 1130 à 1131 ; 1140 ; 1233 ; 1237 ; retrait après 1246 ; 1249 ; 1338 ; 1342 à 1343 |
+| `Phileas/poste/poste.gd` | 143 ; 201 à 202 ; 341 ; 776 à 777 ; 804 ; 812 ; 816 ; 821 à 822 ; 925 à 926 ; 928 à 931 ; 985 ; 2128 ; 2132 à 2133 ; 2135 à 2142 ; 2146 ; 2157 à 2158 ; 2186 à 2187 ; 2193 à 2195 ; 2430 à 2434 ; 2438 ; retrait après 2464 ; 2494 à 2505 ; 2542 à 2546 ; 2562 |
+| `Phileas/reseau/protocole.gd` | 265 à 268 ; 1261 à 1262 ; 1862 à 1863 ; 1873 à 1874 ; 2530 à 2536 ; 2589 à 2590 ; 2765 à 2768 ; 2771 à 2773 ; 4457 à 4458 |
 | `Pytheas/pytheas/serveur/cabines.py` | 52 à 53 ; 62 ; 112 à 125 ; 342 à 348 ; 475 ; 489 à 490 ; 686 à 688 ; 700 à 702 ; 720 à 722 |
-| `Pytheas/pytheas/serveur/reseau.py` | 879 ; 895 ; 899 à 909 ; 949 ; 1274 ; 1505 à 1506 ; 1526 à 1543 |
-| `Pytheas/pytheas/commun/protocole.py` | 300 à 303 ; 1710 à 1723 ; 1725 à 1726 ; 1842 à 1844 ; 1900 à 1902 |
+| `Pytheas/pytheas/serveur/reseau.py` | 196 ; 879 ; 895 ; 899 à 909 ; 949 ; 1274 ; 1505 à 1507 ; 1527 à 1544 |
+| `Pytheas/pytheas/commun/protocole.py` | 300 à 303 ; 503 ; 1018 à 1020 ; 1711 à 1724 ; 1726 à 1727 ; 1843 à 1847 ; 1903 à 1905 |
 | `Phileas/poste/vue3d/panorama.gd` | déplacé en `Phileas/socle/panorama.gd` ; ajouts : en-tête, `FORMAT_REFERENCE`, `champ_horizontal`, `secteurs`, `image_utile` |
-| `docs/50_postes.md` | § Regard, § 11.9, configurateur (§ 11.11), questions ouvertes 23 et 24 |
+| `docs/50_postes.md` | § Regard, § 11.9, configurateur (§ 11.11), § 11.2 Points de vue, questions ouvertes 23 et 24 |
+| `docs/40_navires.md` | § 8.6, une puce |
 
 ## Écart mesuré après
 - `Phileas/outils/verifier_secteur_vue.gd` (nouveau) : 352 contrôles (3 vues, 3 ou 4 champs, 4 formats, 4 regards, onglet et carte). Code d'avant : 340 échecs. Code corrigé : 0, **écart au plus 0,00°**.
