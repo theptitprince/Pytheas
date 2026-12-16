@@ -175,7 +175,7 @@ Le retard de 735 s à ×5 est traité par le diagnostic voisin : pas un gel, le 
 
 # Corrections (chantier/instructeur_essai, 16/12/2026)
 
-Faites dans l'ordre demandé. Lignes de code : branche `chantier/instructeur_essai`. Les lignes citées dans le diagnostic ci-dessus sont celles de `main` 88677af.
+Le mandat a été complété par ETDEL le 16/12/2026 (marée, lune, zones, nom des navires) ; ce qui suit décrit l'état final. Lignes de code : branche `chantier/instructeur_essai`. Les lignes citées dans le diagnostic ci-dessus sont celles de `main` 88677af.
 
 ## Mesures avant et après
 Même ordinateur, même script, poste réel piloté à 1600 × 900, rendu Compatibilité.
@@ -196,52 +196,91 @@ Même ordinateur, même script, poste réel piloté à 1600 × 900, rendu Compat
 
 ## (a) Carte
 - **Décodage S-57** (`Pytheas/pytheas/outils/iso8211.py:65` et `:190`) : un champ entièrement binaire est lu d'un bloc. Les 44 cellules relues sont identiques à celles de `main` (même empreinte), en 2,0 s au lieu de 5,6 s. Les rendus de carte livrés restent valables.
-- **Réseau** (`Pytheas/pytheas/serveur/reseau.py:1746`) : la préparation se lit hors de la boucle réseau.
+- **Réseau** (`Pytheas/pytheas/serveur/reseau.py:1744`) : la préparation se lit hors de la boucle réseau.
 - **Poste** (`Phileas/reseau/client_pytheas.gd:1173`, `Phileas/socle/carte_s57/carte_s57.gd:535`) : lecture, contrôle et préparation des cellules en tâches de fond. L'ECDIS en profite aussi.
-- **Départ sur `manche`** (`Pytheas/pytheas/serveur/salle.py:88`).
+- **Départ sur `manche`** (`Pytheas/pytheas/serveur/salle.py:89`).
 - Reste : les 44 cellules sont toujours décodées deux fois. Le corriger passe par `commun/zone.py`, réservé à la session des contacts ; gain attendu, environ 2 s.
 
 ## (b) Pose d'un navire
-- **Aperçu** (`Pytheas/pytheas/serveur/environnement/champs.py:200` et `:207`) : obstacles et marée gardés tant que la zone, le début et les réglages de marée ne changent pas. 0,72 s devient 0,02 s.
+- **Aperçu** (`Pytheas/pytheas/serveur/environnement/champs.py:201` et `:208`) : obstacles et marée gardés tant que la zone, le début et les réglages de marée ne changent pas. 0,72 s devient 0,02 s.
 - **Écran figé** (`carte_s57.gd:392`) : la même zone redécrite par le serveur ne refait plus la carte.
-- **Réglages perdus** (`Phileas/instructeur/instructeur.gd:1210`) : la copie du poste n'est remplacée qu'à la réponse du dernier envoi.
-- **« Exercice déjà en cours »** (`instructeur.gd:1738`) : un seul lancement à la fois ; bouton grisé, « Lancement… », préparation figée jusqu'à la réponse.
-- **« Placer »** (`instructeur.gd:1387` et `:1394`) remplace « Ajouter » : on clique le point de pose sur la carte, Échap annule, comme pour le trafic.
+- **Réglages perdus** (`Phileas/instructeur/instructeur.gd:1177`) : la copie du poste n'est remplacée qu'à la réponse du dernier envoi.
+- **« Exercice déjà en cours »** (`instructeur.gd:1739`) : un seul lancement à la fois ; bouton grisé, « Lancement… », préparation figée jusqu'à la réponse.
+- **« Placer »** (`instructeur.gd:1354` et `:1361`) remplace « Ajouter » : on clique le point de pose sur la carte, Échap annule, comme pour le trafic.
 - **Relance du serveur** : la file d'environ 40 s ne peut plus se former, un envoi étant traité en 0,1 s. La cause exacte du 14/12 reste non prouvée.
 
-## (c) Marée
-- **Heure de début** (`salle.py:754`) : la pleine mer garde son heure UTC. Au Havre, passer le début de 10 h à 13 h fait monter l'eau de 2,54 à 4,70 m, PM inchangée. Un scénario chargé garde sa marée telle qu'enregistrée.
-- **Bloc en tête de page** (`Phileas/instructeur/environnement/panneau_environnement.gd:432`), réglages avant la courbe : visibles sans défiler.
-- **« Appliquer » actif dès la frappe** (`:445`).
-- **Effet affiché** (`:194`) : « Marée réglée : 4,70 m → 5,38 m au-dessus du ZH au navire. »
-- Essayé en préparation et en exercice. **Aucun changement de protocole** : l'ordre existait.
+## (c) Marée, horloge et lune (décisions d'ETDEL du 16/12/2026)
+**Une seule horloge.**
+- L'heure de l'exercice fait le jour, la nuit, la marée, la lune et l'heure UTC du GPS. Elle se règle au même endroit avant et pendant l'exercice (`instructeur.gd:1826`).
+- **Retiré du poste** : la section « Heure d'éclairage », la date de début à part, le fondu et le bouton « = Exercice ».
+- Au serveur, le changement d'heure existant est pris au début du pas et journalisé (`Pytheas/pytheas/serveur/monde.py:956` et `:426`). En pause, la marée publiée le suit aussitôt.
 
-## (d) Zones
-- **Liste du poste** (`salle.py:188`) : les zones fictives (`synthetique = true`) et leurs scénarios n'y sont plus, sauf si l'une d'elles est déjà en préparation. `essai` reste servie au banc, qui en a besoin une fois compilé (`--fiches`, passage en chenal) : elle est donc livrée, masquée.
-- **Construction** (`Pytheas/installation/construire.ps1:457`) : une zone que le dépôt n'a plus est retirée de `monde\`. Essayé sur une copie jetable : `le_havre` et `port_2000` retirées, `enregistrements` intact. Construction complète non lancée.
-- Une phrase ajoutée à `PROTOCOLE_RESEAU.md` (contenu de `salle.bibliotheque`) et une à `NOTICE_ZONES_NAVIRES.md`. Forme des messages inchangée.
+**Deux réglages de marée** : le coefficient et l'instant d'une pleine mer, date et heure, au Havre (`panneau_environnement.gd:662`). Le choix du port est retiré.
+- La pleine mer tombe à la minute fixée à tout coefficient de 20 à 120 : seule l'origine des temps est recalée (`Pytheas/pytheas/serveur/environnement/maree_monde.py:267`). Le modèle de marée ne change pas.
+- Le poste montre la hauteur au Havre, « montante » ou « descendante », les pleines mers voisines que couvre la courbe (6 h avant) et l'effet du dernier réglage (`panneau_environnement.gd:645`).
+- **Par défaut** : pleine mer au Havre à l'heure de début (`salle.py:329`).
+- **Scénarios antérieurs** : `maree_pm_h`, ou rien, devient début + `maree_pm_h` au même port (`maree_monde.py:330`) : même marée à 10 µs près. Lancé directement, l'ancien scénario est lu comme avant.
+
+**Essai au vrai poste** (coefficient 70, PM fixée au 22/06 à 03:30) :
+
+| Geste | Heure | Hauteur au Havre |
+|---|---|---|
+| Préparation | 21/06 12:00 | 4,57 m, montante |
+| À chaud | 23/06 04:00 | 7,24 m, montante (PM à 04:20) |
+| À chaud, +1 h | 23/06 05:00 | 7,18 m, descendante |
+| En pause, +1 h | 23/06 06:00 | 6,78 m, descendante |
+
+**Rejeu** : une session jouée par le réseau, heure puis marée changées à chaud, se rejoue au bit près (`tests/serveur/test_heure_a_chaud.py`). Une session antérieure garde son comportement : son changement d'éclairage reste sans effet sur la marée.
+
+**Lune calée sur la marée** (`Pytheas/pytheas/commun/lune.py:124`).
+- Elle passe au méridien du Havre 9 h 25 avant la pleine mer fixée (`lune.py:40`). `# ESTIME` : aucune valeur citable trouvée pour Le Havre. Méthode : éphéméride du projet aux deux journées Copernicus des scénarios de marée, 9,24 h en vive-eau, 9,60 h en morte-eau.
+- Elle est sur l'écliptique (écart au réel de 5° environ au plus), au jour lunaire ; phase d'après le coefficient.
+- **Ajout à la règle reçue** (`lune.py:114`) : deux pleines mers successives donnaient deux ciels opposés pour la même marée. Le passage supérieur est désormais celui des deux qui s'accorde le mieux avec la phase.
+- **Désaccord restant**, 90° au plus, pour une PM au Havre (UTC) : pleine lune au plus faux vers 3 h 30 ou 16 h, juste vers 9 h 30 ou 22 h ; premier quartier, l'inverse.
+
+**Protocole, un changement** : `environnement.maree` porte `coefficient` et `pm` ; `port` et `pm_h` sont retirés. `champs` gagne `pm`, et `champs.ports`, jusqu'ici vide, porte le port de référence. Trames d'exemple à jour.
+
+## (d) Zones (rectifié par ETDEL le 16/12/2026)
+- Aucun filtre : `essai` reste proposée et livrée. Masquage et purge retirés, `construire.ps1` inchangé.
+- **Confirmé** : la liste se tire des dossiers de `monde\` (`bibliotheque.py`, `lister_zones` ; `salle.py:164`). Elle se met à jour **à chaud** : le serveur regarde les dossiers toutes les 2 s et prévient le poste (`reseau.py:1874` à `:1888`). Essayé serveur ouvert : dossier supprimé, liste à jour 1,6 s après.
+- Le serveur s'ouvre sur `manche` au lieu de `essai` (`salle.py:89`) : c'est ce qui évite l'attente du point (a).
+
+## (e) Nom des navires, émis à l'AIS (ETDEL, 16/12/2026)
+- Champ « Nom (AIS) », facultatif, vingt caractères : navire joué, navire de trafic, et à la pose du trafic (`instructeur.gd:1630` et `:1642`). Modifiable en préparation seulement.
+- Gardé dans la préparation et le scénario (`[[navires]] nom_ais`). Un scénario sans ce champ se charge et s'écrit comme avant.
+- **`flux.py` : aucune ligne changée.** Le nom remplace celui du modèle au chargement du navire (`Pytheas/pytheas/serveur/scenario/exercice.py:736`), là où l'AIS, les instruments et la coque le lisent déjà. Il passe donc avant tout nom par défaut du tri des navires.
+- **À l'AIS** : majuscules, accents retirés, « œ » devient « OE », coupure à vingt caractères, espace pour un caractère hors de la table.
+- **Doublons** : signalés en tête du panneau, sur toutes ses pages, jamais interdits (`instructeur.gd:1652`). Deux navires du même modèle sans nom sont donc signalés aussi.
+- Constat reçu vérifié : renommer une cabine ne change rien à l'AIS.
 
 ## Contrôles
-- `Pytheas/tests/serveur/test_instructeur_essai.py` : 9 essais, passés.
-- `Phileas/outils/verifier_preparation_poste.gd` (hors écran) : 12 contrôles, passés. Vérificateurs voisins (cabines, trafic, prise d'un navire, rôles) : passés.
-- ECDIS : 12 ouvertures sur `manche`, dont 6 fermées entre 1,2 et 4 s, sans erreur ; carte conforme à l'œil.
-- Tests (Python), en deux passages : **2734 passés, 1 sauté, 4 xfail, 0 échec**.
-  - `tests/serveur`, `environnement`, `scenarios`, `noyau`, `outils`, `capteurs`, essais lents compris : 1464 passés, 1 sauté (zone `essai_monde` absente de la copie).
-  - `tests/hydro`, `propulsion`, `navires`, `banc` avec `-m "not lent"` : 1270 passés, 4 xfail déjà marqués dans les essais (roulis du KVLCC2, feu du Côte d'Opale, licence du transporteur de voitures, largeur du chalutier), 156 essais lents non lancés.
+- **Suite de tests hors essais lents** : 2743 passés, 1 sauté (zone `essai_monde` absente de la copie), 4 xfail déjà marqués, 0 échec, 182 essais lents non pris.
+- **Après la dernière retouche de la lune**, `tests/environnement` et `tests/serveur` en entier, essais lents, sessions et rejeux compris : 423 passés.
+- Essais neufs : `test_instructeur_essai.py`, `test_horloge_maree.py`, `test_heure_a_chaud.py`, `test_nom_ais.py`.
+- Poste, hors écran : `verifier_preparation_poste.gd` (23 contrôles) et ses voisins passés ; 211 trames d'exemple relues à l'identique, 249 refusées.
+- ECDIS : 12 ouvertures sur `manche`, dont 6 fermées entre 1,2 et 4 s, sans erreur.
 
 ## Non vérifié
-- Les 156 essais lents de l'hydrodynamique, de la propulsion, des navires et du banc : arrêtés après 70 min, machine partagée avec d'autres sessions.
 - Version compilée, plusieurs cabines connectées, poste instructeur sur un autre PC que le serveur.
+- Le nom AIS sur l'écran d'un ECDIS ou d'un radar : la trame émise est relue par un décodeur, pas à l'écran.
+- La lune dans la vue 3D : place et phase sont contrôlées par calcul, pas à l'œil.
+- Les essais lents de l'hydrodynamique, de la propulsion, des navires et du banc.
 - **Une fermeture inexpliquée** : au premier essai de l'ECDIS, la fenêtre a perdu la connexion au bout de 8 s. Les tâches de fond ont ensuite été réécrites ; les 12 ouvertures suivantes sont propres. Lien non établi.
 
 ## Questions ouvertes pour ETDEL (défaut retenu)
-1. « Placer » au point cliqué au lieu de « Ajouter » au centre. Défaut : au point cliqué, comme le trafic.
-2. Marée d'après la date (document 50, question 22) ? Défaut : réglage gardé, PM tenue à son heure UTC. Changer de jour décale la PM d'environ 50 min par jour, comme en vrai.
-3. Les six scénarios `essai_*` sont masqués avec la zone. Défaut : masqués.
-4. Toute zone posée à la main dans `monde\` du dossier d'essai est retirée à la construction suivante. Défaut : retirée.
+1. Pleine mer d'une préparation neuve ? Défaut : au Havre, à l'heure de début (document 50, question 22).
+2. Lune : la phase peut contredire sa place, de 90° au plus. Défaut : place par la marée, phase par le coefficient (question 13).
+3. Pose d'un navire joué au point cliqué, ou au centre de la carte ? Défaut : au point cliqué (question 23).
+4. Nom d'un navire changé en cours d'exercice ? Défaut : non (question 24).
 5. Son scénario `test`, posé sur `le_havre`, ne se charge plus. Défaut : laissé tel quel.
 
-À reporter par l'orchestrateur : `docs/50_postes.md` (§ 10.2, question 21 : la PM ne se déplace plus avec le début ; § 11 : chargement de la carte), `CHANGELOG.md`.
+Consignes écrites : `docs/50_postes.md` § 10.2, § 11.2 et questions 13, 21 à 24 ; `docs/00_cadre.md` § 4.4 ; renvois dans `docs/10_physique.md` et `docs/30_monde.md`. Reste à l'orchestrateur : `CHANGELOG.md`.
+
+## État pour une reprise (16/12/2026, 16 h 20)
+- **Fait et prouvé** : les points (a) à (e), tout est commité sur `chantier/instructeur_essai`. Rien en cours, aucun processus laissé.
+- **Suite** : relecture et fusion par l'orchestrateur, puis construction et essai de la version compilée.
+- **À accorder à la fusion** : `champs.py` garde les obstacles en mémoire par zone (session des contacts) ; `lune.py` et `publication.py` (session du ciel) ; noms par défaut des fiches (session du tri des navires).
+- **Commande pour reprendre**, depuis `Pytheas` du chantier : `.venv\Scripts\python.exe -m pytest tests -m "not lent" -q -rsx` (10 min).
 
 ## Références
 Documents utilisés :
@@ -249,7 +288,8 @@ Documents utilisés :
 - Code Pytheas : `commun/zone.py`, `commun/bibliotheque.py`, `serveur/salle.py`, `serveur/reseau.py`, `serveur/publication_champs.py`, `serveur/environnement/champs.py` et `maree_monde.py`, `outils/rendu_s57.py`, `installation/construire.ps1`.
 - Code Phileas : `instructeur/instructeur.gd`, `instructeur/prise_navire.gd`, `instructeur/environnement/panneau_environnement.gd`, `socle/carte_s57/carte_s57.gd`, `reseau/client_pytheas.gd`, `reseau/paquet_zone.gd`.
 - Données : monde `manche` 618882b42f09 ; sessions, `scenarios\12345.toml` et `scenarios\test.toml` du dossier d'essai ; journaux Godot du poste instructeur du 14/12/2026.
-- Contrôles : `Pytheas/tests/serveur/test_instructeur_essai.py`, `Phileas/outils/verifier_preparation_poste.gd`, code `Pytheas/pytheas/outils/iso8211.py`.
+- Contrôles : `Pytheas/tests/serveur/test_instructeur_essai.py`, `Phileas/outils/verifier_preparation_poste.gd`, code `Pytheas/pytheas/outils/iso8211.py`, `commun/lune.py`, `commun/nmea.py`, `serveur/monde.py`.
+- Journées Copernicus des scénarios de marée : `Pytheas/monde/manche/maree/VE.json` (NWSHELF_ANALYSISFORECAST_PHY_004_013) ; décalages des ports : `ports.json`.
 - Note `essai_14_12_contacts.md` (diagnostic voisin).
 
 Documents utiles :
