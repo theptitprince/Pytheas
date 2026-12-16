@@ -37,8 +37,9 @@
 # Phileas.exe d'une construction antérieure disparaît avec l'ancien dossier _SIMU_ESSAI\Phileas.
 # Les deux exportations Godot demandent ses modèles d'export de la même version ; sans eux, seul _SIMU_ESSAI\Pytheas\ est
 # construit, sans son poste instructeur (le bilan dit comment y remédier).
-# PyInstaller recrée _SIMU_ESSAI\Pytheas\ à chaque construction ; un config_locale.toml et un dossier enregistrements\
-# (rapports du banc d'essais de Pytheas.exe) qu'on y a posés sont gardés.
+# PyInstaller recrée _SIMU_ESSAI\Pytheas\ à chaque construction ; un config_locale.toml, les dossiers enregistrements\
+# (rapports du banc d'essais de Pytheas.exe), monde\, navires\, modeles_tiers\ et bibliotheque\scenarios\ qu'on y a posés
+# sont gardés.
 #
 # Étapes :
 #   1. contrôle de .venv et de PyInstaller (sinon : installation\installer_dependances.bat) ;
@@ -181,7 +182,7 @@ function CopierBibliotheque {
     # le modèle de configuration locale, crée monde\ et navires\ avec leur mode d'emploi. Rend le résumé.
     $source = Join-Path $racine 'bibliotheque'
     $cible = Join-Path $sortie 'bibliotheque'
-    # cabines\ est refait ; scenarios\ est copié sans rien effacer de ce qu'ETDEL y a mis
+    # cabines\ est refait ; scenarios\ (gardé pendant PyInstaller, étape 2) reçoit les scénarios livrés par-dessus, sans rien effacer de ce qu'ETDEL y a mis
     if (Test-Path -LiteralPath (Join-Path $cible 'cabines')) { Remove-Item -LiteralPath (Join-Path $cible 'cabines') -Recurse -Force }
     New-Item -ItemType Directory -Force -Path (Join-Path $cible 'scenarios') | Out-Null
     foreach ($fichier in Get-ChildItem -LiteralPath (Join-Path $racine 'pytheas\banc_essais\scenarios') -Filter *.toml -File) {
@@ -402,17 +403,17 @@ try {
     Write-Host "PyInstaller $versionPyInstaller"
 
     # --- 2. Pytheas.exe -----------------------------------------------------------------------
-    # PyInstaller recrée _SIMU_ESSAI\Pytheas : la configuration locale et les enregistrements qu'on y a posés (rapports du
-    # banc d'essais de Pytheas.exe) sont mis de côté, puis remis, même si PyInstaller échoue.
+    # PyInstaller recrée _SIMU_ESSAI\Pytheas : la configuration locale, les enregistrements (rapports du banc d'essais de
+    # Pytheas.exe) et les scénarios qu'on y a posés sont mis de côté, puis remis, même si PyInstaller échoue.
     $configLocale = Join-Path $sortie 'config_locale.toml'
     $configGardee = $null
     if (Test-Path -LiteralPath $configLocale -PathType Leaf) {
         $configGardee = [IO.File]::ReadAllBytes($configLocale)
     }
     $gardes = @()
-    foreach ($dossier in 'enregistrements', 'monde', 'navires', 'modeles_tiers') {
+    foreach ($dossier in 'enregistrements', 'monde', 'navires', 'modeles_tiers', 'bibliotheque\scenarios') {
         $place = Join-Path $sortie $dossier
-        $garde = Join-Path $dist "$dossier.garde"
+        $garde = Join-Path $dist ($dossier.Replace('\', '_') + '.garde')
         if (Test-Path -LiteralPath $garde) {
             throw ("$garde existe (reste d'une construction interrompue) : le remettre en $place, puis relancer.")
         }
@@ -435,7 +436,7 @@ try {
             Write-Host "config_locale.toml de _SIMU_ESSAI\Pytheas gardé."
         }
         foreach ($g in $gardes) {
-            New-Item -ItemType Directory -Force -Path $sortie | Out-Null
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $g[1]) | Out-Null
             Move-Item -LiteralPath $g[0] -Destination $g[1]
             Write-Host "$($g[2])\ de _SIMU_ESSAI\Pytheas garde."
         }
