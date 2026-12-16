@@ -103,7 +103,7 @@ Après la fusion de `main` (5051bb3) :
 - Gardé par cabine : un autre exercice ou un autre navire dans la même cabine retrouve les appareils tels que laissés ; une cabine renommée les garde.
 - Fenêtre libre qui prend sa place au rechargement : ses appareils changent de nom (PC et rang, puis écran) ; le serveur et le poste suivent.
 - RD-50 (interrupteur local) : tient tant que sa fenêtre reste ouverte, même si le serveur est relancé. Radar : sa fenêtre renvoie déjà son émission.
-- Passé sans port : salle pilotée directement (allumé, arrêté, relancé, puis autre navire), trois sessions rejouées identiques au bit près ; RD-50 et chargement du poste sous Godot. **`test_appareils_allumes_le_restent_au_rechargement` est écrit, pas encore joué** (il ouvre un port).
+- Passé sans port : salle pilotée directement (allumé, arrêté, relancé, puis autre navire), trois sessions rejouées identiques au bit près ; RD-50 et chargement du poste sous Godot. Puis, ports libres (16/12/2026, 17 h 35) : `tests/serveur` 215 passés, 0 sauté, 0 xfail ; `verifier_reconnexion` conforme ; trois vrais postes (Instruments, ECDIS, radar), GP-170 allumé par sa touche, deux arrêts et rechargements : ECDIS avec position et radar avec image à chaque fois, rien touché.
 - Limite : un GP-170 laissé allumé sur un écran retiré ensuite de la cabine compte encore comme allumé, comme aujourd'hui pendant un exercice.
 
 **Vu en passant, non corrigé** : un serveur tué net (pas arrêté) laisse tourner le processus de chaque radar en émission ; quatre orphelins trouvés après mes essais, arrêtés.
@@ -112,10 +112,10 @@ Après la fusion de `main` (5051bb3) :
 - Conflits : `CHANGELOG.md` (les deux entrées gardées) et `docs/50_postes.md` (questions 21 à 24 de `main` ; la mienne passe de 23 à 25).
 - `reseau.py` : aucun recouvrement. Lecture de la préparation hors de la boucle réseau : le contrôle de vie des postes est servi pendant le chargement.
 - `client_pytheas.gd` : les cartes S-57 sont maintenant lues toutes à la fois ; absentes du poste, elles pouvaient être demandées avant la fin de la présentation, puis une seconde fois par `_verifier_session`. Corrigé : seuls les fichiers demandés à une session précédente sont redemandés (`_premier_id`), cas ajouté à `verifier_reconnexion.gd`.
-- Passé sans ouvrir de port : ce cas, `verifier_protocole`, `verifier_cabines_instructeur`, `verifier_configurateur_roles`. Les preuves du § 3 datent d'avant la fusion : **`tests/serveur`, `verifier_reconnexion` entier et le scénario d'ETDEL restent à rejouer** au signal de l'orchestrateur.
+- Passé sans ouvrir de port : ce cas, `verifier_protocole`, `verifier_cabines_instructeur`, `verifier_configurateur_roles`. `tests/serveur`, `verifier_reconnexion` entier et les trois fenêtres rejoués ensuite sur l'arbre fusionné (§ 5) ; les autres preuves du § 3 datent d'avant la fusion.
 
 ## État pour une reprise
-Tout est commité sur `chantier/reconnexion`, rien ne tourne. `main` (5051bb3) y est fusionné. Restent les essais à rejouer ci-dessus, puis, à l'orchestrateur, fusion dans `main` et reconstruction.
+Tout est commité sur `chantier/reconnexion`, rien ne tourne. `main` (5051bb3) y est fusionné. Reste à l'orchestrateur : fusion dans `main` et reconstruction.
 - Avant cette fusion, essais à blanc : `onglets` sans conflit, `ciel_etoiles` : `CHANGELOG.md`.
 - **Avec `onglets`, une assertion à changer** : `tests/serveur/test_ecrans_cales.py:64` attend « simulation » après l'arrêt ; c'est maintenant « configuration ». Essayé sur l'arbre fusionné : 32 passés, celle-là seule échoue.
 - Bancs de reproduction (serveur réel, postes Godot sans écran, relais qui coupe le réseau) laissés au dossier temporaire de la session, non versionnés.
