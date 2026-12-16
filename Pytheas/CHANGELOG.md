@@ -23,8 +23,10 @@ Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), li
 - **Retour des postes** (séance d'essai du 14/12/2026 : postes à fermer et rouvrir, téléphone jamais revenu) :
   - coupure du réseau ou veille : le poste s'en aperçoit (serveur muet 5 s), rouvre sa session et redemande les fichiers
     de la zone qu'il attendait ;
+  - exercice arrêté : les écrans placés passent à leur écran d'attente ; rechargé : chacun reprend seul le rôle, le navire
+    et les instruments configurés à l'instructeur, ECDIS et radar compris (règle d'ETDEL, 16/12/2026) ;
   - dessiner la cabine entre deux exercices ne retire plus rôle et navire aux fenêtres libres déjà embarquées ;
-  - « Écran de cabine » : bouton « Changer de rôle » pour en sortir ; un téléphone tourné garde son numéro et sa place ;
+  - « Écran de cabine » : bouton « Changer de rôle » pour en sortir ;
   - serveur relancé avec un autre navire dans la cabine : le poste le suit.
 - **Dépôt unique** (07/12/2026) : un seul dépôt git `_SIMU` (Pytheas, Phileas, docs, tâches et journaux), la production du
   monde dans `Pytheas\monde_production` ; zones à l'ancien découpage `le_havre` et `port_2000` supprimées (seuls le

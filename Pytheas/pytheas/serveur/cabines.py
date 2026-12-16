@@ -123,7 +123,9 @@ def role_de_vue(roles: str) -> bool:
 
 
 def application_des_roles(roles: str) -> str:
-    """Application de Phileas qui affiche ces rôles : « vue » (vue 3D) ou « instruments »."""
+    """Application de Phileas qui affiche ces rôles : « vue » (vue 3D), « radar », « ecdis » ou « instruments »."""
+    if roles in ("radar", "ecdis"):
+        return roles
     return "vue" if role_de_vue(roles) else "instruments"
 
 
@@ -237,11 +239,6 @@ class Cabines:
         else:
             base = identifiant_ecran(annonce["poste"], int(annonce["ecran"]), int(annonce["largeur"]),
                                      int(annonce["hauteur"]))
-            # 16/12/2026 : même appareil tourné (téléphone lancé en paysage) : le même écran
-            tourne = identifiant_ecran(annonce["poste"], int(annonce["ecran"]), int(annonce["hauteur"]),
-                                       int(annonce["largeur"]))
-            if base not in self.ecrans and appareil and self.ecrans.get(tourne, {}).get("appareil") == appareil:
-                base = tourne
             ident = base
             connu = self.ecrans.get(base)
             if connu is not None and appareil and connu.get("appareil") and connu["appareil"] != appareil:

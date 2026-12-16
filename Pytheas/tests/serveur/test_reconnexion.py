@@ -1,29 +1,19 @@
-# ETDEL © 2026 — tests du serveur : retour d'un poste coupé, fenêtre embarquée gardée, appareil tourné
+# ETDEL © 2026 — tests du serveur : retour d'un poste coupé, fenêtres à l'arrêt et au rechargement
 """Séance d'essai du 14/12/2026 (docs/50_postes.md § 11.11) : un poste muet rend sa place et revient ; dessiner la
-cabine ne retire ni rôle ni navire à une fenêtre libre embarquée ; un téléphone tourné reste le même écran."""
+cabine ne retire ni rôle ni navire à une fenêtre libre embarquée ; arrêt et rechargement d'un exercice."""
 
 import json
 import socket
 import time
 
-from pytheas.serveur.cabines import Cabines
-
 from .conftest import NAVIRE, SCENARIO, Serveur
 
 ANNONCE = dict(poste="PC-CABINE", appareil="a1b2c3d4e5f60718", ecran=0, largeur=1920, hauteur=1080,
                application="instruments", libre=True)
-IDENT = "PC-CABINE#0@1920x1080"
 
 
 def _preparation(tmp_path):
     return Serveur(tmp_path, "--sans-journaux", scenario=("--preparation", SCENARIO))
-
-
-def _disposer(instructeur, **action):
-    place = {"nom": "conning", "ident": IDENT, "roles": "conning", "x": 0.0, "y": 0.8, "largeur": 0.5, "hauteur": 0.3}
-    disposition = {"oeil": {"x": 0.0, "y": 0.0, "hauteur": 1.2}, "places": [place]}
-    assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1",
-                               disposition=disposition)["type"] == "accuse"
 
 
 def test_poste_muet_libere_puis_accepte_de_nouveau(tmp_path):
@@ -65,42 +55,46 @@ def test_annonce_repetee_accusee_sans_rien_diffuser(tmp_path):
         serveur.tuer()
 
 
-def test_disposer_garde_la_fenetre_embarquee_basculer_la_prend(tmp_path):
-    """Cabine dessinée entre deux exercices : la fenêtre libre embarquée garde rôle et navire ; basculée, elle est
-    prise en main. Une fenêtre encore à l'accueil (sans navire) est prise dès qu'on la place."""
+def test_fenetres_placees_en_attente_a_l_arret_reprises_au_rechargement(tmp_path):
+    """Règle d'ETDEL (16/12/2026) : exercice arrêté, les écrans placés passent à leur écran d'attente ; rechargé, chacun
+    reprend ce que l'instructeur a configuré, fenêtre libre comprise, sans être relancé. Dessiner la cabine ne retire rien
+    à une fenêtre libre embarquée ; placée pour une autre application, elle garde son rôle."""
     serveur = _preparation(tmp_path)
     try:
-        instructeur, poste = serveur.instructeur(), serveur.cabine("conning")
-        poste.envoyer("ecran", **ANNONCE)
-        _disposer(instructeur)
-        for action in ("lancer", "arreter", "lancer"):
+        instructeur, libre = serveur.instructeur(), serveur.cabine("conning")
+        ecran, radar = serveur.cabine("ecran", navire=None), serveur.cabine("radar")
+        idents = {}
+        for client, pc, application in ((libre, "PC-A", "instruments"), (ecran, "PC-B", "instruments"),
+                                        (radar, "PC-C", "radar")):
+            client._abonner()
+            client.envoyer("ecran", **{**ANNONCE, "poste": pc, "application": application, "libre": client is not ecran})
+            idents[pc] = f"{pc}#0@1920x1080"
+
+        def placer(a, b, c):
+            places = [{"nom": pc, "ident": idents[pc], "roles": roles, "x": x, "y": 0.8, "largeur": 0.5, "hauteur": 0.3}
+                      for (pc, x), roles in zip((("PC-A", -0.6), ("PC-B", 0.0), ("PC-C", 0.6)), (a, b, c))]
+            assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1", disposition={
+                "oeil": {"x": 0.0, "y": 0.0, "hauteur": 1.2}, "places": places})["type"] == "accuse"
+
+        def exercice(action):
             assert instructeur.envoyer("exercice", action=action)["type"] == "accuse"
-        poste.envoyer("cabine", navire=NAVIRE)
-        fenetre = next(f for f in instructeur.jusqua(lambda c: c.salle["etat"] == "en_cours").salle["fenetres"]
-                       if f["id"] == poste.bienvenue["fenetre_id"])
-        assert (fenetre["navire"], fenetre["fenetre"]) == (NAVIRE, "conning")
-        assert not any(m["type"] == "affectation" for m in poste.recus)
-        assert instructeur.envoyer("exercice", action="arreter")["type"] == "accuse"
-        assert instructeur.envoyer("configurateur", action="basculer", mode="configuration", cabine="Cabine 1",
-                                   ident="")["type"] == "accuse"
-        assert poste.attendre("affectation")["mode"] == "configuration"
-        poste.fermer()
-        serveur.clients.remove(poste)
-        while any(e["present"] for e in instructeur.attendre("cabines")["ecrans"]):
-            pass
-        accueil = serveur.cabine("conning", navire="")
-        accueil.envoyer("ecran", **ANNONCE)
-        _disposer(instructeur)
-        assert accueil.attendre("affectation")["nom"] == "conning"
+
+        def fenetres():
+            return {f["poste"] or f["id"]: (f["fenetre"], f["navire"]) for f in instructeur.salle["fenetres"]}
+
+        placer("gyro", "feux,signaux", "conning")             # PC-C : place qu'un radar ne sait pas montrer
+        instructeur.envoyer("configurateur", action="identifier", ident=idents["PC-A"])
+        a, b, c = (client.bienvenue["fenetre_id"] for client in (libre, ecran, radar))
+        assert fenetres()[a] == ("conning", NAVIRE) and fenetres()[b] == ("ecran", "")
+        for _ in range(2):
+            exercice("lancer")
+            instructeur.jusqua(lambda c_: fenetres().get(b) == ("feux,signaux", NAVIRE))
+            assert fenetres()[a] == ("gyro", NAVIRE) and fenetres()[c] == ("radar", NAVIRE)
+            assert libre.attendre("affectation", mode="simulation")["roles"] == "gyro"
+            exercice("arreter")
+            instructeur.jusqua(lambda c_: fenetres().get(b) == ("ecran", ""))
+            assert fenetres()[a] == ("ecran", "") and fenetres()[c] == ("radar", NAVIRE)
+            assert libre.attendre("affectation", mode="configuration")["nom"] == "PC-A"
     finally:
         serveur.fermer_clients()
         serveur.tuer()
-
-
-def test_appareil_tourne_garde_son_ecran():
-    cabines = Cabines()
-    portrait = {**ANNONCE, "poste": "Fairphone 6", "largeur": 1116, "hauteur": 2484}
-    ident = cabines.annoncer(portrait, set())
-    paysage = {**portrait, "largeur": 2484, "hauteur": 1116}
-    assert cabines.annoncer(paysage, set()) == ident
-    assert cabines.annoncer({**paysage, "appareil": "f" * 16}, set()) != ident      # autre appareil du même modèle
