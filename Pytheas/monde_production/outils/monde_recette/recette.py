@@ -626,7 +626,7 @@ def controler(zone: str, godot: Path, monde: dict) -> list[tuple]:
         return {i: e for i, e in json_livre(nom)["objets"].items() if propre(i)}
 
     def concordance_balisage():
-        livre = objets_livres("balisage.json")
+        livre, banque = objets_livres("balisage.json"), json_livre("banque/catalogue.json")["modeles"]
         poses = {p["id_monde"] for p, *_ in placements()}
         pire, anomalies = comparer(balises, {i: (e["x"], e["y"]) for i, e in livre.items()})
         anomalies += attributs(livre, balises)
