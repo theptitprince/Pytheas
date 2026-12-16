@@ -949,6 +949,9 @@ class EtatNavire:
 	## fixe de la zone, zone.maree) et visibilité locale (m ; NAN : celle de l'environnement).
 	var maree := NAN
 	var visibilite := NAN
+	## Orientation du ciel étoilé vue du navire : du repère équatorial J2000 au repère local (Est, Nord, haut) ; x NAN :
+	## non publiée (PNJ, serveur antérieur).
+	var ciel := Quaternion(NAN, NAN, NAN, NAN)
 	var barre_ordonnee := 0.0      # rad
 	var barres := PackedFloat64Array()     # rad, barre réelle de chaque safran
 	var regime_ordonne := 0.0      # tr/s (moyenne des régimes ordonnés de plusieurs hélices)
@@ -3617,6 +3620,7 @@ static func _canonique_etat(m: Dictionary, l: Lecteur) -> Dictionary:
 		nv["visibilite"] = l.nombre_ou_null_facultatif(o, "visibilite", chemin)
 		if l.valide() and nv["visibilite"] != null and float(nv["visibilite"]) <= 0.0:
 			l.echouer(chemin + "visibilite", "nombre > 0, ou null, attendu")
+		nv["ciel"] = _ciel_facultatif(o, chemin, l)
 		nv["v_avant"] = l.nombre_ou_null_facultatif(o, "v_avant", chemin)
 		nv["v_arriere"] = l.nombre_ou_null_facultatif(o, "v_arriere", chemin)
 		# J3 : gîte et vitesse de roulis, facultatives (défaut 0 : navire en 3DDL ou serveur antérieur).
@@ -3757,6 +3761,16 @@ static func _lune_facultative(m: Dictionary, l: Lecteur) -> Variant:
 			"croissante": l.booleen(s, "croissante", "lune.") if s.has("croissante") else true}
 
 
+## Orientation du ciel étoilé vue du navire, facultative (défaut null) : quatre nombres (quaternion x, y, z, w).
+static func _ciel_facultatif(o: Dictionary, chemin: String, l: Lecteur) -> Variant:
+	if not l.valide() or o.get("ciel") == null:
+		return null
+	var q := l.nombres_ou_null(o, "ciel", chemin)
+	if l.valide() and (q.size() != 4 or q.has(null)):
+		l.echouer(chemin + "ciel", "tableau de 4 nombres attendu")
+	return q
+
+
 ## 0.16.0 : heure d'éclairage d'un flux (etat, monde) : {decalage (s, défaut 0), transition (s ≥ 0, défaut
 ## TRANSITION_ECLAIRAGE_DEFAUT), changement (entier, défaut 0)}, objet entier par défaut s'il manque.
 static func _eclairage_flux(m: Dictionary, l: Lecteur) -> Dictionary:
@@ -3799,6 +3813,7 @@ static func _canonique_monde(m: Dictionary, l: Lecteur) -> Dictionary:
 		nv["visibilite"] = l.nombre_ou_null_facultatif(o, "visibilite", chemin)
 		if l.valide() and nv["visibilite"] != null and float(nv["visibilite"]) <= 0.0:
 			l.echouer(chemin + "visibilite", "nombre > 0, ou null, attendu")
+		nv["ciel"] = _ciel_facultatif(o, chemin, l)
 		if not l.valide():
 			return {}
 		navires.append(nv)
@@ -4208,6 +4223,8 @@ static func lire_etat(m: Dictionary, l: Lecteur) -> Etat:
 		en.u_eau_verite = NAN if o["u_eau"] == null else float(o["u_eau"])
 		en.maree = NAN if o["maree"] == null else float(o["maree"])
 		en.visibilite = NAN if o["visibilite"] == null else float(o["visibilite"])
+		if o["ciel"] != null:
+			en.ciel = Quaternion(o["ciel"][0], o["ciel"][1], o["ciel"][2], o["ciel"][3])
 		en.v_avant = NAN if o["v_avant"] == null else float(o["v_avant"])
 		en.v_arriere = NAN if o["v_arriere"] == null else float(o["v_arriere"])
 		en.gite = _fini(o, "gite", chemin, l)
@@ -4259,6 +4276,8 @@ static func lire_monde(m: Dictionary, l: Lecteur) -> Etat:
 		# 0.22.0 : marée au navire et visibilité locale (NAN : non publiées).
 		en.maree = NAN if o["maree"] == null else float(o["maree"])
 		en.visibilite = NAN if o["visibilite"] == null else float(o["visibilite"])
+		if o["ciel"] != null:
+			en.ciel = Quaternion(o["ciel"][0], o["ciel"][1], o["ciel"][2], o["ciel"][3])
 		if not l.valide():
 			return etat
 		etat.navires.append(en)

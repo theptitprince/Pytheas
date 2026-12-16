@@ -230,7 +230,7 @@ Pytheas\                           # serveur de simulation
 │   ├── lanceur\                   # serveur + poste instructeur (+ cabine d'essai)
 │   ├── commun\                    # PROTOCOLE_RESEAU.md, exemples_protocole\, exemples_nmea\, protocole.py,
 │   │                              # types.py, geo.py, chemins.py, config.py, bibliotheque.py, zone.py,
-│   │                              # bathymetrie.py, maree.py, soleil.py, lune.py, nmea.py, aleas.py, systeme.py
+│   │                              # bathymetrie.py, maree.py, soleil.py, lune.py, etoiles.py, nmea.py, aleas.py, systeme.py
 │   ├── serveur\                   # boucle.py (thread physique), integrateur.py, monde.py, reseau.py,
 │   │   │                          # publication.py, journaux.py, salle.py, cabines.py, poste_commande.py,
 │   │   │                          # poste_instructeur.py, pilote.py, contacts.py, commandes.py…

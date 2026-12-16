@@ -28,6 +28,7 @@
         "u_eau": null,
         "maree": 5.14,
         "visibilite": 1500.0,
+        "ciel": null,
         "v_avant": 0.10214137912,
         "v_arriere": -0.258227958249,
         "gite": 0.0,

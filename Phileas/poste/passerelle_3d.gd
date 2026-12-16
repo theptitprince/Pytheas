@@ -75,7 +75,8 @@
 # prise telle quelle) ; la teinte des petits fonds suit la hauteur d'eau (cote + marée). Brume locale : visibilité
 # publiée au navire suivi (monde.navires[].visibilite, zone de l'instructeur), sinon celle de l'environnement. Lune :
 # celle du serveur (monde.lune, question 90) quand elle est publiée ; calcul local (socle/ciel.gd) pour un serveur
-# antérieur.
+# antérieur. Étoiles (vue3d/etoiles.gd) : catalogue réel, orienté par monde.navires[].ciel du navire suivi ; aucune étoile
+# si le serveur ne le publie pas.
 class_name Passerelle3D
 extends SubViewportContainer
 
@@ -88,6 +89,10 @@ const SHADER_DECOR := preload("res://poste/vue3d/decor.gdshader")
 const SHADER_MER := preload("res://poste/vue3d/mer.gdshader")
 const SHADER_FEU := preload("res://poste/vue3d/feu.gdshader")
 const SHADER_CIEL := preload("res://poste/vue3d/ciel.gdshader")
+const Etoiles := preload("res://poste/vue3d/etoiles.gd")
+## Paramètres du ciel que les étoiles partagent (elles sont cachées par les nuages, le voile et la lune).
+const CIEL_DES_ETOILES: Array[String] = ["couverture", "derive", "octaves_nuages", "voile", "altitude_nuages",
+		"direction_lune"]
 const Rendu := preload("res://socle/rendu.gd")
 const Geometrie := preload("res://poste/vue3d/geometrie.gd")
 const DecorZone := preload("res://poste/vue3d/decor_zone.gd")
@@ -210,6 +215,9 @@ var _pieces_mer := {}
 const BLOC_AUCUN := Vector2i(-1000000, -1000000)
 var _bloc_mer := BLOC_AUCUN
 var _soleil: DirectionalLight3D
+var _etoiles: Etoiles
+## Orientation du ciel publiée au navire suivi (x NAN : non publiée, aucune étoile).
+var _ciel := Quaternion(NAN, NAN, NAN, NAN)
 var _environnement: Environment
 var _materiau_ciel: ShaderMaterial
 var _feux: Array[Dictionary] = []      # {feu: Protocole.Feu, noeud, materiau, intensite}
@@ -362,6 +370,9 @@ func _construire_scene() -> void:
 	var monde_env := WorldEnvironment.new()
 	monde_env.environment = _environnement
 	_vue.add_child(monde_env)
+
+	_etoiles = Etoiles.new()
+	_vue.add_child(_etoiles)
 
 	_soleil = DirectionalLight3D.new()
 	_vue.add_child(_soleil)
@@ -804,7 +815,7 @@ func appliquer_rendu() -> void:
 	_materiau_mer.set_shader_parameter("nombre_rides", int(r["vagues"]) if int(r["details_mer"]) > 1 else
 			int(r["vagues"]) / 2 + 2)
 	_materiau_mer.set_shader_parameter("octaves_clapot", int(r["details_mer"]))
-	_materiau_ciel.set_shader_parameter("octaves_nuages", int(r["nuages"]))
+	_regler_ciel("octaves_nuages", int(r["nuages"]))
 	_cache_ciel.clear()
 	_regler_niveau_mer()
 
@@ -924,6 +935,7 @@ func recevoir_etat(etat: Protocole.Etat) -> void:
 			_gite_cible = navire.gite
 			_vitesse = navire.vitesse_surface
 			_convergence = navire.convergence()
+			_ciel = navire.ciel
 			_brassage = brassage_helices(navire)
 			_vitesse_fond = Vector2(navire.u, navire.v)
 			# 0.22.0 : marée au navire suivi (sinon marée fixe de la zone) ; brume locale d'une zone de l'instructeur.
@@ -1837,6 +1849,8 @@ func _regler_ciel(nom: String, valeur: Variant) -> void:
 		return
 	_cache_ciel[nom] = valeur
 	_materiau_ciel.set_shader_parameter(nom, valeur)
+	if nom in CIEL_DES_ETOILES:
+		_etoiles.materiau.set_shader_parameter(nom, valeur)
 
 
 # --- Marée (0.22.0) ---------------------------------------------------------------------------------------------
@@ -1946,8 +1960,6 @@ func _appliquer_eclairage() -> void:
 	_regler_ciel("lueur", lumiere["lueur"])
 	_regler_ciel("couleur_soleil", lumiere["couleur_soleil"])
 	_regler_ciel("direction_soleil", direction)
-	_regler_ciel("etoiles", clampf(-rad_to_deg(_soleil_hauteur) / 12.0 - 0.3, 0.0, 1.0) * (1.0 - 0.6 * clair_de_lune)
-			* (1.0 - voile))
 	_regler_ciel("direction_lune", direction_lune)
 	# Disque de la lune : plein la nuit, pâle de jour (le ciel clair le noie), invisible sous l'horizon.
 	var lune_visible := 0.0
@@ -1984,6 +1996,13 @@ func _appliquer_eclairage() -> void:
 	_environnement.fog_light_color = horizon.lerp(gris * 0.85, epaisseur)
 	_environnement.fog_sky_affect = epaisseur
 	_environnement.fog_light_energy = 1.0
+	# Étoiles : clarté du ciel, clair de lune et brume épaisse (qui cache le ciel comme fog_sky_affect) ; le voile et les
+	# nuages sont dans leur shader.
+	_etoiles.visible = is_finite(_ciel.x) and _soleil_hauteur < 0.0
+	if _etoiles.visible:
+		_etoiles.materiau.set_shader_parameter("orientation", Etoiles.orientation(_ciel, _convergence))
+		_etoiles.materiau.set_shader_parameter("etoiles", clampf(-rad_to_deg(_soleil_hauteur) / 12.0 - 0.3, 0.0, 1.0)
+				* (1.0 - 0.6 * clair_de_lune) * (1.0 - epaisseur))
 
 
 func _orienter_lumiere(direction: Vector3) -> void:

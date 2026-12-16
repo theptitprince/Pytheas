@@ -332,9 +332,14 @@ secondaires comprises. Toutes les touches sont dans la table réglable (F2) et l
   (`lune.RETARDS_PM_H`, ESTIME tiré des journées des scénarios de marée), fait un tour par jour lunaire (deux marées) et se
   tient sur l'écliptique (latitude nulle : écart au réel de 5° environ au plus), d'où sa déclinaison, son lever, son
   coucher et sa hauteur ; phase d'après le coefficient (question 13). Zone sans marée du monde : lune d'après la date.
-  Étoiles, nuages à la couverture
-  publiée qui dérivent avec le vent ; jour, crépuscule, nuit (nuit très sombre, horizon lisible ; timonerie en
+  Étoiles réelles
+  (ETDEL, 16/12/2026), nuages à la couverture publiée qui dérivent avec le vent ; jour, crépuscule, nuit (nuit très sombre, horizon lisible ; timonerie en
   éclairage rouge discret).
+- **Étoiles** : les 5 070 étoiles du catalogue HYG jusqu'à la magnitude 6, à leur place vraie pour la date et l'heure
+  de l'exercice et la position du navire : le serveur publie l'orientation du ciel (`navires[].ciel`, temps sidéral local
+  et précession, `pytheas/commun/etoiles.py`), le poste tourne le catalogue (`vue3d/etoiles.gd`). Éclat selon la
+  magnitude, teinte des plus brillantes, extinction selon la masse d'air ; cachées par les nuages, la brume épaisse, la
+  clarté du ciel, la lune, le navire et la terre. Ni noms, ni traits, ni Voie lactée, ni planètes, ni scintillement.
 - **Météo** : ciel voilé et mer grise au-delà de 55 % de couverture ou sous la pluie ; pluie en traits autour de l'œil,
   inclinés par le vent apparent, rien sur les vitres ni sur l'écran ; brume selon la visibilité publiée (extinction de
   Koschmieder) et brume locale des zones de l'instructeur. Vitres toujours propres, sans essuie-glaces.
@@ -899,7 +904,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
   (heure-marée et coefficient).
 - Pytheas — code : `pytheas/serveur/trafic/cinematique.py`, `feux_navire.py`, `salle.py`, `poste_instructeur.py`,
   `poste_commande.py`, `flux.py`, `cabines.py`, `boucle.py` ; `pytheas/commun/protocole.py`, `bibliotheque.py`,
-  `chemins.py`, `maree.py`, `lune.py`, `PROTOCOLE_RESEAU.md` ; `pytheas/lanceur/__init__.py` ;
+  `chemins.py`, `maree.py`, `lune.py`, `etoiles.py`, `PROTOCOLE_RESEAU.md` ; `pytheas/lanceur/__init__.py` ;
   `installation/construire.ps1`, `ecran_cabine.bat`, `export_presets.modele.cfg` ; `monde/essai/zone.toml` ;
   `CHANGELOG.md`.
 - Phileas — code : `project.godot`, `export_presets.cfg`, `poste/poste.gd`, `arguments.gd`, `passerelle_3d.gd`,

@@ -532,6 +532,10 @@ Cabin instruments drawn in the visual language of the OpenBridge Design System â
 (OpenBridge Components AS, Ocean Industries Concept Lab / AHO), Apache-2.0 licence,
 https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents; redrawn in Godot, no file reused.
 
+Stars of the 3D view (`Phileas/poste/vue3d/etoiles.json`): HYG Database v4.4, David Nash (astronexus),
+https://codeberg.org/astronexus/hyg, CC BY-SA 4.0 licence (https://creativecommons.org/licenses/by-sa/4.0/); extract
+down to magnitude 6 by `pytheas/outils/catalogue_etoiles.py`, under the same licence.
+
 Sea (FFT ocean): GodotOceanWaves add-on by Ethan Truong (2Retr0), MIT licence,
 https://github.com/2Retr0/GodotOceanWaves â€” reused and adapted in `..\Phileas\addons\godot_ocean_waves` (with the
 Stockham FFT of OTFFT, Takuya Okahisa, MIT licence).

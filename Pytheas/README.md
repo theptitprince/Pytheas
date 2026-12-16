@@ -543,6 +543,10 @@ Instruments de la cabine dessinés dans le langage visuel d'OpenBridge Design Sy
 v1.0.1 (OpenBridge Components AS, Ocean Industries Concept Lab / AHO), licence Apache-2.0,
 https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents ; redessinés en Godot, aucun fichier repris.
 
+Étoiles de la vue 3D (`Phileas/poste/vue3d/etoiles.json`) : HYG Database v4.4, David Nash (astronexus),
+https://codeberg.org/astronexus/hyg, licence CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) ; extrait
+jusqu'à la magnitude 6 par `pytheas/outils/catalogue_etoiles.py`, sous la même licence.
+
 Mer (océan FFT) : extension GodotOceanWaves d'Ethan Truong (2Retr0), licence MIT,
 https://github.com/2Retr0/GodotOceanWaves — reprise et adaptée dans `..\Phileas\addons\godot_ocean_waves` (avec la FFT
 de Stockham d'OTFFT, Takuya Okahisa, licence MIT).
