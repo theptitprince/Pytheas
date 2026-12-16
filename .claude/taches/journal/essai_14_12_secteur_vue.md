@@ -70,6 +70,48 @@ Vérifié dans la vraie chaîne (serveur, vue, conning libre, poste instructeur 
 
 Captures (hors dépôt) : `_SIMU\captures\secteur_vue\` : `planche_*.png` (avant au-dessus, après au-dessous), originaux dans `avant\` et `apres\`.
 
+## Diagnostic : angle de vue depuis la timonerie (sans correction)
+Retour d'ETDEL (16/12/2026) : « si je prends la vue centrée avant, on ne voit pas les bords des sabords ni les instruments ni l'étrave […] Défaut du navire que j'ai pris ou défaut sur tous les bateaux ? »
+
+**Réponse : sur tous les navires.** Deux causes s'ajoutent :
+1. **Le cadre de la vue placée est étroit en hauteur.** Un écran de 27 pouces à 0,70 m montre de +11,0° à −15,9° (27° en tout) et ±23,1° en largeur. Au même point, une vue libre (75°, soit ±37,5°) montre déjà montants et console, et l'étrave quand rien ne la cache.
+2. **Les yeux sont trop en avant.** À 1,20 m des vitres, ils se trouvent **au-dessus du pupitre**, là où personne ne se tient : le bord arrière du pupitre est 0,7 m en arrière d'eux sur l'E-Flexer, 0,55 m sur le Barfleur et le porte-conteneurs. Sur le chalutier, ils sont 0,4 m derrière le pupitre.
+
+### Ce qu'on voit droit devant
+Angles sous l'horizon, dans l'axe, relevés sur les faces des modèles affichés. « Bas des vitres » : premier obstacle, appui de vitre ou dessus du pupitre.
+
+| Navire | Étrave | Bas des vitres, recul 0 | 0,5 m | 1 m | 2 m | 3 m | 4 m (point arrière) |
+|---|---|---|---|---|---|---|---|
+| `ferry_eflexer` | −18,6° environ (lu sur l'image) ; mâtereau à −9,4° | −28,7° (écrans du pupitre) | −18,6° | −13,7° | −8,9° | −6,6° | −5,2° |
+| `ferry_barfleur` | cachée, sous −30° ; mâtereau à −16,9° | −30,1° (appui) | −22,3° | −17,6° | −12,3° | −9,5° | −7,7° |
+| `conteneurs_elance` | cachée par les conteneurs, visibles dès −0,8° | −30,1° | −22,3° | −17,6° | −12,3° | −9,5° | −7,7° |
+| `peche_chalutier` | −12,1° | −38,2° (pupitre ; appui à −30°) | −26,7° (appui à −22°) | −20,3° (appui à −18°) | −12,3° | −9,5° | −7,7° |
+
+| Entre dans la vue placée (+11,0° à −15,9°, ±23,1°) | 0 | 0,5 m | 1 m | 2 m | 3 m | 4 m |
+|---|---|---|---|---|---|---|
+| Montants des vitres | non | au ras des bords | oui | oui | oui | oui |
+| Pupitre | non | non | E-Flexer : une bande ; autres : non | oui | oui | oui |
+| Haut des vitres | non | non | non | non (+11,7°) | oui (+9,2°) | oui (+7,6°) |
+| Étrave de l'E-Flexer | non : mâtereau seul | non : mâtereau seul | non, cachée par le pupitre | non, cachée | non, cachée | non, cachée |
+| Étrave du chalutier | oui | oui | oui | oui | oui | oui |
+
+**On ne peut pas tout avoir** : sur l'E-Flexer, l'étrave se voit seulement à moins de 0,5 m de recul et avec une vue qui descend à −19° ; plus en arrière, le pupitre la cache. Sur le Barfleur, l'étrave ne se voit d'aucun de ces points dans l'axe, quel que soit le champ.
+
+**Bande panoramique** : elle ôte de la hauteur, donc du cadre. Sur ce même écran, une bande centrée de 50 % montre de +4,2° à −9,4° : le pupitre n'y entre qu'à partir de 2 m de recul, le haut des vitres d'aucun de ces points. Un écran plus grand ou plus proche compense : c'est l'intérêt du projecteur.
+
+### Remèdes possibles
+| Remède | Effet | Ampleur | Ce qu'il déplace d'autre |
+|---|---|---|---|
+| A. Point « timonerie » mis **derrière le pupitre** : recul du point de vue seul, 1,0 m sur les grands navires, 0 sur le chalutier | montants vus sur tous, un peu de pupitre sur l'E-Flexer | petite : `position_poste` de `Phileas/socle/postes_vue.gd`, plan des points de vue | ni feux de côté, ni pupitre, ni fiche, si `x` de `[postes_de_vue]` ne bouge pas ; le point « arrière » reste à 4 m de `x` |
+| B. **Recul réglable au poste**, de 0 (contre la vitre) à 4 m, par vue, gardé | l'officier avance voir son étrave ou recule, comme à bord | moyenne : touches, onglet VIEW, champ facultatif du message `vue` | protocole et onglet VIEW (session des onglets) |
+| C. Champ vertical plus grand sur une vue placée | tout entre, mais l'écran n'est plus à l'échelle vraie | petite | raccord entre écrans, distances jugées à l'œil faussées |
+| D. Vue inclinée vers le bas (TILT, déjà réglable) | étrave vue au recul 0, horizon remonté | nulle | verticales fuyantes ; écrans voisins mal raccordés |
+| E. Écran posé plus bas ou plus grand au configurateur (déjà réglable) | la vue descend plus bas, à l'échelle vraie | nulle | rien |
+
+**Recommandation : A, puis B.** Le défaut derrière le pupitre est la place réelle de l'officier ; à bord, on avance jusqu'à la vitre pour voir son étrave, et B le permet. Ni C ni D par défaut. Pour un projecteur, E suffit.
+
+Captures : `_SIMU\captures\secteur_vue\point_de_vue\`, `planche_<navire>.png` (6 reculs, vue placée à gauche, libre à droite) et profils de visée `<navire>.txt`. Recul simulé par une modification provisoire, retirée.
+
 ## Non vérifié, limites
 - Sa vraie cabine du 14/12 (plusieurs PC, tablette, téléphone) et plusieurs vues placées en même temps : essayées ni l'une ni l'autre.
 - Vue levée ou baissée (TILT) ou navire gîté : le secteur est donné pour un regard à l'horizon ; aux plages de manœuvre (−35°), les bords vus s'en écartent de quelques degrés.
