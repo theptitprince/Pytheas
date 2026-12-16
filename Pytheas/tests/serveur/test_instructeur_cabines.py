@@ -137,14 +137,14 @@ def test_fenetre_sur_deux_ecrans_taille_et_son(salle_preparation):
     assert (annonce["fenetre_largeur"], annonce["fenetre_hauteur"]) == (3840, 1080)
     # L'écran 1 du PC, couvert par la fenêtre de l'écran 0, ne peut pas être une autre place.
     disposition = {**DISPOSITION_VIDE, "places": [_place("conning", ident, ecrans=[1]),
-                                                  _place("autre", ident_autre, roles="sondeur", x=1.0)]}
+                                                  _place("autre", ident_autre, roles="fe700", x=1.0)]}
     reponse = instructeur.envoyer("configurateur", action="disposer", cabine="Essai", disposition=disposition)
     assert reponse["type"] == "erreur" and "couvert" in reponse["message"]
     deux_sons = {**DISPOSITION_VIDE, "places": [_place("conning", ident, son=True),
-                                                _place("autre", ident_autre, roles="sondeur", x=1.0, son=True)]}
+                                                _place("autre", ident_autre, roles="fe700", x=1.0, son=True)]}
     assert instructeur.envoyer("configurateur", action="disposer", cabine="Essai",
                                disposition=deux_sons)["type"] == "erreur"
-    bonne = {**DISPOSITION_VIDE, "places": [_place("sondeur", ident_autre, roles="sondeur", x=1.0),
+    bonne = {**DISPOSITION_VIDE, "places": [_place("sondeur", ident_autre, roles="fe700", x=1.0),
                                             _place("conning", ident, ecrans=[1, 2], portrait=True,
                                                    plein_ecran=True)]}
     bonne["places"][0]["ident"] = ""

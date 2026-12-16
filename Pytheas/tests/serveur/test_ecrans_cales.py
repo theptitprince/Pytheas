@@ -3,11 +3,17 @@
 § 10, § 11.11). Une fenêtre calée montre les onglets de sa place dès le monde chargé, sans bascule oubliée ; deux
 fenêtres d'un même écran se calent dans la même cabine ; une fenêtre relancée retrouve sa place."""
 
+import json
+
 import pytest
 
-from pytheas.serveur.cabines import Cabines, ErreurCabines, identifiant_ecran
+from pytheas.commun.chemins import RACINE_BIBLIOTHEQUE
+from pytheas.commun.protocole import FENETRES_RETIREES, roles_fenetre
+from pytheas.serveur.cabines import (
+    Cabines, ErreurCabines, ecrire_configuration, identifiant_ecran, lire_configuration, motif_roles,
+)
 
-ONGLETS = "conduite,pilote,fe700,gp170"
+ONGLETS = "conduite,navipilot,fe700,gp170"
 ANNONCE = dict(poste="PC-CALE", appareil="a1b2c3d4e5f60718", ecran=1, largeur=1920, hauteur=1080,
                application="instruments", plateforme="windows", libre=False)
 BASE = "PC-CALE#1@1920x1080"
@@ -34,7 +40,7 @@ def test_onglets_cales_montres_au_lancement_et_suivis(salle_preparation):
     bascule y est refusée) ; basculé en préparation, il suit chaque changement ; une fenêtre libre garde son rôle."""
     serveur, instructeur = salle_preparation
     cabine = instructeur.salle["preparation"]["navires"][0]["cabine"]
-    calee, libre = serveur.cabine("ecran", navire=None), serveur.cabine("gps,loch")
+    calee, libre = serveur.cabine("ecran", navire=None), serveur.cabine("gyro,clinometre")
     for fenetre, annonce in ((calee, ANNONCE), (libre, {**ANNONCE, "ecran": 0, "libre": True})):
         fenetre._abonner()
         assert fenetre.envoyer("ecran", **annonce)["type"] == "accuse"
@@ -94,3 +100,26 @@ def test_telephone_tourne_garde_sa_place():
     # Un écran de PC tourné reste un autre écran (identité : sa résolution).
     cabines.annoncer(ANNONCE, set())
     assert cabines.annoncer({**ANNONCE, "largeur": 1080, "hauteur": 1920}, set()) == identifiant_ecran("PC-CALE", 1, 1080, 1920)
+
+
+def test_cabine_enregistree_aux_roles_retires_s_ouvre_avec_l_appareil(tmp_path):
+    """§ 6.8 : un rôle retiré d'une cabine enregistrée (état du serveur, configuration) devient l'appareil de même
+    fonction, une seule fois, sans perdre la cabine."""
+    disposition = _disposition(_place("a", "", "conduite,pilote,sondeur,gps,gp170,loch"), _place("b", "", "gyro,ais"))
+    attendus = ["conduite,navipilot,fe700,gp170,ds80", "gyro,fa170"]
+    (tmp_path / "etat.json").write_text(json.dumps({"ecrans": {}, "dispositions": {"C": disposition}}), encoding="utf-8")
+    places = Cabines(tmp_path).dispositions["C"]["places"]
+    assert [p["roles"] for p in places] == attendus
+    anciennes = [{**p, "roles": q["roles"]} for p, q in zip(places, disposition["places"])]
+    texte = ecrire_configuration("C", {**Cabines(tmp_path).dispositions["C"], "places": anciennes})
+    assert "loch" in texte and [p["roles"] for p in lire_configuration(texte)[1]["places"]] == attendus
+
+
+def test_exemples_de_cabine_sans_role_retire():
+    exemples = sorted((RACINE_BIBLIOTHEQUE / "cabines").glob("*.toml"))
+    assert len(exemples) == 5
+    for exemple in exemples:
+        for ligne in exemple.read_text(encoding="utf-8").splitlines():
+            if ligne.startswith("roles = "):
+                roles = ligne.split('"')[1]
+                assert motif_roles(roles) == "" and not set(roles_fenetre(roles)) & set(FENETRES_RETIREES), exemple.name

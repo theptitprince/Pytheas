@@ -395,14 +395,14 @@ en service, lues par Phileas Instruments et par un logiciel externe (OpenCPN).
   Plusieurs navires joués, une cabine par navire ; chaque cabine voit les autres navires (vues, AIS).
 - **Rôles de fenêtre** (`--role`, regroupables par virgule, cases de l'écran d'accueil, ou configurateur ;
   `pytheas/commun/protocole.py`) : `tout_en_un` (défaut, § 11.1), `vue3d` (affichage pur, sans onglets ni pupitre),
-  `vue_conning`, `conning` (conning complet, tous les onglets), un rôle par onglet (`conduite`, `sondeur`, `feux`,
-  `signaux`, `vue`, `pilote`, `mouillage`, `amarrage`), instruments et appareils (§ 6), `mosaique` (appareils côte à
+  `vue_conning`, `conning` (conning complet, tous les onglets), un rôle par onglet (`conduite`, `feux`,
+  `signaux`, `vue`, `mouillage`, `amarrage` ; sondeur et pilote à part : FE-700 et NAVIPILOT), instruments et appareils (§ 6), `mosaique` (appareils côte à
   côte), `ecdis` (§ 11.3), `radar` (§ 11.4), `ecran` (écran en configuration, § 11.11).
 - **Droits par organe**, vérifiés par le serveur (refus explicite) : conduite : `tout_en_un`, `conning`,
   `vue_conning`, `conduite` ; feux et marques : `tout_en_un`, `conning`, `vue_conning`, `feux` (et l'appareil
   `nl95`) ; signaux : `tout_en_un`, `conning`, `vue_conning`, `signaux` (et `zoellner`) ; vue : `tout_en_un`,
-  `conning`, `vue_conning`, `vue`, `vue3d` ; pilote : `tout_en_un`, `conning`, `vue_conning`, `pilote` (et
-  `navipilot`). Une fenêtre sans le droit garde ses touches sans effet. Prise de commande : § 11.12.
+  `conning`, `vue_conning`, `vue`, `vue3d` ; pilote : `tout_en_un`, `conning`, `vue_conning`,
+  `navipilot`. Une fenêtre sans le droit garde ses touches sans effet. Prise de commande : § 11.12.
 - **Plusieurs fenêtres par navire**, sur un ou plusieurs PC ; chaque fenêtre a une identité (`--poste` nom du PC,
   `--numero` rang), listée au poste instructeur par cabine et par PC.
 - **Bandeau de cabine** : état de l'exercice, badge PAUSE, navire figé en rouge avec sa cause (texte entier en
@@ -437,7 +437,7 @@ libellés en anglais, comme tout ce qui est à bord, § 3) :
   verticale (puissance absorbée sur puissance maximale ; à défaut, régime en % titré « RPM » ; vert, orange au-delà de
   85 %, rouge au-delà de 100 %), vitesses (fond, surface, transversales avant et arrière, route fond) et fond ; bloc
   COMMAND avec les boutons TAKE COMMAND (§ 11.12).
-- **ECHO SOUNDER** et **AUTOPILOT** : § 6.8 et § 6.9.
+- **ECHO SOUNDER** et **AUTOPILOT** : § 6.8 et § 6.9 ; dans le conning seulement.
 - **LIGHTS**, **SIGNALS**, **VIEW** : ci-dessous.
 - **ANCHOR** (J14) et **MOORING** (J15) : à venir.
 

@@ -51,7 +51,7 @@ from pytheas.commun.protocole import (
     BAS_ECRAN_DEFAUT, ECRANS_JOINTS_MAX, FENETRE_CONNING, FENETRE_ECRAN, FENETRE_SIGNAUX, FENETRE_TOUT_EN_UN,
     FENETRE_VUE3D, FENETRE_VUE_CONNING, FENETRES, FENETRES_CONDUITE, FENETRES_MONDE, INSTRUMENTS, MODE_CONFIGURATION,
     MODE_SIMULATION, MODES_ECRAN, NUMEROS_CAPTEUR, PLACES_MAX, POSE_DEBOUT, POSE_PLAT, POSES_ECRAN, ErreurProtocole,
-    lire_instruments, motif_fenetre, roles_fenetre,
+    lire_instruments, motif_fenetre, remplacer_roles_retires, roles_fenetre,
 )
 
 FICHIER_ETAT = "etat.json"
@@ -309,7 +309,7 @@ class Cabines:
         idents: set[str] = set()
         for rang, place in enumerate(places_recues):
             nom = _texte_sur(place.get("nom", ""), LONGUEUR_NOM_PLACE) or f"place {rang + 1}"
-            roles = str(place.get("roles", ""))
+            roles = remplacer_roles_retires(str(place.get("roles", "")))
             motif = motif_roles(roles)
             if motif:
                 raise ErreurCabines(f"place « {nom} » : {motif}")

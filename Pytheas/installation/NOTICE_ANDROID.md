@@ -1,8 +1,8 @@
 <!-- ETDEL © 2026 — notice : Phileas Instruments sur tablette et téléphone Android (installation, connexion, mise à jour) -->
 # Phileas Instruments sur Android (tablette et téléphone)
 
-Sur Android, seule l'application **Phileas Instruments** est proposée : conning, onglets d'instruments (GPS, gyro,
-compas, loch, anémomètre, clinomètre, AIS, sondeur), pilote, feux, signaux et onglet Vue. La vue 3D (Phileas Vue)
+Sur Android, seule l'application **Phileas Instruments** est proposée : conning, onglets d'instruments (gyro,
+compas, clinomètre) et appareils (GPS, loch, sondeur, anémomètre, AIS, pilote), feux, signaux et onglet Vue. La vue 3D (Phileas Vue)
 n'existe pas sur Android : elle reste sur les PC de la cabine. L'appareil est une fenêtre d'instruments de la cabine
 comme une autre : il se connecte au serveur de l'instructeur par le Wi-Fi et ne montre que ce que montrent les
 instruments en service du navire.
@@ -62,7 +62,7 @@ On peut ensuite retirer l'autorisation de la source (même réglage, désactivé
    - **adresse** du serveur (192.168.x.y) et **port** (N), puis **Se connecter** ;
    - **navire** : un de ceux que l'instructeur a attribués aux cabines ;
    - **rôle de cette fenêtre** : `conduite` (onglet Conduite ; conduit, si l'appareil prend la COMMANDE), `conning`
-     complet (tous les onglets), ou n'importe quels onglets cochés (conduite, pilote, sondeur, GPS, anémomètre,
+     complet (tous les onglets), ou n'importe quels onglets cochés (conduite, NAVIPILOT, FE-700, GP-170, RD-33,
      feux…) ;
    - **Embarquer**.
    Ou bien (0.17.0) **Écran de cabine** après l'adresse : l'appareil affiche son grand numéro et attend que

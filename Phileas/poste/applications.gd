@@ -42,7 +42,7 @@ static func courante(option := "") -> String:
 	return option if option in [VUE, INSTRUMENTS, RADAR, ECDIS] else COMPLETE
 
 
-## Vrai si le rôle de fenêtre `role` (un rôle, ou des rôles d'onglets regroupés « gps,loch ») est admis par
+## Vrai si le rôle de fenêtre `role` (un rôle, ou des rôles d'onglets regroupés « gyro,fe700 ») est admis par
 ## l'application : tous ses rôles parmi ROLES_VUE pour Phileas Vue, le seul rôle radar pour Phileas Radar, le seul rôle
 ## ecdis pour Phileas ECDIS, les autres pour Phileas Instruments.
 static func role_admis(role: String, application: String) -> bool:

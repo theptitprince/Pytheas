@@ -55,7 +55,7 @@
 # Le journal du poste (sortie standard) préfixe chaque ligne par « PHILEAS ».
 # J7 (0.14.0) : conning à onglets (poste/conning/conning_onglets.gd : Conduite, Sondeur, Feux, Signaux, Vue,
 # Mouillage et Amarrage à venir), thème sombre (0.15.1 : seul thème, décision d'ETDEL). Fenêtre conning : le conning occupe toute la fenêtre (le
-# pupitre dans l'onglet Conduite) ; rôles d'onglets (sondeur, feux, signaux, vue) seuls ou regroupés (« sondeur,feux ») :
+# pupitre dans l'onglet Conduite) ; rôles d'onglets (feux, signaux, vue, appareils) seuls ou regroupés (« fe700,feux ») :
 # leurs onglets, en pleine fenêtre ; tout-en-un : carte et panneau gardés (le panneau ne défile pas à 1 600 × 900 :
 # des cadrans n'y seraient pas lisibles), une barre d'onglets compacte en tête du panneau, au-dessus du conning en
 # texte, et l'onglet choisi s'ouvre en grand en incrustation sur la carte (Conduite sans pupitre : les commandes restent
@@ -1823,24 +1823,16 @@ static func texte_role(nom_role: String) -> String:
 			return "vue 3D"
 		Protocole.FENETRE_RADAR:
 			return "radar"
-		Protocole.FENETRE_SONDEUR:
-			return "sondeur"
 		Protocole.FENETRE_FEUX:
 			return "feux"
 		Protocole.FENETRE_SIGNAUX:
 			return "signaux sonores"
 		Protocole.FENETRE_VUE:
 			return "vue (pilote de la vue 3D)"
-		Protocole.FENETRE_PILOTE:
-			return "pilote automatique"
 		Protocole.FENETRE_VUE_CONNING:
 			return "vue 3D et bande d'instruments"
-		Protocole.INSTRUMENT_GPS:
-			return "GPS"
 		Protocole.INSTRUMENT_GYRO:
 			return "gyrocompas et compas magnétique"
-		Protocole.INSTRUMENT_LOCH:
-			return "loch"
 		Protocole.INSTRUMENT_CLINOMETRE:
 			return "clinomètre"
 		Protocole.FENETRE_CONDUITE:

@@ -8,9 +8,9 @@ import pytest
 from .conftest import NAVIRE
 
 # § 11.8 : conduite : tout_en_un, conning, vue_conning, conduite ; toute autre fenêtre affiche seulement.
-FENETRES_SANS_CONDUITE = ["vue3d", "sondeur", "feux", "signaux", "vue", "mouillage", "amarrage", "gps", "gyro", "fa170",
-                          "fe700", "nl95", "ecdis", "radar", "sondeur,feux"]
-FENETRES_DE_CONDUITE = ["conning", "vue_conning", "conduite", "conduite,sondeur"]
+FENETRES_SANS_CONDUITE = ["vue3d", "feux", "signaux", "vue", "mouillage", "amarrage", "gyro", "clinometre", "fa170",
+                          "fe700", "nl95", "ecdis", "radar", "fe700,feux"]
+FENETRES_DE_CONDUITE = ["conning", "vue_conning", "conduite", "conduite,fe700"]
 ORDRES_NEUTRES = {"barre": 0.0}
 
 
@@ -26,13 +26,13 @@ def test_instructeur_ne_donne_aucun_ordre(serveur, ordres):
 def test_instructeur_ne_prend_pas_la_commande(serveur, groupe):
     """§ 10.2 : prise de commande refusée au poste instructeur ; aucun groupe ne lui revient."""
     instructeur = serveur.instructeur()
-    temoin = serveur.cabine("sondeur")
+    temoin = serveur.cabine("clinometre")
     assert instructeur.envoyer("commande", navire=NAVIRE, groupe=groupe)["type"] == "erreur"
     assert temoin.envoyer("vue", navire=NAVIRE)["type"] == "erreur"     # échange de garde : tout a été traité
     assert temoin.commande is None or not any(temoin.commande["groupes"].values())
 
 
-@pytest.mark.parametrize("fenetre", FENETRES_SANS_CONDUITE + ["pilote", "navipilot"])
+@pytest.mark.parametrize("fenetre", FENETRES_SANS_CONDUITE + ["navipilot"])
 def test_fenetre_d_affichage_ordres_refuses(serveur, fenetre):
     """§ 11.8 : seules les fenêtres qui conduisent donnent des ordres ; vue, instrument, appareil : refus."""
     cabine = serveur.cabine(fenetre)
@@ -67,13 +67,13 @@ def test_ordres_pour_un_autre_navire_refuses(serveur):
 
 def test_tout_en_un_refusee_si_navire_deja_suivi(serveur):
     """§ 11.1 : la tout-en-un est exclusive : refusée si une autre fenêtre suit déjà le navire."""
-    serveur.cabine("sondeur")
+    serveur.cabine("clinometre")
     tout_en_un = serveur.cabine("tout_en_un")
     assert tout_en_un.refus is not None and tout_en_un.refus["type"] == "refus"
     assert tout_en_un.ferme_par_serveur()
 
 
-@pytest.mark.parametrize("fenetre", ["conning", "vue3d", "sondeur", "tout_en_un"])
+@pytest.mark.parametrize("fenetre", ["conning", "vue3d", "clinometre", "tout_en_un"])
 def test_aucune_fenetre_ne_suit_le_navire_d_une_tout_en_un(serveur, fenetre):
     """§ 11.1 : aucune autre fenêtre ne peut suivre le navire d'une tout-en-un ensuite."""
     assert serveur.cabine("tout_en_un").refus is None

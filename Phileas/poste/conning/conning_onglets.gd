@@ -1,8 +1,8 @@
 # ETDEL © 2026 — conning à onglets (J7) : CONNING, AUTOPILOT, ECHO SOUNDER, LIGHTS, SIGNALS, VIEW, ANCHOR, MOORING
 #
 # Titres et libellés en anglais, comme tout ce qui est à bord (docs/50_postes.md § 11.9). Conning complet : les onglets
-# du § 11.9 seulement, sans doublon OpenBridge ; instruments OpenBridge (GPS, gyrocompas et compas sur une même
-# fenêtre, loch, clinomètre) et appareils : rôles à part. ECHO SOUNDER : l'écran du FE-700 lui-même (onglet et FE-700
+# du § 11.9 seulement, sans doublon OpenBridge ; instruments OpenBridge (gyrocompas et compas sur une même
+# fenêtre, clinomètre) et appareils : rôles à part. ECHO SOUNDER : l'écran du FE-700 lui-même (onglet et FE-700
 # communs, docs/20_instruments.md § 6.8).
 # 0.20.0 (J11b, demande d'ETDEL du 02/11/2026) : appareils à l'image des appareils réels (poste/appareils/
 # appareil_<nom>.tscn : FA-170, FE-700, RD-50, DS-80, GP-170, NAVIPILOT 4000, automate de signaux Zöllner, tableau des
@@ -12,10 +12,10 @@
 # signalées par leur voyant et le buzzer. Callables des appareils posées par le poste : envoyer_pilote, envoyer_feux,
 # envoyer_signal, envoyer_voyage_ais (en plus de envoyer_afficheur, envoyer_ais et prendre_commande).
 #
-# 0.16.0 (J9a, « on joue le vrai ») : un onglet par instrument (GPS, Gyro, Compas, Loch, Anémo, Clino, AIS), qui
+# 0.16.0 (J9a, « on joue le vrai ») : un onglet par instrument (Gyro et compas, Clino), qui
 # instancie poste/instruments/instrument_<nom>.gd (contrat du chantier des instruments : afficher_navire,
 # afficher_etat, Callables envoyer_afficheur et envoyer_ais, interface commune des alarmes) ; rôles de fenêtre
-# Protocole.FENETRES_INSTRUMENTS (regroupables : « gps,loch ») ; la tout-en-un (vérité, outil d'essai) n'a pas ces
+# Protocole.FENETRES_INSTRUMENTS (regroupables : « gyro,clinometre ») ; la tout-en-un (vérité, outil d'essai) n'a pas ces
 # onglets. Les Callables du poste (envoyer_afficheur, envoyer_ais, prendre_commande) sont posées ici et transmises aux
 # onglets. Feux, signaux, vue, instruments, afficheurs et AIS restent utilisables par toute fenêtre admise.
 # 07/11/2026 (ETDEL) : prise de commande organe par organe, par les boutons du pupitre (poste/pupitre.gd) ; plus de bouton
@@ -27,8 +27,8 @@
 # haut et des conning des simulateurs professionnels (inspiration seulement). Une barre d'onglets en haut (cibles
 # tactiles ; 0.15.1 : thème sombre seulement, décision d'ETDEL), puis l'onglet choisi (gardé dans les réglages
 # locaux, user://conning.cfg), dessiné à la main et mis à l'échelle de la place (panneau_dessine.gd).
-# Onglets selon les rôles de la fenêtre (Protocole.roles_fenetre) : conning et tout-en-un, tous ; sondeur, feux,
-# signaux, vue, le leur ; plusieurs rôles regroupés (« sondeur,feux ») : leurs onglets, dans cet ordre. Le conning ne
+# Onglets selon les rôles de la fenêtre (Protocole.roles_fenetre) : conning et tout-en-un, tous ; feux,
+# signaux, vue, le leur ; plusieurs rôles regroupés (« vue,feux ») : leurs onglets, dans cet ordre. Le conning ne
 # calcule rien : il montre l'état publié par le serveur et envoie les ordres par les fonctions que lui donne le poste
 # (commandes.gd et le pupitre pour la conduite ; messages feux, signal et vue du protocole).
 # Alarmes (0.15.1, demande d'ETDEL : « s'il y a une alarme quelconque, l'onglet en question clignote et un buzzer
@@ -82,9 +82,7 @@ const MOUILLAGE := "mouillage"
 const AMARRAGE := "amarrage"
 ## 0.16.0 : onglets des instruments OpenBridge (même nom que l'instrument et que le rôle de fenêtre) ; GYRO : gyrocompas
 ## et compas magnétique sur une même fenêtre.
-const GPS := "gps"
 const GYRO := "gyro"
-const LOCH := "loch"
 const CLINOMETRE := "clinometre"
 ## 0.20.0 (J11b) : appareils réels (même nom que le rôle de fenêtre, Protocole.APPAREILS) ; scène de chacun.
 const CHEMIN_APPAREIL := "res://poste/appareils/appareil_%s.tscn"
@@ -94,8 +92,8 @@ const TITRES_APPAREILS := {"fa170": "FA-170", "fe700": "FE-700", "rd50": "RD-50"
 ## Script d'un instrument (chantier des instruments OpenBridge), chargé à la configuration.
 const CHEMIN_INSTRUMENT := "res://poste/instruments/instrument_%s.gd"
 const TITRES := {CONDUITE: "CONNING", SONDEUR: "ECHO SOUNDER", FEUX: "LIGHTS", SIGNAUX: "SIGNALS", VUE: "VIEW",
-		PILOTE: "AUTOPILOT", MOUILLAGE: "ANCHOR", AMARRAGE: "MOORING", GPS: "GPS", GYRO: "GYRO / COMPASS",
-		LOCH: "LOG", CLINOMETRE: "CLINOMETER"}
+		PILOTE: "AUTOPILOT", MOUILLAGE: "ANCHOR", AMARRAGE: "MOORING", GYRO: "GYRO / COMPASS",
+		CLINOMETRE: "CLINOMETER"}
 ## Fenêtre conning : les onglets du § 11.9, dans cet ordre (docs/50_postes.md).
 const TOUS: Array[String] = [CONDUITE, SONDEUR, PILOTE, FEUX, SIGNAUX, VUE, MOUILLAGE, AMARRAGE]
 ## Tout-en-un (vérité, outil d'essai ; barre compacte qui ne défile pas) : les mêmes.
@@ -181,9 +179,9 @@ var envoyer_voyage_ais := Callable():
 		_transmettre_callables()
 
 
-## Onglets d'une fenêtre selon ses rôles (« conning », « sondeur,feux »…) : conning (et vue_conning) ont tout, la
+## Onglets d'une fenêtre selon ses rôles (« conning », « vue,feux »…) : conning (et vue_conning) ont tout, la
 ## tout-en-un tout sauf les instruments. 0.17.0 (demande d'ETDEL) : chaque onglet est aussi un rôle (conduite,
-## mouillage, amarrage compris), regroupables librement (« conduite,pilote ») ; conning reste le conning complet.
+## mouillage, amarrage compris), regroupables librement (« conduite,navipilot ») ; conning reste le conning complet.
 static func onglets_des_roles(fenetre: String) -> Array[String]:
 	var resultat: Array[String] = []
 	for role in Protocole.roles_fenetre(fenetre):
@@ -196,16 +194,12 @@ static func onglets_des_roles(fenetre: String) -> Array[String]:
 			ajout = TOUT_EN_UN
 		elif Protocole.FENETRES_INSTRUMENTS.has(role):
 			ajout = [role]
-		elif role == Protocole.FENETRE_SONDEUR:
-			ajout = [SONDEUR]
 		elif role == Protocole.FENETRE_FEUX:
 			ajout = [FEUX]
 		elif role == Protocole.FENETRE_SIGNAUX:
 			ajout = [SIGNAUX]
 		elif role == Protocole.FENETRE_VUE:
 			ajout = [VUE]
-		elif role == Protocole.FENETRE_PILOTE:
-			ajout = [PILOTE]
 		elif role == Protocole.FENETRE_CONDUITE:      # 0.17.0 : onglets libres (demande d'ETDEL)
 			ajout = [CONDUITE]
 		elif role == Protocole.FENETRE_MOUILLAGE:
@@ -283,7 +277,7 @@ func configurer(fenetre: String, en_tete: bool, pupitre: Pupitre, commandes: Com
 				panneau = pilote
 			GYRO:
 				panneau = _gyro_et_compas()
-			GPS, LOCH, CLINOMETRE:
+			CLINOMETRE:
 				panneau = _nouvel_instrument(onglet)
 				instruments[onglet] = panneau
 			_ when Protocole.APPAREILS.has(onglet):
