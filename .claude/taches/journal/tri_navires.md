@@ -108,7 +108,9 @@ Cabines d'exemple (`bibliotheque\cabines`) : aucune ne nomme l'un des deux navir
 - **Scénarios du banc** : les dix se chargent.
 - **Serveur réel** : `manche_cote_d_opale_maquette`, 5 s, `PRET`, code 0.
 - **Enregistrements d'ETDEL** (lus, rien écrit) : les dix qui nomment l'E-Flexer, `test.toml` et neuf sessions, se lisent avec le message. Trois d'entre eux sont dans la zone `le_havre`, retirée, et ne se lanceront pas pour cette raison.
-@BANC@
+- **Banc complet** (état de l'étape 4, 1f91e5d, sur une copie figée ; l'étape 5 ne change que des noms) : 25 essais, 200 mesures, 121 conformes, 0 écart consigné, 0 non conforme, 79 relevés. Les essais que le Côte d'Opale passait déjà sont identiques, sauf E4-15 et E4-16 (navires à `[estimation]`), remplacés par E4-7 et E4-11 de l'E-Flexer. Contre l'E-Flexer d'avant, les seuls écarts viennent du fardage : marche arrière −21,55 nœuds au lieu de −21,53, gîte sous 40 nœuds de travers 2,2° au lieu de 2,6°, pilote à 0,09° près.
+- Rapports d'avant et d'après : `Pytheas\enregistrements\tri_navires` du chantier (hors git).
+- **Étape 5** : tests rapides hors serveur et protocole, 1 983 passés, 1 sauté, 4 xfail ; 694 passés pour les scénarios et le protocole ; les dix fiches estimées se régénèrent à l'identique ; 28 maillages identiques ; serveur réel sur `manche_ferry_215_maquette`, 5 s, `PRET`, code 0 ; les 18 scénarios et sessions d'ETDEL se lisent.
 @SUITE@
 
 ## Contrôle des anciens identifiants
