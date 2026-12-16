@@ -43,7 +43,8 @@ def test_deux_cartes_s57_publiees(nom):
         rendu = json.loads(fichier.read_text(encoding="utf-8"))
         cellule = zone.paquet["dossier"] / "ecdis" / "ENC_ROOT" / rendu["source"]["fichier"]
         assert rendu["source"]["sha256"] == _sha(cellule)
-    assert zone.terres == () and {o.genre for o in zone.ouvrages} == {"quai"}   # à terre : grille ; faces de quai
+    assert zone.terres == () and {o.genre for o in zone.ouvrages} == {
+        "quai", "appontement", "passerelle", "ponton", "duc_d_albe"}      # à terre : grille ; ouvrages de contact
     assert "batiments" not in json.dumps(zone.message_zone().get("decor", {})) or \
         zone.message_zone()["decor"]["batiments"] == []       # le bâti reste au serveur
 

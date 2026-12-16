@@ -185,7 +185,7 @@ from pytheas.serveur.pilote import parametres_fiche
 from pytheas.serveur.capteurs import annee_decimale, coefficients_deviation, declinaison_zone
 from pytheas.serveur.physique import ordonner
 from pytheas.serveur.physique.contact import (
-    DEFENSE, OUVRAGE, boite, boites_disjointes, contour_coque, dimensions_contour, distance_point_polygone, penetration,
+    DEFENSE, OUVRAGE, boite, boites_disjointes, contour_coque, dimensions_contour, contact_ouvrage, distance_point_polygone,
     points_plan, polygones_se_coupent,
 )
 from pytheas.serveur.physique.machine import avec_machine_dynamique, etablir_machine
@@ -876,7 +876,7 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     aleas: dict = {}                    # états des générateurs du navire (§ 4.8)
     if isinstance(monde.environnement, EnvironnementZone):     # J12 : profil de berge, rafales, enfoncement
         aleas = declarer(nom, dimensions["Lpp"], dimensions["B"], dimensions_contour(donnees)[0], d=dimensions["d"],
-                         C_b=coefficient_bloc(donnees))
+                         C_b=coefficient_bloc(donnees), contour=contour_coque(donnees))
     elif declarer is not None:          # J5 : points de carène du navire pour les hauteurs d'eau ; J6a : obstacles
         declarer(nom, dimensions["Lpp"], dimensions["B"], dimensions_contour(donnees)[0])
     if cinematique:                     # 0.18.0 : PNJ cinématique (vitesse fond dans l'axe, ni machine ni ordres)
@@ -1177,7 +1177,7 @@ def accoster(zone: Zone, obstacles: Any, donnees: Mapping[str, Any], n: float, e
     longueur, largeur, x_milieu = dimensions_contour(dict(donnees))
     rayon = 0.5 * longueur + abs(x_milieu) + largeur
     pose = points_plan(contour, n, e, cap_grille)
-    faces = [o for o in (obstacles.proches(n, e, rayon) if obstacles else ()) if o.genre == OUVRAGE]
+    faces = [o for o in (obstacles.proches(n, e, rayon) if obstacles else ()) if o.genre == OUVRAGE and o.a != o.b]
     distances = [0.0 if polygones_se_coupent(pose, [o.a, o.b]) else
                  min(distance_point_polygone(o.a, pose), distance_point_polygone(o.b, pose),
                      *(_distance_point_segment(p, o.a, o.b) for p in pose)) for o in faces]
@@ -1204,7 +1204,7 @@ def accoster(zone: Zone, obstacles: Any, donnees: Mapping[str, Any], n: float, e
         collee = points_plan(contour, n_quai, e_quai, cap)
         boite_collee = boite(collee)
         autre = next((o for o in voisins if not boites_disjointes(boite_collee, o.boite)
-                      and penetration(collee, o)[0] > TOLERANCE_FACE), None)      # critère le moins cher d'abord
+                      and contact_ouvrage(collee, o)[1] > TOLERANCE_FACE), None)      # critère le moins cher d'abord
         if autre is not None:
             if k == 0 and autre.genre == DEFENSE:        # quai à défenses : refusé jusqu'au jalon Amarrage (étude)
                 raise ErreurBibliotheque(f"{lieu} : à quai contre « {face.nom} » : quai à défenses (« {autre.nom} »), "

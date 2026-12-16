@@ -20,6 +20,14 @@ dans `Phileas/project.godot` (même dépôt), dans les deux README et ici.
 ## En cours
 
 Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), livré à la clôture de son jalon :
+- **Contacts du monde** (séance d'essai du 14/12/2026 : l'E-Flexer traversait l'appontement et les ducs-d'Albe du terminal
+  de Grande-Bretagne, et la plate-forme d'Antifer) :
+  - ouvrages de contact tirés des cellules, en plus des quais : ducs-d'Albe et pieux, appontements, passerelles, pontons
+    (`zone._quais_monde`, `physique/contact.py`), nus comme un quai : simulés sous 0,4 m/s, figeage au-delà ;
+  - échouage jugé sur tout le contour de la coque dans le monde livré, et non plus sur cinq points : digues, enrochements et
+    murs sans face de contact arrêtent le navire où qu'il les touche ;
+  - gîte : chaque point de la coque s'enfonce selon sa distance à l'axe ; l'étrave n'est plus abaissée du bouchain ;
+  - boucle temps réel : baisser l'accélération abandonne le retard (×1 rend tout de suite ×1).
 - **Dépôt unique** (07/12/2026) : un seul dépôt git `_SIMU` (Pytheas, Phileas, docs, tâches et journaux), la production du
   monde dans `Pytheas\monde_production` ; zones à l'ancien découpage `le_havre` et `port_2000` supprimées (seuls le
   monde `manche` et la zone fictive `essai` restent) ; monde produit et modèles importés versionnés dans le dépôt privé.
