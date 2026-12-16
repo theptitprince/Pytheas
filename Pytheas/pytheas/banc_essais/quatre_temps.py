@@ -134,7 +134,7 @@ def essai_E4_18(navire: str):
     a, b = ref.E4_18_MESURE_URGENCE
     a = max(a, float(eu[k]) + 0.05)
     # Le programme ne se lit que tant qu'il borne la charge : passé la butée arrière du combinateur, le limiteur lâche et
-    # l'enveloppe rejoint la charge réelle plus la marge de la fiche (relevé : Barfleur, 0,85 à 30 s, puis 0,97 au plus).
+    # l'enveloppe rejoint la charge réelle plus la marge de la fiche (relevé : ferry_158, 0,85 à 30 s, puis 0,97 au plus).
     lache = np.flatnonzero((tu > tu[k]) & ~np.array([x[0]["limite_charge"] for x in urgence.limiteur]))
     if lache.size:
         b = min(b, float(eu[lache[0]]) - 0.02)

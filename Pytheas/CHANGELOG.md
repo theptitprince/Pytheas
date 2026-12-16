@@ -26,12 +26,14 @@ Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), li
 - **Ménage** : scénario `le_havre_eflexer_maquette` retiré (doublon de `manche_eflexer_maquette`) ; lecture de
   l'index des tuiles au format 1 retirée de `pytheas/commun/zone.py` ; contrôle des fichiers suivis remis en marche
   sur le dépôt unique.
-- **Navires en double retirés** (16/12/2026) : `ferry_eflexer` et `petrolier_vlcc` quittent la bibliothèque ;
-  `ferry_cote_d_opale` (ferry du type Côte d'Opale, classe E-Flexer) est le premier navire joué et porte chez lui chaque
-  valeur, source et méthode de la physique, sans un nombre changé ; `kvlcc2` reste le seul VLCC. Scénarios, tests, essais
-  du banc (E1, E2, E4-7, E4-9 à E4-11, E4-13, E4-19) et exemples de protocole passent au Côte d'Opale ; les scénarios
-  `*_eflexer_*` deviennent `*_cote_d_opale_*`. Un scénario ou une session enregistrés qui nomment un navire retiré se
-  chargent avec son remplaçant, message au journal. Famille « copie » d'`estimer_navire` et livrée à rubans retirées.
+- **Navires en double retirés** (16/12/2026) : l'E-Flexer (`ferry_eflexer`) et le VLCC TI Africa (`petrolier_vlcc`) quittent
+  la bibliothèque. Le navire gardé de la classe E-Flexer est le premier navire joué ; il porte chez lui chaque valeur,
+  source et méthode de la physique, sans un nombre changé. Scénarios, tests, essais du banc (E1, E2, E4-7, E4-9 à E4-11,
+  E4-13, E4-19) et exemples de protocole passent à lui. Famille « copie » d'`estimer_navire` et livrée à rubans retirées.
+- **Navires nommés par leur type et leur longueur** (16/12/2026), aucun nom de navire réel : nom affiché, nom AIS et
+  identifiant (`ferry_cote_d_opale` → `ferry_215`, « Ferry 215 m »). Tableau au document 40, § 8.3. Un scénario ou une
+  session enregistrés sous un ancien identifiant se chargent avec le nouveau, message au journal ; un ancien dossier de
+  navire resté sur le disque n'est plus proposé. Les scénarios du banc `*_eflexer_*` deviennent `*_ferry_215_*`.
 - **Monde `manche` 618882b42f09** (0.29.0, 10/12/2026) : entrent la Seine aval (Radicatel, Port-Jérôme ; maître non
   gelé, gel 4 à poser par ETDEL) et les fenêtres de base de Poole, Southampton et du Solent ; côtés partagés des
   cellules posés sur la grille S-57 (`M_COVR`) ; isobathes des fils d'eau plus étroits qu'une maille (règle 64),

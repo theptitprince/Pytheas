@@ -327,7 +327,7 @@ Phileas\                           # projet Godot 4.7.2 : Phileas et Pytheas Ins
 ### 0.25.0 — Réorganisation
 - `.gitignore` de Pytheas : retirer `donnees/` et `bibliotheque/zones/*/paquet/`.
 - `README.md` et `README.en.md`, § 9 et § 10, en accord avec le § 3 : noms, logos et livrées réels admis ; données non ouvertes d'ETDEL jamais publiées ; décor modélisé de zéro ; sans nommer de fichier non publié (reste du README : document 90).
-- Commentaires qui citent `docs/questions_en_attente.md`, à repointer vers le § ou la question ouverte du document de domaine, ou à retirer si la question est close : `navires/ferry_cote_d_opale/navire.toml:73`, `navires/peche_chalutier/navire.toml:96`, `Phileas/navires3d/gabarits.gd:1319`, `pytheas/banc_essais/fiches.py:32`, `pytheas/commun/types.py:155`.
+- Commentaires qui citent `docs/questions_en_attente.md`, à repointer vers le § ou la question ouverte du document de domaine, ou à retirer si la question est close : `navires/ferry_215/navire.toml:73`, `navires/chalutier_16/navire.toml:96`, `Phileas/navires3d/gabarits.gd:1319`, `pytheas/banc_essais/fiches.py:32`, `pytheas/commun/types.py:155`.
 - `PROTOCOLE_RESEAU.md`, § 12 : ne garder que les écarts au § 4.4 en vigueur (rôle observateur, diffusion de présence non planifiée).
 - Message et aide de `--supervision` (`pytheas/serveur/__main__.py`) : console non écrite, sans renvoi au jalon J6.
 
@@ -343,7 +343,7 @@ Phileas\                           # projet Godot 4.7.2 : Phileas et Pytheas Ins
 2. **Console de supervision et rôle observateur** : aucune version de la feuille de route ne les porte. Défaut : la console reste facultative et non planifiée ; `--supervision` signale qu'elle n'est pas écrite.
 3. **Codage des flux UDP** : JSON à 10 Hz (§ 4.4). Un codage binaire est-il à prévoir pour le trafic en nombre ? Défaut : JSON.
 4. **Police embarquée** (Noto Sans, OFL) pour les accents et les symboles ° ′ ″ : faut-il l'embarquer dans Phileas ? Défaut : police par défaut de Godot et polices du système (`SystemFont`, `Phileas/poste/habillage.gd`), aucune police embarquée.
-5. **Message TCP qui ne se code pas** (ligne au-delà de `TAILLE_MAX_LIGNE`, 512 Kio : environ 110 Côte d'Opale) : la préparation, le lancement ou l'ajout en direct sont déjà appliqués quand le serveur le découvre ; le poste reçoit une erreur alors que l'exercice a changé. Défaut : laissé tel quel, hors d'atteinte d'un trafic réaliste ; à rendre atomique (message codé avant d'appliquer) si un cas réel l'atteint.
+5. **Message TCP qui ne se code pas** (ligne au-delà de `TAILLE_MAX_LIGNE`, 512 Kio : environ 110 ferries de 215 m) : la préparation, le lancement ou l'ajout en direct sont déjà appliqués quand le serveur le découvre ; le poste reçoit une erreur alors que l'exercice a changé. Défaut : laissé tel quel, hors d'atteinte d'un trafic réaliste ; à rendre atomique (message codé avant d'appliquer) si un cas réel l'atteint.
 6. **Zone `essai` en Lambert Manche** (fait le 15/11/2026) : à 46° N, hors de l'emprise, elle garde ses positions WGS84 ; cap grille décalé de 3,56°, distances vraies en 1/k (−0,196 %) ; ses anciennes sessions ne se rejouent plus. Défaut : gardée ainsi jusqu'à son retrait (§ 7.16).
 7. **Facteur d'échelle du plan dans le moteur** : la vitesse fond est intégrée dans le plan sans le facteur k de la projection (écart de distance d'au plus ±0,013 % dans la Manche, −0,196 % sur la zone `essai`). Défaut : non appliqué, comme aujourd'hui sur les zones du monde ; l'appliquer serait une décision de physique (règle 1), à prendre par ETDEL.
 
