@@ -37,6 +37,10 @@ position du navire, comme `EnvironnementUniforme`) :
 8. **Pied des faces de quai** (§ 5.8, décision B d'ETDEL du 27/11/2026, zone du monde) : un point de carène lu à terre
    à moins d'un pas de grille d'une face de quai prend la hauteur lue un pas devant elle (`hauteurs_pied_des_quais`).
 
+9. **Contour de la coque** (0.29.0, zone du monde) : hauteurs d'eau à PAS_CONTOUR m au plus tout autour de la coque, pour
+   l'échouage seul (`EnvironnementLocal.hauteurs_contour`) ; un point lu à terre à moins d'un pas de grille d'une face de
+   contact vaut l'infini : c'est le contact qui juge (`_laisser_aux_faces`).
+
 Sans marée du monde, sans zone, sans rafale et sans densité variable, le calcul est celui
 d'`EnvironnementUniforme` au bit près (mêmes opérations), le profil de berge en plus.
 """
@@ -59,7 +63,7 @@ from pytheas.commun.types import (
 from pytheas.serveur.environnement.uniforme import (
     EnvironnementUniforme, convergence_navire, points_carene, vecteur_courant, vecteur_vent,
 )
-from pytheas.serveur.physique.contact import OUVRAGE
+from pytheas.serveur.physique.contact import OUVRAGE, PAS_CONTOUR
 
 EXTINCTION = -math.log(0.05)         # Koschmieder : σ·V = −ln 0,05 (seuil de contraste de 5 %, OMM)
 # ESTIME (aucune source) : distance (m) à laquelle l'eau de la zone pèse autant qu'un point de masse volumique déclaré
@@ -180,6 +184,23 @@ def hauteurs_pied_des_quais(hauteurs: np.ndarray, cotes: np.ndarray, pn: np.ndar
     return hauteurs
 
 
+def _laisser_aux_faces(hauteurs: np.ndarray, a_terre: np.ndarray, pn: np.ndarray, pe: np.ndarray, faces) -> np.ndarray:
+    """Hauteurs aux points du contour de la coque, infinies pour un point à terre à moins de la profondeur d'une face de
+    contact (bouts compris : aux angles d'un ouvrage la grille déborde du trait). Rend `hauteurs` même sans point à terre."""
+    if not a_terre.any():
+        return hauteurs
+    hauteurs = hauteurs.copy()
+    for o in faces:
+        tn, te = o.b[0] - o.a[0], o.b[1] - o.a[1]
+        longueur2 = tn * tn + te * te
+        if longueur2 == 0.0:
+            continue
+        f = np.clip(((pn - o.a[0]) * tn + (pe - o.a[1]) * te) / longueur2, 0.0, 1.0)
+        proches = np.hypot(pn - o.a[0] - f * tn, pe - o.a[1] - f * te) < PAS_CONTOUR
+        hauteurs[a_terre & proches] = math.inf
+    return hauteurs
+
+
 def _vecteur_vrai(vitesse: float, direction: float, vers: bool) -> tuple[float, float]:
     """(Nord vrai, Est vrai) d'un vent (d'où il vient : vers = False) ou d'un courant (vers où il porte)."""
     signe = 1.0 if vers else -1.0
@@ -205,6 +226,7 @@ class EnvironnementZone(EnvironnementUniforme):
     berges: dict = field(default_factory=dict)      # nom → (x, y) du profil de berge
     rafales: dict = field(default_factory=dict)     # nom → Rafales
     coques: dict = field(default_factory=dict)      # nom → (d, C_b) : enfoncement en eau douce
+    contours: dict = field(default_factory=dict)    # nom → (x, y) du contour de la coque, zone du monde seulement
     monde: Any = None                      # 0.29.0 : marée d'un monde (maree_monde.MareeMonde), sinon None
     _cache: dict = field(default_factory=dict, repr=False)
 
@@ -231,7 +253,7 @@ class EnvironnementZone(EnvironnementUniforme):
                    monde=None if zone.maree_forcee else maree_monde(zone, debut_unix, reglages_maree))
 
     def declarer_navire(self, nom: str, Lpp: float, B: float, longueur_hors_tout: float | None = None,
-                        d: float | None = None, C_b: float | None = None) -> dict:
+                        d: float | None = None, C_b: float | None = None, contour: Any = None) -> dict:
         """Dimensions du navire (points de carène, obstacles) ; J12 : profil de berge (tirant d'eau d), coque
         (enfoncement en eau douce), raies des rafales du navire tirées de son générateur (graine du scénario, nom du
         navire, sous-système : § 4.8). Rend l'état de ce générateur après le tirage, à ranger dans
@@ -243,6 +265,10 @@ class EnvironnementZone(EnvironnementUniforme):
         if d is not None:
             self.berges[nom] = points_profil(float(Lpp), float(B), float(d))
             self.coques[nom] = (float(d), 0.8 if C_b is None else float(C_b))
+        if contour is not None and getattr(self.zone, "cote_terre", None) is not None:
+            from pytheas.serveur.physique.contact import points_contour
+
+            self.contours[nom] = points_contour(contour)
         self.rafales[nom], aleas = Rafales.tirer(creer_aleas(self.graine, nom, (SOUS_SYSTEME,)))
         return aleas
 
@@ -430,7 +456,14 @@ class EnvironnementZone(EnvironnementUniforme):
                 x, y = berge
                 pn = np.concatenate((pn, n + x * c - y * s))
                 pe = np.concatenate((pe, e + x * s + y * c))
-            # § 5.8 (B) : zone du monde, faces de quai de la zone (ses seuls ouvrages, `_quais_monde` ; les portes
+            fin_berge = len(pn)
+            contour = self.contours.get(nom)
+            if contour is not None:
+                c, s = math.cos(psi), math.sin(psi)
+                x, y = contour
+                pn = np.concatenate((pn, n + x * c - y * s))
+                pe = np.concatenate((pe, e + x * s + y * c))
+            # § 5.8 (B) : zone du monde, faces de quai de la zone (ses ouvrages, `_quais_monde` ; les portes
             # d'écluse sont ajoutées plus bas) ; points de carène seulement.
             faces = [o for o in obstacles if o.genre == OUVRAGE] if zone.cote_terre is not None else ()
             if faces:
@@ -439,13 +472,18 @@ class EnvironnementZone(EnvironnementUniforme):
                 hauteurs = hauteur(cotes)
                 hauteurs[:5] = hauteurs_pied_des_quais(hauteurs[:5], cotes[:5], pn[:5], pe[:5], faces, zone.bathymetrie,
                                                        zone.cote_terre, hauteur)
+                if contour is not None:
+                    hauteurs[fin_berge:] = _laisser_aux_faces(hauteurs[fin_berge:], cotes[fin_berge:] < zone.cote_terre,
+                                                              pn[fin_berge:], pe[fin_berge:], faces)
             else:
                 hauteurs = self.hauteurs_points(numero_pas, pn, pe, centre=(n, e))
             if enfoncement > 0.0:
                 hauteurs = np.maximum(hauteurs - enfoncement, 0.0)
             champs["hauteurs_eau"] = hauteurs[:5]
             if berge is not None:
-                champs["profil_berge"] = hauteurs[5:]
+                champs["profil_berge"] = hauteurs[5:fin_berge]
+            if contour is not None:
+                champs["hauteurs_contour"] = hauteurs[fin_berge:]
         if fini and nom in self.rayons:                             # § 5.8 : portes fermées visibles, après la zone
             portes = self.portes_fermees(numero_pas, reglages.portes_forcees)
             proches = portes.proches(n, e, self.rayons[nom]) if portes else ()

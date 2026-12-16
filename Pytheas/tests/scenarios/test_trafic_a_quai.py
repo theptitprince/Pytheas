@@ -52,7 +52,8 @@ def manche():
     if not MONDE.is_file():
         pytest.skip(f"monde manche absent ({MONDE})")
     zone = charger_zone(MONDE)
-    return MONDE, zone, [o for o in obstacles_zone(zone, journal=lambda s: None) if o.genre == OUVRAGE]
+    quais = {o.nom for o in zone.ouvrages if o.genre == "quai"}      # les autres ouvrages : tests/hydro/test_ouvrages_monde.py
+    return MONDE, zone, [o for o in obstacles_zone(zone, journal=lambda s: None) if o.genre == OUVRAGE and o.nom in quais]
 
 
 def fiche(tmp_path, zone_nom, *navires, environnement="maree_m = 4.79\nvent_noeuds = 12.0\nvent_direction_deg = 240.0"):
@@ -452,7 +453,7 @@ def test_deplacer_a_quai_recolle_ou_refuse_sinon_inchange(tmp_path, manche):
     assert monde.etats["quai"].empreinte() == avant and not monde._deplacements_en_attente
     monde.avancer()
     assert [float(v) for v in monde.etats["quai"].eta[[0, 1, 5]]] == [jn, je, jcap]
-    tn, te = (float(v) for v in zone.plan.vers_plan(49.4650, 0.1050))
+    tn, te = (float(v) for v in zone.plan.vers_plan(49.4680, 0.1050))        # en eau libre (49,4650 : flanc sur la digue)
     salle.deplacer("transit", tn, te, 1.0, 3.0)
     monde.avancer()
     transit = monde.etats["transit"]
