@@ -24,7 +24,9 @@ Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), li
   monde dans `Pytheas\monde_production` ; zones à l'ancien découpage `le_havre` et `port_2000` supprimées (seuls le
   monde `manche` et la zone fictive `essai` restent) ; monde produit et modèles importés versionnés dans le dépôt privé.
 - **Ménage** : scénario `le_havre_eflexer_maquette` retiré (doublon de `manche_eflexer_maquette`) ; lecture de
-  l'index des tuiles au format 1 retirée de `pytheas/commun/zone.py` ; contrôle des fichiers suivis remis en marche
+  l'index des tuiles au format 1 retirée de `pytheas/commun/zone.py` et de la vue 3D ; entrées `--zone` de `donnees_moteur`,
+  `paquet`, `recette` et `preuve` retirées (un seul monde, `--monde`) ; scénarios de Port 2000 renommés
+  `manche_eflexer_darse` et `manche_eflexer_eure` ; contrôle des fichiers suivis remis en marche
   sur le dépôt unique.
 - **Monde `manche` 618882b42f09** (0.29.0, 10/12/2026) : entrent la Seine aval (Radicatel, Port-Jérôme ; maître non
   gelé, gel 4 à poser par ETDEL) et les fenêtres de base de Poole, Southampton et du Solent ; côtés partagés des
