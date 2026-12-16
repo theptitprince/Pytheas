@@ -21,7 +21,7 @@ Chantier `reconnexion` (branche `chantier/reconnexion`, depuis `main` 88677af). 
 **Trois autres défauts trouvés en chemin**
 - E. Serveur relancé avec un navire d'un autre nom dans la même cabine : le poste revient mais attend l'ancien navire sans fin (`poste.gd:1689`). Reproduit.
 - F. Téléphone tourné : 2484 × 1116 au lieu de 1116 × 2484 en fait un autre écran (écran 7 au lieu de 3 à 17:18:50), donc sans sa place (`Pytheas/pytheas/serveur/cabines.py:238`).
-- G. Réseau coupé pendant le premier transfert des cartes vers un poste distant : les cartes manquantes ne sont jamais redemandées (`client_pytheas.gd:1136`). Reproduit : 7 cartes sur 44, sans fin.
+- G. Réseau coupé pendant le premier transfert des cartes vers un poste distant : les cartes manquantes ne sont jamais redemandées (`client_pytheas.gd:1156`). Reproduit : 7 cartes sur 44, sans fin.
 
 **Non établi.** Les actions entre deux exercices ne sont dans aucun journal du serveur : le contenu des « disposer » d'ETDEL vient du seul journal du poste instructeur, sans la liste des écrans placés. Pour D, rien ne prouve que c'est bien l'absence de position qui a fait rouvrir l'ECDIS ; les heures concordent.
 
@@ -73,6 +73,8 @@ Chantier `reconnexion` (branche `chantier/reconnexion`, depuis `main` 88677af). 
 ## 5. Questions ouvertes (document 50)
 - 23 : garder les afficheurs allumés d'un exercice au suivant ? Défaut : éteints, règle actuelle.
 - 24 : écran de cabine resté en configuration au lancement. Défaut : rien de changé.
+
+**Vu en passant, non corrigé** : un serveur tué net (pas arrêté) laisse tourner le processus de chaque radar en émission ; quatre orphelins trouvés après mes essais, arrêtés.
 
 ## État pour une reprise
 Tout est commité sur `chantier/reconnexion`, rien ne tourne. Reste à l'orchestrateur : fusion et reconstruction.
