@@ -6,7 +6,6 @@ shader_type spatial;
 render_mode cull_back;
 
 #include "res://navires3d/courbure_navire.gdshaderinc"
-#include "res://navires3d/vagues_livree.gdshaderinc"
 
 uniform vec4 couleur_carene : source_color = vec4(0.45, 0.1, 0.08, 1.0);
 uniform float ligne_carene = 0.4;
@@ -57,8 +56,6 @@ void fragment() {
 		float dans = marche(z, ligne_carene) * (1.0 - marche(z, ligne_carene + liseret));
 		c = mix(c, couleur_liseret.rgb, dans);
 	}
-	vec4 ruban = vagues_livree(x, z);
-	c = mix(c, ruban.rgb, ruban.a * step(ligne_carene + 0.5, z));
 	if (salissure > 0.0) {
 		float loin = clamp(fwidth(x) * 2.0 - 0.5, 0.0, 1.0);
 		float trainee = step(0.9, hachage(vec3(floor(x * 1.3), sign(local.x), graine)))

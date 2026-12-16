@@ -34,19 +34,19 @@ def zone_essai():
 @pytest.fixture(scope="session")
 def navires():
     """Données lues des deux navires de la tâche (navire.toml)."""
-    return {nom: lire_navire(nom) for nom in ("ferry_eflexer", "kvlcc2")}
+    return {nom: lire_navire(nom) for nom in ("ferry_cote_d_opale", "kvlcc2")}
 
 
 @pytest.fixture
 def fournisseur(zone_essai, navires):
-    """Fabrique d'un fournisseur d'environnement de la zone d'essai, le navire « A » (E-Flexer) déclaré.
+    """Fabrique d'un fournisseur d'environnement de la zone d'essai, le navire « A » (Côte d'Opale) déclaré.
     `zone` : champs de la zone remplacés (marée, masses volumiques) ; `maree_m` : marée fixe du scénario."""
     def fabrique(graine: int = 7, noms=("A",), maree_m: float | None = None, **zone):
         z = dataclasses.replace(zone_essai, **zone) if zone else zone_essai
         if maree_m is not None:
             z = z.avec_maree(maree_m)
         f = fournisseur_j12(z, DEBUT, graine)
-        dim = navires["ferry_eflexer"]["dimensions"]
+        dim = navires["ferry_cote_d_opale"]["dimensions"]
         for nom in noms:
             f.declarer_navire(nom, dim["Lpp"], dim["B"], 214.5, d=dim["d"], C_b=dim["C_b"])
         return f

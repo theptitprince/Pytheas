@@ -226,7 +226,7 @@ def essai_propulseur(modele: ModeleNavire, helices: tuple[str, ...], nom: str, i
 # --- Safrans séparés et safran unique équivalent (contrat 0.6.0, § 2.1 ; essai E0) ---------------------------
 # Coefficients d'interaction du safran unique équivalent d'Okuda et al. 2021 (Tableau 3), tels que les porte la section
 # [safran_equivalent] du format 0.5.0 ; le modèle à safrans séparés du contrat 0.6.0 les applique safran par safran
-# (fiche E-Flexer § 4.3 b) et doit redonner l'ESR quand les deux bords sont égaux.
+# (fiche Côte d'Opale § 4.3 b) et doit redonner l'ESR quand les deux bords sont égaux.
 CLES_INTERACTION = ("t_R", "gamma_R", "epsilon", "kappa", "f_alpha", "eta", "l_R_prime", "x_R_prime")
 CLE_SECTION_ESR = "safran_equivalent"
 

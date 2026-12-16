@@ -10,7 +10,7 @@ import pytest
 
 from .conftest import MAQUETTES, RECUS, TOUS, cas, fiche, nombre, palette
 
-GENERES = ("kvlcc2", "ferry_hiroshima", "ferry_eflexer", "peche_chalutier")
+GENERES = ("kvlcc2", "ferry_hiroshima", "peche_chalutier")
 RECUS_PALETTE = [n for n in TOUS if n not in GENERES and n not in MAQUETTES]
 # § 5.15 (docs/10_physique.md), tableau des familles : nombre d'hélices, type, nombre de safrans.
 PROPULSION_FAMILLE = {"mono": (1, "FPP", 1), "bi": (2, "CPP", 2), "peche": (1, "FPP", 1)}

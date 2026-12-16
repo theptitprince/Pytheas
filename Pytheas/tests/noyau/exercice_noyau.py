@@ -31,7 +31,7 @@ from pytheas.serveur.physique.machine import avec_machine_dynamique, etablir_mac
 # Navire → (ordres de départ, vitesse de départ en m/s) : en route, machine en avant.
 DEPARTS = {
     "kvlcc2": ({"barre": 0.0, "regime": 1.2}, 7.9),
-    "ferry_eflexer": ({"barre": 0.0, "pas": 0.7}, 9.0),
+    "ferry_cote_d_opale": ({"barre": 0.0, "pas": 0.7}, 9.0),
 }
 NAVIRES = tuple(DEPARTS)
 GRAINE = 20261110
@@ -145,12 +145,12 @@ def empreinte_monde(monde: Monde) -> str:
 # changement de vent et de courant (rampe en cours jusqu'à la fin).
 SCRIPT = (
     (40, "ordres", ("kvlcc2", {"barre": 0.35})),
-    (60, "ordres", ("ferry_eflexer", {"barre": -0.3, "pas": 0.4})),
+    (60, "ordres", ("ferry_cote_d_opale", {"barre": -0.3, "pas": 0.4})),
     (100, "environnement", (ReglagesEnvironnement(vent_vitesse=20.0, vent_direction=3.5, courant_vitesse=1.5,
                                                   courant_direction=2.0),)),
     (150, "ordres", ("kvlcc2", {"regime": -0.6, "barre": -0.2})),
-    (170, "ordres", ("ferry_eflexer", {"pas": 0.9})),
-    (180, "ordres", ("ferry_eflexer", {"propulseur": 0.5, "barre": 0.2})),
+    (170, "ordres", ("ferry_cote_d_opale", {"pas": 0.9})),
+    (180, "ordres", ("ferry_cote_d_opale", {"propulseur": 0.5, "barre": 0.2})),
 )
 DUREE = 300      # pas
 

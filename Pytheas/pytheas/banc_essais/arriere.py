@@ -7,8 +7,8 @@ attendues viennent des publications et de la note (`references`, bloc « Jalon J
 testés. Interfaces dont se sert ce module :
 
 - ordres « regime » / « regime_<nom> » en tr/s, **négatifs en arrière** (hélices à pas fixe) ; « pas_<nom> » en
-  fraction de P_D_max, **négatif en pas inversé** jusqu'à −1,0 (E-Flexer, 0.13.1) ; « barre », « barre_<nom> »,
-  « propulseur_<nom> » (registre 0.6.0) ; mode de l'E-Flexer : ordre « mode_<nom> » (registre J4 : 0 combiné,
+  fraction de P_D_max, **négatif en pas inversé** jusqu'à −1,0 (Côte d'Opale, 0.13.1) ; « barre », « barre_<nom> »,
+  « propulseur_<nom> » (registre 0.6.0) ; mode du Côte d'Opale : ordre « mode_<nom> » (registre J4 : 0 combiné,
   1 manœuvre, codes `protocole.MODE_COMBINE` et `MODE_MANOEUVRE`), cherché dans les commandes du modèle (`ordres_mode`) ;
 - régime réel de chaque hélice : `ctx["helices"][i]["n_P"]` (tr/s, signé) ; poussée `T` ; pas réel : actionneur
   « pas_<nom> » (fraction de P_D_max) ; limiteur de charge : `pas_limite`, `pas_limite_arriere` (fractions de P_D_max)
@@ -23,11 +23,11 @@ testés. Interfaces dont se sert ce module :
   gardé par J4 pour le banc J1 et les essais publiés à régime imposé (note J4 § 4.1). Le régime réel est alors l'ordre ;
 - essais à la **machine du navire** : [machine.dynamique] mise à la place de [machine] (`machine.avec_machine_dynamique`,
   registre J4, comme le fait l'exercice) ; au départ, machine mise en service sous les ordres de départ
-  (`machine.etablir_machine` : moteur lancé, bouteilles pleines ; `en_service`) ; machine à modes (E-Flexer) : l'ordre
+  (`machine.etablir_machine` : moteur lancé, bouteilles pleines ; `en_service`) ; machine à modes (Côte d'Opale) : l'ordre
   « pas_<nom> » est la position du levier (−1 à +1 ; mode manœuvre : pas = levier en avant, levier × |pas arrière
   maximal| en arrière ; mode combiné : entrée du combinateur), le pas réel restant l'actionneur « pas_<nom> ».
 
-Les essais à la machine du navire (arrêt d'urgence du KVLCC2 et de l'E-Flexer, machine, évitage, marche arrière) partent
+Les essais à la machine du navire (arrêt d'urgence du KVLCC2 et du Côte d'Opale, machine, évitage, marche arrière) partent
 d'un état établi par une intégration « cinématique » (vitesses imposées, `preparer`) d'une durée fixée, qui laisse la
 machine, les bouteilles et le pas atteindre leur régime sous les ordres de départ sans que le navire bouge.
 """
@@ -147,7 +147,7 @@ CODES_MODE = {"combine": MODE_COMBINE, "manoeuvre": MODE_MANOEUVRE}   # registre
 
 
 def ordres_mode(modele: ModeleNavire, helices: Sequence[str], mode: str) -> dict[str, float]:
-    """Ordre de mode de l'E-Flexer (« combine » ou « manoeuvre », contrat J4 § 5) en code du registre (0 ou 1),
+    """Ordre de mode du Côte d'Opale (« combine » ou « manoeuvre », contrat J4 § 5) en code du registre (0 ou 1),
     d'après les commandes du modèle : « mode_<ligne> » pour chaque ligne s'il existe, sinon « mode »."""
     if mode not in CODES_MODE:
         raise ValueError(f"mode « {mode} » : « combine » ou « manoeuvre » attendu")

@@ -17,10 +17,10 @@ const Livree := preload("res://navires3d/livree.gd")
 const PostesVue := preload("res://socle/postes_vue.gd")
 
 const PETROLIER := "petrolier_vlcc"
-const FERRY_EFLEXER := "ferry_eflexer"
+const FERRY_COTE_D_OPALE := "ferry_cote_d_opale"
 const FERRY_100M := "ferry_hiroshima"
 const PECHE := "peche_chalutier"       # 0.18.0 : chalutier côtier de 16 m (petit navire de pêche)
-const GABARITS: Array[String] = [PETROLIER, FERRY_EFLEXER, FERRY_100M, PECHE]
+const GABARITS: Array[String] = [PETROLIER, FERRY_COTE_D_OPALE, FERRY_100M, PECHE]
 
 ## Inclinaison des vitres de façade de la timonerie (haut vers l'avant) : 15°, comme la timonerie intérieure de la
 ## passerelle 3D (passerelle_3d.gd, INCLINAISON_VITRES).
@@ -156,7 +156,7 @@ static func forme(gabarit: String, d: Protocole.DescriptionNavire, p: Protocole.
 		_:
 			# Roulier à passagers : avant fin à fort dévers, bulbe, bouchain vif ; arrière à tableau large et
 			# légèrement immergé (lignes d'arbres d'un bi-hélice).
-			var e_flexer := gabarit == FERRY_EFLEXER
+			var e_flexer := gabarit == FERRY_COTE_D_OPALE
 			var tonture := 0.012 * L
 			var x_tonture := av - 0.06 * L
 			if not is_nan(p.plage_avant_x):

@@ -1,7 +1,7 @@
 # ETDEL © 2026 — tests du serveur : déroulé d'un exercice, disposition des cabines figée, trafic en pause
 """Déroulé d'un exercice au poste instructeur (docs/50_postes.md § 10.2, § 11.11).
 
-Charger le monde établit l'E-Flexer à sa vitesse (une dizaine de secondes) : les tests qui chargent sont lents."""
+Charger le monde établit le Côte d'Opale à sa vitesse (une dizaine de secondes) : les tests qui chargent sont lents."""
 
 from __future__ import annotations
 

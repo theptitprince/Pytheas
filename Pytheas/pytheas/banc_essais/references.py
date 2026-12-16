@@ -345,21 +345,17 @@ LONGUEUR_MIN_OMI = 100.0
 #
 # Vitesse d'essai : 22,4 nœuds au tirant d'eau de conception de 6,4 m (site NI Ferry, fiche de Stena Estrid ; fiche
 # § 1.1 et § 3.9, statut S).
-CONDITIONS_ESSAI["ferry_eflexer"] = ConditionsEssai(
+CONDITIONS_ESSAI["ferry_cote_d_opale"] = ConditionsEssai(
     22.4 * NOEUD, "22,4 nœuds aux essais au tirant d'eau de conception de 6,4 m (site NI Ferry ; fiche de construction "
                   "§ 3.9)")
-
-# Navires essayés sur le modèle complet (vent compris, air calme) : aucune valeur calculée publiée à reproduire, les
-# critères portent sur le navire réel (OMI, vitesse aux essais en mer).
-MODELE_COMPLET: set[str] = {"ferry_eflexer"}
 
 # Puissance : 2 moteurs de 12 600 kW, 25 200 kW au total (fiche § 3.6, S : Cruise Ship Industry 13/01/2020, Riviera
 # 21/02/2020 ; NI Ferry pour le total). Comparée à la puissance absorbée par l'hélice, 2π·n·Q, que le modèle prend égale
 # à celle du moteur (rendement de la transmission égal à 1, ESTIME du navire.toml, [machine]) : la puissance du moteur
 # est sous-estimée d'au moins 1 % (η_S = 0,99 de la ligne d'arbres, Holtrop & Mennen 1982, p. 169 ; réducteur non
 # compté).
-PUISSANCE_MAX_LIGNE_EFLEXER = 12_600e3      # W
-PUISSANCE_MAX_TOTALE_EFLEXER = 25_200e3     # W
+PUISSANCE_MAX_LIGNE_COTE_D_OPALE = 12_600e3      # W
+PUISSANCE_MAX_TOTALE_COTE_D_OPALE = 25_200e3     # W
 # E1 (contrat § 3) : 22,4 nœuds à 85–90 % de 25 200 kW sur deux lignes (fraction ESTIME, doc 90 § 15, J5 : « à défaut
 # 85 à 90 % de la puissance maximale continue »), tolérance ±0,3 nœud sur la vitesse.
 E1_VITESSE_NOEUDS = 22.4
@@ -380,7 +376,7 @@ E8_TOLERANCE = 0.01
 # Vitesses de la fiche (§ 5, E8) pour la consignation : 4, 6 et 8,7 nœuds.
 E8_VITESSES_NOEUDS = (4.0, 6.0)
 
-REMARQUES["ferry_eflexer"] = (
+REMARQUES["ferry_cote_d_opale"] = (
     "Navire construit par estimation (fiche de construction du projet) : aucun essai de manœuvre publié ; les essais "
     "sont des essais de plausibilité, les critères OMI MSC.137(76) seuls sont réglementaires. Calage permis sur les "
     "seuls paramètres ESTIME nommés (fiche § 6.7 : R(U), τ_eff du volet, T_B0 des propulseurs, C_D, α_s), consigné "
@@ -494,9 +490,9 @@ E4_6_REGIME_ESSAI = -10.36
 E4_6_CIBLES = {"X/L": 4.05, "Y/L": 0.70}
 E4_6_TOLERANCE = 0.15
 
-# E4-7 : arrêt d'urgence de l'E-Flexer, pas tout en arrière : −1,0 × P_D_max (0.13.1, observation ETDEL : pas de 0 à
+# E4-7 : arrêt d'urgence du Côte d'Opale, pas tout en arrière : −1,0 × P_D_max (0.13.1, observation ETDEL : pas de 0 à
 # 100 % dans les deux sens en mode manœuvre ; −0,62 en J4), depuis la vitesse d'essai ; fourchette Circ.1053 « ferry ».
-EFLEXER_PAS_ARRIERE = -1.0
+COTE_D_OPALE_PAS_ARRIERE = -1.0
 E4_7_Y_MAX = 0.3                # |y_s|/L, ESTIME du banc (symétrie : déviation faible)
 
 # E4-8 : machine du KVLCC2 (note J4 § 4.2 et § 7). Tolérance ±10 % sur les durées.
@@ -581,7 +577,7 @@ E4_18_TOLERANCE = E4_8_TOLERANCE   # ±10 % sur les durées, convention du banc 
 E4_18_RECUL_MAX = 0.01
 E4_18_DUREE_MONTEE_S = 400.0    # ESTIME du banc : 50 + 180 s de programme, plus la fin de la course du pas
 
-# E4-19 : limiteur de charge à grand J (§ 5.4), E-Flexer en mode combiné, navire libre. Séquence de la recette A1 du
+# E4-19 : limiteur de charge à grand J (§ 5.4), Côte d'Opale en mode combiné, navire libre. Séquence de la recette A1 du
 # 28/11/2026, point 5 (défaut 5-a, journal recette_a1) : depuis le Stop établi, En avant toute (cran 0,942 du
 # [transmetteur]) à t = 0, Demi en avant (cran 0,381) à 360 s, Stop à 480 s, fin à 560 s (ordres de la recette à 40,28 ;
 # 400,3 ; 520,3 s, fin à 600 s).
@@ -595,12 +591,12 @@ E4_19_EGALITE_PAS = 1e-9
 E4_18_DUREE_URGENCE_S = 120.0   # ESTIME du banc : urgence en 50 s, inversion du pas comprise
 E4_18_DUREE_DESCENTE_S = 60.0   # ESTIME du banc : descente en 30 s, deux fois
 
-# E4-10 : pas variable de l'E-Flexer. Tolérance ±10 %.
+# E4-10 : pas variable du Côte d'Opale. Tolérance ±10 %.
 # § 5.13 et § 5.4 (décision ETDEL du 11/11/2026 : c'est le pas qui cède à la charge, le régime reste ; mêmes règles en avant
 # et en arrière) : navire libre, mode manœuvre, En avant toute établi → En arrière toute, puis En arrière toute établi →
 # En avant toute ; le pas suit l'ordre à la vitesse de la fiche tant que le limiteur de charge ne le borne pas, et atteint
 # ±P_D_max en marche établie à 0,98 près (pas arrière −1,0 : mesure ETDEL ; +0,986 en avant admis, décision d'ETDEL du 11/11/2026).
-EFLEXER_VITESSE_PAS_P_D_S = 0.08       # § 5.4 : vitesse de variation du pas de l'E-Flexer (ESTIME de la fiche)
+COTE_D_OPALE_VITESSE_PAS_P_D_S = 0.08       # § 5.4 : vitesse de variation du pas du Côte d'Opale (ESTIME de la fiche)
 FRACTION_BUTEE = 0.98                  # § 5.13 : pas en marche établie, |pas| ≥ 0,98 de P_D_max (« environ 100 % », ETDEL)
 E4_10_ETABLISSEMENT_S = 900.0          # ESTIME du banc : chaque marche (avant toute, arrière toute, avant toute) tenue 15 min
 # ESTIME du banc : le pas est « borné » quand il est à moins de 0,05 (fraction de P_D_max) de la borne du limiteur vers
@@ -611,7 +607,7 @@ E4_10_MARGE_BORNE = 0.05
 # de coque en arrière diffère (§ 5.3, k_A ESTIME) et aucune mesure ne la fixe (ESTIME du banc).
 E4_10_SYMETRIE = 0.10
 # Décharge normale du mode combiné : MaK VM 43 C Propulsion 08.2012 § 2.4, descente normale 5 → 1 en 30 s (LU), le
-# moteur de l'E-Flexer, à la place des 15 s de Wärtsilä 46F § 2.2.1 ; appliquée à la course du pas (ESTIME du banc).
+# moteur du Côte d'Opale, à la place des 15 s de Wärtsilä 46F § 2.2.1 ; appliquée à la course du pas (ESTIME du banc).
 E4_10_DECHARGE_MIN_S = 30.0
 E4_10_REGIME_MIN_COMBINE = 0.70        # LU : MaK VM 43 C, § 4
 E4_10_ECART_MANOEUVRE = 0.10           # IACS UR M3, prise comme cible de réglage (note J4 § 4.2)
@@ -646,7 +642,7 @@ E4_12_MOMENT = -8.2e6
 E4_12_DEMI_VIE_S = 20.0 * 60.0
 E4_12_TOLERANCE = 0.20
 
-# E4-13 : crabe de l'E-Flexer en lignes opposées (0.13.1, observation ETDEL du 28/10/2026, mode manœuvre : « mettre 20%
+# E4-13 : crabe du Côte d'Opale en lignes opposées (0.13.1, observation ETDEL du 28/10/2026, mode manœuvre : « mettre 20%
 # en avant fait avancer. Mais si sur l'autre ligne d'arbre on met 20% en arrière, on avance pas, juste on fait
 # craber »). Navire stoppé en eau profonde, sans vent ni courant, barre 0, propulseurs à 0, ordres donnés à t = 0.
 # Critère (ESTIME du banc, chiffré pour l'observation d'ETDEL) : |u| < 0,3 nœud de 3 à 10 min après l'ordre. 0,3 nœud

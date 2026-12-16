@@ -11,13 +11,13 @@ forme de mesures et de séries pour le rapport complet (`rapport_complet`, group
   second dépassements ; critère qualitatif : en très petits fonds (h/T = 1,2), le navire est plus stable de route, le
   premier dépassement est plus petit qu'en eau profonde ; h/T = 1,5 relevé ;
 - E5-3, squat de Barrass pour les trois navires joués (KVLCC2, ferry d'Hiroshima, ferry classe E-Flexer) à h/T = 1,2
-  et 1,4, à 5, 10 et 15 nœuds (E-Flexer aussi 20 nœuds) : valeur du module (`petits_fonds.grandeurs_fond`) comparée à
+  et 1,4, à 5, 10 et 15 nœuds (Côte d'Opale aussi 20 nœuds) : valeur du module (`petits_fonds.grandeurs_fond`) comparée à
   la formule de Barrass recalculée ici (K·C_b·V²/100, K = 5,74·S^0,76 borné à [1, 2], S = T/(8·h)) à 10⁻¹² m près ;
   extrémité (avant si C_b > 0,7) ; ordre de grandeur comparé à la formule d'ICORELS (relevé, note § 3.3) ;
 - E5-4, passage en chenal dans la zone d'essai : scénario `essai_chenal_petits_fonds` (KVLCC2 à 8 nœuds dans le chenal
   dragué à 30 m, h/T = 1,44), 10 min barre à zéro : le navire reste dans le chenal (écart à l'axe < demi-largeur au plafond),
   sonde de 30 m, squat publié égal à Barrass, hauteur sous quille positive, aucune alerte ; scénario
-  `essai_eflexer_petits_fonds` (E-Flexer à 12 nœuds vers la Basse de la Rade, 7,7 m) : plus petite hauteur sous quille
+  `essai_cote_d_opale_petits_fonds` (Côte d'Opale à 12 nœuds vers la Basse de la Rade, 7,7 m) : plus petite hauteur sous quille
   et squat relevés, alerte d'échouage relevée ;
 - E5-5, maquette du ferry d'Hiroshima (seul navire joué dont des essais en petits fonds sont publiés : Okuda et al.
   2021, § 4.2 et Fig. 8) à n_P = 9,9 tr/s, en eau profonde, à h/d = 1,5 et 1,2 : vitesse du point d'autopropulsion
@@ -46,7 +46,7 @@ from pytheas.commun.types import POINTS_CARENE, EnvironnementLocal
 from pytheas.serveur.navire import modele_depuis_navire
 from pytheas.serveur.physique import petits_fonds as pf
 
-KVLCC2, FERRY, EFLEXER = "kvlcc2", "ferry_hiroshima", "ferry_eflexer"
+KVLCC2, FERRY, COTE_D_OPALE = "kvlcc2", "ferry_hiroshima", "ferry_cote_d_opale"
 FERRY_MAQUETTE = "ferry_hiroshima_maquette"
 GROUPE = "petits_fonds"
 GROUPES = (GROUPE,)
@@ -60,7 +60,7 @@ H_T_ZIGZAG = (math.inf, 1.5, 1.2)
 BARRE_GIRATION = math.radians(35.0)
 BARRE_ZIGZAG, CAP_ZIGZAG = math.radians(20.0), math.radians(5.0)
 H_T_SQUAT = (1.2, 1.4)
-VITESSES_SQUAT = {KVLCC2: (5.0, 10.0, 15.0), FERRY: (5.0, 10.0, 15.0), EFLEXER: (5.0, 10.0, 15.0, 20.0)}
+VITESSES_SQUAT = {KVLCC2: (5.0, 10.0, 15.0), FERRY: (5.0, 10.0, 15.0), COTE_D_OPALE: (5.0, 10.0, 15.0, 20.0)}
 TOLERANCE_SQUAT = 1e-12          # m : même formule, recalculée indépendamment
 DUREE_CHENAL = 600.0             # s
 # Okuda et al. (2021), § 4.2 (p. 481) : points de maquette des essais captifs à n_P = 9,9 tr/s (essais de vitesse à
@@ -297,16 +297,16 @@ def essai_E5_4():
                hsq_min > 0.0),
         Mesure("alertes", ", ".join(alertes) or "aucune", "aucune", "—", not alertes),
     ]
-    if "ferry_eflexer" not in lister_navires():      # 0.24.0 : les navires s'installent un par un
-        return [*mesures, Mesure("E-Flexer vers la Basse de la Rade (7,7 m)", "navire non installé")], []
-    _, releves_e = _derouler("essai_eflexer_petits_fonds", DUREE_CHENAL)
+    if "ferry_cote_d_opale" not in lister_navires():      # 0.24.0 : les navires s'installent un par un
+        return [*mesures, Mesure("Côte d'Opale vers la Basse de la Rade (7,7 m)", "navire non installé")], []
+    _, releves_e = _derouler("essai_cote_d_opale_petits_fonds", DUREE_CHENAL)
     releves_e = [r for r in releves_e if "hsq" in r]          # publiés sous 4 tirants d'eau seulement
     hsq_e = [r["hsq"] for r in releves_e]
     k = int(np.argmin(hsq_e))
     mesures += [
-        Mesure("E-Flexer vers la Basse de la Rade (7,7 m), 12 nœuds : plus petite hauteur sous quille ; squat ; sonde",
+        Mesure("Côte d'Opale vers la Basse de la Rade (7,7 m), 12 nœuds : plus petite hauteur sous quille ; squat ; sonde",
                f"{_n(hsq_e[k], 2)} m ; {_n(releves_e[k].get('squat'), 2)} m ; {_n(releves_e[k]['sonde'], 2)} m"),
-        Mesure("E-Flexer : alertes rencontrées",
+        Mesure("Côte d'Opale : alertes rencontrées",
                ", ".join(sorted({a for r in releves_e for a in r["alertes"]})) or "aucune"),
     ]
     return mesures, []
@@ -386,7 +386,7 @@ DEFINITIONS: tuple[DefinitionEssai, ...] = (
     DefinitionEssai(KVLCC2, "E5-2", GROUPE, "Zig-zag 20°/5° en petits fonds (Fn = 0,0647, h/T = ∞, 1,5, 1,2)",
                     f"{S_METHODE} ; SIMMAN 2014 et 2020 (conditions) ; {S_NOTE}", essai_E5_2),
     *(DefinitionEssai(n, "E5-3", GROUPE, "Squat de Barrass (h/T = 1,2 et 1,4)", f"{S_BARRASS} ; {S_NOTE}",
-                      functools.partial(essai_E5_3, n)) for n in (KVLCC2, FERRY, EFLEXER)),
+                      functools.partial(essai_E5_3, n)) for n in (KVLCC2, FERRY, COTE_D_OPALE)),
     DefinitionEssai(KVLCC2, "E5-4", GROUPE, "Passage en chenal dragué (zone d'essai)", f"{S_BARRASS} ; {S_NOTE}",
                     essai_E5_4),
     DefinitionEssai(FERRY_MAQUETTE, "E5-5", GROUPE, "Petits fonds publiés : vitesse à 9,9 tr/s et giration 35° "

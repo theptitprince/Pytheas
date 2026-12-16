@@ -12,15 +12,12 @@
 # par-dessus (depuis(apparence, gabarit, nom)). Le serveur résout le nom porté par chaque navire (navires[].livree ;
 # "" : livrée par défaut, jamais "hasard").
 #
-# Clés reconnues (toutes facultatives ; tables COULEURS, NOMBRES, VAGUES_* ci-dessous) : gabarit, couleur_coque,
+# Clés reconnues (toutes facultatives ; tables COULEURS, NOMBRES ci-dessous) : gabarit, couleur_coque,
 # couleur_carene, couleur_haut_coque, couleur_bande, couleur_liseret, couleur_superstructure, couleur_bandeau,
 # couleur_toit, couleur_pont, couleur_cheminee, couleur_cheminee_haut, couleur_cheminee_bande (« #rrggbb »),
 # limite_coque_ar, limite_coque_av, ligne_carene, bande_epaisseur, liseret (filet au-dessus de l'antisalissure),
 # bandeau_bas, bandeau_haut (bandeau des superstructures, vitrages compris) (m), salissure (0 à 1 : salissures légères
-# des bordés et des murs ; défaut 0, aucune), vagues (1 : rubans ondulés sur les flancs, vagues_livree.gdshaderinc ; 0 : sans),
-# vagues_a_debut, vagues_a_fin, vagues_a_bas, vagues_a_haut, et de même pour les groupes b et c (m), vagues_a_epaisseur,
-# vagues_b_epaisseur, vagues_c_epaisseur (multiplicateurs), couleur_vague_1 à 3 (groupes a et b), couleur_vague_c_1 à 3
-# (groupe c). Une clé inconnue est ignorée (les clés de la 0.15.0 — nom_peint, port_attache, compagnie,
+# des bordés et des murs ; défaut 0, aucune). Une clé inconnue est ignorée (les clés de la 0.15.0 — nom_peint, port_attache, compagnie,
 # inscription_coque, logo, couleur_logo_*, couleur_nom, couleur_inscription — le sont donc aussi) ; une couleur
 # illisible ou une valeur d'un autre type garde le défaut (ou la valeur de [apparence] pour une livrée nommée).
 extends RefCounted
@@ -46,17 +43,6 @@ var liseret := 0.0                # m ; 0 : pas de filet au-dessus de l'antisali
 var bandeau_bas := -1.0           # m au-dessus de la flottaison ; bandeau_haut <= bandeau_bas : pas de bandeau
 var bandeau_haut := -1.0
 var salissure := 0.0              # 0.26.0 (ETDEL, 102) : aucune salissure peinte
-var vagues := 0.0
-var vagues_x := Vector4.ZERO      # début et fin du groupe A, puis du groupe B (m, x navire)
-var vagues_z := Vector4.ZERO      # bas et haut du groupe A, puis du groupe B (m au-dessus de la flottaison)
-var couleur_vague_1 := Color(0.36, 0.72, 0.28)
-var couleur_vague_2 := Color(0.18, 0.55, 0.24)
-var couleur_vague_3 := Color(0.62, 0.8, 0.35)
-var vagues_c := Vector4.ZERO      # groupe C : début, fin, bas, haut (m)
-var vagues_epaisseur := Vector3.ONE
-var couleur_vague_c_1 := Color(0.1, 0.24, 0.6)
-var couleur_vague_c_2 := Color(0.06, 0.15, 0.4)
-var couleur_vague_c_3 := Color(0.2, 0.42, 0.78)
 
 
 ## Clés de couleur (« #rrggbb ») → propriété.
@@ -64,19 +50,10 @@ const COULEURS := {"couleur_coque": "coque", "couleur_carene": "carene", "couleu
 		"couleur_bande": "bande", "couleur_superstructure": "superstructure", "couleur_toit": "toit",
 		"couleur_pont": "pont", "couleur_cheminee": "cheminee", "couleur_cheminee_haut": "cheminee_haut",
 		"couleur_cheminee_bande": "cheminee_bande", "couleur_liseret": "liseret_couleur",
-		"couleur_bandeau": "bandeau", "couleur_vague_1": "couleur_vague_1",
-		"couleur_vague_2": "couleur_vague_2", "couleur_vague_3": "couleur_vague_3",
-		"couleur_vague_c_1": "couleur_vague_c_1", "couleur_vague_c_2": "couleur_vague_c_2",
-		"couleur_vague_c_3": "couleur_vague_c_3"}
+		"couleur_bandeau": "bandeau"}
 ## Clés numériques portées telles quelles par la propriété du même nom.
 const NOMBRES := ["limite_coque_ar", "limite_coque_av", "ligne_carene", "bande_epaisseur", "liseret",
-		"bandeau_bas", "bandeau_haut", "salissure", "vagues"]
-## Bandes ondulées : composantes de vagues_x, vagues_z, vagues_c et vagues_epaisseur.
-const VAGUES_X := ["vagues_a_debut", "vagues_a_fin", "vagues_b_debut", "vagues_b_fin"]
-const VAGUES_Z := ["vagues_a_bas", "vagues_a_haut", "vagues_b_bas", "vagues_b_haut"]
-const VAGUES_C := ["vagues_c_debut", "vagues_c_fin", "vagues_c_bas", "vagues_c_haut"]
-const VAGUES_E := ["vagues_a_epaisseur", "vagues_b_epaisseur", "vagues_c_epaisseur"]
-
+		"bandeau_bas", "bandeau_haut", "salissure"]
 
 ## Livrée neutre d'un gabarit, puis l'apparence publiée par-dessus, puis la livrée nommée `nom_livree` (table
 ## apparence.livrees[nom_livree]) s'il y en a une de ce nom ; nom inconnu ou "" : livrée par défaut ([apparence]).
@@ -154,16 +131,6 @@ func _appliquer(a: Dictionary) -> void:
 	for cle: String in NOMBRES:
 		if _nombre(a, cle):
 			set(cle, float(a[cle]))
-	for i in 4:
-		if _nombre(a, VAGUES_X[i]):
-			vagues_x[i] = float(a[VAGUES_X[i]])
-		if _nombre(a, VAGUES_Z[i]):
-			vagues_z[i] = float(a[VAGUES_Z[i]])
-		if _nombre(a, VAGUES_C[i]):
-			vagues_c[i] = float(a[VAGUES_C[i]])
-	for i in 3:
-		if _nombre(a, VAGUES_E[i]):
-			vagues_epaisseur[i] = float(a[VAGUES_E[i]])
 
 
 static func _nombre(a: Dictionary, cle: String) -> bool:

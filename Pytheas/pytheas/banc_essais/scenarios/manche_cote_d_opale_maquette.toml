@@ -1,11 +1,11 @@
-# ETDEL © 2026 — scénario du monde en pyramide (manche) : ferry classe E-Flexer dans le chenal d'accès du Havre, 1 km avant les musoirs
+# ETDEL © 2026 — scénario du monde en pyramide (manche) : ferry du type Côte d'Opale dans le chenal d'accès du Havre, 1 km avant les musoirs
 # Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
 # Zone : monde\manche (monde en pyramide de tuiles livré par Monde, hors git, § 7.12.1, 0.29.0) ; positions WGS84 du chenal d'accès du Havre.
 
 [identite]
-nom = "Manche (pyramide), Le Havre — ferry classe E-Flexer dans le chenal d'accès"
+nom = "Manche (pyramide), Le Havre — ferry du type Côte d'Opale dans le chenal d'accès"
 format = 1
-description = "Ferry classe E-Flexer (estimé) à 8 nœuds dans le chenal d'accès du Havre, sur son axe, 1 km avant les musoirs, cap sur la passe ; mer plate, sans vent ; marée du monde, vives-eaux, pleine mer du Havre au début. Monde en maquette grise : squelette et fonds, sans balisage."
+description = "Ferry du type Côte d'Opale (estimé) à 8 nœuds dans le chenal d'accès du Havre, sur son axe, 1 km avant les musoirs, cap sur la passe ; mer plate, sans vent ; marée du monde, vives-eaux, pleine mer du Havre au début. Monde en maquette grise : squelette et fonds, sans balisage."
 
 [simulation]
 zone = "manche"
@@ -28,7 +28,7 @@ pluie = 0.0
 
 [[navires]]
 nom = "propre"
-modele = "ferry_eflexer"
+modele = "ferry_cote_d_opale"
 joue = true
 # Calculé depuis le maître du Havre (gel 2) : milieu de la section du fond dragué LHV-DRGARE-0001 (branche
 # Ouest-Nord-Ouest, large de 278 m) à 1 000 m du milieu de la passe (milieu des musoirs de LHV-SLCONS-0031 et 0032 :

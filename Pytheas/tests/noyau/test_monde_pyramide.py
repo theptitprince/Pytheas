@@ -97,13 +97,13 @@ def test_hors_du_monde():
     assert fonds.niveaux[-1].z == 9
 
 
-SCENARIOS = ("manche_eflexer_maquette", "port_2000_eflexer_maquette", "port_2000_eflexer_eure")
+SCENARIOS = ("manche_cote_d_opale_maquette", "port_2000_cote_d_opale_maquette", "port_2000_cote_d_opale_eure")
 
 
 @reel
 @pytest.mark.parametrize("nom", SCENARIOS)
 def test_depart_des_scenarios_en_eau_sans_contact(nom):
-    """Zone `manche`, coque du E-Flexer au départ : en eau, hors de toute face, défense, bouée et obstacle du monde,
+    """Zone `manche`, coque du Côte d'Opale au départ : en eau, hors de toute face, défense, bouée et obstacle du monde,
     et marée du coefficient 95 à la PM du Havre (≈ 7,9 m au-dessus du ZH)."""
     from datetime import datetime, timezone
     from pytheas.commun.bibliotheque import lire_navire, lire_scenario

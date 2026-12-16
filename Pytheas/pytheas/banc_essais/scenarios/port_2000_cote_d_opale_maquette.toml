@@ -1,11 +1,11 @@
-# ETDEL © 2026 — scénario de la maquette grise de Port 2000 : ferry classe E-Flexer dans le chenal, 650 m avant l'entrée de la darse
+# ETDEL © 2026 — scénario de la maquette grise de Port 2000 : ferry du type Côte d'Opale dans le chenal, 650 m avant l'entrée de la darse
 # Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
 # Zone : monde\manche (monde en pyramide de tuiles livré par Monde, hors git, § 7.12.1) ; ancienne zone port_2000 retirée, positions inchangées.
 
 [identite]
-nom = "Port 2000, maquette grise — ferry classe E-Flexer dans le chenal"
+nom = "Port 2000, maquette grise — ferry du type Côte d'Opale dans le chenal"
 format = 1
-description = "Ferry classe E-Flexer (estimé) à 8 nœuds dans le chenal de Port 2000, sur son axe, 650 m avant l'entrée de la darse, cap sur l'entrée ; mer plate, sans vent ; marée du monde, vives-eaux, pleine mer du Havre au début. Monde en maquette grise : squelette et fonds, sans balisage."
+description = "Ferry du type Côte d'Opale (estimé) à 8 nœuds dans le chenal de Port 2000, sur son axe, 650 m avant l'entrée de la darse, cap sur l'entrée ; mer plate, sans vent ; marée du monde, vives-eaux, pleine mer du Havre au début. Monde en maquette grise : squelette et fonds, sans balisage."
 
 [simulation]
 zone = "manche"
@@ -28,7 +28,7 @@ pluie = 0.0
 
 [[navires]]
 nom = "propre"
-modele = "ferry_eflexer"
+modele = "ferry_cote_d_opale"
 joue = true
 # Calculé depuis la fiche de Port 2000 (gel 2) : milieu du profil « chenal, en travers, 400 m avant la darse »,
 # x = 603 900 m, y = 469 875 m en Lambert Manche (n = y, e = x), dans le fond dragué PDM-DRGARE-0001 ; à 648 m du milieu

@@ -2,7 +2,7 @@
 """Porte fermée visible en cabine = deux faces d'ouvrage nu (`contact.obstacles_porte`), ajoutées à l'environnement
 local (`EnvironnementZone.portes_fermees`) à l'état effectif (marée et forçage) ; figeage par la règle du quai nu
 (`serveur/contacts.py`, 0,4 m/s). Chaîne réelle : `Monde.avancer`, `EnvironnementZone` sur une marée de monde
-fabriquée, `ControleurContacts`, E-Flexer de la bibliothèque. Aucun fichier du monde distribué n'est lu."""
+fabriquée, `ControleurContacts`, Côte d'Opale de la bibliothèque. Aucun fichier du monde distribué n'est lu."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def maree(plans, portes) -> MareeMonde:
 def ecluse(ident: str, cote: float) -> PlanEau:
     return PlanEau(CARRE, "ecluse", cote, (5.0, 5.0), ident)
 
-NOM = "ferry_eflexer"
+NOM = "ferry_cote_d_opale"
 N_PORTE = 500.0                                  # porte en travers du chenal, d'Ouest en Est, en n = 500
 PORTE = dict(id="P", nom="Porte d'essai", segment=((N_PORTE, 470.0), (N_PORTE, 530.0)), entre=("A", "mer"))
 

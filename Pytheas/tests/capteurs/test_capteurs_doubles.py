@@ -152,7 +152,7 @@ def test_trame_d_exemple_relue_a_ses_mesures(fichier):
 def test_scenario_aux_anciens_noms_lu_aux_quatre_capteurs(tmp_path):
     from pytheas.commun.bibliotheque import lire_scenario
     racine = Path(__file__).resolve().parents[2]
-    texte = (racine / "pytheas/banc_essais/scenarios/essai_eflexer_petits_fonds.toml").read_text(encoding="utf-8")
+    texte = (racine / "pytheas/banc_essais/scenarios/essai_cote_d_opale_petits_fonds.toml").read_text(encoding="utf-8")
     chemin = tmp_path / "ancien.toml"
     chemin.write_text(texte.replace("[[navires]]\n", '[[navires]]\ninstruments = ["gps", "gyro", "loch"]\n', 1),
                       encoding="utf-8")

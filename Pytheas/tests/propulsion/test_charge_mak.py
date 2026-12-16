@@ -9,7 +9,7 @@ import pytest
 
 from .conftest import PAS, TR_MIN, contexte, donnees, en_service, lire, modele, ordres, simuler, vitesse_tenue
 
-PAS_VARIABLE = ("ferry_eflexer", "ferry_barfleur", "ferry_cote_d_opale", "ferry_pride_of_kent", "roulier_coraggio")
+PAS_VARIABLE = ("ferry_cote_d_opale", "ferry_barfleur", "ferry_cote_d_opale", "ferry_pride_of_kent", "roulier_coraggio")
 
 
 @pytest.mark.parametrize("nom", PAS_VARIABLE)
@@ -23,10 +23,10 @@ def test_programme_de_charge_mak(nom):
 
 
 def coup_de_fouet(levier: float, duree: float):
-    """E-Flexer, mode combiné, point fixe (vitesse tenue), Stop établi puis levier `levier` : séries (pas bâbord,
+    """Côte d'Opale, mode combiné, point fixe (vitesse tenue), Stop établi puis levier `levier` : séries (pas bâbord,
     poussée totale en N, régime réel en fraction du nominal)."""
-    m = modele("ferry_eflexer", jeu=True)
-    n_nominal = donnees("ferry_eflexer")["machine"]["dynamique"]["regime_nominal_tr_min"] * TR_MIN
+    m = modele("ferry_cote_d_opale", jeu=True)
+    n_nominal = donnees("ferry_cote_d_opale")["machine"]["dynamique"]["regime_nominal_tr_min"] * TR_MIN
     c = ordres(m, pas=levier, mode=0.0)
     serie = []
 

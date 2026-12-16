@@ -39,7 +39,7 @@ from pytheas.serveur.physique.machine import avec_machine_dynamique
 
 KVLCC2, KVLCC2_L7 = "kvlcc2", "kvlcc2_l7"
 FERRY, FERRY_MAQUETTE = "ferry_hiroshima", "ferry_hiroshima_maquette"
-EFLEXER = "ferry_eflexer"
+COTE_D_OPALE = "ferry_cote_d_opale"
 PECHE = "peche_chalutier"        # 0.18.0 : chalutier côtier de 16 m (pas fixe, inverseur-réducteur)
 TR_MIN = ar.TR_MIN
 COQUE_SEULE = ar.sans_modules_sauf("coque")
@@ -150,9 +150,9 @@ def propulseurs(navire: str) -> tuple[str, ...]:
     return noms_propulseurs(donnees(navire))
 
 
-def propulseurs_en_service(m, ordre: float, navire: str = EFLEXER) -> dict:
+def propulseurs_en_service(m, ordre: float, navire: str = COTE_D_OPALE) -> dict:
     """0.15.2 (ETDEL : le mode manœuvre permet d'allumer les propulseurs, il ne les allume pas) : navire à pas variable
-    (l'E-Flexer par défaut) en mode manœuvre, ses propulseurs mis en service au début de l'essai (« propulseurs_choisis »,
+    (le Côte d'Opale par défaut) en mode manœuvre, ses propulseurs mis en service au début de l'essai (« propulseurs_choisis »,
     s'il a le choix), tous à `ordre`. Mêmes ordres de propulseurs qu'avant la 0.15.2 (mode manœuvre par défaut, tous en
     service) : résultats inchangés."""
     noms = propulseurs(navire)
@@ -176,8 +176,8 @@ def ordres_cpp(navire: str, pas, barre: float = 0.0) -> dict:
 
 
 def levier(pas: float) -> float:
-    """Levier du mode manœuvre (E-Flexer) pour un pas signé : le pas en avant, pas / |pas arrière maximal| en arrière."""
-    return pas if pas >= 0.0 else pas / abs(ref.EFLEXER_PAS_ARRIERE)
+    """Levier du mode manœuvre (Côte d'Opale) pour un pas signé : le pas en avant, pas / |pas arrière maximal| en arrière."""
+    return pas if pas >= 0.0 else pas / abs(ref.COTE_D_OPALE_PAS_ARRIERE)
 
 
 def ordres_levier(navire: str, pas, barre: float = 0.0) -> dict:
@@ -224,8 +224,8 @@ def point_pas(navire: str):
     return dataclasses.replace(p, etat=etablir_actionneurs(m, depart, cmd, env(navire), PAS_NOMINAL))
 
 
-def point_eflexer():
-    return point_pas(EFLEXER)
+def point_cote_d_opale():
+    return point_pas(COTE_D_OPALE)
 
 
 def _texte_arret(a: ar.Arret) -> str:
@@ -419,25 +419,25 @@ def essai_E4_6():
     return mesures, [Trace("arret_maquette", serie, "manoeuvre", "Maquette L7 du KVLCC2 : arrêt hélice en arrière")]
 
 
-# --- E4-7 : arrêt d'urgence de l'E-Flexer -------------------------------------------------------------------------------
+# --- E4-7 : arrêt d'urgence du Côte d'Opale -------------------------------------------------------------------------------
 @functools.cache
-def arret_eflexer():
-    """Arrêt d'urgence de l'E-Flexer depuis 22,4 nœuds (pas tout en arrière) : série, arrêt, délai du pas arrière
+def arret_cote_d_opale():
+    """Arrêt d'urgence du Côte d'Opale depuis 22,4 nœuds (pas tout en arrière) : série, arrêt, délai du pas arrière
     établi (90 %), course indicative de Circ.1053 (aussi repris par les fiches des navires)."""
-    p = point_eflexer()
-    m = modele(EFLEXER)
-    Lpp, _ = dimensions(EFLEXER)
-    serie = ar.simuler(m, p.etat, [(0.0, ordres_levier(EFLEXER, ref.EFLEXER_PAS_ARRIERE))], 20 * 60.0, env(EFLEXER),
-                       arret=arret_u_nul, sonder_tous=5, essai="arrêt d'urgence E-Flexer", U0=p.etat.nu[0], Lpp=Lpp)
+    p = point_cote_d_opale()
+    m = modele(COTE_D_OPALE)
+    Lpp, _ = dimensions(COTE_D_OPALE)
+    serie = ar.simuler(m, p.etat, [(0.0, ordres_levier(COTE_D_OPALE, ref.COTE_D_OPALE_PAS_ARRIERE))], 20 * 60.0, env(COTE_D_OPALE),
+                       arret=arret_u_nul, sonder_tous=5, essai="arrêt d'urgence Côte d'Opale", U0=p.etat.nu[0], Lpp=Lpp)
     a = ar.mesurer_arret(serie.rec, Lpp)
-    pas = np.mean([serie.rec.actionneur(f"pas_{h}") for h in helices(EFLEXER)], axis=0)
-    t = ar.instant_premier(serie.t, pas <= ref.FRACTION_ARRIERE_ETABLIE * ref.EFLEXER_PAS_ARRIERE)
+    pas = np.mean([serie.rec.actionneur(f"pas_{h}") for h in helices(COTE_D_OPALE)], axis=0)
+    t = ar.instant_premier(serie.t, pas <= ref.FRACTION_ARRIERE_ETABLIE * ref.COTE_D_OPALE_PAS_ARRIERE)
     fourchette = None if t is None else ref.fourchette_circ1053("ferry", float(p.etat.nu[0]), t, Lpp)
     return serie, a, t, fourchette
 
 
 def essai_E4_7():
-    serie, a, t, fourchette = arret_eflexer()
+    serie, a, t, fourchette = arret_cote_d_opale()
     mesures = [
         Mesure("course d'arrêt (track reach)", _texte_arret(a), f"≤ {_n(ref.COURSE_ARRET_MAX_L, 0)} L",
                "MSC.137(76) § 5.2", a.arrete and a.en_L(a.course) <= ref.COURSE_ARRET_MAX_L),
@@ -445,7 +445,7 @@ def essai_E4_7():
                f"≤ {_n(ref.E4_7_Y_MAX, 1)}", "ESTIME du banc", a.arrete and abs(a.en_L(a.y_s)) <= ref.E4_7_Y_MAX),
     ]
     mesures += _mesures_arret(a, t, fourchette)
-    return mesures, [Trace("arret_urgence", serie, "manoeuvre", "E-Flexer : arrêt d'urgence, pas tout en arrière")]
+    return mesures, [Trace("arret_urgence", serie, "manoeuvre", "Côte d'Opale : arrêt d'urgence, pas tout en arrière")]
 
 
 # --- E4-8 : machine du KVLCC2 (inversion, moulinet, air de lancement) --------------------------------------------------
@@ -594,17 +594,17 @@ def evitage_propulseurs(navire: str) -> ar.EvitageJ4:
 
 @functools.cache
 def evitage_cas(cas: str) -> tuple[ar.EvitageJ4, str]:
-    """Évitage sur place E4-9 (« ferry_propulseur », « eflexer_propulseurs », « eflexer_helices_opposees ») et son titre."""
+    """Évitage sur place E4-9 (« ferry_propulseur », « cote_d_opale_propulseurs », « cote_d_opale_helices_opposees ») et son titre."""
     if cas == "ferry_propulseur":
         return evitage_propulseurs(FERRY), "Ferry d'Hiroshima : évitage au propulseur d'étrave, hélices stoppées"
-    if cas == "eflexer_propulseurs":
-        return (evitage_propulseurs(EFLEXER),
-                "E-Flexer : évitage aux trois propulseurs mis en service en mode manœuvre, pas nul")
-    m = modele(EFLEXER)
-    etat = ar.preparer(m, m.etat_initial(), ordres_levier(EFLEXER, 0.0), 300.0, env(EFLEXER))
-    ordres = {**ordres_levier(EFLEXER, {"babord": 0.3, "tribord": -0.3}), **propulseurs_en_service(m, 1.0)}
-    return (ar.evitage(m, etat, ordres, 600.0, env(EFLEXER)),
-            "E-Flexer : évitage aux propulseurs mis en service et hélices opposées (±0,3), mode manœuvre")
+    if cas == "cote_d_opale_propulseurs":
+        return (evitage_propulseurs(COTE_D_OPALE),
+                "Côte d'Opale : évitage aux trois propulseurs mis en service en mode manœuvre, pas nul")
+    m = modele(COTE_D_OPALE)
+    etat = ar.preparer(m, m.etat_initial(), ordres_levier(COTE_D_OPALE, 0.0), 300.0, env(COTE_D_OPALE))
+    ordres = {**ordres_levier(COTE_D_OPALE, {"babord": 0.3, "tribord": -0.3}), **propulseurs_en_service(m, 1.0)}
+    return (ar.evitage(m, etat, ordres, 600.0, env(COTE_D_OPALE)),
+            "Côte d'Opale : évitage aux propulseurs mis en service et hélices opposées (±0,3), mode manœuvre")
 
 
 def essai_E4_9(cas: str):
@@ -624,7 +624,7 @@ def essai_E4_9(cas: str):
     return mesures, [Trace(f"evitage_{cas}", e.serie, "manoeuvre", titre)]
 
 
-# --- E4-13 : crabe de l'E-Flexer en lignes opposées (0.13.1, observation ETDEL) ---------------------------------------
+# --- E4-13 : crabe du Côte d'Opale en lignes opposées (0.13.1, observation ETDEL) ---------------------------------------
 @dataclass(frozen=True)
 class Crabe:
     """Relevé d'un essai de crabe : leviers (mode manœuvre), série, vitesses (nœuds) et taux de giration (°/min) à la
@@ -655,8 +655,8 @@ def crabe(navire: str, babord: float, tribord: float) -> Crabe:
                  tuple(float(x) / 1000.0 for x in serie.T[-1]))
 
 
-def crabe_eflexer(babord: float, tribord: float) -> Crabe:
-    return crabe(EFLEXER, babord, tribord)
+def crabe_cote_d_opale(babord: float, tribord: float) -> Crabe:
+    return crabe(COTE_D_OPALE, babord, tribord)
 
 
 def essai_E4_13():
@@ -664,7 +664,7 @@ def essai_E4_13():
     seuil = ref.E4_13_U_MAX_NOEUDS
     for x in ref.E4_13_LEVIERS:
         for babord, tribord in ((x, -x), (-x, x)):
-            c = crabe_eflexer(babord, tribord)
+            c = crabe_cote_d_opale(babord, tribord)
             cas = f"bâbord {_s(100 * babord, 0)} %, tribord {_s(100 * tribord, 0)} %"
             mesures += [
                 Mesure(f"{cas} : |u| maximal de {_n(ref.E4_13_DEBUT_S / 60, 0)} à {_n(ref.E4_13_DUREE_S / 60, 0)} min",
@@ -676,21 +676,21 @@ def essai_E4_13():
             ]
             if babord > 0.0:
                 traces.append(Trace(f"crabe_{round(100 * x)}", c.serie, "manoeuvre",
-                                    f"E-Flexer : crabe, bâbord +{round(100 * x)} %, tribord −{round(100 * x)} %"))
-    seule = crabe_eflexer(0.2, 0.0)
+                                    f"Côte d'Opale : crabe, bâbord +{round(100 * x)} %, tribord −{round(100 * x)} %"))
+    seule = crabe_cote_d_opale(0.2, 0.0)
     mesures.append(Mesure("bâbord +20 % seul : u à la fin", f"{_s(seule.u)} nœuds",
                           f"> {_n(ref.E4_13_U_MIN_LIGNE_SEULE_NOEUDS, 1)} nœud", "observation ETDEL",
                           seule.u > ref.E4_13_U_MIN_LIGNE_SEULE_NOEUDS))
     return mesures, traces
 
 
-# --- E4-10 : pas variable et modes de l'E-Flexer ---------------------------------------------------------------------
+# --- E4-10 : pas variable et modes du Côte d'Opale ---------------------------------------------------------------------
 def p_d_max() -> float:
-    return float(donnees(EFLEXER)["helices"][0]["P_D_max"])
+    return float(donnees(COTE_D_OPALE)["helices"][0]["P_D_max"])
 
 
 def regime_nominal() -> float:
-    return float(donnees(EFLEXER)["helices"][0]["regime_tr_min"]) * TR_MIN
+    return float(donnees(COTE_D_OPALE)["helices"][0]["regime_tr_min"]) * TR_MIN
 
 
 @functools.cache
@@ -709,26 +709,26 @@ def duree_palier_combinateur() -> float:
     une marge de 3 × tau_charge (ESTIME du banc : l'enveloppe, qui rejoint la charge en exponentielle de constante
     tau_charge, a fait 95 % de sa course 3 tau après la fin de la rampe). Essai mis en accord avec la loi sourcée :
     l'ancien palier de 90 s ne passait que parce que l'enveloppe partait 0,18 trop haut (0,265 au lieu de 0,085 au Stop)."""
-    mach = donnees(EFLEXER)["machine"]["dynamique"]
+    mach = donnees(COTE_D_OPALE)["machine"]["dynamique"]
     return float(sum(mach["programme_charge_durees_s"])) + 3.0 * float(mach["tau_charge_s"])
 
 
-def eflexer_au_repos(mode: str | None, pas: float):
-    return pas_variable_au_repos(EFLEXER, mode, pas)
+def cote_d_opale_au_repos(mode: str | None, pas: float):
+    return pas_variable_au_repos(COTE_D_OPALE, mode, pas)
 
 
 @functools.cache
-def eflexer_avant_toute(noeuds: float, mode: str | None = None):
-    m = modele(EFLEXER)
+def cote_d_opale_avant_toute(noeuds: float, mode: str | None = None):
+    m = modele(COTE_D_OPALE)
     etat = m.etat_initial()
     etat.nu[0] = noeuds * NOEUD
-    ordres = ordres_levier(EFLEXER, 1.0)
+    ordres = ordres_levier(COTE_D_OPALE, 1.0)
     if mode is not None:
-        ordres.update(ar.ordres_mode(m, helices(EFLEXER), mode))
-    return ar.preparer(m, etat, ordres, 300.0, env(EFLEXER)), ordres
+        ordres.update(ar.ordres_mode(m, helices(COTE_D_OPALE), mode))
+    return ar.preparer(m, etat, ordres, 300.0, env(COTE_D_OPALE)), ordres
 
 
-def pas_reel(serie: ar.Serie, navire: str = EFLEXER) -> np.ndarray:
+def pas_reel(serie: ar.Serie, navire: str = COTE_D_OPALE) -> np.ndarray:
     return np.mean([serie.rec.actionneur(f"pas_{h}") for h in helices(navire)], axis=0)
 
 
@@ -750,15 +750,15 @@ def _sens_E4_10(serie: ar.Serie, debut: float, signe: float, sens: str):
     la symétrie, (pas nul, |pas| ≥ FRACTION_BUTEE, |pas| extrême) ; instants en s depuis l'ordre, None si non atteint."""
     k = (serie.t >= debut - 1e-9) & (serie.t <= debut + ref.E4_10_ETABLISSEMENT_S + 1e-9)
     t = serie.t[k] - debut
-    P = np.column_stack([serie.rec.actionneur(f"pas_{h}") for h in helices(EFLEXER)])[k]   # pas réel de chaque ligne
+    P = np.column_stack([serie.rec.actionneur(f"pas_{h}") for h in helices(COTE_D_OPALE)])[k]   # pas réel de chaque ligne
     sondes = [x for x, garder in zip(serie.limiteur, k) if garder]
     lim = np.array([[h["limite_charge"] for h in x] for x in sondes])
     haut = np.array([[h["pas_limite"] for h in x] for x in sondes])
     bas = np.array([[h["pas_limite_arriere"] for h in x] for x in sondes])
-    ordre = ref.EFLEXER_PAS_ARRIERE if signe < 0 else 1.0     # § 5.4 : levier ±100 % → pas ±P_D_max
+    ordre = ref.COTE_D_OPALE_PAS_ARRIERE if signe < 0 else 1.0     # § 5.4 : levier ±100 % → pas ±P_D_max
     v, libre = vitesses_pas_libres(t, P, lim, bas if signe < 0 else haut, ordre)
     v = v * p_d_max()                                         # P/D par seconde
-    v_ref = ref.EFLEXER_VITESSE_PAS_P_D_S
+    v_ref = ref.COTE_D_OPALE_VITESSE_PAS_P_D_S
     ecart = None if v.size == 0 else float(np.max(np.abs(v - v_ref))) / v_ref
     depasse = float(np.max(np.maximum(np.maximum(P - haut, bas - P), 0.0)))
     n = serie.n_P[k] / regime_nominal()
@@ -792,14 +792,14 @@ def essai_E4_10_avant_arriere():
     la fiche tant que le limiteur de charge (§ 5.4) ne le borne pas, régime tenu, mêmes temps et mêmes bornes dans les
     deux sens, ±P_D_max atteint en marche établie."""
     d = ref.E4_10_ETABLISSEMENT_S
-    programme = [(0.0, ordres_levier(EFLEXER, 1.0)), (d, ordres_levier(EFLEXER, ref.EFLEXER_PAS_ARRIERE)),
-                 (2 * d, ordres_levier(EFLEXER, 1.0))]
-    serie = ar.simuler(modele(EFLEXER), point_eflexer().etat, programme, 3 * d, env(EFLEXER), sonder_tous=5,
+    programme = [(0.0, ordres_levier(COTE_D_OPALE, 1.0)), (d, ordres_levier(COTE_D_OPALE, ref.COTE_D_OPALE_PAS_ARRIERE)),
+                 (2 * d, ordres_levier(COTE_D_OPALE, 1.0))]
+    serie = ar.simuler(modele(COTE_D_OPALE), point_cote_d_opale().etat, programme, 3 * d, env(COTE_D_OPALE), sonder_tous=5,
                        essai="E4-10")
     u = serie.rec.nu[:, 0] / NOEUD
     p = pas_reel(serie)
     mesures = [Mesure("états finis", "oui" if fini(serie) else "non", "finis", "—", fini(serie))]
-    for debut, nom, butee in ((d, "En avant toute", 1.0), (2 * d, "En arrière toute", ref.EFLEXER_PAS_ARRIERE)):
+    for debut, nom, butee in ((d, "En avant toute", 1.0), (2 * d, "En arrière toute", ref.COTE_D_OPALE_PAS_ARRIERE)):
         i = int(np.searchsorted(serie.t, debut - 1e-9))         # échantillon à l'ordre suivant, avant son effet
         minute = (serie.t >= debut - 60.0) & (serie.t < debut - 1e-9)
         mesures += [
@@ -822,15 +822,15 @@ def essai_E4_10_avant_arriere():
                "—", None),
         Mesure("symétrie : pas le plus extrême atteint, en valeur absolue", _n(ext_2, 3), _n(ext_1, 3), _pc(tol), dans(ext_2, ext_1, tol)),
     ]
-    return mesures, [Trace("avant_arriere", serie, "machine", "E-Flexer, navire libre, mode manœuvre : En avant toute "
+    return mesures, [Trace("avant_arriere", serie, "machine", "Côte d'Opale, navire libre, mode manœuvre : En avant toute "
                            "établi → En arrière toute établi → En avant toute")]
 
 
 def essai_E4_10_modes():
     mesures, traces = [], []
     for mode in ("manoeuvre", "combine"):
-        etat, ordres = eflexer_au_repos(mode, 1.0)
-        serie = ar.simuler(modele(EFLEXER), etat, [(0.0, ordres)], 120.0, env(EFLEXER), cinematique=True,
+        etat, ordres = cote_d_opale_au_repos(mode, 1.0)
+        serie = ar.simuler(modele(COTE_D_OPALE), etat, [(0.0, ordres)], 120.0, env(COTE_D_OPALE), cinematique=True,
                            sonder_tous=25)
         n = serie.n_P / regime_nominal()
         p = pas_reel(serie)
@@ -843,11 +843,11 @@ def essai_E4_10_modes():
                    "< 0,995", "—", float(p[-1]) < 0.995),
         ]
     # Combinateur : paliers de levier, régime minimal de 70 %.
-    etat, ordres = eflexer_au_repos("combine", 0.0)
-    paliers = (0.0, 0.3, 0.6, 1.0, 0.0, -0.3, ref.EFLEXER_PAS_ARRIERE, 0.0)
+    etat, ordres = cote_d_opale_au_repos("combine", 0.0)
+    paliers = (0.0, 0.3, 0.6, 1.0, 0.0, -0.3, ref.COTE_D_OPALE_PAS_ARRIERE, 0.0)
     palier = duree_palier_combinateur()
-    programme = [(palier * k, {**ordres, **ordres_levier(EFLEXER, p)}) for k, p in enumerate(paliers)]
-    serie = ar.simuler(modele(EFLEXER), etat, programme, palier * len(paliers), env(EFLEXER), cinematique=True,
+    programme = [(palier * k, {**ordres, **ordres_levier(COTE_D_OPALE, p)}) for k, p in enumerate(paliers)]
+    serie = ar.simuler(modele(COTE_D_OPALE), etat, programme, palier * len(paliers), env(COTE_D_OPALE), cinematique=True,
                        sonder_tous=5)
     n = np.min(serie.n_P, axis=1) / regime_nominal()
     fins = [float(n[np.flatnonzero(serie.t < palier * (k + 1))[-1]]) for k in range(len(paliers))]
@@ -861,10 +861,10 @@ def essai_E4_10_modes():
         Mesure("combinateur, En avant toute : régime en fin de palier", f"{_n(100 * fins[3], 2)} %", "≥ 99 %", "—",
                fins[3] >= 0.99),
     ]
-    traces.append(Trace("combinateur", serie, "machine", "E-Flexer, mode combiné : paliers de levier au repos"))
+    traces.append(Trace("combinateur", serie, "machine", "Côte d'Opale, mode combiné : paliers de levier au repos"))
     # Mode manœuvre : régime tenu quand le pas passe de 0 à 1.
-    etat, ordres = eflexer_au_repos("manoeuvre", 0.0)
-    serie = ar.simuler(modele(EFLEXER), etat, [(0.0, {**ordres, **ordres_levier(EFLEXER, 1.0)})], 60.0, env(EFLEXER),
+    etat, ordres = cote_d_opale_au_repos("manoeuvre", 0.0)
+    serie = ar.simuler(modele(COTE_D_OPALE), etat, [(0.0, {**ordres, **ordres_levier(COTE_D_OPALE, 1.0)})], 60.0, env(COTE_D_OPALE),
                        cinematique=True)
     n0 = regime_nominal()
     ecart = np.abs(serie.n_P - n0) / n0
@@ -879,10 +879,10 @@ def essai_E4_10_modes():
                f"+{_n(100 * ref.E4_10_TOLERANCE, 0)} %",
                retour <= ref.E4_10_RETOUR_MANOEUVRE_S * (1.0 + ref.E4_10_TOLERANCE)),
     ]
-    traces.append(Trace("mode_manoeuvre", serie, "machine", "E-Flexer, mode manœuvre : pas de 0 à 1 au repos"))
+    traces.append(Trace("mode_manoeuvre", serie, "machine", "Côte d'Opale, mode manœuvre : pas de 0 à 1 au repos"))
     # Décharge normale (mode combiné seulement, § 5.4) : de la butée avant au pas nul.
-    etat, ordres = eflexer_avant_toute(ref.E4_10_VITESSE_EN_ROUTE_NOEUDS, "combine")
-    serie = ar.simuler(modele(EFLEXER), etat, [(0.0, {**ordres, **ordres_levier(EFLEXER, 0.0)})], 60.0, env(EFLEXER),
+    etat, ordres = cote_d_opale_avant_toute(ref.E4_10_VITESSE_EN_ROUTE_NOEUDS, "combine")
+    serie = ar.simuler(modele(COTE_D_OPALE), etat, [(0.0, {**ordres, **ordres_levier(COTE_D_OPALE, 0.0)})], 60.0, env(COTE_D_OPALE),
                        cinematique=True)
     p = pas_reel(serie)
     t = ar.instant_premier(serie.t, np.abs(p) <= 0.005)
@@ -892,18 +892,18 @@ def essai_E4_10_modes():
                           float(p[0]) >= 0.995 and t is not None
                           and t >= ref.E4_10_DECHARGE_MIN_S * (1.0 - ref.E4_10_TOLERANCE)))
     # Régulation de charge en giration (route libre, modèle dynamique).
-    m = modele(EFLEXER)
+    m = modele(COTE_D_OPALE)
     etat = m.etat_initial()
     etat.nu[0] = ref.E1_VITESSE_NOEUDS * NOEUD
-    ordres = ordres_levier(EFLEXER, 0.942)
-    etat = ar.preparer(m, etat, ordres, 300.0, env(EFLEXER))
-    serie = ar.simuler(m, etat, [(0.0, ordres), (100.0, ordres_levier(EFLEXER, 0.942, barre=math.radians(35.0)))],
-                       500.0, env(EFLEXER), sonder_tous=10)
+    ordres = ordres_levier(COTE_D_OPALE, 0.942)
+    etat = ar.preparer(m, etat, ordres, 300.0, env(COTE_D_OPALE))
+    serie = ar.simuler(m, etat, [(0.0, ordres), (100.0, ordres_levier(COTE_D_OPALE, 0.942, barre=math.radians(35.0)))],
+                       500.0, env(COTE_D_OPALE), sonder_tous=10)
     n = serie.n_P / regime_nominal()
     mesures.append(Mesure("giration 35° à 22,4 nœuds : régime de ligne minimal", f"{_n(100 * float(np.min(n)), 1)} %",
                           "≥ 98 %", "—", float(np.min(n)) >= 0.98))
     traces.append(Trace("giration_regulation", serie, "manoeuvre",
-                        "E-Flexer : giration 35° à 22,4 nœuds, régulation de charge"))
+                        "Côte d'Opale : giration 35° à 22,4 nœuds, régulation de charge"))
     return mesures, traces
 
 
@@ -921,8 +921,8 @@ def essai_E4_11(navire: str):
         n = -chalutier_arriere_toute()
         ordres, duree, texte = ordres_fpp(PECHE, n * TR_MIN), 600.0, f"{_s(n, 1)} tr/min"
     else:
-        etat = ar.preparer(m, m.etat_initial(), ordres_levier(EFLEXER, 0.0), 300.0, e)
-        ordres, duree, texte = ordres_levier(EFLEXER, ref.EFLEXER_PAS_ARRIERE), 1200.0, "pas −1,0"
+        etat = ar.preparer(m, m.etat_initial(), ordres_levier(COTE_D_OPALE, 0.0), 300.0, e)
+        ordres, duree, texte = ordres_levier(COTE_D_OPALE, ref.COTE_D_OPALE_PAS_ARRIERE), 1200.0, "pas −1,0"
     s = ar.simuler(m, etat, [(0.0, ordres)], duree, e, sonder_tous=10, essai="marche arrière")
     rec = s.rec
     u = rec.nu[:, 0]
@@ -937,11 +937,11 @@ def essai_E4_11(navire: str):
                                        f"{_s(math.degrees(float(rec.nu[-1, 5])) * 60, 2)} °/min"),
         Mesure("régime final", " / ".join(f"{_n(x / TR_MIN, 1)}" for x in s.n_P[-1]) + " tr/min"),
     ]
-    if navire == EFLEXER:
+    if navire == COTE_D_OPALE:
         p_fin = float(pas_reel(s)[-1])
         mesures.append(Mesure("pas en marche arrière établie (fraction de P_D_max)", _s(p_fin, 3),
-                              f"≤ {_s(ref.FRACTION_BUTEE * ref.EFLEXER_PAS_ARRIERE, 3)}", "§ 5.13 et § 5.4",
-                              p_fin <= ref.FRACTION_BUTEE * ref.EFLEXER_PAS_ARRIERE))
+                              f"≤ {_s(ref.FRACTION_BUTEE * ref.COTE_D_OPALE_PAS_ARRIERE, 3)}", "§ 5.13 et § 5.4",
+                              p_fin <= ref.FRACTION_BUTEE * ref.COTE_D_OPALE_PAS_ARRIERE))
     if navire == KVLCC2:
         quart = s.t >= 0.75 * s.t[-1]
         n_q = float(np.max(s.n_P[quart, 0])) / TR_MIN
@@ -1046,7 +1046,7 @@ def essai_E4_1(navire: str):
     U = vitesse_reference(navire)
     cpp = a_pas_variable(donnees(navire))
     n0 = 1.0 if cpp else point_impose(navire, U).regime
-    n_ar = ref.EFLEXER_PAS_ARRIERE if cpp else -n0
+    n_ar = ref.COTE_D_OPALE_PAS_ARRIERE if cpp else -n0
     taux = ref.E4_12_TAUX_DEG_MIN
     familles, repos = familles_modele(m), m.etat_initial()
 
@@ -1130,7 +1130,7 @@ def en_route_estime(navire: str):
 def ordres_arriere_toute(navire: str) -> dict:
     d = donnees(navire)
     if a_pas_variable(d):
-        return ordres_levier(navire, ref.EFLEXER_PAS_ARRIERE)
+        return ordres_levier(navire, ref.COTE_D_OPALE_PAS_ARRIERE)
     return ordres_fpp(navire, float(d["transmetteur"]["regime_min_tr_min"]) * TR_MIN)
 
 
@@ -1205,20 +1205,20 @@ DEFINITIONS: tuple[DefinitionEssai, ...] = (
                     _S_NOTE, lambda: essai_E4_9("ferry_propulseur")),
     DefinitionEssai(FERRY, "E4-11", "marche_arriere", "Marche arrière établie (En arrière toute depuis l'arrêt)",
                     _S_NOTE, lambda: essai_E4_11(FERRY)),
-    DefinitionEssai(EFLEXER, "E4-7", "arret", "Arrêt d'urgence depuis 22,4 nœuds, pas tout en arrière",
+    DefinitionEssai(COTE_D_OPALE, "E4-7", "arret", "Arrêt d'urgence depuis 22,4 nœuds, pas tout en arrière",
                     _S_OMI + " ; " + _S_NOTE, essai_E4_7),
-    DefinitionEssai(EFLEXER, "E4-11", "marche_arriere", "Marche arrière établie (pas −1,0 depuis l'arrêt)",
-                    _S_NOTE, lambda: essai_E4_11(EFLEXER)),
-    DefinitionEssai(EFLEXER, "E4-10", "modes", "Pas variable, navire libre : avant toute ⇄ arrière toute",
+    DefinitionEssai(COTE_D_OPALE, "E4-11", "marche_arriere", "Marche arrière établie (pas −1,0 depuis l'arrêt)",
+                    _S_NOTE, lambda: essai_E4_11(COTE_D_OPALE)),
+    DefinitionEssai(COTE_D_OPALE, "E4-10", "modes", "Pas variable, navire libre : avant toute ⇄ arrière toute",
                     "§ 5.13 et § 5.4 (décision ETDEL du 11/11/2026) ; mesure ETDEL (pas arrière −1,0) ; " + _S_NOTE,
                     essai_E4_10_avant_arriere),
-    DefinitionEssai(EFLEXER, "E4-10", "modes", "Modes combiné et manœuvre, régulation de charge, décharge",
+    DefinitionEssai(COTE_D_OPALE, "E4-10", "modes", "Modes combiné et manœuvre, régulation de charge, décharge",
                     "MaK VM 43 C § 4 ; MaK VM 43 C Propulsion 08.2012 § 2.4 ; IACS UR M3 ; " + _S_NOTE, essai_E4_10_modes),
-    DefinitionEssai(EFLEXER, "E4-9", "evitage", "Évitage sur place aux trois propulseurs",
-                    _S_NOTE, lambda: essai_E4_9("eflexer_propulseurs")),
-    DefinitionEssai(EFLEXER, "E4-9", "evitage", "Évitage sur place, propulseurs et hélices opposées",
-                    _S_NOTE, lambda: essai_E4_9("eflexer_helices_opposees")),
-    DefinitionEssai(EFLEXER, "E4-13", "crabe", "Crabe en lignes opposées (±20, ±50, ±100 %), mode manœuvre",
+    DefinitionEssai(COTE_D_OPALE, "E4-9", "evitage", "Évitage sur place aux trois propulseurs",
+                    _S_NOTE, lambda: essai_E4_9("cote_d_opale_propulseurs")),
+    DefinitionEssai(COTE_D_OPALE, "E4-9", "evitage", "Évitage sur place, propulseurs et hélices opposées",
+                    _S_NOTE, lambda: essai_E4_9("cote_d_opale_helices_opposees")),
+    DefinitionEssai(COTE_D_OPALE, "E4-13", "crabe", "Crabe en lignes opposées (±20, ±50, ±100 %), mode manœuvre",
                     "observation ETDEL du 28/10/2026 ; " + _S_NOTE, essai_E4_13),
     # 0.18.0 : chalutier côtier de 16 m (navire estimé, navires/peche_chalutier).
     DefinitionEssai(PECHE, "E4-14", "arret", "Arrêt d'urgence du chalutier depuis 9,5 nœuds, machine du navire",
@@ -1226,7 +1226,7 @@ DEFINITIONS: tuple[DefinitionEssai, ...] = (
     DefinitionEssai(PECHE, "E4-11", "marche_arriere", "Marche arrière établie (En arrière toute depuis l'arrêt)",
                     _S_NOTE, lambda: essai_E4_11(PECHE)),
     *(DefinitionEssai(n, "E4-1", "continuite", "Continuité des efforts : balayages de n, u, β et U → 0",
-                      _S_NOTE, functools.partial(essai_E4_1, n)) for n in (KVLCC2, FERRY, EFLEXER, PECHE)),
+                      _S_NOTE, functools.partial(essai_E4_1, n)) for n in (KVLCC2, FERRY, COTE_D_OPALE, PECHE)),
     *(DefinitionEssai(n, "E4-2", "non_regression", "Non-régression J1 au bit près",
                       _S_NOTE, functools.partial(essai_E4_2, n)) for n in (KVLCC2, KVLCC2_L7, FERRY_MAQUETTE)),
 )

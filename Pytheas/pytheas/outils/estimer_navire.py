@@ -4,7 +4,7 @@
     python -m pytheas.outils.estimer_navire [noms...]        # sans nom : tous les navires à [estimation]
 
 ETDEL, 07/11/2026 : chaque navire de la base peut être un navire de trafic ou une cabine ; plus de fiche réservée au trafic.
-Méthodes, celles des fiches déjà construites et validées au banc (`docs/recherches/ferry_eflexer_estime.md`, `j10_pnj.md` § 10) :
+Méthodes, celles des fiches déjà construites et validées au banc (`docs/recherches/ferry_cote_d_opale_estime.md`, `j10_pnj.md` § 10) :
 
 - masses ajoutées et dérivées linéaires : Söding, Clarke (1983), Kijima et al. (1990), ramenés à un navire de référence par la
   méthode de Taimuri et al. (2020, éq. 24) : C = C_formule(navire) × C_publié(référence) / C_formule(référence) ;
@@ -195,7 +195,7 @@ def lcb_guldhammer(V: float, L: float) -> float:
 
 
 def carene_estimee(n: Navire, appendices: tuple[Appendice, ...]) -> Carene:
-    """Carène de Holtrop & Mennen, formes comme la fiche de l'E-Flexer (holtrop.ferry_eflexer) : C_M de Kerlen, C_WP = 0,73·C_P + 0,29 ;
+    """Carène de Holtrop & Mennen, formes comme la fiche de l'E-Flexer (holtrop.ferry_cote_d_opale) : C_M de Kerlen, C_WP = 0,73·C_P + 0,29 ;
     bulbe et tableau dans les rapports de l'exemple de [HM82], s'ils sont annoncés dans [estimation]."""
     Cb_pp = n.Cb
     C_M = 1.006 - 0.0056 * Cb_pp ** -3.56

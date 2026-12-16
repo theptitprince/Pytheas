@@ -142,7 +142,7 @@ route (essai_eflexer_libre), 983 stoppé
 « modes » en plus, mesure du 27/10/2026 sur la machine du lot propulsion du jour) : 1 136, 1 037 et 1 019 ; J3 (4DDL,
 « gite » et « p » en plus, 28/10/2026) : 1 189, 1 095 et 1 077, sous le budget de 1 200 octets (marge de 11 octets). J5
 (0.10.0, petits fonds : « sonde », « hsq » et « squat » au centimètre, 38 octets au plus, absents à h/T ≥ 4) : 1 216
-octets au plus dans essai_eflexer_petits_fonds ; budget porté à
+octets au plus dans essai_cote_d_opale_petits_fonds ; budget porté à
 1 250 octets par navire (PROTOCOLE_RESEAU.md § 12 : six navires de ce genre tiennent toujours dans un datagramme).
 0.13.2 (sonde et hauteur sous quille publiées à toute profondeur, mesure du 28/10/2026 par les mêmes essais) : 1 229,
 1 134 et 1 117 octets en eau profonde de la zone d'essai, 1 231 au plus en petits fonds : budget de 1 250 octets tenu

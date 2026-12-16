@@ -128,10 +128,10 @@ N_rrr_prime = -0.0352
 # remplace −R′₀ dans X′_H. Fiche § 3.4 : à Fn ≈ 0,25, la résistance de vagues fait varier R′ avec la vitesse ; un R′₀
 # constant fausse l'essai sur une ligne (E2). Méthode de Holtrop & Mennen (1982, International Shipbuilding Progress
 # 29(335):166-170 ; Holtrop 1984, ISP 31(363):272-276, facteur de forme et résistance de vagues), outil
-# pytheas/outils/holtrop.py :  python -m pytheas.outils.holtrop ferry_eflexer --de 4 --a 24 --delta-C-A 0.00054
+# pytheas/outils/holtrop.py :  python -m pytheas.outils.holtrop ferry_cote_d_opale --de 4 --a 24 --delta-C-A 0.00054
 # Domaine de la méthode (Birk 2019, lu dans Chalfant et al.) : C_P 0,55–0,85, L/B 3,9–9,5 : C_P 0,6025, L/B 7,47 sur
 # L_WL ; Fn ≤ 0,28 sur toute la courbe. Hypothèses de la carène (S : sourcé ; E : ESTIME ; détail et méthodes dans
-# ferry_eflexer() de l'outil) :
+# ferry_cote_d_opale() de l'outil) :
 #   Lpp 202,5 m, B 27,8 m, d 6,4 m : S ; C_B 0,60 sur Lpp, ∇ 21 617 m³ : E (fiche § 3.1) ; sans assiette (E) ;
 #   L_WL = 1,025·Lpp = 207,56 m (rapport de l'exemple de Holtrop & Mennen 1982, arrière à tableau immergé) : E ;
 #   C_M 0,9715 (Kerlen) ; C_P 0,6025 ; C_WP 0,7299 (0,73·C_P + 0,29) ; lcb −1,09 % de L_WL (x_B = x_G) : E ;
@@ -344,7 +344,7 @@ positions = [
 #   characteristics at off-design conditions, Trans. I. Mar. E. 88, tableau III) ; au milieu, 0,05 rad/s à 0,7 R
 #   donne d(P/D)/dt = 0,7π·θ̇/cos²θ = 0,11 à pas nul et 0,14 au pas maximal : 0,10 retenu (course complète en 11 s).
 # - eta_R, ESTIME : Holtrop & Mennen bi-hélice (lu dans Chalfant et al.), η_R = 0,9737 + 0,111·(C_P − 0,0225·lcb)
-#   − 0,06325·P/D, avec les hypothèses de carène de la courbe R′(U) ([coque] ci-dessus, ferry_eflexer() de
+#   − 0,06325·P/D, avec les hypothèses de carène de la courbe R′(U) ([coque] ci-dessus, ferry_cote_d_opale() de
 #   pytheas/outils/holtrop.py) : C_P = 0,6025 et lcb = −1,09 % de L_WL (convention de la méthode : depuis ½L, en % de
 #   L, longueur à la flottaison), et le pas de projet 1,073 : 0,9754 → 0,975. Corrigé à la revue du 27/10/2026 : la
 #   valeur précédente, 0,979, prenait C_P = 0,61 (fiche § 3.4) et lcb = 100·x_G/Lpp = −2,36 % (autre convention).
@@ -643,7 +643,7 @@ deviation_D = 0.4
 deviation_E = 0.1
 
 [ais]
-type_navire = 60
+type_navire = 60   # navire à passagers (UIT-R M.1371, types 60 à 69)
 
 [postes_de_vue]
 # ESTIME, d'après le modèle reçu : yeux dans le volume de sa timonerie.
@@ -678,7 +678,7 @@ demi_largeur_tableau = 12.93   # m, ESTIME : rapport demi-largeur au tableau / d
 
 [apparence]
 # Notre modèle généré de la classe : timonerie et ailerons fermés du navire conduit, posés sur le modèle reçu ; navire entier si celui-ci n'est pas installé.
-gabarit = "ferry_eflexer"
+gabarit = "ferry_cote_d_opale"
 
 [modele_3d]
 echelle = "uniforme"   # échelle sur L_OA seule (valeur par défaut de l'import), explicite : B publié ne rééchelonne pas le modèle

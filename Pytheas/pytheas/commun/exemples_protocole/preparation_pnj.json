@@ -1,6 +1,6 @@
 {
   "description": "0.18.0 : préparation avec un PNJ : livrée et route",
-  "trame": "{\"type\":\"preparation\",\"id\":21,\"preparation\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage\",\"zone\":\"essai\",\"debut\":\"2026-10-28T19:00:00Z\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[{\"nom\":\"eflexer\",\"modele\":\"ferry_eflexer\",\"cabine\":\"Cabine 1\",\"n\":-300,\"e\":8300,\"cap\":1.5707963,\"vitesse\":3.0866667},{\"nom\":\"ferry_100m\",\"modele\":\"ferry_hiroshima\",\"cabine\":\"Cabine 2\",\"lat\":45.9972621,\"lon\":-5.9057665,\"cap\":1.57,\"vitesse\":0},{\"nom\":\"vlcc\",\"modele\":\"kvlcc2\",\"n\":-500.0,\"e\":-6200.0,\"cap\":3.1416,\"vitesse\":5.14,\"livree\":\"bordeaux\",\"route\":{\"points\":[{\"n\":-5500.0,\"e\":-3200.0},{\"n\":-3500.0,\"e\":-2500.0,\"vitesse\":4.63,\"attente\":120.0},{\"n\":-3000.0,\"e\":-4000.0,\"rayon\":600.0},{\"n\":-4000.0,\"e\":-6000.0,\"barre\":0.2618}],\"vitesse\":6.17,\"depart\":60.0,\"fin\":\"boucler\"}}]}}",
+  "trame": "{\"type\":\"preparation\",\"id\":21,\"preparation\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage\",\"zone\":\"essai\",\"debut\":\"2026-10-28T19:00:00Z\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[{\"nom\":\"eflexer\",\"modele\":\"ferry_cote_d_opale\",\"cabine\":\"Cabine 1\",\"n\":-300,\"e\":8300,\"cap\":1.5707963,\"vitesse\":3.0866667},{\"nom\":\"ferry_100m\",\"modele\":\"ferry_hiroshima\",\"cabine\":\"Cabine 2\",\"lat\":45.9972621,\"lon\":-5.9057665,\"cap\":1.57,\"vitesse\":0},{\"nom\":\"vlcc\",\"modele\":\"kvlcc2\",\"n\":-500.0,\"e\":-6200.0,\"cap\":3.1416,\"vitesse\":5.14,\"livree\":\"bordeaux\",\"route\":{\"points\":[{\"n\":-5500.0,\"e\":-3200.0},{\"n\":-3500.0,\"e\":-2500.0,\"vitesse\":4.63,\"attente\":120.0},{\"n\":-3000.0,\"e\":-4000.0,\"rayon\":600.0},{\"n\":-4000.0,\"e\":-6000.0,\"barre\":0.2618}],\"vitesse\":6.17,\"depart\":60.0,\"fin\":\"boucler\"}}]}}",
   "lu": {
     "id": 21.0,
     "preparation": {
@@ -39,12 +39,12 @@
           "lat": null,
           "livree": "",
           "lon": null,
-          "modele": "ferry_eflexer",
+          "modele": "ferry_cote_d_opale",
           "n": -300.0,
           "nom": "eflexer",
           "route": null,
           "statut": "",
-          "titre": "ferry_eflexer",
+          "titre": "ferry_cote_d_opale",
           "vitesse": 3.0866667
         },
         {

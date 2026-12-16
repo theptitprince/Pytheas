@@ -196,7 +196,7 @@ Retours en cours de chantier (relayés par l'agent principal) et réponses du mo
   dedans ; cotes dans `modele.timonerie["fenetres_plancher"]`). Vu du dedans : faces intérieures de l'allège et du
   bandeau, plafond, plancher sombre, montants ; vues vers l'avant, l'arrière le long du bord, le travers et l'eau par
   la fenêtre dégagées (essai GUT par rayons). Points de vue de navire.toml inchangés ; ailerons du ferry de 100 m et du
-  KVLCC2 inchangés (ouverts). Captures : `ferry_eflexer_aileron_proche.png`, `_aileron_dessous.png`,
+  KVLCC2 inchangés (ouverts). Captures : `ferry_cote_d_opale_aileron_proche.png`, `_aileron_dessous.png`,
   `_vue_aileron_arriere.png`, `_vue_aileron_bas.png`.
 
 Planches de comparaison (hors dépôt, `captures/0.15.1/navires/planches/`, photographies non copiées dans le dépôt) :
@@ -233,14 +233,14 @@ compagnie, il est retiré avec le reste).
 
 | Navire | Livrée |
 |---|---|
-| ferry_eflexer | rappel de la livrée de la classe sans la copier (§ 3.2.3) : coque blanche, bas de coque bleu, filets blanc et rouge, antisalissure rouge ; bandes ondulées bleues et vertes ; superstructures blanc cassé ; toit bleu ; cheminée rouge et bleue, haut bleu nuit |
+| ferry_cote_d_opale | rappel de la livrée de la classe sans la copier (§ 3.2.3) : coque blanche, bas de coque bleu, filets blanc et rouge, antisalissure rouge ; bandes ondulées bleues et vertes ; superstructures blanc cassé ; toit bleu ; cheminée rouge et bleue, haut bleu nuit |
 | ferry_hiroshima | compagnie inventée de la 0.15.0 sans nom : coque bleu nuit jusqu'à 3,9 m (5,0 m à l'avant), filet blanc, bande turquoise, filet blanc au-dessus de l'antisalissure ; toit bleu ; cheminées turquoise à bandeau bleu nuit |
 | kvlcc2 | coque noire, carène rouge, pont et toits verts, château blanc ; cheminée bleu pétrole, bande blanche, haut noir |
 
 Toutes : salissures légères (`salissure` = 0,5).
 
 **Format** (clés lues par `livree.gd`, toutes facultatives ; une clé inconnue est ignorée, celles de la 0.15.0 aussi) :
-`gabarit` (petrolier_vlcc, ferry_eflexer, ferry_hiroshima) ; couleurs « #rrggbb » : `couleur_coque`, `couleur_carene`,
+`gabarit` (petrolier_vlcc, ferry_cote_d_opale, ferry_hiroshima) ; couleurs « #rrggbb » : `couleur_coque`, `couleur_carene`,
 `couleur_haut_coque`, `couleur_bande`, `couleur_liseret`, `couleur_superstructure`, `couleur_bandeau`, `couleur_toit`,
 `couleur_pont`, `couleur_cheminee`, `couleur_cheminee_bande`, `couleur_cheminee_haut`, `couleur_vague_1` à `3` (groupes
 a et b), `couleur_vague_c_1` à `3` (groupe c) ; hauteurs en m au-dessus de la flottaison : `limite_coque_ar`,
@@ -366,7 +366,7 @@ flotte au-dessus de son mât.
   triangles et l'axe des barres, cylindres et boîtes ; `debut_piece`/`fin_piece` regroupent une pièce faite de
   plusieurs appels (coque maillée, caisson de cheminée, lanterne, portes arrière).
 - **Essai GUT** `phileas/tests/test_coherence_navires3d.gd` (13 essais, ≈ 980 vérifications), pour les trois gabarits
-  (`ferry_eflexer`, `kvlcc2`, `ferry_hiroshima`), vus du dehors et du dedans (option « interieur ») avec le mobilier de
+  (`ferry_cote_d_opale`, `kvlcc2`, `ferry_hiroshima`), vus du dehors et du dedans (option « interieur ») avec le mobilier de
   `vue3d/timonerie.gd`, au niveau standard et compatibilité :
   1. aucune pièce isolée : chaque pièce reliée à la coque de proche en proche par des pièces dont les boîtes se
      touchent à 5 cm près (la coque est remplacée par sa forme), à chaque niveau de détail (une pièce ne doit pas tenir

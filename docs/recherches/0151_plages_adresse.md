@@ -27,7 +27,7 @@ plage, sauf quand un apparaux de la plage occupe le bordé :
 
 | Navire | Plage avant : x, y (m) | Plage arrière : x, y (m) | Remarque |
 |---|---|---|---|
-| ferry_eflexer | 91,5 ; 11,2 (livet 11,49) | −97,0 ; 12,9 (livet 13,20) | chaumard du pavois de x = 93,0 à 94,7 m : point 1,5 m sur son arrière |
+| ferry_cote_d_opale | 91,5 ; 11,2 (livet 11,49) | −97,0 ; 12,9 (livet 13,20) | chaumard du pavois de x = 93,0 à 94,7 m : point 1,5 m sur son arrière |
 | ferry_hiroshima | 42,0 ; 4,6 (livet 4,93) | −48,0 ; 8,3 (livet 8,57) | à x = 47 m, le treuil va jusqu'à 0,4 m du bordé (livet 3,08 m) : point entre le treuil et les bittes (x = 37,9 à 39,3 m) |
 | kvlcc2 | 151,5 ; 15,9 (livet 16,18) | −154,5 ; 20,0 (livet 20,32) | |
 

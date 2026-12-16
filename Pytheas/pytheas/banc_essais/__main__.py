@@ -9,7 +9,7 @@ et en route E8 (« propulseur »), évitage sur place E7 (« evitage »).
     python -m pytheas.banc_essais --navire kvlcc2 kvlcc2_l7 --rapport --tracer
     python -m pytheas.banc_essais --navire kvlcc2_l7 --essais giration --tracer
     python -m pytheas.banc_essais --navire ferry_hiroshima_maquette ferry_hiroshima --rapport --tracer
-    python -m pytheas.banc_essais --navire ferry_eflexer --rapport --tracer
+    python -m pytheas.banc_essais --navire ferry_cote_d_opale --rapport --tracer
     python -m pytheas.banc_essais --complet --rapport --tracer --sortie enregistrements/rapports/banc
     python -m pytheas.banc_essais --complet --navire kvlcc2 --essais arret machine --rapport
     python -m pytheas.banc_essais --complet --essais roulis --rapport --tracer      # J3 : roulis 4DDL seul

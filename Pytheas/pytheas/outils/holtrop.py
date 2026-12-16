@@ -3,7 +3,7 @@
 Holtrop & Mennen ; courbe R′(U) d'un navire pour le module coque (`pytheas.serveur.physique.coque_mmg`).
 
     python -m pytheas.outils.holtrop exemple_1982               # contrôle : exemple numérique publié (p. 170)
-    python -m pytheas.outils.holtrop ferry_eflexer [--de 4 --a 24 --pas 1] [--delta-C-A 0]
+    python -m pytheas.outils.holtrop ferry_cote_d_opale [--de 4 --a 24 --pas 1] [--delta-C-A 0]
 
 Outil hors exécution (bibliothèque standard seule) : il prépare des données de navire.toml, il ne tourne jamais
 dans le serveur. Le résultat ne dépend que des entrées : deux exécutions donnent le même texte.
@@ -458,7 +458,7 @@ class NavirePourCourbe:
     notes: tuple[str, ...]
 
 
-def ferry_eflexer(**variantes) -> NavirePourCourbe:
+def ferry_cote_d_opale(**variantes) -> NavirePourCourbe:
     """Ferry classe E-Flexer (estimé), version de 214,5 m au tirant d'eau de conception de 6,4 m.
 
     Sources : fiche de construction du projet (§ 3) ; S = sourcé, E = ESTIME (méthode en commentaire). `variantes`
@@ -527,10 +527,10 @@ def ferry_eflexer(**variantes) -> NavirePourCourbe:
         "Lpp, B, d : S ; C_B (Lpp) 0,60 et deplacement : E (fiche § 3.1) ; tout le reste : E (commentaires).",
         "Facteur de forme et resistance de vagues : Holtrop 1984 ; appendices, R_B, R_TR, C_A : Holtrop & Mennen 1982.",
     )
-    return NavirePourCourbe(nom="ferry_eflexer", carene=carene, Lpp=Lpp, d=d, D_P=D_P, P_D=1.1, notes=notes)
+    return NavirePourCourbe(nom="ferry_cote_d_opale", carene=carene, Lpp=Lpp, d=d, D_P=D_P, P_D=1.1, notes=notes)
 
 
-NAVIRES = {"ferry_eflexer": ferry_eflexer}
+NAVIRES = {"ferry_cote_d_opale": ferry_cote_d_opale}
 
 
 # --- Sorties texte ----------------------------------------------------------------------------------------------

@@ -1557,13 +1557,18 @@ def _verifier_zone_environnement(v: _Verification, zone: dict) -> dict:
     return zone
 
 
+# Navires retirés (ETDEL, 16/12/2026) : un scénario ou une session enregistrés qui les nomment prennent leur remplaçant.
+NAVIRES_REMPLACES = {"ferry_eflexer": "ferry_cote_d_opale", "petrolier_vlcc": "kvlcc2"}
+
+
 def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     """Données d'un scénario, par son nom (fichier de `scenarios/` sans extension) ou par son chemin.
 
     Rend les données complétées : [identite] description (""), [simulation] acceleration (1.0) et pause (false),
     [environnement] (chaque clé à 0.0, section absente comprise), barre_deg (0.0) de chaque navire ; J6a : cabine de
     chaque navire (« Cabine <rang parmi les joués> » pour un navire joué sans cabine, "" pour un navire non joué).
-    Nombre de navires joués : zéro ou plus (J6a ; un seul avant).
+    Nombre de navires joués : zéro ou plus (J6a ; un seul avant). Un navire retiré est lu comme son remplaçant
+    (`NAVIRES_REMPLACES`) ; `remplacements` porte alors un message par navire, à écrire au journal.
     """
     chemin = _resoudre(nom_ou_chemin, chemin_scenario)
     donnees = _lire_toml(chemin, "scénario")
@@ -1652,6 +1657,11 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
         noms.add(nom)
         lieu = f"{lieu} ({nom})"
         v.chaine(f"{lieu} modele", navire["modele"])
+        if navire["modele"] in NAVIRES_REMPLACES:
+            ancien, navire["modele"] = navire["modele"], NAVIRES_REMPLACES[navire["modele"]]
+            navire["livree"] = ""              # les livrées nommées du navire retiré sont parties avec lui
+            donnees.setdefault("remplacements", []).append(
+                f"navire « {nom} » : modèle « {ancien} » retiré, remplacé par « {navire['modele']} »")
         if v.booleen(f"{lieu} joue", navire["joue"]):
             joues.append(nom)
             # J6a : cabine du navire joué (« Cabine <rang> » par défaut).

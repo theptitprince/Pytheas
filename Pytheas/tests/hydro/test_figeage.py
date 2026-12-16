@@ -14,7 +14,7 @@ from pytheas.serveur.contacts import ControleurContacts, GeometrieNavire
 
 from .conftest import a_quai, fiche, masse, port_d_essai
 
-NOM = "ferry_eflexer"
+NOM = "ferry_cote_d_opale"
 DEFENSE, QUAI, BOUEE = port_d_essai()
 D, B = fiche(NOM)["dimensions"]["d"], fiche(NOM)["dimensions"]["B"]
 
@@ -51,7 +51,7 @@ def test_5_10_ouvrage_sans_defense_touche_au_dessus_de_0_4_m_s(approche, attendu
 
 @pytest.mark.parametrize("ecrasement, attendu", ((0.5, None), (0.75, "defense")))
 def test_5_10_defense_chargee_au_dela_de_son_energie_nominale(ecrasement, attendu):
-    """E-Flexer, défense de 400 kJ et 0,7 m : ½·k·δ² vaut 204 kJ à 0,5 m et 459 kJ à 0,75 m."""
+    """Côte d'Opale, défense de 400 kJ et 0,7 m : ½·k·δ² vaut 204 kJ à 0,5 m et 459 kJ à 0,75 m."""
     assert cause({"A": a_quai(NOM, ecrasement)}, obstacles=(DEFENSE,)) == attendu
 
 

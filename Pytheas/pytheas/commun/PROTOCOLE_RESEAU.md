@@ -492,7 +492,7 @@ l'ordre des zones, poids = intensité (rampe) × raccord de bordure ; la positio
 ### preparation
 
 ```json
-{"type": "preparation", "id": 21, "preparation": {"nom": "accostage_rade", "titre": "Accostage", "zone": "essai", "debut": "2026-10-28T19:00:00Z", "environnement": {"vent": {...}, "courant": {...}, "visibilite": 18520.0}, "navires": [{"nom": "eflexer", "modele": "ferry_eflexer", "cabine": "Cabine 1", "n": -300.0, "e": 8300.0, "cap": 1.5708, "vitesse": 3.0867}]}}
+{"type": "preparation", "id": 21, "preparation": {"nom": "accostage_rade", "titre": "Accostage", "zone": "essai", "debut": "2026-10-28T19:00:00Z", "environnement": {"vent": {...}, "courant": {...}, "visibilite": 18520.0}, "navires": [{"nom": "eflexer", "modele": "ferry_cote_d_opale", "cabine": "Cabine 1", "n": -300.0, "e": 8300.0, "cap": 1.5708, "vitesse": 3.0867}]}}
 ```
 
 (J6a, instructeur) Préparation complète de l'exercice (situation de départ) : remplace la précédente, exercice en
@@ -560,7 +560,7 @@ voulues à zéro quand `fige` disparaît. Un contact déjà présent ne le refig
 ### deplacer
 
 ```json
-{"type": "deplacer", "id": 31, "navire": "ferry_eflexer_1", "n": -300.0, "e": 8300.0, "cap": 1.5708, "vitesse": 0.0}
+{"type": "deplacer", "id": 31, "navire": "ferry_cote_d_opale_1", "n": -300.0, "e": 8300.0, "cap": 1.5708, "vitesse": 0.0}
 ```
 
 (instructeur ; demande d'ETDEL : déséchouer un élève échoué, par exemple) Déplace un navire, n'importe lequel (navire
@@ -1257,7 +1257,7 @@ Navire réversible à crans arrière et air de lancement (0.7.0, KVLCC2), champs
 | feux | tableau d'objets `{nom, libelle, couleur, x, y, z, debut, fin, portee}` | facultatif (`[]`) | (J7) feux de navigation du navire, dans l'ordre des bits de `etat.navires[].feux` : `nom` (chaîne non vide, nom des ordres `feux`), `libelle` (chaîne, facultatif : la valeur de `nom`), `couleur` (chaîne, l'une de `COULEURS_FEUX_NAVIRE` ; « projecteur » : éclairage des ponts ; une autre est lue telle quelle), position `x`, `y`, `z` (m, repère navire, `z` au-dessus de la flottaison), secteur relatif à l'avant de `debut` à `fin` (rad, sens des aiguilles d'une montre ; facultatifs, 0 ; `debut` = `fin` : tout l'horizon), `portee` (m, facultative, 0 : projecteur) ; positions ESTIME d'après l'annexe I du RIPAM (`pytheas/serveur/feux_navire.py`) ; `[]` : navire sans passerelle déclarée, sans feux |
 | puissance_max | nombre > 0 ou null | facultatif (`null`) | (J7) kW, puissance maximale d'une ligne d'arbres (navire.toml [machine.dynamique], puissance_max_kW ou puissance_MCR_kW) : jauge de charge du conning |
 | sifflet | objet `{frequence, portee}` ou null | facultatif (`null`) | (J7) sifflet du navire : fréquence fondamentale (Hz) et portée d'audibilité (m), annexe III du RIPAM selon la longueur (fréquence ESTIME) |
-| apparence | objet de chaînes et de nombres | facultatif (`{}`) | (J8) apparence du modèle 3D du navire : section `[apparence]` de navire.toml, publiée telle quelle (clés lues par `Phileas/navires3d/livree.gd` : `gabarit` — `petrolier_vlcc`, `ferry_eflexer`, `ferry_hiroshima` —, couleurs `couleur_*` en « #rrggbb », hauteurs en m `limite_coque_ar`, `limite_coque_av`, `ligne_carene`, `bande_epaisseur`, `liseret`, rubans `vagues*`, `salissure` ; depuis la 0.15.1, aucun nom, port, compagnie ni logo : les clés `nom_peint`, `port_attache`, `compagnie`, `inscription_coque`, `logo` de la 0.15.0 sont ignorées par le poste) ; chaque valeur est une chaîne ou un nombre fini (un autre type est refusé), une clé inconnue est gardée telle quelle ; `{}` : livrée neutre du gabarit déduit de `modele` et de `type_navire`. Sans effet sur la physique ; message TCP envoyé une fois par exercice (environ 1 ko par navire) |
+| apparence | objet de chaînes et de nombres | facultatif (`{}`) | (J8) apparence du modèle 3D du navire : section `[apparence]` de navire.toml, publiée telle quelle (clés lues par `Phileas/navires3d/livree.gd` : `gabarit` — `petrolier_vlcc`, `ferry_cote_d_opale`, `ferry_hiroshima` —, couleurs `couleur_*` en « #rrggbb », hauteurs en m `limite_coque_ar`, `limite_coque_av`, `ligne_carene`, `bande_epaisseur`, `liseret`, rubans `vagues*`, `salissure` ; depuis la 0.15.1, aucun nom, port, compagnie ni logo : les clés `nom_peint`, `port_attache`, `compagnie`, `inscription_coque`, `logo` de la 0.15.0 sont ignorées par le poste) ; chaque valeur est une chaîne ou un nombre fini (un autre type est refusé), une clé inconnue est gardée telle quelle ; `{}` : livrée neutre du gabarit déduit de `modele` et de `type_navire`. Sans effet sur la physique ; message TCP envoyé une fois par exercice (environ 1 ko par navire) |
 | livree | chaîne | facultatif (`""`) | (0.18.0) livrée nommée appliquée à ce navire (résolue par le serveur, jamais `LIVREE_HASARD`) ; `""` : celle de `[apparence]` ; publiée seulement si elle n'est pas vide |
 | air_lancement | objet `{pression_max, pression_min, pression_alarme}` ou null | facultatif (`null`) | (0.7.0) bouteilles d'air de lancement de la machine : trois nombres > 0, Pa, `pression_min` ≤ `pression_alarme` ≤ `pression_max` : pression des bouteilles pleines, pression sous laquelle un lancement est refusé, seuil de l'alarme de basse pression ; `null` : pas d'air de lancement modélisé (etat.pression_air toujours null) |
 
@@ -1270,7 +1270,7 @@ l'octet près.
 ### salle
 
 ```json
-{"type": "salle", "etat": "preparation", "navire": "eflexer", "preparation": {...}, "cabines": [{"navire": "eflexer", "cabine": "Cabine 1", "fenetres": 2}], "bibliotheque": {"zones": [{"nom": "essai", "titre": "..."}], "navires": [{"modele": "ferry_eflexer", "titre": "..."}], "scenarios": [{"nom": "accostage_rade", "titre": "..."}]}}
+{"type": "salle", "etat": "preparation", "navire": "eflexer", "preparation": {...}, "cabines": [{"navire": "eflexer", "cabine": "Cabine 1", "fenetres": 2}], "bibliotheque": {"zones": [{"nom": "essai", "titre": "..."}], "navires": [{"modele": "ferry_cote_d_opale", "titre": "..."}], "scenarios": [{"nom": "accostage_rade", "titre": "..."}]}}
 ```
 
 (J6a) État de la salle, vu par la session qui le reçoit : à l'ouverture (après navires), puis à toutes les sessions à
@@ -2017,10 +2017,10 @@ pour rester lisibles, leur refus n'en dépend pas. Les autres ajouts (`etat_bihe
 `etat_propulseur_divergent`, `ordres_bihelice`, `ordres_regime_et_ligne`, `accuse_ordres_bihelice` ; refus
 `etat_regimes_ordonnes_*`, `etat_propulseur*`) ont des valeurs d'illustration. Ajouts de la 0.6.0 :
 `navires_pas_variable` est le message `navires` du serveur pour le scénario `essai_eflexer_libre` (navire
-`ferry_eflexer` : deux lignes à pas variable, deux safrans séparés, trois propulseurs d'étrave),
+`ferry_cote_d_opale` : deux lignes à pas variable, deux safrans séparés, trois propulseurs d'étrave),
 `accuse_ordres_pas_variable` son accusé des ordres d'illustration `ordres_pas_variable`, et `etat_pas_variable`
 l'état qu'il publie 1 500 pas (30 s) après ces ordres, tous à 12 chiffres significatifs : ils sont à régénérer à
-chaque changement de `navires/ferry_eflexer/navire.toml` ou de sa physique. `etat_pas_variable_divergent` (nuls d'illustration) et les refus
+chaque changement de `navires/ferry_cote_d_opale/navire.toml` ou de sa physique. `etat_pas_variable_divergent` (nuls d'illustration) et les refus
 `navires_helice_type_nombre`, `navires_helice_p_d_max_chaine`, `navires_helice_regime_booleen`,
 `navires_safrans_objet`, `navires_safran_sans_nom`, `navires_safran_y_null`, `navires_transmetteur_pas_chaine`,
 `etat_pas_ordonnes_objet`, `etat_pas_chaine`, `etat_drapeaux_nombre`, `etat_drapeaux_null`,

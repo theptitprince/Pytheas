@@ -171,14 +171,13 @@ def executer(navire: str, essais=ESSAIS, dt: float = PAS_NOMINAL, cap_giration: 
         essais = tuple(e for e in essais if e in v.essais)
         libelle = v.libelle
     complet = modele_depuis_navire(donnees)
-    hors_reference = () if navire in references.MODELE_COMPLET else MODULES_HORS_REFERENCE
-    modele = modele_depuis_navire(donnees, desactives=hors_reference)
+    modele = modele_depuis_navire(donnees, desactives=MODULES_HORS_REFERENCE)
     verifier_modules(modele)
     conditions = references.CONDITIONS_ESSAI.get(navire)
     Lpp = donnees["dimensions"]["Lpp"]
     U0 = vitesse_essai(donnees) if conditions is None else conditions.U0
     env = environnement_essai(donnees)
-    desactives = tuple(nom for nom in hors_reference
+    desactives = tuple(nom for nom in MODULES_HORS_REFERENCE
                        if nom in {module.nom for module in complet.modules})
     c = Campagne(navire, Lpp, U0, dt, env.masse_volumique_eau, desactives)
     c.variante, c.libelle_variante = variante, libelle
@@ -250,10 +249,10 @@ def executer(navire: str, essais=ESSAIS, dt: float = PAS_NOMINAL, cap_giration: 
         journal(f"[{c.cle}] évitage sur place aux propulseurs, lignes au pas nul…")
         c.evitage = propulseurs.evitage_sur_place(complet, c.helices, c.safrans, noms_propulseurs(donnees),
                                                   env=env, dt=dt)
-    if "vitesse" in essais and c.pas_variable and navire == "ferry_eflexer":
+    if "vitesse" in essais and c.pas_variable and navire == "ferry_cote_d_opale":
         journal(f"[{c.cle}] vitesse et puissance (deux lignes, puis une ligne, l'autre en drapeau)…")
         c.vitesse = pas_variable.essais_vitesse(
-            modele, c.helices, c.safrans, env, references.PUISSANCE_MAX_TOTALE_EFLEXER,
+            complet, c.helices, c.safrans, env, references.PUISSANCE_MAX_TOTALE_COTE_D_OPALE,
             references.E1_FRACTIONS_PUISSANCE, references.E1_VITESSE_NOEUDS, references.E1_TOLERANCE_NOEUDS,
             barre_max=c.barre_giration)
     if "cout" in essais:
@@ -324,7 +323,7 @@ def criteres_plausibilite(c: Campagne) -> list[tuple[str, bool | None, str]]:
     non obtenu. Liste vide pour un autre navire, ou si ces essais n'ont pas été faits.
     """
     sortie: list[tuple[str, bool | None, str]] = []
-    if c.navire != "ferry_eflexer":
+    if c.navire != "ferry_cote_d_opale":
         return sortie
     v = c.vitesse
     if v is not None:
@@ -345,7 +344,7 @@ def criteres_plausibilite(c: Campagne) -> list[tuple[str, bool | None, str]]:
             P = max(h["puissance"] for h in eq.helices.values())
             V = eq.vitesse / NOEUD
             sortie.append((f"E2 ({drapeau} en drapeau)",
-                           bas <= V <= haut and P <= references.PUISSANCE_MAX_LIGNE_EFLEXER * (1.0 + 1e-9),
+                           bas <= V <= haut and P <= references.PUISSANCE_MAX_LIGNE_COTE_D_OPALE * (1.0 + 1e-9),
                            f"{V:.3f} nœuds (attendu {bas}–{haut}), {P / 1e3:.0f} kW (≤ 12 600)"))
     if c.propulseurs_repos is not None and c.reduction_propulseurs:
         r = c.propulseurs_repos

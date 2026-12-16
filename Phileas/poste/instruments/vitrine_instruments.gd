@@ -30,8 +30,8 @@ static func script_instrument(nom: String) -> GDScript:
 ## Navire d'exemple.
 static func description_exemple() -> Protocole.DescriptionNavire:
 	var d := Protocole.DescriptionNavire.new()
-	d.nom = "ferry_eflexer"
-	d.modele = "ferry_eflexer"
+	d.nom = "ferry_cote_d_opale"
+	d.modele = "ferry_cote_d_opale"
 	d.titre = "Ferry classe E-Flexer"
 	d.Lpp = 202.0
 	d.B = 27.8

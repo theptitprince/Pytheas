@@ -341,10 +341,9 @@ def modele_jeu(navire: str):
 
 def modele_banc(navire: str):
     """Modèle de la campagne J1 (`campagne.executer`) : régime (ou pas) imposé, sans les modules absents des valeurs
-    publiées (sauf pour un navire essayé sur le modèle complet)."""
+    publiées."""
     if navire not in _CACHE_BANC:
-        hors = () if navire in ref.MODELE_COMPLET else cp.MODULES_HORS_REFERENCE
-        _CACHE_BANC[navire] = modele_depuis_navire(ar.regime_impose(donnees(navire)), desactives=hors)
+        _CACHE_BANC[navire] = modele_depuis_navire(ar.regime_impose(donnees(navire)), desactives=cp.MODULES_HORS_REFERENCE)
     return _CACHE_BANC[navire]
 
 
@@ -715,7 +714,7 @@ def calculer_gouverne(f: Fiche) -> None:
               if len(props) > 1 else "un levier, de −100 à +100 %"),
     ]
     mode = ((d.get("machine") or {}).get("dynamique") or {}).get("propulseurs_mode_requis")
-    if mode:            # 0.15.1, observation ETDEL : alimentation par les générateurs attelés (E-Flexer)
+    if mode:            # 0.15.1, observation ETDEL : alimentation par les générateurs attelés (Côte d'Opale)
         # 0.15.2 (ETDEL) : le mode manœuvre permet de mettre les propulseurs en service, il ne les y met pas ; repasser
         # en mode combiné les déclenche.
         f.propulseurs.append(Ligne("Alimentation", "en mode manœuvre seulement (générateurs attelés) : mise en service "
@@ -1042,7 +1041,7 @@ def notes_et_references(f: Fiche) -> None:
         "droite établie ; en arrière, route droite supposée (vitesse indicative).",
         "Girations et zig-zags : conditions des essais de manœuvrabilité (MSC.137(76)) et du banc d'essais, régime "
         "(ou pas) constant au point d'autopropulsion de la vitesse d'approche, ordre de barre à t = 0 ; grandeurs au "
-        "milieu du navire" + ("." if navire in ref.MODELE_COMPLET else f", sans résistance de l'air ({modele_air})."),
+        f"milieu du navire, sans résistance de l'air ({modele_air}).",
         "Arrêts : machine du navire (inversion, air, pas), depuis la vitesse de service tenue.",
     ]
     notes = [str(n) for n in d.get("fiche", {}).get("notes", [])] + notes_estimation(d)

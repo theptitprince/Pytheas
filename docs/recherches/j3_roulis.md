@@ -65,7 +65,7 @@ Celles de 2019A (éq. 5), réalisées par l'intégrateur 6DDL existant :
 
 ### 2.3 Activation des degrés de liberté et non-régression
 - Clé `ddl` de la section [roulis] de navire.toml : 4 pour les trois navires joués (kvlcc2, ferry_hiroshima,
-  ferry_eflexer), 3 pour la maquette du ferry (validation, 4DDL imposé par le banc J3) ; navire sans [roulis]
+  ferry_cote_d_opale), 3 pour la maquette du ferry (validation, 4DDL imposé par le banc J3) ; navire sans [roulis]
   (kvlcc2_l7) : 3DDL par défaut, faute de données (aucune valeur inventée).
 - `modele_depuis_navire` intègre en 3DDL par défaut : le banc J1 et J4 (valeurs publiées en 3DDL) ne change pas ;
   seul le jeu (`exercice`) passe les degrés du navire (`ddl_navire`). En 3DDL le module roulis est désactivé et les
