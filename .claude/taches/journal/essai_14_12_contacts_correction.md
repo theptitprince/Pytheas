@@ -3,6 +3,14 @@
 
 Suite du diagnostic `essai_14_12_contacts.md`. Branche `chantier/contacts`, depuis `main` 88677af. Ni push, ni fusion, ni chaîne du monde : **le monde livré n'a pas à être refait**, les ouvrages sont déjà dans ses cellules S-57.
 
+## État pour une reprise (16/12/2026)
+- **Fait et prouvé** : tout le mandat (diagnostic, correction, essais, rejeux). Code final : 2843d62 ; les commits suivants ne touchent que les comptes rendus. Preuves plus bas.
+- **En cours** : rien. Aucun processus lancé, aucun fichier hors git, aucune mise de côté.
+- **Reste à l'orchestrateur général** : relire les fichiers du cœur, fusionner `chantier/contacts` dans `main`, porter le texte proposé dans les consignes, reconstruire le dossier d'essai. Aucune chaîne du monde.
+- **Reste à ETDEL** : les cinq questions ouvertes ; essai avec l'exécutable et la vue 3D.
+- **Prochaine commande**, après la fusion, depuis `Pytheas` (74 s le 16/12, machine chargée) : `.venv\Scripts\python.exe -m pytest -q tests\hydro\test_ouvrages_monde.py tests\hydro\test_quai_monde.py tests\noyau\test_monde_carte_radar.py`, puis la suite `-m "not lent"` (12 min le 16/12 sur ce chantier).
+- **Perdu à l'extinction, sans conséquence** : scripts de contrôle, scénarios d'essai et traces rejouées, au dossier temporaire de la session. Le rejeu se refait par `python -m pytheas.outils.rejouer <session> --sortie <fichier>` ; il écrit dans le monde de la session (voir « Incident à connaître »).
+
 ## Ce qui change pour le navire
 - Il ne traverse plus un duc-d'Albe, un pieu, un appontement, une passerelle, un ponton ni une digue : contact simulé sous 0,4 m/s, figé « ouvrage » au-delà, comme un quai nu.
 - Il ne traverse plus un enrochement, une rive ni un mur sans catégorie : il s'échoue dès que sa coque les touche, où que ce soit sur son contour, et non plus en cinq points seulement. Là où un tel mur n'a de terre d'aucun côté dans la grille, il devient un contact.
