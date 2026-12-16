@@ -25,36 +25,64 @@ Chantier `reconnexion` (branche `chantier/reconnexion`, depuis `main` 88677af). 
 
 **Non établi.** Les actions entre deux exercices ne sont dans aucun journal du serveur : le contenu des « disposer » d'ETDEL vient du seul journal du poste instructeur, sans la liste des écrans placés. Pour D, rien ne prouve que c'est bien l'absence de position qui a fait rouvrir l'ECDIS ; les heures concordent.
 
+### Fenêtres fermées puis rouvertes en plein exercice (complément d'ETDEL du 16/12)
+Source : `serveur.log` des 7 sessions. Les journaux Godot des postes du 14/12 sont perdus ou sur les autres appareils : ce que montrait chaque écran est déduit. Simulation en marche, sauf mention.
+
+| Heure | Machine, rôle | Juste avant, côté serveur | Ce qui avait vidé ou figé la fenêtre |
+|---|---|---|---|
+| 17:01:56, 17:02:01 (pause) | .159 radar, .216 ECDIS | rien | rien : deux connexions à 20 ms du même programme (« Se connecter » touché deux fois, probablement) |
+| 17:16:12 à 17:17:42 (pause dès 17:16:20) | PC .250, écrans 1 et 6, cinq ouvertures | dispositions changées avant le lancement | écran d'attente, sans place ou en configuration (B) ; place de la vue prise par Instruments (traité par `onglets`) |
+| 17:20:11 à 17:21:33 | Fairphone, écran de cabine | rien | écran d'attente (A) |
+| 17:59:59 | .159 radar, remplacé par Instruments | radar sain : 0 instantané jeté, 0 erreur d'envoi | pas une panne visible : changement d'usage |
+| 18:00:06 | .106 conning | abonnement expiré | perte du réseau ; revenu seul en 7 s |
+| 18:00:25 | .159 Instruments | rien | rouvert pour cocher d'autres onglets (clinomètre seul, puis tous) |
+| 18:17:09, 18:19:37, 18:21:58, 18:28:02 | Fairphone, écran de cabine | deux expirations | veille ou Wi-Fi perdu (C), puis toujours l'écran d'attente (A) ; jamais revenu après 18:28:02 |
+| 18:53:11 | .159 radar, ouvert 57 s, non rouvert | 155 instantanés jetés, file pleine, pendant les 18 s de construction de sa grille | image tardive au plus ; cause de la fermeture non établie |
+| 18:58:02, 18:58:17 | .216 ECDIS, .110 tablette | exercice relancé depuis 1 min 50, GP-170 du portable éteint | plus de position, ni loch, ni sondeur, ni AIS (D) ; rallumé à 18:59:39 |
+| 19:05:52 | .106 conning | abonnement expiré | perte du réseau ; revenu seul en 6 s |
+| 19:28:00, 19:28:07 | .216 ECDIS, .110 tablette | exercice relancé depuis 2 à 9 s | idem (D) ; GP-170 rallumé à 19:28:27 |
+| 19:35:14 | .106 conning | abonnement expiré | perte du réseau, **jamais revenu** : conforme au défaut C, ou PC éteint |
+
+**Le retard à ×5 (19:37 à 19:46, 735 s) n'a coûté aucune fenêtre** : ECDIS, tablette, portable et vue sont restés connectés, et la tablette commandait le pilote pendant ce temps. Rejoué sur `manche` à ×5 puis ×10 (tenu ×4 à ×5, retard 160 s) : états et mesures sans trou sur ECDIS, conning et radar.
+
+**Le gel du serveur au chargement de `manche`** (19 s ici) n'est pas pris pour une coupure : les postes attendent 25 s. Au-delà ils rouvrent leur session : serveur suspendu 40 s en plein exercice, ECDIS et conning revenus en 1 s environ après son retour.
+
 ## 2. Correction
 | Cause | Correction | Fichiers |
 |---|---|---|
 | A | Bouton « Changer de rôle » sous le grand numéro : choix gardé oublié, retour à l'accueil | `ecran_configuration.gd`, `poste.gd` (`_quitter_ecran_de_cabine`) |
-| B | Dessiner la cabine ne prend plus en main une fenêtre libre qui a déjà un navire ; la bascule la prend toujours | `reseau.py` (`_configurateur`) |
+| B | **Règle d'ETDEL du 16/12/2026.** Arrêt : les écrans placés passent en attente. Lancement : ils reprennent tous la configuration de l'instructeur, fenêtre libre placée comprise si les rôles de la place sont de son application | `reseau.py` (`_direction`, `_reprendre_places`) ; bascule au lancement reprise à l'identique de `onglets` |
+| B | Entre les deux, dessiner la cabine ne retire plus rôle et navire à une fenêtre libre embarquée | `reseau.py` (`_configurateur`) |
 | C | Serveur muet depuis 5 s : le poste lui renvoie son annonce d'écran ; connexion morte, ou 20 s sans réponse : nouvelle session. Le serveur accuse une annonce identique sans rien journaliser ni diffuser | `client_pytheas.gd`, `reseau.py` (`_ecran`) |
 | D | Rien : règle d'ETDEL, question 23 du document 50 | |
 | E | Le poste suit le navire qu'a maintenant sa cabine | `poste.gd` (`navire_automatique`) |
-| F | Même appareil, largeur et hauteur échangées : même écran | `cabines.py` (`annoncer`) |
+| F | Fait par la session `onglets` ; mon doublon est retiré | |
 | G | Fichiers attendus redemandés à la nouvelle session | `client_pytheas.gd` (`_verifier_session`) |
 
 **Protocole** : aucun message ni champ nouveau ; l'emploi répété de `ecran` et la règle de `libre` sont décrits dans `PROTOCOLE_RESEAU.md`.
 
-**B change une règle écrite du § 11.11** (« pilotées si l'instructeur les bascule ou les place ») : à valider par ETDEL.
+**Consigne** écrite et datée au § 11.11 de `docs/50_postes.md`.
+
+**Conséquence à connaître :** avant, un écran passé en simulation gardait son rôle, vide, à l'arrêt ; il montre maintenant son écran d'attente. La commande (barre, machines) et les sources choisies à l'ECDIS repartent donc à neuf à chaque rechargement.
 
 ### Lignes touchées dans les fichiers partagés (numéros de la branche)
 - `Phileas/reseau/client_pytheas.gd` : ajouts seuls, 117-121 (constantes), 230-231 (variables), 975 (réception TCP), 994-1011 (`_noter_reception`, `_surveiller_silence`), 1158 (demandes d'un autre paquet oubliées), 1318-1321 (`_verifier_session`), 1363 (réception UDP).
-- `Pytheas/pytheas/serveur/reseau.py` : 317 (`_Session.annonce`), 1570-1572 et 1596 (`_ecran`), 1671-1672 (`_configurateur`). Rien dans `_direction`.
+- `Pytheas/pytheas/serveur/reseau.py` : 204 et 218-219 (imports), 318 (`_Session.annonce`), 1565-1573 (`_reprendre_places`), 1580-1582 et 1608 (`_ecran`, contrôle de vie), 1683-1684 (`_configurateur`), 1787 (arrêt), 1834-1835 (lancement). Identiques à `onglets` : 1602-1603 et 1779-1781.
+- `Pytheas/pytheas/serveur/cabines.py` : 126-128 (`application_des_roles`), identiques à `onglets`.
 
 ## 3. Preuves
 | Contrôle | Avant | Après |
 |---|---|---|
 | Réseau coupé 12 s (relais qui avale tout, fermetures comprises) | « connecté » sans états jusqu'à la fin de l'essai, 30 s après le retour du réseau | revenu en 3 s au plus, même navire, même rôle, même numéro d'écran |
-| Disposition changée entre deux exercices, `manche`, ECDIS, radar, conning | grand numéro, aucun état | tous trois suivent l'exercice suivant |
+| **Scénario d'ETDEL** : cabine avec Instruments, ECDIS, radar et un téléphone ; lancé, arrêté, rechargé, puis autre navire. Deux fenêtres Vue à part | grand numéro pendant tout l'exercice suivant | écran d'attente à l'arrêt ; rôle, navire et données repris seuls à chaque lancement, image radar comprise |
+| Téléphone privé de réseau pendant l'attente, réseau rendu après le rechargement | | reprend seul le rôle configuré |
+| Serveur suspendu 40 s en plein exercice | | revenus seuls |
 | Serveur tué, relancé avec un autre navire dans la cabine | attente sans fin | nouveau navire suivi |
 | Cartes coupées en plein transfert | 7 sur 44 | 44 sur 44 |
 | Écran de cabine gardé, bouton, relance | sans issue | accueil, embarqué en conning, relance à l'accueil |
 | Rejeu d'une session avec un poste coupé puis revenu (GP-170 et DS-80 à bord) | | identique au bit près |
 
-- `tests/serveur` : 198 passés, 0 sauté, 0 xfail, dont 4 neufs (`test_reconnexion.py`).
+- `tests/serveur` : 197 passés, 0 sauté, 0 xfail (`test_reconnexion.py`, 3 tests neufs, dont la règle d'arrêt et de rechargement).
 - `Phileas/outils/verifier_reconnexion.gd` (neuf) : conforme ; `verifier_protocole` (211 trames, 249 invalides), `verifier_cabines_instructeur`, `verifier_configurateur_roles` : passés.
 - Les autres dossiers de tests n'ont pas été rejoués : aucun de leurs fichiers n'est touché.
 
@@ -68,17 +96,17 @@ Chantier `reconnexion` (branche `chantier/reconnexion`, depuis `main` 88677af). 
 **À essayer par ETDEL, après reconstruction (APK comprise) :**
 1. Fairphone embarqué : éteindre l'écran 30 s, rallumer ; puis couper et remettre le Wi-Fi. Les données doivent revenir seules.
 2. S'il affiche encore un grand numéro : « Changer de rôle », puis embarquer.
-3. Arrêter, modifier la cabine, relancer, sans fermer aucun poste. Puis rallumer d'abord le GP-170.
+3. Arrêter : les grands numéros apparaissent. Relancer, sans rien fermer : chaque fenêtre reprend sa configuration. Rallumer alors le GP-170 (question 23).
 
-## 5. Questions ouvertes (document 50)
-- 23 : garder les afficheurs allumés d'un exercice au suivant ? Défaut : éteints, règle actuelle.
-- 24 : écran de cabine resté en configuration au lancement. Défaut : rien de changé.
+## 5. Question ouverte (document 50)
+- 23 : garder les afficheurs allumés d'un exercice au suivant ? Défaut : éteints, règle actuelle. C'est ce qui restera de « vide » à la relance.
 
 **Vu en passant, non corrigé** : un serveur tué net (pas arrêté) laisse tourner le processus de chaque radar en émission ; quatre orphelins trouvés après mes essais, arrêtés.
 
 ## État pour une reprise
 Tout est commité sur `chantier/reconnexion`, rien ne tourne. Reste à l'orchestrateur : fusion et reconstruction.
-- Recouvrements à prévoir : `client_pytheas.gd` avec `instructeur_essai` (`_preparer_paquet` et voisines) ; `docs/50_postes.md` avec `onglets` et `retrait_decoupage` ; `CHANGELOG.md` avec `contacts`.
+- Fusion essayée à blanc avec chaque voisin : `onglets` et `retrait_decoupage` sans conflit ; `instructeur_essai` : `docs/50_postes.md` ; `contacts` et `ciel_etoiles` : `CHANGELOG.md`.
+- **Avec `onglets`, une assertion à changer** : `tests/serveur/test_ecrans_cales.py:64` attend « simulation » après l'arrêt ; c'est maintenant « configuration ». Essayé sur l'arbre fusionné : 32 passés, celle-là seule échoue.
 - Bancs de reproduction (serveur réel, postes Godot sans écran, relais qui coupe le réseau) laissés au dossier temporaire de la session, non versionnés.
 
 ## Références
