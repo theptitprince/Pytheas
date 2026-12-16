@@ -5,8 +5,7 @@
 
 Pour chaque tuile décrite par zone.json : `terrain.glb` depuis les nœuds du terrain (sol.bin, maillage adaptatif),
 `ouvrages.glb` et `flottants.glb` (pontons, cotés depuis leur flottaison) depuis les pièces de maitre.geojson. Puis
-les vues de contrôle, rendues depuis les .glb relus. Avec `--balisage` après <zone.json> (donnees_moteur.py) : les
-vues seulement, refaites avec les modèles de la banque posés d'après le balisage.json livré. Lancé par monde.py
+les vues de contrôle, rendues depuis les .glb relus. Lancé par monde.py
 (pyramide de tuiles) : chaque tuile porte son nom, sa sortie, son pas, ses nœuds et son masque ; pas de vues.
 Deux tuiles voisines ont au bord commun les mêmes sommets et les mêmes normales : ni jour ni couture d'éclairage.
 Repères (§ 7.3.3) : ici X = Est, Y = Nord, Z = haut, en mètres depuis le coin sud-ouest de la tuile, cotes sur le
@@ -230,11 +229,10 @@ def ouvrages(entites: list[dict]) -> None:
         bpy.context.scene.collection.objects.link(collision)
 
 
-def vues(zone: dict, balisage: bool) -> None:
+def vues(zone: dict) -> None:
     """Vues de contrôle de la zone assemblée, rendues depuis les .glb produits : dessus (orthographique, Nord en
-    haut) et oblique (depuis le large vers les ouvrages), avec un plan d'eau au niveau moyen, où flottent pontons et
-    bouées, et chaque remarquable de mobilier.json à son modèle livré. `balisage` : chaque bouée, balise et voyant
-    du balisage.json livré, au modèle de la banque livrée."""
+    haut) et oblique (depuis le large vers les ouvrages), avec un plan d'eau au niveau moyen, où flottent les
+    pontons, et chaque remarquable de mobilier.json à son modèle livré."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene, cote = bpy.context.scene, zone["cote_m"]
     x_min, y_min, x_max, y_max = zone["emprise"]
@@ -258,21 +256,6 @@ def vues(zone: dict, balisage: bool) -> None:
         if (dossier / "mobilier.json").exists():   # remarquables : leur modèle livré, posé comme le dit le contrat
             for p in json.loads((dossier / "mobilier.json").read_text(encoding="utf-8"))["placements"]:
                 importer(livre / p["fichier"], coin + Vector((*p["position"], p["cote"])), p["rotation_deg"])
-    if balisage:
-        objets = json.loads((livre / "balisage.json").read_text(encoding="utf-8"))["objets"]
-        modeles = json.loads((livre / "banque" / "catalogue.json").read_text(encoding="utf-8"))["modeles"]
-
-        def pied(e: dict) -> Vector:
-            """Pied d'un objet : au nœud « voyant » du modèle de son support, sinon à sa place, sur l'eau ou à sa
-            cote."""
-            porteur = objets.get(e["support"])
-            if porteur and porteur["modele"]:
-                return pied(porteur) + Vector((0.0, 0.0, modeles[porteur["modele"]]["noeuds"]["voyant"]))
-            return Vector((e["x"] - x_min, e["y"] - y_min, 0.0 if e["flottant"] else e["cote"]))
-
-        for e in objets.values():
-            if e["modele"]:
-                importer(livre / "banque" / modeles[e["modele"]]["chemin"], pied(e))
     eau = objet("mer", [(0, 0, 0), (largeur, 0, 0), (largeur, hauteur, 0), (0, hauteur, 0)], [(0, 1, 2, 3)],
                 ["mer"]).data.materials[0]
     eau.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = COULEURS["mer"][3]
@@ -318,12 +301,12 @@ def vues(zone: dict, balisage: bool) -> None:
 def main() -> None:
     global SOL, COTE, DECALE, IMAGE
     sys.stdout.reconfigure(encoding="utf-8")
-    description, *options = sys.argv[sys.argv.index("--") + 1:]
+    description = sys.argv[sys.argv.index("--") + 1]
     zone = json.loads(Path(description).read_text(encoding="utf-8"))
     COTE = zone.get("cote_m")
     COULEURS.update({nom: tuple(c) for nom, c in zone.get("couleurs", {}).items()})
     entree = Path(description).parent
-    for tuile in () if options else zone["tuiles"]:
+    for tuile in zone["tuiles"]:
         # monde.py : chaque tuile dit son nom, sa sortie, son pas, la forme de ses nœuds et son origine
         nom = tuile["nom"] if "nom" in tuile else f"{tuile['i']}_{tuile['j']}"
         sortie = Path(tuile["sortie"]) if "sortie" in tuile else Path(zone["sortie"]) / nom
@@ -352,7 +335,7 @@ def main() -> None:
               f"{ecart:.3f} m ; {len({e['properties']['id_monde'] for e in entites})} ouvrages")
     SOL = None
     if "apercus" in zone:   # monde.py : pas de vues
-        vues(zone, "--balisage" in options)
+        vues(zone)
         print(f">> vues de contrôle : {zone['apercus']}")
 
 

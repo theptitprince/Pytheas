@@ -17,6 +17,11 @@ Géométrie (choix de conception de J6a, simple et déterministe) :
   entre ses deux bouts, profondeur derrière la face bornée à `profondeur` : épaisseur de la défense, demi-côté du
   duc-d'Albe, PROFONDEUR_QUAI pour un quai, le pas de la grille des fonds sur une zone du monde), puis δ = rayon −
   min((p − a)·ν) sur les sommets du polygone coupé ; point de contact : le sommet qui réalise ce minimum ;
+- **ouvrages du monde** (0.29.0, `pytheas.commun.zone._quais_monde`) : quais (ci-dessus) ; appontements et digues en surface,
+  contour fermé dont une face ne répond que de ce qui est entré par elle (`contact_ouvrage`), angles saillants arrondis ;
+  passerelles et pontons tracés par leur axe, deux faces opposées et un rond à chaque sommet (murs aussi, là où ils
+  n'ont de terre d'aucun côté) ; ducs-d'Albe et pieux, un rond, dont la face est tirée de la coque
+  (`_face_ronde`) ;
 - **bouées** (balises flottantes de la zone) : disque de rayon RAYON_BOUEE ;
 - abordage : intersection des deux polygones convexes (axes séparateurs).
 
@@ -46,7 +51,8 @@ E_nom, le navire est figé (`pytheas.serveur.contacts`).
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import lru_cache
 from typing import Any, Iterable, Sequence
 
 import numpy as np
@@ -68,6 +74,7 @@ OUVRAGE = "ouvrage"
 BOUEE = "bouee"
 GENRE_QUAI = "quai"
 GENRE_DUC_D_ALBE = "duc_d_albe"
+GENRE_MUR = "mur"
 
 # --- Valeurs (ESTIME, voir l'en-tête et la note docs/recherches/j6a_contacts_accostage.md) ---------------------------
 # Énergie nominale d'une défense sans fiche : défense d'un poste de ferry de 20 000 t (PIANC 2002, § 4.2 : énergie
@@ -89,6 +96,8 @@ SEUIL_MINCE = 0.85                   # ESTIME : rapport 2·aire/périmètre sur 
 RAYON_BOUEE = 1.5                     # m : bouée de 3 m de diamètre (ESTIME)
 MARGE_RECHERCHE = 50.0                # m ajoutés à la demi-longueur du navire pour chercher les obstacles proches
 EPAISSEUR_TEST = 0.25                 # m : point d'essai derrière une face pour choisir sa normale
+RAYON_ANGLE = 0.05                    # m : arrondi des angles saillants d'un ouvrage du monde (ESTIME : émousse un angle droit de 2 cm)
+PAS_CONTOUR = 5.0                     # m : pas des points du contour de la coque, celui de la grille la plus fine du monde
 
 # Efforts nuls neutres : −0,0 ajouté à tout flottant le laisse inchangé au bit près (+0,0 changerait −0,0 en +0,0).
 EFFORTS_NEUTRES = Efforts(-0.0, -0.0, -0.0, -0.0, -0.0, -0.0)
@@ -98,6 +107,8 @@ EFFORTS_NEUTRES = Efforts(-0.0, -0.0, -0.0, -0.0, -0.0, -0.0)
 class Obstacle:
     """Un obstacle proche (segment d'ouvrage, défense ou bouée), dans le plan de calcul (m).
 
+    Ouvrage rond (0.29.0 : duc-d'Albe, pieu, sommet d'une passerelle) : a = b = centre, `rayon` ; sa face est tirée de la
+    coque à chaque examen (`contact_ouvrage`).
     Défense et ouvrage : segment a → b, normale unitaire `normale` vers l'eau, `rayon` (demi-épaisseur de la défense ;
     0 pour une face d'ouvrage), `profondeur` (épaisseur de matière derrière la face prise en compte), raideur k (N/m ;
     défense : sa raideur propre ; ouvrage : None, raideur de pénalité tirée de la masse du navire), énergie et
@@ -117,6 +128,8 @@ class Obstacle:
     frottement: float = 0.0
     amortissement: float = 0.0
     boite: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)   # n_min, n_max, e_min, e_max
+    # 0.29.0 : ouvrage du monde fermé, son contour (`contact_ouvrage` : une face ne répond que de ce qui est entré par elle).
+    contour: tuple[tuple[float, float], ...] = ()
 
 
 # --- Coque ----------------------------------------------------------------------------------------------------------
@@ -169,6 +182,18 @@ def boites_disjointes(b1: tuple[float, float, float, float], b2: tuple[float, fl
     return (b1[1] + marge < b2[0] or b2[1] + marge < b1[0] or b1[3] + marge < b2[2] or b2[3] + marge < b1[2])
 
 
+@lru_cache(maxsize=64)
+def points_contour(contour: Sequence[tuple[float, float]], pas: float = PAS_CONTOUR) -> tuple[np.ndarray, np.ndarray]:
+    """(x, y) du contour de la coque (repère navire), sommets compris, à `pas` m au plus l'un de l'autre."""
+    points = []
+    for (xa, ya), (xb, yb) in zip(contour, (*contour[1:], contour[0])):
+        k = max(1, math.ceil(math.hypot(xb - xa, yb - ya) / pas))
+        points += [(xa + (xb - xa) * i / k, ya + (yb - ya) * i / k) for i in range(k)]
+    x, y = np.array(points).T
+    x.flags.writeable = y.flags.writeable = False          # tableaux partagés (cache)
+    return x, y
+
+
 # --- Géométrie --------------------------------------------------------------------------------------------------
 def _couper(points: list[tuple[float, float]], axe: tuple[float, float], origine: tuple[float, float],
             seuil: float) -> list[tuple[float, float]]:
@@ -196,18 +221,85 @@ def _couper(points: list[tuple[float, float]], axe: tuple[float, float], origine
     return resultat
 
 
-def penetration(points: list[tuple[float, float]], obstacle: Obstacle) -> tuple[float, tuple[float, float] | None]:
-    """(écrasement δ, point de contact) d'une coque (sommets dans le plan) contre un segment de défense ou d'ouvrage ;
-    (0, None) sans contact. δ = rayon − min((p − a)·ν) sur la coque coupée à la bande du segment."""
+def _coque_dans_la_bande(points: list[tuple[float, float]], obstacle: Obstacle) -> list[tuple[float, float]]:
+    """Coque coupée à la bande du segment : entre ses deux bouts, jusqu'à `profondeur` derrière sa face."""
     a, b = obstacle.a, obstacle.b
     longueur = math.hypot(b[0] - a[0], b[1] - a[1])
     if longueur <= 0.0:
-        return 0.0, None
+        return []
     t = ((b[0] - a[0]) / longueur, (b[1] - a[1]) / longueur)
-    nu = obstacle.normale
     coupe = _couper(points, t, a, 0.0)
     coupe = _couper(coupe, (-t[0], -t[1]), a, -longueur)
-    coupe = _couper(coupe, nu, a, -obstacle.rayon - obstacle.profondeur)
+    return _couper(coupe, obstacle.normale, a, -obstacle.rayon - obstacle.profondeur)
+
+
+def _face_ronde(points: list[tuple[float, float]], obstacle: Obstacle) -> Obstacle:
+    """Ouvrage rond vu par la coque : sa face tangente à la direction du point de la coque le plus proche du centre (donc
+    parallèle au flanc qui s'y appuie), de la largeur du rond."""
+    cn, ce = obstacle.a
+    proche, distance, normale = None, math.inf, (0.0, 0.0)
+    for (an, ae), (bn, be) in zip(points, (*points[1:], points[0])):
+        dn, de = bn - an, be - ae
+        f = min(1.0, max(0.0, ((cn - an) * dn + (ce - ae) * de) / (dn * dn + de * de)))
+        qn, qe = an + f * dn - cn, ae + f * de - ce
+        d = math.hypot(qn, qe)
+        if d < distance:
+            proche, distance, normale = (qn, qe), d, (-de, dn)
+    if distance > 1e-9:
+        dedans = _dans_polygone(obstacle.a, points)
+        normale = (-proche[0], -proche[1]) if dedans else proche
+    else:                                             # centre sur le bord de la coque : vers l'intérieur de la coque
+        milieu = (sum(p[0] for p in points) / len(points) - cn, sum(p[1] for p in points) / len(points) - ce)
+        if normale[0] * milieu[0] + normale[1] * milieu[1] < 0.0:
+            normale = (-normale[0], -normale[1])
+    norme = math.hypot(*normale)
+    nu = (normale[0] / norme, normale[1] / norme)
+    r = obstacle.rayon
+    return replace(obstacle, a=(cn + r * nu[1], ce - r * nu[0]), b=(cn - r * nu[1], ce + r * nu[0]), normale=nu)
+
+
+def obstacles_atteints(points: list[tuple[float, float]], obstacles: Iterable[Obstacle]) -> list[Obstacle]:
+    """Obstacles moins les ouvrages dont la boîte ne touche pas celle de la coque (aucun contact possible) : un port en met
+    une centaine à portée. Défenses et bouées sont toutes gardées (calcul inchangé)."""
+    cadre = boite(points)
+    return [o for o in obstacles if o.genre != OUVRAGE or not boites_disjointes(cadre, o.boite)]
+
+
+def contact_ouvrage(points: list[tuple[float, float]], obstacle: Obstacle
+                    ) -> tuple[Obstacle, float, tuple[float, float] | None]:
+    """(face, écrasement, point de contact) d'une coque contre une défense ou un ouvrage : `penetration`, l'ouvrage rond
+    d'abord orienté (`_face_ronde`), et une face d'un contour fermé du monde retenue seulement si la coque est entrée
+    par elle : le milieu de ce qu'elle a de plus enfoncé doit avoir cette face pour plus proche. Sans cela, un flanc
+    appuyé de 1 cm au ras d'un angle serait aussi pris en travers par la face du bout, enfoncé de toute sa profondeur."""
+    if obstacle.genre == OUVRAGE and obstacle.a == obstacle.b:
+        if distance_point_polygone(obstacle.a, points) >= obstacle.rayon:
+            return obstacle, 0.0, None
+        obstacle = _face_ronde(points, obstacle)
+    delta, point = penetration(points, obstacle)
+    if point is not None and obstacle.contour:
+        a, nu = obstacle.a, obstacle.normale
+        fond = [p for p in _coque_dans_la_bande(points, obstacle)
+                if (p[0] - a[0]) * nu[0] + (p[1] - a[1]) * nu[1] <= 1e-6 - delta]
+        milieu = (0.5 * (min(p[0] for p in fond) + max(p[0] for p in fond)),
+                  0.5 * (min(p[1] for p in fond) + max(p[1] for p in fond)))
+        contour = obstacle.contour
+        if min(_distance_segment(milieu, *cote) for cote in zip(contour, (*contour[1:], contour[0]))) < delta - 1e-6:
+            return obstacle, 0.0, None
+    return obstacle, delta, point
+
+
+def _distance_segment(p: tuple[float, float], a: tuple[float, float], b: tuple[float, float]) -> float:
+    dn, de = b[0] - a[0], b[1] - a[1]
+    longueur2 = dn * dn + de * de
+    f = 0.0 if longueur2 == 0.0 else min(1.0, max(0.0, ((p[0] - a[0]) * dn + (p[1] - a[1]) * de) / longueur2))
+    return math.hypot(p[0] - a[0] - f * dn, p[1] - a[1] - f * de)
+
+
+def penetration(points: list[tuple[float, float]], obstacle: Obstacle) -> tuple[float, tuple[float, float] | None]:
+    """(écrasement δ, point de contact) d'une coque (sommets dans le plan) contre un segment de défense ou d'ouvrage ;
+    (0, None) sans contact. δ = rayon − min((p − a)·ν) sur la coque coupée à la bande du segment."""
+    a, nu = obstacle.a, obstacle.normale
+    coupe = _coque_dans_la_bande(points, obstacle)
     if not coupe:
         return 0.0, None
     meilleur = None
@@ -347,6 +439,43 @@ def _votes_polyligne(zone: Any, segments: list) -> list[int] | None:
     return votes
 
 
+def _point(p: Any) -> tuple[float, float]:
+    return float(p[0]), float(p[1])
+
+
+def _rond(nom: str, centre: tuple[float, float], rayon: float, profondeur: float = 0.0) -> Obstacle:
+    """Ouvrage nu rond (duc-d'Albe, pieu, bout ou coude d'une passerelle), voir `_face_ronde`."""
+    return Obstacle(OUVRAGE, nom, centre, centre, rayon=rayon, profondeur=profondeur, frottement=FROTTEMENT_OUVRAGE,
+                    amortissement=AMORTISSEMENT_OUVRAGE, boite=_boite_segment(centre, centre, rayon))
+
+
+def _angles_saillants(contour: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Centres des arrondis de RAYON_ANGLE tangents aux deux côtés de chaque angle saillant d'un contour fermé : l'angle qui
+    entre dans un flanc plat y répond par la normale du flanc, ce qu'aucune de ses deux faces ne sait faire."""
+    centres = []
+    sens = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(contour, (*contour[1:], contour[0])))
+    for avant, ici, apres in zip((contour[-1], *contour[:-1]), contour, (*contour[1:], contour[0])):
+        (un, ue), (vn, ve) = ((p[0] - ici[0], p[1] - ici[1]) for p in (avant, apres))
+        lu, lv = math.hypot(un, ue), math.hypot(vn, ve)
+        un, ue, vn, ve = un / lu, ue / lu, vn / lv, ve / lv
+        sinus = un * ve - ue * vn                              # angle saillant : même côté que l'intérieur
+        if sinus * sens < 0.0 and abs(sinus) > 1e-3:
+            centres.append((ici[0] + RAYON_ANGLE * (un + vn) / abs(sinus), ici[1] + RAYON_ANGLE * (ue + ve) / abs(sinus)))
+    return centres
+
+
+def _deux_faces(nom: str, a: tuple[float, float], b: tuple[float, float], demi: float) -> list[Obstacle]:
+    """Ouvrage mince d'axe a → b : deux faces opposées à `demi` m de l'axe, chacune portant la moitié de l'épaisseur
+    (avec l'épaisseur entière, la face opposée tirerait au travers un navire qui vient d'entamer la première)."""
+    faces = []
+    for nu in _normales(a, b):
+        fa = (a[0] + demi * nu[0], a[1] + demi * nu[1])
+        fb = (b[0] + demi * nu[0], b[1] + demi * nu[1])
+        faces.append(Obstacle(OUVRAGE, nom, fa, fb, nu, 0.0, demi, None, 0.0, 0.0,
+                              FROTTEMENT_OUVRAGE, AMORTISSEMENT_OUVRAGE, _boite_segment(fa, fb, demi)))
+    return faces
+
+
 def obstacles_zone(zone: Any, journal=print) -> tuple[Obstacle, ...]:
     """Obstacles physiques d'une zone (`pytheas.commun.zone.Zone`) : segments de ses ouvrages (défenses, quais,
     ducs-d'Albe) et bouées ; normales tournées vers l'eau (voir l'en-tête). ValueError si la normale d'une défense ou
@@ -371,6 +500,7 @@ def obstacles_zone(zone: Any, journal=print) -> tuple[Obstacle, ...]:
 
     obstacles: list[Obstacle] = []
     ecartes: list[str] = []
+    du_monde = getattr(zone, "cote_terre", None) is not None
     for ouvrage in ouvrages:
         ferme = _ferme(ouvrage)
         if ouvrage.genre == DEFENSE:
@@ -416,7 +546,19 @@ def obstacles_zone(zone: Any, journal=print) -> tuple[Obstacle, ...]:
                     nu = max(_normales(a, b), key=lambda nu: (milieu[0] + nu[0] - centre[0]) * nu[0]
                              + (milieu[1] + nu[1] - centre[1]) * nu[1])
                 obstacles.append(Obstacle(OUVRAGE, ouvrage.nom, a, b, nu, 0.0, demi_cote, None, 0.0, 0.0,
-                                          FROTTEMENT_OUVRAGE, AMORTISSEMENT_OUVRAGE, _boite_segment(a, b, demi_cote)))
+                                          FROTTEMENT_OUVRAGE, AMORTISSEMENT_OUVRAGE, _boite_segment(a, b, demi_cote),
+                                          tuple(contour) if du_monde else ()))
+            if du_monde:
+                obstacles += [_rond(ouvrage.nom, angle, RAYON_ANGLE, demi_cote) for angle in _angles_saillants(contour)]
+        elif len(ouvrage.points) == 1:           # duc-d'Albe ou pieu du monde : un point, `largeur` = diamètre
+            obstacles.append(_rond(ouvrage.nom, _point(ouvrage.points[0]), 0.5 * float(ouvrage.largeur)))
+        elif ouvrage.genre == GENRE_MUR:         # mur du monde que la grille ne porte pas : de l'eau des deux côtés
+            demi, pas = 0.5 * float(ouvrage.largeur), float(zone.bathymetrie.pas)
+            for a, b in _segments(ouvrage.points, False):
+                if not any(zone.a_terre(0.5 * (a[0] + b[0]) + d * nu[0], 0.5 * (a[1] + b[1]) + d * nu[1])
+                           for nu in _normales(a, b) for d in (EPAISSEUR_TEST, 0.5 * pas, pas)):
+                    obstacles += [*_deux_faces(ouvrage.nom, a, b, demi), _rond(ouvrage.nom, a, demi),
+                                  _rond(ouvrage.nom, b, demi)]
         else:
             segments = _segments(ouvrage.points, False)
             choix = [[nu for nu in _normales(a, b)
@@ -424,12 +566,18 @@ def obstacles_zone(zone: Any, journal=print) -> tuple[Obstacle, ...]:
                       and not zone.a_terre(milieu[0] + nu[0] * EPAISSEUR_TEST, milieu[1] + nu[1] * EPAISSEUR_TEST)]
                      for a, b in segments for milieu in [(0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]))]]
             votes = _votes_polyligne(zone, segments) if any(len(c) != 1 for c in choix) else None
+            demi = 0.5 * float(ouvrage.largeur) if du_monde else 0.0       # passerelle ou ponton : largeur de part et d'autre
+            if demi > 0.0:
+                obstacles += [_rond(ouvrage.nom, _point(p), demi) for p in ouvrage.points]
             # Zone du monde : terre assurée derrière la face sur le pas de la grille (celui du vote), pas sur les 50 m
             # du terre-plein de la zone d'essai, qui atteignaient l'eau navigable derrière les quais étroits.
             profondeur = PROFONDEUR_QUAI if getattr(zone, "cote_terre", None) is None else float(zone.bathymetrie.pas)
             for k, ((a, b), choisies) in enumerate(zip(segments, choix)):
                 if len(choisies) == 1:
                     nu = choisies[0]
+                elif demi > 0.0 and not votes[k]:          # eau des deux côtés : une face de chaque côté de l'axe
+                    obstacles += _deux_faces(ouvrage.nom, a, b, demi)
+                    continue
                 elif votes is None:
                     raise ValueError(f"ouvrage « {ouvrage.nom} » : face sans terre d'un seul côté (normale vers l'eau "
                                      "indéterminée)")
@@ -462,20 +610,13 @@ EPAISSEUR_PORTE = 1.0                # m
 
 def obstacles_porte(porte: Any) -> tuple[Obstacle, ...]:
     """Porte d'écluse fermée (§ 5.8, `maree_monde.Porte`) : deux faces d'ouvrage nu (raideur de pénalité tirée de la
-    masse, comme un quai nu), son segment décalé de ±e/2 le long de chacune de ses normales, normales opposées ;
-    e = `porte.epaisseur`, EPAISSEUR_PORTE à défaut. Chaque face porte la moitié de la porte (profondeur e/2, comme un
-    ouvrage mince) : avec e entier, la face opposée tirerait au travers un navire qui vient d'entamer la première."""
+    masse, comme un quai nu), son segment décalé de ±e/2 le long de chacune de ses normales, normales opposées
+    (`_deux_faces`) ; e = `porte.epaisseur`, EPAISSEUR_PORTE à défaut."""
     e = EPAISSEUR_PORTE if porte.epaisseur is None else float(porte.epaisseur)
     a, b = (tuple(map(float, p)) for p in porte.segment)
     if a == b:
         return ()
-    faces = []
-    for nu in _normales(a, b):
-        fa = (a[0] + 0.5 * e * nu[0], a[1] + 0.5 * e * nu[1])
-        fb = (b[0] + 0.5 * e * nu[0], b[1] + 0.5 * e * nu[1])
-        faces.append(Obstacle(OUVRAGE, porte.nom or porte.id, fa, fb, nu, 0.0, 0.5 * e, None, 0.0, 0.0,
-                              FROTTEMENT_OUVRAGE, AMORTISSEMENT_OUVRAGE, _boite_segment(fa, fb, 0.5 * e)))
-    return tuple(faces)
+    return tuple(_deux_faces(porte.nom or porte.id, a, b, 0.5 * e))
 
 
 CELLULE_INDEX = 500.0                # m : maille de l'index des obstacles
@@ -537,10 +678,10 @@ class ModuleContacts(ModuleBase):
         c, s = math.cos(psi), math.sin(psi)
         X = Y = N = 0.0
         publies = []
-        for obstacle in obstacles:
+        for obstacle in obstacles_atteints(points, obstacles):
             if obstacle.genre == BOUEE:
                 continue
-            delta, point = penetration(points, obstacle)
+            obstacle, delta, point = contact_ouvrage(points, obstacle)
             if point is None:
                 continue
             k = raideur(obstacle, self.masse)

@@ -255,7 +255,8 @@ def _lire_journal(chemin: Path, avertissements: list[str]) -> list[dict[str, Any
             elif entree["genre"] == "reglage":             # 0.16.0 : réglage d'une cabine (afficheurs, AIS), redéposé
                 corps = (entree["navire"], {str(entree["cle"]): entree["valeur"]})
             elif entree["genre"] == "eclairage":           # 0.16.0 : heure d'éclairage, redéposée
-                corps = ("", {"decalage": float(entree["decalage"]), "transition": float(entree["transition"])})
+                corps = ("", {"decalage": float(entree["decalage"]), "transition": float(entree["transition"]),
+                              "horloge": bool(entree.get("horloge", False))})
             elif entree["genre"] == "marques":             # 0.15.1 : marques de jour, redéposées
                 corps = (entree["navire"], {"marques": entree["marques"]})
                 if not isinstance(entree["marques"], str):
@@ -571,7 +572,8 @@ def rejouer(session: Session, jusqu_au_pas: int | None = None, chaque_pas: bool 
                 elif entree["genre"] == "reglage":
                     monde.poser_reglage(entree["navire"], entree["cle"], entree["valeur"])
                 elif entree["genre"] == "eclairage":
-                    monde.regler_eclairage(float(entree["decalage"]), float(entree["transition"]))
+                    monde.regler_eclairage(float(entree["decalage"]), float(entree["transition"]),
+                                           bool(entree.get("horloge", False)))
                 elif entree["genre"] == "marques":
                     monde.regler_marques(entree["navire"], entree["marques"])
                 elif entree["genre"] == "pilote":

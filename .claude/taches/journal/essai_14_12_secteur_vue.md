@@ -68,7 +68,7 @@ Vérifié dans la vraie chaîne (serveur, vue, conning libre, poste instructeur 
 | `Pytheas/pytheas/serveur/reseau.py` | 196 ; 879 ; 895 ; 899 à 909 ; 949 ; 1274 ; 1505 à 1507 ; 1527 à 1544 |
 | `Pytheas/pytheas/commun/protocole.py` | 300 à 303 ; 503 ; 1018 à 1020 ; 1711 à 1724 ; 1726 à 1727 ; 1843 à 1847 ; 1903 à 1905 |
 | `Phileas/poste/vue3d/panorama.gd` | déplacé en `Phileas/socle/panorama.gd` ; ajouts : en-tête, `FORMAT_REFERENCE`, `champ_horizontal`, `secteurs`, `image_utile` |
-| `docs/50_postes.md` | § Regard, § 11.9, configurateur (§ 11.11), § 11.2 Points de vue, questions ouvertes 23 et 24 |
+| `docs/50_postes.md` | § Regard, § 11.9, configurateur (§ 11.11), § 11.2 Points de vue, questions ouvertes 25 et 26 |
 | `docs/40_navires.md` | § 8.6, une puce |
 
 ## Écart mesuré après
@@ -137,7 +137,7 @@ Captures : `_SIMU\captures\secteur_vue\point_de_vue\`, `planche_<navire>.png` (6
 | 120° | 4,0 fois | 2,0 fois | limite retenue |
 | 150° | 14,8 fois | 3,9 fois | refusé au configurateur |
 
-L'étirement se compense exactement pour l'œil placé au configurateur ; il se voit de toute autre place. Borne : 60° de part et d'autre de la normale de l'écran (ESTIME), refusée au geste avec un message, œil déplacé compris ; le serveur ne refuse rien, et un écran déjà trop ouvert ne bloque pas les autres réglages. Au-delà : question ouverte 24 (projection cylindrique), avis : non sur un mur plat.
+L'étirement se compense exactement pour l'œil placé au configurateur ; il se voit de toute autre place. Borne : 60° de part et d'autre de la normale de l'écran (ESTIME), refusée au geste avec un message, œil déplacé compris ; le serveur ne refuse rien, et un écran déjà trop ouvert ne bloque pas les autres réglages. Au-delà : question ouverte 26 (projection cylindrique), avis : non sur un mur plat.
 
 **Contrôles** : `verifier_secteur_vue.gd` passe à 400 contrôles (3 ouvertures, 4 bandes : bords, hauteur), écart au plus 0,00° ; `tests/noyau` et `tests/serveur` : 866 passés, 1 sauté (zone `essai_monde` absente), 0 xfail, dont 9 nouveaux ; protocole conforme ; `verifier_configurateur_roles.gd` : 27 contrôles, dont 4 sur la limite de 120°. Captures par la vraie chaîne, en fenêtre de 1600 × 900 : `_SIMU\captures\secteur_vue\bande\` (`planche_bande.png`, `configurateur.png`).
 
@@ -182,7 +182,7 @@ Captures : `_SIMU\captures\secteur_vue\point_de_vue\planche_recul_<navire>.png` 
 - Poste et serveur vont ensemble : la tablette et le téléphone n'auront le bon arc qu'après reconstruction et réinstallation de l'application Android.
 
 ## À juger par ETDEL
-- Question ouverte 23 de `docs/50_postes.md` : vue libre hors 16:9, tenir l'horizontale (fait) ou la verticale. Une « vue et conning » libre montre donc ±53,8° au plus large, au lieu de ±62,8°. En portrait, l'horizontale tenue montre beaucoup de plafond et de pupitre (`planche_libre_portrait.png`).
+- Question ouverte 25 de `docs/50_postes.md` : vue libre hors 16:9, tenir l'horizontale (fait) ou la verticale. Une « vue et conning » libre montre donc ±53,8° au plus large, au lieu de ±62,8°. En portrait, l'horizontale tenue montre beaucoup de plafond et de pupitre (`planche_libre_portrait.png`).
 - Une vue placée ne montre que ±23,1° avec un écran de 27 pouces à 0,70 m : c'est l'angle réel de l'écran. Pour voir plus large : approcher l'écran, l'agrandir ou en ajouter.
 
 ## État pour une reprise

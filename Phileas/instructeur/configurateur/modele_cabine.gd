@@ -165,7 +165,7 @@ static func champ(place: Dictionary, oeil: Vector2) -> float:
 
 
 ## Ouverture au plus d'un écran de vue, de part et d'autre de sa normale (rad) : au-delà de 60°, la projection plane
-## étire plus de 4 fois les bords en largeur (1/cos²), 2 fois plus qu'en hauteur (ESTIME, docs/50_postes.md, question 24).
+## étire plus de 4 fois les bords en largeur (1/cos²), 2 fois plus qu'en hauteur (ESTIME, docs/50_postes.md, question 26).
 const DEMI_OUVERTURE_MAX := PI / 3.0
 
 

@@ -5,14 +5,14 @@
 #
 # Ouvre le poste réel (poste/poste.tscn, options ci-dessus) et contrôle : zone reçue avec son plan ; navire joué dans
 # l'emprise de la zone et sur un fond de la grille d'au moins FOND_MIN ; position WGS84 rendue par le poste depuis (n, e)
-# égale à celle du serveur, et l'inverse ; convergence du poste égale à cap vrai − cap grille ; fenêtre à vue 3D : toutes
-# les tuiles de l'index affichées ; balisage (0.29.0, balisage.json et banque/catalogue.json relus dans le dossier du serveur) : chaque
+# égale à celle du serveur, et l'inverse ; convergence du poste égale à cap vrai − cap grille ; fenêtre à vue 3D : les
+# tuiles à portée du navire affichées ; balisage (0.29.0, balisage.json et banque/catalogue.json relus dans le dossier du serveur) : chaque
 # objet posé, avec le modèle de la banque que nomme `modele` (triangles du catalogue, sans nœud de collision), à sa place à
 # ECART_BALISAGE près (x, y moins la position du navire ; flottant au niveau de l'eau, fixe à sa cote, voyant et feu aux nœuds du
 # modèle de leur support, à la hauteur qu'en donne le catalogue), chaque feu vu allumé ou éteint comme le dit sa `sequence` à
 # l'heure de simulation, sur un cycle du plus long. Les feux ne se voient que de nuit : serveur lancé avec --debut de nuit.
-# Remarquables (0.29.0) : contrôle de verifier_tuiles_monde.gd (`remarquables`) sur les mobilier.json du dossier du serveur, puis
-# tuiles retirées : rien ne reste affiché.
+# Remarquables (0.29.0) : contrôle de verifier_tuiles_monde.gd (`remarquables`) sur les placements de l'index du dossier du serveur,
+# puis tuiles retirées : seuls les placements restent affichés.
 # Rôle tout_en_un : (n, e) et WGS84 sont ceux du serveur ; rôle conning : (n, e) vient
 # du GPS par le plan de la zone (chemin de la cabine), le contrôle WGS84 se réduit alors à un aller et retour.
 # Code de sortie : 0 si tout passe, 1 sinon.
@@ -57,9 +57,8 @@ func _process(_delta: float) -> bool:
 		navire = client.dernier_etat.navire(client.navire_conduit)
 	var pret: bool = navire != null and is_finite(navire.n) and is_finite(navire.cap_grille) \
 			and (passerelle == null or decor != null)
-	# Fenêtre à vue 3D : attend toutes les tuiles et les fichiers demandés (modèles des remarquables), jusqu'au délai (le contrôle
-	# dit alors combien manquent).
-	if ecoule < DELAI and (not pret or (decor != null and (_affichees(decor) < maxi(decor.tuiles.size(), 1)
+	# Fenêtre à vue 3D : attend les tuiles à portée et les fichiers demandés (modèles des remarquables), jusqu'au délai.
+	if ecoule < DELAI and (not pret or (decor != null and (_affichees(decor) == 0 or not decor.au_repos()
 			or not decor.get("_demandes").is_empty()))):
 		return false
 	# Balisage : attend chaque objet posé, puis écoute les feux sur un cycle du plus long.
@@ -113,8 +112,8 @@ func _verifier(zone: Variant, navire: Variant, decor: Variant) -> bool:
 			rad_to_deg(navire.cap_vrai), rad_to_deg(navire.cap_grille), rad_to_deg(gamma), String.num_scientific(ecart_gamma)])
 	if decor != null:
 		var affichees := _affichees(decor)
-		juste = juste and affichees == decor.tuiles.size() and affichees > 0
-		print("verifier_monde_reseau : %d tuiles affichées sur %d" % [affichees, decor.tuiles.size()])
+		juste = juste and affichees > 0 and decor.au_repos()
+		print("verifier_monde_reseau : %d tuiles affichées sur %d à l'index" % [affichees, decor.tuiles.size()])
 	else:
 		print("verifier_monde_reseau : %s" % ("conforme" if juste else "ECHEC"))
 	return juste
@@ -204,17 +203,19 @@ func _verifier_balisage(zone: Variant, passerelle: Variant) -> bool:
 	return juste
 
 
-## Remarquables : placements du monde contre les tuiles affichées, navire à la place qu'en garde le balisage (même image) ; puis
-## tuiles retirées : rien ne reste affiché sous la racine du décor.
+## Remarquables : placements du monde, navire à la place qu'en garde le balisage (même image) ; puis tuiles retirées : sous la racine
+## du décor, il ne reste affiché que le nœud des placements.
 func _verifier_remarquables(zone: Variant, passerelle: Variant, decor: Variant) -> bool:
 	var balisage: Variant = passerelle.decor_balisage()
-	var juste: bool = balisage != null and ControleTuiles.remarquables(decor, zone.paquet.chemin if zone.paquet != null else "",
-			balisage.n, balisage.e, passerelle.maree_affichee())
+	var dossier: String = zone.paquet.chemin if zone.paquet != null else ""
+	var index: Variant = JSON.parse_string(FileAccess.get_file_as_string(dossier.path_join("tuiles/index.json")))
+	var juste: bool = balisage != null and typeof(index) == TYPE_DICTIONARY \
+			and ControleTuiles.remarquables(decor, index, balisage.n, balisage.e, passerelle.maree_affichee() + decor.zh)
 	for cle: String in decor.tuiles:
 		decor._retirer(cle)
 	var restants: int = ControleTuiles.restes(decor)
-	print("verifier_monde_reseau : tuiles retirées : %d nœuds encore affichés sous la racine du décor" % restants)
-	return juste and restants == 0
+	print("verifier_monde_reseau : tuiles retirées : %d nœuds encore affichés sous la racine du décor (1 attendu : placements)" % restants)
+	return juste and restants == 1
 
 
 ## Modèle de l'objet du balisage auquel appartient ce nœud (l'objet le plus proche en remontant) ; null : aucun (feu).

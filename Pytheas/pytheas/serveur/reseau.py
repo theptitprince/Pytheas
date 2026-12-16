@@ -1139,16 +1139,14 @@ class ServeurReseau:
                 raise ErreurProtocole("porte(s) inconnue(s) : " + ", ".join(sorted(set(portes) - connues)))
         if maree is not None:
             monde = self.boucle.monde if en_cours else self.exercice.monde
-            fournisseur, reglages_maree = reglage_instructeur(monde.environnement, maree["coefficient"], maree["port"],
-                                                              maree["pm_h"], monde.numero_pas if en_cours else 0)
+            fournisseur, reglages_maree = reglage_instructeur(monde.environnement, maree["coefficient"], maree["pm"])
             if en_cours:
                 monde.regler_maree(fournisseur, reglages_maree)
             else:
                 self.salle.preparation["_maree_monde"] = reglages_maree
                 monde.environnement = fournisseur
             self._journal(f"{session.nom} : marée : coefficient {reglages_maree['maree_coefficient']:g}, "
-                          f"PM de {reglages_maree['maree_port']} à {maree['pm_h']:.2f} h UTC "
-                          f"(maree_pm_h {reglages_maree['maree_pm_h']:.4f})")
+                          f"PM de {fournisseur.monde.port_reference} le {maree['pm']}")
         if portes is not None:
             if en_cours:
                 self.boucle.monde.regler_portes(portes)
@@ -1777,10 +1775,11 @@ class ServeurReseau:
             description = True
             try:
                 if type_message == PREPARATION:
-                    preparation = lire_preparation(lu["preparation"], self.salle.preparation,
-                                                   [zone["nom"] for zone in self._biblio()["zones"]],
-                                                   {navire["modele"]: navire["titre"]
-                                                    for navire in self._biblio()["navires"]})
+                    # Hors de la boucle asyncio : le premier chargement d'une zone du monde dure plusieurs secondes.
+                    preparation = await asyncio.to_thread(
+                        lire_preparation, lu["preparation"], self.salle.preparation,
+                        [zone["nom"] for zone in self._biblio()["zones"]],
+                        {navire["modele"]: navire["titre"] for navire in self._biblio()["navires"]})
                     await asyncio.to_thread(self.salle.preparer, preparation)
                     texte = f"préparation « {preparation['nom']} » : {len(preparation['navires'])} navire(s)"
                 elif type_message == EXERCICE:
@@ -2363,8 +2362,8 @@ class ServeurReseau:
 
     async def _eclairage(self, session: _Session, message: Mapping[str, Any],
                          id_message: int | None) -> dict[str, Any]:
-        """0.16.0 : heure d'éclairage de l'instructeur (date et heure ISO 8601 ; null : celle de l'exercice), à tout
-        moment ; transition bornée à TRANSITION_ECLAIRAGE_MAX ; déposée dans le monde, salle diffusée."""
+        """Heure de l'exercice changée par l'instructeur (date et heure ISO 8601 ; null : début + temps écoulé), à tout
+        moment : jour et nuit, marée, heure UTC à bord ; transition bornée à TRANSITION_ECLAIRAGE_MAX ; déposée dans le monde, salle diffusée."""
         lu = lire_client(message, ECLAIRAGE)
         transition = min(float(lu["transition"]), TRANSITION_ECLAIRAGE_MAX)
         debut = getattr(self.exercice, "debut", None)
@@ -2380,7 +2379,7 @@ class ServeurReseau:
                                       "8601 avec fuseau attendue") from panne
             decalage = (heure - debut).total_seconds() - float(self._instantane.heure)
         self.exercice.monde.regler_eclairage(decalage, transition)
-        self._journal(f"{session.nom} : heure d'éclairage : décalage {decalage:+.0f} s, transition {transition:g} s")
+        self._journal(f"{session.nom} : heure de l'exercice : décalage {decalage:+.0f} s, transition {transition:g} s")
         await self.diffuser_salle()
         return {"type": ACCUSE, "id": id_message}
 

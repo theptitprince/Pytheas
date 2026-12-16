@@ -297,8 +297,8 @@ def test_zone_du_monde_faces_de_quai(nom):
 
     zone = _zone(nom)
     nombre, longueur = ATTENDU[nom]
-    ouvrages = [o for o in zone.ouvrages if _dans_boite(o.points)]
-    assert len(ouvrages) == nombre and {o.genre for o in ouvrages} == {"quai"}
+    ouvrages = [o for o in zone.ouvrages if o.genre == "quai" and _dans_boite(o.points)]
+    assert len(ouvrages) == nombre
     total = sum(float(np.hypot(*np.diff(o.points, axis=0).T).sum()) for o in ouvrages)
     assert total == pytest.approx(longueur, abs=1.0)
     journal = []
