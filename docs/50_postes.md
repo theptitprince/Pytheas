@@ -263,8 +263,9 @@ professionnel, en fonctions seulement :
   poste à plusieurs écrans, vue 3D sur ses écrans, ECDIS, radar et conning sur les autres. Les consoles de la
   timonerie sont un décor à images fixes, jamais nos instruments (§ 8.6).
 
-**Points de vue** (`[postes_de_vue]` de `navire.toml` ; positions et hauteur d'œil : § 8.6) : timonerie, aileron
-bâbord, aileron tribord, arrière de la passerelle (4 m en arrière des yeux de la timonerie, ESTIME), plages de
+**Points de vue** (`[postes_de_vue]` de `navire.toml` ; positions et hauteur d'œil : § 8.6) : timonerie (officier debout
+derrière le pupitre, recul calculé du pupitre posé, ETDEL, 16/12/2026), aileron
+bâbord, aileron tribord, arrière de la passerelle (4 m en arrière des yeux de la fiche, ESTIME), plages de
 manœuvre avant et arrière au bordé bâbord et tribord (regardant vers le bas et l'extérieur, l'homme se penche
 au-dessus du pavois, site jusqu'à −60°, ESTIME). **Penché borné** : le déplacement des yeux est réduit pour garder 0,25 m entre la caméra et le modèle affiché (ESTIME : plan proche de 0,2 m + 0,05 m), pavois franchi compris, calculé au chargement du modèle (`socle/postes_vue.gd`) ; nul quand les yeux debout sont déjà à moins de 0,25 m (document 40, question 8). Hauteur d'œil réglable dans la vue (À faire 0.31.0).
 Touches F5 aileron bâbord, F6 timonerie, F7 aileron tribord, F8 arrière, Ctrl + → et Ctrl + ← point suivant et

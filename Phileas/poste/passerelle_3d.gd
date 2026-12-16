@@ -299,6 +299,7 @@ var _glisser := false
 var _regards := {}                     # poste → Vector2(lacet, site) mémorisés en le quittant
 ## 0.15.1 : yeux au bordé des plages avant (x) et arrière (y) tirés de la coque du modèle 3D (NAN : publiés ou inconnus).
 var _plages_coque := Vector2(NAN, NAN)
+var _recul_defaut := 0.0               # m : officier debout derrière le pupitre (Timonerie.recul_debout)
 var _fractions_penche := {}            # plage → fraction admise du penché (PostesVue.fractions_penche)
 ## 0.17.0 (J9b) : vue panoramique : écrans de vue de ce PC (vide : vue normale), et pour chaque écran après le premier,
 ## pivot (enfant de la tête, tourné de l'azimut grossi), fenêtre et caméra ; partie de la fenêtre principale où la 3D
@@ -872,6 +873,7 @@ func afficher_navires(navires: Protocole.Navires, navire_joue: String) -> void:
 	_interieur = Timonerie.new(_modele.timonerie)
 	_modele.add_child(_interieur.racine)
 	_interieur.regler_nuit(maxf(_nuit, 0.0))
+	_recul_defaut = _interieur.recul_debout(passerelle_de(_description).x)
 	_plages_coque = plages_de_la_coque(passerelle_de(_description), _modele)
 	_fractions_penche = PostesVue.fractions_penche(passerelle_de(_description), _modele, _plages_coque)
 	_placer_tete()                      # poste et regard gardés (nouveau navire, même session)
@@ -1125,7 +1127,7 @@ func position_oeil() -> Vector3:
 	var p := passerelle_de(_description)
 	if p == null:
 		return Vector3(0.0, 0.0, 20.0)
-	return position_poste(p, poste, _plages_coque)
+	return PostesVue.position_poste(p, poste, _plages_coque, _recul_defaut)
 
 
 ## 0.16.0 : géométrie des postes de vue (socle/postes_vue.gd).
