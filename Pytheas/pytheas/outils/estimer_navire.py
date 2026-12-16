@@ -17,7 +17,7 @@ Méthodes, celles des fiches déjà construites et validées au banc (`docs/rech
 
 Familles ([estimation] famille) : « mono » (une hélice à pas fixe, deux-temps lent réversible, référence KVLCC2), « bi » (deux hélices à
 pas variable, deux safrans, référence ferry d'Okuda et al. 2021 par la fiche de l'E-Flexer), « peche » (une hélice à pas fixe, inverseur-
-réducteur, référence chalutier de Kim & Lee 2021 et fiche `peche_chalutier`), « copie » (physique d'un navire de la base, reprise telle quelle).
+réducteur, référence chalutier de Kim & Lee 2021 et fiche `peche_chalutier`).
 
 En fin de fiche, le pilote automatique des navires écrits est réglé : gain et contre-barre cherchés au banc du pilote,
 écrits dans leur section [pilote] (§ 6.9, `pytheas.banc_essais.essais_pilote`, comme `python -m pytheas.banc_essais
@@ -474,7 +474,7 @@ def famille_mono(n: Navire) -> list[tuple[str, Any, list[str]]]:
 
 
 def famille_bi(n: Navire) -> list[tuple[str, Any, list[str]]]:
-    ref = lire_navire("ferry_eflexer")
+    ref = lire_navire("ferry_cote_d_opale")
     e = n.est
     D, Z = float(e["D_P"]), int(e.get("Z", 4))
     MCR = float(e["puissance_kW"]) * 1e3      # par ligne
@@ -686,41 +686,11 @@ def famille_peche(n: Navire) -> list[tuple[str, Any, list[str]]]:
     return sortie
 
 
-def famille_copie(n: Navire) -> list[tuple[str, Any, list[str]]]:
-    """Physique d'un navire de la base, reprise telle quelle, ses commentaires restant dans sa fiche."""
-    nom_ref = str(n.est["copie_de"])
-    ref = lire_navire(nom_ref)
-    origine = [f"Repris tel quel de navires/{nom_ref}/navire.toml, où chaque valeur porte sa source ou sa méthode."]
-    sortie: list[tuple[str, Any, list[str]]] = [("masse", ref["masse"], origine)]
-    coque = {k: v for k, v in ref["coque"].items() if k not in ("resistance", "basse_vitesse")}
-    sortie.append(("coque", coque, origine))
-    sortie.append(("coque.resistance", ref["coque"]["resistance"], origine))
-    sortie.append(("coque.basse_vitesse", ref["coque"]["basse_vitesse"], origine))
-    sortie.append(("machine", {k: v for k, v in ref["machine"].items() if k != "dynamique"}, origine))
-    sortie.append(("machine.dynamique", ref["machine"]["dynamique"], origine))
-    sortie.append(("transmetteur", ref["transmetteur"], origine))
-    for h in ref["helices"]:
-        sortie.append(("[helices]", h, origine))
-    for s in ref["safrans"]:
-        sortie.append(("[safrans]", s, origine))
-    for p in ref.get("propulseurs", []):
-        sortie.append(("[propulseurs]", p, origine))
-    vent, tv = section_vent(n)
-    sortie.append(("vent", vent, tv))
-    sortie.append(("essais", ref["essais"], origine))
-    if "roulis" in ref:
-        sortie.append(("roulis", ref["roulis"], origine))
-    for section in ("sondeur", "loch", "compas"):
-        sortie.append((section, ref[section], origine))
-    return sortie
-
-
-FAMILLES = {"mono": famille_mono, "bi": famille_bi, "peche": famille_peche, "copie": famille_copie}
+FAMILLES = {"mono": famille_mono, "bi": famille_bi, "peche": famille_peche}
 SOURCES = {
     "mono": {"manoeuvre": "Yasukawa & Yoshimura (2015), J Mar Sci Technol 20:37-52 (KVLCC2) ; Kijima et al. (1990), J. SNAJ 168:141-148, lu dans Kim & Lee (2021), J. Mar. Sci. Eng. 9:854 ; Clarke et al. (1983) ; Taimuri et al. (2020)"},
     "bi": {"manoeuvre": "Okuda et al. (2021), Conf. Proc. JASNAOE 32 (ferry bi-hélice de référence) ; Kijima et al. (1990) ; Clarke et al. (1983) ; Taimuri et al. (2020)"},
     "peche": {"manoeuvre": "Kijima et al. (1990), lu dans Kim & Lee (2021), J. Mar. Sci. Eng. 9:854 ; Yasukawa & Yoshimura (2015) (KVLCC2)"},
-    "copie": {},
 }
 SOURCES_COMMUNES = {"propulsion": "Holtrop & Mennen (1982), ISP 29:166-170 ; Holtrop (1984), ISP 31:272-276 ; série B (Oosterveld & van Oossanen 1975, ISP 22:251-262)",
                     "safran_vent": "Molland & Turnock (2007), Marine Rudders and Control Surfaces ; Fujiwara, Ueno & Ikeda (2005), JJASNAOE 2:243-255"}
@@ -808,14 +778,13 @@ def estimer(nom: str) -> tuple[str, list[str]]:
     titre = f"# ETDEL © 2026 — {donnees['identite']['nom']} : navire simulable, cabine ou trafic, fiche construite par estimation\n" \
             "# Écrite par pytheas/outils/estimer_navire.py : à la main, seulement [identite], [estimation], [dimensions], [ais], [postes_de_vue], [silhouette],\n" \
             "# [apparence], [modele_3d] ; le reste se réécrit (python -m pytheas.outils.estimer_navire <nom>). Positions dans le repère O du navire, angles en degrés.\n"
-    src = {**SOURCES[famille], **({} if famille == "copie" else SOURCES_COMMUNES)}
+    src = {**SOURCES[famille], **SOURCES_COMMUNES}
     if "source_navire" in est:
         src = {"navire_type": str(est["source_navire"]), **src}
     # Commentaires d'en-tête écrits à la main (« # LICENCE NC : … ») : gardés sous le titre.
     titre += "".join(l + "\n" for l in tete.splitlines() if l.strip() and not l.startswith("# ETDEL ©") and l not in titre.splitlines())
     morceaux = [titre, identite, blocs["estimation"]]
-    if src:
-        morceaux.append(bloc_section("sources", src, []))
+    morceaux.append(bloc_section("sources", src, []))
     morceaux.append(blocs["dimensions"])
     morceaux.extend(bloc_section(a, b, c) for a, b, c in sections)
     placees = ("identite", "estimation", "dimensions", *SECTIONS_ECRITES)
@@ -850,7 +819,7 @@ def principal(arguments: list[str] | None = None) -> int:
                 lire_navire(essai)
             chemin_navire(nom).write_text(texte, encoding="utf-8", newline="\n")
             ecrits.append(nom)
-            print("\n".join(notes) if notes else f"{nom} : physique reprise", flush=True)
+            print("\n".join(notes), flush=True)
         except (ErreurEstimation, ValueError, KeyError, OSError, TypeError, ZeroDivisionError) as e:
             echecs += 1
             print(f"{nom} : ÉCHEC {type(e).__name__} {e}", flush=True)

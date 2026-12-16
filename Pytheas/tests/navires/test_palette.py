@@ -63,37 +63,32 @@ def test_modele_genere_propulsion(nom):
 
 @pytest.mark.parametrize("nom", RECUS_PALETTE)
 def test_modele_recu_dimensions_et_service(nom):
-    """§ 8.3, colonnes L_OA × B et Service : celles de la fiche ([silhouette], [dimensions], [estimation])."""
+    """§ 8.3, colonnes L_OA × B et Service : celles de la fiche ([silhouette], [dimensions], [estimation] ou, fiche à la
+    main, [essais])."""
     _, taille, _, service, _ = palette()[1][nom][1:]
     m = re.match(r"([\d,]+) × ([\d,]+) m(?:, ([\d,]+) kW)?", taille)
     assert m, f"tableau illisible : {taille}"
     assert (nombre(m.group(1)), nombre(m.group(2))) == pytest.approx((dimensions(nom)["L_OA"], dimensions(nom)["B"]))
-    est = fiche(nom)["estimation"]
+    est = fiche(nom).get("estimation", {})
     if m.group(3):
         assert nombre(m.group(3)) == pytest.approx(est["puissance_kW"])
-    if est["famille"] == "copie":
-        assert "comme" in service
-    else:
-        assert nombre(re.match(r"([\d,]+) nœuds", service).group(1)) == pytest.approx(est["vitesse_noeuds"])
+    assert nombre(re.match(r"([\d,]+) nœuds", service).group(1)) == pytest.approx(
+        est["vitesse_noeuds"] if est else fiche(nom)["essais"]["vitesse_essai_noeuds"])
 
 
 @pytest.mark.parametrize("nom", RECUS_PALETTE)
 def test_modele_recu_famille_propulsion_propulseurs(nom):
-    """§ 8.3, colonne Famille, propulsion (familles : § 8.2 et § 5.15) : famille, navire copié, propulseurs."""
+    """§ 8.3, colonne Famille, propulsion (familles : § 8.2 et § 5.15) : famille, propulseurs ; une fiche à la main
+    garde la propulsion de la famille nommée."""
     cellule = palette()[1][nom][3]
     d = fiche(nom)
-    est = d["estimation"]
-    famille = re.match(r"`(\w+)`", cellule).group(1)
-    assert est["famille"] == famille
-    if famille == "copie":
-        copie = re.search(r"de `(\w+)`", cellule).group(1)
-        assert est["copie_de"] == copie
-        for section in ("helices", "safrans", "propulseurs"):
-            assert d.get(section) == fiche(copie).get(section)
-        return
+    famille = re.search(r"`(\w+)`", cellule).group(1)
     m = re.search(r"(\d) propulseurs?", cellule)
     propulseurs = int(m.group(1)) if m else 0
-    assert len(d.get("propulseurs", [])) == propulseurs == len(est.get("propulseurs", []))
+    assert len(d.get("propulseurs", [])) == propulseurs
+    assert ("estimation" in d) == (not cellule.startswith("fiche à la main"))
+    if "estimation" in d:
+        assert d["estimation"]["famille"] == famille and len(d["estimation"].get("propulseurs", [])) == propulseurs
     helices, type_helice, safrans = PROPULSION_FAMILLE[famille]
     assert [h["type"] for h in d["helices"]] == [type_helice] * helices
     assert len(d["safrans"]) == safrans

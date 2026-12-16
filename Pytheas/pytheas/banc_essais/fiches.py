@@ -1019,9 +1019,6 @@ def notes_estimation(d: dict) -> list[str]:
     est = d.get("estimation")
     if est is None:
         return []
-    if est["famille"] == "copie":
-        return [f"Navire ESTIME : physique reprise telle quelle de « {donnees(est['copie_de'])['identite']['nom']} », "
-                "qui en porte les sources et les méthodes ; dimensions et surfaces au vent : les siennes (modèle 3D reçu)."]
     notes = [f"Navire ESTIME dans son ensemble, d'après les données publiques citées en référence : carène, hélices, "
              f"safrans, machine et superstructures estimés par des méthodes empiriques ({METHODES_FAMILLES[est['famille']]}) ; "
              "aucune valeur n'est celle du navire réel."]
@@ -1037,7 +1034,7 @@ def notes_estimation(d: dict) -> list[str]:
 def notes_et_references(f: Fiche) -> None:
     navire = f.navire
     d = donnees(navire)
-    modele_air = "modèle du banc" if "estimation" in d else "modèle des valeurs publiées"
+    modele_air = "modèle du banc" if f.estime else "modèle des valeurs publiées"
     f.conditions = [
         "Eau profonde et calme, sans vent ni courant, au tirant d'eau de la fiche ; mouvements dans le plan (3 degrés "
         "de liberté : le roulis du simulateur n'est pas couplé à ces essais).",
@@ -1055,9 +1052,7 @@ def notes_et_references(f: Fiche) -> None:
     notes.append("Squat de Barrass (S_max = K·C_b·V²/100) : domaine de la formule 1,1 ≤ h/T ≤ 1,4 ; au-delà, le "
                  "simulateur l'atténue jusqu'à zéro à h/T = 3.")
     f.notes = notes
-    origine = d.get("estimation", {}).get("copie_de")       # famille « copie » : les sources sont dans le navire copié
-    sources = d.get("sources") or (donnees(origine).get("sources", {}) if origine else {})
-    f.references = [str(v) for v in sources.values()] + [
+    f.references = [str(v) for v in d.get("sources", {}).values()] + [
         "OMI — Résolution A.601(15), Provision and display of manoeuvring information on board ships (1987).",
         "OMI — Résolution MSC.137(76), Standards for ship manoeuvrability (2002), et MSC/Circ.1053 (2002).",
         "SOLAS, chapitre V, règle 22 (visibilité depuis la passerelle de navigation).",
