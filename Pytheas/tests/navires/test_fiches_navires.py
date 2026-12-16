@@ -13,9 +13,9 @@ from pytheas.commun.bibliotheque import ErreurBibliotheque, lire_navire, lister_
 from .conftest import JOUES, MAQUETTES, NAVIRES, TOUS, fiche
 
 
-def test_dix_huit_dossiers_vus_par_la_bibliotheque():
-    """§ 8.3 : dix-huit dossiers, seize navires joués et deux maquettes ; § 8.1 : le nom du navire est celui du dossier."""
-    assert len(TOUS) == 18 and len(JOUES) == 16
+def test_seize_dossiers_vus_par_la_bibliotheque():
+    """§ 8.3 : seize dossiers, quatorze navires joués et deux maquettes ; § 8.1 : le nom du navire est celui du dossier."""
+    assert len(TOUS) == 16 and len(JOUES) == 14
     assert set(MAQUETTES) <= set(TOUS)
     assert set(TOUS) <= set(lister_navires())
 
@@ -74,7 +74,7 @@ def test_maquette_du_banc_pas_un_navire_joue(nom, publier, publie):
         publier(nom, True)
 
 
-@pytest.mark.parametrize("nom", [n for n in JOUES if n.startswith("peche_")])
+@pytest.mark.parametrize("nom", [n for n in JOUES if n.startswith("chalutier_")])
 def test_navire_de_peche_feux_de_la_regle_26(nom, publie):
     """§ 8.1 et § 8.7 : [identite] peche = "chalut" donne les feux de pêche (vert sur blanc)."""
     assert fiche(nom)["identite"].get("peche") == "chalut"

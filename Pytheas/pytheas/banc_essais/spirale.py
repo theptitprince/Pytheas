@@ -129,8 +129,7 @@ def conditions(navire: str):
     """Campagne J1 réduite au point d'autopropulsion, et le modèle des essais J1 (mêmes données, mêmes modules)."""
     c = cp.executer(navire, ("autopropulsion",), journal=lambda texte: None)
     d = regime_impose(donnees(navire))
-    hors_reference = () if navire in ref.MODELE_COMPLET else cp.MODULES_HORS_REFERENCE
-    return c, modele_depuis_navire(d, desactives=hors_reference), environnement_essai(d)
+    return c, modele_depuis_navire(d, desactives=cp.MODULES_HORS_REFERENCE), environnement_essai(d)
 
 
 class _Essai:

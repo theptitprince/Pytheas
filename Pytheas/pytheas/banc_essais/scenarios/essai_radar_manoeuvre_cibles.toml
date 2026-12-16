@@ -8,7 +8,7 @@
 [identite]
 nom = "Essai radar — manœuvres, cibles qui manœuvrent"
 format = 1
-description = "Ferry classe E-Flexer (estimé) au 000 à 12 nœuds en route droite ; quatre cibles qui manœuvrent à 240 s : route de collision puis 30° sur tribord, 90° sur bâbord, giration complète sur tribord, vitesse 12 → 4 → 12 nœuds. Radar : ouvrir une fenêtre Phileas Radar sur « propre »."
+description = "Ferry de 215 m (estimé) au 000 à 12 nœuds en route droite ; quatre cibles qui manœuvrent à 240 s : route de collision puis 30° sur tribord, 90° sur bâbord, giration complète sur tribord, vitesse 12 → 4 → 12 nœuds. Radar : ouvrir une fenêtre Phileas Radar sur « propre »."
 
 [simulation]
 zone = "essai"
@@ -18,7 +18,7 @@ pause = false
 
 [[navires]]
 nom = "propre"
-modele = "ferry_eflexer"
+modele = "ferry_215"
 joue = true
 lat = 45.9054978
 lon = -6.0902119
@@ -29,7 +29,7 @@ regime = "autopropulsion"
 
 [[navires]]
 nom = "collision30"
-modele = "roulier_coraggio"
+modele = "roulier_199"
 joue = false
 lat = 45.9627489
 lon = -6.0314821
@@ -50,7 +50,7 @@ lon = -6.1405169
 
 [[navires]]
 nom = "route90"
-modele = "ferry_barfleur"
+modele = "ferry_158"
 joue = false
 lat = 45.9711957
 lon = -6.1478256
@@ -71,7 +71,7 @@ lon = -6.0953904
 
 [[navires]]
 nom = "giration"
-modele = "transporteur_voitures_k"
+modele = "porte_voitures_200"
 joue = false
 lat = 45.9305232
 lon = -6.0282103
@@ -104,7 +104,7 @@ lon = -6.0282958
 
 [[navires]]
 nom = "vitesse"
-modele = "ferry_cote_d_opale"
+modele = "ferry_215"
 joue = false
 lat = 45.9908958
 lon = -6.0441298

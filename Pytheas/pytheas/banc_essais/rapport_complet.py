@@ -104,7 +104,7 @@ def lister_navires() -> list[str]:
 
 def mesures_campagne(c: cp.Campagne) -> list[Mesure]:
     """Tableau de conformité d'une campagne J1 en mesures : valeurs calculées publiées, critères OMI, critères
-    chiffrés des essais de plausibilité (E1, E2, E8 de l'E-Flexer)."""
+    chiffrés des essais de plausibilité (E1, E2, E8 du ferry de 215 m)."""
     sortie: list[Mesure] = []
     for ligne in c.lignes:
         angle = references.EST_UN_ANGLE[ligne.grandeur]
@@ -392,19 +392,19 @@ def rapport_markdown(blocs: list[BlocNavire], commande: str = "", duree_s: float
             md += (tableau_mesures(r.mesures, colonne_essai=False) + [""]) if r.mesures else []
             md += [f"![{p.stem}]({p.name})" for p in b.images.get(_cle_resultat(r, i), [])]
     navires = {b.navire for b in blocs}
-    ferry = any(n.startswith("ferry_hiroshima") for n in navires)
-    eflexer = "ferry_eflexer" in navires
+    ferry = any(n in ("ferry_108", "ferry_hiroshima_maquette") for n in navires)
+    ferry_215 = "ferry_215" in navires
     j4 = any(not r.cle.startswith(("E3", "E5", "spirale", "pilote")) for b in blocs for r in b.resultats)
     spirales = any(r.groupe == spirale.GROUPE for b in blocs for r in b.resultats)
     pilote = any(r.groupe == essais_pilote.GROUPE for b in blocs for r in b.resultats)
     j3 = any(r.cle.startswith("E3") for b in blocs for r in b.resultats)
     j5 = any(r.cle.startswith("E5") for b in blocs for r in b.resultats)
     utilises = (rapport.REFERENCES_UTILISEES + (rapport.REFERENCES_FERRY if ferry else ())
-                + (rapport.REFERENCES_EFLEXER if eflexer else ()) + (REFERENCES_J4 if j4 else ())
+                + (rapport.REFERENCES_FERRY_215 if ferry_215 else ()) + (REFERENCES_J4 if j4 else ())
                 + (essais_j3.REFERENCES_J3 if j3 else ()) + (essais_j5.REFERENCES_J5 if j5 else ())
                 + (spirale.REFERENCES if spirales else ()) + (essais_pilote.REFERENCES if pilote else ()))
     utiles = (rapport.REFERENCES_UTILES + (rapport.REFERENCES_FERRY_UTILES if ferry else ())
-              + (rapport.REFERENCES_EFLEXER_UTILES if eflexer else ()) + (REFERENCES_J4_UTILES if j4 else ())
+              + (rapport.REFERENCES_FERRY_215_UTILES if ferry_215 else ()) + (REFERENCES_J4_UTILES if j4 else ())
               + (essais_j3.REFERENCES_J3_UTILES if j3 else ()) + (essais_j5.REFERENCES_J5_UTILES if j5 else ())
               + (spirale.REFERENCES_UTILES if spirales else ())
               + (essais_pilote.REFERENCES_UTILES if pilote else ()))

@@ -341,10 +341,9 @@ def modele_jeu(navire: str):
 
 def modele_banc(navire: str):
     """Modèle de la campagne J1 (`campagne.executer`) : régime (ou pas) imposé, sans les modules absents des valeurs
-    publiées (sauf pour un navire essayé sur le modèle complet)."""
+    publiées."""
     if navire not in _CACHE_BANC:
-        hors = () if navire in ref.MODELE_COMPLET else cp.MODULES_HORS_REFERENCE
-        _CACHE_BANC[navire] = modele_depuis_navire(ar.regime_impose(donnees(navire)), desactives=hors)
+        _CACHE_BANC[navire] = modele_depuis_navire(ar.regime_impose(donnees(navire)), desactives=cp.MODULES_HORS_REFERENCE)
     return _CACHE_BANC[navire]
 
 
@@ -715,7 +714,7 @@ def calculer_gouverne(f: Fiche) -> None:
               if len(props) > 1 else "un levier, de −100 à +100 %"),
     ]
     mode = ((d.get("machine") or {}).get("dynamique") or {}).get("propulseurs_mode_requis")
-    if mode:            # 0.15.1, observation ETDEL : alimentation par les générateurs attelés (E-Flexer)
+    if mode:            # 0.15.1, observation ETDEL : alimentation par les générateurs attelés (Ferry 215 m)
         # 0.15.2 (ETDEL) : le mode manœuvre permet de mettre les propulseurs en service, il ne les y met pas ; repasser
         # en mode combiné les déclenche.
         f.propulseurs.append(Ligne("Alimentation", "en mode manœuvre seulement (générateurs attelés) : mise en service "
@@ -1019,9 +1018,6 @@ def notes_estimation(d: dict) -> list[str]:
     est = d.get("estimation")
     if est is None:
         return []
-    if est["famille"] == "copie":
-        return [f"Navire ESTIME : physique reprise telle quelle de « {donnees(est['copie_de'])['identite']['nom']} », "
-                "qui en porte les sources et les méthodes ; dimensions et surfaces au vent : les siennes (modèle 3D reçu)."]
     notes = [f"Navire ESTIME dans son ensemble, d'après les données publiques citées en référence : carène, hélices, "
              f"safrans, machine et superstructures estimés par des méthodes empiriques ({METHODES_FAMILLES[est['famille']]}) ; "
              "aucune valeur n'est celle du navire réel."]
@@ -1037,7 +1033,7 @@ def notes_estimation(d: dict) -> list[str]:
 def notes_et_references(f: Fiche) -> None:
     navire = f.navire
     d = donnees(navire)
-    modele_air = "modèle du banc" if "estimation" in d else "modèle des valeurs publiées"
+    modele_air = "modèle du banc" if f.estime else "modèle des valeurs publiées"
     f.conditions = [
         "Eau profonde et calme, sans vent ni courant, au tirant d'eau de la fiche ; mouvements dans le plan (3 degrés "
         "de liberté : le roulis du simulateur n'est pas couplé à ces essais).",
@@ -1045,7 +1041,7 @@ def notes_et_references(f: Fiche) -> None:
         "droite établie ; en arrière, route droite supposée (vitesse indicative).",
         "Girations et zig-zags : conditions des essais de manœuvrabilité (MSC.137(76)) et du banc d'essais, régime "
         "(ou pas) constant au point d'autopropulsion de la vitesse d'approche, ordre de barre à t = 0 ; grandeurs au "
-        "milieu du navire" + ("." if navire in ref.MODELE_COMPLET else f", sans résistance de l'air ({modele_air})."),
+        f"milieu du navire, sans résistance de l'air ({modele_air}).",
         "Arrêts : machine du navire (inversion, air, pas), depuis la vitesse de service tenue.",
     ]
     notes = [str(n) for n in d.get("fiche", {}).get("notes", [])] + notes_estimation(d)
@@ -1055,9 +1051,7 @@ def notes_et_references(f: Fiche) -> None:
     notes.append("Squat de Barrass (S_max = K·C_b·V²/100) : domaine de la formule 1,1 ≤ h/T ≤ 1,4 ; au-delà, le "
                  "simulateur l'atténue jusqu'à zéro à h/T = 3.")
     f.notes = notes
-    origine = d.get("estimation", {}).get("copie_de")       # famille « copie » : les sources sont dans le navire copié
-    sources = d.get("sources") or (donnees(origine).get("sources", {}) if origine else {})
-    f.references = [str(v) for v in sources.values()] + [
+    f.references = [str(v) for v in d.get("sources", {}).values()] + [
         "OMI — Résolution A.601(15), Provision and display of manoeuvring information on board ships (1987).",
         "OMI — Résolution MSC.137(76), Standards for ship manoeuvrability (2002), et MSC/Circ.1053 (2002).",
         "SOLAS, chapitre V, règle 22 (visibilité depuis la passerelle de navigation).",

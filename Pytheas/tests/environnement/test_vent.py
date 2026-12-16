@@ -17,7 +17,7 @@ V40 = 40.0 * NOEUD
 G = 9.80665
 
 
-@pytest.fixture(params=["ferry_eflexer", "kvlcc2"])
+@pytest.fixture(params=["ferry_215", "kvlcc2"])
 def navire(request, navires):
     return navires[request.param]
 
@@ -122,9 +122,9 @@ def test_5_7_efforts_fonction_pure(vent):
 
 
 # --- Ordres de grandeur (§ 5.2, résultats du banc cités : vent de 40 nœuds par le travers) ----------------------------
-@pytest.mark.parametrize("nom, gite_deg", [("ferry_eflexer", 2.6), ("kvlcc2", 0.05)])
+@pytest.mark.parametrize("nom, gite_deg", [("ferry_215", 2.2), ("kvlcc2", 0.05)])
 def test_5_7_gite_sous_40_noeuds_de_travers(navires, nom, gite_deg):
-    """K_W = m·g·GM·sin φ (§ 5.2, roulis) : 2,6° pour l'E-Flexer, 0,05° pour le KVLCC2, à ±10 % (§ 5.14, navire
+    """K_W = m·g·GM·sin φ (§ 5.2, roulis) : 2,2° pour le ferry de 215 m, 0,05° pour le KVLCC2, à ±10 % (§ 5.14, navire
     libre : la dérive n'est pas simulée ici)."""
     donnees = navires[nom]
     efforts, _ = calcul(module_vent.creer(donnees), de_babord(90.0))

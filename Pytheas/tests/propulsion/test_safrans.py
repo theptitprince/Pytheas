@@ -27,9 +27,9 @@ def safran_kvlcc2(delta_deg: float, u: float = U0, v: float = 0.0, r: float = 0.
     return efforts(m, e, c, "safrans"), contexte(m, e, c)["safrans"][0]
 
 
-def safrans_eflexer(u=6.0, v=0.0, r=0.0, babord=0.0, tribord=0.0, pas_babord=0.5, pas_tribord=0.5):
-    """(efforts du module safrans, grandeurs publiées des deux safrans) de l'E-Flexer, barres réelles en degrés."""
-    m = modele("ferry_eflexer")
+def safrans_ferry_215(u=6.0, v=0.0, r=0.0, babord=0.0, tribord=0.0, pas_babord=0.5, pas_tribord=0.5):
+    """(efforts du module safrans, grandeurs publiées des deux safrans) du ferry de 215 m, barres réelles en degrés."""
+    m = modele("ferry_215")
     e = etat(m, u=u, v=v, r=r, pas_babord=pas_babord, pas_tribord=pas_tribord,
              barre_reelle_0=RAD(babord), barre_reelle_1=RAD(tribord))
     c = ordres(m, pas_babord=pas_babord, pas_tribord=pas_tribord)
@@ -52,8 +52,8 @@ def test_annexe_a_safran_du_kvlcc2():
 # --- Signes et symétrie --------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("navire, ordres_route, barres", [
     ("kvlcc2", {"regime": N0}, ("barre_reelle_0",)),
-    ("ferry_hiroshima", {"regime": 2.5}, ("barre_reelle_0", "barre_reelle_1")),
-    ("ferry_eflexer", {"pas": 0.5}, ("barre_reelle_0", "barre_reelle_1")),
+    ("ferry_108", {"regime": 2.5}, ("barre_reelle_0", "barre_reelle_1")),
+    ("ferry_215", {"pas": 0.5}, ("barre_reelle_0", "barre_reelle_1")),
 ])
 def test_barre_a_tribord_fait_abattre_sur_tribord(navire, ordres_route, barres):
     """§ 4.7 et annexe A : δ > 0 barre à tribord, qui fait abattre sur tribord (N > 0) : en route, l'arrière est poussé
@@ -78,10 +78,10 @@ def test_symetrie_des_deux_bords_kvlcc2(delta):
 
 
 def test_symetrie_des_deux_bords_safrans_separes():
-    """§ 4.7 et § 5.5 : deux bords symétriques (E-Flexer) : l'état miroir (embardée, lacet, barres et lignes échangées
+    """§ 4.7 et § 5.5 : deux bords symétriques (Ferry 215 m) : l'état miroir (embardée, lacet, barres et lignes échangées
     d'un bord à l'autre) donne le même X et des Y, N opposés."""
-    un, _ = safrans_eflexer(v=0.7, r=0.01, babord=15.0, tribord=5.0, pas_babord=0.7, pas_tribord=0.3)
-    miroir, _ = safrans_eflexer(v=-0.7, r=-0.01, babord=-5.0, tribord=-15.0, pas_babord=0.3, pas_tribord=0.7)
+    un, _ = safrans_ferry_215(v=0.7, r=0.01, babord=15.0, tribord=5.0, pas_babord=0.7, pas_tribord=0.3)
+    miroir, _ = safrans_ferry_215(v=-0.7, r=-0.01, babord=-5.0, tribord=-15.0, pas_babord=0.3, pas_tribord=0.7)
     assert miroir.X == pytest.approx(un.X, rel=1e-12)
     assert miroir.Y == pytest.approx(-un.Y, rel=1e-12)
     assert miroir.N == pytest.approx(-un.N, rel=1e-12)
@@ -164,7 +164,7 @@ def test_navire_culant_le_safran_agit_a_l_envers():
 def test_grande_derive_efforts_finis(u, v, regime):
     """§ 5.5 : grande dérive (entrée transversale −v_m) et hélice en arrière : efforts définis et finis, même navire
     stoppé ou en travers."""
-    for navire in ("kvlcc2", "ferry_hiroshima"):
+    for navire in ("kvlcc2", "ferry_108"):
         m = modele(navire)
         barres = {nom: RAD(20.0) for nom in m.variables if nom.startswith("barre_reelle_")}
         F = efforts(m, etat(m, u=u, v=v, **barres), ordres(m, regime=regime), "safrans")
@@ -177,12 +177,12 @@ def test_interaction_a_H_en_grande_derive(beta_deg, attendu):
     """§ 5.5 : a_H constant jusqu'à 60° de dérive, puis nul à 90° (Okuda et al. 2023)."""
     def a_H(angle):
         beta = RAD(angle)
-        _, safrans = safrans_eflexer(u=4.0 * math.cos(beta), v=-4.0 * math.sin(beta), babord=10.0, tribord=10.0)
+        _, safrans = safrans_ferry_215(u=4.0 * math.cos(beta), v=-4.0 * math.sin(beta), babord=10.0, tribord=10.0)
         return safrans[0]["a_H"]
 
     valeur = a_H(beta_deg)
     if attendu == "a_H0":
-        assert valeur == donnees("ferry_eflexer")["safrans"][0]["a_H0"]
+        assert valeur == donnees("ferry_215")["safrans"][0]["a_H0"]
     elif attendu == "constant":
         assert valeur == pytest.approx(a_H(45.0), rel=1e-4) and valeur > 0.0
     elif attendu == "entre":
@@ -195,7 +195,7 @@ def test_interaction_a_H_en_grande_derive(beta_deg, attendu):
 def test_safran_unique_equivalent():
     """§ 5.5 : safran unique équivalent : F_N = 2 × ½ρ·A_R·U_R²·f_α·sin α_R, J_P, K_T et u_P moyennés sur les deux
     hélices."""
-    fiche, m = donnees("ferry_hiroshima"), modele("ferry_hiroshima")
+    fiche, m = donnees("ferry_108"), modele("ferry_108")
     e = etat(m, u=6.0, v=-0.4, r=0.005, barre_reelle_0=RAD(15.0), barre_reelle_1=RAD(15.0))
     x = contexte(m, e, ordres(m, regime_babord=2.0, regime_tribord=2.6))
     esr, helices = x["safran_equivalent"], x["helices"]
@@ -209,7 +209,7 @@ def test_safran_unique_equivalent():
 @pytest.mark.parametrize("beta", [0.0, 0.1, -0.1, 0.3])
 def test_safran_equivalent_interactions_selon_la_derive(beta):
     """§ 5.5, Cal.(2) : a_H = a_H0 + a_Hβ·|β| et x′_H = x′_H0 + x′_Hβ·|β|."""
-    fiche, m = donnees("ferry_hiroshima"), modele("ferry_hiroshima")
+    fiche, m = donnees("ferry_108"), modele("ferry_108")
     q = fiche["safran_equivalent"]
     e = etat(m, u=6.0 * math.cos(beta), v=-6.0 * math.sin(beta), barre_reelle_0=RAD(10.0), barre_reelle_1=RAD(10.0))
     esr = contexte(m, e, ordres(m, regime=2.5))["safran_equivalent"]
@@ -221,11 +221,11 @@ def test_safran_equivalent_interactions_selon_la_derive(beta):
 def test_safrans_separes_retrouvent_le_safran_equivalent(delta):
     """§ 5.5 : safrans séparés : les coefficients du safran équivalent appliqués safran par safran redonnent le safran
     équivalent quand les deux bords sont égaux (ferry d'Hiroshima rendu symétrique, mêmes coefficients)."""
-    equivalent = donnees("ferry_hiroshima")
+    equivalent = donnees("ferry_108")
     babord, tribord = equivalent["helices"]
     babord.update({cle: tribord[cle] for cle in ("k_0", "k_1", "k_2")})
     babord["quatre_quadrants"] = dict(tribord["quatre_quadrants"], main="gauche")
-    separes = donnees("ferry_hiroshima")
+    separes = donnees("ferry_108")
     separes["helices"] = [dict(h) for h in equivalent["helices"]]
     coefficients = separes.pop("safran_equivalent")
     for safran, nom in zip(separes["safrans"], ("babord", "tribord")):
@@ -244,19 +244,19 @@ def test_safrans_separes_retrouvent_le_safran_equivalent(delta):
 def test_safrans_separes_bras_de_levier_geometrique():
     """§ 5.5 : safrans séparés : chaque u_R est tiré de son hélice, et le bras de levier géométrique
     y_R·(1 − t_R)·F_N·sin δ s'ajoute : un seul safran braqué, le moment diffère d'un bord à l'autre de ce terme."""
-    fiche = donnees("ferry_eflexer")
+    fiche = donnees("ferry_215")
     t_R = fiche["safrans"][0]["t_R"]
     y_babord, y_tribord = (helice["y_P"] for helice in fiche["helices"])
     delta = 20.0
-    a_babord, safrans = safrans_eflexer(babord=delta)
-    a_tribord, _ = safrans_eflexer(tribord=delta)
+    a_babord, safrans = safrans_ferry_215(babord=delta)
+    a_tribord, _ = safrans_ferry_215(tribord=delta)
     F_N = safrans[0]["F_N"]
     assert safrans[1]["F_N"] == 0.0 and F_N > 0.0
     assert a_tribord.Y == pytest.approx(a_babord.Y, rel=1e-12)
     ecart = (y_tribord - y_babord) * (1.0 - t_R) * F_N * math.sin(RAD(delta))
     assert a_tribord.N - a_babord.N == pytest.approx(ecart, rel=1e-9)
     # hélice bâbord au pas nul : son safran perd le jet, pas celui de tribord
-    _, sans_jet = safrans_eflexer(babord=delta, tribord=delta, pas_babord=0.0, pas_tribord=0.5)
+    _, sans_jet = safrans_ferry_215(babord=delta, tribord=delta, pas_babord=0.0, pas_tribord=0.5)
     assert sans_jet[0]["u_R"] < sans_jet[1]["u_R"]
 
 
@@ -264,9 +264,9 @@ def test_safrans_separes_bras_de_levier_geometrique():
 @pytest.mark.parametrize("delta", [10.0, 30.0, 45.0, -30.0])
 def test_volet_incidence_effective_et_plafond(delta):
     """§ 5.5 : volet : α_eff = α_R + τ_eff·k_F·δ et F_N ∝ sin(min(|α_eff|, α_s))."""
-    safran = donnees("ferry_eflexer")["safrans"][0]
+    safran = donnees("ferry_215")["safrans"][0]
     gain = safran["volet_tau_eff"] * safran["volet_k_F"]
-    _, (S, _) = safrans_eflexer(babord=delta, tribord=delta)
+    _, (S, _) = safrans_ferry_215(babord=delta, tribord=delta)
     assert S["alpha_R"] == pytest.approx(RAD(delta), abs=1e-12)
     assert S["alpha_effectif"] == pytest.approx((1.0 + gain) * RAD(delta), abs=1e-12)
     alpha_s = RAD(safran["alpha_decrochage_deg"])
@@ -277,13 +277,13 @@ def test_volet_incidence_effective_et_plafond(delta):
 
 def test_volet_sans_gain_sur_l_eau_venant_de_l_arriere():
     """§ 5.5 : le gain du volet n'agit que sur l'eau venant de l'avant."""
-    _, (S, _) = safrans_eflexer(u=-3.0, babord=20.0, tribord=20.0, pas_babord=0.0, pas_tribord=0.0)
+    _, (S, _) = safrans_ferry_215(u=-3.0, babord=20.0, tribord=20.0, pas_babord=0.0, pas_tribord=0.0)
     assert S["alpha_effectif"] == S["alpha_R"]
 
 
 def test_volet_efficacite_bornee_par_la_plaque_mince():
-    """§ 5.5 : τ_eff est un paramètre de calage, au plus 0,586 (plaque mince, volet de l'E-Flexer)."""
-    fiche = donnees("ferry_eflexer")
+    """§ 5.5 : τ_eff est un paramètre de calage, au plus 0,586 (plaque mince, volet du ferry de 215 m)."""
+    fiche = donnees("ferry_215")
     for safran in fiche["safrans"]:
         safran["volet_tau_eff"] = 0.586
     modele_de(fiche)
@@ -335,13 +335,13 @@ def test_barre_sans_depassement_et_dans_ses_butees():
     assert max(vues) <= 20.0 and vues[-1] == pytest.approx(20.0, abs=1e-3)
     assert max(b - a for a, b in zip(vues, vues[1:])) <= 2.34 * PAS * (1.0 + 1e-9)   # pas de saut
     assert barre_apres("kvlcc2", 60.0, (40.0,))[40.0] == pytest.approx(35.0, abs=1e-3)
-    assert barre_apres("ferry_eflexer", 60.0, (40.0,))[40.0] == pytest.approx(45.0, abs=1e-3)
+    assert barre_apres("ferry_215", 60.0, (40.0,))[40.0] == pytest.approx(45.0, abs=1e-3)
 
 
 def test_chaque_safran_suit_son_ordre():
     """§ 5.5 : safrans séparés : chaque safran suit son ordre de barre."""
-    m = modele("ferry_eflexer")
-    vitesse = donnees("ferry_eflexer")["safrans"][0]["vitesse_barre_deg_s"]
+    m = modele("ferry_215")
+    vitesse = donnees("ferry_215")["safrans"][0]["vitesse_barre_deg_s"]
     e = simuler(vitesse_tenue(m), etat(m), ordres(m, barre_babord=RAD(20.0), barre_tribord=RAD(-10.0)), 2.0)
     assert math.degrees(lire(m, e, "barre_reelle_0")) == pytest.approx(2.0 * vitesse, rel=1e-9)
     assert math.degrees(lire(m, e, "barre_reelle_1")) == pytest.approx(-2.0 * vitesse, rel=1e-9)

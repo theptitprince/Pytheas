@@ -2,7 +2,7 @@
 # Format : pytheas/commun/bibliotheque.py. Positions dans le repère O du navire (milieu de Lpp, plan diamétral,
 # flottaison au repos ; x avant, y tribord, z bas). Angles en degrés dans ce fichier (suffixe _deg).
 # Navire de validation du modèle bi-hélice (banc d'essais) : maquette de 3 m des essais captifs et libres, en eau
-# profonde. Mêmes sources et même jeu de coefficients que l'échelle réelle (navires/ferry_hiroshima,
+# profonde. Mêmes sources et même jeu de coefficients que l'échelle réelle (navires/ferry_108,
 # où chaque choix est détaillé) ; seules les grandeurs dimensionnelles changent (valeurs « Model » des tableaux) :
 #   2019A : Okuda et al. (2019), Conf. Proc. JASNAOE 29:477-482, doi:10.14856/conf.29.0_477 (jeu de coefficients A).
 #   2019S : Okuda et al. (2019), Conf. Proc. JASNAOE 28:511-516, doi:10.14856/conf.28.0_511 (essais libres).
@@ -16,7 +16,7 @@
 # masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d).
 
 [identite]
-nom = "Ferry bi-hélice de 100 m, maquette 1/33,333 (étude de l'université d'Hiroshima)"
+nom = "Maquette de ferry 3 m"
 type = "ferry"
 format = 1
 
@@ -297,4 +297,4 @@ N_rphiphi_prime = 0.112
 [apparence]
 # J8 (0.15.0) : modèle 3D (Phileas/navires3d) : gabarit du navire en vraie grandeur, à l'échelle de cette maquette
 # (passerelle estimée à l'échelle de Lpp) ; livrée neutre de bassin d'essais, sans nom ni compagnie.
-gabarit = "ferry_hiroshima"
+gabarit = "ferry_108"

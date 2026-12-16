@@ -23,7 +23,7 @@ from pytheas.serveur.physique.petits_fonds import coefficient_bloc, grandeurs_fo
 
 from .conftest import fiche
 
-NOM = "ferry_eflexer"
+NOM = "ferry_215"
 LPP, B, D = (fiche(NOM)["dimensions"][c] for c in ("Lpp", "B", "d"))
 ZH, PM95 = -4.79, 3.15              # niveaux de Port 2000 (monde.json : zh, pm95 au-dessus du niveau moyen)
 COTE_TERRE = ZH - PM95              # cote au ZH (positive vers le bas) au-dessus de laquelle c'est la terre
@@ -56,7 +56,7 @@ def isoligne_pm95(colonne_quai: int = 20) -> float:
 
 
 def examen_fond(bathy: BathymetrieGrille, n: float, e: float, psi: float, maree: float = MAREE):
-    """(hauteurs aux cinq points de carène, détail du figeage ou None) d'un E-Flexer immobile au milieu (n, e)."""
+    """(hauteurs aux cinq points de carène, détail du figeage ou None) d'un ferry de 215 m immobile au milieu (n, e)."""
     hauteurs = np.maximum(bathy.cotes(*points_carene(n, e, psi, LPP, B)) + maree, 0.0)
     etat = EtatNavire.repos()
     etat.eta[[0, 1, 5]] = n, e, psi
@@ -227,7 +227,7 @@ def test_face_devant_l_isoligne_cote_terre_par_la_polyligne():
 
 
 def le_long_de_la_face(ecrasement: float, v: float) -> EtatNavire:
-    """E-Flexer cap au Nord, flanc tribord enfoncé de `ecrasement` m dans la face, vitesse v vers elle."""
+    """Ferry 215 m cap au Nord, flanc tribord enfoncé de `ecrasement` m dans la face, vitesse v vers elle."""
     etat = EtatNavire.repos()
     etat.eta[[0, 1]] = 150.0, E_FACE - 0.5 * B + ecrasement
     etat.nu[1] = v

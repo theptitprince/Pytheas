@@ -142,7 +142,7 @@ COEFFICIENTS_BASSE_VITESSE = ("C_D", "C_rY", "C_rN", "k_A")
 # d'identification du MMG du KVLCC2 (|β| ≤ 20°, |r′| ≤ 0,8 ; Yasukawa & Yoshimura 2015, § 3.3.2), transition de 20° et
 # de 0,4. Garde-fou J1 de la note appliqué (CALCULÉ le 27/10/2026, giration ±35° sur 360° et zig-zag 10/10 et 20/20,
 # toutes évaluations du RK4) : maxima de |β| et de |r|·L/U atteints : kvlcc2 18,97° et 0,838 ; kvlcc2_l7 19,03° et
-# 0,860 ; ferry_hiroshima 13,60° et 0,678 ; ferry_hiroshima_maquette 14,56° et 0,745 ; ferry_eflexer 15,89° et 0,876.
+# 0,860 ; ferry_108 13,60° et 0,678 ; ferry_hiroshima_maquette 14,56° et 0,745 ; ferry_215 15,89° et 0,876.
 # r1 = 0,8 est dépassé : bornes relevées au maximum mesuré plus une marge (β1 = 25°, r1 = 1,0), transitions de la note
 # gardées (20° et 0,4) ; le poids vaut alors 1 dans tous les essais J1.
 RACCORD_DEFAUT = {"beta1_deg": 25.0, "beta2_deg": 45.0, "r1_prime": 1.0, "r2_prime": 1.4}

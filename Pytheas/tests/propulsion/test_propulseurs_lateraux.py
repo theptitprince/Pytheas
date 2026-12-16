@@ -17,7 +17,7 @@ from .conftest import (
     simuler, vitesse_tenue,
 )
 
-NAVIRE = "ferry_hiroshima"       # un propulseur d'étrave, sans mode requis
+NAVIRE = "ferry_108"       # un propulseur d'étrave, sans mode requis
 ACTIONNEUR = "propulseur_etrave"
 
 
@@ -125,24 +125,24 @@ def test_ordre_borne_a_100_pour_cent():
 
 
 # --- Alimentation dans un mode -------------------------------------------------------------------------------------
-def eflexer_en_mode(babord: float, tribord: float):
-    """E-Flexer du jeu, lignes dans les modes donnés (0 combiné, 1 manœuvre), propulseur 1 à plein régime et les trois
+def ferry_215_en_mode(babord: float, tribord: float):
+    """Ferry 215 m du jeu, lignes dans les modes donnés (0 combiné, 1 manœuvre), propulseur 1 à plein régime et les trois
     à l'ordre +1 : (modèle, état, ordres)."""
-    m = modele("ferry_eflexer", jeu=True)
+    m = modele("ferry_215", jeu=True)
     c = ordres(m, pas=0.0, mode_babord=babord, mode_tribord=tribord, propulseur=1.0)
     return m, poser(m, machine_en_service(m, c), propulseur_etrave_1=1.0), c
 
 
 def test_mode_requis_des_navires_a_generateurs_atteles():
-    """§ 5.6 : alimentation dans un mode : E-Flexer et Côte d'Opale, mode manœuvre."""
-    for nom in ("ferry_eflexer", "ferry_cote_d_opale"):
+    """§ 5.6 : alimentation dans un mode : Ferry 215 m et Ferry 215 m, mode manœuvre."""
+    for nom in ("ferry_215", "ferry_215"):
         assert donnees(nom)["machine"]["dynamique"]["propulseurs_mode_requis"] == "manoeuvre"
 
 
 def test_alimentes_quand_toutes_les_lignes_sont_en_mode_manoeuvre():
     """§ 5.6 : dans le mode requis, les propulseurs ont leur puissance : ils montent vers l'ordre."""
-    m, e, c = eflexer_en_mode(1.0, 1.0)
-    t_m = donnees("ferry_eflexer")["propulseurs"][1]["temps_montee_s"]
+    m, e, c = ferry_215_en_mode(1.0, 1.0)
+    t_m = donnees("ferry_215")["propulseurs"][1]["temps_montee_s"]
     assert all(p["alimente"] for p in contexte(m, e, c)["propulseurs"])
     assert derivee(m, e, c, "propulseur_etrave_2") == pytest.approx(1.0 / t_m)
     assert derivee(m, e, c, "propulseur_etrave_1") == 0.0
@@ -151,8 +151,8 @@ def test_alimentes_quand_toutes_les_lignes_sont_en_mode_manoeuvre():
 def test_coupes_quand_aucune_ligne_n_est_en_mode_manoeuvre():
     """§ 5.6 : coupés quand plus aucune ligne n'est dans le mode requis : l'ordre effectif est nul et le régime
     redescend avec sa montée habituelle."""
-    m, e, c = eflexer_en_mode(0.0, 0.0)
-    t_m = donnees("ferry_eflexer")["propulseurs"][0]["temps_montee_s"]
+    m, e, c = ferry_215_en_mode(0.0, 0.0)
+    t_m = donnees("ferry_215")["propulseurs"][0]["temps_montee_s"]
     assert not any(p["alimente"] for p in contexte(m, e, c)["propulseurs"])
     assert derivee(m, e, c, "propulseur_etrave_1") == pytest.approx(-1.0 / t_m)
     assert derivee(m, e, c, "propulseur_etrave_2") == 0.0
@@ -163,7 +163,7 @@ def test_coupes_quand_aucune_ligne_n_est_en_mode_manoeuvre():
 @pytest.mark.parametrize("babord, tribord", [(1.0, 0.0), (0.0, 1.0)])
 def test_alimentes_des_qu_une_ligne_est_en_mode_manoeuvre(babord, tribord):
     """§ 5.6 : les propulseurs sont alimentés dès qu'une ligne au moins est dans le mode requis."""
-    m, e, c = eflexer_en_mode(babord, tribord)
+    m, e, c = ferry_215_en_mode(babord, tribord)
     assert all(p["alimente"] for p in contexte(m, e, c)["propulseurs"])
     assert derivee(m, e, c, "propulseur_etrave_2") > 0.0
 
@@ -199,7 +199,7 @@ def test_courbes_par_defaut_du_ferry_de_155_m(Fn):
 @pytest.mark.parametrize("reel", [1.0, -0.7])
 def test_moment_de_roulis_en_4ddl(reel):
     """§ 5.6 : en 4DDL, le moment de roulis vaut K_T = −z_T·Y_T."""
-    fiche = donnees("ferry_eflexer")
+    fiche = donnees("ferry_215")
     m = modele_de(fiche, ddl=ddl_navire(fiche))
     e = etat(m, propulseur_etrave_1=reel, propulseur_etrave_3=reel)
     x = contexte(m, e, ordres(m))

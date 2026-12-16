@@ -100,7 +100,7 @@ def test_9_3_feux_du_trafic_entre_0_et_moins_6_degres(scenario):
 
 
 def monde_de_peche(scenario):
-    fiche = scenario(scenario.navire("chalut", modele="peche_chalutier", vitesse=4.0),
+    fiche = scenario(scenario.navire("chalut", modele="chalutier_16", vitesse=4.0),
                      scenario.navire("ferry", e=E0 + 2000.0), simulation=NUIT)
     monde = charger_exercice(fiche).monde
     monde.avancer()

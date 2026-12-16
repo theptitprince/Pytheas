@@ -119,7 +119,7 @@ static func _materiau_terrain(noeud: Node) -> ShaderMaterial:
 
 
 ## Monde en pyramide (index au format 2, docs/30_monde.md § 7.5.3 et § 7.12.1), navire au départ du scénario
-## manche_eflexer_maquette : chaque tuile à terrain chargée si et seulement si son quadrilatère est sous le rayon de son niveau,
+## manche_ferry_215_maquette : chaque tuile à terrain chargée si et seulement si son quadrilatère est sous le rayon de son niveau,
 ## posée à coins[0], ses maillages dans la boîte de ses coins, chaque nœud de ses .glb retrouvé ; masques : centre d'une tuile
 ## fine écarté sous sa mère affichée, bande d'un bord sans voisine (moitié du retrait) gardée ; chaque placement de son anneau
 ## posé à x, y, cote et cap, aucun autre ; toutes les tuiles à terrain chargées une fois (navire au centre de chacune) ; navire
@@ -127,7 +127,7 @@ static func _materiau_terrain(noeud: Node) -> ShaderMaterial:
 func _verifier(dossier: String) -> bool:
 	var monde := _json(dossier.path_join("monde.json"))
 	var index := _json(dossier.path_join(str(monde.get("tuiles", {}).get("index", "tuiles/index.json"))))
-	# Départ du scénario manche_eflexer_maquette (compte rendu pytheas_monde_pyramide : n 471 802,58, e 602 157,03), hors d'un
+	# Départ du scénario manche_ferry_215_maquette (compte rendu pytheas_monde_pyramide : n 471 802,58, e 602 157,03), hors d'un
 	# nombre rond.
 	var n := 471802.58
 	var e := 602157.03

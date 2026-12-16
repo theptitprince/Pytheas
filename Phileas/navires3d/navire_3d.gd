@@ -43,7 +43,7 @@ const NOMS_RENDU := {"compatibilite": RENDU_COMPATIBILITE, "standard": RENDU_STA
 const REFERENCES := {
 	Gabarits.PETROLIER: {"Lpp": 320.0, "B": 58.0, "d": 20.8, "x": -88.7, "y_aileron": 28.0, "hauteur_oeil": 27.7,
 		"L_OA": 333.0, "franc_bord": 9.2, "chateau_arriere": -113.5, "chateau_avant": -87.5, "chateau_hauteur": 19.6},
-	Gabarits.FERRY_EFLEXER: {"Lpp": 202.5, "B": 27.8, "d": 6.4, "x": 76.0, "y_aileron": 14.2, "hauteur_oeil": 25.5,
+	Gabarits.FERRY_215M: {"Lpp": 202.5, "B": 27.8, "d": 6.4, "x": 76.0, "y_aileron": 14.2, "hauteur_oeil": 25.5,
 		"L_OA": 214.5, "franc_bord": 14.0, "chateau_arriere": -10.0, "chateau_avant": 80.0, "chateau_hauteur": 12.6},
 	Gabarits.FERRY_100M: {"Lpp": 100.0, "B": 18.0, "d": 4.85, "x": 29.0, "y_aileron": 9.0, "hauteur_oeil": 14.7,
 		"L_OA": 108.0, "franc_bord": 6.8, "chateau_arriere": -40.0, "chateau_avant": 32.0, "chateau_hauteur": 9.0},
@@ -102,7 +102,7 @@ static func construire(description: Protocole.DescriptionNavire, niveau_rendu :=
 	match gabarit:
 		Gabarits.PETROLIER:
 			Gabarits.petrolier(c)
-		Gabarits.FERRY_EFLEXER:
+		Gabarits.FERRY_215M:
 			Gabarits.eflexer(c)
 		Gabarits.PECHE:
 			Gabarits.peche(c)
@@ -205,18 +205,18 @@ static func gabarit_de(description: Protocole.DescriptionNavire, apparence := {}
 	var modele := description.modele.to_lower()
 	if modele.contains("kvlcc") or description.type_navire.to_lower().contains("trolier"):
 		return Gabarits.PETROLIER
-	if modele.contains("eflexer") or modele.contains("e_flexer"):
-		return Gabarits.FERRY_EFLEXER
-	if modele.contains("hiroshima"):
+	if modele.contains("ferry_215"):
+		return Gabarits.FERRY_215M
+	if modele.contains("hiroshima") or modele.contains("ferry_108"):
 		return Gabarits.FERRY_100M
-	# 0.18.0 : navire de pêche (modèle « peche_* », type « chalutier », « fileyeur »…).
+	# 0.18.0 : navire de pêche (modèle « chalutier_* », type « chalutier », « fileyeur »…).
 	var type_navire := description.type_navire.to_lower()
-	if modele.begins_with("peche") or type_navire.contains("chalut") or type_navire.contains("fileyeur") \
+	if modele.begins_with("chalutier") or type_navire.contains("chalut") or type_navire.contains("fileyeur") \
 			or type_navire.contains("pêche"):
 		return Gabarits.PECHE
 	# Autre navire : le gabarit le plus proche par sa longueur.
 	if description.type_navire.to_lower().contains("ferry"):
-		return Gabarits.FERRY_EFLEXER if description.Lpp > 150.0 else Gabarits.FERRY_100M
+		return Gabarits.FERRY_215M if description.Lpp > 150.0 else Gabarits.FERRY_100M
 	return Gabarits.PETROLIER
 
 
@@ -288,18 +288,6 @@ static func _peindre(materiaux: Dictionary, livree: Livree) -> void:
 	coque.set_shader_parameter("liseret", livree.liseret)
 	coque.set_shader_parameter("couleur_liseret", livree.liseret_couleur)
 	coque.set_shader_parameter("salissure", livree.salissure)
-	for m: ShaderMaterial in [coque, facade]:
-		m.set_shader_parameter("vagues", livree.vagues)
-		m.set_shader_parameter("vagues_x", livree.vagues_x)
-		m.set_shader_parameter("vagues_z", livree.vagues_z)
-		m.set_shader_parameter("couleur_vague_1", livree.couleur_vague_1)
-		m.set_shader_parameter("couleur_vague_2", livree.couleur_vague_2)
-		m.set_shader_parameter("couleur_vague_3", livree.couleur_vague_3)
-		m.set_shader_parameter("vagues_c", livree.vagues_c)
-		m.set_shader_parameter("vagues_epaisseur", livree.vagues_epaisseur)
-		m.set_shader_parameter("couleur_vague_c_1", livree.couleur_vague_c_1)
-		m.set_shader_parameter("couleur_vague_c_2", livree.couleur_vague_c_2)
-		m.set_shader_parameter("couleur_vague_c_3", livree.couleur_vague_c_3)
 	facade.set_shader_parameter("couleur_bandeau", livree.bandeau)
 	facade.set_shader_parameter("bandeau_bas", livree.bandeau_bas)
 	facade.set_shader_parameter("bandeau_haut", livree.bandeau_haut)

@@ -75,7 +75,7 @@ def test_polynome_du_navire_exact_au_premier_quadrant(u, regime):
     assert (publie["T"], publie["X_P"], publie["J_P"]) == (reference["T"], reference["X_P"], reference["J_P"])
 
 
-@pytest.mark.parametrize("navire", ["kvlcc2", "ferry_hiroshima"])
+@pytest.mark.parametrize("navire", ["kvlcc2", "ferry_108"])
 @pytest.mark.parametrize("u", [5.0, 0.5, 0.0, -5.0])
 def test_continuite_en_regime(navire, u):
     """§ 5.4 : formulation définie partout : les efforts ne sautent ni au changement de sens du régime (n = 0), ni au
@@ -95,7 +95,7 @@ def test_continuite_en_regime(navire, u):
 
 
 @pytest.mark.parametrize("navire, regime", [("kvlcc2", 1.0), ("kvlcc2", 0.0), ("kvlcc2", -1.0),
-                                            ("ferry_hiroshima", 2.2), ("ferry_hiroshima", -2.2)])
+                                            ("ferry_108", 2.2), ("ferry_108", -2.2)])
 def test_continuite_en_vitesse(navire, regime):
     """§ 5.4 : la poussée ne saute pas quand le navire passe de la marche avant à la marche arrière, hélice en avant,
     bloquée ou en arrière."""
@@ -107,7 +107,7 @@ def test_continuite_en_vitesse(navire, regime):
 def test_regime_positif_pousse_en_avant_quelle_que_soit_la_main():
     """§ 5.4 : n est compté positif dans le sens qui pousse en avant ; la main de l'hélice n'agit que sur les efforts
     latéraux."""
-    fiche, m = donnees("ferry_hiroshima"), modele("ferry_hiroshima")
+    fiche, m = donnees("ferry_108"), modele("ferry_108")
     assert [h["quatre_quadrants"]["main"] for h in fiche["helices"]] == ["gauche", "droite"]
     avant = contexte(m, etat(m), ordres(m, regime=2.0))["helices"]
     arriere = contexte(m, etat(m), ordres(m, regime=-2.0))["helices"]
@@ -154,7 +154,7 @@ def test_coefficients_lateraux_des_autres_navires():
 def test_quatrieme_quadrant_sans_sillage(regime):
     """§ 5.4 : au 4e quadrant (n ≥ 0, vitesse axiale < 0), 1 − w_P = 1 pour toute hélice (Takashina 2024)."""
     assert helice_kvlcc2(-3.0, regime)["u_P"] == pytest.approx(-3.0, abs=1e-12)
-    fiche, m = donnees("ferry_hiroshima"), modele("ferry_hiroshima")
+    fiche, m = donnees("ferry_108"), modele("ferry_108")
     u, r = -3.0, 0.01
     publie = contexte(m, etat(m, u=u, r=r), ordres(m, regime=2.0 * regime))["helices"]
     for helice, p in zip(fiche["helices"], publie):

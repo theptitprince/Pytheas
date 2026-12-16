@@ -15,7 +15,7 @@ from pytheas.serveur.scenario.exercice import charger_exercice, preparer_pnj
 from .conftest import BASSE_E, BASSE_N, DT, E0, N0, NOEUD, route
 
 
-def demande(nom, modele="ferry_eflexer", n=N0 + 3000.0, e=E0, cap=0.0, vitesse=5.0, une_route=None):
+def demande(nom, modele="ferry_215", n=N0 + 3000.0, e=E0, cap=0.0, vitesse=5.0, une_route=None):
     """Navire du message pnj « ajouter », forme canonique."""
     return {"nom": nom, "modele": modele, "titre": nom, "n": n, "e": e, "cap": cap, "vitesse": vitesse, "livree": "",
             "route": une_route}
@@ -53,7 +53,7 @@ def test_9_1_trafic_ajoute_entre_au_monde_au_debut_du_pas_suivant(exercice):
     assert (pas, action) == (7, "ajouter")
     assert ecrit["etat"]["eta"] == [float(x) for x in depot.etat.eta]
     assert ecrit["etat"]["nu"] == [float(x) for x in depot.etat.nu]
-    assert ecrit["etat"]["discrets"] == depot.etat.discrets and ecrit["navire"]["modele"] == "ferry_eflexer"
+    assert ecrit["etat"]["discrets"] == depot.etat.discrets and ecrit["navire"]["modele"] == "ferry_215"
     # Il a vécu le pas 7 : 5 m/s sur son cap pendant 20 ms.
     n, e = position(monde, "nouveau")
     assert math.hypot(n - (N0 + 3000.0), e - E0) == pytest.approx(5.0 * DT, abs=1e-9)

@@ -289,6 +289,7 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
             "environnement": _environnement_scenario(donnees["environnement"]), "navires": navires,
             "zones": _zones_scenario(donnees["environnement"]),
             "_graine": int(simulation["graine"]), "_description": donnees["identite"].get("description", ""),
+            "_remplacements": donnees.get("remplacements", []),           # navires retirés de la bibliothèque, pour le journal
             # 0.19.0 (J11) : marée fixe du scénario (None : celle de la zone), gardée tant que la zone ne change pas.
             "_maree": donnees["environnement"].get("maree_m"),
             # 0.29.0 : réglages de la marée d'un monde écrits au scénario (coefficient, port et heure de PM).
@@ -790,7 +791,10 @@ class Salle:
             raise RuntimeError("exercice en cours : l'arrêter avant de charger un scénario")
         if nom not in lister_scenarios():
             raise ErreurPreparation(f"scénario inconnu : « {nom} »")
-        self.preparer(preparation_depuis_scenario(nom))
+        preparation = preparation_depuis_scenario(nom)
+        for texte in preparation["_remplacements"]:
+            self.journal(f"scénario « {nom} », {texte}")
+        self.preparer(preparation)
 
     def enregistrer(self, nom: str, titre: str, remplacer: bool) -> Path:
         """Préparation enregistrée dans <enregistrements>/scenarios/<nom>.toml (0.13.2 ; jamais dans la bibliothèque,

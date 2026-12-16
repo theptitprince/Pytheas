@@ -20,7 +20,7 @@ import pytest
 from pytheas.commun.geo import geo_vers_monde
 
 RACINE = Path(__file__).resolve().parents[2]
-SCENARIO = "pytheas/banc_essais/scenarios/essai_eflexer_petits_fonds.toml"
+SCENARIO = "pytheas/banc_essais/scenarios/essai_ferry_215_petits_fonds.toml"
 NAVIRE = "propre"                # navire joué du scénario d'essai (ferry classe E-Flexer)
 # Départ du navire propre de SCENARIO (ses lat, lon) dans le plan de calcul : (n, e) = (y, x) du Lambert Manche.
 PROPRE_E, PROPRE_N = geo_vers_monde(46.0224801, -5.9483417)
@@ -308,7 +308,7 @@ def _attendre_depart_sessions(serveur: Serveur) -> None:
 
 @pytest.fixture
 def serveur(_serveur_en_cours):
-    """Serveur du scénario d'essai, exercice en cours (E-Flexer « propre », Cabine 1), partagé par les tests ; les
+    """Serveur du scénario d'essai, exercice en cours (Ferry 215 m « propre », Cabine 1), partagé par les tests ; les
     sessions du test sont fermées à la fin (groupes de commande rendus vacants)."""
     yield _serveur_en_cours
     _serveur_en_cours.fermer_clients()

@@ -19,7 +19,7 @@ from pytheas.serveur.scenario.exercice import charger_exercice
 from .test_u_eau_verite import SCENARIO
 
 RACINE = Path(__file__).resolve().parents[2]
-MANCHE = RACINE / "pytheas" / "banc_essais" / "scenarios" / "manche_eflexer_maquette.toml"
+MANCHE = RACINE / "pytheas" / "banc_essais" / "scenarios" / "manche_ferry_215_maquette.toml"
 
 
 def _brume(instantane, publie, visibilite=500.0):

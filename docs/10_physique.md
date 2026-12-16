@@ -62,10 +62,10 @@ Construction détaillée, sources et valeurs par navire : `docs/recherches/j3_ro
   - effet de la gîte sur le vent ;
   - ailerons stabilisateurs.
 - **Résultats du banc (essais E3) :**
-  - Périodes d'extinction : 19,9 s (KVLCC2), 14,2 s (ferry d'Hiroshima), 18,1 s (E-Flexer). Elles sont à moins de 10 % de 2π·√((I_xx + J_xx)/(m·g·GM)). Le couplage libre embardée-roulis raccourcit celle du KVLCC2 de 4,6 % (19,93 s contre 20,89 s), son centre de gravité étant sous la flottaison ; il allonge celles des deux ferries (+5,4 % et +8,2 %).
-  - Gîte établie en giration à 35° : vers l'extérieur, après un transitoire vers l'intérieur. Elle vaut −0,10° (KVLCC2 à 15,5 nœuds), −0,58° (ferry à 8 nœuds) et −1,84° (E-Flexer à 22,4 nœuds, pointe à 5,3°), soit 0,74 à 0,91 fois V²·(KG − d/2)/(g·R·GM).
+  - Périodes d'extinction : 19,9 s (KVLCC2), 14,2 s (ferry d'Hiroshima), 18,1 s (Ferry 215 m). Elles sont à moins de 10 % de 2π·√((I_xx + J_xx)/(m·g·GM)). Le couplage libre embardée-roulis raccourcit celle du KVLCC2 de 4,6 % (19,93 s contre 20,89 s), son centre de gravité étant sous la flottaison ; il allonge celles des deux ferries (+5,4 % et +8,2 %).
+  - Gîte établie en giration à 35° : vers l'extérieur, après un transitoire vers l'intérieur. Elle vaut −0,10° (KVLCC2 à 15,5 nœuds), −0,58° (ferry à 8 nœuds) et −1,84° (Ferry 215 m à 22,4 nœuds, pointe à 5,3°), soit 0,74 à 0,91 fois V²·(KG − d/2)/(g·R·GM).
   - Maquette du ferry : −0,72°, pour −0,73° calculés par Okuda et al. (Fig. 7 ; −0,95° à l'essai libre).
-  - Vent de 40 nœuds par le travers : 2,2° (ferry), 2,6° (E-Flexer), 0,05° (KVLCC2).
+  - Vent de 40 nœuds par le travers : 2,2° (ferry), 2,2° (Ferry 215 m, fardage du modèle reçu), 0,05° (KVLCC2).
 
 ### 5.3 Coque (`coque_mmg.py`)
 - **Modèle :** MMG standard (Yasukawa & Yoshimura 2015) pour la manœuvre à vitesse normale, sur les vitesses relatives à l'eau au milieu de Lpp. Les masses ajoutées et C_A* sont dans l'intégrateur.
@@ -85,7 +85,7 @@ Construction détaillée, sources et valeurs par navire : `docs/recherches/j3_ro
 Construction détaillée : `docs/recherches/j4_arriere_basse_vitesse.md`, § 3.
 - **Pourquoi :** hors de son domaine d'identification (KVLCC2 : |β| ≤ 20°, |r′| ≤ 0,8), le polynôme MMG double l'effort latéral à 90° de dérive, invente une poussée et un moment, et n'amortit pas le lacet à U = 0.
 - **Modèle :** Yoshimura, Nakao et Ishibashi (2009), sur les vitesses relatives à l'eau, avec β = atan2(−v_m, u) sur 360°.
-  - Résistance X′₀(β) = −R′(U)·[1 + (k_A − 1)·|β|/π], qui s'oppose toujours à u (k_A : rapport des résistances arrière/avant). Gardée telle quelle, k_A ESTIME, poussée arrière 1:1 (décision d'ETDEL, 11/11/2026 : E-Flexer à −21,5 nœuds en arrière toute, ferries estimés d'après lui de −18,7 à −22,9 nœuds).
+  - Résistance X′₀(β) = −R′(U)·[1 + (k_A − 1)·|β|/π], qui s'oppose toujours à u (k_A : rapport des résistances arrière/avant). Gardée telle quelle, k_A ESTIME, poussée arrière 1:1 (décision d'ETDEL, 11/11/2026 : Ferry 215 m à −21,5 nœuds en arrière toute, ferries estimés d'après lui de −18,7 à −22,9 nœuds).
   - Termes linéaires du MMG en u ou |u|, et non en U.
   - **Traînée transversale** intégrée le long de la coque (coefficients C_D, C_rY dans Y, C_rN dans N).
   - On emploie les dérivées **pures** du MMG du navire : les termes croisés de masse ajoutée restent dans l'intégrateur.
@@ -93,11 +93,11 @@ Construction détaillée : `docs/recherches/j4_arriere_basse_vitesse.md`, § 3.
   - Les intégrales sont calculées en forme fermée, avec une quadrature de Gauss à nombre de points fixe là où les différences s'annulent mal (déterministe).
 - **Raccord avec le MMG de route (ESTIME) :** F_H = w·F_MMG + (1 − w)·F_U, avec w = w_β·w_r et des transitions en S(x) = 3x² − 2x³. Aucune division par u ni par U n'a lieu hors des branches.
   - Les bornes sont prises au-dessus des maxima atteints aux essais J1 : le poids vaut 1 dans tous ces essais, qui restent identiques au bit près.
-  - Bornes : β de 25 à 45°, r′ de 1,0 à 1,4 ; E-Flexer : r′ de 1,4 à 1,8 (giration à 45° de barre : r′ 1,213).
+  - Bornes : β de 25 à 45°, r′ de 1,0 à 1,4 ; Ferry 215 m : r′ de 1,4 à 1,8 (giration à 45° de barre : r′ 1,213).
 - **Coefficients (tous ESTIME, méthode écrite dans chaque `navire.toml`) :**
   - KVLCC2 : C_D 0,854, C_rY 1,749, C_rN 0,566, k_A 1,316 (Esso Osaka mesuré, transposé ; k_A du KVLCC1 mesuré) ;
   - ferry d'Hiroshima : 0,74, 1,72, 1,01, 1,09 ;
-  - E-Flexer : 0,64, 2,53, 1,08, 1,09 (hors du domaine des régressions : C_D par Hoerner en 2D) ;
+  - Ferry 215 m : 0,64, 2,53, 1,08, 1,09 (hors du domaine des régressions : C_D par Hoerner en 2D) ;
   - navires estimés : § 5.15.
 
   Un calage sur l'évitage (E4-9) reste possible, un seul coefficient à la fois, avec l'essai cible noté.
@@ -143,8 +143,8 @@ Construction détaillée : `docs/recherches/j4_arriere_basse_vitesse.md`, § 3.
 - **Courbes :** série B de Wageningen (Oosterveld & van Oossanen 1975, coefficients de Barnitsas et al. 1981 tirés de MSS), K_T(J, P/D) et K_Q(J, P/D).
   - Petits pas, 4e quadrant (pas avant, navire culant) et pas nul prolongé : ESTIME, méthode dans `docs/recherches/j4_arriere_basse_vitesse.md`, § 2.8.
   - Pas de correction de Reynolds, ce qui surestime un peu le couple (ESTIME).
-- **Commande :** régime de ligne constant et pas commandé, à vitesse de variation limitée (`vitesse_pas_P_D_s`, 0,08 P/D par seconde pour l'E-Flexer, ESTIME).
-- **Limiteur de charge** (décision d'ETDEL, 11/11/2026 : c'est le pas qui cède, le régime reste) : le pas est borné à tout instant pour que 2π·n·Q ne dépasse pas la puissance admise de la ligne ; en marche établie, il atteint ±P_D_max dès que la charge le permet, environ 100 % (décision d'ETDEL, 11/11/2026 : +0,986 en avant toute sur l'E-Flexer, admis tel quel). Mêmes règles en avant et en arrière. En arrière, la charge est bornée à `fraction_puissance_arriere` fois la puissance admise (0,70 par défaut, ESTIME d'après MAN 48/60CR ; E-Flexer : 1,0). Le pas limite est le plus grand pas admis sous le pas visé (le plus grand du pas réel et de la consigne) ; si aucun pas de [0, pas visé] n'est admis, c'est le pas de moindre couple, le pas réel au Stop : réduire le pas là où K_Q croît quand il baisse chargerait davantage, le reste de la surcharge revient au limiteur de couple du régulateur. Cause : à grand J, K_Q décroît du pas nul jusque vers P/D 0,6, les pas admis ne partent plus de 0 (défaut 5-a de la recette du 28/11/2026, atteignable depuis le palier 67f8303 ; essai E4-19). Réserves :
+- **Commande :** régime de ligne constant et pas commandé, à vitesse de variation limitée (`vitesse_pas_P_D_s`, 0,08 P/D par seconde pour le ferry de 215 m, ESTIME).
+- **Limiteur de charge** (décision d'ETDEL, 11/11/2026 : c'est le pas qui cède, le régime reste) : le pas est borné à tout instant pour que 2π·n·Q ne dépasse pas la puissance admise de la ligne ; en marche établie, il atteint ±P_D_max dès que la charge le permet, environ 100 % (décision d'ETDEL, 11/11/2026 : +0,986 en avant toute sur le ferry de 215 m, admis tel quel). Mêmes règles en avant et en arrière. En arrière, la charge est bornée à `fraction_puissance_arriere` fois la puissance admise (0,70 par défaut, ESTIME d'après MAN 48/60CR ; Ferry 215 m : 1,0). Le pas limite est le plus grand pas admis sous le pas visé (le plus grand du pas réel et de la consigne) ; si aucun pas de [0, pas visé] n'est admis, c'est le pas de moindre couple, le pas réel au Stop : réduire le pas là où K_Q croît quand il baisse chargerait davantage, le reste de la surcharge revient au limiteur de couple du régulateur. Cause : à grand J, K_Q décroît du pas nul jusque vers P/D 0,6, les pas admis ne partent plus de 0 (défaut 5-a de la recette du 28/11/2026, atteignable depuis le palier 67f8303 ; essai E4-19). Réserves :
   - rognage résiduel du pas ≤ 0,0045 sur le palier (enveloppe sans marge sans demande du levier) ;
   - pas effectif instantané : saut possible si le moindre couple tombe à l'intérieur de [0, haut], non observé ;
   - forme de K_Q à grand J (K_Q_pas_nul constant en J, ESTIME) non jugée ;
@@ -153,7 +153,7 @@ Construction détaillée : `docs/recherches/j4_arriere_basse_vitesse.md`, § 3.
 - **Pas inversé** (`pas_arriere_max` < 0) :
   - loi par défaut : interpolation linéaire entre le pas nul et le pas arrière maximal, avec les pénalités de profil α_T = 0,74, α_Q = 0,92 et un pas effectif de 0,93 ;
   - loi `loi_pas_arriere = "symetrie"` : le principe de symétrie (T(−P, −V_a) = −T(P, V_a), Q inchangé) s'applique à chaque pas inversé, avec `alpha_T_arriere`, `alpha_Q_arriere` et `rapport_pas_effectif` réglables par hélice.
-- **E-Flexer en mode manœuvre** (mesure ETDEL : pas de 0 à 100 % dans les deux sens, rapport avant/arrière quasi 1:1) :
+- **Ferry 215 m en mode manœuvre** (mesure ETDEL : pas de 0 à 100 % dans les deux sens, rapport avant/arrière quasi 1:1) :
   - arbre à 100 % de son régime ; seul le pas varie : levier ±x % → pas ±x % de P_D_max, 100 % au levier = P_D_max (`pas_arriere_levier = -1.0`) ;
   - loi symétrique avec α_T = α_Q = 1, pas effectif 1, charge en arrière bornée comme en avant (ESTIME, calé sur cette mesure : `docs/recherches/eflexer_pas_symetrique.md`) ;
   - une ligne à +x % et l'autre à −x % font craber sans erre (critère E4-13, § 5.13) ;
@@ -169,7 +169,7 @@ Construction détaillée : `docs/recherches/j4_arriere_basse_vitesse.md`, § 3.
   - L'état reste dans `EtatNavire` : régime réel par ligne, pression d'air, intégrales du régulateur dans `actionneurs`, phases dans `discrets` (§ 4.5).
 - **Types de `[machine] type`** (banc et validation seulement) :
   - `regime_constant` : régime imposé, sans dynamique. C'est la condition des essais publiés (banc J1, Okuda 2021).
-  - `regime_constant_pas_variable` : lignes à régime constant, pas commandé (E-Flexer au banc J1).
+  - `regime_constant_pas_variable` : lignes à régime constant, pas commandé (Ferry 215 m au banc J1).
 - **Types de `[machine.dynamique] type`** (le jeu) :
   - `deux_temps_reversible` : deux-temps lent réversible à prise directe (KVLCC2 et navires estimés « mono »). Séquence MAN :
     - Stop, combustible coupé, puis moulinet ;
@@ -182,20 +182,20 @@ Construction détaillée : `docs/recherches/j4_arriere_basse_vitesse.md`, § 3.
 
     **Air de lancement :** pression des bouteilles, au moins 12 lancements consécutifs alternés (IACS UR M61), compresseurs et recharge, alarme de basse pression, lancement refusé sous la pression minimale.
   - `loi_inversion` : le régime rejoint l'ordre à pente constante après un délai, sans moulinet ni air. C'est la loi de l'essai publié d'Okuda (2019S) : ferry d'Hiroshima et chalutiers (inverseur-réducteur).
-  - `pas_variable_dynamique` : pas variable (E-Flexer et navires estimés « bi ») à deux modes par ligne.
+  - `pas_variable_dynamique` : pas variable (Ferry 215 m et navires estimés « bi ») à deux modes par ligne.
     - **Mode combiné :** le combinateur tire régime et pas du levier (régime minimal 70 %). Loi de charge d'après Caterpillar/MaK, *VM 43 C Project Guide – Propulsion*, 08.2012, § 2.4 (LU ; valeurs de bord d'ETDEL prioritaires) :
       - charge [0,10 ; 0,50 ; 1,0] en 50 s puis 180 s (`programme_charge_fractions`, `programme_charge_durees_s` ; MaK VM 43 C 08.2012 § 2.4 p. 10, combinateur 1 → 2 en 50, 2 → 5 en 180, unité non imprimée, secondes supposées ; points 1 et 2 lus sur la figure, non cotés, ESTIME : point 1 ≈ 60 % du régime et ≈ 5 % de puissance, point 2 ≈ 95 % et 51–53 % ; palier à 0,50 et départ à 0,10 ESTIME) ;
       - l'enveloppe ne suit le programme que sur une demande du levier (pas ou régime visé au-delà du réel, poids linéaire sur la bande de retenue du pas). Sans demande, elle revient à la charge réelle : un ordre part de la charge du moment (0,06 à 0,085 au Stop, sous le 0,10 ESTIME de la fiche). De l'ordre au Stop à 50 % de puissance : 52 à 55 s selon le navire (correction du 27/11/2026 ; l'enveloppe se posait avant à charge + marge + pente × tau_charge, soit 0,18 de trop).
       - urgence à 0,018/s (`pente_charge_urgence_s`, 0,90 en 50 s) ;
       - décharge normale de 30 s (`duree_decharge_min_s`), appliquée à la course du pas, retour de l'arrière vers le pas nul compris (ESTIME) ; la descente d'urgence de 10 s n'est pas appliquée, la vitesse du servomoteur la borne (environ 14 s) ;
       - load control : le levier est retenu, le pas visé reste sous le pas du combinateur au régime de consigne et la consigne de régime attend le pas ; la retenue lâche, sans bascule (poids linéaires sur une bande), quand la capacité de la régulation de charge (couple du limiteur) passe sous l'enveloppe ; marche avant seulement, le pas ne recule pas sur un coup de fouet navire libre ;
-      - mêmes valeurs pour les cinq navires à pas variable : E-Flexer, Barfleur, Côte d'Opale, Pride of Kent, Coraggio (les quatre derniers, sorties d'`estimer_navire` d'après l'E-Flexer).
+      - mêmes valeurs pour les quatre navires à pas variable : `ferry_215`, `ferry_158`, `ferry_180`, `roulier_199` (les trois derniers, sorties d'`estimer_navire` d'après le ferry de 215 m).
     - **Mode manœuvre :** régime constant, le levier donne le pas.
     - Programme normal de pas en avant et décharge de 30 s au moins en mode combiné seulement ; vitesse hydraulique seule en arrière et en urgence (levier de ≥ +0,5 à ≤ −0,5 en 5 s au plus, en un ordre ou levier glissé ; fenêtre ESTIME).
     - En mode manœuvre, vitesse hydraulique seule dans les deux sens (décision d'ETDEL, 11/11/2026 : mêmes vitesses en avant et en arrière). Un changement de mode pendant une course change la vitesse du pas dès le pas de calcul suivant, jamais sa position.
     - Enveloppe de charge (programme, pente d'urgence) en mode combiné seulement ; en mode manœuvre, limiteur de charge seul, sans programme ni pente (décision d'ETDEL, 15/11/2026 : prise de charge trop lente ; pleine puissance en une quinzaine de secondes au lieu de 7 min) ; régulation de charge par le couple disponible.
     - Mise en drapeau et sortie du drapeau en 90 s.
-- **Survitesse :** le régulateur du moteur ramène l'arbre aux vitesses normales ; l'automate du pas est indépendant et n'agit pas sur la survitesse (mesure ETDEL). Cas typique : réduction du pas en route. Le couple d'hélice au pas nul en route est faible et positif (Hawdon, Carlton et Leathard 1976, hélice à pas variable n° 120, fig. 4 et 12), si bien que l'eau n'emballe pas l'arbre : régime tenu sous 104 % sur l'E-Flexer.
+- **Survitesse :** le régulateur du moteur ramène l'arbre aux vitesses normales ; l'automate du pas est indépendant et n'agit pas sur la survitesse (mesure ETDEL). Cas typique : réduction du pas en route. Le couple d'hélice au pas nul en route est faible et positif (Hawdon, Carlton et Leathard 1976, hélice à pas variable n° 120, fig. 4 et 12), si bien que l'eau n'emballe pas l'arbre : régime tenu sous 104 % sur le ferry de 215 m.
 - **Plage critique de régime :** aucune, faute de valeur publiée pour ces machines (ESTIME, `docs/recherches/j4_arriere_basse_vitesse.md` § 8.2). Contrôle de la forme ESTIME du limiteur de couple : au moins 1,1 fois le couple de l'hélice au point fixe sous 60 % du régime, marge exigée par Everllence pour franchir une plage critique.
 - **Table transmetteur → régime ou pas,** par navire (crans avant et arrière, positions de levier) : données dans `navire.toml` (§ 8).
 
@@ -204,7 +204,7 @@ Construction détaillée : `docs/recherches/j4_arriere_basse_vitesse.md`, § 3.
 - **Safran unique équivalent** (ferry d'Hiroshima, `[safran_equivalent]`, Okuda 2021) : F_N = 2 × ½ρA_R·U_R²·f_α·sin α_R, avec J_P, K_T et u_P moyennés sur les deux hélices et un seul γ_R.
   - Cal.(2) : a_H = a_H0 + a_Hβ·|β| et x′_H = x′_H0 + x′_Hβ·|β|, bornés au domaine des essais captifs.
   - Cal.(1) : a_H et x′_H constants.
-- **Safrans séparés** (E-Flexer, navires « bi ») : on applique les coefficients du safran équivalent safran par safran (ESTIME), et on retrouve le safran équivalent quand les deux bords sont égaux.
+- **Safrans séparés** (Ferry 215 m, navires « bi ») : on applique les coefficients du safran équivalent safran par safran (ESTIME), et on retrouve le safran équivalent quand les deux bords sont égaux.
   - Chaque u_R est tiré de son hélice.
   - Le bras de levier géométrique y_R·(1 − t_R)·F_N·sin δ s'ajoute.
   - Chaque safran suit son ordre de barre.
@@ -233,7 +233,7 @@ Construction détaillée : `docs/recherches/j4_arriere_basse_vitesse.md`, § 3.
 - **Interaction avec la coque :** contenue dans f_X, f_Y, f_N. Le courant agit par Fn (vitesse relative à l'eau). En 4DDL, le moment de roulis vaut K_T = −z_T·Y_T.
 - **Poussée :** T = T_max·ν·|ν|, avec ν la fraction réelle du régime (actionneur). ν rejoint l'ordre (−1 à +1, > 0 pousse l'étrave sur tribord) à vitesse 1/t_m, avec une zone linéaire de fin de rampe. T_max est l'effort latéral navire stoppé, donné par navire (ESTIME pour les navires estimés).
 - **Mise en service :** propulseurs en service au choix ; un propulseur hors service a un ordre nul.
-- **Alimentation dans un mode** (`[machine.dynamique] propulseurs_mode_requis`). E-Flexer et Côte d'Opale : mode manœuvre, parce que les générateurs attelés ne produisent qu'au régime constant de ce mode (mesure ETDEL).
+- **Alimentation dans un mode** (`[machine.dynamique] propulseurs_mode_requis`). Ferry 215 m : mode manœuvre, parce que les générateurs attelés ne produisent qu'au régime constant de ce mode (mesure ETDEL).
   - Les propulseurs sont alimentés dès qu'une ligne au moins est dans le mode requis, et coupés quand plus aucune ligne n'y est.
   - Sans alimentation, l'ordre effectif est nul et les propulseurs en service sont déclenchés : aucun ne reste ni ne se met en service (mise en service sans effet), et leur régime redescend avec sa montée habituelle.
   - Au retour de l'alimentation, ils restent arrêtés jusqu'à ce qu'on les remette en service : le mode manœuvre permet de les allumer, il ne les allume pas (`commandes.regle_service_propulseurs`).
@@ -386,7 +386,7 @@ Note de construction : `docs/recherches/j6a_contacts_accostage.md`.
 - **Principe :** aucun modèle d'avarie (brèche, envahissement, échouage qui pivote, déséchouement). Un contact qui abîmerait réellement le navire **fige ce navire**, comme on arrête l'exercice sur un vrai simulateur. Seuls les contacts sans dégât sont simulés.
 - **Géométrie :**
   - coque : contour convexe de 13 sommets (celui de la carte), à l'échelle de L_OA et de B, tableau à ±0,30·B ;
-  - fiche avec `[contact] demi_largeur_tableau` w (§ 8.1) : tableau en (−0,50·L_OA ; ±w), hanche en (−0,46·L_OA ; ±h), h placée entre la corde fin du flanc (−0,38 ; 0,50·B) – tableau et le flanc (0,50·B) dans la proportion de la hanche générique (0,43·B entre sa corde 0,367·B et 0,50·B, λ = 0,475) ; contour convexe pour 0 < w/B < 0,5 (refus sinon). Sans la clé, contour générique au bit près. Les séances enregistrées avant ce changement où l'E-Flexer ou le Coraggio touchent par l'arrière ne se rejouent plus au bit près (le contour fait partie du calcul) ;
+  - fiche avec `[contact] demi_largeur_tableau` w (§ 8.1) : tableau en (−0,50·L_OA ; ±w), hanche en (−0,46·L_OA ; ±h), h placée entre la corde fin du flanc (−0,38 ; 0,50·B) – tableau et le flanc (0,50·B) dans la proportion de la hanche générique (0,43·B entre sa corde 0,367·B et 0,50·B, λ = 0,475) ; contour convexe pour 0 < w/B < 0,5 (refus sinon). Sans la clé, contour générique au bit près. Les séances enregistrées avant ce changement où le ferry de 215 m ou le roulier de 199 m touchent par l'arrière ne se rejouent plus au bit près (le contour fait partie du calcul) ;
   - ouvrages du monde (faces : traits de quai des cellules, § 5.8 ; défenses : à définir avec le premier monde, § 7.12.5 ; zone d'essai : `[[ouvrages]]` de `zone.toml`), découpés en faces orientées vers l'eau : défenses (axe, demi-épaisseur), quais (arête, terre derrière), ducs-d'Albe (contour fermé) ;
   - obstacles ponctuels du monde (`obstacles.json` : épaves, roches, obstructions ; position, rayon, cote, découvrant ou non), testés en plus de la grille contre le contour de la coque, que les cinq points de carène manqueraient (À faire 0.29.0) ;
   - bouées : disque de 1,5 m ;
@@ -405,7 +405,7 @@ Note de construction : `docs/recherches/j6a_contacts_accostage.md`.
   2. **ouvrage** sans défense touché au-dessus de 0,4 m/s de vitesse normale (valeur d'ETDEL du 15/11/2026) ;
   3. **défense** chargée au-delà de son énergie nominale (½·k·δ² > E_nom).
 
-     Le critère est en énergie et non en vitesse : à vitesse égale, le KVLCC2 arrive avec près de quinze fois l'énergie de l'E-Flexer.
+     Le critère est en énergie et non en vitesse : à vitesse égale, le KVLCC2 arrive avec près de quinze fois l'énergie du ferry de 215 m.
   4. **échouage**, à toute vitesse : hauteur sous quille publiée moins ½·B·|sin φ| < 0, ou obstacle ponctuel dont le sommet dépasse la quille dans le contour de la coque. Une terre a une hauteur d'eau nulle.
 - **Bouée heurtée :** la simulation continue. L'événement est journalisé, sans effet sur le navire ni sur la bouée.
 - **Navire figé :** seul ce navire s'arrête, le reste du monde continue.
@@ -476,21 +476,21 @@ Houle et 6DDL, amarrage, propulsion azimutale (remorqueur ASD), interactions nav
   - continuité des efforts sur des balayages de n, u, β et U → 0 (aucun saut, aucun NaN) ;
   - non-régression J1 au bit près ;
   - navire stoppé dans un courant traversier ;
-  - arrêts d'urgence (KVLCC2, maquette L7, ferry d'Hiroshima, E-Flexer, chalutier, navires estimés) ;
+  - arrêts d'urgence (KVLCC2, maquette L7, ferry d'Hiroshima, Ferry 215 m, chalutier, navires estimés) ;
   - machine du KVLCC2 : moulinet, 12 lancements alternés, alarme, recharge, montée en charge ;
   - E4-18, prise de charge du mode combiné des quatre-temps à pas variable (`banc_essais/quatre_temps.py`, groupe `machine` des navires `pas_variable_dynamique`) : 5 critères par navire à ±10 % (convention E4-8) : 1 → 2 et 2 → 5 au prorata sur 35–48 % et 60–90 % de la charge, descente sur le pas, urgence, recul du pas ≤ 0,01 (ESTIME du banc), ordre au Stop en combinateur → point 2 (puissance ≥ 0,50) : 50 s ± 10 % (MaK VM 43 C 08.2012 § 2.4 p. 10 ; points ESTIME ; bande ±10 % : ESTIME, écart relatif entre les 45 s du guide M 43 C et les 50 s du guide VM 43 C 08.2012 § 2.4 (même famille de moteurs) ; aucune tolérance publiée par MaK ; une mesure de bord d'ETDEL la remplace).
-  - E4-10 (E-Flexer, navire libre, groupes `modes` et `lignes` de `banc_essais/essais_j4.py`) : décharge minimale de 30 s (MaK VM 43 C 08.2012 § 2.4, appliquée à la course du pas, ESTIME), palier du combinateur tiré du programme de charge de la fiche (50 + 180 s, du point 1 à 1,0) + 3 tau_charge (ESTIME : 95 % de la course de l'enveloppe), soit 260 s pour l'E-Flexer. C'est un essai mis en accord avec la loi sourcée ; l'ancien palier de 90 s ne passait que parce que l'enveloppe partait 0,18 trop haut (0,265 au lieu de 0,085 au Stop). Borne de régime ≥ 99 % inchangée ;
+  - E4-10 (Ferry 215 m, navire libre, groupes `modes` et `lignes` de `banc_essais/essais_j4.py`) : décharge minimale de 30 s (MaK VM 43 C 08.2012 § 2.4, appliquée à la course du pas, ESTIME), palier du combinateur tiré du programme de charge de la fiche (50 + 180 s, du point 1 à 1,0) + 3 tau_charge (ESTIME : 95 % de la course de l'enveloppe), soit 260 s pour le ferry de 215 m. C'est un essai mis en accord avec la loi sourcée ; l'ancien palier de 90 s ne passait que parce que l'enveloppe partait 0,18 trop haut (0,265 au lieu de 0,085 au Stop). Borne de régime ≥ 99 % inchangée ;
   - E4-17, montée en allure des sept deux-temps d'après le tableau 5-2 (`banc_essais/deux_temps.py`, groupe `machine` de tout navire à `deux_temps_reversible`) : 20 critères par navire, temps des plages (0 à ≤ 3 s ; 6 s ; 15 s ; 30 s ; programme 15 min puis 32 min jusqu'à 99,5 % ; baisse en moitié moins de temps, avant et arrière) à ±10 % (±10 % sur les durées : convention du banc, `# ESTIME`, non publiée par les constructeurs, comme pour E4-18) ; suivi du régime réel relevé sans critère ;
   - évitage sur place ;
   - pas variable, navire libre : avant toute → arrière toute, puis arrière toute → avant toute ; le pas suit l'ordre à la vitesse de la fiche (0,08 P/D/s) tant que le limiteur de charge (§ 5.4) ne le borne pas, régime tenu, mêmes vitesses de pas, même instant du pas nul et mêmes bornes dans les deux sens (temps jusqu'à |pas| ≥ 0,98 relevé seulement : il dépend de la reprise de vitesse du navire, donc de la coque, décision d'ETDEL du 12/11/2026) ; pas borné : `limite_charge` vrai, borne plus restrictive que l'ordre et pas réel à moins de 0,05 de la borne (ESTIME du banc) ; en marche établie, |pas| ≥ 0,98 de P_D_max dans les deux sens (pas arrière −1,0 mesuré par ETDEL) ;
   - marche arrière établie ;
   - giration au repos amortie ;
-  - E4-19, limiteur de charge à grand J de l'E-Flexer (`banc_essais/quatre_temps.py`, groupe `machine`) : mode combiné, navire libre, En avant toute, Demi en avant à 360 s, Stop à 480 s (séquence de la recette A1, défaut 5-a). Trois critères tirés du § 5.4, admission lue par le module hélices sur une grille de 201 points :
+  - E4-19, limiteur de charge à grand J du ferry de 215 m (`banc_essais/quatre_temps.py`, groupe `machine`) : mode combiné, navire libre, En avant toute, Demi en avant à 360 s, Stop à 480 s (séquence de la recette A1, défaut 5-a). Trois critères tirés du § 5.4, admission lue par le module hélices sur une grille de 201 points :
     - un pas admis : pas limite jamais nul, cas « pas visé et pas nul refusés » atteint ;
     - aucun pas admis : pas limite = pas réel à 1e-9 près ;
     - |Δn| d'un pas de calcul au suivant borné par l'équation d'arbre (0,081 tr/s).
 
-  **Crabe de l'E-Flexer (E4-13) :** une ligne à +x % et l'autre à −x %, pour x = 20, 50 et 100 dans les deux sens, doivent donner |u| < 0,3 nœud de 3 à 10 min après l'ordre. Une ligne seule à +20 % donne u > 1 nœud à 10 min.
+  **Crabe du ferry de 215 m (E4-13) :** une ligne à +x % et l'autre à −x %, pour x = 20, 50 et 100 dans les deux sens, doivent donner |u| < 0,3 nœud de 3 à 10 min après l'ordre. Une ligne seule à +20 % donne u > 1 nœud à 10 min.
 - **Roulis (E3-1 à E3-3) :**
   - extinction : période à ±10 % de 2π·√((I_xx + J_xx)/(m·g·GM)) et à ±3 % du modèle couplé ;
   - gîte en giration : du bon côté, rapport à la formule entre 0,5 et 1,5 ; maquette du ferry à ±0,10° de −0,73° ;
@@ -545,12 +545,11 @@ Tout navire de la bibliothèque peut être conduit en cabine ou suivre une route
   | Famille | Propulsion | Navire de référence |
   |---|---|---|
   | `mono` | une hélice à pas fixe, deux-temps lent réversible | KVLCC2 (ancres de ses quatre quadrants, air de freinage calculé sur le couple de l'eau) |
-  | `bi` | deux hélices à pas variable, deux safrans | ferry d'Okuda et al. (2021), par la fiche de l'E-Flexer |
-  | `peche` | une hélice à pas fixe, inverseur-réducteur | chalutier de Kim & Lee (2021) et `peche_chalutier` (`docs/recherches/j10_pnj.md` § 10) |
-  | `copie` | physique d'un navire de la base, reprise telle quelle | — |
+  | `bi` | deux hélices à pas variable, deux safrans | ferry d'Okuda et al. (2021), par la fiche du ferry de 215 m |
+  | `peche` | une hélice à pas fixe, inverseur-réducteur | chalutier de Kim & Lee (2021) et `chalutier_16` (`docs/recherches/j10_pnj.md` § 10) |
 
 - **Chalutiers :** les formules sont hors de leur domaine (L/B ≈ 2). N′_r est prolongé linéairement au-delà du bord du domaine, puis l'amortissement de lacet est calé par un paramètre nommé, `k_N_r` ≈ 1,9 (ESTIME, signalé). Résultat : 50 à 75 °/min à 5° de barre et 9 nœuds, diamètre tactique ≈ 3 L.
-- **E-Flexer :** fiche de construction `docs/recherches/ferry_eflexer_estime.md`.
+- **Ferry 215 m** (source : classe E-Flexer) : fiche tenue à la main, dossier de construction `docs/recherches/ferry_215_estime.md`.
   - Coque : méthode de référence de Taimuri, à partir du ferry d'Hiroshima.
   - Résistance de Holtrop & Mennen calée sur 22,4 nœuds à 87,6 % de 25 200 kW.
   - Deux safrans séparés à volet (τ_eff calé sur la giration) et trois propulseurs d'étrave (poussée ESTIME, paramètre de calage sur l'évitage).
@@ -660,7 +659,7 @@ Source : Yasukawa H., Yoshimura Y. (2015), *Introduction of MMG standard method 
 
 ### 0.35.0 — J15 Amarrage
 - Amarres, treuils, bollards ; efforts du vent et du courant à quai.
-- Défenses de quai activables (ETDEL, 17/11/2026 ; postes : document 50, À faire 0.35.0) : le module de contact les porte déjà (§ 5.10) ; à voir avec lui avant de coder : le critère de figeage en énergie (une défense de 400 kJ fige l'E-Flexer vers 0,19 m/s, le quai nu à 0,4 m/s), et la courbe de réaction (le ressort linéaire donne +44 % pour un cône et −39 % pour une pneumatique en fin d'écrasement, calcul `ESTIME` de l'étude `.claude\taches\journal\defenses_quais_etude.md`).
+- Défenses de quai activables (ETDEL, 17/11/2026 ; postes : document 50, À faire 0.35.0) : le module de contact les porte déjà (§ 5.10) ; à voir avec lui avant de coder : le critère de figeage en énergie (une défense de 400 kJ fige le ferry de 215 m vers 0,19 m/s, le quai nu à 0,4 m/s), et la courbe de réaction (le ressort linéaire donne +44 % pour un cône et −39 % pour une pneumatique en fin d'écrasement, calcul `ESTIME` de l'étude `.claude\taches\journal\defenses_quais_etude.md`).
 - Élément « ligne » générique entre deux corps (amarre, remorque, aussière de remorqueur), les deux bouts intégrés dans le même pas ; valeurs d'OCIMF MEG4 ; remorqueurs en J26+ (`docs/recherches/bridge_command.md`, k).
 
 ### 0.37.0 — J17 Retour arrière et rejeu des sessions archivées
@@ -680,13 +679,13 @@ Source : Yasukawa H., Yoshimura Y. (2015), *Introduction of MMG standard method 
 2. **Calage `k_N_r` ≈ 1,9 des trois chalutiers** (amortissement de lacet ; 50 à 75 °/min à 5° de barre et 9 nœuds, diamètre tactique ≈ 3 L). Défaut : gardé.
 3. **Effet de berge :** Norrbin surestime la force et sous-estime le moment face au cas publié de Lataire. Défaut : formule de Norrbin telle quelle, sans retouche, jusqu'à l'essai d'entrée du Havre (0.29.0).
 4. **Giration sur tribord du KVLCC2 :** sur la figure des essais captifs de Yasukawa & Yoshimura (2015), les points de (1 − w_P)/(1 − w_P0) à β_P ≈ 0,6 rad valent-ils 1,25 à 1,3 plutôt que 1,43, et β_P y est-il défini comme dans l'éq. 16 ? Défaut : C₁ = 2,0 et C₂ du tableau 3 gardés, écart consigné (annexe A).
-5. **Lancements alternés des deux-temps (IACS UR M61)** : depuis l'arrêt, tous tiennent 12 lancements ou plus (KVLCC2 et VLCC 12, Marco Polo 17, Panamax 18, les autres 20 et plus) ; l'essai de la fiche inverse toutes les 45 s une machine qui tourne, l'air freinant d'abord l'arbre : 5 (KVLCC2) à 12 inversions sur 12, selon l'inertie de la ligne (rapport `.claude/taches/journal/machine_0_26_0.md`). Le critère compte-t-il les lancements depuis l'arrêt ? Défaut : oui (texte de l'UR M61) ; inversions en marche relevées, écart du KVLCC2 consigné tel quel (consommation ESTIME calée au plus juste).
+5. **Lancements alternés des deux-temps (IACS UR M61)** : depuis l'arrêt, tous tiennent 12 lancements ou plus (KVLCC2 12, `conteneurs_396` 17, `petrolier_260` 18, les autres 20 et plus) ; l'essai de la fiche inverse toutes les 45 s une machine qui tourne, l'air freinant d'abord l'arbre : 5 (KVLCC2) à 12 inversions sur 12, selon l'inertie de la ligne (rapport `.claude/taches/journal/machine_0_26_0.md`). Le critère compte-t-il les lancements depuis l'arrêt ? Défaut : oui (texte de l'UR M61) ; inversions en marche relevées, écart du KVLCC2 consigné tel quel (consommation ESTIME calée au plus juste).
 6. **Quai d'une zone du monde, sans défenses livrées** (ETDEL, 15/11/2026) : un quai est un ouvrage nu, figé au-delà de 0,4 m/s de vitesse normale (sa valeur). Restent ouverts : défenses (position, saillie) et talus des enrochements, à demander à Monde (§ 7.12.5) ; môles, appontements, jetées, brise-lames, enrochements et rampes, qui ne sont pas des ouvrages de contact tant qu'ETDEL ne l'a pas décidé (longueurs : `.claude/taches/journal/quai_fond_et_faces.md`). Défaut : rien de plus.
 7. **Prise de charge et sélecteur de mode (pas variable)** : en mode manœuvre l'enveloppe de charge suit la charge réelle (sans programme, décision d'ETDEL du 15/11/2026) ; passer quelques secondes en manœuvre pendant la montée lente du mode combiné, puis revenir en combiné, donne aussitôt la pleine charge. Défaut : ainsi (le passage repart de la charge du moment, sans chute de puissance) ; à revoir sur relevé de bord (le pupitre bloque-t-il ce contournement ?). Couple au pas nul : 25 % de la puissance, alors que Hawdon (1976) le dit faible ; défaut : inchangé, il ne pèse plus qu'en mode combiné.
 8. **Deux-temps, montée en allure** (loi de WinGD codée et fusionnée : § 5.4, E4-17 au § 5.13). Défauts pris en codant, à confirmer par ETDEL : pourcentages rapportés au régime MCR spécifié et non au nominal L1 (seuil du KVLCC2 à 53,4 tr/min au lieu de 54,6) ; de 55 à 60 %, pente de Full de manœuvre ; au-dessus de 70 % en arrière, pente de Full prolongée, sans programme ; temps du RT-flex58T-E (15 et 32 min) pour les sept navires, alors que le RT-flex50DF en donne 12 et 24 et que les machines estimées sont des MAN (temps non vérifiés) ; stabilisation de 7 s après le lancement inchangée. Le moteur réel de bord prime.
 
 9. **Quatre-temps en mode combiné : départ de l'enveloppe de charge.** Fermée le 27/11/2026 : cause établie et corrigée (§ 5.4).
-10. **Quatre-temps en mode combiné, navire tenu :** le pas monte à 0,75–0,80 puis redescend lentement de 0,08 à 0,10 pendant que le régime monte sous l'enveloppe (pas final 0,656 au point fixe, celui du mode manœuvre) ; aucune source ne le fixe. Défaut : laissé ainsi. La correction du 27/11/2026 ne la change pas : mêmes pas maximal et final au banc (0,751 puis 0,656 pour l'E-Flexer), atteints 19 à 20 s plus tard (107 s contre 88 s).
+10. **Quatre-temps en mode combiné, navire tenu :** le pas monte à 0,75–0,80 puis redescend lentement de 0,08 à 0,10 pendant que le régime monte sous l'enveloppe (pas final 0,656 au point fixe, celui du mode manœuvre) ; aucune source ne le fixe. Défaut : laissé ainsi. La correction du 27/11/2026 ne la change pas : mêmes pas maximal et final au banc (0,751 puis 0,656 pour le ferry de 215 m), atteints 19 à 20 s plus tard (107 s contre 88 s).
 11. **Bande d'un pas derrière une face de quai** (`.claude/taches/journal/quai_fond_face.md`) : un navire de trafic, avec ou sans `quai`, qui approche une face à moins de 0,4 m/s (contact lent admis) peut y entrer jusqu'à un pas de la grille (5 m) sans être figé : le contact « ouvrage » ne fige pas sous 0,4 m/s et le fond au pied des faces (§ 5.8) efface l'échouage dans cette bande. Le trou existait déjà dans `main` sur 3 à 4 m (jusqu'à l'isoligne PM95) ; il passe à 5 m. Défaut : inchangé, à voir à l'essai.
 
 ## Références
@@ -741,7 +740,7 @@ Source : Yasukawa H., Yoshimura Y. (2015), *Introduction of MMG standard method 
 - Schneekluth H., Bertram V. (1998). *Ship Design for Efficiency and Economy.* Butterworth-Heinemann (coefficient de flottaison, § 5.8).
 - SIMMAN 2008 — MOERI Tanker KVLCC2, *Geometry and Conditions* ; essais en eau libre NMRI. http://www.simman2008.dk/KVLCC/KVLCC2/kvlcc2_geometry.html
 - OMI — Résolution MSC.137(76), *Normes de manœuvrabilité des navires* ; MSC/Circ.1053, appendice 3 ; SOLAS chapitre II-1, règle 29.
-- Notes de travail : `docs/recherches/j3_roulis.md`, `j4_arriere_basse_vitesse.md`, `j5_petits_fonds_squat.md`, `j6a_contacts_accostage.md`, `j12_environnement.md`, `eflexer_pas_symetrique.md`, `navire_bihelice.md`, `ferry_eflexer_estime.md`, `j10_pnj.md` (§ 10), `0151_propulseurs_sondeur.md`.
+- Notes de travail : `docs/recherches/j3_roulis.md`, `j4_arriere_basse_vitesse.md`, `j5_petits_fonds_squat.md`, `j6a_contacts_accostage.md`, `j12_environnement.md`, `eflexer_pas_symetrique.md`, `navire_bihelice.md`, `ferry_215_estime.md`, `j10_pnj.md` (§ 10), `0151_propulseurs_sondeur.md`.
 - Code : `pytheas/serveur/physique/` (registre et modules), `pytheas/serveur/environnement/`, `pytheas/serveur/contacts.py`, `pytheas/banc_essais/`, `pytheas/outils/estimer_navire.py`, `pytheas/outils/holtrop.py` ; zone d'essai `monde/essai/zone.toml`.
 
 ### Documents utiles

@@ -15,7 +15,7 @@ from pytheas.serveur.physique import contact
 
 from .conftest import DT, NAVIRES, NAVIRES_JOUES, a_quai, fiche, masse, port_d_essai
 
-NOM = "ferry_eflexer"
+NOM = "ferry_215"
 DEFENSE, QUAI, BOUEE = port_d_essai()
 K_DEFENSE = 2.0 * 400.0e3 / 0.7 ** 2          # N/m : k = 2·E_nom/δ_nom², 400 kJ et 70 % d'une saillie de 1 m
 
@@ -51,7 +51,7 @@ def test_5_10_contour_generique_au_bit_pres_sans_demi_largeur_tableau(nom):
                                                    for x, y in contact.CONTOUR_COQUE)
 
 
-@pytest.mark.parametrize("nom, w", [("ferry_eflexer", 12.93), ("roulier_coraggio", 12.37)])
+@pytest.mark.parametrize("nom, w", [("ferry_215", 12.93), ("roulier_199", 12.37)])
 def test_5_10_demi_largeur_tableau_de_fiche_tableau_et_hanche(nom, w):
     """Tableau en (−0,50 ; ±w/B), hanche à 0,4878·B (proportion de la hanche générique), contour convexe (test du dessus)."""
     assert fiche(nom)["contact"]["demi_largeur_tableau"] == w

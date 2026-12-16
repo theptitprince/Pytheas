@@ -17,7 +17,6 @@ shader_type spatial;
 render_mode cull_back;
 
 #include "res://navires3d/courbure_navire.gdshaderinc"
-#include "res://navires3d/vagues_livree.gdshaderinc"
 
 uniform float nuit = 0.0;           // 0 : jour ; 1 : nuit (fenêtres éclairées)
 uniform vec4 couleur_vitre : source_color = vec4(0.045, 0.06, 0.08, 1.0);
@@ -76,11 +75,6 @@ void fragment() {
 	if (vertical && bandeau_haut > bandeau_bas) {
 		float dans = marche(local.y, bandeau_bas) * (1.0 - marche(local.y, bandeau_haut));
 		mur = mix(mur, lineaire(couleur_bandeau.rgb), dans);
-	}
-	// Rubans ondulés de la livrée sur les flancs (vagues_livree.gdshaderinc).
-	if (vertical && cote) {
-		vec4 ruban = vagues_livree(-local.z, local.y);
-		mur = mix(mur, ruban.rgb, ruban.a);
 	}
 	float verre = 0.0;
 	float allume = 0.0;

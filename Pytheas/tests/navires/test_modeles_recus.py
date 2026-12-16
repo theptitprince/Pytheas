@@ -14,7 +14,7 @@ from .conftest import A_MODELE_RECU, NAVIRES, RECUS, cas, document, fiche, manif
 
 
 @pytest.mark.parametrize("nom", cas(A_MODELE_RECU, {
-    "transporteur_voitures_k": "§ 8.5 : auteur et lien inconnus, licence supposée (question ouverte 1 du document 40)"}))
+    "porte_voitures_200": "§ 8.5 : auteur et lien inconnus, licence supposée (question ouverte 1 du document 40)"}))
 def test_source_et_licence_notees(nom):
     """§ 8.5, Sources (et règle 10) : dossier de la source avec le fichier reçu et un source.toml complet."""
     recette = fiche(nom)["modele_3d"]

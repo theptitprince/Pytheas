@@ -83,7 +83,7 @@ def test_version_du_protocole_annoncee(serveur):
     {"type": "simulation", "acceleration": 5.0},
     {"type": "environnement", "vent": {"vitesse": 10.0, "direction": 0.0}},
     {"type": "exercice", "action": "arreter"},
-    {"type": "scenario", "action": "charger", "nom": "essai_eflexer_petits_fonds"},
+    {"type": "scenario", "action": "charger", "nom": "essai_ferry_215_petits_fonds"},
     {"type": "arret_serveur"},
 ], ids=lambda m: "{}_{}".format(m["type"], next(iter(c for c in m if c != "type"), "")))
 def test_cabine_ne_regle_pas_l_exercice(serveur, message):

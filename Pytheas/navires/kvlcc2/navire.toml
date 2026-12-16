@@ -6,7 +6,7 @@
 # moments / (½ρ·Lpp²·d·U²), masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d).
 
 [identite]
-nom = "KVLCC2"
+nom = "VLCC 320 m"
 type = "Pétrolier VLCC, navire de validation du modèle MMG"
 format = 1
 
@@ -411,7 +411,7 @@ deviation_E = 0.0
 # le KVLCC2 est une carène d'étude, sans superstructure publiée ; mêmes hypothèses que la section [vent] : château
 # arrière de 7 niveaux de 2,8 m au-dessus du pont, façade (ailerons) à 79,0 m de l'arrière de L_OA (carnet « VLCC 2 »
 # cité dans [vent]), 26 m de long, 44 m de large ; franc-bord 9,2 m (SIMMAN 2008 : D 30,0 m, T 20,8 m).
-# Yeux relevés dans le volume de la timonerie du modèle 3D (gabarit « petrolier_vlcc », Phileas navires3d/gabarits.gd),
+# Yeux relevés dans le volume de la timonerie du modèle 3D (gabarit « petrolier », Phileas navires3d/gabarits.gd),
 # comme sur un modèle reçu :
 # - timonerie au 7e niveau : plancher sur le toit du 6e, à 9,2 + 6 × 2,8 = 26,0 m de la flottaison ; yeux 1,70 m
 #   au-dessus du plancher (ESTIME, officier debout) : 27,7 m ;
@@ -454,7 +454,7 @@ chateau_hauteur = 19.6         # m au-dessus du pont (7 niveaux de 2,8 m)
 # choix de livrée (coque noire, carène rouge, pont vert, château blanc : livrée la plus courante des VLCC), cheminée
 # d'une compagnie INVENTÉE (règle 10 du cahier) ; 0.15.1 : aucun nom ni logo. Couleurs en « #rrggbb » ; hauteurs en m
 # au-dessus de la flottaison. Clés : Phileas/navires3d/livree.gd.
-gabarit = "petrolier_vlcc"
+gabarit = "petrolier"
 couleur_coque = "#1c1e21"
 couleur_carene = "#8a2a22"
 ligne_carene = 0.6

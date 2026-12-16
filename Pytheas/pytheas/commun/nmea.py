@@ -292,7 +292,7 @@ def phrase_mwd(direction: float | None, vitesse: float | None) -> str:
 
 def cotes_par_defaut(nombre: int) -> tuple[str, ...]:
     """Côté de chaque safran dans l'ordre de [[safrans]] quand il n'est pas donné : un safran « axe » ; deux safrans
-    (bâbord, tribord), ordre des navires bi-safrans de la bibliothèque (ferry_eflexer, ferry_hiroshima)."""
+    (bâbord, tribord), ordre des navires bi-safrans de la bibliothèque (ferry_215, ferry_108)."""
     return ("axe",) if nombre <= 1 else ("babord", "tribord")
 
 

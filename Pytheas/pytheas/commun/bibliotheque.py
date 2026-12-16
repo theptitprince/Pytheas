@@ -244,7 +244,7 @@ from pytheas.commun.chemins import DOSSIER_SCENARIOS_ENREGISTRES, RACINE, RACINE
 from pytheas.commun.chemins import DOSSIER_CABINES
 from pytheas.commun.protocole import (
     ALTITUDE_TERRE_DEFAUT, COULEURS_FEUX, COURANT_MAX, GENRES_BALISES, HELICE_PAS_FIXE, HELICE_PAS_VARIABLE,
-    INSTRUMENTS, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
+    INSTRUMENTS, LIVREE_HASARD, MODES_PAS_VARIABLE, ORDRE_PAS_MAX, ORDRE_PAS_MIN, ORDRE_PROPULSEUR_MAX, VENT_MAX, VISIBILITE_MAX, VISIBILITE_MIN,
     RAFALES_MAX, RAFALES_MIN, ZONE_POINTS_MAX,
     FIN_ROUTE_DEFAUT, FINS_ROUTE, ROUTE_ATTENTE_MAX, ROUTE_POINTS_MAX, STATUTS_POINT_ROUTE, STATUTS_TRAFIC,
     VITESSE_DEPLACEMENT_MAX,
@@ -438,6 +438,18 @@ def releve_bibliotheque() -> tuple:
     return zones, navires, scenarios
 
 
+# Navires retirés ou renommés (ETDEL, 16/12/2026 : type et longueur, aucun nom réel) : un scénario ou une session
+# enregistrés qui portent l'ancien identifiant prennent le nouveau ; un ancien dossier resté sur le disque n'est plus proposé.
+NAVIRES_REMPLACES = {
+    "ferry_eflexer": "ferry_215", "ferry_cote_d_opale": "ferry_215", "petrolier_vlcc": "kvlcc2",
+    "ferry_barfleur": "ferry_158", "ferry_pride_of_kent": "ferry_180", "ferry_hiroshima": "ferry_108",
+    "roulier_coraggio": "roulier_199", "transporteur_voitures_k": "porte_voitures_200",
+    "conteneurs_blandine_delmas": "conteneurs_176", "conteneurs_elance": "conteneurs_294",
+    "conteneurs_cma_cgm_marco_polo": "conteneurs_396", "petrolier_panamax": "petrolier_260",
+    "peche_chalutier": "chalutier_16", "peche_chalutier_20m": "chalutier_20", "peche_chalutier_use": "chalutier_24",
+}
+
+
 def chemin_navire(nom: str) -> Path:
     return _chemin_element(nom, dossiers_navires(), "navire.toml")
 
@@ -450,7 +462,7 @@ def chemin_zone(nom: str) -> Path:
 
 def lister_navires() -> list[str]:
     """Noms des navires installés (dossiers qui contiennent un navire.toml), triés ; liste vide si aucun."""
-    return _lister_elements(dossiers_navires(), "navire.toml")
+    return [nom for nom in _lister_elements(dossiers_navires(), "navire.toml") if nom not in NAVIRES_REMPLACES]
 
 
 def lister_zones() -> list[str]:
@@ -1566,7 +1578,8 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     Rend les données complétées : [identite] description (""), [simulation] acceleration (1.0) et pause (false),
     [environnement] (chaque clé à 0.0, section absente comprise), barre_deg (0.0) de chaque navire ; J6a : cabine de
     chaque navire (« Cabine <rang parmi les joués> » pour un navire joué sans cabine, "" pour un navire non joué).
-    Nombre de navires joués : zéro ou plus (J6a ; un seul avant).
+    Nombre de navires joués : zéro ou plus (J6a ; un seul avant). Un navire retiré ou renommé est lu comme son remplaçant
+    (`NAVIRES_REMPLACES`) ; `remplacements` porte alors un message par navire, à écrire au journal.
     """
     chemin = _resoudre(nom_ou_chemin, chemin_scenario)
     donnees = _lire_toml(chemin, "scénario")
@@ -1663,6 +1676,13 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
         noms.add(nom)
         lieu = f"{lieu} ({nom})"
         v.chaine(f"{lieu} modele", navire["modele"])
+        if navire["modele"] in NAVIRES_REMPLACES:
+            ancien, navire["modele"] = navire["modele"], NAVIRES_REMPLACES[navire["modele"]]
+            livrees = lire_navire(navire["modele"]).get("apparence", {}).get("livrees", {})
+            if navire.get("livree", "") not in ("", LIVREE_HASARD, *livrees):
+                navire["livree"] = ""          # livrée nommée partie avec le navire retiré
+            donnees.setdefault("remplacements", []).append(
+                f"navire « {nom} » : modèle « {ancien} » remplacé par « {navire['modele']} »")
         if v.booleen(f"{lieu} joue", navire["joue"]):
             joues.append(nom)
             # J6a : cabine du navire joué (« Cabine <rang> » par défaut).

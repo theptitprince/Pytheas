@@ -252,6 +252,8 @@ def _servir(args: argparse.Namespace, arguments: list[str]) -> int:
                            else preparation_vide(args.zone))
             acceleration = 1.0 if args.acceleration is None else args.acceleration
             pause = False
+        for texte in preparation.get("_remplacements", ()):
+            print(texte, file=sys.stderr)
         if debut is not None:
             preparation["debut"] = args.debut
     except ValueError as panne:           # ErreurBibliotheque, données de navire ou de zone incohérentes

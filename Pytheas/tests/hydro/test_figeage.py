@@ -14,7 +14,7 @@ from pytheas.serveur.contacts import ControleurContacts, GeometrieNavire
 
 from .conftest import a_quai, fiche, masse, port_d_essai
 
-NOM = "ferry_eflexer"
+NOM = "ferry_215"
 DEFENSE, QUAI, BOUEE = port_d_essai()
 D, B = fiche(NOM)["dimensions"]["d"], fiche(NOM)["dimensions"]["B"]
 
@@ -51,15 +51,15 @@ def test_5_10_ouvrage_sans_defense_touche_au_dessus_de_0_4_m_s(approche, attendu
 
 @pytest.mark.parametrize("ecrasement, attendu", ((0.5, None), (0.75, "defense")))
 def test_5_10_defense_chargee_au_dela_de_son_energie_nominale(ecrasement, attendu):
-    """E-Flexer, défense de 400 kJ et 0,7 m : ½·k·δ² vaut 204 kJ à 0,5 m et 459 kJ à 0,75 m."""
+    """Ferry 215 m, défense de 400 kJ et 0,7 m : ½·k·δ² vaut 204 kJ à 0,5 m et 459 kJ à 0,75 m."""
     assert cause({"A": a_quai(NOM, ecrasement)}, obstacles=(DEFENSE,)) == attendu
 
 
 def test_5_10_le_critere_de_la_defense_est_en_energie_et_non_en_ecrasement():
     """Chalutier de 16 m (120 t) : ½·k·δ² n'atteint 400 kJ qu'à 0,82 m ; à 0,75 m la défense n'est pas surchargée."""
-    k = min(DEFENSE.raideur, masse("peche_chalutier") * (2.0 * math.pi / 2.0) ** 2)
+    k = min(DEFENSE.raideur, masse("chalutier_16") * (2.0 * math.pi / 2.0) ** 2)
     assert 0.5 * k * 0.75 ** 2 < DEFENSE.energie_nominale
-    assert cause({"A": a_quai("peche_chalutier", 0.75)}, obstacles=(DEFENSE,), navire="peche_chalutier") is None
+    assert cause({"A": a_quai("chalutier_16", 0.75)}, obstacles=(DEFENSE,), navire="chalutier_16") is None
 
 
 @pytest.mark.parametrize("u", (0.0, 6.0))

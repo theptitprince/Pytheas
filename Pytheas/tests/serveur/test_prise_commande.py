@@ -7,8 +7,8 @@ import pytest
 
 from .conftest import NAVIRE
 
-# § 11.12 : E-Flexer, les cinq boutons : machines, chaque safran (la synchro est locale à la fenêtre), propulseurs.
-GROUPES_EFLEXER = ["machines", "safran_babord", "safran_tribord", "propulseurs"]
+# § 11.12 : Ferry 215 m, les cinq boutons : machines, chaque safran (la synchro est locale à la fenêtre), propulseurs.
+GROUPES_FERRY_215 = ["machines", "safran_babord", "safran_tribord", "propulseurs"]
 ORDRE_DU_GROUPE = {"machines": {"pas": 0.4}, "safran_babord": {"barre_babord": 0.0},
                    "safran_tribord": {"barre_tribord": 0.0}, "propulseurs": {"propulseur": 0.0}}
 
@@ -27,14 +27,14 @@ def _tenus(groupes: dict, cabine) -> list[str]:
 
 
 def test_groupes_du_navire(serveur):
-    """§ 11.12 : groupes de l'E-Flexer, dans l'ordre du navire, seulement ceux qui lui servent."""
+    """§ 11.12 : groupes du ferry de 215 m, dans l'ordre du navire, seulement ceux qui lui servent."""
     conning = serveur.cabine("conning")
     assert [s["nom"] for s in conning.navires["navires"][0]["safrans"]] == ["babord", "tribord"]
-    assert list(_prendre(conning, "machines")) == GROUPES_EFLEXER
+    assert list(_prendre(conning, "machines")) == GROUPES_FERRY_215
 
 
 def test_groupe_inconnu_refuse(serveur):
-    """§ 11.12 : on ne prend que les groupes du navire (l'E-Flexer n'a pas de barre commune)."""
+    """§ 11.12 : on ne prend que les groupes du navire (le ferry de 215 m n'a pas de barre commune)."""
     conning = serveur.cabine("conning")
     assert conning.envoyer("commande", navire=NAVIRE, groupe="barre")["type"] == "erreur"
     assert conning.envoyer("commande", navire=NAVIRE, groupe="guindeau")["type"] == "erreur"
@@ -49,14 +49,14 @@ def test_tout_est_vacant_au_depart(serveur):
     assert conning.commande is None or not any(conning.commande["groupes"].values())
 
 
-@pytest.mark.parametrize("groupe", GROUPES_EFLEXER)
+@pytest.mark.parametrize("groupe", GROUPES_FERRY_215)
 def test_ordre_refuse_sans_la_commande(serveur, groupe):
     """§ 11.12 : le serveur refuse les ordres d'un groupe non tenu (tout vacant : chaque organe)."""
     conning = serveur.cabine("conning")
     assert conning.envoyer("ordres", navire=NAVIRE, ordres=ORDRE_DU_GROUPE[groupe])["type"] == "erreur"
 
 
-@pytest.mark.parametrize("groupe", GROUPES_EFLEXER)
+@pytest.mark.parametrize("groupe", GROUPES_FERRY_215)
 def test_un_groupe_pris_ne_donne_que_ses_organes(serveur, groupe):
     """§ 11.12 : la commande se prend organe par organe : le groupe pris est commandé, les autres restent refusés."""
     conning = serveur.cabine("conning")

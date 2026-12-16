@@ -24,8 +24,8 @@ def test_fiche_pdf_a_la_demande(tmp_path):
     navire estimé : fiche marquée ESTIME."""
     from pytheas import __version__
 
-    ((navire, chemin, resultat),) = fiches.generer(["peche_chalutier"], tmp_path, journal=lambda texte: None)
-    assert navire == "peche_chalutier" and chemin == tmp_path / "fiche_peche_chalutier.pdf"
+    ((navire, chemin, resultat),) = fiches.generer(["chalutier_16"], tmp_path, journal=lambda texte: None)
+    assert navire == "chalutier_16" and chemin == tmp_path / "fiche_chalutier_16.pdf"
     assert chemin.read_bytes().startswith(b"%PDF")
     assert resultat.pages == 4 == len(resultat.textes)
     for numero, textes in enumerate(resultat.textes, start=1):

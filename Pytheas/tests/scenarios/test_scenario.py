@@ -17,7 +17,7 @@ from pytheas.serveur.scenario.exercice import charger_exercice
 from .conftest import BASSE_E, BASSE_N, PROPRE_E, PROPRE_N, E0, N0, NOEUD
 
 RACINE = Path(pytheas.__file__).resolve().parent
-ESSAI = RACINE / "banc_essais" / "scenarios" / "essai_eflexer_petits_fonds.toml"
+ESSAI = RACINE / "banc_essais" / "scenarios" / "essai_ferry_215_petits_fonds.toml"
 
 
 # --- Format lu ---------------------------------------------------------------------------------------------------------
@@ -36,7 +36,7 @@ def test_10_1_situation_de_depart_lue(scenario, zone):
     assert (r.vent_vitesse, r.vent_direction) == pytest.approx((20.0 * NOEUD, math.radians(270.0)))
     assert (r.courant_vitesse, r.courant_direction) == pytest.approx((1.5 * NOEUD, math.radians(45.0)))
     assert r.visibilite == pytest.approx(3.0 * 1852.0)
-    assert list(exercice.navires) == ["cible"] and exercice.navires["cible"].modele_bibliotheque == "ferry_eflexer"
+    assert list(exercice.navires) == ["cible"] and exercice.navires["cible"].modele_bibliotheque == "ferry_215"
     etat = monde.etats["cible"]
     assert (float(etat.eta[0]), float(etat.eta[1])) == pytest.approx((N0, E0), abs=0.01)
     assert float(etat.nu[0]) == pytest.approx(12.0 * NOEUD)
@@ -69,7 +69,7 @@ def test_10_1_un_scenario_peut_n_avoir_que_du_trafic(scenario):
 
 @pytest.mark.lent
 def test_10_1_scenario_d_essai_petits_fonds_se_charge():
-    """Le scénario d'essai du banc se charge : E-Flexer joué, 12 nœuds, en zone d'essai."""
+    """Le scénario d'essai du banc se charge : Ferry 215 m joué, 12 nœuds, en zone d'essai."""
     exercice = charger_exercice(ESSAI)
     assert exercice.navire_joue == "propre" and exercice.zone.nom
     etat = exercice.monde.etats["propre"]
@@ -81,7 +81,7 @@ def test_10_1_scenario_d_essai_petits_fonds_se_charge():
 def test_10_1_scenario_d_essai_petits_fonds_se_lit():
     """Version rapide : la fiche du scénario d'essai est au format 1 et passe tous les contrôles de lecture."""
     donnees = lire_scenario(ESSAI)
-    assert donnees["simulation"]["zone"] == "essai" and donnees["navires"][0]["modele"] == "ferry_eflexer"
+    assert donnees["simulation"]["zone"] == "essai" and donnees["navires"][0]["modele"] == "ferry_215"
 
 
 # --- Refus en clair ------------------------------------------------------------------------------------------------------
@@ -110,7 +110,7 @@ def test_10_1_navire_echoue_au_depart_refuse_en_clair(scenario):
 @pytest.mark.parametrize("cle, valeur", [("lat", 95.0), ("cap_vrai_deg", 360.0), ("vitesse_noeuds", -1.0)])
 def test_10_1_valeur_hors_domaine_refusee_et_nommee(scenario, cle, valeur):
     valeurs = {"lat": 45.93, "lon": -6.1, "cap_vrai_deg": 0.0, "vitesse_noeuds": 5.0, cle: valeur}
-    fiche = scenario('[[navires]]\nnom = "cible"\nmodele = "ferry_eflexer"\njoue = false\nregime = "autopropulsion"\n'
+    fiche = scenario('[[navires]]\nnom = "cible"\nmodele = "ferry_215"\njoue = false\nregime = "autopropulsion"\n'
                      + "".join(f"{nom} = {v!r}\n" for nom, v in valeurs.items()))
     with pytest.raises(ErreurBibliotheque, match=cle):
         lire_scenario(fiche)
@@ -181,7 +181,7 @@ def test_4_8_meme_scenario_meme_monde_au_bit_pres(scenario):
     (lat, lon) = scenario.wgs(N0 + 1500.0, E0 + 1500.0)
     table = (f'[navires.route]\nvitesse_noeuds = 14.0\nfin = "boucler"\n[[navires.route.points]]\nlat = {lat!r}\n'
              f"lon = {lon!r}\n[[navires.route.points]]\nlat = {scenario.wgs(N0, E0)[0]!r}\nlon = {scenario.wgs(N0, E0)[1]!r}\n")
-    fiche = scenario(scenario.navire("a", suite=table), scenario.navire("b", modele="peche_chalutier", e=E0 + 3000.0),
+    fiche = scenario(scenario.navire("a", suite=table), scenario.navire("b", modele="chalutier_16", e=E0 + 3000.0),
                      environnement="vent_noeuds = 30.0\nvent_direction_deg = 200.0")
 
     def essai():

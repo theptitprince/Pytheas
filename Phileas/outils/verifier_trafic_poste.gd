@@ -138,7 +138,7 @@ func _essai() -> void:
 	colonne.add_child(p2)
 	root.add_child(colonne)
 	for i in 12:
-		p2._liste.add_item("ferry_eflexer_%d — Ferry E-Flexer  ·  En route  ·  5,0 nd" % i)
+		p2._liste.add_item("ferry_215_%d — Ferry 215 m  ·  En route  ·  5,0 nd" % i)
 	await process_frame
 	await process_frame
 	_verifier(p2._liste.size.y >= 8 * p2._liste.get_item_rect(0).size.y, "liste : %s px, ligne %s px, page %s px" % [p2._liste.size.y, p2._liste.get_item_rect(0).size.y, p2.size.y])

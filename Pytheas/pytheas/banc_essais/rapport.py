@@ -55,7 +55,7 @@ REFERENCES_FERRY_UTILES = (
 )
 
 # Étape « ferry classe E-Flexer » (0.6.0) : ajoutées quand une campagne porte sur ce navire.
-REFERENCES_EFLEXER = (
+REFERENCES_FERRY_215 = (
     "Fiche de construction du ferry classe E-Flexer (document de travail du projet, 26/10/2026) : valeurs, méthodes et "
     "essais de plausibilité E0 à E9 (§ 3 à § 5), sources ouvertes datées (§ 7).",
     "Yasukawa H., Hirata N., Tanaka S., Ito S. (2011). J. Japan Inst. Navig. 125:209-219, texte p. 214 (f_y = 0,25 et "
@@ -68,7 +68,7 @@ REFERENCES_EFLEXER = (
     "MIT OpenCourseWare 2.611 Marine Power and Propulsion (2006), notes « Using KT and KQ for design », p. 1 à 7 "
     "(série B, hélice B5-75, P/D = 1,0).",
 )
-REFERENCES_EFLEXER_UTILES = (
+REFERENCES_FERRY_215_UTILES = (
     "Oosterveld M.W.C., van Oossanen P. (1975). Further computer-analyzed data of the Wageningen B-screw series. "
     "International Shipbuilding Progress 22:251-262 (non lu : payant).",
     "Barnitsas M.M., Ray D., Kinley P. (1981). KT, KQ and efficiency curves for the Wageningen B-series propellers. "
@@ -262,7 +262,7 @@ def _resume_pas_variable(c: Campagne) -> list[str]:
         lignes += [f"  {essai} : {_verdict(verdict)} — {detail}" for essai, verdict, detail in criteres]
     v = c.vitesse
     if v is not None:
-        lignes += ["", f"E1 — vitesse et puissance sur deux lignes (puissance maximale {_kW(v.puissance_max_totale)} kW) :"]
+        lignes += ["", f"E1 — vitesse et puissance sur deux lignes, modèle complet, résistance de l'air comprise (puissance maximale {_kW(v.puissance_max_totale)} kW) :"]
         for noeuds_, pt in sorted(v.autour.items()):
             par_ligne = ", ".join(f"{nom} {_kW(h['puissance'])} kW (P/D {_nombre(h['P_D'], 3)}"
                                   f"{', limiteur' if h['limite_charge'] else ''})" for nom, h in pt.helices.items())
@@ -311,9 +311,9 @@ def rapport_markdown(campagnes: list[Campagne], images: dict[str, list[Path]] | 
     """Rapport J1 en Markdown : une section par navire, puis la liste des références."""
     images = images or {}
     date = _dt.date.today().isoformat()
-    ferry = any(c.navire.startswith("ferry_hiroshima") for c in campagnes)
-    eflexer = any(c.navire == "ferry_eflexer" for c in campagnes)
-    titre = ("# Banc d'essais Pytheas — giration, zig-zag et essais bi-hélice" if ferry or eflexer
+    ferry = any(c.navire in ("ferry_108", "ferry_hiroshima_maquette") for c in campagnes)
+    ferry_215 = any(c.navire == "ferry_215" for c in campagnes)
+    titre = ("# Banc d'essais Pytheas — giration, zig-zag et essais bi-hélice" if ferry or ferry_215
              else "# Banc d'essais Pytheas — giration et zig-zag (jalon J1)")
     md = ["<!-- ETDEL © 2026 — rapport du banc d'essais (généré par python -m pytheas.banc_essais) -->", "",
           titre, "",
@@ -327,10 +327,10 @@ def rapport_markdown(campagnes: list[Campagne], images: dict[str, list[Path]] | 
             md += [f"![{chemin.stem}]({chemin.name})", ""]
     md += ["## Références", "", "### Documents utilisés"]
     md += [f"- {r}" for r in REFERENCES_UTILISEES + (REFERENCES_FERRY if ferry else ())
-           + (REFERENCES_EFLEXER if eflexer else ())]
+           + (REFERENCES_FERRY_215 if ferry_215 else ())]
     md += ["", "### Documents utiles"]
     md += [f"- {r}" for r in REFERENCES_UTILES + (REFERENCES_FERRY_UTILES if ferry else ())
-           + (REFERENCES_EFLEXER_UTILES if eflexer else ())]
+           + (REFERENCES_FERRY_215_UTILES if ferry_215 else ())]
     return "\n".join(md) + "\n"
 
 

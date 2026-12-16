@@ -1,5 +1,5 @@
 # ETDEL © 2026 — tests : ouvrages de contact du monde (ducs-d'Albe, appontements, passerelles, pontons) et échouage sur toute la coque
-"""Séance d'essai d'ETDEL du 14/12/2026 : l'E-Flexer traversait l'appontement et les ducs-d'Albe du terminal de
+"""Séance d'essai d'ETDEL du 14/12/2026 : le ferry de 215 m traversait l'appontement et les ducs-d'Albe du terminal de
 Grande-Bretagne, et la plate-forme d'Antifer (docs/10_physique.md § 5.8 et § 5.10)."""
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pytheas.serveur.physique.contact import RAYON_ANGLE, contact_ouvrage, creer
 
 from .conftest import fiche
 
-NOM = "ferry_eflexer"
+NOM = "ferry_215"
 GEO = GeometrieNavire.depuis_navire(fiche(NOM))
 B, D = GEO.B, GEO.d
 RACINE = Path(__file__).resolve().parents[2]
@@ -43,7 +43,7 @@ def axe(genre, *points, largeur=2.0):
 
 
 def etat(e, v=0.0, u=0.0, n=0.0, phi=0.0):
-    """E-Flexer cap au Nord grille, milieu en (n, e)."""
+    """Ferry 215 m cap au Nord grille, milieu en (n, e)."""
     s = EtatNavire.repos()
     s.eta[[0, 1, 3]] = n, e, phi
     s.nu[[0, 1]] = u, v

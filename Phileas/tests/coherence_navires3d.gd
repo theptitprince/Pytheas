@@ -21,7 +21,7 @@ const Coque := preload("res://navires3d/coque.gd")
 const ModeleNavire3D := preload("res://navires3d/modele_navire_3d.gd")
 const PostesVue := preload("res://socle/postes_vue.gd")
 
-const GENERES: Array[String] = ["kvlcc2", "ferry_hiroshima", "ferry_eflexer", "peche_chalutier"]
+const GENERES: Array[String] = ["kvlcc2", "ferry_108", "chalutier_16"]
 const SCRIPT_NAVIRES := "from pytheas.banc_essais.fiches import imprimer_navires_vues; imprimer_navires_vues()"
 const TOLERANCE := 0.05          # m : contact entre deux pièces
 const TOLERANCE_YEUX := 0.06     # m : cotes des yeux de navire.toml, arrondies au décimètre près

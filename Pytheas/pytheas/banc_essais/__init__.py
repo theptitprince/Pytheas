@@ -13,6 +13,6 @@
 - `campagne`    : enchaînement des essais J1 d'un navire et tableau de conformité ;
 - `rapport`     : tableau texte, rapport Markdown, graphiques matplotlib.
 
-Lancement : python -m pytheas.banc_essais --navire kvlcc2 [kvlcc2_l7] [ferry_hiroshima_maquette] [ferry_eflexer]
-[ferry_hiroshima] [--rapport] [--tracer]
+Lancement : python -m pytheas.banc_essais --navire kvlcc2 [kvlcc2_l7] [ferry_hiroshima_maquette] [ferry_215]
+[ferry_108] [--rapport] [--tracer]
 """

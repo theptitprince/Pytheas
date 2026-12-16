@@ -15,7 +15,7 @@ from .conftest import RACINE
 pytestmark = [pytest.mark.lent,
               pytest.mark.skipif(not (RACINE / "monde" / "manche").is_dir(), reason="monde manche absent de la copie")]
 
-SCENARIO = "pytheas/banc_essais/scenarios/manche_eflexer_maquette.toml"
+SCENARIO = "pytheas/banc_essais/scenarios/manche_ferry_215_maquette.toml"
 
 
 def _hauteur(instructeur) -> tuple[str, float]:

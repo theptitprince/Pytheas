@@ -54,7 +54,7 @@ l'emporte sur ce développement. Familles : « barre » → « barre_<nom> » (s
 propulseurs). Les ordres en cours, le journal, l'accusé et le
 rejeu ne portent donc, pour ces familles, que des ordres suffixés (`commandes_appliquees`). « drapeau_<nom> » n'a pas
 d'ordre commun. Un navire sans pièce nommée garde « barre » et « regime » (0.4.0) ; un navire à un seul propulseur
-n'a que « propulseur_<nom> » : ses trames sont celles de la 0.5.0, à l'octet près (ferry_hiroshima).
+n'a que « propulseur_<nom> » : ses trames sont celles de la 0.5.0, à l'octet près (ferry_108).
 
 Bornage (`borner_ordres`, serveur réseau) : barres (« barre », « barre_<nom> ») à ±barre_max, régimes à [regime_min,
 regime_max] (J4 : regime_min < 0 pour un navire qui a de l'arrière), pas de chaque ligne à [`borne_basse_pas`,
@@ -109,7 +109,7 @@ MODULE_MACHINE = "machine"
 MODULE_PROPULSEURS = "propulseurs_lateraux"
 COMMANDES_MODULES = ((COMMANDE_BARRE, MODULE_SAFRANS), (COMMANDE_REGIME, MODULE_MACHINE))
 # « propulseur » (ordre commun) n'existe qu'à partir de deux propulseurs commandables : avec un seul, il ne serait
-# qu'un autre nom de « propulseur_<nom> », et la liste des commandes de la 0.5.0 (ferry_hiroshima) changerait.
+# qu'un autre nom de « propulseur_<nom> », et la liste des commandes de la 0.5.0 (ferry_108) changerait.
 ORDRE_COMMUN_PROPULSEURS = 2
 # Drapeau ordonné : 0 (embrayée) ou 1 (débrayée, hélice en drapeau) ; une valeur reçue est bornée à [0, 1], puis
 # vaut 1 dès SEUIL_DRAPEAU (arrondi au plus proche, 0,5 vers 1). Même règle pour le mode (J4) : 0 combiné, 1 manœuvre.

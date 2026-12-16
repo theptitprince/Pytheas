@@ -59,7 +59,7 @@ Version actuelle : 0.29.0 — l'historique des livraisons est dans [CHANGELOG.md
 
 Les zones réelles sont produites à part, par un projet distinct (Monde, non publié) ; seule la zone d'essai
 synthétique est dans ce dépôt (`monde\essai`). Zone pilote prévue : Le Havre. Navire de validation : KVLCC2. Premier
-navire joué : ferry classe E-Flexer.
+navire joué : ferry de 215 m, d'après la classe E-Flexer.
 
 ## 2. Avancement
 
@@ -298,10 +298,10 @@ Le simulateur est livré sans scénario : l'instructeur crée et enregistre les 
 | ↑ ↓ | KVLCC2 : transmetteur, position voisine (En arrière toute à En avant toute) ; ferries : leviers de toutes les lignes, 1 % par appui, répété touche tenue |
 | R F ; U J | Levier bâbord seul ; tribord seul (ferries) |
 | G H ; B | Propulseurs d'étrave, commande commune : 10 % vers bâbord ou tribord ; à zéro |
-| N | Nombre de propulseurs d'étrave en service (E-Flexer : 1, 2 ou 3, en boucle) |
+| N | Nombre de propulseurs d'étrave en service (ferry de 215 m : 1, 2 ou 3, en boucle) |
 | M | Panneau de manœuvre : vitesses transversales à l'avant et à l'arrière, réglages du prédicteur ECDIS |
 | V | Silhouettes du prédicteur : afficher, masquer |
-| Tab | Pupitre vu du haut : leviers, barre, propulseurs et sélecteur de mode de l'E-Flexer, à la souris aussi (masqué par défaut) |
+| Tab | Pupitre vu du haut : leviers, barre, propulseurs et sélecteur de mode du ferry de 215 m, à la souris aussi (masqué par défaut) |
 | F2 | Réglage des touches |
 | Ctrl + + − 0 | Taille du texte : plus grand, plus petit, taille par défaut |
 | Molette sur une commande | Barre 1° (Maj : 5°), propulseur 10 %, transmetteur d'un cran, levier de 1 % ; vers le haut = vers l'avant, vers tribord |
@@ -323,7 +323,7 @@ nulles). Les défenses sont physiques (réaction élastique et amortie, frotteme
 dommage. Une bouée heurtée est seulement journalisée. Pas de modèle d'avarie.
 
 **Propulseurs d'étrave** (0.13.0) — une seule commande pour tous les propulseurs **en service** (−100 à +100 %, au
-pour cent), et un sélecteur du nombre en service (E-Flexer : 1, 2 ou 3 ; ferry de 100 m : 1) ; ceux hors service ne
+pour cent), et un sélecteur du nombre en service (ferry de 215 m : 1, 2 ou 3 ; ferry de 100 m : 1) ; ceux hors service ne
 poussent pas. Le conning affiche l'ordre commun, le nombre en service et la poussée totale.
 
 **Touches reconfigurables** — F2 ouvre la table des touches : choisir une action (souris, ou ↑ ↓ ← → et Entrée),
@@ -341,14 +341,14 @@ pas sont signés (côté arrière en orange au conning), le réel à côté de l
   au conning et dans le bandeau de la carte.
 - **Ferries** : un **levier continu** par ligne d'arbres, de −100 % (arrière toute) à +100 % (avant toute) par pas
   de 1 % (touches, molette, curseur ou boutons ±1). Ferry d'Hiroshima : le levier ordonne le régime, inversé selon
-  la loi d'Okuda. E-Flexer : en **mode combiné**, le combinateur tire du levier le régime et le pas ; en **mode
+  la loi d'Okuda. Ferry de 215 m : en **mode combiné**, le combinateur tire du levier le régime et le pas ; en **mode
   manœuvre**, le régime de ligne reste constant et le levier donne le pas (pas inversé en arrière) ; sélecteur de
   mode au pupitre (Tab) ; drapeau en 90 s ; la charge est limitée par le couple disponible.
 
-**Roulis** (0.9.0) — les navires joués (KVLCC2, ferry d'Hiroshima, E-Flexer) roulent : gîte vers l'intérieur au
+**Roulis** (0.9.0) — les navires joués (KVLCC2, ferry d'Hiroshima, ferry de 215 m) roulent : gîte vers l'intérieur au
 moment de la barre puis vers l'extérieur en giration, gîte sous le vent de travers, retour amorti sur la période
 propre du navire. Le conning donne la **gîte** à côté du taux de giration (« gîte 3,2° Td »). Modèle d'Okuda et al.
-(2019) ; données de stabilité du KVLCC2 (SIMMAN 2008) et du ferry d'Hiroshima publiées, E-Flexer estimé.
+(2019) ; données de stabilité du KVLCC2 (SIMMAN 2008) et du ferry d'Hiroshima publiées, ferry de 215 m estimé.
 
 **Petits fonds** (0.10.0) — en petits fonds, le navire tient mieux sa route et tourne plus difficilement : dérivées de coque, sillage, succion et résistance sont corrigés selon la hauteur d'eau sous la coque (formules de Kijima, d'Ankudinov, d'Amin et Hasegawa et de Lackenby), à partir de quatre tirants d'eau ; au-delà, rien ne change. Le squat est calculé par la formule de Barrass. Le conning montre la **sonde**, la **hauteur sous quille** (alarme de petits fonds du sondeur à 6 m par défaut, autre défaut par l'option `--seuil-hsq` de Phileas) et le **squat** ; une hauteur sous quille négative déclenche l'alerte `ÉCHOUAGE`. La carte teinte les petits fonds, trace les isobathes, le chenal dragué et les sondes. La zone d'essai a maintenant une bathymétrie entièrement fictive : seuil de la passe à 18 m, Chenal de la Rade dragué à 30 m, rade à 32 m, bancs et basses pour chaque navire.
 
@@ -363,7 +363,7 @@ d'entrée). Option `--rendu compatibilite` du lanceur pour une carte graphique m
 
 **Navires réalistes et vue 3D améliorée** (0.15.0) — les navires sont générés par le code à l'échelle de leur
 description (sans modèle tiers en 0.15.0 ; les modèles reçus sont venus ensuite) : coque à formes réelles, superstructures, cheminée, mâts, embarcations, apparaux et
-fenêtres ; ferry classe E-Flexer, pétrolier KVLCC2 et ferry de 100 m, aux couleurs de livrées sans nom de navire, de
+fenêtres ; pétrolier KVLCC2, ferry de 100 m et chalutier de 16 m, aux couleurs de livrées sans nom de navire, de
 compagnie ni logo (0.15.1), réglées dans la section `[apparence]` de leur navire.toml. Leurs feux de navigation
 s'allument selon l'état publié, vus dans leur secteur et à leur portée ; le feu de manœuvre s'allume avec le sifflet.
 Trois niveaux de rendu au choix sur l'écran d'accueil ou par `--rendu` : `compatibilite` (défaut, tout PC), `standard`
@@ -451,7 +451,7 @@ dizaines de secondes à quelques minutes de calcul par navire) :
 
 ```powershell
 python -m pytheas.banc_essais --fiches --sortie enregistrements/fiches             # tous les navires
-python -m pytheas.banc_essais --fiches --navire ferry_eflexer --sortie enregistrements/fiches
+python -m pytheas.banc_essais --fiches --navire ferry_215 --sortie enregistrements/fiches
 Pytheas.exe banc_essais --fiches                                                     # depuis l'exécutable
 ```
 

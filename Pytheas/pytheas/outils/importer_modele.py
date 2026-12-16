@@ -1860,8 +1860,8 @@ def _analyseur() -> argparse.ArgumentParser:
                     f"rapport de l'import ; --consoles prépare les consoles de la timonerie ({DOSSIER_MODELES}/passerelles).",
         epilog="Exemples :\n"
                "  python -m pytheas.outils.importer_modele --fiches\n"
-               "  python -m pytheas.outils.importer_modele --fiches ferry_barfleur roulier_coraggio\n"
-               "  python -m pytheas.outils.importer_modele ferry_barfleur --lacet 0.5 --sortie essai_barfleur\n"
+               "  python -m pytheas.outils.importer_modele --fiches ferry_158 roulier_199\n"
+               "  python -m pytheas.outils.importer_modele ferry_158 --lacet 0.5 --sortie essai_barfleur\n"
                "  python -m pytheas.outils.importer_modele --consoles\n"
                "  python -m pytheas.outils.importer_modele --fiche kvlcc2 --sortie kvlcc2.json\n"
                "Une option d'import remplace, pour cet import, la clé de même nom de la recette [modele_3d] ; sans option, "

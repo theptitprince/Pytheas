@@ -59,7 +59,7 @@ Current version: 0.29.0 — the release history is in [CHANGELOG.md](CHANGELOG.m
 | **Gnomon** | The hardware console: a home-made USB joystick (levers on servomotors, illuminated take-command buttons), electronics and firmware, in a separate repository; Phileas reading it is upcoming (J25) | The instrument Pytheas used to measure latitude |
 
 Real areas are produced separately, by a distinct project (Monde, not published); only the synthetic test area is in this
-repository (`monde\essai`). Planned pilot area: Le Havre. Validation ship: KVLCC2. First played ship: E-Flexer class ferry.
+repository (`monde\essai`). Planned pilot area: Le Havre. Validation ship: KVLCC2. First played ship: 215 m ferry, based on the E-Flexer class.
 
 ## 2. Progress
 
@@ -288,10 +288,10 @@ The simulator ships with no scenario: the instructor creates and saves their own
 | ↑ ↓ | KVLCC2: engine telegraph, next position (Full astern to Full ahead); ferries: levers of all shaft lines, 1 % per press, repeated when held |
 | R F ; U J | Port lever alone; starboard alone (ferries) |
 | G H ; B | Bow thrusters, common control: 10 % to port or starboard; to zero |
-| N | Number of bow thrusters in service (E-Flexer: 1, 2 or 3, cycling) |
+| N | Number of bow thrusters in service (215 m ferry: 1, 2 or 3, cycling) |
 | M | Manoeuvring panel: transverse speeds at bow and stern, ECDIS predictor settings |
 | V | Predictor outlines: show, hide |
-| Tab | Top-down console: levers, rudder, thrusters and the E-Flexer mode selector, mouse-operable too (hidden by default) |
+| Tab | Top-down console: levers, rudder, thrusters and the 215 m ferry mode selector, mouse-operable too (hidden by default) |
 | F2 | Key settings |
 | Ctrl + + − 0 | Text size: larger, smaller, default |
 | Wheel over a control | Rudder 1° (Shift: 5°), thruster 10 %, telegraph one notch, lever 1 %; up = ahead, to starboard |
@@ -313,7 +313,7 @@ damped reaction, friction): a normal berthing compresses them without damage. A 
 model.
 
 **Bow thrusters** (0.13.0) — a single control for all thrusters **in service** (−100 to +100 %, by 1 %), and a selector
-of the number in service (E-Flexer: 1, 2 or 3; 100 m ferry: 1); those out of service do not push. The conning shows the
+of the number in service (215 m ferry: 1, 2 or 3; 100 m ferry: 1); those out of service do not push. The conning shows the
 common order, the number in service and the total thrust.
 
 **Configurable keys** — F2 opens the key table: pick an action (mouse, or ↑ ↓ ← → and Enter), press the new
@@ -331,14 +331,14 @@ and pitches are signed (astern side in orange on the conning display), actual ne
   conning display and in the chart banner.
 - **Ferries**: one **continuous lever** per shaft line, from −100 % (full astern) to +100 % (full ahead) in 1 %
   steps (keys, wheel, slider or ±1 buttons). Hiroshima ferry: the lever orders the shaft speed, reversed by Okuda's
-  law. E-Flexer: in **combinator mode**, the combinator derives shaft speed and pitch from the lever; in
+  law. 215 m ferry: in **combinator mode**, the combinator derives shaft speed and pitch from the lever; in
   **manoeuvring mode**, the shaft speed stays constant and the lever sets the pitch (reversed pitch astern); mode
   selector on the console (Tab); feathering in 90 s; load limited by the available torque.
 
-**Roll** (0.9.0) — the played ships (KVLCC2, Hiroshima ferry, E-Flexer) roll: inward heel when the rudder is put
+**Roll** (0.9.0) — the played ships (KVLCC2, Hiroshima ferry, 215 m ferry) roll: inward heel when the rudder is put
 over, then outward heel in a steady turn, heel under a beam wind, damped return at the ship's natural roll period. The
 conning display shows the **heel** next to the rate of turn (“gîte 3,2° Td”). Model of Okuda et al. (2019); stability
-data of the KVLCC2 (SIMMAN 2008) and of the Hiroshima ferry published, E-Flexer estimated.
+data of the KVLCC2 (SIMMAN 2008) and of the Hiroshima ferry published, 215 m ferry estimated.
 
 **Shallow water** (0.10.0) — in shallow water the ship keeps her course better and turns less readily: hull derivatives, wake, thrust deduction and resistance are corrected for the water depth under the hull (formulas of Kijima, Ankudinov, Amin & Hasegawa and Lackenby), below four draughts; deeper, nothing changes. Squat follows Barrass's formula. The conning display shows the **depth**, the **under-keel clearance** (echo sounder shallow alarm at 6 m by default, another default with Phileas's `--seuil-hsq` option) and the **squat**; a negative clearance raises the `ÉCHOUAGE` alert. The chart tints the shoals and draws depth contours, the dredged channel and soundings. The test area now has an entirely fictitious bathymetry: 18 m bar across the entrance, Chenal de la Rade dredged to 30 m, 32 m roadstead, banks and shoals for each ship.
 
@@ -438,7 +438,7 @@ tens of seconds to a few minutes per ship):
 
 ```powershell
 python -m pytheas.banc_essais --fiches --sortie enregistrements/fiches             # all the ships
-python -m pytheas.banc_essais --fiches --navire ferry_eflexer --sortie enregistrements/fiches
+python -m pytheas.banc_essais --fiches --navire ferry_215 --sortie enregistrements/fiches
 Pytheas.exe banc_essais --fiches                                                     # from the executable
 ```
 

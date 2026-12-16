@@ -51,7 +51,7 @@ def _charge(navire: str, serie: ar.Serie) -> np.ndarray:
 @functools.cache
 def manoeuvres(navire: str):
     m, e = j4.modele(navire), j4.env(navire)
-    stop, avant, arriere = _combine(navire, 0.0), _combine(navire, 1.0), _combine(navire, ref.EFLEXER_PAS_ARRIERE)
+    stop, avant, arriere = _combine(navire, 0.0), _combine(navire, 1.0), _combine(navire, ref.FERRY_215_PAS_ARRIERE)
     repos = ar.preparer(m, m.etat_initial(), stop, 300.0, e)
     libre = ar.simuler(m, repos, [(0.0, avant)], ref.E4_18_DUREE_MONTEE_S, e, sonder_tous=5, essai="E4-18 libre")
     tenu = ar.simuler(m, repos, [(0.0, avant)], ref.E4_18_DUREE_MONTEE_S, e, cinematique=True, sonder_tous=5,
@@ -134,7 +134,7 @@ def essai_E4_18(navire: str):
     a, b = ref.E4_18_MESURE_URGENCE
     a = max(a, float(eu[k]) + 0.05)
     # Le programme ne se lit que tant qu'il borne la charge : passé la butée arrière du combinateur, le limiteur lâche et
-    # l'enveloppe rejoint la charge réelle plus la marge de la fiche (relevé : Barfleur, 0,85 à 30 s, puis 0,97 au plus).
+    # l'enveloppe rejoint la charge réelle plus la marge de la fiche (relevé : ferry_158, 0,85 à 30 s, puis 0,97 au plus).
     lache = np.flatnonzero((tu > tu[k]) & ~np.array([x[0]["limite_charge"] for x in urgence.limiteur]))
     if lache.size:
         b = min(b, float(eu[lache[0]]) - 0.02)
@@ -280,7 +280,7 @@ def definitions(navire: str) -> list[DefinitionEssai]:
         return []
     d = [DefinitionEssai(navire, "E4-18", "machine", "Quatre-temps à pas variable : programme de charge du mode "
                          "combiné, recul du pas", SOURCE, lambda: essai_E4_18(navire))]
-    if navire == j4.EFLEXER:      # crans du transmetteur de l'E-Flexer, séquence de la recette A1
+    if navire == j4.FERRY_215:      # crans du transmetteur du ferry de 215 m, séquence de la recette A1
         d.append(DefinitionEssai(navire, "E4-19", "machine", "Limiteur de charge à grand J : En avant toute, Demi en "
                                  "avant, Stop, navire libre", "§ 5.4 (limiteur de charge) ; recette A1 du 28/11/2026, "
                                  "point 5, défaut 5-a", lambda: essai_E4_19(navire)))

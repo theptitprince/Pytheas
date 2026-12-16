@@ -130,7 +130,7 @@ func _initialize() -> void:
 	# « Placer » : le clic pose au point, une fois.
 	p._modeles = OptionButton.new()
 	p._modeles.add_item("kvlcc2")
-	p.salle.modeles.append({"modele": "kvlcc2", "titre": "KVLCC2"})
+	p.salle.modeles.append({"modele": "kvlcc2", "titre": "VLCC 320 m"})
 	var clic := InputEventMouseButton.new()
 	clic.button_index = MOUSE_BUTTON_LEFT
 	clic.pressed = true
@@ -144,18 +144,18 @@ func _initialize() -> void:
 
 	# Nom propre à l'exercice, émis à l'AIS ; doublons signalés, admis.
 	p._id_preparation = -1
-	p._changer_nom_ais("A", "  Côte de Nacre ")
-	_verifier(p.navire_prepare("A")["nom_ais"] == "Côte de Nacre" and p._id_preparation > 0, "nom donné au navire, envoyé")
+	p._changer_nom_ais("A", "  Navire école ")
+	_verifier(p.navire_prepare("A")["nom_ais"] == "Navire école" and p._id_preparation > 0, "nom donné au navire, envoyé")
 	var avant := (p.client as ClientBidon).envois
-	p._changer_nom_ais("A", "Côte de Nacre")
+	p._changer_nom_ais("A", "Navire école")
 	_verifier((p.client as ClientBidon).envois == avant, "nom inchangé : rien n'est envoyé")
 	var navires := Protocole.Navires.new()
-	for couple: Array in [["a", "COTE DE NACRE"], ["b", "KVLCC2"], ["c", "COTE DE NACRE"], ["d", ""], ["e", ""]]:
+	for couple: Array in [["a", "NAVIRE ECOLE"], ["b", "VLCC 320 m"], ["c", "NAVIRE ECOLE"], ["d", ""], ["e", ""]]:
 		var d := Protocole.DescriptionNavire.new()
 		d.nom = couple[0]
 		d.nom_ais = couple[1]
 		navires.liste.append(d)
-	_verifier(PosteInstructeur.doublons_ais(navires) == PackedStringArray(["COTE DE NACRE : a, c"]), "même nom AIS signalé, avec ses navires")
+	_verifier(PosteInstructeur.doublons_ais(navires) == PackedStringArray(["NAVIRE ECOLE : a, c"]), "même nom AIS signalé, avec ses navires")
 	navires.liste.remove_at(2)
 	_verifier(PosteInstructeur.doublons_ais(navires).is_empty(), "noms distincts : rien à signaler")
 

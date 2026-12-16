@@ -31,7 +31,7 @@ regime = "autopropulsion"
 """
 
 
-@pytest.mark.parametrize("modele, publiee", [("kvlcc2", True), ("ferry_hiroshima", False)])
+@pytest.mark.parametrize("modele, publiee", [("kvlcc2", True), ("ferry_108", False)])
 def test_puissances_des_lignes_a_pas_fixe(tmp_path, modele, publiee):
     chemin = tmp_path / "puissance.toml"
     chemin.write_text(SCENARIO.format(modele=modele), encoding="utf-8")

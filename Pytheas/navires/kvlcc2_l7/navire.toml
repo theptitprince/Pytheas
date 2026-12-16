@@ -6,7 +6,7 @@
 # moments / (½ρ·Lpp²·d·U²), masses / (½ρ·Lpp²·d), inertie / (½ρ·Lpp⁴·d).
 
 [identite]
-nom = "KVLCC2 maquette L7"
+nom = "Maquette de VLCC 7 m"
 type = "Pétrolier VLCC, navire de validation du modèle MMG"
 format = 1
 
@@ -174,4 +174,4 @@ nombre_de_Froude = 0.1423426   # U₀ = Fn·√(g·Lpp) = 1,17935 m/s
 [apparence]
 # J8 (0.15.0) : modèle 3D (Phileas/navires3d) : gabarit du navire en vraie grandeur, à l'échelle de cette maquette
 # (passerelle estimée à l'échelle de Lpp) ; livrée neutre de bassin d'essais, sans nom ni compagnie.
-gabarit = "petrolier_vlcc"
+gabarit = "petrolier"

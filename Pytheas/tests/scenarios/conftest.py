@@ -20,7 +20,7 @@ N0 = 0.5 * (_ESSAI.n_min + _ESSAI.n_max) - 8000.0
 E0 = 0.5 * (_ESSAI.e_min + _ESSAI.e_max) - 8000.0
 # Basse de la Rade (7,7 m) : centre du plateau dans le plan de calcul (échouage d'un pétrolier de 20,8 m).
 BASSE_N, BASSE_E = next((p.n, p.e) for p in _ESSAI.bathymetrie.plateaux if p.nom == "Basse de la Rade")
-# Départ du navire propre du scénario du banc essai_eflexer_petits_fonds (ses lat, lon), dans le plan de calcul.
+# Départ du navire propre du scénario du banc essai_ferry_215_petits_fonds (ses lat, lon), dans le plan de calcul.
 PROPRE_N, PROPRE_E = _ESSAI.plan.vers_plan(46.0224801, -5.9483417)
 
 
@@ -32,12 +32,12 @@ def zone():
 @pytest.fixture(scope="session")
 def ferry():
     """Paramètres cinématiques du ferry de référence du § 9.1 (∇ = 21 617 m³, Lpp = 202,5 m)."""
-    return cin.parametres_cinematiques(lire_navire("ferry_eflexer"))
+    return cin.parametres_cinematiques(lire_navire("ferry_215"))
 
 
 @pytest.fixture(scope="session")
 def chalutier():
-    return cin.parametres_cinematiques(lire_navire("peche_chalutier"))
+    return cin.parametres_cinematiques(lire_navire("chalutier_16"))
 
 
 def route(points, vitesse, fin=None, depart=None):
@@ -79,7 +79,7 @@ def scenario(tmp_path, zone):
         lat, lon = zone.plan.vers_wgs84(n, e)
         return float(lat), float(lon)
 
-    def navire(nom="cible", n=N0, e=E0, modele="ferry_eflexer", cap=0.0, vitesse=10.0, joue=False, suite=""):
+    def navire(nom="cible", n=N0, e=E0, modele="ferry_215", cap=0.0, vitesse=10.0, joue=False, suite=""):
         lat, lon = wgs(n, e)
         return (f'[[navires]]\nnom = "{nom}"\nmodele = "{modele}"\njoue = {str(joue).lower()}\nlat = {lat!r}\n'
                 f'lon = {lon!r}\ncap_vrai_deg = {cap!r}\nvitesse_noeuds = {vitesse!r}\nregime = "autopropulsion"\n'

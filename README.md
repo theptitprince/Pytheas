@@ -11,7 +11,7 @@ Principe technique : **Python calcule, Godot affiche.** Tout passe par le résea
 
 ## Ce que fait le simulateur aujourd'hui
 
-- **Physique** : état 6DDL, intégration RK4 au pas fixe de 20 ms, modèle MMG (coque, hélice, safran), marche arrière et basse vitesse, roulis couplé, petits fonds (corrections h/d, squat de Barrass), contacts (échouage, abordage, défenses). Navire de validation : KVLCC2 ; ferry classe E-Flexer (estimé) ; le banc d'essais rejoue les essais de giration, zig-zag et arrêt contre les valeurs publiées et produit un rapport.
+- **Physique** : état 6DDL, intégration RK4 au pas fixe de 20 ms, modèle MMG (coque, hélice, safran), marche arrière et basse vitesse, roulis couplé, petits fonds (corrections h/d, squat de Barrass), contacts (échouage, abordage, défenses). Navire de validation : KVLCC2 ; premier navire joué : ferry de 215 m (estimé d'après la classe E-Flexer) ; le banc d'essais rejoue les essais de giration, zig-zag et arrêt contre les valeurs publiées et produit un rapport.
 - **Navires** : bibliothèque de navires jouables et de trafic, modèles 3D, fiche PDF de manœuvre par navire générée par le banc d'essais (valeurs du simulateur, estimations marquées).
 - **Environnement** : vent et rafales, courant, visibilité, marée prédite à la date de l'exercice, zones de vent, courant et visibilité dessinées par l'instructeur.
 - **Instruments et appareils** : GPS, loch Doppler, anémomètre, gyrocompas, compas magnétique, clinomètre, sondeur, transpondeur AIS, pilote automatique ; appareils redessinés d'après leur description publique (AIS, sondeur, afficheur à distance, pilote, automate de signaux, tableau des feux). Les postes d'instruments ne reçoivent que des mesures (NMEA 0183, IEC 61162-450), jamais la vérité.
@@ -21,7 +21,7 @@ Principe technique : **Python calcule, Godot affiche.** Tout passe par le résea
 
 ## Captures
 
-Captures du simulateur tel qu'il est dans `main` (décembre 2026), monde de la Manche, ferry classe E-Flexer en route à 8 nœuds.
+Captures du simulateur tel qu'il est dans `main` (décembre 2026), monde de la Manche, ferry de la classe E-Flexer en route à 8 nœuds (avant le choix du modèle 3D actuel du ferry de 215 m).
 
 ### Passerelle et vue 3D
 
