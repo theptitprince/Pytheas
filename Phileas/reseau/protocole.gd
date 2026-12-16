@@ -303,7 +303,7 @@ const ROLE_FICHIER_BANQUE := "banque"
 const ROLE_FICHIER_MER := "mer"
 ## 0.29.0 : plans d'eau et portes d'écluse du monde (plans_eau.json) : géométrie des portes visibles en cabine pour la vue 3D.
 const ROLE_FICHIER_PLANS_EAU := "plans_eau"
-## 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
+## 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de l'index des tuiles.
 const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/",
 		"carte/mer/"]
 ## 0.26.0 : livrée d'un navire changée en place (message pnj, action livree) ; statuts de navigation d'un navire de
