@@ -56,6 +56,8 @@ const LIBELLES_CHOIX := {CHOIX_VUE3D: "Vue 3D", CHOIX_VUE_CONNING: "Vue et conni
 const ONGLETS_LIBRES: Array[String] = ["conduite", "gyro", "clinometre", "feux",
 		"signaux", "vue", "mouillage", "amarrage", "navipilot", "rd50", "fe700", "ds80", "gp170", "fa170", "rd33",
 		"zoellner", "indicateurs", "mosaique"]
+## Cases du conning complet (ses onglets ECHO SOUNDER et AUTOPILOT : celles du FE-700 et du NAVIPILOT).
+const ONGLETS_CONNING: Array[String] = ["conduite", "navipilot", "fe700", "feux", "signaux", "vue", "mouillage", "amarrage"]
 const LIBELLES_ONGLETS := {"conduite": "Conduite",
 		"gyro": "Gyro et compas", "clinometre": "Clino",
 		"feux": "Feux", "signaux": "Signaux", "vue": "Vue", "mouillage": "Mouillage",
@@ -222,7 +224,7 @@ static func roles_depuis(choix: String, onglets: Array) -> String:
 static func choix_de(roles: String) -> Dictionary:
 	var liste := Protocole.roles_fenetre(roles) if not roles.is_empty() else PackedStringArray()
 	if liste.has(CHOIX_CONNING):
-		return {"choix": CHOIX_CONNING, "onglets": []}
+		return {"choix": CHOIX_CONNING, "onglets": ONGLETS_CONNING}
 	if liste.size() == 1 and (CHOIX.has(liste[0]) or CHOIX_FIXES.has(liste[0])) and liste[0] != CHOIX_ONGLETS:
 		return {"choix": liste[0], "onglets": []}
 	var onglets := []

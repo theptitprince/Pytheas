@@ -30,9 +30,16 @@ Piste écartée : des cases cochées vite et perdues par le retour du serveur. L
 - `cabines.py` : `annoncer` (téléphone tourné ; place de la même application d'abord), `normaliser` (deux fenêtres d'un même écran admises, sauf avec des écrans joints), `application_des_roles` (radar et ECDIS reconnus).
 - Consignes : `docs/50_postes.md` § 10 et § 11.11 ; `PROTOCOLE_RESEAU.md` § 3 et § 5.
 
-### Deux lectures de « les onglets ne suivent pas »
-- **Fausse à la reproduction, corrigée** : la fenêtre calée ne montre aucun onglet.
-- **Conforme aux consignes, laissée en question ouverte** (`docs/50_postes.md`, question 23) : un écran Instruments placé reçoit « Conning complet », donc huit onglets et aucun appareil, cases grisées ; « Onglets au choix » repart de zéro. Recommandation : cocher d'avance les onglets du conning quand on y passe.
+### Précision d'ETDEL (16/12/2026) : « les fenêtres instrument n'affichent pas ce qui a été coché dans instructeur »
+Rejoué avec les vraies cases du configurateur (`Phileas/tests/onglets_coches.gd`), un cinquième défaut, au poste instructeur : un écran Instruments placé reçoit « Conning complet » ; la fenêtre montre huit onglets, mais leurs cases sont vides et grisées (`Phileas/instructeur/configurateur/modele_cabine.gd:225` et `configurateur.gd:1224`), et passer à « Onglets au choix » vidait la fenêtre.
+Corrigé : « Conning complet » coche ses onglets ; en cocher ou décocher un passe à « Onglets au choix » en gardant les autres. ECHO SOUNDER et AUTOPILOT du conning répondent aux cases du FE-700 et du NAVIPILOT.
+
+| Geste au vrai configurateur (vrai serveur, vraie fenêtre) | Cochés | Affichés |
+|---|---|---|
+| écran placé, GP-170 et FA-170 ajoutés, mouillage et amarrage retirés, exercice lancé | conduite, feux, signaux, vue, navipilot, fe700, gp170, fa170 | les mêmes |
+| exercice arrêté, RD-50 ajouté, feux retirés | conduite, signaux, vue, navipilot, rd50, fe700, gp170, fa170 | les mêmes |
+
+Pendant l'exercice, les cases restent figées (§ 11.11, question 1). « Instruments en service », plus bas dans la même colonne, est autre chose : les capteurs du navire qui marchent, pas les onglets.
 
 ### Android
 Même projet, même code de poste et même filtre d'export que l'exécutable Instruments (`Pytheas/installation/export_presets.modele.cfg:170` et `:216`) : l'application avait les mêmes défauts 1 et 4. Le remède étant au serveur, l'APK n'est pas à refaire pour A. Non essayé sur un appareil.
@@ -114,7 +121,7 @@ Contrôlé sur une copie de l'`etat.json` d'ETDEL (`vue_conning`, `ecdis` : rien
 
 ## Non vérifié
 - Android : lu dans le code seulement. Pour B, l'APK est à refaire, sinon l'ancienne application propose encore les rôles retirés, que le serveur refuse avec le nom de l'appareil.
-- Exécutables : non reconstruits ; A demande `Pytheas.exe`, B aussi `Phileas-Instruments.exe`, `Phileas-Vue.exe` et `Pytheas-Instructeur.exe`.
+- Exécutables : non reconstruits ; A demande `Pytheas.exe` et `Pytheas-Instructeur.exe`, B et C aussi `Phileas-Instruments.exe`, `Phileas-Vue.exe` et l'APK.
 - Configurateur à la souris : son script est piloté hors écran, pas cliqué.
 - Deux fenêtres calées en plein écran sur un même moniteur se recouvrent : à ne pas cocher toutes les deux.
 - `CHANGELOG.md` : non touché (agent principal).
@@ -123,7 +130,7 @@ Contrôlé sur une copie de l'`etat.json` d'ETDEL (`vue_conning`, `ecdis` : rien
 `Pytheas/pytheas/serveur/reseau.py` : 2 lignes dans `_ecran` après `ident = self.cabines.annoncer(...)` ; 3 lignes dans la branche `ACTION_LANCER` après `salle.lancer` ; commentaires de l'en-tête (trois lignes). `PROTOCOLE_RESEAU.md` : § 3, § 5, § 9 et une ligne de l'historique. `poste/poste.gd` : quatre cas de `texte_role` et un commentaire. Rien dans `instructeur.gd` ni dans `client_pytheas.gd`.
 
 ## État pour une reprise
-Branche `chantier/onglets` commitée : un commit pour A, un pour B. Aucun processus en cours. Reste : fusion, reconstruction du dossier d'essai, réponses d'ETDEL aux questions 64 (document 20) et 23 (document 50).
+Branche `chantier/onglets` commitée : un commit pour A, un pour B. Aucun processus en cours. Reste : fusion, reconstruction du dossier d'essai, réponse d'ETDEL à la question 64 (document 20).
 
 ## Références
 ### Documents utilisés

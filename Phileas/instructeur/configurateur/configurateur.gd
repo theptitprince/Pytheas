@@ -762,6 +762,7 @@ Ses écrans redeviennent non " +
 		var case := _case(str(Modele.LIBELLES_ONGLETS[onglet]), "Onglet_" + onglet)
 		case.toggled.connect(func(_b: bool) -> void:
 			if not _maj:
+				_choix_role.select(Modele.CHOIX.find(Modele.CHOIX_ONGLETS))     # le conning complet se compose aussi
 				_roles_depuis_controles())
 		_onglets.add_child(case)
 		_cases_onglets[onglet] = case
@@ -1233,7 +1234,7 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	for onglet in Modele.ONGLETS_LIBRES:
 		var case: CheckBox = _cases_onglets[onglet]
 		case.set_pressed_no_signal(onglet in choix["onglets"])
-		_activer(case, modifiable and choix["choix"] == Modele.CHOIX_ONGLETS)
+		_activer(case, modifiable and choix["choix"] in [Modele.CHOIX_ONGLETS, Modele.CHOIX_CONNING])
 	var oeil := Modele.position_oeil(disposition)
 	_distance.set_value_no_signal(Modele.distance_oeil(place, oeil))
 	_orientation.set_value_no_signal(rad_to_deg(float(place.get("orientation", 0.0))))
