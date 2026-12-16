@@ -2441,7 +2441,6 @@ func _creer_passerelle() -> void:
 	_plan_postes.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_plan_postes.poste_choisi.connect(_choisir_poste)
 	_placer_mini_carte()
-	_carte.resized.connect(_placer_mini_carte)
 	_mini_carte.regler_touche_suivi(touches.texte_groupe(["suivre"]))
 	_mini_carte.nouvelle_session(_client.navire_conduit)
 	if _client.zone != null:
@@ -2480,6 +2479,7 @@ func _placer_image() -> void:
 	_passerelle.position = image.position
 	_passerelle.size = image.size
 	_passerelle.queue_redraw()
+	_placer_mini_carte()
 
 
 ## Passerelle 3D (vrai) ou carte 2D : la carte garde ses incrustations ; son dessin est masqué sous la vue 3D. 0.16.0 :
@@ -2534,7 +2534,7 @@ func _placer_mini_carte() -> void:
 	_cadre_mini.placer(_carte.size)
 	if _plan_postes != null:
 		_plan_postes.size = PlanPostes.TAILLE
-		_plan_postes.position = Vector2(12.0, _carte.size.y - PlanPostes.TAILLE.y - 60.0)
+		_plan_postes.position = Vector2(12.0, _passerelle.size.y - PlanPostes.TAILLE.y - 60.0)
 		_passerelle.placer_jumelles()
 
 
