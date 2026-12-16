@@ -1585,6 +1585,8 @@ class ServeurReseau:
                     if autre is not session and autre.ecran_ident and not autre.terminee}
         actuel = session.ecran_ident or (reprise if reprise not in presents else "")
         ident = self.cabines.annoncer(lu, presents, actuel)
+        if self.salle.etat == EXERCICE_EN_COURS:
+            self.cabines.basculer(MODE_SIMULATION, ident=ident)
         if ident != session.ecran_ident:
             session.affectation = None
         session.ecran_ident = ident
@@ -1758,6 +1760,9 @@ class ServeurReseau:
                         # commandes ; le temps part au déclenchement.
                         self._journal("lancement de l'exercice : construction des navires…")
                         await asyncio.to_thread(self.salle.lancer, None, True)
+                        # Disposition figée dès maintenant : un écran calé laissé en configuration y resterait, sans
+                        # ses onglets ni sa vue.
+                        self.cabines.basculer(MODE_SIMULATION)
                     elif action == ACTION_DECLENCHER:
                         self.salle.declencher()
                         description = False

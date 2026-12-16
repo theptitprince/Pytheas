@@ -203,13 +203,16 @@ salle, zone ou navires envoyé par le serveur entre deux peut précéder l'accus
   l'identifiant d'appareil que Phileas tire à son premier lancement et garde : « ~3f2a1c » ; une seconde fenêtre sur
   le même écran : « /2 ») et un **grand numéro**, gardés d'une séance à l'autre (`<enregistrements>/cabines`) ; une
   fenêtre qui se réannonce depuis un autre écran du même PC garde, pendant sa session, son identifiant, donc son grand
-  numéro et sa place (0.31.0). Un
+  numéro et sa place (0.31.0) ; une fenêtre qui
+  s'ouvre prend d'abord, sur son écran, une place de son application ; un appareil Android garde son identifiant dans
+  les deux sens. Un
   écran jamais vu est **non attribué** : en mode `configuration`, sa session ne suit aucun navire (rôle `ecran`) et
   la fenêtre affiche son grand numéro. Le **configurateur** du poste instructeur dispose les écrans de chaque cabine
   sur un plan vu de dessus (places : nom lisible, écran, rôles, position, orientation, taille, hauteur) ; le serveur
   calcule la **vue** de chaque écran de vue (projection décentrée exacte depuis l'œil de l'officier : panoramique
   raccordé d'office, écrans de tailles différentes compris) ; l'instructeur **bascule** les écrans en `simulation`
-  (un écran, une cabine ou tous) ou les remet en `configuration` ; en simulation, le serveur lie lui-même la session
+  (un écran, une cabine ou tous) ou les remet en `configuration` ; l'exercice lancé,
+  tout écran placé passe en `simulation`, comme celui qui s'annonce ensuite ; en simulation, le serveur lie lui-même la session
   à sa place (rôles de la place, navire attribué à sa cabine) et la fenêtre suit son affectation, sans relance à la
   main (elle se relance elle-même si son moteur de rendu doit changer). Un écran placé qui se présente reprend
   aussitôt sa place et son mode ; un écran qui se déconnecte devient **absent** sans arrêter l'exercice (son poste
@@ -1070,7 +1073,7 @@ chargé (la changer après Décharger) ») ; les autres actions restent admises.
 
 | Action | Champs | Effet |
 |---|---|---|
-| `disposer` | `cabine`, `disposition` | disposition de la cabine (places, œil, instruments, type de navire) ; un écran placé ici quitte sa place d'une autre cabine ; un écran retiré redevient non attribué (en configuration) ; un écran posé sur la place d'un autre en prend les réglages (remplacement). Vues des écrans calculées par le serveur (`vue` reçue ignorée). Refus : plus de `PLACES_MAX` places, rôles refusés (inconnus, `tout_en_un`, `ecran`, regroupement non admis), même écran deux fois, œil derrière un écran de vue, (0.18.0) écran de vue à plat (« un écran de vue ne se pose pas à plat ») |
+| `disposer` | `cabine`, `disposition` | disposition de la cabine (places, œil, instruments, type de navire) ; un écran placé ici quitte sa place d'une autre cabine ; un écran retiré redevient non attribué (en configuration) ; un écran posé sur la place d'un autre en prend les réglages (remplacement). Vues des écrans calculées par le serveur (`vue` reçue ignorée). Refus : plus de `PLACES_MAX` places, rôles refusés (inconnus, `tout_en_un`, `ecran`, regroupement non admis), même écran deux fois (deux fenêtres du même écran de Windows, « /2 », sont admises), écran déjà couvert par une fenêtre à écrans joints, œil derrière un écran de vue, (0.18.0) écran de vue à plat (« un écran de vue ne se pose pas à plat ») |
 | `basculer` | `mode`, `ident` ou `cabine` (les deux `""` : tous les écrans attribués) | écrans en `simulation` ou en `configuration` (`MODES_ECRAN`) ; un écran non attribué reste en configuration |
 | `identifier` | `ident` | l'écran fait clignoter son grand numéro (affectation avec `clignoter` vrai), même une fenêtre libre |
 | `enregistrer` | `cabine`, `nom`, `remplacer` | disposition de la cabine enregistrée sous `nom` (`[a-z0-9_]`, 40 au plus), avec le type du navire attribué à la cabine |

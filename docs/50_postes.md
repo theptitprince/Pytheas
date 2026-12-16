@@ -113,7 +113,7 @@ ne prend ce rôle. Il voit la vérité, signalée par une mention courte (« Vé
 2. **Préparation** : monde, navires, positions, conditions initiales (vent, courant, visibilité, nuages, pluie, marée,
    date et heure), couche de séance, cabines, trafic ; les cabines disposent leurs écrans (§ 11.11).
 3. **Charger** : le serveur construit le monde (couche de séance appliquée), les navires et le trafic, et les envoie
-   aux écrans des cabines ; le temps reste figé ; les cabines règlent calmement instruments et commandes (ordres
+   aux écrans des cabines (tout écran placé passe en simulation, § 11.11) ; le temps reste figé ; les cabines règlent calmement instruments et commandes (ordres
    déposés, vus aussitôt, appliqués au premier pas ; un réglage d'environnement du pas 0 est une condition initiale,
    sans rampe).
 4. **Lancer / Pause** : un seul bouton, qui ne fait que démarrer ou figer le chrono. En direct, l'instructeur fait
@@ -504,7 +504,9 @@ IP. En configuration, l'écran affiche son grand numéro, le nom du PC, l'écran
 non attribué ; un écran connu garde son grand numéro et reprend sa place (`enregistrements/cabines/etat.json`) ; deux
 fenêtres sur un même écran se distinguent par « /2 ». Le numéro suit la fenêtre (ETDEL, 14/11/2026) : passée sur un
 autre écran du PC, elle garde son grand numéro et sa place tant qu'elle tourne ; relancée, elle prend ceux de l'écran
-où elle s'ouvre. Une fenêtre qui se reconnecte (même processus) annonce son dernier écran (`ecran.reprise`) et le retrouve, avec son numéro et sa place, si l'ancienne session est muette depuis plus de 1,5 s (`DELAI_REPRISE`) ; Phileas attend 2 s avant de se reconnecter (`DELAI_RECONNEXION`), donc une coupure vue passe. **Limite** : un processus relancé n'a pas de dernier écran à annoncer ; relancé moins de 5 s après le gel ou la coupure, c'est-à-dire avant l'expiration de l'abonnement de l'ancienne session (`DUREE_ABONNEMENT` = 5 s), il devient l'écran « /2 », sans place, et le reste après l'expiration de l'ancienne ; relancé après les 5 s, il prend l'écran de base et sa place. Deux fenêtres vivantes sur un même écran : la seconde reste « /2 ». Chaque fenêtre donne ses informations à l'instructeur, dont la
+où elle s'ouvre, d'abord une place de son application. Deux fenêtres d'un même écran se placent toutes deux dans une
+cabine (la vue et les instruments sur un moniteur), sauf avec une fenêtre étendue à plusieurs écrans. Un téléphone ou
+une tablette garde son numéro et sa place dans les deux sens. Une fenêtre qui se reconnecte (même processus) annonce son dernier écran (`ecran.reprise`) et le retrouve, avec son numéro et sa place, si l'ancienne session est muette depuis plus de 1,5 s (`DELAI_REPRISE`) ; Phileas attend 2 s avant de se reconnecter (`DELAI_RECONNEXION`), donc une coupure vue passe. **Limite** : un processus relancé n'a pas de dernier écran à annoncer ; relancé moins de 5 s après le gel ou la coupure, c'est-à-dire avant l'expiration de l'abonnement de l'ancienne session (`DUREE_ABONNEMENT` = 5 s), il devient l'écran « /2 », sans place, et le reste après l'expiration de l'ancienne ; relancé après les 5 s, il prend l'écran de base et sa place. Deux fenêtres vivantes sur un même écran : la seconde reste « /2 ». Chaque fenêtre donne ses informations à l'instructeur, dont la
 taille physique de l'écran donnée par Windows, saisie à la main en secours, et la taille de la fenêtre. Rien ne se
 configure dans Phileas.
 
@@ -521,6 +523,8 @@ configure dans Phileas.
   attribué (ETDEL, 14/11/2026) ; répartition par PC (§ 11.6) ;
 - bascule d'un écran, d'une cabine ou de tous en simulation ou en configuration, par l'instructeur seul ; en
   simulation, le serveur lie la session à sa place et lui envoie son affectation ; la fenêtre suit sans relance ;
+  charger le monde passe en simulation tous les écrans placés, comme celui qui arrive ensuite (la disposition est alors
+  figée : un écran laissé en configuration y resterait) ;
 - écrans absents : place grisée, avertissement par cabine, en rouge sans écran de conduite présent ; le lancement n'est
   jamais bloqué ; un écran qui revient reprend sa place ;
 - configurations enregistrées sur le serveur par cabine et type de navire (`enregistrements/cabines/<nom>.toml`, angles
@@ -819,6 +823,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 20. **Coût du penché borné au chargement du modèle** (§ 11.2 ; Phileas `main` 83864ab) : le calcul des fractions de penché ajoute au chargement du modèle jusqu'à 4,5 s sur `ferry_pride_of_kent` (719 000 triangles), 0,4 s sur `petrolier_panamax`, 57 ms sur l'E-Flexer (`.claude\taches\journal\penche_degagement.md`, contrôle rejoué). Défaut : gardé ainsi, calcul une fois par navire au chargement ; à revoir si la gêne se voit à l'essai (calcul en tâche de fond ou faces réduites autour des plages).
 21. **Heure de PM réglée hors des coefficients 45 et 95** : le décalage de la PM d'un port (`maree/ports.json`) n'est connu qu'en ME et VE et s'interpole entre les deux ; la PM du Havre tombe à −8,7 min de l'heure réglée au coefficient 20, +2,8 à 70, −5,7 à 120 (`.claude\taches\journal\pytheas_maree_reglage.md`). Défaut : gardé ainsi ; à demander à Monde (décalage par coefficient) si l'écart gêne. Aussi, défauts gardés : en préparation, changer ensuite la date de début déplace la PM réglée (comptée depuis le début) ; après un réglage, toute la courbe est redessinée, passé compris ; le lot radar du pas même du réglage, quand ce pas est multiple de 5, garde l'ancienne marée.
 22. **Marée d'après la date de l'exercice** (comme l'annuaire : coefficient et heures de PM tirés de la date, réglage forcé en option) ? Défaut : réglage par coefficient et heure de PM d'un port gardé ; la date s'y ajouterait sans toucher au moteur (date → les trois clés). Source à confirmer avant : constantes harmoniques ouvertes de Brest (SHOM, Références Altimétriques Maritimes, Licence Ouverte 2.0, page non lue) ou modèle EOT20 (CC BY 4.0, environ 2 Go) avec pyTMD (MIT) ; formule du coefficient à lire chez le SHOM (`.claude\taches\journal\etude_references_maree.md`).
+23. **Onglets d'un écran Instruments placé** : il reçoit d'office « Conning complet », soit les huit onglets du conning, sans les appareils, cases grisées ; « Onglets au choix » repart d'aucune case cochée. Cocher d'avance les onglets du conning quand on passe à « Onglets au choix », pour n'avoir qu'à ajouter les appareils ? Défaut : inchangé.
 
 ## Références
 
