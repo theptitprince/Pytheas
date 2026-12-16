@@ -112,6 +112,31 @@ Angles sous l'horizon, dans l'axe, relevés sur les faces des modèles affichés
 
 Captures : `_SIMU\captures\secteur_vue\point_de_vue\`, `planche_<navire>.png` (6 reculs, vue placée à gauche, libre à droite) et profils de visée `<navire>.txt`. Recul simulé par une modification provisoire, retirée.
 
+## Hauteur d'image utile d'une fenêtre Vue (ETDEL, 16/12/2026, pour un vidéoprojecteur)
+**Réglage** : au configurateur, place d'une vue (ou vue et conning), « Hauteur utile (%) » de 30 à 100, 100 par défaut, et « Place de l'image » : centrée, en haut, en bas. Le reste de l'écran est noir. Gardé avec la cabine (`image_hauteur`, `image_position`, facultatifs) : une cabine enregistrée avant s'ouvre comme avant.
+
+**Chemin** : place → serveur (`cabines.py`, `zone_image`) → affectation (`image_haut`, `image_bas`) → fenêtre Vue, qui se pose dans la bande ; la caméra se recadre par le calcul déjà en place. Le secteur horizontal, l'arc et le cône ne changent pas.
+
+**Horizon** : il garde sa place vraie sur l'écran, à la hauteur de l'œil réglée. Exemple des captures (image de 3,0 × 1,69 m, bord bas à 0,5 m, œil à 1,2 m) : à 59 % de la hauteur depuis le haut ; dans une bande centrée de 50 %, à 67 % de la bande ; de 30 %, à 78 %. Si la bande demandée ne le contient pas, elle glisse jusqu'à le garder à 10 % de ses bords. Pas de réglage d'inclinaison nécessaire ; TILT reste au poste.
+
+**Ouverture et étirement** (mesurés par la caméra, au bord contre le centre) :
+
+| Ouverture | En largeur | En hauteur | Avis |
+|---|---|---|---|
+| 90° | 2,0 fois | 1,4 fois | bon |
+| 120° | 4,0 fois | 2,0 fois | limite retenue |
+| 150° | 14,8 fois | 3,9 fois | refusé au configurateur |
+
+L'étirement se compense exactement pour l'œil placé au configurateur ; il se voit de toute autre place. Borne : 60° de part et d'autre de la normale de l'écran (ESTIME), refusée au geste avec un message ; le serveur ne refuse rien, pour qu'une cabine existante s'ouvre toujours. Au-delà : question ouverte 24 (projection cylindrique), avis : non sur un mur plat.
+
+**Contrôles** : `verifier_secteur_vue.gd` passe à 400 contrôles (3 ouvertures, 4 bandes : bords, hauteur), écart au plus 0,00° ; `tests/noyau` et `tests/serveur` : 866 passés, 1 sauté (zone `essai_monde` absente), 0 xfail, dont 9 nouveaux ; protocole et configurateur conformes. Captures par la vraie chaîne, en fenêtre de 1600 × 900 : `_SIMU\captures\secteur_vue\bande\` (`planche_bande.png`, `configurateur.png`).
+
+**Lignes du configurateur** (numéros d'après le commit 7a5d13a) : `configurateur.gd` 88 à 90, 220 à 224, 350 à 353, 792 à 807, 1222, 1276 à 1279 ; `modele_cabine.gd` 167 à 177, 432 à 434. Autres fichiers partagés : `cabines.py` 52 et 53, 62, 112 à 125, 342 à 348, 475, 489 et 490, 686 à 688, 700 à 702, 720 à 722 ; `protocole.py` 300 à 303, 1710 à 1726, 1900 à 1902 ; `Phileas/reseau/protocole.gd` 265 à 268, 2526 à 2532, 2585 et 2586 ; `poste.gd` 143, 339, 774 et 775, 2410 à 2413, 2417, 2474 à 2484 ; `passerelle_3d.gd` 1118 et 1119.
+
+**Limites** : rien essayé sur un projecteur ni en plein écran ; le bandeau du poste reste en haut de l'écran, hors de la bande ; en vue et conning, la bande se compte sur tout l'écran et s'arrête à la vue 3D.
+
+**À juger par ETDEL devant son projecteur** : la hauteur utile qui lui plaît, la limite de 120°, la place de l'image, le bandeau du haut et le plan des points de vue gardés à l'écran. Largeur, bord bas et distance doivent être mesurés : c'est d'eux que viennent l'échelle et la place de l'horizon.
+
 ## Non vérifié, limites
 - Sa vraie cabine du 14/12 (plusieurs PC, tablette, téléphone) et plusieurs vues placées en même temps : essayées ni l'une ni l'autre.
 - Vue levée ou baissée (TILT) ou navire gîté : le secteur est donné pour un regard à l'horizon ; aux plages de manœuvre (−35°), les bords vus s'en écartent de quelques degrés.
