@@ -40,6 +40,10 @@ Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), li
   - gîte : chaque point de la coque s'enfonce selon sa distance à l'axe ; l'étrave n'est plus abaissée du bouchain ;
   - boucle temps réel : baisser l'accélération abandonne le retard (×1 rend tout de suite ×1).
   - calcul des contacts allégé près des ouvrages, mêmes résultats au bit près.
+- **Feux et marques du trafic accordés au statut** (16/12/2026) : tirés à la fin du pas, après l'avance des navires ;
+  l'état publié ne porte plus pendant un pas le nouveau statut avec les anciennes marques (point de route, erre, navire
+  figé, départ du quai). Une session enregistrée avant, où un navire de trafic change de statut, se rejoue avec un pas
+  d'écart sur ses feux et ses marques.
 - **Vrai ciel étoilé** (16/12/2026) : les 5 070 étoiles visibles à l'œil nu (catalogue HYG, CC BY-SA 4.0) à leur place
   vraie pour la date, l'heure et la position du navire, au lieu de points tirés au hasard ; orientation du ciel calculée
   par le serveur (`navires[].ciel`, ajout compatible du protocole).
