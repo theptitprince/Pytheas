@@ -167,8 +167,8 @@ Contrôle `Phileas/outils/verifier_point_timonerie.gd`, 16 navires conformes : y
 
 **Ce que ça change à l'image** (écran de 27 pouces à 0,70 m) : montants dans le cadre par défaut sur les grands navires, pupitre aussi sur l'E-Flexer seulement ; sur le Barfleur et le porte-conteneurs, il faut encore reculer d'environ 1 m. Aux vitres, l'étrave se voit dans une vue libre, pas dans cette vue placée, qui ne descend qu'à −16° (TILT ou écran plus bas).
 
-### Fiche de manœuvre (zone masquée, SOLAS V/22) : non changée, à trancher
-Elle se calcule depuis `x` de la fiche et la droite qui rase l'étrave. Depuis le point reculé, elle changerait de +0,0 à +1,5 m, et de +10,7 m sur le transporteur de voitures (266,5 → 277,2 m, limite 400 m) ; aucun navire ne passe la limite. Avis : **la laisser au point de la fiche**. Le pupitre, qu'elle ignore, compte parfois plus : derrière celui de l'E-Flexer, la mer se voit à partir de 53 m de l'étrave, contre 38 m à la fiche (limite 429 m). L'y ajouter serait un autre calcul, à décider.
+### Fiche de manœuvre (zone masquée, SOLAS V/22) : non changée (ETDEL, 16/12/2026 : « comme aujourd'hui »)
+Elle se calcule depuis `x` de la fiche et la droite qui rase l'étrave. Depuis le point reculé, elle changerait de +0,0 à +1,5 m, et de +10,7 m sur le transporteur de voitures (266,5 → 277,2 m, limite 400 m) ; aucun navire ne passe la limite. Elle reste calculée au point de la fiche (`docs/40_navires.md` § 8.4). Le pupitre, qu'elle ignore, compte parfois plus : derrière celui de l'E-Flexer, la mer se voit à partir de 53 m de l'étrave, contre 38 m à la fiche (limite 429 m).
 
 Captures : `_SIMU\captures\secteur_vue\point_de_vue\planche_recul_<navire>.png` (avant, défaut, recul maximal, vitres), originaux dans `recul_reglable\`.
 
@@ -186,7 +186,7 @@ Captures : `_SIMU\captures\secteur_vue\point_de_vue\planche_recul_<navire>.png` 
 - Une vue placée ne montre que ±23,1° avec un écran de 27 pouces à 0,70 m : c'est l'angle réel de l'écran. Pour voir plus large : approcher l'écran, l'agrandir ou en ajouter.
 
 ## État pour une reprise
-Terminé, commité sur `chantier/secteur_vue` : secteur corrigé, hauteur d'image utile faite, point « timonerie » reculé et réglable ; reste la fiche de manœuvre à trancher ; ni poussé, ni fusionné, `_SIMU_ESSAI` non reconstruit. Aucun processus en cours.
+Terminé, commité sur `chantier/secteur_vue` : secteur corrigé, hauteur d'image utile faite, point « timonerie » reculé et réglable ; fiche de manœuvre gardée au point de la fiche ; ni poussé, ni fusionné, `_SIMU_ESSAI` non reconstruit. Aucun processus en cours.
 
 ## Références
 Documents utilisés : consignes du dépôt ; `docs/50_postes.md` § 10.2, § 11.9, § 11.11 ; `docs/40_navires.md` § 8.6 ; `Phileas/poste/vue3d/timonerie.gd` ; `Pytheas/pytheas/commun/PROTOCOLE_RESEAU.md` (message `vue`, `affectation`) ; journaux de la séance du 14/12/2026 ; `Pytheas/monde/manche/balisage.json` (positions des repères).
