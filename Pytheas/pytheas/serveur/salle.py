@@ -279,6 +279,7 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
             "livree": str(description.get("livree", "")),
             "route": route, "motif": motif,
             "statut": str(description.get("statut", "")),                  # 0.26.0
+            "nom_ais": str(description.get("nom_ais", "")),
             "_gardees": {cle: description[cle] for cle in _CLES_GARDEES if cle in description},
             "_vitesse_noeuds": float(description["vitesse_noeuds"]),
             "_cap_deg": float(description["cap_vrai_deg"]),
@@ -405,7 +406,8 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
                    "vitesse": vitesse, "instruments": instruments,
                    # 0.18.0 : livrée et route (PNJ).
                    "livree": livree, "route": None if route is None else dict(route),
-                   "statut": str(navire.get("statut", "")), "motif": " ; ".join(motifs)}
+                   "statut": str(navire.get("statut", "")), "nom_ais": str(navire.get("nom_ais", "") or "").strip(),
+                   "motif": " ; ".join(motifs)}
         ancien = anciens.get(nom)
         if ancien is not None and ancien["modele"] == nouveau["modele"] and ancien["vitesse"] == vitesse:
             nouveau["_gardees"] = dict(ancien.get("_gardees", {}))
@@ -502,6 +504,8 @@ def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
         entree.update(gardees)
         if navire.get("livree"):                      # 0.18.0 : livrée et route d'un PNJ
             entree["livree"] = str(navire["livree"])
+        if navire.get("nom_ais"):
+            entree["nom_ais"] = str(navire["nom_ais"])
         if navire.get("route") is not None and not navire["cabine"]:
             entree["route"] = section_route(navire["route"], zone_plan(preparation["zone"]))
         if navire.get("statut") and not navire["cabine"]:          # 0.26.0
@@ -966,7 +970,7 @@ class Salle:
                 "cabine": "", "lat": None, "lon": None, "n": float(navire["n"]), "e": float(navire["e"]),
                 "cap": float(navire["cap"]), "vitesse": float(navire["vitesse"]), "instruments": list(INSTRUMENTS),
                 "livree": str(navire.get("livree", "")), "route": navire.get("route"),
-                "statut": str(navire.get("statut", ""))})
+                "statut": str(navire.get("statut", "")), "nom_ais": str(navire.get("nom_ais", ""))})
             return preparation
         avant = len(preparation["navires"])
         preparation["navires"] = [autre for autre in preparation["navires"] if autre["nom"] != nom]
@@ -1189,6 +1193,7 @@ def preparation_depuis_exercice(exercice: Any) -> dict[str, Any]:
                         "vitesse": float(math.hypot(etat.nu[0], etat.nu[1])),
                         "instruments": list(getattr(navire, "instruments", INSTRUMENTS)),
                         "livree": str(getattr(navire, "livree", "")),
+                        "nom_ais": str(getattr(navire, "nom_ais", "")),
                         "route": None if navire.joue or "route" not in etat.discrets
                         else etat.discrets["route"]["route"],
                         "statut": "" if navire.joue else str(etat.discrets.get("statut", ""))})

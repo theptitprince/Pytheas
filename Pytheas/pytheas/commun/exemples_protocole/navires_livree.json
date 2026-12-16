@@ -1,6 +1,6 @@
 {
   "description": "0.18.0 : PNJ décrit avec sa livrée appliquée (seule sa table dans apparence.livrees)",
-  "trame": "{\"type\":\"navires\",\"navires\":[{\"nom\":\"propre\",\"modele\":\"kvlcc2\",\"titre\":\"KVLCC2\",\"type_navire\":\"Pétrolier VLCC, navire de validation du modèle MMG\",\"joue\":false,\"Lpp\":320.0,\"B\":58.0,\"d\":20.8,\"nombre_safrans\":1,\"barre_max\":0.610865238198,\"vitesse_barre\":0.0408407044967,\"nombre_helices\":1,\"regime_min\":0.0,\"regime_max\":1.27166666667,\"transmetteur\":[{\"position\":\"stop\",\"libelle\":\"Stop\",\"regime\":0.0},{\"position\":\"tres_lentement_avant\",\"libelle\":\"Très lentement en avant\",\"regime\":0.433333333333},{\"position\":\"lentement_avant\",\"libelle\":\"Lentement en avant\",\"regime\":0.633333333333},{\"position\":\"demi_avant\",\"libelle\":\"Demi en avant\",\"regime\":0.866666666667},{\"position\":\"avant_toute\",\"libelle\":\"En avant toute\",\"regime\":1.2285}],\"commandes\":[\"barre\",\"regime\"],\"apparence\":{\"gabarit\":\"petrolier_vlcc\",\"couleur_coque\":\"#1b1b1d\",\"livrees\":{\"bordeaux\":{\"couleur_coque\":\"#5a1620\",\"couleur_cheminee\":\"#141414\"}}},\"livree\":\"bordeaux\"}]}",
+  "trame": "{\"type\":\"navires\",\"navires\":[{\"nom\":\"propre\",\"modele\":\"kvlcc2\",\"titre\":\"KVLCC2\",\"type_navire\":\"Pétrolier VLCC, navire de validation du modèle MMG\",\"joue\":false,\"Lpp\":320.0,\"B\":58.0,\"d\":20.8,\"nombre_safrans\":1,\"barre_max\":0.610865238198,\"vitesse_barre\":0.0408407044967,\"nombre_helices\":1,\"regime_min\":0.0,\"regime_max\":1.27166666667,\"transmetteur\":[{\"position\":\"stop\",\"libelle\":\"Stop\",\"regime\":0.0},{\"position\":\"tres_lentement_avant\",\"libelle\":\"Très lentement en avant\",\"regime\":0.433333333333},{\"position\":\"lentement_avant\",\"libelle\":\"Lentement en avant\",\"regime\":0.633333333333},{\"position\":\"demi_avant\",\"libelle\":\"Demi en avant\",\"regime\":0.866666666667},{\"position\":\"avant_toute\",\"libelle\":\"En avant toute\",\"regime\":1.2285}],\"commandes\":[\"barre\",\"regime\"],\"apparence\":{\"gabarit\":\"petrolier_vlcc\",\"couleur_coque\":\"#1b1b1d\",\"livrees\":{\"bordeaux\":{\"couleur_coque\":\"#5a1620\",\"couleur_cheminee\":\"#141414\"}}},\"livree\":\"bordeaux\",\"nom_ais\":\"COTE DE NACRE\"}]}",
   "lu": {
     "navires": [
       {
@@ -75,7 +75,8 @@
           }
         ],
         "type_navire": "Pétrolier VLCC, navire de validation du modèle MMG",
-        "vitesse_barre": 0.0408407044967
+        "vitesse_barre": 0.0408407044967,
+        "nom_ais": "COTE DE NACRE"
       }
     ],
     "type": "navires"

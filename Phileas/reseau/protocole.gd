@@ -837,6 +837,8 @@ class DescriptionNavire:
 	## (0.18.0) livrée nommée appliquée à ce navire (table apparence.livrees[livree]), résolue par le serveur (jamais
 	## LIVREE_HASARD) ; "" : livrée par défaut du modèle ([apparence]).
 	var livree := ""
+	## Nom émis à l'AIS (message 5), tel qu'un récepteur le lit.
+	var nom_ais := ""
 	## (J20, 0.39.0) antennes radar TX A puis TX B : {"bande", "x", "y", "hauteur"} (m, repère navire depuis O,
 	## hauteur au-dessus de la flottaison au repos) ; vide : non publiées (serveur ancien).
 	var radars: Array[Dictionary] = []
@@ -1277,6 +1279,8 @@ class NavirePrepare:
 	var route := {}
 	## 0.26.0 : statut de navigation au départ d'un navire sans cabine (STATUTS_TRAFIC ; "" : par défaut).
 	var statut := ""
+	## Nom propre à l'exercice, émis à l'AIS ("" : celui du modèle).
+	var nom_ais := ""
 	## 0.31.0 : motif d'un navire invalide, gardé dans la préparation sans être construit ("" : valide).
 	var motif := ""
 
@@ -2822,6 +2826,7 @@ static func _canonique_preparation(p: Dictionary, chemin: String, serveur: bool,
 		nv["livree"] = l.texte_facultatif(o, "livree", "", ch)
 		nv["route"] = _route_ou_null(o, "route", ch, l)
 		nv["statut"] = _statut_trafic(o, ch, l)                     # 0.26.0 : statut au départ, seulement sans cabine
+		nv["nom_ais"] = l.texte_facultatif(o, "nom_ais", "", ch)    # nom propre à l'exercice, émis à l'AIS
 		if serveur:
 			nv["motif"] = l.texte_facultatif(o, "motif", "", ch)    # 0.31.0 : navire invalide, gardé sans être construit
 		if l.valide() and nv["route"] != null and not str(nv["cabine"]).is_empty():
@@ -2970,6 +2975,7 @@ static func _canonique_navire_pnj(o: Dictionary, chemin: String, l: Lecteur) -> 
 	nv["livree"] = l.texte_facultatif(o, "livree", "", chemin)
 	nv["route"] = _route_ou_null(o, "route", chemin, l)
 	nv["statut"] = _statut_trafic(o, chemin, l)
+	nv["nom_ais"] = l.texte_facultatif(o, "nom_ais", "", chemin)
 	return nv
 
 
@@ -3520,6 +3526,7 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 			nv["apparence"] = _apparence(l.objet(o, "apparence", chemin), chemin + "apparence.", l)
 		# 0.18.0 : livrée appliquée (chaîne, défaut "").
 		nv["livree"] = l.texte_facultatif(o, "livree", "", chemin)
+		nv["nom_ais"] = l.texte_facultatif(o, "nom_ais", "", chemin)
 		if not l.valide():
 			return {}
 		liste.append(nv)
@@ -4140,6 +4147,7 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 		nv.puissance_max = NAN if o["puissance_max"] == null else float(o["puissance_max"])
 		nv.apparence = (o["apparence"] as Dictionary).duplicate(true)
 		nv.livree = o["livree"]
+		nv.nom_ais = o["nom_ais"]
 		nv.radars.assign(o["radars"])
 		if o["sifflet"] != null:
 			nv.sifflet_frequence = o["sifflet"]["frequence"]
@@ -4453,7 +4461,7 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		var np := NavirePrepare.new()
 		np.nom = o["nom"]
 		np.modele = o["modele"]
-		np.titre = o["titre"]
+		np.titre = o["titre"] if str(o["nom_ais"]).is_empty() else o["nom_ais"]     # le nom donné prime partout où il s'affiche
 		np.cabine = o["cabine"]
 		np.lat = o["lat"]
 		np.lon = o["lon"]
@@ -4463,6 +4471,7 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		np.vitesse = o["vitesse"]
 		np.instruments = PackedStringArray(o["instruments"])
 		np.livree = o["livree"]
+		np.nom_ais = o["nom_ais"]
 		np.route = {} if o["route"] == null else (o["route"] as Dictionary).duplicate(true)
 		np.statut = o["statut"]
 		np.motif = str(o.get("motif", ""))

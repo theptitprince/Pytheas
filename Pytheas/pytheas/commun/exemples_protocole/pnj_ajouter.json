@@ -1,6 +1,6 @@
 {
   "description": "0.18.0 : l'instructeur ajoute un PNJ (préparation ou en direct) : modèle, position, cap vrai, vitesse, livrée tirée au hasard, route",
-  "trame": "{\"type\":\"pnj\",\"id\":7,\"action\":\"ajouter\",\"navire\":{\"nom\":\"kvlcc2_1\",\"modele\":\"kvlcc2\",\"n\":-500.0,\"e\":-6200.0,\"cap\":3.1416,\"vitesse\":5.14,\"livree\":\"hasard\",\"route\":{\"points\":[{\"n\":-5500.0,\"e\":-3200.0},{\"n\":-3500.0,\"e\":-2500.0,\"vitesse\":4.63,\"attente\":120.0},{\"n\":-3000.0,\"e\":-4000.0,\"rayon\":600.0},{\"n\":-4000.0,\"e\":-6000.0,\"barre\":0.2618}],\"vitesse\":6.17,\"depart\":60.0,\"fin\":\"boucler\"}}}",
+  "trame": "{\"type\":\"pnj\",\"id\":7,\"action\":\"ajouter\",\"navire\":{\"nom\":\"kvlcc2_1\",\"modele\":\"kvlcc2\",\"n\":-500.0,\"e\":-6200.0,\"cap\":3.1416,\"vitesse\":5.14,\"livree\":\"hasard\",\"route\":{\"points\":[{\"n\":-5500.0,\"e\":-3200.0},{\"n\":-3500.0,\"e\":-2500.0,\"vitesse\":4.63,\"attente\":120.0},{\"n\":-3000.0,\"e\":-4000.0,\"rayon\":600.0},{\"n\":-4000.0,\"e\":-6000.0,\"barre\":0.2618}],\"vitesse\":6.17,\"depart\":60.0,\"fin\":\"boucler\"},\"nom_ais\":\"Étoile du Nord\"}}",
   "lu": {
     "action": "ajouter",
     "id": 7.0,
@@ -53,7 +53,8 @@
       },
       "statut": "",
       "titre": "kvlcc2",
-      "vitesse": 5.14
+      "vitesse": 5.14,
+      "nom_ais": "Étoile du Nord"
     },
     "nom": null,
     "type": "pnj"

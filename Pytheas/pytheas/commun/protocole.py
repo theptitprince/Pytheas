@@ -1471,6 +1471,8 @@ def _schema_navire_prepare(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
             "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None),
             # 0.26.0 : statut de navigation au départ (sans cabine).
             "statut": (_statut_trafic, ""),
+            # Nom du navire propre à l'exercice, émis à l'AIS ("" : celui du modèle ; ETDEL, 16/12/2026).
+            "nom_ais": (_chaine, ""),
             # 0.31.0 : navire invalide gardé dans la préparation sans être construit (motif ; "" : valide).
             **({"motif": (_chaine, "")} if serveur else {})}
 
@@ -1621,6 +1623,8 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
     "apparence": (_apparence, {}),
     # 0.18.0 : livrée nommée appliquée ("" : celle de [apparence]), résolue par le serveur.
     "livree": (_chaine, ""),
+    # Nom émis à l'AIS (message 5), tel qu'un récepteur le lit.
+    "nom_ais": (_chaine, ""),
 }
 
 # 0.16.0 (J9a) : flux « monde » : par navire, ce qui se voit de l'extérieur (pose, mouvement pour l'interpolation,
@@ -1753,7 +1757,7 @@ _NAVIRE_PNJ = _objet({"nom": (_chaine_non_vide, _OBLIGATOIRE), "modele": (_chain
                       "titre": (_chaine, _Comme("modele")), "n": (_nombre, _OBLIGATOIRE), "e": (_nombre, _OBLIGATOIRE),
                       "cap": (_nombre, _OBLIGATOIRE), "vitesse": (_vitesse_pnj, _OBLIGATOIRE),
                       "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None),
-                      "statut": (_statut_trafic, "")})
+                      "statut": (_statut_trafic, ""), "nom_ais": (_chaine, "")})
 
 
 def _pnj_complet(lus: dict[str, Any], lieu: str) -> None:

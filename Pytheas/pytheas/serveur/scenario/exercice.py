@@ -244,6 +244,7 @@ class NavireExercice:
     instruments: tuple[str, ...] = INSTRUMENTS
     # 0.18.0 (J10) : livrée nommée appliquée ("" : celle de [apparence]), résolue (jamais « hasard »).
     livree: str = ""
+    nom_ais: str = ""             # nom propre à l'exercice ([[navires]] nom_ais) ; "" : celui du modèle
 
     def bornes(self) -> dict[str, tuple[float, float]]:
         """Intervalle permis de chaque commande du navire (SI ; propulseurs : fraction de −1 à +1) :
@@ -266,7 +267,7 @@ class NavireExercice:
         return {
             "nom": self.nom,
             "modele": self.modele_bibliotheque,
-            "titre": identite["nom"],
+            "titre": self.nom_ais or identite["nom"],
             "type_navire": identite.get("type", ""),
             "joue": self.joue,
             "Lpp": float(dimensions["Lpp"]),
@@ -664,7 +665,8 @@ def preparer_pnj(exercice: Exercice, navire: Mapping[str, Any]) -> tuple[DepotPn
     description = {"nom": nom, "modele": modele, "joue": False, "cabine": "", "lat": float(lat), "lon": float(lon),
                    "cap_vrai_deg": math.degrees(angle_0_2pi(float(navire["cap"]))) % 360.0,
                    "vitesse_noeuds": float(navire["vitesse"]) / NOEUD, "regime": REGIME_AUTOPROPULSION,
-                   "barre_deg": 0.0, "statut": str(navire.get("statut", "") or "")}
+                   "barre_deg": 0.0, "statut": str(navire.get("statut", "") or ""),
+                   "nom_ais": str(navire.get("nom_ais", "") or "")}
     environnement = EnvironnementLocal(masse_volumique_eau=zone.masse_volumique_eau)
     navire_ex, etat, ordres = _preparer_navire(exercice.nom, description, zone, environnement, monde,
                                                cinematique=True)
@@ -731,6 +733,9 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
     nom, modele_bibliotheque = description["nom"], description["modele"]
     lieu = f"scénario « {scenario} », navire « {nom} » ({modele_bibliotheque})"
     donnees = lire_navire(modele_bibliotheque)
+    nom_ais = str(description.get("nom_ais", "") or "").strip()
+    if nom_ais:                          # partout où le navire porte son nom : AIS, instruments, coque
+        donnees = {**donnees, "apparence": {**(donnees.get("apparence") or {}), "nom": nom_ais}}
     try:
         # J4 : machine réelle du jeu ; machine à régime imposé pour chercher le point d'autopropulsion.
         # J3 : degrés de liberté du navire ([roulis] ddl : 4DDL pour un navire joué qui a ses données de roulis).
@@ -906,6 +911,7 @@ def _preparer_navire(scenario: str, description: dict, zone: Zone, environnement
         commandes=commandes,
         cabine=description.get("cabine", "") if joue else "",
         instruments=tuple(description.get("instruments", INSTRUMENTS)),
+        nom_ais=nom_ais,
     )
     return navire, etat, ordres
 

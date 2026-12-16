@@ -3,7 +3,7 @@
 #   godot --headless --path phileas --script res://outils/verifier_preparation_poste.gd
 #
 # Réglages faits pendant que le serveur traite un envoi gardés, adoption de la salle à l'accusé du dernier envoi, un seul
-# lancement à la fois, heure de l'exercice, « Placer » au point du clic, carte S-57 préparée hors du fil d'affichage et non refaite quand le
+# lancement à la fois, heure de l'exercice, « Placer » au point du clic, nom AIS et doublons, carte S-57 préparée hors du fil d'affichage et non refaite quand le
 # serveur redécrit la même zone. Code de sortie : 0 si tout passe, 1 sinon.
 extends SceneTree
 
@@ -141,6 +141,23 @@ func _initialize() -> void:
 	var pose: Dictionary = (p.preparation["navires"] as Array)[-1]
 	_verifier(pris and pose["n"] == 300.0 and pose["e"] == 400.0, "navire posé au point du clic")
 	_verifier(not p._poser_au_clic(clic) and (p.preparation["navires"] as Array).size() == 2, "un clic, un navire")
+
+	# Nom propre à l'exercice, émis à l'AIS ; doublons signalés, admis.
+	p._id_preparation = -1
+	p._changer_nom_ais("A", "  Côte de Nacre ")
+	_verifier(p.navire_prepare("A")["nom_ais"] == "Côte de Nacre" and p._id_preparation > 0, "nom donné au navire, envoyé")
+	var avant := (p.client as ClientBidon).envois
+	p._changer_nom_ais("A", "Côte de Nacre")
+	_verifier((p.client as ClientBidon).envois == avant, "nom inchangé : rien n'est envoyé")
+	var navires := Protocole.Navires.new()
+	for couple: Array in [["a", "COTE DE NACRE"], ["b", "KVLCC2"], ["c", "COTE DE NACRE"], ["d", ""], ["e", ""]]:
+		var d := Protocole.DescriptionNavire.new()
+		d.nom = couple[0]
+		d.nom_ais = couple[1]
+		navires.liste.append(d)
+	_verifier(PosteInstructeur.doublons_ais(navires) == PackedStringArray(["COTE DE NACRE : a, c"]), "même nom AIS signalé, avec ses navires")
+	navires.liste.remove_at(2)
+	_verifier(PosteInstructeur.doublons_ais(navires).is_empty(), "noms distincts : rien à signaler")
 
 	# Carte marine.
 	var carte := CarteMarine.new()

@@ -244,6 +244,8 @@ var _deplacement_affiche := false
 var _id_deplacement := -1
 var _id_preparation := -1                # dernier envoi de la préparation, sans réponse encore
 var _id_lancer := -1                     # lancement demandé, sans réponse encore
+var _nom_ais: LineEdit
+var _alerte_ais: Label                   # navires de même nom AIS, sur toutes les pages du panneau
 var _pose_armee := false                 # « Placer » : le prochain clic sur la carte pose le navire choisi
 var _maj_en_cours := false             # remplissage des contrôles depuis la salle : leurs signaux ne renvoient rien
 # 0.17.0 : onglets Exercice et Cabines, configurateur des cabines, avertissements des cabines.
@@ -331,6 +333,8 @@ func _ready() -> void:
 	panneau_pnj.notifier = notifier
 	panneau_pnj.pnj_choisi.connect(choisir_navire)
 	panneau_pnj.statut_change.connect(_changer_statut)   # 0.26.0
+	panneau_pnj.nom_ais_change.connect(_changer_nom_ais)
+	client.navires_recus.connect(_afficher_doublons_ais)
 	panneau_pnj.cap_change.connect(_changer_cap)         # ETDEL, 14/11/2026 : cap initial du trafic
 	panneau_pnj.vitesse_change.connect(_changer_vitesse)
 	client.navires_recus.connect(panneau_pnj.actualiser_navires)
@@ -404,6 +408,10 @@ func _notification(quoi: int) -> void:
 ## n'applique son texte qu'à Entrée ou à la perte du focus, et boutons, listes et carte ne le prennent pas.
 ## Une seule ligne pour tous les champs de toutes les pages ; _input passe avant le traitement du clic.
 func _input(event: InputEvent) -> void:
+	var nom := get_viewport().gui_get_focus_owner() as LineEdit
+	if nom != null and nom.has_meta(&"nom_ais") and event is InputEventMouseButton and event.pressed \
+			and not nom.get_global_rect().has_point((event as InputEventMouseButton).position):
+		nom.release_focus()                            # nom tapé : pris en compte au clic suivant, comme un nombre
 	if _pose_armee and event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
 		armer_pose(false)
 		get_viewport().set_input_as_handled()
@@ -611,6 +619,12 @@ func _construire() -> void:
 		bouton_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ligne_pages.add_child(bouton_page)
 		_boutons_pages.append(bouton_page)
+	_alerte_ais = _etiquette("")
+	_alerte_ais.name = "AlerteNomsAis"
+	_alerte_ais.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_alerte_ais.add_theme_color_override("font_color", Habillage.AVERTISSEMENT)
+	_alerte_ais.visible = false
+	pages.add_child(_alerte_ais)
 	var defilement := ScrollContainer.new()
 	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	defilement.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -714,6 +728,11 @@ func _construire() -> void:
 	_vitesse = _spin(0.0, 30.0, 0.5)
 	_vitesse.value_changed.connect(func(_v: float) -> void: _changer_navire())
 	grille.add_child(_vitesse)
+	grille.add_child(_etiquette("Nom (AIS)"))
+	_nom_ais = champ_nom_ais()
+	_nom_ais.text_submitted.connect(func(_t: String) -> void: _nom_ais.release_focus())
+	_nom_ais.focus_exited.connect(func() -> void: _changer_nom_ais(navire_choisi, _nom_ais.text))
+	grille.add_child(_nom_ais)
 	grille.add_child(_etiquette("Cabine"))
 	_cabine = OptionButton.new()
 	_cabine.name = "CabineNavire"
@@ -1206,7 +1225,7 @@ static func preparation_depuis_salle(s: Protocole.Salle) -> Dictionary:
 	for nv in p.navires:
 		var copie := {"nom": nv.nom, "modele": nv.modele, "titre": nv.titre, "cabine": nv.cabine, "n": nv.n,
 				"e": nv.e, "cap": nv.cap, "vitesse": nv.vitesse, "instruments": instruments_ordonnes(nv.instruments),
-				"livree": nv.livree}
+				"livree": nv.livree, "nom_ais": nv.nom_ais}
 		# 0.18.0 : la route d'un navire sans cabine (PNJ) est gardée ; absente : sans route (défaut null).
 		if nv.cabine.is_empty() and not nv.route.is_empty():
 			copie["route"] = RoutePnj.copie(nv.route)
@@ -1607,6 +1626,47 @@ func _changer_vitesse(nom: String, vitesse: float) -> void:
 	envoyer_preparation()
 
 
+## Champ de saisie du nom d'un navire dans l'exercice (ETDEL, 16/12/2026), vingt caractères comme le message AIS 5.
+static func champ_nom_ais() -> LineEdit:
+	var champ := LineEdit.new()
+	champ.name = "NomAis"
+	champ.max_length = 20
+	champ.placeholder_text = "Nom AIS : celui du modèle"
+	champ.tooltip_text = "Nom du navire dans cet exercice, émis à l'AIS ; vide : celui du modèle (préparation)"
+	champ.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	champ.set_meta(&"nom_ais", true)
+	return champ
+
+
+## Nom propre à l'exercice du navire `nom` de la préparation ("" : celui du modèle).
+func _changer_nom_ais(nom: String, texte: String) -> void:
+	var nv := navire_prepare(nom)
+	if nv.is_empty() or not preparation_modifiable() or texte.strip_edges() == str(nv.get("nom_ais", "")):
+		return
+	nv["nom_ais"] = texte.strip_edges()
+	print("INSTRUCTEUR nom AIS de %s : %s" % [nom, nv["nom_ais"]])
+	envoyer_preparation()
+
+
+## Navires qui émettent le même nom à l'AIS : « FERRY 215 M : a, b » par nom ; admis, mais signalés.
+static func doublons_ais(navires: Protocole.Navires) -> PackedStringArray:
+	var par_nom := {}
+	for d in navires.liste if navires != null else []:
+		if not d.nom_ais.is_empty():
+			par_nom[d.nom_ais] = par_nom.get(d.nom_ais, []) + [d.nom]
+	var lignes := PackedStringArray()
+	for nom: String in par_nom:
+		if (par_nom[nom] as Array).size() > 1:
+			lignes.append("%s : %s" % [nom, ", ".join(PackedStringArray(par_nom[nom]))])
+	return lignes
+
+
+func _afficher_doublons_ais(navires: Protocole.Navires) -> void:
+	var lignes := doublons_ais(navires)
+	_alerte_ais.visible = not lignes.is_empty()
+	_alerte_ais.text = "Même nom à l'AIS — " + " ; ".join(lignes)
+
+
 func _changer_zone() -> void:
 	if _maj_en_cours or not preparation_modifiable() or _zones.selected < 0:
 		return
@@ -1850,6 +1910,8 @@ func _rafraichir() -> void:
 		_cap.value = fposmod(roundf(rad_to_deg(float(choisi["cap"]))), 360.0)
 		_vitesse.value = float(choisi["vitesse"]) / Unites.METRES_PAR_SECONDE_PAR_NOEUD
 		_remplir_cabines(str(choisi["cabine"]))
+		if not _nom_ais.has_focus():
+			_nom_ais.text = str(choisi.get("nom_ais", "")) if joue else ""
 	var en_service: Variant = choisi.get("instruments", Protocole.INSTRUMENTS)
 	for instrument: String in Protocole.INSTRUMENTS:
 		(_cases_instruments[instrument] as CheckBox).set_pressed_no_signal(instrument in en_service)
@@ -1859,7 +1921,7 @@ func _rafraichir() -> void:
 		panneau_environnement.choisir_navire(navire_choisi)   # 0.22.0 : grandeurs locales du navire choisi
 	for controle: Control in [_zones, _scenarios, _bouton_charger, _modeles, _bouton_ajouter]:
 		_activer(controle, modifiable)
-	for controle: Control in [_cap, _vitesse, _cabine, _bouton_retirer]:
+	for controle: Control in [_cap, _vitesse, _nom_ais, _cabine, _bouton_retirer]:
 		_activer(controle, modifiable and joue)
 	for case: CheckBox in _cases_instruments.values():
 		_activer(case, modifiable and joue)

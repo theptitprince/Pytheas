@@ -505,7 +505,9 @@ def _bits(valeur: int, nombre: int) -> str:
 
 
 def sans_accents(texte: str) -> str:
-    """Lettres sans leurs accents (« É » → « E ») : la table AIS à 6 bits n'en a pas."""
+    """Lettres sans leurs accents (« É » → « E », « œ » → « oe ») : la table AIS à 6 bits n'en a pas."""
+    for ligature, lettres in (("œ", "oe"), ("Œ", "OE"), ("æ", "ae"), ("Æ", "AE")):
+        texte = texte.replace(ligature, lettres)
     return "".join(c for c in unicodedata.normalize("NFD", texte) if not unicodedata.combining(c))
 
 
@@ -516,6 +518,11 @@ def _texte_6bits(texte: str, longueur: int) -> str:
         indice = _TABLE_6BITS.find(caractere)
         bits.append(_bits(indice if indice >= 0 else 32, 6))
     return "".join(bits)
+
+
+def texte_ais(texte: str, longueur: int = 20) -> str:
+    """Texte tel qu'un récepteur AIS le lit : majuscules sans accent, `longueur` caractères, espace hors de la table."""
+    return "".join(c if c in _TABLE_6BITS[1:] else " " for c in sans_accents(texte).upper()[:longueur]).rstrip()
 
 
 def armurer(bits: str) -> tuple[str, int]:
