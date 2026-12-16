@@ -1982,7 +1982,7 @@ static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := 
 	# 0.22.0 : facteur de rafale (NAN : inchangé ; borné par le serveur).
 	if not is_nan(rafales):
 		message["rafales"] = rafales
-	# Marée du monde, objet facultatif au niveau du message : {coefficient (20 à 120), port, pm_h (UTC, [0 ; 24[)}.
+	# Marée du monde, objet facultatif au niveau du message : {coefficient (20 à 120), pm (ISO 8601 : une PM du port de référence)}.
 	if not maree.is_empty():
 		message["maree"] = maree
 	# 0.29.0 : jeu complet des portes d'écluse forcées fermées (Array d'id ; [] lève tout ; null : inchangé).
@@ -2350,6 +2350,7 @@ static func _canonique_champs(m: Dictionary, l: Lecteur) -> Dictionary:
 	for cle: String in ["courant", "vent", "maree"]:
 		c[cle] = _entiers_relatifs(m, cle, "", false, l)
 	c["coefficient"] = l.nombre_ou_null_facultatif(m, "coefficient")
+	c["pm"] = l.texte_facultatif(m, "pm", "")      # instant (ISO 8601) de la pleine mer réglée au port de référence
 	c["ports"] = _objets_facultatifs(m, "ports", "", l, func(o: Dictionary, ch: String) -> Dictionary:
 			return {"nom": l.texte(o, "nom", ch), "lat": _latitude(o, "lat", ch, l), "lon": l.nombre(o, "lon", ch),
 					"hauteur": l.nombre(o, "hauteur", ch),
@@ -3033,18 +3034,17 @@ static func _canonique_environnement(m: Dictionary, l: Lecteur) -> Dictionary:
 	var pluie: Variant = l.nombre_ou_null_facultatif(m, "pluie")
 	# 0.22.0 : facteur de rafale (nombre ou null, borné par le serveur).
 	var rafales: Variant = l.nombre_ou_null_facultatif(m, "rafales")
-	# Marée du monde : coefficient entier de 20 à 120, port (nom), pm_h (UTC, 0 inclus à 24 exclu).
+	# Marée du monde : coefficient entier de 20 à 120, pm (instant ISO 8601 d'une PM du port de référence).
 	var maree: Variant = null
 	if m.get("maree") != null:
 		var o := l.objet(m, "maree")
 		var coefficient := l.entier(o, "coefficient", "maree.")
-		var port := l.texte(o, "port", "maree.")
-		var pm_h := l.nombre(o, "pm_h", "maree.")
+		var pm := l.texte(o, "pm", "maree.")
 		if l.valide() and (coefficient < 20 or coefficient > 120):
 			l.echouer("maree.coefficient", "entier de 20 à 120 attendu")
-		if l.valide() and (port.is_empty() or pm_h < 0.0 or pm_h >= 24.0):
-			l.echouer("maree", "port non vide et pm_h dans [0 ; 24[ attendus")
-		maree = {"coefficient": float(coefficient), "port": port, "pm_h": pm_h}
+		if l.valide() and pm.is_empty():
+			l.echouer("maree.pm", "instant non vide attendu")
+		maree = {"coefficient": float(coefficient), "pm": pm}
 	# 0.29.0 : portes d'écluse forcées fermées (jeu complet d'id ; [] lève tout ; null ou absent : inchangé).
 	var portes_forcees: Variant = null
 	if m.get("portes_forcees") != null:

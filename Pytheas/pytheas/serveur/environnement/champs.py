@@ -53,6 +53,7 @@ import numpy as np
 
 from pytheas.commun import geo
 from pytheas.commun.aleas import creer_aleas
+from pytheas.commun.bibliotheque import CLES_MAREE_MONDE
 from pytheas.commun.maree import ErreurMaree
 from pytheas.commun.types import (
     FACTEUR_RAFALE_NUL, POINTS_COURANT, EnvironnementLocal, EtatNavire, ReglagesEnvironnement, ZoneEnvironnement,
@@ -224,6 +225,7 @@ class EnvironnementZone(EnvironnementUniforme):
     rafales: dict = field(default_factory=dict)     # nom → Rafales
     coques: dict = field(default_factory=dict)      # nom → (d, C_b) : enfoncement en eau douce
     monde: Any = None                      # 0.29.0 : marée d'un monde (maree_monde.MareeMonde), sinon None
+    decalage: float = 0.0                  # s : heure de l'exercice changée en cours (`Monde.regler_eclairage`)
     _cache: dict = field(default_factory=dict, repr=False)
 
     # --- Construction -------------------------------------------------------------------------------------------
@@ -243,7 +245,8 @@ class EnvironnementZone(EnvironnementUniforme):
                    debut_unix=float(debut_unix), dt=float(dt), graine=int(graine),
                    rafales_actives=bool(rafales_actives), masses_volumiques=tuple(masses),
                    # 0.29.0 : marée livrée par le monde, sauf marée fixe du scénario (maree_m)
-                   monde=None if zone.maree_forcee else _maree(zone, debut_unix, tuple(sorted((reglages_maree or {}).items()))))
+                   monde=None if zone.maree_forcee else _maree(zone, debut_unix, tuple(
+                       (c, reglages_maree[c]) for c in CLES_MAREE_MONDE if c in (reglages_maree or {}))))
 
     def declarer_navire(self, nom: str, Lpp: float, B: float, longueur_hors_tout: float | None = None,
                         d: float | None = None, C_b: float | None = None) -> dict:
@@ -263,8 +266,8 @@ class EnvironnementZone(EnvironnementUniforme):
 
     # --- Temps, marée --------------------------------------------------------------------------------------------
     def instant(self, numero_pas: int) -> float:
-        """Instant UTC (s Unix) du pas : début de l'exercice + pas × dt (l'heure d'éclairage n'y entre pas)."""
-        return self.debut_unix + numero_pas * self.dt
+        """Instant UTC (s Unix) du pas à l'horloge de l'exercice : début + pas × dt + changement d'heure."""
+        return self.debut_unix + numero_pas * self.dt + self.decalage
 
     @property
     def maree_variable(self) -> bool:
@@ -503,7 +506,7 @@ class EnvironnementZone(EnvironnementUniforme):
                     champs["vent_vrai_10m"] = vent
                     rafales = self.rafales.get(nom)
                     if self.rafales_actives and rafales is not None and facteur > FACTEUR_RAFALE_NUL:
-                        rafale = rafales.rafale(self.instant(numero_pas), vent, facteur)
+                        rafale = rafales.rafale(self.debut_unix + numero_pas * self.dt, vent, facteur)   # sans saut d'heure
                         champs["rafale"] = rafale
         return EnvironnementLocal(masse_volumique_eau=rho, **champs)
 

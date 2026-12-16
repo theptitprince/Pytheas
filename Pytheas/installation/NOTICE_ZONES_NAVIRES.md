@@ -30,8 +30,6 @@ Une fiche de manœuvre s'obtient avec `Pytheas.exe banc_essais --fiches --navire
 ## Ajouter une zone
 Les zones sont produites à part, par le projet Monde. Une zone validée se livre en un dossier : copier `monde\<nom>\`, `paquet\` compris, dans le dossier `monde\` à côté de `Pytheas.exe`. Une zone peut aussi s'écrire entièrement à la main, sans paquet (format au début de `pytheas/commun/bibliotheque.py`).
 
-Une nouvelle construction retire de `monde\` les zones que le dépôt n'a pas. Une zone fictive (`synthetique = true` dans `zone.toml`, comme `essai`, celle du banc d'essais) n'est pas proposée au poste instructeur.
-
 Les paquets et les données tierces ne se versionnent ni ne se publient jamais.
 
 ## Consoles de la timonerie

@@ -186,7 +186,7 @@ from pytheas.commun.protocole import (
     INSTRUMENTS, INSTRUMENTS_FLUX, LANCEMENT_REFUSE, MONDE, VITESSE_ROUTE_MIN, angle_0_2pi, message_reglages,
 )
 from pytheas.commun.bibliotheque import positions_loch, positions_sondeur
-from pytheas.commun.lune import position_lune
+from pytheas.commun.lune import position_lune, position_lune_maree
 from pytheas.commun.soleil import position_soleil
 from pytheas.commun.types import ROULIS, Commandes, EnvironnementLocal, EtatNavire, ReglagesEnvironnement
 from pytheas.serveur.commandes import (
@@ -307,13 +307,18 @@ def message_soleil(exercice: Exercice, heure: float) -> dict[str, float] | None:
 
 def message_lune(exercice: Exercice, heure: float) -> dict[str, Any] | None:
     """J12 : hauteur et azimut vrais de la Lune (rad, DECIMALES_SOLEIL), fraction éclairée du disque
-    (DECIMALES_LUNE) et lune croissante, au centre de la zone, à l'heure d'éclairage (`pytheas.commun.lune`) ; None
+    (DECIMALES_LUNE) et lune croissante, au centre de la zone, à l'heure de l'exercice (`pytheas.commun.lune`) : calée
+    sur la marée réglée dans un monde à marée (ETDEL, 16/12/2026), sinon d'après la date ; None
     comme `message_soleil`."""
     debut = getattr(exercice, "debut", None)
     if debut is None or not math.isfinite(heure):
         return None
-    lune = position_lune(debut + timedelta(seconds=float(heure)), float(exercice.zone.plan.lat0),
-                         float(exercice.zone.plan.lon0))
+    date, lat, lon = (debut + timedelta(seconds=float(heure)), float(exercice.zone.plan.lat0),
+                      float(exercice.zone.plan.lon0))
+    maree = getattr(_environnement_retenu(exercice), "monde", None) if hasattr(exercice, "monde") else None
+    lune = (position_lune(date, lat, lon) if maree is None else
+            position_lune_maree(date, lat, lon, maree.port_reference, maree.lon_reference, maree.pm_reference,
+                                maree.periode, maree.coefficient))
     azimut = round(float(lune["azimut"]), DECIMALES_SOLEIL)
     return {"hauteur": round(float(lune["hauteur"]), DECIMALES_SOLEIL),
             "azimut": 0.0 if azimut >= 2.0 * math.pi else azimut,
@@ -890,7 +895,7 @@ def verite_capteurs(exercice: Exercice, instantane: Instantane, nom: str,
     position WGS84, cap vrai, giration, vitesses fond et relatives à l'eau (repère des vitesses du navire, comme
     l'intégrateur), gîte et assiette, distances des transducteurs du sondeur au fond, tirants d'eau, vent vrai à 10 m
     (réglages effectifs : vent uniforme), abscisses des transducteurs du loch, barres réelles, heure UTC (début de
-    l'exercice + temps de l'exercice : l'heure d'éclairage n'y entre pas). None si le navire n'est pas publié."""
+    l'exercice + temps de l'exercice + changement d'heure : une seule horloge). None si le navire n'est pas publié."""
     etat = instantane.etats.get(nom)
     navire = exercice.navires.get(nom)
     if etat is None or navire is None:
@@ -924,8 +929,14 @@ def verite_capteurs(exercice: Exercice, instantane: Instantane, nom: str,
         "vent_vitesse": vent_vitesse, "vent_direction": vent_direction,
         "x_loch_avant": x_avant, "x_loch_arriere": x_arriere,
         "barres": list(publie["barres"]),
-        "utc": None if debut is None else debut + timedelta(seconds=float(instantane.heure)),
+        "utc": None if debut is None else debut + timedelta(
+            seconds=float(instantane.heure) + float(getattr(exercice.monde, "eclairage", {}).get("decalage", 0.0))),
     }
+
+
+def _environnement_retenu(exercice: Exercice) -> Any:
+    retenu = getattr(exercice.monde, "environnement_retenu", None)
+    return exercice.monde.environnement if retenu is None else retenu()
 
 
 def champs_locaux_monde(exercice: Exercice, instantane: Instantane, publie: Mapping[str, Any]) -> dict[str, Any]:
@@ -933,7 +944,7 @@ def champs_locaux_monde(exercice: Exercice, instantane: Instantane, publie: Mapp
     la zone (« maree », m, DECIMALES_MAREE ; marée variable seulement : niveau de la mer de la vue 3D) et visibilité
     locale (« visibilite », m, seulement quand une zone de l'instructeur la change : brume à la position de la
     caméra)."""
-    fournisseur = exercice.monde.environnement
+    fournisseur = _environnement_retenu(exercice)       # en pause aussi : le niveau suit l'heure et la marée réglées
     champs: dict[str, Any] = {}
     n, e = publie.get("n"), publie.get("e")
     if n is None or e is None:

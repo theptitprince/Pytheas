@@ -62,6 +62,7 @@ import tempfile
 import threading
 import tomllib
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Collection, Mapping, Sequence
 
@@ -146,14 +147,8 @@ def maquette_de_bassin(chemin: Path) -> bool:
 
 
 def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
-    """Zones, navires joués et scénarios de la bibliothèque ; `_fictives` : zones fictives (`synthetique`), `_lieux` :
-    zone de chaque scénario (ce que le poste instructeur en voit : `bibliotheque_publiee`)."""
-    def lire(chemin: Path, section: str, cle: str) -> Any:
-        try:
-            return tomllib.loads(chemin.read_text(encoding="utf-8"))[section][cle]
-        except (OSError, ValueError, KeyError, TypeError):
-            return None
-
+    """Zones, navires joués et scénarios de la bibliothèque, pour le poste instructeur (champ `bibliotheque` de
+    salle)."""
     def titre(chemin: Path, *section: str) -> str:
         try:
             if chemin.name == FICHIER_MONDE:              # zone livrée par le monde : « nom » de monde.json
@@ -179,18 +174,7 @@ def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
                         "livrees": livrees_modele(chemin)})          # 0.18.0 : livrées nommées du modèle
     scenarios = [{"nom": nom, "titre": titre(chemin_scenario(nom), "identite", "nom") or nom}
                  for nom in lister_scenarios()]
-    return {"zones": zones, "navires": navires, "scenarios": scenarios,
-            "_fictives": {z["nom"] for z in zones if chemin_zone(z["nom"]).name != FICHIER_MONDE
-                          and lire(chemin_zone(z["nom"]), "identite", "synthetique") is True},
-            "_lieux": {s["nom"]: lire(chemin_scenario(s["nom"]), "simulation", "zone") for s in scenarios}}
-
-
-def bibliotheque_publiee(bibliotheque: Mapping[str, Any], zone: str) -> dict[str, list[dict[str, str]]]:
-    """Champ `bibliotheque` de salle : sans les zones fictives (zone `essai` du banc d'essais) ni leurs scénarios, sauf la
-    zone `zone` en préparation (ETDEL, 16/12/2026 : seule la Manche se choisit au poste instructeur)."""
-    masquees = bibliotheque["_fictives"] - {zone}
-    return {"zones": [z for z in bibliotheque["zones"] if z["nom"] not in masquees], "navires": bibliotheque["navires"],
-            "scenarios": [s for s in bibliotheque["scenarios"] if bibliotheque["_lieux"][s["nom"]] not in masquees]}
+    return {"zones": zones, "navires": navires, "scenarios": scenarios}
 
 
 def livrees_modele(chemin: Path) -> list[str]:
@@ -265,6 +249,7 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
     ErreurBibliotheque s'il est illisible. Les clés de départ que la préparation ne montre pas (barre, régime ou pas
     imposés…) sont gardées à part (`_gardees`) pour être réécrites si le navire n'est pas changé."""
     from pytheas.commun.zone import charger_zone
+    from pytheas.serveur.environnement.maree_monde import dossiers, reglages_en_instant
     from pytheas.serveur.scenario.exercice import route_scenario
 
     chemin = Path(scenario)
@@ -306,7 +291,10 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
             # 0.19.0 (J11) : marée fixe du scénario (None : celle de la zone), gardée tant que la zone ne change pas.
             "_maree": donnees["environnement"].get("maree_m"),
             # 0.29.0 : réglages de la marée d'un monde écrits au scénario (coefficient, port et heure de PM).
-            "_maree_monde": {c: donnees["environnement"][c] for c in CLES_MAREE_MONDE if c in donnees["environnement"]},
+            # Instant de PM ; un scénario antérieur (maree_pm_h, ou rien) garde la même marée. Sans marée du monde : rien.
+            "_maree_monde": {} if dossiers(zone) is None else reglages_en_instant({c: donnees["environnement"][c] for c in CLES_MAREE_MONDE
+                                                 if c in donnees["environnement"]},
+                                                lire_date(str(simulation.get("debut", DEBUT_DEFAUT)))),
             "_portes_forcees": list(donnees["environnement"].get("portes_forcees", ()))}       # 0.29.0
 
 
@@ -336,7 +324,8 @@ def preparation_vide(zone: str | None = None) -> dict[str, Any]:
 
     return {"nom": NOM_PREPARATION_DEFAUT, "titre": "Exercice en préparation", "zone": zone, "debut": DEBUT_DEFAUT,
             "environnement": message_reglages(ReglagesEnvironnement(facteur_rafale=FACTEUR_RAFALE_DEFAUT)),
-            "navires": [], "zones": [], "_graine": GRAINE_DEFAUT, "_description": ""}
+            "navires": [], "zones": [], "_graine": GRAINE_DEFAUT, "_description": "",
+            "_maree_monde": {"maree_pm": DEBUT_DEFAUT}}       # PM du port de référence à l'heure de début
 
 
 def preparation_publiee(preparation: Mapping[str, Any]) -> dict[str, Any]:
@@ -750,17 +739,6 @@ class Salle:
         self.boucle = BoucleArretee(exercice.monde, self.boucle.acceleration if self.boucle else self.acceleration)
         for installer in self.installations:
             installer(exercice, self.boucle)
-
-    def garder_heure_pm(self, preparation: dict[str, Any]) -> None:
-        """Heure de début changée par l'instructeur dans `preparation` : la pleine mer garde son heure UTC (maree_pm_h est
-        comptée depuis le début), à un nombre entier de marées près ; le niveau au départ change donc avec l'heure."""
-        ancienne, maree = self.preparation, getattr(self.exercice.monde.environnement, "monde", None)
-        if maree is None or preparation["zone"] != ancienne["zone"] or preparation["debut"] == ancienne["debut"]:
-            return
-        ecart = (lire_date(preparation["debut"]) - lire_date(ancienne["debut"])).total_seconds() / 3600.0
-        reglages, periode = ancienne.get("_maree_monde") or {}, maree.periode / 3600.0
-        pm_h = float(reglages.get("maree_pm_h", 0.0)) - ecart
-        preparation["_maree_monde"] = {**reglages, "maree_pm_h": (pm_h + periode / 2.0) % periode - periode / 2.0}
 
     def _marquer_fautifs(self) -> Any:
         """Aperçu refusé : navires ajoutés un à un, ceux qui le font refuser marqués de leur motif (à terre, contact,
@@ -1214,10 +1192,16 @@ def preparation_depuis_exercice(exercice: Any) -> dict[str, Any]:
                         "route": None if navire.joue or "route" not in etat.discrets
                         else etat.discrets["route"]["route"],
                         "statut": "" if navire.joue else str(etat.discrets.get("statut", ""))})
+    from pytheas.serveur.environnement.maree_monde import PORT_DEFAUT
+
     reglages = exercice.monde.reglages_environnement
+    maree = getattr(exercice.monde.environnement, "monde", None)
     return {"nom": exercice.nom, "titre": exercice.titre, "zone": exercice.zone.nom,
             "debut": exercice.debut.isoformat().replace("+00:00", "Z"), "environnement": message_reglages(reglages),
             "navires": navires, "_graine": exercice.graine, "_description": "",
+            "_maree_monde": {} if maree is None else {
+                "maree_coefficient": maree.coefficient, "maree_port": PORT_DEFAUT,
+                "maree_pm": datetime.fromtimestamp(maree.origine, timezone.utc).isoformat().replace("+00:00", "Z")},
             "zones": [message_zone_environnement(zone) for zone in exercice.monde.zones_environnement]}
 
 

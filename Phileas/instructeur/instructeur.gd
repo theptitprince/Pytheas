@@ -46,9 +46,8 @@
 #   instruments et commandes ; (3) « Déclencher » (message exercice declencher) ; (4) en direct : météo et courant à
 #   chaud, Pause et Reprendre pour débriefer, déplacement en pause. Un seul bouton d'exercice visible à la fois
 #   (Lancer, Déclencher, Pause ou Reprendre), selon l'état publié : jamais « Reprendre » avant le déclenchement.
-# - heure d'éclairage (deux horloges) : sous la date de début, heure de l'exercice (début + temps écoulé) et heure
-#   d'éclairage publiée (salle.eclairage, etat.eclairage) côte à côte ; réglage par une date ISO, ±1 h et ±10 min, fondu
-#   en s, retour à l'heure de l'exercice ; à tout moment (message eclairage).
+# - heure de l'exercice, une seule horloge (ETDEL, 16/12/2026) : date et heure, ±1 h et ±10 min ; début en préparation,
+#   changée à chaud ensuite (message eclairage) ; jour et nuit, marée, lune et heure à bord la suivent.
 # - instruments en service par navire, réglés en préparation (cases GPS … AIS, navires[].instruments).
 # - fenêtres connectées groupées par cabine puis par PC (salle.fenetres), rôles et repère de la fenêtre aux commandes.
 #
@@ -140,7 +139,7 @@ const PREPARATION := "preparation"
 const LANCE := "lance"
 const EN_COURS := "en_cours"
 const EN_PAUSE := "pause"
-const PAS_ECLAIRAGE: Array[int] = [-3600, -600, 600, 3600]
+const PAS_HEURE: Array[int] = [-3600, -600, 600, 3600]
 
 ## Cabines proposées à l'attribution (rang 0 : aucune, navire non joué).
 const CABINE_DEFAUT := "Cabine 1"
@@ -218,8 +217,6 @@ var _vitesse: SpinBox
 var _cabine: OptionButton
 var _bouton_retirer: Button
 var _aide_placement: Label
-var _debut: LineEdit
-var _bouton_debut: Button
 var _figes: VBoxContainer
 var _cabines: VBoxContainer                # 0.16.0 : fenêtres connectées, par cabine puis par PC
 var _colonne_panneau: VBoxContainer
@@ -229,15 +226,12 @@ var _texte_notification: Label
 # 0.16.0 : déclenchement, heure d'éclairage, instruments en service du navire choisi.
 var _bouton_declencher: Button
 var _heure_exercice: Label
-var _heure_eclairage: Label
-var _saisie_eclairage: LineEdit
-var _bouton_eclairage: Button
-var _boutons_pas_eclairage: Array[Button] = []
-var _transition_eclairage: SpinBox
-var _bouton_eclairage_exercice: Button
-var _id_eclairage := -1
-var _eclairage_en_attente := false     # réglage envoyé : la saisie garde l'heure visée jusqu'à la salle qui suit l'accusé
-var _eclairage_accuse := false
+var _saisie_heure: LineEdit
+var _bouton_heure: Button
+var _boutons_pas_heure: Array[Button] = []
+var _id_heure := -1
+var _heure_en_attente := false     # réglage envoyé : la saisie garde l'heure visée jusqu'à la salle qui suit l'accusé
+var _heure_accusee := false
 var _cases_instruments := {}           # instrument → CheckBox
 var _message_refus: Label                  # 0.13.2 : refus du serveur (second poste instructeur), sur la carte
 var _id_meteo_essai := -1
@@ -688,7 +682,7 @@ func _construire() -> void:
 			"jamais dans la bibliothèque, dont les noms sont refusés)")
 	ligne_enregistrer.add_child(_bouton_enregistrer)
 	colonne.add_child(ligne_enregistrer)
-	_construire_debut()
+	_construire_heure()
 
 	_titre_navires = _titre("NAVIRES")
 	colonne.add_child(_titre_navires)
@@ -990,11 +984,11 @@ func appliquer_instruments_cabine(nom_cabine: String, instruments: Array) -> int
 	return id
 
 
-## Date et heure de début de l'exercice (demande d'ETDEL) : dans le panneau d'environnement, réglées pendant la
-## préparation seulement (grisées pendant l'exercice : l'heure n'y change pas).
-func _construire_debut() -> void:
+## Heure de l'exercice, la seule horloge (ETDEL, 16/12/2026) : jour et nuit, marée, lune et heure UTC à bord la suivent. En
+## préparation, c'est l'heure de début ; exercice lancé, elle change à chaud (message eclairage).
+func _construire_heure() -> void:
 	var colonne_env := environnement._contenu.get_child(0) as VBoxContainer
-	# 0.16.0 : colonne défilante (avec l'heure d'éclairage, elle dépasse sur un écran de moins de 900 px à 125 %).
+	# 0.16.0 : colonne défilante (elle dépasse sur un écran de moins de 900 px à 125 %).
 	var defilement := ScrollContainer.new()
 	defilement.name = "DefilementEnvironnement"
 	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1002,79 +996,33 @@ func _construire_debut() -> void:
 	environnement._contenu.add_child(defilement)
 	colonne_env.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	defilement.add_child(colonne_env)
-	colonne_env.add_child(_titre("DÉBUT DE L'EXERCICE (UTC)"))
-	var ligne_debut := HBoxContainer.new()
-	_debut = LineEdit.new()
-	_debut.placeholder_text = "2026-06-21T10:00:00Z"
-	_debut.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_debut.text_submitted.connect(func(_t: String) -> void: _changer_debut())
-	ligne_debut.add_child(_debut)
-	_bouton_debut = _bouton("Appliquer", _changer_debut)
-	ligne_debut.add_child(_bouton_debut)
-	colonne_env.add_child(ligne_debut)
-	# 0.16.0 : légende retirée (place de l'heure d'éclairage) ; elle reste en infobulle.
-	_debut.tooltip_text = "Date et heure UTC, ISO 8601 ; réglées avant le lancement, fixes pendant l'exercice"
-	_construire_eclairage(colonne_env)
-
-
-## 0.16.0 (ETDEL, deux horloges) : heure de l'exercice et heure d'éclairage côte à côte, réglage de l'heure d'éclairage
-## (date ISO, ±1 h, ±10 min, fondu, retour à l'heure de l'exercice), à tout moment.
-func _construire_eclairage(colonne_env: VBoxContainer) -> void:
-	colonne_env.add_child(_titre("HEURE D'ÉCLAIRAGE (UTC)"))
-	var heures := GridContainer.new()
-	heures.name = "Heures"
-	heures.columns = 2
-	heures.add_theme_constant_override("h_separation", 8)
-	colonne_env.add_child(heures)
-	var nom_exercice := _etiquette("Exercice")
-	nom_exercice.theme_type_variation = &"Legende"
-	heures.add_child(nom_exercice)
+	colonne_env.add_child(_titre("HEURE DE L'EXERCICE (UTC)"))
 	_heure_exercice = _etiquette("—")
 	_heure_exercice.name = "HeureExercice"
-	_heure_exercice.tooltip_text = "Heure de l'exercice : début + temps écoulé (GPS, marées)"
-	heures.add_child(_heure_exercice)
-	var nom_eclairage := _etiquette("Éclairage")
-	nom_eclairage.theme_type_variation = &"Legende"
-	heures.add_child(nom_eclairage)
-	_heure_eclairage = _etiquette("—")
-	_heure_eclairage.name = "HeureEclairage"
-	_heure_eclairage.tooltip_text = "Heure d'éclairage publiée : soleil, nuit et feux à terre des vues"
-	heures.add_child(_heure_eclairage)
+	_heure_exercice.tooltip_text = "Jour et nuit, marée, lune et heure des instruments la suivent"
+	colonne_env.add_child(_heure_exercice)
 	var ligne_saisie := HBoxContainer.new()
-	_saisie_eclairage = LineEdit.new()
-	_saisie_eclairage.name = "SaisieEclairage"
-	_saisie_eclairage.placeholder_text = "2026-06-21T21:00:00Z"
-	_saisie_eclairage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_saisie_eclairage.text_submitted.connect(func(_t: String) -> void: appliquer_saisie_eclairage())
-	ligne_saisie.add_child(_saisie_eclairage)
-	_bouton_eclairage = _bouton("Appliquer", appliquer_saisie_eclairage)
-	ligne_saisie.add_child(_bouton_eclairage)
+	_saisie_heure = LineEdit.new()
+	_saisie_heure.name = "SaisieHeure"
+	_saisie_heure.placeholder_text = "2026-06-21 10:00"
+	_saisie_heure.tooltip_text = "Date et heure UTC, réglables avant et pendant l'exercice"
+	_saisie_heure.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_saisie_heure.text_submitted.connect(func(_t: String) -> void: appliquer_saisie_heure())
+	ligne_saisie.add_child(_saisie_heure)
+	_bouton_heure = _bouton("Appliquer", appliquer_saisie_heure)
+	ligne_saisie.add_child(_bouton_heure)
 	colonne_env.add_child(ligne_saisie)
 	var ligne_pas := HBoxContainer.new()
 	ligne_pas.add_theme_constant_override("separation", 4)
-	for pas in PAS_ECLAIRAGE:
+	for pas in PAS_HEURE:
 		var signe := "+" if pas > 0 else "−"
 		var texte := ("%s%d h" % [signe, roundi(absf(pas) / 3600.0)]) if absi(pas) >= 3600 \
 				else ("%s%d min" % [signe, roundi(absf(pas) / 60.0)])
-		var bouton := _bouton(texte, decaler_eclairage.bind(float(pas)))
+		var bouton := _bouton(texte, decaler_heure.bind(float(pas)))
 		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ligne_pas.add_child(bouton)
-		_boutons_pas_eclairage.append(bouton)
+		_boutons_pas_heure.append(bouton)
 	colonne_env.add_child(ligne_pas)
-	var ligne_fondu := HBoxContainer.new()
-	var nom_fondu := _etiquette("Fondu (s)")
-	nom_fondu.theme_type_variation = &"Legende"
-	ligne_fondu.add_child(nom_fondu)
-	_transition_eclairage = _spin(0.0, Protocole.TRANSITION_ECLAIRAGE_MAX, 1.0)
-	_transition_eclairage.name = "TransitionEclairage"
-	_transition_eclairage.value = Protocole.TRANSITION_ECLAIRAGE_DEFAUT
-	_transition_eclairage.tooltip_text = "Durée du passage des vues à la nouvelle heure d'éclairage"
-	ligne_fondu.add_child(_transition_eclairage)
-	_bouton_eclairage_exercice = _bouton("= Exercice", revenir_heure_exercice)
-	_bouton_eclairage_exercice.name = "BoutonEclairageExercice"
-	_bouton_eclairage_exercice.tooltip_text = "Revenir à l'heure de l'exercice"
-	ligne_fondu.add_child(_bouton_eclairage_exercice)
-	colonne_env.add_child(ligne_fondu)
 
 
 ## Liste déroulante qui tient dans le panneau : texte coupé, largeur indépendante des éléments.
@@ -1193,9 +1141,9 @@ func _sur_salle(nouvelle: Protocole.Salle) -> void:
 	if navire_prepare(navire_choisi).is_empty() and not navire_publie(navire_choisi):
 		var restants: Array = preparation["navires"]
 		navire_choisi = str(restants[0]["nom"]) if not restants.is_empty() else ""
-	if _eclairage_accuse:                       # 0.16.0 : salle qui suit l'accusé du réglage : elle fait foi
-		_eclairage_accuse = false
-		_eclairage_en_attente = false
+	if _heure_accusee:                       # 0.16.0 : salle qui suit l'accusé du réglage : elle fait foi
+		_heure_accusee = false
+		_heure_en_attente = false
 	_rafraichir()
 
 
@@ -1222,8 +1170,8 @@ func _sur_accuse(accuse: Protocole.Accuse) -> void:
 	if accuse.id == _id_lancer and _id_lancer >= 0:
 		_id_lancer = -1
 		_rafraichir()
-	if accuse.id == _id_eclairage and _id_eclairage >= 0:
-		_eclairage_accuse = true
+	if accuse.id == _id_heure and _id_heure >= 0:
+		_heure_accusee = true
 	if accuse.id == _id_deplacement and _id_deplacement >= 0:
 		print("INSTRUCTEUR déplacement accusé (id %d)" % accuse.id)
 		notifier("« %s » déplacé" % navire_choisi)
@@ -1233,9 +1181,9 @@ func _sur_accuse(accuse: Protocole.Accuse) -> void:
 
 func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
 	environnement.recevoir_erreur(erreur)
-	if erreur.id == _id_eclairage and _id_eclairage >= 0:
-		_eclairage_en_attente = false
-		_eclairage_accuse = false
+	if erreur.id == _id_heure and _id_heure >= 0:
+		_heure_en_attente = false
+		_heure_accusee = false
 	_depot = {}
 	if erreur.id == _id_preparation:
 		_id_preparation = -1
@@ -1666,13 +1614,6 @@ func _changer_zone() -> void:
 	envoyer_preparation()
 
 
-func _changer_debut() -> void:
-	if not preparation_modifiable():
-		return
-	preparation["debut"] = _debut.text.strip_edges()
-	envoyer_preparation()
-
-
 func _charger_scenario() -> void:
 	if not preparation_modifiable() or _scenarios.selected < 0:
 		return
@@ -1775,40 +1716,20 @@ func _choisir_acceleration(indice: int) -> void:
 	client.regler_simulation(null, ACCELERATIONS[indice])
 
 
-# --- Heure d'éclairage (0.16.0) ---------------------------------------------------------------------------------
-
-## Vrai si l'heure d'éclairage peut être réglée : session établie, salle reçue (préparation, pause ou en direct).
-func eclairage_reglable() -> bool:
-	return client != null and client.session_etablie() and salle != null
+## Vrai si l'heure de l'exercice peut être réglée : session établie, salle reçue (préparation, pause ou en direct).
+func heure_reglable() -> bool:
+	return preparation_modifiable() or (client != null and client.session_etablie() and salle != null and salle.en_cours())
 
 
-## Secondes Unix de l'heure de l'exercice : début de la préparation publiée + temps écoulé du dernier état ; NAN sans
-## salle ou si le début est illisible.
+## Secondes Unix de l'heure de l'exercice : début de la préparation + temps écoulé du dernier état + changement d'heure en
+## cours ; NAN sans salle ou si le début est illisible.
 func heure_exercice_unix() -> float:
 	if salle == null:
 		return NAN
+	if not salle.en_cours():
+		return CielCalcul.secondes_unix(str(preparation.get("debut", salle.preparation.debut)))
 	var debut := CielCalcul.secondes_unix(salle.preparation.debut)
-	return debut + (dernier_etat.heure if dernier_etat != null else 0.0)
-
-
-## Décalage publié de l'heure d'éclairage sur l'heure de l'exercice (s) : salle.eclairage (decalage, sinon heure
-## rapportée à l'heure de l'exercice), puis etat.eclairage ; 0 : heure de l'exercice.
-func decalage_eclairage() -> float:
-	if salle != null and not salle.eclairage.is_empty():
-		if salle.eclairage.has("decalage") and salle.eclairage["decalage"] != null:
-			return float(salle.eclairage["decalage"])
-		var heure := CielCalcul.secondes_unix(str(salle.eclairage.get("heure", "")))
-		var exercice := heure_exercice_unix()
-		if is_finite(heure) and is_finite(exercice):
-			return heure - exercice
-	if dernier_etat != null and dernier_etat.eclairage_changement > 0:
-		return dernier_etat.eclairage_decalage
-	return 0.0
-
-
-## Secondes Unix de l'heure d'éclairage publiée (heure de l'exercice + décalage) ; NAN sans salle.
-func heure_eclairage_unix() -> float:
-	return heure_exercice_unix() + decalage_eclairage()
+	return debut + (dernier_etat.heure + dernier_etat.eclairage_decalage if dernier_etat != null else 0.0)
 
 
 ## « 2026-06-21T21:00:00Z » (secondes Unix, UTC, à la seconde) ; "" si NAN.
@@ -1827,48 +1748,52 @@ static func texte_date_heure(secondes: float) -> String:
 	return "%02d/%02d/%04d %02d:%02d:%02d" % [d["day"], d["month"], d["year"], d["hour"], d["minute"], d["second"]]
 
 
-## Règle l'heure d'éclairage à `secondes` (Unix, UTC ; NAN : retour à l'heure de l'exercice), fondu du panneau ; rend
-## l'id du message, ou −1.
-func regler_eclairage(secondes: float) -> int:
-	if not eclairage_reglable():
+## Date et heure saisies (« 2026-06-21 10:00 », secondes facultatives, ou ISO 8601 ; UTC sans fuseau) ; NAN si illisible.
+static func lire_instant(texte: String) -> float:
+	var t := texte.strip_edges().replace(" ", "T")
+	if t.length() == 16:
+		t += ":00"
+	return CielCalcul.secondes_unix(t if t.ends_with("Z") or (t.length() > 19) else t + "Z")
+
+
+## « 2026-06-21 10:00:00 » (secondes Unix, UTC) ; "" si NAN.
+static func texte_instant(secondes: float) -> String:
+	return texte_iso(secondes).replace("T", " ").trim_suffix("Z")
+
+
+## Règle l'heure de l'exercice à `secondes` (Unix, UTC) : début de la préparation, ou changement à chaud ; rend l'id du
+## message, ou −1.
+func regler_heure(secondes: float) -> int:
+	if not heure_reglable() or not is_finite(secondes):
 		return -1
 	var texte := texte_iso(secondes)
-	var id := client.regler_eclairage(texte, _transition_eclairage.value)
+	_saisie_heure.text = texte_instant(secondes)
+	print("INSTRUCTEUR heure de l'exercice : %s" % texte)
+	if preparation_modifiable():
+		preparation["debut"] = texte
+		return envoyer_preparation()
+	var id := client.regler_eclairage(texte)
 	if id < 0:
 		return -1
-	_id_eclairage = id
-	_eclairage_en_attente = true
-	_eclairage_accuse = false
-	if not texte.is_empty():
-		_saisie_eclairage.text = texte
-	print("INSTRUCTEUR heure d'éclairage (id %d) : %s, fondu %s s" % [id,
-			texte if not texte.is_empty() else "heure de l'exercice", Unites.nombre(_transition_eclairage.value, 0)])
+	_id_heure = id
+	_heure_en_attente = true
+	_heure_accusee = false
 	return id
 
 
-## Boutons ±1 h, ±10 min : heure visée (saisie, sinon heure d'éclairage publiée) décalée de `secondes`.
-func decaler_eclairage(secondes: float) -> int:
-	var base := CielCalcul.secondes_unix(_saisie_eclairage.text)
-	if not is_finite(base):
-		base = heure_eclairage_unix()
-	if not is_finite(base):
-		return -1
-	return regler_eclairage(base + secondes)
+## Boutons ±1 h, ±10 min : heure visée (réglage en route), sinon heure de l'exercice, décalée de `secondes`.
+func decaler_heure(secondes: float) -> int:
+	return regler_heure((lire_instant(_saisie_heure.text) if _heure_en_attente else heure_exercice_unix()) + secondes)
 
 
-## « Appliquer » (ou Entrée) : date et heure saisies (ISO 8601 avec fuseau).
-func appliquer_saisie_eclairage() -> int:
-	var heure := CielCalcul.secondes_unix(_saisie_eclairage.text)
+## « Appliquer » (ou Entrée) : date et heure saisies.
+func appliquer_saisie_heure() -> int:
+	var heure := lire_instant(_saisie_heure.text)
 	if not is_finite(heure):
-		notifier("Heure d'éclairage : date et heure ISO 8601 avec fuseau (2026-06-21T21:00:00Z)")
+		notifier("Heure de l'exercice : date et heure UTC attendues (2026-06-21 21:00)")
 		return -1
-	_saisie_eclairage.release_focus()
-	return regler_eclairage(heure)
-
-
-## « = Exercice » : retour à l'heure de l'exercice.
-func revenir_heure_exercice() -> int:
-	return regler_eclairage(NAN)
+	_saisie_heure.release_focus()
+	return regler_heure(heure)
 
 
 ## Libère un navire figé.
@@ -1900,8 +1825,6 @@ func _rafraichir() -> void:
 		_remplir(_scenarios, salle.scenarios, "nom", "titre", str(preparation.get("nom", "")))
 		_remplir(_modeles, salle.modeles, "modele", "titre", _modeles.get_item_text(_modeles.selected)
 				if _modeles.selected >= 0 else "")
-		if not _debut.has_focus():
-			_debut.text = str(preparation.get("debut", ""))
 	# Navires joués de la préparation (ETDEL, 14/11/2026 : le trafic n'est que dans « Trafic et routes »).
 	_liste_navires.clear()
 	for nv: Dictionary in navires_joues():
@@ -1934,7 +1857,7 @@ func _rafraichir() -> void:
 	panneau_pnj.choisir(navire_choisi)            # 0.18.0 : le PNJ choisi suit le navire choisi
 	if panneau_environnement.navire != navire_choisi:
 		panneau_environnement.choisir_navire(navire_choisi)   # 0.22.0 : grandeurs locales du navire choisi
-	for controle: Control in [_zones, _scenarios, _bouton_charger, _modeles, _bouton_ajouter, _debut, _bouton_debut]:
+	for controle: Control in [_zones, _scenarios, _bouton_charger, _modeles, _bouton_ajouter]:
 		_activer(controle, modifiable)
 	for controle: Control in [_cap, _vitesse, _cabine, _bouton_retirer]:
 		_activer(controle, modifiable and joue)
@@ -1975,22 +1898,14 @@ func _rafraichir_heures() -> void:
 	if _heure_exercice == null:
 		return
 	var exercice := heure_exercice_unix()
-	var decalage := decalage_eclairage()
 	_heure_exercice.text = texte_date_heure(exercice)
-	_heure_eclairage.text = texte_date_heure(exercice + decalage)
-	var change := is_finite(decalage) and absf(decalage) >= 0.5
-	if change:
-		_heure_eclairage.add_theme_color_override("font_color", Habillage.AVERTISSEMENT)
-	else:
-		_heure_eclairage.remove_theme_color_override("font_color")
-	if not _saisie_eclairage.has_focus() and not _eclairage_en_attente:
-		_saisie_eclairage.text = texte_iso(exercice + decalage)
-	var reglable := eclairage_reglable() and is_finite(exercice)
-	for controle: Control in [_saisie_eclairage, _bouton_eclairage, _transition_eclairage]:
+	if not _saisie_heure.has_focus() and not _heure_en_attente:
+		_saisie_heure.text = texte_instant(exercice)
+	var reglable := heure_reglable() and is_finite(exercice)
+	for controle: Control in [_saisie_heure, _bouton_heure]:
 		_activer(controle, reglable)
-	for bouton in _boutons_pas_eclairage:
+	for bouton in _boutons_pas_heure:
 		_activer(bouton, reglable)
-	_activer(_bouton_eclairage_exercice, reglable and change)
 
 
 ## 0.16.0 : fenêtres de cabine connectées (salle.fenetres) groupées par cabine puis par PC : tableau de {"cabine",

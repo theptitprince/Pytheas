@@ -271,7 +271,7 @@ MAREE_MIN = -5.0             # m au-dessus du ZH (bornes larges : marée de vive
 MAREE_MAX = 20.0
 # 0.29.0 : réglages de la marée d'un monde ([environnement]) ; la marée revient toutes les 12 h 25 (§ 7.7.5) : une PM
 # à plus d'une journée du début n'apporte rien.
-CLES_MAREE_MONDE = ("maree_coefficient", "maree_port", "maree_pm_h")
+CLES_MAREE_MONDE = ("maree_coefficient", "maree_port", "maree_pm_h", "maree_pm")
 MAREE_PM_MAX_H = 24.0
 # J12 (0.22.0) : modèles de marée d'une zone ([maree] modele) : fixe (hauteur_m, comme avant), synthétique (zone
 # d'essai : z0_m + amplitude_m·cos(2π·t/periode_h − phase_deg)), harmonique (constantes des ports du paquet).
@@ -1628,6 +1628,14 @@ def lire_scenario(nom_ou_chemin: str | Path) -> dict:
     if "maree_pm_h" in environnement:
         environnement["maree_pm_h"] = v.nombre("[environnement] maree_pm_h", environnement["maree_pm_h"],
                                                -MAREE_PM_MAX_H, MAREE_PM_MAX_H)
+    if "maree_pm" in environnement:           # instant de la PM (ETDEL, 16/12/2026) : date et heure
+        environnement["maree_pm"] = v.chaine("[environnement] maree_pm", environnement["maree_pm"])
+        try:
+            lire_date(environnement["maree_pm"])
+        except ValueError as panne:
+            raise v.erreur(f"[environnement] maree_pm : {panne}") from panne
+        if "maree_pm_h" in environnement:
+            raise v.erreur("[environnement] : maree_pm ou maree_pm_h, pas les deux")
     if "portes_forcees" in environnement:     # 0.29.0 : portes d'écluse forcées fermées (ids vérifiés au lancement)
         brut = environnement["portes_forcees"]
         if not isinstance(brut, list):

@@ -10,8 +10,15 @@ hauteur topocentrique (parallaxe comprise, sans réfraction) et azimut compté d
 du disque par l'élongation au Soleil (longitude apparente du Soleil de faible précision, Astronomical Almanac section
 C, 0,01°) ; croissante si la Lune est à l'Est du Soleil (élongation en longitude dans ]0, π[).
 
-Sert à l'éclairage des vues (clair de lune) ; aucune incidence sur la physique : la marée vient des constantes
-harmoniques (`pytheas.commun.maree`), qui contiennent déjà l'effet de la Lune.
+Marée d'un monde (ETDEL, 16/12/2026 : « une lune qui colle à la marée ») : la date ne donne plus la place de la Lune,
+c'est la marée réglée (`position_lune_maree`). Elle passe au méridien du port de référence RETARDS_PM_H heures avant
+l'instant de pleine mer fixé, puis fait un tour par jour lunaire (deux marées) : son ascension droite est le temps sidéral
+du port moins son angle horaire. Elle est posée sur l'écliptique (latitude nulle : écart au réel de 5° environ au plus)
+au point de cette ascension droite, d'où sa déclinaison ; le passage en hauteur et azimut est celui de l'éphéméride, à la
+parallaxe moyenne. Phase d'après le coefficient : pleine à partir de COEFFICIENT_PLEINE_LUNE, premier quartier au-dessous.
+Coefficient et heure de PM étant libres, la phase peut contredire l'écart au Soleil : défaut admis (docs/50_postes.md).
+
+Sert à l'éclairage des vues (clair de lune) ; aucune incidence sur la physique.
 """
 
 from __future__ import annotations
@@ -22,6 +29,15 @@ from datetime import datetime
 from pytheas.commun.soleil import jour_julien
 
 _J2000 = 2451545.0
+_UNIX_JD = 2440587.5            # jour julien du 01/01/1970 à 0 h UTC
+# Retard de la PM sur le passage de la Lune au méridien du port (h). ESTIME, méthode : passage calculé par l'éphéméride
+# ci-dessous (`position_lune`) aux deux journées Copernicus des scénarios de marée (maree/VE.json, pm_reference : PM de
+# Brest le 16/06/2026 à 04:24:23 UTC, coefficient 94,5, et le 24/06/2026 à 11:39:21 UTC, coefficient 46,5), décalages du
+# port de maree/ports.json ; angle horaire ramené en heures de jour lunaire. Le Havre : 9,24 h en VE, 9,60 h en ME ; Brest :
+# 3,07 h et 3,74 h ; moyenne des deux.
+RETARDS_PM_H = {"Le Havre": 9.42, "Brest": 3.41}
+COEFFICIENT_PLEINE_LUNE = 70.0  # docs/50_postes.md, question ouverte 13
+PARALLAXE_MOYENNE = math.radians(0.9508)      # terme constant de la parallaxe (Astronomical Almanac, section D)
 
 
 def _sin_d(degres: float) -> float:
@@ -59,22 +75,51 @@ def position_lune(date: datetime, lat_deg: float, lon_deg: float) -> dict[str, f
     longitude positive à l'Est), à une date avec fuseau."""
     jd = jour_julien(date)
     lam, beta, parallaxe = ecliptique_lune(jd)
-    t = (jd - _J2000) / 36525.0
-    obliquite = math.radians(23.439291 - 0.0130042 * t)
+    obliquite = _obliquite(jd)
     l = math.cos(beta) * math.cos(lam)
     m = math.cos(obliquite) * math.cos(beta) * math.sin(lam) - math.sin(obliquite) * math.sin(beta)
     n = math.sin(obliquite) * math.cos(beta) * math.sin(lam) + math.cos(obliquite) * math.sin(beta)
     ascension = math.atan2(m, l)
     declinaison = math.asin(max(-1.0, min(1.0, n)))
-    sideral = math.radians((280.46061837 + 360.98564736629 * (jd - _J2000) + lon_deg) % 360.0)
-    angle_horaire = sideral - ascension
+    hauteur, azimut = _horizontales(ascension, declinaison, parallaxe, jd, lat_deg, lon_deg)
+    soleil = longitude_soleil(jd)
+    fraction = 0.5 * (1.0 - math.cos(beta) * math.cos(lam - soleil))
+    return {"hauteur": hauteur, "azimut": azimut, "fraction": fraction, "croissante": math.sin(lam - soleil) > 0.0}
+
+
+def _obliquite(jd: float) -> float:
+    return math.radians(23.439291 - 0.0130042 * ((jd - _J2000) / 36525.0))
+
+
+def _sideral(jd: float, lon_deg: float) -> float:
+    """Temps sidéral moyen au méridien `lon_deg` (rad)."""
+    return math.radians((280.46061837 + 360.98564736629 * (jd - _J2000) + lon_deg) % 360.0)
+
+
+def _horizontales(ascension: float, declinaison: float, parallaxe: float, jd: float, lat_deg: float,
+                  lon_deg: float) -> tuple[float, float]:
+    """(hauteur topocentrique, azimut) d'un astre vu d'un lieu, rad."""
+    angle_horaire = _sideral(jd, lon_deg) - ascension
     phi = math.radians(lat_deg)
     sin_h = math.sin(phi) * math.sin(declinaison) + math.cos(phi) * math.cos(declinaison) * math.cos(angle_horaire)
     hauteur = math.asin(max(-1.0, min(1.0, sin_h)))
     azimut = math.atan2(-math.cos(declinaison) * math.sin(angle_horaire),
                         math.sin(declinaison) * math.cos(phi) - math.cos(declinaison) * math.sin(phi)
                         * math.cos(angle_horaire))
-    soleil = longitude_soleil(jd)
-    fraction = 0.5 * (1.0 - math.cos(beta) * math.cos(lam - soleil))
-    return {"hauteur": hauteur - parallaxe * math.cos(hauteur), "azimut": azimut % (2.0 * math.pi),
-            "fraction": fraction, "croissante": math.sin(lam - soleil) > 0.0}
+    return hauteur - parallaxe * math.cos(hauteur), azimut % (2.0 * math.pi)
+
+
+def position_lune_maree(date: datetime, lat_deg: float, lon_deg: float, port: str, lon_port: float, pm_unix: float,
+                        periode_maree: float, coefficient: float) -> dict[str, float | bool]:
+    """Comme `position_lune`, la Lune calée sur la marée (voir l'en-tête) : `pm_unix`, une pleine mer (s Unix) du port de
+    longitude `lon_port` (degrés) ; `periode_maree`, s : un demi-jour lunaire."""
+    jd = jour_julien(date)
+    passage = pm_unix - 3600.0 * RETARDS_PM_H[port]
+    horaire_port = math.pi * ((jd - _UNIX_JD) * 86400.0 - passage) / periode_maree
+    ascension = _sideral(jd, lon_port) - horaire_port
+    obliquite = _obliquite(jd)
+    lam = math.atan2(math.sin(ascension), math.cos(ascension) * math.cos(obliquite))
+    declinaison = math.asin(math.sin(obliquite) * math.sin(lam))
+    hauteur, azimut = _horizontales(ascension, declinaison, PARALLAXE_MOYENNE, jd, lat_deg, lon_deg)
+    return {"hauteur": hauteur, "azimut": azimut, "fraction": 1.0 if coefficient >= COEFFICIENT_PLEINE_LUNE else 0.5,
+            "croissante": True}

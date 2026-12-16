@@ -1034,13 +1034,6 @@ def _coefficient_maree(valeur: Any, lieu: str) -> float:
     return nombre
 
 
-def _heure_du_jour(valeur: Any, lieu: str) -> float:
-    nombre = _nombre(valeur, lieu)
-    if not 0.0 <= nombre < 24.0:
-        raise _defaut(lieu, "heure de 0 inclus à 24 exclu attendue")
-    return nombre
-
-
 def _latitude(valeur: Any, lieu: str) -> float:
     nombre = _nombre(valeur, lieu)
     if not -90.0 <= nombre <= 90.0:
@@ -1240,10 +1233,9 @@ _REGLAGES = _objet({"vent": (_VECTEUR, _OBLIGATOIRE), "courant": (_VECTEUR, _OBL
                     "nuages": (_fraction, NUAGES_DEFAUT), "pluie": (_fraction, PLUIE_DEFAUT),
                     # J12 : facteur de rafale, facultatif (1 : aucune rafale).
                     "rafales": (_rafales, RAFALES_MIN)})
-# Réglage de la marée d'un monde (message environnement) : coefficient, port de maree/ports.json du monde (le serveur
-# refuse un port inconnu), heure UTC de la PM de ce port (h décimales).
-_REGLAGE_MAREE = _objet({"coefficient": (_coefficient_maree, _OBLIGATOIRE), "port": (_chaine, _OBLIGATOIRE),
-                         "pm_h": (_heure_du_jour, _OBLIGATOIRE)})
+# Réglage de la marée d'un monde (message environnement) : coefficient, instant (ISO 8601 avec fuseau, contrôlé par le
+# serveur) d'une pleine mer au port de référence (ETDEL, 16/12/2026).
+_REGLAGE_MAREE = _objet({"coefficient": (_coefficient_maree, _OBLIGATOIRE), "pm": (_chaine_non_vide, _OBLIGATOIRE)})
 _CALME = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0},
           "visibilite": VISIBILITE_DEFAUT, "nuages": NUAGES_DEFAUT, "pluie": PLUIE_DEFAUT, "rafales": RAFALES_MIN}
 # J12 (0.22.0) : zone d'environnement de l'instructeur : nom, polygone (sommets [lat, lon] WGS84), réglages facultatifs
@@ -1939,6 +1931,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
               "courant": (_tableau(_entier_relatif), []), "vent": (_tableau(_entier_relatif), []),
               "maree": (_tableau(_entier_relatif), []),
               "coefficient": (_NOMBRE_OU_NULL, None),
+              "pm": (_chaine, ""),            # instant (ISO 8601) de la pleine mer réglée, au port de référence
               "ports": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "lat": (_latitude, _OBLIGATOIRE),
                                           "lon": (_nombre, _OBLIGATOIRE), "hauteur": (_nombre, _OBLIGATOIRE),
                                           "montante": (_booleen, True)})), []),
@@ -2194,8 +2187,8 @@ def lire_rafales(message: Mapping[str, Any]) -> float | None:
 
 
 def lire_maree(message: Mapping[str, Any]) -> dict[str, Any] | None:
-    """Réglage de la marée d'un monde d'un message environnement ({coefficient, port, pm_h}), None : inchangée ; le
-    port est contrôlé par le serveur."""
+    """Réglage de la marée d'un monde d'un message environnement ({coefficient, pm}), None : inchangée ;
+    l'instant est contrôlé par le serveur."""
     return _lire_client(message, ENVIRONNEMENT)["maree"]
 
 

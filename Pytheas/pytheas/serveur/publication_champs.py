@@ -126,6 +126,9 @@ def message_champs(exercice: Exercice, instantane: Instantane, efforts: bool = T
         "coefficient": None, "ports": [], "navires": [], "sources": []}
     if fournisseur.monde is not None:
         message["coefficient"] = round(fournisseur.monde.coefficient, 1)
+        message["pm"] = datetime.fromtimestamp(round(fournisseur.monde.pm_reference), timezone.utc).strftime(
+            "%Y-%m-%dT%H:%M:%SZ") if math.isfinite(fournisseur.monde.pm_reference) else ""
+        message["ports"] = _port_reference(fournisseur, t)
         if fournisseur.monde.portes:            # 0.29.0 : absent sans portes (messages des autres zones inchangés)
             forcees = instantane.environnement.portes_forcees
             ouvertes = fournisseur.monde.portes_effectives(t, forcees)        # état effectif (forçage compris)
@@ -183,6 +186,23 @@ def _navire(exercice: Exercice, fournisseur: EnvironnementZone, nom: str, instan
     return entree
 
 
+def _port_reference(fournisseur: EnvironnementZone, t: float) -> list[dict[str, Any]]:
+    """Port de référence de la marée à l'instant `t` (s Unix) : hauteur au-dessus de son ZH (m) et sens de la marée."""
+    monde = fournisseur.monde
+    trouve = dossiers(getattr(fournisseur, "zone", None))
+    if trouve is None:
+        return []
+    dossier = str(trouve[0])
+    port = next((p for p in _ports_monde(dossier).get("ports", ()) if p["nom"] == monde.port_reference), None)
+    if port is None:
+        return []
+    n, e = np.array([port["y"]]), np.array([port["x"]])
+    avant, niveau, apres = (float(monde.niveau(x, n, e)[0]) for x in (t - 60.0, t, t + 60.0))
+    return [{"nom": port["nom"], "lat": port["latitude"], "lon": port["longitude"],
+             "hauteur": round(niveau - _zh_ports(dossier, ((port["x"], port["y"]),), float(monde.zh))[0], 2),
+             "montante": apres > avant}]
+
+
 def message_marees(exercice: Exercice, instantane: Instantane) -> dict[str, Any] | None:
     """Message « marees » (voir l'en-tête), None sans marée du monde."""
     fournisseur = _fournisseur(exercice)
@@ -222,11 +242,11 @@ def _marees_monde(exercice: Exercice, fournisseur: EnvironnementZone, instantane
         n0, e0 = float(etat.eta[0]), float(etat.eta[1])
     else:
         n0, e0 = 0.5 * (zone.n_min + zone.n_max), 0.5 * (zone.e_min + zone.e_max)
-    # Port de référence des réglages (maree_port) en tête s'il est dans l'emprise (courbe ouverte par défaut au poste),
+    # Port de référence (où l'instructeur fixe la PM) en tête s'il est dans l'emprise (courbe ouverte par défaut au poste),
     # puis les plus proches du navire.
-    dans.sort(key=lambda p: (p["nom"] != monde.port, (p["y"] - n0) ** 2 + (p["x"] - e0) ** 2))
+    dans.sort(key=lambda p: (p["nom"] != monde.port_reference, (p["y"] - n0) ** 2 + (p["x"] - e0) ** 2))
     dans = dans[:PORTS_MONDE_MAX]
-    heure = float(instantane.heure)
+    heure = float(instantane.heure) + fournisseur.decalage       # s depuis le début, à l'horloge de l'exercice
     debut = heure - MAREES_AVANT
     t0 = fournisseur.debut_unix + debut
     nombre = int((MAREES_AVANT + MAREES_APRES) // PAS_MAREES) + 1

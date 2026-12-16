@@ -3,7 +3,7 @@
 #   godot --headless --path phileas --script res://outils/verifier_preparation_poste.gd
 #
 # Réglages faits pendant que le serveur traite un envoi gardés, adoption de la salle à l'accusé du dernier envoi, un seul
-# lancement à la fois, « Placer » au point du clic, carte S-57 préparée hors du fil d'affichage et non refaite quand le
+# lancement à la fois, heure de l'exercice, « Placer » au point du clic, carte S-57 préparée hors du fil d'affichage et non refaite quand le
 # serveur redécrit la même zone. Code de sortie : 0 si tout passe, 1 sinon.
 extends SceneTree
 
@@ -19,6 +19,13 @@ class ClientBidon extends ClientPytheas:
 		return true
 
 	func envoyer_preparation(_p: Dictionary) -> int:
+		envois += 1
+		return envois
+
+	var heures: Array[String] = []
+
+	func regler_eclairage(heure: String, _transition := 5.0) -> int:
+		heures.append(heure)
 		envois += 1
 		return envois
 
@@ -96,6 +103,29 @@ func _initialize() -> void:
 	_verifier(not p.preparation_modifiable(), "lancement en cours : préparation figée")
 	p._sur_accuse(_accuse(lancement))
 	_verifier(p.preparation_modifiable(), "réponse au lancement : poste libéré")
+
+	# Une seule horloge : début en préparation, changement à chaud ensuite.
+	_verifier(PosteInstructeur.lire_instant("2026-06-21 10:00") == 1782036000.0
+			and PosteInstructeur.lire_instant("2026-06-21T10:00:00Z") == 1782036000.0
+			and PosteInstructeur.lire_instant(" 2026-06-21 10:00:30 ") == 1782036030.0, "date et heure lues, avec ou sans secondes")
+	_verifier(is_nan(PosteInstructeur.lire_instant("10:00")) and is_nan(PosteInstructeur.lire_instant("")), "saisie sans date refusée")
+	_verifier(PosteInstructeur.texte_instant(1782036000.0) == "2026-06-21 10:00:00", "date et heure écrites")
+	p._saisie_heure = LineEdit.new()
+	p.preparation["debut"] = "2026-06-21T10:00:00Z"
+	p.regler_heure(1782036000.0 + 3600.0)
+	_verifier(p.preparation["debut"] == "2026-06-21T11:00:00Z" and not p._heure_en_attente, "en préparation : l'heure est celle du début")
+	p.decaler_heure(3600.0)
+	_verifier(p.preparation["debut"] == "2026-06-21T12:00:00Z", "deux clics de suite : deux heures")
+	p.salle.etat = Protocole.EXERCICE_EN_COURS
+	p.salle.preparation.debut = "2026-06-21T10:00:00Z"
+	p.dernier_etat = Protocole.Etat.new()
+	p.dernier_etat.heure = 60.0
+	p.dernier_etat.eclairage_decalage = 7200.0
+	_verifier(p.heure_exercice_unix() == 1782036000.0 + 7260.0, "exercice : début, temps écoulé et changement d'heure")
+	p.regler_heure(1782036000.0)
+	_verifier((p.client as ClientBidon).heures == ["2026-06-21T10:00:00Z"], "exercice : l'heure part au serveur")
+	p.salle.etat = Protocole.EXERCICE_PREPARATION
+	p._id_preparation = -1
 
 	# « Placer » : le clic pose au point, une fois.
 	p._modeles = OptionButton.new()
