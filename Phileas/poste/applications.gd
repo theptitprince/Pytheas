@@ -24,6 +24,20 @@ const ECDIS := "ecdis"
 const COMPLETE := ""
 const NOMS := {VUE: "Phileas Vue", INSTRUMENTS: "Phileas Instruments", RADAR: "Phileas Radar", ECDIS: "Phileas ECDIS",
 		COMPLETE: "Phileas"}
+## Appareils en français (accueil, configurateur, listes du poste instructeur) : la fonction, puis la marque et le modèle
+## copiés (ETDEL, 16/12/2026 ; docs/20_instruments.md § 6.8) ; à bord, en anglais : ConningOnglets.TITRES_APPAREILS.
+const LIBELLES_APPAREILS := {
+	Protocole.APPAREIL_NAVIPILOT: "Pilote automatique (Sperry NAVIPILOT 4000)",
+	Protocole.APPAREIL_FE700: "Sondeur (Furuno FE-700)",
+	Protocole.APPAREIL_GP170: "GPS (Furuno GP-170)",
+	Protocole.APPAREIL_DS80: "Loch (Furuno DS-80)",
+	Protocole.APPAREIL_FA170: "AIS (Furuno FA-170)",
+	Protocole.APPAREIL_RD33: "Anémomètre (Furuno RD-33)",
+	Protocole.APPAREIL_RD50: "Afficheur à distance (Furuno RD-50)",
+	Protocole.APPAREIL_ZOELLNER: "Automate de signaux",
+	Protocole.APPAREIL_INDICATEURS: "Indicateurs barre et giration",
+	Protocole.APPAREIL_NL95: "Tableau des feux",
+}
 ## Rôles de Phileas Vue (ceux qui ont la vue 3D) ; tous les autres sont ceux de Phileas Instruments.
 const ROLES_VUE: Array[String] = [Protocole.FENETRE_VUE3D, Protocole.FENETRE_VUE_CONNING, Protocole.FENETRE_TOUT_EN_UN]
 

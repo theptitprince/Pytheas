@@ -15,6 +15,7 @@
 extends RefCounted
 
 const Protocole := preload("res://reseau/protocole.gd")
+const Applications := preload("res://poste/applications.gd")
 
 ## m : diagonale d'image proposée quand l'écran ne donne pas sa taille physique (écran 24″ par défaut, demande d'ETDEL ;
 ## 24 × 0,0254 m), à corriger par l'instructeur.
@@ -58,13 +59,9 @@ const ONGLETS_LIBRES: Array[String] = ["conduite", "gyro", "clinometre", "feux",
 		"zoellner", "indicateurs", "mosaique"]
 ## Cases du conning complet (ses onglets ECHO SOUNDER et AUTOPILOT : celles du FE-700 et du NAVIPILOT).
 const ONGLETS_CONNING: Array[String] = ["conduite", "navipilot", "fe700", "feux", "signaux", "vue", "mouillage", "amarrage"]
-const LIBELLES_ONGLETS := {"conduite": "Conduite",
-		"gyro": "Gyro et compas", "clinometre": "Clino",
-		"feux": "Feux", "signaux": "Signaux", "vue": "Vue", "mouillage": "Mouillage",
-		"amarrage": "Amarrage", "navipilot": "Pilote NAVIPILOT 4000", "rd50": "Afficheur RD-50",
-		"fe700": "Sondeur FE-700", "ds80": "Loch DS-80", "gp170": "GPS GP-170", "fa170": "AIS FA-170",
-		"rd33": "Anémo RD-33", "indicateurs": "Indicateurs barre et giration",
-		"zoellner": "Automate de signaux", "mosaique": "Côte à côte (pupitre)"}
+static var LIBELLES_ONGLETS := {"conduite": "Conduite", "gyro": "Gyro et compas", "clinometre": "Clino", "feux": "Feux",
+		"signaux": "Signaux", "vue": "Vue", "mouillage": "Mouillage", "amarrage": "Amarrage",
+		"mosaique": "Côte à côte (pupitre)"}.merged(Applications.LIBELLES_APPAREILS)
 const LIBELLES_APPLICATIONS := {"vue": "Vue", "instruments": "Instruments", "radar": "Radar", "ecdis": "ECDIS"}
 const LIBELLES_INSTRUMENTS := {"gps1": "GPS 1", "gps2": "GPS 2", "gyro1": "Gyro 1", "gyro2": "Gyro 2",
 		"magnetique": "Compas", "loch": "Loch", "sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino",

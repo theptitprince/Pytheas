@@ -1814,7 +1814,11 @@ static func texte_role(nom_role: String) -> String:
 		for partie in Protocole.roles_fenetre(nom_role):
 			parties.append(texte_role(partie))
 		return " + ".join(parties)
+	if Applications.LIBELLES_APPAREILS.has(nom_role):
+		return str(Applications.LIBELLES_APPAREILS[nom_role])
 	match nom_role:
+		Protocole.FENETRE_MOSAIQUE:
+			return "côte à côte"
 		Protocole.FENETRE_ECDIS:
 			return "ECDIS"
 		Protocole.FENETRE_CONNING:

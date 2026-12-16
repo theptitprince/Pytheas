@@ -31,7 +31,7 @@ Piste écartée : des cases cochées vite et perdues par le retour du serveur. L
 - Consignes : `docs/50_postes.md` § 10 et § 11.11 ; `PROTOCOLE_RESEAU.md` § 3 et § 5.
 
 ### Précision d'ETDEL (16/12/2026) : « les fenêtres instrument n'affichent pas ce qui a été coché dans instructeur »
-Rejoué avec les vraies cases du configurateur (`Phileas/tests/onglets_coches.gd`), un cinquième défaut, au poste instructeur : un écran Instruments placé reçoit « Conning complet » ; la fenêtre montre huit onglets, mais leurs cases sont vides et grisées (`Phileas/instructeur/configurateur/modele_cabine.gd:225` et `configurateur.gd:1224`), et passer à « Onglets au choix » vidait la fenêtre.
+Rejoué avec les vraies cases du configurateur (`Phileas/tests/onglets_coches.gd`), un cinquième défaut, au poste instructeur : un écran Instruments placé reçoit « Conning complet » ; la fenêtre montre huit onglets, mais leurs cases sont vides et grisées (`Phileas/instructeur/configurateur/modele_cabine.gd:225` et `configurateur.gd:1236`), et passer à « Onglets au choix » vidait la fenêtre.
 Corrigé : « Conning complet » coche ses onglets ; en cocher ou décocher un passe à « Onglets au choix » en gardant les autres. ECHO SOUNDER et AUTOPILOT du conning répondent aux cases du FE-700 et du NAVIPILOT.
 
 | Geste au vrai configurateur (vrai serveur, vraie fenêtre) | Cochés | Affichés |
@@ -119,18 +119,41 @@ Contrôlé sur une copie de l'`etat.json` d'ETDEL (`vue_conning`, `ecdis` : rien
 - `tests/serveur`, `tests/capteurs`, `tests/noyau`, `tests/scenarios`, `tests/outils` : 1 292 passés, 0 échec, 1 sauté (`test_monde_carte_radar.py` : zone `essai_monde` absente, déjà le cas sur `main`), aucun xfail. Non rejoués : `tests/banc`, `hydro`, `propulsion`, `environnement`, `navires` (physique et fiches, non touchées).
 - Vrai serveur, `etat.json` aux anciens rôles (`conduite,pilote,sondeur,gps,loch,gyro,clinometre`), vraie fenêtre calée : `conduite,navipilot,fe700,gp170,ds80,gyro,clinometre`, 0 erreur. Captures `b_*.png`, planche `planche_apres.png` dans `captures\onglets_instruments\`.
 
+## C. Appareils nommés par leur fonction
+Demande d'ETDEL (16/12/2026) : « Tu renommeras les instruments Furuno et Sperry avec ce que c'est. » Seuls les libellés changent : identifiants, protocole et cabines enregistrées restent. Aucun modèle n'est changé : le sondeur du projet copie le FE-700 (notice OME-23660-U2), pas le FE-800.
+
+| Identifiant | Fonction | Marque | Modèle | Libellé à bord | Libellé instructeur et accueil |
+|---|---|---|---|---|---|
+| `fa170` | transpondeur AIS | Furuno | FA-170 | AIS (Furuno FA-170) | AIS (Furuno FA-170) |
+| `fe700` | sondeur | Furuno | FE-700 | ECHO SOUNDER (Furuno FE-700) | Sondeur (Furuno FE-700) |
+| `gp170` | récepteur GPS | Furuno | GP-170 | GPS (Furuno GP-170) | GPS (Furuno GP-170) |
+| `ds80` | loch Doppler | Furuno | DS-80 | SPEED LOG (Furuno DS-80) | Loch (Furuno DS-80) |
+| `rd33` | répétiteur d'anémomètre | Furuno | RD-33 | ANEMOMETER (Furuno RD-33) | Anémomètre (Furuno RD-33) |
+| `rd50` | afficheur à distance (vent, cap, barre, giration, vitesse, fond, position) | Furuno | RD-50 | REMOTE DISPLAY (Furuno RD-50) | Afficheur à distance (Furuno RD-50) |
+| `navipilot` | pilote automatique | Sperry Marine | NAVIPILOT 4000 | AUTOPILOT (Sperry NAVIPILOT 4000) | Pilote automatique (Sperry NAVIPILOT 4000) |
+| `indicateurs` | angle de barre et giration | Marine Data Systems (barre), Sperry Marine (giration) | MD77RDI (barre) ; giration : modèle non relevé | RUDDER / ROT | Indicateurs barre et giration |
+| `zoellner` | automate de signaux sonores | Zöllner | 10+SGA | AUTO SIGNALS | Automate de signaux |
+| `nl95` (jamais proposé) | tableau des feux | Glamox / Aqua Signal | NL95 | LIGHT PANEL | Tableau des feux |
+
+- Libellés en un seul endroit par langue : `Phileas/poste/conning/conning_onglets.gd` (`TITRES_APPAREILS`, anglais) et `Phileas/poste/applications.gd` (`LIBELLES_APPAREILS`, français), lus par l'accueil, le configurateur, la liste des fenêtres du poste instructeur et le titre de la fenêtre. Ces deux dernières montraient « fe700 » et « tout-en-un » pour un appareil.
+- `barre_onglets.gd` : titre d'appareil sur deux lignes, en 12 px ; l'onglet s'élargit au plus long titre, la barre passe sur plus de rangées au besoin (17 onglets en 1280 px : trois rangées).
+- Configurateur : les cases se rangent à la suite et passent à la ligne, au lieu de trois colonnes.
+- Façades des appareils non touchées.
+- Vérifié : les 138 scripts et scènes chargés sans erreur ; `onglets_coches.gd` sans défaut ; bout en bout rejoué ; captures `c_*.png` (configurateur, accueil, tous les onglets, fenêtre calée). Aucun fichier Python touché par `ec6b287` ni par C : suites non rejouées en entier.
+- `instructeur.gd` : deux lignes de `texte_roles`, hors des zones modifiées par la session du poste instructeur.
+
 ## Non vérifié
 - Android : lu dans le code seulement. Pour B, l'APK est à refaire, sinon l'ancienne application propose encore les rôles retirés, que le serveur refuse avec le nom de l'appareil.
 - Exécutables : non reconstruits ; A demande `Pytheas.exe` et `Pytheas-Instructeur.exe`, B et C aussi `Phileas-Instruments.exe`, `Phileas-Vue.exe` et l'APK.
-- Configurateur à la souris : son script est piloté hors écran, pas cliqué.
+- Configurateur : ses cases et boutons sont actionnés par script, pas à la souris.
 - Deux fenêtres calées en plein écran sur un même moniteur se recouvrent : à ne pas cocher toutes les deux.
 - `CHANGELOG.md` : non touché (agent principal).
 
 ## Lignes touchées dans un fichier partagé
-`Pytheas/pytheas/serveur/reseau.py` : 2 lignes dans `_ecran` après `ident = self.cabines.annoncer(...)` ; 3 lignes dans la branche `ACTION_LANCER` après `salle.lancer` ; commentaires de l'en-tête (trois lignes). `PROTOCOLE_RESEAU.md` : § 3, § 5, § 9 et une ligne de l'historique. `poste/poste.gd` : quatre cas de `texte_role` et un commentaire. Rien dans `instructeur.gd` ni dans `client_pytheas.gd`.
+`Pytheas/pytheas/serveur/reseau.py` : 2 lignes dans `_ecran` après `ident = self.cabines.annoncer(...)` ; 3 lignes dans la branche `ACTION_LANCER` après `salle.lancer` ; commentaires de l'en-tête (trois lignes). `PROTOCOLE_RESEAU.md` : § 3, § 5, § 9 et une ligne de l'historique. `poste/poste.gd` : quatre cas de `texte_role` et un commentaire. `instructeur.gd` : deux lignes de `texte_roles` (C). Rien dans `client_pytheas.gd`.
 
 ## État pour une reprise
-Branche `chantier/onglets` commitée : un commit pour A, un pour B. Aucun processus en cours. Reste : fusion, reconstruction du dossier d'essai, réponse d'ETDEL à la question 64 (document 20).
+Branche `chantier/onglets` commitée : deux commits pour A, un pour B, un pour C. Aucun processus en cours. Reste : fusion, reconstruction du dossier d'essai, réponse d'ETDEL à la question 64 (document 20).
 
 ## Références
 ### Documents utilisés

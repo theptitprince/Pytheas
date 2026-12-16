@@ -78,7 +78,7 @@ var _gps: OptionButton                # 0.31.0 : GPS montré par la place (Proto
 var _gyro: OptionButton               # 0.31.0 : gyro montré par la place
 var _lignes_capteurs: Array[Control] = []   # légendes et choix GPS, gyro (places qui montrent un GPS ou un cap)
 var _confirmation_suppression: ConfirmationDialog
-var _onglets: GridContainer
+var _onglets: HFlowContainer
 var _cases_onglets := {}
 var _distance: SpinBox
 var _orientation: SpinBox
@@ -752,9 +752,8 @@ Ses écrans redeviennent non " +
 	grille.add_child(_plein_ecran)
 	_gps = _choix_capteur(grille, "GPS", "gps")
 	_gyro = _choix_capteur(grille, "Gyro", "gyro")
-	_onglets = GridContainer.new()
+	_onglets = HFlowContainer.new()
 	_onglets.name = "Onglets"
-	_onglets.columns = 3
 	_onglets.add_theme_constant_override("h_separation", 2)
 	droite.add_child(_onglets)
 	_details_place.append(_onglets)
