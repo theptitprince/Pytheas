@@ -547,7 +547,23 @@ configure dans Phileas.
   (archives zip) ;
 - disposition figée pendant que le monde est chargé (question 1) ;
 - fenêtres libres (rôle de la ligne de commande ou de l'écran d'accueil) : annoncées, listées, pilotées seulement si
-  l'instructeur les bascule ou les place.
+  l'instructeur les bascule, ou les place avant leur embarquement ; embarquées, elles gardent rôle et navire quand il
+  dessine la cabine ;
+- sortie du mode « Écran de cabine » : bouton « Changer de rôle » sous le grand numéro, retour à l'accueil.
+
+**Arrêt et rechargement d'un exercice (ETDEL, 16/12/2026).** Aucune fenêtre n'est à fermer ni à relancer.
+- À l'arrêt, chaque écran placé dans une cabine reste ouvert et connecté et passe à son écran d'attente : grand numéro et
+  données techniques.
+- Au lancement du même exercice ou d'un autre, chacun reprend seul ce que l'instructeur a configuré : rôle, navire,
+  instruments cochés. Cela vaut pour Vue, Instruments, ECDIS et radar, et pour une fenêtre libre dont l'écran a une place
+  aux rôles de son application. Une fenêtre libre sans place garde son rôle et se vide à l'arrêt.
+- Les appareils restent comme on les a laissés à l'arrêt, allumés ou éteints (§ 6.5) : GP-170 allumé, l'ECDIS a sa position
+  dès la relance. Éteints au premier lancement et après une relance du serveur.
+- Une fenêtre en attente dont la connexion est tombée se reconnecte seule et suit la même règle.
+
+**Retour d'un poste** (`Phileas/reseau/client_pytheas.gd`). Serveur relancé, réseau coupé ou appareil en veille : la
+fenêtre le voit seule, rouvre sa session et reprend son rôle et son navire, ou le nouveau navire de sa cabine. La commande
+des organes, rendue à la coupure (§ 11.12), est à reprendre à la main.
 
 **Vue panoramique** (Python calcule : `pytheas/serveur/cabines.py`, `vue_place`). Pour un écran de centre C,
 d'orientation θ (normale n = (sin θ, cos θ), axe r = (cos θ, −sin θ)), de largeur L, de hauteur H, de bord bas z_b, vu

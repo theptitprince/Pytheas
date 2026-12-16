@@ -7,12 +7,15 @@
 # PC, écran et résolution, place et cabine si l'instructeur l'a placée. L'identifiant d'appareil (tiré au premier
 # lancement, gardé dans user://appareil.cfg) distingue deux PC du même nom ; l'adresse IP n'entre jamais dans
 # l'identité. Le numéro clignote quand l'instructeur clique sur l'écran au configurateur (affectation.clignoter).
+# Bouton « Changer de rôle » (16/12/2026) : retour à l'écran d'accueil, seule sortie de ce mode sur un téléphone.
 # Affichage seul : l'identité de l'écran est calculée par le serveur (pytheas/serveur/cabines.py).
 extends Control
 
 const Habillage := preload("res://poste/habillage.gd")
 const Applications := preload("res://poste/applications.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
+
+signal accueil_demande
 
 static var fichier_appareil := "user://appareil.cfg"
 const DUREE_CLIGNOTEMENT := 4.0       # s : identification demandée par l'instructeur
@@ -27,18 +30,27 @@ var annonce := {}
 ## Superposé à une fenêtre en simulation, le temps d'une identification (fond transparent).
 var transitoire := false
 var _fin_clignotement_ms := 0
+var _bouton := Button.new()
 
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	name = "EcranConfiguration"
+	_bouton.text = "Changer de rôle"
+	_bouton.custom_minimum_size = Vector2(200, 56)      # cible tactile
+	_bouton.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 48)
+	_bouton.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_bouton.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_bouton.pressed.connect(func() -> void: accueil_demande.emit())
+	add_child(_bouton)
 
 
 func _process(_delta: float) -> void:
 	if transitoire and Time.get_ticks_msec() >= _fin_clignotement_ms:
 		transitoire = false
 		visible = false
+	_bouton.visible = not transitoire
 	queue_redraw()
 
 

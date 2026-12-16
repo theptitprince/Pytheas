@@ -123,7 +123,9 @@ def role_de_vue(roles: str) -> bool:
 
 
 def application_des_roles(roles: str) -> str:
-    """Application de Phileas qui affiche ces rôles : « vue » (vue 3D) ou « instruments »."""
+    """Application de Phileas qui affiche ces rôles : « vue » (vue 3D), « radar », « ecdis » ou « instruments »."""
+    if roles in ("radar", "ecdis"):
+        return roles
     return "vue" if role_de_vue(roles) else "instruments"
 
 
