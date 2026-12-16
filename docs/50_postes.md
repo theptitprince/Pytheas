@@ -278,18 +278,25 @@ professionnel, en fonctions seulement :
   poste à plusieurs écrans, vue 3D sur ses écrans, ECDIS, radar et conning sur les autres. Les consoles de la
   timonerie sont un décor à images fixes, jamais nos instruments (§ 8.6).
 
-**Points de vue** (`[postes_de_vue]` de `navire.toml` ; positions et hauteur d'œil : § 8.6) : timonerie, aileron
-bâbord, aileron tribord, arrière de la passerelle (4 m en arrière des yeux de la timonerie, ESTIME), plages de
+**Points de vue** (`[postes_de_vue]` de `navire.toml` ; positions et hauteur d'œil : § 8.6) : timonerie (officier debout
+derrière le pupitre, recul calculé du pupitre posé, ETDEL, 16/12/2026), aileron
+bâbord, aileron tribord, arrière de la passerelle (4 m en arrière des yeux de la fiche, ESTIME), plages de
 manœuvre avant et arrière au bordé bâbord et tribord (regardant vers le bas et l'extérieur, l'homme se penche
 au-dessus du pavois, site jusqu'à −60°, ESTIME). **Penché borné** : le déplacement des yeux est réduit pour garder 0,25 m entre la caméra et le modèle affiché (ESTIME : plan proche de 0,2 m + 0,05 m), pavois franchi compris, calculé au chargement du modèle (`socle/postes_vue.gd`) ; nul quand les yeux debout sont déjà à moins de 0,25 m (document 40, question 8). Hauteur d'œil réglable dans la vue (À faire 0.31.0).
+**Recul réglable de la timonerie** (ETDEL, 16/12/2026) : Ctrl + ↑ vers les vitres, Ctrl + ↓ en arrière, par pas de
+0,25 m, ou FWD, STD, AFT de l'onglet VIEW ; F6 de nouveau, ou STD : place de l'officier. Bornes : 0,3 m de la façade, et
+le point « arrière de la passerelle » (4 m des yeux de la fiche) ou le fond de la timonerie. Toutes les vues placées de la cabine
+changent ensemble (message `vue`, champ `recul`, compté depuis la place de l'officier) : le raccord entre écrans tient. Le secteur vu
+ne change pas ; affichage seul, sans effet sur la physique ni sur le rejeu. Ni champ agrandi ni vue inclinée par défaut.
 Touches F5 aileron bâbord, F6 timonerie, F7 aileron tribord, F8 arrière, Ctrl + → et Ctrl + ← point suivant et
 précédent. **Plan des points de vue** toujours affiché en petit dans le coin bas gauche : schéma élargi du navire (pas
 à l'échelle), points cliquables, point actif avec la direction du regard.
 
 **Regard.** Sur 360° et en site (±80°) : bouton droit ou du milieu tenu et glissé (le gauche reste aux incrustations),
 touches Suppr et Pg suiv (gauche, droite), Pg préc et Inser (haut, bas), Fin (droit devant ; Maj + Fin : champ par
-défaut, le plus large) ; relatif au navire, mémorisé par point de vue. Molette : champ vertical de 75° à 7° ;
-ouverture au champ le plus large (75°). **Jumelles** : icône (champ de 7°, retour au champ d'avant), masque des
+défaut, le plus large) ; relatif au navire, mémorisé par point de vue. Molette : champ de 75° à 7° (champ vertical
+dans une fenêtre 16:9 ; l'ouverture horizontale qui en résulte, 107,5° à 12,4°, est tenue quel que soit le format de la fenêtre, c'est
+la hauteur vue qui change ; question 25) ; ouverture au champ le plus large (75°). **Jumelles** : icône (champ de 7°, retour au champ d'avant), masque des
 oculaires, réticule gradué en millièmes et relèvement gyro de l'axe de visée au 0,1° (cap gyro + regard ; jamais de
 relèvement magnétique). Relèvement précis : arc de l'onglet VIEW (§ 11.9). Plein écran qu'on peut quitter, fenêtres
 secondaires comprises. Toutes les touches sont dans la table réglable (F2) et l'aide (F1).
@@ -494,11 +501,13 @@ brume de `balisage.json`, § 7.8.5) se font entendre aussi, en son directionnel 
 0.32.0).
 
 **Vue.** Plan du navire avec les points de vue cliquables ; cercle gradué tous les 10° autour du contour, arc épais de
-la largeur du champ horizontal vu (2·atan(tan(champ vertical/2)·format), format 16:9 tant que celui de la vue n'est
-pas connu : 107,5° au champ de 75°, 12,4° aux jumelles), centré sur le relèvement du regard : glissé au dixième de
+la largeur réellement vue (`Phileas/socle/panorama.gd`, `secteurs` : même calcul pour la caméra, cet arc et le cône de
+la carte de l'instructeur) : vue libre, 2·atan(tan(champ/2)·16/9), soit 107,5° au champ de 75° et 12,4° aux jumelles ;
+vue placée par la cabine, bords de l'écran vus de l'œil (§ 11.11), que le serveur joint au message `vue` (une fenêtre libre les
+reçoit ainsi) ; arc tourné du relèvement du regard : glissé au dixième de
 degré (plus fin loin du centre), appui sur le cercle, molette 1° (Maj 5°) ; pendant un glissé, 10 ordres par seconde
 au plus, le dernier au relâchement ; relèvement en convention marine (« 30° STBD ») ; site, horizon, droit devant,
-jumelles. L'onglet pilote les vues 3D du navire, même sur un autre PC (message `vue` relayé par le serveur,
+jumelles ; yeux de la timonerie (FWD, STD, AFT, § 11.2). L'onglet pilote les vues 3D du navire, même sur un autre PC (message `vue` relayé par le serveur,
 journalisé) ; il suit le point de vue publié par une vue 3D changé à son clavier ou à sa souris (au plus quatre envois
 par seconde) ; un secteur par écran de vue de la cabine. Dans la tout-en-un, il pilote sa propre passerelle 3D.
 
@@ -536,6 +545,15 @@ configure dans Phileas.
   bas, pose debout ou à plat (un écran de vue reste debout : refusé à plat par le serveur) ; magnétisme entre écrans,
   réglable ; suppression d'un écran depuis le plan ; plusieurs écrans réunis en une fenêtre ; bouton « Raccorder les
   vues » : écrans de vue jointifs autour de l'œil, à leur distance ;
+- **hauteur utile d'un écran de vue** (ETDEL, 16/12/2026, pour un vidéoprojecteur) : part de la hauteur de l'écran où la
+  vue est montrée, de 30 à 100 % (100 % par défaut : tout l'écran), le reste noir ; image centrée (défaut), en haut ou en
+  bas. Le secteur horizontal ne change pas ; l'ouverture verticale est celle de la bande. L'horizon garde sa place vraie
+  sur l'écran (hauteur de l'œil) ; si la bande ne le contient pas, elle glisse du nécessaire pour le garder à 10 % de sa
+  hauteur de ses bords (ESTIME), sans inclinaison de la vue (`pytheas/serveur/cabines.py`, `zone_image`) ;
+- **ouverture d'un écran de vue limitée à 60° de part et d'autre de sa normale** (120° pour un écran de face ; ESTIME) :
+  l'image plane étire ses bords de 1/cos² en largeur et 1/cos en hauteur (90° : 2,0 et 1,4 fois ; 120° : 4,0 et 2,0 ;
+  150° : 14,8 et 3,9). Vu depuis l'œil placé au configurateur, l'étirement se compense exactement ; il se voit de toute
+  autre place. Le configurateur refuse un geste qui la dépasse ; une cabine déjà enregistrée s'ouvre quand même (question 26) ;
 - nom lisible de chaque place ; rôles et onglets au choix : une fenêtre Instruments affiche les onglets cochés, eux seuls (ETDEL, 16/12/2026) ; « Conning complet » coche les siens, en cocher ou décocher un passe à « Onglets au choix » (radar et ECDIS ne s'y choisissent pas : `Phileas-Radar.exe` et `Phileas-ECDIS.exe` ne font qu'une chose ; la place d'un écran radar ou ECDIS porte son type d'office, liste grisée affichant « Radar » ou « ECDIS », l'instructeur la rattache seulement à une cabine ; une vue déposée sur une telle place la recentre debout) ; GPS (1 ou 2) et gyro (1 ou 2) montrés par la place, proposés quand elle montre une position ou un cap (FA-170 et RD-33 : premier en service, § 6.5) ; plein écran de la fenêtre de la place (case « Plein écran », décochée par défaut, ETDEL, 15/11/2026 : en fenêtre sur son écran ; sans effet sur téléphone et tablette ni pour des écrans joints ; une fenêtre sans place s'ouvre en fenêtre ; F11 bascule toujours) ;
   instruments en service (appliqués au navire de la cabine) ;
   identification (le numéro clignote sur le vrai écran) ; remplacement, retrait ; suppression d'un écran absent non
@@ -564,6 +582,8 @@ configure dans Phileas.
 - Les appareils restent comme on les a laissés à l'arrêt, allumés ou éteints (§ 6.5) : GP-170 allumé, l'ECDIS a sa position
   dès la relance. Éteints au premier lancement et après une relance du serveur.
 - Une fenêtre en attente dont la connexion est tombée se reconnecte seule et suit la même règle.
+- Une vue reprend son secteur et sa hauteur utile ; restée ouverte, elle garde aussi son regard et son recul. Une vue qui
+  s'ouvre ou se reconnecte prend le regard, les jumelles et le recul des vues de la cabine déjà là, sans leur imposer les siens.
 
 **Retour d'un poste** (`Phileas/reseau/client_pytheas.gd`). Serveur relancé, réseau coupé ou appareil en veille : la
 fenêtre le voit seule, rouvre sa session et reprend son rôle et son navire, ou le nouveau navire de sa cabine. La commande
@@ -573,7 +593,7 @@ des organes, rendue à la coupure (§ 11.12), est à reprendre à la main.
 d'orientation θ (normale n = (sin θ, cos θ), axe r = (cos θ, −sin θ)), de largeur L, de hauteur H, de bord bas z_b, vu
 de l'œil E à la hauteur h : d = (C − E)·n, s = (C − E)·r ; bords en projection décentrée à distance unité :
 gauche (s − L/2)/d, droite (s + L/2)/d, bas (z_b − h)/d, haut (z_b + H − h)/d ; caméra orientée selon la normale,
-frustum décentré (Camera3D en KEEP_HEIGHT, `Phileas/poste/vue3d/panorama.gd`). Écrans jointifs : bords communs dans
+frustum décentré (Camera3D en KEEP_HEIGHT, `Phileas/socle/panorama.gd`). Écrans jointifs : bords communs dans
 la même direction ; écrans de tailles différentes admis. **Regards liés** : le regard tourne l'ensemble, le point de
 vue d'une vue liée est relayé aux autres vues liées du navire. **Jumelles liées** : grossissement
 k = tan(champ normal/2)/tan(champ/2) sur tous les écrans, azimuts des bords divisés par k. Plusieurs écrans de vue dans
@@ -864,6 +884,12 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 22. **Marée d'après la date de l'exercice** (comme l'annuaire : coefficient et heures de PM tirés de la date, réglage forcé en option) ? Défaut : réglage par coefficient et instant de PM gardé (ETDEL, 16/12/2026) ; la date s'y ajouterait sans toucher au moteur (date → les deux clés). À confirmer aussi : la PM d'une préparation neuve, défaut : à l'heure de début, au Havre. Source à confirmer avant : constantes harmoniques ouvertes de Brest (SHOM, Références Altimétriques Maritimes, Licence Ouverte 2.0, page non lue) ou modèle EOT20 (CC BY 4.0, environ 2 Go) avec pyTMD (MIT) ; formule du coefficient à lire chez le SHOM (`.claude\taches\journal\etude_references_maree.md`).
 23. **Pose d'un navire joué** : au point cliqué, ou au centre de la carte comme avant le 16/12/2026 ? Défaut : au point cliqué.
 24. **Nom d'un navire changé en cours d'exercice** ? Défaut : non, en préparation seulement (à la pose pour le trafic en direct).
+25. **Vue libre dans une fenêtre qui n'est pas en 16:9** : tenir l'ouverture horizontale (la hauteur vue change : très haute en
+    portrait, réduite en vue et conning) ou la verticale ? Défaut : l'horizontale, celle que le marin règle et que montre l'arc.
+26. **Vue de plus de 120° sur un seul projecteur** : projection cylindrique (trois caméras et un redressement au rendu) ? Utile
+    sur un écran courbe, ou pour plusieurs spectateurs. Ampleur moyenne, rendu deux à trois fois plus lourd, à refaire pour le
+    secteur, la mire et les jumelles. Défaut : non ; sur un mur plat, l'image plane est la seule juste depuis l'œil, et plusieurs
+    écrans de vue raccordés couvrent déjà plus large.
 
 ## Références
 

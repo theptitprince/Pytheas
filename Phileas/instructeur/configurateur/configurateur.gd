@@ -85,6 +85,9 @@ var _orientation: SpinBox
 var _largeur: SpinBox
 var _hauteur: SpinBox
 var _bas: SpinBox
+var _image_hauteur: SpinBox           # écran de vue : hauteur d'image utile (%) et sa place
+var _image_position: OptionButton
+var _lignes_image: Array[Control] = []
 var _legende_hauteur: Label
 var _legende_bas: Label
 var _boutons_place: Array[Control] = []
@@ -214,6 +217,11 @@ func disposition_figee() -> bool:
 
 ## Envoie la copie de travail de la cabine choisie (action disposer) ; rend l'id, ou −1.
 func envoyer_disposition() -> int:
+	if Modele.vues_trop_ouvertes(disposition) > Modele.vues_trop_ouvertes(Modele.disposition_de(etat, cabine)):
+		_reprendre_disposition()
+		_rafraichir()
+		montrer_message("Refusé : écran de vue vu à plus de 60° de sa normale (l'éloigner ou le réduire)", true)
+		return -1
 	return _envoyer("disposer", {"cabine": cabine, "disposition": Modele.pour_envoi(disposition, type_navire())})
 
 
@@ -339,6 +347,10 @@ func regler_place(champ: String, valeur: Variant) -> int:
 			if bool(valeur) == bool(place.get("plein_ecran", false)):
 				return -1
 			place["plein_ecran"] = bool(valeur)
+		"image_hauteur":
+			place[champ] = clampf(float(valeur) / 100.0, Protocole.IMAGE_HAUTEUR_MIN, 1.0)
+		"image_position":
+			place[champ] = str(valeur)
 		"gps", "gyro":
 			if int(valeur) == int(place.get(champ, 1.0)) or not Protocole.NUMEROS_CAPTEUR.has(int(valeur)):
 				return -1
@@ -777,6 +789,22 @@ Ses écrans redeviennent non " +
 	_legende_hauteur = reglages.get_child(reglages.get_child_count() - 2) as Label
 	_bas = _reglage(reglages, "Bord bas (m)", 0.0, 3.0, 0.01, "bas", "Bas")
 	_legende_bas = reglages.get_child(reglages.get_child_count() - 2) as Label
+	_image_hauteur = _reglage(reglages, "Hauteur utile (%)", 100.0 * Protocole.IMAGE_HAUTEUR_MIN, 100.0, 5.0,
+			"image_hauteur", "ImageHauteur")
+	_image_hauteur.tooltip_text = ("Part de la hauteur de l'écran où la vue est montrée, le reste est noir " +
+			"(bande panoramique, vidéoprojecteur) ; l'horizon reste dans l'image")
+	reglages.add_child(_legende("Place de l'image"))
+	_image_position = OptionButton.new()
+	_image_position.name = "ImagePosition"
+	_image_position.focus_mode = Control.FOCUS_NONE
+	for libelle: String in ["Centrée", "En haut", "En bas"]:       # ordre de Protocole.IMAGE_POSITIONS
+		_image_position.add_item(libelle)
+	_image_position.item_selected.connect(func(i: int) -> void:
+		if not _maj:
+			regler_place("image_position", Protocole.IMAGE_POSITIONS[i]))
+	reglages.add_child(_image_position)
+	for k in range(reglages.get_child_count() - 4, reglages.get_child_count()):
+		_lignes_image.append(reglages.get_child(k) as Control)
 	var actions := HFlowContainer.new()
 	droite.add_child(actions)
 	_details_place.append(actions)
@@ -1191,7 +1219,7 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	for controle in _details_place:
 		controle.visible = active
 	for controle: Control in [_nom_place, _choix_role, _pose, _distance, _orientation, _largeur, _hauteur, _bas, _son, _sens,
-			_plein_ecran, _gps, _gyro]:
+			_plein_ecran, _gps, _gyro, _image_hauteur, _image_position]:
 		_activer(controle, modifiable)
 	_activer(_ecrans_joints, modifiable and not str(place.get("ident", "")).is_empty())
 	var avec_ecran := not str(place.get("ident", "")).is_empty()
@@ -1245,6 +1273,10 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	_son.set_pressed_no_signal(bool(place.get("son", false)))
 	_sens.select(1 if bool(place.get("portrait", false)) else 0)
 	_plein_ecran.set_pressed_no_signal(bool(place.get("plein_ecran", false)))
+	for controle in _lignes_image:
+		controle.visible = Modele.est_vue(str(place.get("roles", "")))
+	_image_hauteur.set_value_no_signal(100.0 * float(place.get("image_hauteur", 1.0)))
+	_image_position.select(Protocole.IMAGE_POSITIONS.find(str(place.get("image_position", Protocole.IMAGE_POSITIONS[0]))))
 	for controle in _lignes_capteurs:
 		controle.visible = Modele.montre_capteurs(str(place.get("roles", "")))
 	_gps.select(Protocole.NUMEROS_CAPTEUR.find(int(place.get("gps", 1.0))))

@@ -22,6 +22,7 @@ extends RefCounted
 const Geometrie := preload("res://poste/vue3d/geometrie.gd")
 const Rendu := preload("res://socle/rendu.gd")
 const ModeleTiers := preload("res://navires3d/modele_tiers.gd")
+const PostesVue := preload("res://socle/postes_vue.gd")
 const SHADER_DECOR := preload("res://poste/vue3d/decor.gdshader")
 
 const PUPITRE := Color(0.11, 0.12, 0.13)
@@ -46,12 +47,19 @@ const LARGEUR_COURTE := 3.6                     # m entre cloisons : le pupitre 
 ## ESTIME : à son échelle, la grande console (1,65 m de haut) cache l'étrave de la passerelle (façade à 1,1 m des yeux). Réduite, elle garde le
 ## dessus des écrans sous 1,30 m, comme une console d'officier assis.
 const ECHELLE_GRANDE_CONSOLE := 0.79
+## m : officier debout derrière le pupitre (ETDEL, 16/12/2026), yeux en arrière de son bord : demi-épaisseur du corps,
+## 0,15 m, et autant de jeu (ESTIME) ; demi-largeur du corps, où ce bord est cherché (ESTIME).
+const MARGE_DEBOUT := 0.3
+const DEMI_CORPS := 0.25
 ## Essais : sans les consoles reçues, même si elles sont installées sur ce poste.
 static var sans_consoles := false
 
 var racine: Node3D
 ## m (repère navire) : allège retenue (cote publiée du modèle), pour les essais de cohérence.
 var allege := 0.0
+var _pupitre_pose: Node3D               # console reçue, ou notre caisson
+var _fond := 0.0                        # m (repère navire, x) : faces intérieures du fond et de la façade
+var _facade := 0.0
 var _ecrans: Array[ShaderMaterial] = []
 var _plafonniers: Array[ShaderMaterial] = []
 ## Matériaux des consoles reçues : avec texture (écrans, panneaux), et unis.
@@ -87,6 +95,9 @@ func _init(cotes: Dictionary) -> void:
 		console = _console(CONSOLE_COURTE)
 	if grande_console:
 		console.scale = Vector3.ONE * ECHELLE_GRANDE_CONSOLE
+	_fond = -arriere
+	_facade = -avant
+	_pupitre_pose = console
 	if console != null:
 		_poser_console(console, plancher, avant)
 	var pupitre_genere := console == null
@@ -94,7 +105,7 @@ func _init(cotes: Dictionary) -> void:
 	# l'officier ; écrans encastrés dans le plan (sous la ligne de l'appui).
 	var chute := PROFONDEUR_PUPITRE * tan(PENTE_PUPITRE)
 	if pupitre_genere:
-		_piece(_pupitre(largeur_pupitre, PROFONDEUR_PUPITRE, allege - plancher, allege - plancher - chute), _mat(PUPITRE),
+		_pupitre_pose = _piece(_pupitre(largeur_pupitre, PROFONDEUR_PUPITRE, allege - plancher, allege - plancher - chute), _mat(PUPITRE),
 				Vector3(0.0, plancher, avant))
 	var nombre := clampi(int(largeur_pupitre / 1.6), 2, 8) if pupitre_genere else 0
 	var milieu_pente := Vector3(0.0, allege - 0.5 * chute, avant + 0.5 * PROFONDEUR_PUPITRE)
@@ -131,6 +142,44 @@ func _init(cotes: Dictionary) -> void:
 		_lumiere.light_energy = 0.0
 		_lumiere.position = Vector3(0.0, plafond - 0.3, avant + 2.0)
 		racine.add_child(_lumiere)
+
+
+## Recul (m, ≥ 0) des yeux de la timonerie, d'abscisse `x_yeux` à la fiche, pour que l'officier se tienne derrière le
+## pupitre posé sans sortir de la timonerie.
+func recul_debout(x_yeux: float) -> float:
+	return clampf(x_yeux - x_arriere_pupitre() + MARGE_DEBOUT, 0.0, maxf(x_yeux - _fond - MARGE_DEBOUT, 0.0))
+
+
+## Reculs admis (m, depuis les yeux `x_yeux` de la fiche ; x le plus en avant, < 0) : de la façade vitrée, où l'officier
+## s'avance, au point « arrière de la passerelle », sans sortir de la timonerie.
+func limites_recul(x_yeux: float) -> Vector2:
+	return Vector2(-maxf(_facade - MARGE_DEBOUT - x_yeux, 0.0), clampf(x_yeux - _fond - MARGE_DEBOUT, 0.0,
+			PostesVue.RECUL_ARRIERE))
+
+
+## Abscisse (m, repère navire) du bord arrière du pupitre devant l'officier : point le plus en arrière de ses faces, à
+## DEMI_CORPS de l'axe au plus.
+func x_arriere_pupitre() -> float:
+	var z := -INF
+	var plans: Array[Plane] = [Plane(Vector3.RIGHT, DEMI_CORPS), Plane(Vector3.LEFT, DEMI_CORPS)]
+	for instance in ModeleTiers._instances(_pupitre_pose):
+		var repere := Transform3D.IDENTITY
+		var n: Node = instance
+		while n != racine:
+			repere = (n as Node3D).transform * repere
+			n = n.get_parent()
+		if instance.mesh == null or (repere * instance.mesh.get_aabb()).end.z <= z:
+			continue
+		var f := repere * instance.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			if maxf(f[i].z, maxf(f[i + 1].z, f[i + 2].z)) <= z:
+				continue
+			var coupe := PackedVector3Array([f[i], f[i + 1], f[i + 2]])
+			for plan in plans:
+				coupe = Geometry3D.clip_polygon(coupe, plan)
+			for q in coupe:
+				z = maxf(z, q.z)
+	return -z
 
 
 ## Console reçue : modeles_tiers/passerelles/<nom>/console.glb ; null si elle n'est pas installée ou illisible.

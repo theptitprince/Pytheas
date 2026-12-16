@@ -51,14 +51,15 @@
 # d'éclairage (décalage publié, interpolé de même) ; feux et lampes à terre s'allument selon le soleil affiché, comme
 # avant. Le premier état reçu ne déclenche aucun fondu. Fichier chargé à la demande par le poste (Phileas Vue
 # seulement : Phileas Instruments n'embarque aucune 3D).
-# 0.17.0 (J9b, vue panoramique ; vue3d/panorama.gd) : `regler_panorama(ecrans)` : écrans de vue de ce PC calculés par le
+# 0.17.0 (J9b, vue panoramique ; socle/panorama.gd) : `regler_panorama(ecrans)` : écrans de vue de ce PC calculés par le
 # serveur depuis la cabine dessinée ({ecran, azimut, gauche, droite, bas, haut}) ; le premier est cette fenêtre (sa
 # caméra en tronc décentré, réduit à la partie de l'écran où la 3D est dessinée : vue_conning), chacun des autres une
 # fenêtre native sans bordure en plein écran sur son écran (à défaut : fenêtre normale décalée) qui montre le même monde
 # 3D (même World3D : une seule mer, un seul décor), caméra attachée à la même tête et tournée de son azimut. Regard lié
 # (la tête tourne, chaque écran garde son décalage), point de vue commun, jumelles et molette liées (grossissement
 # appliqué à tous les écrans, image continue). Incrustations (mire, masque des jumelles, plan des points de vue) sur
-# la fenêtre principale seulement. Sans panorama, caméra en perspective de champ vertical `champ`, comme avant.
+# la fenêtre principale seulement. Sans panorama, caméra en perspective d'ouverture horizontale tenue
+# (Panorama.champ_horizontal : `champ` est son champ vertical en 16:9), quel que soit le format de la fenêtre.
 # 0.29.0 : balisage du monde au contrat (vue3d/decor_balisage.gd) : bouées, balises et voyants de balisage.json aux modèles de la
 # banque livrée ; ses feux sont animés ici avec ceux du message « zone » (séquence jouée telle quelle, secteurs en relèvements grille).
 # 0.21.0 (J11c, décor 3D réel) : décor en tuiles du paquet de la zone (vue3d/decor_tuiles.gd : terrain du MNT texturé
@@ -108,7 +109,7 @@ const MerFFT := preload("res://poste/vue3d/mer_fft.gd")
 const Abri := preload("res://poste/vue3d/abri.gd")
 const Pluie := preload("res://poste/vue3d/pluie.gd")
 const PostesVue := preload("res://socle/postes_vue.gd")
-const Panorama := preload("res://poste/vue3d/panorama.gd")
+const Panorama := preload("res://socle/panorama.gd")
 
 ## Postes de vue : constantes et géométrie des postes dans socle/postes_vue.gd (0.16.0 : partagées avec Phileas
 ## Instruments, qui n'embarque pas la vue 3D) ; alias gardés ici.
@@ -298,6 +299,9 @@ var _glisser := false
 var _regards := {}                     # poste → Vector2(lacet, site) mémorisés en le quittant
 ## 0.15.1 : yeux au bordé des plages avant (x) et arrière (y) tirés de la coque du modèle 3D (NAN : publiés ou inconnus).
 var _plages_coque := Vector2(NAN, NAN)
+## m : yeux de la timonerie en arrière (> 0) de la place de l'officier, réglé au poste (ETDEL, 16/12/2026).
+var recul := 0.0
+var _recul_defaut := 0.0               # m : officier debout derrière le pupitre (Timonerie.recul_debout)
 var _fractions_penche := {}            # plage → fraction admise du penché (PostesVue.fractions_penche)
 ## 0.17.0 (J9b) : vue panoramique : écrans de vue de ce PC (vide : vue normale), et pour chaque écran après le premier,
 ## pivot (enfant de la tête, tourné de l'azimut grossi), fenêtre et caméra ; partie de la fenêtre principale où la 3D
@@ -388,7 +392,7 @@ func _construire_scene() -> void:
 	_camera = Camera3D.new()
 	_camera.near = 0.2
 	_camera.far = PORTEE_VUE
-	_camera.fov = champ
+	_regler_projection()
 	_camera.current = true
 	_tete.add_child(_camera)
 	_pluie = Pluie.new(_vue)
@@ -871,6 +875,8 @@ func afficher_navires(navires: Protocole.Navires, navire_joue: String) -> void:
 	_interieur = Timonerie.new(_modele.timonerie)
 	_modele.add_child(_interieur.racine)
 	_interieur.regler_nuit(maxf(_nuit, 0.0))
+	_recul_defaut = _interieur.recul_debout(passerelle_de(_description).x)
+	regler_recul(recul)
 	_plages_coque = plages_de_la_coque(passerelle_de(_description), _modele)
 	_fractions_penche = PostesVue.fractions_penche(passerelle_de(_description), _modele, _plages_coque)
 	_placer_tete()                      # poste et regard gardés (nouveau navire, même session)
@@ -1046,6 +1052,13 @@ func champ_defaut() -> void:
 	_regler_masque()
 
 
+## Recul réglé, borné à la timonerie du navire (Timonerie.limites_recul).
+func regler_recul(metres: float) -> void:
+	var limites := Vector2.ZERO if _interieur == null else _interieur.limites_recul(passerelle_de(_description).x)
+	recul = snappedf(clampf(metres, limites.x - _recul_defaut, limites.y - _recul_defaut), 0.01)
+	_placer_tete()
+
+
 func regler_regard(relevement_relatif: float, site_regard: float) -> void:
 	lacet = wrapf(relevement_relatif, -180.0, 180.0)
 	site = clampf(site_regard, -SITE_MAX, SITE_MAX)
@@ -1084,19 +1097,17 @@ func _regler_masque() -> void:
 		_regler_mire()
 
 
-## 0.15.1 : mire des jumelles : échelle (millièmes du champ vertical) et relèvement gyro de l'axe de visée (cap du
+## 0.15.1 : mire des jumelles : échelle (millièmes) et relèvement gyro de l'axe de visée (cap du
 ## gyro, ici le cap vrai publié — mesure parfaite jusqu'aux capteurs de J16 —, plus le relèvement relatif du regard).
 func _regler_mire() -> void:
 	if _mire == null or not _mire.visible:
 		return
-	if _ecran_principal.is_empty():
-		_mire.pixels_par_millieme = size.y / maxf(deg_to_rad(champ) * 1000.0, 1e-3)
-	else:
-		# 0.17.0 : hauteur de la vue en tangentes (garde-largeur : largeur du tronc / format de la vue) ; au centre
-		# de l'écran, un millième vaut un millième de tangente (au second ordre près).
-		var largeur := float(_ecran_principal["droite"]) - float(_ecran_principal["gauche"])
-		var hauteur := largeur * size.y / maxf(size.x, 1.0)
-		_mire.pixels_par_millieme = size.y / maxf(hauteur * 1000.0, 1e-3)
+	# Largeur de la vue en tangentes ; au centre de l'écran, un millième vaut un millième de tangente (au second ordre
+	# près).
+	var largeur := 2.0 * tan(deg_to_rad(Panorama.champ_horizontal(champ)) * 0.5)
+	if not _ecran_principal.is_empty():
+		largeur = float(_ecran_principal["droite"]) - float(_ecran_principal["gauche"])
+	_mire.pixels_par_millieme = size.x / maxf(largeur * 1000.0, 1e-3)
 	_mire.releve = releve_jumelles()
 
 
@@ -1116,6 +1127,8 @@ func placer_jumelles() -> void:
 	var plan := get_node_or_null("PlanPostes") as Control
 	var y := (plan.position.y if plan != null else size.y - 260.0) - Jumelles.TAILLE.y - 8.0
 	_jumelles.position = Vector2(12.0, maxf(y, 40.0))
+	if y < 40.0 and plan != null:            # image en bande : pas la place au-dessus du plan, à côté
+		_jumelles.position = Vector2(plan.position.x + plan.size.x + 12.0, size.y - Jumelles.TAILLE.y - 12.0)
 	_regler_masque()
 
 
@@ -1124,7 +1137,7 @@ func position_oeil() -> Vector3:
 	var p := passerelle_de(_description)
 	if p == null:
 		return Vector3(0.0, 0.0, 20.0)
-	return position_poste(p, poste, _plages_coque)
+	return PostesVue.position_poste(p, poste, _plages_coque, _recul_defaut + recul)
 
 
 ## 0.16.0 : géométrie des postes de vue (socle/postes_vue.gd).
@@ -1217,11 +1230,11 @@ func _orienter_camera() -> void:
 	_synchroniser_panorama()
 
 
-# --- Vue panoramique (0.17.0, J9b ; vue3d/panorama.gd) -----------------------------------------------------------
+# --- Vue panoramique (0.17.0, J9b ; socle/panorama.gd) -----------------------------------------------------------
 
 ## Écrans de vue de ce PC ({ecran, azimut (rad), gauche, droite, bas, haut (tangentes)}, poste/arguments.gd) : le
 ## premier est cette fenêtre, chacun des autres une fenêtre de vue secondaire ouverte sur l'écran `ecran` du PC. Un
-## tableau vide revient à la vue normale (caméra en perspective de champ vertical `champ`). Écrans mal formés ignorés.
+## tableau vide revient à la vue normale (caméra en perspective). Écrans mal formés ignorés.
 func regler_panorama(ecrans: Array) -> void:
 	_fermer_fenetres()
 	_panorama.clear()
@@ -1231,10 +1244,9 @@ func regler_panorama(ecrans: Array) -> void:
 	if _panorama.is_empty():
 		_ecran_principal = {}
 		_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-		_camera.keep_aspect = Camera3D.KEEP_HEIGHT
 		_camera.frustum_offset = Vector2.ZERO
 		_camera.rotation = Vector3.ZERO
-		_camera.fov = champ
+		_regler_projection()
 		_regler_mire()
 		return
 	for rang in range(1, _panorama.size()):
@@ -1323,11 +1335,12 @@ static func _ecran_valide(e: Dictionary) -> bool:
 	return float(e["gauche"]) < float(e["droite"]) and float(e["bas"]) < float(e["haut"])
 
 
-## Projection des caméras : vue normale, perspective de champ vertical `champ` ; vue panoramique, chaque écran grossi
+## Projection des caméras : vue normale, perspective d'ouverture horizontale tenue ; vue panoramique, chaque écran grossi
 ## (champ → grossissement) en tronc décentré, l'écran principal recadré sur la partie 3D de sa fenêtre.
 func _regler_projection() -> void:
 	if _panorama.is_empty():
-		_camera.fov = champ
+		_camera.keep_aspect = Camera3D.KEEP_WIDTH
+		_camera.fov = Panorama.champ_horizontal(champ)
 		return
 	# Panorama : pas de dézoom au-delà de la géométrie de la cabine (k >= 1), sinon les bords vus à plus de 90° font un tronc
 	# invalide (diagnostic du 27/11/2026) ; le champ lui-même est borné, la molette ne s'accumule pas.

@@ -193,7 +193,7 @@ from pytheas.commun.protocole import (
     PERIODE_ABONNEMENT,
     EXERCICE_EN_COURS, FENETRE_TOUT_EN_UN, FENETRES_CONDUITE, FIN, LIBERER, ORDRES, PERIODE_ETATS, PORT_TCP_DEFAUT, PORT_UDP_DEFAUT, PREPARATION, PROTOCOLE, ROLE_CABINE,
     ROLE_INSTRUCTEUR, ROLES, SALLE, SCENARIO, SIMULATION, TAILLE_MAX_DATAGRAMME, TAILLE_MAX_LIGNE, TYPES_INSTRUCTEUR,
-    ACTION_DEBUT, ACTION_FIN, ACTION_MOTIF, ACTIONS_SIGNAL, CHAMP_MAX, CHAMP_MIN, DUREE_SIGNAL_MAX, FENETRES_FEUX,
+    ACTION_DEBUT, ACTION_FIN, ACTION_MOTIF, ACTIONS_SIGNAL, CHAMP_MAX, RECUL_VUE_MAX, CHAMP_MIN, DUREE_SIGNAL_MAX, FENETRES_FEUX,
     FENETRE_VUE3D, FENETRES_SIGNAUX, FENETRES_VUE, FEUX, MOTIF_SIGNAL_MAX, POSTES_VUE, SIGNAL, SON, VUE,
     CHAMPS_PILOTE, ETAT_PILOTE, FENETRES_MARQUES, FENETRES_PILOTE, MARQUES, PILOTE, lire_meteo,
     DEPLACER, EXERCICE_PREPARATION, PNJ, ROUTE, ACTION_AJOUTER, COMMANDE_CHOIX_PROPULSEURS, ACQUITTER, ACQUITTEMENTS_MAX, ETAT_ACQUITTEMENTS,
@@ -316,6 +316,7 @@ class _Session:
     vue_liee: bool = False             # 0.17.0 : vue panoramique liée (bonjour.vue_liee)
     champs: bool = False               # J12 : champs et courbes de marée demandés (bonjour.champs)
     annonce: dict | None = None        # 16/12/2026 : dernier message ecran traité
+    vue_publiee: str = ""              # 16/12/2026 : navire dont cette vue liée a déjà publié (ou reçu) le point de vue
     ecran_ident: str = ""              # 0.17.0 : écran annoncé (message ecran) ; "" : aucun
     ecran_libre: bool = True           # 0.17.0 : fenêtre à rôle propre, affectée seulement à la demande de l'instructeur
     affectation: dict | None = None    # 0.17.0 : dernière affectation envoyée (sans « clignoter »)
@@ -878,6 +879,7 @@ class ServeurReseau:
         for session in cabines:                       # 07/11/2026 : autre navire : qui tient quoi sur celui-ci
             if anciens.get(session.jeton) != session.navire and session in sessions:
                 self._envoyer_commande(session)
+                self._envoyer_regard(session)
         # 0.17.0 : affectation des écrans, à chaque changement (et grand numéro qui clignote à la demande).
         navires = self._navires_cabines()
         for session in cabines:
@@ -893,9 +895,21 @@ class ServeurReseau:
                 session.affectation = affectation
             try:
                 await self._envoyer(session.ecrivain, encoder_ligne({**affectation, "clignoter": clignoter}))
+                self._envoyer_regard(session)         # après l'affectation, qui donne les places même fermées
             except (_ClientAbandonne, OSError, RuntimeError):
                 pass
         self._clignoter.clear()
+        # § 11.9 : écran de vue placé, ajouté ou retiré : secteurs vus renvoyés à ceux qui les dessinent.
+        for nom, regard in self._regards.items():
+            panorama = self._panorama(nom)
+            if panorama == regard["panorama"]:
+                continue
+            regard["panorama"] = panorama
+            for session in self._sessions.values():
+                if session.role == ROLE_INSTRUCTEUR and not session.terminee:
+                    asyncio.get_running_loop().create_task(self._envoyer_a([session], encoder_ligne(regard)))
+                elif session.navire == nom:
+                    self._envoyer_regard(session)
 
     def _bienvenue(self, session: _Session) -> bytes:
         """Lignes bienvenue, zone et navires d'une nouvelle session."""
@@ -935,6 +949,7 @@ class ServeurReseau:
             self._envoyer_pilote(session)               # 0.15.1 : état du pilote de son navire
             self._envoyer_acquittements(session)        # 0.15.2 : alarmes acquittées de son navire
             self._envoyer_commande(session)             # 07/11/2026 : qui tient quoi sur son navire
+            self._envoyer_regard(session)               # § 11.9 : secteur vu, pour l'onglet Vue
         while True:
             try:
                 ligne = await self._lire_ligne(lecteur, tampon)
@@ -1257,6 +1272,7 @@ class ServeurReseau:
         self._envoyer_pilote(session)                     # 0.15.1 : état du pilote du navire choisi
         self._envoyer_acquittements(session)              # 0.15.2 : alarmes acquittées du navire choisi
         self._envoyer_commande(session)                   # 07/11/2026 : qui tient quoi sur le navire choisi
+        self._envoyer_regard(session)                     # § 11.9 : secteur vu, pour l'onglet Vue
         return {"type": ACCUSE, "id": id_message, "navire": nom}
 
     # --- Marques de jour et pilote automatique (0.15.1) --------------------------------------------------------
@@ -1487,10 +1503,19 @@ class ServeurReseau:
         relais = {"type": VUE, "id": None, "navire": nom, "poste": poste,
                   "azimut": None if azimut is None else angle_0_2pi(azimut) + 0.0,
                   "site": None if site is None else min(max(site, -0.5 * math.pi), 0.5 * math.pi) + 0.0,
-                  "champ": None if champ is None else min(max(champ, CHAMP_MIN), CHAMP_MAX)}
+                  "champ": None if champ is None else min(max(champ, CHAMP_MIN), CHAMP_MAX),
+                  "recul": None if lu["recul"] is None else min(max(lu["recul"], -RECUL_VUE_MAX), RECUL_VUE_MAX),
+                  "panorama": self._panorama(nom)}
         depuis_vue3d = FENETRE_VUE3D in roles_fenetre(session.fenetre)
         # 0.17.0 (J9b) : une vue liée (panoramique) relaie aussi aux autres vues liées du navire.
         liee = self._vue_liee(session)
+        if liee and session.vue_publiee != nom:
+            # 16/12/2026 : une vue qui s'ouvre ou se reconnecte publie d'abord son état : elle prend celui des vues déjà là.
+            session.vue_publiee = nom
+            if any(autre is not session and not autre.terminee and autre.navire == nom and autre.vue_publiee == nom
+                   and self._vue_liee(autre) for autre in self._sessions.values()):
+                asyncio.get_running_loop().create_task(self._envoyer_a([session], encoder_ligne(self._regards[nom])))
+                return {"type": ACCUSE, "id": id_message}
         autres = [autre for autre in self._sessions.values() if autre is not session and autre.role == ROLE_CABINE
                   and not autre.terminee and autre.navire == nom
                   and not (depuis_vue3d and FENETRE_VUE3D in roles_fenetre(autre.fenetre)
@@ -1506,6 +1531,24 @@ class ServeurReseau:
                                             "site": relais["site"], "champ": relais["champ"],
                                             "fenetre": session.fenetre})
         return {"type": ACCUSE, "id": id_message}
+
+    def _panorama(self, navire: str) -> list[dict[str, float]]:
+        """Écrans de vue placés (cabine dessinée) ouverts sur ce navire ; vide : ses vues sont libres. Aucune vue
+        ouverte (fermée, en reconnexion) : les derniers connus."""
+        vues = [session for session in self._sessions.values() if session.navire == navire and not session.terminee
+                and fenetre_admise(session.fenetre, (FENETRE_TOUT_EN_UN, *FENETRES_MONDE))]
+        if not vues:
+            return self._regards.get(navire, {}).get("panorama", [])
+        return [session.affectation["vue"] for session in vues
+                if session.affectation is not None and session.affectation["vue"] is not None]
+
+    def _envoyer_regard(self, session: _Session) -> None:
+        """Dernier point de vue publié du navire, à une fenêtre qui arrive (onglet Vue) ; pas à une vue 3D : elle garde
+        le sien."""
+        regard = self._regards.get(session.navire)
+        if (regard is not None and session.role == ROLE_CABINE and not session.terminee
+                and not fenetre_admise(session.fenetre, (FENETRE_TOUT_EN_UN, *FENETRES_MONDE))):
+            asyncio.get_running_loop().create_task(self._envoyer_a([session], encoder_ligne(regard)))
 
     def _vue_liee(self, session: _Session) -> bool:
         """0.17.0 : vue panoramique liée : annoncée au bonjour, ou écran de vue affecté en simulation."""

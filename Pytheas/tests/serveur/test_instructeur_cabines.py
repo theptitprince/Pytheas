@@ -10,6 +10,8 @@ import time
 
 import pytest
 
+from pytheas.serveur import cabines
+
 from .conftest import DELAI, NAVIRE
 
 DISPOSITION_VIDE = {"oeil": {"x": 0.0, "y": 0.0, "hauteur": 1.2}, "places": []}
@@ -71,6 +73,118 @@ def test_regard_d_une_vue_relaye_au_poste_instructeur(serveur):
 
 
 # --- § 10.2 : suppression d'un scénario enregistré -------------------------------------------------------------------
+def test_vue_relayee_porte_les_ecrans_de_vue_places(salle_preparation):
+    """§ 11.9 : une fenêtre libre (onglet Vue) et le poste instructeur reçoivent les écrans de vue placés ouverts, à
+    l'arrivée, avec chaque regard, et quand ils changent ; gardés tant qu'aucune vue n'est ouverte ; vue libre : liste
+    vide."""
+    serveur, instructeur = salle_preparation
+    vue, ident = _annoncer(serveur, "PC-VUE", 0, application="vue")
+    disposition = {**DISPOSITION_VIDE, "places": [_place("vue centre", ident, roles="vue3d")]}
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1",
+                               disposition=disposition)["type"] == "accuse"
+    assert instructeur.envoyer("configurateur", action="basculer", cabine="Cabine 1",
+                               mode="simulation")["type"] == "accuse"
+    placee = vue.attendre("affectation", mode="simulation")["vue"]
+    assert vue.envoyer("vue", navire=NAVIRE, azimut=0.5, champ=0.7)["type"] == "accuse"
+    assert instructeur.attendre("vue", navire=NAVIRE)["panorama"] == [placee]
+    libre = serveur.cabine("conning")
+    recu = libre.attendre("vue", navire=NAVIRE)
+    assert recu["azimut"] == pytest.approx(0.5) and recu["panorama"] == [placee]
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1",
+                               disposition=DISPOSITION_VIDE)["type"] == "accuse"
+    autre = serveur.cabine("feux")                # aucune vue ouverte : dernier secteur gardé
+    assert autre.attendre("vue", navire=NAVIRE)["panorama"] == [placee]
+    serveur.cabine("vue3d")
+    assert libre.attendre("vue", navire=NAVIRE)["panorama"] == []
+
+
+def test_recul_des_yeux_relaye_a_toutes_les_vues_de_la_cabine(salle_preparation):
+    """§ 11.2 : le recul réglé à l'onglet Vue, ou au clavier d'une vue, va à toutes les vues placées de la cabine."""
+    serveur, instructeur = salle_preparation
+    vues = [_annoncer(serveur, "PC-VUES", rang, application="vue") for rang in (0, 1)]
+    places = [_place(f"vue {rang}", ident, roles="vue3d", x=0.6 * rang) for rang, (_, ident) in enumerate(vues)]
+    for champs in ({"action": "disposer", "disposition": {**DISPOSITION_VIDE, "places": places}},
+                   {"action": "basculer", "mode": "simulation"}):
+        assert instructeur.envoyer("configurateur", cabine="Cabine 1", **champs)["type"] == "accuse"
+    for vue, _ in vues:
+        vue.attendre("affectation", mode="simulation")
+    conning = serveur.cabine("conning")
+    assert conning.envoyer("vue", navire=NAVIRE, recul=0.75)["type"] == "accuse"
+    for vue, _ in vues:
+        assert vue.attendre("vue", navire=NAVIRE, recul=0.75)["azimut"] is None
+    assert vues[0][0].envoyer("vue", navire=NAVIRE, recul=-9.0)["type"] == "accuse"
+    assert vues[1][0].attendre("vue", navire=NAVIRE)["recul"] == -5.0
+    assert conning.attendre("vue", navire=NAVIRE)["recul"] == -5.0
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1",
+                               disposition=DISPOSITION_VIDE)["type"] == "accuse"
+
+
+def test_une_vue_qui_arrive_prend_l_etat_des_vues_deja_la(salle_preparation):
+    """§ 11.11 : une vue placée qui s'ouvre ou se reconnecte publie d'abord son état ; celui des vues déjà là l'emporte."""
+    serveur, instructeur = salle_preparation
+    vues = [_annoncer(serveur, "PC-LIEES", rang, application="vue") for rang in (0, 1)]
+    places = [_place(f"vue {rang}", ident, roles="vue3d", x=0.6 * rang) for rang, (_, ident) in enumerate(vues)]
+    for champs in ({"action": "disposer", "disposition": {**DISPOSITION_VIDE, "places": places}},
+                   {"action": "basculer", "mode": "simulation"}):
+        assert instructeur.envoyer("configurateur", cabine="Cabine 1", **champs)["type"] == "accuse"
+    (la, _), (arrive, _) = vues
+    for vue in (la, arrive):
+        vue.attendre("affectation", mode="simulation")
+    depart = {"navire": NAVIRE, "poste": "timonerie", "azimut": 0.0, "site": 0.0, "champ": 0.7, "recul": 0.0}
+    assert la.envoyer("vue", **{**depart, "azimut": 0.5, "recul": 1.0})["type"] == "accuse"
+    assert arrive.envoyer("vue", **depart)["type"] == "accuse"
+    assert arrive.envoyer("vue", navire=NAVIRE)["type"] == "erreur"                 # échange de garde
+    recus = [m for m in arrive.recus if m["type"] == "vue"]
+    assert "id" not in recus[-1] and (recus[-1]["azimut"], recus[-1]["recul"]) == (0.5, 1.0)     # réponse, pas un relais
+    assert la.envoyer("vue", navire=NAVIRE, site=0.1)["type"] == "accuse"     # échange de garde
+    assert not any(m["type"] == "vue" and m["azimut"] == 0.0 for m in la.recus)
+    assert arrive.envoyer("vue", navire=NAVIRE, azimut=0.25)["type"] == "accuse"     # ensuite, vues liées
+    assert la.attendre("vue", navire=NAVIRE)["azimut"] == pytest.approx(0.25)
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1",
+                               disposition=DISPOSITION_VIDE)["type"] == "accuse"
+
+
+@pytest.mark.parametrize("part, position, bas, attendu", [
+    (1.0, "centre", 1.0, (0.0, 1.0)),       # défaut : tout l'écran
+    (0.5, "centre", 1.0, (0.25, 0.75)),
+    (0.5, "haut", 1.0, (0.0, 0.5)),         # horizon à 0,4 de l'écran depuis le haut : dans l'image
+    (0.5, "bas", 1.0, (0.35, 0.85)),        # image remontée : horizon à 10 % de sa hauteur du bord
+    (0.3, "haut", 1.0, (0.13, 0.43)),
+    (0.5, "bas", 1.3, (0.5, 1.0)),          # horizon sous l'écran : rien à garder
+    (0.5, "haut", 0.5, (0.0, 0.5)),         # horizon au-dessus de l'écran
+])
+def test_image_utile_garde_l_horizon(part, position, bas, attendu):
+    """§ 11.11 : hauteur d'image utile et place d'une vue ; l'horizon (œil à 1,2 m) reste dans l'image, à sa place."""
+    place = {"hauteur": 1.0 / 3.0, "bas": bas, "image_hauteur": part, "image_position": position}
+    assert cabines.zone_image({"hauteur": 1.2}, place) == pytest.approx(attendu)
+
+
+def test_image_utile_gardee_avec_la_cabine():
+    place = {**_place("vue", roles="vue3d"), "image_hauteur": 0.4, "image_position": "haut"}
+    texte = cabines.ecrire_configuration("Essai", {**DISPOSITION_VIDE, "places": [{**place, "orientation": 0.0,
+                                                                                    "bas": 1.0}]})
+    lue = cabines.lire_configuration(texte)[1]["places"][0]
+    assert (lue["image_hauteur"], lue["image_position"]) == (0.4, "haut")
+    # Cabine enregistrée avant ce réglage : image sur tout l'écran, comme avant.
+    ancien = "\n".join(ligne for ligne in texte.splitlines() if not ligne.startswith("image_"))
+    lue = cabines.lire_configuration(ancien)[1]["places"][0]
+    assert (lue["image_hauteur"], lue["image_position"]) == (1.0, "centre")
+
+
+def test_image_utile_envoyee_a_la_vue(salle_preparation):
+    serveur, instructeur = salle_preparation
+    vue, ident = _annoncer(serveur, "PC-BANDE", 0, application="vue")
+    place = {**_place("bande", ident, roles="vue3d", bas=1.05), "image_hauteur": 0.5}
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Bande",
+                               disposition={**DISPOSITION_VIDE, "places": [place]})["type"] == "accuse"
+    recue = vue.attendre("affectation", nom="bande")
+    assert (recue["image_haut"], recue["image_bas"]) == (0.25, 0.75)
+    place["image_hauteur"] = 0.2
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Bande",
+                               disposition={**DISPOSITION_VIDE, "places": [place]})["type"] == "erreur"
+    assert instructeur.envoyer("configurateur", action="supprimer_cabine", cabine="Bande")["type"] == "accuse"
+
+
 def test_scenario_enregistre_supprime_jamais_celui_de_la_bibliotheque(salle_preparation):
     serveur, instructeur = salle_preparation
     assert instructeur.envoyer("scenario", action="enregistrer", nom="essai_a_supprimer")["type"] == "accuse"

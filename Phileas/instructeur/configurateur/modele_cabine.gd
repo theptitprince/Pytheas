@@ -163,6 +163,23 @@ static func champ(place: Dictionary, oeil: Vector2) -> float:
 	return atan((s + demi) / d) - atan((s - demi) / d)
 
 
+## Ouverture au plus d'un écran de vue, de part et d'autre de sa normale (rad) : au-delà de 60°, la projection plane
+## étire plus de 4 fois les bords en largeur (1/cos²), 2 fois plus qu'en hauteur (ESTIME, docs/50_postes.md, question 26).
+const DEMI_OUVERTURE_MAX := PI / 3.0
+
+
+## Nombre d'écrans de vue trop ouverts d'une disposition (ceux d'une cabine déjà enregistrée ne bloquent pas ses réglages).
+static func vues_trop_ouvertes(disposition: Dictionary) -> int:
+	var oeil := position_oeil(disposition)
+	return (disposition["places"] as Array).filter(func(p: Dictionary) -> bool: return trop_ouvert(p, oeil)).size()
+
+
+## Vrai si un bord de l'écran de vue est vu à plus de DEMI_OUVERTURE_MAX de sa normale.
+static func trop_ouvert(place: Dictionary, oeil: Vector2) -> bool:
+	return est_vue(str(place.get("roles", ""))) and atan((absf(decalage_oeil(place, oeil))
+			+ 0.5 * float(place["largeur"])) / maxf(distance_oeil(place, oeil), DISTANCE_MIN)) > DEMI_OUVERTURE_MAX + 1e-6
+
+
 # --- Rôles --------------------------------------------------------------------------------------------------
 
 ## Vrai si les rôles d'une place affichent la vue extérieure (vue 3D, vue et conning) : écran de vue.
@@ -417,7 +434,9 @@ static func pour_envoi(disposition: Dictionary, type_navire := "") -> Dictionary
 				"ecrans": (place.get("ecrans", []) as Array).duplicate() if not ident.is_empty() else [],
 				"son": bool(place.get("son", false)),
 				"portrait": bool(place.get("portrait", false)),
-				"plein_ecran": bool(place.get("plein_ecran", false)), "gps": float(place.get("gps", 1.0)),
+				"plein_ecran": bool(place.get("plein_ecran", false)),
+				"image_hauteur": float(place.get("image_hauteur", 1.0)),
+				"image_position": str(place.get("image_position", Protocole.IMAGE_POSITIONS[0])), "gps": float(place.get("gps", 1.0)),
 				"gyro": float(place.get("gyro", 1.0))})
 	var instruments := []
 	for instrument: String in Protocole.INSTRUMENTS:

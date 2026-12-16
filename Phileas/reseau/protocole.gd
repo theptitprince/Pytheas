@@ -262,6 +262,10 @@ const LONGUEUR_COPIE := 80
 const APPLICATIONS_ECRAN: Array[String] = ["vue", "instruments", ""]
 const PLACES_MAX := 16
 const BAS_ECRAN_DEFAUT := 0.75
+## Écran de vue : plus petite hauteur d'image utile (ESTIME ; part de la hauteur de l'écran), places de l'image (la première par
+## défaut).
+const IMAGE_HAUTEUR_MIN := 0.3
+const IMAGE_POSITIONS: Array[String] = ["centre", "haut", "bas"]
 ## 0.18.0 (décision 3 d'ETDEL) : pose d'un écran de cabine : debout (défaut, seule pose des configurations antérieures)
 ## ou à plat sur le pupitre (tablette, écran tactile couché ; jamais un écran de vue : refus du serveur).
 const POSE_DEBOUT := "debout"
@@ -1252,6 +1256,8 @@ class Vue:
 	var azimut := NAN                    # rad, relatif à l'avant, > 0 vers tribord
 	var site := NAN                      # rad
 	var champ := NAN                     # rad
+	var recul := NAN                     # m : yeux de la timonerie en arrière (> 0) de la place de l'officier
+	var panorama: Variant = null         # écrans de vue placés ouverts du navire (tableau ; null : inchangé)
 
 
 ## J6a : navire de la préparation de l'exercice (salle.preparation.navires) : position de départ (WGS84 et plan de
@@ -1853,7 +1859,8 @@ static func signal_sonore(id: int, navire: String, action: String, motif := Pack
 
 
 ## J7 : point de vue de la vue extérieure (poste "" et nombres NAN : inchangés).
-static func vue(id: int, navire: String, poste := "", azimut := NAN, site := NAN, champ := NAN) -> Dictionary:
+static func vue(id: int, navire: String, poste := "", azimut := NAN, site := NAN, champ := NAN,
+		recul := NAN) -> Dictionary:
 	var message := {"type": VUE, "id": id, "navire": navire}
 	if not poste.is_empty():
 		message["poste"] = poste
@@ -1863,6 +1870,8 @@ static func vue(id: int, navire: String, poste := "", azimut := NAN, site := NAN
 		message["site"] = site
 	if not is_nan(champ):
 		message["champ"] = champ
+	if not is_nan(recul):
+		message["recul"] = recul
 	return message
 
 
@@ -2519,6 +2528,13 @@ static func _canonique_place(o: Dictionary, ch: String, l: Lecteur) -> Dictionar
 	c["gyro"] = _numero_capteur(o, "gyro", ch, l)
 	# 0.31.0 (ETDEL, 15/11/2026) : fenêtre de la place en plein écran (faux : en fenêtre).
 	c["plein_ecran"] = _booleen_facultatif(o, "plein_ecran", false, ch, l)
+	# Écran de vue (ETDEL, 16/12/2026) : hauteur d'image utile (part de la hauteur de l'écran) et sa place.
+	c["image_hauteur"] = _nombre_facultatif(o, "image_hauteur", 1.0, ch, l)
+	if l.valide() and (c["image_hauteur"] < IMAGE_HAUTEUR_MIN or c["image_hauteur"] > 1.0):
+		l.echouer(ch + "image_hauteur", "part de %s à 1 attendue" % IMAGE_HAUTEUR_MIN)
+	c["image_position"] = l.texte_facultatif(o, "image_position", IMAGE_POSITIONS[0], ch)
+	if l.valide() and not IMAGE_POSITIONS.has(c["image_position"]):
+		l.echouer(ch + "image_position", "position parmi %s attendue" % ", ".join(IMAGE_POSITIONS))
 	return c
 
 
@@ -2571,6 +2587,8 @@ static func _canonique_affectation(m: Dictionary, l: Lecteur) -> Dictionary:
 	c["gps"] = _numero_capteur(m, "gps", "", l)
 	c["gyro"] = _numero_capteur(m, "gyro", "", l)
 	c["plein_ecran"] = _booleen_facultatif(m, "plein_ecran", false, "", l)
+	c["image_haut"] = _nombre_facultatif(m, "image_haut", 0.0, "", l)
+	c["image_bas"] = _nombre_facultatif(m, "image_bas", 1.0, "", l)
 	return c
 
 
@@ -2745,11 +2763,15 @@ static func marques_valides(texte_marques: String) -> bool:
 static func _canonique_vue(m: Dictionary, l: Lecteur) -> Dictionary:
 	var c := {"type": VUE, "id": l.entier_ou_null_facultatif(m, "id"), "navire": _texte_non_vide(m, "navire", l),
 			"poste": _texte_ou_null(m, "poste", l), "azimut": l.nombre_ou_null_facultatif(m, "azimut"),
-			"site": l.nombre_ou_null_facultatif(m, "site"), "champ": l.nombre_ou_null_facultatif(m, "champ")}
+			"site": l.nombre_ou_null_facultatif(m, "site"), "champ": l.nombre_ou_null_facultatif(m, "champ"),
+			"recul": l.nombre_ou_null_facultatif(m, "recul"),
+			"panorama": null if m.get("panorama") == null else _objets_facultatifs(m, "panorama", "", l,
+					func(o: Dictionary, ch: String) -> Dictionary: return _canonique_vue_ecran(o, ch, l))}
 	if l.valide() and c["champ"] != null and float(c["champ"]) <= 0.0:
 		l.echouer("champ", "nombre > 0 attendu")
-	if l.valide() and c["poste"] == null and c["azimut"] == null and c["site"] == null and c["champ"] == null:
-		l.echouer("vue", "ni « poste » ni « azimut » ni « site » ni « champ »")
+	if l.valide() and c["poste"] == null and c["azimut"] == null and c["site"] == null and c["champ"] == null \
+			and c["recul"] == null:
+		l.echouer("vue", "ni « poste » ni « azimut » ni « site » ni « champ » ni « recul »")
 	return c
 
 
@@ -4436,6 +4458,8 @@ static func lire_vue(m: Dictionary, l: Lecteur) -> Vue:
 	vue_lue.azimut = NAN if c["azimut"] == null else float(c["azimut"])
 	vue_lue.site = NAN if c["site"] == null else float(c["site"])
 	vue_lue.champ = NAN if c["champ"] == null else float(c["champ"])
+	vue_lue.recul = NAN if c["recul"] == null else float(c["recul"])
+	vue_lue.panorama = c["panorama"]
 	return vue_lue
 
 
