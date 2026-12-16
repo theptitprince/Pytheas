@@ -248,6 +248,9 @@ var _vitesse_deplacement: SpinBox
 var _bouton_sur_place: Button
 var _deplacement_affiche := false
 var _id_deplacement := -1
+var _id_preparation := -1                # dernier envoi de la préparation, sans réponse encore
+var _id_lancer := -1                     # lancement demandé, sans réponse encore
+var _pose_armee := false                 # « Placer » : le prochain clic sur la carte pose le navire choisi
 var _maj_en_cours := false             # remplissage des contrôles depuis la salle : leurs signaux ne renvoient rien
 # 0.17.0 : onglets Exercice et Cabines, configurateur des cabines, avertissements des cabines.
 const ONGLET_EXERCICE := 0
@@ -353,7 +356,7 @@ func _ready() -> void:
 	prise.fini = _deposer_navire
 	carte.ajouter_couche(prise)
 	carte.intercepteur_souris = func(event: InputEventMouse) -> bool:
-		return (panneau_environnement.souris(event) or (souris_pnj.is_valid() and bool(souris_pnj.call(event)))
+		return (_poser_au_clic(event) or panneau_environnement.souris(event) or (souris_pnj.is_valid() and bool(souris_pnj.call(event)))
 				or prise.souris(event))
 	if arguments.onglet == "cabines":
 		choisir_onglet(ONGLET_CABINES)
@@ -407,6 +410,10 @@ func _notification(quoi: int) -> void:
 ## n'applique son texte qu'à Entrée ou à la perte du focus, et boutons, listes et carte ne le prennent pas.
 ## Une seule ligne pour tous les champs de toutes les pages ; _input passe avant le traitement du clic.
 func _input(event: InputEvent) -> void:
+	if _pose_armee and event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
+		armer_pose(false)
+		get_viewport().set_input_as_handled()
+		return
 	var champ := get_viewport().gui_get_focus_owner() as LineEdit
 	if champ == null or not champ.get_parent() is SpinBox:
 		return
@@ -688,8 +695,9 @@ func _construire() -> void:
 	var ligne_ajout := HBoxContainer.new()
 	_modeles = _liste_deroulante()
 	ligne_ajout.add_child(_modeles)
-	_bouton_ajouter = _bouton("Ajouter", ajouter_navire)
-	_bouton_ajouter.tooltip_text = "Ajouter un navire de la bibliothèque au centre de la carte"
+	_bouton_ajouter = _bouton("Placer", func() -> void: armer_pose(not _pose_armee))
+	_bouton_ajouter.name = "BoutonPlacerNavire"
+	_bouton_ajouter.tooltip_text = "Un clic gauche sur la carte pose le navire à ce point ; Échap : annuler"
 	ligne_ajout.add_child(_bouton_ajouter)
 	colonne.add_child(ligne_ajout)
 	_liste_navires = ItemList.new()
@@ -917,6 +925,8 @@ func _construire_onglets(disposition: VBoxContainer) -> void:
 ## s'arrêtent.
 func choisir_page(rang: int) -> void:
 	page = rang
+	if rang != PAGE_GENERAL and _pose_armee:
+		armer_pose(false)
 	for i in _pages.size():
 		_pages[i].visible = i == rang
 		_boutons_pages[i].theme_type_variation = &"BoutonActif" if i == rang else &""
@@ -1149,6 +1159,9 @@ func _sur_etat_connexion(etat: String, _message: String) -> void:
 		print("INSTRUCTEUR météo d'essai envoyée (id %d)" % _id_meteo_essai)
 	if etat == ClientPytheas.HORS_LIGNE:
 		salle = null
+		_id_preparation = -1
+		_id_lancer = -1
+		armer_pose(false)
 		_acceleration_tenue.visible = false
 		carte.oublier_etat()
 		panneau_pnj.oublier()
@@ -1173,21 +1186,42 @@ func _sur_etat(etat: Protocole.Etat) -> void:
 ## Salle reçue : la préparation du serveur fait foi (copie de travail remplacée), listes et contrôles remplis.
 func _sur_salle(nouvelle: Protocole.Salle) -> void:
 	salle = nouvelle
-	preparation = preparation_depuis_salle(nouvelle)
-	_verifier_depot(nouvelle)
+	_adopter_si_a_jour()
 	panneau_pnj.actualiser_salle(nouvelle)        # 0.18.0
 	panneau_environnement.actualiser_salle(nouvelle)   # 0.22.0
 	# 0.18.0 : un PNJ ajouté en direct n'est pas dans la préparation : il reste choisi tant qu'il est publié.
-	if nouvelle.preparation.navire(navire_choisi) == null and not navire_publie(navire_choisi):
-		navire_choisi = nouvelle.preparation.navires[0].nom if not nouvelle.preparation.navires.is_empty() else ""
+	if navire_prepare(navire_choisi).is_empty() and not navire_publie(navire_choisi):
+		var restants: Array = preparation["navires"]
+		navire_choisi = str(restants[0]["nom"]) if not restants.is_empty() else ""
 	if _eclairage_accuse:                       # 0.16.0 : salle qui suit l'accusé du réglage : elle fait foi
 		_eclairage_accuse = false
 		_eclairage_en_attente = false
 	_rafraichir()
 
 
+## La copie de travail prend la préparation publiée par le serveur.
+func _adopter_preparation() -> void:
+	preparation = preparation_depuis_salle(salle)
+	_verifier_depot(salle)
+
+
+## Salle publiée avant la réponse au dernier envoi : elle ne porte pas encore les derniers réglages, la copie de travail
+## est gardée jusqu'à l'accusé.
+func _adopter_si_a_jour() -> void:
+	if _id_preparation < 0:
+		_adopter_preparation()
+
+
 func _sur_accuse(accuse: Protocole.Accuse) -> void:
 	environnement.recevoir_accuse(accuse)
+	if accuse.id == _id_preparation and _id_preparation >= 0:
+		_id_preparation = -1
+		if salle != null:
+			_adopter_preparation()
+			_rafraichir()
+	if accuse.id == _id_lancer and _id_lancer >= 0:
+		_id_lancer = -1
+		_rafraichir()
 	if accuse.id == _id_eclairage and _id_eclairage >= 0:
 		_eclairage_accuse = true
 	if accuse.id == _id_deplacement and _id_deplacement >= 0:
@@ -1203,8 +1237,12 @@ func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
 		_eclairage_en_attente = false
 		_eclairage_accuse = false
 	_depot = {}
+	if erreur.id == _id_preparation:
+		_id_preparation = -1
+	if erreur.id == _id_lancer:
+		_id_lancer = -1
 	# 0.24.0 : la copie de travail revient à ce que le serveur a gardé (zone refusée, en cours de copie).
-	if salle != null and preparation_modifiable():
+	if salle != null and preparation_modifiable() and _id_preparation < 0:
 		preparation = preparation_depuis_salle(salle)
 		_rafraichir()
 	notifier("Refusé par le serveur : " + erreur.message)
@@ -1246,9 +1284,10 @@ static func instruments_ordonnes(liste: Variant) -> Array:
 	return ordonnes
 
 
-## Vrai si la préparation peut être changée : session établie, salle reçue, exercice en préparation.
+## Vrai si la préparation peut être changée : session établie, salle reçue, exercice en préparation, pas de lancement en
+## cours.
 func preparation_modifiable() -> bool:
-	return client != null and client.session_etablie() and salle != null and not salle.en_cours()
+	return client != null and client.session_etablie() and salle != null and not salle.en_cours() and _id_lancer < 0
 
 
 ## Navires de la copie de travail attribués à une cabine (liste de « Général »), dans leur ordre.
@@ -1270,6 +1309,8 @@ func envoyer_preparation() -> int:
 	if not preparation_modifiable():
 		return -1
 	var id := client.envoyer_preparation(preparation)
+	if id >= 0:
+		_id_preparation = id
 	print("INSTRUCTEUR préparation envoyée (id %d) : %d navire(s)" % [id, (preparation["navires"] as Array).size()])
 	return id
 
@@ -1342,9 +1383,26 @@ func _pose_libre(centre: Vector2, modele: String) -> Vector2:
 	return centre
 
 
-## Ajoute le navire de la bibliothèque choisi (ou `modele`), au centre de la carte, cap 000, stoppé, à la première
-## cabine libre ; rend son nom ("" si rien n'est envoyé).
-func ajouter_navire(modele := "") -> String:
+## « Placer » armé : le prochain clic gauche sur la carte y pose le navire choisi dans la liste (comme le trafic).
+func armer_pose(actif: bool) -> void:
+	_pose_armee = actif and preparation_modifiable()
+	_bouton_ajouter.text = "Clic sur la carte" if _pose_armee else "Placer"
+	_bouton_ajouter.theme_type_variation = &"BoutonActif" if _pose_armee else &""
+
+
+## Clic de la carte pendant que « Placer » est armé ; vrai s'il est pris.
+func _poser_au_clic(event: InputEventMouse) -> bool:
+	var bouton := event as InputEventMouseButton
+	if not _pose_armee or bouton == null or bouton.button_index != MOUSE_BUTTON_LEFT or not bouton.pressed:
+		return false
+	ajouter_navire("", carte.plan_depuis_ecran(bouton.position))
+	armer_pose(false)
+	return true
+
+
+## Ajoute le navire de la bibliothèque choisi (ou `modele`) au `point` (n, e), au centre de la carte sans point, cap 000,
+## stoppé, à la première cabine libre ; rend son nom ("" si rien n'est envoyé).
+func ajouter_navire(modele := "", point := Vector2.INF) -> String:
 	if not preparation_modifiable():
 		return ""
 	if modele.is_empty():
@@ -1355,7 +1413,7 @@ func ajouter_navire(modele := "") -> String:
 	for m: Dictionary in salle.modeles:
 		if m["modele"] == modele:
 			titre = m["titre"]
-	var centre := _pose_libre(carte.centre_plan(), modele)
+	var centre := point if point.is_finite() else _pose_libre(carte.centre_plan(), modele)
 	var nom := nom_libre(modele)
 	var d_office := cabine_libre() not in noms_cabines()
 	var cabine := cabine_libre()
@@ -1676,8 +1734,14 @@ func _commander(action: String) -> int:
 
 
 ## « Lancer l'exercice » : l'exercice s'ouvre en pause, temps figé, pas encore déclenché (0.16.0) ; rend l'id, ou −1.
+## La construction des navires dure quelques secondes : d'ici la réponse, préparation et bouton sont inactifs.
 func lancer() -> int:
-	return _commander(Protocole.ACTION_LANCER)
+	if _id_lancer >= 0:
+		return -1
+	_id_lancer = _commander(Protocole.ACTION_LANCER)
+	armer_pose(false)
+	_rafraichir()
+	return _id_lancer
 
 
 ## 0.16.0 : « Déclencher » : le temps de l'exercice lancé part ; rend l'id, ou −1 (exercice non lancé ou déjà
@@ -2055,7 +2119,8 @@ func _rafraichir_boutons() -> void:
 	# 0.16.0 : un seul bouton d'exercice visible, celui de l'action possible dans l'état publié.
 	var affiche := etat_affiche()
 	_bouton_lancer.visible = affiche == HORS_LIGNE or affiche == PREPARATION
-	_bouton_lancer.disabled = affiche != PREPARATION or (preparation.get("navires", []) as Array).is_empty()
+	_bouton_lancer.disabled = affiche != PREPARATION or _id_lancer >= 0 or (preparation.get("navires", []) as Array).is_empty()
+	_bouton_lancer.text = "Lancement…" if _id_lancer >= 0 else "Lancer l'exercice"
 	_bouton_declencher.visible = affiche == LANCE
 	_bouton_pause.visible = affiche == EN_COURS or affiche == EN_PAUSE
 	_bouton_arreter.disabled = not en_cours

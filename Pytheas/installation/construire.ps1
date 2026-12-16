@@ -13,7 +13,8 @@
 #                                « Pytheas Instructeur », scène instructeur/instructeur.tscn), ouvert par le serveur
 #   _internal\                   Python et les bibliothèques (PyInstaller, mode onedir)
 #   monde\, navires\             un dossier par zone et par navire (0.24.0, NOTICE_ZONES_NAVIRES.md) ;
-#                                toutes les zones de monde\ du dépôt de construction copiées, chacune en miroir (carte\ sans purge) ;
+#                                toutes les zones de monde\ du dépôt de construction copiées, chacune en miroir (carte\ sans purge),
+#                                celles que le dépôt n'a plus retirées ; essai, zone du banc d'essais, est livrée mais masquée au poste ;
 #                                navires\ copié de navires\ du dépôt de construction, sans miroir (monde et modèles des
 #                                navires sont versionnés : un chantier les a tous)
 #   bibliotheque\                exemples de cabines
@@ -448,12 +449,20 @@ try {
     Write-Host "`nCopie de la bibliothèque..."
     $bibliotheque = CopierBibliotheque
     # Toutes les zones de monde\ du depot de construction, comme manche l'etait seule (0.29.0) : chaque zone en miroir de la
-    # source (/MIR : une tuile retiree de la source disparait de la cible ; les zones de la cible absentes de la source
-    # restent), carte\ (rendus S-57 et cles_rendu_s57.json) a part et sans purge : le serveur ne refait un rendu que si la
+    # source (/MIR : une tuile retiree de la source disparait de la cible), carte\ (rendus S-57 et cles_rendu_s57.json) a part et sans purge : le serveur ne refait un rendu que si la
     # cle (SHA-256 de la cellule, empreinte du code) a change (rendu_s57.py) ; ceux de la cible absents de la source restent.
     $zones = [ordered]@{}
     foreach ($d in @(Get-ChildItem -LiteralPath (Join-Path $racine 'monde') -Directory -ErrorAction SilentlyContinue)) { $zones[$d.Name] = $d.FullName }
     $bilanZones = @()
+    # Zones que le depot n'a plus (anciens decoupages) : retirees de la cible (ETDEL, 16/12/2026) ; seulement si la source en a.
+    if ($zones.Count -gt 0) {
+        foreach ($ancienne in @(Get-ChildItem -LiteralPath (Join-Path $sortie 'monde') -Directory -ErrorAction SilentlyContinue)) {
+            if (-not $zones.Contains($ancienne.Name)) {
+                Remove-Item -LiteralPath $ancienne.FullName -Recurse -Force
+                $bilanZones += "$($ancienne.Name) retiree"
+            }
+        }
+    }
     foreach ($nom in $zones.Keys) {
         $mondeSource = $zones[$nom]
         $mondeCible = Join-Path $sortie "monde\$nom"

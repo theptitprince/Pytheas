@@ -96,6 +96,7 @@ var _signature_portes := ""             # id et noms des portes de la boîte (re
 var _forcees: Array = []                # id des portes forcées (état local, jeu complet envoyé)
 var _id_portes := -1                    # message portes_forcees en attente d'accusé
 var _statut_maree := ""
+var _niveau_avant := NAN                # marée au navire avant le réglage accusé, d'ici les champs suivants
 var _maree_modifiee := false            # saisie en cours : les valeurs publiées ne l'écrasent pas
 var _extremes: Label
 var _sources: Label
@@ -189,6 +190,10 @@ func actualiser_etat(etat: Protocole.Etat) -> void:
 ## du navire choisi, sources.
 func recevoir_champs(nouveaux: Dictionary) -> void:
 	champs = nouveaux
+	if is_finite(_niveau_avant) and is_finite(_niveau_navire()):     # premiers champs d'après le réglage : son effet
+		_statut_maree = "Marée réglée : %s m → %s m au-dessus du ZH au navire." % [Unites.nombre(_niveau_avant, 2),
+				Unites.nombre(_niveau_navire(), 2)]
+		_niveau_avant = NAN
 	grille = GrilleChamps.new()
 	grille.call("lire", champs, _polygones_terres())
 	couche.gamma = _convergence()
@@ -255,6 +260,7 @@ func recevoir_accuse(accuse: Protocole.Accuse) -> void:
 		_maree_modifiee = false
 		_statut_maree = "Marée réglée sur le serveur."
 		_remplir_reglage_maree()
+		_niveau_avant = _niveau_navire()
 		return
 	if accuse.id != _id_zones or _id_zones < 0:
 		return
@@ -424,6 +430,57 @@ func supprimer_zone() -> void:
 # --- Construction -------------------------------------------------------------------------------------------
 
 func _construire() -> void:
+	# Marée en tête, réglages avant la courbe : visibles sans défiler (ETDEL, 14/12/2026).
+	add_child(_titre("MARÉE"))
+	var reglage := GridContainer.new()
+	reglage.name = "ReglageMaree"
+	reglage.columns = 2
+	reglage.add_theme_constant_override("h_separation", 6)
+	add_child(reglage)
+	reglage.add_child(_etiquette("Coefficient", &""))
+	_coefficient = _spin(20.0, 120.0, 1.0, "")
+	_coefficient.name = "CoefficientMaree"
+	_coefficient.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_coefficient.value_changed.connect(func(_v: float) -> void: _saisie_maree())
+	_coefficient.get_line_edit().text_changed.connect(func(_t: String) -> void: _saisie_maree())   # dès la frappe
+	reglage.add_child(_coefficient)
+	reglage.add_child(_etiquette("Port de référence", &""))
+	_port_reference = OptionButton.new()
+	_port_reference.name = "PortReferenceMaree"
+	_port_reference.focus_mode = Control.FOCUS_NONE
+	_port_reference.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_port_reference.item_selected.connect(func(_rang: int) -> void: _saisie_maree())
+	reglage.add_child(_port_reference)
+	reglage.add_child(_etiquette("Heure de PM (UTC)", &""))
+	_pm_heure = LineEdit.new()
+	_pm_heure.name = "HeurePmMaree"
+	_pm_heure.placeholder_text = "hh:mm"
+	_pm_heure.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pm_heure.text_changed.connect(func(_t: String) -> void: _saisie_maree())
+	_pm_heure.text_submitted.connect(func(_t: String) -> void: appliquer_maree())
+	reglage.add_child(_pm_heure)
+	_bouton_maree = _bouton("Appliquer", appliquer_maree)
+	_bouton_maree.name = "BoutonAppliquerMaree"
+	add_child(_bouton_maree)
+	_texte_maree = _etiquette("", &"Legende")
+	_texte_maree.name = "TexteReglageMaree"
+	_texte_maree.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_texte_maree)
+	_ports = OptionButton.new()
+	_ports.name = "PortsMaree"
+	_ports.focus_mode = Control.FOCUS_NONE
+	_ports.item_selected.connect(func(rang: int) -> void:
+		courbe.port = rang
+		_afficher_marees())
+	add_child(_ports)
+	courbe = CourbeMaree.new()
+	courbe.name = "CourbeMaree"
+	add_child(courbe)
+	_extremes = _etiquette("", &"Legende")
+	_extremes.name = "ExtremesMaree"
+	_extremes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_extremes)
+
 	add_child(_titre("NAVIRE CHOISI — VÉRITÉ"))
 	_titre_navire = _etiquette("", &"Legende")
 	add_child(_titre_navire)
@@ -515,55 +572,6 @@ func _construire() -> void:
 	_texte_zones.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_texte_zones)
 
-	add_child(_titre("MARÉE"))
-	_ports = OptionButton.new()
-	_ports.name = "PortsMaree"
-	_ports.focus_mode = Control.FOCUS_NONE
-	_ports.item_selected.connect(func(rang: int) -> void:
-		courbe.port = rang
-		_afficher_marees())
-	add_child(_ports)
-	courbe = CourbeMaree.new()
-	courbe.name = "CourbeMaree"
-	add_child(courbe)
-	_extremes = _etiquette("", &"Legende")
-	_extremes.name = "ExtremesMaree"
-	_extremes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_extremes)
-	var reglage := GridContainer.new()
-	reglage.name = "ReglageMaree"
-	reglage.columns = 2
-	reglage.add_theme_constant_override("h_separation", 6)
-	add_child(reglage)
-	reglage.add_child(_etiquette("Coefficient", &""))
-	_coefficient = _spin(20.0, 120.0, 1.0, "")
-	_coefficient.name = "CoefficientMaree"
-	_coefficient.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_coefficient.value_changed.connect(func(_v: float) -> void: _saisie_maree())
-	reglage.add_child(_coefficient)
-	reglage.add_child(_etiquette("Port de référence", &""))
-	_port_reference = OptionButton.new()
-	_port_reference.name = "PortReferenceMaree"
-	_port_reference.focus_mode = Control.FOCUS_NONE
-	_port_reference.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_port_reference.item_selected.connect(func(_rang: int) -> void: _saisie_maree())
-	reglage.add_child(_port_reference)
-	reglage.add_child(_etiquette("Heure de PM (UTC)", &""))
-	_pm_heure = LineEdit.new()
-	_pm_heure.name = "HeurePmMaree"
-	_pm_heure.placeholder_text = "hh:mm"
-	_pm_heure.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pm_heure.text_changed.connect(func(_t: String) -> void: _saisie_maree())
-	_pm_heure.text_submitted.connect(func(_t: String) -> void: appliquer_maree())
-	reglage.add_child(_pm_heure)
-	_bouton_maree = _bouton("Appliquer", appliquer_maree)
-	_bouton_maree.name = "BoutonAppliquerMaree"
-	add_child(_bouton_maree)
-	_texte_maree = _etiquette("", &"Legende")
-	_texte_maree.name = "TexteReglageMaree"
-	_texte_maree.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_texte_maree)
-
 	_boite_portes = VBoxContainer.new()
 	_boite_portes.name = "PortesEcluse"
 	_boite_portes.visible = false
@@ -583,6 +591,14 @@ func _saisie_maree() -> void:
 		return
 	_maree_modifiee = true
 	_bouton_maree.disabled = false
+
+
+## Marée au navire choisi dans les derniers champs publiés (m au-dessus du ZH) ; NAN sans navire.
+func _niveau_navire() -> float:
+	for nv: Dictionary in champs.get("navires", []):
+		if str(nv["nom"]) == navire and nv["maree"] != null:
+			return float(nv["maree"])
+	return NAN
 
 
 ## Heure « hh:mm » en heures décimales ; NAN si la saisie n'est pas une heure de 00:00 à 23:59.

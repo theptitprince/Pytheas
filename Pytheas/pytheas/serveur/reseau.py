@@ -234,7 +234,7 @@ from pytheas.serveur.pilote import (
 )
 from pytheas.serveur.publication import Instantane, instantane_initial, prendre_instantane
 from pytheas.serveur.salle import (
-    ErreurPreparation, Salle, bibliotheque_salle, lire_preparation, preparation_publiee,
+    ErreurPreparation, Salle, bibliotheque_publiee, bibliotheque_salle, lire_preparation, preparation_publiee,
 )
 
 if TYPE_CHECKING:
@@ -799,7 +799,7 @@ class ServeurReseau:
             "preparation": preparation_publiee(self.salle.preparation),
             "cabines": [{"navire": nom, "cabine": cabine, "fenetres": fenetres.get(nom, 0)}
                         for nom, cabine in attribues.items()],
-            "bibliotheque": self._bibliotheque,
+            "bibliotheque": bibliotheque_publiee(self._bibliotheque, self.salle.preparation["zone"]),
             # 0.16.0 : temps déclenché ; fenêtres de cabine connectées (cabine, rôles, PC, rang, adresse, commande).
             "declenche": bool(getattr(self.salle, "declenche", True)),
             "fenetres": [{"id": autre.fenetre_id, "navire": autre.navire, "cabine": attribues.get(autre.navire, ""),
@@ -1742,10 +1742,12 @@ class ServeurReseau:
             description = True
             try:
                 if type_message == PREPARATION:
-                    preparation = lire_preparation(lu["preparation"], self.salle.preparation,
-                                                   [zone["nom"] for zone in self._biblio()["zones"]],
-                                                   {navire["modele"]: navire["titre"]
-                                                    for navire in self._biblio()["navires"]})
+                    # Hors de la boucle asyncio : le premier chargement d'une zone du monde dure plusieurs secondes.
+                    preparation = await asyncio.to_thread(
+                        lire_preparation, lu["preparation"], self.salle.preparation,
+                        [zone["nom"] for zone in self._biblio()["zones"]],
+                        {navire["modele"]: navire["titre"] for navire in self._biblio()["navires"]})
+                    self.salle.garder_heure_pm(preparation)
                     await asyncio.to_thread(self.salle.preparer, preparation)
                     texte = f"préparation « {preparation['nom']} » : {len(preparation['navires'])} navire(s)"
                 elif type_message == EXERCICE:

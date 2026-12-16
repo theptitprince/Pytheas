@@ -46,6 +46,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import Any
 
 import numpy as np
@@ -192,6 +193,23 @@ def _grille(nord: float, est: float, gamma: float) -> tuple[float, float]:
     return nord * c + est * s, est * c - nord * s
 
 
+# Obstacles et marée ne dépendent que de la zone (gardée en mémoire par `charger_zone`), du début et des réglages de
+# marée : gardés d'un exercice à l'autre, sinon chaque geste de l'instructeur en préparation les recalcule (0,7 s sur
+# manche). Objets immuables, partagés.
+@lru_cache(maxsize=2)
+def _obstacles(zone):
+    from pytheas.serveur.physique.contact import IndexObstacles, obstacles_zone
+
+    return IndexObstacles(obstacles_zone(zone))
+
+
+@lru_cache(maxsize=4)
+def _maree(zone, debut_unix: float, reglages: tuple):
+    from pytheas.serveur.environnement.maree_monde import maree_monde
+
+    return maree_monde(zone, debut_unix, dict(reglages))
+
+
 # --- Fournisseur -----------------------------------------------------------------------------------------------------
 @dataclass(frozen=True, eq=False)
 class EnvironnementZone(EnvironnementUniforme):
@@ -212,9 +230,6 @@ class EnvironnementZone(EnvironnementUniforme):
     @classmethod
     def depuis_zone_j12(cls, zone, debut: datetime, graine: int, dt: float = 0.02,
                         rafales_actives: bool = True, reglages_maree: dict | None = None) -> EnvironnementZone:
-        from pytheas.serveur.environnement.maree_monde import maree_monde
-        from pytheas.serveur.physique.contact import IndexObstacles, obstacles_zone
-
         debut_unix = debut.replace(tzinfo=debut.tzinfo or timezone.utc).timestamp()
         if zone.maree_variable:
             raise ErreurMaree(f"zone {zone.nom} : [maree] modele = {zone.maree_modele.get('modele')!r} n'est plus "
@@ -224,11 +239,11 @@ class EnvironnementZone(EnvironnementUniforme):
         for point in getattr(zone, "masses_volumiques", ()):
             n, e = zone.plan.vers_plan(float(point["lat"]), float(point["lon"]))
             masses.append((float(n), float(e), float(point["masse_volumique"])))
-        return cls(zone.plan, float(zone.masse_volumique_eau), zone, obstacles=IndexObstacles(obstacles_zone(zone)),
+        return cls(zone.plan, float(zone.masse_volumique_eau), zone, obstacles=_obstacles(zone),
                    debut_unix=float(debut_unix), dt=float(dt), graine=int(graine),
                    rafales_actives=bool(rafales_actives), masses_volumiques=tuple(masses),
                    # 0.29.0 : marée livrée par le monde, sauf marée fixe du scénario (maree_m)
-                   monde=None if zone.maree_forcee else maree_monde(zone, debut_unix, reglages_maree))
+                   monde=None if zone.maree_forcee else _maree(zone, debut_unix, tuple(sorted((reglages_maree or {}).items()))))
 
     def declarer_navire(self, nom: str, Lpp: float, B: float, longueur_hors_tout: float | None = None,
                         d: float | None = None, C_b: float | None = None) -> dict:

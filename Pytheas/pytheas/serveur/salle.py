@@ -85,7 +85,7 @@ from pytheas.serveur.cabines import LONGUEUR_NOM_CABINE
 from pytheas.serveur.monde import PAS_NOMINAL, Monde
 
 GRAINE_DEFAUT = 20261028          # graine d'une préparation qui ne vient pas d'un scénario (§ 4.8)
-ZONE_PREFEREE = "essai"           # zone de départ si elle est installée, sinon la première ; aucune : zone vierge
+ZONE_PREFEREE = "manche"          # zone de départ si elle est installée, sinon la première ; aucune : zone vierge
 NOM_PREPARATION_DEFAUT = "preparation"
 LONGUEUR_NOM_MAX = 40
 # Nom d'un navire de la préparation (il entre dans les journaux et les messages) et d'un scénario enregistré.
@@ -146,8 +146,14 @@ def maquette_de_bassin(chemin: Path) -> bool:
 
 
 def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
-    """Zones, navires joués et scénarios de la bibliothèque, pour le poste instructeur (champ `bibliotheque` de
-    salle)."""
+    """Zones, navires joués et scénarios de la bibliothèque ; `_fictives` : zones fictives (`synthetique`), `_lieux` :
+    zone de chaque scénario (ce que le poste instructeur en voit : `bibliotheque_publiee`)."""
+    def lire(chemin: Path, section: str, cle: str) -> Any:
+        try:
+            return tomllib.loads(chemin.read_text(encoding="utf-8"))[section][cle]
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
     def titre(chemin: Path, *section: str) -> str:
         try:
             if chemin.name == FICHIER_MONDE:              # zone livrée par le monde : « nom » de monde.json
@@ -173,7 +179,18 @@ def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
                         "livrees": livrees_modele(chemin)})          # 0.18.0 : livrées nommées du modèle
     scenarios = [{"nom": nom, "titre": titre(chemin_scenario(nom), "identite", "nom") or nom}
                  for nom in lister_scenarios()]
-    return {"zones": zones, "navires": navires, "scenarios": scenarios}
+    return {"zones": zones, "navires": navires, "scenarios": scenarios,
+            "_fictives": {z["nom"] for z in zones if chemin_zone(z["nom"]).name != FICHIER_MONDE
+                          and lire(chemin_zone(z["nom"]), "identite", "synthetique") is True},
+            "_lieux": {s["nom"]: lire(chemin_scenario(s["nom"]), "simulation", "zone") for s in scenarios}}
+
+
+def bibliotheque_publiee(bibliotheque: Mapping[str, Any], zone: str) -> dict[str, list[dict[str, str]]]:
+    """Champ `bibliotheque` de salle : sans les zones fictives (zone `essai` du banc d'essais) ni leurs scénarios, sauf la
+    zone `zone` en préparation (ETDEL, 16/12/2026 : seule la Manche se choisit au poste instructeur)."""
+    masquees = bibliotheque["_fictives"] - {zone}
+    return {"zones": [z for z in bibliotheque["zones"] if z["nom"] not in masquees], "navires": bibliotheque["navires"],
+            "scenarios": [s for s in bibliotheque["scenarios"] if bibliotheque["_lieux"][s["nom"]] not in masquees]}
 
 
 def livrees_modele(chemin: Path) -> list[str]:
@@ -733,6 +750,17 @@ class Salle:
         self.boucle = BoucleArretee(exercice.monde, self.boucle.acceleration if self.boucle else self.acceleration)
         for installer in self.installations:
             installer(exercice, self.boucle)
+
+    def garder_heure_pm(self, preparation: dict[str, Any]) -> None:
+        """Heure de début changée par l'instructeur dans `preparation` : la pleine mer garde son heure UTC (maree_pm_h est
+        comptée depuis le début), à un nombre entier de marées près ; le niveau au départ change donc avec l'heure."""
+        ancienne, maree = self.preparation, getattr(self.exercice.monde.environnement, "monde", None)
+        if maree is None or preparation["zone"] != ancienne["zone"] or preparation["debut"] == ancienne["debut"]:
+            return
+        ecart = (lire_date(preparation["debut"]) - lire_date(ancienne["debut"])).total_seconds() / 3600.0
+        reglages, periode = ancienne.get("_maree_monde") or {}, maree.periode / 3600.0
+        pm_h = float(reglages.get("maree_pm_h", 0.0)) - ecart
+        preparation["_maree_monde"] = {**reglages, "maree_pm_h": (pm_h + periode / 2.0) % periode - periode / 2.0}
 
     def _marquer_fautifs(self) -> Any:
         """Aperçu refusé : navires ajoutés un à un, ceux qui le font refuser marqués de leur motif (à terre, contact,
