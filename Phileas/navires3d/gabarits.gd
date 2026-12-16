@@ -16,11 +16,11 @@ const Protocole := preload("res://reseau/protocole.gd")
 const Livree := preload("res://navires3d/livree.gd")
 const PostesVue := preload("res://socle/postes_vue.gd")
 
-const PETROLIER := "petrolier_vlcc"
-const FERRY_COTE_D_OPALE := "ferry_cote_d_opale"
-const FERRY_100M := "ferry_hiroshima"
-const PECHE := "peche_chalutier"       # 0.18.0 : chalutier côtier de 16 m (petit navire de pêche)
-const GABARITS: Array[String] = [PETROLIER, FERRY_COTE_D_OPALE, FERRY_100M, PECHE]
+const PETROLIER := "petrolier"
+const FERRY_215M := "ferry_215"
+const FERRY_100M := "ferry_108"
+const PECHE := "chalutier_16"       # 0.18.0 : chalutier côtier de 16 m (petit navire de pêche)
+const GABARITS: Array[String] = [PETROLIER, FERRY_215M, FERRY_100M, PECHE]
 
 ## Inclinaison des vitres de façade de la timonerie (haut vers l'avant) : 15°, comme la timonerie intérieure de la
 ## passerelle 3D (passerelle_3d.gd, INCLINAISON_VITRES).
@@ -156,7 +156,7 @@ static func forme(gabarit: String, d: Protocole.DescriptionNavire, p: Protocole.
 		_:
 			# Roulier à passagers : avant fin à fort dévers, bulbe, bouchain vif ; arrière à tableau large et
 			# légèrement immergé (lignes d'arbres d'un bi-hélice).
-			var e_flexer := gabarit == FERRY_COTE_D_OPALE
+			var e_flexer := gabarit == FERRY_215M
 			var tonture := 0.012 * L
 			var x_tonture := av - 0.06 * L
 			if not is_nan(p.plage_avant_x):
@@ -965,7 +965,7 @@ static func pavois_peche(p: Protocole.Passerelle, k: Coque) -> Vector2:
 	return Vector2(maxf(travail, 0.3), maxf(minf(1.1, p.hauteur_oeil - 0.5 - k.hauteur_pont(k.x_av)), 0.3))
 
 
-## Chalutier côtier de 16 m (chalutier coquillier de la Manche, navire.toml peche_chalutier) : pont de travail à
+## Chalutier côtier de 16 m (chalutier coquillier de la Manche, navire.toml chalutier_16) : pont de travail à
 ## l'arrière entre deux pavois, shelter fermé à l'avant, timonerie courte posée sur le shelter (vitres tout autour, sans
 ## aileron : postes de côté contre les vitres latérales), mât sur le toit (feux de mât, de pêche, de mouillage et colonne
 ## de signalisation ; vergue de la drisse des marques), radar et radeau sur le toit, échappement derrière la timonerie,

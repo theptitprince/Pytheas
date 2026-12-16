@@ -303,11 +303,11 @@ func _plans_coherence(d: Protocole.DescriptionNavire, p: Protocole.Passerelle) -
 	var y_emb := 0.42 * d.B
 	var z_emb := fb + 4.0
 	match Navire3D.gabarit_de(d, _apparences.get(d.nom, {})):
-		"ferry_cote_d_opale":
+		"ferry_215":
 			x_emb = av - 0.407 * L
 			y_emb = 0.5 * d.B
 			z_emb = plancher - 5.0
-		"ferry_hiroshima":
+		"ferry_108":
 			x_emb = p.chateau_avant - 0.46 * (p.chateau_avant - p.chateau_arriere)
 			y_emb = 0.5 * d.B
 			z_emb = fb + 2.0

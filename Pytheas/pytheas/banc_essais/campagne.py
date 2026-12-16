@@ -249,10 +249,10 @@ def executer(navire: str, essais=ESSAIS, dt: float = PAS_NOMINAL, cap_giration: 
         journal(f"[{c.cle}] évitage sur place aux propulseurs, lignes au pas nul…")
         c.evitage = propulseurs.evitage_sur_place(complet, c.helices, c.safrans, noms_propulseurs(donnees),
                                                   env=env, dt=dt)
-    if "vitesse" in essais and c.pas_variable and navire == "ferry_cote_d_opale":
+    if "vitesse" in essais and c.pas_variable and navire == "ferry_215":
         journal(f"[{c.cle}] vitesse et puissance (deux lignes, puis une ligne, l'autre en drapeau)…")
         c.vitesse = pas_variable.essais_vitesse(
-            complet, c.helices, c.safrans, env, references.PUISSANCE_MAX_TOTALE_COTE_D_OPALE,
+            complet, c.helices, c.safrans, env, references.PUISSANCE_MAX_TOTALE_FERRY_215,
             references.E1_FRACTIONS_PUISSANCE, references.E1_VITESSE_NOEUDS, references.E1_TOLERANCE_NOEUDS,
             barre_max=c.barre_giration)
     if "cout" in essais:
@@ -323,7 +323,7 @@ def criteres_plausibilite(c: Campagne) -> list[tuple[str, bool | None, str]]:
     non obtenu. Liste vide pour un autre navire, ou si ces essais n'ont pas été faits.
     """
     sortie: list[tuple[str, bool | None, str]] = []
-    if c.navire != "ferry_cote_d_opale":
+    if c.navire != "ferry_215":
         return sortie
     v = c.vitesse
     if v is not None:
@@ -344,7 +344,7 @@ def criteres_plausibilite(c: Campagne) -> list[tuple[str, bool | None, str]]:
             P = max(h["puissance"] for h in eq.helices.values())
             V = eq.vitesse / NOEUD
             sortie.append((f"E2 ({drapeau} en drapeau)",
-                           bas <= V <= haut and P <= references.PUISSANCE_MAX_LIGNE_COTE_D_OPALE * (1.0 + 1e-9),
+                           bas <= V <= haut and P <= references.PUISSANCE_MAX_LIGNE_FERRY_215 * (1.0 + 1e-9),
                            f"{V:.3f} nœuds (attendu {bas}–{haut}), {P / 1e3:.0f} kW (≤ 12 600)"))
     if c.propulseurs_repos is not None and c.reduction_propulseurs:
         r = c.propulseurs_repos

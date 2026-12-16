@@ -15,7 +15,7 @@ from .conftest import CIBLE_E, CIBLE_N, DELAI, RACINE, SCENARIO
 
 # Eau libre de la rade de la zone d'essai, à 1 km au Nord du navire propre (position de test_deroule.CIBLE ; ferry de
 # 100 m : le pétrolier y touche le fond).
-CIBLE = {"nom": "cible", "modele": "ferry_hiroshima", "n": CIBLE_N, "e": CIBLE_E, "cap": 1.5708, "vitesse": 3.0}
+CIBLE = {"nom": "cible", "modele": "ferry_108", "n": CIBLE_N, "e": CIBLE_E, "cap": 1.5708, "vitesse": 3.0}
 # Route vers l'Est : le statut change au point 0, 15 m devant le navire.
 ROUTE = {"points": [{"n": CIBLE_N, "e": CIBLE_E + 15.0, "statut": "manoeuvre_restreinte"},
                     {"n": CIBLE_N, "e": CIBLE_E + 3000.0}],
@@ -101,7 +101,7 @@ def test_trafic_ajoute_avant_le_declenchement_publie_avec_son_statut(lancer_serv
     assert instructeur.envoyer("exercice", action="lancer")["type"] == "accuse"
     instructeur.jusqua(lambda c: c.salle["etat"] == "en_cours")
     instructeur.etat()                       # abonné avant l'ajout : l'aperçu publié aussitôt est reçu
-    chalut = {"nom": "chalut", "modele": "peche_chalutier", "n": CIBLE_N, "e": CIBLE_E, "cap": 1.5708, "vitesse": 2.0}
+    chalut = {"nom": "chalut", "modele": "chalutier_16", "n": CIBLE_N, "e": CIBLE_E, "cap": 1.5708, "vitesse": 2.0}
     reponse = instructeur.envoyer("pnj", action="ajouter", navire=chalut)
     assert reponse["type"] == "accuse", reponse
     (publie,) = [n for n in instructeur.etat()["navires"] if n["nom"] == "chalut"]

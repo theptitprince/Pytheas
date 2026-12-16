@@ -5,7 +5,7 @@ Positions contrôlées : celles que Phileas dessine, soit les points du manifest
 publiées par le serveur pour un modèle généré. x en avant du milieu de Lpp, y sur tribord, z au-dessus de la flottaison ;
 L_OA centrée sur Lpp (§ 8.5) ; « au-dessus de la coque » : au-dessus de [silhouette] franc_bord.
 
-Écart connu (xfail strict, hauteur mesurée) : feux de mouillage du Côte d'Opale (question ouverte du document 40)."""
+Écart connu (xfail strict, hauteur mesurée) : feux de mouillage du ferry de 215 m (question ouverte du document 40)."""
 
 from __future__ import annotations
 
@@ -148,7 +148,7 @@ def test_feu_de_mouillage_avant_six_metres(nom, feux):
 
 
 @pytest.mark.parametrize("nom", cas(GRANDS, {
-    "ferry_cote_d_opale": "annexe I 2 k : mouillage arrière (16,66 m) plus haut que l'avant (15,50 m) ; admis par défaut, "
+    "ferry_215": "annexe I 2 k : mouillage arrière (16,66 m) plus haut que l'avant (15,50 m) ; admis par défaut, "
                           "question ouverte 3 du document 40"}))
 def test_feu_de_mouillage_arriere_plus_bas(nom, feux):
     """Annexe I 2 k : feu de mouillage avant au moins 4,5 m plus haut que l'arrière."""

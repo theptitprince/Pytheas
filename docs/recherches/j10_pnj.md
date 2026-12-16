@@ -269,7 +269,7 @@ publiée). Retirés avec le pilote de route physique : `tests/noyau/test_route_p
 `tests/validation/test_route_0180.py`. GDScript (GUT) : `test_protocole_0180.gd`, `test_instructeur_0180.gd`,
 `test_livrees_0180.gd`, `test_modele_tiers_0180.gd`, `test_exemples_protocole.gd`.
 
-## 10. Navire de pêche `peche_chalutier` (reprise du 02/11/2026, décision 4 d'ETDEL)
+## 10. Navire de pêche `chalutier_16` (reprise du 02/11/2026, décision 4 d'ETDEL)
 
 Chalutier coquillier de 15,95 m de la Manche (plans Coprexma), le chalutier côtier le plus courant : navire type
 *Mère du Christ II* (Boulogne, 2024 : 15,95 × 7,20 m, tirant d'eau 3,2 m, lège 102 t, 330 kW), jumeau *Télémaque*
@@ -296,7 +296,7 @@ Repères : chalutier de 85 m de Kim et Lee aux essais en mer (avance 2,5 à 2,8 
 rouge ; portées de la règle 22 c) et feux de pêche en fin de liste (`[identite] peche = "chalut"` : vert sur blanc,
 règle 26 b) ; les listes des trois autres navires sont inchangées à l'octet près. Tableau des feux de la cabine :
 groupe « PÊCHE » et combinaison « Pêche » (règle 26, deux cônes pointes réunies) à la place de « Tirant d'eau ». AIS :
-type 30 (`[ais] type_navire`). Modèle 3D généré (gabarit `peche_chalutier` : coque en V à étrave inversée, pont de
+type 30 (`[ais] type_navire`). Modèle 3D généré (gabarit `chalutier_16` : coque en V à étrave inversée, pont de
 travail, shelter, timonerie, mât, portique, treuils, panneaux de chalut, pavois), cinq livrées, fiche PDF ; limite : le
 mobilier des grandes passerelles déborde de sa timonerie (question 189).
 

@@ -100,40 +100,40 @@ def test_position_non_finie_sans_exception(fournisseur):
 
 # --- Effet du courant sur le navire (§ 4.7, § 5.2) -----------------------------------------------------------------------
 @pytest.fixture(scope="module")
-def cote_d_opale():
-    """Côte d'Opale sans le module vent (§ 4.5 : module désactivable) : sans lui, la vitesse fond donnerait un vent
+def ferry_215():
+    """Ferry 215 m sans le module vent (§ 4.5 : module désactivable) : sans lui, la vitesse fond donnerait un vent
     apparent (§ 5.7) qui s'ajouterait à l'effet du courant, seul objet de ces essais."""
-    return modele_depuis_navire("ferry_cote_d_opale", desactives=("vent",))
+    return modele_depuis_navire("ferry_215", desactives=("vent",))
 
 
-def test_5_8_navire_stoppe_porte_par_le_courant_reste_a_sa_vitesse(cote_d_opale):
+def test_5_8_navire_stoppe_porte_par_le_courant_reste_a_sa_vitesse(ferry_215):
     """Hydrodynamique sur la vitesse relative à l'eau : stoppé, à la vitesse fond du courant, plus aucun effort."""
     courant = vers(1.0, 90.0)                                        # porte à l'Est, navire cap au Nord : par le travers
     fournir = courant_constant(courant)
-    x = cote_d_opale.etat_initial(nu=(0.0, 1.0, 0.0, 0.0, 0.0, 0.0))
-    derivee, ctx = evaluer(cote_d_opale, x, Commandes(), fournir("A", x, 0, None)[0])
+    x = ferry_215.etat_initial(nu=(0.0, 1.0, 0.0, 0.0, 0.0, 0.0))
+    derivee, ctx = evaluer(ferry_215, x, Commandes(), fournir("A", x, 0, None)[0])
     assert ctx["nu_r"][:2] == pytest.approx([0.0, 0.0], abs=1e-12)
     assert derivee[6:12] == pytest.approx(np.zeros(6), abs=1e-9)     # aucune accélération
     assert derivee[0:2] == pytest.approx(courant, abs=1e-12)         # vitesse fond = courant
 
     monde = Monde(environnement=fournir)
-    monde.ajouter_navire("A", cote_d_opale, x)
+    monde.ajouter_navire("A", ferry_215, x)
     for _ in range(500):
         monde.avancer()
     assert monde.etats["A"].eta[:2] == pytest.approx(courant * 10.0, abs=1e-6)     # 10 s à 1 m/s vers l'Est
     assert monde.etats["A"].eta[5] == pytest.approx(0.0, abs=1e-9)
 
 
-def test_5_8_invariance_en_courant_uniforme(cote_d_opale):
+def test_5_8_invariance_en_courant_uniforme(ferry_215):
     """§ 5.2 : en courant uniforme et constant, le mouvement relatif à l'eau est celui sans courant (navire sur
     son erre, en embardée et en giration)."""
     courant = np.array([0.8, -1.3])
     relatif = (6.0, 0.4, 0.0, 0.0, 0.0, 0.01)                         # vitesse sur l'eau de départ
     calme = Monde()
-    calme.ajouter_navire("A", cote_d_opale, cote_d_opale.etat_initial(nu=relatif))
+    calme.ajouter_navire("A", ferry_215, ferry_215.etat_initial(nu=relatif))
     porte = Monde(environnement=courant_constant(courant))
     # Cap 0 au départ : le courant du repère de calcul s'ajoute tel quel à (u, v).
-    porte.ajouter_navire("A", cote_d_opale, cote_d_opale.etat_initial(
+    porte.ajouter_navire("A", ferry_215, ferry_215.etat_initial(
         nu=(relatif[0] + courant[0], relatif[1] + courant[1], 0.0, 0.0, 0.0, relatif[5])))
     for _ in range(1000):
         calme.avancer()
@@ -145,11 +145,11 @@ def test_5_8_invariance_en_courant_uniforme(cote_d_opale):
 
 
 @pytest.mark.lent
-def test_5_8_navire_stoppe_derive_vers_la_vitesse_du_courant(cote_d_opale):
+def test_5_8_navire_stoppe_derive_vers_la_vitesse_du_courant(ferry_215):
     """Parti immobile sur le fond dans 1 m/s de courant traversier, machines stoppées : il prend la vitesse du
     courant (plus de 0,7 m/s en 5 min, toujours croissant, sans jamais la dépasser)."""
     monde = Monde(environnement=courant_constant(vers(1.0, 90.0)))
-    monde.ajouter_navire("A", cote_d_opale, cote_d_opale.etat_initial())
+    monde.ajouter_navire("A", ferry_215, ferry_215.etat_initial())
     vitesses = []
     for pas in range(15000):
         monde.avancer()
@@ -242,7 +242,7 @@ def test_5_8_masse_volumique_interpolee_entre_les_points_declares(fournisseur, z
 
 def test_5_8_enfoncement_en_eau_moins_dense(fournisseur, zone_essai, navires):
     """ΔT = d·(C_b/C_wp)·(ρ_zone/ρ − 1), C_wp = (1 + 2·C_b)/3, compté comme une baisse de la hauteur d'eau."""
-    dim = navires["ferry_cote_d_opale"]["dimensions"]
+    dim = navires["ferry_215"]["dimensions"]
     f = fournisseur(masses_volumiques=points_eau(zone_essai, (0.0, 0.0, 1000.0)))
     douce, _ = f("A", etat(), 0, ReglagesEnvironnement())
     salee, _ = fournisseur()("A", etat(), 0, ReglagesEnvironnement())

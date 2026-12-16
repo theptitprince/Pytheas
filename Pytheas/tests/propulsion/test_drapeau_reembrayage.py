@@ -9,7 +9,7 @@ import pytest
 
 from .conftest import PAS, TR_MIN, contexte, donnees, fini, lire, machine_en_service, modele, ordres, poser, simuler
 
-NAVIRE = "ferry_cote_d_opale"
+NAVIRE = "ferry_215"
 
 
 def regime_nominal() -> float:

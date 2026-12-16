@@ -1,6 +1,6 @@
 {
   "description": "J6a : préparation de l'instructeur, un navire placé d'un clic (n, e), l'autre en WGS84",
-  "trame": "{\"type\":\"preparation\",\"id\":21,\"preparation\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage\",\"zone\":\"essai\",\"debut\":\"2026-10-28T19:00:00Z\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[{\"nom\":\"eflexer\",\"modele\":\"ferry_cote_d_opale\",\"cabine\":\"Cabine 1\",\"n\":-300,\"e\":8300,\"cap\":1.5707963,\"vitesse\":3.0866667},{\"nom\":\"ferry_100m\",\"modele\":\"ferry_hiroshima\",\"cabine\":\"Cabine 2\",\"lat\":45.9972621,\"lon\":-5.9057665,\"cap\":1.57,\"vitesse\":0}]}}",
+  "trame": "{\"type\":\"preparation\",\"id\":21,\"preparation\":{\"nom\":\"accostage_rade\",\"titre\":\"Accostage\",\"zone\":\"essai\",\"debut\":\"2026-10-28T19:00:00Z\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[{\"nom\":\"eflexer\",\"modele\":\"ferry_215\",\"cabine\":\"Cabine 1\",\"n\":-300,\"e\":8300,\"cap\":1.5707963,\"vitesse\":3.0866667},{\"nom\":\"ferry_100m\",\"modele\":\"ferry_108\",\"cabine\":\"Cabine 2\",\"lat\":45.9972621,\"lon\":-5.9057665,\"cap\":1.57,\"vitesse\":0}]}}",
   "lu": {
     "id": 21.0,
     "preparation": {
@@ -39,12 +39,12 @@
           "lat": null,
           "livree": "",
           "lon": null,
-          "modele": "ferry_cote_d_opale",
+          "modele": "ferry_215",
           "n": -300.0,
           "nom": "eflexer",
           "route": null,
           "statut": "",
-          "titre": "ferry_cote_d_opale",
+          "titre": "ferry_215",
           "vitesse": 3.0866667
         },
         {
@@ -66,12 +66,12 @@
           "lat": 45.9972621,
           "livree": "",
           "lon": -5.9057665,
-          "modele": "ferry_hiroshima",
+          "modele": "ferry_108",
           "n": null,
           "nom": "ferry_100m",
           "route": null,
           "statut": "",
-          "titre": "ferry_hiroshima",
+          "titre": "ferry_108",
           "vitesse": 0.0
         }
       ],

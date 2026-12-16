@@ -143,7 +143,7 @@ SOUS_SYSTEME = "mouvements"                   # générateur des mouvements illu
 # (0,025 m/s²) et de 20 nœuds à l'arrêt en 5 min (0,035 m/s², ordre de grandeur de l'arrêt « normal » du pilote de route
 # physique de la 0.18.0 : 0,0345 m/s²) ; la racine cubique du déplacement (une longueur) fait décroître a avec la
 # taille : KVLCC2 0,010 et 0,014 m/s² (15 nœuds cassés en 9 min, 1,1 mille), ferry de 100 m 0,042 et 0,058 m/s².
-DEPLACEMENT_REFERENCE = 21617.3               # m³, ferry_cote_d_opale [dimensions] deplacement_volume
+DEPLACEMENT_REFERENCE = 21617.3               # m³, ferry_215 [dimensions] deplacement_volume
 ACCELERATION_REFERENCE = 0.025                # m/s²
 DECELERATION_REFERENCE = 0.035                # m/s²
 A_MAX = 0.15                                  # m/s² (≈ 0,015 g : petits navires)

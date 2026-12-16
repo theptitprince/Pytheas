@@ -27,7 +27,7 @@ def test_regime_impose_sans_dynamique():
     assert contexte(m, etat(m, u=U0), ordres(m, regime=N0))["n_P"] == [N0]
     assert contexte(m, etat(m, u=U0), ordres(m, regime=-0.4))["n_P"] == [-0.4]
     assert not [nom for nom in m.variables if "regime" in nom]
-    bi = modele("ferry_hiroshima")
+    bi = modele("ferry_108")
     assert contexte(bi, etat(bi), ordres(bi, regime_babord=1.0, regime_tribord=2.5))["n_P"] == [1.0, 2.5]
 
 
@@ -419,8 +419,8 @@ def test_sauvegarde_et_restauration_en_cours_de_montee_au_bit_pres():
 # --- Loi d'inversion (ferry d'Hiroshima) ---------------------------------------------------------------------------
 def regimes_loi_inversion(u: float, instants) -> dict:
     """Régime bâbord (tr/min) aux instants donnés après l'ordre d'inverser de l'avant toute à l'arrière toute."""
-    m = modele("ferry_hiroshima", jeu=True)
-    d = donnees("ferry_hiroshima")["machine"]["dynamique"]
+    m = modele("ferry_108", jeu=True)
+    d = donnees("ferry_108")["machine"]["dynamique"]
     avant = ordres(m, regime=d["regime_reference_tr_min"] * TR_MIN)
     arriere = ordres(m, regime=-d["regime_arriere_max_tr_min"] * TR_MIN)
     releve = {}
@@ -436,7 +436,7 @@ def regimes_loi_inversion(u: float, instants) -> dict:
 
 def test_loi_d_inversion_delai_puis_pente_constante():
     """§ 5.4 : `loi_inversion` : le régime rejoint l'ordre à pente constante après un délai."""
-    d = donnees("ferry_hiroshima")["machine"]["dynamique"]
+    d = donnees("ferry_108")["machine"]["dynamique"]
     n = regimes_loi_inversion(0.0, (2.0, 4.0, 10.0, 20.0, 30.0, 100.0))
     assert d["delai_s"] > 4.0
     assert n[2.0] == n[4.0] == pytest.approx(d["regime_reference_tr_min"])          # pendant le délai, rien ne bouge
@@ -452,19 +452,19 @@ def test_loi_d_inversion_sans_moulinet_ni_air():
     navire."""
     instants = (5.0, 15.0, 40.0, 60.0)
     assert regimes_loi_inversion(0.0, instants) == regimes_loi_inversion(8.0, instants)
-    m = modele("ferry_hiroshima", jeu=True)
+    m = modele("ferry_108", jeu=True)
     assert "pression_air" not in m.variables
 
 
-# --- Pas variable dynamique (Côte d'Opale) -----------------------------------------------------------------------------
-def cote_d_opale():
-    return modele("ferry_cote_d_opale", jeu=True), donnees("ferry_cote_d_opale")["machine"]["dynamique"]
+# --- Pas variable dynamique (Ferry 215 m) -----------------------------------------------------------------------------
+def ferry_215():
+    return modele("ferry_215", jeu=True), donnees("ferry_215")["machine"]["dynamique"]
 
 
 @pytest.mark.parametrize("levier", [-1.0, -0.6, -0.2, 0.0, 0.2, 0.5, 0.8, 1.0])
 def test_mode_combine_regime_et_pas_du_combinateur(levier):
     """§ 5.4 : mode combiné : le combinateur tire régime et pas du levier (régime minimal 70 %)."""
-    m, d = cote_d_opale()
+    m, d = ferry_215()
     c = ordres(m, pas=levier, mode=0.0)
     machine = ligne(m, etat(m), c)
     nominal = d["regime_nominal_tr_min"] * TR_MIN
@@ -479,7 +479,7 @@ def test_mode_combine_regime_et_pas_du_combinateur(levier):
 @pytest.mark.parametrize("levier", [-1.0, -0.6, -0.2, 0.0, 0.2, 0.5, 0.8, 1.0])
 def test_mode_manoeuvre_regime_constant(levier):
     """§ 5.4 : mode manœuvre : régime constant, le levier donne le pas."""
-    m, d = cote_d_opale()
+    m, d = ferry_215()
     machine = ligne(m, etat(m), ordres(m, pas=levier, mode=1.0))
     assert machine["mode"] == "manoeuvre"
     assert machine["regime_vise"] == pytest.approx(d["regime_nominal_tr_min"] * TR_MIN, rel=1e-12)
@@ -487,8 +487,8 @@ def test_mode_manoeuvre_regime_constant(levier):
 
 
 def vitesse_hydraulique() -> float:
-    """Vitesse hydraulique du pas du Côte d'Opale, fraction de P_D_max par seconde."""
-    helice = donnees("ferry_cote_d_opale")["helices"][0]
+    """Vitesse hydraulique du pas du ferry de 215 m, fraction de P_D_max par seconde."""
+    helice = donnees("ferry_215")["helices"][0]
     return helice["vitesse_pas_P_D_s"] / helice["P_D_max"]
 
 
@@ -506,7 +506,7 @@ def pas_babord_apres(m, e, c, instants) -> dict:
 def test_decharge_en_30_s_au_moins():
     """§ 5.4 : mode combiné, décharge de 30 s au moins (de 100 % à 0 % de pas ; MaK VM 43 C 08.2012 § 2.4, descente
     normale) : hors urgence, le pas ne descend pas plus vite."""
-    m, d = cote_d_opale()
+    m, d = ferry_215()
     assert d["duree_decharge_min_s"] == 30.0
     e = poser(m, machine_en_service(m, ordres(m, pas=0.6, mode=0.0)), pas_babord=0.6, pas_tribord=0.6)
     releve, _ = pas_babord_apres(m, e, ordres(m, pas=0.0, mode=0.0), (1.0, 4.0))
@@ -516,7 +516,7 @@ def test_decharge_en_30_s_au_moins():
 def test_urgence_a_la_vitesse_hydraulique():
     """§ 5.4 : mode combiné, vitesse hydraulique seule en urgence (grand déplacement du levier de l'avant vers
     l'arrière)."""
-    m, _ = cote_d_opale()
+    m, _ = ferry_215()
     hydraulique = vitesse_hydraulique()
     assert hydraulique > 1.0 / 15.0
     e = poser(m, machine_en_service(m, ordres(m, pas=0.6, mode=0.0)), pas_babord=0.6, pas_tribord=0.6)
@@ -533,7 +533,7 @@ def test_urgence_a_la_vitesse_hydraulique():
 def urgence_levier_glisse(duree: float) -> bool:
     """Mode combiné, point fixe : levier glissé de +1 à −1 en `duree` s (ordres intermédiaires à chaque pas) ;
     urgence reconnue à la fin ?"""
-    m, _ = cote_d_opale()
+    m, _ = ferry_215()
     fige = vitesse_tenue(m)
     e = machine_en_service(m, ordres(m, pas=1.0, mode=0.0))
     n = int(round(duree / PAS))
@@ -554,7 +554,7 @@ def test_urgence_sur_levier_glisse_en_quelques_secondes():
 def test_fenetre_d_urgence_expiree_levier_tenu_sous_le_seuil():
     """§ 5.4 : levier +1, puis 0,3 tenu au-delà de la fenêtre, puis −1 : pas d'urgence ; l'horloge machine s'est
     arrêtée à la fin de la fenêtre (rien ne la laisse ouverte)."""
-    m, _ = cote_d_opale()
+    m, _ = ferry_215()
     fige = vitesse_tenue(m)
     tenu, arriere = ordres(m, pas=0.3, mode=0.0), ordres(m, pas=-1.0, mode=0.0)
     e = simuler(fige, machine_en_service(m, ordres(m, pas=1.0, mode=0.0)), tenu, 2.0 * machine_module.FENETRE_URGENCE_S)
@@ -566,7 +566,7 @@ def test_fenetre_d_urgence_expiree_levier_tenu_sous_le_seuil():
 def test_passage_manoeuvre_combine_en_pleine_montee_sans_chute_de_puissance():
     """§ 5.4 : en mode manœuvre, l'enveloppe suit la charge réelle + marge ; passer en mode combiné pendant la montée
     en charge (point fixe, levier +100 %) ne fait pas descendre la puissance sous sa valeur à la bascule."""
-    m, _ = cote_d_opale()
+    m, _ = ferry_215()
     fige = vitesse_tenue(m)
     manoeuvre, combine = ordres(m, pas=1.0, mode=1.0), ordres(m, pas=1.0, mode=0.0)
     for bascule in (4.0, 8.5):                   # 8,5 s : montée de charge la plus raide (15 %/s)
@@ -579,7 +579,7 @@ def test_passage_manoeuvre_combine_en_pleine_montee_sans_chute_de_puissance():
 
 def puissance_babord_point_fixe(mode: float, duree: float) -> float:
     """Point fixe, vitesse tenue : levier 0 → +100 %, puissance bâbord (fraction de puissance_max) après `duree` s."""
-    m, d = cote_d_opale()
+    m, d = ferry_215()
     c = ordres(m, pas=1.0, mode=mode)
     e = simuler(vitesse_tenue(m), en_service(m, ordres(m, pas=0.0, mode=mode)), c, duree)
     return contexte(m, e, c)["helices"][0]["puissance"] / (d["puissance_max_kW"] * 1000.0)
@@ -601,7 +601,7 @@ def test_mode_combine_garde_son_programme_de_charge():
 def pentes_avant_arriere_avant(mode: float) -> tuple[list, list]:
     """Levier +100 % → −100 % (60 s) → +100 % (60 s) au point fixe, vitesse tenue : pentes du pas bâbord (fraction de
     P_D_max par seconde) en course libre (|pas| < 0,3, loin des bornes du limiteur de charge), (descente, montée)."""
-    m, _ = cote_d_opale()
+    m, _ = ferry_215()
     avant, arriere = ordres(m, pas=1.0, mode=mode), ordres(m, pas=-1.0, mode=mode)
     serie = []
     e = simuler(vitesse_tenue(m), en_service(m, avant), arriere, 60.0, lambda t, x: serie.append(lire(m, x, "pas_babord")))
@@ -626,7 +626,7 @@ def test_mode_combine_programme_de_pas_inchange():
     """§ 5.4 : en mode combiné, l'urgence (avant toute → arrière toute) descend à la vitesse hydraulique ; le retour vers
     l'avant suit la décharge (30 s) en arrière, puis le programme normal (50 % du pas en 8 s) en avant."""
     descente, montee = pentes_avant_arriere_avant(0.0)
-    d = donnees("ferry_cote_d_opale")["machine"]["dynamique"]
+    d = donnees("ferry_215")["machine"]["dynamique"]
     programme = d["programme_pas_fractions"][1] / d["programme_pas_temps_s"][1]
     assert all(p == pytest.approx(-vitesse_hydraulique(), rel=1e-6) for p in descente)
     assert all(p == pytest.approx(1.0 / d["duree_decharge_min_s"], rel=1e-6) for (a, b), p in montee if b < 0.0)
@@ -636,7 +636,7 @@ def test_mode_combine_programme_de_pas_inchange():
 def test_changement_de_mode_pendant_la_course_sans_a_coup():
     """§ 5.4 : passer du mode combiné au mode manœuvre pendant une décharge : le pas reste continu (actionneur intégré)
     et la vitesse du nouveau mode s'applique dès le pas de calcul suivant."""
-    m, d = cote_d_opale()
+    m, d = ferry_215()
     combine, manoeuvre = ordres(m, pas=0.0, mode=0.0), ordres(m, pas=0.0, mode=1.0)
     e = poser(m, machine_en_service(m, ordres(m, pas=0.6, mode=0.0)), pas_babord=0.6, pas_tribord=0.6)
     e = simuler(vitesse_tenue(m), e, combine, 1.0)                          # décharge en cours
@@ -648,7 +648,7 @@ def test_changement_de_mode_pendant_la_course_sans_a_coup():
 
 def test_mise_en_drapeau_et_sortie_en_90_s():
     """§ 5.4 : mise en drapeau et sortie du drapeau en 90 s ; en drapeau, la ligne est débrayée."""
-    m, d = cote_d_opale()
+    m, d = ferry_215()
     assert d["duree_drapeau_s"] == 90.0
     fige = vitesse_tenue(m)
     embraye, drapeau = ordres(m, pas=0.3), ordres(m, pas=0.3, drapeau_babord=1.0)
@@ -678,7 +678,7 @@ def test_mise_en_drapeau_et_sortie_en_90_s():
 def test_montee_en_charge_puissance_bornee_et_regime_tenu():
     """§ 5.4 : enveloppe de charge et régulation de charge par le couple disponible : du levier 0 au levier 100 % en
     mode manœuvre, la puissance absorbée ne dépasse jamais la puissance admise et le régime reste constant."""
-    m, d = cote_d_opale()
+    m, d = ferry_215()
     nominal = d["regime_nominal_tr_min"] * TR_MIN
     c = ordres(m, pas=1.0, mode=1.0)
     exces, regimes, puissances = [], [], []
@@ -705,7 +705,7 @@ def test_survitesse_le_pas_suit_son_automate_seul():
     """§ 5.4 : en réduisant le pas en route, l'hélice est entraînée par l'eau et le régime monte ; l'automate du pas est
     indépendant de la survitesse : le pas descend à la vitesse hydraulique du mode manœuvre, sans retenue par le
     régime (levier 0,9 → 0, mode manœuvre, 20 nœuds tenus)."""
-    m, d = cote_d_opale()
+    m, d = ferry_215()
     route, reduit = ordres(m, pas=0.9, mode=1.0), ordres(m, pas=0.0, mode=1.0)
     pas, regimes = [], []
 
@@ -725,7 +725,7 @@ def test_survitesse_le_pas_suit_son_automate_seul():
 def test_survitesse_regime_tenu_par_le_regulateur_du_moteur():
     """§ 5.4 et § 5.13 : réduire le pas de l'avant toute à l'arrière toute à 24 nœuds tenus : le régulateur du moteur
     garde le régime sous 110 % du nominal ; l'hélice à pas nul en route ne rend qu'un faible couple (helices.py)."""
-    m, d = cote_d_opale()
+    m, d = ferry_215()
     nominal = d["regime_nominal_tr_min"] * TR_MIN
     e = en_service(m, ordres(m, pas=1.0, mode=1.0), u=24.0 * NOEUD)
     regimes = []
@@ -737,8 +737,8 @@ def test_survitesse_regime_tenu_par_le_regulateur_du_moteur():
 # --- Contrat des modules et déterminisme ---------------------------------------------------------------------------
 @pytest.mark.parametrize("navire, depart, suite", [
     ("kvlcc2", {"regime": 26.0 * TR_MIN}, {"regime": -26.0 * TR_MIN, "barre": 0.3}),
-    ("ferry_hiroshima", {"regime": 2.0}, {"regime": -1.5, "barre": -0.2, "propulseur_etrave": 1.0}),
-    ("ferry_cote_d_opale", {"pas": 0.3}, {"pas": -0.8, "barre": 0.2, "drapeau_tribord": 1.0, "propulseur": 1.0}),
+    ("ferry_108", {"regime": 2.0}, {"regime": -1.5, "barre": -0.2, "propulseur_etrave": 1.0}),
+    ("ferry_215", {"pas": 0.3}, {"pas": -0.8, "barre": 0.2, "drapeau_tribord": 1.0, "propulseur": 1.0}),
 ])
 def test_etat_dans_l_etat_du_navire_fonctions_pures_et_deterministes(navire, depart, suite):
     """§ 4.5 : tout état évolutif est dans EtatNavire, jamais dans le module ; efforts et dérivées sont des fonctions

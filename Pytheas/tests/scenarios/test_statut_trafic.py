@@ -89,7 +89,7 @@ def test_9_3_navire_fige_prend_le_statut_de_sa_situation():
 def test_9_3_statut_par_defaut_peche_pour_un_navire_de_peche(scenario):
     """§ 9.3 : sans statut donné : en pêche pour un navire de pêche, en route sinon ; chalutier en pêche sans erre :
     feux de pêche et feu de mât (r. 26 b), ni feux de côté ni de poupe (r. 26 b iii)."""
-    fiche = scenario(scenario.navire("chalut", modele="peche_chalutier", vitesse=0.0),
+    fiche = scenario(scenario.navire("chalut", modele="chalutier_16", vitesse=0.0),
                      scenario.navire("ferry", e=E0 + 2000.0, vitesse=0.0), simulation=NUIT)
     monde = charger_exercice(fiche).monde
     monde.avancer()
@@ -104,7 +104,7 @@ def test_9_3_statut_par_defaut_peche_pour_un_navire_de_peche(scenario):
 def test_9_3_statut_donne_par_le_scenario(scenario):
     """§ 9.3 : statut défini à la création (scénario) : feux et marques, statut publié (vérité), AIS accordé."""
     fiche = scenario(scenario.navire("ancre", vitesse=0.0, suite='statut = "mouillage"'),
-                     scenario.navire("chalut", modele="peche_chalutier", e=E0 + 2000.0, vitesse=3.0),
+                     scenario.navire("chalut", modele="chalutier_16", e=E0 + 2000.0, vitesse=3.0),
                      scenario.navire("ferry", e=E0 + 4000.0), simulation=NUIT)
     exercice = charger_exercice(fiche)
     monde = exercice.monde
@@ -125,7 +125,7 @@ def test_9_3_trafic_ajoute_avant_le_declenchement_publie_avec_son_statut(scenari
     exercice = charger_exercice(scenario())
     monde = exercice.monde
     for nom, statut, e in (("chalut", "", E0), ("ancre", "mouillage", E0 + 500.0)):
-        depot, navire = preparer_pnj(exercice, {"nom": nom, "modele": "peche_chalutier", "titre": nom,
+        depot, navire = preparer_pnj(exercice, {"nom": nom, "modele": "chalutier_16", "titre": nom,
                                                 "n": N0 + 3000.0, "e": e, "cap": 0.0, "vitesse": 0.0, "livree": "",
                                                 "route": None, "statut": statut})
         monde.ajouter_en_direct(depot)
@@ -160,7 +160,7 @@ def test_9_3_a_quai_refuse_a_un_point_de_route(scenario):
 def test_9_3_statut_ecrit_et_relu_avec_la_preparation(scenario):
     """§ 10.1 : le statut au départ et ceux des points de route passent de la préparation au scénario enregistré."""
     route = route_wgs(scenario, [(N0 + 500.0, E0, "peche"), (N0 + 3000.0, E0, None)])
-    fiche = scenario(scenario.navire("chalut", modele="peche_chalutier", suite='statut = "route"\n' + route))
+    fiche = scenario(scenario.navire("chalut", modele="chalutier_16", suite='statut = "route"\n' + route))
     preparation = preparation_depuis_scenario(fiche)
     (navire,) = preparation["navires"]
     assert navire["statut"] == "route" and [p.get("statut") for p in navire["route"]["points"]] == ["peche", None]
@@ -173,7 +173,7 @@ def test_9_3_statut_change_au_passage_d_un_point_de_route(scenario):
     """§ 9.3 : chalutier en transit (statut « route ») qui se met en pêche au point 0, 40 m devant lui : il prend le
     statut en passant le point (événement journalisé), ses feux et ses marques suivent."""
     route = route_wgs(scenario, [(N0 + 40.0, E0, "peche"), (N0 + 4000.0, E0, None)])
-    fiche = scenario(scenario.navire("chalut", modele="peche_chalutier", vitesse=4.0,
+    fiche = scenario(scenario.navire("chalut", modele="chalutier_16", vitesse=4.0,
                                      suite='statut = "route"\n' + route), simulation=NUIT)
     monde = charger_exercice(fiche).monde
     monde.avancer()
@@ -197,7 +197,7 @@ def test_9_3_statut_en_direct_journalise_et_rejoue_au_bit_pres(scenario):
     monde = joue.monde
     for _ in range(5):
         monde.avancer()
-    depot, navire = preparer_pnj(joue, {"nom": "nuc", "modele": "ferry_hiroshima", "titre": "nuc", "n": N0 + 3000.0,
+    depot, navire = preparer_pnj(joue, {"nom": "nuc", "modele": "ferry_108", "titre": "nuc", "n": N0 + 3000.0,
                                         "e": E0, "cap": 0.0, "vitesse": 3.0, "livree": "", "route": None,
                                         "statut": "non_maitre"})
     assert depot.description["etat"]["discrets"]["statut"] == "non_maitre"

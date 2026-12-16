@@ -1,6 +1,6 @@
 # ETDEL © 2026 — tests du limiteur de charge des hélices à pas variable à grand J (pas nul qui surcharge)
 """Limiteur de charge : docs/10_physique.md § 5.4 ; `machine.pas_limite_charge`. Cas relevés à la recette A1
-(Côte d'Opale, mode combiné, zone essai, défaut 5-a) : à grand J, K_Q au pas nul dépasse K_Q,max alors que des pas
+(Ferry 215 m, mode combiné, zone essai, défaut 5-a) : à grand J, K_Q au pas nul dépasse K_Q,max alors que des pas
 plus grands sont admis."""
 
 from __future__ import annotations
@@ -12,11 +12,11 @@ from pytheas.serveur.physique.machine import pas_limite_charge
 
 from .conftest import modele
 
-NAVIRE = "ferry_cote_d_opale"
+NAVIRE = "ferry_215"
 
 
 def K_Q_de_pas(J: float):
-    """K_Q(pas) de l'hélice bâbord du Côte d'Opale au coefficient d'avance J, comme l'appelle le module hélices."""
+    """K_Q(pas) de l'hélice bâbord du ferry de 215 m au coefficient d'avance J, comme l'appelle le module hélices."""
     p = next(module for module in modele(NAVIRE).modules if hasattr(module, "helices")).helices[0]
     _, c_Q = p.courbes.en_pas(min(J, J_MAX_SERIE))
     return lambda x: p.courbes.K_Q(c_Q, x * p.P_D_max)

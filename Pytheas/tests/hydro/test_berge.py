@@ -15,7 +15,7 @@ from pytheas.serveur.physique import berge
 
 from .conftest import G, contexte, fiche
 
-NOM = "ferry_cote_d_opale"
+NOM = "ferry_215"
 DIM = fiche(NOM)["dimensions"]
 L, B, T, C_B = DIM["Lpp"], DIM["B"], DIM["d"], DIM["C_b"]
 RHO = 1025.0
@@ -39,7 +39,7 @@ def mur(distance: float):
 
 
 def appel(hauteurs, u: float) -> tuple:
-    """(efforts, ctx["berge"] ou None) du module du Côte d'Opale à la vitesse d'avance u sur l'eau."""
+    """(efforts, ctx["berge"] ou None) du module du ferry de 215 m à la vitesse d'avance u sur l'eau."""
     ctx = contexte(u)
     efforts = berge.creer(fiche(NOM)).efforts(None, EnvironnementLocal(profil_berge=hauteurs), None, ctx)
     return efforts, ctx.get("berge")

@@ -19,7 +19,7 @@ from pytheas.serveur.physique.contact import OUVRAGE, obstacles_zone
 from pytheas.serveur.scenario.exercice import ECART_QUAI_MAX, PAS_ECART_QUAI, charger_exercice, pnj_depuis_journal, preparer_pnj
 
 MONDE = Path(__file__).resolve().parents[2] / "monde" / "manche" / "monde.json"   # monde du dépôt où le test tourne
-B = float(lire_navire("ferry_cote_d_opale")["dimensions"]["B"])
+B = float(lire_navire("ferry_215")["dimensions"]["B"])
 NOEUD = 1852.0 / 3600.0
 DIX_MINUTES = 30000                # pas de 20 ms
 # Empreinte du navire « transit » (non à quai) après 3000 pas, calculée avec le code d'avant l'étape 2 (chantier
@@ -27,7 +27,7 @@ DIX_MINUTES = 30000                # pas de 20 ms
 EMPREINTE_TRANSIT = "aae07717759a206571eca649ff54de40c17e41afe9ee2e648ef903580a3765cd"
 TRANSIT = '''[[navires]]
 nom = "transit"
-modele = "ferry_cote_d_opale"
+modele = "ferry_215"
 joue = false
 lat = 49.4701882
 lon = 0.1004075
@@ -63,7 +63,7 @@ def fiche(tmp_path, zone_nom, *navires, environnement="maree_m = 4.79\nvent_noeu
     return chemin
 
 
-def navire(zone, nom, n, e, cap_grille, vitesse=0.0, statut="a_quai", modele="ferry_cote_d_opale", suite=""):
+def navire(zone, nom, n, e, cap_grille, vitesse=0.0, statut="a_quai", modele="ferry_215", suite=""):
     """[[navires]] non joué posé au milieu (n, e) du plan, cap grille donné (cap vrai = cap grille + γ)."""
     lat, lon = (float(v) for v in zone.plan.vers_wgs84(n, e))
     cap_vrai = (math.degrees(cap_grille) + float(zone.plan.convergence(lat, lon))) % 360.0      # γ en degrés
@@ -138,7 +138,7 @@ def test_a_quai_colle_a_une_face_sure(tmp_path, manche):
     from pytheas.serveur.physique.contact import IndexObstacles
     from pytheas.serveur.scenario.exercice import accoster
 
-    resultat = accoster(zone.avec_maree(4.79), IndexObstacles(faces), lire_navire("ferry_cote_d_opale"), n, e, cap, "essai")
+    resultat = accoster(zone.avec_maree(4.79), IndexObstacles(faces), lire_navire("ferry_215"), n, e, cap, "essai")
     (an, ae), (bn, be) = face.a, face.b
     lg = math.hypot(bn - an, be - ae)
     tn, te = (bn - an) / lg, (be - ae) / lg
@@ -176,7 +176,7 @@ def test_a_quai_ecarte_au_plus_juste_ou_la_grille_deborde(tmp_path, manche):
     assert 0.0 < trouve <= ECART_QUAI_MAX and trouve == pytest.approx(attendu, abs=0.006)
     nu = face.normale
     with pytest.raises(ErreurBibliotheque):
-        controler_position(exercice.zone, lire_navire("ferry_cote_d_opale")["dimensions"],
+        controler_position(exercice.zone, lire_navire("ferry_215")["dimensions"],
                            float(etat.eta[0]) - PAS_ECART_QUAI * nu[0], float(etat.eta[1]) - PAS_ECART_QUAI * nu[1],
                            float(etat.eta[5]), "essai")
 
@@ -206,7 +206,7 @@ def test_a_quai_ligne_brisee_ecarte_pas_refuse(tmp_path, manche):
     face = face_retenue(faces, etat)
     assert face.nom == "Quai des Amériques" and 0.0 < ecart(etat, face) < B
     assert ecart(etat, face) == pytest.approx(attendu, abs=1e-6)
-    contour = contour_coque(lire_navire("ferry_cote_d_opale"))
+    contour = contour_coque(lire_navire("ferry_215"))
     nu, psi = face.normale, float(etat.eta[5])
 
     def penetrations(recul):
@@ -218,7 +218,7 @@ def test_a_quai_ligne_brisee_ecarte_pas_refuse(tmp_path, manche):
     if max(penetrations(PAS_ECART_QUAI)) <= 1e-3:
         from pytheas.serveur.scenario.exercice import controler_position
         with pytest.raises(ErreurBibliotheque):
-            controler_position(zone.avec_maree(4.79), lire_navire("ferry_cote_d_opale")["dimensions"],
+            controler_position(zone.avec_maree(4.79), lire_navire("ferry_215")["dimensions"],
                                float(etat.eta[0]) - PAS_ECART_QUAI * nu[0],
                                float(etat.eta[1]) - PAS_ECART_QUAI * nu[1], psi, "essai")
 
@@ -372,7 +372,7 @@ def test_a_quai_ajoute_en_direct_journalise_et_rejoue_au_bit_pres(tmp_path, manc
         monde.avancer()
     face = atlantique(faces)
     n, e, cap = pose_au_large(face, milieu(face), 5.0)
-    depot, navire_ex = preparer_pnj(joue, {"nom": "quai", "modele": "ferry_cote_d_opale", "titre": "quai", "n": n, "e": e,
+    depot, navire_ex = preparer_pnj(joue, {"nom": "quai", "modele": "ferry_215", "titre": "quai", "n": n, "e": e,
                                            "cap": cap_vrai(zone, n, e, cap), "vitesse": 3.0, "livree": "",
                                            "route": None, "statut": "a_quai"})
     assert depot.description["etat"]["discrets"]["quai"] is True and float(depot.etat.nu[0]) == 0.0
@@ -488,8 +488,8 @@ def test_deplacer_a_quai_journalise_et_rejoue_au_bit_pres(tmp_path, manche):
 # `manche` (anciennes zones de l'édition 3 retirées) ; avance (m) de la première dent de l'isoligne PM95 relevée au
 # repos, flanc côté quai à écart 0 (même étude, § 1 et § 4).
 COPIE_MONDE = Path(__file__).resolve().parents[2] / "monde"
-POSES = {"joannes_couvert": ("conteneurs_blandine_delmas", 470695.8, 606047.1, 280.0),
-         "quai_41": ("ferry_cote_d_opale", 471248.7, 604548.7, 84.0)}
+POSES = {"joannes_couvert": ("conteneurs_176", 470695.8, 606047.1, 280.0),
+         "quai_41": ("ferry_215", 471248.7, 604548.7, 84.0)}
 DENTS = {("manche", "joannes_couvert"): 27.2, ("manche", "quai_41"): 6.8}
 
 

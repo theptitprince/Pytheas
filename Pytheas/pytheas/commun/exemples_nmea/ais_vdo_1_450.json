@@ -12,7 +12,7 @@
  },
  "cibles_ais": {},
  "cotes_safrans": null,
- "description": "AIS, navire propre : !AIVDO message 1 (MMSI fictif de ferry_cote_d_opale)",
+ "description": "AIS, navire propre : !AIVDO message 1 (MMSI fictif de ferry_215)",
  "mesures": {},
  "origine": "généré par pytheas/commun/nmea.py",
  "phrases_ecartees": 0,

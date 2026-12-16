@@ -91,7 +91,7 @@ static func noms_livrees(apparence: Dictionary) -> PackedStringArray:
 
 
 func _defauts(g: String) -> void:
-	if g.begins_with("peche"):
+	if g.begins_with("chalutier"):
 		# 0.18.0, navire de pêche : coque de couleur franche jusqu'au liston blanc, antisalissure rouge, timonerie
 		# blanche, pont de travail gris (couleurs courantes des chalutiers de la Manche) ; limites de la couleur de coque
 		# fixées par le gabarit d'après le franc-bord.

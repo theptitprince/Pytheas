@@ -43,7 +43,7 @@ const NOMS_RENDU := {"compatibilite": RENDU_COMPATIBILITE, "standard": RENDU_STA
 const REFERENCES := {
 	Gabarits.PETROLIER: {"Lpp": 320.0, "B": 58.0, "d": 20.8, "x": -88.7, "y_aileron": 28.0, "hauteur_oeil": 27.7,
 		"L_OA": 333.0, "franc_bord": 9.2, "chateau_arriere": -113.5, "chateau_avant": -87.5, "chateau_hauteur": 19.6},
-	Gabarits.FERRY_COTE_D_OPALE: {"Lpp": 202.5, "B": 27.8, "d": 6.4, "x": 76.0, "y_aileron": 14.2, "hauteur_oeil": 25.5,
+	Gabarits.FERRY_215M: {"Lpp": 202.5, "B": 27.8, "d": 6.4, "x": 76.0, "y_aileron": 14.2, "hauteur_oeil": 25.5,
 		"L_OA": 214.5, "franc_bord": 14.0, "chateau_arriere": -10.0, "chateau_avant": 80.0, "chateau_hauteur": 12.6},
 	Gabarits.FERRY_100M: {"Lpp": 100.0, "B": 18.0, "d": 4.85, "x": 29.0, "y_aileron": 9.0, "hauteur_oeil": 14.7,
 		"L_OA": 108.0, "franc_bord": 6.8, "chateau_arriere": -40.0, "chateau_avant": 32.0, "chateau_hauteur": 9.0},
@@ -102,7 +102,7 @@ static func construire(description: Protocole.DescriptionNavire, niveau_rendu :=
 	match gabarit:
 		Gabarits.PETROLIER:
 			Gabarits.petrolier(c)
-		Gabarits.FERRY_COTE_D_OPALE:
+		Gabarits.FERRY_215M:
 			Gabarits.eflexer(c)
 		Gabarits.PECHE:
 			Gabarits.peche(c)
@@ -205,18 +205,18 @@ static func gabarit_de(description: Protocole.DescriptionNavire, apparence := {}
 	var modele := description.modele.to_lower()
 	if modele.contains("kvlcc") or description.type_navire.to_lower().contains("trolier"):
 		return Gabarits.PETROLIER
-	if modele.contains("cote_d_opale"):
-		return Gabarits.FERRY_COTE_D_OPALE
-	if modele.contains("hiroshima"):
+	if modele.contains("ferry_215"):
+		return Gabarits.FERRY_215M
+	if modele.contains("hiroshima") or modele.contains("ferry_108"):
 		return Gabarits.FERRY_100M
-	# 0.18.0 : navire de pêche (modèle « peche_* », type « chalutier », « fileyeur »…).
+	# 0.18.0 : navire de pêche (modèle « chalutier_* », type « chalutier », « fileyeur »…).
 	var type_navire := description.type_navire.to_lower()
-	if modele.begins_with("peche") or type_navire.contains("chalut") or type_navire.contains("fileyeur") \
+	if modele.begins_with("chalutier") or type_navire.contains("chalut") or type_navire.contains("fileyeur") \
 			or type_navire.contains("pêche"):
 		return Gabarits.PECHE
 	# Autre navire : le gabarit le plus proche par sa longueur.
 	if description.type_navire.to_lower().contains("ferry"):
-		return Gabarits.FERRY_COTE_D_OPALE if description.Lpp > 150.0 else Gabarits.FERRY_100M
+		return Gabarits.FERRY_215M if description.Lpp > 150.0 else Gabarits.FERRY_100M
 	return Gabarits.PETROLIER
 
 

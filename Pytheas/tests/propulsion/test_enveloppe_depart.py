@@ -10,7 +10,7 @@ import pytest
 from .conftest import PAS, contexte, en_service, lire, modele, ordres, simuler, vitesse_tenue
 
 
-@pytest.mark.parametrize("nom", ("ferry_cote_d_opale", "ferry_pride_of_kent"))
+@pytest.mark.parametrize("nom", ("ferry_215", "ferry_180"))
 def test_enveloppe_part_de_la_charge_reelle(nom):
     m = modele(nom, jeu=True)
     p = next(x for x in m.modules if x.nom == "machine").p

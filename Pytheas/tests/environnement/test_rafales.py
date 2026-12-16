@@ -164,7 +164,7 @@ def test_4_8_etat_des_tirages_dans_l_etat_sauvegarde():
 def test_4_8_sauvegarde_et_restauration_sous_rafales_au_bit_pres(fournisseur):
     """§ 4.5 : sauvegarde puis restauration en cours de route sous vent à rafales, suite identique au bit près."""
     f = fournisseur()
-    modele = modele_depuis_navire("ferry_cote_d_opale")
+    modele = modele_depuis_navire("ferry_215")
     monde = Monde(environnement=f, reglages_environnement=reglages())
     monde.ajouter_navire("A", modele, modele.etat_initial())
     for _ in range(50):

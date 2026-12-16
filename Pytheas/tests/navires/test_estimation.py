@@ -22,8 +22,8 @@ FICHE = '\n[fiche]\n# commentaire de la section à garder\nestime = true\nmat_av
 
 @pytest.mark.parametrize("nom", A_MODELE_RECU)
 def test_modele_recu_physique_par_estimation(nom):
-    """§ 8.3 : la physique d'un navire à modèle reçu est écrite par estimer_navire, sauf celle du Côte d'Opale, à la main."""
-    assert (nom in ESTIMES) == (nom != "ferry_cote_d_opale")
+    """§ 8.3 : la physique d'un navire à modèle reçu est écrite par estimer_navire, sauf celle du ferry de 215 m, à la main."""
+    assert (nom in ESTIMES) == (nom != "ferry_215")
 
 
 @pytest.mark.parametrize("nom", ESTIMES)
@@ -53,7 +53,7 @@ def navires_copies(tmp_path, monkeypatch):
     return racine
 
 
-@pytest.mark.parametrize("nom", ("conteneurs_elance", "ferry_barfleur", "peche_chalutier_20m"), ids=("mono", "bi", "peche"))
+@pytest.mark.parametrize("nom", ("conteneurs_294", "ferry_158", "chalutier_20"), ids=("mono", "bi", "peche"))
 def test_estimation_garde_les_sections_a_la_main(nom, navires_copies):
     """§ 8.2, point 3 : l'estimation garde les sections du point 1, [fiche] (§ 8.4) et les commentaires d'en-tête
     (§ 8.1 : « # LICENCE NC : … »), et la fiche obtenue se relit."""
@@ -77,7 +77,7 @@ def test_estimation_garde_les_sections_a_la_main(nom, navires_copies):
 
 def test_estimation_garde_une_section_inconnue(navires_copies):
     """Toute section que l'outil ne produit pas est recopiée telle quelle."""
-    nom = "conteneurs_elance"
+    nom = "conteneurs_294"
     chemin = navires_copies / nom / "navire.toml"
     chemin.write_text(chemin.read_text(encoding="utf-8") + "\n[essai_inconnue]\na = 1\n", encoding="utf-8", newline="\n")
     apres, _ = estimer_navire.estimer(nom)

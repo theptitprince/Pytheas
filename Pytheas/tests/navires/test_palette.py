@@ -10,7 +10,7 @@ import pytest
 
 from .conftest import MAQUETTES, RECUS, TOUS, cas, fiche, nombre, palette
 
-GENERES = ("kvlcc2", "ferry_hiroshima", "peche_chalutier")
+GENERES = ("kvlcc2", "ferry_108", "chalutier_16")
 RECUS_PALETTE = [n for n in TOUS if n not in GENERES and n not in MAQUETTES]
 # § 5.15 (docs/10_physique.md), tableau des familles : nombre d'hélices, type, nombre de safrans.
 PROPULSION_FAMILLE = {"mono": (1, "FPP", 1), "bi": (2, "CPP", 2), "peche": (1, "FPP", 1)}
@@ -30,7 +30,7 @@ def test_palette_couvre_les_dossiers():
 
 
 @pytest.mark.parametrize("nom", cas(GENERES, {
-    "peche_chalutier": "§ 8.3 : le tableau donne 7,20 m (largeur hors tout), [dimensions] B = 7,0 m (flottaison, ESTIME)"}))
+    "chalutier_16": "§ 8.3 : le tableau donne 7,20 m (largeur hors tout), [dimensions] B = 7,0 m (flottaison, ESTIME)"}))
 def test_modele_genere_dimensions(nom):
     """§ 8.3, colonne Caractéristiques : Lpp, B, d et L_OA écrits dans le tableau sont ceux de la fiche."""
     cellule = palette()[0][nom][2]

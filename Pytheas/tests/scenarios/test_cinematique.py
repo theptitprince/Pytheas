@@ -191,7 +191,7 @@ def test_9_1_le_vent_ne_deporte_pas_le_navire_et_mer_plate_sans_vent(chalutier):
     assert max(abs(e.eta[3]) for e in vente) > 1.0 * DEG               # il roule bien sous le vent
 
 
-@pytest.mark.parametrize("nom", ["peche_chalutier", "ferry_cote_d_opale", "kvlcc2"])
+@pytest.mark.parametrize("nom", ["chalutier_16", "ferry_215", "kvlcc2"])
 def test_9_1_mouvements_bornes_a_20_degres_de_roulis_et_8_de_tangage(nom):
     """§ 9.1 : mouvements illustratifs bornés à 20° de roulis et 8° de tangage, même par vent d'ouragan."""
     p = cin.parametres_cinematiques(lire_navire(nom))

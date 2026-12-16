@@ -74,7 +74,7 @@ def test_maquette_du_banc_pas_un_navire_joue(nom, publier, publie):
         publier(nom, True)
 
 
-@pytest.mark.parametrize("nom", [n for n in JOUES if n.startswith("peche_")])
+@pytest.mark.parametrize("nom", [n for n in JOUES if n.startswith("chalutier_")])
 def test_navire_de_peche_feux_de_la_regle_26(nom, publie):
     """§ 8.1 et § 8.7 : [identite] peche = "chalut" donne les feux de pêche (vert sur blanc)."""
     assert fiche(nom)["identite"].get("peche") == "chalut"

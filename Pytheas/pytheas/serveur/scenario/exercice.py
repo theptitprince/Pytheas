@@ -149,7 +149,9 @@ from pytheas.banc_essais.manoeuvres import (
     INDICE_U, NOEUD, PasInsuffisant, etablir_actionneurs, point_autopropulsion, point_autopropulsion_pas,
 )
 from pytheas.commun.aleas import creer_aleas, tirer_uniforme
-from pytheas.commun.bibliotheque import DEBUT_DEFAUT, ErreurBibliotheque, chemin_navire, lire_navire, lire_scenario
+from pytheas.commun.bibliotheque import (
+    DEBUT_DEFAUT, NAVIRES_REMPLACES, ErreurBibliotheque, chemin_navire, lire_navire, lire_scenario,
+)
 from pytheas.commun.bibliotheque import REGIME_AUTOPROPULSION
 from pytheas.commun.soleil import lire_date, position_soleil
 from pytheas.commun.protocole import (
@@ -691,7 +693,9 @@ def preparer_pnj(exercice: Exercice, navire: Mapping[str, Any]) -> tuple[DepotPn
 def pnj_depuis_journal(exercice: Exercice, description: Mapping[str, Any]) -> tuple[DepotPnj, NavireExercice]:
     """0.18.0 (rejeu) : PNJ ajouté en direct relu du journal (`Monde.journal_pnj`) : navire reconstruit, état de départ
     et ordres journalisés, tels quels (au bit près ; paramètres cinématiques retirés de navire.toml)."""
-    depot, navire = preparer_pnj(exercice, description["navire"])
+    demande = dict(description["navire"])
+    demande["modele"] = NAVIRES_REMPLACES.get(demande["modele"], demande["modele"])
+    depot, navire = preparer_pnj(exercice, demande)
     return replace(depot, etat=etat_depuis_journal(description["etat"]),
                    ordres={cle: float(valeur) for cle, valeur in description["ordres"].items()},
                    description=description), navire

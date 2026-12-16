@@ -90,7 +90,7 @@ ZONE_LINEAIRE = 0.05
 # de Yasukawa et al. (2011, en-tête), Fig. 10 et texte § 3.4, transposé à Fn égal (ESTIME). Écrit dans le texte :
 # f_y = 0,25 et f_n = 0,55 à Fn = 0,1 ; −f_x ≈ 1,0 à Fn = 0,2 ; en Fn = 0, f_X = 0 et f_Y = f_N = 1 (éq. 19). ESTIME :
 # f_X(0,1) = −0,5, interpolé entre Fn = 0 et 0,2 (la Fig. 10 montre −f_x ≈ 0,5) ; f_Y et f_N tenus de Fn = 0,1 à 0,2
-# (texte : « f_n reste à 0,5 ou plus » ; Fig. 10 : f_y entre 0,1 et 0,3). Lecture détaillée : fiche ferry_hiroshima.
+# (texte : « f_n reste à 0,5 ou plus » ; Fig. 10 : f_y entre 0,1 et 0,3). Lecture détaillée : fiche ferry_108.
 CLES_COURBES = ("Fn", "f_X", "f_Y", "f_N")
 COURBES_DEFAUT = {"Fn": (0.0, 0.1, 0.2), "f_X": (0.0, -0.5, -1.0), "f_Y": (1.0, 0.25, 0.25), "f_N": (1.0, 0.55, 0.55)}
 # 0.15.1 : clé de la section [machine] du jeu ([machine.dynamique] de navire.toml) : mode sans lequel les propulseurs

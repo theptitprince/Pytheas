@@ -26,8 +26,8 @@ def dans_le_navire(vecteur_ne: np.ndarray, cap: float) -> np.ndarray:
     return np.array([vecteur_ne[0] * c + vecteur_ne[1] * s, -vecteur_ne[0] * s + vecteur_ne[1] * c])
 
 
-@pytest.mark.parametrize("nom, ddl", (("kvlcc2", DDL_3), ("kvlcc2", DDL_4), ("ferry_hiroshima", DDL_4)),
-                         ids=("kvlcc2-3DDL", "kvlcc2-4DDL", "ferry_hiroshima-4DDL"))
+@pytest.mark.parametrize("nom, ddl", (("kvlcc2", DDL_3), ("kvlcc2", DDL_4), ("ferry_108", DDL_4)),
+                         ids=("kvlcc2-3DDL", "kvlcc2-4DDL", "ferry_108-4DDL"))
 def test_5_2_invariance_en_courant_uniforme(nom, ddl):
     """Navire lancé en dérive et en giration (gîté en 4DDL), sans vent (le vent apparent, lui, voit la vitesse fond)."""
     modele = modele_depuis_navire(fiche(nom), ddl, desactives=("vent",))

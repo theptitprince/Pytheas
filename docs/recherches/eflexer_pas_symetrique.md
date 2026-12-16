@@ -1,8 +1,8 @@
 <!-- ETDEL © 2026 — note de construction 0.13.1 : lignes d'arbres de l'E-Flexer, pas symétrique et crabe en lignes opposées -->
 # E-Flexer : pas symétrique en mode manœuvre et crabe en lignes opposées (0.13.1)
 
-Correction demandée par ETDEL après J6a (28/10/2026), `docs/travaux_en_attente.md`. Navire : `ferry_cote_d_opale`
-(navire estimé, `docs/recherches/ferry_cote_d_opale_estime.md`). Propulseurs d'étrave : **inchangés** (« oublie les
+Correction demandée par ETDEL après J6a (28/10/2026), `docs/travaux_en_attente.md`. Navire : `ferry_215`
+(navire estimé, `docs/recherches/ferry_215_estime.md`). Propulseurs d'étrave : **inchangés** (« oublie les
 propulseurs, c'est bon comme ça »).
 
 ## 1. Observation d'ETDEL (prime sur toute autre source)
@@ -145,7 +145,7 @@ de la littérature) ; vitesse en marche arrière qui en découle ; critère chif
   +20/−20 %, rapport avant/arrière quasi 1:1).
 - Note de construction J4 (`docs/recherches/j4_arriere_basse_vitesse.md`) : § 2.8 (pas inversé, symétrie), § 4.4
   (machine de l'E-Flexer), § 5 (modes, pas inversé, régulation de charge), § 6.3.
-- Fiche de construction de l'E-Flexer estimé (`docs/recherches/ferry_cote_d_opale_estime.md`).
+- Fiche de construction de l'E-Flexer estimé (`docs/recherches/ferry_215_estime.md`).
 - Yabuki H., Sasaki N., Yoshimura Y. (1999). Stopping ability of a ship with single CPP and single rudder. J. Japan
   Inst. Navigation 101, p. 95-102 (pas effectif en pas inversé).
 - Smogeli Ø.N. (2006). *Control of Marine Propellers: from Normal to Extreme Conditions*. Thèse, NTNU (quatre

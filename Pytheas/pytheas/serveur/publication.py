@@ -117,7 +117,7 @@ calme, 156 avec des vitesses et des directions à 17 chiffres significatifs), et
 environ, l'état ne tient plus dans un datagramme (TAILLE_MAX_DATAGRAMME) : limite connue, à lever par un découpage
 des états au jalon du trafic. Un navire à deux hélices nommées, deux safrans et un propulseur (0.5.0) : 742 octets
 pour un navire d'essai de ce genre, dont 148 pour « regimes_ordonnes » et « propulseurs »
-(nombres à 17 chiffres significatifs). ferry_hiroshima en service (mesure de revue du 27/10/2026 :
+(nombres à 17 chiffres significatifs). ferry_108 en service (mesure de revue du 27/10/2026 :
 3 000 pas, barre 0,6 rad et propulseur à −0,7, retard à 17 chiffres
 significatifs, un état sur 50 ; relevée de nouveau le 27/10/2026 avec le propulseur de 100 kN choisi par ETDEL) :
 partie propre au navire 813 octets au plus en route (essai_ferry_libre ; 0.15.1 : « sondes » à la place de « sonde »,
@@ -136,13 +136,13 @@ séparés et trois propulseurs (0.6.0) : 1 074 octets pour un navire d'essai de 
 « drapeaux » et « puissances » (nombres à 17 chiffres significatifs) ; budget de 1 200 octets par navire de ce genre
 (PROTOCOLE_RESEAU.md § 12) : avec 280 octets d'en-tête, six tiennent dans un datagramme (7 486 octets). Ferry classe
 E-Flexer en service (mesure de l'intégration du 27/10/2026, navire et scénarios de la bibliothèque : mêmes
-conditions que ferry_hiroshima ci-dessus, `propulseur` à −0,7) : partie propre au navire 1 049 octets au plus en
+conditions que ferry_108 ci-dessus, `propulseur` à −0,7) : partie propre au navire 1 049 octets au plus en
 route (essai_eflexer_libre), 983 stoppé
 (essai_eflexer_arret), 959 sur une ligne (essai_eflexer_une_ligne) en 0.6.0 ; J4 (machine à modes : « leviers » et
 « modes » en plus, mesure du 27/10/2026 sur la machine du lot propulsion du jour) : 1 136, 1 037 et 1 019 ; J3 (4DDL,
 « gite » et « p » en plus, 28/10/2026) : 1 189, 1 095 et 1 077, sous le budget de 1 200 octets (marge de 11 octets). J5
 (0.10.0, petits fonds : « sonde », « hsq » et « squat » au centimètre, 38 octets au plus, absents à h/T ≥ 4) : 1 216
-octets au plus dans essai_cote_d_opale_petits_fonds ; budget porté à
+octets au plus dans essai_ferry_215_petits_fonds ; budget porté à
 1 250 octets par navire (PROTOCOLE_RESEAU.md § 12 : six navires de ce genre tiennent toujours dans un datagramme).
 0.13.2 (sonde et hauteur sous quille publiées à toute profondeur, mesure du 28/10/2026 par les mêmes essais) : 1 229,
 1 134 et 1 117 octets en eau profonde de la zone d'essai, 1 231 au plus en petits fonds : budget de 1 250 octets tenu

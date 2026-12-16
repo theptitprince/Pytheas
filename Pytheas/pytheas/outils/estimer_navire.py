@@ -4,7 +4,7 @@
     python -m pytheas.outils.estimer_navire [noms...]        # sans nom : tous les navires à [estimation]
 
 ETDEL, 07/11/2026 : chaque navire de la base peut être un navire de trafic ou une cabine ; plus de fiche réservée au trafic.
-Méthodes, celles des fiches déjà construites et validées au banc (`docs/recherches/ferry_cote_d_opale_estime.md`, `j10_pnj.md` § 10) :
+Méthodes, celles des fiches déjà construites et validées au banc (`docs/recherches/ferry_215_estime.md`, `j10_pnj.md` § 10) :
 
 - masses ajoutées et dérivées linéaires : Söding, Clarke (1983), Kijima et al. (1990), ramenés à un navire de référence par la
   méthode de Taimuri et al. (2020, éq. 24) : C = C_formule(navire) × C_publié(référence) / C_formule(référence) ;
@@ -17,7 +17,7 @@ Méthodes, celles des fiches déjà construites et validées au banc (`docs/rech
 
 Familles ([estimation] famille) : « mono » (une hélice à pas fixe, deux-temps lent réversible, référence KVLCC2), « bi » (deux hélices à
 pas variable, deux safrans, référence ferry d'Okuda et al. 2021 par la fiche de l'E-Flexer), « peche » (une hélice à pas fixe, inverseur-
-réducteur, référence chalutier de Kim & Lee 2021 et fiche `peche_chalutier`).
+réducteur, référence chalutier de Kim & Lee 2021 et fiche `chalutier_16`).
 
 En fin de fiche, le pilote automatique des navires écrits est réglé : gain et contre-barre cherchés au banc du pilote,
 écrits dans leur section [pilote] (§ 6.9, `pytheas.banc_essais.essais_pilote`, comme `python -m pytheas.banc_essais
@@ -60,7 +60,7 @@ SECTIONS_ECRITES = ("sources", "masse", "coque", "machine", "transmetteur", "hel
 # Réglages du navire de référence bi-hélice : rapports publié / formule sur le ferry d'Okuda et al. 2021 (fiche de l'E-Flexer, § 3.3 et 3.4).
 RAPPORTS_OKUDA = {"m_x": 0.007 / 0.0152, "m_y": 0.134 / 0.177, "J_z": 0.008 / 0.0089,
                   "Y_v": 1.417, "Y_r": 0.995, "N_v": 1.320, "N_r": 1.538}
-# Chalutier de 85 m de Kim & Lee 2021, tableau 5 : formule modifiée pour les chalutiers / Kijima (fiche `peche_chalutier`).
+# Chalutier de 85 m de Kim & Lee 2021, tableau 5 : formule modifiée pour les chalutiers / Kijima (fiche `chalutier_16`).
 RAPPORTS_CHALUTIER = {"Y_v": 0.9607, "Y_r": 1.1745, "N_v": 0.9206, "N_r": 0.9633}
 K_BORD_CHALUTIERS = 0.1487     # 2d/L au bord du domaine des chalutiers (Kim & Lee 2021, tableau 2), N′_r prolongé linéairement au-delà
 # Anciennes clés d'une fiche réservée au trafic, retirées de [identite].
@@ -195,7 +195,7 @@ def lcb_guldhammer(V: float, L: float) -> float:
 
 
 def carene_estimee(n: Navire, appendices: tuple[Appendice, ...]) -> Carene:
-    """Carène de Holtrop & Mennen, formes comme la fiche de l'E-Flexer (holtrop.ferry_cote_d_opale) : C_M de Kerlen, C_WP = 0,73·C_P + 0,29 ;
+    """Carène de Holtrop & Mennen, formes comme la fiche de l'E-Flexer (holtrop.ferry_215) : C_M de Kerlen, C_WP = 0,73·C_P + 0,29 ;
     bulbe et tableau dans les rapports de l'exemple de [HM82], s'ils sont annoncés dans [estimation]."""
     Cb_pp = n.Cb
     C_M = 1.006 - 0.0056 * Cb_pp ** -3.56
@@ -474,7 +474,7 @@ def famille_mono(n: Navire) -> list[tuple[str, Any, list[str]]]:
 
 
 def famille_bi(n: Navire) -> list[tuple[str, Any, list[str]]]:
-    ref = lire_navire("ferry_cote_d_opale")
+    ref = lire_navire("ferry_215")
     e = n.est
     D, Z = float(e["D_P"]), int(e.get("Z", 4))
     MCR = float(e["puissance_kW"]) * 1e3      # par ligne
@@ -573,7 +573,7 @@ def famille_bi(n: Navire) -> list[tuple[str, Any, list[str]]]:
 
 
 def famille_peche(n: Navire) -> list[tuple[str, Any, list[str]]]:
-    ref = lire_navire("peche_chalutier")
+    ref = lire_navire("chalutier_16")
     kv = lire_navire("kvlcc2")
     e = n.est
     L, B, d, Cb = n.Lpp, n.B, n.d, n.Cb
@@ -583,7 +583,7 @@ def famille_peche(n: Navire) -> list[tuple[str, Any, list[str]]]:
     V_traine = float(e.get("vitesse_chalutage_noeuds", 3.5)) * NOEUD
     P_D = float(e.get("P_D", 0.65))
     AE = 0.55
-    # Carène : formes de la fiche `peche_chalutier`.
+    # Carène : formes de la fiche `chalutier_16`.
     A_R = surface_dnv(L, B, d)
     H_R = max(1.05 * D, 0.76 * d)
     f_alpha, lam = f_alpha_fujii(H_R, A_R)
@@ -627,7 +627,7 @@ def famille_peche(n: Navire) -> list[tuple[str, Any, list[str]]]:
     poly = polynomes_helice(P_D, AE, Z)
     qq4 = quatre_quadrants_estimes(P_D, poly)
     n.notes.append(f"{n.nom} : k_W {k_W:.3f}, régime maxi {regime_max:.0f} tr/min, P/D {P_D:.3f}, w {w:.3f}, t {t:.3f}, A_R {A_R:.2f} m², H_R {H_R:.2f} m, Λ {lam:.2f}, x_G {n.x_G:.2f} m")
-    # Coque : référence chalutier de 85 m pour les dérivées linéaires, KVLCC2 pour le reste (méthode de la fiche `peche_chalutier`).
+    # Coque : référence chalutier de 85 m pour les dérivées linéaires, KVLCC2 pour le reste (méthode de la fiche `chalutier_16`).
     cr, dr = kv["coque"], kv["dimensions"]
     fn, fr = masses_formules(L, B, d, Cb, n.volume), masses_formules(dr["Lpp"], dr["B"], dr["d"], dr["C_b"], dr["deplacement_volume"])
     kn, kr = kijima(L, B, d, Cb), kijima(dr["Lpp"], dr["B"], dr["d"], dr["C_b"])
@@ -664,20 +664,20 @@ def famille_peche(n: Navire) -> list[tuple[str, Any, list[str]]]:
            "C_1": 2.0, "C_2_beta_P_positif": 1.6, "C_2_beta_P_negatif": 1.1}
     sortie = [
         ("masse", {"masse_volumique_eau": RHO, "x_G": round(n.x_G, 2), "y_G": 0.0, "k_zz": 0.25},
-         ["ESTIME : lcb −2 % comme la fiche `peche_chalutier`, G à son aplomb ; k_zz/Lpp = 0,25. Roulis non modélisé (3DDL), comme elle."]),
-        ("coque", coque, ["ESTIME : méthode de la fiche `peche_chalutier`. Masses : Söding ; m′_y = π·d/L et J′_z = π·d/(12·L), rapportés au KVLCC2. Dérivées linéaires : Kijima 1990, rapportées au chalutier de 85 m de Kim & Lee 2021 (tableau 5) ;",
+         ["ESTIME : lcb −2 % comme la fiche `chalutier_16`, G à son aplomb ; k_zz/Lpp = 0,25. Roulis non modélisé (3DDL), comme elle."]),
+        ("coque", coque, ["ESTIME : méthode de la fiche `chalutier_16`. Masses : Söding ; m′_y = π·d/L et J′_z = π·d/(12·L), rapportés au KVLCC2. Dérivées linéaires : Kijima 1990, rapportées au chalutier de 85 m de Kim & Lee 2021 (tableau 5) ;",
                           f"N′_r prolongé linéairement au-delà du bord du domaine (k = 0,1487), puis calage nommé k_N_r = {k_N_r:g} (ETDEL, question 187 : moins vive aux petits angles). Termes non linéaires : KVLCC2 × rapport des termes de Kijima. Hors domaine en L/B."]),
         ("coque.resistance", table_resistance(c, L, d, vitesses_courbe(n, n.V / NOEUD * 1.05), k_W),
          [f"ESTIME : Holtrop & Mennen, hors domaine en L/B. Calage nommé : k_W = {k_W:.3f} sur la résistance de vagues, pour {n.V / NOEUD:.1f} nœuds en route libre au régime maximal.",
           f"L_WL {n.L_wl:.1f} m, T_F {0.77 * d:.2f} m, T_A {1.23 * d:.2f} m, C_M 0,70, C_P {C_P:.3f}, lcb {n.lcb:.1f} %, sans bulbe."]),
-        ("coque.basse_vitesse", bv, ["ESTIME : valeurs de la fiche `peche_chalutier` ; C_D : droite de Hoerner en B/(2d)."]),
+        ("coque.basse_vitesse", bv, ["ESTIME : valeurs de la fiche `chalutier_16` ; C_D : droite de Hoerner en B/(2d)."]),
         ("machine", {"type": "regime_constant"}, ["Banc J1 : régime d'hélice imposé."]),
-        ("machine.dynamique", dyn, [f"Machine du jeu : diesel et inverseur-réducteur, loi à délai et pente de la fiche `peche_chalutier`, ESTIME. Régime maximal : {regime_max:.0f} tr/min d'arbre, 95 % de la puissance de [estimation] absorbés à {V_traine / NOEUD:.1f} nœuds (hélice dessinée pour le chalutage)."]),
+        ("machine.dynamique", dyn, [f"Machine du jeu : diesel et inverseur-réducteur, loi à délai et pente de la fiche `chalutier_16`, ESTIME. Régime maximal : {regime_max:.0f} tr/min d'arbre, 95 % de la puissance de [estimation] absorbés à {V_traine / NOEUD:.1f} nœuds (hélice dessinée pour le chalutage)."]),
         ("transmetteur", {"positions": avant, "regime_max_tr_min": regime_max, "positions_arriere": arriere, "regime_min_tr_min": -round(0.8 * regime_max, 1)},
          ["ESTIME : régimes calculés à 3, 5 et 7 nœuds (équilibre poussée de la série B × (1 − t) = résistance calée), En avant toute au régime maximal ; crans arrière symétriques, En arrière toute à −80 %."]),
         ("[helices]", hel, [f"ESTIME : une hélice à pas fixe, série B Z = {Z}, A_E/A_0 = {AE}, P/D = {P_D}. Sillage et succion : Holtrop & Mennen, w = {w:.3f}, t = {t:.3f}, hors domaine."]),
         ("helices.quatre_quadrants", qq4, ["ESTIME : quatre quadrants, méthode du ferry d'Hiroshima (note j4 § 2.3 à 2.6)."]),
-        ("[safrans]", s0, [f"ESTIME : surface DNV, {A_R:.2f} m² ; H_R = max(1,05·D, 0,76·d), Λ = {lam:.2f}, f_α de Fujii ; 1 − t_R = 0,28·C_b + 0,55 ; le reste : fiche `peche_chalutier`."]),
+        ("[safrans]", s0, [f"ESTIME : surface DNV, {A_R:.2f} m² ; H_R = max(1,05·D, 0,76·d), Λ = {lam:.2f}, f_α de Fujii ; 1 − t_R = 0,28·C_b + 0,55 ; le reste : fiche `chalutier_16`."]),
     ]
     vent, tv = section_vent(n)
     sortie.append(("vent", vent, tv))

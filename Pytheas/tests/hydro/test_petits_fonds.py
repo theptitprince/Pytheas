@@ -78,7 +78,7 @@ def test_5_9_eau_profonde_rien_de_publie():
     assert publication("kvlcc2", math.inf, u=5.0) is None
 
 
-@pytest.mark.parametrize("nom", ("kvlcc2", "ferry_cote_d_opale"))
+@pytest.mark.parametrize("nom", ("kvlcc2", "ferry_215"))
 def test_5_9_en_eau_profonde_calcul_identique_au_bit_pres_au_calcul_sans_module(nom):
     """Hauteurs infinies ou h/T ≥ 4 : la dérivée de l'état est celle du navire sans le module, tous modules compris."""
     donnees = fiche(nom)
@@ -139,7 +139,7 @@ def test_5_9_K_de_barrass_borne_a_1_et_2():
     assert petits_fonds.squat_barrass(0.7, 12.0, 0.45 * 10.0, 10.0)["squat_barrass"] == pytest.approx(2.0 * 0.7 * 1.44)
 
 
-@pytest.mark.parametrize("nom, extremite", (("kvlcc2", "avant"), ("ferry_cote_d_opale", "arriere")))
+@pytest.mark.parametrize("nom, extremite", (("kvlcc2", "avant"), ("ferry_215", "arriere")))
 def test_5_9_squat_a_l_avant_si_C_b_depasse_0_7_a_l_arriere_sinon(nom, extremite):
     assert publication(nom, 1.3 * tirant(nom), u=5.0)["extremite"] == extremite
 
@@ -165,5 +165,5 @@ def test_5_9_hauteur_sous_quille_et_echouage():
 def test_5_9_fond_sec_sans_plantage():
     """Navire à terre (hauteurs nulles), en route ou stoppé : aucune correction, échouage signalé."""
     for u in (0.0, 0.5, -0.5):
-        p = publication("ferry_cote_d_opale", 0.0, u=u)
+        p = publication("ferry_215", 0.0, u=u)
         assert p["poids"] == 0.0 and p["echouage"] is True and math.isfinite(p["hsq"])

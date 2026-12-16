@@ -103,7 +103,7 @@ bloc des vitesses (valeur du GPS) ; hauteur sous quille et sonde retirées des v
   seulement, sondeur « on joue le vrai ».
 - `pytheas/commun/PROTOCOLE_RESEAU.md` (version 1, 0.15.1) ; `pytheas/serveur/commandes.py`,
   `pytheas/serveur/physique/propulseurs_lateraux.py`, `pytheas/serveur/publication.py`, `pytheas/outils/rejouer.py`.
-- `docs/recherches/ferry_cote_d_opale_estime.md` (propulseurs d'étrave, machine à modes de l'E-Flexer) ;
+- `docs/recherches/ferry_215_estime.md` (propulseurs d'étrave, machine à modes de l'E-Flexer) ;
   `docs/recherches/j4_arriere_basse_vitesse.md` (modes combiné et manœuvre) ; `docs/recherches/j5_petits_fonds_squat.md`
   (squat de Barrass).
 

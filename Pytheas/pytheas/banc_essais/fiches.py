@@ -714,7 +714,7 @@ def calculer_gouverne(f: Fiche) -> None:
               if len(props) > 1 else "un levier, de −100 à +100 %"),
     ]
     mode = ((d.get("machine") or {}).get("dynamique") or {}).get("propulseurs_mode_requis")
-    if mode:            # 0.15.1, observation ETDEL : alimentation par les générateurs attelés (Côte d'Opale)
+    if mode:            # 0.15.1, observation ETDEL : alimentation par les générateurs attelés (Ferry 215 m)
         # 0.15.2 (ETDEL) : le mode manœuvre permet de mettre les propulseurs en service, il ne les y met pas ; repasser
         # en mode combiné les déclenche.
         f.propulseurs.append(Ligne("Alimentation", "en mode manœuvre seulement (générateurs attelés) : mise en service "

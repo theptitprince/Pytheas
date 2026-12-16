@@ -1,5 +1,5 @@
 # ETDEL © 2026 — tests de la règle « rien n'est inventé » : chaque valeur numérique d'une fiche a sa source ou # ESTIME
-"""Règles du projet, règle 9 (rien n'est inventé), et docs/40_navires.md § 8 : contrôle par lecture du texte de la fiche (kvlcc2, ferry_cote_d_opale).
+"""Règles du projet, règle 9 (rien n'est inventé), et docs/40_navires.md § 8 : contrôle par lecture du texte de la fiche (kvlcc2, ferry_215).
 
 Une valeur numérique est tenue pour justifiée quand elle porte un commentaire : sur sa ligne ; au-dessus d'elle dans sa
 section, ou juste au-dessus de l'en-tête de sa section ; sur la même clé d'une table précédente du même tableau
@@ -50,13 +50,13 @@ def test_controle_voit_une_valeur_nue():
     assert valeurs_sans_source("[[h]]\nx = 1  # LU\n\n[[h]]\nx = 2\n") == []
 
 
-@pytest.mark.parametrize("nom", ("kvlcc2", "ferry_cote_d_opale"))
+@pytest.mark.parametrize("nom", ("kvlcc2", "ferry_215"))
 def test_chaque_valeur_a_sa_source(nom):
     """Règle 9 : toute valeur numérique a une source en commentaire ou la marque # ESTIME."""
     assert valeurs_sans_source(texte_fiche(nom)) == []
 
 
-@pytest.mark.parametrize("nom", ("kvlcc2", "ferry_cote_d_opale"))
+@pytest.mark.parametrize("nom", ("kvlcc2", "ferry_215"))
 def test_sources_citees(nom):
     """§ 8.1 : [sources] nomme les publications ; règle 9 : la fiche dit ce qui est ESTIME."""
     from .conftest import fiche

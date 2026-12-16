@@ -27,8 +27,8 @@ ANNEXE_A_DIMENSIONS = {
     "kvlcc2_l7": {"Lpp": 7.00, "B": 1.27, "d": 0.46, "deplacement_volume": 3.27, "C_b": 0.810},
 }
 # § 5.3, « Coefficients » de la coque de basse vitesse : C_D, C_rY, C_rN, k_A.
-BASSE_VITESSE = {"kvlcc2": (0.854, 1.749, 0.566, 1.316), "ferry_hiroshima": (0.74, 1.72, 1.01, 1.09),
-                 "ferry_cote_d_opale": (0.64, 2.53, 1.08, 1.09)}
+BASSE_VITESSE = {"kvlcc2": (0.854, 1.749, 0.566, 1.316), "ferry_108": (0.74, 1.72, 1.01, 1.09),
+                 "ferry_215": (0.64, 2.53, 1.08, 1.09)}
 
 
 @pytest.fixture(scope="module", params=NAVIRES)
@@ -89,10 +89,10 @@ def test_5_3_tout_navire_de_la_bibliotheque_a_sa_coque_de_basse_vitesse(navire):
     assert coque_mmg.lire_basse_vitesse(fiche(navire)) is not None
 
 
-@pytest.mark.parametrize("nom, r1, r2", (("kvlcc2", 1.0, 1.4), ("ferry_hiroshima", 1.0, 1.4),
-                                         ("ferry_cote_d_opale", 1.4, 1.8)))
+@pytest.mark.parametrize("nom, r1, r2", (("kvlcc2", 1.0, 1.4), ("ferry_108", 1.0, 1.4),
+                                         ("ferry_215", 1.4, 1.8)))
 def test_5_3_bornes_du_raccord(nom, r1, r2):
-    """β de 25 à 45°, r′ de 1,0 à 1,4 ; Côte d'Opale : r′ de 1,4 à 1,8."""
+    """β de 25 à 45°, r′ de 1,0 à 1,4 ; Ferry 215 m : r′ de 1,4 à 1,8."""
     tan1, tan2, borne1, borne2 = coque_mmg.parametres_raccord(fiche(nom))
     assert (math.degrees(math.atan(tan1)), math.degrees(math.atan(tan2))) == pytest.approx((25.0, 45.0))
     assert (borne1, borne2) == (r1, r2)
@@ -178,13 +178,13 @@ def test_5_3_raccord_continu_en_derive(navire, modules):
 
 
 def test_5_3_raccord_continu_en_vitesse_de_giration(navire, modules):
-    """r′ de 0 à 2,5 (β = 10°) : aucun saut aux bornes du raccord (1,0 et 1,4 ; Côte d'Opale : 1,4 et 1,8)."""
+    """r′ de 0 à 2,5 (β = 10°) : aucun saut aux bornes du raccord (1,0 et 1,4 ; Ferry 215 m : 1,4 et 1,8)."""
     U, L = 0.25 * vitesse_d_essai(navire), fiche(navire)["dimensions"]["Lpp"]
     u, v = U * math.cos(math.radians(10.0)), -U * math.sin(math.radians(10.0))
     verifier_continuite(modules[navire], lambda n: [(u, v, 2.5 * k / n * U / L) for k in range(n + 1)])
 
 
-@pytest.mark.parametrize("nom", ("kvlcc2", "kvlcc2_l7", "ferry_hiroshima", "ferry_cote_d_opale"))
+@pytest.mark.parametrize("nom", ("kvlcc2", "kvlcc2_l7", "ferry_108", "ferry_215"))
 def test_5_3_dans_le_domaine_du_mmg_la_coque_de_basse_vitesse_ne_change_rien_au_bit_pres(nom, modules):
     """|β| ≤ 20°, |r′| ≤ 0,8 (domaine des essais J1) : le poids du MMG vaut 1, efforts identiques sans la section."""
     seul = sans_basse_vitesse(nom)
@@ -206,13 +206,13 @@ def test_5_3_courbe_de_resistance_lineaire_en_U_et_tenue_hors_de_la_table():
 
 
 def test_5_3_la_courbe_de_resistance_remplace_R0_dans_X(modules):
-    """Côte d'Opale : en route droite, X_H = −R′(U)·½ρ·Lpp·d·U², R′ lu dans la courbe de la fiche à la vitesse U."""
-    donnees = fiche("ferry_cote_d_opale")
+    """Ferry 215 m : en route droite, X_H = −R′(U)·½ρ·Lpp·d·U², R′ lu dans la courbe de la fiche à la vitesse U."""
+    donnees = fiche("ferry_215")
     courbe, dim = donnees["coque"]["resistance"], donnees["dimensions"]
     for noeuds, R in zip(courbe["U_noeuds"], courbe["R_prime"]):
         U = noeuds * NOEUD
         if U > 0.0:
-            assert efforts(modules["ferry_cote_d_opale"], U, 0.0, 0.0)[0] == pytest.approx(
+            assert efforts(modules["ferry_215"], U, 0.0, 0.0)[0] == pytest.approx(
                 -R * 0.5 * 1025.0 * dim["Lpp"] * dim["d"] * U * U, rel=1e-12)
 
 

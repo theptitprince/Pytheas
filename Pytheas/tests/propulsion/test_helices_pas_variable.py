@@ -1,5 +1,5 @@
 # ETDEL © 2026 — tests des hélices à pas variable : série B, pas commandé, limiteur de charge, drapeau, pas inversé
-"""Hélices à pas variable : docs/10_physique.md § 5.4 « Hélices à pas variable » (Côte d'Opale, deux lignes symétriques)."""
+"""Hélices à pas variable : docs/10_physique.md § 5.4 « Hélices à pas variable » (Ferry 215 m, deux lignes symétriques)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from .conftest import (
     simuler, vitesse_tenue,
 )
 
-NAVIRE = "ferry_cote_d_opale"
+NAVIRE = "ferry_215"
 
 
 def publie(u=0.0, v=0.0, r=0.0, babord=0.0, tribord=0.0, m=None, **autres):
@@ -31,7 +31,7 @@ def test_serie_b_valeur_publiee():
 
 def test_regime_de_ligne_constant_et_pas_a_vitesse_limitee():
     """§ 5.4 : régime de ligne constant et pas commandé, à vitesse de variation limitée (0,08 P/D par seconde pour
-    le Côte d'Opale)."""
+    le ferry de 215 m)."""
     fiche, m = donnees(NAVIRE), modele(NAVIRE)
     helice = fiche["helices"][0]
     assert helice["vitesse_pas_P_D_s"] == 0.08
@@ -57,7 +57,7 @@ def test_drapeau_ni_poussee_ni_couple(u):
 @pytest.mark.parametrize("pas", [1.0, -1.0])
 def test_limiteur_de_charge_borne_la_puissance(u, pas):
     """§ 5.4 : le pas est borné à tout instant pour que 2π·n·Q ne dépasse pas la puissance admise de la ligne
-    (Côte d'Opale : charge en arrière bornée comme en avant)."""
+    (Ferry 215 m : charge en arrière bornée comme en avant)."""
     c = publie(u=u, babord=pas, tribord=pas)
     for helice, admise in zip(c["helices"], c["puissance_max"]):
         assert helice["puissance"] == pytest.approx(2.0 * 3.141592653589793 * helice["n_P"] * helice["Q"], rel=1e-12)
@@ -82,7 +82,7 @@ def test_charge_en_arriere_bornee_a_70_pour_cent_par_defaut():
 
 @pytest.mark.parametrize("pas", [0.2, 0.5, 0.65])
 def test_pas_inverse_symetrique_au_point_fixe(pas):
-    """§ 5.4 : Côte d'Opale, loi symétrique avec α_T = α_Q = 1 et pas effectif 1 (mesure ETDEL : rapport avant/arrière
+    """§ 5.4 : Ferry 215 m, loi symétrique avec α_T = α_Q = 1 et pas effectif 1 (mesure ETDEL : rapport avant/arrière
     quasi 1:1) : au point fixe, T(−P) = −T(P) et Q inchangé."""
     avant, arriere = publie(babord=pas, tribord=pas)["helices"][1], publie(babord=-pas, tribord=-pas)["helices"][1]
     assert avant["T"] > 0.0 and arriere["T"] == pytest.approx(-avant["T"], rel=1e-9)
@@ -184,9 +184,9 @@ def test_lignes_symetriques_babord_tribord():
     assert miroir.N == pytest.approx(-un.N, rel=1e-12) and un.N != 0.0
 
 
-# --- Côte d'Opale en mode manœuvre (machine du jeu) -----------------------------------------------------------------
+# --- Ferry 215 m en mode manœuvre (machine du jeu) -----------------------------------------------------------------
 def test_poussee_au_levier_100_en_mode_manoeuvre():
-    """§ 5.4 : Côte d'Opale en mode manœuvre, levier à 100 %, régime constant, point fixe : le limiteur de charge borne le
+    """§ 5.4 : Ferry 215 m en mode manœuvre, levier à 100 %, régime constant, point fixe : le limiteur de charge borne le
     pas pour que la ligne ne dépasse pas sa puissance admise."""
     m = modele(NAVIRE, jeu=True)
     c = ordres(m, pas=1.0, mode=1.0)
@@ -195,7 +195,7 @@ def test_poussee_au_levier_100_en_mode_manoeuvre():
 
 
 def test_levier_egale_pas_en_mode_manoeuvre():
-    """§ 5.4 : Côte d'Opale en mode manœuvre : levier ±x % → pas ±x % de P_D_max, 100 % au levier = P_D_max."""
+    """§ 5.4 : Ferry 215 m en mode manœuvre : levier ±x % → pas ±x % de P_D_max, 100 % au levier = P_D_max."""
     m = modele(NAVIRE, jeu=True)
     for levier in (1.0, 0.5, -0.5, -1.0):
         c = ordres(m, pas=levier, mode=1.0)

@@ -56,7 +56,7 @@ def test_forme_developpee_definie_a_regime_nul(regime):
     assert contexte(m, etat(m, u=U0), ordres(m, regime=regime))["helices"][0]["T"] == pytest.approx(attendu, rel=1e-12)
 
 
-@pytest.mark.parametrize("navire", ["kvlcc2", "ferry_hiroshima"])
+@pytest.mark.parametrize("navire", ["kvlcc2", "ferry_108"])
 @pytest.mark.parametrize("regime", [0.0, 5e-324, 1e-200, 1e-170, 1e-120, -5e-324, -1e-170, -1e-120])
 @pytest.mark.parametrize("u", [0.0, 5.0, -3.0])
 def test_ligne_arretee_ou_regime_infime_sans_plantage(navire, regime, u):
@@ -90,7 +90,7 @@ def test_sillage_mmg_en_giration(v, r):
 def test_sillage_gaussien_par_bord(beta):
     """§ 5.4 : sillage gaussien par bord, w_P = w_Pmax·exp(C₀·(β_P − β_Pmax)²) (Okuda et al. 2021, éq. 15) ; maximal au
     β_Pmax du bord de l'hélice."""
-    fiche, m = donnees("ferry_hiroshima"), modele("ferry_hiroshima")
+    fiche, m = donnees("ferry_108"), modele("ferry_108")
     u = 6.0
     publie = contexte(m, etat(m, u=u, v=-u * math.tan(beta)), ordres(m, regime=2.5))["helices"]
     for helice, p in zip(fiche["helices"], publie):
@@ -102,7 +102,7 @@ def test_sillage_gaussien_par_bord(beta):
 
 def test_vitesse_axiale_locale_en_giration():
     """§ 5.4 (option) : vitesse axiale locale (u − y_P·r) de chaque hélice en giration."""
-    fiche, m = donnees("ferry_hiroshima"), modele("ferry_hiroshima")
+    fiche, m = donnees("ferry_108"), modele("ferry_108")
     u, r = 6.0, 0.02                      # abattée sur tribord : la ligne bâbord est à l'extérieur
     babord, tribord = contexte(m, etat(m, u=u, r=r), ordres(m, regime=2.5))["helices"]
     for helice, p in zip(fiche["helices"], (babord, tribord)):
@@ -113,7 +113,7 @@ def test_vitesse_axiale_locale_en_giration():
 def test_moment_des_lignes_d_arbres():
     """§ 5.4 : N_P = −y_P·X_P par hélice, soit N_P = (1 − t_P)·(T₂ − T₁)·y_P pour deux hélices symétriques
     (1 tribord, 2 bâbord) ; la ligne tribord qui pousse le plus fait abattre sur bâbord (N < 0, § 4.7)."""
-    fiche, m = donnees("ferry_hiroshima"), modele("ferry_hiroshima")
+    fiche, m = donnees("ferry_108"), modele("ferry_108")
     e, c = etat(m), ordres(m, regime_babord=1.0, regime_tribord=3.0)
     babord, tribord = contexte(m, e, c)["helices"]
     F = efforts(m, e, c, "helices")

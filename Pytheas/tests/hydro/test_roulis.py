@@ -17,7 +17,7 @@ from pytheas.serveur.physique import ORDRE_MODULES, roulis
 from .conftest import DT, G, fiche
 
 # § 5.2, « Résultats du banc (essais E3) » : périodes d'extinction, en secondes.
-PERIODES = {"kvlcc2": 19.9, "ferry_hiroshima": 14.2, "ferry_cote_d_opale": 18.1}
+PERIODES = {"kvlcc2": 19.9, "ferry_108": 14.2, "ferry_215": 18.1}
 NAVIRES_4DDL = tuple(PERIODES)
 
 
@@ -96,7 +96,7 @@ def periode_de_la_formule(nom: str) -> float:
 
 @pytest.mark.parametrize("nom", NAVIRES_4DDL)
 def test_5_2_periode_d_extinction(nom):
-    """19,9 s (KVLCC2), 14,2 s (ferry d'Hiroshima), 18,1 s (Côte d'Opale)."""
+    """19,9 s (KVLCC2), 14,2 s (ferry d'Hiroshima), 18,1 s (Ferry 215 m)."""
     assert periode_d_extinction(nom) == pytest.approx(PERIODES[nom], abs=0.05)
 
 
@@ -110,7 +110,7 @@ def test_5_2_periode_a_moins_de_10_pour_cent_de_la_formule(nom):
     pytest.param("kvlcc2", marks=pytest.mark.xfail(strict=True, reason=(
         "§ 5.2 : la période du KVLCC2 est raccourcie de 4,6 % (19,93 s contre 20,89 s), pas allongée de 5 à 8 % : "
         "son centre de gravité est sous la flottaison (z_G = +2,59 m), k_xx et GM sont publiés"))),
-    "ferry_hiroshima", "ferry_cote_d_opale"))
+    "ferry_108", "ferry_215"))
 def test_5_2_le_couplage_embardee_roulis_allonge_la_periode_de_5_a_8_pour_cent(nom):
     allongement = periode_d_extinction(nom) / periode_de_la_formule(nom) - 1.0
     assert 0.045 <= allongement < 0.085            # « de 5 à 8 % », au pour cent près

@@ -162,9 +162,9 @@ def test_fonctions_pures_etat_dans_un_dictionnaire_simple():
 
 # --- Réglages : défauts selon le navire, bornes ----------------------------------------------------------------------
 @pytest.mark.parametrize("navire, taux_deg_min", [(100.0, 30.0), (200.0, 30.0), (400.0, 15.0),
-                                                  ("ferry_cote_d_opale", 30.0 * 200.0 / 202.5), ("kvlcc2", 18.75)])
+                                                  ("ferry_215", 30.0 * 200.0 / 202.5), ("kvlcc2", 18.75)])
 def test_taux_limite_par_defaut_selon_la_longueur(navire, taux_deg_min):
-    """§ 6.9 : taux limite 30°/min jusqu'à 200 m, 30·200/L au-delà (Côte d'Opale 202,5 m ; KVLCC2 320 m : 18,75°/min)."""
+    """§ 6.9 : taux limite 30°/min jusqu'à 200 m, 30·200/L au-delà (Ferry 215 m 202,5 m ; KVLCC2 320 m : 18,75°/min)."""
     neuf = pilote.pilote_initial(ParametresPilote(longueur(navire), 35.0 * DEGRE))
     assert pilote.etat_public(neuf)["taux_max"] == pytest.approx(taux_deg_min * DEG_MIN)
 
@@ -213,9 +213,9 @@ def test_cap_a_suivre_au_dixieme_jamais_arrondi(cap_deg):
 
 
 # --- Loi : temps caractéristique -------------------------------------------------------------------------------------
-@pytest.mark.parametrize("navire, T_cite", [("ferry_cote_d_opale", 45), (100.0, 32), ("kvlcc2", 57)])
+@pytest.mark.parametrize("navire, T_cite", [("ferry_215", 45), (100.0, 32), ("kvlcc2", 57)])
 def test_temps_caracteristique_borne_par_navire(navire, T_cite):
-    """§ 6.9 : T = L / max(|u|, 0,1·√(g·L)), borné : Côte d'Opale 45 s, ferry de 100 m 32 s, KVLCC2 57 s."""
+    """§ 6.9 : T = L / max(|u|, 0,1·√(g·L)), borné : Ferry 215 m 45 s, ferry de 100 m 32 s, KVLCC2 57 s."""
     L = longueur(navire)
     parametres = ParametresPilote(L, 35.0 * DEGRE)
     assert round(pilote.temps_caracteristique(parametres, 0.0)) == T_cite
@@ -248,11 +248,11 @@ def test_contre_barre_s_oppose_a_la_giration(contre_barre):
 
 
 def test_contre_barre_avec_le_temps_borne_a_basse_vitesse():
-    """§ 6.9 : T borné (Côte d'Opale 45 s) : à 2 m/s, la contre-barre se compte sur 45 s, non sur L/|u| = 101 s."""
-    L = longueur("ferry_cote_d_opale")
-    cote_d_opale = ParametresPilote(L, 45.0 * DEGRE)
-    etat = engager(u=2.0, parametres=cote_d_opale)
-    barre, _ = pas(etat, CAP, 0.01 * DEGRE, u=2.0, parametres=cote_d_opale)
+    """§ 6.9 : T borné (Ferry 215 m 45 s) : à 2 m/s, la contre-barre se compte sur 45 s, non sur L/|u| = 101 s."""
+    L = longueur("ferry_215")
+    ferry_215 = ParametresPilote(L, 45.0 * DEGRE)
+    etat = engager(u=2.0, parametres=ferry_215)
+    barre, _ = pas(etat, CAP, 0.01 * DEGRE, u=2.0, parametres=ferry_215)
     assert barre == pytest.approx(-3.0 * 3.0 * (L / (0.1 * math.sqrt(G * L))) * 0.01 * DEGRE, abs=1e-12)
 
 

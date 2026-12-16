@@ -111,7 +111,7 @@ DELAI_TCP = 30.0               # s, présentation d'une fenêtre
 VITESSE_NOEUDS = 10.0
 ECART_NAVIRES = 800.0          # m, entre deux navires (Est)
 DEPART_N, DEPART_E = -6000.0, -7500.0   # m depuis le centre de la zone d'essai : eau libre du quart Sud-Ouest
-MODELES = ("ferry_cote_d_opale", "ferry_hiroshima")
+MODELES = ("ferry_215", "ferry_108")
 EN_TETE_NMEA = b"UdPbC\0"
 MOTIF_TYPE = re.compile(rb'^\{"type":"(\w+)"')
 MOTIF_PRET = re.compile(r"^PRET tcp=(\d+) udp=(\d+)$")

@@ -41,7 +41,7 @@ from pytheas.commun.types import DDL_4, ROULIS, Commandes, EtatNavire
 from pytheas.serveur.integrateur import evaluer
 from pytheas.serveur.navire import modele_depuis_navire
 
-KVLCC2, FERRY, FERRY_MAQUETTE, COTE_D_OPALE = "kvlcc2", "ferry_hiroshima", "ferry_hiroshima_maquette", "ferry_cote_d_opale"
+KVLCC2, FERRY, FERRY_MAQUETTE, FERRY_215 = "kvlcc2", "ferry_108", "ferry_hiroshima_maquette", "ferry_215"
 GROUPE = "roulis"
 GROUPES = (GROUPE,)
 
@@ -278,13 +278,13 @@ def essai_E3_3(navire: str):
 # --- Catalogue -------------------------------------------------------------------------------------------------------
 DEFINITIONS: tuple[DefinitionEssai, ...] = tuple(
     [DefinitionEssai(n, "E3-1", GROUPE, "Extinction de roulis (navire stoppé, 5°)", f"{S_2019A} ; {S_NOTE}",
-                     functools.partial(essai_E3_1, n)) for n in (KVLCC2, FERRY, FERRY_MAQUETTE, COTE_D_OPALE)]
+                     functools.partial(essai_E3_1, n)) for n in (KVLCC2, FERRY, FERRY_MAQUETTE, FERRY_215)]
     + [DefinitionEssai(n, "E3-2", GROUPE, "Gîte en giration (barre ±35°, vitesse d'essai)",
                        f"{S_2019A}, Fig. 7 ; {S_NOTE}", functools.partial(essai_E3_2, n))
-       for n in (KVLCC2, FERRY, FERRY_MAQUETTE, COTE_D_OPALE)]
+       for n in (KVLCC2, FERRY, FERRY_MAQUETTE, FERRY_215)]
     + [DefinitionEssai(n, "E3-3", GROUPE, f"Gîte sous vent de travers ({_n(VENT_NOEUDS, 0)} nœuds)",
                        f"Fujiwara et al. 2005, éq. (26) ; {S_NOTE}", functools.partial(essai_E3_3, n))
-       for n in (KVLCC2, FERRY, COTE_D_OPALE)]
+       for n in (KVLCC2, FERRY, FERRY_215)]
 )
 
 

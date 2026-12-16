@@ -180,7 +180,7 @@ P_eff/D   = 0,93 · |p_AR| · P_D_max
    - 0,93 : rapport du pas effectif au pas géométrique à 0,7 R, à −18° (Yabuki 1999 : −0,661 contre −0,715, DÉDUIT). Les pieds de pale gardent un pas avant.
    - α_T = 0,74 et α_Q = 0,92 : rapports arrière / avant au point fixe de la B4-70 à P/D 0,8. Le profil inversé est pénalisé comme pour une hélice fixe en rotation inverse (ESTIMÉ ; à caler sur une traction au point fixe en arrière si ETDEL la connaît).
 5. **Effort latéral en pas inversé** : forme de Koike et al. (2024) en (θ − θ0)², nulle au pas de poussée nulle. Coefficient calé pour qu'au pas arrière maximal Y* = −0,048 et N* = +0,0166 (Kitagawa 2024), signe selon la main de l'hélice (ESTIMÉ ; C_Y de Koike NON TROUVÉ). Yabuki (1999) observe une abattée de sens variable sur un navire à pas variable : la valeur moyenne reste faible.
-6. **Succion et sillage** : forme simple de Takashina (§ 2.5), le pas inversé jouant le rôle de n < 0 (lecture déjà proposée par `ferry_cote_d_opale_estime.md` § 4.2).
+6. **Succion et sillage** : forme simple de Takashina (§ 2.5), le pas inversé jouant le rôle de n < 0 (lecture déjà proposée par `ferry_215_estime.md` § 4.2).
 
 ### 2.9 Contrôle par la forme de Takashina
 Le modèle 2 de Takashina (LU), avec les k du KVLCC2, sert de contrôle d'ordre de grandeur au banc. Au 2e quadrant, il s'écrit K_T = −α_k·k0 + k2·J². Avec k2 = −0,1385, il sous-estime la poussée arrière dès |J| > 0,6 (DÉDUIT) :
@@ -465,7 +465,7 @@ Situation de référence du § 15 (`essai_arret_rade`, KVLCC2) : casser l'erre e
 5. **Safran** : décrochage et interactions à grande dérive mal connus ; modèle MMG valable sous 45° de dérive.
 6. **Machine** : ni gains du régulateur, ni limiteurs, ni consommation d'air par démarrage, ni pression minimale publiés pour un deux-temps MAN. Le niveau d'air de freinage domine la distance d'arrêt du KVLCC2. Le moteur du ferry d'Hiroshima est inconnu.
 7. **Validation libre** : un seul essai libre de référence à l'arrêt par navire (ferry, KVLCC2 en maquette). Aucun essai au réel en accès libre.
-8. **Calage** : seuls des paramètres ESTIMÉS et nommés sont calés, un essai cible chacun (règle de `ferry_cote_d_opale_estime.md` § 6.7). Aucune valeur LUE n'est retouchée.
+8. **Calage** : seuls des paramètres ESTIMÉS et nommés sont calés, un essai cible chacun (règle de `ferry_215_estime.md` § 6.7). Aucune valeur LUE n'est retouchée.
 
 ### 8.2 Questions regroupées pour ETDEL (à verser au fichier des questions en attente par l'agent principal)
 Chaque question a une valeur par défaut, appliquée en attendant la réponse.
@@ -539,8 +539,8 @@ Chaque question a une valeur par défaut, appliquée en attendant la réponse.
 - The Maritime Executive (16/04/2019). WE Tech boost the power for E-Flexer. https://maritime-executive.com/article/we-tech-boost-the-power-for-e-flexer
 
 **Projet**
-- `docs/10_PHYSIQUE.md` (§ 5.2 à 5.6, annexe A) ; `docs/90_ORGANISATION_ET_FEUILLE_DE_ROUTE.md` (§ 15, J4) ; `docs/recherches/ferry_cote_d_opale_estime.md` ; `docs/recherches/navire_bihelice.md`.
-- `pytheas/serveur/physique/helices.py`, `machine.py`, `coque_mmg.py`, `safrans.py` ; `bibliotheque/navires/kvlcc2`, `ferry_hiroshima`, `ferry_cote_d_opale` (`navire.toml`).
+- `docs/10_PHYSIQUE.md` (§ 5.2 à 5.6, annexe A) ; `docs/90_ORGANISATION_ET_FEUILLE_DE_ROUTE.md` (§ 15, J4) ; `docs/recherches/ferry_215_estime.md` ; `docs/recherches/navire_bihelice.md`.
+- `pytheas/serveur/physique/helices.py`, `machine.py`, `coque_mmg.py`, `safrans.py` ; `bibliotheque/navires/kvlcc2`, `ferry_108`, `ferry_215` (`navire.toml`).
 
 ### 9.2 Documents utiles (non lus, payants ou inaccessibles)
 - van Lammeren W.P.A., van Manen J.D., Oosterveld M.W.C. (1969). The Wageningen B-screw series. SNAME Trans. 77 (séries de Fourier 4 quadrants d'origine).
