@@ -204,15 +204,15 @@ fenêtre ne tient pas y est grisé (feux, signaux et instruments restent utilisa
 carte), **conduite** (onglet Conduite seul ; il conduit), **conning** (conning complet : tous les onglets ; il conduit), **vue 3D** (passerelle
 seule, pilotée par l'onglet Vue ; niveau de rendu par le bouton Réglages du bandeau), **ECDIS** (provisoire : carte
 2D du navire propre seul, panneau de manœuvre et répétiteur d'anémomètre, en attendant le vrai ECDIS en J18),
-**sondeur**, **feux**, **signaux**, **pilote**, **vue** (un onglet chacun), ou plusieurs de ces onglets dans une
-fenêtre (« Plusieurs onglets », `--role sondeur,feux`) ; radar : à venir. Seules les fenêtres tout-en-un, conduite, conning et vue + conning conduisent ; les feux se commandent aussi depuis une fenêtre feux,
+**feux**, **signaux**, **vue**, instruments et appareils (un onglet chacun), ou plusieurs de ces onglets dans une
+fenêtre (« Plusieurs onglets », `--role fe700,feux`) ; radar : à venir. Seules les fenêtres tout-en-un, conduite, conning et vue + conning conduisent ; les feux se commandent aussi depuis une fenêtre feux,
 les signaux depuis une fenêtre signaux, la vue 3D depuis une fenêtre vue. En ligne de commande :
 
 ```powershell
 Phileas-Vue.exe -- --serveur 192.168.1.10 --navire eflexer --role vue3d --poste PONT-1 --numero 2
 Phileas-Vue.exe -- --serveur 192.168.1.10 --navire eflexer --role vue_conning
 Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role conning
-Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role gps,loch,anemometre
+Phileas-Instruments.exe -- --serveur 192.168.1.10 --navire eflexer --role gp170,ds80,rd33
 godot --path ..\Phileas -- --navire eflexer --role conning   (développement)
 ```
 

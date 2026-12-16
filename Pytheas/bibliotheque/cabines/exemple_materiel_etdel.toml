@@ -55,7 +55,7 @@ bas = 1.05
 [[places]]
 nom = "conduite (PC tactile)"
 ident = ""
-roles = "conduite,pilote"
+roles = "conduite,navipilot"
 x = 0.0
 y = 0.55
 orientation_deg = 0.0
@@ -77,7 +77,7 @@ bas = 0.75
 [[places]]
 nom = "tablette"
 ident = ""
-roles = "sondeur,feux,signaux"
+roles = "fe700,feux,signaux"
 x = -0.2868
 y = 0.4096
 orientation_deg = -35.0
@@ -89,7 +89,7 @@ pose = "plat"
 [[places]]
 nom = "téléphone 1"
 ident = ""
-roles = "gps,loch,rd33"
+roles = "gp170,ds80,rd33"
 x = 0.1539
 y = 0.4229
 orientation_deg = 20.0

@@ -92,7 +92,7 @@ def test_vue_relayee_porte_les_ecrans_de_vue_places(salle_preparation):
     assert recu["azimut"] == pytest.approx(0.5) and recu["panorama"] == [placee]
     assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1",
                                disposition=DISPOSITION_VIDE)["type"] == "accuse"
-    autre = serveur.cabine("sondeur")                # aucune vue ouverte : dernier secteur gardé
+    autre = serveur.cabine("feux")                # aucune vue ouverte : dernier secteur gardé
     assert autre.attendre("vue", navire=NAVIRE)["panorama"] == [placee]
     serveur.cabine("vue3d")
     assert libre.attendre("vue", navire=NAVIRE)["panorama"] == []
@@ -115,6 +115,31 @@ def test_recul_des_yeux_relaye_a_toutes_les_vues_de_la_cabine(salle_preparation)
     assert vues[0][0].envoyer("vue", navire=NAVIRE, recul=-9.0)["type"] == "accuse"
     assert vues[1][0].attendre("vue", navire=NAVIRE)["recul"] == -5.0
     assert conning.attendre("vue", navire=NAVIRE)["recul"] == -5.0
+    assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1",
+                               disposition=DISPOSITION_VIDE)["type"] == "accuse"
+
+
+def test_une_vue_qui_arrive_prend_l_etat_des_vues_deja_la(salle_preparation):
+    """§ 11.11 : une vue placée qui s'ouvre ou se reconnecte publie d'abord son état ; celui des vues déjà là l'emporte."""
+    serveur, instructeur = salle_preparation
+    vues = [_annoncer(serveur, "PC-LIEES", rang, application="vue") for rang in (0, 1)]
+    places = [_place(f"vue {rang}", ident, roles="vue3d", x=0.6 * rang) for rang, (_, ident) in enumerate(vues)]
+    for champs in ({"action": "disposer", "disposition": {**DISPOSITION_VIDE, "places": places}},
+                   {"action": "basculer", "mode": "simulation"}):
+        assert instructeur.envoyer("configurateur", cabine="Cabine 1", **champs)["type"] == "accuse"
+    (la, _), (arrive, _) = vues
+    for vue in (la, arrive):
+        vue.attendre("affectation", mode="simulation")
+    depart = {"navire": NAVIRE, "poste": "timonerie", "azimut": 0.0, "site": 0.0, "champ": 0.7, "recul": 0.0}
+    assert la.envoyer("vue", **{**depart, "azimut": 0.5, "recul": 1.0})["type"] == "accuse"
+    assert arrive.envoyer("vue", **depart)["type"] == "accuse"
+    assert arrive.envoyer("vue", navire=NAVIRE)["type"] == "erreur"                 # échange de garde
+    recus = [m for m in arrive.recus if m["type"] == "vue"]
+    assert "id" not in recus[-1] and (recus[-1]["azimut"], recus[-1]["recul"]) == (0.5, 1.0)     # réponse, pas un relais
+    assert la.envoyer("vue", navire=NAVIRE, site=0.1)["type"] == "accuse"     # échange de garde
+    assert not any(m["type"] == "vue" and m["azimut"] == 0.0 for m in la.recus)
+    assert arrive.envoyer("vue", navire=NAVIRE, azimut=0.25)["type"] == "accuse"     # ensuite, vues liées
+    assert la.attendre("vue", navire=NAVIRE)["azimut"] == pytest.approx(0.25)
     assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1",
                                disposition=DISPOSITION_VIDE)["type"] == "accuse"
 
@@ -226,14 +251,14 @@ def test_fenetre_sur_deux_ecrans_taille_et_son(salle_preparation):
     assert (annonce["fenetre_largeur"], annonce["fenetre_hauteur"]) == (3840, 1080)
     # L'écran 1 du PC, couvert par la fenêtre de l'écran 0, ne peut pas être une autre place.
     disposition = {**DISPOSITION_VIDE, "places": [_place("conning", ident, ecrans=[1]),
-                                                  _place("autre", ident_autre, roles="sondeur", x=1.0)]}
+                                                  _place("autre", ident_autre, roles="fe700", x=1.0)]}
     reponse = instructeur.envoyer("configurateur", action="disposer", cabine="Essai", disposition=disposition)
     assert reponse["type"] == "erreur" and "couvert" in reponse["message"]
     deux_sons = {**DISPOSITION_VIDE, "places": [_place("conning", ident, son=True),
-                                                _place("autre", ident_autre, roles="sondeur", x=1.0, son=True)]}
+                                                _place("autre", ident_autre, roles="fe700", x=1.0, son=True)]}
     assert instructeur.envoyer("configurateur", action="disposer", cabine="Essai",
                                disposition=deux_sons)["type"] == "erreur"
-    bonne = {**DISPOSITION_VIDE, "places": [_place("sondeur", ident_autre, roles="sondeur", x=1.0),
+    bonne = {**DISPOSITION_VIDE, "places": [_place("sondeur", ident_autre, roles="fe700", x=1.0),
                                             _place("conning", ident, ecrans=[1, 2], portrait=True,
                                                    plein_ecran=True)]}
     bonne["places"][0]["ident"] = ""

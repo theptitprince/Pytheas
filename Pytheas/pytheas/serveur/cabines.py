@@ -52,7 +52,7 @@ from pytheas.commun.protocole import (
     FENETRE_VUE3D, FENETRE_VUE_CONNING, FENETRES, FENETRES_CONDUITE, FENETRES_MONDE, IMAGE_HAUTEUR_MIN,
     IMAGE_POSITIONS, INSTRUMENTS, MODE_CONFIGURATION,
     MODE_SIMULATION, MODES_ECRAN, NUMEROS_CAPTEUR, PLACES_MAX, POSE_DEBOUT, POSE_PLAT, POSES_ECRAN, ErreurProtocole,
-    lire_instruments, motif_fenetre, roles_fenetre,
+    lire_instruments, motif_fenetre, remplacer_roles_retires, roles_fenetre,
 )
 
 FICHIER_ETAT = "etat.json"
@@ -139,7 +139,9 @@ def role_de_vue(roles: str) -> bool:
 
 
 def application_des_roles(roles: str) -> str:
-    """Application de Phileas qui affiche ces rôles : « vue » (vue 3D) ou « instruments »."""
+    """Application de Phileas qui affiche ces rôles : « vue » (vue 3D), « radar », « ecdis » ou « instruments »."""
+    if roles in ("radar", "ecdis"):
+        return roles
     return "vue" if role_de_vue(roles) else "instruments"
 
 
@@ -251,8 +253,12 @@ class Cabines:
                                                                                    LONGUEUR_NOM_POSTE):
             ident = actuel
         else:
-            base = identifiant_ecran(annonce["poste"], int(annonce["ecran"]), int(annonce["largeur"]),
-                                     int(annonce["hauteur"]))
+            base, tourne = (identifiant_ecran(annonce["poste"], int(annonce["ecran"]), int(annonce[a]), int(annonce[b]))
+                            for a, b in (("largeur", "hauteur"), ("hauteur", "largeur")))
+            # Un téléphone lancé dans l'autre sens annonce sa résolution tournée : c'est le même écran.
+            if (annonce.get("plateforme") == "android" and self.place_de(base) is None
+                    and appareil and self.ecrans.get(tourne, {}).get("appareil") == appareil):
+                base = tourne
             ident = base
             connu = self.ecrans.get(base)
             if connu is not None and appareil and connu.get("appareil") and connu["appareil"] != appareil:
@@ -263,6 +269,13 @@ class Cabines:
             racine, rang = ident, 2
             while ident in presents:
                 ident, rang = f"{racine}/{rang}", rang + 1
+            # Plusieurs fenêtres calées sur cet écran : celle qui s'ouvre reprend une place de son application.
+            siens = [e for e in self.ecrans if (e == racine or e.startswith(racine + "/")) and e not in presents
+                     and (lieu := self.place_de(e)) is not None
+                     and application_des_roles(self.dispositions[lieu[0]]["places"][lieu[1]]["roles"])
+                     == annonce.get("application")]
+            if siens and ident not in siens:
+                ident = siens[0]
         ecran = self.ecrans.get(ident)
         if ecran is None:
             numeros = {int(e.get("numero", 0)) for e in self.ecrans.values()}
@@ -312,7 +325,7 @@ class Cabines:
         idents: set[str] = set()
         for rang, place in enumerate(places_recues):
             nom = _texte_sur(place.get("nom", ""), LONGUEUR_NOM_PLACE) or f"place {rang + 1}"
-            roles = str(place.get("roles", ""))
+            roles = remplacer_roles_retires(str(place.get("roles", "")))
             motif = motif_roles(roles)
             if motif:
                 raise ErreurCabines(f"place « {nom} » : {motif}")
@@ -353,17 +366,19 @@ class Cabines:
             places.append(propre)
         if sum(place["son"] for place in places) > 1:
             raise ErreurCabines("une seule sortie son par cabine")
-        couverts: dict[tuple[str, int], str] = {}    # (PC, écran de Windows) → place qui le couvre
+        # (PC, écran de Windows) → place qui le couvre ; deux fenêtres d'un même écran (« /2 ») se calent toutes deux,
+        # jamais avec une fenêtre étendue à plusieurs écrans.
+        couverts: dict[tuple[str, int], dict[str, Any]] = {}
         for place in places:
             ecran = self.ecrans.get(place["ident"])
             if ecran is None:
                 continue
             for numero in [int(ecran.get("ecran", 0)), *place["ecrans"]]:
                 cle = (str(ecran.get("poste", "")), numero)
-                if cle in couverts:
+                if cle in couverts and (place["ecrans"] or couverts[cle]["ecrans"]):
                     raise ErreurCabines(f"place « {place['nom']} » : écran {numero + 1} de {cle[0]} déjà couvert par "
-                                        f"« {couverts[cle]} »")
-                couverts[cle] = place["nom"]
+                                        f"« {couverts[cle]['nom']} »")
+                couverts[cle] = place
         # 0.31.0 : anciens noms (gps, gyro) d'une configuration enregistrée : leurs deux capteurs.
         instruments = [nom for nom in lire_instruments(recue.get("instruments", INSTRUMENTS)) if nom in INSTRUMENTS]
         return {"oeil": oeil, "places": places, "instruments": instruments,

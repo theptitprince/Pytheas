@@ -172,7 +172,14 @@ Elle se calcule depuis `x` de la fiche et la droite qui rase l'étrave. Depuis l
 
 Captures : `_SIMU\captures\secteur_vue\point_de_vue\planche_recul_<navire>.png` (avant, défaut, recul maximal, vitres), originaux dans `recul_reglable\`.
 
-**Non vérifié** : plusieurs écrans de vue placés côte à côte à l'image (le relais à deux vues l'est par test) ; appareil Android réel. Une vue qui s'ouvre ou se reconnecte publie son état de départ (regard droit devant, recul 0) et l'impose aux vues liées, comme avant pour le regard.
+**Non vérifié** : plusieurs écrans de vue placés côte à côte à l'image (le relais à deux vues l'est par test) ; appareil Android réel. 
+
+## Accord avec la reprise des fenêtres (fusion de `main` ccdc6ac)
+Essai réel, deux vues placées en bande de 60 %, un conning libre, le poste instructeur : exercice lancé, arrêté, relancé ; chaque vue reprend seule son secteur et sa bande, et, restée ouverte, son regard et son recul.
+
+**Défaut trouvé et corrigé** : une vue qui s'ouvrait ou se reconnectait publiait son état de départ et l'imposait aux vues liées. Sa première publication, à chaque session et à chaque navire, n'est plus relayée si d'autres vues liées ont déjà publié : le serveur lui répond par leur point de vue, et elle le prend (`reseau.py`, `_vue` ; `poste.gd`, `_lier_navire`). Test : `test_une_vue_qui_arrive_prend_l_etat_des_vues_deja_la`. Vérifié en vrai : vue tuée puis relancée, regard de 20° et recul de 1 m repris, rien d'imposé.
+
+Captures : `_SIMU\captures\secteur_vue\apres_fusion\`.
 
 ## Non vérifié, limites
 - Sa vraie cabine du 14/12 (plusieurs PC, tablette, téléphone) et plusieurs vues placées en même temps : essayées ni l'une ni l'autre.

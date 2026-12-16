@@ -11,7 +11,7 @@ extends Control
 const Protocole := preload("res://reseau/protocole.gd")
 const Style := preload("res://poste/instruments/style_openbridge.gd")
 
-const NOMS: Array[String] = ["gps", "gyro", "magnetique", "loch", "clinometre"]
+const NOMS: Array[String] = ["gyro", "magnetique", "clinometre"]
 const TAILLES := {"": Vector2i(1280, 800), "_telephone": Vector2i(412, 915)}
 const TAILLES_VARIANTES := {"_bande": Vector2i(1600, 260), "_carre": Vector2i(480, 480)}
 const DELAI_SERVEUR := 0.5                 # s, état « publié » après un ordre (démonstration)

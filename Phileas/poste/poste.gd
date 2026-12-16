@@ -55,7 +55,7 @@
 # Le journal du poste (sortie standard) préfixe chaque ligne par « PHILEAS ».
 # J7 (0.14.0) : conning à onglets (poste/conning/conning_onglets.gd : Conduite, Sondeur, Feux, Signaux, Vue,
 # Mouillage et Amarrage à venir), thème sombre (0.15.1 : seul thème, décision d'ETDEL). Fenêtre conning : le conning occupe toute la fenêtre (le
-# pupitre dans l'onglet Conduite) ; rôles d'onglets (sondeur, feux, signaux, vue) seuls ou regroupés (« sondeur,feux ») :
+# pupitre dans l'onglet Conduite) ; rôles d'onglets (feux, signaux, vue, appareils) seuls ou regroupés (« fe700,feux ») :
 # leurs onglets, en pleine fenêtre ; tout-en-un : carte et panneau gardés (le panneau ne défile pas à 1 600 × 900 :
 # des cadrans n'y seraient pas lisibles), une barre d'onglets compacte en tête du panneau, au-dessus du conning en
 # texte, et l'onglet choisi s'ouvre en grand en incrustation sur la carte (Conduite sans pupitre : les commandes restent
@@ -299,6 +299,7 @@ var _fin_seconde_ms := 0
 var _salle: Protocole.Salle = null
 var _navire_lie := "-"                  # "-" : aucun encore lié ; "" : aucun navire attribué à la session
 var _choix_envoye := ""                 # navire demandé par un message cabine pas encore accusé
+var _cabine_suivie := ""                # cabine du dernier navire suivi : reprise si son navire change de nom
 var _navire_refuse := ""                # 0.13.2 : navire dont le choix automatique a été refusé (pas redemandé)
 var _motif_refus := ""                  # 0.13.2 : motif du dernier refus d'un choix de navire (message d'attente)
 var _par_accueil := false               # 0.13.2 : fenêtre embarquée par l'écran d'accueil (rouvert sur un refus)
@@ -622,6 +623,20 @@ func devenir_ecran_de_cabine() -> void:
 	_annoncer_ecran(false)
 
 
+## L'utilisateur quitte le mode « écran de cabine » (sans quoi un appareil qui l'a choisi une fois y revient à chaque
+## lancement) : choix gardé oublié, fenêtre libre, écran d'accueil.
+func _quitter_ecran_de_cabine() -> void:
+	_client.deconnecter()
+	pilotee = false
+	affectation = {}
+	_client.derniere_affectation = {}
+	_client.fenetre = role
+	Accueil.garder_choix(_arguments.serveur, _arguments.port_tcp, "", "")
+	_montrer_ecran_conf(false)
+	_annoncer_ecran(true)
+	ouvrir_accueil()
+
+
 ## 0.31.0 : identité stable de la fenêtre (écran affecté, sinon PC et rang), qui distingue les copies de ses afficheurs.
 func identite_fenetre() -> String:
 	var ident := str(affectation.get("ident", ""))
@@ -688,6 +703,7 @@ func _couvrir_ecrans(ecrans: Array) -> void:
 func _montrer_ecran_conf(montrer: bool) -> void:
 	if montrer and _ecran_conf == null:
 		_ecran_conf = EcranConfiguration.new()
+		_ecran_conf.accueil_demande.connect(_quitter_ecran_de_cabine)
 		add_child(_ecran_conf)
 	if _ecran_conf != null:
 		_ecran_conf.transitoire = false
@@ -715,6 +731,8 @@ func _sur_affectation(recue: Dictionary) -> void:
 		_client.annonce_ecran["libre"] = false
 		print("PHILEAS écran pris en main par l'instructeur")
 	affectation = recue
+	if _onglets != null:                        # même rôle : pas d'appliquer_role, l'identité change quand même
+		_onglets.identite_fenetre = identite_fenetre()
 	if _ecran_conf == null:
 		_montrer_ecran_conf(true)
 		_ecran_conf.visible = false
@@ -1686,10 +1704,12 @@ func _sur_salle(salle: Protocole.Salle) -> void:
 	if _passerelle != null:
 		_passerelle.regler_debut(salle.preparation.debut)   # J8 : lune de la vue 3D
 	_lier_navire()
+	if salle.cabine(_client.navire_conduit) != null:
+		_cabine_suivie = salle.cabine(_client.navire_conduit).cabine
 	if _accueil != null and _accueil.visible:
 		_accueil.afficher_salle(salle)
 	elif _client.navire_conduit.is_empty() and _choix_envoye.is_empty():
-		var voulu := navire_automatique(salle, _client.navire_demande)
+		var voulu := navire_automatique(salle, _client.navire_demande, _cabine_suivie)
 		if not voulu.is_empty() and voulu != _navire_refuse and not _client.sans_navire:
 			_choix_envoye = voulu
 			_client.choisir_navire(voulu)
@@ -1698,13 +1718,18 @@ func _sur_salle(salle: Protocole.Salle) -> void:
 	_rafraichir_connexion()
 
 
-## Navire à demander sans écran d'accueil : `demande` s'il est attribué à une cabine, sinon le premier navire attribué
-## si aucun n'est demandé ; "" sinon (attente).
-static func navire_automatique(salle: Protocole.Salle, demande: String) -> String:
+## Navire à demander sans écran d'accueil : `demande` s'il est attribué à une cabine, sinon le navire qu'a maintenant la
+## cabine suivie jusque-là (`cabine`), sinon le premier navire attribué si aucun n'est demandé ; "" sinon (attente).
+static func navire_automatique(salle: Protocole.Salle, demande: String, cabine := "") -> String:
 	if salle == null:
 		return ""
 	if not demande.is_empty():
-		return demande if salle.cabine(demande) != null else ""
+		if salle.cabine(demande) != null:
+			return demande
+		for c in salle.cabines:
+			if not cabine.is_empty() and c.cabine == cabine:
+				return c.navire
+		return ""
 	return salle.cabines[0].navire if not salle.cabines.is_empty() else ""
 
 
@@ -1715,6 +1740,7 @@ func _lier_navire() -> void:
 	if nom == _navire_lie:
 		return
 	_navire_lie = nom
+	_vue_connue = []                        # vue publiée entière à chaque session et à chaque navire
 	if not nom.is_empty():
 		_motif_refus = ""
 		_navire_refuse = ""
@@ -1828,7 +1854,11 @@ static func texte_role(nom_role: String) -> String:
 		for partie in Protocole.roles_fenetre(nom_role):
 			parties.append(texte_role(partie))
 		return " + ".join(parties)
+	if Applications.LIBELLES_APPAREILS.has(nom_role):
+		return str(Applications.LIBELLES_APPAREILS[nom_role])
 	match nom_role:
+		Protocole.FENETRE_MOSAIQUE:
+			return "côte à côte"
 		Protocole.FENETRE_ECDIS:
 			return "ECDIS"
 		Protocole.FENETRE_CONNING:
@@ -1837,24 +1867,16 @@ static func texte_role(nom_role: String) -> String:
 			return "vue 3D"
 		Protocole.FENETRE_RADAR:
 			return "radar"
-		Protocole.FENETRE_SONDEUR:
-			return "sondeur"
 		Protocole.FENETRE_FEUX:
 			return "feux"
 		Protocole.FENETRE_SIGNAUX:
 			return "signaux sonores"
 		Protocole.FENETRE_VUE:
 			return "vue (pilote de la vue 3D)"
-		Protocole.FENETRE_PILOTE:
-			return "pilote automatique"
 		Protocole.FENETRE_VUE_CONNING:
 			return "vue 3D et bande d'instruments"
-		Protocole.INSTRUMENT_GPS:
-			return "GPS"
 		Protocole.INSTRUMENT_GYRO:
 			return "gyrocompas et compas magnétique"
-		Protocole.INSTRUMENT_LOCH:
-			return "loch"
 		Protocole.INSTRUMENT_CLINOMETRE:
 			return "clinomètre"
 		Protocole.FENETRE_CONDUITE:
