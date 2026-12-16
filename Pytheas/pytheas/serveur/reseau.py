@@ -90,7 +90,7 @@ Les commandes de l'instructeur qui reconstruisent l'exercice (préparation, scé
 une (verrou asyncio) et s'exécutent hors de la boucle asyncio (`asyncio.to_thread`) : l'exercice complet de l'E-Flexer
 prend plusieurs secondes à construire, pendant lesquelles le réseau et la publication continuent.
 
-Onglets du conning (J7, 0.14.0) : une fenêtre de cabine peut regrouper plusieurs rôles d'onglets (« sondeur,feux » :
+Onglets du conning (J7, 0.14.0) : une fenêtre de cabine peut regrouper plusieurs rôles d'onglets (« fe700,feux » :
 `protocole.roles_fenetre` ; un regroupement qui contient un autre rôle est refusé, `protocole.motif_fenetre`). Droits
 par organe (`protocole.fenetre_admise`, § 11.8) : ordres de conduite des fenêtres de conduite (FENETRES_CONDUITE) ;
 feux de navigation (message feux) des fenêtres tout-en-un, conning et feux ; signaux sonores (message signal) des
@@ -108,7 +108,7 @@ d'exercice ; le dernier ordre de vue reçu l'emporte (le clavier et la souris d'
 Marques de jour et pilote automatique (0.15.1) : message marques (fenêtres tout-en-un, conning et feux : lettres de
 haut en bas vérifiées par le protocole, déposées dans le monde par `Monde.regler_marques`, appliquées au début du pas
 suivant, journalisées, rejouées, publiées dans l'état ; accusé `marques`) ; message pilote (fenêtres tout-en-un,
-conning et pilote, FENETRES_PILOTE : réglages bornés par `pilote.borner_reglage`, déposés par `Monde.regler_pilote`,
+conning et NAVIPILOT, FENETRES_PILOTE : réglages bornés par `pilote.borner_reglage`, déposés par `Monde.regler_pilote`,
 journalisés, rejoués ; accusé `pilote` : état prévu après le réglage) ; exercice en cours et navire non figé
 seulement. État du pilote : message etat_pilote (état public complet, `pilote.etat_public`) envoyé aux fenêtres du
 navire à l'embarquement (bienvenue, message cabine) s'il a déjà été réglé, puis à chaque changement relevé à la publication des états
@@ -119,7 +119,7 @@ visibilité, journalisés.
 Acquittement des alarmes (0.15.2, ETDEL : « l'alarme acquittée sur une fenêtre devrait l'être sur toutes les fenêtres
 et stopper le buzzer ; là il faut stopper le buzzer dans chaque fenêtre ») : message acquitter (navire, alarme « genre:nom »,
 `protocole.lire_code_alarme`) d'une fenêtre de cabine du navire qui affiche cette alarme (`protocole.fenetres_alarme` :
-tout-en-un et conning pour les alarmes de conduite, plus la fenêtre sondeur pour « sondeur:seuil », la fenêtre pilote
+tout-en-un et conning pour les alarmes de conduite, plus le FE-700 pour « sondeur:seuil », le NAVIPILOT
 pour « pilote:ecart_cap »), exercice en cours (en pause aussi) ; noté aussitôt dans le monde (`Monde.acquitter` : pas
 en cours, journalisé, rejoué) ; accusé simple ; puis message etat_acquittements (toutes les alarmes acquittées du navire
 et le pas de leur dernier acquittement) envoyé aussitôt à toutes les fenêtres du navire, et à chaque fenêtre qui

@@ -15,6 +15,7 @@
 extends RefCounted
 
 const Protocole := preload("res://reseau/protocole.gd")
+const Applications := preload("res://poste/applications.gd")
 
 ## m : diagonale d'image proposée quand l'écran ne donne pas sa taille physique (écran 24″ par défaut, demande d'ETDEL ;
 ## 24 × 0,0254 m), à corriger par l'instructeur.
@@ -49,30 +50,28 @@ const LIBELLES_CHOIX := {CHOIX_VUE3D: "Vue 3D", CHOIX_VUE_CONNING: "Vue et conni
 		CHOIX_CONNING: "Conning complet", CHOIX_ECDIS: "ECDIS", CHOIX_RADAR: "Radar"}
 ## Onglets proposés aux écrans d'instruments (demande d'ETDEL : choix libre), dans l'ordre des cases ; tous dans
 ## Protocole.FENETRES_ONGLETS.
-## 0.20.0 (J11b) : appareils à l'image des appareils réels (à côté des instruments OpenBridge) et « mosaique » (les
+## 0.20.0 (J11b) : appareils à l'image des appareils réels et « mosaique » (les
 ## onglets côte à côte sur l'écran : pupitre d'appareils).
 ## Le tableau des feux NL95 n'est jamais proposé : feux et marques du navire se règlent à l'onglet Feux.
-## AIS et anémomètre : FA-170 et RD-33 seulement ; gyro : gyrocompas et compas magnétique sur une même fenêtre.
-const ONGLETS_LIBRES: Array[String] = ["conduite", "pilote", "sondeur", "gps", "gyro", "loch", "clinometre", "feux",
+## GPS, loch, sondeur, pilote, AIS et anémomètre : leur appareil seulement ; gyro : gyrocompas et compas magnétique sur une même fenêtre.
+const ONGLETS_LIBRES: Array[String] = ["conduite", "gyro", "clinometre", "feux",
 		"signaux", "vue", "mouillage", "amarrage", "navipilot", "rd50", "fe700", "ds80", "gp170", "fa170", "rd33",
 		"zoellner", "indicateurs", "mosaique"]
-const LIBELLES_ONGLETS := {"conduite": "Conduite", "pilote": "Pilote", "sondeur": "Sondeur", "gps": "GPS",
-		"gyro": "Gyro et compas", "loch": "Loch", "clinometre": "Clino",
-		"feux": "Feux", "signaux": "Signaux", "vue": "Vue", "mouillage": "Mouillage",
-		"amarrage": "Amarrage", "navipilot": "Pilote NAVIPILOT 4000", "rd50": "Afficheur RD-50",
-		"fe700": "Sondeur FE-700", "ds80": "Loch DS-80", "gp170": "GPS GP-170", "fa170": "AIS FA-170",
-		"rd33": "Anémo RD-33", "indicateurs": "Indicateurs barre et giration",
-		"zoellner": "Automate de signaux", "mosaique": "Côte à côte (pupitre)"}
+## Cases du conning complet (ses onglets ECHO SOUNDER et AUTOPILOT : celles du FE-700 et du NAVIPILOT).
+const ONGLETS_CONNING: Array[String] = ["conduite", "navipilot", "fe700", "feux", "signaux", "vue", "mouillage", "amarrage"]
+static var LIBELLES_ONGLETS := {"conduite": "Conduite", "gyro": "Gyro et compas", "clinometre": "Clino", "feux": "Feux",
+		"signaux": "Signaux", "vue": "Vue", "mouillage": "Mouillage", "amarrage": "Amarrage",
+		"mosaique": "Côte à côte (pupitre)"}.merged(Applications.LIBELLES_APPAREILS)
 const LIBELLES_APPLICATIONS := {"vue": "Vue", "instruments": "Instruments", "radar": "Radar", "ecdis": "ECDIS"}
 const LIBELLES_INSTRUMENTS := {"gps1": "GPS 1", "gps2": "GPS 2", "gyro1": "Gyro 1", "gyro2": "Gyro 2",
 		"magnetique": "Compas", "loch": "Loch", "sondeur": "Sondeur", "anemometre": "Anémo", "clinometre": "Clino",
 		"ais": "AIS"}
 ## 0.31.0 : rôles qui montrent un GPS (position, route et vitesse fond, heure) ou un cap (gyro : cap vrai, giration) :
 ## la place choisit son GPS et son gyro (1 ou 2). Relevé dans poste/ : conning (vue et conning compris), ECDIS,
-## radar ; onglets conduite (cap), pilote, GPS, gyro, NAVIPILOT, RD-50, sondeur et FE-700 (position et heure du GPS), GP-170,
+## radar ; onglets conduite (cap), gyro, NAVIPILOT, RD-50, FE-700 (position et heure du GPS), GP-170,
 ## indicateurs (giration du gyro). AIS et anémomètre prennent le premier GPS et le premier gyro en service (§ 6.5).
-const ROLES_CAPTEURS: Array[String] = ["conning", "vue_conning", "ecdis", "radar", "conduite", "pilote", "gps", "gyro",
-		"navipilot", "rd50", "sondeur", "fe700", "gp170", "indicateurs"]
+const ROLES_CAPTEURS: Array[String] = ["conning", "vue_conning", "ecdis", "radar", "conduite", "gyro",
+		"navipilot", "rd50", "fe700", "gp170", "indicateurs"]
 
 
 # --- Géométrie (plan vu de dessus) ---------------------------------------------------------------------------
@@ -222,7 +221,7 @@ static func roles_depuis(choix: String, onglets: Array) -> String:
 static func choix_de(roles: String) -> Dictionary:
 	var liste := Protocole.roles_fenetre(roles) if not roles.is_empty() else PackedStringArray()
 	if liste.has(CHOIX_CONNING):
-		return {"choix": CHOIX_CONNING, "onglets": []}
+		return {"choix": CHOIX_CONNING, "onglets": ONGLETS_CONNING}
 	if liste.size() == 1 and (CHOIX.has(liste[0]) or CHOIX_FIXES.has(liste[0])) and liste[0] != CHOIX_ONGLETS:
 		return {"choix": liste[0], "onglets": []}
 	var onglets := []
@@ -232,7 +231,7 @@ static func choix_de(roles: String) -> Dictionary:
 	return {"choix": CHOIX_ONGLETS, "onglets": onglets}
 
 
-## Rôles en clair (« conduite,gps » → « Conduite, GPS »).
+## Rôles en clair (« conduite,gyro » → « Conduite, Gyro et compas »).
 static func texte_roles(roles: String) -> String:
 	var choix := choix_de(roles)
 	if choix["choix"] != CHOIX_ONGLETS:

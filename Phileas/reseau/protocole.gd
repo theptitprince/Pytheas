@@ -360,19 +360,15 @@ const CLIENT := "phileas"
 const ROLE_CABINE := "cabine"
 const ROLE_INSTRUCTEUR := "instructeur"
 const ROLES: Array[String] = [ROLE_CABINE, ROLE_INSTRUCTEUR]
-## J6a : rôles d'une fenêtre de cabine (bonjour.fenetre) ; radar (J20, 0.39.0) : client radar Phileas Radar ; sondeur
-## (0.13.2) : affichage seul, à venir (J7).
+## J6a : rôles d'une fenêtre de cabine (bonjour.fenetre) ; radar (J20, 0.39.0) : client radar Phileas Radar.
 const FENETRE_TOUT_EN_UN := "tout_en_un"
 const FENETRE_ECDIS := "ecdis"
 const FENETRE_CONNING := "conning"
 const FENETRE_VUE3D := "vue3d"
 const FENETRE_RADAR := "radar"
-const FENETRE_SONDEUR := "sondeur"
 const FENETRE_FEUX := "feux"
 const FENETRE_SIGNAUX := "signaux"
 const FENETRE_VUE := "vue"
-## 0.15.1 : onglet Pilote auto du conning.
-const FENETRE_PILOTE := "pilote"
 ## 0.16.0 (J9a) : Phileas Vue sur un seul écran : vue 3D en haut, bande d'instruments à onglets en bas ; elle conduit.
 const FENETRE_VUE_CONNING := "vue_conning"
 ## 0.17.0 (J9b, demande d'ETDEL) : chaque onglet est un rôle regroupable librement : conduite (instruments de conduite
@@ -403,8 +399,8 @@ const APPAREILS: Array[String] = [APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50,
 		APPAREIL_NAVIPILOT, APPAREIL_ZOELLNER, APPAREIL_NL95,
 		APPAREIL_RD33, APPAREIL_INDICATEURS]
 const FENETRE_MOSAIQUE := "mosaique"
-## 0.16.0 (J9a) : instruments d'un navire ; « gps » et « gyro » sont des sortes d'affichage (rôles de fenêtre, onglets du
-## conning regroupables, codes d'afficheur) ; 0.31.0 (ETDEL, 14/11/2026, § 6.5) : deux récepteurs GPS et deux gyrocompas,
+## 0.16.0 (J9a) : instruments d'un navire ; « gps » et « gyro » sont des sortes d'affichage (codes d'afficheur ;
+## « gyro » est aussi un rôle de fenêtre) ; 0.31.0 (ETDEL, 14/11/2026, § 6.5) : deux récepteurs GPS et deux gyrocompas,
 ## chacun en service ou non (INSTRUMENTS).
 const INSTRUMENT_GPS := "gps"
 const INSTRUMENT_GYRO := "gyro"
@@ -427,20 +423,20 @@ const AFFICHEURS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_M
 ## 0.31.0 : capteur attribué à une place (places[].gps, places[].gyro ; affectation) : 1 ou 2.
 const NUMEROS_CAPTEUR: Array[int] = [1, 2]
 ## Rôles de fenêtre des instruments OpenBridge (même nom que l'instrument) ; gyro : gyrocompas et compas magnétique sur
-## une même fenêtre ; AIS et anémomètre se lisent sur le FA-170 et le RD-33 (docs/20_instruments.md § 6.8).
-const FENETRES_INSTRUMENTS: Array[String] = [INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE]
+## une même fenêtre ; GPS, loch, AIS et anémomètre se lisent sur leur appareil Furuno (docs/20_instruments.md § 6.8).
+const FENETRES_INSTRUMENTS: Array[String] = [INSTRUMENT_GYRO, INSTRUMENT_CLINOMETRE]
 ## 0.16.0 : source du cap du pilote automatique (choix d'ETDEL ; 0.31.0 : GYRO 1, GYRO 2 ou compas magnétique).
 const SOURCES_CAP: Array[String] = [INSTRUMENT_GYRO1, INSTRUMENT_GYRO2, INSTRUMENT_MAGNETIQUE]
 const FENETRES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_ECDIS, FENETRE_CONNING, FENETRE_VUE3D, FENETRE_RADAR,
-		FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING,
-		INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE, FENETRE_CONDUITE, FENETRE_MOUILLAGE,
+		FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_VUE_CONNING,
+		INSTRUMENT_GYRO, INSTRUMENT_CLINOMETRE, FENETRE_CONDUITE, FENETRE_MOUILLAGE,
 		FENETRE_AMARRAGE, FENETRE_ECRAN,
 		APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170, APPAREIL_NAVIPILOT,
 		APPAREIL_ZOELLNER, APPAREIL_NL95, APPAREIL_RD33, APPAREIL_INDICATEURS, FENETRE_MOSAIQUE]
-## J7 : rôles qu'une fenêtre peut regrouper en onglets, séparés par SEPARATEUR_FENETRES (« sondeur,feux ») ; 0.16.0 :
+## J7 : rôles qu'une fenêtre peut regrouper en onglets, séparés par SEPARATEUR_FENETRES (« fe700,feux ») ; 0.16.0 :
 ## avec les instruments.
-const FENETRES_ONGLETS: Array[String] = [FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE,
-		FENETRE_PILOTE, INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE, FENETRE_CONDUITE,
+const FENETRES_ONGLETS: Array[String] = [FENETRE_CONNING, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE,
+		INSTRUMENT_GYRO, INSTRUMENT_CLINOMETRE, FENETRE_CONDUITE,
 		FENETRE_MOUILLAGE, FENETRE_AMARRAGE, APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170,
 		APPAREIL_NAVIPILOT, APPAREIL_ZOELLNER, APPAREIL_NL95, APPAREIL_RD33, APPAREIL_INDICATEURS, FENETRE_MOSAIQUE]
 const SEPARATEUR_FENETRES := ","
@@ -456,12 +452,12 @@ const FENETRES_VUE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETR
 ## 0.15.1 : fenêtres admises pour les marques de jour (celles des feux) et le pilote automatique.
 const FENETRES_MARQUES: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_FEUX, FENETRE_VUE_CONNING,
 		APPAREIL_NL95]
-const FENETRES_PILOTE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING,
+const FENETRES_PILOTE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING,
 		APPAREIL_NAVIPILOT]
 ## 0.16.0 : fenêtres qui peuvent prendre la commande du navire (message commande) ; fenêtres qui reçoivent la vérité
 ## (etat) et le monde (monde) ; les autres fenêtres de cabine reçoivent instruments et NMEA.
 const FENETRES_COMMANDE: Array[String] = [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE,
-		FENETRE_PILOTE, APPAREIL_NAVIPILOT]
+		APPAREIL_NAVIPILOT]
 const FENETRES_VERITE: Array[String] = [FENETRE_TOUT_EN_UN]
 const FENETRES_MONDE: Array[String] = [FENETRE_VUE3D, FENETRE_VUE_CONNING]
 ## 0.16.0 : statut de navigation AIS maximal ; fondu de l'heure d'éclairage (s, défaut et borne).
@@ -479,8 +475,8 @@ const FENETRES_ALARMES := {
 	"alerte": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
 	"machine": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
 	"fige": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, FENETRE_CONDUITE],
-	"sondeur": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING, APPAREIL_FE700],
-	"pilote": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING, APPAREIL_NAVIPILOT],
+	"sondeur": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, APPAREIL_FE700],
+	"pilote": [FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, APPAREIL_NAVIPILOT],
 	"ais": [APPAREIL_FA170],
 	# J18 : alertes calculées par l'ECDIS sur ses mesures, l'AIS reçu et sa route (§ 6.7, § 6.10).
 	"ecdis": [FENETRE_ECDIS],

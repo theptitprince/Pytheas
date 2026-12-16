@@ -9,20 +9,20 @@
 # suivante. Rien n'est calculé ici : le poste se connecte (connexion_demandee) et demande le navire (embarquement_demande).
 # 0.13.2 : la session de l'écran d'accueil n'occupe aucun navire ; navire et rôle partent ensemble à l'embarquement.
 # Rôles : tout-en-un (seule sur son navire) et conning conduisent ; vue 3D, ECDIS et radar affichent. J7 :
-# sondeur, feux, signaux, vue (onglets du conning), et « plusieurs onglets » : cases à cocher (conning, sondeur, feux,
-# signaux, vue), regroupés dans une fenêtre (« sondeur,feux »).
+# feux, signaux, vue (onglets du conning), et « plusieurs onglets » : cases à cocher, regroupés dans une fenêtre
+# (« fe700,feux »).
 # Un refus du serveur (fenêtre tout-en-un exclusive) rouvre cet écran avec le motif en clair (afficher_refus).
 # J8 : niveau de rendu de la vue 3D (compatibilité, standard, élevé ; socle/rendu.gd), gardé ; un changement de moteur
 # de Godot relance Phileas (même écran d'accueil), un changement sans changement de moteur s'applique tout de suite.
 # 0.16.0 (J9a) : deux applications (poste/applications.gd) : l'écran ne propose que les rôles de la sienne (Phileas Vue :
 # vue 3D, vue + conning, et la tout-en-un, outil d'essai ; Phileas Instruments : conning, onglets et instruments ;
 # J18, Phileas ECDIS : l'ECDIS ; sans niveau de rendu hors de Phileas Vue) ; nouveaux rôles vue_conning et
-# instruments (GPS, gyro et compas, loch, clinomètre, aussi en cases à cocher). Le serveur, le navire et le rôle de l'embarquement
+# instruments (gyro et compas, clinomètre, aussi en cases à cocher). Le serveur, le navire et le rôle de l'embarquement
 # sont gardés (choix_garde) : Phileas Vue relancé sans option les reprend sans écran d'accueil (ni clavier ni souris).
 # 0.17.0 (J9b) : bouton « Écran de cabine » : la fenêtre se signale au serveur comme un écran de la cabine (grand
 # numéro) et attend que l'instructeur l'installe au configurateur ; ce choix est gardé (ecran_garde) : l'exécutable
 # relancé sans option redevient écran de cabine, sans écran d'accueil. Onglets libres (demande d'ETDEL) : Conduite
-# seule, ou n'importe quels onglets cochés (conduite, pilote, sondeur, instruments, feux, signaux, vue, mouillage,
+# seule, ou n'importe quels onglets cochés (conduite, instruments, appareils, feux, signaux, vue, mouillage,
 # amarrage) ; « Conning complet » garde tous les onglets.
 class_name Accueil
 extends Control
@@ -51,11 +51,11 @@ const ROLES: Array[Array] = [
 	[Protocole.FENETRE_VUE_CONNING, "Vue 3D et bande d'instruments (un écran) — conduit"],
 	[Protocole.FENETRE_CONDUITE, "Conduite (instruments de conduite et commandes) — conduit"],
 	[Protocole.FENETRE_CONNING, "Conning complet (tous les onglets) — conduit"],
-	[Protocole.FENETRE_PILOTE, "Pilote automatique"],
-	[Protocole.FENETRE_SONDEUR, "Sondeur"],
-	[Protocole.INSTRUMENT_GPS, "GPS"],
+	[Protocole.APPAREIL_NAVIPILOT, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_NAVIPILOT]],
+	[Protocole.APPAREIL_FE700, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_FE700]],
+	[Protocole.APPAREIL_GP170, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_GP170]],
 	[Protocole.INSTRUMENT_GYRO, "Gyrocompas et compas magnétique"],
-	[Protocole.INSTRUMENT_LOCH, "Loch"],
+	[Protocole.APPAREIL_DS80, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_DS80]],
 	[Protocole.INSTRUMENT_CLINOMETRE, "Clinomètre"],
 	[Protocole.FENETRE_FEUX, "Feux de navigation"],
 	[Protocole.FENETRE_SIGNAUX, "Signaux sonores"],
@@ -66,17 +66,21 @@ const ROLES: Array[Array] = [
 	[Protocole.FENETRE_TOUT_EN_UN, "Tout-en-un — OUTIL D'ESSAI (vérité du serveur) — seule sur son navire"],
 ]
 ## Rôles regroupables proposés en cases à cocher (Protocole.FENETRES_ONGLETS).
-const ROLES_COCHES: Array[Array] = [[Protocole.FENETRE_CONDUITE, "Conduite"], [Protocole.FENETRE_PILOTE, "Pilote auto"],
-		[Protocole.FENETRE_SONDEUR, "Sondeur"], [Protocole.INSTRUMENT_GPS, "GPS"],
-		[Protocole.INSTRUMENT_GYRO, "Gyro et compas"], [Protocole.INSTRUMENT_LOCH, "Loch"],
+const ROLES_COCHES: Array[Array] = [[Protocole.FENETRE_CONDUITE, "Conduite"],
+		[Protocole.INSTRUMENT_GYRO, "Gyro et compas"],
 		[Protocole.INSTRUMENT_CLINOMETRE, "Clino"], [Protocole.FENETRE_FEUX, "Feux"], [Protocole.FENETRE_SIGNAUX, "Signaux"],
 		[Protocole.FENETRE_VUE, "Vue"], [Protocole.FENETRE_MOUILLAGE, "Mouillage"],
 		[Protocole.FENETRE_AMARRAGE, "Amarrage"], [Protocole.FENETRE_CONNING, "Conning complet"],
 		# 0.20.0 (J11b) : appareils à l'image des appareils réels ; côte à côte (pupitre).
-		[Protocole.APPAREIL_NAVIPILOT, "NAVIPILOT 4000"], [Protocole.APPAREIL_RD50, "RD-50"],
-		[Protocole.APPAREIL_RD33, "RD-33"], [Protocole.APPAREIL_FE700, "FE-700"], [Protocole.APPAREIL_DS80, "DS-80"],
-		[Protocole.APPAREIL_GP170, "GP-170"], [Protocole.APPAREIL_FA170, "FA-170"],
-		[Protocole.APPAREIL_ZOELLNER, "Signaux auto"], [Protocole.APPAREIL_INDICATEURS, "Barre et giration"],
+		[Protocole.APPAREIL_NAVIPILOT, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_NAVIPILOT]],
+		[Protocole.APPAREIL_RD50, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_RD50]],
+		[Protocole.APPAREIL_RD33, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_RD33]],
+		[Protocole.APPAREIL_FE700, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_FE700]],
+		[Protocole.APPAREIL_DS80, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_DS80]],
+		[Protocole.APPAREIL_GP170, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_GP170]],
+		[Protocole.APPAREIL_FA170, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_FA170]],
+		[Protocole.APPAREIL_ZOELLNER, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_ZOELLNER]],
+		[Protocole.APPAREIL_INDICATEURS, Applications.LIBELLES_APPAREILS[Protocole.APPAREIL_INDICATEURS]],
 		[Protocole.FENETRE_MOSAIQUE, "Côte à côte"]]
 
 static var fichier_reglages := "user://accueil.cfg"

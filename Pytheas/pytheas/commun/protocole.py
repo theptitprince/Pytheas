@@ -313,24 +313,22 @@ ROLE_CABINE = "cabine"
 ROLE_INSTRUCTEUR = "instructeur"
 ROLES = (ROLE_CABINE, ROLE_INSTRUCTEUR)
 # Rôle d'une fenêtre de cabine (bonjour.fenetre) ; radar : rôle à venir, pas encore disponible ; sondeur (0.13.2,
-# livré en J7). J7 (0.14.0) : rôles des onglets du conning (sondeur, feux, signaux, vue), qu'une fenêtre peut
-# regrouper (« sondeur,feux » : FENETRES_ONGLETS séparés par SEPARATEUR_FENETRES) ; la tout-en-un, la vue 3D (affichage
+# retiré : FENETRES_RETIREES). J7 (0.14.0) : rôles des onglets du conning (feux, signaux, vue), qu'une fenêtre peut
+# regrouper (« fe700,feux » : FENETRES_ONGLETS séparés par SEPARATEUR_FENETRES) ; la tout-en-un, la vue 3D (affichage
 # pur), l'ECDIS et le radar restent seuls.
 FENETRE_TOUT_EN_UN = "tout_en_un"
 FENETRE_CONNING = "conning"
-FENETRE_SONDEUR = "sondeur"
 FENETRE_FEUX = "feux"
 FENETRE_SIGNAUX = "signaux"
 FENETRE_VUE = "vue"
 # 0.15.1 : onglet Pilote auto du conning, rôle de fenêtre regroupable comme les autres onglets.
-FENETRE_PILOTE = "pilote"
 FENETRE_VUE3D = "vue3d"
 # 0.16.0 (J9a) : Phileas Vue sur un seul écran : vue 3D en haut, bande d'instruments à onglets en bas ; elle conduit.
 FENETRE_VUE_CONNING = "vue_conning"
 # 0.16.0 (J9a, « on joue le vrai ») : instruments d'un navire, tous en service par défaut (l'instructeur en retire au
 # chargement : salle.preparation.navires[].instruments). La cabine ne voit une grandeur que par un instrument en
 # service. 0.31.0 (ETDEL, 14/11/2026, § 6.5) : deux récepteurs GPS et deux gyrocompas, chacun en service ou non ;
-# « gps » et « gyro » restent des sortes d'affichage (rôles de fenêtre, codes d'afficheur), pas des capteurs.
+# « gps » et « gyro » restent des sortes d'affichage (codes d'afficheur ; « gyro », rôle de fenêtre), pas des capteurs.
 INSTRUMENT_GPS = "gps"
 INSTRUMENT_GYRO = "gyro"
 INSTRUMENT_GPS1 = "gps1"
@@ -354,8 +352,8 @@ AFFICHEURS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT
 # 0.31.0 : capteur attribué à une place (places[].gps, places[].gyro ; affectation) : 1 ou 2.
 NUMEROS_CAPTEUR = (1, 2)
 # Rôles de fenêtre des instruments OpenBridge (même nom que l'instrument) ; gyro : gyrocompas et compas magnétique sur
-# une même fenêtre ; AIS et anémomètre se lisent sur le FA-170 et le RD-33 (Furuno partout, § 6.8).
-FENETRES_INSTRUMENTS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE)
+# une même fenêtre ; GPS, loch, AIS et anémomètre se lisent sur leur appareil Furuno (§ 6.8).
+FENETRES_INSTRUMENTS = (INSTRUMENT_GYRO, INSTRUMENT_CLINOMETRE)
 # 0.16.0 : source du cap du pilote automatique (choix d'ETDEL ; 0.31.0 : GYRO 1, GYRO 2 ou magnétique) ; statuts de
 # navigation de l'AIS, 0 à STATUT_AIS_MAX (ITU-R M.1371-5, message 1 : 15 = non défini).
 SOURCES_CAP = (INSTRUMENT_GYRO1, INSTRUMENT_GYRO2, INSTRUMENT_MAGNETIQUE)
@@ -400,18 +398,19 @@ APPAREIL_INDICATEURS = "indicateurs"
 APPAREILS = (APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170, APPAREIL_NAVIPILOT,
              APPAREIL_ZOELLNER, APPAREIL_NL95, APPAREIL_RD33, APPAREIL_INDICATEURS)
 FENETRE_MOSAIQUE = "mosaique"
-FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, FENETRE_VUE3D, "radar", FENETRE_SONDEUR, FENETRE_FEUX,
-            FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING, *FENETRES_INSTRUMENTS,
+FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, FENETRE_VUE3D, "radar", FENETRE_FEUX,
+            FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_VUE_CONNING, *FENETRES_INSTRUMENTS,
             FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, FENETRE_ECRAN, *APPAREILS, FENETRE_MOSAIQUE)
 FENETRE_DEFAUT = FENETRE_TOUT_EN_UN
-FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE,
-                    *FENETRES_INSTRUMENTS, FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, *APPAREILS,
+FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, *FENETRES_INSTRUMENTS,
+                    FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, *APPAREILS,
                     FENETRE_MOSAIQUE)
 SEPARATEUR_FENETRES = ","
-# Rôles de fenêtre retirés (§ 6.8, Furuno partout) et le rôle qui les remplace : refusés avec ce motif (une
-# configuration de cabine enregistrée peut encore les nommer).
+# Rôles de fenêtre retirés (§ 6.8 : l'appareil copié d'un vrai remplace le nôtre) et le rôle qui les remplace : refusés
+# avec ce motif ; remplacés à la lecture d'une cabine enregistrée (`remplacer_roles_retires`).
 FENETRES_RETIREES = {INSTRUMENT_AIS: APPAREIL_FA170, INSTRUMENT_ANEMOMETRE: APPAREIL_RD33,
-                     INSTRUMENT_MAGNETIQUE: INSTRUMENT_GYRO}
+                     INSTRUMENT_MAGNETIQUE: INSTRUMENT_GYRO, INSTRUMENT_GPS: APPAREIL_GP170,
+                     INSTRUMENT_LOCH: APPAREIL_DS80, INSTRUMENT_SONDEUR: APPAREIL_FE700, "pilote": APPAREIL_NAVIPILOT}
 # 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; les autres (vue 3D, ECDIS, radar, sondeur) ne
 # font qu'afficher. Une fenêtre tout-en-un suit seule son navire (exclusive). 0.16.0 : vue_conning aussi ; un seul
 # poste aux commandes par navire (message commande), les autres fenêtres de conduite sont spectatrices.
@@ -425,10 +424,10 @@ FENETRES_VUE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE, FENETRE_VUE3D,
 # 0.15.1 : marques de jour (mêmes fenêtres que les feux) ; pilote automatique (organe de conduite : tout-en-un, conning
 # et fenêtre pilote).
 FENETRES_MARQUES = FENETRES_FEUX
-FENETRES_PILOTE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING, APPAREIL_NAVIPILOT)
+FENETRES_PILOTE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, APPAREIL_NAVIPILOT)
 # 0.16.0 : fenêtres qui peuvent prendre la commande du navire (message commande) : celles qui conduisent et la fenêtre
 # du pilote automatique (le pilote est un organe de conduite ; 0.20.0 : NAVIPILOT 4000, touche TAKE OVER).
-FENETRES_COMMANDE = (*FENETRES_CONDUITE, FENETRE_PILOTE, APPAREIL_NAVIPILOT)
+FENETRES_COMMANDE = (*FENETRES_CONDUITE, APPAREIL_NAVIPILOT)
 # 0.16.0 : flux UDP selon le rôle de la fenêtre : vérité (etat) au poste instructeur et à la tout-en-un (outil
 # d'essai) ; monde aux fenêtres de vue ; instruments (et NMEA) aux autres fenêtres de cabine, et à vue_conning.
 FENETRES_VERITE = (FENETRE_TOUT_EN_UN,)
@@ -446,7 +445,7 @@ FENETRES_MONDE = (FENETRE_VUE3D, FENETRE_VUE_CONNING)
 # J18 : genre « ecdis » : alertes calculées par l'ECDIS sur ses mesures, l'AIS reçu et sa route (§ 6.7, § 6.10).
 FENETRES_ALARMES = {
     "alerte": FENETRES_CONDUITE, "machine": FENETRES_CONDUITE, "fige": FENETRES_CONDUITE,
-    "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING, APPAREIL_FE700),
+    "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, APPAREIL_FE700),
     "pilote": FENETRES_PILOTE,
     "ais": (APPAREIL_FA170,),
     "ecdis": ("ecdis",),
@@ -2289,13 +2288,18 @@ def lire_voyage_ais(lu: Mapping[str, Any]) -> dict[str, Any]:
 
 def roles_fenetre(fenetre: str) -> tuple[str, ...]:
     """J7 : rôles d'une fenêtre de cabine (bonjour.fenetre, cabine.fenetre) : un rôle seul (« conning »), ou plusieurs
-    rôles d'onglets séparés par SEPARATEUR_FENETRES (« sondeur,feux »), sans blancs ; un rôle répété ne compte qu'une
+    rôles d'onglets séparés par SEPARATEUR_FENETRES (« fe700,feux »), sans blancs ; un rôle répété ne compte qu'une
     fois. L'ordre est gardé (ordre des onglets)."""
     roles: list[str] = []
     for role in fenetre.split(SEPARATEUR_FENETRES):
         if role not in roles:
             roles.append(role)
     return tuple(roles)
+
+
+def remplacer_roles_retires(fenetre: str) -> str:
+    """Rôles d'une place enregistrée, les rôles retirés remplacés par leur appareil (FENETRES_RETIREES), sans doublon."""
+    return SEPARATEUR_FENETRES.join(dict.fromkeys(FENETRES_RETIREES.get(role, role) for role in roles_fenetre(fenetre)))
 
 
 def motif_fenetre(fenetre: str) -> str:

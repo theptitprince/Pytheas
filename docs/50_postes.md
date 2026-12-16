@@ -113,7 +113,7 @@ ne prend ce rôle. Il voit la vérité, signalée par une mention courte (« Vé
 2. **Préparation** : monde, navires, positions, conditions initiales (vent, courant, visibilité, nuages, pluie, marée,
    date et heure), couche de séance, cabines, trafic ; les cabines disposent leurs écrans (§ 11.11).
 3. **Charger** : le serveur construit le monde (couche de séance appliquée), les navires et le trafic, et les envoie
-   aux écrans des cabines ; le temps reste figé ; les cabines règlent calmement instruments et commandes (ordres
+   aux écrans des cabines (tout écran placé passe en simulation, § 11.11) ; le temps reste figé ; les cabines règlent calmement instruments et commandes (ordres
    déposés, vus aussitôt, appliqués au premier pas ; un réglage d'environnement du pas 0 est une condition initiale,
    sans rampe).
 4. **Lancer / Pause** : un seul bouton, qui ne fait que démarrer ou figer le chrono. En direct, l'instructeur fait
@@ -414,14 +414,14 @@ en service, lues par Phileas Instruments et par un logiciel externe (OpenCPN).
   Plusieurs navires joués, une cabine par navire ; chaque cabine voit les autres navires (vues, AIS).
 - **Rôles de fenêtre** (`--role`, regroupables par virgule, cases de l'écran d'accueil, ou configurateur ;
   `pytheas/commun/protocole.py`) : `tout_en_un` (défaut, § 11.1), `vue3d` (affichage pur, sans onglets ni pupitre),
-  `vue_conning`, `conning` (conning complet, tous les onglets), un rôle par onglet (`conduite`, `sondeur`, `feux`,
-  `signaux`, `vue`, `pilote`, `mouillage`, `amarrage`), instruments et appareils (§ 6), `mosaique` (appareils côte à
+  `vue_conning`, `conning` (conning complet, tous les onglets), un rôle par onglet (`conduite`, `feux`,
+  `signaux`, `vue`, `mouillage`, `amarrage` ; sondeur et pilote à part : FE-700 et NAVIPILOT), instruments et appareils (§ 6), `mosaique` (appareils côte à
   côte), `ecdis` (§ 11.3), `radar` (§ 11.4), `ecran` (écran en configuration, § 11.11).
 - **Droits par organe**, vérifiés par le serveur (refus explicite) : conduite : `tout_en_un`, `conning`,
   `vue_conning`, `conduite` ; feux et marques : `tout_en_un`, `conning`, `vue_conning`, `feux` (et l'appareil
   `nl95`) ; signaux : `tout_en_un`, `conning`, `vue_conning`, `signaux` (et `zoellner`) ; vue : `tout_en_un`,
-  `conning`, `vue_conning`, `vue`, `vue3d` ; pilote : `tout_en_un`, `conning`, `vue_conning`, `pilote` (et
-  `navipilot`). Une fenêtre sans le droit garde ses touches sans effet. Prise de commande : § 11.12.
+  `conning`, `vue_conning`, `vue`, `vue3d` ; pilote : `tout_en_un`, `conning`, `vue_conning`,
+  `navipilot`. Une fenêtre sans le droit garde ses touches sans effet. Prise de commande : § 11.12.
 - **Plusieurs fenêtres par navire**, sur un ou plusieurs PC ; chaque fenêtre a une identité (`--poste` nom du PC,
   `--numero` rang), listée au poste instructeur par cabine et par PC.
 - **Bandeau de cabine** : état de l'exercice, badge PAUSE, navire figé en rouge avec sa cause (texte entier en
@@ -456,7 +456,7 @@ libellés en anglais, comme tout ce qui est à bord, § 3) :
   verticale (puissance absorbée sur puissance maximale ; à défaut, régime en % titré « RPM » ; vert, orange au-delà de
   85 %, rouge au-delà de 100 %), vitesses (fond, surface, transversales avant et arrière, route fond) et fond ; bloc
   COMMAND avec les boutons TAKE COMMAND (§ 11.12).
-- **ECHO SOUNDER** et **AUTOPILOT** : § 6.8 et § 6.9.
+- **ECHO SOUNDER** et **AUTOPILOT** : § 6.8 et § 6.9 ; dans le conning seulement.
 - **LIGHTS**, **SIGNALS**, **VIEW** : ci-dessous.
 - **ANCHOR** (J14) et **MOORING** (J15) : à venir.
 
@@ -523,7 +523,9 @@ IP. En configuration, l'écran affiche son grand numéro, le nom du PC, l'écran
 non attribué ; un écran connu garde son grand numéro et reprend sa place (`enregistrements/cabines/etat.json`) ; deux
 fenêtres sur un même écran se distinguent par « /2 ». Le numéro suit la fenêtre (ETDEL, 14/11/2026) : passée sur un
 autre écran du PC, elle garde son grand numéro et sa place tant qu'elle tourne ; relancée, elle prend ceux de l'écran
-où elle s'ouvre. Une fenêtre qui se reconnecte (même processus) annonce son dernier écran (`ecran.reprise`) et le retrouve, avec son numéro et sa place, si l'ancienne session est muette depuis plus de 1,5 s (`DELAI_REPRISE`) ; Phileas attend 2 s avant de se reconnecter (`DELAI_RECONNEXION`), donc une coupure vue passe. **Limite** : un processus relancé n'a pas de dernier écran à annoncer ; relancé moins de 5 s après le gel ou la coupure, c'est-à-dire avant l'expiration de l'abonnement de l'ancienne session (`DUREE_ABONNEMENT` = 5 s), il devient l'écran « /2 », sans place, et le reste après l'expiration de l'ancienne ; relancé après les 5 s, il prend l'écran de base et sa place. Deux fenêtres vivantes sur un même écran : la seconde reste « /2 ». Chaque fenêtre donne ses informations à l'instructeur, dont la
+où elle s'ouvre, d'abord une place de son application. Deux fenêtres d'un même écran se placent toutes deux dans une
+cabine (la vue et les instruments sur un moniteur), sauf avec une fenêtre étendue à plusieurs écrans. Un téléphone ou
+une tablette garde son numéro et sa place dans les deux sens. Une fenêtre qui se reconnecte (même processus) annonce son dernier écran (`ecran.reprise`) et le retrouve, avec son numéro et sa place, si l'ancienne session est muette depuis plus de 1,5 s (`DELAI_REPRISE`) ; Phileas attend 2 s avant de se reconnecter (`DELAI_RECONNEXION`), donc une coupure vue passe. **Limite** : un processus relancé n'a pas de dernier écran à annoncer ; relancé moins de 5 s après le gel ou la coupure, c'est-à-dire avant l'expiration de l'abonnement de l'ancienne session (`DUREE_ABONNEMENT` = 5 s), il devient l'écran « /2 », sans place, et le reste après l'expiration de l'ancienne ; relancé après les 5 s, il prend l'écran de base et sa place. Deux fenêtres vivantes sur un même écran : la seconde reste « /2 ». Chaque fenêtre donne ses informations à l'instructeur, dont la
 taille physique de l'écran donnée par Windows, saisie à la main en secours, et la taille de la fenêtre. Rien ne se
 configure dans Phileas.
 
@@ -534,12 +536,14 @@ configure dans Phileas.
   bas, pose debout ou à plat (un écran de vue reste debout : refusé à plat par le serveur) ; magnétisme entre écrans,
   réglable ; suppression d'un écran depuis le plan ; plusieurs écrans réunis en une fenêtre ; bouton « Raccorder les
   vues » : écrans de vue jointifs autour de l'œil, à leur distance ;
-- nom lisible de chaque place ; rôles et onglets au choix (radar et ECDIS ne s'y choisissent pas : `Phileas-Radar.exe` et `Phileas-ECDIS.exe` ne font qu'une chose ; la place d'un écran radar ou ECDIS porte son type d'office, liste grisée affichant « Radar » ou « ECDIS », l'instructeur la rattache seulement à une cabine ; une vue déposée sur une telle place la recentre debout) ; GPS (1 ou 2) et gyro (1 ou 2) montrés par la place, proposés quand elle montre une position ou un cap (FA-170 et RD-33 : premier en service, § 6.5) ; plein écran de la fenêtre de la place (case « Plein écran », décochée par défaut, ETDEL, 15/11/2026 : en fenêtre sur son écran ; sans effet sur téléphone et tablette ni pour des écrans joints ; une fenêtre sans place s'ouvre en fenêtre ; F11 bascule toujours) ;
+- nom lisible de chaque place ; rôles et onglets au choix : une fenêtre Instruments affiche les onglets cochés, eux seuls (ETDEL, 16/12/2026) ; « Conning complet » coche les siens, en cocher ou décocher un passe à « Onglets au choix » (radar et ECDIS ne s'y choisissent pas : `Phileas-Radar.exe` et `Phileas-ECDIS.exe` ne font qu'une chose ; la place d'un écran radar ou ECDIS porte son type d'office, liste grisée affichant « Radar » ou « ECDIS », l'instructeur la rattache seulement à une cabine ; une vue déposée sur une telle place la recentre debout) ; GPS (1 ou 2) et gyro (1 ou 2) montrés par la place, proposés quand elle montre une position ou un cap (FA-170 et RD-33 : premier en service, § 6.5) ; plein écran de la fenêtre de la place (case « Plein écran », décochée par défaut, ETDEL, 15/11/2026 : en fenêtre sur son écran ; sans effet sur téléphone et tablette ni pour des écrans joints ; une fenêtre sans place s'ouvre en fenêtre ; F11 bascule toujours) ;
   instruments en service (appliqués au navire de la cabine) ;
   identification (le numéro clignote sur le vrai écran) ; remplacement, retrait ; suppression d'un écran absent non
   attribué (ETDEL, 14/11/2026) ; répartition par PC (§ 11.6) ;
 - bascule d'un écran, d'une cabine ou de tous en simulation ou en configuration, par l'instructeur seul ; en
   simulation, le serveur lie la session à sa place et lui envoie son affectation ; la fenêtre suit sans relance ;
+  charger le monde passe en simulation tous les écrans placés, comme celui qui arrive ensuite (la disposition est alors
+  figée : un écran laissé en configuration y resterait) ;
 - écrans absents : place grisée, avertissement par cabine, en rouge sans écran de conduite présent ; le lancement n'est
   jamais bloqué ; un écran qui revient reprend sa place ;
 - configurations enregistrées sur le serveur par cabine et type de navire (`enregistrements/cabines/<nom>.toml`, angles

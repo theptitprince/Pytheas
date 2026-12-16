@@ -68,7 +68,7 @@ TYPES_AIS = (("petrol", 80), ("tanker", 80), ("passagers", 60), ("ferry", 60), (
 # § 6.5 : unité principale d'un instrument (rôle de l'appareil → capteurs qu'elle fait émettre) : un écho-sondeur, un
 # loch, un récepteur GPS, un transpondeur AIS éteints n'émettent plus rien (l'appareil est la source de ses phrases ;
 # notices lues : docs/recherches/appareils_reels_references.md). Tout autre afficheur (copie « sondeur@… » de l'onglet
-# ECHO SOUNDER, instruments OpenBridge, RD-33, RD-50) est un répétiteur ; gyro, compas magnétique, anémomètre et
+# ECHO SOUNDER, RD-33, RD-50) est un répétiteur ; gyro, compas magnétique, anémomètre et
 # clinomètre n'ont aucune unité principale dans la cabine. shortcut: un GP-170 fait émettre les deux GPS (la place qui
 # dit lequel il montre n'est pas dans le journal) ; à revoir avec les pannes de capteurs (J16).
 UNITES_PRINCIPALES = {APPAREIL_FE700: (INSTRUMENT_SONDEUR,), APPAREIL_DS80: (INSTRUMENT_LOCH,),

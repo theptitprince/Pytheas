@@ -2019,7 +2019,8 @@ static func fenetres_par_cabine(s: Protocole.Salle) -> Array[Dictionary]:
 static func texte_roles(fenetre: String) -> String:
 	var roles := PackedStringArray()
 	for role in fenetre.split(Protocole.SEPARATEUR_FENETRES, false):
-		roles.append(str(LIBELLES_FENETRES.get(role.strip_edges(), role.strip_edges())))
+		var nom := role.strip_edges()
+		roles.append(str(LIBELLES_FENETRES.get(nom, Configurateur.Modele.LIBELLES_ONGLETS.get(nom, nom))))
 	return ", ".join(roles) if not roles.is_empty() else "—"
 
 
