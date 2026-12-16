@@ -23,6 +23,7 @@ from __future__ import annotations
 import re
 import struct
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 FT = 0x1E          # terminateur de champ (« field terminator »)
 UT = 0x1F          # terminateur de sous-champ (« unit terminator »)
@@ -55,6 +56,18 @@ def developper_formats(formats: str) -> list[str]:
             raise ErreurISO8211(f"format de sous-champ non traité : {morceau!r}")
         sortie.extend([code] * (int(compte) if compte else 1))
     return sortie
+
+
+_BINAIRES = {"b11": "B", "b12": "H", "b14": "I", "b21": "b", "b22": "h", "b24": "i"}
+
+
+@lru_cache(maxsize=None)
+def _lecture(formats: str) -> tuple[tuple[str, ...], struct.Struct | None]:
+    """Codes d'un champ et, si tous ses sous-champs sont binaires de largeur fixe, leur lecture d'un bloc (coordonnées et
+    pointeurs, l'essentiel d'une cellule) ; None sinon."""
+    codes = tuple(developper_formats(formats)) if formats else ()
+    motifs = [_BINAIRES.get(code) or (f"{_largeur_fixe(code)}s" if code[0] == "B" else "") for code in codes]
+    return codes, struct.Struct("<" + "".join(motifs)) if motifs and all(motifs) else None
 
 
 def _largeur_fixe(code: str) -> int | None:
@@ -171,9 +184,13 @@ class DefinitionChamp:
 
     def decoder(self, donnees: bytes) -> list[dict]:
         """Octets d'un champ (FT exclu) → liste de dictionnaires {sous-champ: valeur} (un seul sans répétition)."""
-        codes = self.codes
+        codes, bloc = _lecture(self.formats)
         if not self.sous_champs:
             return [{"": decoder_sous_champ(codes[0], donnees, 0)[0]}]
+        if bloc is not None and len(codes) == len(self.sous_champs) and donnees and len(donnees) % bloc.size == 0:
+            if self.repetitif:
+                return [dict(zip(self.sous_champs, valeurs)) for valeurs in bloc.iter_unpack(donnees)]
+            return [dict(zip(self.sous_champs, bloc.unpack_from(donnees)))]
         lignes: list[dict] = []
         position = 0
         while position < len(donnees):

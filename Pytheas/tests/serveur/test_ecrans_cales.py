@@ -37,7 +37,8 @@ def _affectation(client, **champs):
 
 def test_onglets_cales_montres_au_lancement_et_suivis(salle_preparation):
     """Écran placé et jamais basculé : en configuration pendant la préparation, ses onglets dès l'exercice lancé (la
-    bascule y est refusée) ; basculé en préparation, il suit chaque changement ; une fenêtre libre garde son rôle."""
+    bascule y est refusée) ; en attente à l'arrêt, il reprend au rechargement ce qui est alors coché ; une fenêtre libre
+    garde son rôle."""
     serveur, instructeur = salle_preparation
     cabine = instructeur.salle["preparation"]["navires"][0]["cabine"]
     calee, libre = serveur.cabine("ecran", navire=None), serveur.cabine("gyro,clinometre")
@@ -61,7 +62,15 @@ def test_onglets_cales_montres_au_lancement_et_suivis(salle_preparation):
     assert _affectation(relancee, ident=BASE)["mode"] == "simulation"
     assert instructeur.envoyer("exercice", action="arreter")["type"] == "accuse"
     assert configurer("disposer", disposition=_disposition(_place("i", BASE, "gp170,rd33"))) == "accuse"
-    assert _affectation(relancee, roles="gp170,rd33")["mode"] == "simulation"
+    assert _affectation(relancee, roles="gp170,rd33")["mode"] == "configuration"      # écran d'attente (16/12/2026)
+    assert instructeur.envoyer("exercice", action="lancer")["type"] == "accuse"
+    assert _affectation(relancee, mode="simulation", roles="gp170,rd33")
+    assert instructeur.envoyer("exercice", action="arreter")["type"] == "accuse"
+    # Rôles retirés (§ 6.8) : au rechargement, la fenêtre reprend les appareils qui les remplacent.
+    assert configurer("disposer", disposition=_disposition(_place("i", BASE, "gyro,pilote,sondeur,gps,loch"))) == "accuse"
+    assert instructeur.envoyer("exercice", action="lancer")["type"] == "accuse"
+    assert _affectation(relancee, mode="simulation", roles="gyro,navipilot,fe700,gp170,ds80")
+    assert instructeur.envoyer("exercice", action="arreter")["type"] == "accuse"
     assert not any(m["type"] == "affectation" for m in libre.recus)
     assert configurer("disposer", disposition=_disposition()) == "accuse"
 

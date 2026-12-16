@@ -152,8 +152,16 @@ Demande d'ETDEL (16/12/2026) : « Tu renommeras les instruments Furuno et Sperry
 ## Lignes touchées dans un fichier partagé
 `Pytheas/pytheas/serveur/reseau.py` : 2 lignes dans `_ecran` après `ident = self.cabines.annoncer(...)` ; 3 lignes dans la branche `ACTION_LANCER` après `salle.lancer` ; commentaires de l'en-tête (trois lignes). `PROTOCOLE_RESEAU.md` : § 3, § 5, § 9 et une ligne de l'historique. `poste/poste.gd` : quatre cas de `texte_role` et un commentaire. `instructeur.gd` : deux lignes de `texte_roles` (C). Rien dans `client_pytheas.gd`.
 
+## Fusion de `main` (a978ddd) dans la branche, 16/12/2026
+- Aucun conflit. Bascule au lancement et `application_des_roles`, écrites à l'identique des deux côtés, n'y sont qu'une fois. `texte_roles` (`instructeur.gd`) intact.
+- `test_ecrans_cales.py` : à l'arrêt, l'écran placé est en « configuration » (§ 11.11) ; ajoutés : onglets changés à l'arrêt repris au rechargement, rôles retirés (`pilote`, `sondeur`, `gps`, `loch`) repris en `navipilot`, `fe700`, `gp170`, `ds80`.
+- Vrai serveur, vraies cases, vraie fenêtre : lancé, arrêté, cases changées, rechargé : onglets affichés identiques aux cases les deux fois, écran d'attente entre les deux, 0 erreur.
+- Appareils gardés allumés : rien de la branche n'écrit `afficheurs_allumes` ; `test_reconnexion.py` passe.
+- `tests/serveur` : 221 passés, 0 sauté, 0 xfail. Suite rapide (`-m "not lent"`) : 2 828 passés, 1 sauté (zone `essai_monde` absente), 4 xfail (roulis KVLCC2, feu de mouillage du Côte d'Opale, licence du transporteur de voitures, largeur du chalutier), 182 essais lents non joués.
+- Godot : `onglets_coches`, `verifier_configurateur_roles`, `verifier_cabines_instructeur`, `verifier_protocole`, `verifier_preparation_poste`, `verifier_prise_navire`, `verifier_trafic_poste`, `verifier_reconnexion` conformes ; 138 scripts et scènes chargés.
+
 ## État pour une reprise
-Branche `chantier/onglets` commitée : deux commits pour A, un pour B, un pour C. Aucun processus en cours. Reste : fusion, reconstruction du dossier d'essai, réponse d'ETDEL à la question 64 (document 20).
+Branche `chantier/onglets` commitée, `main` (a978ddd) fusionné : deux commits pour A, un pour B, un pour C. Aucun processus en cours. Reste : fusion, reconstruction du dossier d'essai, réponse d'ETDEL à la question 64 (document 20).
 
 ## Références
 ### Documents utilisés

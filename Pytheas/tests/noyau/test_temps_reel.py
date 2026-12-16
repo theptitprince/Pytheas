@@ -411,3 +411,30 @@ def test_pause_avec_retard_puis_reprise_abandonne_le_retard(monkeypatch):
 def test_surcharge_ordinaire_n_abandonne_rien(monkeypatch):
     boucle, _ = _tourner_lent(monkeypatch, Monde(), 500, 0.03)
     assert boucle.retard_abandonne() == 0.0 and boucle.retard_actuel() > 4.0
+
+
+def test_ralentir_abandonne_le_retard(monkeypatch):
+    """Pas de 30 ms à ×5 (retard croissant), puis ×1 : le monde ne continue pas à rattraper (séance du 14/12/2026 : ×3,75
+    pendant 42 s après le retour à ×1) ; accélérer, lui, n'abandonne rien."""
+    boucle = BouclePhysique(Monde(), 1.0)
+    horloge, vus = Horloge(boucle, float("inf")), {}
+
+    def apres(m):
+        horloge.t += 0.03
+        if m.numero_pas == 10:
+            boucle.regler_acceleration(5.0)
+        if m.numero_pas == 20:
+            vus["en_accelerant"] = boucle.retard_abandonne()
+        if m.numero_pas == 200:
+            vus["retard"] = boucle.retard_actuel()
+            boucle.regler_acceleration(1.0)
+        if m.numero_pas > 200 and boucle.retard_abandonne() > 0.0:
+            vus["apres"] = boucle.retard_actuel()
+            boucle._arret.set()
+        assert m.numero_pas < 400
+    boucle._apres_pas = apres
+    monkeypatch.setattr(module_boucle, "time", types.SimpleNamespace(perf_counter=horloge.perf_counter,
+                                                                    sleep=horloge.sleep))
+    boucle.run()
+    assert vus["en_accelerant"] == 0.0 and vus["retard"] > 10.0
+    assert boucle.retard_abandonne() == pytest.approx(vus["retard"], abs=1.0) and vus["apres"] < 0.1

@@ -303,7 +303,7 @@ const ROLE_FICHIER_BANQUE := "banque"
 const ROLE_FICHIER_MER := "mer"
 ## 0.29.0 : plans d'eau et portes d'écluse du monde (plans_eau.json) : géométrie des portes visibles en cabine pour la vue 3D.
 const ROLE_FICHIER_PLANS_EAU := "plans_eau"
-## 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
+## 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de l'index des tuiles.
 const PREFIXES_SECONDAIRES: Array[String] = ["decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/",
 		"carte/mer/"]
 ## 0.26.0 : livrée d'un navire changée en place (message pnj, action livree) ; statuts de navigation d'un navire de
@@ -833,6 +833,8 @@ class DescriptionNavire:
 	## (0.18.0) livrée nommée appliquée à ce navire (table apparence.livrees[livree]), résolue par le serveur (jamais
 	## LIVREE_HASARD) ; "" : livrée par défaut du modèle ([apparence]).
 	var livree := ""
+	## Nom émis à l'AIS (message 5), tel qu'un récepteur le lit.
+	var nom_ais := ""
 	## (J20, 0.39.0) antennes radar TX A puis TX B : {"bande", "x", "y", "hauteur"} (m, repère navire depuis O,
 	## hauteur au-dessus de la flottaison au repos) ; vide : non publiées (serveur ancien).
 	var radars: Array[Dictionary] = []
@@ -1273,6 +1275,8 @@ class NavirePrepare:
 	var route := {}
 	## 0.26.0 : statut de navigation au départ d'un navire sans cabine (STATUTS_TRAFIC ; "" : par défaut).
 	var statut := ""
+	## Nom propre à l'exercice, émis à l'AIS ("" : celui du modèle).
+	var nom_ais := ""
 	## 0.31.0 : motif d'un navire invalide, gardé dans la préparation sans être construit ("" : valide).
 	var motif := ""
 
@@ -1978,7 +1982,7 @@ static func environnement(id: int, vent: Fluide, courant: Fluide, visibilite := 
 	# 0.22.0 : facteur de rafale (NAN : inchangé ; borné par le serveur).
 	if not is_nan(rafales):
 		message["rafales"] = rafales
-	# Marée du monde, objet facultatif au niveau du message : {coefficient (20 à 120), port, pm_h (UTC, [0 ; 24[)}.
+	# Marée du monde, objet facultatif au niveau du message : {coefficient (20 à 120), pm (ISO 8601 : une PM du port de référence)}.
 	if not maree.is_empty():
 		message["maree"] = maree
 	# 0.29.0 : jeu complet des portes d'écluse forcées fermées (Array d'id ; [] lève tout ; null : inchangé).
@@ -2346,6 +2350,7 @@ static func _canonique_champs(m: Dictionary, l: Lecteur) -> Dictionary:
 	for cle: String in ["courant", "vent", "maree"]:
 		c[cle] = _entiers_relatifs(m, cle, "", false, l)
 	c["coefficient"] = l.nombre_ou_null_facultatif(m, "coefficient")
+	c["pm"] = l.texte_facultatif(m, "pm", "")      # instant (ISO 8601) de la pleine mer réglée au port de référence
 	c["ports"] = _objets_facultatifs(m, "ports", "", l, func(o: Dictionary, ch: String) -> Dictionary:
 			return {"nom": l.texte(o, "nom", ch), "lat": _latitude(o, "lat", ch, l), "lon": l.nombre(o, "lon", ch),
 					"hauteur": l.nombre(o, "hauteur", ch),
@@ -2817,6 +2822,7 @@ static func _canonique_preparation(p: Dictionary, chemin: String, serveur: bool,
 		nv["livree"] = l.texte_facultatif(o, "livree", "", ch)
 		nv["route"] = _route_ou_null(o, "route", ch, l)
 		nv["statut"] = _statut_trafic(o, ch, l)                     # 0.26.0 : statut au départ, seulement sans cabine
+		nv["nom_ais"] = l.texte_facultatif(o, "nom_ais", "", ch)    # nom propre à l'exercice, émis à l'AIS
 		if serveur:
 			nv["motif"] = l.texte_facultatif(o, "motif", "", ch)    # 0.31.0 : navire invalide, gardé sans être construit
 		if l.valide() and nv["route"] != null and not str(nv["cabine"]).is_empty():
@@ -2965,6 +2971,7 @@ static func _canonique_navire_pnj(o: Dictionary, chemin: String, l: Lecteur) -> 
 	nv["livree"] = l.texte_facultatif(o, "livree", "", chemin)
 	nv["route"] = _route_ou_null(o, "route", chemin, l)
 	nv["statut"] = _statut_trafic(o, chemin, l)
+	nv["nom_ais"] = l.texte_facultatif(o, "nom_ais", "", chemin)
 	return nv
 
 
@@ -3029,18 +3036,17 @@ static func _canonique_environnement(m: Dictionary, l: Lecteur) -> Dictionary:
 	var pluie: Variant = l.nombre_ou_null_facultatif(m, "pluie")
 	# 0.22.0 : facteur de rafale (nombre ou null, borné par le serveur).
 	var rafales: Variant = l.nombre_ou_null_facultatif(m, "rafales")
-	# Marée du monde : coefficient entier de 20 à 120, port (nom), pm_h (UTC, 0 inclus à 24 exclu).
+	# Marée du monde : coefficient entier de 20 à 120, pm (instant ISO 8601 d'une PM du port de référence).
 	var maree: Variant = null
 	if m.get("maree") != null:
 		var o := l.objet(m, "maree")
 		var coefficient := l.entier(o, "coefficient", "maree.")
-		var port := l.texte(o, "port", "maree.")
-		var pm_h := l.nombre(o, "pm_h", "maree.")
+		var pm := l.texte(o, "pm", "maree.")
 		if l.valide() and (coefficient < 20 or coefficient > 120):
 			l.echouer("maree.coefficient", "entier de 20 à 120 attendu")
-		if l.valide() and (port.is_empty() or pm_h < 0.0 or pm_h >= 24.0):
-			l.echouer("maree", "port non vide et pm_h dans [0 ; 24[ attendus")
-		maree = {"coefficient": float(coefficient), "port": port, "pm_h": pm_h}
+		if l.valide() and pm.is_empty():
+			l.echouer("maree.pm", "instant non vide attendu")
+		maree = {"coefficient": float(coefficient), "pm": pm}
 	# 0.29.0 : portes d'écluse forcées fermées (jeu complet d'id ; [] lève tout ; null ou absent : inchangé).
 	var portes_forcees: Variant = null
 	if m.get("portes_forcees") != null:
@@ -3516,6 +3522,7 @@ static func _canonique_navires(m: Dictionary, l: Lecteur) -> Dictionary:
 			nv["apparence"] = _apparence(l.objet(o, "apparence", chemin), chemin + "apparence.", l)
 		# 0.18.0 : livrée appliquée (chaîne, défaut "").
 		nv["livree"] = l.texte_facultatif(o, "livree", "", chemin)
+		nv["nom_ais"] = l.texte_facultatif(o, "nom_ais", "", chemin)
 		if not l.valide():
 			return {}
 		liste.append(nv)
@@ -4136,6 +4143,7 @@ static func lire_navires(m: Dictionary, l: Lecteur) -> Navires:
 		nv.puissance_max = NAN if o["puissance_max"] == null else float(o["puissance_max"])
 		nv.apparence = (o["apparence"] as Dictionary).duplicate(true)
 		nv.livree = o["livree"]
+		nv.nom_ais = o["nom_ais"]
 		nv.radars.assign(o["radars"])
 		if o["sifflet"] != null:
 			nv.sifflet_frequence = o["sifflet"]["frequence"]
@@ -4449,7 +4457,7 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		var np := NavirePrepare.new()
 		np.nom = o["nom"]
 		np.modele = o["modele"]
-		np.titre = o["titre"]
+		np.titre = o["titre"] if str(o["nom_ais"]).is_empty() else o["nom_ais"]     # le nom donné prime partout où il s'affiche
 		np.cabine = o["cabine"]
 		np.lat = o["lat"]
 		np.lon = o["lon"]
@@ -4459,6 +4467,7 @@ static func lire_salle(m: Dictionary, l: Lecteur) -> Salle:
 		np.vitesse = o["vitesse"]
 		np.instruments = PackedStringArray(o["instruments"])
 		np.livree = o["livree"]
+		np.nom_ais = o["nom_ais"]
 		np.route = {} if o["route"] == null else (o["route"] as Dictionary).duplicate(true)
 		np.statut = o["statut"]
 		np.motif = str(o.get("motif", ""))

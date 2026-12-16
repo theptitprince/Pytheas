@@ -201,7 +201,7 @@ from pytheas.commun.protocole import (
     ACTION_DECLENCHER, AFFICHEUR, AIS, COMMANDE, ECLAIRAGE, FENETRES_RADAR, REGLAGES_RADAR, FENETRES_COMMANDE, FENETRES_MONDE, FENETRES_VERITE,
     AFFICHEURS, STATUT_AIS_MAX, TRANSITION_ECLAIRAGE_MAX, lire_voyage_ais,
     COMMANDE_BARRE, ETAT_COMMANDE, GROUPE_SAFRANS,
-    ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_SIMULATION,
+    ACTIONS_CONFIGURATEUR, CONFIGURATEUR, ECRAN, FENETRE_ECRAN, MODE_CONFIGURATION, MODE_SIMULATION,
     FICHIER, FICHIER_MORCEAU, TAILLE_MORCEAU,
     LONGUEUR_COPIE, PERIODE_EFFORTS, ACTION_SUPPRIMER, ACTION_RETIRER, ACTION_LIVREE,
     PERIODE_CHAMPS, PERIODE_MAREES, ZONES, lire_maree, lire_portes_forcees, lire_rafales, lire_zones, message_zone_environnement,
@@ -215,7 +215,8 @@ from pytheas.serveur import poste_commande
 from pytheas.serveur.poste_commande import PosteCommande
 from pytheas.serveur.adresses import acces_cabines, ecoute_locale, texte_cabines
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
-from pytheas.serveur.cabines import LONGUEUR_NOM_POSTE, Cabines, _texte_sur, type_navire_modele
+from pytheas.serveur.cabines import (LONGUEUR_NOM_POSTE, Cabines, _texte_sur, application_des_roles,
+                                      type_navire_modele)
 from pytheas.serveur.commandes import (
     borner_ordres, commandes_navire, longueur_navire, message_navires, mode_requis_propulseurs, noms_feux,
     propulseurs_alimentables,
@@ -314,6 +315,7 @@ class _Session:
     numero_fenetre: int = 1            # 0.16.0 : rang de la fenêtre sur ce PC (bonjour.numero)
     vue_liee: bool = False             # 0.17.0 : vue panoramique liée (bonjour.vue_liee)
     champs: bool = False               # J12 : champs et courbes de marée demandés (bonjour.champs)
+    annonce: dict | None = None        # 16/12/2026 : dernier message ecran traité
     ecran_ident: str = ""              # 0.17.0 : écran annoncé (message ecran) ; "" : aucun
     ecran_libre: bool = True           # 0.17.0 : fenêtre à rôle propre, affectée seulement à la demande de l'instructeur
     affectation: dict | None = None    # 0.17.0 : dernière affectation envoyée (sans « clignoter »)
@@ -1125,16 +1127,14 @@ class ServeurReseau:
                 raise ErreurProtocole("porte(s) inconnue(s) : " + ", ".join(sorted(set(portes) - connues)))
         if maree is not None:
             monde = self.boucle.monde if en_cours else self.exercice.monde
-            fournisseur, reglages_maree = reglage_instructeur(monde.environnement, maree["coefficient"], maree["port"],
-                                                              maree["pm_h"], monde.numero_pas if en_cours else 0)
+            fournisseur, reglages_maree = reglage_instructeur(monde.environnement, maree["coefficient"], maree["pm"])
             if en_cours:
                 monde.regler_maree(fournisseur, reglages_maree)
             else:
                 self.salle.preparation["_maree_monde"] = reglages_maree
                 monde.environnement = fournisseur
             self._journal(f"{session.nom} : marée : coefficient {reglages_maree['maree_coefficient']:g}, "
-                          f"PM de {reglages_maree['maree_port']} à {maree['pm_h']:.2f} h UTC "
-                          f"(maree_pm_h {reglages_maree['maree_pm_h']:.4f})")
+                          f"PM de {fournisseur.monde.port_reference} le {maree['pm']}")
         if portes is not None:
             if en_cours:
                 self.boucle.monde.regler_portes(portes)
@@ -1560,12 +1560,32 @@ class ServeurReseau:
             session.fenetre = FENETRE_ECRAN
             session.navire_demande = ""
 
+    def _reprendre_places(self) -> None:
+        """Exercice lancé (ETDEL, 16/12/2026) : une fenêtre libre dont l'écran a une place aux rôles de son application
+        est prise en main : elle montre ce que l'instructeur a configuré."""
+        for session in self._sessions.values():
+            if session.ecran_ident and session.ecran_libre:
+                roles = self.cabines.affectation(session.ecran_ident, {})["roles"]
+                if roles and application_des_roles(roles) == self.cabines.ecrans[session.ecran_ident]["application"]:
+                    session.ecran_libre = False
+                    # ses appareils, nommés jusque-là d'après le PC et le rang de la fenêtre, le sont d'après l'écran
+                    avant, apres = f"@{session.poste}#{session.numero_fenetre}", f"@{session.ecran_ident}"
+                    monde = self.exercice.monde
+                    for navire in list(monde.reglages_cabines):
+                        allumes = monde.reglage_cabine(navire, "afficheurs_allumes", [])
+                        if any(cle.endswith(avant) for cle in allumes):
+                            monde.poser_reglage(navire, "afficheurs_allumes", sorted(
+                                cle.removesuffix(avant) + apres if cle.endswith(avant) else cle for cle in allumes))
+
     async def _ecran(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """0.17.0 : annonce d'un écran : identifiant, grand numéro, puis affectation (salle et affectation envoyées,
         poste instructeur averti)."""
         lu = lire_client(message, ECRAN)
         if session.role != ROLE_CABINE:
             raise ErreurProtocole(f"{ECRAN} : réservé aux fenêtres de cabine")
+        annonce = {cle: valeur for cle, valeur in lu.items() if cle != "id"}
+        if annonce == session.annonce:   # 16/12/2026 : même annonce : le poste vérifie que la session vit
+            return {"type": ACCUSE, "id": id_message}
         reprise = lu["reprise"] if not session.ecran_ident else ""
         connu = self.cabines.ecrans.get(reprise, {})
         # mêmes nettoyage et bornes que Cabines.annoncer, qui range ces deux textes dans `ecrans`
@@ -1591,6 +1611,7 @@ class ServeurReseau:
             session.affectation = None
         session.ecran_ident = ident
         session.ecran_libre = bool(lu["libre"])
+        session.annonce = annonce
         numero = int(self.cabines.ecrans[ident]["numero"])
         self._journal(f"{session.nom} : écran {numero} « {_abreger(ident, 80)} » ({lu['application'] or 'phileas'}"
                       f"{', libre' if session.ecran_libre else ''})")
@@ -1655,6 +1676,9 @@ class ServeurReseau:
             await self._cabine_dans_preparation(cabine, nouveau)     # avant les cabines : un refus ne change rien
             pilotes = (self.cabines.renommer_cabine(cabine, nouveau) if action == "renommer_cabine"
                        else self.cabines.supprimer_cabine(cabine))
+            allumes = self.salle.appareils_allumes.pop(cabine, None)
+            if nouveau and allumes:
+                self.salle.appareils_allumes[nouveau] = allumes
             texte = (f"cabine « {_abreger(cabine, LONGUEUR_MAX_NOM)} » "
                      + (f"renommée « {_abreger(nouveau, LONGUEUR_MAX_NOM)} »" if nouveau else "supprimée"))
         elif action == "exporter":
@@ -1665,7 +1689,8 @@ class ServeurReseau:
             texte = f"configurations importées : {', '.join(noms)}"
         if action in _ACTIONS_DISPOSITION:
             for autre in self._sessions.values():
-                if autre.ecran_ident in pilotes:
+                # 16/12/2026 : une fenêtre libre déjà embarquée garde rôle et navire quand on dessine la cabine
+                if autre.ecran_ident in pilotes and (action == "basculer" or not autre.navire):
                     autre.ecran_libre = False
         self._journal(f"{session.nom} : configurateur : {texte}")
         await self.diffuser_salle()
@@ -1744,10 +1769,11 @@ class ServeurReseau:
             description = True
             try:
                 if type_message == PREPARATION:
-                    preparation = lire_preparation(lu["preparation"], self.salle.preparation,
-                                                   [zone["nom"] for zone in self._biblio()["zones"]],
-                                                   {navire["modele"]: navire["titre"]
-                                                    for navire in self._biblio()["navires"]})
+                    # Hors de la boucle asyncio : le premier chargement d'une zone du monde dure plusieurs secondes.
+                    preparation = await asyncio.to_thread(
+                        lire_preparation, lu["preparation"], self.salle.preparation,
+                        [zone["nom"] for zone in self._biblio()["zones"]],
+                        {navire["modele"]: navire["titre"] for navire in self._biblio()["navires"]})
                     await asyncio.to_thread(self.salle.preparer, preparation)
                     texte = f"préparation « {preparation['nom']} » : {len(preparation['navires'])} navire(s)"
                 elif type_message == EXERCICE:
@@ -1768,6 +1794,7 @@ class ServeurReseau:
                         description = False
                     else:
                         await asyncio.to_thread(self.salle.arreter)
+                        self.cabines.basculer(MODE_CONFIGURATION)     # ETDEL, 16/12/2026 : écrans d'attente
                     texte = f"exercice : {action}"
                 elif type_message == LIBERER:
                     self.salle.liberer(lu["navire"])
@@ -1814,6 +1841,8 @@ class ServeurReseau:
                     raise
                 raise ErreurProtocole(f"préparation impossible : {panne}") from panne
             self._journal(f"{session.nom} : {texte}")
+            if type_message == EXERCICE and lu["action"] == ACTION_LANCER:
+                self._reprendre_places()
             await self.diffuser_salle(description=description)
             await self._diffuser_cabines()      # 17/11/2026 : cabine d'attente d'un navire ajouté (poste instructeur)
         return {"type": ACCUSE, "id": id_message}
@@ -2333,8 +2362,8 @@ class ServeurReseau:
 
     async def _eclairage(self, session: _Session, message: Mapping[str, Any],
                          id_message: int | None) -> dict[str, Any]:
-        """0.16.0 : heure d'éclairage de l'instructeur (date et heure ISO 8601 ; null : celle de l'exercice), à tout
-        moment ; transition bornée à TRANSITION_ECLAIRAGE_MAX ; déposée dans le monde, salle diffusée."""
+        """Heure de l'exercice changée par l'instructeur (date et heure ISO 8601 ; null : début + temps écoulé), à tout
+        moment : jour et nuit, marée, heure UTC à bord ; transition bornée à TRANSITION_ECLAIRAGE_MAX ; déposée dans le monde, salle diffusée."""
         lu = lire_client(message, ECLAIRAGE)
         transition = min(float(lu["transition"]), TRANSITION_ECLAIRAGE_MAX)
         debut = getattr(self.exercice, "debut", None)
@@ -2350,7 +2379,7 @@ class ServeurReseau:
                                       "8601 avec fuseau attendue") from panne
             decalage = (heure - debut).total_seconds() - float(self._instantane.heure)
         self.exercice.monde.regler_eclairage(decalage, transition)
-        self._journal(f"{session.nom} : heure d'éclairage : décalage {decalage:+.0f} s, transition {transition:g} s")
+        self._journal(f"{session.nom} : heure de l'exercice : décalage {decalage:+.0f} s, transition {transition:g} s")
         await self.diffuser_salle()
         return {"type": ACCUSE, "id": id_message}
 

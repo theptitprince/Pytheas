@@ -103,9 +103,7 @@ DOUBLON = 0.05   # m : deux objets de même classe plus proches sont le même (�
 CLE = re.compile(r"\b(?:FR\d{6,}|[A-Z]{8}\d{16})\b")   # clé de source : SHOM Balisage maritime, cleabs de la BD TOPO
 # Référence des contrôles : l'ancien découpage (tuiles de 1 km) refait des maîtres actuels, une zone à la fois :
 # `generer --zone <zone>` puis build/godot copié dans build/ancien_decoupage/<zone> (le_havre, port_2000 ; antifer pour
-# le sol dessiné seul, controler_sol : tout maître habillé en demande une). Celui livré à
-# Pytheas (monde/<zone>, édition 3 du 15/11/2026) n'est plus la référence : les maîtres sont en édition 4 et le pied
-# des ouvrages a changé avec generer.sol (départage, 19/11/2026).
+# le sol dessiné seul, controler_sol : tout maître habillé en demande une), à refaire à chaque édition d'un maître.
 ANCIEN = BUILD / "ancien_decoupage"
 
 

@@ -1,0 +1,5 @@
+{
+  "description": "marée sans instant de pleine mer",
+  "trame": "{\"type\":\"environnement\",\"id\":25,\"maree\":{\"coefficient\":95}}",
+  "motif": "pm : chaîne obligatoire"
+}

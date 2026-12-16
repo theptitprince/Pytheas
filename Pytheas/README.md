@@ -481,7 +481,7 @@ Pytheas.exe banc_essais --fiches                                                
 | `pytheas/banc_essais/` | Manœuvres scriptées (giration, zig-zag ; arrêts, marche arrière, basse vitesse et air de lancement du jalon J4, `arriere.py`), grandeurs OMI, rapport, rapport complet (`rapport_complet.py`, `essais_j4.py`), fiches des navires en PDF (`fiches.py`, `fiches_pdf.py`) |
 | `pytheas/outils/` | Générateur de la zone d'essai (`zone_essai.py`), lecture et rendu des cellules S-57 du poste instructeur, configuration d'OpenCPN, import des modèles 3D et estimation des navires, rejeu d'une session (`rejouer.py`) |
 | `..\Phileas` (dépôt voisin) | Projet Godot 4.7 : `socle/` (`repere.gd`, seule conversion de repère ; `unites.gd` ; prédicteur ECDIS `predicteur_ecdis.gd`), `reseau/` (client du protocole, lecteur JSON strict `json_strict.gd`), `poste/` (cabine : carte 2D, conning, appareils, instruments, vue 3D, commandes, panneaux de manœuvre et d'environnement), `instructeur/` (poste instructeur), `navires3d/` (modèles 3D des navires) |
-| `monde/`, `navires/` | Un dossier par zone validée (`zone.toml`, `paquet/` jamais versionné ; seule `monde/essai` est dans le dépôt) et par navire (`navire.toml`) ; le dossier construit `_SIMU_ESSAI\Pytheas` est livré sans eux (`installation/NOTICE_ZONES_NAVIRES.md`) |
+| `monde/`, `navires/` | Le monde livré `monde/manche` et la zone fictive du banc `monde/essai` ; un dossier par navire (`navire.toml`) ; le dossier construit `_SIMU_ESSAI\Pytheas` est livré sans eux (`installation/NOTICE_ZONES_NAVIRES.md`) |
 | `bibliotheque/` | Exemples de cabines, exemple de fiche de modèle tiers |
 | `installation/` | Installation des dépendances et de Godot, construction des exécutables |
 

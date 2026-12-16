@@ -19,13 +19,12 @@
 # sommets ou atlas (« couleurs_* », « atlas* ») : leur lumière est dans le fichier, aucun éclairage ajouté (tuiles_cuites.gdshader) ;
 # objets de modèle : lumière fixe du visualiseur, textures répétées, deux faces (tuiles_modele.gdshader). Aucune ombre portée : la scène n'est pas
 # dessinée deux fois. Une scène à un seul niveau reste entière jusqu'à son distance_max.
-# 0.28.0 : monde au contrat (docs/30_monde.md § 7.12.1, charger_monde) : tuiles de 1 km en Lambert Manche, (n, e) du navire = (y, x) du
+# 0.28.0 : monde au contrat (docs/30_monde.md § 7.12.1, charger_monde), en Lambert Manche, (n, e) du navire = (y, x) du
 # monde. Par tuile, tous ses .glb (terrain, ouvrages) depuis son coin sud-ouest, sous un même nœud posé à (coin − navire), soustraction
 # en double à chaque image (la racine ne suit pas l'origine flottante du parent) ; nœuds « -colonly » retirés (aucune physique ici).
 # Cotes au niveau moyen : racine à −(marée + zh), marée au-dessus du ZH et zh = cote du ZH (monde.json, niveaux.zh).
-# 0.29.0 : remarquables (amers ; § 7.8.4, format de mobilier.json en tête de outils/monde_3d/generer.py de Monde) : chaque placement
-# de la tuile (tuiles[cle]["mobilier"]) est une instance de son modèle (`fichier`, lu une fois quel que soit le nombre de placements),
-# enfant de la tuile et retirée avec elle, ses images gardées (remarquable.gdshader).
+# 0.29.0 : remarquables (amers ; § 7.8.4) : chaque placement de l'index est une instance de son modèle (`fichier`, lu une fois quel
+# que soit le nombre de placements), ses images gardées (remarquable.gdshader).
 # Monde en pyramide (index au format 2, docs/30_monde.md § 7.5.3 et § 7.12.1) : une tuile z/x/y par terrain.glb, posée à coins[0]
 # (axes Lambert, rien n'est projeté), chargée quand la distance du navire à son quadrilatère est sous le rayon de son niveau.
 # Une tuile reste affichée sous les plus fines et en écarte ses fragments par leurs quadrilatères (tuiles.gdshader, `masques`),
@@ -67,7 +66,7 @@ const TAILLE_OBSTACLE_PX := 5.0
 const TEXTURE_MAX_COMPATIBILITE := 1024
 ## 0.25.0 : textures d'une tuile de scène : côté maximal (px) au niveau compatibilité.
 const TEXTURE_MAX_SCENE := 8192
-## m : anneau lointain, jusqu'à l'horizon (docs/30_monde.md § 7.5.3) ; monde au format 1 : toutes ses tuiles jusque-là.
+## m : anneau lointain, jusqu'à l'horizon (docs/30_monde.md § 7.5.3).
 const RAYON_LOINTAIN := 40000.0
 ## m : rayon de chargement d'une tuile selon son niveau z (docs/30_monde.md § 7.5.3).
 const RAYONS_NIVEAUX := {9: RAYON_LOINTAIN, 11: RAYON_LOINTAIN, 13: 10000.0, 15: 3000.0, 16: 3000.0}
@@ -129,7 +128,6 @@ var _traites_image := 0                 # remarquables traités dans l'image (po
 var _synchrone := false                 # --headless : tâches lues dans le fil principal, une par image
 var _lances_image := 0                  # tâches lancées dans l'image (fil principal)
 var _en_lecture := {}                   # chemin d'un remarquable → vrai : lu dans un fil ou en attente de récolte
-var _poser_reste := false               # des remarquables de tuile différés par le budget : _poser à refaire
 var _attente := 0                       # tuiles à charger non lancées au dernier choix (fils occupés, fichier attendu)
 var _n := NAN
 var _e := NAN
@@ -188,38 +186,12 @@ func charger_index(donnees: Dictionary, dossier := "", donnees_monde := {}) -> b
 
 ## 0.28.0 : monde au contrat : `donnees_monde` = monde.json, `index_tuiles` = tuiles/index.json ; `dossier` : dossier local
 ## du monde (sinon les fichiers, chemins relatifs à ce dossier, sont demandés par `demandeur`). Rend faux si illisible.
-func charger_monde(donnees_monde: Dictionary, index_tuiles: Dictionary, dossier := "") -> bool:
-	if int(index_tuiles.get("format", 0)) == 2:
-		return _charger_pyramide(donnees_monde, index_tuiles, dossier)
-	var niveaux: Variant = index_tuiles.get("niveaux")
-	if int(donnees_monde.get("format", 0)) != 1 or int(index_tuiles.get("format", 0)) != 1 \
-			or typeof(niveaux) != TYPE_DICTIONARY or (niveaux as Dictionary).is_empty():
-		return false
-	var taille := 0
-	for nom: String in niveaux:
-		taille = nom.to_int() if taille == 0 else mini(taille, nom.to_int())
-	var entrees := []
-	for t: Dictionary in niveaux[str(taille)]:
-		var chemins: Array = []
-		for fichier: String in t.get("fichiers", []):
-			if fichier.ends_with(".glb") or fichier == "mobilier.json":
-				chemins.append("tuiles/%s/%s" % [t["dossier"], fichier])
-		chemins.sort_custom(func(a: String, b: String) -> bool: return a.ends_with(".glb") and not b.ends_with(".glb"))
-		if chemins.is_empty() or not str(chemins[0]).ends_with(".glb"):
-			continue
-		# Coin sud-ouest (e_0, n_0) et centre (e_c, n_c) en double ; i vers l'Est, j vers le Nord (§ 7.5.2).
-		entrees.append({"i": int(t["i"]), "j": int(t["j"]), "source": str(t.get("source", "base")),
-				"e_0": float(t["i"]) * taille, "n_0": float(t["j"]) * taille,
-				"e_c": (float(t["i"]) + 0.5) * taille, "n_c": (float(t["j"]) + 0.5) * taille,
-				"niveaux": [{"chemin": chemins[0], "autres": chemins.slice(1), "distance_max": RAYON_LOINTAIN}]})
-	return charger_index({"format": 1, "tuiles": entrees, "taille_tuile": taille}, dossier, donnees_monde)
-
-
-## Monde en pyramide (index au format 2, docs/30_monde.md § 7.12.1) : une entrée par tuile à terrain.glb (une tuile d'eau n'a
+## Pyramide (index au format 2, docs/30_monde.md § 7.12.1) : une entrée par tuile à terrain.glb (une tuile d'eau n'a
 ## que sa grille), quadrilatère `coins` relatif à coins[0] (origine de ses fichiers), retrait du masque par bord (sud, est,
 ## nord, ouest : y croît vers le Sud) ; placements gardés pour _choisir_placements.
-func _charger_pyramide(donnees_monde: Dictionary, index_tuiles: Dictionary, dossier: String) -> bool:
-	if int(donnees_monde.get("format", 0)) != 1 or typeof(index_tuiles.get("tuiles")) != TYPE_ARRAY:
+func charger_monde(donnees_monde: Dictionary, index_tuiles: Dictionary, dossier := "") -> bool:
+	if int(donnees_monde.get("format", 0)) != 1 or int(index_tuiles.get("format", 0)) != 2 \
+			or typeof(index_tuiles.get("tuiles")) != TYPE_ARRAY:
 		return false
 	var entrees := []
 	var presentes := {}
@@ -365,8 +337,6 @@ func recevoir_fichier(chemin: String, local: String) -> void:
 	_demandes.erase(chemin)
 	if chemin == _chemin_lointain() and _lointain == null:
 		_lancer("", -1, local)
-	if chemin.begins_with("remarquables/"):     # monde : modèle attendu par les tuiles déjà affichées, posé sous le budget
-		_poser_reste = true
 	_n = NAN                            # nouveau choix des niveaux à la prochaine image
 
 
@@ -393,11 +363,6 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 	if maintenant < _prochain_choix and not is_nan(_n):
 		return
 	_prochain_choix = maintenant + PERIODE_CHOIX
-	if _poser_reste:
-		_poser_reste = false
-		for t: Dictionary in tuiles.values():
-			if t["noeud"] != null:
-				_poser(t)
 	_n = n
 	_e = e
 	var candidats: Array = []
@@ -427,7 +392,7 @@ func mettre_a_jour(n: float, e: float, maintenant: float) -> void:
 		var t: Dictionary = tuiles[c[1]]
 		var niveau: Dictionary = t["entree"]["niveaux"][c[2]]
 		var local := _obtenir(str(niveau["chemin"]), str(niveau.get("sha256", "")), int(niveau.get("taille", 0)))
-		var autres := PackedStringArray()           # monde : autres fichiers de la tuile (ouvrages, mobilier)
+		var autres := PackedStringArray()           # monde : autres fichiers de la tuile (ouvrages, flottants)
 		for chemin: String in niveau.get("autres", []):
 			autres.append(_obtenir(chemin, "", 0))
 		if not local.is_empty() and not autres.has(""):
@@ -464,7 +429,7 @@ static func _placer_placement(noeud: Node3D, p: Dictionary, n: float, e: float) 
 
 
 ## Pyramide : placements chargés selon leur anneau (RAYONS_ANNEAUX, hystérésis HYSTERESIS), indépendamment des tuiles ; façade
-## (−Z) au cap grille `rotation_deg`, pied à `cote` (au NM, comme ceux de mobilier.json). Rend le nombre de modèles attendus.
+## (−Z) au cap grille `rotation_deg`, pied à `cote` (au NM). Rend le nombre de modèles attendus.
 func _choisir_placements(n: float, e: float) -> int:
 	var attendus := 0
 	for id: String in placements:
@@ -649,30 +614,6 @@ static func modele_glb(chemin: String) -> Node3D:
 	return modele
 
 
-## Fil principal, monde : remarquables de la tuile affichée, une instance par placement de son mobilier.json, nommée par son id_monde,
-## enfant de la tuile (même origine flottante, même marée, retirée avec elle) : pied du modèle au point et à la cote, façade (−Z) au
-## cap grille `rotation_deg`. Un modèle qui n'est pas encore là est demandé : ses placements sont posés à sa réception.
-func _poser(t: Dictionary) -> void:
-	var tuile: Node3D = t["noeud"]
-	for p: Dictionary in t.get("mobilier", []):
-		var chemin := str(p.get("fichier", ""))     # sans `fichier` (monde d'avant les remarquables) : aucun modèle livré, rien à poser
-		if chemin.is_empty() or tuile.has_node(str(p["id_monde"])):
-			continue
-		if _differer(chemin):
-			_poser_reste = true
-			_prochain_choix = 0.0
-			return
-		var gabarit := _gabarit(chemin)
-		if gabarit != null:
-			var instance := gabarit.duplicate() as Node3D
-			instance.name = str(p["id_monde"])
-			instance.transform = Repere.transform_godot(float(p["position"][1]), float(p["position"][0]), -float(p["cote"]),
-					deg_to_rad(float(p["rotation_deg"])), 0.0, 0.0)
-			instance.visible = true
-			tuile.add_child(instance)
-			_poses_image += 1
-
-
 ## Fil de travail : modèle d'un remarquable, caché, à dupliquer : matériaux du .glb remplacés par remarquable.gdshader, à leur couleur,
 ## leur rugosité, leur métal ; rend [modèle ou null, matériau → image (mipmaps calculées)], textures créées à la récolte (_recolter).
 static func _remarquable(local: String, distances := {}) -> Array:
@@ -802,23 +743,18 @@ static func _cases(noeud: MeshInstance3D, cote: float) -> Array[MeshInstance3D]:
 
 
 ## Fil de travail, monde : les .glb de la tuile sous un même nœud, sans leurs « -colonly » (collisions simplifiées que
-## GLTFDocument rend en maillages ordinaires) ; placements de mobilier.json rangés dans la tâche.
+## GLTFDocument rend en maillages ordinaires).
 static func _assembler_monde(premier: Node3D, tache: Dictionary) -> Node3D:
 	var tuile := Node3D.new()
 	tuile.add_child(premier)
 	for autre: String in tache["autres"]:
-		if autre.ends_with(".glb"):
-			var scene := _scene_glb(autre)
-			if scene == null:
-				push_warning("décor 3D : fichier illisible (%s)" % autre)
-			else:
-				if autre.ends_with("flottants.glb"):
-					scene.name = "Flottants"
-				tuile.add_child(scene)
+		var scene := _scene_glb(autre)
+		if scene == null:
+			push_warning("décor 3D : fichier illisible (%s)" % autre)
 		else:
-			var mobilier: Variant = JSON.parse_string(FileAccess.get_file_as_string(autre))
-			if typeof(mobilier) == TYPE_DICTIONARY and int(mobilier.get("format", 0)) == 1:
-				tache["mobilier"] = mobilier.get("placements", [])
+			if autre.ends_with("flottants.glb"):
+				scene.name = "Flottants"
+			tuile.add_child(scene)
 	for collision in tuile.find_children("*-colonly", "", true, false):
 		collision.get_parent().remove_child(collision)
 		collision.free()
@@ -904,7 +840,6 @@ func _recolter() -> void:
 				push_warning("décor 3D : modèle illisible (%s)" % tache["local"])
 			else:
 				racine.add_child(noeud)
-			_poser_reste = true                 # tuiles affichées qui l'attendaient
 			_prochain_choix = 0.0               # placements qui l'attendaient : posés au prochain choix
 			continue
 		if cle.is_empty():                       # lointain
@@ -933,14 +868,12 @@ func _recolter() -> void:
 		if monde.is_empty():
 			noeud.position = Vector3(float(entree["e_c"]), 0.0, -float(entree["n_c"]))
 		else:
-			noeud.name = str(entree["cle"]) if _pyramide else "%d_%d" % [int(entree["i"]), int(entree["j"])]
-			t["mobilier"] = tache.get("mobilier", [])
+			noeud.name = str(entree["cle"])
 			_placer(noeud, entree, _n, _e)
 		racine.add_child(noeud)
 		t["noeud"] = noeud
 		_caler_flottants()
 		t["affiche"] = int(tache["niveau"])
-		_poser(t)
 		_inscrire_nuit(noeud, cle)
 		_ajouter_feux(noeud, cle)
 		_marquer(entree, true)                  # 0.25.0 : scène comprise, le lointain ne passe plus au-dessus

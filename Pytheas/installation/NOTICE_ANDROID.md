@@ -67,7 +67,8 @@ On peut ensuite retirer l'autorisation de la source (même réglage, désactivé
    - **Embarquer**.
    Ou bien (0.17.0) **Écran de cabine** après l'adresse : l'appareil affiche son grand numéro et attend que
    l'instructeur l'installe dans une cabine au configurateur du poste instructeur (onglet Cabines : place, nom,
-   onglets) ; à la séance suivante, relancé, il reprend sa place de lui-même.
+   onglets) ; à la séance suivante, relancé, il reprend sa place de lui-même. Pour en sortir : **Changer de rôle**, sous
+   le grand numéro.
 4. L'écran garde l'orientation de l'appareil (portrait ou paysage, selon la rotation automatique d'Android) ; en
    portrait, les onglets se rangent en colonne. On **glisse du doigt** pour faire défiler la barre des onglets et le
    contenu d'un onglet plus long que l'écran ; un appui bref choisit ou presse. Le bouton **COMMANDE** prend la
@@ -79,7 +80,7 @@ On peut ensuite retirer l'autorisation de la source (même réglage, désactivé
 - **L'écran ne se met pas en veille** tant que Phileas Instruments est au premier plan (réglage de l'application).
   Brancher l'appareil sur son chargeur pour un exercice long.
 - Passée en arrière-plan (autre application, écran éteint à la main), l'application est suspendue par Android et se
-  reconnecte d'elle-même à son retour au premier plan.
+  reconnecte d'elle-même à son retour au premier plan, en moins de 10 s ; reprendre alors la COMMANDE si on l'avait.
 - **Économie d'énergie** : seulement en cas de problème (coupures répétées, application relancée depuis le début à
   son retour, Wi-Fi coupé écran éteint) : Paramètres → Applications → Phileas Instruments → Batterie →
   **Sans restriction** (ou « Non optimisée ») ; Paramètres → Wi-Fi → avancés : Wi-Fi toujours actif en veille, si
