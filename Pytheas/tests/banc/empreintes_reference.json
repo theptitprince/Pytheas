@@ -69,21 +69,6 @@
    "zigzag20+1": "8552dc0bcd4da340",
    "zigzag20-1": "2cfacfac49ea81e6"
   },
-  "ferry_eflexer": {
-   "Lpp": "9d8b98f790dca03f",
-   "U0": "0e6eba9987233be6",
-   "controles_NP": "4f53cda18c2baa0c",
-   "giration+1": "c144217be28086c4",
-   "giration-1": "d1094ba664523ace",
-   "ligne_seule_babord": "6078f5ee0896d5dc",
-   "ligne_seule_tribord": "1f1f0291e6632440",
-   "lignes": "830c21176b3e613f",
-   "point": "42774fd321bf8d85",
-   "zigzag10+1": "fd99038fb2b6e951",
-   "zigzag10-1": "868b96b6d1b5f8d2",
-   "zigzag20+1": "0d8f93afcffeb237",
-   "zigzag20-1": "00a24307abba8f4b"
-  },
   "ferry_hiroshima": {
    "Lpp": "094bd9bd370cd618",
    "U0": "de35cc6e74d8de76",
@@ -216,19 +201,6 @@
    "zigzag10-1": "fbcee4ed0d3f2fb7",
    "zigzag20+1": "3455e34b2b0e0977",
    "zigzag20-1": "9cc5c7a14dd11dca"
-  },
-  "petrolier_vlcc": {
-   "Lpp": "e2f6afa8cc98e7b1",
-   "U0": "fb200c1e99a196fd",
-   "controles_NP": "4f53cda18c2baa0c",
-   "giration+1": "d3ad5129425a82d8",
-   "giration-1": "25f2393c2149e9c8",
-   "lignes": "921de50fd21a616a",
-   "point": "c6a3de7e3a4faf01",
-   "zigzag10+1": "0680c39b052527ba",
-   "zigzag10-1": "3ccd93cda29c3457",
-   "zigzag20+1": "ec5ec380b824910b",
-   "zigzag20-1": "cfa4a5fc16dc8efa"
   },
   "roulier_coraggio": {
    "Lpp": "fd1182508480254f",

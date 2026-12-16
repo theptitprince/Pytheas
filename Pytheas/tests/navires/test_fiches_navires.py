@@ -13,9 +13,9 @@ from pytheas.commun.bibliotheque import ErreurBibliotheque, lire_navire, lister_
 from .conftest import JOUES, MAQUETTES, NAVIRES, TOUS, fiche
 
 
-def test_dix_huit_dossiers_vus_par_la_bibliotheque():
-    """§ 8.3 : dix-huit dossiers, seize navires joués et deux maquettes ; § 8.1 : le nom du navire est celui du dossier."""
-    assert len(TOUS) == 18 and len(JOUES) == 16
+def test_seize_dossiers_vus_par_la_bibliotheque():
+    """§ 8.3 : seize dossiers, quatorze navires joués et deux maquettes ; § 8.1 : le nom du navire est celui du dossier."""
+    assert len(TOUS) == 16 and len(JOUES) == 14
     assert set(MAQUETTES) <= set(TOUS)
     assert set(TOUS) <= set(lister_navires())
 
