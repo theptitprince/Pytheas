@@ -171,7 +171,8 @@ def test_9_3_statut_ecrit_et_relu_avec_la_preparation(scenario):
 # --- Statut changé à un point de route -----------------------------------------------------------------------------
 def test_9_3_statut_change_au_passage_d_un_point_de_route(scenario):
     """§ 9.3 : chalutier en transit (statut « route ») qui se met en pêche au point 0, 40 m devant lui : il prend le
-    statut en passant le point (événement journalisé), ses feux et ses marques suivent."""
+    statut en passant le point (événement journalisé), ses feux et ses marques suivent dans le même état (l'état
+    publié après ce pas montre statut, feux et marques accordés)."""
     route = route_wgs(scenario, [(N0 + 40.0, E0, "peche"), (N0 + 4000.0, E0, None)])
     fiche = scenario(scenario.navire("chalut", modele="chalutier_16", vitesse=4.0,
                                      suite='statut = "route"\n' + route), simulation=NUIT)
@@ -184,7 +185,6 @@ def test_9_3_statut_change_au_passage_d_un_point_de_route(scenario):
     assert evenement == {"genre": "route", "quoi": "statut", "point": 0, "statut": "peche", "pas": evenement["pas"],
                          "navire": "chalut"}
     assert abs(float(monde.etats["chalut"].eta[0]) - (N0 + 40.0)) < 1.0
-    monde.avancer()
     assert feux_du_monde(monde, "chalut") == {"mat_avant", "peche_vert", "peche_blanc"} | COTES_POUPE
     assert monde.marques("chalut") == "VH"
 
