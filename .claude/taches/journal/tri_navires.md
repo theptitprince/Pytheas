@@ -14,7 +14,44 @@ Décision d'ETDEL (16/12/2026) : garder le Côte d'Opale et le KVLCC2, supprimer
 | 00a9ee8 | Phileas : boucle vide et constantes orphelines laissées par l'étape 2 |
 | d9aa437 | Étape 4 : consignes, README, CHANGELOG |
 
-Seize navires : quatorze joués et deux maquettes. `kvlcc2`, `kvlcc2_l7`, `ferry_hiroshima`, `ferry_hiroshima_maquette` : aucun fichier touché.
+| 1f91e5d | Rapport, outils de remise à jour, contrôle E1 et E2 noté dans la fiche |
+| e38dc46 | Étape 5 : navires nommés par leur type et leur longueur, table de remplacement |
+| 040903c | Étape 5 : consignes, tableaux, README, CHANGELOG |
+
+Seize navires : quatorze joués et deux maquettes.
+
+## Étape 5 : navires nommés par leur type et leur longueur
+Décision d'ETDEL (16/12/2026), transmise par l'orchestrateur : type et longueur hors tout arrondie au mètre, aucun nom de navire réel ; le navire gardé de la classe E-Flexer est « Ferry 215 m ». Les étapes 1 à 4 ci-dessous le nomment encore Côte d'Opale, son nom d'alors.
+
+| Ancien identifiant | Nouvel identifiant | Nom affiché | Longueur hors tout | Source du modèle 3D |
+|---|---|---|---|---|
+| `peche_chalutier` | `chalutier_16` | Chalutier 16 m | 15,95 m | généré par Phileas |
+| `peche_chalutier_20m` | `chalutier_20` | Chalutier 20 m | 20 m | `peche_smal_fishing_trawler` : gogiart |
+| `peche_chalutier_use` | `chalutier_24` | Chalutier 24 m | 24 m | `peche_salt_beaten` : Moon Moon |
+| `conteneurs_blandine_delmas` | `conteneurs_176` | Porte-conteneurs 176 m | 176,29 m | `blandine_delmas` : PM3D |
+| `conteneurs_elance` | `conteneurs_294` | Porte-conteneurs 294 m | 294 m | `container_ship` : RBI |
+| `conteneurs_cma_cgm_marco_polo` | `conteneurs_396` | Porte-conteneurs 396 m | 396 m | `cma_cgm_marco_polo` : @SeaArchitecture |
+| `ferry_hiroshima` | `ferry_108` | Ferry 108 m | 108 m | généré par Phileas |
+| `ferry_barfleur` | `ferry_158` | Ferry 158 m | 157,65 m | `barfleur` : @SeaArchitecture |
+| `ferry_pride_of_kent` | `ferry_180` | Ferry 180 m | 179,7 m | `pride_of_kent` : iPierre |
+| `ferry_cote_d_opale` | `ferry_215` | Ferry 215 m | 214,5 m | `knossos_palace` : phaxmodels |
+| `ferry_hiroshima_maquette` | inchangé | Maquette de ferry 3 m | (Lpp 3 m) | généré par Phileas |
+| `kvlcc2` | inchangé | VLCC 320 m | 333 m (ESTIME ; Lpp 320 m) | généré par Phileas |
+| `kvlcc2_l7` | inchangé | Maquette de VLCC 7 m | (Lpp 7 m) | généré par Phileas |
+| `petrolier_panamax` | `petrolier_260` | Pétrolier 260 m | 260 m | `tanker_suezmax` : Art Blender |
+| `transporteur_voitures_k` | `porte_voitures_200` | Porte-voitures 200 m | 200 m | `k_line` : inconnu |
+| `roulier_coraggio` | `roulier_199` | Roulier 199 m | 199 m | `coraggio` : PM3D |
+| `ferry_eflexer` | retiré, lu comme `ferry_215` | — | 214,5 m | généré |
+| `petrolier_vlcc` | retiré, lu comme `kvlcc2` | — | 320 m | `ti_africa_ulcc`, retiré |
+
+- **KVLCC2** : affiché « VLCC 320 m », comme demandé. C'est sa Lpp publiée ; à la règle stricte (L_OA arrondie, 333 m ESTIME) ce serait « VLCC 333 m ». Les rapports du banc nomment les navires par leur identifiant, `kvlcc2` : rien à ajouter entre parenthèses.
+- **Identifiants gardés** : `kvlcc2`, `kvlcc2_l7`, `ferry_hiroshima_maquette` (références et variantes du banc de validation). `ferry_hiroshima`, l'échelle réelle jouée, est renommé.
+- **Physique** : comparaison de chaque fiche avec 88677af, valeur par valeur : seuls changent le nom affiché et le nom du gabarit 3D (plus `[fiche]`, `[sources]` et `[estimation]` du Ferry 215 m, étape 1).
+- **Gabarits de Phileas** renommés : `petrolier`, `ferry_215`, `ferry_108`, `chalutier_16`. Les deux fiches KVLCC2 et les deux d'Hiroshima sont donc touchées sur ces deux lignes seulement, nom et gabarit.
+- **Table de remplacement** : quinze anciens identifiants. Une livrée nommée est gardée si le navire renommé l'a toujours. Elle sert aussi au rejeu des navires de trafic ajoutés en direct.
+- **Anciens dossiers** : la construction copie `navires\` dans `_SIMU_ESSAI` sans rien effacer. Les anciens dossiers y resteront ; la liste des navires les ignore désormais. Ils peuvent être effacés à la main.
+- **AIS** : le nom est le nom affiché en majuscules, coupé à 20 caractères (« FERRY 215 M », « PORTE-CONTENEURS 396 »). L'indicatif est fictif, tiré du nom d'instance. Deux navires du même modèle ont le même nom AIS : voir la demande d'ETDEL sur le nom des cabines, transmise à l'orchestrateur.
+- **Noms réels restants** : question ouverte 10 du document 40, relevée sur les vues de profil. Aussi : `modeles_tiers\navires_recus\<nom du modèle>`, `source_navire` et `[sources]` des fiches, les manifestes d'import (sources).
 
 ## Étape 0 : inventaire
 | Où | Quoi | Classement |
@@ -65,7 +102,7 @@ Cabines d'exemple (`bibliotheque\cabines`) : aucune ne nomme l'un des deux navir
 
 ## Preuves
 - **Banc J1 du Côte d'Opale, fiche seule changée** : rapport identique à celui d'avant, à la ligne du temps de calcul près.
-- **Banc J1 du Côte d'Opale, état final** : toutes les manœuvres identiques, les sept critères OMI conformes. S'ajoutent E1 (22,21 nœuds à 85 % de la puissance, 22,56 à 90 %, conforme), E2 (18,31 nœuds sur une ligne, conforme) et E8 (conforme). L'E-Flexer donnait 22,19, 22,54 et 18,30 nœuds : la différence vient du fardage.
+- **Banc J1 du Côte d'Opale, état final** : toutes les manœuvres identiques, les douze lignes OMI conformes. S'ajoutent E1 (22,21 nœuds à 85 % de la puissance, 22,56 à 90 %, conforme), E2 (18,31 nœuds sur une ligne, conforme) et E8 (conforme). L'E-Flexer donnait 22,19, 22,54 et 18,30 nœuds : la différence vient du fardage.
 - **Maillages de Phileas** (contrôle hors dépôt, sans fenêtre) : les quatorze navires joués ont les mêmes maillages avant et après, vus du dehors et du dedans ; seuls les deux navires retirés manquent.
 - **`coherence_navires3d`** : 6 166 vérifications, 0 défaut. Le Côte d'Opale n'est plus dans sa liste, réservée aux modèles générés : sa timonerie intérieure donne 0 défaut, son dehors 14, attendus, ses plages étant relevées sur le modèle reçu.
 - **Scénarios du banc** : les dix se chargent.
@@ -74,18 +111,18 @@ Cabines d'exemple (`bibliotheque\cabines`) : aucune ne nomme l'un des deux navir
 @BANC@
 @SUITE@
 
-## Reste le nom `petrolier_vlcc`
-C'est aussi le nom du gabarit de pétrolier de Phileas (`gabarits.gd`), écrit dans les fiches du KVLCC2 et de sa maquette, à ne pas toucher, et dans quatre fiches de navires de charge comme secours. Il reste donc dans ces fiches, `gabarits.gd`, l'exemple `navires_livree.json`, `PROTOCOLE_RESEAU.md`, le document 40 et `j8_navires_3d.md`. Le renommer demanderait une ligne `[apparence]` dans les deux fiches KVLCC2, sans effet sur la physique.
-
-Contrôle : `git grep -nE "ferry_eflexer|petrolier_vlcc" -- . ":!.claude" ":!docs/essai_etdel"`. `ferry_eflexer` : seulement la table et le CHANGELOG.
+## Contrôle des anciens identifiants
+`git grep` des quinze anciens identifiants hors de `.claude`, `docs\essai_etdel` et du CHANGELOG : seulement la table et son test.
 
 ## À changer dans CLAUDE.md (orchestrateur)
-1. Premier paragraphe : « Premier navire joué : ferry classe E-Flexer. » → « Premier navire joué : ferry du type Côte d'Opale, classe E-Flexer. »
-2. Commandes : `essai_eflexer_petits_fonds.toml` → `essai_cote_d_opale_petits_fonds.toml`.
+1. Premier paragraphe : « Navire de validation : KVLCC2. Premier navire joué : ferry classe E-Flexer. » → « Navire de validation : KVLCC2 (« VLCC 320 m »). Premier navire joué : « Ferry 215 m » (`ferry_215`, d'après la classe E-Flexer). »
+2. Commandes : `essai_eflexer_petits_fonds.toml` → `essai_ferry_215_petits_fonds.toml`.
+3. Règle 10 : « Noms, logos et livrées réels de navires admis (dépôts privés, usage réservé à ETDEL et son cercle proche) ; » → « Navires nommés par leur type et leur longueur (« Ferry 215 m », `ferry_215`), aucun nom de navire réel dans un nom, un titre ou un identifiant ; un navire réel se cite comme source ; logos, livrées et noms peints des modèles reçus laissés tels quels en attendant la décision d'ETDEL (dépôts privés, usage réservé à ETDEL et son cercle proche) ; »
+4. Jalon en cours : « jugement du Côte d'Opale étiré de 8,8 % » → « jugement du Ferry 215 m étiré de 8,8 % ».
 
 ## État pour une reprise
-- Remise à jour sur `main` avant la fusion (cette branche passe la dernière) : `git merge main` ; pour un conflit dû au seul renommage, prendre la version de `main` ; puis, depuis la racine du chantier, `python .claude\taches\journal\tri_navires\remplacer.py .` (renomme modèles, scénarios et texte ; `--sec` pour voir sans écrire), et depuis `Pytheas`, `python ..\.claude\taches\journal\tri_navires\exemple.py` si le message `navires` a changé. Refaire ensuite le `git grep` ci-dessus, les tests rapides et le contrôle Godot.
-- Les scénarios de `retrait_decoupage` deviendront `manche_cote_d_opale_darse` et `manche_cote_d_opale_eure` par le même script.
+- Remise à jour sur `main` avant la fusion (cette branche passe la dernière) : `git merge main` ; pour un conflit dû au seul renommage, prendre la version de `main` ; puis, depuis la racine du chantier, `python .claude\taches\journal\tri_navires\remplacer.py .` (renomme identifiants, noms affichés, scénarios et texte, depuis l'état d'avant comme depuis l'état courant ; `--sec` pour voir sans écrire), et depuis `Pytheas`, `python ..\.claude\taches\journal\tri_navires\exemple.py` si le message `navires` a changé. Refaire ensuite le `git grep` ci-dessus, les tests rapides et le contrôle Godot.
+- Les scénarios de `retrait_decoupage` deviendront `manche_ferry_215_darse` et `manche_ferry_215_eure` par le même script.
 - `remplacer.py` ne touche ni les README, ni le CHANGELOG, ni les archives.
 @ETAT@
 

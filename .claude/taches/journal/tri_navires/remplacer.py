@@ -15,7 +15,7 @@ NOMS = {"ferry_215": "Ferry 215 m", "ferry_158": "Ferry 158 m", "ferry_180": "Fe
         "conteneurs_396": "Porte-conteneurs 396 m", "petrolier_260": "Pétrolier 260 m", "chalutier_16": "Chalutier 16 m", "chalutier_20": "Chalutier 20 m",
         "chalutier_24": "Chalutier 24 m", "kvlcc2": "VLCC 320 m", "kvlcc2_l7": "Maquette de VLCC 7 m"}
 TITRES = ["Ferry classe E-Flexer (estimé)", "Ferry du type Côte d'Opale (modèle Knossos Palace repeint)"]
-IDS = re.compile(r"(?<![a-z0-9_])(" + "|".join(sorted(NOUVEAUX, key=len, reverse=True)) + r")(?!_maquette|_20m|_use|[a-z])")
+IDS = re.compile(r"(?:(?<![a-z0-9_])|(?<=fiche_))(" + "|".join(sorted(NOUVEAUX, key=len, reverse=True)) + r")(?!_maquette|_20m|_use|[a-z])")
 HORS = re.compile(r"^(\.claude/|docs/essai_etdel/|CLAUDE\.md$|Pytheas/CHANGELOG\.md$|Pytheas/navires/(ferry_eflexer|petrolier_vlcc)/|Pytheas/monde|Pytheas/tests/scenarios/test_navires_remplaces\.py$)")
 GARDES = re.compile(r"eflexer_pas_symetrique|eflexer_(?:profils_classe|trois_quarts_avant|vue_dessus)|\d{6}_port_2000_eflexer_maquette|21\*_manche_eflexer_maquette|contour_contact_eflexer|eflexer_giration_arret|eflexer_pas_regime"
                     r"|NAVIRES_REMPLACES = \{[^}]*\}")
