@@ -87,7 +87,7 @@ feux sans aucun échantillon écouté.
 | Serveur réel 5 s, `manche_eflexer_maquette`, `_darse`, `_eure` | `PRET`, code 0 |
 | Essais de `outils\monde_recette\test_*.py`, joués sans pytest (absent de cet environnement) | 24 passés, et `test_plans_eau` « ok » |
 | `outils\monde_socle\test_base_tuile.py` | non jouable ici : MNT de base non versionnés ; outil non touché |
-| Suite de Pytheas | en cours, lancée le 16/12/2026 à 14 h 06 (voir « État pour une reprise ») |
+| Suite de Pytheas | **non concluante** : arrêtée le 16/12/2026 vers 17 h 13 à la demande de l'orchestrateur, à environ 133 essais sur 2886 (5 %) en 3 h ; 86 passés, 9 xfail, aucun échec lisible ; 38 résultats illisibles (octets nuls dans la sortie) |
 
 ## À rejouer par l'orchestrateur
 
@@ -105,10 +105,10 @@ tâches de `.claude`, sessions de `docs\essai_etdel`, et le nom d'enregistrement
 
 ## État pour une reprise
 
-- Fait, prouvé et commité : tout le mandat, hors le verdict de la suite de Pytheas.
-- En cours : la suite de Pytheas. Si elle a été arrêtée, la relancer depuis `Pytheas` :
-  `.venv\Scripts\python.exe -m pytest -q -rsx` (près de 2 h ; référence sur `main` : 2872 passés, 1 sauté, 13 xfail), puis
-  porter son verdict au tableau des preuves.
+- Fait et commité : tout le mandat. Prouvé par les contrôles ciblés du tableau ; la suite complète n'a pas de verdict.
+- En cours : rien, aucun processus.
+- Suite complète : jouée une seule fois par l'orchestrateur sur le `main` final, depuis `Pytheas` :
+  `.venv\Scripts\python.exe -m pytest -q -rsx` (référence d'avant : 2872 passés, 1 sauté, 13 xfail).
 
 ## Références
 
