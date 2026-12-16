@@ -378,15 +378,22 @@ func ajouter_rendu(nom_zone: String, chemin: String, donnees: Dictionary) -> voi
 	if not _rendus.has(nom_zone):
 		_rendus[nom_zone] = {}
 	_rendus[nom_zone][chemin] = donnees
-	_preparees.erase(nom_zone + "|" + chemin)
+	var cle := nom_zone + "|" + chemin
+	_preparees.erase(cle)
+	_attendre(cle)
+	_taches[cle] = WorkerThreadPool.add_task(_preparer_en_fond.bind(donnees, _cellule_prete.bind(nom_zone, chemin)))
 	if _zone != null and _zone.nom == nom_zone:
 		_preparer()
 		queue_redraw()
 
 
-## Zone affichée : ses rendus deviennent le fond de la carte.
+## Zone affichée : ses rendus deviennent le fond de la carte. La même zone redécrite par le serveur (à chaque changement
+## de la préparation) ne refait rien : ses rendus arrivent par ajouter_rendu.
 func afficher_zone(zone: Protocole.Zone) -> void:
+	var meme := _zone != null and _zone.nom == zone.nom
 	_zone = zone
+	if meme:
+		return
 	_aplats_a_refaire = true   # les cellules en cache d'une autre zone ont des aplats faits avec d'anciens réglages
 	_preparer()
 	queue_redraw()
@@ -507,12 +514,11 @@ func _preparer() -> void:
 		return float(a.get("echelle", 0.0)) > float(b.get("echelle", 0.0)))
 	var valeurs_isobathes := {}
 	for chemin: String in _rendus[_zone.nom]:
-		var rendu: Dictionary = _rendus[_zone.nom][chemin]
-		# J11c : une cellule n'est préparée qu'une fois (cache par zone et fichier, refait si le rendu change).
+		# J11c : une cellule n'est préparée qu'une fois (cache par zone et fichier, refait si le rendu change), en tâche
+		# de fond (_preparer_en_fond) : dessinée dès qu'elle est prête.
 		var cle := _zone.nom + "|" + chemin
 		if not _preparees.has(cle):
-			var valeurs_cellule := {}
-			_preparees[cle] = [preparer_cellule(rendu, valeurs_cellule), valeurs_cellule]
+			continue
 		_cellules.append(_preparees[cle][0])
 		valeurs_isobathes.merge(_preparees[cle][1])
 	var valeurs := valeurs_isobathes.keys()
@@ -522,6 +528,37 @@ func _preparer() -> void:
 
 var _valeurs_isobathes: Array = []
 var _preparees := {}                  # J11c : zone|chemin → [CelluleRendu, valeurs des isobathes]
+var _taches := {}                     # zone|chemin → tâche de préparation en cours (WorkerThreadPool)
+
+
+## Hors du fil d'affichage : `rendu` n'y est que lu ; statique, pour que la carte puisse être libérée pendant ce temps.
+static func _preparer_en_fond(rendu: Dictionary, retour: Callable) -> void:
+	var valeurs := {}
+	var cellule := preparer_cellule(rendu, valeurs)
+	retour.call_deferred(rendu, cellule, valeurs)
+
+
+func _cellule_prete(rendu: Dictionary, cellule: CelluleRendu, valeurs: Dictionary, nom_zone: String, chemin: String) -> void:
+	if not is_same(_rendus[nom_zone][chemin], rendu):
+		return                             # rendu remplacé entre-temps
+	var cle := nom_zone + "|" + chemin
+	_attendre(cle)
+	_preparees[cle] = [cellule, valeurs]
+	if _zone != null and _zone.nom == nom_zone:
+		_preparer()
+		queue_redraw()
+
+
+func _attendre(cle: String) -> void:
+	if _taches.has(cle):
+		WorkerThreadPool.wait_for_task_completion(_taches[cle])
+		_taches.erase(cle)
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_PREDELETE:
+		for cle: String in _taches.keys():
+			_attendre(cle)
 
 
 ## J11c : cellule préparée depuis son rendu (rendu_s57.py) : surfaces, traits par niveau de détail et par bloc, tirets,
@@ -832,10 +869,13 @@ func _draw() -> void:
 	var ecran := Rect2(Vector2.ZERO, size)
 	_cible.draw_rect(ecran, c("NODTA"))
 	# Une cellule reçue n'est construite qu'une fois (cache _preparees) : les aplats déjà faits ne sont refaits que si
-	# les réglages de couleur ou de catégorie ont changé (_aplats_a_refaire).
+	# les réglages de couleur ou de catégorie ont changé (_aplats_a_refaire). Au chargement, une cellule neuve par image.
 	var _construit := false
 	for cellule in _cellules:
 		if _aplats_a_refaire or not cellule.aplats_faits:
+			if _construit and not _aplats_a_refaire:
+				queue_redraw.call_deferred()
+				break
 			_construire_aplats(cellule)
 			_construit = true
 	_aplats_a_refaire = false

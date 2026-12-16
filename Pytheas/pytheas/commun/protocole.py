@@ -264,7 +264,7 @@ ROLE_FICHIER_MER = "mer"
 # 0.29.0 : plans d'eau et portes d'écluse du monde (plans_eau.json, § 7.12.1) : la vue 3D y lit la géométrie des portes
 # visibles en cabine (id, segment, epaisseur, dessus) ; leur état vient de monde.portes_fermees.
 ROLE_FICHIER_PLANS_EAU = "plans_eau"
-# 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
+# 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de l'index des tuiles.
 PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/", "carte/mer/")
 ROUTE_POINTS_MAX = 50
 FIN_CONTINUER, FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = (
@@ -1034,13 +1034,6 @@ def _coefficient_maree(valeur: Any, lieu: str) -> float:
     return nombre
 
 
-def _heure_du_jour(valeur: Any, lieu: str) -> float:
-    nombre = _nombre(valeur, lieu)
-    if not 0.0 <= nombre < 24.0:
-        raise _defaut(lieu, "heure de 0 inclus à 24 exclu attendue")
-    return nombre
-
-
 def _latitude(valeur: Any, lieu: str) -> float:
     nombre = _nombre(valeur, lieu)
     if not -90.0 <= nombre <= 90.0:
@@ -1240,10 +1233,9 @@ _REGLAGES = _objet({"vent": (_VECTEUR, _OBLIGATOIRE), "courant": (_VECTEUR, _OBL
                     "nuages": (_fraction, NUAGES_DEFAUT), "pluie": (_fraction, PLUIE_DEFAUT),
                     # J12 : facteur de rafale, facultatif (1 : aucune rafale).
                     "rafales": (_rafales, RAFALES_MIN)})
-# Réglage de la marée d'un monde (message environnement) : coefficient, port de maree/ports.json du monde (le serveur
-# refuse un port inconnu), heure UTC de la PM de ce port (h décimales).
-_REGLAGE_MAREE = _objet({"coefficient": (_coefficient_maree, _OBLIGATOIRE), "port": (_chaine, _OBLIGATOIRE),
-                         "pm_h": (_heure_du_jour, _OBLIGATOIRE)})
+# Réglage de la marée d'un monde (message environnement) : coefficient, instant (ISO 8601 avec fuseau, contrôlé par le
+# serveur) d'une pleine mer au port de référence (ETDEL, 16/12/2026).
+_REGLAGE_MAREE = _objet({"coefficient": (_coefficient_maree, _OBLIGATOIRE), "pm": (_chaine_non_vide, _OBLIGATOIRE)})
 _CALME = {"vent": {"vitesse": 0.0, "direction": 0.0}, "courant": {"vitesse": 0.0, "direction": 0.0},
           "visibilite": VISIBILITE_DEFAUT, "nuages": NUAGES_DEFAUT, "pluie": PLUIE_DEFAUT, "rafales": RAFALES_MIN}
 # J12 (0.22.0) : zone d'environnement de l'instructeur : nom, polygone (sommets [lat, lon] WGS84), réglages facultatifs
@@ -1479,6 +1471,8 @@ def _schema_navire_prepare(serveur: bool) -> dict[str, tuple[Lecteur, Any]]:
             "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None),
             # 0.26.0 : statut de navigation au départ (sans cabine).
             "statut": (_statut_trafic, ""),
+            # Nom du navire propre à l'exercice, émis à l'AIS ("" : celui du modèle ; ETDEL, 16/12/2026).
+            "nom_ais": (_chaine, ""),
             # 0.31.0 : navire invalide gardé dans la préparation sans être construit (motif ; "" : valide).
             **({"motif": (_chaine, "")} if serveur else {})}
 
@@ -1631,6 +1625,8 @@ _SCHEMA_DESCRIPTION_NAVIRE = {
     "apparence": (_apparence, {}),
     # 0.18.0 : livrée nommée appliquée ("" : celle de [apparence]), résolue par le serveur.
     "livree": (_chaine, ""),
+    # Nom émis à l'AIS (message 5), tel qu'un récepteur le lit.
+    "nom_ais": (_chaine, ""),
 }
 
 # 0.16.0 (J9a) : flux « monde » : par navire, ce qui se voit de l'extérieur (pose, mouvement pour l'interpolation,
@@ -1651,7 +1647,7 @@ _SCHEMA_NAVIRE_MONDE = {
     # zone.maree) et visibilité locale (m ; null : celle de l'environnement), zones de l'instructeur comprises.
     "maree": (_NOMBRE_OU_NULL, None),
     "visibilite": (_ou_null(_visibilite), None),
-    # Orientation du ciel étoilé vue du navire, à l'heure d'éclairage : quaternion (x, y, z, w) du repère équatorial
+    # Orientation du ciel étoilé vue du navire, à l'heure de l'exercice : quaternion (x, y, z, w) du repère équatorial
     # J2000 au repère local (Est, Nord, haut), `pytheas.commun.etoiles` ; null : non publiée (PNJ cinématique, exercice
     # sans date).
     "ciel": (_ou_null(_uplet_de_nombres(4)), None),
@@ -1767,7 +1763,7 @@ _NAVIRE_PNJ = _objet({"nom": (_chaine_non_vide, _OBLIGATOIRE), "modele": (_chain
                       "titre": (_chaine, _Comme("modele")), "n": (_nombre, _OBLIGATOIRE), "e": (_nombre, _OBLIGATOIRE),
                       "cap": (_nombre, _OBLIGATOIRE), "vitesse": (_vitesse_pnj, _OBLIGATOIRE),
                       "livree": (_chaine, ""), "route": (_ROUTE_OU_NULL, None),
-                      "statut": (_statut_trafic, "")})
+                      "statut": (_statut_trafic, ""), "nom_ais": (_chaine, "")})
 
 
 def _pnj_complet(lus: dict[str, Any], lieu: str) -> None:
@@ -1945,6 +1941,7 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
               "courant": (_tableau(_entier_relatif), []), "vent": (_tableau(_entier_relatif), []),
               "maree": (_tableau(_entier_relatif), []),
               "coefficient": (_NOMBRE_OU_NULL, None),
+              "pm": (_chaine, ""),            # instant (ISO 8601) de la pleine mer réglée, au port de référence
               "ports": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE), "lat": (_latitude, _OBLIGATOIRE),
                                           "lon": (_nombre, _OBLIGATOIRE), "hauteur": (_nombre, _OBLIGATOIRE),
                                           "montante": (_booleen, True)})), []),
@@ -2200,8 +2197,8 @@ def lire_rafales(message: Mapping[str, Any]) -> float | None:
 
 
 def lire_maree(message: Mapping[str, Any]) -> dict[str, Any] | None:
-    """Réglage de la marée d'un monde d'un message environnement ({coefficient, port, pm_h}), None : inchangée ; le
-    port est contrôlé par le serveur."""
+    """Réglage de la marée d'un monde d'un message environnement ({coefficient, pm}), None : inchangée ;
+    l'instant est contrôlé par le serveur."""
     return _lire_client(message, ENVIRONNEMENT)["maree"]
 
 

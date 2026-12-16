@@ -51,7 +51,7 @@ Fichiers (UTF-8, fins de ligne LF) :
   retirés en direct `{"pas", "genre": "pnj", "action", "description"}` (`Monde.journal_pnj` : pour un ajout, le
   navire du message pnj, son état de départ complet et ses ordres) et routes des PNJ `{"pas", "genre": "route",
   "navire", "route"}` (`Monde.journal_routes`, route canonique ou null), redéposés par le rejeu ; marée d'un monde
-  réglée par l'instructeur `{"pas", "genre": "maree", "reglages": {"maree_coefficient", "maree_port", "maree_pm_h"}}`
+  réglée par l'instructeur `{"pas", "genre": "maree", "reglages": {"maree_coefficient", "maree_pm"}}`
   (`Monde.journal_maree`, réglages convertis), que le rejeu reconstruit par la même fabrique. Nombres écrits par repr :
   relus exactement. Portes d'écluse forcées fermées `{"pas", "genre": "portes", "forcees": [id triés]}` (`Monde.journal_portes`).
 - `trace_etats.csv` : une ligne par navire et par seconde de simulation (pas multiples de PERIODE_TRACE / dt), plus
@@ -950,10 +950,11 @@ class JournauxSession:
             eclairages = getattr(monde, "journal_eclairage", ())
             if len(eclairages) != self._vus_eclairage:
                 debut = self._vus_eclairage if len(eclairages) > self._vus_eclairage else len(eclairages)
-                for pas, decalage, transition in eclairages[debut:]:
+                for pas, decalage, transition, horloge in eclairages[debut:]:
                     lignes.append((int(pas), json_ligne({"pas": int(pas), "genre": "eclairage",
                                                          "decalage": float(decalage),
-                                                         "transition": float(transition)})))
+                                                         "transition": float(transition),
+                                                         **({"horloge": True} if horloge else {})})))
                 self._vus_eclairage = len(eclairages)
             for _, ligne in sorted(lignes, key=lambda entree: entree[0]):
                 self._ecrivain.ecrire(ORDRES, ligne)

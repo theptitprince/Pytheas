@@ -9,7 +9,7 @@ Demande d'ETDEL du 16/12/2026 : « on peut faire le vrai ciel étoilé ». Branc
   `Phileas/poste/vue3d/etoiles.json` (157 Ko), produit par `python -m pytheas.outils.catalogue_etoiles <hyg_v44.csv.gz>`.
   Source au dossier `telechargements/hyg_etoiles`, ligne `hyg_etoiles` du registre, empreinte égale à celle que publie le dépôt d'origine.
 - **Serveur** : `pytheas/commun/etoiles.py` (temps sidéral local et précession, `math` seul) ; champ `ciel` des navires des
-  flux `monde` et `etat` : quaternion du repère équatorial J2000 au repère local du navire, à l'heure d'éclairage. Ajout
+  flux `monde` et `etat` : quaternion du repère équatorial J2000 au repère local du navire, à l'heure de l'exercice. Ajout
   compatible, PROTOCOLE reste 1. Absent pour un PNJ cinématique et pour un exercice sans date.
 - **Phileas** : `etoiles.gd` et `etoiles.gdshader`, un maillage de 5 070 points. Il tourne le catalogue selon `ciel` et ne
   calcule aucune astronomie. Sans `ciel` (serveur antérieur), aucune étoile.
@@ -45,11 +45,17 @@ Demande d'ETDEL du 16/12/2026 : « on peut faire le vrai ciel étoilé ». Branc
 
 Les captures ont révélé un défaut, corrigé : en rendu Compatibilité, les étoiles passaient devant le navire.
 
+## Accord avec l'horloge unique (fusion de `main` 5051bb3, 16/12/2026)
+- L'orientation du ciel part de la même date que l'UTC des capteurs : début de l'exercice + temps + changement d'heure
+  (`eclairage.decalage`, gardé au protocole). `test_ciel_flux.py` le vérifie après un changement à chaud.
+- La lune est désormais calée sur la marée réglée, non sur la date : dans la Manche elle n'est pas à sa place parmi les étoiles, par
+  choix d'ETDEL. Sa phase et sa hauteur suivent la marée, les étoiles suivent la date. Remplace, pour la lune, l'écart de 1,4° dit plus haut.
+
 ## Non vérifié
 - Version exportée : non lancée. Un paquet exporté avec le préréglage de Phileas Vue contient bien `etoiles.json`, le script et le shader.
 - Android, vue panoramique à plusieurs écrans, niveau de rendu « élevé », images par seconde.
 - Clair de lune : la règle d'avant (étoiles affaiblies de 60 % au plus) est gardée, sans capture.
-- Changement de l'heure d'éclairage en cours d'exercice : les étoiles sautent à leur nouvelle place, comme la lune ; le soleil, lui, passe en fondu.
+- Changement d'heure en cours d'exercice, à l'écran : les étoiles sautent à leur nouvelle place, comme la lune ; le soleil, lui, passe en fondu.
 
 ## À signaler
 - Fusion : `PROTOCOLE_RESEAU.md` est aussi modifié dans `chantiers\instructeur_essai` ; conflit possible dans la table des versions.
@@ -59,11 +65,12 @@ Les captures ont révélé un défaut, corrigé : en rendu Compatibilité, les �
 ## Reste à ETDEL
 - Juger l'aspect de nuit sur ses écrans : éclat général, quantité d'étoiles faibles, taille des plus brillantes.
 - Accepter la licence CC BY-SA 4.0 du catalogue.
-- Dire s'il veut que le soleil et la lune soient calculés eux aussi au navire.
+- Dire s'il veut que le soleil soit calculé lui aussi au navire.
 
 ## État pour une reprise
 - Fait et prouvé : tout le mandat (catalogue, calcul au serveur, protocole, affichage, essais, captures), commité sur `chantier/ciel_etoiles`.
 - En cours : rien. Aucun processus laissé en marche.
+- Depuis la fusion de `main` 5051bb3 : 535 essais ciblés passés (protocole, étoiles, horloge et marée, flux), trames et étoiles conformes sous Godot. Restent à jouer, au signal de l'orchestrateur : suite complète, captures de nuit avec un changement d'heure à chaud.
 - Suite : fusion dans `main` par l'orchestrateur, puis jugement d'ETDEL. Après la fusion, depuis `Pytheas` :
   `.venv\Scripts\python.exe -m pytest -q tests/noyau/test_protocole.py tests/noyau/test_etoiles.py tests/serveur/test_ciel_flux.py`
 

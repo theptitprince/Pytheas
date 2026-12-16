@@ -133,6 +133,9 @@ class EnvironnementLocal:
     # J6a : obstacles proches (défenses, faces d'ouvrages, bouées : `pytheas.serveur.physique.contact.Obstacle`),
     # fournis par l'environnement de la zone ; () loin du port : le module contacts ne fait alors rien.
     obstacles: tuple = ()
+    # 0.29.0 : hauteurs d'eau (m) aux points du contour de la coque (`physique.contact.points_contour`), pour l'échouage
+    # seul (`pytheas.serveur.contacts`) ; inf là où une face de contact proche juge à leur place ; None hors du monde livré.
+    hauteurs_contour: np.ndarray | None = None
     # ESTIME : ordre de grandeur usuel de l'eau de mer (salinité ~35 g/kg, ~15 °C) ; la zone fournira sa valeur (J7).
     masse_volumique_eau: float = 1025.0
     # J12 : hauteurs d'eau (m, marée comprise, 0 à terre, inf en eau profonde) aux points du profil de berge du navire

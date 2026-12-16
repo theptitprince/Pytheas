@@ -125,11 +125,11 @@ l'acquittement est une nouvelle alarme, à acquitter).
   `flux.capteurs_eteints`, d'après « unites_principales », unités présentes dans la cabine) et transpondeur AIS (`regler_ais` : en service, statut de
   navigation), dans `reglages_cabines` (navire → {"afficheurs_allumes": ["instrument/copie", ...], "ais": {...}}) et
   `journal_reglages` (pas, navire, clé, valeur).
-- Heure d'éclairage (deux horloges, ETDEL du 29/10/2026) : `eclairage` = décalage (s) de l'heure d'éclairage sur
-  l'heure de l'exercice (début + temps écoulé), durée de la transition (s, faite par les vues) et numéro du changement ;
+- Heure de l'exercice (une seule horloge, ETDEL du 16/12/2026) : `eclairage` = décalage (s) de l'heure de l'exercice sur
+  début + temps écoulé, durée de la transition (s, faite par les vues) et numéro du changement ;
   `regler_eclairage` (instructeur, à tout moment) le publie aussitôt ; il est journalisé (`journal_eclairage`) au
-  début du pas suivant, où la nuit des feux du trafic le prend. Aucun effet sur la physique, les marées ni l'heure
-  UTC du GPS (qui suivent l'heure de l'exercice).
+  début du pas suivant, où la nuit des feux du trafic et la marée (hauteur, courant) le prennent ; l'heure UTC du GPS,
+  le soleil et la lune le suivent aussi. Sessions antérieures (entrée du journal sans « horloge ») : sans effet sur la marée.
 - Réglage d'environnement accepté au pas 0 d'un exercice lancé en pause (`sans_rampe_au_depart`, posé par la salle :
   avant le déclenchement du temps, les réglages de l'instructeur sont des conditions initiales) : sans rampe.
 - Pilote automatique : loi du pilote des navires neufs (`loi_pilote` ; le rejeu d'une session antérieure pose
@@ -423,6 +423,14 @@ def etat_depuis_journal(lu: Mapping[str, Any]) -> EtatNavire:
                       copy.deepcopy(dict(lu.get("aleas", {}))))
 
 
+def a_l_heure(fournisseur: Any, decalage: float) -> Any:
+    """Le fournisseur d'environnement à l'heure de l'exercice décalée de `decalage` s (marée, courant) ; le même s'il y est
+    déjà ou s'il n'a pas d'horloge (environnement uniforme)."""
+    if getattr(fournisseur, "decalage", decalage) == decalage:
+        return fournisseur
+    return dataclasses.replace(fournisseur, decalage=decalage, _cache={})
+
+
 @dataclass
 class Monde:
     dt: float = PAS_NOMINAL
@@ -453,6 +461,7 @@ class Monde:
     # maree_pm_h) et dépôts en attente (fournisseur neuf, réglages), appliqués au début du pas suivant.
     journal_maree: list[tuple[int, dict]] = field(default_factory=list)
     _maree_en_attente: list[tuple[Any, dict]] = field(default_factory=list, repr=False)
+    _retenu: tuple | None = field(default=None, repr=False)      # dernier rendu de `environnement_retenu`
     # Portes d'écluse forcées fermées par l'instructeur (§ 5.8) : jeu en vigueur, journal (pas, id triés) et dépôts en
     # attente ; amorcé par `reglages_environnement.portes_forcees` (scénario).
     portes_forcees: frozenset = frozenset()
@@ -498,10 +507,11 @@ class Monde:
     journal_reglages: list[tuple[int, str, str, Any]] = field(default_factory=list)
     eclairage: dict[str, float] = field(default_factory=lambda: {
         "decalage": 0.0, "transition": TRANSITION_ECLAIRAGE_DEFAUT, "changement": 0})
-    journal_eclairage: list[tuple[int, float, float]] = field(default_factory=list)
+    journal_eclairage: list[tuple[int, float, float, bool]] = field(default_factory=list)
+    decalage_horloge: float = 0.0            # décalage en vigueur pour la marée (s), pris au début du pas
     # Décalage de l'heure d'éclairage appliqué à la nuit des feux du trafic (s) et réglages en attente du prochain pas.
     _decalage_nuit: float = 0.0
-    _eclairage_en_attente: list[tuple[float, float]] = field(default_factory=list, repr=False)
+    _eclairage_en_attente: list[tuple[float, float, bool]] = field(default_factory=list, repr=False)
     loi_pilote: int = LOI_PILOTE
     # 0.16.0 : réglage d'environnement accepté au pas 0 appliqué sans rampe (condition initiale) : posé par la salle
     # pour un exercice lancé en pause par le poste instructeur (temps pas encore déclenché) et par le rejeu d'une telle
@@ -943,17 +953,17 @@ class Monde:
         """0.16.0 : réglage de cabine du navire (« afficheurs_allumes », « ais »), `defaut` s'il n'a pas été donné."""
         return copy.deepcopy(self.reglages_cabines.get(navire, {}).get(cle, defaut))
 
-    def regler_eclairage(self, decalage: float, transition: float) -> None:
-        """0.16.0 : heure d'éclairage = heure de l'exercice + `decalage` s (0 : retour à l'heure de l'exercice), atteinte
-        par les vues en `transition` s. Publiée aussitôt (`eclairage` : les vues la suivent aussi en pause) ; la nuit
-        des feux du trafic, qui est dans l'état des navires, la prend au début du prochain pas, où elle est journalisée
-        avec son numéro. Appelable depuis un autre thread."""
+    def regler_eclairage(self, decalage: float, transition: float, horloge: bool = True) -> None:
+        """Heure de l'exercice = début + temps écoulé + `decalage` s, atteinte par les vues en `transition` s. Publiée
+        aussitôt (`eclairage` : les vues la suivent aussi en pause) ; la nuit des feux du trafic et la marée la prennent
+        au début du prochain pas, où elle est journalisée avec son numéro. `horloge` faux (rejeu d'une session
+        antérieure au 16/12/2026) : éclairage seul, marée inchangée. Appelable depuis un autre thread."""
         if not (math.isfinite(decalage) and math.isfinite(transition) and transition >= 0.0):
             raise ValueError(f"éclairage : décalage {decalage!r} ou transition {transition!r} invalides")
         with self._verrou_environnement:
             self.eclairage = {"decalage": float(decalage), "transition": float(transition),
                               "changement": int(self.eclairage.get("changement", 0)) + 1}
-            self._eclairage_en_attente.append((float(decalage), float(transition)))
+            self._eclairage_en_attente.append((float(decalage), float(transition), bool(horloge)))
 
     def _ecrire_discret(self, navire: str, cle: str, valeur: Any) -> None:
         """Un état discret du navire remplacé (None : retiré), dans un nouvel EtatNavire."""
@@ -1038,9 +1048,11 @@ class Monde:
         """Fournisseur retenu : le dernier déposé par `regler_maree` (appliqué au prochain pas) s'il y en a, sinon
         celui en vigueur ; ce que la publication montre pendant la pause, comme `reglages_retenus`."""
         with self._verrou_environnement:
-            if self._maree_en_attente:
-                return self._maree_en_attente[-1][0]
-        return self.environnement
+            environnement = self._maree_en_attente[-1][0] if self._maree_en_attente else self.environnement
+            decalage = next((d for d, _, horloge in reversed(self._eclairage_en_attente) if horloge), self.decalage_horloge)
+            if self._retenu is None or self._retenu[0] is not environnement or self._retenu[1] != decalage:
+                self._retenu = (environnement, decalage, a_l_heure(environnement, decalage))
+            return self._retenu[2]
 
     def zones_retenues(self) -> tuple[ZoneEnvironnement, ...]:
         """J12 : dernier jeu de zones déposé, sinon celui en vigueur."""
@@ -1169,9 +1181,11 @@ class Monde:
         liberations = [navire for navire in liberations if navire in self.modeles]
         deplacements, feux, marques, pilotes = ([depot for depot in depots if depot[0] in self.modeles]
                                                 for depots in (deplacements, feux, marques, pilotes))
-        for decalage, transition in eclairages:      # la nuit des feux du trafic change au pas, comme tout réglage
+        for decalage, transition, horloge in eclairages:      # nuit des feux du trafic et marée : au pas, comme tout réglage
             self._decalage_nuit = decalage
-            self.journal_eclairage.append((self.numero_pas, decalage, transition))
+            if horloge:
+                self.decalage_horloge = decalage
+            self.journal_eclairage.append((self.numero_pas, decalage, transition, horloge))
         liberes: set[str] = set()
         for navire in liberations:
             self.journal_liberations.append((self.numero_pas, navire))
@@ -1228,6 +1242,7 @@ class Monde:
         for environnement, reglages in marees:
             self.environnement = environnement
             self.journal_maree.append((self.numero_pas, reglages))
+        self.environnement = a_l_heure(self.environnement, self.decalage_horloge)
         with self._verrou_environnement:            # portes forcées : après la marée (ses portes peuvent changer)
             portes, self._portes_en_attente = self._portes_en_attente, []
         for forcees in portes:
@@ -1338,6 +1353,7 @@ class Monde:
             "reglages_cabines": copy.deepcopy(self.reglages_cabines),         # 0.16.0
             "eclairage": dict(self.eclairage),
             "decalage_nuit": self._decalage_nuit,
+            "decalage_horloge": self.decalage_horloge,
             "eclairage_en_attente": eclairage_en_attente,
             "acquittements": copy.deepcopy(self.acquittements),
             "liberations_en_attente": liberations_en_attente,
@@ -1414,6 +1430,7 @@ class Monde:
         if "eclairage" in instantane:
             self.eclairage = dict(instantane["eclairage"])
             self._decalage_nuit = float(instantane.get("decalage_nuit", self.eclairage["decalage"]))
+            self.decalage_horloge = float(instantane.get("decalage_horloge", 0.0))
         self.journal_eclairage = [entree for entree in self.journal_eclairage if entree[0] < self.numero_pas]
         self.journal_acquittements = [entree for entree in self.journal_acquittements if entree[0] < self.numero_pas]
         self.journal_pilote = [entree for entree in self.journal_pilote if entree[0] < self.numero_pas]
