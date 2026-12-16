@@ -35,7 +35,7 @@ Demande d'ETDEL du 16/12/2026 : « on peut faire le vrai ciel étoilé ». Branc
 - `verifier_protocole.gd` : conforme. Même éclat à l'écran en Compatibilité et en Forward+ (écart de 3 sur 255 au plus, cinq étoiles relevées).
 - Mention de la source et de la licence dans « À propos » (Réglages de Phileas), les deux README, `etoiles.json` et le registre.
 - **Rejeu** : session de 30 s enregistrée avant le changement, rejouée après : identique au bit près (31 lignes de trace, 1 500 pas).
-- **Suite Python** : @SUITE@
+- **Suite Python** : 2 897 essais : 2 883 passés, 1 sauté (zone `essai_monde` absente du dépôt), 13 xfail déjà marqués, aucun échec. Lancée en deux parts : banc d'essais (174) et le reste (2 723).
 
 ## Captures
 `D:\CLAUDE_CODE\_SIMU\captures\ciel_etoiles\`, champ 75° sauf mention, scénario `manche_eflexer_maquette` :
