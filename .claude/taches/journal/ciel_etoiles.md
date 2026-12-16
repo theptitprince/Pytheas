@@ -51,11 +51,30 @@ Les captures ont révélé un défaut, corrigé : en rendu Compatibilité, les �
 - La lune est désormais calée sur la marée réglée, non sur la date : dans la Manche elle n'est pas à sa place parmi les étoiles, par
   choix d'ETDEL. Sa phase et sa hauteur suivent la marée, les étoiles suivent la date. Remplace, pour la lune, l'écart de 1,4° dit plus haut.
 
+## Accord avec le secteur de vue et le rechargement (fusion de `main` 24865a8, 17/12/2026)
+Serveur réel, début 20 h UTC, heure portée à 23 h à chaud. Place des étoiles de magnitude 2,2 au plus relevée sur l'image et comparée au calcul
+(position et cap publiés, optique de la vue) ; 1 px vaut 0,1° :
+
+| Capture | Étoiles vues / attendues | Écart médian | Pire |
+|---|---|---|---|
+| `nord_heure_a_chaud.png` | 4 / 5 | 1,0 px | 1,1 px |
+| `sud_heure_a_chaud.png` | 13 / 13 | 0,8 px | 1,2 px |
+| `sud_bande_libre.png` (1600 × 540) | 8 / 9 | 0,7 px | 1,0 px |
+| `sud_bande_panoramique.png` (écran de cabine décentré) | 7 / 9 | 1,0 px | 1,2 px |
+| `sud_apres_rechargement.png` (arrêt, relance, fenêtre gardée) | 11 / 13 | 0,8 px | 0,9 px |
+
+- Les absentes sont à moins de 17° de hauteur, affaiblies sous le seuil du relevé. Pleine lune haute (coefficient 95) : ciel plus clair, moins d'étoiles.
+- Recul du point de vue : sans effet par construction, le shader n'emploie que la rotation de la caméra ; pas de capture dédiée.
+- `tests/serveur` : 233 passés, 1 échec intermittent, `test_session_statut_change_a_un_point_de_route_rejouee`, présent aussi dans
+  `main` sans ce chantier (1 fois sur 10, 3 sur 10 ici) : le statut du trafic change un pas avant ses marques, et l'état est parfois publié entre les deux.
+- Suite rapide (`-m "not lent"`) : 2 851 passés, 1 sauté, 4 xfail, aucun échec. Un premier passage, coupé par une limite de temps, finissait sur
+  un échec de `test_onglets_cales_montres_au_lancement_et_suivis` ; rejoué 6 fois seul, il passe.
+
 ## Non vérifié
 - Version exportée : non lancée. Un paquet exporté avec le préréglage de Phileas Vue contient bien `etoiles.json`, le script et le shader.
 - Android, vue panoramique à plusieurs écrans, niveau de rendu « élevé », images par seconde.
 - Clair de lune : la règle d'avant (étoiles affaiblies de 60 % au plus) est gardée, sans capture.
-- Changement d'heure en cours d'exercice, à l'écran : les étoiles sautent à leur nouvelle place, comme la lune ; le soleil, lui, passe en fondu.
+- Changement d'heure en cours d'exercice : les étoiles sautent à leur nouvelle place, comme la lune ; le soleil, lui, passe en fondu.
 
 ## À signaler
 - Fusion : `PROTOCOLE_RESEAU.md` est aussi modifié dans `chantiers\instructeur_essai` ; conflit possible dans la table des versions.
@@ -70,7 +89,7 @@ Les captures ont révélé un défaut, corrigé : en rendu Compatibilité, les �
 ## État pour une reprise
 - Fait et prouvé : tout le mandat (catalogue, calcul au serveur, protocole, affichage, essais, captures), commité sur `chantier/ciel_etoiles`.
 - En cours : rien. Aucun processus laissé en marche.
-- Depuis la fusion de `main` 5051bb3 : 535 essais ciblés passés (protocole, étoiles, horloge et marée, flux), trames et étoiles conformes sous Godot. Restent à jouer, au signal de l'orchestrateur : suite complète, captures de nuit avec un changement d'heure à chaud.
+- `main` 24865a8 est fusionnée ici ; essais et captures refaits (section ci-dessus). Reste la suite complète sur le `main` final, par l'orchestrateur.
 - Suite : fusion dans `main` par l'orchestrateur, puis jugement d'ETDEL. Après la fusion, depuis `Pytheas` :
   `.venv\Scripts\python.exe -m pytest -q tests/noyau/test_protocole.py tests/noyau/test_etoiles.py tests/serveur/test_ciel_flux.py`
 

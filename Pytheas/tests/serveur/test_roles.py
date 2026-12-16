@@ -32,7 +32,8 @@ def test_autre_role_refuse(serveur, role):
 
 
 @pytest.mark.parametrize("fenetre, remplacant", [("ais", "fa170"), ("anemometre", "rd33"), ("magnetique", "gyro"),
-                                                  ("gps,ais", "fa170")])
+                                                  ("gps", "gp170"), ("loch", "ds80"), ("sondeur", "fe700"),
+                                                  ("pilote", "navipilot"), ("gyro,ais", "fa170")])
 def test_role_de_fenetre_retire_refuse(serveur, fenetre, remplacant):
     """§ 6.8 (Furuno partout) : un rôle retiré est refusé avec celui qui le remplace."""
     client = serveur.cabine(fenetre)
@@ -74,7 +75,7 @@ def test_version_du_protocole_differente_refusee(serveur, monkeypatch, version):
 
 def test_version_du_protocole_annoncee(serveur):
     """§ 4.4 : PROTOCOLE vaut 1, annoncé dans la bienvenue."""
-    assert serveur.cabine("sondeur").bienvenue["protocole"] == 1
+    assert serveur.cabine("clinometre").bienvenue["protocole"] == 1
 
 
 @pytest.mark.parametrize("message", [

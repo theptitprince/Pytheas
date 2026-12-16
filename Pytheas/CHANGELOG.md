@@ -20,6 +20,15 @@ dans `Phileas/project.godot` (même dépôt), dans les deux README et ici.
 ## En cours
 
 Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), livré à la clôture de son jalon :
+- **Retour des postes** (séance d'essai du 14/12/2026 : postes à fermer et rouvrir, téléphone jamais revenu) :
+  - coupure du réseau ou veille : le poste s'en aperçoit (serveur muet 5 s), rouvre sa session et redemande les fichiers
+    de la zone qu'il attendait ;
+  - exercice arrêté : les écrans placés passent à leur écran d'attente ; rechargé : chacun reprend seul le rôle, le navire
+    et les instruments configurés à l'instructeur, ECDIS et radar compris (règle d'ETDEL, 16/12/2026) ;
+  - appareils laissés allumés (GP-170, DS-80…) encore allumés au rechargement : l'ECDIS a sa position dès la relance ;
+  - dessiner la cabine entre deux exercices ne retire plus rôle et navire aux fenêtres libres déjà embarquées ;
+  - « Écran de cabine » : bouton « Changer de rôle » pour en sortir ;
+  - serveur relancé avec un autre navire dans la cabine : le poste le suit.
 - **Contacts du monde** (séance d'essai du 14/12/2026 : l'E-Flexer traversait l'appontement et les ducs-d'Albe du terminal
   de Grande-Bretagne, et la plate-forme d'Antifer) :
   - ouvrages de contact tirés des cellules, en plus des quais : ducs-d'Albe et pieux, appontements, passerelles, pontons,

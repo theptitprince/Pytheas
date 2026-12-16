@@ -297,6 +297,10 @@ LONGUEUR_COPIE = 80
 APPLICATIONS_ECRAN = ("vue", "instruments", "")
 PLACES_MAX = 16                   # places (écrans) d'une cabine
 BAS_ECRAN_DEFAUT = 0.75           # m : bord bas d'un écran au-dessus du plancher (ESTIME : écran posé sur un bureau)
+# Écran de vue : plus petite hauteur d'image utile (ESTIME ; part de la hauteur de l'écran) ; places de l'image (défaut : la
+# première).
+IMAGE_HAUTEUR_MIN = 0.3
+IMAGE_POSITIONS = ("centre", "haut", "bas")
 # 0.18.0 (décision 3 d'ETDEL) : pose d'un écran de cabine : debout (contre un mur ou sur pied, image verticale ;
 # défaut, seule pose des configurations antérieures) ou à plat sur le pupitre (tablette, écran tactile couché : image
 # horizontale, à la hauteur `bas` au-dessus du plancher ; jamais un écran de vue).
@@ -313,24 +317,22 @@ ROLE_CABINE = "cabine"
 ROLE_INSTRUCTEUR = "instructeur"
 ROLES = (ROLE_CABINE, ROLE_INSTRUCTEUR)
 # Rôle d'une fenêtre de cabine (bonjour.fenetre) ; radar : rôle à venir, pas encore disponible ; sondeur (0.13.2,
-# livré en J7). J7 (0.14.0) : rôles des onglets du conning (sondeur, feux, signaux, vue), qu'une fenêtre peut
-# regrouper (« sondeur,feux » : FENETRES_ONGLETS séparés par SEPARATEUR_FENETRES) ; la tout-en-un, la vue 3D (affichage
+# retiré : FENETRES_RETIREES). J7 (0.14.0) : rôles des onglets du conning (feux, signaux, vue), qu'une fenêtre peut
+# regrouper (« fe700,feux » : FENETRES_ONGLETS séparés par SEPARATEUR_FENETRES) ; la tout-en-un, la vue 3D (affichage
 # pur), l'ECDIS et le radar restent seuls.
 FENETRE_TOUT_EN_UN = "tout_en_un"
 FENETRE_CONNING = "conning"
-FENETRE_SONDEUR = "sondeur"
 FENETRE_FEUX = "feux"
 FENETRE_SIGNAUX = "signaux"
 FENETRE_VUE = "vue"
 # 0.15.1 : onglet Pilote auto du conning, rôle de fenêtre regroupable comme les autres onglets.
-FENETRE_PILOTE = "pilote"
 FENETRE_VUE3D = "vue3d"
 # 0.16.0 (J9a) : Phileas Vue sur un seul écran : vue 3D en haut, bande d'instruments à onglets en bas ; elle conduit.
 FENETRE_VUE_CONNING = "vue_conning"
 # 0.16.0 (J9a, « on joue le vrai ») : instruments d'un navire, tous en service par défaut (l'instructeur en retire au
 # chargement : salle.preparation.navires[].instruments). La cabine ne voit une grandeur que par un instrument en
 # service. 0.31.0 (ETDEL, 14/11/2026, § 6.5) : deux récepteurs GPS et deux gyrocompas, chacun en service ou non ;
-# « gps » et « gyro » restent des sortes d'affichage (rôles de fenêtre, codes d'afficheur), pas des capteurs.
+# « gps » et « gyro » restent des sortes d'affichage (codes d'afficheur ; « gyro », rôle de fenêtre), pas des capteurs.
 INSTRUMENT_GPS = "gps"
 INSTRUMENT_GYRO = "gyro"
 INSTRUMENT_GPS1 = "gps1"
@@ -354,8 +356,8 @@ AFFICHEURS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_MAGNETIQUE, INSTRUMENT
 # 0.31.0 : capteur attribué à une place (places[].gps, places[].gyro ; affectation) : 1 ou 2.
 NUMEROS_CAPTEUR = (1, 2)
 # Rôles de fenêtre des instruments OpenBridge (même nom que l'instrument) ; gyro : gyrocompas et compas magnétique sur
-# une même fenêtre ; AIS et anémomètre se lisent sur le FA-170 et le RD-33 (Furuno partout, § 6.8).
-FENETRES_INSTRUMENTS = (INSTRUMENT_GPS, INSTRUMENT_GYRO, INSTRUMENT_LOCH, INSTRUMENT_CLINOMETRE)
+# une même fenêtre ; GPS, loch, AIS et anémomètre se lisent sur leur appareil Furuno (§ 6.8).
+FENETRES_INSTRUMENTS = (INSTRUMENT_GYRO, INSTRUMENT_CLINOMETRE)
 # 0.16.0 : source du cap du pilote automatique (choix d'ETDEL ; 0.31.0 : GYRO 1, GYRO 2 ou magnétique) ; statuts de
 # navigation de l'AIS, 0 à STATUT_AIS_MAX (ITU-R M.1371-5, message 1 : 15 = non défini).
 SOURCES_CAP = (INSTRUMENT_GYRO1, INSTRUMENT_GYRO2, INSTRUMENT_MAGNETIQUE)
@@ -400,18 +402,19 @@ APPAREIL_INDICATEURS = "indicateurs"
 APPAREILS = (APPAREIL_FA170, APPAREIL_FE700, APPAREIL_RD50, APPAREIL_DS80, APPAREIL_GP170, APPAREIL_NAVIPILOT,
              APPAREIL_ZOELLNER, APPAREIL_NL95, APPAREIL_RD33, APPAREIL_INDICATEURS)
 FENETRE_MOSAIQUE = "mosaique"
-FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, FENETRE_VUE3D, "radar", FENETRE_SONDEUR, FENETRE_FEUX,
-            FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE, FENETRE_VUE_CONNING, *FENETRES_INSTRUMENTS,
+FENETRES = (FENETRE_TOUT_EN_UN, "ecdis", FENETRE_CONNING, FENETRE_VUE3D, "radar", FENETRE_FEUX,
+            FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_VUE_CONNING, *FENETRES_INSTRUMENTS,
             FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, FENETRE_ECRAN, *APPAREILS, FENETRE_MOSAIQUE)
 FENETRE_DEFAUT = FENETRE_TOUT_EN_UN
-FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, FENETRE_PILOTE,
-                    *FENETRES_INSTRUMENTS, FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, *APPAREILS,
+FENETRES_ONGLETS = (FENETRE_CONNING, FENETRE_FEUX, FENETRE_SIGNAUX, FENETRE_VUE, *FENETRES_INSTRUMENTS,
+                    FENETRE_CONDUITE, FENETRE_MOUILLAGE, FENETRE_AMARRAGE, *APPAREILS,
                     FENETRE_MOSAIQUE)
 SEPARATEUR_FENETRES = ","
-# Rôles de fenêtre retirés (§ 6.8, Furuno partout) et le rôle qui les remplace : refusés avec ce motif (une
-# configuration de cabine enregistrée peut encore les nommer).
+# Rôles de fenêtre retirés (§ 6.8 : l'appareil copié d'un vrai remplace le nôtre) et le rôle qui les remplace : refusés
+# avec ce motif ; remplacés à la lecture d'une cabine enregistrée (`remplacer_roles_retires`).
 FENETRES_RETIREES = {INSTRUMENT_AIS: APPAREIL_FA170, INSTRUMENT_ANEMOMETRE: APPAREIL_RD33,
-                     INSTRUMENT_MAGNETIQUE: INSTRUMENT_GYRO}
+                     INSTRUMENT_MAGNETIQUE: INSTRUMENT_GYRO, INSTRUMENT_GPS: APPAREIL_GP170,
+                     INSTRUMENT_LOCH: APPAREIL_DS80, INSTRUMENT_SONDEUR: APPAREIL_FE700, "pilote": APPAREIL_NAVIPILOT}
 # 0.13.2 (décision d'ETDEL) : seules ces fenêtres donnent des ordres ; les autres (vue 3D, ECDIS, radar, sondeur) ne
 # font qu'afficher. Une fenêtre tout-en-un suit seule son navire (exclusive). 0.16.0 : vue_conning aussi ; un seul
 # poste aux commandes par navire (message commande), les autres fenêtres de conduite sont spectatrices.
@@ -425,10 +428,10 @@ FENETRES_VUE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE, FENETRE_VUE3D,
 # 0.15.1 : marques de jour (mêmes fenêtres que les feux) ; pilote automatique (organe de conduite : tout-en-un, conning
 # et fenêtre pilote).
 FENETRES_MARQUES = FENETRES_FEUX
-FENETRES_PILOTE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_PILOTE, FENETRE_VUE_CONNING, APPAREIL_NAVIPILOT)
+FENETRES_PILOTE = (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, APPAREIL_NAVIPILOT)
 # 0.16.0 : fenêtres qui peuvent prendre la commande du navire (message commande) : celles qui conduisent et la fenêtre
 # du pilote automatique (le pilote est un organe de conduite ; 0.20.0 : NAVIPILOT 4000, touche TAKE OVER).
-FENETRES_COMMANDE = (*FENETRES_CONDUITE, FENETRE_PILOTE, APPAREIL_NAVIPILOT)
+FENETRES_COMMANDE = (*FENETRES_CONDUITE, APPAREIL_NAVIPILOT)
 # 0.16.0 : flux UDP selon le rôle de la fenêtre : vérité (etat) au poste instructeur et à la tout-en-un (outil
 # d'essai) ; monde aux fenêtres de vue ; instruments (et NMEA) aux autres fenêtres de cabine, et à vue_conning.
 FENETRES_VERITE = (FENETRE_TOUT_EN_UN,)
@@ -446,7 +449,7 @@ FENETRES_MONDE = (FENETRE_VUE3D, FENETRE_VUE_CONNING)
 # J18 : genre « ecdis » : alertes calculées par l'ECDIS sur ses mesures, l'AIS reçu et sa route (§ 6.7, § 6.10).
 FENETRES_ALARMES = {
     "alerte": FENETRES_CONDUITE, "machine": FENETRES_CONDUITE, "fige": FENETRES_CONDUITE,
-    "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_SONDEUR, FENETRE_VUE_CONNING, APPAREIL_FE700),
+    "sondeur": (FENETRE_TOUT_EN_UN, FENETRE_CONNING, FENETRE_VUE_CONNING, APPAREIL_FE700),
     "pilote": FENETRES_PILOTE,
     "ais": (APPAREIL_FA170,),
     "ecdis": ("ecdis",),
@@ -496,6 +499,7 @@ POSTES_VUE = ("timonerie", "aileron_babord", "aileron_tribord", "arriere", "plag
 POSTES_VUE_ANCIENS = {"plage_avant": "plage_avant_tribord", "plage_arriere": "plage_arriere_tribord"}
 CHAMP_MIN = 0.0872664626               # rad, 5°
 CHAMP_MAX = 1.5707963268               # rad, 90°
+RECUL_VUE_MAX = 5.0                    # m : recul relayé, en valeur absolue ; la vue le borne à sa timonerie (ESTIME)
 # État de l'exercice (salle.etat), actions de l'instructeur (exercice.action, scenario.action).
 EXERCICE_PREPARATION = "preparation"
 EXERCICE_EN_COURS = "en_cours"
@@ -1010,9 +1014,9 @@ def _au_moins_un(*cles: str) -> Callable[[dict[str, Any], str], None]:
 
 
 def _vue_complete(lus: dict[str, Any], lieu: str) -> None:
-    """Message vue (J7) : au moins l'un de poste, azimut, site, champ."""
-    if all(lus[cle] is None for cle in ("poste", "azimut", "site", "champ")):
-        raise _defaut(lieu, "ni « poste » ni « azimut » ni « site » ni « champ »")
+    """Message vue (J7) : au moins l'un de poste, azimut, site, champ, recul."""
+    if all(lus[cle] is None for cle in ("poste", "azimut", "site", "champ", "recul")):
+        raise _defaut(lieu, "ni « poste » ni « azimut » ni « site » ni « champ » ni « recul »")
 
 
 def _visibilite(valeur: Any, lieu: str) -> float:
@@ -1705,7 +1709,23 @@ def _pose_ecran(valeur: Any, lieu: str) -> str:
     return texte
 
 
+def _image_hauteur(valeur: Any, lieu: str) -> float:
+    part = _nombre(valeur, lieu)
+    if not IMAGE_HAUTEUR_MIN <= part <= 1.0:
+        raise _defaut(lieu, f"part de {IMAGE_HAUTEUR_MIN} à 1 attendue")
+    return part
+
+
+def _image_position(valeur: Any, lieu: str) -> str:
+    texte = _chaine(valeur, lieu)
+    if texte not in IMAGE_POSITIONS:
+        raise _defaut(lieu, f"position parmi {', '.join(IMAGE_POSITIONS)} attendue")
+    return texte
+
+
 _PLACE = _objet({
+    # Écran de vue (ETDEL, 16/12/2026) : hauteur d'image utile (part de la hauteur de l'écran) et sa place.
+    "image_hauteur": (_image_hauteur, 1.0), "image_position": (_image_position, IMAGE_POSITIONS[0]),
     "nom": (_chaine, ""), "ident": (_chaine, ""), "roles": (_chaine, ""),
     "x": (_nombre, _OBLIGATOIRE), "y": (_nombre, _OBLIGATOIRE), "orientation": (_nombre, 0.0),
     "largeur": (_nombre_positif, _OBLIGATOIRE), "hauteur": (_nombre_positif, _OBLIGATOIRE),
@@ -1821,7 +1841,11 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
               "motif": (_tableau(_nombre_positif), [])}, None),
     VUE: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "poste": (_CHAINE_OU_NULL, None),
            "azimut": (_NOMBRE_OU_NULL, None), "site": (_NOMBRE_OU_NULL, None),
-           "champ": (_ou_null(_nombre_positif), None)}, _vue_complete),
+           "champ": (_ou_null(_nombre_positif), None),
+           # ETDEL, 16/12/2026 : yeux de la timonerie en arrière (> 0) de la place de l'officier (m).
+           "recul": (_NOMBRE_OU_NULL, None),
+           # Écrans de vue placés ouverts sur le navire, joints par le serveur à la vue relayée (secteurs vus).
+           "panorama": (_ou_null(_tableau(_VUE_ECRAN)), None)}, _vue_complete),
     # 0.15.1 : marques de jour ("" : aucune) ; réglages du pilote automatique (null : inchangé) ; état du pilote,
     # envoyé par le serveur aux fenêtres du navire à chaque changement.
     MARQUES: ({"id": _ID, "navire": (_chaine_non_vide, _OBLIGATOIRE), "marques": (_marques, _OBLIGATOIRE)}, None),
@@ -1877,7 +1901,9 @@ _SCHEMAS: dict[str, tuple[dict[str, tuple[Lecteur, Any]], Callable[[dict[str, An
                    # 0.31.0 : écran de la place tourné en portrait (faux : paysage) ; GPS et gyro de la place.
                    "portrait": (_booleen, False), "gps": (_numero_capteur, 1.0), "gyro": (_numero_capteur, 1.0),
                    # 0.31.0 : fenêtre de la place en plein écran (faux : en fenêtre).
-                   "plein_ecran": (_booleen, False)},
+                   "plein_ecran": (_booleen, False),
+                   # Zone d'image d'un écran de vue : bords haut et bas, en part de la hauteur depuis le haut.
+                   "image_haut": (_nombre, 0.0), "image_bas": (_nombre, 1.0)},
                   None),
     CONFIGURATEUR: ({"id": _ID, "action": (_chaine, _OBLIGATOIRE), "cabine": (_chaine, ""), "ident": (_chaine, ""),
                      "mode": (_chaine, ""), "nom": (_chaine, ""), "nouveau_nom": (_chaine, ""),
@@ -2295,13 +2321,18 @@ def lire_voyage_ais(lu: Mapping[str, Any]) -> dict[str, Any]:
 
 def roles_fenetre(fenetre: str) -> tuple[str, ...]:
     """J7 : rôles d'une fenêtre de cabine (bonjour.fenetre, cabine.fenetre) : un rôle seul (« conning »), ou plusieurs
-    rôles d'onglets séparés par SEPARATEUR_FENETRES (« sondeur,feux »), sans blancs ; un rôle répété ne compte qu'une
+    rôles d'onglets séparés par SEPARATEUR_FENETRES (« fe700,feux »), sans blancs ; un rôle répété ne compte qu'une
     fois. L'ordre est gardé (ordre des onglets)."""
     roles: list[str] = []
     for role in fenetre.split(SEPARATEUR_FENETRES):
         if role not in roles:
             roles.append(role)
     return tuple(roles)
+
+
+def remplacer_roles_retires(fenetre: str) -> str:
+    """Rôles d'une place enregistrée, les rôles retirés remplacés par leur appareil (FENETRES_RETIREES), sans doublon."""
+    return SEPARATEUR_FENETRES.join(dict.fromkeys(FENETRES_RETIREES.get(role, role) for role in roles_fenetre(fenetre)))
 
 
 def motif_fenetre(fenetre: str) -> str:

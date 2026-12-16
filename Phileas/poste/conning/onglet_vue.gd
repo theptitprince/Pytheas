@@ -10,20 +10,20 @@
 # - regard (0.15.1, demande d'ETDEL : « un cercle à 360° avec un arc de cercle par-dessus qui montre l'ouverture (la
 #   zone vue), et qu'on peut bouger précisément » ; croquis docs/references_visuelles/vue_cercle_360_arc_champ.png) :
 #   grand cercle gradué tous les 10° autour du contour du navire (l'avant en haut), arc épais dont la largeur est le
-#   champ horizontal réellement vu (champ_horizontal : champ vertical de la caméra et format de la fenêtre de vue,
-#   16:9 par défaut ; il se resserre aux jumelles) et dont le milieu est le relèvement du regard (relatif à l'avant) ;
+#   champ horizontal réellement vu (socle/panorama.gd, secteurs ; il se resserre aux jumelles) et dont le repère est le
+#   relèvement du regard (relatif à l'avant) ;
 #   on fait glisser l'arc au doigt ou à la souris (saisi sur l'arc, il garde son écart au pointeur ; plus le pointeur
 #   s'éloigne du centre, plus le réglage est fin), un appui ailleurs sur le cercle y amène l'arc, la molette le tourne
 #   de 1° (Maj : 5°) ; le relèvement s'écrit en convention marine (« 0° », « 30° Td », « 120° Bd », « 180° ») ; ordres
 #   envoyés au plus PERIODE_GLISSE s pendant un glissé, le dernier au relâchement ;
 # - site vers le haut et vers le bas (PAS_SITE), horizon (site 0), droit devant (avant, horizon) ;
-# - jumelles : champ de vision de CHAMP_JUMELLES degrés, ou champ normal (CHAMP_NORMAL) ; bouton lumineux, éclairé aux
+# - jumelles : champ de vision de CHAMP_JUMELLES degrés, ou champ le plus large (CHAMP_DEPART) ; bouton lumineux, éclairé aux
 #   jumelles (ni mot d'état ni mode d'emploi à l'écran).
 # 0.17.0 (J9b, vue panoramique) : `regler_panorama(ecrans)` (écrans de vue de toute la cabine, calculés par le serveur
 # d'après la cabine dessinée : {ecran, azimut (rad), gauche, droite, bas, haut (tangentes)}, poste/arguments.gd) : l'arc
 # couvre l'ensemble des écrans de vue, un secteur par écran (azimut + atan(gauche) à azimut + atan(droite)), tourné
-# avec le regard et resserré aux jumelles comme la vue (angles divisés par le grossissement
-# k = tan(CHAMP_NORMAL/2) / tan(champ/2), vue3d/panorama.gd) ; sans appel, un seul arc comme avant.
+# avec le regard et resserré aux jumelles comme la vue (socle/panorama.gd) ; sans appel, un seul arc comme avant. Une
+# fenêtre libre, sans affectation, reçoit ces écrans avec la vue relayée (Vue.panorama).
 # Le dernier ordre de vue l'emporte : la vue 3D garde son clavier et sa souris. L'onglet montre ses propres ordres et
 # les vues relayées par le serveur (afficher_vue : ordres d'une autre fenêtre du navire, et l'état de la fenêtre de vue
 # quand elle le publie).
@@ -33,16 +33,13 @@ const Protocole := preload("res://reseau/protocole.gd")
 const PostesVue := preload("res://socle/postes_vue.gd")
 const PlanPostes := preload("res://poste/plan_postes.gd")
 const Carte2D := preload("res://poste/carte_2d.gd")
+const Panorama := preload("res://socle/panorama.gd")
 
 const PAS_SITE := 5.0                   # degrés par appui
 const SITE_MAX := 60.0                  # degrés
-const CHAMP_NORMAL := 40.0              # degrés (PostesVue.CHAMP_DEFAUT)
 const CHAMP_DEPART := 75.0              # degrés (PostesVue.CHAMP_MAX) : vue au plus large au départ (0.25.0)
 const CHAMP_JUMELLES := 7.0             # degrés (PostesVue.CHAMP_MIN : jumelles 7 × 50)
 const RAYON_POINT := 15.0               # px de référence, points du plan
-## Format (largeur / hauteur) de la fenêtre de vue supposé tant qu'il n'est pas connu : écran 16:9 (J9 : panoramique
-## de plusieurs écrans, l'arc couvrira leur ensemble).
-const FORMAT_DEFAUT := 16.0 / 9.0
 ## Cercle du regard (px de référence) : centre, rayon, épaisseur de l'arc du champ, zone sensible autour du cercle.
 const CENTRE_CERCLE := Vector2(690.0, 330.0)
 const RAYON_CERCLE := 225.0
@@ -52,7 +49,7 @@ const ZONE_EXTERIEURE := 45.0           # px au-delà du cercle
 const PERIODE_GLISSE := 0.1             # s entre deux ordres pendant un glissé (10 par seconde au plus)
 
 var description: Protocole.DescriptionNavire = null
-## Envoi (Callable(poste: String, azimut, site, champ en degrés, NAN : inchangé) -> int, posé par le conning).
+## Envoi (Callable(poste: String, azimut, site, champ en degrés, recul en m, NAN : inchangé) -> int, posé par le conning).
 var envoyer := Callable()
 var actif := false
 ## Point de vue en vigueur (noms du protocole, degrés ; azimut relatif à l'avant, > 0 vers tribord, dans ]−180, 180]).
@@ -60,9 +57,8 @@ var poste := "timonerie"
 var azimut := 0.0
 var site := 0.0
 var champ := CHAMP_DEPART
-## Format de la fenêtre de vue (largeur / hauteur), pour le champ horizontal de l'arc.
-var format := FORMAT_DEFAUT
-## 0.17.0 : écrans de vue de la cabine (vide : une seule fenêtre de vue, de format `format`).
+var recul := 0.0                        # m : yeux de la timonerie en arrière (> 0) de la place de l'officier
+## 0.17.0 : écrans de vue de la cabine (vide : une seule fenêtre de vue, libre).
 var ecrans_panorama: Array[Dictionary] = []
 
 var _arc_saisi := false                 # arc saisi (bouton ou doigt appuyé)
@@ -73,11 +69,6 @@ var _prochain_envoi_ms := 0
 
 func calculer_reference() -> void:
 	reference = Vector2(1180.0, 640.0)
-
-
-## Champ horizontal (degrés) d'une caméra de champ vertical `vertical` (degrés) dans une fenêtre de format `rapport`.
-static func champ_horizontal(vertical: float, rapport: float) -> float:
-	return rad_to_deg(2.0 * atan(tan(deg_to_rad(vertical) * 0.5) * rapport))
 
 
 ## Relèvement relatif en convention marine : « 0° », « 180° », sinon « 30° Td » ou « 120° Bd ».
@@ -98,27 +89,19 @@ func regler_panorama(ecrans: Array) -> void:
 		if not e is Dictionary:
 			continue
 		var valide := true
-		for cle: String in ["azimut", "gauche", "droite"]:
+		for cle: String in ["azimut", "gauche", "droite", "bas", "haut"]:
 			valide = valide and (e as Dictionary).has(cle) and is_finite(float(e[cle]))
 		if valide and float(e["gauche"]) < float(e["droite"]):
 			ecrans_panorama.append((e as Dictionary).duplicate())
 	queue_redraw()
 
 
-## Secteurs vus (degrés relatifs à l'avant, x début, y fin, x < y, non ramenés dans ]−180, 180]) : sans panorama, le
-## champ horizontal de la fenêtre de vue centré sur le regard ; en vue panoramique, un secteur par écran de vue, tourné
-## avec le regard, angles divisés par le grossissement des jumelles (comme la vue 3D, vue3d/panorama.gd).
+## Secteurs vus (degrés relatifs à l'avant, x début, y fin, x < y, non ramenés dans ]−180, 180]) : ceux de la vue 3D
+## (socle/panorama.gd), tournés du regard.
 func secteurs() -> Array[Vector2]:
-	var resultat: Array[Vector2] = []
-	if ecrans_panorama.is_empty():
-		var demi := champ_horizontal(champ, format) * 0.5
-		resultat.append(Vector2(azimut - demi, azimut + demi))
-		return resultat
-	var k := tan(deg_to_rad(CHAMP_NORMAL) * 0.5) / tan(deg_to_rad(clampf(champ, 1.0, 179.0)) * 0.5)
-	for e: Dictionary in ecrans_panorama:
-		var a := float(e["azimut"])
-		resultat.append(Vector2(azimut + rad_to_deg(a + atan(float(e["gauche"]))) / k,
-				azimut + rad_to_deg(a + atan(float(e["droite"]))) / k))
+	var resultat := Panorama.secteurs(ecrans_panorama, champ)
+	for i in resultat.size():
+		resultat[i] += Vector2(azimut, azimut)
 	return resultat
 
 
@@ -159,24 +142,36 @@ func basculer_jumelles() -> void:
 	_ordonner("", NAN, NAN, CHAMP_DEPART if champ <= CHAMP_JUMELLES + 0.01 else CHAMP_JUMELLES)
 
 
+## Yeux de la timonerie avancés (sens < 0) ou reculés d'un pas ; sens 0 : place de l'officier.
+func deplacer_yeux(sens: float) -> void:
+	_ordonner("", NAN, NAN, NAN, 0.0 if sens == 0.0 else recul + sens * PostesVue.PAS_RECUL)
+
+
 ## Vue relayée par le serveur (ordre d'une autre fenêtre du navire, état de la fenêtre de vue ; radians, "" et NAN :
 ## inchangés) : l'arc la suit.
 func afficher_vue(vue: Protocole.Vue) -> void:
-	if vue == null or _arc_saisi:
+	if vue == null:
+		return
+	if vue.panorama != null:
+		regler_panorama(vue.panorama)
+	if _arc_saisi:
 		return
 	_appliquer(vue.poste, NAN if is_nan(vue.azimut) else rad_to_deg(vue.azimut),
-			NAN if is_nan(vue.site) else rad_to_deg(vue.site), NAN if is_nan(vue.champ) else rad_to_deg(vue.champ))
+			NAN if is_nan(vue.site) else rad_to_deg(vue.site), NAN if is_nan(vue.champ) else rad_to_deg(vue.champ),
+			vue.recul)
 
 
-func _ordonner(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float, nouveau_champ: float) -> void:
+func _ordonner(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float, nouveau_champ: float,
+		nouveau_recul := NAN) -> void:
 	if not actif or not envoyer.is_valid():
 		return
-	if int(envoyer.call(nouveau_poste, nouvel_azimut, nouveau_site, nouveau_champ)) < 0:
+	if int(envoyer.call(nouveau_poste, nouvel_azimut, nouveau_site, nouveau_champ, nouveau_recul)) < 0:
 		return
-	_appliquer(nouveau_poste, nouvel_azimut, nouveau_site, nouveau_champ)
+	_appliquer(nouveau_poste, nouvel_azimut, nouveau_site, nouveau_champ, nouveau_recul)
 
 
-func _appliquer(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float, nouveau_champ: float) -> void:
+func _appliquer(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float, nouveau_champ: float,
+		nouveau_recul: float) -> void:
 	if not nouveau_poste.is_empty():
 		var interne := PostesVue.poste_du_protocole(nouveau_poste)
 		poste = PostesVue.POSTES_PROTOCOLE.get(interne, nouveau_poste)
@@ -188,6 +183,8 @@ func _appliquer(nouveau_poste: String, nouvel_azimut: float, nouveau_site: float
 		site = nouveau_site
 	if not is_nan(nouveau_champ):
 		champ = nouveau_champ
+	if not is_nan(nouveau_recul):
+		recul = nouveau_recul
 	queue_redraw()
 
 
@@ -315,6 +312,13 @@ func dessiner() -> void:
 	var jumelles := champ <= CHAMP_JUMELLES + 0.01
 	bouton_lumineux(Rect2(x, 420.0, 200.0, 80.0), "BINOCULARS\n%d°" % roundi(CHAMP_JUMELLES), basculer_jumelles, jumelles,
 			palette.accent, false, 16, actif)
+	# Yeux de la timonerie : vers les vitres, place de l'officier, en arrière.
+	var yeux := etat_bouton if poste == "timonerie" else "inactif"
+	texte_centre(x + 100.0, 532.0, "EYES %s" % ("STD" if is_zero_approx(recul) else "%.2f m %s" % [absf(recul),
+			"AFT" if recul > 0.0 else "FWD"]), 16, palette.texte_fort, true)
+	bouton(Rect2(x, 548.0, 62.0, 64.0), "FWD", deplacer_yeux.bind(-1.0), yeux, 16)
+	bouton(Rect2(x + 69.0, 548.0, 62.0, 64.0), "STD", deplacer_yeux.bind(0.0), yeux, 16)
+	bouton(Rect2(x + 138.0, 548.0, 62.0, 64.0), "AFT", deplacer_yeux.bind(1.0), yeux, 16)
 	if not actif:
 		texte(Vector2(452.0, 610.0), "OFFLINE", 13, palette.avertissement)
 

@@ -16,8 +16,8 @@ Les deux applications
 - Phileas-Instruments.exe : conning et instruments, sans aucune 3D (application legere). Roles :
     conduite      onglet Conduite seul (instruments de conduite et commandes) ; conduit ;
     conning       conning complet (tous les onglets) ; conduit ;
-    pilote, sondeur, gps, gyro, magnetique, loch, anemometre, clinometre, ais, feux, signaux, vue, mouillage,
-    amarrage      un onglet chacun, regroupables librement dans une fenetre (--role conduite,pilote,sondeur) ;
+    gyro, clinometre, feux, signaux, vue, mouillage, amarrage, navipilot, fe700, gp170, ds80, rd33, rd50, fa170,
+    zoellner, indicateurs   un onglet chacun, regroupables librement (--role conduite,navipilot,fe700) ;
     ecdis         ECDIS provisoire : carte 2D du navire propre tel que le donnent ses instruments (position GPS, cap
                   gyro, vitesses) ; sans GPS, pas de navire sur la carte ; radar : a venir.
   Les instruments ne montrent que leurs mesures (on joue le vrai) ; un instrument hors service est noir.

@@ -52,6 +52,13 @@ func _initialize() -> void:
 	var pv: Dictionary = dv["places"][0]
 	verifs["vue sur radar à plat"] = (pv["roles"] == "vue3d" and pv["pose"] == "debout"
 			and absf(float(pv["orientation"]) - atan2(0.5, 0.7)) < 1e-6 and absf(float(pv["bas"]) - 1.05) < 1e-9)
+	# Ouverture d'un écran de vue : 60° au plus de part et d'autre de sa normale.
+	var large := {"roles": "vue3d", "x": 0.0, "y": 0.87, "orientation": 0.0, "largeur": 3.0}
+	verifs["vue de 120° admise"] = not Modele.trop_ouvert(large, Vector2.ZERO)
+	verifs["vue de 124° refusée"] = Modele.trop_ouvert(large.merged({"y": 0.8}, true), Vector2.ZERO)
+	verifs["œil approché : refusée"] = Modele.vues_trop_ouvertes({"oeil": {"x": 0.0, "y": 0.1, "hauteur": 1.2},
+			"places": [large]}) == 1
+	verifs["conning large admis"] = not Modele.trop_ouvert(large.merged({"y": 0.2, "roles": "conning"}, true), Vector2.ZERO)
 	for nom: String in verifs:
 		if not verifs[nom]:
 			echecs += 1

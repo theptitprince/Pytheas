@@ -22,7 +22,8 @@ signal onglet_choisi(indice: int)
 const HAUTEUR := 48.0                  # px à l'échelle 1 : cible tactile
 const HAUTEUR_COMPACTE := 32.0
 const LARGEUR_ONGLET := 138.0
-const LARGEUR_MIN := 88.0              # px, largeur d'un onglet au moins avant de passer à la rangée suivante
+const LARGEUR_MIN := 88.0              # px, largeur d'un onglet au moins (_largeur_min) avant la rangée suivante
+const TAILLE_DEUX_LIGNES := 12         # px, titre d'un appareil : fonction, puis marque et modèle
 const COURTS := {"CONNING": "CONN.", "ECHO SOUNDER": "SOUNDER", "AUTOPILOT": "A/P", "SIGNALS": "SIGN.",
 		"MOORING": "MOOR.", "GYRO / COMPASS": "GYRO"}
 ## 0.16.0 : barre en rangée (bande de vue_conning) : hauteur, largeur au plus d'un onglet, police.
@@ -89,11 +90,12 @@ func est_tactile() -> bool:
 ## "largeur_onglets" (px de la bande des onglets, qui peut dépasser la place et défiler), "place" (px visibles pour les
 ## onglets)}.
 func _disposition_tactile(largeur: float) -> Dictionary:
-	var place := maxf(largeur, LARGEUR_ONGLET_TACTILE + 8.0) - 4.0
+	var mini := maxf(LARGEUR_ONGLET_TACTILE, _largeur_min())
+	var place := maxf(largeur, mini + 8.0) - 4.0
 	var nombre := maxi(titres.size(), 1)
-	var rangees := 1 if rangees_max <= 1 or nombre * (LARGEUR_ONGLET_TACTILE + 4.0) <= place else 2
+	var rangees := 1 if rangees_max <= 1 or nombre * (mini + 4.0) <= place else 2
 	var colonnes := ceili(float(nombre) / rangees)
-	var largeur_onglet := clampf(place / colonnes - 4.0, LARGEUR_ONGLET_TACTILE, LARGEUR_ONGLET)
+	var largeur_onglet := clampf(place / colonnes - 4.0, mini, maxf(LARGEUR_ONGLET, mini))
 	return {"rangees": rangees, "colonnes": colonnes, "largeur_onglet": largeur_onglet,
 			"largeur_onglets": 4.0 + colonnes * (largeur_onglet + 4.0), "place": place}
 
@@ -108,6 +110,21 @@ func rect_onglet_tactile(i: int, disposition: Dictionary) -> Rect2:
 			HAUT_ONGLET_TACTILE)
 
 
+## Taille du titre d'un onglet (barre normale ou tactile).
+static func _taille_titre(titre: String) -> int:
+	return TAILLE_DEUX_LIGNES if titre.contains("\n") else TAILLE_TACTILE
+
+
+## Largeur (px) où tient le titre d'appareil le plus long, LARGEUR_MIN au moins.
+func _largeur_min() -> float:
+	var l := LARGEUR_MIN
+	for titre in titres:
+		if titre.contains("\n"):
+			for ligne in titre.split("\n"):
+				l = maxf(l, largeur(ligne, TAILLE_DEUX_LIGNES) + 2.0 * MARGE_LIBELLE)
+	return l
+
+
 ## Place des onglets (px) dans une barre de largeur `largeur`.
 func _place(largeur: float) -> float:
 	return maxf(largeur, 200.0) - 8.0
@@ -116,7 +133,7 @@ func _place(largeur: float) -> float:
 func _rangees(largeur: float) -> int:
 	if compacte or rangee or titres.is_empty():
 		return 1
-	var par_rangee := maxi(1, floori((_place(largeur) + 4.0) / (LARGEUR_MIN + 4.0)))
+	var par_rangee := maxi(1, floori((_place(largeur) + 4.0) / (_largeur_min() + 4.0)))
 	return ceili(float(titres.size()) / par_rangee)
 
 
@@ -139,9 +156,8 @@ func dessiner() -> void:
 	var place := _place(reference.x)
 	var rangees := _rangees(reference.x)
 	var par_rangee := ceili(float(maxi(titres.size(), 1)) / rangees)
-	var largeur_onglet := minf(LARGEUR_ONGLET, place / par_rangee - 4.0)
+	var largeur_onglet := minf(maxf(LARGEUR_ONGLET, _largeur_min()), place / par_rangee - 4.0)
 	var haut := HAUTEUR_COMPACTE if compacte else HAUTEUR
-	var taille := 12 if compacte else 15
 	for i in titres.size():
 		var colonne := i % par_rangee
 		var rangee := floori(float(i) / par_rangee)
@@ -153,7 +169,7 @@ func dessiner() -> void:
 		var titre := titres[i]
 		if compacte:
 			titre = str(COURTS.get(titre, titre))
-		bouton(rect, titre, onglet_choisi.emit.bind(i), etat, taille)
+		bouton(rect, titre, onglet_choisi.emit.bind(i), etat, 12 if compacte else _taille_titre(titre))
 
 
 ## 0.16.0 : libellés et taille de police de la barre en rangée pour des onglets de `largeur_onglet` px : titres entiers,
@@ -207,7 +223,7 @@ func _dessiner_tactile() -> void:
 		if alarme == ALARME_A_ACQUITTER:
 			alarme_gauche = alarme_gauche or rect.get_center().x < vu_debut
 			alarme_droite = alarme_droite or rect.get_center().x > vu_fin
-		bouton(rect, titres[i], onglet_choisi.emit.bind(i), etat, TAILLE_TACTILE)
+		bouton(rect, titres[i], onglet_choisi.emit.bind(i), etat, _taille_titre(titres[i]))
 	var haut := hauteur()
 	var bord_droit := vu_fin + 4.0
 	# Onglet à acquitter hors de vue : filet clignotant sur le bord de son côté.

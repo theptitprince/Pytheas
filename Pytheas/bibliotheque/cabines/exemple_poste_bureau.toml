@@ -74,7 +74,7 @@ bas = 0.75
 [[places]]
 nom = "conduite"
 ident = ""
-roles = "conduite,pilote"
+roles = "conduite,navipilot"
 x = 0.0
 y = 0.7
 orientation_deg = 0.0

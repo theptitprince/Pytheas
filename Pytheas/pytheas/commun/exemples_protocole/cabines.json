@@ -29,6 +29,8 @@
               "gyro": 1.0,
               "hauteur": 0.336,
               "ident": "GROS-PC#1@1920x1080",
+              "image_hauteur": 1.0,
+              "image_position": "centre",
               "largeur": 0.598,
               "nom": "vue centre",
               "orientation": 0.0,
