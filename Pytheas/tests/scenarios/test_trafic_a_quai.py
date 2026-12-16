@@ -3,8 +3,8 @@
 « a_quai » posé à moins d'une largeur d'une face de quai s'y colle (cap de la face, bord donné par le cap posé), écarté au
 plus juste là où la grille du fond déborde le trait du quai, sinon refusé avec motif ; immobile et jamais figé par son
 quai ; il repasse « route » dès qu'il prend de l'erre et n'est plus à quai au premier point de route ; rejoué au bit
-près. Données réelles (monde `manche` de `Pytheas\\monde`, Port 2000 et Le Havre, lu par son chemin ; quais repris
-des zones `port_2000` et `le_havre` de l'édition 3, mêmes faces, numéros au FIDN du monde) : essais sautés s'il manque."""
+près. Données réelles (monde `manche` de `Pytheas\\monde`, Port 2000 et Le Havre, lu par son chemin ; faces
+de quai numérotées au FIDN du monde) : essais sautés s'il manque."""
 
 from __future__ import annotations
 
@@ -257,7 +257,7 @@ def test_a_quai_refuse_au_dela_de_5_m(tmp_path, manche, lat, lon, ancien):
         charger(tmp_path, chemin, navire(zone, "quai", n, e, cap_de(face)))
 
 
-def test_a_quai_le_havre(tmp_path, manche):
+def test_a_quai_au_havre(tmp_path, manche):
     """Le Havre, quai 20000041 (41 de l'édition 3) : accosté, écart sous une largeur."""
     chemin, zone, faces = manche
     lat, lon = 49.48224273733288, 0.10691029009794306
