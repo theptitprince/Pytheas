@@ -30,7 +30,6 @@ Suite du diagnostic `essai_14_12_contacts.md`. Branche `chantier/contacts`, depu
 |---|---|---|---|
 | 185609, Le Havre | 1206 s, premier pieu touché | s'appuie sur les ducs-d'Albe et l'appontement, repoussé, sans figeage (contacts lents) | appontement 223,6 → 0,1 m² ; ducs-d'Albe 7,1 → 0 m² |
 | 192756, Antifer | 3631 s, premier duc-d'Albe touché | figé à 3644 s, 49,66540 N 0,13070 E | plate-forme 870,7 → 0 m² ; ducs-d'Albe 7,1 → 0 m² |
-
 | 171814, entrée du Havre, Barfleur en trafic compris | 5763,8 s, échouage discutable du diagnostic | l'étrave avance encore de 15 m vers les 5 m de fond et le navire s'échoue à 5767,6 s (49,49077 N 0,07470 E) | aucun ouvrage |
 
 Contact lent du Quai du Havre (4576 s) compris dans la partie identique. Trajectoires rejouées 185609 et 192756 croisées aussi avec toute la 3D livrée : aucun ouvrage recouvert de plus de 0,1 m² ; reste le mobilier de l'appontement du Havre (`mobilier_15_16394_11185`, 4,4 m² en plan, cotes de 1,5 à 4,5 m NM), sans contact.
