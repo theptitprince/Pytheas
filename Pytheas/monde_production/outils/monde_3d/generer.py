@@ -1,7 +1,11 @@
-# ETDEL © 2026 — générateur 3D d'une zone : découpe du maître par tuile, construction par Blender, contrôle des sorties
+# ETDEL © 2026 — générateur 3D : pièces communes à monde.py, et référence par zone de ses contrôles : découpe du maître par tuile, construction par Blender, contrôle des sorties
 """Génération 3D d'une zone depuis son maître (docs/30_monde.md, § 7.8.4, § 7.5.2, § 7.3.3, § 7.12.1) :
 
-    python -m outils.monde_3d.generer --zone essai
+    python -m outils.monde_3d.generer --zone <zone>
+
+Le monde se produit par monde.py, qui importe d'ici la découpe et les règles communes. Lancé seul, cet outil ne sert
+qu'à refaire la référence de `monde --controle` : une zone en tuiles de 1 km, à copier de build/godot/ dans
+build/ancien_decoupage/<zone>/. Rien de ce qu'il écrit n'est livré à Pytheas.
 
 1. Découpe (ici) : le maître est coupé par tuile de 1 km. Chaque tuile reçoit sa grille d'altitude (le MNT maître tel
    quel), ses placements de mobilier, et les entrées de Blender dans build/monde_3d/<zone>/<i>_<j>/ : `maitre.geojson`
@@ -55,7 +59,7 @@ rives, sans rien dessous. Un pont de port est mobile et se dessine ouvert, immob
 d'ETDEL du 13/11/2026, § 7.9.2) : le tablier d'un pont tournant (CATBRG 3) est son emprise du maître tournée autour de
 son pivot (OUVERTURES) ; tout autre pont n'est pas construit, et l'outil le liste avec son motif.
 Manifeste (§ 7.12.5) : manifeste.json à la racine du monde, écrit par `sceller` après toute écriture dans build/godot/
-(ici, puis par donnees_moteur.py) : {"format": 1, "zone", "version", "fichiers": {chemin depuis la racine : {"taille"
+(ici) et dans build/monde/ (donnees_moteur.py, paquet.py) : {"format": 1, "zone", "version", "fichiers": {chemin depuis la racine : {"taille"
 en octets, "sha256"}}}, tous les fichiers livrés sauf lui-même. `version`, celle de monde.json, couvre tout le monde :
 douze premiers chiffres du SHA-256 de la liste [chemin, sha256] des fichiers, triée, hors monde.json qui la porte.
 Habillage (étape 10, § 7.8.1), quand la fiche porte la table [habillage] ; il ne déplace rien. Sol dessiné
