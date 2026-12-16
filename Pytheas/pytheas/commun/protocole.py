@@ -264,7 +264,7 @@ ROLE_FICHIER_MER = "mer"
 # 0.29.0 : plans d'eau et portes d'écluse du monde (plans_eau.json, § 7.12.1) : la vue 3D y lit la géométrie des portes
 # visibles en cabine (id, segment, epaisseur, dessus) ; leur état vient de monde.portes_fermees.
 ROLE_FICHIER_PLANS_EAU = "plans_eau"
-# 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de mobilier.json des tuiles.
+# 0.29.0 : modèles des remarquables (remarquables/<modèle>.glb), que posent les placements de l'index des tuiles.
 PREFIXES_SECONDAIRES = ("decor3d/", "carte/tuiles/", "objets3d/", "tuiles/", "banque/", "remarquables/", "carte/mer/")
 ROUTE_POINTS_MAX = 50
 FIN_CONTINUER, FIN_STOPPER, FIN_BOUCLER, FIN_DISPARAITRE, FIN_MOUILLER = (

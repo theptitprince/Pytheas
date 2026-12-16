@@ -281,8 +281,8 @@ secondaires comprises. Toutes les touches sont dans la table réglable (F2) et l
 
 **Scène.**
 - **Monde** (contrat : § 7) : `monde.json`, un seul monde en tuiles `z/x/y` de la pyramide, niveaux 9, 11, 13, 15 et
-  16, la plus fine présente l'emportant (`tuiles/index.json`, § 7.5 ; zones livrées aujourd'hui : tuiles de 1 km et
-  niveaux de 2, 4 et 8 km, § 7.16), `remarquables/*.glb`, `balisage.json` ; glTF « +Y up » (X = Est, Y = haut, −Z = Nord, cap grille 0° vers −Z), tuile
+  16, la plus fine présente l'emportant (`tuiles/index.json`, § 7.5),
+  `remarquables/*.glb`, `balisage.json` ; glTF « +Y up » (X = Est, Y = haut, −Z = Nord, cap grille 0° vers −Z), tuile
   relative à son coin sud-ouest, axes convertis à un seul endroit (`Phileas/socle/repere.gd`) ; couche de séance
   appliquée au chargement (§ 10.2).
 - **Chargement par anneaux autour de chaque caméra** (§ 7.5.3) : proche, 3 km (niveaux 15 et 16, mobilier,
@@ -343,7 +343,7 @@ L'appareil (ECDIS provisoire, OpenCPN, ECDIS définitif de J18, symbologie, cibl
 l'affichage : rôle de fenêtre `ecdis` de Phileas Instruments (ECDIS provisoire), avec le panneau de manœuvre M et le
 répétiteur d'anémomètre ; l'ECDIS définitif sera l'application Phileas ECDIS (J18) ; place dans la cabine : § 11.6, § 11.11. Le prédicteur est tracé par chaque client qui affiche une
 carte, avec ses propres réglages, jamais par le serveur (§ 6.4). Radar et ECDIS côte à côte sur un même écran : à venir.
-Cartes de l'ECDIS (ETDEL, 15/11/2026) : l'ECDIS a **toutes les cellules du monde** (une par bande et par zone, § 7.5.2), pas seulement celles du lieu de l'exercice, comme un appareil réel qui a toutes ses cellules installées ; tant que les zones livrées sont encore chacune un monde (§ 7.16), ce sont les cartes de toutes les zones présentes dans `monde\` du serveur, une zone posée là apparaissant sans autre réglage. Elles arrivent par le serveur et le protocole (règle 2 : Phileas ECDIS peut tourner sur un autre PC), jamais par lecture directe du dossier. Affichage dans le plan Lambert Manche tourné de la convergence au centre de la vue, Nord vrai en haut, comme la carte du poste instructeur (ETDEL, 30/11/2026 ; À faire 0.38.0).
+Cartes de l'ECDIS (ETDEL, 15/11/2026) : l'ECDIS a **toutes les cellules du monde** (une par bande et par zone, § 7.5.2), pas seulement celles du lieu de l'exercice, comme un appareil réel qui a toutes ses cellules installées : ce sont les cartes de toutes les zones présentes dans `monde\` du serveur, une zone posée là apparaissant sans autre réglage. Elles arrivent par le serveur et le protocole (règle 2 : Phileas ECDIS peut tourner sur un autre PC), jamais par lecture directe du dossier. Affichage dans le plan Lambert Manche tourné de la convergence au centre de la vue, Nord vrai en haut, comme la carte du poste instructeur (ETDEL, 30/11/2026 ; À faire 0.38.0).
 
 ### 11.4 Radar (client radar)
 Application **Phileas Radar** (`Phileas-Radar.exe`, Windows, sans 3D) : un client radar par écran radar, sur le PC qui
@@ -696,7 +696,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
   - ECDIS : trois fois « 3 bips (Alarm) » au départ sur `manche`, sans savoir si c'est l'alarme attendue.
 - Android : pages mises à l'échelle sur téléphone, APK refaite ; essai sur un vrai appareil.
 - Fenêtre de cabine : la reconnexion du même processus reprend son écran (fait, 27/11/2026). Reste : un processus relancé moins de 5 s après le gel devient « /2 » (cause : pas de dernier écran dans un processus neuf, ancienne session non expirée). Défaut : accepté, à reprendre si ETDEL le demande (identifier l'appareil et l'écran plutôt que la session).
-- Essais réels jamais faits : état « à quai » sur `port_2000` et `le_havre` ; poste instructeur ouvert par le lanceur (`Pytheas.exe`, Entrée dans la console) ; page « Trafic et routes » avec le vrai poste (les quatre gênes corrigées n'ont pas été vues à l'écran) ; panneau du configurateur sans radar ni ECDIS dans la liste, flèches ▲ ▼ du conning, homme penché borné en cabine ; cabine sur plusieurs écrans physiques (choix de l'écran, plein écran), gestes du
+- Essais réels jamais faits : état « à quai » à Port 2000 et au Havre ; poste instructeur ouvert par le lanceur (`Pytheas.exe`, Entrée dans la console) ; page « Trafic et routes » avec le vrai poste (les quatre gênes corrigées n'ont pas été vues à l'écran) ; panneau du configurateur sans radar ni ECDIS dans la liste, flèches ▲ ▼ du conning, homme penché borné en cabine ; cabine sur plusieurs écrans physiques (choix de l'écran, plein écran), gestes du
   configurateur avec un vrai pointeur, relance d'une fenêtre Phileas Vue quand la bascule en simulation change son
   moteur de rendu.
 - Adresse du serveur saisie une fois et mémorisée partout ; bandeau « navire figé » : texte entier en infobulle.
@@ -704,7 +704,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 
 ### 0.32.0 — Monde : zones fines suivantes, base de la Manche, vue de loin
 - Brume et pluie vues de loin : bancs et rideaux, d'après les zones de l'instructeur.
-- Feux éteints le jour : fait pour les feux du trafic (§ 9.3) et du balisage (§ 11.2) : soleil sous −6°, bascule nette ; visibilité de moins de 2 milles pour le trafic seul ; feux du navire joué, d'obstacle, lampadaires et fenêtres non concernés ; feux de jour ou permanents (`exhibition` 1 et 2) allumés jour et nuit ; seuil écrit côté serveur (`feux_navire.HAUTEUR_COUCHER`) et côté poste (`socle/feux.gd`). Écart voulu au RIPAM r. 20 b et à l'AISM. Restent : à voir à l'écran (balisage éteint à midi et à −3°, allumé à −7°) ; à confirmer par ETDEL : `exhibition` 1 allumé de jour (10 feux de `port_2000`) et `exhibition` 3 (feu de brume) traité en feu de nuit ; éclairage des ponts du trafic au même seuil (côté serveur, aucun emploi du seuil relevé : à vérifier) ; décor et paysage de la zone d'essai.
+- Feux éteints le jour : fait pour les feux du trafic (§ 9.3) et du balisage (§ 11.2) : soleil sous −6°, bascule nette ; visibilité de moins de 2 milles pour le trafic seul ; feux du navire joué, d'obstacle, lampadaires et fenêtres non concernés ; feux de jour ou permanents (`exhibition` 1 et 2) allumés jour et nuit ; seuil écrit côté serveur (`feux_navire.HAUTEUR_COUCHER`) et côté poste (`socle/feux.gd`). Écart voulu au RIPAM r. 20 b et à l'AISM. Restent : à voir à l'écran (balisage éteint à midi et à −3°, allumé à −7°) ; à confirmer par ETDEL : `exhibition` 1 allumé de jour (10 feux du maître `port_2000`) et `exhibition` 3 (feu de brume) traité en feu de nuit ; éclairage des ponts du trafic au même seuil (côté serveur, aucun emploi du seuil relevé : à vérifier) ; décor et paysage de la zone d'essai.
 - Lumières (feux, villes) selon leur portée et la distance.
 - Nuit sans lune sombre, à juger à l'écran avec ETDEL.
 - Remous des propulseurs d'étrave.

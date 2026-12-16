@@ -1,8 +1,8 @@
 # ETDEL © 2026 — essais du monde en pyramide de tuiles chargé par le serveur (zone.py, bibliotheque.py ; 0.29.0)
 """Monde synthétique (dossier temporaire) : index au format 2, fonds par la tuile la plus fine, hors du monde = cote la
 plus profonde du niveau 9, `dans_emprise` = `present`. Monde réel `manche` (dossier
-`monde\\manche` de la bibliothèque) : fonds, faces de quai et « à terre » de l'ancien découpage par zones,
-dans ses contours. Les essais du monde réel sont sautés s'il manque."""
+`monde\\manche` de la bibliothèque) : fonds, faces de quai et « à terre » au Havre et à Port 2000.
+Les essais du monde réel sont sautés s'il manque."""
 
 import json
 import math
@@ -97,7 +97,7 @@ def test_hors_du_monde():
     assert fonds.niveaux[-1].z == 9
 
 
-SCENARIOS = ("manche_eflexer_maquette", "port_2000_eflexer_maquette", "port_2000_eflexer_eure")
+SCENARIOS = ("manche_eflexer_maquette", "manche_eflexer_darse", "manche_eflexer_eure")
 
 
 @reel
