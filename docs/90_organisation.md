@@ -104,7 +104,7 @@ python chantier.py retirer <nom>    retire les liens, puis le dossier ; refusé 
 
 ## 15. Feuille de route
 
-Plan des versions, dans l'ordre validé par ETDEL. Versions livrées : `CHANGELOG.md`. Le critère J5 de l'E-Flexer cité « doc 90 § 15 » (22,4 nœuds à 85–90 % de 25 200 kW, fraction ESTIME) est porté par `docs/recherches/ferry_eflexer_estime.md` (essai E1) et par le banc (§ 5.13). Le détail de chaque version est dans l'« À faire » des documents de domaine. Numéros indicatifs à partir de 0.33.0.
+Plan des versions, dans l'ordre validé par ETDEL. Versions livrées : `CHANGELOG.md`. Le critère J5 de l'E-Flexer cité « doc 90 § 15 » (22,4 nœuds à 85–90 % de 25 200 kW, fraction ESTIME) est porté par `docs/recherches/ferry_cote_d_opale_estime.md` (essai E1) et par le banc (§ 5.13). Le détail de chaque version est dans l'« À faire » des documents de domaine. Numéros indicatifs à partir de 0.33.0.
 
 - **État** : 0.27.0 livrée (13/11/2026) ; 0.28.0 en cours (chantiers `3D` et `geo_monde`), 0.31.0 en parallèle, radar (chantiers `radar`, `radar_phileas`) et ECDIS (chantier `ecdis_phileas`, ETDEL, 14/11/2026) en avance, 0.30.0 après la marée du socle ; le travail fait vers ces versions est dans la section « En cours » de `CHANGELOG.md`.
 - Les agents avancent en parallèle. Une version n'est livrée (numéro, `CHANGELOG.md`, dossier d'essai, captures) qu'à la clôture de son jalon. Les numéros se suivent dans l'ordre des livraisons (le rejeu choisit son comportement par numéro de version) : un jalon clos avant ceux qui le précèdent prend le numéro suivant la dernière version livrée, et les suivants sont renumérotés (ETDEL, 13/11/2026 : Appareils, prévu 0.31.0, livré en 0.27.0).
@@ -184,7 +184,7 @@ Ce qui revient à ETDEL n'est jamais décidé à sa place.
 - `Pytheas\CHANGELOG.md` — section « En cours ».
 - `Pytheas\.gitignore`, `.git\info\exclude`, `.git\hooks\commit-msg` — ce qui ne part jamais sur GitHub.
 - `Pytheas\installation\construire.ps1` — dossier d'essai, Phileas en dossier voisin, fichiers d'ETDEL gardés.
-- `Pytheas\pytheas\banc_essais\references.py`, `navires\ferry_eflexer\navire.toml`, `docs/recherches/ferry_eflexer_estime.md` — critère J5 de l'E-Flexer.
+- `Pytheas\pytheas\banc_essais\references.py`, `navires\ferry_cote_d_opale\navire.toml`, `docs/recherches/ferry_cote_d_opale_estime.md` — critère J5 de l'E-Flexer.
 - Décisions d'ETDEL consignées dans la mémoire du projet : autonomie et chef d'orchestre, questions regroupées, contenu de chaque jalon, documents au plus juste, téléchargements groupés, LiDAR HD et listes de feux, captures par sujet, fin de travail annoncée, GitHub : le résultat seulement, commits sans mention de l'outil, dossier d'essai, matériel.
 
 ### Documents utiles

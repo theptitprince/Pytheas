@@ -557,7 +557,7 @@ légers visés : sondeur, anémomètre, guindeau, feux.
 - **Boutons lumineux TAKE COMMAND** dans le bloc COMMAND du conning, près de leurs organes (croquis
   `Gnomon/Sans titre.png`) : sous les leviers (machines, avec le mode et les drapeaux), sous chaque safran, sous les
   propulseurs (avec leur choix) ; seuls ceux qui servent au navire (KVLCC2 et chalutier : machine et barre ; ferry
-  d'Hiroshima : machines, barre, propulseur ; E-Flexer : les cinq). Allumé : ce poste a la commande.
+  d'Hiroshima : machines, barre, propulseur ; Côte d'Opale : les cinq). Allumé : ce poste a la commande.
 - **Rien ne bascule** : un appui prend toujours la commande, même répété ; on ne la rend jamais : elle se perd quand un
   autre poste la prend, ou quand le poste se ferme (groupe vacant, ordres gardés). Organe non tenu : grisé, sans effet,
   à jour. Le serveur refuse les ordres d'un groupe non tenu.
@@ -586,7 +586,7 @@ légers visés : sondeur, anémomètre, guindeau, feux.
   groupes d'organes comme une fenêtre (§ 11.12).
 
 **Pupitre Gnomon** (dépôt `Gnomon` cloné à côté de Pytheas ; agent gnomon). Joystick USB fait maison, disposé comme le
-bloc COMMAND du conning de l'E-Flexer.
+bloc COMMAND du conning du Côte d'Opale.
 - **Organes** : 5 leviers sur servomoteurs (machines bâbord et tribord, safrans bâbord et tribord, propulseurs) ;
   5 boutons de prise de commande avec une LED au-dessus de chacun : 1 machines, 2 safran bâbord, 3 synchro (le levier du
   safran bâbord commande aussi le tribord), 4 safran tribord, 5 propulseurs.
@@ -816,7 +816,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 17. **Manœuvre restreinte au mouillage** (statuts combinés) ? Défaut : non, un seul statut à la fois.
 18. **Navire de trafic rendu joué** depuis le poste instructeur (la page « Général » ne liste que les navires joués) ? Défaut : non ; un navire s'ajoute joué depuis « Général ».
 19. **Navire joué en attente de cabine** (ETDEL, 16/11/2026 ; fait : un navire ajouté sans cabine libre prend une cabine nommée d'office, « Cabine k », visible au configurateur sans écran avec l'avertissement « aucun écran de conduite présent » ; donner à un navire une cabine déjà prise échange les deux). Restent à confirmer : le signal au lancement (défaut : l'avertissement rouge et l'infobulle de « Lancer », sans notification de plus) ; supprimer une cabine au configurateur envoie ses navires au trafic (défaut : inchangé) ; des navires ajoutés l'un sur l'autre au centre de la carte sont invalides (contact) et sortent du scénario enregistré tant qu'ils ne sont pas déplacés (défaut : inchangé, relevé pour la vérification d'ensemble du trafic).
-20. **Coût du penché borné au chargement du modèle** (§ 11.2 ; Phileas `main` 83864ab) : le calcul des fractions de penché ajoute au chargement du modèle jusqu'à 4,5 s sur `ferry_pride_of_kent` (719 000 triangles), 0,4 s sur `petrolier_panamax`, 57 ms sur l'E-Flexer (`.claude\taches\journal\penche_degagement.md`, contrôle rejoué). Défaut : gardé ainsi, calcul une fois par navire au chargement ; à revoir si la gêne se voit à l'essai (calcul en tâche de fond ou faces réduites autour des plages).
+20. **Coût du penché borné au chargement du modèle** (§ 11.2 ; Phileas `main` 83864ab) : le calcul des fractions de penché ajoute au chargement du modèle jusqu'à 4,5 s sur `ferry_pride_of_kent` (719 000 triangles), 0,4 s sur `petrolier_panamax` (`.claude\taches\journal\penche_degagement.md`, contrôle rejoué). Défaut : gardé ainsi, calcul une fois par navire au chargement ; à revoir si la gêne se voit à l'essai (calcul en tâche de fond ou faces réduites autour des plages).
 21. **Heure de PM réglée hors des coefficients 45 et 95** : le décalage de la PM d'un port (`maree/ports.json`) n'est connu qu'en ME et VE et s'interpole entre les deux ; la PM du Havre tombe à −8,7 min de l'heure réglée au coefficient 20, +2,8 à 70, −5,7 à 120 (`.claude\taches\journal\pytheas_maree_reglage.md`). Défaut : gardé ainsi ; à demander à Monde (décalage par coefficient) si l'écart gêne. Aussi, défauts gardés : en préparation, changer ensuite la date de début déplace la PM réglée (comptée depuis le début) ; après un réglage, toute la courbe est redessinée, passé compris ; le lot radar du pas même du réglage, quand ce pas est multiple de 5, garde l'ancienne marée.
 22. **Marée d'après la date de l'exercice** (comme l'annuaire : coefficient et heures de PM tirés de la date, réglage forcé en option) ? Défaut : réglage par coefficient et heure de PM d'un port gardé ; la date s'y ajouterait sans toucher au moteur (date → les trois clés). Source à confirmer avant : constantes harmoniques ouvertes de Brest (SHOM, Références Altimétriques Maritimes, Licence Ouverte 2.0, page non lue) ou modèle EOT20 (CC BY 4.0, environ 2 Go) avec pyTMD (MIT) ; formule du coefficient à lire chez le SHOM (`.claude\taches\journal\etude_references_maree.md`).
 
