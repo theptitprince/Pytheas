@@ -190,3 +190,32 @@ def test_tous_les_ducs_d_albe_arretent_le_navire(manche):
         points = points_plan(GEO.contour, n, e - 0.5 * B - 0.5 * float(o.largeur) + 0.01, 0.0)
         proches = [x for x in manche.obstacles.proches(n, e, 5.0) if x.nom == o.nom]
         assert any(contact_ouvrage(points, x)[1] > 0.0 for x in proches), o.nom
+
+
+def test_rejet_rapide_sans_effet_sur_la_penetration(manche):
+    """`penetration` écarte sans la découper une coque tout entière hors de la bande d'une face : même résultat, au bit près,
+    que le découpage complet, sur les faces du Havre, coque loin, au ras et dedans."""
+    from pytheas.serveur.physique import contact as C
+
+    def complete(points, o):
+        coupe = C._coque_dans_la_bande(points, o)
+        h, p = min((((p[0] - o.a[0]) * o.normale[0] + (p[1] - o.a[1]) * o.normale[1], p) for p in coupe),
+                   key=lambda c: c[0], default=(math.inf, None))
+        return (o.rayon - h, p) if h < o.rayon else (0.0, None)
+
+    touches = libres = 0
+    for o in manche.obstacles.proches(471500.0, 605000.0, 4000.0):
+        if o.genre == C.BOUEE or o.a == o.b:
+            continue
+        cap = math.atan2(o.b[1] - o.a[1], o.b[0] - o.a[0])
+        for psi in (cap, cap + 0.02, cap + 1.2):
+            for recul in (-5.0, -1e-9, 0.0, 1e-9, 1e-6, 2e-6, 0.3, 30.0):
+                for f in (-1.0, 0.0, 0.5, 2.0):
+                    x = 0.5 * B + o.rayon + recul
+                    points = points_plan(GEO.contour, o.a[0] + f * (o.b[0] - o.a[0]) + x * o.normale[0],
+                                         o.a[1] + f * (o.b[1] - o.a[1]) + x * o.normale[1], psi)
+                    obtenu = C.penetration(points, o)
+                    assert obtenu == complete(points, o), (o.nom, psi, recul, f)
+                    touches += obtenu[1] is not None
+                    libres += obtenu[1] is None
+    assert touches > 100 and libres > 100
