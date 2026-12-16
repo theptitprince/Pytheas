@@ -30,6 +30,7 @@
 # Calages et contrôles cités « sur le modèle complet de ce fichier », « module vent compris » ou « en air calme » : faits
 # avec le fardage du modèle généré d'après photographies de la classe (A_F 851,7 m² ; A_L 5 331,4 m² ; A_OD 2 376,8 m² ;
 # C −1,215 m ; H_C 13,341 m ; H_BR 26,6 m), que portait la fiche « classe E-Flexer » d'où vient cette physique ; celui de [vent] a pris sa place, sans recalage.
+# Contrôle avec le fardage de [vent] (banc, 16/12/2026) : E1, 22,4 nœuds à 22 105 kW (87,7 %) ; E2, 18,31 nœuds sur une ligne.
 # ne pas relancer importer_modele --fiches sans figer l'échelle du modèle : B vient d'une source publiée, plus du modèle ([modele_3d] echelle = "uniforme" : échelle sur L_OA seule, B n'agit pas sur l'échelle du modèle importé, mais sur la position des feux de côté posés à l'import et, à l'écran, sur l'étirement du modèle de B de la fiche à B du manifeste)
 
 [identite]
