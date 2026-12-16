@@ -92,6 +92,7 @@
         "u_eau": null,
         "maree": null,
         "visibilite": null,
+        "ciel": null,
         "v": -1.10820998566,
         "v_arriere": -2.72080432425,
         "v_avant": 0.504384352922,

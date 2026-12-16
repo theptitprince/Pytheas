@@ -31,7 +31,8 @@
         "feux": 0.0,
         "marques": "",
         "maree": 5.14,
-        "visibilite": 1500.0
+        "visibilite": 1500.0,
+        "ciel": null
       }
     ],
     "environnement": {

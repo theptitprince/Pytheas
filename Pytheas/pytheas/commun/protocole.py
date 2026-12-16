@@ -1527,6 +1527,8 @@ _SCHEMA_NAVIRE_ETAT = {
     # Marée au navire et visibilité locale, comme monde.navires[] (vue 3D de la fenêtre tout_en_un).
     "maree": (_NOMBRE_OU_NULL, None),
     "visibilite": (_ou_null(_visibilite), None),
+    # Orientation du ciel étoilé vue du navire (comme monde.navires[].ciel).
+    "ciel": (_ou_null(_uplet_de_nombres(4)), None),
     "v_avant": (_NOMBRE_OU_NULL, None),
     "v_arriere": (_NOMBRE_OU_NULL, None),
     # J3 (0.9.0) : gîte φ (rad, > 0 sur tribord) et vitesse de roulis p (rad/s) d'un navire en 4DDL ; 0 sinon.
@@ -1649,6 +1651,10 @@ _SCHEMA_NAVIRE_MONDE = {
     # zone.maree) et visibilité locale (m ; null : celle de l'environnement), zones de l'instructeur comprises.
     "maree": (_NOMBRE_OU_NULL, None),
     "visibilite": (_ou_null(_visibilite), None),
+    # Orientation du ciel étoilé vue du navire, à l'heure d'éclairage : quaternion (x, y, z, w) du repère équatorial
+    # J2000 au repère local (Est, Nord, haut), `pytheas.commun.etoiles` ; null : non publiée (PNJ cinématique, exercice
+    # sans date).
+    "ciel": (_ou_null(_uplet_de_nombres(4)), None),
 }
 # 0.16.0 : flux « instruments » : le navire de la cabine, sans aucune grandeur mesurée (position, cap, vitesses,
 # giration, gîte, sondes partent en NMEA, des seuls instruments en service) : état des commandes (barres ordonnées et

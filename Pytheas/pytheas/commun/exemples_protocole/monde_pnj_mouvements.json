@@ -34,7 +34,8 @@
         "feux": 7.0,
         "marques": "",
         "maree": null,
-        "visibilite": null
+        "visibilite": null,
+        "ciel": null
       },
       {
         "nom": "pnj",
@@ -57,7 +58,8 @@
         "feux": 0.0,
         "marques": "",
         "maree": null,
-        "visibilite": null
+        "visibilite": null,
+        "ciel": null
       },
       {
         "nom": "pnj_1",
@@ -84,7 +86,8 @@
         "feux": 7.0,
         "marques": "",
         "maree": null,
-        "visibilite": null
+        "visibilite": null,
+        "ciel": null
       }
     ],
     "environnement": {

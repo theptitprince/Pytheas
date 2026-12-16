@@ -1,46 +1,30 @@
-// ETDEL © 2026 — ciel de la vue 3D (J8) : dégradé, lueur du soleil, soleil, lune et sa phase, nuages, étoiles
+// ETDEL © 2026 — ciel de la vue 3D (J8) : dégradé, lueur du soleil, soleil, lune et sa phase, nuages
 // Couleurs données par le poste selon la hauteur du soleil publiée par le serveur (socle/ciel.gd) ; choix de rendu.
 // Lune : direction calculée par le poste (socle/ciel.gd, formules de faible précision) ; disque de 15,5′ de
 // demi-diamètre, éclairé du côté du soleil (normale de la sphère lunaire face à l'observateur, produit scalaire avec la
 // direction du soleil : la phase et l'orientation du croissant en découlent), lumière cendrée faible, mers lunaires
 // esquissées par du bruit. Nuages : couche plane à 1 500 m vue en perspective (somme d'octaves de bruit de valeur,
-// bruit.gdshaderinc), couverture et décalage (dérive) donnés par le poste, éclairés du côté du soleil, gris dessous,
-// fondus dans la brume de l'horizon ; ils cachent étoiles, lune et soleil. Passe de la carte de rayonnement
-// (AT_CUBEMAP_PASS) : nuages à trois octaves, sans étoiles ni disques (reflets et lumière ambiante seulement).
+// nuages.gdshaderinc), couverture et décalage (dérive) donnés par le poste, éclairés du côté du soleil, gris dessous,
+// fondus dans la brume de l'horizon ; ils cachent étoiles (etoiles.gdshader), lune et soleil. Passe de la carte de rayonnement
+// (AT_CUBEMAP_PASS) : nuages à trois octaves, sans disques (reflets et lumière ambiante seulement).
 // 0.15.1 : couverture publiée (nuages) ; voile (ciel couvert, stratus) : couche basse uniforme et grise, à peine
 // modelée, qui cache le soleil et les astres ; plafond plus bas sous un ciel couvert (`altitude_nuages`).
 shader_type sky;
 
-#include "res://poste/vue3d/bruit.gdshaderinc"
+#include "res://poste/vue3d/nuages.gdshaderinc"
 
 uniform vec3 zenith : source_color = vec3(0.16, 0.38, 0.76);
 uniform vec3 horizon : source_color = vec3(0.68, 0.79, 0.9);
 uniform vec3 lueur : source_color = vec3(0.9, 0.92, 0.95);
 uniform vec3 couleur_soleil : source_color = vec3(1.0, 0.98, 0.94);
 uniform vec3 direction_soleil = vec3(0.0, 1.0, 0.0);   // vers le soleil, repère Godot
-uniform float etoiles = 0.0;                           // 0 à 1
 uniform vec3 direction_lune = vec3(0.0, -1.0, 0.0);     // vers la lune, repère Godot
 uniform float lune = 0.0;                              // 0 : invisible, 1 : nuit noire (disque à pleine luminance)
 uniform float rayon_lune = 0.004509;                   // rad
-uniform float couverture = 0.45;                       // fraction du ciel couverte, 0 à 1
-uniform vec2 derive = vec2(0.0);                       // m, décalage de la couche de nuages
-uniform int octaves_nuages = 5;
 uniform vec3 nuages_clair : source_color = vec3(1.0, 1.0, 1.0);
 uniform vec3 nuages_sombre : source_color = vec3(0.55, 0.58, 0.63);
 uniform float pollution = 0.0;                         // lueur des villes à l'horizon la nuit (0 à 1)
-uniform float voile = 0.0;                             // 0.15.1 : ciel couvert (couche uniforme), 0 à 1
 uniform vec3 couleur_voile : source_color = vec3(0.5, 0.52, 0.55);
-uniform float altitude_nuages = 1500.0;                // m (0.15.1 : plus bas sous un ciel couvert)
-
-const float ECHELLE_NUAGES = 2600.0;                   // m par unité de bruit
-
-// Densité des nuages dans la direction d (d.y > 0), 0 à 1.
-float nuages(vec3 d, int octaves) {
-	vec2 p = d.xz * (altitude_nuages / max(d.y, 0.03)) + derive;
-	float n = somme_octaves(p / ECHELLE_NUAGES, octaves);
-	float seuil = mix(0.75, 0.25, couverture);
-	return smoothstep(seuil, seuil + 0.22, n);
-}
 
 void sky() {
 	vec3 d = normalize(EYEDIR);
@@ -53,27 +37,8 @@ void sky() {
 	c += vec3(0.55, 0.48, 0.42) * pollution * exp(-haut * 30.0) * 0.012;
 	vec3 s = normalize(direction_soleil);
 	float cosinus = dot(d, s);
-	float couvert = 0.0;
-	if (d.y > 0.0) {
-		couvert = nuages(d, AT_CUBEMAP_PASS ? 3 : octaves_nuages) * smoothstep(0.0, 0.08, d.y);
-	}
-	// Voile : cache les astres comme un nuage épais.
-	float masque_voile = voile * smoothstep(-0.05, 0.12, d.y);
-	couvert = max(couvert, masque_voile);
+	float couvert = part_couverte(d, AT_CUBEMAP_PASS ? 3 : octaves_nuages);
 	if (!AT_CUBEMAP_PASS) {
-		if (etoiles > 0.0 && d.y > 0.0) {
-			// Étoiles : une cellule sur 600 environ (cellules de 0,06°), un point au centre de la cellule, de la taille
-			// d'un pixel quel que soit le champ (jumelles comprises) ; éclat varié, rares près de l'horizon.
-			vec3 cellule = floor(d * 900.0);
-			float h = hachage13(cellule);
-			if (h > 0.9984) {
-				vec3 centre = normalize((cellule + 0.5) / 900.0);
-				float pixel = max(length(fwidth(d)), 1e-5);
-				float point = smoothstep(1.6 * pixel, 0.4 * pixel, length(d - centre));
-				float eclat = pow(hachage13(cellule + vec3(7.0)), 3.0);
-				c += vec3(point * etoiles * (0.35 + 2.0 * eclat) * smoothstep(0.02, 0.25, d.y)) * (1.0 - couvert);
-			}
-		}
 		c += couleur_soleil * smoothstep(0.99996, 0.99999, cosinus) * 30.0 * (1.0 - couvert);
 		if (lune > 0.0) {
 			vec3 m = normalize(direction_lune);
@@ -111,7 +76,7 @@ void sky() {
 		float modele = somme_octaves(pv / vec2(1800.0, 900.0), AT_CUBEMAP_PASS ? 2 : 3);
 		vec3 gris = couleur_voile * (0.82 + 0.3 * modele) * mix(0.92, 1.0, smoothstep(0.0, 0.4, d.y));
 		gris = mix(horizon, gris, smoothstep(-0.02, 0.2, d.y));
-		c = mix(c, gris, masque_voile);
+		c = mix(c, gris, part_voilee(d));
 	}
 	if (d.y < 0.0) {
 		// Sous l'horizon géométrique (entre lui et l'horizon de la mer, abaissé par la courbure) : couleur de
