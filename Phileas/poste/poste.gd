@@ -2258,6 +2258,8 @@ func ouvrir_a_propos() -> void:
 		texte += "• %s\n" % mention
 	if _mentions_zone.is_empty():
 		texte += "• aucune zone chargée\n"
+	texte += ("\nÉtoiles : HYG Database v4.4, David Nash (astronexus), codeberg.org/astronexus/hyg, CC BY-SA 4.0 "
+			+ "(creativecommons.org/licenses/by-sa/4.0) ; extrait jusqu'à la magnitude 6, sous la même licence.\n")
 	var dialogue := AcceptDialog.new()
 	dialogue.title = "À propos"
 	dialogue.dialog_text = texte

@@ -32,8 +32,9 @@ Demande d'ETDEL du 16/12/2026 : « on peut faire le vrai ciel étoilé ». Branc
 
 - `tests/noyau/test_etoiles.py`, `tests/serveur/test_ciel_flux.py` ; `Phileas/outils/verifier_etoiles.gd` refait la comparaison
   dans le repère de la scène : ciel ni retourné ni décalé.
-- `verifier_protocole.gd` : conforme.
-- **Rejeu** : @REJEU@
+- `verifier_protocole.gd` : conforme. Même éclat à l'écran en Compatibilité et en Forward+ (écart de 3 sur 255 au plus, cinq étoiles relevées).
+- Mention de la source et de la licence dans « À propos » (Réglages de Phileas), les deux README, `etoiles.json` et le registre.
+- **Rejeu** : session de 30 s enregistrée avant le changement, rejouée après : identique au bit près (31 lignes de trace, 1 500 pas).
 - **Suite Python** : @SUITE@
 
 ## Captures
@@ -45,18 +46,20 @@ Demande d'ETDEL du 16/12/2026 : « on peut faire le vrai ciel étoilé ». Branc
 Les captures ont révélé un défaut, corrigé : en rendu Compatibilité, les étoiles passaient devant le navire.
 
 ## Non vérifié
-- La version exportée (`installation\construire.bat` non lancé) : `etoiles.json` est préchargé par un script, donc pris en principe par `all_resources`.
-- Android, vue panoramique à plusieurs écrans, images par seconde.
+- Version exportée : non lancée. Un paquet exporté avec le préréglage de Phileas Vue contient bien `etoiles.json`, le script et le shader.
+- Android, vue panoramique à plusieurs écrans, niveau de rendu « élevé », images par seconde.
 - Clair de lune : la règle d'avant (étoiles affaiblies de 60 % au plus) est gardée, sans capture.
 - Changement de l'heure d'éclairage en cours d'exercice : les étoiles sautent à leur nouvelle place, comme la lune ; le soleil, lui, passe en fondu.
 
 ## À signaler
-- L'écran « À propos », que citent les consignes et le README, n'existe pas dans Phileas. La mention de HYG est dans
-  `etoiles.json`, les deux README et le registre ; elle sera à y porter le jour où il existera.
+- Fusion : `PROTOCOLE_RESEAU.md` est aussi modifié dans `chantiers\instructeur_essai` ; conflit possible dans la table des versions.
+- Trame : `ciel` ajoute 47 octets par navire, sauf PNJ, aux flux `etat` et `monde` (au-delà d'un datagramme, l'état est déjà découpé).
 - CC BY-SA 4.0 : si Phileas est un jour diffusé, `etoiles.json` reste sous cette licence, avec sa mention.
 
 ## Reste à ETDEL
-Juger l'aspect de nuit sur ses écrans : éclat général, quantité d'étoiles faibles, taille des plus brillantes.
+- Juger l'aspect de nuit sur ses écrans : éclat général, quantité d'étoiles faibles, taille des plus brillantes.
+- Accepter la licence CC BY-SA 4.0 du catalogue.
+- Dire s'il veut que le soleil et la lune soient calculés eux aussi au navire.
 
 ## Références
 Documents utilisés :
