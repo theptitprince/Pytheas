@@ -557,6 +557,8 @@ configure dans Phileas.
 - Au lancement du même exercice ou d'un autre, chacun reprend seul ce que l'instructeur a configuré : rôle, navire,
   instruments cochés. Cela vaut pour Vue, Instruments, ECDIS et radar, et pour une fenêtre libre dont l'écran a une place
   aux rôles de son application. Une fenêtre libre sans place garde son rôle et se vide à l'arrêt.
+- Les appareils restent comme on les a laissés à l'arrêt, allumés ou éteints (§ 6.5) : GP-170 allumé, l'ECDIS a sa position
+  dès la relance. Éteints au premier lancement et après une relance du serveur.
 - Une fenêtre en attente dont la connexion est tombée se reconnecte seule et suit la même règle.
 
 **Retour d'un poste** (`Phileas/reseau/client_pytheas.gd`). Serveur relancé, réseau coupé ou appareil en veille : la
@@ -858,9 +860,6 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 22. **Marée d'après la date de l'exercice** (comme l'annuaire : coefficient et heures de PM tirés de la date, réglage forcé en option) ? Défaut : réglage par coefficient et instant de PM gardé (ETDEL, 16/12/2026) ; la date s'y ajouterait sans toucher au moteur (date → les deux clés). À confirmer aussi : la PM d'une préparation neuve, défaut : à l'heure de début, au Havre. Source à confirmer avant : constantes harmoniques ouvertes de Brest (SHOM, Références Altimétriques Maritimes, Licence Ouverte 2.0, page non lue) ou modèle EOT20 (CC BY 4.0, environ 2 Go) avec pyTMD (MIT) ; formule du coefficient à lire chez le SHOM (`.claude\taches\journal\etude_references_maree.md`).
 23. **Pose d'un navire joué** : au point cliqué, ou au centre de la carte comme avant le 16/12/2026 ? Défaut : au point cliqué.
 24. **Nom d'un navire changé en cours d'exercice** ? Défaut : non, en préparation seulement (à la pose pour le trafic en direct).
-25. **Afficheurs à la relance d'un exercice** : ils repartent tous éteints (§ 6.5) ; un GP-170, un DS-80, un FE-700 ou
-    un FA-170 éteint prive toute la cabine de son instrument (ECDIS sans position), ce qui ressemble à une panne de
-    connexion. Les garder allumés d'un exercice au suivant, même serveur ? Défaut : la règle écrite, éteints.
 
 ## Références
 

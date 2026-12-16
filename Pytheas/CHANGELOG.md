@@ -25,6 +25,7 @@ Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), li
     de la zone qu'il attendait ;
   - exercice arrêté : les écrans placés passent à leur écran d'attente ; rechargé : chacun reprend seul le rôle, le navire
     et les instruments configurés à l'instructeur, ECDIS et radar compris (règle d'ETDEL, 16/12/2026) ;
+  - appareils laissés allumés (GP-170, DS-80…) encore allumés au rechargement : l'ECDIS a sa position dès la relance ;
   - dessiner la cabine entre deux exercices ne retire plus rôle et navire aux fenêtres libres déjà embarquées ;
   - « Écran de cabine » : bouton « Changer de rôle » pour en sortir ;
   - serveur relancé avec un autre navire dans la cabine : le poste le suit.

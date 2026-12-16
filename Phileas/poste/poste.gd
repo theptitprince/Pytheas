@@ -727,6 +727,8 @@ func _sur_affectation(recue: Dictionary) -> void:
 		_client.annonce_ecran["libre"] = false
 		print("PHILEAS écran pris en main par l'instructeur")
 	affectation = recue
+	if _onglets != null:                        # même rôle : pas d'appliquer_role, l'identité change quand même
+		_onglets.identite_fenetre = identite_fenetre()
 	if _ecran_conf == null:
 		_montrer_ecran_conf(true)
 		_ecran_conf.visible = false

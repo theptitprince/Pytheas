@@ -1568,6 +1568,14 @@ class ServeurReseau:
                 roles = self.cabines.affectation(session.ecran_ident, {})["roles"]
                 if roles and application_des_roles(roles) == self.cabines.ecrans[session.ecran_ident]["application"]:
                     session.ecran_libre = False
+                    # ses appareils, nommés jusque-là d'après le PC et le rang de la fenêtre, le sont d'après l'écran
+                    avant, apres = f"@{session.poste}#{session.numero_fenetre}", f"@{session.ecran_ident}"
+                    monde = self.exercice.monde
+                    for navire in list(monde.reglages_cabines):
+                        allumes = monde.reglage_cabine(navire, "afficheurs_allumes", [])
+                        if any(cle.endswith(avant) for cle in allumes):
+                            monde.poser_reglage(navire, "afficheurs_allumes", sorted(
+                                cle.removesuffix(avant) + apres if cle.endswith(avant) else cle for cle in allumes))
 
     async def _ecran(self, session: _Session, message: Mapping[str, Any], id_message: int | None) -> dict[str, Any]:
         """0.17.0 : annonce d'un écran : identifiant, grand numéro, puis affectation (salle et affectation envoyées,
@@ -1668,6 +1676,9 @@ class ServeurReseau:
             await self._cabine_dans_preparation(cabine, nouveau)     # avant les cabines : un refus ne change rien
             pilotes = (self.cabines.renommer_cabine(cabine, nouveau) if action == "renommer_cabine"
                        else self.cabines.supprimer_cabine(cabine))
+            allumes = self.salle.appareils_allumes.pop(cabine, None)
+            if nouveau and allumes:
+                self.salle.appareils_allumes[nouveau] = allumes
             texte = (f"cabine « {_abreger(cabine, LONGUEUR_MAX_NOM)} » "
                      + (f"renommée « {_abreger(nouveau, LONGUEUR_MAX_NOM)} »" if nouveau else "supprimée"))
         elif action == "exporter":

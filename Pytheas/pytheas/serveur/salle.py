@@ -616,6 +616,9 @@ class Salle:
     # en pause (les cabines règlent instruments et commandes, qui prennent effet au déclenchement) ; vrai dès que le
     # temps a été déclenché (ensuite, pause et reprise pour débriefer, par le message simulation).
     declenche: bool = False
+    # ETDEL, 16/12/2026 (§ 6.5) : cabine → appareils allumés au dernier arrêt, rallumés au lancement suivant ; vide au
+    # démarrage du serveur.
+    appareils_allumes: dict[str, set[str]] = field(default_factory=dict)
     _dossier: tempfile.TemporaryDirectory | None = None
     _verrou: threading.Lock = field(default_factory=threading.Lock)
 
@@ -765,6 +768,22 @@ class Salle:
         if exercice.monde is not ancien and ancien.eclairage["changement"]:
             exercice.monde.regler_eclairage(ancien.eclairage["decalage"], ancien.eclairage["transition"])
 
+    def _garder_appareils(self, monde: Any) -> None:
+        """Arrêt : appareils allumés de chaque cabine de l'exercice gardés pour le lancement suivant (§ 6.5)."""
+        allumes: dict[str, set[str]] = {}
+        for navire in navires_valides(self.preparation):
+            if navire["cabine"]:
+                allumes.setdefault(navire["cabine"], set()).update(
+                    monde.reglage_cabine(navire["nom"], "afficheurs_allumes", []))
+        self.appareils_allumes.update(allumes)
+
+    def _rallumer_appareils(self, monde: Any) -> None:
+        """Lancement : ils sont rallumés sur le navire qu'a maintenant leur cabine ; journalisé au pas 0, donc rejoué."""
+        for navire in navires_valides(self.preparation):
+            allumes = self.appareils_allumes.get(navire["cabine"])
+            if allumes:
+                monde.poser_reglage(navire["nom"], "afficheurs_allumes", sorted(allumes))
+
     def charger(self, nom: str) -> None:
         """Scénario de la bibliothèque chargé dans la préparation (en préparation seulement)."""
         if self.etat != EXERCICE_PREPARATION:
@@ -831,6 +850,7 @@ class Salle:
         # 0.16.0 : lancé en pause (temps pas encore déclenché) : un réglage d'environnement du pas 0 est une condition
         # initiale, sans rampe.
         exercice.monde.sans_rampe_au_depart = bool(pause)
+        self._rallumer_appareils(exercice.monde)
         self.session = self._ouvrir_session(exercice, acceleration, pause)
         boucle = BouclePhysique(exercice.monde, acceleration=acceleration, apres_pas=self._apres_pas)
         boucle.pause(pause)
@@ -852,6 +872,7 @@ class Salle:
         """En cours → préparation : boucle arrêtée, journaux fermés, aperçu reconstruit (navires à leur départ)."""
         if self.etat != EXERCICE_EN_COURS:
             raise RuntimeError("aucun exercice en cours")
+        self._garder_appareils(self.exercice.monde)
         self.terminer(motif, code)
         try:
             exercice = self.construire(apercu=True)

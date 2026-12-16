@@ -1,12 +1,14 @@
 # ETDEL © 2026 — tests du serveur : retour d'un poste coupé, fenêtres à l'arrêt et au rechargement
 """Séance d'essai du 14/12/2026 (docs/50_postes.md § 11.11) : un poste muet rend sa place et revient ; dessiner la
-cabine ne retire ni rôle ni navire à une fenêtre libre embarquée ; arrêt et rechargement d'un exercice."""
+cabine ne retire ni rôle ni navire à une fenêtre libre embarquée ; arrêt et rechargement d'un exercice, appareils laissés
+allumés compris (docs/20_instruments.md § 6.5)."""
 
 import json
 import socket
 import time
 
 from .conftest import NAVIRE, SCENARIO, Serveur
+from .test_instructeur_cabines import _instruments, _sources_nmea
 
 ANNONCE = dict(poste="PC-CABINE", appareil="a1b2c3d4e5f60718", ecran=0, largeur=1920, hauteur=1080,
                application="instruments", libre=True)
@@ -95,6 +97,52 @@ def test_fenetres_placees_en_attente_a_l_arret_reprises_au_rechargement(tmp_path
             instructeur.jusqua(lambda c_: fenetres().get(b) == ("ecran", ""))
             assert fenetres()[a] == ("ecran", "") and fenetres()[c] == ("radar", NAVIRE)
             assert libre.attendre("affectation", mode="configuration")["nom"] == "PC-A"
+    finally:
+        serveur.fermer_clients()
+        serveur.tuer()
+
+
+def test_appareils_allumes_le_restent_au_rechargement(tmp_path):
+    """Règle d'ETDEL (16/12/2026) : éteints au premier lancement ; allumé, le GP-170 l'est encore au rechargement et
+    l'ECDIS reçoit sa position sans que personne n'y touche, même si la fenêtre du GP-170, ouverte libre en cours
+    d'exercice, a pris entre-temps sa place de la cabine ; éteint avant l'arrêt, il le reste."""
+    serveur = _preparation(tmp_path)
+    try:
+        instructeur, ecdis = serveur.instructeur(), serveur.cabine("ecdis")
+        place = {"nom": "PC-A", "ident": "PC-A#0@1920x1080", "roles": "gp170", "x": 0.0, "y": 0.8, "largeur": 0.5,
+                 "hauteur": 0.3}
+        assert instructeur.envoyer("configurateur", action="disposer", cabine="Cabine 1", disposition={
+            "oeil": {"x": 0.0, "y": 0.0, "hauteur": 1.2}, "places": [place]})["type"] == "accuse"
+
+        def exercice(*actions):
+            for action in actions:
+                assert instructeur.envoyer("exercice", action=action)["type"] == "accuse"
+
+        def allumes():
+            return _instruments(ecdis)["navire"].get("afficheurs_allumes", [])
+
+        def position():                                      # 3 s : GGA à 1 Hz
+            return "GP0001" in _sources_nmea(ecdis, 150)
+
+        def regler(marche, copie):
+            assert gps.envoyer("afficheur", navire=NAVIRE, instrument="gps", marche=marche, copie=copie)["type"] == "accuse"
+
+        exercice("lancer", "declencher")
+        gps = serveur.cabine("gp170", poste="PC-A", numero=1)
+        gps._abonner()
+        assert gps.envoyer("ecran", **{**ANNONCE, "poste": "PC-A"})["type"] == "accuse"
+        time.sleep(1.5)                                      # unités présentes déclarées à la publication suivante
+        assert allumes() == [] and not position()
+        regler(True, "gp170@PC-A#1")
+        assert position()
+        for _ in range(2):
+            exercice("arreter", "lancer", "declencher")
+            time.sleep(1.5)
+            assert allumes() == ["gps/gp170@PC-A#0@1920x1080"] and position()
+        regler(False, "gp170@PC-A#0@1920x1080")
+        exercice("arreter", "lancer", "declencher")
+        time.sleep(1.5)
+        assert allumes() == [] and not position()
     finally:
         serveur.fermer_clients()
         serveur.tuer()

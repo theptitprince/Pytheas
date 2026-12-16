@@ -910,7 +910,8 @@ safrans (bouton « safrans ») »). Groupe que le navire n'a pas : `erreur` (« 
 Éteint : écran noir, pas d'alarme ; le capteur continue de mesurer (le NMEA part toujours, vers les fenêtres et
 OpenCPN). Exercice lancé seulement (`erreur` en préparation) ; noté aussitôt (aussi en pause) et journalisé
 (`Monde.regler_afficheur`), publié dans `instruments.navire.afficheurs_allumes`. 0.31.0 (§ 6.5) : un interrupteur par
-copie (`copie` : appareil ou onglet et fenêtre, choisi par le poste), toutes éteintes au départ de chaque exercice ;
+copie (`copie` : appareil ou onglet et fenêtre, choisi par le poste), toutes éteintes au premier lancement
+d'une cabine, puis laissées d'un exercice au suivant comme à l'arrêt, jusqu'à la relance du serveur (ETDEL, 16/12/2026) ;
 l'information n'est perdue que si toutes les copies d'un instrument sont éteintes.
 
 | Champ | Type | Présence (défaut) | Sens |

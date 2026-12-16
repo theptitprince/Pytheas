@@ -54,7 +54,7 @@ Source : `serveur.log` des 7 sessions. Les journaux Godot des postes du 14/12 so
 | B | **Règle d'ETDEL du 16/12/2026.** Arrêt : les écrans placés passent en attente. Lancement : ils reprennent tous la configuration de l'instructeur, fenêtre libre placée comprise si les rôles de la place sont de son application | `reseau.py` (`_direction`, `_reprendre_places`) ; bascule au lancement reprise à l'identique de `onglets` |
 | B | Entre les deux, dessiner la cabine ne retire plus rôle et navire à une fenêtre libre embarquée | `reseau.py` (`_configurateur`) |
 | C | Serveur muet depuis 5 s : le poste lui renvoie son annonce d'écran ; connexion morte, ou 20 s sans réponse : nouvelle session. Le serveur accuse une annonce identique sans rien journaliser ni diffuser | `client_pytheas.gd`, `reseau.py` (`_ecran`) |
-| D | Rien : règle d'ETDEL, question 25 du document 50 | |
+| D | **Décision d'ETDEL du 16/12/2026 (« oui on garde allumé »)** : appareils laissés à l'arrêt, par cabine, rendus au lancement suivant ; éteints au premier lancement et après une relance du serveur | `salle.py` (`_garder_appareils`, `_rallumer_appareils`), `reseau.py`, `poste.gd`, `appareil.gd` (RD-50) |
 | E | Le poste suit le navire qu'a maintenant sa cabine | `poste.gd` (`navire_automatique`) |
 | F | Fait par la session `onglets` ; mon doublon est retiré | |
 | G | Fichiers attendus redemandés à la nouvelle session | `client_pytheas.gd` (`_verifier_session`) |
@@ -68,7 +68,7 @@ Source : `serveur.log` des 7 sessions. Les journaux Godot des postes du 14/12 so
 ### Lignes touchées dans les fichiers partagés (numéros de la branche)
 Après la fusion de `main` (5051bb3) :
 - `Phileas/reseau/client_pytheas.gd` : 117-121 (constantes), 231-232 et 236 (variables), 967 (`_commencer_presentation`), 983 (réception TCP), 1002-1020 (`_noter_reception`, `_surveiller_silence`), 1166 (demandes d'un autre paquet oubliées), 1365-1369 (`_verifier_session`), 1411 (réception UDP).
-- `Pytheas/pytheas/serveur/reseau.py` : 204 et 218-219 (imports), 318 (`_Session.annonce`), 1563-1570 (`_reprendre_places`), 1578-1580 et 1606 (`_ecran`, contrôle de vie), 1681-1682 (`_configurateur`), 1786 (arrêt), 1833-1834 (lancement). Identiques à `onglets` : 1600-1601 et 1778-1780.
+- `Pytheas/pytheas/serveur/reseau.py` : 204 et 218-219 (imports), 318 (`_Session.annonce`), 1563-1578 (`_reprendre_places`), 1586-1588 et 1614 (`_ecran`, contrôle de vie), 1679-1681 (cabine renommée), 1692-1693 (`_configurateur`), 1797 (arrêt), 1844-1845 (lancement). Identiques à `onglets` : 1608-1609 et 1789-1791.
 - `Pytheas/pytheas/serveur/cabines.py` : 126-128 (`application_des_roles`), identiques à `onglets`.
 
 ## 3. Preuves
@@ -97,10 +97,14 @@ Après la fusion de `main` (5051bb3) :
 **À essayer par ETDEL, après reconstruction (APK comprise) :**
 1. Fairphone embarqué : éteindre l'écran 30 s, rallumer ; puis couper et remettre le Wi-Fi. Les données doivent revenir seules.
 2. S'il affiche encore un grand numéro : « Changer de rôle », puis embarquer.
-3. Arrêter : les grands numéros apparaissent. Relancer, sans rien fermer : chaque fenêtre reprend sa configuration. Rallumer alors le GP-170 (question 25).
+3. Arrêter : les grands numéros apparaissent. Relancer, sans rien fermer : chaque fenêtre reprend sa configuration. Le GP-170, allumé avant l'arrêt, l'est encore : position à l'ECDIS sans rien toucher.
 
-## 5. Question ouverte (document 50)
-- 25 : garder les afficheurs allumés d'un exercice au suivant ? Défaut : éteints, règle actuelle. C'est ce qui restera de « vide » à la relance.
+## 5. Appareils gardés allumés (ETDEL, 16/12/2026 ; question 25 close, règle aux § 6.5 et § 11.11)
+- Gardé par cabine : un autre exercice ou un autre navire dans la même cabine retrouve les appareils tels que laissés ; une cabine renommée les garde.
+- Fenêtre libre qui prend sa place au rechargement : ses appareils changent de nom (PC et rang, puis écran) ; le serveur et le poste suivent.
+- RD-50 (interrupteur local) : tient tant que sa fenêtre reste ouverte, même si le serveur est relancé. Radar : sa fenêtre renvoie déjà son émission.
+- Passé sans port : salle pilotée directement (allumé, arrêté, relancé, puis autre navire), trois sessions rejouées identiques au bit près ; RD-50 et chargement du poste sous Godot. **`test_appareils_allumes_le_restent_au_rechargement` est écrit, pas encore joué** (il ouvre un port).
+- Limite : un GP-170 laissé allumé sur un écran retiré ensuite de la cabine compte encore comme allumé, comme aujourd'hui pendant un exercice.
 
 **Vu en passant, non corrigé** : un serveur tué net (pas arrêté) laisse tourner le processus de chaque radar en émission ; quatre orphelins trouvés après mes essais, arrêtés.
 
