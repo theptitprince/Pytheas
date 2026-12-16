@@ -54,7 +54,7 @@ Source : `serveur.log` des 7 sessions. Les journaux Godot des postes du 14/12 so
 | B | **Règle d'ETDEL du 16/12/2026.** Arrêt : les écrans placés passent en attente. Lancement : ils reprennent tous la configuration de l'instructeur, fenêtre libre placée comprise si les rôles de la place sont de son application | `reseau.py` (`_direction`, `_reprendre_places`) ; bascule au lancement reprise à l'identique de `onglets` |
 | B | Entre les deux, dessiner la cabine ne retire plus rôle et navire à une fenêtre libre embarquée | `reseau.py` (`_configurateur`) |
 | C | Serveur muet depuis 5 s : le poste lui renvoie son annonce d'écran ; connexion morte, ou 20 s sans réponse : nouvelle session. Le serveur accuse une annonce identique sans rien journaliser ni diffuser | `client_pytheas.gd`, `reseau.py` (`_ecran`) |
-| D | Rien : règle d'ETDEL, question 23 du document 50 | |
+| D | Rien : règle d'ETDEL, question 25 du document 50 | |
 | E | Le poste suit le navire qu'a maintenant sa cabine | `poste.gd` (`navire_automatique`) |
 | F | Fait par la session `onglets` ; mon doublon est retiré | |
 | G | Fichiers attendus redemandés à la nouvelle session | `client_pytheas.gd` (`_verifier_session`) |
@@ -66,8 +66,9 @@ Source : `serveur.log` des 7 sessions. Les journaux Godot des postes du 14/12 so
 **Conséquence à connaître :** avant, un écran passé en simulation gardait son rôle, vide, à l'arrêt ; il montre maintenant son écran d'attente. La commande (barre, machines) et les sources choisies à l'ECDIS repartent donc à neuf à chaque rechargement.
 
 ### Lignes touchées dans les fichiers partagés (numéros de la branche)
-- `Phileas/reseau/client_pytheas.gd` : ajouts seuls, 117-121 (constantes), 230-231 (variables), 975 (réception TCP), 994-1011 (`_noter_reception`, `_surveiller_silence`), 1158 (demandes d'un autre paquet oubliées), 1318-1321 (`_verifier_session`), 1363 (réception UDP).
-- `Pytheas/pytheas/serveur/reseau.py` : 204 et 218-219 (imports), 318 (`_Session.annonce`), 1565-1573 (`_reprendre_places`), 1580-1582 et 1608 (`_ecran`, contrôle de vie), 1683-1684 (`_configurateur`), 1787 (arrêt), 1834-1835 (lancement). Identiques à `onglets` : 1602-1603 et 1779-1781.
+Après la fusion de `main` (5051bb3) :
+- `Phileas/reseau/client_pytheas.gd` : 117-121 (constantes), 231-232 et 236 (variables), 967 (`_commencer_presentation`), 983 (réception TCP), 1002-1020 (`_noter_reception`, `_surveiller_silence`), 1166 (demandes d'un autre paquet oubliées), 1365-1369 (`_verifier_session`), 1411 (réception UDP).
+- `Pytheas/pytheas/serveur/reseau.py` : 204 et 218-219 (imports), 318 (`_Session.annonce`), 1563-1570 (`_reprendre_places`), 1578-1580 et 1606 (`_ecran`, contrôle de vie), 1681-1682 (`_configurateur`), 1786 (arrêt), 1833-1834 (lancement). Identiques à `onglets` : 1600-1601 et 1778-1780.
 - `Pytheas/pytheas/serveur/cabines.py` : 126-128 (`application_des_roles`), identiques à `onglets`.
 
 ## 3. Preuves
@@ -96,16 +97,22 @@ Source : `serveur.log` des 7 sessions. Les journaux Godot des postes du 14/12 so
 **À essayer par ETDEL, après reconstruction (APK comprise) :**
 1. Fairphone embarqué : éteindre l'écran 30 s, rallumer ; puis couper et remettre le Wi-Fi. Les données doivent revenir seules.
 2. S'il affiche encore un grand numéro : « Changer de rôle », puis embarquer.
-3. Arrêter : les grands numéros apparaissent. Relancer, sans rien fermer : chaque fenêtre reprend sa configuration. Rallumer alors le GP-170 (question 23).
+3. Arrêter : les grands numéros apparaissent. Relancer, sans rien fermer : chaque fenêtre reprend sa configuration. Rallumer alors le GP-170 (question 25).
 
 ## 5. Question ouverte (document 50)
-- 23 : garder les afficheurs allumés d'un exercice au suivant ? Défaut : éteints, règle actuelle. C'est ce qui restera de « vide » à la relance.
+- 25 : garder les afficheurs allumés d'un exercice au suivant ? Défaut : éteints, règle actuelle. C'est ce qui restera de « vide » à la relance.
 
 **Vu en passant, non corrigé** : un serveur tué net (pas arrêté) laisse tourner le processus de chaque radar en émission ; quatre orphelins trouvés après mes essais, arrêtés.
 
+## Fusion de `main` (5051bb3) dans la branche, 16/12/2026
+- Conflits : `CHANGELOG.md` (les deux entrées gardées) et `docs/50_postes.md` (questions 21 à 24 de `main` ; la mienne passe de 23 à 25).
+- `reseau.py` : aucun recouvrement. Lecture de la préparation hors de la boucle réseau : le contrôle de vie des postes est servi pendant le chargement.
+- `client_pytheas.gd` : les cartes S-57 sont maintenant lues toutes à la fois ; absentes du poste, elles pouvaient être demandées avant la fin de la présentation, puis une seconde fois par `_verifier_session`. Corrigé : seuls les fichiers demandés à une session précédente sont redemandés (`_premier_id`), cas ajouté à `verifier_reconnexion.gd`.
+- Passé sans ouvrir de port : ce cas, `verifier_protocole`, `verifier_cabines_instructeur`, `verifier_configurateur_roles`. Les preuves du § 3 datent d'avant la fusion : **`tests/serveur`, `verifier_reconnexion` entier et le scénario d'ETDEL restent à rejouer** au signal de l'orchestrateur.
+
 ## État pour une reprise
-Tout est commité sur `chantier/reconnexion`, rien ne tourne. Reste à l'orchestrateur : fusion et reconstruction.
-- Fusion essayée à blanc avec chaque voisin : `onglets` et `retrait_decoupage` sans conflit ; `instructeur_essai` : `docs/50_postes.md` ; `contacts` et `ciel_etoiles` : `CHANGELOG.md`.
+Tout est commité sur `chantier/reconnexion`, rien ne tourne. `main` (5051bb3) y est fusionné. Restent les essais à rejouer ci-dessus, puis, à l'orchestrateur, fusion dans `main` et reconstruction.
+- Avant cette fusion, essais à blanc : `onglets` sans conflit, `ciel_etoiles` : `CHANGELOG.md`.
 - **Avec `onglets`, une assertion à changer** : `tests/serveur/test_ecrans_cales.py:64` attend « simulation » après l'arrêt ; c'est maintenant « configuration ». Essayé sur l'arbre fusionné : 32 passés, celle-là seule échoue.
 - Bancs de reproduction (serveur réel, postes Godot sans écran, relais qui coupe le réseau) laissés au dossier temporaire de la session, non versionnés.
 

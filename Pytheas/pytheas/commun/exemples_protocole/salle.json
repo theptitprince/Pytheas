@@ -83,7 +83,8 @@
           "route": null,
           "statut": "",
           "titre": "Ferry classe E-Flexer (estimé)",
-          "vitesse": 3.08666666667
+          "vitesse": 3.08666666667,
+          "nom_ais": ""
         },
         {
           "cabine": "",
@@ -111,7 +112,8 @@
           "route": null,
           "statut": "",
           "titre": "ferry_hiroshima",
-          "vitesse": 0.0
+          "vitesse": 0.0,
+          "nom_ais": ""
         }
       ],
       "nom": "accostage_rade",

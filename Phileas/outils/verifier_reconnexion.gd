@@ -22,6 +22,7 @@ func _verifier(condition: bool, titre: String) -> void:
 
 func _initialize() -> void:
 	_navire_automatique()
+	_fichiers_redemandes()
 	_essayer()
 
 
@@ -35,6 +36,22 @@ func _navire_automatique() -> void:
 	_verifier(Poste.navire_automatique(salle, "autre", "Cabine 1") == "autre", "navire demandé présent : lui")
 	_verifier(Poste.navire_automatique(salle, "ancien", "Cabine 1") == "nouveau", "navire renommé : celui de la cabine")
 	_verifier(Poste.navire_automatique(salle, "ancien") == "", "navire inconnu, aucune cabine suivie : attente")
+
+
+## Sans réseau : seul le fichier demandé à la session coupée (id 1) est redemandé, pas celui de la présentation en cours.
+func _fichiers_redemandes() -> void:
+	var client := Client.new()
+	client.etat_connexion = Client.PRESENTATION
+	client.bienvenue = Protocole.Bienvenue.new()
+	client.zone = Protocole.Zone.new()
+	client.navires = Protocole.Navires.new()
+	client._premier_id = 5
+	client._prochain_id = 6
+	for id: int in [1, 5]:
+		client.paquet_zone.attendus[id] = Protocole.FichierPaquet.new()
+	client._verifier_session()
+	_verifier(client.session_etablie() and client.paquet_zone.attendus.keys() == [5, 6], "fichiers perdus redemandés une seule fois")
+	client.free()
 
 
 static func _trame(nom: String) -> String:
@@ -83,7 +100,7 @@ func _essayer() -> void:
 	_verifier(not (await _lire(pair, "ecran", 3.0))[0].is_empty() and client.session_etablie(), "session établie, écran annoncé")
 	var fichier := Protocole.FichierPaquet.new()
 	fichier.chemin = "carte/a.json"
-	client.paquet_zone.attendus[99] = fichier
+	client.paquet_zone.attendus[0] = fichier
 
 	var sonde: Dictionary = (await _lire(pair, "ecran", Client.SILENCE_SONDE + 2.0))[0]
 	_verifier(not sonde.is_empty(), "serveur muet : le poste lui écrit")

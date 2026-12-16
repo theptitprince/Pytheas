@@ -1,6 +1,6 @@
 {
-  "description": "marée d'un monde réglée par l'instructeur : coefficient 95, PM du Havre à 10 h 30 UTC (vent, courant et le reste inchangés)",
-  "trame": "{\"type\":\"environnement\",\"id\":23,\"maree\":{\"coefficient\":95,\"port\":\"Le Havre\",\"pm_h\":10.5}}",
+  "description": "marée d'un monde réglée par l'instructeur : coefficient 95, PM du port de référence le 21/06/2026 à 10 h 30 UTC (vent, courant et le reste inchangés)",
+  "trame": "{\"type\":\"environnement\",\"id\":23,\"maree\":{\"coefficient\":95,\"pm\":\"2026-06-21T10:30:00Z\"}}",
   "lu": {
     "type": "environnement",
     "id": 23.0,
@@ -12,8 +12,7 @@
     "rafales": null,
     "maree": {
       "coefficient": 95.0,
-      "port": "Le Havre",
-      "pm_h": 10.5
+      "pm": "2026-06-21T10:30:00Z"
     },
     "portes_forcees": null
   }

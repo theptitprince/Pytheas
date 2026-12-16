@@ -62,6 +62,7 @@ import tempfile
 import threading
 import tomllib
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Collection, Mapping, Sequence
 
@@ -85,7 +86,7 @@ from pytheas.serveur.cabines import LONGUEUR_NOM_CABINE
 from pytheas.serveur.monde import PAS_NOMINAL, Monde
 
 GRAINE_DEFAUT = 20261028          # graine d'une préparation qui ne vient pas d'un scénario (§ 4.8)
-ZONE_PREFEREE = "essai"           # zone de départ si elle est installée, sinon la première ; aucune : zone vierge
+ZONE_PREFEREE = "manche"          # zone de départ si elle est installée, sinon la première ; aucune : zone vierge
 NOM_PREPARATION_DEFAUT = "preparation"
 LONGUEUR_NOM_MAX = 40
 # Nom d'un navire de la préparation (il entre dans les journaux et les messages) et d'un scénario enregistré.
@@ -248,6 +249,7 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
     ErreurBibliotheque s'il est illisible. Les clés de départ que la préparation ne montre pas (barre, régime ou pas
     imposés…) sont gardées à part (`_gardees`) pour être réécrites si le navire n'est pas changé."""
     from pytheas.commun.zone import charger_zone
+    from pytheas.serveur.environnement.maree_monde import dossiers, reglages_en_instant
     from pytheas.serveur.scenario.exercice import route_scenario
 
     chemin = Path(scenario)
@@ -277,6 +279,7 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
             "livree": str(description.get("livree", "")),
             "route": route, "motif": motif,
             "statut": str(description.get("statut", "")),                  # 0.26.0
+            "nom_ais": str(description.get("nom_ais", "")),
             "_gardees": {cle: description[cle] for cle in _CLES_GARDEES if cle in description},
             "_vitesse_noeuds": float(description["vitesse_noeuds"]),
             "_cap_deg": float(description["cap_vrai_deg"]),
@@ -289,7 +292,10 @@ def preparation_depuis_scenario(scenario: str | Path) -> dict[str, Any]:
             # 0.19.0 (J11) : marée fixe du scénario (None : celle de la zone), gardée tant que la zone ne change pas.
             "_maree": donnees["environnement"].get("maree_m"),
             # 0.29.0 : réglages de la marée d'un monde écrits au scénario (coefficient, port et heure de PM).
-            "_maree_monde": {c: donnees["environnement"][c] for c in CLES_MAREE_MONDE if c in donnees["environnement"]},
+            # Instant de PM ; un scénario antérieur (maree_pm_h, ou rien) garde la même marée. Sans marée du monde : rien.
+            "_maree_monde": {} if dossiers(zone) is None else reglages_en_instant({c: donnees["environnement"][c] for c in CLES_MAREE_MONDE
+                                                 if c in donnees["environnement"]},
+                                                lire_date(str(simulation.get("debut", DEBUT_DEFAUT)))),
             "_portes_forcees": list(donnees["environnement"].get("portes_forcees", ()))}       # 0.29.0
 
 
@@ -319,7 +325,8 @@ def preparation_vide(zone: str | None = None) -> dict[str, Any]:
 
     return {"nom": NOM_PREPARATION_DEFAUT, "titre": "Exercice en préparation", "zone": zone, "debut": DEBUT_DEFAUT,
             "environnement": message_reglages(ReglagesEnvironnement(facteur_rafale=FACTEUR_RAFALE_DEFAUT)),
-            "navires": [], "zones": [], "_graine": GRAINE_DEFAUT, "_description": ""}
+            "navires": [], "zones": [], "_graine": GRAINE_DEFAUT, "_description": "",
+            "_maree_monde": {"maree_pm": DEBUT_DEFAUT}}       # PM du port de référence à l'heure de début
 
 
 def preparation_publiee(preparation: Mapping[str, Any]) -> dict[str, Any]:
@@ -399,7 +406,8 @@ def lire_preparation(recue: Mapping[str, Any], precedente: Mapping[str, Any] | N
                    "vitesse": vitesse, "instruments": instruments,
                    # 0.18.0 : livrée et route (PNJ).
                    "livree": livree, "route": None if route is None else dict(route),
-                   "statut": str(navire.get("statut", "")), "motif": " ; ".join(motifs)}
+                   "statut": str(navire.get("statut", "")), "nom_ais": str(navire.get("nom_ais", "") or "").strip(),
+                   "motif": " ; ".join(motifs)}
         ancien = anciens.get(nom)
         if ancien is not None and ancien["modele"] == nouveau["modele"] and ancien["vitesse"] == vitesse:
             nouveau["_gardees"] = dict(ancien.get("_gardees", {}))
@@ -496,6 +504,8 @@ def scenario_toml(preparation: Mapping[str, Any]) -> dict[str, Any]:
         entree.update(gardees)
         if navire.get("livree"):                      # 0.18.0 : livrée et route d'un PNJ
             entree["livree"] = str(navire["livree"])
+        if navire.get("nom_ais"):
+            entree["nom_ais"] = str(navire["nom_ais"])
         if navire.get("route") is not None and not navire["cabine"]:
             entree["route"] = section_route(navire["route"], zone_plan(preparation["zone"]))
         if navire.get("statut") and not navire["cabine"]:          # 0.26.0
@@ -960,7 +970,7 @@ class Salle:
                 "cabine": "", "lat": None, "lon": None, "n": float(navire["n"]), "e": float(navire["e"]),
                 "cap": float(navire["cap"]), "vitesse": float(navire["vitesse"]), "instruments": list(INSTRUMENTS),
                 "livree": str(navire.get("livree", "")), "route": navire.get("route"),
-                "statut": str(navire.get("statut", ""))})
+                "statut": str(navire.get("statut", "")), "nom_ais": str(navire.get("nom_ais", ""))})
             return preparation
         avant = len(preparation["navires"])
         preparation["navires"] = [autre for autre in preparation["navires"] if autre["nom"] != nom]
@@ -1183,13 +1193,20 @@ def preparation_depuis_exercice(exercice: Any) -> dict[str, Any]:
                         "vitesse": float(math.hypot(etat.nu[0], etat.nu[1])),
                         "instruments": list(getattr(navire, "instruments", INSTRUMENTS)),
                         "livree": str(getattr(navire, "livree", "")),
+                        "nom_ais": str(getattr(navire, "nom_ais", "")),
                         "route": None if navire.joue or "route" not in etat.discrets
                         else etat.discrets["route"]["route"],
                         "statut": "" if navire.joue else str(etat.discrets.get("statut", ""))})
+    from pytheas.serveur.environnement.maree_monde import PORT_DEFAUT
+
     reglages = exercice.monde.reglages_environnement
+    maree = getattr(exercice.monde.environnement, "monde", None)
     return {"nom": exercice.nom, "titre": exercice.titre, "zone": exercice.zone.nom,
             "debut": exercice.debut.isoformat().replace("+00:00", "Z"), "environnement": message_reglages(reglages),
             "navires": navires, "_graine": exercice.graine, "_description": "",
+            "_maree_monde": {} if maree is None else {
+                "maree_coefficient": maree.coefficient, "maree_port": PORT_DEFAUT,
+                "maree_pm": datetime.fromtimestamp(maree.origine, timezone.utc).isoformat().replace("+00:00", "Z")},
             "zones": [message_zone_environnement(zone) for zone in exercice.monde.zones_environnement]}
 
 

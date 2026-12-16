@@ -28,7 +28,7 @@ python -m pytheas.banc_essais --navire <nom> --rapport
 Une fiche de manœuvre s'obtient avec `Pytheas.exe banc_essais --fiches --navire <nom> --sortie fiches` (sans `--navire` : tous), pour tout navire qui a les sections d'un navire joué : `[machine.dynamique]`, `[transmetteur]`, `[[helices]]`, `[[safrans]]`, `[postes_de_vue]` et `[silhouette]`. Ce que le simulateur ne calcule pas (notes, navire estimé dans son ensemble) va dans sa section `[fiche]`. Le profil et la vue de dessus de la fiche viennent de `vue_profil.png`, `vue_dessus.png` et `vues.json` du dossier du navire, écrits depuis le dépôt par `godot --path ../Phileas res://navires3d/vitrine.tscn -- --vues --navire <nom>` ; sans eux, une silhouette simple.
 
 ## Ajouter une zone
-Les zones sont produites à part, par le projet Monde. Une zone validée se livre en un dossier : copier `monde\<nom>\`, `paquet\` compris, dans le dossier `monde\` à côté de `Pytheas.exe`. Une zone peut aussi s'écrire entièrement à la main, sans paquet (format au début de `pytheas/commun/bibliotheque.py`).
+Le monde de la Manche se livre en un dossier, `monde\manche\` (production : `monde_production`) : le copier entier dans le dossier `monde\` à côté de `Pytheas.exe`. Une zone peut aussi s'écrire entièrement à la main, sans paquet (format au début de `pytheas/commun/bibliotheque.py`).
 
 Les paquets et les données tierces ne se versionnent ni ne se publient jamais.
 

@@ -46,17 +46,21 @@ import json
 import math
 import os
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Mapping
 
 import numpy as np
 
 from pytheas.commun.maree import ErreurMaree, Fleuve, bilineaire, charger, decalage_pm, verifier_coefficient
+from pytheas.commun.soleil import lire_date
 from pytheas.serveur.environnement.champs import GeometrieZone, poids_zone_points
 
 VARIABLE_ESSAI = "PYTHEAS_MAREE_ESSAI"
 COEFFICIENT_DEFAUT = 95.0       # VE (docs/10_physique.md, § 5.8 : défaut de la tâche du 21/11/2026)
 PORT_DEFAUT = "Brest"           # origine des temps des scénarios (§ 7.7.1)
+PORT_REFERENCE = "Le Havre"     # port où l'instructeur fixe l'instant de la PM (zone pilote ; ETDEL, 16/12/2026)
+PAS_RECHERCHE_PM = 120.0        # s : recherche de la PM du modèle à un port, sommet par parabole
 # Écluse : ouverte tant que la marée est à moins de 50 cm sous la PM, bassin tenu à PM − 50 cm (§ 5.8, ETDEL).
 MARGE_ECLUSE = 0.50
 PAS_PM_ECLUSE = 60.0            # s : PM du cycle cherchée au pas d'une minute, comme ZH et PM95 chez Monde
@@ -112,6 +116,9 @@ class MareeMonde:
     plans: tuple[PlanEau, ...] = ()
     masques: tuple[Masque, ...] = ()
     port: str = PORT_DEFAUT        # port de référence des réglages (`maree_port`)
+    port_reference: str = PORT_DEFAUT      # PORT_REFERENCE, ou Brest si le monde ne l'a pas
+    lon_reference: float = -4.494722       # longitude de ce port (degrés ; Brest : maree/ports.json)
+    pm_reference: float = math.nan         # s Unix : une PM de ce port, celle que fixe l'instructeur
     portes: tuple[Porte, ...] = ()
 
     def _phase(self, t: float, rangs: np.ndarray) -> np.ndarray:
@@ -237,10 +244,15 @@ def _construire(zone, debut_unix: float, reglages: Mapping[str, Any], dossier: P
     c_me, c_ve = sc["coefficients"]
     a = sc["amplitudes"]
     amplitudes = a[0] + np.complex64((coefficient - c_me) / (c_ve - c_me)) * (a[1] - a[0])
-    port = str(reglages.get("maree_port", PORT_DEFAUT))
-    decalage = 0.0
-    if port != PORT_DEFAUT:
-        decalage = decalage_pm(_lire(dossier / "ports.json"), port, coefficient)
+    ports = _lire(dossier / "ports.json") if (dossier / "ports.json").is_file() else {"reference": PORT_DEFAUT}
+    reference = next((p for p in ports.get("ports", ()) if p["nom"] == PORT_REFERENCE), None)
+    # Instant de PM (maree_pm) : au port de référence, sauf port nommé (ancien scénario converti) ; maree_pm_h : Brest.
+    instant = reglages.get("maree_pm")
+    recaler = instant is not None and "maree_port" not in reglages and reference is not None
+    port = str(reglages.get("maree_port") or (PORT_REFERENCE if recaler else PORT_DEFAUT))
+    decalage = 0.0 if port == PORT_DEFAUT else decalage_pm(ports, port, coefficient)
+    pm = (float(debut_unix) + 3600.0 * float(reglages.get("maree_pm_h", 0.0)) if instant is None
+          else lire_date(str(instant)).timestamp())
     fleuves = ()
     if (dossier / "fleuves.json").is_file():
         doc = _lire(dossier / "fleuves.json")
@@ -248,10 +260,19 @@ def _construire(zone, debut_unix: float, reglages: Mapping[str, Any], dossier: P
             raise ErreurMaree(f"{dossier / 'fleuves.json'} : format « maree_fleuves » et période des scénarios attendus")
         coefficients = (float(doc["coefficients"]["ME"]), float(doc["coefficients"]["VE"]))
         fleuves = tuple(Fleuve.depuis_dict(f, doc["harmoniques"], coefficients, coefficient) for f in doc["fleuves"])
-    modele = MareeMonde(coefficient, float(debut_unix) + 3600.0 * float(reglages.get("maree_pm_h", 0.0)) - decalage,
+    modele = MareeMonde(coefficient, pm - decalage,
                         float(sc["periode_s"]), np.asarray(sc["harmoniques"], dtype=int), float(sc["x0"]),
                         float(sc["y0"]), float(sc["pas"]), amplitudes, float(zone.verticale["zh"]), fleuves,
                         port=port)
+    if recaler:      # décalage de PM connu en ME et VE seulement : l'origine est recalée, la PM tombe à l'instant fixé
+        ecart = pm - pm_au_port(modele, float(reference["y"]), float(reference["x"]), pm)
+        modele = dataclasses.replace(modele, origine=modele.origine + ecart)
+    if reference is not None:
+        modele = dataclasses.replace(
+            modele, port_reference=PORT_REFERENCE, lon_reference=float(reference["longitude"]),
+            pm_reference=pm if recaler else modele.origine + decalage_pm(ports, PORT_REFERENCE, coefficient))
+    else:
+        modele = dataclasses.replace(modele, pm_reference=modele.origine)
     if not chemin_plans.is_file():
         return modele
     doc = _lire(chemin_plans)
@@ -295,17 +316,30 @@ def _construire(zone, debut_unix: float, reglages: Mapping[str, Any], dossier: P
     return dataclasses.replace(modele, plans=tuple(plans), masques=tuple(masques), portes=tuple(portes))
 
 
-def heure_pm_exercice(debut_unix: float, instant_unix: float, pm_h: float) -> float:
-    """`maree_pm_h` (h depuis le début de l'exercice) d'une PM à `pm_h` heures UTC : celle du jour (veille, jour ou
-    lendemain, minuit UTC) la plus proche de l'instant `instant_unix`, 24 h n'étant pas un multiple de la période."""
-    minuit = math.floor(instant_unix / 86400.0) * 86400.0
-    t_pm = min((minuit + 86400.0 * k + 3600.0 * pm_h for k in (-1, 0, 1)), key=lambda t: abs(t - instant_unix))
-    return (t_pm - debut_unix) / 3600.0
+def pm_au_port(modele: MareeMonde, n: float, e: float, autour: float) -> float:
+    """Instant (s Unix) de la PM du modèle au point (n, e) la plus proche de `autour` (à une demi-période près)."""
+    t = autour + PAS_RECHERCHE_PM * np.arange(-math.ceil(0.5 * modele.periode / PAS_RECHERCHE_PM) - 1,
+                                              math.ceil(0.5 * modele.periode / PAS_RECHERCHE_PM) + 2)
+    h = np.array([float(modele._eau_libre(x, np.array([e]), np.array([n]))[0][0]) for x in t])
+    k = 1 + int(np.argmax(h[1:-1]))
+    a, b, c = h[k - 1], h[k], h[k + 1]
+    courbure = a - 2.0 * b + c
+    return float(t[k] + PAS_RECHERCHE_PM * (0.5 * (a - c) / courbure if courbure < 0.0 else 0.0))
+
+
+def reglages_en_instant(reglages: Mapping[str, Any], debut: datetime) -> dict[str, Any]:
+    """Réglages de marée d'un scénario avec l'instant de la PM (maree_pm) ; un scénario antérieur (maree_pm_h, heures
+    depuis le début ; absente : PM au début ; port absent : Brest) garde la même marée : PM = `debut` + maree_pm_h."""
+    if "maree_pm" in reglages:
+        return dict(reglages)
+    pm = debut + timedelta(hours=float(reglages.get("maree_pm_h", 0.0)))
+    return {**{c: v for c, v in reglages.items() if c != "maree_pm_h"},
+            "maree_port": str(reglages.get("maree_port", PORT_DEFAUT)), "maree_pm": pm.isoformat().replace("+00:00", "Z")}
 
 
 def fournisseur_regle(fournisseur, reglages: Mapping[str, Any]):
     """Fournisseur de l'exercice (`champs.EnvironnementZone`) portant la marée de ces réglages (clés du scénario :
-    maree_coefficient, maree_port, maree_pm_h) : modèle neuf par la fabrique du chargement, caches neufs (le cache des
+    maree_coefficient, maree_port, maree_pm ou maree_pm_h) : modèle neuf par la fabrique du chargement, caches neufs (le cache des
     navires n'est pas repéré par la marée). ErreurMaree avec son motif (l'ancienne marée reste) : exercice à marée
     fixe, port inconnu, coefficient hors bornes, cours d'eau trop espacés au nouveau coefficient (contrôle des 90°)."""
     if getattr(fournisseur, "monde", None) is None:
@@ -316,12 +350,14 @@ def fournisseur_regle(fournisseur, reglages: Mapping[str, Any]):
     return dataclasses.replace(fournisseur, monde=modele, _cache={})
 
 
-def reglage_instructeur(fournisseur, coefficient: float, port: str, pm_h: float, numero_pas: int):
-    """(fournisseur neuf, réglages convertis) du réglage de l'instructeur : heure UTC de la PM (`pm_h`) convertie en
-    maree_pm_h au jour le plus proche de l'instant du pas `numero_pas` (`heure_pm_exercice`) ; ErreurMaree comme
-    `fournisseur_regle`."""
+def reglage_instructeur(fournisseur, coefficient: float, pm: str):
+    """(fournisseur neuf, réglages) du réglage de l'instructeur : coefficient et instant de la PM au port de référence
+    (`pm`, ISO 8601 avec fuseau) ; ErreurMaree comme `fournisseur_regle`."""
     if getattr(fournisseur, "monde", None) is None:
         raise ErreurMaree("marée fixe dans cet exercice (maree_m au scénario, ou zone sans marée du monde)")
-    reglages = {"maree_coefficient": float(coefficient), "maree_port": str(port),
-                "maree_pm_h": heure_pm_exercice(fournisseur.debut_unix, fournisseur.instant(numero_pas), float(pm_h))}
+    try:
+        lire_date(pm)
+    except ValueError as panne:
+        raise ErreurMaree(f"pleine mer « {pm} » : date et heure ISO 8601 avec fuseau attendues") from panne
+    reglages = {"maree_coefficient": float(coefficient), "maree_pm": str(pm)}
     return fournisseur_regle(fournisseur, reglages), reglages

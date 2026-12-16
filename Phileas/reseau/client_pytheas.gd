@@ -189,6 +189,7 @@ var index_objets3d := {}
 var _secondaires_attendus := {}
 var _empreinte_secondaires := ""
 var _file_livraison: Array = []   # [nom_zone, empreinte, fichier] : un fichier du paquet lu et livré par image (_process)
+var _lectures := {}               # empreinte|chemin → tâche de lecture d'une carte S-57 en cours (WorkerThreadPool)
 ## 0.19.0 : fichiers du paquet de la zone (lus sur ce PC ou reçus du serveur).
 var paquet_zone := PaquetZone.new()
 
@@ -232,6 +233,7 @@ var _sonde_ms := 0                     # écriture de contrôle restée sans ré
 var _dernier_etat_ms := -1
 var _dernier_illisible_ms := -1        # dernier datagramme du serveur écarté comme illisible
 var _prochain_id := 1
+var _premier_id := 1                   # premier message de la session en cours : un fichier demandé avant est perdu
 var _dernier_motif_journal := ""
 var _dernier_defaut := ""              # dernier message écarté journalisé
 var _defauts_tus := 0                  # répétitions de ce message depuis, non journalisées
@@ -540,11 +542,11 @@ func regler_environnement(vent: Protocole.Fluide, courant: Protocole.Fluide, vis
 ## Règle la marée du monde (instructeur) : coefficient entier de 20 à 120, port de référence (nom publié dans marees),
 ## heure UTC de sa PM (h décimales, [0 ; 24[) ; rend l'id du message, ou −1 s'il n'est pas envoyé (hors session ou
 ## valeur illisible selon le protocole). Le serveur refuse avec un motif (marée fixe, port inconnu).
-func regler_maree(coefficient: int, port: String, pm_h: float) -> int:
+func regler_maree(coefficient: int, pm: String) -> int:
 	if not session_etablie():
 		return -1
 	var message := Protocole.environnement(_prochain_id, null, null, NAN, NAN, NAN, NAN,
-			{"coefficient": coefficient, "port": port, "pm_h": pm_h})
+			{"coefficient": coefficient, "pm": pm})
 	var lecteur := Protocole.Lecteur.new()
 	Protocole.lire_message(Protocole.encoder(message), lecteur)
 	if not lecteur.valide():
@@ -877,6 +879,9 @@ func _process(_delta: float) -> void:
 	if not _file_livraison.is_empty():   # un fichier par image (empreinte, lecture, livraison) : plus d'arrêt de 7 à 15 s sur manche
 		var e: Array = _file_livraison.pop_front()
 		_obtenir_fichier(e[0], e[1], e[2])
+		while not _file_livraison.is_empty() and _file_livraison[0][2].role == Protocole.ROLE_FICHIER_CARTE_S57:
+			e = _file_livraison.pop_front()  # cartes S-57 : lues en tâches de fond, toutes lancées d'un coup
+			_obtenir_fichier(e[0], e[1], e[2])
 	var maintenant := Time.get_ticks_msec()
 	match etat_connexion:
 		HORS_LIGNE:
@@ -890,6 +895,8 @@ func _process(_delta: float) -> void:
 
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_PREDELETE:
+		for cle: String in _lectures.keys():
+			_attendre_lecture(cle)
 		_fermer()
 
 
@@ -957,6 +964,7 @@ func _suivre_connexion(maintenant: int) -> void:
 ## Connexion TCP ouverte : nouvelle session, bonjour envoyé, description du monde attendue.
 func _commencer_presentation() -> void:
 	_reinitialiser_session()
+	_premier_id = _prochain_id
 	_echeance_ms = Time.get_ticks_msec() + roundi(DELAI_PRESENTATION * 1000.0)
 	_changer_etat(PRESENTATION, "présentation à %s…" % _cible())
 	_a_envoyer.append_array(Protocole.encoder_ligne(Protocole.bonjour(version, role, navire_demande, fenetre,
@@ -1176,10 +1184,55 @@ func _obtenir_fichier(nom_zone: String, empreinte: String, fichier: Protocole.Fi
 		return
 	if paquet_zone.deja_livre(zone.paquet, fichier):
 		return
+	if fichier.role == Protocole.ROLE_FICHIER_CARTE_S57:
+		var cle := empreinte + "|" + fichier.chemin
+		if not _lectures.has(cle):
+			_lectures[cle] = WorkerThreadPool.add_task(_lire_carte_s57.bind(nom_zone, zone.paquet, fichier,
+					_carte_s57_lue.bind(nom_zone, empreinte, fichier)))
+		return
 	var local := PaquetZone.chemin_local(nom_zone, zone.paquet, fichier)
 	if not local.is_empty():
 		_livrer_fichier(nom_zone, empreinte, fichier, FileAccess.get_file_as_bytes(local))
 		return
+	_demander_fichier(fichier)
+
+
+## Hors du fil d'affichage (statique : le client peut être libéré pendant ce temps) : contrôle et lecture d'une carte S-57
+## de ce PC (188 Mo en 44 cartes sur manche).
+static func _lire_carte_s57(nom_zone: String, paquet: Protocole.PaquetZone, fichier: Protocole.FichierPaquet, retour: Callable) -> void:
+	var local := PaquetZone.chemin_local(nom_zone, paquet, fichier)
+	var donnees: Variant = null if local.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(local))
+	retour.call_deferred(not local.is_empty(), donnees)
+
+
+func _carte_s57_lue(presente: bool, donnees: Variant, nom_zone: String, empreinte: String, fichier: Protocole.FichierPaquet) -> void:
+	_attendre_lecture(empreinte + "|" + fichier.chemin)
+	if zone == null or zone.nom != nom_zone or zone.paquet == null or zone.paquet.empreinte != empreinte \
+			or paquet_zone.deja_livre(zone.paquet, fichier):
+		return                                     # zone changée entre-temps
+	if presente:
+		_livrer_carte_s57(fichier, donnees)
+	else:
+		_demander_fichier(fichier)
+
+
+func _attendre_lecture(cle: String) -> void:
+	if _lectures.has(cle):
+		WorkerThreadPool.wait_for_task_completion(_lectures[cle])
+		_lectures.erase(cle)
+
+
+func _livrer_carte_s57(fichier: Protocole.FichierPaquet, donnees: Variant) -> void:
+	if typeof(donnees) != TYPE_DICTIONARY:
+		_defaut("carte S-57 %s illisible" % fichier.chemin)
+		return
+	paquet_zone.noter_livre(zone.paquet, fichier)
+	_journal("carte S-57 %s lue" % fichier.chemin)
+	carte_s57_recue.emit(fichier, donnees as Dictionary)
+
+
+## Demande au serveur un fichier absent de ce PC, une seule fois à la fois.
+func _demander_fichier(fichier: Protocole.FichierPaquet) -> void:
 	if fichier.chemin in paquet_zone.attendus.values().map(func(f: Protocole.FichierPaquet) -> String:
 			return f.chemin):
 		return
@@ -1279,13 +1332,7 @@ func _livrer_fichier(nom_zone: String, empreinte: String, fichier: Protocole.Fic
 		_journal("carte complète de la zone %s lue (%s)" % [nom_zone, fichier.chemin])
 		zone_recue.emit(zone)
 	elif fichier.role == Protocole.ROLE_FICHIER_CARTE_S57:
-		var donnees: Variant = JSON.parse_string(texte)
-		if typeof(donnees) != TYPE_DICTIONARY:
-			_defaut("carte S-57 %s illisible" % fichier.chemin)
-			return
-		paquet_zone.noter_livre(zone.paquet, fichier)
-		_journal("carte S-57 %s lue" % fichier.chemin)
-		carte_s57_recue.emit(fichier, donnees as Dictionary)
+		_livrer_carte_s57(fichier, JSON.parse_string(texte))
 	elif fichier.role in [Protocole.ROLE_FICHIER_DECOR3D, Protocole.ROLE_FICHIER_CARTE_TUILES, Protocole.ROLE_FICHIER_OBJETS3D,
 			Protocole.ROLE_FICHIER_MONDE, Protocole.ROLE_FICHIER_TUILES,    # 0.28.0 : monde.json et index des tuiles du monde
 			Protocole.ROLE_FICHIER_BALISAGE, Protocole.ROLE_FICHIER_BANQUE, # 0.29.0 : balisage.json et catalogue de la banque,
@@ -1315,10 +1362,11 @@ func _verifier_session() -> void:
 		_changer_etat(ETABLIE, "connecté à %s" % _cible())
 		if not annonce_ecran.is_empty():
 			annoncer_ecran(annonce_ecran)          # 0.17.0 : l'écran se signale à chaque session (reconnexion comprise)
-		var perdus := paquet_zone.attendus.values()
-		paquet_zone.attendus.clear()
-		for fichier: Protocole.FichierPaquet in perdus:   # demandés à une session coupée avant leur arrivée
-			paquet_zone.attendus[_envoyer_avec_id(Protocole.fichier(_prochain_id, fichier.chemin))] = fichier
+		for id: int in paquet_zone.attendus.keys():
+			if id < _premier_id:                   # demandé à une session coupée avant son arrivée
+				var fichier: Protocole.FichierPaquet = paquet_zone.attendus[id]
+				paquet_zone.attendus.erase(id)
+				paquet_zone.attendus[_envoyer_avec_id(Protocole.fichier(_prochain_id, fichier.chemin))] = fichier
 
 
 # --- UDP -------------------------------------------------------------------------------------------

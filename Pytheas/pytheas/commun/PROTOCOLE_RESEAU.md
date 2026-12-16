@@ -61,12 +61,10 @@ facultatif, nouveau message) garde la version.
   `PERIODE_ABONNEMENT` secondes ; sans renouvellement pendant `DUREE_ABONNEMENT` secondes, il expire et le
   serveur coupe la session (poste parti sans fermer : PC coupé net, connexion TCP à moitié ouverte ; ses groupes de
   commande sont vacants, § 5 `commande`). Il prend fin avec la session TCP.
-- **Horloge** : une seule heure de simulation, celle du serveur (`heure` = `pas` × `dt`). 0.16.0 : deux horloges
-  (décision d'ETDEL du 29/10/2026) : le **temps de l'exercice** (`heure`, temps écoulé depuis le début : journal,
-  rejeu, machines, plus tard marées et courants ; l'heure UTC du GPS est la date de début de l'exercice plus ce
-  temps) et l'**heure d'éclairage** (soleil, lune, crépuscule et nuit des vues, feux allumés à terre), qui part de la
-  même date et avance avec l'exercice, mais que l'instructeur peut changer à tout moment (message `eclairage`) ;
-  elle ne change rien à la physique.
+- **Horloge** : une seule heure de simulation, celle du serveur (`heure` = `pas` × `dt` : journal, rejeu, machines). Une
+  seule **heure de l'exercice** (ETDEL, 16/12/2026) : date de début plus `heure`, plus le changement que l'instructeur fait à
+  tout moment (message `eclairage`, `eclairage.decalage`) ; soleil, lune, nuit, feux à terre, marée, courants de marée et
+  heure UTC du GPS la suivent.
 - **Flux UDP** (0.16.0, § 7) : sur la même socket, le serveur envoie à chaque abonné les datagrammes du flux de son
   rôle : `etat` (vérité), `monde`, `instruments` (JSON) et des datagrammes NMEA 0183 au format IEC 61162-450 (texte
   ASCII commençant par les six octets `UdPbC\0`, jamais du JSON : un client les reconnaît à cet en-tête avant de lire
@@ -428,7 +426,7 @@ réglage devient l'environnement de départ de la préparation (sans rampe au la
 | nuages | nombre ou null | facultatif (`null` : inchangé) | (0.15.1) couverture du ciel, de 0 (clair) à 1 (couvert) ; bornée à [0, 1] et arrondie au millième (`DECIMALES_METEO`) ; rampe linéaire de 60 s ; affichage seul |
 | pluie | nombre ou null | facultatif (`null` : inchangée) | (0.15.1) intensité de la pluie : 0 aucune, 0,3 faible, 0,6 modérée, 1 forte ; mêmes bornes, arrondi et rampe ; affichage seul (la pluie ne réduit pas la visibilité d'elle-même : l'instructeur règle les deux) |
 | rafales | nombre ou null | facultatif (`null` : inchangé) | (0.22.0, J12) facteur de rafale : rafale de 3 s sur vent moyen de 10 min (OMM) ; borné à [`RAFALES_MIN`, `RAFALES_MAX`] et arrondi au millième ; 1 : aucune rafale ; rampe linéaire de 60 s ; agit sur le vent de chaque navire (rafales tirées de la graine du navire, reproductibles au bit près, § 8) |
-| maree | objet ou null | facultatif (`null` : inchangée) | marée d'un monde réglée par l'instructeur, avant ou pendant l'exercice (une seule marée, pas par zone) : `coefficient` (entier de `COEFFICIENT_MAREE_MIN` 20 à `COEFFICIENT_MAREE_MAX` 120), `port` (chaîne : nom exact d'un port de `maree/ports.json` du monde), `pm_h` (heure UTC de la PM de ce port, heures décimales, de 0 inclus à 24 exclu), tous obligatoires ; le serveur refuse (`erreur`, avec le motif, rien du message n'est appliqué) un port inconnu, un exercice à marée fixe et des cours d'eau trop espacés au nouveau coefficient ; la PM retenue est celle du jour le plus proche de l'heure de l'exercice ; appliquée au début du pas suivant, journalisée et rejouée ; `champs.coefficient` et `marees` suivent |
+| maree | objet ou null | facultatif (`null` : inchangée) | marée d'un monde réglée par l'instructeur, avant ou pendant l'exercice (une seule marée, pas par zone) : `coefficient` (entier de `COEFFICIENT_MAREE_MIN` 20 à `COEFFICIENT_MAREE_MAX` 120), `pm` (chaîne ISO 8601 avec fuseau : instant d'une pleine mer au port de référence, Le Havre ; remplace `port` et `pm_h` le 16/12/2026), obligatoires ; le serveur refuse (`erreur`, avec le motif, rien du message n'est appliqué) un instant illisible, un exercice à marée fixe et des cours d'eau trop espacés au nouveau coefficient ; la même marée revient toutes les 12 h 25 depuis cet instant ; appliquée au début du pas suivant, journalisée et rejouée ; `champs.coefficient` et `marees` suivent |
 | portes_forcees | tableau de chaînes ou null | facultatif (`null` : inchangé) | (0.29.0) portes d'écluse forcées fermées par l'instructeur, avant ou pendant l'exercice : le **jeu complet** des id de `champs.portes` (il remplace le précédent ; `[]` lève tout forçage) ; une porte forcée est fermée quel que soit l'état dérivé de la marée ; le serveur refuse (`erreur`, avec le motif, rien du message n'est appliqué) un id inconnu et une zone sans portes ; en exercice, appliqué au début du pas suivant, journalisé et rejoué ; en préparation, retenu pour l'aperçu et écrit au scénario (`[environnement] portes_forcees`, tableau de chaînes) |
 
 ```json
@@ -993,20 +991,18 @@ cours. Accord (TUNE, AFC/MAN) : en AFC, désaccord ramené à zéro en 2,5 s ; e
 {"type": "eclairage", "id": 54, "heure": null}
 ```
 
-(0.16.0, instructeur) **Heure d'éclairage** : date et heure (ISO 8601 avec fuseau) qui fixent le soleil (et plus tard la
-lune) et donc jour, crépuscule et nuit des vues et les feux allumés à terre ; `null` : retour à l'heure de l'exercice.
-À tout moment (préparation, pause, en direct ; par exemple remettre le jour pour montrer le décor à un élève perdu dans
-la nuit). Le serveur en tient le décalage sur l'heure de l'exercice (début + temps écoulé), qui avance ensuite avec
-l'exercice ; il le publie aussitôt (flux et `salle.eclairage`, en pause aussi) et le journalise au début du pas
-suivant, avec son numéro (`Monde.regler_eclairage`). Réglée en préparation, l'heure d'éclairage est gardée quand la
-préparation change et au chargement du monde (lancement), où elle est journalisée au pas 0 et rejouée. Les vues
-passent à la nouvelle heure en `transition` s (fondu fait par la vue). Aucun effet sur la physique, les marées ni l'heure UTC du GPS. Accusé, puis
-salle à toutes les sessions.
+(0.16.0, instructeur) **Heure de l'exercice** (depuis le 16/12/2026 ; jusque-là, de l'éclairage seul) : date et heure (ISO
+8601 avec fuseau) ; jour et nuit, lune, marée, courants de marée et heure UTC du GPS la suivent ; `null` : retour à début +
+temps écoulé. À tout moment. Le serveur en tient le décalage sur début + temps écoulé ; il le publie aussitôt (flux et
+`salle.eclairage`, en pause aussi ; la marée publiée aussi) et le journalise au début du pas suivant, avec son numéro
+(`Monde.regler_eclairage`, entrée marquée `horloge` : une session antérieure se rejoue sans effet sur la marée), où la
+physique le prend. Le poste instructeur l'envoie exercice lancé ; en préparation, il change `preparation.debut`. Les vues
+passent à la nouvelle heure en `transition` s. Accusé, puis salle à toutes les sessions.
 
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
 | id | entier ou null | facultatif (`null`) | rendu dans l'accusé ou l'erreur |
-| heure | chaîne ou null | facultatif (`null`) | heure d'éclairage, ISO 8601 avec fuseau ; `null` : heure de l'exercice |
+| heure | chaîne ou null | facultatif (`null`) | heure de l'exercice, ISO 8601 avec fuseau ; `null` : début + temps écoulé |
 | transition | nombre ≥ 0 | facultatif (`TRANSITION_ECLAIRAGE_DEFAUT`) | s, durée du passage à la nouvelle heure dans les vues, bornée à `TRANSITION_ECLAIRAGE_MAX` |
 
 ### acquitter
@@ -1266,6 +1262,7 @@ Navire réversible à crans arrière et air de lancement (0.7.0, KVLCC2), champs
 | puissance_max | nombre > 0 ou null | facultatif (`null`) | (J7) kW, puissance maximale d'une ligne d'arbres (navire.toml [machine.dynamique], puissance_max_kW ou puissance_MCR_kW) : jauge de charge du conning |
 | sifflet | objet `{frequence, portee}` ou null | facultatif (`null`) | (J7) sifflet du navire : fréquence fondamentale (Hz) et portée d'audibilité (m), annexe III du RIPAM selon la longueur (fréquence ESTIME) |
 | apparence | objet de chaînes et de nombres | facultatif (`{}`) | (J8) apparence du modèle 3D du navire : section `[apparence]` de navire.toml, publiée telle quelle (clés lues par `Phileas/navires3d/livree.gd` : `gabarit` — `petrolier_vlcc`, `ferry_eflexer`, `ferry_hiroshima` —, couleurs `couleur_*` en « #rrggbb », hauteurs en m `limite_coque_ar`, `limite_coque_av`, `ligne_carene`, `bande_epaisseur`, `liseret`, rubans `vagues*`, `salissure` ; depuis la 0.15.1, aucun nom, port, compagnie ni logo : les clés `nom_peint`, `port_attache`, `compagnie`, `inscription_coque`, `logo` de la 0.15.0 sont ignorées par le poste) ; chaque valeur est une chaîne ou un nombre fini (un autre type est refusé), une clé inconnue est gardée telle quelle ; `{}` : livrée neutre du gabarit déduit de `modele` et de `type_navire`. Sans effet sur la physique ; message TCP envoyé une fois par exercice (environ 1 ko par navire) |
+| nom_ais | chaîne | facultatif (`""`) | nom émis au message AIS 5, tel qu'un récepteur le lit (majuscules sans accent, 20 caractères) ; `titre` et `apparence.nom` portent aussi le nom donné par l'instructeur |
 | livree | chaîne | facultatif (`""`) | (0.18.0) livrée nommée appliquée à ce navire (résolue par le serveur, jamais `LIVREE_HASARD`) ; `""` : celle de `[apparence]` ; publiée seulement si elle n'est pas vide |
 | air_lancement | objet `{pression_max, pression_min, pression_alarme}` ou null | facultatif (`null`) | (0.7.0) bouteilles d'air de lancement de la machine : trois nombres > 0, Pa, `pression_min` ≤ `pression_alarme` ≤ `pression_max` : pression des bouteilles pleines, pression sous laquelle un lancement est refusé, seuil de l'alarme de basse pression ; `null` : pas d'air de lancement modélisé (etat.pression_air toujours null) |
 
@@ -1494,7 +1491,8 @@ antérieure (environnement uniforme). Jamais aux cabines hors mode labo (règle 
 | vent | tableau d'entiers | facultatif (`[]`) | même forme : vent moyen à 10 m (dm/s, composantes vers le Nord vrai puis l'Est vrai, sens « vers où va l'air »), zones comprises |
 | maree | tableau d'entiers | facultatif (`[]` : marée fixe) | lignes × colonnes : hauteur de la marée (cm) au-dessus du zéro hydrographique de référence de la zone |
 | coefficient | nombre ou null | facultatif (`null`) | coefficient de la marée (échelle des atlas du SHOM : 45 morte-eau moyenne, 95 vive-eau moyenne) |
-| ports | tableau d'objets `{nom, lat, lon, hauteur, montante}` | facultatif (`[]`) | ports à constantes harmoniques : hauteur de la marée au-dessus du ZH du port (m), marée montante |
+| pm | chaîne | facultatif (`""`) | instant (ISO 8601) de la pleine mer réglée, au port de référence |
+| ports | tableau d'objets `{nom, lat, lon, hauteur, montante}` | facultatif (`[]`) | port de référence de la marée d'un monde : hauteur de la marée au-dessus du ZH du port (m), marée montante |
 | navires | tableau d'objets | facultatif (`[]`) | par navire : `nom` ; `courant`, `vent` (vecteurs ou null : courant vers où il porte, vent d'où il vient, au navire) ; `rafale` (m/s, vent instantané, rafale comprise) ; `maree` (m au-dessus du ZH de référence) ; `visibilite` (m, locale) ; `masse_volumique` (kg/m³) ; `efforts` (objet : module → [X, Y, N] en N et N·m, repère navire : mode labo et contrôle de la physique) |
 | sources | tableau de chaînes | facultatif (`[]`) | mentions de source des données de marée et de courant (à afficher, avec « Ne pas utiliser pour la navigation ») |
 | zones | tableau d'objets zone | facultatif (`[]`) | zones d'environnement en vigueur (ou déposées), forme du message `zones` |
@@ -1527,7 +1525,7 @@ de l'exercice ; de `MAREES_AVANT` s avant à `MAREES_APRES` s après l'heure de 
 
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
-| heure_debut | nombre | obligatoire | s de l'exercice (négatif avant le début) de la première hauteur |
+| heure_debut | nombre | obligatoire | s depuis la date de début, à l'heure de l'exercice (changement d'heure compris), de la première hauteur |
 | pas | nombre > 0 | obligatoire | s entre deux hauteurs (`PAS_MAREES`) |
 | ports | tableau d'objets | obligatoire | `nom`, `lat`, `lon`, `zh_ign69` (cote IGN69 du ZH du port ou null), `hauteurs` (entiers, cm au-dessus du ZH du port), `extremes` (`{heure, hauteur, pleine}` : s de l'exercice, m, pleine mer ou basse mer) |
 | coefficients | tableau d'objets `{heure, coefficient}` | facultatif (`[]`) | coefficient de chaque pleine mer du port du coefficient (échelle des atlas) |
@@ -1590,7 +1588,7 @@ la salle est rediffusée. Une session qui ne s'est jamais abonnée n'est pas con
 | partie, parties | entiers | facultatifs (`0`, `1`) | (0.18.0) état découpé : un état qui ne tient pas dans `TAILLE_MAX_DATAGRAMME` part en `parties` datagrammes de même pas et de même en-tête, chacun avec une partie des navires, dans leur ordre (`partie` de 0 à `parties` − 1 ; `partie` ≥ `parties` : trame refusée) ; le client réunit les parties d'un même (`exercice`, `pas`) et ne publie l'état qu'une fois toutes reçues ; une partie d'un pas plus ancien que le dernier publié est écartée, des parties incomplètes d'un pas dépassé sont abandonnées. Un état qui tient dans un datagramme part sans ces champs (trames de la 0.17.0 inchangées) |
 | portes_fermees | tableau de chaînes | facultatif (`[]`) | (0.29.0) même liste que `monde.portes_fermees`, de la même fonction du serveur (`portes_fermees_cabine`), pour la fenêtre `tout_en_un` et le mode labo, qui ne reçoivent que ce flux ; absent quand il n'y en a aucune |
 | soleil | objet `{hauteur, azimut}` ou null | facultatif (`null`) | (0.11.0) hauteur (géométrique) et azimut vrais du soleil au centre de la zone, rad, à `DECIMALES_SOLEIL` décimales : date de début de l'exercice plus l'heure de simulation (algorithme de la NOAA) ; éclairage des vues |
-| lune | objet `{hauteur, azimut, fraction, croissante}` ou null | facultatif (`null`) | (0.22.0, J12) Lune au centre de la zone à l'heure d'éclairage : hauteur topocentrique et azimut vrais (rad, `DECIMALES_SOLEIL`), fraction éclairée du disque (0 à 1, au millième), lune croissante (booléen, défaut vrai) ; formules de faible précision de l'*Astronomical Almanac* (`pytheas/commun/lune.py`) ; aussi dans `monde` et `instruments` |
+| lune | objet `{hauteur, azimut, fraction, croissante}` ou null | facultatif (`null`) | (0.22.0, J12) Lune au centre de la zone à l'heure de l'exercice, calée sur la marée réglée dans un monde à marée (`position_lune_maree`) : hauteur topocentrique et azimut vrais (rad, `DECIMALES_SOLEIL`), fraction éclairée du disque (0 à 1, au millième), lune croissante (booléen, défaut vrai) ; formules de faible précision de l'*Astronomical Almanac* (`pytheas/commun/lune.py`) ; aussi dans `monde` et `instruments` |
 
 Ordre des états (client) : dans un même exercice (`exercice`), un état dont le `pas` est inférieur au dernier
 accepté est un datagramme déréglé, écarté ; un pas égal est normal en pause. 0.15.2 : un état d'un exercice plus

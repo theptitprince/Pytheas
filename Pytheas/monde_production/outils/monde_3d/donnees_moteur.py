@@ -1,11 +1,11 @@
-# ETDEL © 2026 — données du monde hors tuiles, tirées du maître : balisage.json et sa banque, obstacles.json, grille bathy/
+# ETDEL © 2026 — données du monde hors tuiles, tirées des maîtres : balisage.json et sa banque, obstacles.json, monde.json
 """Données que le moteur et Godot lisent hors des tuiles (docs/30_monde.md, § 7.8.5, § 7.6.5, § 7.12.1) :
 
-    python -m outils.monde_3d.donnees_moteur --zone essai
+    python -m outils.monde_3d.donnees_moteur --monde [--controle]
 
-Lit maitres/<zone>/ (maitre.gpkg, mnt_maitre.tif) et config/zones/<zone>.toml, écrit dans build/godot/, puis relit ses
-fichiers et les contrôle contre le maître. Ne remplace que ses propres fichiers, puis refait le manifeste du monde et
-sa version dans monde.json (generer.sceller : generer.py d'abord) ; deux exécutions donnent les mêmes octets.
+Lit les maîtres de config/monde.toml (maitre.gpkg, mnt_maitre.tif) et leurs fiches config/zones/<zone>.toml, écrit à la
+racine de build/monde/ l'union des maîtres, sans doublon (`unir`), puis refait le manifeste et la version du monde dans
+monde.json (generer.sceller ; grilles et monde d'abord) ; deux exécutions donnent les mêmes octets.
 Partout : x, y en mètres Lambert Manche, lat, lon en degrés WGS84, cotes en mètres au-dessus du niveau moyen.
 
 balisage.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par bouée (BOY…), balise (BCN…), voyant
@@ -41,18 +41,10 @@ balisage.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par bo
 
 banque/catalogue.json : {"format": 1, "modeles": {identifiant: entrée}}, les entrées de banque/catalogue.json (§ 7.9.4)
 des modèles employés par balisage.json, telles quelles ; banque/<chemin de l'entrée> : leurs .glb, copiés tels quels.
-Les dossiers banque/ et bathy/ livrés sont refaits à chaque exécution : build/godot/ ne porte qu'une zone à la fois.
+Le dossier banque/ livré est refait à chaque exécution.
 
 obstacles.json : {"format": 1, "objets": {id_monde: entrée}}, une entrée par épave (WRECKS), roche (UWTROC) et
 obstruction (OBSTRN) : classe, x, y, lat, lon, rayon (m), cote (ZH − VALSOU ; null sans VALSOU), decouvrant, attributs.
-
-bathy/<zone>.bin et bathy/<zone>.json : cote du fond et du terrain, grille du MNT maître. Float32 petit-boutiste sans
-en-tête, ligne après ligne, la première au Sud, chaque ligne d'Ouest en Est. L'en-tête JSON a les champs de celui des
-grilles d'altitude des tuiles : format, fichier, type, boutisme, colonnes, lignes, pas_m, origine (coin Sud-Ouest de la
-grille), calage, ordre_lignes, unite, reference. La valeur de la maille (ligne, colonne) est celle du point
-x = origine.x + (colonne + 0,5) · pas_m, y = origine.y + (ligne + 0,5) · pas_m.
-
-Pour finir, les vues de contrôle de generer.py sont refaites avec le balisage posé (build/apercus/<zone>/).
 """
 
 import argparse
@@ -61,23 +53,20 @@ import json
 import math
 import re
 import shutil
-import subprocess
 import tomllib
 from pathlib import Path
 
 import numpy as np
 import pyogrio.raw
-import pyproj
 import rasterio
 import shapely
 from pytheas.commun import geo
 
 from outils.chemins import BANQUE, BUILD, CONFIG, MAITRES, RACINE
 from outils.monde_3d import banque_choisir, bati, generer
-from outils.monde_3d.generer import BLENDER, ECART_MAX, balise, flottante, tetes_ducs
+from outils.monde_3d.generer import ECART_MAX, balise, flottante, tetes_ducs
 from outils.monde_s57 import gabarit
 
-SORTIE = BUILD / "godot"
 FORMAT = 1   # format des fichiers livrés (§ 7.12.1) : le numéro qu'écrit le générateur de tuiles dans les siens
 OBSTACLES = ("WRECKS", "UWTROC", "OBSTRN")   # § 7.6.5
 HORS_ATTRIBUTS = ("id_monde", "id_support", "ecart", "ecart_motif", "classe", "x", "y")
@@ -193,8 +182,8 @@ def sequence(o: dict) -> str:
 
 
 def calculer(zone: str) -> tuple:
-    """Balisage, obstacles et modèles de la banque d'un maître, calculés sans rien écrire ; appelée par `produire`
-    (une zone, build/godot/) et par `monde` (le monde, build/monde/). Rend aussi le MNT et son calage, et les trois
+    """Balisage, obstacles et modèles de la banque d'un maître, calculés sans rien écrire ; appelée par `unir`.
+    Rend aussi le MNT et son calage, et les trois
     listes de remarques (marques approchées, balises en l'air, aides hors du terrain)."""
     fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
     # Fenêtre de la base : ni [niveaux] ni MNT lu ; elle ne porte que des aides flottantes (base_balisage), qui suivent
@@ -296,173 +285,6 @@ def calculer(zone: str) -> tuple:
                     "sequence": sequence(o)}
     modeles = {m: catalogue[m] for m in sorted({e["modele"] for e in balisage.values()} - {None})}
     return balisage, obstacles, modeles, mnt, t, approches, en_l_air, hors_terrain
-
-
-def produire(zone: str) -> None:
-    balisage, obstacles, modeles, mnt, t, approches, en_l_air, hors_terrain = calculer(zone)
-    shutil.rmtree(SORTIE / "bathy", ignore_errors=True)   # une seule grille : celle de la zone produite (le moteur
-    (SORTIE / "bathy").mkdir(parents=True)                # refuse un monde à deux grilles, faute d'index, § 7.12.5)
-    shutil.rmtree(SORTIE / "banque", ignore_errors=True)
-    (SORTIE / "banque").mkdir()   # catalogue livré même sans modèle (maître sans balisage)
-    for entree in modeles.values():
-        (SORTIE / "banque" / entree["chemin"]).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(BANQUE / entree["chemin"], SORTIE / "banque" / entree["chemin"])
-    (SORTIE / "banque" / "catalogue.json").write_bytes(texte({"format": FORMAT, "modeles": modeles}))
-    (SORTIE / "balisage.json").write_bytes(texte({"format": FORMAT, "objets": balisage}))
-    (SORTIE / "obstacles.json").write_bytes(texte({"format": FORMAT, "objets": obstacles}))
-    (SORTIE / "bathy" / f"{zone}.bin").write_bytes(mnt[::-1].astype("<f4").tobytes())
-    (SORTIE / "bathy" / f"{zone}.json").write_bytes(texte({
-        "format": FORMAT, "fichier": f"{zone}.bin", "type": "float32", "boutisme": "petit",
-        "colonnes": mnt.shape[1], "lignes": mnt.shape[0], "pas_m": t.a,
-        "origine": {"x": t.c, "y": t.f - mnt.shape[0] * t.a}, "calage": "centre_de_maille",
-        "ordre_lignes": "sud_vers_nord", "unite": "m", "reference": "niveau moyen"}))
-    generer.sceller(SORTIE)   # manifeste et version du monde, tous les fichiers étant là
-    print(f"Écrit dans {SORTIE} : balisage.json ({len(balisage)} objets, {len(modeles)} modèles de la banque), obstacles.json ({len(obstacles)}), "
-          f"bathy/{zone}.bin ({mnt.shape[1]} x {mnt.shape[0]} mailles de {t.a:g} m)")
-    for titre, lignes in (("marques que la banque ne sait pas représenter, au modèle le plus proche de leur classe",
-                           approches), ("balises en l'air", en_l_air),
-                          ("aides hors du terrain (hors de la grille du MNT)", hors_terrain)):
-        print(f"  {titre} : {len(lignes)}" + "".join("\n    " + ligne for ligne in lignes))
-
-
-def controler(zone: str) -> None:
-    """Relit les fichiers écrits et arrête à la première anomalie (contrôles du § 7.10.1 possibles ici)."""
-    def ok(condition, libelle: str) -> None:
-        if not condition:
-            raise AssertionError(libelle)
-        print("  ok :", libelle)
-
-    region = tomllib.loads((CONFIG / "region_manche.toml").read_text(encoding="utf-8"))
-    fiche = tomllib.loads((CONFIG / "zones" / f"{zone}.toml").read_text(encoding="utf-8"))
-    zh, pm95 = fiche["niveaux"]["zh"], fiche["niveaux"]["pm95"]
-    admis = fiche.get("navigation", {}).get("hors_patch", {})   # identifiants SHOM des aides admises hors du patch
-    proj = pyproj.Proj(region["projection"]["proj"])   # PROJ, indépendant du module géo qui a écrit les fichiers
-    maitre = lire_maitre(MAITRES / zone / "maitre.gpkg")
-    balisage = json.loads((SORTIE / "balisage.json").read_text(encoding="utf-8"))["objets"]
-    obstacles = json.loads((SORTIE / "obstacles.json").read_text(encoding="utf-8"))["objets"]
-    livres = balisage | obstacles
-
-    ok(set(balisage) == {i for i, o in maitre.items() if balise(o["classe"])},
-       f"balisage.json : les {len(balisage)} marques et feux du maître, et eux seuls")
-    ok(set(obstacles) == {i for i, o in maitre.items() if o["classe"] in OBSTACLES},
-       f"obstacles.json : les {len(obstacles)} épaves, roches et obstructions du maître, et elles seules")
-    ok(all(math.dist((e["x"], e["y"]), (maitre[i]["x"], maitre[i]["y"])) < 1e-3 for i, e in livres.items()),
-       "chaque objet à la position du maître, au millimètre")
-    ok(all(math.dist(proj(e["lon"], e["lat"]), (e["x"], e["y"])) < 1e-3 for e in livres.values()),
-       "aller-retour : la position WGS84 de chaque objet, reprojetée par PROJ, retombe sur x, y au millimètre")
-    ok(all(e["support"] == maitre[i].get("id_support") and e["flottant"] == any(
-        flottante(maitre.get(j, {}).get("classe", "")) for j in (i, e["support"])) for i, e in balisage.items()),
-       "support de chaque objet repris du maître ; flottant : les bouées, feux flottants et bateaux-feux, leurs feux et "
-       "leurs voyants")
-    livree = json.loads((SORTIE / "banque" / "catalogue.json").read_text(encoding="utf-8"))["modeles"]
-    def represente(i: str, e: dict) -> bool:
-        attendu, sien = (None, True) if e["classe"] == "LIGHTS" else modele(maitre[i])
-        s57 = livree[attendu]["s57"] if attendu in livree else {"classe": e["classe"], "attributs": {}}
-        return e["modele"] == attendu and s57["classe"] == e["classe"] and (not sien or all(
-            banque_choisir._texte(maitre[i].get(a)) == banque_choisir._texte(v) for a, v in s57["attributs"].items()))
-
-    approches = sorted(i for i, e in balisage.items() if e["classe"] != "LIGHTS" and not modele(maitre[i])[1])
-    remarquables = sorted(i for i, e in balisage.items() if e["classe"] != "LIGHTS" and modele(maitre[i]) == (None, True))
-    ok(all(represente(i, e) for i, e in balisage.items()),
-       "modèle de chaque bouée, balise et voyant : au catalogue livré, de sa classe et de ses attributs S-57 ; "
-       f"aucun pour un feu ; faute du leur, au plus proche de leur classe : {', '.join(approches) or 'aucun'} ; "
-       f"aucun pour une marque qui nomme un remarquable, posé par generer.py : {', '.join(remarquables) or 'aucune'}")
-    ok(set(livree) == {e["modele"] for e in balisage.values()} - {None}
-       and {f.relative_to(SORTIE / "banque").as_posix() for f in (SORTIE / "banque").rglob("*.glb")}
-       == {m["chemin"] for m in livree.values()}
-       and all((SORTIE / "banque" / m["chemin"]).read_bytes() == (BANQUE / m["chemin"]).read_bytes()
-               and m == banque_choisir.catalogue()[i] for i, m in livree.items()),
-       f"banque livrée : les {len(livree)} modèles employés et eux seuls, entrées et .glb identiques à ceux de la "
-       "banque")
-    ok(all(e["cote"] == zh - maitre[i]["VALSOU"] and e["decouvrant"] == (e["cote"] >= zh)
-           for i, e in obstacles.items() if "VALSOU" in maitre[i]),
-       "obstacles : cote = ZH − VALSOU, découvrant quand elle atteint le ZH")
-
-    def rythme_tenu(o: dict, seq: str) -> bool:
-        eclats = (seq[-1] + seq).count("01")       # sur la période refermée : autant d'occultations que d'éclats
-        lumiere = seq.count("1") * 2 - len(seq)    # > 0 : plus de lumière que d'obscurité
-        if abs(len(seq) * PAS - o.get("SIGPER", len(seq) * PAS)) > 1e-6:
-            return False
-        if o["LITCHR"] in (1, 28):   # fixe ; alterné : jamais éteint
-            return "0" not in seq
-        if o["LITCHR"] == 7:
-            return eclats == 1 and abs(lumiere) <= 1
-        if o["LITCHR"] == 12:   # Mo : un éclat par signe de la lettre
-            return eclats == sum(len(MORSE[c]) for c in re.findall("[A-Z]", o["SIGGRP"]))
-        attendus = groupes(o)[0] + 1 if o["LITCHR"] in (25, 26) else sum(groupes(o))
-        return eclats == attendus and (lumiere > 0) == (o["LITCHR"] == 8)
-
-    feux = {i: e["feu"] for i, e in balisage.items() if e["classe"] == "LIGHTS"}
-    ok(sequence(ESSAI_MORSE[0]) == ESSAI_MORSE[1], "règle Mo : Mo(A) à 12 s donne 0,5 / 0,5 / 1,5 / 9,5 s")
-    ok(all(rythme_tenu(maitre[i], f["sequence"]) for i, f in feux.items()),
-       f"{len(feux)} feux : séquence de la durée de SIGPER, nombre d'éclats ou d'occultations de SIGGRP")
-    cotes = {i: f["cote_foyer"] for i, f in feux.items() if f["cote_foyer"] is not None}
-    ok(cotes == {i: maitre[i]["HEIGHT"] + pm95 for i in feux if "HEIGHT" in maitre[i] and not balisage[i]["flottant"]},
-       f"{len(cotes)} feux fixes cotés : foyer à HEIGHT au-dessus de la PM du coefficient 95")
-    portes = {}   # {balise à modèle : cote du plus haut foyer qu'elle porte}
-    for i, cote in cotes.items():
-        if balisage.get(balisage[i]["support"], {}).get("modele"):
-            portes[balisage[i]["support"]] = max(cote, portes.get(balisage[i]["support"], -math.inf))
-    ok(all(abs(balisage[s]["cote"] + livree[balisage[s]["modele"]]["noeuds"]["feu"] - cote) < 1e-3
-           for s, cote in portes.items()),
-       f"{len(portes)} balises à feu coté : nœud « feu » de leur modèle à la cote du foyer (du plus haut)")
-    secteurs = {i: f for i, f in feux.items() if f["secteur_vrai"]}
-    ok(all(abs((vrai - proj.get_factors(balisage[i]["lon"], balisage[i]["lat"]).meridian_convergence - grille + 180.0)
-               % 360.0 - 180.0) < 1e-6
-           for i, f in secteurs.items() for vrai, grille in zip(f["secteur_vrai"], f["secteur_grille"])),
-       f"{len(secteurs)} feux à secteurs : relèvement grille = relèvement vrai − convergence de PROJ")
-
-    def categorie(i: str, code: str) -> bool:
-        return code in balisage[i]["attributs"].get("CATLIT", "").split(",")
-
-    # Signe de la convergence, par la géométrie du plan : d'un feu avant d'alignement (CATLIT 12), le feu arrière le
-    # plus proche (13) se relève dans le secteur grille du feu avant. Sans feu arrière dans la zone, rien à relever.
-    arrieres = [i for i in feux if categorie(i, "13")]
-    avants = [i for i in secteurs if categorie(i, "12") and arrieres]
-
-    def aligne(i: str) -> bool:
-        avant, (debut, fin) = balisage[i], secteurs[i]["secteur_grille"]
-        arriere = min((balisage[j] for j in arrieres),
-                      key=lambda a: math.dist((a["x"], a["y"]), (avant["x"], avant["y"])))
-        relevement = math.degrees(math.atan2(arriere["x"] - avant["x"], arriere["y"] - avant["y"]))
-        return (relevement - debut) % 360.0 <= (fin - debut) % 360.0
-
-    ok(all(aligne(i) for i in avants),
-       f"{len(avants)} feu(x) avant d'alignement dont la zone porte le feu arrière : il se relève dans son secteur "
-       "grille")
-
-    entete = json.loads((SORTIE / "bathy" / f"{zone}.json").read_text(encoding="utf-8"))
-    grille = np.fromfile(SORTIE / "bathy" / entete["fichier"], dtype="<f4").reshape(
-        entete["lignes"], entete["colonnes"])
-    with rasterio.open(MAITRES / zone / "mnt_maitre.tif") as fichier:
-        ok(np.array_equal(grille[::-1], fichier.read(1))
-           and (entete["origine"]["x"], entete["origine"]["y"]) == (fichier.bounds.left, fichier.bounds.bottom)
-           and entete["pas_m"] == fichier.res[0] == region["resolutions_m"]["bathy_patchs"],
-           f"bathy : grille relue égale au MNT maître, {entete['colonnes']} x {entete['lignes']} mailles de "
-           f"{entete['pas_m']:g} m, de {grille.min():.2f} à {grille.max():.2f} m")
-        gauche, bas, droite, haut = fichier.bounds
-    # Hors de la grille, donc sans terrain ni fond lu : seulement ce que la fiche admet hors du patch (SORIND du maître,
-    # règle de outils/monde_s57/navigation.py) ; un objet du patch hors de la grille arrête.
-    hors = sorted(i for i, e in livres.items() if not (gauche <= e["x"] < droite and bas <= e["y"] < haut))
-    ok(all(any(str(maitre[i].get("SORIND")).startswith(f"SHOM Balisage maritime {a}") for a in admis) for i in hors),
-       "objets hors de la grille du MNT, tous admis hors du patch par la fiche ([navigation.hors_patch]) : "
-       + (", ".join(hors) or "aucun"))
-    generer.controler_manifeste(SORTIE, ok)
-
-
-def apercus(zone: str) -> None:
-    """Vues de contrôle de generer.py refaites avec le balisage posé, depuis les fichiers livrés."""
-    description = BUILD / "monde_3d" / zone / "zone.json"   # écrit par generer.py avec les tuiles
-    if not description.exists():
-        print(f"Vues de contrôle non refaites : {description} absent, generer.py d'abord")
-        return
-    blender = subprocess.run(
-        [str(BLENDER), "--background", "--factory-startup", "--python-exit-code", "1",
-         "--python", str(Path(__file__).with_name("construire_blender.py")), "--", str(description), "--balisage"],
-        capture_output=True, text=True, encoding="utf-8")
-    if blender.returncode:
-        raise SystemExit(blender.stdout + blender.stderr + "\nBlender a échoué")
-    print(f"Vues de contrôle avec le balisage : {BUILD / 'apercus' / zone}")
 
 
 MONDE = BUILD / "monde"   # le monde en pyramide de tuiles (docs/30_monde.md, § 7.5.2, § 7.8.1 étape 8)
@@ -610,6 +432,7 @@ def controler_monde() -> None:
             raise AssertionError(libelle)
         print("  ok :", libelle)
 
+    ok(sequence(ESSAI_MORSE[0]) == ESSAI_MORSE[1], "règle Mo : Mo(A) à 12 s donne 0,5 / 0,5 / 1,5 / 9,5 s")
     maitres = maitres_du_monde()
     balisage, obstacles = _lire(MONDE / "balisage.json")["objets"], _lire(MONDE / "obstacles.json")["objets"]
     tous = sorted(maitres + fenetres_de_base())
@@ -646,22 +469,13 @@ def controler_monde() -> None:
 
 
 def main() -> None:
-    arguments = argparse.ArgumentParser(description="balisage.json, obstacles.json et bathy/ d'une zone, du maître")
-    arguments.add_argument("--zone", help="nom de la zone : config/zones/<zone>.toml, maitres/<zone>/")
-    arguments.add_argument("--monde", action="store_true", help="la racine de build/monde/, union des maîtres")
-    arguments.add_argument("--controle", action="store_true", help="avec --monde : relit et contrôle")
+    arguments = argparse.ArgumentParser(description="racine de build/monde/ : balisage.json, obstacles.json, banque/…")
+    arguments.add_argument("--monde", action="store_true", required=True, help="la racine de build/monde/, union des maîtres")
+    arguments.add_argument("--controle", action="store_true", help="relit et contrôle")
     a = arguments.parse_args()
-    if a.monde == bool(a.zone):
-        arguments.error("--zone ou --monde")
-    if a.monde:
-        monde()
-        if a.controle:
-            controler_monde()
-        return
-    zone = a.zone
-    produire(zone)
-    controler(zone)
-    apercus(zone)
+    monde()
+    if a.controle:
+        controler_monde()
 
 
 if __name__ == "__main__":
