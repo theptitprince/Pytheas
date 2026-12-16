@@ -237,6 +237,11 @@ class Cabines:
         else:
             base = identifiant_ecran(annonce["poste"], int(annonce["ecran"]), int(annonce["largeur"]),
                                      int(annonce["hauteur"]))
+            # 16/12/2026 : même appareil tourné (téléphone lancé en paysage) : le même écran
+            tourne = identifiant_ecran(annonce["poste"], int(annonce["ecran"]), int(annonce["hauteur"]),
+                                       int(annonce["largeur"]))
+            if base not in self.ecrans and appareil and self.ecrans.get(tourne, {}).get("appareil") == appareil:
+                base = tourne
             ident = base
             connu = self.ecrans.get(base)
             if connu is not None and appareil and connu.get("appareil") and connu["appareil"] != appareil:

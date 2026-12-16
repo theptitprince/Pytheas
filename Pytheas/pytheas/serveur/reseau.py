@@ -314,6 +314,7 @@ class _Session:
     numero_fenetre: int = 1            # 0.16.0 : rang de la fenêtre sur ce PC (bonjour.numero)
     vue_liee: bool = False             # 0.17.0 : vue panoramique liée (bonjour.vue_liee)
     champs: bool = False               # J12 : champs et courbes de marée demandés (bonjour.champs)
+    annonce: dict | None = None        # 16/12/2026 : dernier message ecran traité
     ecran_ident: str = ""              # 0.17.0 : écran annoncé (message ecran) ; "" : aucun
     ecran_libre: bool = True           # 0.17.0 : fenêtre à rôle propre, affectée seulement à la demande de l'instructeur
     affectation: dict | None = None    # 0.17.0 : dernière affectation envoyée (sans « clignoter »)
@@ -1566,6 +1567,9 @@ class ServeurReseau:
         lu = lire_client(message, ECRAN)
         if session.role != ROLE_CABINE:
             raise ErreurProtocole(f"{ECRAN} : réservé aux fenêtres de cabine")
+        annonce = {cle: valeur for cle, valeur in lu.items() if cle != "id"}
+        if annonce == session.annonce:   # 16/12/2026 : même annonce : le poste vérifie que la session vit
+            return {"type": ACCUSE, "id": id_message}
         reprise = lu["reprise"] if not session.ecran_ident else ""
         connu = self.cabines.ecrans.get(reprise, {})
         # mêmes nettoyage et bornes que Cabines.annoncer, qui range ces deux textes dans `ecrans`
@@ -1589,6 +1593,7 @@ class ServeurReseau:
             session.affectation = None
         session.ecran_ident = ident
         session.ecran_libre = bool(lu["libre"])
+        session.annonce = annonce
         numero = int(self.cabines.ecrans[ident]["numero"])
         self._journal(f"{session.nom} : écran {numero} « {_abreger(ident, 80)} » ({lu['application'] or 'phileas'}"
                       f"{', libre' if session.ecran_libre else ''})")
@@ -1663,7 +1668,8 @@ class ServeurReseau:
             texte = f"configurations importées : {', '.join(noms)}"
         if action in _ACTIONS_DISPOSITION:
             for autre in self._sessions.values():
-                if autre.ecran_ident in pilotes:
+                # 16/12/2026 : une fenêtre libre déjà embarquée garde rôle et navire quand on dessine la cabine
+                if autre.ecran_ident in pilotes and (action == "basculer" or not autre.navire):
                     autre.ecran_libre = False
         self._journal(f"{session.nom} : configurateur : {texte}")
         await self.diffuser_salle()

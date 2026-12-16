@@ -114,6 +114,11 @@ const DELAI_RECONNEXION := 2.0
 const DELAI_CONNEXION := 2.0
 ## s accordées au serveur pour décrire le monde (bienvenue, zone, navires) après bonjour.
 const DELAI_PRESENTATION := 5.0
+## 16/12/2026 : s sans rien recevoir du serveur avant de lui écrire en TCP (au-delà de DUREE_ABONNEMENT, 5 s, il a coupé
+## la session d'un poste muet ; cette fermeture se perd avec le Wi-Fi, une écriture la fait revenir), puis s accordées à
+## sa réponse (ESTIME : plus que le gel de 15 s mesuré au chargement de la zone manche).
+const SILENCE_SONDE := 5.0
+const DELAI_SONDE := 20.0
 const LECTURE_MAX_TCP := 1048576       # octets lus au plus par image
 const DATAGRAMMES_MAX := 256           # datagrammes lus au plus par image
 const ENVOI_MAX_EN_ATTENTE := 1048576  # octets : au-delà, le serveur ne lit plus, la session est perdue
@@ -222,6 +227,8 @@ var _reconnexion := false              # essais automatiques actifs (entre conne
 var _debut_essai_ms := -1000000        # début du dernier essai de connexion
 var _echeance_ms := 0                  # fin du délai de l'étape en cours, ou heure du prochain essai
 var _prochain_abonnement_ms := 0
+var _dernier_recu_ms := 0              # dernière réception du serveur, TCP ou UDP
+var _sonde_ms := 0                     # écriture de contrôle restée sans réponse (0 : aucune)
 var _dernier_etat_ms := -1
 var _dernier_illisible_ms := -1        # dernier datagramme du serveur écarté comme illisible
 var _prochain_id := 1
@@ -965,6 +972,7 @@ func _suivre_session(maintenant: int) -> void:
 	if _tcp.get_status() == StreamPeerTCP.STATUS_CONNECTED:
 		var disponibles := _tcp.get_available_bytes()
 		if disponibles > 0:
+			_noter_reception()
 			var resultat := _tcp.get_partial_data(mini(disponibles, LECTURE_MAX_TCP))
 			if int(resultat[0]) != OK:
 				_perte("erreur de lecture sur la session TCP")
@@ -983,6 +991,24 @@ func _suivre_session(maintenant: int) -> void:
 		_lire_udp()
 		if maintenant >= _prochain_abonnement_ms:
 			_envoyer_abonnement()
+	if etat_connexion == ETABLIE:
+		_surveiller_silence(maintenant)
+
+
+func _noter_reception() -> void:
+	_dernier_recu_ms = Time.get_ticks_msec()
+	_sonde_ms = 0
+
+
+## Coupure que le poste n'a pas vue (Wi-Fi perdu, veille) : serveur muet depuis SILENCE_SONDE s, l'annonce de l'écran lui
+## est renvoyée ; il répond (un écran en configuration ne reçoit aucun état), ou la connexion morte se déclare.
+func _surveiller_silence(maintenant: int) -> void:
+	if _sonde_ms > 0:
+		if maintenant - _sonde_ms > roundi(DELAI_SONDE * 1000.0):
+			_perte("plus rien reçu du serveur")
+	elif maintenant - _dernier_recu_ms > roundi(SILENCE_SONDE * 1000.0):
+		_sonde_ms = maintenant
+		annoncer_ecran(annonce_ecran)
 
 
 # --- Messages TCP du serveur -----------------------------------------------------------------------
@@ -1129,6 +1155,7 @@ func _preparer_paquet(z: Protocole.Zone) -> void:
 	if z.paquet.empreinte != _empreinte_secondaires:   # J11c : autre paquet : index et demandes oubliés
 		_empreinte_secondaires = z.paquet.empreinte
 		_secondaires_attendus.clear()
+		paquet_zone.attendus.clear()
 		index_paquet.clear()
 		index_decor3d = {}
 		index_objets3d = {}
@@ -1288,6 +1315,10 @@ func _verifier_session() -> void:
 		_changer_etat(ETABLIE, "connecté à %s" % _cible())
 		if not annonce_ecran.is_empty():
 			annoncer_ecran(annonce_ecran)          # 0.17.0 : l'écran se signale à chaque session (reconnexion comprise)
+		var perdus := paquet_zone.attendus.values()
+		paquet_zone.attendus.clear()
+		for fichier: Protocole.FichierPaquet in perdus:   # demandés à une session coupée avant leur arrivée
+			paquet_zone.attendus[_envoyer_avec_id(Protocole.fichier(_prochain_id, fichier.chemin))] = fichier
 
 
 # --- UDP -------------------------------------------------------------------------------------------
@@ -1329,6 +1360,7 @@ func _lire_udp() -> void:
 		var source := _udp.get_packet_ip()
 		if source != _ip and not source.ends_with(":" + _ip):
 			continue   # datagramme étranger au serveur
+		_noter_reception()
 		recevoir_datagramme(paquet)
 		if etat_connexion != ETABLIE and etat_connexion != PRESENTATION:
 			return

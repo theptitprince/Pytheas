@@ -528,7 +528,13 @@ configure dans Phileas.
   (archives zip) ;
 - disposition figée pendant que le monde est chargé (question 1) ;
 - fenêtres libres (rôle de la ligne de commande ou de l'écran d'accueil) : annoncées, listées, pilotées seulement si
-  l'instructeur les bascule ou les place.
+  l'instructeur les bascule, ou les place avant leur embarquement ; embarquées, elles gardent rôle et navire quand il
+  dessine la cabine ;
+- sortie du mode « Écran de cabine » : bouton « Changer de rôle » sous le grand numéro, retour à l'accueil.
+
+**Retour d'un poste** (`Phileas/reseau/client_pytheas.gd`). Serveur relancé, réseau coupé ou appareil en veille : la
+fenêtre le voit seule, rouvre sa session et reprend son rôle et son navire, ou le nouveau navire de sa cabine. La commande
+des organes, rendue à la coupure (§ 11.12), est à reprendre à la main.
 
 **Vue panoramique** (Python calcule : `pytheas/serveur/cabines.py`, `vue_place`). Pour un écran de centre C,
 d'orientation θ (normale n = (sin θ, cos θ), axe r = (cos θ, −sin θ)), de largeur L, de hauteur H, de bord bas z_b, vu
@@ -819,6 +825,12 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 20. **Coût du penché borné au chargement du modèle** (§ 11.2 ; Phileas `main` 83864ab) : le calcul des fractions de penché ajoute au chargement du modèle jusqu'à 4,5 s sur `ferry_pride_of_kent` (719 000 triangles), 0,4 s sur `petrolier_panamax`, 57 ms sur l'E-Flexer (`.claude\taches\journal\penche_degagement.md`, contrôle rejoué). Défaut : gardé ainsi, calcul une fois par navire au chargement ; à revoir si la gêne se voit à l'essai (calcul en tâche de fond ou faces réduites autour des plages).
 21. **Heure de PM réglée hors des coefficients 45 et 95** : le décalage de la PM d'un port (`maree/ports.json`) n'est connu qu'en ME et VE et s'interpole entre les deux ; la PM du Havre tombe à −8,7 min de l'heure réglée au coefficient 20, +2,8 à 70, −5,7 à 120 (`.claude\taches\journal\pytheas_maree_reglage.md`). Défaut : gardé ainsi ; à demander à Monde (décalage par coefficient) si l'écart gêne. Aussi, défauts gardés : en préparation, changer ensuite la date de début déplace la PM réglée (comptée depuis le début) ; après un réglage, toute la courbe est redessinée, passé compris ; le lot radar du pas même du réglage, quand ce pas est multiple de 5, garde l'ancienne marée.
 22. **Marée d'après la date de l'exercice** (comme l'annuaire : coefficient et heures de PM tirés de la date, réglage forcé en option) ? Défaut : réglage par coefficient et heure de PM d'un port gardé ; la date s'y ajouterait sans toucher au moteur (date → les trois clés). Source à confirmer avant : constantes harmoniques ouvertes de Brest (SHOM, Références Altimétriques Maritimes, Licence Ouverte 2.0, page non lue) ou modèle EOT20 (CC BY 4.0, environ 2 Go) avec pyTMD (MIT) ; formule du coefficient à lire chez le SHOM (`.claude\taches\journal\etude_references_maree.md`).
+23. **Afficheurs à la relance d'un exercice** : ils repartent tous éteints (§ 6.5) ; un GP-170, un DS-80, un FE-700 ou
+    un FA-170 éteint prive toute la cabine de son instrument (ECDIS sans position), ce qui ressemble à une panne de
+    connexion. Les garder allumés d'un exercice au suivant, même serveur ? Défaut : la règle écrite, éteints.
+24. **Écran de cabine placé mais resté en configuration au lancement** : il garde son grand numéro tout l'exercice, la
+    bascule étant figée (question 1). Le passer d'office en simulation au lancement, ou permettre la bascule pendant
+    l'exercice ? Défaut : rien de changé.
 
 ## Références
 

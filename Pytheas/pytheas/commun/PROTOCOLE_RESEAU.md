@@ -215,7 +215,8 @@ salle, zone ou navires envoyé par le serveur entre deux peut précéder l'accus
   aussitôt sa place et son mode ; un écran qui se déconnecte devient **absent** sans arrêter l'exercice (son poste
   aux commandes devient vacant, règle de la 0.16.0) ; le lancement n'est jamais bloqué. Une fenêtre lancée avec son
   propre rôle (`ecran.libre` : ligne de commande, écran d'accueil, essais) est listée mais n'est affectée qu'à la
-  demande de l'instructeur (bascule, identification, ou placée par lui).
+  demande de l'instructeur (bascule, identification, ou placée par lui avant qu'elle ait un navire : placée une fois
+  embarquée, elle garde son rôle et son navire jusqu'à une bascule, 16/12/2026).
 - **Vues liées** (0.17.0) : une vue panoramique s'étend sur plusieurs fenêtres de vue, sur un ou plusieurs PC ; leur
   point de vue, leur regard et leurs jumelles changent ensemble : une vue `vue3d` liée (`bonjour.vue_liee`, ou écran
   de vue affecté en simulation) qui publie son point de vue le voit relayé aux autres vues liées du navire (et
@@ -1040,6 +1041,10 @@ conforme.
 d'écran ou de résolution. Le serveur en tire l'identifiant stable de l'écran et son grand numéro (§ 3.1), accuse
 (`{"type": "accuse", "id": 70}`), puis envoie l'affectation de l'écran (sauf à une fenêtre `libre`), le message salle,
 et l'état des cabines au poste instructeur. Refus (`erreur`) : poste instructeur.
+
+(16/12/2026) **Contrôle de vie.** Un poste qui n'a rien reçu depuis 5 s (TCP ou UDP) renvoie la même annonce : le serveur
+l'accuse, sans journal ni diffusion ; sans réponse en 20 s, ou si la connexion se révèle fermée, le poste ouvre une nouvelle
+session. Ni message ni champ nouveau. Un appareil tourné (largeur et hauteur échangées, même `appareil`) garde son écran.
 
 | Champ | Type | Présence (défaut) | Sens |
 |---|---|---|---|
