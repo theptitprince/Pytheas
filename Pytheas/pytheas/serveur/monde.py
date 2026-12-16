@@ -156,7 +156,9 @@ l'acquittement est une nouvelle alarme, à acquitter).
   `evenements` avec le pas et le navire ; un PNJ dont la route finit par « disparaître » est retiré au début du pas
   suivant (`_retirer`).
 - Feux et marques des PNJ (`pnj` : navires sans cabine, posés par l'exercice ; `feux_navire.feux_pnj`) : chaque pas,
-  avant les ordres, l'état des feux et des marques de chaque PNJ est tiré de son statut (0.26.0, `statut_pnj` :
+  à la fin, après l'avance des navires (le statut changé à un point de route, l'erre et le figé de ce pas compris,
+  pour qu'un état publié n'ait jamais un statut et des marques en désaccord), avant le numéro de pas suivant, l'état
+  des feux et des marques de chaque PNJ est tiré de son statut (0.26.0, `statut_pnj` :
   discrets["statut"], ou échoué, non maître de sa manœuvre quand il est figé), de son erre et de la nuit (`nuit` :
   heure d'éclairage → vrai de nuit, posé par l'exercice, évalué à la seconde d'éclairage entière pour rester une
   fonction du pas) ou de la
@@ -1251,7 +1253,6 @@ class Monde:
 
         self._clore_rampes(self.numero_pas)
         reglages = self.environnement_effectif()
-        self._feux_pnj(reglages.visibilite)          # 0.18.0 : feux et marques des PNJ
         envs: dict[str, EnvironnementLocal] = {}
         for nom in self.modeles:
             etat = self.etats[nom]
@@ -1271,6 +1272,8 @@ class Monde:
                 self.etats[nom] = self._avancer_pnj(nom, etat, reglages)
                 continue
             self.etats[nom] = pas_rk4(modele, etat, self.commandes[nom], envs[nom], self.dt)
+        # 0.18.0 : feux et marques des PNJ, après leur avance : tirés du statut, de l'erre et du figé de l'état publié.
+        self._feux_pnj(reglages.visibilite)
         self.numero_pas += 1
 
     def _appliquer(self, navire: str, ordres: Mapping[str, float], journaliser: bool = True) -> None:
