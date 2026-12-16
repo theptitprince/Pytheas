@@ -51,7 +51,7 @@
 # d'éclairage (décalage publié, interpolé de même) ; feux et lampes à terre s'allument selon le soleil affiché, comme
 # avant. Le premier état reçu ne déclenche aucun fondu. Fichier chargé à la demande par le poste (Phileas Vue
 # seulement : Phileas Instruments n'embarque aucune 3D).
-# 0.17.0 (J9b, vue panoramique ; vue3d/panorama.gd) : `regler_panorama(ecrans)` : écrans de vue de ce PC calculés par le
+# 0.17.0 (J9b, vue panoramique ; socle/panorama.gd) : `regler_panorama(ecrans)` : écrans de vue de ce PC calculés par le
 # serveur depuis la cabine dessinée ({ecran, azimut, gauche, droite, bas, haut}) ; le premier est cette fenêtre (sa
 # caméra en tronc décentré, réduit à la partie de l'écran où la 3D est dessinée : vue_conning), chacun des autres une
 # fenêtre native sans bordure en plein écran sur son écran (à défaut : fenêtre normale décalée) qui montre le même monde
@@ -109,7 +109,7 @@ const MerFFT := preload("res://poste/vue3d/mer_fft.gd")
 const Abri := preload("res://poste/vue3d/abri.gd")
 const Pluie := preload("res://poste/vue3d/pluie.gd")
 const PostesVue := preload("res://socle/postes_vue.gd")
-const Panorama := preload("res://poste/vue3d/panorama.gd")
+const Panorama := preload("res://socle/panorama.gd")
 
 ## Postes de vue : constantes et géométrie des postes dans socle/postes_vue.gd (0.16.0 : partagées avec Phileas
 ## Instruments, qui n'embarque pas la vue 3D) ; alias gardés ici.
@@ -1216,7 +1216,7 @@ func _orienter_camera() -> void:
 	_synchroniser_panorama()
 
 
-# --- Vue panoramique (0.17.0, J9b ; vue3d/panorama.gd) -----------------------------------------------------------
+# --- Vue panoramique (0.17.0, J9b ; socle/panorama.gd) -----------------------------------------------------------
 
 ## Écrans de vue de ce PC ({ecran, azimut (rad), gauche, droite, bas, haut (tangentes)}, poste/arguments.gd) : le
 ## premier est cette fenêtre, chacun des autres une fenêtre de vue secondaire ouverte sur l'écran `ecran` du PC. Un

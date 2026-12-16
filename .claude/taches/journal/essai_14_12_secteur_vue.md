@@ -16,10 +16,12 @@ Le secteur n'a pas de réglage propre : on règle le regard et le champ. L'arc d
 | N° | Cause | Où |
 |---|---|---|
 | 1 | Une fenêtre libre ne reçoit pas les écrans de vue de la cabine (aucune affectation) : son arc retombe sur la formule d'une vue libre en 16:9 | `Pytheas/pytheas/serveur/reseau.py:885`, `Phileas/poste/conning/onglet_vue.gd:113` |
-| 2 | La carte de l'instructeur ignore toujours les vues placées : ni leur largeur, ni leur décalage d'azimut | `Phileas/instructeur/regards_vues.gd:44` |
+| 2 | La carte de l'instructeur ignore toujours les vues placées : ni leur largeur, ni leur décalage d'azimut | `Phileas/instructeur/regards_vues.gd:36` |
 | 3 | Une vue placée borne son champ à 40° ; l'onglet, qui commande 75° en quittant les jumelles, ne borne pas le sien : arc 2,1 fois trop large même dans une fenêtre de la cabine | `Phileas/poste/passerelle_3d.gd:1334`, `Phileas/poste/conning/onglet_vue.gd:117` |
 | 4 | Vue libre : la caméra tient le champ **vertical**, donc l'ouverture horizontale change avec le format ; l'arc et le cône supposent 16:9 (`format` n'est jamais renseigné) | `Phileas/poste/passerelle_3d.gd:1330`, `Phileas/poste/conning/onglet_vue.gd:64`, `Phileas/instructeur/regards_vues.gd:12` |
 | 5 | Un onglet VIEW ouvert après la vue ne reçoit rien avant le prochain geste : il reste à 75° droit devant | `Pytheas/pytheas/serveur/reseau.py:929` (envoi à l'instructeur seulement) |
+
+Le **configurateur de cabine** est juste : il annonce 46,3° et, pour les deux écrans d'essai, des bords à ±23,1° et de −46,3° à 0°, ceux de la caméra.
 
 Pistes écartées : centre du secteur (bien compté depuis le cap, des deux côtés), convergence (le cône part du cap grille), position de l'œil (les musoirs tombent au pixel calculé), arrondi (0,1° au plus).
 
@@ -43,7 +45,7 @@ Les ouvertures de 60° et 90° (vue libre) montrent la même loi : justes en 16:
 Vérifié dans la vraie chaîne (serveur, vue, conning libre, poste instructeur ; chenal du Havre) : la perche Olsen (−24,4°) et la bouée LH18 (+31,9°) étaient dans le secteur annoncé et absentes de la fenêtre.
 
 ## Correction
-- **Un seul calcul du secteur**, `Phileas/poste/vue3d/panorama.gd` (`secteurs`, `champ_horizontal`), pour la caméra, l'arc de l'onglet VIEW et le cône de la carte ; les copies de la formule sont retirées.
+- **Un seul calcul du secteur**, `Phileas/socle/panorama.gd` (`secteurs`, `champ_horizontal`), pour la caméra, l'arc de l'onglet VIEW et le cône de la carte ; les copies de la formule sont retirées. Le fichier quitte `poste/vue3d/` pour `socle/` : Phileas Instruments, Android, Radar et ECDIS sont exportés sans `poste/vue3d/`, et l'onglet VIEW en a besoin.
 - **Le serveur joint à la vue relayée les écrans de vue placés ouverts** (`vue.panorama`, champ facultatif, PROTOCOLE reste 1) ; il la renvoie quand ils changent et à une fenêtre sans vue 3D qui arrive. Aucune vue ouverte (reconnexion) : dernier secteur gardé.
 - **Vue libre : l'ouverture horizontale est tenue** ; `champ` reste le champ vertical en 16:9, donc rien ne change dans une fenêtre 16:9. La mire des jumelles suit.
 
@@ -53,6 +55,8 @@ Vérifié dans la vraie chaîne (serveur, vue, conning libre, poste instructeur 
 | `Phileas/reseau/protocole.gd` | 1257 ; 2748 à 2750 ; 4438 |
 | `Phileas/poste/poste.gd` | 2163 et 2164 (`_sur_vue`) |
 | `Phileas/poste/conning/onglet_vue.gd` | en-tête ; 36 ; constantes et `format` retirés ; 60 ; 91 ; 98 à 103 ; 147 à 151 |
+| `Phileas/poste/passerelle_3d.gd` | 54, 61 et 62 ; 112 ; 392 ; 1088 ; 1093 à 1098 ; 1219 ; 1223 ; 1232 à 1235 ; 1324 ; 1328 et 1329 |
+| `Phileas/poste/vue3d/panorama.gd` | déplacé en `Phileas/socle/panorama.gd` ; ajouts : en-tête, `FORMAT_REFERENCE`, `champ_horizontal`, `secteurs` |
 | `Pytheas/pytheas/serveur/reseau.py` | 879 ; 895 ; 899 à 909 (`diffuser_salle`) ; 949 ; 1274 ; 1505 et 1506 ; 1526 à 1543 |
 | `Pytheas/pytheas/commun/protocole.py` | 1822 à 1824 |
 | `docs/50_postes.md` | § Regard, § 11.9, question ouverte 23 (numéro à revoir si une autre session en ajoute une) |
@@ -61,6 +65,7 @@ Vérifié dans la vraie chaîne (serveur, vue, conning libre, poste instructeur 
 - `Phileas/outils/verifier_secteur_vue.gd` (nouveau) : 352 contrôles (3 vues, 3 ou 4 champs, 4 formats, 4 regards, onglet et carte). Code d'avant : 340 échecs. Code corrigé : 0, **écart au plus 0,00°**.
 - Captures : chaque repère visible tombe au relèvement calculé ; arc et cône donnent −46,3° à 0° et ±23,1° pour les vues placées.
 - `tests/noyau` et `tests/serveur` : 857 passés, 1 sauté (zone `essai_monde` absente, sans rapport), 0 xfail. Nouveau : `test_vue_relayee_porte_les_ecrans_de_vue_places`.
+- Paquets exportés « Phileas Instruments » et « Phileas Android » (sans 3D) : l'onglet VIEW s'y charge et donne le bon secteur ; le conning du paquet Instruments, relié au serveur et à une vue placée, montre −46,3° à 0° (`apres\placee_babord_onglet_view_paquet_instruments.png`). Le paquet Android a tourné sous Windows, pas sur un appareil.
 - `verifier_protocole.gd` : 211 trames valides, 249 refusées, 0 faute. `verifier_configurateur_roles.gd` et `verifier_cabines_instructeur.gd` : conformes.
 
 Captures (hors dépôt) : `_SIMU\captures\secteur_vue\` : `planche_*.png` (avant au-dessus, après au-dessous), originaux dans `avant\` et `apres\`.
@@ -70,10 +75,10 @@ Captures (hors dépôt) : `_SIMU\captures\secteur_vue\` : `planche_*.png` (avant
 - Vue levée ou baissée (TILT) ou navire gîté : le secteur est donné pour un regard à l'horizon ; aux plages de manœuvre (−35°), les bords vus s'en écartent de quelques degrés.
 - Une vue libre et une vue placée ouvertes sur le même navire : seul le secteur de la vue placée est dessiné.
 - Une place du configurateur suppose la taille d'écran saisie (59,8 × 33,6 cm par défaut) : le secteur annoncé est celui de la fenêtre, mais l'échelle n'est vraie pour l'œil que si taille et distance sont justes.
-- Poste et serveur vont ensemble pour en profiter ; un ancien poste ignore le champ nouveau.
+- Poste et serveur vont ensemble : la tablette et le téléphone n'auront le bon arc qu'après reconstruction et réinstallation de l'application Android.
 
 ## À juger par ETDEL
-- Question ouverte 23 de `docs/50_postes.md` : vue libre hors 16:9, tenir l'horizontale (fait) ou la verticale. En portrait, l'horizontale tenue montre beaucoup de plafond et de pupitre (`planche_libre_portrait.png`).
+- Question ouverte 23 de `docs/50_postes.md` : vue libre hors 16:9, tenir l'horizontale (fait) ou la verticale. Une « vue et conning » libre montre donc ±53,8° au plus large, au lieu de ±62,8°. En portrait, l'horizontale tenue montre beaucoup de plafond et de pupitre (`planche_libre_portrait.png`).
 - Une vue placée ne montre que ±23,1° avec un écran de 27 pouces à 0,70 m : c'est l'angle réel de l'écran. Pour voir plus large : approcher l'écran, l'agrandir ou en ajouter.
 
 ## État pour une reprise

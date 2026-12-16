@@ -5,7 +5,7 @@
 # Pour plusieurs vues (libre, placée par la cabine), champs, regards et formats de fenêtre : les gisements des bords
 # gauche et droit de l'image, mesurés à travers la vraie caméra de la passerelle 3D (unproject_position de points de
 # l'horizon), doivent être ceux qu'annoncent l'onglet VIEW d'une autre fenêtre et le poste instructeur, qui ne savent
-# que la vue relayée par le serveur (poste/vue3d/panorama.gd, docs/50_postes.md § 11.2). Code de sortie : 0 si tout
+# que la vue relayée par le serveur (socle/panorama.gd, docs/50_postes.md § 11.2). Code de sortie : 0 si tout
 # passe, 1 sinon.
 extends SceneTree
 

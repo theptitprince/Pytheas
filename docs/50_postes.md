@@ -476,7 +476,7 @@ brume de `balisage.json`, § 7.8.5) se font entendre aussi, en son directionnel 
 0.32.0).
 
 **Vue.** Plan du navire avec les points de vue cliquables ; cercle gradué tous les 10° autour du contour, arc épais de
-la largeur réellement vue (`Phileas/poste/vue3d/panorama.gd`, `secteurs` : même calcul pour la caméra, cet arc et le cône de
+la largeur réellement vue (`Phileas/socle/panorama.gd`, `secteurs` : même calcul pour la caméra, cet arc et le cône de
 la carte de l'instructeur) : vue libre, 2·atan(tan(champ/2)·16/9), soit 107,5° au champ de 75° et 12,4° aux jumelles ;
 vue placée par la cabine, bords de l'écran vus de l'œil (§ 11.11), que le serveur joint au message `vue` (une fenêtre libre les
 reçoit ainsi) ; arc tourné du relèvement du regard : glissé au dixième de
@@ -537,7 +537,7 @@ configure dans Phileas.
 d'orientation θ (normale n = (sin θ, cos θ), axe r = (cos θ, −sin θ)), de largeur L, de hauteur H, de bord bas z_b, vu
 de l'œil E à la hauteur h : d = (C − E)·n, s = (C − E)·r ; bords en projection décentrée à distance unité :
 gauche (s − L/2)/d, droite (s + L/2)/d, bas (z_b − h)/d, haut (z_b + H − h)/d ; caméra orientée selon la normale,
-frustum décentré (Camera3D en KEEP_HEIGHT, `Phileas/poste/vue3d/panorama.gd`). Écrans jointifs : bords communs dans
+frustum décentré (Camera3D en KEEP_HEIGHT, `Phileas/socle/panorama.gd`). Écrans jointifs : bords communs dans
 la même direction ; écrans de tailles différentes admis. **Regards liés** : le regard tourne l'ensemble, le point de
 vue d'une vue liée est relayé aux autres vues liées du navire. **Jumelles liées** : grossissement
 k = tan(champ normal/2)/tan(champ/2) sur tous les écrans, azimuts des bords divisés par k. Plusieurs écrans de vue dans

@@ -10,7 +10,7 @@
 # - regard (0.15.1, demande d'ETDEL : « un cercle à 360° avec un arc de cercle par-dessus qui montre l'ouverture (la
 #   zone vue), et qu'on peut bouger précisément » ; croquis docs/references_visuelles/vue_cercle_360_arc_champ.png) :
 #   grand cercle gradué tous les 10° autour du contour du navire (l'avant en haut), arc épais dont la largeur est le
-#   champ horizontal réellement vu (vue3d/panorama.gd, secteurs ; il se resserre aux jumelles) et dont le repère est le
+#   champ horizontal réellement vu (socle/panorama.gd, secteurs ; il se resserre aux jumelles) et dont le repère est le
 #   relèvement du regard (relatif à l'avant) ;
 #   on fait glisser l'arc au doigt ou à la souris (saisi sur l'arc, il garde son écart au pointeur ; plus le pointeur
 #   s'éloigne du centre, plus le réglage est fin), un appui ailleurs sur le cercle y amène l'arc, la molette le tourne
@@ -22,7 +22,7 @@
 # 0.17.0 (J9b, vue panoramique) : `regler_panorama(ecrans)` (écrans de vue de toute la cabine, calculés par le serveur
 # d'après la cabine dessinée : {ecran, azimut (rad), gauche, droite, bas, haut (tangentes)}, poste/arguments.gd) : l'arc
 # couvre l'ensemble des écrans de vue, un secteur par écran (azimut + atan(gauche) à azimut + atan(droite)), tourné
-# avec le regard et resserré aux jumelles comme la vue (vue3d/panorama.gd) ; sans appel, un seul arc comme avant. Une
+# avec le regard et resserré aux jumelles comme la vue (socle/panorama.gd) ; sans appel, un seul arc comme avant. Une
 # fenêtre libre, sans affectation, reçoit ces écrans avec la vue relayée (Vue.panorama).
 # Le dernier ordre de vue l'emporte : la vue 3D garde son clavier et sa souris. L'onglet montre ses propres ordres et
 # les vues relayées par le serveur (afficher_vue : ordres d'une autre fenêtre du navire, et l'état de la fenêtre de vue
@@ -33,7 +33,7 @@ const Protocole := preload("res://reseau/protocole.gd")
 const PostesVue := preload("res://socle/postes_vue.gd")
 const PlanPostes := preload("res://poste/plan_postes.gd")
 const Carte2D := preload("res://poste/carte_2d.gd")
-const Panorama := preload("res://poste/vue3d/panorama.gd")
+const Panorama := preload("res://socle/panorama.gd")
 
 const PAS_SITE := 5.0                   # degrés par appui
 const SITE_MAX := 60.0                  # degrés
@@ -96,7 +96,7 @@ func regler_panorama(ecrans: Array) -> void:
 
 
 ## Secteurs vus (degrés relatifs à l'avant, x début, y fin, x < y, non ramenés dans ]−180, 180]) : ceux de la vue 3D
-## (vue3d/panorama.gd), tournés du regard.
+## (socle/panorama.gd), tournés du regard.
 func secteurs() -> Array[Vector2]:
 	var resultat := Panorama.secteurs(ecrans_panorama, champ)
 	for i in resultat.size():

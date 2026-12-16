@@ -1,13 +1,13 @@
 # ETDEL © 2026 — poste instructeur : regard des vues 3D des cabines sur la carte (§ 10.2)
 #
 # Couche de la carte 2D : pour chaque navire dont une vue 3D a publié son point de vue (message vue relayé par le
-# serveur), secteur que chaque écran de vue montre réellement (poste/vue3d/panorama.gd, le calcul de la caméra), tourné
+# serveur), secteur que chaque écran de vue montre réellement (socle/panorama.gd, le calcul de la caméra), tourné
 # du regard (azimut relatif à l'avant, > 0 sur tribord).
 extends Control
 
 const Habillage := preload("res://poste/habillage.gd")
 const Protocole := preload("res://reseau/protocole.gd")
-const Panorama := preload("res://poste/vue3d/panorama.gd")
+const Panorama := preload("res://socle/panorama.gd")
 const PostesVue := preload("res://socle/postes_vue.gd")
 
 const LONGUEUR := 70.0               # px des côtés du secteur (choix d'affichage)
