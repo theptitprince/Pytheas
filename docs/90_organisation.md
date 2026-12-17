@@ -135,6 +135,16 @@ Plan des versions, dans l'ordre validé par ETDEL. Versions livrées : `CHANGELO
 | 0.44.0 | **J25 Joysticks** | Manettes HID, Gnomon vu comme un joystick : barre, leviers, propulseurs, affectation, plusieurs manettes |
 | 0.45.0 et + | **J26+ Options** | ARPA avancé, interactions navire-navire, remorqueurs (commandés par l'instructeur), propulsion azimutale et remorqueur ASD (manette à part), écran « À propos » et attributions, VHF et communications, autres zones ; en toute fin, outil utilisateur d'import des scènes |
 
+### Décisions d'ETDEL du 17/12/2026 (après son essai)
+
+Ordre : on finit la Manche et tout le reste de cette feuille de route avant d'ajouter des zones. Toutes les étapes de codage à venir seront revues avec lui à son retour (absent environ deux mois à partir du 19/12/2026).
+
+- **Monde `manche` étendu** : à l'Ouest jusqu'à Ouessant, au Sud jusqu'à Saint-Nazaire, la Loire jusqu'à Nantes comprise (limite Sud provisoire 47°00′ N) ; la Seine ne va pas plus loin que Port-Jérôme. Le monde livré s'arrête aujourd'hui à Cherbourg. Collecte des ports de commerce de Dunkerque à Nantes lancée le 17/12/2026 (`.claude\taches\collecte_ports.md`) ; ce que l'extension au Sud de 48°18′ N demande au socle (déformation, convergence, marée) est chiffré au rapport du secteur Bretagne Sud.
+- **Un seul scénario livré** avec le simulateur, « Entrée du port du Havre — Ferry 215 m » ; tout scénario se supprime depuis le poste instructeur (`.claude\taches\scenario_livre.md`, `essai_17_12_scenarios.md`).
+- **Navire de service aux éoliennes** (SOV, d'après ceux de Louis Dreyfus Armateurs, cités comme source) avec tout ce qu'il demande : propulsion azimutale, positionnement dynamique, passerelle d'accès ; champ éolien de Fécamp dans le monde.
+- **Débriefing** : une fenêtre pour rejouer un exercice sur la carte ; reste à sa place dans la feuille de route (J17, J24).
+- **Monde Méditerranée**, plus tard, après tout le reste : de Gibraltar à Rome, côte Nord seulement, avec les îles, et dans le détroit un peu de côte Sud avec les ports en face de Gibraltar ; déformation du plan de l'ordre de 0,13 % acceptée (estimation de l'orchestrateur, à chiffrer par le module géo). À étudier avant : sources ouvertes hors de France, courants du détroit, ce qui est propre à la Manche dans le code.
+
 ### Pas de missions
 
 Règle permanente : document 00, § 2 (principe 9). Les fonctions qui ressemblent à des missions (déclencheurs programmés, critères d'évaluation, bilan automatique) ne sont pas dans les scénarios (§ 10.1) ; elles se revoient avec ETDEL en J24.
