@@ -5,7 +5,8 @@
 - Faits, vérifiés (planches regardées) et au registre : estuaire de la Loire (10 m approches, 5 m estuaire) et Lorient (5 m, 1 m). Fiches de tous les ports dans l'annexe.
 - Fait aussi : Concarneau (2,5 m et 1 m), contrôlé et au registre.
 - Faits aussi : Bénodet et Loctudy (2,5 m), contrôlés et au registre.
-- Suivant : Port-Tudy (rang 6), aucune vue prise ; puis Le Palais, Port Maria, Vannes, Hennebont, Pornic.
+- Faits aussi : Port-Tudy et Le Palais (2,5 m et 1 m), contrôlés et au registre.
+- Suivant : Port Maria (rang 8), aucune vue prise ; puis Vannes, Hennebont, Pornic.
 - Page du service : son jeton expire après une heure ou deux ; recharger la page et reposer l'enveloppe (voir Loctudy).
 - Reste sur la Loire : plan des bassins de Saint-Nazaire et de Montoir (absent du service ; cartes MBTiles d'ETDEL à examiner) ; bouée SN1.
 - Scripts de travail (scratchpad, non versionnés) : `ranger.py`, `controle.py`, `ligne_registre.py`, `apparier.py` ; décrits dans « Méthode des vues ».
@@ -122,8 +123,24 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 - Contrôle : raccords sans couture ; recalage sur 8 feux (No 1, No 3, Le Blaz Fl(4)G, Q du port, Karek Croisic, Karek Saoz, Langoz Fl(4)WRG) : croix sur le pied ou l'étoile à 1 pixel, **2,5 m** ; un feu de ponton du port de plaisance n'est pas porté sur la carte servie.
 - **Incident** : pendant ces prises, le jeton de la page a expiré (dalles refusées, 403) : 6 vues blanches prises à ce moment ont été écartées ; la page a été rechargée (nouveau jeton de la page elle-même, ni lu ni écrit), et le contrôle de chaque prise compte désormais les dalles en échec (`naturalWidth` nul). Les jeux précédents ont été regardés vue par vue : aucune vue blanche.
 
-## 6. Port-Tudy et suivants — à faire
-Ports 6 à 11 de la liste (Port-Tudy, Le Palais, Port Maria, Vannes, Hennebont, Pornic) : fiches dans l'annexe ; aucune vue prise.
+## 6. Port-Tudy (Groix) — vues faites
+| Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|---|
+| `shom_raster_marine_port_tudy_2_5m` | 9 (2,5 m/px) | 4 (2 × 2) | 214 699 à 218 404 × 6 745 311 à 6 748 448 | 339 200 à 343 200, 266 400 à 269 800 | 1 600 × 1 360 px | 84,4 % |
+| `shom_raster_marine_port_tudy_1m` | 10 (1 m/px) | 1 | 216 112 à 216 888 × 6 746 621 à 6 747 279 | 340 700 à 341 600, 267 800 à 268 600 | 900 × 800 px | 68,6 % |
+- 2,5 m : de la Pointe Stanverec à la Pointe du Spernec, Speerbrecker, Basse Mélite ; 1 m : plan du port (cartouche A : môles Nord et Nord-Est, avant-port, bassin de l'Est, bassin à flot).
+- Contrôle : raccords sans couture ; recalage sur les feux des môles (Fl(2)R 6 s, Fl(2)G 6 s) : 1 pixel à 2,5 m, 1 à 2 m à 1 m.
+
+## 7. Le Palais (Belle-Île) — vues faites
+| Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|---|
+| `shom_raster_marine_le_palais_2_5m` | 9 (2,5 m/px) | 4 (2 × 2) | 234 145 à 237 850 × 6 710 665 à 6 713 802 | 360 500 à 364 500, 232 800 à 236 200 | 1 600 × 1 360 px | 84,5 % |
+| `shom_raster_marine_le_palais_1m` | 10 (1 m/px) | 1 | 235 562 à 236 338 × 6 711 921 à 6 712 579 | 362 000 à 362 900, 234 100 à 234 900 | 900 × 800 px | 68,6 % |
+- 2,5 m : rade du Palais (mouillages « Navires de charge » et « Navires à passagers »), Pointe de Ramonette, La Citadelle ; 1 m : plan (cartouche B : jetée Bourdelle, avant-port, chenal No 1 et No 4).
+- Contrôle : recalage sur le mât (80 m, R Lt), les feux des jetées et les bouées No 1, No 2, No 4 : 1 pixel à 2,5 m ; 1 à 3 m à 1 m (feux de jetée, au pied de l'étoile).
+
+## 8. Port Maria et suivants — à faire
+Port Maria, Vannes, Hennebont, Pornic : fiches dans l'annexe ; aucune vue prise.
 
 ## Annexe : fiches de collecte (relevé de la Pub 143, de la Pub 113, du RAM et des jeux SHOM, 17/12/2026)
 Relevé par un sous-agent, lecture seule des sources ; relu ici. La table de couverture (§ 3 de l'annexe) date d'avant les vues de ce soir : les cartes raster de la Loire et de Lorient sont désormais au registre, et `copernicus_maree` est établi hors du secteur (voir plus haut).
@@ -396,7 +413,7 @@ Registre : `Pytheas\monde_production\sources\registre.csv` (115 lignes), sources
 - `docs/30_monde.md` § 7.1, 7.3.1, 7.4, 7.5.2, 7.8.1 ; `.claude/taches/collecte_ports.md` ; journaux `monde_seine_aval_carte.md`, `monde_seine_estuaire_plan_shom.md` et `collecte_ports_bretagne.md` (méthode des vues).
 - `Pytheas/pytheas/commun/geo.py` ; `Pytheas/monde_production/config/region_manche.toml` ; `monde_production/maree/VE.json`, `ports.json` ; `outils/monde_socle/maree_telecharger.py`.
 - NGA Pub. 143 et Pub. 113 ; SHOM RAM 2025 ; SHOM Balisage maritime (couche `lights`) ; `outils/monde_s57/carte_shom.py`, `outils/monde_socle/registre.py`.
-- Service RasterMarine d'Esri France (vues du 17/12/2026, jeux `shom_raster_marine_loire_approches_10m`, `_saint_nazaire_5m`, `_lorient_5m`, `_lorient_1m`, `_concarneau_2_5m`, `_concarneau_1m`, `_benodet_2_5m`, `_loctudy_2_5m`).
+- Service RasterMarine d'Esri France (vues du 17/12/2026, jeux `shom_raster_marine_loire_approches_10m`, `_saint_nazaire_5m`, `_lorient_5m`, `_lorient_1m`, `_concarneau_2_5m`, `_concarneau_1m`, `_benodet_2_5m`, `_loctudy_2_5m`, `_port_tudy_2_5m`, `_port_tudy_1m`, `_le_palais_2_5m`, `_le_palais_1m`).
 ### Documents utiles
 - Snyder J. P. (1987), Map Projections — A Working Manual, USGS PP 1395, chap. 15.
 - Cartes MBTiles d'ETDEL (`etdel\cartes_shom`, n° 12 à 15) et `carte_mbtiles.py`.
