@@ -2,7 +2,9 @@
 # Collecte des ports, secteur caux (17/12/2026)
 
 ## État pour une reprise
-(tenu à jour en fin de séance)
+- **Secteur fini le 17/12/2026 au soir** : Fécamp, parc éolien en mer de Fécamp, Dieppe, Le Tréport, Saint-Valery-en-Caux : fiche, vues, `carte.tif`, contrôle et ligne au registre pour chacun (9 jeux de vues, 2 jeux de données ouvertes). Aucun lieu en cours, aucune vue restante.
+- Saint-Valery-sur-Somme : laissé au secteur nord, qui l'a dans sa liste (rang 5 de `collecte_ports_nord.md`), pour ne pas le relever deux fois.
+- Reste, hors des vues : décisions de balisage de la DIRM et étude d'impact du parc (refusées à la lecture automatique, à ouvrir dans le navigateur) ; numéros et échelles des cartes du SHOM à confirmer au catalogue ; sources terrestres (LiDAR HD, BD TOPO, Litto3D, OSM) à télécharger au chantier de chaque lieu.
 
 ## Liste des ports de commerce du secteur (source : NGA, Pub. 191, Sector 6, § 6.3 à 6.12 ; `msi_nga_pub191` au registre)
 Secteur : du cap d'Antifer (exclu, déjà fait) à la baie de Somme. Ports que la Pub 191 dit ouverts aux navires de commerce, du plus important au moindre (rang lu des facilités et limites qu'elle donne) :
@@ -13,10 +15,10 @@ Secteur : du cap d'Antifer (exclu, déjà fait) à la baie de Somme. Ports que l
 | 2 | Fécamp | § 6.4, WPI 35830 | commerce dans l'arrière-port (quai de 250 m dragué à 7 m) et au bassin Freycinet ; 105 m, tirant d'eau 7,0 m en VE |
 | 3 | Le Tréport | § 6.9, WPI 35800 | vracs et marchandises diverses ; 7 000 tpl, 115 m, 16 m de large |
 | 4 | Saint-Valery-en-Caux | § 6.5, WPI 35820 | petits caboteurs ; 50 m, 8 m de large, 4,5 m en VE |
-| 5 | Saint-Valery-sur-Somme | § 6.12, WPI 35790 | « small commercial vessels » ; chenal qui assèche, à la limite du secteur nord : à accorder avec `collecte_nord` |
+| 5 | Saint-Valery-sur-Somme | § 6.12, WPI 35790 | « small commercial vessels » ; chenal qui assèche, à la limite du secteur nord : **traité par `collecte_nord`** (sa liste le porte) |
 
 Non retenus (Pub 191 : pêche et plaisance seulement, ou havre d'échouage) : Yport (§ 6.3), Le Hourdel (§ 6.12), Le Crotoy (§ 6.12). La centrale de Paluel (§ 6.5) a un chenal de prise d'eau, pas un port.
-Plus le **parc éolien en mer de Fécamp** (demande d'ETDEL, 17/12/2026). Ordre de travail fixé par la tâche : Fécamp et son parc d'abord, puis Dieppe, Le Tréport, Saint-Valery-en-Caux, Saint-Valery-sur-Somme.
+Plus le **parc éolien en mer de Fécamp** (demande d'ETDEL, 17/12/2026). Ordre de travail fixé par la tâche : Fécamp et son parc d'abord, puis Dieppe, Le Tréport, Saint-Valery-en-Caux.
 
 ## Méthode des vues (reprise des relevés de Port 2000 et de la Seine)
 - Page `https://services.esrifrance.fr/arcgis/rest/services/SHOM/France_RasterMarine/MapServer?f=jsapi` (visionneuse ArcGIS JavaScript 3.7), fenêtre de 800 × 730 redemandée avant chaque vue, carte de 776 × 657 à (12, 48) ; emprise lue sur l'objet carte de la page (Lambert-93, wkid 102110) ; vue prise après chargement de toutes les dalles et 3 s d'attente.
@@ -77,3 +79,10 @@ Plus le **parc éolien en mer de Fécamp** (demande d'ETDEL, 17/12/2026). Ordre 
 **Sources ouvertes** : au registre : Balisage, Épaves, Câbles (Pub 191 : câble au départ de Saint-Valery-en-Caux), RAM, HISTOLITT, MNT de façade (SHOM). **Manquent** : LiDAR HD, BD TOPO, Litto3D, OSM. Sans plan du SHOM, les fonds du port devront venir de la règle « plan d'eau sans lecture » (§ 7.4.2) et des sources ouvertes : à signaler à ETDEL au chantier du lieu.
 **Vues** : `shom_raster_marine_saint_valery_en_caux_10m` : 1 vue au niveau 7 ; `carte.tif` 810 × 700 pixels de 10 m. **Contrôle** : feux, balises et amers du Balisage du SHOM sur leur symbole à un pixel (10 m) près.
 **Reste** : rien sur les vues (aucune échelle plus grande au service) ; sources terrestres au chantier du lieu.
+
+## Jeux ajoutés au registre (lignes en fin de fichier)
+`shom_raster_marine_fecamp_1m`, `osm_overpass_eoliennes_fecamp`, `premar_arrete_parc_fecamp`, `shom_raster_marine_parc_fecamp_10m`, `shom_raster_marine_dieppe_1m`, `shom_raster_marine_dieppe_10m`, `shom_raster_marine_le_treport_1m`, `shom_raster_marine_le_treport_10m`, `shom_raster_marine_saint_valery_en_caux_10m`. Tous sous `_SAUVEGARDE_SOURCES_SIMU\sources_monde\telechargements\` ; vues, `carte.tif` et contrôles jamais versionnés.
+
+## Références
+Documents utilisés : `.claude/taches/collecte_ports.md` ; `docs/30_monde.md` § 7.4, 7.5.2, 7.8.1 ; journal `monde_port_2000_plan_shom.md` (méthode des vues) ; `Pytheas/monde_production/outils/monde_s57/carte_shom.py` ; NGA, Pub. 191, Sector 6 (`msi_nga_pub191`) ; SHOM, RAM 2025 (`shom_ram`) et Balisage maritime, révision du 17/06/2026 (`shom_balisage`) ; carte marine du SHOM servie par Esri France (RasterMarine) ; préfet maritime de la Manche et de la mer du Nord, arrêté n° 33/2024 ; OpenStreetMap (Overpass) ; dossier de presse EDF Renouvelables, parc éolien en mer de Fécamp (oct. 2024) ; avis de la grande commission nautique du 21/05/2015 sur le parc ; catalogue de secours des cartes françaises de l'OHI (août 2021).
+Documents utiles : décisions de balisage de la DIRM Manche Est-mer du Nord 2023-76-0002, 2024-76-0006, 2025-76-0005, 2025-76-0006 ; étude d'impact du parc et dossier RTE « Hautes Falaises – Sainneville » ; catalogue des cartes du SHOM ; NGA, Pub. 114 (List of Lights) ; `collecte_ports_nord.md` (Saint-Valery-sur-Somme).
