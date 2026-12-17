@@ -6,6 +6,15 @@
 - Saint-Valery-sur-Somme : non pris ici ; le secteur nord le porte (rang 5 de `collecte_ports_nord.md`), classé décor, « collecte seulement si le temps le permet », donc sans vue sûre : **à trancher par l'orchestrateur** (une vue au niveau 7, comme Saint-Valery-en-Caux, suffirait).
 - Reste, hors des vues : décisions de balisage de la DIRM et étude d'impact du parc (refusées à la lecture automatique, à ouvrir dans le navigateur) ; numéros et échelles des cartes du SHOM à confirmer au catalogue ; sources terrestres (LiDAR HD, BD TOPO, Litto3D, OSM) à télécharger au chantier de chaque lieu.
 
+## Amers et vues de référence (tâche `amers_ports.md`, 17/12/2026 au soir, en cours)
+Trois ports en zone fine validés par ETDEL : Dieppe, Fécamp (avec le parc éolien), Le Tréport ; Saint-Valery-en-Caux reste en décor. Un sous-agent par port ; tout est hors dépôt, dans `_SAUVEGARDE_SOURCES_SIMU\sources_monde\releves_amers\<port>\` (`RAPPORT.md` du port, un dossier par amer avec son `sources.md`).
+
+| Port | Amers listés | Documentés (au moins une vue) | Reste |
+|---|---|---|---|
+| Le Tréport (avec Mers-les-Bains, Eu) | 14 | 6 (31 vues Wikimedia Commons, plus 7 vues générales) | 8 sans vue ouverte (silo 53 m, châteaux d'eau du Tréport et de Mers, croix de la falaise, sémaphore du quai Bellot, mât TV de Mers, pylône 156 m, silo 115 m) : relancé sur Flickr sous licence CC et vues de tiers par le navigateur intégré. Doute à trancher : le modèle déjà fait `phare_du_treport` est posé au pied du feu Est (50,06434 N 1,37048 E), pas sur la tour de la jetée Ouest (50,06469 N 1,3690 E) |
+| Dieppe | en cours | | |
+| Fécamp et parc éolien | en cours | | |
+
 ## Liste des ports de commerce du secteur (source : NGA, Pub. 191, Sector 6, § 6.3 à 6.12 ; `msi_nga_pub191` au registre)
 Secteur : du cap d'Antifer (exclu, déjà fait) à la baie de Somme. Ports que la Pub 191 dit ouverts aux navires de commerce, du plus important au moindre (rang lu des facilités et limites qu'elle donne) :
 
