@@ -16,18 +16,17 @@ La liste ci-dessous suit les critères de sortie de la 0.29.0 (document 30) et l
 
 ## (d) Ce qui reste dû pour clore le jalon 0.29.0
 
-### À faire par les agents
-- **Monde** (document 30) : tuiles de 15 listées et non construites (urbanisme visible de Honfleur, quais S03 et S05, sas de Tancarville) ; maître du chenal d'approche du Havre ; carte 2D de la cabine sur les tuiles de carte du monde, rien d'affiché hors du monde ; budgets de la banque et cadence sur trois écrans (critère de sortie) ; LOD, collisions et compression des textures de Phileas exporté ; couche de séance ; données que le moteur attend (nature du fond, masse volumique par endroit, défenses, berges) et texte de l'alerte du bord du monde ; règles d'Antifer à porter à la consigne ; § 7.9.5 et sol lointain au § 7.8.1 ; contrôles et outils (teinte sous les dragages, terrain d'un bâtiment, recette modèle sur modèle, vérificateur des feux, trois contrôles de recette, mobilier au plus bas, courant contre les losanges, phase des feux, `fonds.py` sur la tranche ouverte) ; sas Quinette éprouvé de bout en bout et enrochements en talus ; banque à la charte et modèles du § 7.9.6 ; pont de Tancarville ; annuaire des marées ; zone d'essai de Monde ; renvois « § 7.5 » du code ; ligne « format 2 » au journal du protocole ; relecture par le conseiller du travail du 18/11/2026.
-- **Physique** (document 10) : `obstacles.json` testé dans les contacts ; fond synthétique propre au banc, préalable au retrait de la zone d'essai.
-- **Instruments** (document 20) : AIS AtoN tiré de `balisage.json` ; couche de séance appliquée aux instruments ; essais NMEA et AIS en GDScript.
-- **Postes** (document 50) : carte de situation et carte S-57 de l'instructeur au contrat du monde ; tuiles chargées autour de chaque caméra ; tests GDScript ; retrait de la lecture du paquet de zone, avec la zone d'essai, après la validation du Havre.
+### Critères de sortie (document 30)
+1. Cellules U5 et U4 du Havre lisibles dans OpenCPN, avec la U3 : **attend ETDEL** (`XX5LEHAV` relue par lui avant la passe des éditions du 10/12/2026, à relire depuis : journal `monde_passe_editions.md` l. 86).
+2. Concordance maître ↔ cellule ↔ 3D à moins de 5 cm, superposition à moins de 1 m : **rempli** (recette conforme et preuve 27 sur 27, 10/12/2026 ; `recette.py`, tolérance 0,05 m).
+3. Navire de test au bon endroit dans OpenCPN par NMEA : **attend ETDEL** (contrôle en direct du § 6.7, jamais consigné).
+4. Tenue du plein visible au Havre en VE : **attend ETDEL** (aucun essai consigné).
+5. Fluidité au moins égale à la cible sur la machine de référence : **attend ETDEL** (mesure sur ses PC ; une seule mesure, en maquette grise, le 17/11/2026).
+6. Budgets de la banque fixés : **à faire par les agents** (cases non cochées au § 7.13).
 
-### Attend ETDEL
-- **Critères de sortie** : cellules U5 et U4 du Havre dans OpenCPN avec la U3 (à relire depuis la passe des éditions du 10/12/2026) ; navire de test au bon endroit dans OpenCPN par NMEA ; tenue du plein visible au Havre en VE ; fluidité mesurée sur ses PC.
-- **Essai d'entrée du Havre** au flot, à la barre : effet de berge (document 10, question 3) et courant traversier en trois points (question 1).
-- **Monde à trancher** : aspect de l'habillage et points à regarder à l'essai ; Le Havre (neuf points), édition 4 du Havre (trois), Port 2000 (dix), portiques garés, rive de la CIM et sommet 5, écarts de ses modèles au Havre, bajoyers du sas Quinette et talus du chenal, limite Sud du chenal d'approche, S08.
-- **Validation du Havre**, qui ouvre le retrait de la zone d'essai.
-- Repris de `CLAUDE.md` : gel 4 de `seine_aval` ; un nouvel essai (version compilée, Android) ; les questions ouvertes posées par les chantiers.
+### Ce qui bloque aussi le jalon
+- **Agents** : couche de séance (monde, instruments, postes) ; Phileas au contrat du monde pour ses cartes (document 50) ; `obstacles.json` testé dans les contacts (document 10) ; données que le moteur attend (nature du fond, masse volumique par endroit, défenses, berges) et alerte du bord du monde ; AIS AtoN ; LOD, collisions et compression des textures de Phileas exporté ; tuiles de 15 listées et non construites (Honfleur, S03, S05, sas de Tancarville) et maître du chenal d'approche ; carte 2D de la cabine sur les tuiles de carte du monde. Le reste de l'« À faire 0.29.0 » (contrôles, outils, banque, consignes à écrire) ne conditionne pas un critère.
+- **ETDEL** : essai d'entrée du Havre au flot (berge, courant traversier) ; aspect de l'habillage ; points à trancher sur Le Havre, son édition 4, Port 2000, le relief, l'embouchure, Antifer et ses modèles ; validation du Havre, qui ouvre le retrait de la zone d'essai. Repris de `CLAUDE.md` : gel 4 de `seine_aval`, un nouvel essai (version compilée, Android), les questions ouvertes des chantiers.
 
 ## Compte des entrées
 
@@ -35,12 +34,12 @@ Entrées de premier rang des sections « À faire » (puces et points numéroté
 
 | Document | Avant | Après | Taille de la section |
 |---|---|---|---|
-| 00 Cadre | 7 | 4 | 1 841 → 1 085 octets |
+| 00 Cadre | 7 | 4 | 1 841 → 1 168 octets |
 | 10 Physique | 22 | 19 | 5 473 → 4 188 octets |
 | 20 Instruments | 31 | 24 | 8 052 → 4 819 octets |
-| 30 Monde | 56 | 45 | 35 633 → 14 196 octets |
+| 30 Monde | 56 | 48 | 35 633 → 14 853 octets |
 | 40 Navires | 10 | 9 | 3 504 → 1 119 octets |
-| 50 Postes | 64 | 60 | 16 137 → 12 957 octets |
+| 50 Postes | 64 | 60 | 16 137 → 13 074 octets |
 | 90 Organisation | 9 | 1 | 1 594 → 309 octets |
 
 Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent sur des jalons à venir (0.33.0 et suivants), encore dus et seulement raccourcis. Dans 30, les sous-points de la pyramide et les points « à trancher » sont regroupés sous « À faire par les agents » et « Attend ETDEL ».
@@ -66,7 +65,7 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | # | Entrée d'origine (jalon) | Classement | Preuve |
 |---|---|---|---|
 | 1 | `.gitignore` de Pytheas : retirer `donnees/` et `bibliotheque/zones/*/paquet/` (0.25.0) | faite | `Pytheas/.gitignore` ne porte plus aucune des deux lignes |
-| 2 | README § 9 et § 10 en accord avec le § 3 (0.25.0) | **encore due** | `Pytheas/README.md` § 9 : « Aucune donnée tierce n'est versionnée », modèles reçus « jamais versionnés », « projet Monde » ; `README.en.md` l. 521 et 527 de même ; § 10 déjà conforme (livrées réelles citées comme marques). Hors de l'entrée : `README.en.md` l. 241 et 471 parlent encore de `zone.toml` et de `paquet/` |
+| 2 | README § 9 et § 10 en accord avec le § 3 (0.25.0) | **encore due**, critères d'origine gardés | `Pytheas/README.md` § 9 : « Aucune donnée tierce n'est versionnée », modèles reçus « jamais versionnés », « projet Monde » ; `README.en.md` l. 521 et 527 de même ; § 10 déjà conforme (livrées réelles citées comme marques). Hors de l'entrée : `README.en.md` l. 241 et 471 parlent encore de `zone.toml` et de `paquet/` |
 | 3 | Commentaires qui citent `docs/questions_en_attente.md` (0.25.0) | **encore due** (réduite) | une seule mention reste : `pytheas/commun/types.py:158` ; les quatre autres fichiers n'en portent plus |
 | 4 | `PROTOCOLE_RESEAU.md` § 12 : écarts en vigueur seulement (0.25.0) | **encore due** | § 12 (l. 2182–2203) garde les lignes des protocoles 0 et J1b (UDP binaire, empreinte, description du navire, mesures) |
 | 5 | Message et aide de `--supervision` sans renvoi à J6 (0.25.0) | **encore due** | `pytheas/serveur/__main__.py` l. 160 et 175 : « à partir de J6 », « disponible à partir du jalon J6 » |
@@ -185,7 +184,7 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | 33 | Moutons ; mer près des côtes (0.32.0) | **attend ETDEL** | jugement à l'écran |
 | 34 | Sons du bord (0.32.0) | **encore due** | `poste/conning/sons.gd` : aucun fichier son |
 | 35 | Signaux sonores du trafic et du balisage (0.32.0) | trafic fait ; balisage **encore dû** | `sons.gd` ; § 9.3 ; document 30 l. 667 |
-| 36–40 | Houle, tangage, sillage, houle réglée, origine flottante (0.33.0) | **encore due** | `passerelle_3d.gd:10` « pas encore simulés (J13) » ; `trafic/cinematique.py:12` |
+| 36–40 | Houle, tangage, sillage, houle réglée, origine flottante (0.33.0) | **encore due** ; sillage : **doute** (bras de Kelvin et remous d'hélices déjà dans `sillages.gd`, à rejuger ; l'entrée le dit) | `passerelle_3d.gd:10` « pas encore simulés (J13) » ; `trafic/cinematique.py:12` |
 | 41 | Onglet Mouillage (0.34.0) | **encore due** | `conning_onglets.gd` : ANCHOR `OngletAVenir` |
 | 42 | Onglet Amarrage (0.35.0) | **encore due** | `onglet_a_venir.gd` |
 | 43 | Défenses activables (0.35.0) | **attend ETDEL** | étude présente, choix à lui poser |
@@ -213,7 +212,7 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | 7 | Restes avant la bascule : habillage à valider, dérivés de l'estuaire, fonds de la base, points à regarder (0.29.0) | dérivés et fonds faits ; habillage et points à regarder **attend ETDEL** | `XX5SESTU`, `XX4SEAPP` ; règle « carte jamais plus profonde que le fond » déjà au corps (§ 7.6, l. 438 et 714 ; question 34) ; recette conforme le 10/12/2026 |
 | 8 | Premier essai du 17/11 : bajoyers du sas Quinette, talus du chenal (0.29.0) | **attend ETDEL** ; bajoyers : **doute** (les contacts du 16/12 couvrent les murs sans face, non vérifié pour les bajoyers) | `CHANGELOG.md` « Contacts du monde » |
 | 9 | T3 à T12 détaillés ; étapes 3, 5, 6 (0.29.0) | faites, sauf les tronçons de Seine suivants (**encore dus**) | `config/zones/base_seine_aval.toml`, `XX3SAVAL.000` ; 44 rendus `carte/rendu_s57` ; maîtres `antifer`, `seine_aval` |
-| 10 | Découpage de l'embouchure (0.29.0) | fait ; règles déplacées | `config/monde.toml` (l. 172-245) ; règles du 17/11 portées au § 7.5.2, règle 6 ; « canal du Havre à Tancarville au 13 » non reportée : la question 69 l'a remplacée |
+| 10 | Découpage de l'embouchure (0.29.0) | fait ; règles déplacées | `config/monde.toml` (l. 172-245) ; règles du 17/11 portées au § 7.5.2, règle 6, canal du Havre à Tancarville au 13 compris (la question 69, lue en entier, le garde : « le canal reste au niveau 13 ») |
 | 11 | Honfleur : quai et urbanisme visible (0.29.0) | quai fait ; urbanisme **encore dû** | 15/16406/11193 dans l'index ; 16404/11195, 16404/11196, 16405/11196, 16406/11196 listées, non écrites |
 | 12 | Quais de Seine (0.29.0) | S02, S10 à S15 faits ; S03, S05, sas de Tancarville, S18 à S20 **encore dus** ; profondeurs : question 71 | tuiles 16412-16413/11192-11193, 16424-16427/11186-11188 listées, non écrites |
 | 13 | Chenal d'accès à l'ouest (0.29.0) | variante A faite (règle déjà au § 7.5.2) ; maître du chenal **encore dû** ; limite Sud **attend ETDEL** | `monde.toml` l. 245 ; aucun maître d'approche |
@@ -225,11 +224,11 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | 19 | Le Havre, à trancher (0.29.0) | **attend ETDEL**, point par point | journaux `monde_le_havre_recette.md`, `monde_le_havre_production_3d.md`, `monde_le_havre_estran_olsen.md` ; `config/zones/le_havre.toml` (l. 403-406, 715, 759-761, 846, 858) ; aucune décision retrouvée. `HEIGHT` de `BCNLAT-0003` livré à 8,89 m contre 17,89 m au journal : changé sans décision retrouvée (**doute**) |
 | 20 | Édition 4 du Havre (0.29.0) | édition faite (`7673266`) ; titres, estrans, bâtiments élancés **attend ETDEL** | `monde_edition_4_ecarts.md` |
 | 21 | Port 2000, à trancher (0.29.0) | **attend ETDEL**, point par point | `config/zones/port_2000.toml` l. 87-93, 1193-1210, 2400-2403, 3413 ; `trafic_a_quai_2.md` |
-| 22 | Relief des deux maîtres (0.29.0) | réservoirs faits (`0b5d515`, question 73) ; portiques garés **attend ETDEL** | — |
+| 22 | Relief des deux maîtres (0.29.0) | **attend ETDEL** (réservoirs et portiques) | `0b5d515` (question 73) ne touche que la hauteur `HEIGHT` des réservoirs, pas le MNT qui garde leur toit comme sol |
 | 23 | Production de l'embouchure : CIM, doublons, sommet 5 (0.29.0) | doublons faits ; CIM **doute** ; sommet 5 **attend ETDEL** | `monde_muma_doublon.md`, `fusion_monde_chaine.md` l. 53 |
 | 24 | Classement des bassins (0.29.0) | fait ; règle déplacée | liste du 14/11/2026 portée au § 7.5.2 ; bassins « plus tard » classés par `havre_bassins` |
 | 25 | Estuaire de la Seine (0.29.0) | fait ; CurviSeine dépassé (question 55, licence) ; maître d'avant dans un chantier disparu : dépassé | commit `1dae926` (gel 4 validé), tags `seine_estuaire-gel-1` et `-gel-2` ; Hub'Eau au registre (`hubeau_maregraphes_haropa`, `hubeau_debit_vernon`) ; `maree/fleuves.json` |
-| 26 | Antifer (0.29.0) | gels, habillage, édition, remise faits ; règles du journal **encore dues** (à porter à la consigne) | tags `antifer-gel-1` à `-gel-4` ; `6741fbe`, `d9c87e5`, `e859405` ; `releve_carte.py` l. 41 et 620, `fonds.py` l. 560, `bati.py` l. 352 : absentes du document |
+| 26 | Antifer (0.29.0) | gels, habillage, édition, remise faits ; règles du journal **encore dues** (à porter à la consigne) ; liste des tuiles (44 de 15, 10 de 13) et relecture de `XX5ANTIF` **attend ETDEL** (note de remise du 24/11/2026, aucune validation retrouvée) | tags `antifer-gel-1` à `-gel-4` ; `6741fbe`, `d9c87e5`, `e859405` ; `releve_carte.py` l. 41 et 620, `fonds.py` l. 560, `bati.py` l. 352 : absentes du document |
 | 27 | Amers 3D, tâche jamais lancée (0.29.0) | dépassée | travail fait par zone : `monde_le_havre_amers_3d.md`, `banque_amers.md` ; 140 modèles dans `banque/remarquables` |
 | 28 | `releve_carte` : teinte sous les étendues draguées (0.29.0) | **encore due** | aucun contrôle de ce genre dans `releve_carte.py` |
 | 29 | Écarts des modèles d'ETDEL au Havre (0.29.0) | **attend ETDEL** | aucune présentation consignée |
@@ -257,7 +256,7 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | 51 | Pont de Tancarville (0.29.0) | **encore due** | `monde_ponts_seine_pose.md` l. 8 |
 | 52 | `fonds.py` sur la tranche ouverte (0.29.0) | **doute**, gardée | non reproduit (lecture seule) ; la ligne 571 a changé |
 | 53 | Relecture du travail du 18/11 (0.29.0) | **encore due** | aucune trace ; le travail a depuis été reconnu conforme par la recette du 10/12/2026 |
-| 54 | Prochains essais au chalutier seulement (0.29.0) | dépassée | prérequis faits (`manche_chalutier_maquette.toml`, `modele_tiers.gd` l. 76-77) ; la séance du 14/12/2026 s'est jouée au Ferry 215 m |
+| 54 | Prochains essais au chalutier seulement (0.29.0) | **attend ETDEL** (la séance au ferry n'est pas une décision de sa part) | prérequis faits (`manche_chalutier_maquette.toml`, `modele_tiers.gd` l. 76-77) ; la séance du 14/12/2026 s'est jouée au Ferry 215 m |
 | 55 | Bassins du Havre « plus tard » : `[[plans_eau]]` (0.29.0) | faite | maître `havre_bassins` (tag `havre_bassins-gel-1`) ; `havre_bassins.toml` l. 1156-1200 ; `plans_eau.json` HBF-PLANS-0001 à 0003. La porte `way/911351314` : non vérifiée |
 | 56 | Critères de sortie de la 0.29.0 | concordance faite ; U5/U4 dans OpenCPN, navire via NMEA, tenue du plein **attend ETDEL** ; fluidité et budgets **encore dus** | `recette.py` l. 56 (`TOL` 0,05) ; `monde_passe_editions.md` l. 86 « à relire » après le 10/12 |
 | 57 | Acheminement du monde (0.30.0) | **encore due** | `reseau/paquet_zone.gd:16` cache disque |
@@ -287,7 +286,7 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | 50 | Feux du balisage éteints le jour, `exhibition` 1 et 2 allumés jour et nuit, seuil commun | § 11.2, « Balisage et feux » |
 | 50 | Orientation de chaque écran au configurateur, automatique sur téléphone et tablette (ETDEL, 11/11/2026) | § 11.11, « Android » |
 
-Décisions laissées dans leur entrée parce que celle-ci reste due : remarque du 16/11/2026 sur le trafic, sillage jugé insuffisant et roulis du trafic (12/11/2026), défenses de quai (17/11/2026), grille radar de niveau 9 (24/11/2026), carte 2D de la cabine (18/11/2026), TTM vers OpenCPN. Décisions propres à un maître (ordres du 13/11 sur l'appontement OSM et les portiques, sommet 5 du 14/11, réservoirs du 27/11) : écrites dans les fiches `config/zones/*.toml` et aux questions ouvertes, non déplacées. Chalutiers calés sur leur modèle (18/11/2026) : écrit dans chaque fiche de navire.
+Décisions laissées dans leur entrée parce que celle-ci reste due : remarque du 16/11/2026 sur le trafic, sillage jugé insuffisant et roulis du trafic (12/11/2026), défenses de quai (17/11/2026), grille radar de niveau 9 (24/11/2026), carte 2D de la cabine (18/11/2026), TTM vers OpenCPN. MuMa et ENSM « amers au même titre que les immeubles Perret » (ETDEL, 17/11/2026) : écrit dans `config/zones/le_havre.toml` (l. 1383) et `port_2000.toml`, la manière au § 7.8.1, étape 7. Décisions propres à un maître (ordres du 13/11 sur l'appontement OSM et les portiques, sommet 5 du 14/11, réservoirs du 27/11) : écrites dans les fiches `config/zones/*.toml` et aux questions ouvertes, non déplacées. Chalutiers calés sur leur modèle (18/11/2026) : écrit dans chaque fiche de navire.
 
 ## (c) Doutes
 
@@ -296,8 +295,9 @@ Décisions laissées dans leur entrée parce que celle-ci reste due : remarque d
 3. **Carte de situation et carte S-57 de l'instructeur** : lisent-elles le contrat du monde ou encore le paquet de zone ? Le chemin de `monde/manche/carte` jusqu'aux postes n'a pas été suivi.
 4. **Zone d'essai** : l'« À faire » la retire une fois Le Havre validé (§ 7.16), mais `CLAUDE.md` la décrit à côté de `manche` sans réserve et le banc s'en sert. Gardée telle quelle.
 5. **Entrées gardées faute de preuve** : déroulé du § 10.2 (serveur sans monde, rôle sans relance), bornes au changement de modèle, doublons d'appareils et répartition par PC, dézoom de plusieurs vues, adresse mémorisée partout, infobulle du navire figé, éclairage des ponts du trafic, lissage GPS de l'ECDIS, navire propre qui disparaît, lecture canonique du message `radar`, double précision de l'ECDIS, superposition radar/carte, lois de la chaîne de réception, tuiles autour de plusieurs caméras, `PDM-BUISGL-10477`, `HEIGHT` des balises du Havre changé sans décision retrouvée, pontons au niveau de l'eau, mobilier au plus bas, `fonds.py`, zone d'essai de Monde, sas Quinette éprouvé, bajoyers du sas après les contacts du 16/12, éditions 3 et 4 des cellules, S08, rive de la CIM, tolérance de recette à une limite, porte `way/911351314`.
-6. **Dépassées par jugement** : « prochains essais au chalutier seulement » (la séance du 14/12/2026 s'est jouée au Ferry 215 m) et « décor et paysage de la zone d'essai » (gardée, faute de savoir ce qu'elle visait).
-7. **Lecture des documents** : 00, 40 et 90 lus en entier ; 10 et 20 lus en entier sur les paragraphes touchés (§ 5.8 à 5.12, § 6.1 à 6.10) et par recherche ailleurs ; 30 et 50 vérifiés par recherche ciblée et par quatre relevés de preuves en lecture seule, contrôlés par sondage (WMM, TTM, alarmes de l'ECDIS, cache disque, « Vérité du serveur »).
+6. **Gardées faute de savoir ce qu'elles visent** : « décor et paysage de la zone d'essai » (document 50, feux) ; « prochains essais au chalutier seulement » passe en question à ETDEL.
+7. **Notes des sessions voisines** lues (remise d'Antifer, essais du 14/12 : contacts, instructeur, secteur de la vue) : la remise d'Antifer ajoute la liste de ses tuiles et `XX5ANTIF` à relire ; rien n'y tranche les bajoyers du sas Quinette.
+8. **Lecture des documents** : 00, 40 et 90 lus en entier ; 10 et 20 lus en entier sur les paragraphes touchés (§ 5.8 à 5.12, § 6.1 à 6.10) et par recherche ailleurs ; 30 et 50 vérifiés par recherche ciblée et par quatre relevés de preuves en lecture seule, contrôlés par sondage (WMM, TTM, alarmes de l'ECDIS, cache disque, « Vérité du serveur »).
 
 ### Passages du corps devenus périmés, non touchés (hors mandat)
 - Document 10 : l. 11 (« § 5.2 ; À faire 0.28.0 »), l. 280 (« niveaux : À faire 0.28.0 »), l. 293 (« Marée (À faire 0.28.0) ») renvoient à des entrées faites ; l. 321 annonce « sassement automatique et cycle VHF, dans À faire » : ils n'y ont jamais été.
