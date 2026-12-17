@@ -1,0 +1,72 @@
+<!-- ETDEL © 2026 — journal : collecte d'informations et cartes du SHOM des ports de commerce, secteur bretagne (17/12/2026) -->
+# Collecte des ports de commerce, secteur bretagne (Saint-Malo à Ouessant et Brest)
+
+## État pour une reprise
+(à tenir à jour)
+
+## Emprise du monde
+`docs/30_monde.md` § 7.3.1 : emprise de la région 6°30' O à 2°36' E, 48°18' N à 51°18' N. Toute la côte nord de Bretagne, de Saint-Malo à Ouessant, y tombe. Au sud, la limite 48°18' N passe au sud de l'entrée du port de commerce de Brest (brise-lames à 48°22,1' N, Pub 113 n° 176 et 178), du goulet (Petit-Minou 48°20,2' N, Portzic 48°21,5' N, Pub 113 n° 152 et 160) et du Conquet (48°21,6' N, n° 84.1) ; elle coupe le sud de l'Iroise et de la rade (Toulinguet 48°16,8' N et Camaret 48°16,9' N, n° 140 et 144, sont hors de l'emprise). **Tous les ports de la liste ci-dessous sont dans l'emprise** ; la rade de Brest l'est en partie.
+
+## Liste des ports du secteur (avant toute capture)
+Source : NGA Pub. 191, Sailing Directions (Enroute) English Channel (jeu `msi_nga_pub191`), secteur 3 « Ile d'Ouessant to Nez de Jobourg », pages PDF 85 à 104 ; feux : NGA Pub. 114 List of Lights 2026, « France-North Coast », PDF 131 à 135, et Pub. 113 List of Lights 2025, « France-West Coast », PDF 29 à 31 (jeu `msi_nga`). Classement par la longueur et le tirant d'eau maximaux admis que donne la Pub 191, puis le trafic décrit (relevé par un sous-agent, pages citées port par port dans les fiches).
+
+| Rang | Port | Navire maximal admis (Pub 191) | Pages PDF |
+|---|---|---|---|
+| 1 | Saint-Malo | 16 000 dwt, 150 m, 22 m de large, 9 m ; ferries, ro-ro, croisière, vrac, pétroliers, conteneurs | 102 à 104 |
+| 2 | Brest | non décrit par la Pub 191 (renvoi à la Pub. 143, absente du registre) ; port de commerce, entrées et alignements portés par la Pub 113 (n° 176 à 196) | 86 ; Pub 113 p. 29 à 31 |
+| 3 | Roscoff-Bloscon | 5 000 dwt, 6 m ; fret 120 m, ferries 150 m | 90 à 92 |
+| 4 | Tréguier | 110 m, 6,7 m (VE) | 94 |
+| 5 | Le Légué (Saint-Brieuc) | 83 m, 5 m (VE) ; Cesson 120 m | 99 à 101 |
+| 6 | Lézardrieux | 80 m, 8 m (VE) | 96 et 97 |
+| 7 | Paimpol | 80 m (58 m par l'écluse), 4,6 m (VE) | 97 et 98 |
+| 8 | Morlaix | 63 m, 4 m (VE) | 91 et 92 |
+| 9 | Pontrieux | 60 m, 4,5 m (VE) | 97 |
+| 10 | Saint-Quay-Portrieux | 47 m, 700 gt, 3,5 m | 99 |
+| 11 | Lannion | 50 m, 4 m (VE) | 92 et 93 |
+| 12 | Perros-Guirec | 40 m, 4 m (VE), aucun trafic de commerce décrit | 94 |
+
+Brest est placé au rang 2 faute de sa description (Pub. 143 à télécharger, NGA, ouverte) : son rang reste à confirmer à la source. Le Conquet : aucun trafic de commerce décrit (seule la station radio « Brest-le-Conquet » est citée) ; hors liste. Dahouet, Binic, Erquy : pêche et plaisance d'après la Pub 191 ; hors liste. Ouessant : feux et VTS seulement.
+
+## Méthode des vues (17/12/2026)
+- Navigateur intégré, page `…/SHOM/France_RasterMarine/MapServer?f=jsapi` (ArcGIS JavaScript 3.7), sans jeton ni connexion de notre part. Fenêtre réglée à 800 × 720 pour que la capture ne soit pas réduite (800 × 720 pixels vérifiés au rangement) ; carte de la page : 776 × 648 pixels à (12, 48) dans la capture (`rect`).
+- La page ne publie pas sa carte en variable globale : la carte est retrouvée par une enveloppe posée sur les méthodes du prototype `esri/map`, puis centrée par `centerAndZoom` sur un point Lambert-93 et un niveau ; l'emprise notée est `map.extent` relue après le chargement des dalles (`map.updating` faux), telle que la page la donne.
+- Pas entre vues : 706 pixels en largeur, 598 en hauteur, pour que les coins d'habillage masqués par `carte_shom.py` (boutons de zoom 62 × 95 pixels, mention et logo à partir de la colonne 560 et de la ligne 605) soient repris des vues voisines. Un premier essai à 36 et 28 pixels de recouvrement laissait des trous noirs au milieu de l'assemblage : refait.
+- Rangement par deux scripts de travail (scratchpad, non versionnés) : copie des captures en `vues/vue_NN.jpg` et écriture de `source.toml` (même format que les relevés de la Seine), puis `python -m outils.monde_s57.carte_shom telechargements/<jeu>` (Python de `monde_production\.venv`). Registre : ligne ajoutée en fin de fichier, nb_fichiers, octets et empreinte calculés par la fonction `empreinte` de `outils/monde_socle/registre.py`.
+- Contrôle : planche `controle/planche.png` dans le dossier du jeu (aperçu réduit et vignettes agrandies quatre fois, centrées sur des feux du jeu `shom_balisage`, couche `lights`, croix rouge à la position du feu). Le monde `manche` n'a pas de zone fine en Bretagne : le recalage se fait sur le Balisage maritime du SHOM, au lieu d'un point du monde.
+- Les numéros et échelles des cartes du SHOM ne sont pas donnés par le service (aucune couche de catalogue ; les cartouches ne sont pas dans les vues), ni par la Pub 191 (vignette « Chart information » en image), ni par aucun jeu du registre : non trouvés, partout ci-dessous.
+
+## 1. Saint-Malo — fait
+### Fiche
+- **Classement** (Pub 191, PDF 102 à 104) : ferries vers les îles Anglo-Normandes et le Royaume-Uni, ro-ro, croisière, vrac, chimiquiers et pétroliers, conteneurs ; jusqu'à 16 000 dwt, 150 m (147 m pétroliers), 22 m de large, 9 m. Bassins Vauban (150 m, 9 m), Duguay-Trouin (120 m, 6 m), Bouvet (120 m, 6 m), Jacques Cartier (150 m, 9 m) ; écluse 154 × 24 m, 1,7 m sur le seuil, environ 2 h de part et d'autre de la PM ; terminal ro-ro extérieur 7 m. Chenaux de la Grande Porte (6,4 m) et de la Petite Porte (10,5 m) de jour et de nuit, trois autres de jour seulement. Pilotage obligatoire au-dessus de 45 m, embarquement environ 1 mille au N de la bouée d'atterrissage (48°42,4' N 2°07,3' W). Remorquage obligatoire au-dessus de 100 m sans propulseur d'étrave.
+- **Cartes du SHOM** : numéros et échelles non trouvés (voir Méthode). Le service sert sur la zone, au niveau 8, deux cartes de gammes différentes (la limite se voit dans les vues : à l'Ouest de 324 000 Lambert-93 une carte à plus petite échelle, sondes fines) et un plan du port aux niveaux 9 et 10.
+- **Feux portés par la carte** (lus sur les vues ; position : jeu `shom_balisage`, couche `lights`) :
+  | Feu | Inscription de la carte | Position (`shom_balisage`) | Pub 114 |
+  |---|---|---|---|
+  | Le Grand Jardin (alignements 129°42' avec La Balue, 089°06' avec Rochebonne) | Phare Fl(2)R.10s24m17M | 48,67003 N, −2,08285 | 7980 |
+  | Les Courtis | Fl.G.4s14m7M | 48,67436 N, −2,09669 | 7976 |
+  | Le Buron | Fl(4)G.15s15m7M | 48,65544 N, −2,06099 | 7972 (portée 7 confirmée par la carte) |
+  | La Plate | Q.WRG.11m (cardinale N) | non relevée | 7988 (caractère Q confirmé par la carte) |
+  | Môle des Noires, tête | VQ.R.11m6M, Horn(2)20s | 48,6421 N, −2,03185 | 8008 |
+  | Les Bas-Sablons (alignement avant 128°36') | Dir F.G.20m22M | 48,6361 N, −2,02173 | 8000 |
+  | La Balue (alignement arrière) | hors des vues ; 69 m (Pub 114, F.G, 25 M) | 48,62664 N, −2,00395 | 8004 |
+  | Rochebonne (arrière, 089°) | hors des vues ; F.R, 40 m, 24 M (Pub 114) | non relevée | 7984 |
+  | Bassin Jacques Cartier | F.R.23m7M | 48,64626 N, −2,0113 | — |
+  | Chenal du port (tête Ouest) | Fl.R.4s3m1M | 48,6407 N, −2,02927 | — |
+  | Bouée d'atterrissage « Saint-Malo » | Iso.4s, RW | non relevée | — |
+  | Cap Fréhel (atterrissage Ouest) | hors des vues ; Fl(2)W 10 s, 85 m, 29 M (Pub 114) | — | 7960 |
+- **Amers** (Pub 191 PDF 102 à 104) : remparts et cathédrale à flèche (conspicuous) ; tour de La Balue (37 m, prominent) ; tour de Rochebonne (20 m, prominent) et mât radio à 0,7 mille SE (conspicuous) ; île de Cézembre (deux sommets, 38 m sur la carte) ; ruines du fort de la Grande Conchée ; rochers Les Cheminées ; barrage de la Rance. Sur la carte : clocher Sp (90) et Sp (71), château d'eau, silo, « Le clocher à 221° / Church tower 221° ».
+- **Marée** : RAM 2025 (`shom_ram`, RAM.csv ligne 40), site Saint-Malo (48,641167 N, −2,0275) : PHMA 13,59 ; PMVE 12,2 ; PMME 9,3 ; NM 6,78 ; BMME 4,3 ; BMVE 1,5 ; PBMA 0,01 m au-dessus du ZH ; ZH à −6,289 m IGN69 (repère N.Q.K3L3-45). Pub 191 : courants de 2 à 2,5 nœuds au port, jusqu'à 3,2 nœuds dans les chenaux. Marégraphe REFMAR : aucun à Saint-Malo dans `shom_refmar`.
+- **Sources ouvertes déjà au registre** (relevé d'un sous-agent, boîte de ±5 km autour du site RAM) : Balisage maritime SHOM 222 objets (55 bouées, 60 balises, 45 feux, 62 amers) ; épaves 15, obstructions 34 ; `shom_ports` 49 postes à quai nommés (quais du Naye, Trichet, du Val, Nord…), 4 grues, station de pilotage 48,7063 N −2,1213 ; câbles 2, conduites 11 ; `shom_reglementation` (32 zones réglementées, 16 lignes de navigation, 23 mouillages, 10 alignements) ; HOMONIM Atlantique 100 m ; RGE ALTI 25 m (dalle 320000_6840000) ; Copernicus GLO-30 (dalle N48 W003) ; OSM Bretagne (`osm_geofabrik_bretagne`) ; trait de côte HISTOLITT, limite transversale de la mer. Fenêtres LiDAR HD et BD TOPO des seuls amers (malo_beffroi, malo_chateau_eau, malo_fleche…).
+- **Manque** : LiDAR HD IGN du port (MNT et MNS, dalles de 1 km), BD TOPO et BD ORTHO du port, RGE ALTI 1 m ou 5 m, Litto3D (aucun bloc breton au registre ; existence d'un produit ouvert sur ce secteur non vérifiée), MNT bathymétrique côtier plus fin que 100 m (aucun EMODnet sur la côte bretonne nord), atlas de courants 2D (seuls baie de Seine et Pas-de-Calais au registre), extrait Overpass d'OpenSeaMap.
+
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_saint_malo_5m` | 8 (5 m/px) | 9 (3 × 3) | 439 600 à 449 900, 376 100 à 384 600 | 2 060 × 1 700 px | 99,9 % |
+| `shom_raster_marine_saint_malo_1m` | 10 (1 m/px) | 11 (4 + 4 + 3) | 448 300 à 451 000, 376 400 à 378 000 | 2 700 × 1 600 px | 93,9 % |
+Emprise Lambert-93 : 5 m, 320 500 à 331 440 × 6 848 700 à 6 857 920 (de la bouée d'atterrissage et du Vieux Banc à l'Ouest jusqu'au port, Cézembre et la Grande Conchée au Nord) ; 1 m, 329 200 à 332 094 × 6 849 000 à 6 850 844 (le coin Nord-Est, sur la terre, non pris).
+
+### Contrôle (planches regardées)
+- 5 m : raccords sans couture visible entre les 9 vues (traits de sondes et de chenaux continus), habillage absent à l'intérieur ; deux taches noires au bord seulement (bouton de zoom de la vue Sud-Ouest, logo de la vue Sud-Est), hors des eaux du chenal. Recalage : Grand Jardin, Le Buron, Les Courtis, Môle des Noires : la croix tombe sur le point du symbole à 2 pixels près, soit **10 m au plus**.
+- 1 m : raccords sans couture entre les 11 vues ; noir au coin Nord-Est (vue non prise, sur la terre). Recalage : Môle des Noires, Fl.R.4s, F.Vi de la gare maritime, F.R.23m : croix au centre de l'étoile à 1 pixel près, **1 m au plus**. La boîte (intérieur en Lambert Manche) coupe le Nord du bassin Duguay-Trouin ; les vues le portent jusqu'à 6 850 844 Lambert-93.
+- Reste : vues du barrage et de l'aval de la Rance non prises (hors du port de commerce) ; Rochebonne et La Balue, arrière des alignements, hors des vues (sur la terre).
