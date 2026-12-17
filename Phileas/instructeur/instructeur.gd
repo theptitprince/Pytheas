@@ -1770,6 +1770,9 @@ func lancer() -> int:
 	if _id_lancer >= 0:
 		return -1
 	_id_lancer = _commander(Protocole.ACTION_LANCER)
+	if not avertissements_cabines.is_empty():      # 17/12/2026 : écran absent ou à relancer, signalé sans bloquer
+		notifier("Lancé avec : " + " ; ".join(PackedStringArray(avertissements_cabines.map(
+				func(a: Dictionary) -> String: return str(a["texte"])))))
 	armer_pose(false)
 	_rafraichir()
 	return _id_lancer

@@ -79,10 +79,10 @@ Définition : § 8.8.
   `rafales` (1,23 par défaut), zones d'environnement `[[environnement.zones]]` (vent, courant, visibilité, rafales
   dans un polygone, bordure de raccord) ; `[[navires]]` modèle, position WGS84, cap vrai, vitesse, régime ou pas,
   mode, drapeaux, propulseurs, instruments en service (§ 6.5), cabine attribuée, livrée, route.
-- L'instructeur crée ses scénarios en enregistrant sa préparation ; Pytheas livre ses scénarios d'essai dans `bibliotheque/scenarios`. Enregistrés dans
+- L'instructeur crée ses scénarios en enregistrant sa préparation ; Pytheas livre un seul scénario dans `bibliotheque/scenarios`, l'entrée du port du Havre (Ferry 215 m) ; les scénarios du banc restent dans le dépôt. Enregistrés dans
   `enregistrements/scenarios/<nom>.toml` ; `bibliotheque/scenarios` (scénarios livrés) et les dossiers de la variable
   `PYTHEAS_SCENARIOS` (séparés par « ; ») sont cherchés avant eux ; un nom de ces dossiers est refusé à
-  l'enregistrement.
+  l'enregistrement. Tout scénario se supprime depuis le poste instructeur, livré ou enregistré (ETDEL, 17/12/2026).
 - La disposition des cabines n'est pas dans le scénario (§ 11.11).
 
 ### 10.2 Station instructeur
@@ -130,8 +130,8 @@ séance (question 12). Changer le modèle d'un navire ramène sa vitesse et son 
 attribution à une cabine ; la page « Général » ne liste que les navires joués (attribués à une cabine), le trafic
 n'est que dans « Trafic et routes » (ETDEL, 14/11/2026) ; instruments en service par navire (§ 6.5). Navire figé (§ 5.10) : bouton « Libérer » ;
 ses ordres sont remis à zéro (Stop, levier ou pas 0, barre et safrans 0, propulseurs 0 ; nombre en service, mode et
-drapeaux gardés), journalisés comme ordres. Scénarios : charger, enregistrer la préparation, supprimer un scénario
-enregistré.
+drapeaux gardés), journalisés comme ordres. Scénarios : charger, enregistrer la préparation, supprimer un scénario,
+livré ou enregistré ; fenêtre « Exercices » : liste triable, ouverture au double-clic, suppression en nombre.
 
 **Heure de l'exercice** (ETDEL, 16/12/2026 : une seule horloge, § 4.4). Date et heure UTC, saisie ou ±1 h, ±10 min, au volet
 d'environnement : en préparation, c'est l'heure de début ; en cours, l'instructeur la change à chaud (message `eclairage`,
@@ -243,6 +243,9 @@ lu dans son contrat (§ 7) : vue 3D (§ 11.2), carte de situation 2D (§ 11.1), 
   d'accueil (adresse et port du serveur saisis une fois, mémorisés partout ; navire parmi ceux attribués aux cabines ;
   rôles) ; relancé sans option, Phileas Vue reprend son dernier embarquement. Sans serveur, la fenêtre le dit en clair
   et réessaie toutes les 2 s.
+- Journal de fichier de Phileas : un fichier par processus, `user://logs/<application>_<date>_<heure>_<pid>.log` (vue,
+  instruments, radar, ecdis, instructeur, phileas), 10 gardés par application ; le `godot.log` du moteur reste en service
+  en plus, pour les échecs de démarrage ; le journal par application est la référence pour dater un incident.
 - **Vérification** : import Godot (`godot --headless --path . --import`) et lancement réel ; tests GDScript à refaire.
   ETDEL essaie le simulateur tel qu'il est conçu (dossier d'essai reconstruit à chaque jalon), sans lanceur fait pour
   l'occasion.
@@ -572,6 +575,10 @@ configure dans Phileas.
   figée : un écran laissé en configuration y resterait) ;
 - écrans absents : place grisée, avertissement par cabine, en rouge sans écran de conduite présent ; le lancement n'est
   jamais bloqué ; un écran qui revient reprend sa place ;
+- écran « à relancer » (17/12/2026) : l'application lancée sur un écran piloté ne montre pas le rôle de sa place (Phileas
+  Instruments sur une place de vue, par exemple) ; bandeau rouge à la fenêtre qui nomme l'application lancée et celle
+  attendue, ligne « · à relancer » et avertissement de la cabine au configurateur, la place ne compte pas pour la
+  conduite (`cabines.cabines[].a_relancer`) ; le lancement n'est pas bloqué, une notification le rappelle ;
 - configurations enregistrées sur le serveur par cabine et type de navire (`enregistrements/cabines/<nom>.toml`, angles
   en degrés ; premier mot de `[identite] type`), chargées en une action, renommées, supprimées, exportées et importées
   (archives zip) ;
@@ -860,6 +867,10 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
     sur un écran courbe, ou pour plusieurs spectateurs. Ampleur moyenne, rendu deux à trois fois plus lourd, à refaire pour le
     secteur, la mire et les jumelles. Défaut : non ; sur un mur plat, l'image plane est la seule juste depuis l'œil, et plusieurs
     écrans de vue raccordés couvrent déjà plus large.
+27. **Vitesses du scénario livré** (entrée du port du Havre) : sortie du porte-conteneurs et chalutage ? Défaut : 11 nœuds
+    et 3 nœuds (`# ESTIME`).
+28. **Navire au quai Roger Meunier** dans le scénario livré ? Défaut : le roulier de 199 m.
+29. **Écart du croisement dans le chenal** (ferry entrant, porte-conteneurs sortant) ? Défaut : 126 m de centre à centre.
 
 ## Références
 
