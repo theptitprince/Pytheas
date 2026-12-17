@@ -93,3 +93,34 @@ Aussi lus : profondeurs entretenues 19,0 m (chenal Ouest), 18,0 m (entrée du Po
 ### Contrôle
 - Vue d'ensemble regardée : raccords sans couture ; aucun habillage de la page dans la carte ; le cadre magenta du cartouche du port intérieur passe dans la carte (c'est la carte, pas la page).
 - Recalage sur 36 aides du Balisage maritime du SHOM (`shom_balisage`, GPKG, couches `lights`, `bcnlat`, `bcncar`, positions converties en Lambert Manche) : 28 croix sur le centre de l'étoile ou du rond du symbole à 1 ou 2 m près ; SHOM-LIGHTS-02770 à environ 5 m ; 6 balises latérales (`bcnlat` 00102, 00666, 00796, 00940, 03604, 03804) sans symbole à leur position, dont deux à 5 à 8 m d'un point « pieux » de la carte : objets de la base que la carte ne dessine pas à cet endroit.
+
+## 3. Boulogne-sur-Mer — fait le 17/12/2026
+
+### Fiche de collecte
+**Cartes du SHOM.** Le répertoire du SHOM de 2021 ne cite pour Boulogne que les cartes d'approche (7416 « Abords Sud de Boulogne-sur-Mer — du Tréport à Boulogne-sur-Mer », 1:75 000, si l'appariement titre-numéro est bon ; 6735 et 6824 côtières). Une carte « 7247 Port de Boulogne-sur-Mer, 1:10 000 » n'est donnée que par un revendeur trouvé en recherche (non vérifié au catalogue du SHOM). Sur le service, comme à Calais, le niveau 10 sert un **plan du port** et les niveaux 7 à 9 une carte plus petite agrandie (vu le 17/12/2026) ; numéro du plan non lu.
+**Classement.** Pub 191, § 6.15 : port de commerce et rouliers (« Ro-ro vessels up to 146m in length and 8.5m » de tirant d'eau), darse Sarraz-Bournet et quai de l'Europe. Commerce, d'après la carte : rade Carnot (profondeurs entretenues 7,0 m et 5,5 m), darse Sarraz-Bournet (7,0 m ; quai de l'Europe 10,0 m ; postes rouliers, Hub-Port 9,0 m), avant-port (postes RoRo, gare maritime), bassin Loubet (5,0 m, derrière l'écluse Loubet ; pêche) ; bassin Napoléon (3,5 m), bassin Frédéric Sauvage, port de plaisance : plaisance ; bassin de retenue de la Liane : retenue. Classement de détail à la fiche de zone.
+**Port de marée et niveaux.** RAM 2025, site « Boulogne-sur-Mer » (50,72745° N, 1,5777° E) : PHMA 9,67 m, PMVE 9,00, PMME 7,30, NM 5,00, BMME 2,70, BMVE 1,15, PBMA 0,39 (m au-dessus du ZH) ; ZH à −4,382 m IGN69 (rattachement IGN 2016).
+**Amers remarquables et feux portés par la carte** (pixel de 1 m) :
+
+| Objet | Vue | Position lue (WGS84) |
+|---|---|---|
+| Feu du musoir de la digue Carnot, Fl(2+1)15s25m19M | 207 | 50° 44,44' N, 1° 34,06' E |
+| Feu du musoir de la digue Nord, Fl(2)R.6s10m7M | 203 | 50° 44,71' N, 1° 34,19' E |
+| Feux RC1 Fl.G.4s et RC2 Fl(2)R.6s (rade Carnot) | 215, 216 | 50° 43,94' N, 1° 34,45' E ; 50° 43,89' N, 1° 34,74' E |
+| Feux de la jetée Ouest Iso.G.4s8m5M et de la jetée Est Oc(2)R.6s8m6M (darse Sarraz-Bournet) | 215, 222 | 50° 43,67' N, 1° 34,50' E ; 50° 43,65' N, 1° 34,67' E |
+| Feux des jetées Sud-Ouest Q.G.17m5M et Nord-Est Q.R.11m7M (entrée de l'avant-port) | 216, 217 | 50° 43,90' N, 1° 35,12' E ; 50° 43,91' N, 1° 35,24' E |
+| Feu F.G.4m5M (avant-port) | 217 | 50° 43,70' N, 1° 35,67' E |
+| Feu de direction F.R.44m11M (quai Gambetta) | 224 | 50° 43,54' N, 1° 36,08' E |
+| Tour Vigie (42) ; radar (31) ; CG (77) au fort de la Tour d'Odre | 217, 226, 218 | 50° 43,76' N, 1° 35,31' E ; 50° 43,25' N, 1° 34,07' E ; 50° 43,95' N, 1° 35,95' E |
+
+Aussi lus : feux éteints F.R.23m13M (môle Ouest) et F.G.16m8M (épi), éolienne (111) sur le môle Ouest, cathédrale non vue dans l'emprise (Pub 191 : dôme de 142 m, hors des vues).
+**Sources ouvertes déjà au registre :** zone de base `base_boulogne` (RGE ALTI, OSM, HOMONIM), EMODnet Pas de Calais, atlas de courants, Balisage maritime, épaves, RAM. **Manquent :** LiDAR HD, BD TOPO et Litto3D sur Boulogne ; numéro et nota du plan servi.
+
+### Vues et assemblage
+- 34 vues au niveau 10 (numéros 201 à 234), 32 gardées : 230 et 231, au Sud de la Liane, ne sont qu'une carte agrandie, hors du plan, écartées. Grille de 700 × 590 m.
+- Rangé : `telechargements\shom_raster_marine_boulogne_1m\` (`vues\`, `source.toml`, `carte.tif`, `controle\`). `carte.tif` : 5 200 × 4 200 pixels de 1 m, boîte Lambert Manche 703 100 à 708 300, 611 000 à 615 200, 62,9 % couverts. Registre : ligne `shom_raster_marine_boulogne_1m`.
+- Non pris : approches au large de la digue Carnot au-delà de 597 100 Lambert-93, rade d'Ambleteuse, côte du Portel.
+
+### Contrôle
+- Vue d'ensemble regardée : raccords sans couture, sans habillage de la page.
+- Recalage sur 36 aides du Balisage maritime du SHOM (feux, balises, amers) : 33 croix au centre du symbole à 1 ou 2 m près ; SHOM-BCNLAT-00655 à environ 9 m (à côté d'un feu voisin), SHOM-LNDMRK-00583 (calvaire) à environ 6 m, SHOM-LNDMRK-04005 à environ 8 m.
