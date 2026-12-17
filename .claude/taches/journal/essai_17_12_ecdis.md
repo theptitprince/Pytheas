@@ -3,7 +3,7 @@
 
 ## État pour une reprise
 - Chantier `ecdis_lisse`, branche `chantier/ecdis_lisse`, tâche `.claude/taches/essai_17_12_ecdis.md` : **fini**, tout est commité (17/12/2026, 20 h 30). Aucun push, aucune fusion.
-- Commits : d4c11ae (journal ouvert) ; 081a879 (lissage, zoom à la molette, contrôle `verifier_lissage_ecdis.gd`) ; 0fa8d9e (consignes `docs/20_instruments.md`) ; 246666c (action `w` de molette dans le parcours souris des essais) ; puis ce journal et une correction de rédaction (même commit).
+- Commits : d4c11ae (journal ouvert) ; 081a879 (lissage, zoom à la molette, contrôle `verifier_lissage_ecdis.gd`) ; 0fa8d9e (consignes `docs/20_instruments.md`) ; 246666c (action `w` de molette dans le parcours souris des essais) ; 7eec240 (journal) ; 502823a (rédaction de la notice citée, question 69, journal).
 - Reste à l'orchestrateur : relire, fusionner (fichiers touchés : `Phileas/poste/ecdis/{ecran,lignes,veille,souris_essai,lissage}_ecdis.gd`, `Phileas/outils/verifier_lissage_ecdis.gd`, `docs/20_instruments.md`), jouer la suite complète, ligne de `CHANGELOG.md` (non touché, pour éviter un conflit entre chantiers). Numéro de la question ouverte ajoutée : 69 (à renuméroter si un autre chantier a pris le 69).
 - **Décision à confirmer par l'orchestrateur** (lecture du point 2 de la tâche) : vecteur, prédicteur, ERBL, Parallel Index et région de sécurité gardent leur forme calculée sur ce qui est reçu, mais **partent du navire dessiné (lissé)**, sinon ils sauteraient contre la coque une fois par seconde ; points de la trace, CPA/TCPA, alertes, curseur, MOB, TM et centrage restent sur la position reçue. Une ligne par lecteur à rendre si ce choix est refusé.
 - Reste à ETDEL : juger à l'écran le lissage et le pas de la molette (question 69).
