@@ -6,6 +6,7 @@
 #   a:x:y / r:x:y          appui gauche / relâchement gauche seuls
 #   m:x:y / mr:dx:dy       déplacement absolu / relatif (bouton gauche tenu s'il est appuyé)
 #   g:x0:y0:x1:y1[:n]      glisser (appui, n déplacements, relâchement) ; gr:dx:dy[:n] : depuis la position actuelle
+#   w:x:y:n[:f]            n crans de molette au point x, y (n > 0 vers le haut, n < 0 vers le bas) ; f : factor (pavé tactile)
 #   b:<texte>[:droit]      clic au centre du contrôle visible le plus haut qui porte ce texte (bouton, étiquette ;
 #                          « texte* » : texte qui commence ainsi)
 #   bm:<texte>             comme b, dans le Main Menu seulement
@@ -47,6 +48,20 @@ func _jouer() -> void:
 				await _bouger(_point(a, 1))
 			"mr":
 				await _bouger(_pos + _point(a, 1))
+			"w":
+				var cran := MOUSE_BUTTON_WHEEL_UP if a[3].to_int() > 0 else MOUSE_BUTTON_WHEEL_DOWN
+				for i in absi(a[3].to_int()):
+					await _bouger(_point(a, 1))
+					for appui in [true, false]:
+						var b := InputEventMouseButton.new()
+						b.button_index = cran
+						b.pressed = appui
+						b.position = _pos
+						b.global_position = _pos
+						if a.size() > 4:
+							b.factor = a[4].to_float()
+						Input.parse_input_event(b)
+						await _image()
 			"g", "gr":
 				var debut := _point(a, 1) if a[0] == "g" else _pos
 				var fin := _point(a, 3) if a[0] == "g" else _pos + _point(a, 1)
