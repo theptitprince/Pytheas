@@ -355,6 +355,8 @@ class VariationZone:
     annee: float
 
     def __call__(self, n: float, e: float) -> float:
+        if not (math.isfinite(n) and math.isfinite(e)):
+            return math.nan                     # position non finie : propagée au cap, comme avant
         return _variation_noeud(self.plan, self.annee, round(n / MAILLE_VARIATION), round(e / MAILLE_VARIATION))
 
 

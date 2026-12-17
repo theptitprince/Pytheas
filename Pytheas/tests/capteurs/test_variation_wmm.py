@@ -6,6 +6,7 @@ la zone `essai` garde sa déclinaison déclarée."""
 from __future__ import annotations
 
 import math
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -80,11 +81,16 @@ def test_valeurs_d_essai_de_l_archive(annee, h, lat, lon, D, X, Y, Z):
     assert _declinaison(x, y) == pytest.approx(D, abs=0.005)
 
 
-def test_manche_a_l_est():
-    """Ordre de grandeur sur la Manche le 17/12/2026 : Est, croissante vers l'Est (calculateur en ligne non lu : il
-    demande une inscription)."""
-    havre, douvres = declinaison_wmm(49.48, 0.10, 2026.96), declinaison_wmm(51.12, 1.33, 2026.96)
-    assert 1.0 < havre < douvres < 2.5
+@pytest.mark.parametrize("lat, lon, D, X, Y, Z", [(49.48333, 0.1, 1.433, 20637, 516, 43950),        # Le Havre
+                                                    (51.11667, 1.33333, 1.727, 19717, 594, 44950)])   # Douvres
+def test_le_havre_et_douvres_comme_le_calculateur_du_bgs(lat, lon, D, X, Y, Z):
+    """British Geological Survey, service web du WMM2025 (https://geomag.bgs.ac.uk/web_service/GMModels/wmm/2025/,
+    altitude 0, date 2026-12-17, lu le 17/12/2026 ; D au millième, X, Y, Z au nT). Le calculateur de la NOAA demande une
+    inscription : non lu."""
+    annee = annee_decimale(datetime(2026, 12, 17, tzinfo=timezone.utc))
+    x, y, z = champ_wmm(lat, lon, 0.0, annee)
+    assert declinaison_wmm(lat, lon, annee) == pytest.approx(D, abs=0.0005)
+    assert (x, y, z) == (pytest.approx(X, abs=0.5), pytest.approx(Y, abs=0.5), pytest.approx(Z, abs=0.5))
 
 
 @pytest.mark.skipif(not (RACINE / "monde" / "manche").is_dir(), reason="monde manche absent de la copie")

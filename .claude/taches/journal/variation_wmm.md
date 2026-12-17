@@ -26,7 +26,8 @@ déclare une ; sur le monde `manche` elle valait 0, et le cap compas était faux
   date et domaine public cités. Module Python plutôt que fichier de données : PyInstaller l'embarque sans toucher la
   construction.
 - `pytheas/serveur/scenario/exercice.py` : `VariationZone(plan, annee)`, posée dans `monde.variation` seulement pour une
-  zone **sans** `[magnetisme]` ; année = `annee_decimale(debut)`. Hors 2025,0–2030,0 : extrapolation linéaire du modèle
+  zone **sans** `[magnetisme]` ; année = `annee_decimale(debut)` ; position non finie : NaN, propagé au cap comme
+  avant (pas d'exception dans le thread physique). Hors 2025,0–2030,0 : extrapolation linéaire du modèle
   (variation séculaire) et message au journal du serveur au chargement (pas pour un aperçu), pas d'arrêt.
 - `Monde.mesures_pilote` et `flux.instantane_mesure` prennent `monde.variation(n, e)` quand elle est posée ; sinon la
   déclinaison de `magnetisme`, comme avant. `monde.magnetisme`, l'instantané, le protocole et les formats de fichier ne
@@ -54,18 +55,24 @@ au plus 0,004°, saut au passage d'un nœud au plus 0,005°, loin sous le dixiè
   `tests/capteurs/test_variation_wmm.py` (les 12 de la page, 14 de l'archive).
 - **Le Havre et Douvres, 17/12/2026 à 12 h UTC** (année 2026,960) : Le Havre 49°29,0′ N 000°06,0′ E : **+1,43° E** ;
   Douvres 51°07,0′ N 001°20,0′ E : **+1,73° E** (Brest +0,07°, Cherbourg +0,89°, Dunkerque +2,05° ; dérive au Havre
-  +0,16 °/an). Calculateur officiel en ligne **non lu** : la page et son API demandent une inscription (clé).
+  +0,16 °/an). Calculateur de la NOAA **non lu** : la page et son API demandent une inscription (clé). Service web du
+  British Geological Survey (coproducteur du WMM), lu sans compte le 17/12/2026, date 2026-12-17 (0 h), altitude 0 :
+  Le Havre 1,433° E (X 20 637, Y 516, Z 43 950 nT), Douvres 1,727° E (19 717, 594, 44 950 nT) ; le module donne les
+  mêmes valeurs au millième de degré et au nT (test `test_le_havre_et_douvres_comme_le_calculateur_du_bgs`).
 - **Compas sur `manche`** (`manche_ferry_215_maquette`) : déclinaison mesurée = WMM au point à 0,004° près, > 1° E ;
   cap compas = cap vrai − variation − déviation (déviation non nulle du ferry), même cap au pilote sur compas.
-- **Zone `essai`** : 500 pas du `essai_ferry_215_petits_fonds`, pilote en mode cap sur le compas, mesures et états à
-  chaque pas : empreinte sha256 identique sur `main` et sur le chantier (c75039e3…cdd9). `monde.variation` reste None.
-- **Rejeu** : deux passages du chantier sur `manche` (1 500 pas, pilote sur compas, processus neufs, cache froid) donnent
-  la même empreinte (e51fd5a9…cf61).
+- **Zone `essai`** : 1 500 pas du `essai_ferry_215_petits_fonds`, pilote engagé en mode cap sur le compas (mode et
+  source relus à la fin : `cap`, `magnetique`), mesures et états à chaque pas : empreinte sha256 identique sur `main` et
+  sur le chantier (c67d1ddc…baf). `monde.variation` reste None. `main` n'a servi que de référence en lecture (aucun
+  fichier touché, `git status` propre).
+- **Rejeu** : deux passages du chantier sur `manche` (1 500 pas, pilote engagé sur le compas, processus neufs, cache
+  froid) donnent la même empreinte (c1d8edca…594b), différente de celle de `main` (57550ef1…dfe) : la variation agit.
 - **Coût** : appel en cache 0,42 µs, un par navire au pilote sur compas à chaque pas et un par navire publié à chaque
   mesure ; ≈ 80 µs une fois par nœud de 1 km franchi. Pas et mesures sur `manche` : mêmes temps que `main` au bruit près
-  (1,13 à 1,15 ms le pas, 2,66 à 2,74 ms les mesures, sur les deux).
-- **Banc KVLCC2** : voir plus bas.
-- **Suite rapide** : voir plus bas.
+  (pilote engagé : 1,21 ms le pas sur `main`, 1,21 à 1,23 ms sur le chantier ; mesures 2,67 à 2,69 ms sur les deux).
+- **Banc KVLCC2** (`--navire kvlcc2 --rapport`, `main` puis chantier) : rapports identiques hors la ligne du coût d'un
+  pas (258,8 µs contre 258,9 µs). Attendu par construction : le banc ne lit pas la déclinaison.
+- **Suite rapide** (`-m "not lent"`) : en attente du signal de l'orchestrateur (ports 47300 et voisins occupés par la suite de `main`).
 
 ## Non vérifié, points ouverts
 - Rejeu d'une session `manche` enregistrée avant ce changement : la version reste 0.29.0, `rejouer.version_avant` ne peut
@@ -87,5 +94,6 @@ au plus 0,004°, saut au passage d'un nœud au plus 0,005°, loin sous le dixiè
 - NOAA NCEI, page du modèle (validité, domaine public), https://www.ncei.noaa.gov/products/world-magnetic-model.
 - `docs/00_cadre.md` § 4.7 et § 4.8 ; `docs/20_instruments.md` § 6.2 ; `docs/30_monde.md` § 7.3.2 et § 7.12.2.
 ### Documents utiles
-- NOAA NCEI, calculateur en ligne (inscription demandée), https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml.
+- British Geological Survey, service web du WMM2025, https://geomag.bgs.ac.uk/web_service/GMModels/wmm/2025/ (lu le 17/12/2026).
+- NOAA NCEI, calculateur en ligne (inscription demandée, non lu), https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml.
 - Langel R. A. (1987), « The main field », in *Geomagnetism*, vol. 1, Academic Press (fonctions de Schmidt).
