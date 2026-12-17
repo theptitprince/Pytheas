@@ -137,3 +137,34 @@ Emprise Lambert-93 : 5 m, 183 000 à 193 940 × 6 867 000 à 6 876 220 (île de 
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture ; noir aux bords seulement. Batz, alignement arrière de Roscoff, Men-Guen-Bras, Le Menk : croix sur le symbole à 2 pixels près (**10 m au plus**).
 - 1 m : raccords sans couture ; Bloscon, Fl(2) du port intérieur, alignement avant et arrière de Roscoff, Men-Guen-Bras : croix au centre du symbole à 1 pixel près (**1 m au plus**).
+
+## 4. Tréguier — fait
+### Fiche
+- **Classement** (Pub 191, PDF 94) : port qui assèche, à environ 4,5 milles dans la rivière ; navires jusqu'à 110 m, 6,7 m en vives-eaux et 3,7 m en mortes-eaux ; quai de 400 m sur la rive Ouest, poste principal de 75 m dragué à 3 m, autres postes asséchant de 0,5 à 4,2 m. Trois passes, connaissance locale nécessaire : Grande Passe (4,4 m), passe du Nord-Est (1,4 m), passe de la Gaine. Pilotage obligatoire au-dessus de 45 m, de jour seulement au-dessus de 100 m, ETA 24 h puis 12 h et 4 h avant, VHF 12, embarquement près de la bouée de Basse Crublent (48°54,4' N 3°11,1' W), service depuis Le Légué. `shom_ports` : postes 1A, 1B, 2, 3 (48,789–48,7905 N) ; station de pilotage « Tréguier » 48,9041 N −3,1872. La carte porte la bouée « Tréguier » de pilotage à Basse Crublent, les postes ①A, ①B, ②, ③ au Grand Quai et au quai Guézennec, un ponton et le port de plaisance au Nord du pont Canada.
+- **Cartes du SHOM** : numéros et échelles non trouvés ; « Cartouche A » sur la rivière au niveau 8.
+- **Feux** (Pub 114 PDF 132 et 133 ; inscriptions lues ; positions `shom_balisage`) :
+  | Feu | Pub 114 | Inscription de la carte | Position (`shom_balisage`) |
+  |---|---|---|---|
+  | La Corne | 7832 : Fl(3)W.R.G 12 s, 14 m | Dir Fl(3)WRG.12s14m | 48,85573 N, −3,1768 |
+  | Grande Passe, avant (Port de la Chaîne) | 7836 : Oc.W.R.G 4 s | Dir Oc.WRG.4s12m | non relevée |
+  | Grande Passe, arrière (Saint-Antoine, 137°) | 7840 : Oc.R 4 s, 34 m, 15 M | hors des vues (sur la terre au Sud-Est) | non relevée |
+  | Petit Pen ar Guezec | — | Fl(2)G.6s | 48,87513 N, −3,15643 |
+  | Le Corbeau | — | Fl.R.4s | 48,88813 N, −3,16852 |
+  | Rivière, n° 11, 12, 13, 15, 17 | — | Fl(3)G.12s, Fl(4)R.15s, Fl.G.4s, Fl(2)G.6s, Fl(3)G.12s | 48,79443 N −3,22485 ; 48,79178 N −3,22495 ; 48,78913 N −3,22288 ; 48,78838 N −3,22185 ; 48,78767 N −3,22133 |
+  | Les Heaux-de-Bréhat (atterrissage) | 7844 : Fl(4)W.R.G 15 s, 48 m | hors des vues | — |
+- **Amers** (Pub 191 PDF 94) : flèche de l'église de Plougrescant (1,5 mille S de la pointe du Château) ; flèche de la cathédrale de Tréguier ; tour de La Corne (23 m, prominent). Sur la carte : cathédrale Sp (101), clocher de Plouguiel Sp (111), Plougrescant Sp (96) et chapelle (66), Pleubian Sp (77), Pleumeur-Gautier (108) ; alignement « La flèche de la cathédrale de Tréguier par Roc'h Skeiviec ≠ 207° ».
+- **Marée** : RAM 2025 ligne 72, site Tréguier (48,786333 N, −3,219333) : PHMA 11,04 ; PMVE 10,05 ; PMME 7,9 ; NM 5,72 ; BMME 3,75 ; BMVE 1,45 ; PBMA 0,16 m au-dessus du ZH ; ZH à −5,288 m IGN69 (repère N.R.K3O3-34).
+- **Sources ouvertes au registre** (sous-agent, ±5 km) : balisage 43 objets (12 bouées, 10 balises, 12 feux, 19 amers) ; épave 1 ; câbles 5 ; `shom_ports` 4 postes ; HOMONIM 100 m (rivière étroite : présence de données non vérifiée) ; RGE ALTI 25 m (dalle 240000_6870000) ; OSM Bretagne ; HISTOLITT ; LTM (à lire pour la rivière).
+- **Manque** : Copernicus GLO-30 (N48 W004), LiDAR HD, BD TOPO, BD ORTHO, RGE ALTI fin, Litto3D, bathymétrie de la rivière plus fine que la carte.
+
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_treguier_5m` | 8 (5 m/px) | 13 (2 + 2 + 3 + 3 + 3) | 358 600 à 370 400, 393 200 à 409 100 | 2 360 × 3 180 px | 76,8 % |
+| `shom_raster_marine_treguier_1m` | 10 (1 m/px) | 8 | 360 000 à 362 400, 393 700 à 395 800 | 2 400 × 2 100 px | 71,0 % |
+Emprise Lambert-93 : 5 m, 241 500 à 252 440 × 6 870 800 à 6 886 000 (les deux vues Sud-Est, sur la terre, non prises) ; 1 m, 242 194 à 244 382 × 6 871 300 à 6 873 144. Non pris : la passe de la Gaine et la passe du Nord-Est au-delà de l'emprise ; Saint-Antoine (arrière de la Grande Passe).
+- Incident : à la première série de Tréguier, la page a reçu des refus (403) sur ses dalles, son jeton intégré ayant expiré ; vues blanches, écartées. La page rechargée (nouveau jeton servi par la page elle-même, sans action de notre part) a tout servi ; le script de capture compte depuis les dalles mal chargées (`mauvaises`, 0 partout ensuite). Les vues de Saint-Malo, Brest et Roscoff ont été regardées une à une : aucune n'est blanche.
+
+### Contrôle (planches regardées)
+- 5 m : raccords sans couture ; noir aux bords et au coin Sud-Est non pris. La Corne, Petit Pen ar Guezec, Le Corbeau : croix sur le symbole à 2 pixels près (**10 m au plus**). Le feu Fl(4)R.15s de la rivière n'est pas dessiné à ce niveau.
+- 1 m : raccords sans couture ; feux n° 11, 12, 13, 15, 17 : croix sur le pied du symbole à 1 pixel près (**1 m au plus**).
