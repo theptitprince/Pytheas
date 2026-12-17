@@ -4,13 +4,13 @@
 #       --port-udp M --role tout_en_un --navire propre --passerelle --sans-reglages
 #
 # Ouvre le poste réel (poste/poste.tscn, options ci-dessus) et contrôle : zone reçue avec son plan ; navire joué dans
-# l'emprise de la zone et sur un fond de la grille d'au moins FOND_MIN ; position WGS84 rendue par le poste depuis (n, e)
+# l'emprise de la zone et à flot (sondeur : SOUS_QUILLE_MIN) ; position WGS84 rendue par le poste depuis (n, e)
 # égale à celle du serveur, et l'inverse ; convergence du poste égale à cap vrai − cap grille ; fenêtre à vue 3D : les
 # tuiles à portée du navire affichées ; balisage (0.29.0, balisage.json et banque/catalogue.json relus dans le dossier du serveur) : chaque
 # objet posé, avec le modèle de la banque que nomme `modele` (triangles du catalogue, sans nœud de collision), à sa place à
 # ECART_BALISAGE près (x, y moins la position du navire ; flottant au niveau de l'eau, fixe à sa cote, voyant et feu aux nœuds du
 # modèle de leur support, à la hauteur qu'en donne le catalogue), chaque feu vu allumé ou éteint comme le dit sa `sequence` à
-# l'heure de simulation, sur un cycle du plus long. Les feux ne se voient que de nuit : serveur lancé avec --debut de nuit.
+# l'heure de simulation, sur un cycle du plus long, et éteint quand l'œil est hors de son secteur ou de sa portée lumineuse. Les feux ne se voient que de nuit : serveur lancé avec --debut de nuit.
 # Remarquables (0.29.0) : contrôle de verifier_tuiles_monde.gd (`remarquables`) sur les placements de l'index du dossier du serveur,
 # puis tuiles retirées : seuls les placements restent affichés.
 # Rôle tout_en_un : (n, e) et WGS84 sont ceux du serveur ; rôle conning : (n, e) vient
@@ -22,8 +22,8 @@ const ControleTuiles := preload("res://outils/verifier_tuiles_monde.gd")
 
 ## s : délai au plus (connexion, premier état, tuiles).
 const DELAI := 90.0
-## m : cote minimale du fond sous le navire (bassin dragué à 10 m de la zone d'essai, scénario essai_eflexer_monde).
-const FOND_MIN := 9.0
+## m : hauteur d'eau minimale sous la quille, au plus court des transducteurs du sondeur : navire à flot.
+const SOUS_QUILLE_MIN := 0.0
 ## m : écart admis entre la position du poste et celle du serveur (n, e publiés au centimètre, lat et lon à 1e-8°).
 const ECART_POSITION := 0.02
 ## rad : écart admis sur la convergence (caps publiés à 1e-9 rad près).
@@ -36,7 +36,10 @@ const GARDE_SEQUENCE := 0.005
 var _poste: Node
 var _debut := 0
 var _debut_feux := NAN                  # heure de simulation du premier échantillon des feux
-var _feux := {}                         # id_monde → [échantillons allumés justes, éteints justes, contraires]
+## id_monde → échantillons [allumés justes, éteints par la séquence justes, éteints hors de vue justes, contraires, hors du
+## secteur, hors de la portée lumineuse]
+var _feux := {}
+var _ecoute_finie := false
 
 
 func _initialize() -> void:
@@ -61,13 +64,16 @@ func _process(_delta: float) -> bool:
 	if ecoule < DELAI and (not pret or (decor != null and (_affichees(decor) == 0 or not decor.au_repos()
 			or not decor.get("_demandes").is_empty()))):
 		return false
-	# Balisage : attend chaque objet posé, puis écoute les feux sur un cycle du plus long.
+	# Balisage : attend les modèles de la banque, puis écoute les feux sur un cycle du plus long (_ecouter).
 	var balisage: Variant = passerelle.decor_balisage() if passerelle != null else null
-	if pret and passerelle != null and ecoule < DELAI and (balisage == null or not _ecouter(balisage, passerelle.get("_heure"))):
-		return false
+	if pret and passerelle != null and not _ecoute_finie:
+		if ecoule < DELAI and (balisage == null or not _ecouter(balisage, passerelle)):
+			return false
+		if not _ecoute_finie:
+			print("verifier_monde_reseau : écoute des feux inachevée après %d s ; ECHEC" % DELAI)
 	var juste := pret and _verifier(client.zone, navire, decor)
 	if pret and passerelle != null:
-		juste = _verifier_balisage(client.zone, passerelle) and juste
+		juste = _verifier_balisage(client.zone, passerelle) and _ecoute_finie and juste
 		juste = _verifier_remarquables(client.zone, passerelle, decor) and juste
 		print("verifier_monde_reseau : %s" % ("conforme" if juste else "ECHEC"))
 	if not pret:
@@ -89,16 +95,16 @@ func _verifier(zone: Variant, navire: Variant, decor: Variant) -> bool:
 	var juste: bool = zone.du_monde() and not zone.plan_proj.is_empty()
 	print("verifier_monde_reseau : zone %s, plan « %s » ; emprise n %d à %d, e %d à %d" % [zone.nom, zone.plan_nom,
 			zone.n_min, zone.n_max, zone.e_min, zone.e_max])
-	var b: Variant = zone.bathymetrie
-	var fond := NAN
-	if b != null:
-		var i := clampi(roundi((navire.n - b.n_min) / b.pas), 0, b.lignes - 1)
-		var j := clampi(roundi((navire.e - b.e_min) / b.pas), 0, b.colonnes - 1)
-		fond = b.cote(i, j)
+	# Fond sous le navire : sondeur (sondes des transducteurs, calculées par le serveur sur ses fonds les plus fins), non la
+	# grille du message « zone », faite pour l'affichage (pas doublé jusqu'à COTES_MESSAGE_MAX : 5 120 m sur manche).
+	var sous_quille := INF
+	for sonde: float in navire.sondes:
+		sous_quille = minf(sous_quille, sonde)
+	var a_flot: bool = zone.bathymetrie != null and not navire.sondes.is_empty() and sous_quille >= SOUS_QUILLE_MIN
 	var dans: bool = navire.n > zone.n_min and navire.n < zone.n_max and navire.e > zone.e_min and navire.e < zone.e_max
-	juste = juste and dans and fond >= FOND_MIN
-	print("verifier_monde_reseau : navire %s n = %.2f, e = %.2f ; dans l'emprise : %s ; fond de la grille %.1f m" % [
-			navire.nom, navire.n, navire.e, dans, fond])
+	juste = juste and dans and a_flot
+	print("verifier_monde_reseau : navire %s n = %.2f, e = %.2f ; dans l'emprise : %s ; sous la quille au sondeur %.2f m%s" % [
+			navire.nom, navire.n, navire.e, dans, sous_quille, "" if dans and a_flot else " ; ECHEC"])
 	# Position : (n, e) → WGS84 par le poste contre le WGS84 reçu, et retour ; écarts en mètres dans le plan.
 	var geo: PackedFloat64Array = zone.wgs84_depuis_plan(navire.n, navire.e)
 	var plan: PackedFloat64Array = zone.plan_depuis_wgs84(navire.lat, navire.lon)
@@ -119,24 +125,47 @@ func _verifier(zone: Variant, navire: Variant, decor: Variant) -> bool:
 	return juste
 
 
-## Un échantillon de chaque feu à l'heure de simulation affichée ; vrai quand un cycle du plus long est écoulé.
-func _ecouter(balisage: Variant, heure: float) -> bool:
-	for o: Dictionary in balisage.objets.values():
-		if not (o["noeud"] as Node).is_inside_tree():
-			return false
+## Un échantillon de chaque feu posé à l'heure de simulation affichée, une fois reçus tous les modèles de la banque (un
+## objet que la vue ne sait pas poser reste « non posé » au contrôle) ; vrai quand un cycle du plus long est écoulé et
+## que chaque feu vu a été vu allumé, et éteint si sa séquence a des 0 (un éclat court peut tomber entre deux images).
+## Attendu allumé : allumé par sa séquence (et de nuit, ou feu de jour), l'œil dans son secteur et dans sa portée
+## lumineuse à la visibilité publiée (docs/50_postes.md § 11.2, « Balisage et feux ») ; la portée géographique
+## (courbure) n'est pas jouée par `visible` et n'est pas contrôlée ici.
+func _ecouter(balisage: Variant, passerelle: Variant) -> bool:
+	if balisage.get("_gabarits").size() < balisage.get("_chemins").size():
+		return false
+	var heure: float = passerelle.get("_heure")
+	var oeil: Vector3 = (passerelle.get("_tete") as Node3D).global_position
+	var n_oeil: float = passerelle.get("_n") - oeil.z
+	var e_oeil: float = passerelle.get("_e") + oeil.x
+	var visibilite: float = passerelle.get("_visibilite")
+	var soleil: float = passerelle.get("_soleil_hauteur")
+	var seuil := Feux.seuil(soleil)
 	if is_nan(_debut_feux):
 		_debut_feux = heure
 	var cycle := 0.0
+	var manque := false
 	for f: Dictionary in balisage.feux:
+		var noeud: Node3D = f["noeud"]
 		var sequence: String = f["sequence"]
 		cycle = maxf(cycle, sequence.length() * Feux.PAS_SEQUENCE)
+		if not noeud.is_inside_tree():
+			continue
 		var rang := fposmod(heure, sequence.length() * Feux.PAS_SEQUENCE) / Feux.PAS_SEQUENCE
 		if minf(rang - floorf(rang), ceilf(rang) - rang) * Feux.PAS_SEQUENCE < GARDE_SEQUENCE:
 			continue
-		var attendu := sequence[int(rang)] == "1"
-		var compte: Array = _feux.get_or_add(f["feu"].nom, [0, 0, 0])
-		compte[(0 if attendu else 1) if (f["noeud"] as Node3D).visible == attendu else 2] += 1
-	return heure - _debut_feux >= cycle + 1.0
+		var feu: Protocole.Feu = f["feu"]
+		var compte: Array = _feux.get_or_add(feu.nom, [0, 0, 0, 0, 0, 0])
+		var dans_secteur := not Feux.couleur_vue(feu.couleur, feu.secteurs, atan2(feu.e - e_oeil, feu.n - n_oeil)).is_empty()
+		var a_portee := (noeud.global_position - oeil).length() < Feux.portee_lumineuse(feu.portee, visibilite, seuil)
+		compte[4] += int(not dans_secteur)
+		compte[5] += int(not a_portee)
+		var allume := sequence[int(rang)] == "1" and Feux.balisage_allume(f.get("exhibition"), soleil)
+		var attendu := allume and dans_secteur and a_portee
+		compte[(0 if attendu else (1 if dans_secteur and a_portee else 2)) if noeud.visible == attendu else 3] += 1
+		manque = manque or compte[0] + compte[1] > 0 and (compte[0] == 0 or compte[1] == 0 and "0" in sequence)
+	_ecoute_finie = heure - _debut_feux >= cycle + 1.0 and not manque
+	return _ecoute_finie
 
 
 func _verifier_balisage(zone: Variant, passerelle: Variant) -> bool:
@@ -158,7 +187,7 @@ func _verifier_balisage(zone: Variant, passerelle: Variant) -> bool:
 		var e: Dictionary = objets[id]
 		var o: Dictionary = balisage.objets.get(id, {})
 		if o.is_empty() or not (o["noeud"] as Node).is_inside_tree():
-			print("verifier_monde_reseau : %s non posé" % id)
+			print("verifier_monde_reseau : %s non posé ; ECHEC" % id)
 			juste = false
 			continue
 		poses += 1
@@ -193,13 +222,22 @@ func _verifier_balisage(zone: Variant, passerelle: Variant) -> bool:
 		juste = juste and conforme
 	print("verifier_monde_reseau : balisage : %d objets posés sur %d, %d modèles conformes au catalogue, écart maximal %.3f m" % [
 			poses, objets.size(), modeles, pire])
+	# Un feu vu doit avoir joué sa séquence (allumé, et éteint si elle a des 0) ; un feu jamais vu, être resté éteint.
+	var vus := 0
+	var hors_vue := 0
 	for id: String in objets:
 		if objets[id].has("feu"):
-			var compte: Array = _feux.get(id, [0, 0, 0])
-			var bon: bool = compte[2] == 0 and compte[0] > 0 and (compte[1] > 0 or not "0" in str(objets[id]["feu"]["sequence"]))
+			var compte: Array = _feux.get(id, [0, 0, 0, 0, 0, 0])
+			var vu: bool = compte[0] + compte[1] > 0
+			var bon: bool = compte[3] == 0 and (compte[0] > 0 and (compte[1] > 0 or not "0" in str(objets[id]["feu"]["sequence"]))
+					if vu else compte[2] > 0)
+			vus += int(vu)
+			hors_vue += int(not vu and compte[2] > 0)
 			juste = juste and bon
-			print("verifier_monde_reseau : %s : %d échantillons allumés et %d éteints conformes à la séquence, %d contraires%s" % [
-					id, compte[0], compte[1], compte[2], "" if bon else " ; ECHEC"])
+			print("verifier_monde_reseau : %s : %d échantillons allumés et %d éteints conformes à la séquence, %d éteints hors de vue " \
+					% [id, compte[0], compte[1], compte[2]] + "(%d hors du secteur, %d hors de portée), %d contraires%s" % [compte[4],
+					compte[5], compte[3], "" if bon else " ; ECHEC"])
+	print("verifier_monde_reseau : feux : %d vus, %d jamais vus et restés éteints, sur %d" % [vus, hors_vue, balisage.feux.size()])
 	return juste
 
 
