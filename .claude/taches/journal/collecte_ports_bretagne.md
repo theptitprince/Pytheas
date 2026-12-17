@@ -2,7 +2,12 @@
 # Collecte des ports de commerce, secteur bretagne (Saint-Malo à Ouessant et Brest)
 
 ## État pour une reprise
-(à tenir à jour)
+État au 17/12/2026, 20 h 35 : **les douze ports de la liste sont traités** ; aucun lieu en cours, aucune vue restante dans l'emprise décidée. 20 jeux de vues au registre (`shom_raster_marine_<port>_5m` et `_1m`, plus `brest_iroise_5m`), 20 lignes ajoutées en fin de `registre.csv`, chacun rangé dans `_SAUVEGARDE_SOURCES_SIMU\sources_monde\telechargements\<jeu>\` (`vues\`, `source.toml`, `carte.tif`, `controle\planche.png`), chaque assemblage regardé.
+- Faits, niveaux 8 et 10 : Saint-Malo, Brest (et Iroise), Roscoff-Bloscon, Tréguier, Le Légué, Lézardrieux (approches communes avec Paimpol), Saint-Quay-Portrieux, Perros-Guirec. Paimpol : niveau 10 (approches dans le jeu de Lézardrieux).
+- Faits en partie, le service ne servant pas de carte à grande échelle sur le port : Morlaix (approches au niveau 8 jusqu'à Plouézoc'h ; cartouche B de la carte 7095 non servi), Lannion (niveau 8 ; cartouche B non servi).
+- Rien à prendre au service : Pontrieux (Trieux non dessiné en amont de Lézardrieux à grande échelle).
+- Reste à faire, hors du service RasterMarine : description de Brest (NGA Pub. 143, ouverte, non téléchargée) ; ports de Morlaix, de Lannion et de Pontrieux et numéros et échelles des cartes, à chercher dans les cartes MBTiles d'ETDEL (`etdel\cartes_shom`, secteurs 07 et 08) ; recompter les sources ouvertes autour de Paimpol, Saint-Quay-Portrieux, Lannion et Perros-Guirec. Le Conquet, Ouessant, la Rance, le Grand Léjon et Les Héaux restent hors des emprises prises.
+- Scripts de travail (non versionnés, dans le scratchpad de la session) : `ranger_vues.py` (copie des captures et `source.toml`), `controler_carte.py` (planche de contrôle), `inscrire.py` (ligne du registre). Leur méthode est décrite ci-dessous ; une reprise les réécrit en quelques lignes.
 
 ## Emprise du monde
 `docs/30_monde.md` § 7.3.1 : emprise de la région 6°30' O à 2°36' E, 48°18' N à 51°18' N. Toute la côte nord de Bretagne, de Saint-Malo à Ouessant, y tombe. Au sud, la limite 48°18' N passe au sud de l'entrée du port de commerce de Brest (brise-lames à 48°22,1' N, Pub 113 n° 176 et 178), du goulet (Petit-Minou 48°20,2' N, Portzic 48°21,5' N, Pub 113 n° 152 et 160) et du Conquet (48°21,6' N, n° 84.1) ; elle coupe le sud de l'Iroise et de la rade (Toulinguet 48°16,8' N et Camaret 48°16,9' N, n° 140 et 144, sont hors de l'emprise). **Tous les ports de la liste ci-dessous sont dans l'emprise** ; la rade de Brest l'est en partie.
@@ -33,6 +38,8 @@ Brest est placé au rang 2 faute de sa description (Pub. 143 à télécharger, N
 - Pas entre vues : 706 pixels en largeur, 598 en hauteur, pour que les coins d'habillage masqués par `carte_shom.py` (boutons de zoom 62 × 95 pixels, mention et logo à partir de la colonne 560 et de la ligne 605) soient repris des vues voisines. Un premier essai à 36 et 28 pixels de recouvrement laissait des trous noirs au milieu de l'assemblage : refait.
 - Rangement par deux scripts de travail (scratchpad, non versionnés) : copie des captures en `vues/vue_NN.jpg` et écriture de `source.toml` (même format que les relevés de la Seine), puis `python -m outils.monde_s57.carte_shom telechargements/<jeu>` (Python de `monde_production\.venv`). Registre : ligne ajoutée en fin de fichier, nb_fichiers, octets et empreinte calculés par la fonction `empreinte` de `outils/monde_socle/registre.py`.
 - Contrôle : planche `controle/planche.png` dans le dossier du jeu (aperçu réduit et vignettes agrandies quatre fois, centrées sur des feux du jeu `shom_balisage`, couche `lights`, croix rouge à la position du feu). Le monde `manche` n'a pas de zone fine en Bretagne : le recalage se fait sur le Balisage maritime du SHOM, au lieu d'un point du monde.
+- Boîte de chaque `carte.tif` : rectangle en Lambert Manche qui contient toutes les vues (un premier assemblage sur l'intérieur des vues coupait le Nord du bassin Duguay-Trouin et, à Brest, plus de 300 m du port, la convergence des méridiens entre Lambert-93 et Lambert Manche tournant les vues de quelques degrés). Les coins hors des vues sont en noir, canal de validité nul ; la couverture donnée est la part valide de la boîte.
+- Les vues de terre seule, ou d'une carte à petite échelle agrandie sans le lieu, prises pour reconnaître l'emprise sont écartées des jeux (dites port par port) ; elles restent dans le dossier de travail de la session, non rangées.
 - Les numéros et échelles des cartes du SHOM ne sont pas donnés par le service (aucune couche de catalogue ; les cartouches ne sont pas dans les vues), ni par la Pub 191 (vignette « Chart information » en image), ni par aucun jeu du registre : non trouvés, partout ci-dessous.
 
 ## 1. Saint-Malo — fait
@@ -70,7 +77,6 @@ Emprise Lambert-93 : 5 m, 320 500 à 331 440 × 6 848 700 à 6 857 920 (de la bo
 - 5 m : raccords sans couture visible entre les 9 vues (traits de sondes et de chenaux continus), habillage absent à l'intérieur ; deux taches noires au bord seulement (bouton de zoom de la vue Sud-Ouest, logo de la vue Sud-Est), hors des eaux du chenal. Recalage : Grand Jardin, Le Buron, Les Courtis, Môle des Noires : la croix tombe sur le point du symbole à 2 pixels près, soit **10 m au plus**.
 - 1 m : raccords sans couture entre les 11 vues ; noir au coin Nord-Est (vue non prise, sur la terre). Recalage : Môle des Noires, Fl.R.4s, F.Vi de la gare maritime, F.R.23m : croix au centre de l'étoile à 1 pixel près, **1 m au plus**.
 - Reste : vues du barrage et de l'aval de la Rance non prises (hors du port de commerce) ; Rochebonne et La Balue, arrière des alignements, hors des vues (sur la terre).
-- Boîte : rectangle en Lambert Manche qui contient toutes les vues (premier assemblage sur l'intérieur des vues : il coupait le Nord du bassin Duguay-Trouin et, à Brest, plus de 300 m du port, la convergence des méridiens entre Lambert-93 et Lambert Manche tournant les vues de quelques degrés). Les coins hors des vues sont en noir, canal de validité nul ; la couverture donnée est la part valide de la boîte.
 
 ## 2. Brest — fait
 ### Fiche
@@ -88,7 +94,12 @@ Emprise Lambert-93 : 5 m, 320 500 à 331 440 × 6 848 700 à 6 857 920 (de la bo
   | Brise-lames E et O de l'entrée | 176 et 178 : Q.G et Q.R, 10 m | Q.R.10m9M (niveau 8) | non relevées |
   | Océanopolis (Moulin Blanc) | — | Iso.G.4s3M | 48,37532 N, −4,4455 |
   | Chenal du port : R4, R6, R3, FORME 3 | — | Fl(3)R.12s, Fl.R.4s, Fl(3)G.12s, Q(6)+LFl.15s | non relevées |
-  | Atterrissage : Saint-Mathieu, Kermovan, Le Four | 104, 84, 48 (voir liste) | hors des vues | — |
+  | Saint-Mathieu (alignement 158° avec Kermovan) | 104 : Fl.W 15 s, 56 m, 24 M | Phare Fl.15s56m24M (jeu Iroise) | 48,32987 N, −4,7709 |
+  | Kermovan (Le Conquet) | 84 : Fl.W 5 s, 20 m, 22 M | Fl.5s20m22M (jeu Iroise) | 48,362 N, −4,78988 |
+  | Les Vieux Moines | — | Fl.R.4s12m (jeu Iroise) | 48,32216 N, −4,77711 |
+  | Charles Martel | — | Fl(4)R.15s (jeu Iroise) | 48,31558 N, −4,69807 |
+  | Lochrist | 88 : Oc(3)W 12 s, 49 m | non lu (sur la terre, non dessiné à ce niveau) | 48,34255 N, −4,76355 |
+  | Le Four, Corsen, Pierres Noires | 48, 80, 116 | hors des vues | — |
 - **Amers** : la Pub 191 n'en cite pas pour Brest. Sur la carte : Préfecture maritime, Vigie, château (Tr), silos, Monument américain, clochers Saint-Louis et Saint-Sauveur, château d'eau de Plougastel (« Le château d'eau de Plougastel et la tourelle du Mengam ≠ 074,5° »), pylônes (R Lts) 169 et 172 m, Ifremer (R Lts).
 - **Marée** : RAM 2025 ligne 88, site Brest (48,3825 N, −4,494722) : PHMA 7,93 ; PMVE 7,05 ; PMME 5,5 ; NM 4,14 ; BMME 2,7 ; BMVE 1,15 ; PBMA 0,25 m au-dessus du ZH ; ZH à −3,635 m IGN69 (repère NO-47). Marégraphe REFMAR de Brest au registre (`shom_refmar\brest`).
 - **Sources ouvertes au registre** (sous-agent, ±5 km) : balisage 132 objets (38 bouées, 29 balises, 67 feux, 19 amers) ; épaves 22, obstructions 381 (champ concentré en rade, à regarder) ; câbles 15, conduites 8 ; zones réglementées 15 ; HOMONIM Atlantique 100 m ; RGE ALTI 25 m (dalle 140000_6830000) ; OSM Bretagne ; HISTOLITT ; LTM ; REFMAR Brest. Fenêtres LiDAR HD et BD TOPO des seuls amers.
@@ -99,11 +110,13 @@ Emprise Lambert-93 : 5 m, 320 500 à 331 440 × 6 848 700 à 6 857 920 (de la bo
 |---|---|---|---|---|---|
 | `shom_raster_marine_brest_5m` | 8 (5 m/px) | 10 (5 × 2) | 251 900 à 270 300, 346 600 à 353 900 | 3 680 × 1 460 px | 82,8 % |
 | `shom_raster_marine_brest_1m` | 10 (1 m/px) | 15 (5 × 3) | 266 200 à 270 000, 351 300 à 353 400 | 3 800 × 2 100 px | 82,7 % |
-Emprise Lambert-93 : 5 m, 132 000 à 150 000 × 6 830 000 à 6 836 230 (Bertheaume, Petit Minou, goulet, rade abri, port de commerce, banc du Corbeau, Moulin Blanc) ; 1 m, 146 300 à 149 900 × 6 833 900 à 6 835 744 (jetée Est au polder et Océanopolis). Non pris : le Nord des bassins n° 1 à 3 au-delà de 6 835 744 (sur la terre, quai Armand Considère compris), la Penfeld et le port militaire (hors commerce), le port du Château (plaisance).
+| `shom_raster_marine_brest_iroise_5m` | 8 (5 m/px) | 7 (3 + 3 + 1) | 241 400 à 252 900, 344 700 à 354 600 | 2 300 × 1 980 px | 69,4 % |
+Emprise Lambert-93 : Iroise, 121 600 à 132 540 × 6 828 600 à 6 837 820 (Saint-Mathieu, Sud du chenal du Four, Le Conquet et Kermorvan, Bertheaume ; deux vues de terre au Nord-Est écartées), raccordé au jeu suivant ; 5 m, 132 000 à 150 000 × 6 830 000 à 6 836 230 (Bertheaume, Petit Minou, goulet, rade abri, port de commerce, banc du Corbeau, Moulin Blanc) ; 1 m, 146 300 à 149 900 × 6 833 900 à 6 835 744 (jetée Est au polder et Océanopolis). Non pris : le Nord des bassins n° 1 à 3 au-delà de 6 835 744 (sur la terre, quai Armand Considère compris), la Penfeld et le port militaire (hors commerce), le port du Château (plaisance).
 
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture ; noir aux seuls bords. Recalage : Petit-Minou, Mengam, Portzic : croix sur le symbole à 2 pixels près (**10 m au plus**) ; les feux de la passe de l'Est sur la carte de ce niveau (carte moins détaillée qu'au niveau 10) : croix sur le feu rouge, le feu vert moins net.
 - 1 m : raccords sans couture entre les 15 vues ; Oc(2)R, Oc(2)G, Iso.R.4s (passe Ouest), Iso.G.4s (Océanopolis) : croix au centre de l'étoile à 1 pixel près, **1 m au plus**.
+- Iroise (5 m) : raccords sans couture ; Saint-Mathieu, Kermorvan, Les Vieux Moines, Charles Martel : croix sur le symbole à 2 pixels près (**10 m au plus**) ; Lochrist, sur la terre, n'est pas dessiné à ce niveau.
 
 ## 3. Roscoff-Bloscon — fait
 ### Fiche
@@ -371,3 +384,16 @@ Emprise Lambert-93 : 5 m, 224 500 à 235 440 × 6 871 500 à 6 880 720 (deux vue
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture. Kerprigent, Le Colombier, Mean Ruz : croix sur le symbole à 2 pixels près (**10 m au plus**).
 - 1 m : raccords sans couture ; Linkin, n° 1, 2, 3, Gomonénou : croix au pied du symbole à 1 pixel près (**1 m au plus**).
+
+## Références
+Documents utilisés :
+- `.claude/taches/collecte_ports.md` (la tâche) ; `docs/30_monde.md` § 7.3.1, § 7.4, § 7.5.2, § 7.8.1.
+- SHOM, carte marine raster, service `SHOM/France_RasterMarine` d'Esri France, https://services.esrifrance.fr/arcgis/rest/services/SHOM/France_RasterMarine/MapServer (page « ArcGIS JavaScript »), consulté le 17/12/2026.
+- NGA, Sailing Directions (Enroute) Pub. 191, English Channel (jeu `msi_nga_pub191`), secteur 3 ; NGA, List of Lights Pub. 114 (2026) et Pub. 113 (2025) (jeu `msi_nga`).
+- SHOM, Références Altimétriques Maritimes, RAM.csv, édition 2025 (jeu `shom_ram`) ; SHOM, Balisage maritime, `balisage.gpkg`, couche `lights` (jeu `shom_balisage`) ; SHOM, BDML Ports (jeu `shom_ports`) ; inventaire des autres jeux du registre par un sous-agent (`shom_epaves`, `shom_cables`, `shom_reglementation`, `shom_homonim_atlantique`, `ign_rge_alti_manche_25m`, `copernicus_dem_glo30_manche`, `osm_geofabrik_bretagne`, `shom_refmar`…).
+- `Pytheas/monde_production/outils/monde_s57/carte_shom.py` ; `outils/monde_socle/registre.py` (calcul de l'empreinte) ; `Pytheas/monde_production/sources/registre.csv`.
+
+Documents utiles :
+- NGA, Sailing Directions (Enroute) Pub. 143, West Coast of Europe and Northwest Africa (Brest, Le Conquet, Ouessant) : non au registre.
+- Cartes MBTiles du SHOM d'ETDEL, `_SAUVEGARDE_SOURCES_SIMU\sources_monde\etdel\cartes_shom` (secteurs 07 à 11) ; `outils/monde_s57/carte_mbtiles.py`.
+- Journaux des relevés précédents : `monde_seine_aval_carte.md`, `monde_le_havre_fonds_shom.md` (docs/recherches) ; `docs/00_cadre.md` ; `docs/90_organisation.md` § 14.
