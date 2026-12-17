@@ -8,7 +8,9 @@
 - Faits aussi : Port-Tudy et Le Palais (2,5 m et 1 m), contrôlés et au registre.
 - Fait aussi : Port Maria (2,5 m), contrôlé et au registre.
 - Faits aussi : Vannes (2,5 m) et Pornic (2,5 m et 1 m), contrôlés et au registre.
-- Suivant : Hennebont (rang 10), aucune vue prise.
+- Hennebont : le service n'en sert aucun plan (vues écartées). **Toute la liste est traitée.**
+- Restes, par ordre d'intérêt : plan des bassins de Saint-Nazaire et de Montoir (absent du service ; cartes MBTiles d'ETDEL n° 15) ; bouée SN1 au niveau 7 ; Blavet jusqu'à Hennebont (MBTiles n° 14) ; Glénan et Penfret au large de Concarneau ; accès de Vannes par le golfe du Morbihan ; lecture des cartouches et notas (zéros des cartes, profondeurs entretenues).
+- Questions pour ETDEL : ordre interne de la Loire (Donges, Montoir, Saint-Nazaire), Hennebont dans le périmètre ou non, usage des cartes MBTiles pour combler le trou de Saint-Nazaire–Montoir.
 - Page du service : son jeton expire après une heure ou deux ; recharger la page et reposer l'enveloppe (voir Loctudy).
 - Reste sur la Loire : plan des bassins de Saint-Nazaire et de Montoir (absent du service ; cartes MBTiles d'ETDEL à examiner) ; bouée SN1.
 - Scripts de travail (scratchpad, non versionnés) : `ranger.py`, `controle.py`, `ligne_registre.py`, `apparier.py` ; décrits dans « Méthode des vues ».
@@ -163,8 +165,8 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 - Au niveau 9 le service ne sert que la carte 7394 à plus petite échelle agrandie (feux des jetées non portés) ; le plan (cartouche A) est au niveau 10 : port de la Noëveillard, chenal du vieux port entre les digues de calibrage, Pointe de Gourmalon.
 - Contrôle : 2,5 m, Oc(4)WRG 12 s 22 m et bouée Fl.Y à 1 pixel ; 1 m, 6 feux du port et du chenal à 1 pixel, **1 m**.
 
-## 11. Hennebont — à faire
-Fiche dans l'annexe ; aucune vue prise.
+## 11. Hennebont — pas de plan servi
+- 4 vues prises au niveau 9 autour du site RAM (47,8 N −3,2833, RAM.csv l. 122) : le service n'y sert qu'une carte à petite échelle très agrandie (traits flous, aucune sonde, aucun quai ni balise) ; les niveaux plus fins n'ont rien d'autre. Vues **non rangées** (sans valeur pour un relevé). Le Blavet de Lorient à Hennebont reste à prendre d'une autre source (cartes MBTiles d'ETDEL, n° 14 « Port-Louis–Vannes »).
 
 ## Annexe : fiches de collecte (relevé de la Pub 143, de la Pub 113, du RAM et des jeux SHOM, 17/12/2026)
 Relevé par un sous-agent, lecture seule des sources ; relu ici. La table de couverture (§ 3 de l'annexe) date d'avant les vues de ce soir : les cartes raster de la Loire et de Lorient sont désormais au registre, et `copernicus_maree` est établi hors du secteur (voir plus haut).
