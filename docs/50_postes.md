@@ -186,7 +186,7 @@ segments parcourus pâlis, point visé plein, point choisi dans l'éditeur cercl
 ancre), attente encadrée, route du navire choisi en orange (les autres en ocre pâle).
 
 **Carte.** La plus grande place de l'écran (polices et panneaux réduits, colonne Environnement repliable). Carte
-marine S-57 du monde (cellules choisies selon l'échelle d'affichage, SCAMIN ; § 7), dans le plan Lambert Manche tourné de la convergence au centre de la vue, Nord vrai en haut (ETDEL, 30/11/2026 ; À faire 0.38.0), rendue par Python
+marine S-57 du monde (cellules choisies selon l'échelle d'affichage, SCAMIN ; § 7), dans le plan Lambert Manche tourné de la convergence au centre de la vue, Nord vrai en haut (ETDEL, 30/11/2026 ; écart Nord grille–Nord vrai : 0,2° à Cherbourg, 1,1° au Havre, 2,0° à Douvres, 2,8° à Dunkerque ; rotation `Geo.rotation_nord_vrai` de `socle/geo.gd`, commune à l'ECDIS, par palier d'arrondi de 0,05°), rendue par Python
 (`pytheas/outils/rendu_s57.py`) et dessinée par Phileas (`instructeur/carte_marine/`), toujours en couleurs de jour
 et sans bascule (ETDEL, 14/11/2026) ; carte de situation (§ 11.1) seulement pour une zone sans rendu S-57 ; traits antialiasés aussi fins que la carte SHOM (1 à 2 px) ; informations au choix (cases Sondes, Isobathes, Balisage, Feux, Noms, toutes cochées au départ, choix gardé côté poste ; ETDEL, 14/11/2026), retirées seulement par le SCAMIN et le manque de place, sans seuil d'échelle, sondes les plus faibles d'abord, valeurs des isobathes sur leur ligne ; four shades réglables, seuils toujours croissants, sans profondeur de
 sécurité ; pas de choix jour, crépuscule, nuit ; distances en milles, en mètres sous 0,1 mille. Tous les navires en
@@ -377,7 +377,7 @@ L'appareil (ECDIS provisoire, OpenCPN, ECDIS définitif de J18, symbologie, cibl
 l'affichage : rôle de fenêtre `ecdis` de Phileas Instruments (ECDIS provisoire), avec le panneau de manœuvre M et le
 répétiteur d'anémomètre ; l'ECDIS définitif sera l'application Phileas ECDIS (J18) ; place dans la cabine : § 11.6, § 11.11. Le prédicteur est tracé par chaque client qui affiche une
 carte, avec ses propres réglages, jamais par le serveur (§ 6.4). Radar et ECDIS côte à côte sur un même écran : à venir.
-Cartes de l'ECDIS (ETDEL, 15/11/2026) : l'ECDIS a **toutes les cellules du monde** (une par bande et par zone, § 7.5.2), pas seulement celles du lieu de l'exercice, comme un appareil réel qui a toutes ses cellules installées : ce sont les cartes de toutes les zones présentes dans `monde\` du serveur, une zone posée là apparaissant sans autre réglage. Elles arrivent par le serveur et le protocole (règle 2 : Phileas ECDIS peut tourner sur un autre PC), jamais par lecture directe du dossier. Affichage dans le plan Lambert Manche tourné de la convergence au centre de la vue, Nord vrai en haut, comme la carte du poste instructeur (ETDEL, 30/11/2026 ; À faire 0.38.0).
+Cartes de l'ECDIS (ETDEL, 15/11/2026) : l'ECDIS a **toutes les cellules du monde** (une par bande et par zone, § 7.5.2), pas seulement celles du lieu de l'exercice, comme un appareil réel qui a toutes ses cellules installées : ce sont les cartes de toutes les zones présentes dans `monde\` du serveur, une zone posée là apparaissant sans autre réglage. Elles arrivent par le serveur et le protocole (règle 2 : Phileas ECDIS peut tourner sur un autre PC), jamais par lecture directe du dossier. Affichage dans le plan Lambert Manche tourné de la convergence au centre de la vue, Nord vrai en haut, comme la carte du poste instructeur (ETDEL, 30/11/2026 ; § 10.2, « Carte »).
 
 ### 11.4 Radar (client radar)
 Application **Phileas Radar** (`Phileas-Radar.exe`, Windows, sans 3D) : un client radar par écran radar, sur le PC qui
@@ -731,7 +731,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 - **Attend ETDEL** : prise de commande par organe et par appareil (§ 11.12), à valider à l'essai (question 3).
 - Vue 3D : plusieurs vues côte à côte, le dézoom plante ; hauteur d'œil réglable dans la vue (1,70 m au-dessus du plancher : document 40, § 8.6 ; le recul l'est déjà).
 - Défauts relevés à l'essai des exe hors écran sur `manche` (23/11/2026, journal `essai_exe_manche.md`), à corriger quand ETDEL le demandera : radar d'essai (`--radar-essai portee=0.75` demandé, vidéo reçue à 1,5 NM, cause non cherchée) ; ECDIS (trois fois « 3 bips (Alarm) » au départ, sans savoir si c'est l'alarme attendue).
-- **Attend ETDEL** : Android, essai sur un vrai appareil (pages mises à l'échelle sur téléphone faites ; APK à refaire).
+- **Attend ETDEL** : Android, essai sur un vrai appareil (pages mises à l'échelle sur téléphone et APK refaite à chaque construction : faits).
 - Fenêtre de cabine : un processus relancé moins de 5 s après le gel devient « /2 » (pas de dernier écran dans un processus neuf, ancienne session non expirée). Défaut accepté, à reprendre si ETDEL le demande (identifier l'appareil et l'écran plutôt que la session).
 - **Attend ETDEL**, essais réels jamais faits : état « à quai » au Havre et à Port 2000 ; poste instructeur ouvert par le lanceur (`Pytheas.exe`, Entrée dans la console) ; page « Trafic et routes » avec le vrai poste ; panneau du configurateur sans radar ni ECDIS dans la liste, flèches ▲ ▼ du conning, homme penché borné en cabine ; cabine sur plusieurs écrans physiques (choix de l'écran, plein écran), gestes du configurateur avec un vrai pointeur, relance d'une fenêtre Phileas Vue quand la bascule en simulation change son moteur de rendu.
 - Adresse du serveur saisie une fois et mémorisée partout ; bandeau « navire figé » : texte entier en infobulle.
@@ -769,7 +769,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 - Tracé de l'exercice et son de la passerelle au rejeu (§ 10.3).
 
 ### 0.38.0 — J18 ECDIS
-- Reste de l'ECDIS : phrases RPM et TRD émises par Pytheas pour le bloc Propulsion et le HUD Bow Thruster (`ecran_ecdis.gd` : « faute de phrases RPM et TRD du serveur ») ; Day Black ; coordonnées de plan en double précision à grande échelle (tremblement possible à 1:500 sur une zone du monde).
+- Reste de l'ECDIS : phrases RPM et TRD émises par Pytheas pour le bloc Propulsion et le HUD Bow Thruster (`ecran_ecdis.gd` : « faute de phrases RPM et TRD du serveur ») ; Day Black ; routes en RTZ (CEI 61174), aujourd'hui en JSON simple (`poste/ecdis/route_ecdis.gd`, document 20, question 35) ; coordonnées de plan en double précision à grande échelle (tremblement possible à 1:500 sur une zone du monde).
 
 ### 0.39.0 — J20 Radar
 - Lecture canonique du message `radar` (§ 4.4) à établir.

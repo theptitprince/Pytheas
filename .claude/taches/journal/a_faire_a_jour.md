@@ -167,7 +167,7 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | 16 | Mentions (0.31.0) | **encore due** | `instructeur.gd:493` « Vérité du serveur » en toutes lettres ; texte de la vue 3D non trouvé |
 | 17 | Mode labo : vecteurs d'efforts et courbes (0.31.0) | faite | `instructeur/environnement/efforts_modules.gd` ; `protocole.py` `EFFORTS` |
 | 18 | Trafic : création, placement, suppression d'un scénario (0.31.0) | suppression faite ; revalidation **attend ETDEL** ; le reste **doute**, gardé | `protocole.py` `ACTION_SUPPRIMER` |
-| 19 | Créateur de cabine (0.31.0) | fait en grande partie ; règle déplacée | `instructeur/configurateur.gd` (magnétisme, Cabine 1, sortie son, portrait, plein écran) ; orientation (ETDEL, 11/11/2026) portée au § 11.11 ; doublons, répartition par PC, informations de fenêtre : **doute**, gardés |
+| 19 | Créateur de cabine (0.31.0) | fait en grande partie ; règle déplacée | `instructeur/configurateur/configurateur.gd` (magnétisme, Cabine 1, sortie son, portrait, plein écran) ; orientation (ETDEL, 11/11/2026) portée au § 11.11 ; doublons, répartition par PC, informations de fenêtre : **doute**, gardés |
 | 20 | Prise de commande par organe (0.31.0) | **attend ETDEL** | code fait (`serveur/poste_commande.py`) ; question 3 |
 | 21 | Vue 3D : plein écran par place ; dézoom ; hauteur d'œil (0.31.0) | plein écran fait ; dézoom **doute** ; hauteur d'œil **encore due** (le recul est fait) | `CHANGELOG.md` « Plein écran choisi par place » ; `poste/vue3d/timonerie.gd` |
 | 22 | Défauts de l'essai des exe du 23/11/2026 (0.31.0) | navire inconnu fait ; radar d'essai et ECDIS **encore dus** (sur demande d'ETDEL) | `CHANGELOG.md` 0.29.0 « message d'erreur pour un navire demandé absent du scénario » |
@@ -190,7 +190,7 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | 43 | Défenses activables (0.35.0) | **attend ETDEL** | étude présente, choix à lui poser |
 | 44–46 | Retour arrière, sessions archivées, rejeu (0.37.0) | **encore due** | seul `pytheas.outils.rejouer` en ligne de commande |
 | 47 | Application Phileas ECDIS (0.38.0) | faite | `installation/export_presets.modele.cfg` « Phileas ECDIS » ; `construire.ps1` `Phileas-ECDIS.exe` |
-| 48 | Reste de l'ECDIS : cartes de toutes les zones, Nord vrai, loxodromie, RTZ, Mercator retirée ; RPM, TRD, Day Black, double précision (0.38.0) | faits sauf RPM, TRD, Day Black (**encore dus**) et double précision (**doute**) | `carte_s57.gd` `choisir_cellules` ; `socle/geo.gd:83` `rotation_nord_vrai` ; `calculs_ecdis.gd:49-54` ; `ecran_ecdis.gd:3720` « faute de phrases RPM et TRD du serveur » ; décisions des 15 et 30/11/2026 au § 11.3 et dans `CLAUDE.md` |
+| 48 | Reste de l'ECDIS : cartes de toutes les zones, Nord vrai, loxodromie, RTZ, Mercator retirée ; RPM, TRD, Day Black, double précision (0.38.0) | faits sauf RPM, TRD, Day Black, RTZ (**encore dus** ; RTZ : routes en JSON simple, `route_ecdis.gd` l. 15, question 35 du document 20) et double précision (**doute**) | `carte_s57.gd` `choisir_cellules` ; `socle/geo.gd:83` `rotation_nord_vrai` ; `calculs_ecdis.gd:49-54` ; `ecran_ecdis.gd:3720` « faute de phrases RPM et TRD du serveur » ; décisions des 15 et 30/11/2026 au § 11.3 et dans `CLAUDE.md` |
 | 49 | Reste de l'écran radar : message `radar`, `radar.json`, `--port-radar`, deux émetteurs (0.39.0) | faits sauf la lecture canonique (**doute**) | `exemples_protocole/radar.json`, `installation/NOTICE_RADAR.md`, `poste/arguments.gd` ; `ecran_radar.gd` `EMETTEURS` |
 | 50 | Application Phileas Radar ; radar et ECDIS côte à côte (0.39.0) | application faite ; côte à côte **encore dû** | préréglage « Phileas Radar », `construire.ps1` ; § 11.3 « à venir » |
 | 51–52 | Trafic réactif, crabe (0.40.0) | **encore due** | `trafic/cinematique.py` |
@@ -214,7 +214,7 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | 9 | T3 à T12 détaillés ; étapes 3, 5, 6 (0.29.0) | faites, sauf les tronçons de Seine suivants (**encore dus**) | `config/zones/base_seine_aval.toml`, `XX3SAVAL.000` ; 44 rendus `carte/rendu_s57` ; maîtres `antifer`, `seine_aval` |
 | 10 | Découpage de l'embouchure (0.29.0) | fait ; règles déplacées | `config/monde.toml` (l. 172-245) ; règles du 17/11 portées au § 7.5.2, règle 6, canal du Havre à Tancarville au 13 compris (la question 69, lue en entier, le garde : « le canal reste au niveau 13 ») |
 | 11 | Honfleur : quai et urbanisme visible (0.29.0) | quai fait ; urbanisme **encore dû** | 15/16406/11193 dans l'index ; 16404/11195, 16404/11196, 16405/11196, 16406/11196 listées, non écrites |
-| 12 | Quais de Seine (0.29.0) | S02, S10 à S15 faits ; S03, S05, sas de Tancarville, S18 à S20 **encore dus** ; profondeurs : question 71 | tuiles 16412-16413/11192-11193, 16424-16427/11186-11188 listées, non écrites |
+| 12 | Quais de Seine (0.29.0) | S02, S06, S07, S10 à S15 faits ; S03, S05, sas de Tancarville, S18 à S20 **encore dus** ; S08 **attend ETDEL** (même sort que Radicatel et Port-Jérôme) ; profondeurs : question 71 | S06 et S07 construits (tuiles 15/16427 à 16430/11185-11186 dans `monde/manche/tuiles`) ; tuiles 16412-16413/11192-11193, 16424-16427/11186-11188 listées, non écrites |
 | 13 | Chenal d'accès à l'ouest (0.29.0) | variante A faite (règle déjà au § 7.5.2) ; maître du chenal **encore dû** ; limite Sud **attend ETDEL** | `monde.toml` l. 245 ; aucun maître d'approche |
 | 14 | Bassins hors de tout maître (0.29.0) | dépassée | question 65 (24/11/2026) : maître `havre_bassins`, rang 101 |
 | 15 | Seine à l'est de 0°30′ E (0.29.0) | dépassée | marquée telle ; maître `seine_aval` livré |
@@ -227,13 +227,13 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | 22 | Relief des deux maîtres (0.29.0) | **attend ETDEL** (réservoirs et portiques) | `0b5d515` (question 73) ne touche que la hauteur `HEIGHT` des réservoirs, pas le MNT qui garde leur toit comme sol |
 | 23 | Production de l'embouchure : CIM, doublons, sommet 5 (0.29.0) | doublons faits ; CIM **doute** ; sommet 5 **attend ETDEL** | `monde_muma_doublon.md`, `fusion_monde_chaine.md` l. 53 |
 | 24 | Classement des bassins (0.29.0) | fait ; règle déplacée | liste du 14/11/2026 portée au § 7.5.2 ; bassins « plus tard » classés par `havre_bassins` |
-| 25 | Estuaire de la Seine (0.29.0) | fait ; CurviSeine dépassé (question 55, licence) ; maître d'avant dans un chantier disparu : dépassé | commit `1dae926` (gel 4 validé), tags `seine_estuaire-gel-1` et `-gel-2` ; Hub'Eau au registre (`hubeau_maregraphes_haropa`, `hubeau_debit_vernon`) ; `maree/fleuves.json` |
+| 25 | Estuaire de la Seine (0.29.0) | fait ; CurviSeine dépassé (question 55, licence) ; maître d'avant dans un chantier disparu : dépassé | validation du 25/11/2026 (gel 4) portée au § 7.5.2, « Zone fine » ; commit `1dae926` (gel 4 validé), tags `seine_estuaire-gel-1` et `-gel-2` ; Hub'Eau au registre (`hubeau_maregraphes_haropa`, `hubeau_debit_vernon`) ; `maree/fleuves.json` |
 | 26 | Antifer (0.29.0) | gels, habillage, édition, remise faits ; règles du journal **encore dues** (à porter à la consigne) ; liste des tuiles (44 de 15, 10 de 13) et relecture de `XX5ANTIF` **attend ETDEL** (note de remise du 24/11/2026, aucune validation retrouvée) | tags `antifer-gel-1` à `-gel-4` ; `6741fbe`, `d9c87e5`, `e859405` ; `releve_carte.py` l. 41 et 620, `fonds.py` l. 560, `bati.py` l. 352 : absentes du document |
 | 27 | Amers 3D, tâche jamais lancée (0.29.0) | dépassée | travail fait par zone : `monde_le_havre_amers_3d.md`, `banque_amers.md` ; 140 modèles dans `banque/remarquables` |
 | 28 | `releve_carte` : teinte sous les étendues draguées (0.29.0) | **encore due** | aucun contrôle de ce genre dans `releve_carte.py` |
 | 29 | Écarts des modèles d'ETDEL au Havre (0.29.0) | **attend ETDEL** | aucune présentation consignée |
 | 30 | Fronts Perret et résidence de France rattachés au bâti (0.29.0) | faite | `monde_muma_doublon.md` ; `remarquables/perret_*.glb` |
-| 31 | MuMa et ENSM (0.29.0) | faite | `f8aaa6a`, `7673266` ; `remarquables/muma_le_havre.glb`, `ensm_le_havre.glb` ; la manière (`[[terre.ajouts]]`, `BUISGL_P`, marqué `ecart`) est au § 7.8.1 (étape 7, l. 333) |
+| 31 | MuMa et ENSM (0.29.0) | faite | `f8aaa6a`, `7673266` ; `remarquables/muma_le_havre.glb`, `ensm_le_havre.glb` ; décision, validation sur planche et mécanisme `OTES` portés au § 7.8.1, étape 7 |
 | 32 | Terrain d'un bâtiment, deux définitions (0.29.0) | **encore due** ; `PDM-BUISGL-10477` : **doute** | `bati.py` l. 76 contre `generer.py` l. 469 ; exclusion introuvable dans les fiches |
 | 33 | Chronomètre du décor (0.29.0) | faite | `Phileas/poste/vue3d/decor_tuiles.gd` l. 228, 348-349 |
 | 34 | Recette modèle sur modèle ; sol lointain au § 7.8.1 (0.29.0) | **encore due** | aucun contrôle de recouvrement de modèles dans `recette.py` ; « sol lointain » absent du document |
@@ -263,7 +263,7 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | 58 | Rien ne s'étend avant la preuve (0.32.0) | dépassée | chaîne prouvée ; la règle vit au § 7.13 |
 | 59 | Zones fines suivantes ; base de toute la Manche (0.32.0) | en cours | 33 cellules `XX3…` ; suivi `.claude/taches/monde_manche_tuiles.md` |
 | 60 | Balisage flottant de la base (0.32.0) | fait ; règle déplacée | § 7.5.2 (daté du 27/11/2026) ; `bad3805`, `4241d18`, `bc1ede8` ; détails de la demande du 25/11/2026 portés au même paragraphe |
-| 61 | Tuile de base sans gel (0.32.0) | fait | règle au § 7.10.5 ; `outils/monde_recette/octets.py`, `outils/monde_socle/base_tuile.py` |
+| 61 | Tuile de base sans gel (0.32.0) | fait | règle, zones fines gel par gel et commande `base_tuile` au § 7.10.5 ; `outils/monde_recette/octets.py`, `outils/monde_socle/base_tuile.py` |
 | 62 | Vue de loin (0.32.0) | faite | § 7.5.3, § 7.5.4 ; `poste/vue3d/courbure.gdshaderinc` ; tuiles 9 à 15 |
 | 63 | Grille radar 2,5D (0.32.0) | **encore due** | aucune tuile n'en porte |
 | 64 | Bollards publiés (0.35.0) | **encore due** | aucun fichier |
@@ -285,8 +285,12 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | 30 | Rien d'affiché hors du monde sur la carte ; valeur de l'eau profonde (décisions du 17/11/2026) | § 7.12.5, « Bord du monde » |
 | 50 | Feux du balisage éteints le jour, `exhibition` 1 et 2 allumés jour et nuit, seuil commun | § 11.2, « Balisage et feux » |
 | 50 | Orientation de chaque écran au configurateur, automatique sur téléphone et tablette (ETDEL, 11/11/2026) | § 11.11, « Android » |
+| 30 | MuMa et ENSM amers au même titre que la catène de containers ou les immeubles Perret (ETDEL, 17/11/2026), validés sur planche dans la nuit du 17 au 18/11/2026, ancien MuMa ôté par `OTES` (`charte.otes`) | § 7.8.1, étape 7, après les compléments de `[[terre.ajouts]]` |
+| 30 | Zones fines validées par ETDEL gel par gel, à côté de la tuile de base validée sans gel ; commande `base_tuile 9/x/y` (ETDEL, 25/11/2026) | § 7.10.5, premier paragraphe |
+| 30 | Estuaire validé par ETDEL le 25/11/2026 dans son état du gel 4 | § 7.5.2, « Zone fine » |
+| 50 | Écarts Nord grille–Nord vrai chiffrés (0,2° Cherbourg, 1,1° Le Havre, 2,0° Douvres, 2,8° Dunkerque) et palier de 0,05° (`socle/geo.gd` l. 81-83, recalculés) | § 10.2, « Carte » ; le renvoi du § 11.3 pointe sur lui |
 
-Décisions laissées dans leur entrée parce que celle-ci reste due : remarque du 16/11/2026 sur le trafic, sillage jugé insuffisant et roulis du trafic (12/11/2026), défenses de quai (17/11/2026), grille radar de niveau 9 (24/11/2026), carte 2D de la cabine (18/11/2026), TTM vers OpenCPN. MuMa et ENSM « amers au même titre que les immeubles Perret » (ETDEL, 17/11/2026) : écrit dans `config/zones/le_havre.toml` (l. 1383) et `port_2000.toml`, la manière au § 7.8.1, étape 7. Décisions propres à un maître (ordres du 13/11 sur l'appontement OSM et les portiques, sommet 5 du 14/11, réservoirs du 27/11) : écrites dans les fiches `config/zones/*.toml` et aux questions ouvertes, non déplacées. Chalutiers calés sur leur modèle (18/11/2026) : écrit dans chaque fiche de navire.
+Décisions laissées dans leur entrée parce que celle-ci reste due : remarque du 16/11/2026 sur le trafic, sillage jugé insuffisant et roulis du trafic (12/11/2026), défenses de quai (17/11/2026), grille radar de niveau 9 (24/11/2026), carte 2D de la cabine (18/11/2026), TTM vers OpenCPN. MuMa et ENSM « amers au même titre que les immeubles Perret » (ETDEL, 17/11/2026) : écrit dans `config/zones/le_havre.toml` (l. 1383) et `port_2000.toml`, porté au § 7.8.1, étape 7 (voir (b)). Décisions propres à un maître (ordres du 13/11 sur l'appontement OSM et les portiques, sommet 5 du 14/11, réservoirs du 27/11) : écrites dans les fiches `config/zones/*.toml` et aux questions ouvertes, non déplacées. Chalutiers calés sur leur modèle (18/11/2026) : écrit dans chaque fiche de navire.
 
 ## (c) Doutes
 
