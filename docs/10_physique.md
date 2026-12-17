@@ -295,6 +295,7 @@ Construction détaillée : `docs/recherches/j4_arriere_basse_vitesse.md`, § 3.
   - Coefficient : interpolation linéaire entre 45 et 95 sur les amplitudes complexes, extrapolée de 20 à 120.
   - Temps en heure-marée depuis la PM de Brest ; l'instructeur fixe l'instant (date et heure) d'une PM au port de référence, Le Havre, d'où la phase ; la marée suit l'heure de l'exercice, changée à chaud comprise (ETDEL, 16/12/2026 ; § 10.2). Coefficient et instant de PM sont des réglages de l'exercice, journalisés et rejoués (§ 10.2) : `[environnement]` du scénario, `maree_coefficient` (20 à 120 ; défaut 95, VE) et `maree_pm` (ISO 8601). Scénarios antérieurs, toujours lus : `maree_port` (port de `maree/ports.json`, défaut Brest) et `maree_pm_h` (heure de sa PM, en heures depuis le début de l'exercice, défaut 0). Un scénario qui écrit `maree_m` garde sa marée fixe.
   - Aucune date : la même marée revient toutes les 12 h 25 (limites : § 7.7.5).
+  - Le fournisseur ne garde ni prédiction harmonique datée, ni atlas, ni interpolation entre ports.
   - **Moteur** (`environnement/maree_monde.py`, `pytheas/commun/maree.py` ; chantier `maree_monde`, 21/11/2026) : en un point, dans l'ordre, la mer (bilinéaire de la grille de 1 500 m), le cours d'eau dans son couloir (loi de ses nœuds, raccordée à la mer sur son premier segment), les masques de courant, puis le plan d'eau à régime propre ; fichiers `maree/` du monde (§ 7.12.1), refusés avec leur motif s'ils sont faux ou incomplets.
   - **Cours d'eau** (`maree/fleuves.json`, § 7.12.1) : seule la partie simulée a des nœuds sur l'axe (§ 7.5.2) ; amplitude et phase interpolées à part entre deux nœuds, niveau moyen propre compris (rang 0) ; courant le long de l'axe ; au plus 90° de phase entre nœuds voisins sur chaque terme de plus de 1 cm, vérifié au lancement. Le décor suit la marée de la grille, sans courant propre.
 - **Courant :** courant de marée, atténué par les masques du monde (bassins, abri des digues : `plans_eau.json`), plus courant réglé (uniforme, rampe de 60 s, ou celui de la zone de l'instructeur qui règle le sien).
@@ -635,19 +636,16 @@ Source : Yasukawa H., Yoshimura Y. (2015), *Introduction of MMG standard method 
 ## À faire
 
 ### 0.28.0 — Monde phase 0 : socle
-- **Plan de calcul Lambert Manche**, convergence par le module géo (§ 4.7) ; équations du mouvement inchangées (§ 5.2).
-- **Marée et courant VE/ME** (§ 5.8) ; le fournisseur ne garde ni prédiction harmonique datée, ni atlas, ni interpolation entre ports. Fait sur `chantier/maree_monde` (3c089fe, 70b39e9, non fusionné) : mer, cours d'eau, plans d'eau et masques évalués par le serveur, rejeu au bit près, protocole inchangé. Faits ensuite sur la même branche : publication au poste instructeur (`marees` des ports de `maree/ports.json`, coefficient de `champs` ; a9fc7b7) et marée du monde vue par le radar (§ 6.3 ; 9aa71a8, dedc876). Données de Monde faites sur `chantier/maree_seine` (1607915, non fusionné) : `maree/` livré au monde, la Seine dans `maree/fleuves.json`, `plans_eau.json` (écluse du sas Quinette de Rochemont, des bassins Bellot et de l'Eure ; canal de Caen à +2,701 m NM ; deux masques), lus tels quels par le moteur. Faits depuis : fusion avec `chantier/pyramide` (main), retrait du code J12 (`chantier/maree_j12`, 5bd466d, 24/11/2026). Restent : porte d'écluse et ses signaux (après le gel 1 de `port_2000`).
-- **Courant aux trois points de la coque dans les efforts :** le fournisseur donne celui du milieu aux trois points et l'intégrateur ne lit que lui ; invariance gardée, validée au banc (Questions ouvertes, 1).
+- **Courant aux trois points de la coque dans les efforts** (§ 5.8) : le fournisseur donne les trois, mais l'intégrateur et les efforts ne lisent que celui du milieu (`integrateur.py`, `courant_milieu`). Fin : méthode choisie au banc, invariance en courant uniforme gardée (§ 5.2), jugée sur l'essai d'entrée du Havre (Questions ouvertes, 1).
 
 ### 0.29.0 — Monde phase 1 : Le Havre pilote
-- **Fond synthétique propre au banc** pour ses essais en petits fonds et en chenal dragué (§ 5.13) : la zone d'essai est retirée une fois Le Havre validé (§ 7.16).
-- **Livrables du monde lus par le moteur** (contrat du § 7.12.1, à la place du paquet de zone actuel) : grille bathymétrique, `obstacles.json` (§ 5.10), `plans_eau.json` (régimes, masques de courant, écluses : § 5.8) ; puis les données définies avec ce monde (§ 7.12.5 : nature du fond, masse volumique par endroit, faces d'ouvrages et défenses, géométrie des berges, bord du monde).
-- Essai d'entrée du Havre au flot, à la barre ; effet de berge (Questions ouvertes, 3) et courant traversier en trois points (Questions ouvertes, 1) jugés avec ETDEL sur cet essai. Point de vigilance : dérive du timonier d'essai (170 m, cause non établie).
+- **Fond synthétique propre au banc** pour ses essais en petits fonds et en chenal dragué (§ 5.13) : E5-4 tourne encore dans la zone d'essai (`essai_chenal_petits_fonds`). Fin : le banc passe sans la zone d'essai, retirée une fois Le Havre validé (§ 7.16).
+- **Livrables du monde lus par le moteur** (§ 7.12.1) : grille des fonds, `plans_eau.json` et faces d'ouvrages sont lus ; `obstacles.json` est chargé (`zone.obstacles_monde`) mais pas testé dans les contacts (`obstacles_zone` de `physique/contact.py` ne le lit pas, § 5.10). Puis les données définies avec ce monde (§ 7.12.5) : nature du fond, masse volumique par endroit, défenses, géométrie des berges, bord du monde.
+- **Attend ETDEL** : essai d'entrée du Havre au flot, à la barre ; effet de berge (Questions ouvertes, 3) et courant traversier en trois points (Questions ouvertes, 1) jugés avec lui sur cet essai. Point de vigilance : dérive du timonier d'essai (170 m, cause non établie).
 
 ### 0.30.0 — Fonctionnement
-- **Quatre-temps en manœuvre** (ETDEL, 17/11/2026) : le mode combiné des quatre-temps à pas variable suit la loi MaK (§ 5.4, E4-18 au § 5.13), codée sur `chantier/quatre_temps_mak` (copie `chantiers\quatre_temps_mak`), banc complet passé, à fusionner (reporter dans `Pytheas	ests` la décharge de 30 s de `test_machine.py`). Reste : `loi_inversion` (ferry d'Hiroshima, chalutiers : pente constante après un délai, loi d'un essai publié) gardée telle quelle ; mode manœuvre gardé tel quel (ETDEL, 17/11/2026) ; les deux questions ouvertes 9 et 10.
-- Heure de PM d'un port, régime ou coefficient saisis par l'instructeur (§ 5.8).
-- Marée figeable (§ 5.8).
+- **Attend ETDEL** : quatre-temps en mode combiné, pas du navire tenu (Questions ouvertes, 10).
+- Marée figeable (§ 5.8) : rien de codé. Fin : niveau réglé et figé par l'instructeur, journalisé et rejoué, vu par la physique, les instruments et la vue 3D.
 
 ### 0.33.0 — J13 Houle, tangage, pilonnement
 - 6DDL : hydrostatique, assiette, pilonnement, tangage, réponse à la houle, état de mer par zone ; masses ajoutées, amortissements et efforts dans la même structure (§ 5.1, § 5.2).
@@ -659,7 +657,7 @@ Source : Yasukawa H., Yoshimura Y. (2015), *Introduction of MMG standard method 
 
 ### 0.35.0 — J15 Amarrage
 - Amarres, treuils, bollards ; efforts du vent et du courant à quai.
-- Défenses de quai activables (ETDEL, 17/11/2026 ; postes : document 50, À faire 0.35.0) : le module de contact les porte déjà (§ 5.10) ; à voir avec lui avant de coder : le critère de figeage en énergie (une défense de 400 kJ fige le ferry de 215 m vers 0,19 m/s, le quai nu à 0,4 m/s), et la courbe de réaction (le ressort linéaire donne +44 % pour un cône et −39 % pour une pneumatique en fin d'écrasement, calcul `ESTIME` de l'étude `.claude\taches\journal\defenses_quais_etude.md`).
+- Défenses de quai activables (ETDEL, 17/11/2026 ; postes : document 50, À faire 0.35.0) : le module de contact les porte déjà (§ 5.10). **Attend ETDEL** avant de coder : le critère de figeage en énergie (une défense de 400 kJ fige le ferry de 215 m vers 0,19 m/s, le quai nu à 0,4 m/s) et la courbe de réaction (le ressort linéaire donne +44 % pour un cône et −39 % pour une pneumatique en fin d'écrasement, calcul `ESTIME` de l'étude `.claude\taches\journal\defenses_quais_etude.md`).
 - Élément « ligne » générique entre deux corps (amarre, remorque, aussière de remorqueur), les deux bouts intégrés dans le même pas ; valeurs d'OCIMF MEG4 ; remorqueurs en J26+ (`docs/recherches/bridge_command.md`, k).
 
 ### 0.37.0 — J17 Retour arrière et rejeu des sessions archivées
