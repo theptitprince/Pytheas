@@ -750,7 +750,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 ### 0.33.0 — J13 Houle, tangage, pilonnement
 - Roulis et tangage du trafic selon la mer et le vent à sa position (décision d'ETDEL du 12/11/2026 : il faut l'état de mer) ; aujourd'hui illustratifs, le vent seul en change l'amplitude (`trafic/cinematique.py`).
 - Vue 3D : houle, tangage et pilonnement du navire joué et du trafic ; mouvement des bouées par gros temps.
-- Sillage refait sur la mer à houle, selon le § 11.2 : écume du sillage turbulent, bras divergents à l'angle de Kelvin, remous des hélices d'après les régimes et pas publiés, remous des propulseurs latéraux d'après leurs ordres publiés, du côté où le jet sort (poussée vers tribord : remous à bâbord) (jugé insuffisant par ETDEL le 12/11/2026 : trop uniforme, pas de bras de Kelvin, pas de remous d'hélice ni de propulseur ; `poste/vue3d/sillages.gd`).
+- Sillage refait sur la mer à houle, selon le § 11.2 : écume du sillage turbulent, bras divergents à l'angle de Kelvin, remous des hélices d'après les régimes et pas publiés, remous des propulseurs latéraux d'après leurs ordres publiés, du côté où le jet sort (poussée vers tribord : remous à bâbord) (jugé insuffisant par ETDEL le 12/11/2026 : trop uniforme, pas de bras de Kelvin, pas de remous d'hélice ni de propulseur ; `poste/vue3d/sillages.gd` porte depuis des bras à l'angle de Kelvin et un remous d'hélices, à rejuger ; rien pour les propulseurs latéraux).
 - Houle réglée par l'instructeur indépendamment du vent : direction, hauteur, période (§ 10.2).
 - Origine flottante recentrée par pas discrets alignés sur la tuile de mer, pour que la houle ne saute pas (§ 11.2 ; `docs/recherches/bridge_command.md`, q).
 
