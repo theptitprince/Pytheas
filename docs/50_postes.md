@@ -348,7 +348,10 @@ secondaires comprises. Toutes les touches sont dans la table réglable (F2) et l
   0,1 s ; point lumineux de taille constante, couleur de son secteur (relèvements vrais du large convertis en
   relèvement grille par la convergence locale, § 4.7) ; vu dans sa portée lumineuse (loi d'Allard selon la visibilité
   publiée, AISM E-200-2 ; seuil de nuit 0,2 µlx, de jour 1 mlx ESTIME) et dans sa portée géographique (courbure) ;
-  alignements visibles dans leur secteur. Méthode : `docs/recherches/j12a_passerelle_3d.md`.
+  alignements visibles dans leur secteur. Méthode : `docs/recherches/j12a_passerelle_3d.md`. Feux éteints le jour, comme ceux du
+  trafic (§ 9.3) : allumés seulement soleil sous −6°, bascule nette (écart voulu à l'AISM) ; feux de jour ou permanents
+  (`exhibition` 1 et 2) allumés jour et nuit ; seuil `socle/feux.gd`, le même que `feux_navire.HAUTEUR_COUCHER` du serveur ; feux du navire joué, d'obstacle,
+  lampadaires et fenêtres non concernés.
 - **Navires** (modèles : § 8.5) : le navire joué vu de sa timonerie, les autres du dehors ; feux réglés à chaque état
   publié, vus dans leur secteur et à leur portée ; marques de jour.
 
@@ -610,7 +613,9 @@ processus, 256 à 270 i/s pour trois processus séparés.
 (`fr.etdel.phileas.instruments`, arm64-v8a, Compatibility, permission INTERNET seule, orientation capteur, écran
 toujours allumé), étape facultative de `installation/construire.ps1`, interface tactile portrait et paysage
 (`Phileas/socle/android.gd`), pages mises à l'échelle sur téléphone ; notice `installation/NOTICE_ANDROID.md`. Rôles
-légers visés : sondeur, anémomètre, guindeau, feux.
+légers visés : sondeur, anémomètre, guindeau, feux. Orientation de chaque écran (paysage ou portrait) choisie au
+configurateur, automatique sur téléphone et tablette pour afficher les instruments le plus grand possible (décision
+d'ETDEL, 11/11/2026).
 
 ### 11.12 Prise de commande organe par organe (`pytheas/serveur/poste_commande.py`, `Phileas/poste/commandes.gd`)
 - **Tenue par le serveur, par navire et par groupe d'organes** : machines (leviers ou régime, pas, mode, drapeaux) ;
@@ -702,98 +707,59 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 ## À faire
 
 ### 0.29.0 — Monde phase 1 : Le Havre pilote
-- Phileas lit le contrat du monde (§ 11.2 « Scène » : monde, anneaux, remarquables, mer, balisage ; § 7) à la place
-  du paquet de zone (`decor3d/index.json`, `objets3d/index.json`, phases des feux du message `zone` ;
-  `poste/vue3d/decor_*.gd`, `reseau/paquet_zone.gd`, `socle/feux.gd`), carte de situation (`poste/carte_tuiles.gd`)
-  et carte S-57 du poste instructeur comprises ; la lecture du paquet de zone reste tant que la zone d'essai existe
-  (gardée jusqu'à la validation du Havre, puis retirée, sans passer au format du contrat : § 7.16).
-- Couche de séance (§ 10.2).
-- Vue 3D : tuiles de la pyramide chargées par niveau autour de chaque caméra, la plus fine présente l'emportant
-  (§ 11.2, § 7.5.3 ; ETDEL, 16/11/2026 ; ordre de reprise : document 30, À faire 0.29.0).
-- Phileas exporté sur le monde du Havre : niveaux de détail et collisions des .glb vérifiés, sinon produits
-  autrement ; compression des textures fixée (§ 11.2, § 7.9.3).
-- Fluidité au moins égale à la cible sur la machine de référence avec le monde du Havre (budgets de la banque : § 7) ;
-  mesure sur les PC d'ETDEL.
-- Tests GDScript de Phileas à refaire.
+- Carte de situation (`poste/carte_tuiles.gd`) et carte S-57 du poste instructeur au contrat du monde (§ 11.2, § 7.12.1) : elles lisent encore les fichiers du paquet de zone (`carte/tuiles/`, « reçues par le paquet de la zone »). Fin : les deux cartes s'affichent sur `manche` par les fichiers du contrat. La vue 3D le lit déjà (`poste/vue3d/decor_tuiles.gd`, `decor_balisage.gd`).
+- Lecture du paquet de zone (`reseau/paquet_zone.gd`, `decor3d/index.json`, `objets3d/index.json`, `poste/vue3d/decor_objets.gd`) retirée avec la zone d'essai, une fois Le Havre validé, sans passer au format du contrat (§ 7.16).
+- Couche de séance (§ 10.2) : rien de codé.
+- Vue 3D : tuiles chargées par niveau autour de chaque caméra, la plus fine présente l'emportant (§ 11.2, § 7.5.3 ; ETDEL, 16/11/2026) : fait autour du navire joué ; à établir pour plusieurs caméras.
+- Phileas exporté sur le monde : niveaux de détail et collisions des .glb vérifiés, sinon produits autrement ; compression des textures fixée (§ 11.2, § 7.9.3). Aucune vérification consignée.
+- **Attend ETDEL** : fluidité au moins égale à la cible avec le monde (budgets de la banque : § 7), mesurée sur ses PC.
+- Tests GDScript de Phileas à refaire (`Phileas/tests/` n'a que deux contrôles).
 
 ### 0.30.0 — Fonctionnement
-- Déroulé du § 10.2 : serveur lancé une fois, sans monde, physique préchargée ; fermer un poste ne l'arrête jamais
-  (cabine de `--cabine` comprise) ; Charger, Lancer/Pause (chrono seul), Décharger, écran d'attente « Philéas » (dans
-  `salle.py`, Lancer ouvre l'exercice en pause et « Déclencher » démarre le temps) ; copie de Phileas tenue sur tout le
-  cycle, rôle changé sans relance.
-- Tout modifiable à tout moment : préparation et monde en direct.
-- Changement de modèle d'un navire en préparation : vitesse et régime ramenés dans ses bornes (Lancer refusé à
-  388,83 tr/min pour 241 au plus).
-- Bord du monde : alerte à l'instructeur seul, aucune alerte « HORS ZONE » en cabine (comportement au bord du monde :
-  à définir avec le premier monde, § 7.12.5).
-- Monde demandé au serveur et gardé en mémoire seulement sur les PC à vue 3D (§ 11.6), éprouvé sur le premier monde,
-  en 0.29.0 ou 0.30.0 ; le cache disque de Phileas (`user://paquets`, `reseau/paquet_zone.gd`) est retiré, après la
-  fusion du travail en cours sur les tuiles ; copie temporaire pour un OpenCPN sur un autre PC (§ 7.12.5).
-- Marée au poste instructeur (§ 10.2) : coefficient, heure de PM d'un port, niveau figeable, journalisés ; vue 3D :
-  niveau de la mer, estran, balises posées et flottantes ; écluses et phase de marée ; lune (§ 11.2).
+- Déroulé du § 10.2 : Lancer en pause puis « Déclencher » est fait (`salle.py`). Restent : serveur démarré sans monde, physique préchargée ; Charger le monde et Décharger ; écran d'attente « Philéas » à l'arrêt ; rôle changé sans relance. Fin : le cycle du § 10.2 de bout en bout sans relancer ni le serveur ni Phileas.
+- Changement de modèle d'un navire en préparation : vitesse et régime ramenés dans ses bornes (§ 10.2 ; Lancer refusé à 388,83 tr/min pour 241 au plus). Aucune trace dans `salle.py`.
+- Bord du monde : alerte au poste instructeur seul, aucune alerte « HORS ZONE » en cabine (§ 7.12.5) ; la cabine l'affiche encore (`HORS_ZONE` de `protocole.py`, conning). L'eau profonde hors du monde est faite (`zone.py`, `cote_hors_monde`).
+- Monde demandé au serveur et gardé en mémoire seulement sur les PC à vue 3D (§ 11.6) : cache disque `user://paquets` de `reseau/paquet_zone.gd` à retirer ; copie temporaire pour un OpenCPN sur un autre PC (§ 7.12.5).
+- Marée au poste instructeur : niveau figeable, journalisé (coefficient et heure de PM faits) ; physique : document 10, À faire 0.30.0.
 
 ### 0.31.0 — Instructeur et cabines
-- **Remarque d'ETDEL du 16/11/2026 à l'essai, à traiter à la reprise dans une session propre** :
-  - **Trafic : vérification d'ensemble** (« plutôt bogué ou difficile à utiliser ») : toute la page « Trafic et routes » et le comportement des navires de trafic sont à éprouver en vrai, défauts et gênes d'emploi listés et montrés à ETDEL avant toute correction. Premier cas relevé : donner une vitesse de zéro à un navire de trafic est presque impossible, et le laisser à quai à vitesse nulle l'est quasiment (poste instructeur : agent `instructeur` ; côté serveur : agent `scenarios`).
-- Place pour la carte : polices et panneaux réduits, colonne Environnement repliable (à 1 600 × 900, la carte n'a que
-  527 px ; Environnement ≈ 320 px, droite ≈ 410 px). Traits S-57 aussi fins que la carte SHOM
-  (`instructeur/carte_marine/carte_marine.gd` : 1 à 2 px), comparés au raster.
-- Carte de l'instructeur selon le § 10.2 : sans choix jour, crépuscule, nuit ; mètres sous 0,1 mille (l'ECDIS reste
-  en milles) ; four shades sans profondeur de sécurité ; regard des vues 3D.
-- Mentions : « Vérité du serveur » raccourci ; aucune mention sur la vue 3D (un texte y a été vu : origine à trouver).
-- Mode labo : vecteurs d'efforts par module dessinés sur le navire et courbes en direct (§ 11.1).
-- Trafic : création et placement à revalider avec ETDEL, route comprise (blocage signalé non reproduit) ; mode armé
-  visible ; point refusé sans désarmer, motif durable ; un navire invalide ne bloque pas la préparation. Suppression
-  d'un scénario enregistré depuis le poste.
-- Créateur de cabine : créer, nommer, supprimer une cabine (le code propose Cabine 1 à 4) ; suppression d'un écran
-  depuis le plan ; magnétisme réglable ; plusieurs écrans en une fenêtre ; informations de chaque fenêtre à
-  l'instructeur (taille physique de l'écran) ; une sortie son par cabine ; doublons d'appareils ; répartition par PC
-  (afficheurs et copies d'un appareil : § 6.5) ; orientation de chaque écran (paysage ou portrait) au configurateur,
-  automatique sur téléphone et tablette pour afficher les instruments le plus grand possible (décision d'ETDEL,
-  11/11/2026).
-- Prise de commande par organe et par appareil (§ 11.12) : à valider à l'essai avec ETDEL (question 3).
-- Vue 3D : plein écran choisi par place (§ 11.11), fenêtres secondaires comprises ; plusieurs vues côte à côte : le dézoom
-  plante ; hauteur d'œil réglable dans la vue (1,70 m au-dessus du plancher : document 40, § 8.6).
-- **Défauts relevés à l'essai des exe hors écran sur `manche`** (23/11/2026, journal `essai_exe_manche.md`), non corrigés, à corriger quand ETDEL le demandera :
-  - un exe lancé avec `--navire <nom inconnu du scénario>` (par exemple `eflexer` quand le navire joué s'appelle `propre`) ne suit aucun navire, et le radar n'envoie rien, sans aucun message ;
-  - radar d'essai : `--radar-essai portee=0.75` demandé, vidéo reçue à 1,5 NM, cause non cherchée ;
-  - ECDIS : trois fois « 3 bips (Alarm) » au départ sur `manche`, sans savoir si c'est l'alarme attendue.
-- Android : pages mises à l'échelle sur téléphone, APK refaite ; essai sur un vrai appareil.
-- Fenêtre de cabine : la reconnexion du même processus reprend son écran (fait, 27/11/2026). Reste : un processus relancé moins de 5 s après le gel devient « /2 » (cause : pas de dernier écran dans un processus neuf, ancienne session non expirée). Défaut : accepté, à reprendre si ETDEL le demande (identifier l'appareil et l'écran plutôt que la session).
-- Essais réels jamais faits : état « à quai » à Port 2000 et au Havre ; poste instructeur ouvert par le lanceur (`Pytheas.exe`, Entrée dans la console) ; page « Trafic et routes » avec le vrai poste (les quatre gênes corrigées n'ont pas été vues à l'écran) ; panneau du configurateur sans radar ni ECDIS dans la liste, flèches ▲ ▼ du conning, homme penché borné en cabine ; cabine sur plusieurs écrans physiques (choix de l'écran, plein écran), gestes du
-  configurateur avec un vrai pointeur, relance d'une fenêtre Phileas Vue quand la bascule en simulation change son
-  moteur de rendu.
+- **Attend ETDEL. Trafic, vérification d'ensemble** (remarque d'ETDEL du 16/11/2026 : « plutôt bogué ou difficile à utiliser ») : toute la page « Trafic et routes » et le comportement des navires de trafic éprouvés en vrai, dans une session propre, défauts et gênes d'emploi listés et montrés à ETDEL avant toute correction. Premier cas relevé : donner une vitesse de zéro à un navire de trafic est presque impossible, et le laisser à quai à vitesse nulle l'est quasiment (poste instructeur : agent `instructeur` ; côté serveur : agent `scenarios`).
+- Place pour la carte : colonne Environnement repliable (polices et panneaux déjà réduits, `instructeur.gd`) ; traits S-57 aussi fins que la carte SHOM (`socle/carte_s57/carte_s57.gd` : 1 à 2 px), comparés au raster.
+- Mentions : « Vérité du serveur » raccourci (`instructeur.gd`) ; aucune mention sur la vue 3D (un texte y a été vu : origine à trouver).
+- Trafic : création et placement à revalider avec ETDEL, route comprise (blocage signalé non reproduit) ; mode armé visible ; point refusé sans désarmer, motif durable ; un navire invalide ne bloque pas la préparation.
+- Créateur de cabine (créer, nommer, supprimer, magnétisme, sortie son, orientation : faits, `configurateur.gd`) : restent l'information de chaque fenêtre à l'instructeur (taille physique de l'écran), les doublons d'appareils et la répartition par PC (afficheurs et copies d'un appareil : § 6.5).
+- **Attend ETDEL** : prise de commande par organe et par appareil (§ 11.12), à valider à l'essai (question 3).
+- Vue 3D : plusieurs vues côte à côte, le dézoom plante ; hauteur d'œil réglable dans la vue (1,70 m au-dessus du plancher : document 40, § 8.6 ; le recul l'est déjà).
+- Défauts relevés à l'essai des exe hors écran sur `manche` (23/11/2026, journal `essai_exe_manche.md`), à corriger quand ETDEL le demandera : radar d'essai (`--radar-essai portee=0.75` demandé, vidéo reçue à 1,5 NM, cause non cherchée) ; ECDIS (trois fois « 3 bips (Alarm) » au départ, sans savoir si c'est l'alarme attendue).
+- **Attend ETDEL** : Android, essai sur un vrai appareil (pages mises à l'échelle sur téléphone faites ; APK à refaire).
+- Fenêtre de cabine : un processus relancé moins de 5 s après le gel devient « /2 » (pas de dernier écran dans un processus neuf, ancienne session non expirée). Défaut accepté, à reprendre si ETDEL le demande (identifier l'appareil et l'écran plutôt que la session).
+- **Attend ETDEL**, essais réels jamais faits : état « à quai » au Havre et à Port 2000 ; poste instructeur ouvert par le lanceur (`Pytheas.exe`, Entrée dans la console) ; page « Trafic et routes » avec le vrai poste ; panneau du configurateur sans radar ni ECDIS dans la liste, flèches ▲ ▼ du conning, homme penché borné en cabine ; cabine sur plusieurs écrans physiques (choix de l'écran, plein écran), gestes du configurateur avec un vrai pointeur, relance d'une fenêtre Phileas Vue quand la bascule en simulation change son moteur de rendu.
 - Adresse du serveur saisie une fois et mémorisée partout ; bandeau « navire figé » : texte entier en infobulle.
-- ECDIS provisoire sur S-57 et essai réel d'OpenCPN : § 6.7.
+- **Attend ETDEL** : ECDIS sur S-57 et essai réel d'OpenCPN (§ 6.7).
 
 ### 0.32.0 — Monde : zones fines suivantes, base de la Manche, vue de loin
 - Brume et pluie vues de loin : bancs et rideaux, d'après les zones de l'instructeur.
-- Feux éteints le jour : fait pour les feux du trafic (§ 9.3) et du balisage (§ 11.2) : soleil sous −6°, bascule nette ; visibilité de moins de 2 milles pour le trafic seul ; feux du navire joué, d'obstacle, lampadaires et fenêtres non concernés ; feux de jour ou permanents (`exhibition` 1 et 2) allumés jour et nuit ; seuil écrit côté serveur (`feux_navire.HAUTEUR_COUCHER`) et côté poste (`socle/feux.gd`). Écart voulu au RIPAM r. 20 b et à l'AISM. Restent : à voir à l'écran (balisage éteint à midi et à −3°, allumé à −7°) ; à confirmer par ETDEL : `exhibition` 1 allumé de jour (10 feux du maître `port_2000`) et `exhibition` 3 (feu de brume) traité en feu de nuit ; éclairage des ponts du trafic au même seuil (côté serveur, aucun emploi du seuil relevé : à vérifier) ; décor et paysage de la zone d'essai.
-- Lumières (feux, villes) selon leur portée et la distance.
-- Nuit sans lune sombre, à juger à l'écran avec ETDEL.
+- Feux éteints le jour (trafic : § 9.3 ; balisage : § 11.2) : à voir à l'écran (balisage éteint à midi et à −3°, allumé à −7°) ; **attend ETDEL** : `exhibition` 1 allumé de jour (10 feux du maître `port_2000`) et `exhibition` 3 (feu de brume) traité en feu de nuit ; éclairage des ponts du trafic au même seuil, côté serveur, à vérifier (aucun emploi du seuil relevé) ; décor et paysage de la zone d'essai.
+- Lumières des villes selon leur portée et la distance (les feux le sont, `socle/feux.gd`).
+- **Attend ETDEL** : nuit sans lune sombre, à juger à l'écran.
 - Remous des propulseurs d'étrave.
-- Moutons du niveau `compatibilite` très en dessous de la loi (0,5 à 8,8 % de la surface contre 6 à 18 %).
-- Mer près des côtes un peu moins saturée au niveau `compatibilite` sans ombres : à surveiller avec ETDEL.
-- Sons du bord : machine selon la puissance, propulseurs, vent, pluie (§ 11.8) ; ressources libres d'abord (sons
-  Freesound CC0, principe 11).
-- Signaux sonores du trafic et du balisage : sifflet et signaux de brume (r. 35), son directionnel qui s'éteint avec
-  la distance (§ 9.3, § 11.9).
+- **Attend ETDEL** : moutons du niveau `compatibilite` très en dessous de la loi (0,5 à 8,8 % de la surface contre 6 à 18 %) ; mer près des côtes un peu moins saturée à ce niveau sans ombres.
+- Sons du bord : machine selon la puissance, propulseurs, vent, pluie (§ 11.8) ; ressources libres d'abord (sons Freesound CC0, principe 11). Aucun fichier son aujourd'hui (`poste/conning/sons.gd`).
+- Signaux sonores du balisage : signaux de brume (r. 35), son directionnel qui s'éteint avec la distance (§ 11.9) ; le sifflet et les signaux du trafic sont faits (§ 9.3).
 
 ### 0.33.0 — J13 Houle, tangage, pilonnement
-- Roulis et tangage du trafic selon la mer et le vent à sa position (reporté de 0.26.0, décision d'ETDEL du 12/11/2026 : il faut l'état de mer).
+- Roulis et tangage du trafic selon la mer et le vent à sa position (décision d'ETDEL du 12/11/2026 : il faut l'état de mer) ; aujourd'hui illustratifs, le vent seul en change l'amplitude (`trafic/cinematique.py`).
 - Vue 3D : houle, tangage et pilonnement du navire joué et du trafic ; mouvement des bouées par gros temps.
 - Sillage refait sur la mer à houle, selon le § 11.2 : écume du sillage turbulent, bras divergents à l'angle de Kelvin, remous des hélices d'après les régimes et pas publiés, remous des propulseurs latéraux d'après leurs ordres publiés, du côté où le jet sort (poussée vers tribord : remous à bâbord) (jugé insuffisant par ETDEL le 12/11/2026 : trop uniforme, pas de bras de Kelvin, pas de remous d'hélice ni de propulseur ; `poste/vue3d/sillages.gd`).
 - Houle réglée par l'instructeur indépendamment du vent : direction, hauteur, période (§ 10.2).
-- Origine flottante recentrée par pas discrets alignés sur la tuile de mer, pour que la houle ne saute pas (§ 11.2 ;
-  `docs/recherches/bridge_command.md`, q).
+- Origine flottante recentrée par pas discrets alignés sur la tuile de mer, pour que la houle ne saute pas (§ 11.2 ; `docs/recherches/bridge_command.md`, q).
 
 ### 0.34.0 — J14 Mouillage
-- Onglet Mouillage ; commandes du guindeau à l'écran ; cloche et gong à l'onglet SIGNALS ; fin de route « mouiller »
-  du trafic.
+- Onglet Mouillage ; commandes du guindeau à l'écran ; cloche et gong à l'onglet SIGNALS ; fin de route « mouiller » du trafic.
 
 ### 0.35.0 — J15 Amarrage
 - Onglet Amarrage.
-- Défenses activables sur les quais accostables, classiques ou Yokohama (demande d'ETDEL du 17/11/2026, placée par lui à ce jalon) : étude rendue, `.claude\taches\journal\defenses_quais_etude.md` (existant, valeurs publiées, trois variantes ; la variante recommandée fait choisir par l'instructeur, en préparation, la face de quai, le type et l'espacement). Choix à lui poser avant de coder : variante, seuil de figeage sur une défense (en énergie, elle fige aujourd'hui plus tôt que le quai nu à 0,4 m/s), sources des défenses classiques (table d'ETDEL ou catalogues à lire avec son accord), espacement ; physique : document 10, À faire 0.35.0. Le statut « à quai » du trafic (§ 9.3) est refusé à un point de route et contre un quai à défenses jusque-là.
+- Défenses activables sur les quais accostables, classiques ou Yokohama (demande d'ETDEL du 17/11/2026, placée par lui à ce jalon) : étude rendue, `.claude\taches\journal\defenses_quais_etude.md` (existant, valeurs publiées, trois variantes ; la variante recommandée fait choisir par l'instructeur, en préparation, la face de quai, le type et l'espacement). **Attend ETDEL**, choix à lui poser avant de coder : variante, seuil de figeage sur une défense (en énergie, elle fige aujourd'hui plus tôt que le quai nu à 0,4 m/s), sources des défenses classiques (table d'ETDEL ou catalogues à lire avec son accord), espacement ; physique : document 10, À faire 0.35.0. Le statut « à quai » du trafic (§ 9.3) est refusé à un point de route et contre un quai à défenses jusque-là.
 
 ### 0.37.0 — J17 Retour arrière et rejeu des sessions archivées
 - Retour arrière depuis le plus proche état de contrôle, reprise à un instant donné, rejeu d'une séquence à vitesse
@@ -803,12 +769,11 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
 - Tracé de l'exercice et son de la passerelle au rejeu (§ 10.3).
 
 ### 0.38.0 — J18 ECDIS
-- Application Phileas ECDIS (`Phileas-ECDIS.exe`, fonction `ecdis`, sans 3D ; § 11, § 11.3) : préréglage d'export dans `installation/export_presets.modele.cfg`, construite par `installation\construire.bat`, proposée à l'accueil et au configurateur ; l'ECDIS provisoire de Phileas Instruments reste jusqu'à son remplacement.
-- Reste de l'ECDIS (15/11/2026) : cartes de toutes les zones de `monde\` lues (tous les `carte_s57` reçus, cellules chargées à la demande au-delà de 4 zones, `socle/carte_s57/carte_s57.gd` `choisir_cellules`), après la publication côté serveur (champ `zones`, chemins `<zone>/carte/rendu_s57/…`) ; **Nord vrai en haut par rotation de la convergence au centre de la vue** (ETDEL, 30/11/2026, à la place de la Mercator directe) : l'ECDIS et la carte du poste instructeur restent dans le plan Lambert Manche, tournés de γ au centre de la vue (écart Nord grille–Nord vrai : 0,2° à Cherbourg, 1,1° au Havre, 2,0° à Douvres, 2,8° à Dunkerque) ; la physique, la 3D, les tuiles et le monde restent en Lambert Manche (socle) ; fait le 30/11/2026 (`Geo.rotation_nord_vrai`, palier de 0,05°) ; EBL tracée en loxodromie et coordonnées de plan en double précision à grande échelle (tremblement possible à 1:500 sur une zone du monde) ; phrases RPM, RSA, TRD émises par Pytheas pour le bloc Propulsion et le HUD Bow Thruster ; Day Black ; RTZ ; retrait de la transverse de Mercator encore appelée par `poste/radar/ecran_radar.gd`, `instructeur/environnement/` (panneau_environnement, editeur_zones, couche_champs) et la branche sans `plan_proj` de `Zone`.
+- Reste de l'ECDIS : phrases RPM et TRD émises par Pytheas pour le bloc Propulsion et le HUD Bow Thruster (`ecran_ecdis.gd` : « faute de phrases RPM et TRD du serveur ») ; Day Black ; coordonnées de plan en double précision à grande échelle (tremblement possible à 1:500 sur une zone du monde).
 
 ### 0.39.0 — J20 Radar
-- Reste de l'écran radar : lecture canonique du message `radar` et trame d'exemple `radar.json` ; `--port-radar` dans la notice ; deux émetteurs X et S (§ 6.3).
-- Application Phileas Radar (`Phileas-Radar.exe`, fonction `radar`, sans 3D ; § 11, § 11.4) : préréglage d'export dans `installation/export_presets.modele.cfg`, construite par `installation\construire.bat` ; rôle `radar` (client radar ; appareil : § 6.3), proposé à l'accueil et au configurateur ; radar et ECDIS côte à côte sur un écran.
+- Lecture canonique du message `radar` (§ 4.4) à établir.
+- Radar et ECDIS côte à côte sur un écran (§ 11.3).
 
 ### 0.40.0 — J21 Trafic en nombre
 - Comportements réactifs du trafic (RIPAM), dispositif de séparation du trafic, maintien de position, suivi d'un autre
@@ -823,7 +788,7 @@ seul PC. Aucun achat n'est décidé à la place d'ETDEL.
   `docs/recherches/bridge_command.md`, r).
 
 ### 0.43.0 — J24 Évaluation et débriefing
-- À revoir avec ETDEL, sans mission : annotations horodatées pour le débriefing, bilan.
+- **Attend ETDEL**, à revoir avec lui, sans mission : annotations horodatées pour le débriefing, bilan.
 - Grandeurs suivies au choix de l'instructeur, sans notation, tirées de la session archivée : CPA réel, hauteur sous
   quille, vitesse et énergie d'accostage, écart à la route (§ 10.3).
 
