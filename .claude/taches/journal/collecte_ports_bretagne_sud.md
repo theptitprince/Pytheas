@@ -1,22 +1,15 @@
 <!-- ETDEL © 2026 — journal : collecte d'informations et cartes du SHOM des ports de commerce, secteur bretagne_sud (17/12/2026) -->
 # Collecte des ports de commerce, secteur bretagne_sud (raz de Sein à l'estuaire de la Loire)
 
-## État pour une reprise
-- Faits, vérifiés (planches regardées) et au registre : estuaire de la Loire (10 m approches, 5 m estuaire) et Lorient (5 m, 1 m). Fiches de tous les ports dans l'annexe.
-- Fait aussi : Concarneau (2,5 m et 1 m), contrôlé et au registre.
-- Faits aussi : Bénodet et Loctudy (2,5 m), contrôlés et au registre.
-- Faits aussi : Port-Tudy et Le Palais (2,5 m et 1 m), contrôlés et au registre.
-- Fait aussi : Port Maria (2,5 m), contrôlé et au registre.
-- Faits aussi : Vannes (2,5 m) et Pornic (2,5 m et 1 m), contrôlés et au registre.
-- Hennebont : le service n'en sert aucun plan (vues écartées). **Toute la liste est traitée.**
-- Restes, par ordre d'intérêt : plan des bassins de Saint-Nazaire et de Montoir (absent du service ; cartes MBTiles d'ETDEL n° 15) ; bouée SN1 au niveau 7 ; Blavet jusqu'à Hennebont (MBTiles n° 14) ; Glénan et Penfret au large de Concarneau ; accès de Vannes par le golfe du Morbihan ; lecture des cartouches et notas (zéros des cartes, profondeurs entretenues).
-- Questions pour ETDEL : ordre interne de la Loire (Donges, Montoir, Saint-Nazaire), Hennebont dans le périmètre ou non, usage des cartes MBTiles pour combler le trou de Saint-Nazaire–Montoir.
-- Page du service : son jeton expire après une heure ou deux ; recharger la page et reposer l'enveloppe (voir Loctudy).
-- Reste sur la Loire : plan des bassins de Saint-Nazaire et de Montoir (absent du service ; cartes MBTiles d'ETDEL à examiner) ; bouée SN1.
-- Scripts de travail (scratchpad, non versionnés) : `ranger.py`, `controle.py`, `ligne_registre.py`, `apparier.py` ; décrits dans « Méthode des vues ».
+## État pour une reprise (17/12/2026, 20 h 55)
+- **Toute la liste est traitée** (11 lieux) : vues prises, assemblées, regardées (planches de recalage et vues d'ensemble) et inscrites au registre (26 jeux `shom_raster_marine_*`, plus la Pub 143). Fiches de tous les ports dans l'annexe.
+- Reste, par ordre d'intérêt : Hennebont (le niveau 10 sert un plan près du site RAM ; vues non prises) ; bouée SN1 et chenal d'approche au Sud-Ouest de S-N2 ; bassin de Penhoët au Nord de 6 700 823 (Lambert-93) non couvert à 1 m ; Glénan et Penfret ; accès de Vannes par le golfe ; lecture des cartouches et notas (zéros, profondeurs entretenues) ; recoupement des tableaux de la Pub 143 et de la Pub 113 sur le PDF (extraction à deux colonnes).
+- Questions pour ETDEL : ordre interne de la Loire (Donges, Montoir, Saint-Nazaire) ; Hennebont dans le périmètre ou non.
+- Outils de travail (hors dépôt) : `ranger.py`, `controle.py`, `ligne_registre.py`, `apparier.py` et `enveloppe_page.js` (à coller dans la page) copiés dans le dossier de notes des sessions, `side-session-notes\local_c2349bd2-fb6e-4cff-986c-5f3050a679ac\collecte_bretagne_sud_outils\`.
+- Page du service : son jeton a expiré environ 20 minutes après l'ouverture de la page (403 sur les dalles) ; recharger la page, recoller l'enveloppe, faire défiler la carte d'un cran ; `echecs` doit rester à 0.
 
 ## Hors du monde livré et de l'emprise de la projection
-Tous les ports de ce secteur sont **hors du monde `manche` livré** (il s'arrête vers 2,1° O et 48,9° N, Cherbourg) et **au Sud de l'emprise de la région** (`docs/30_monde.md` § 7.3.1 et `config/region_manche.toml` : 6°30' O à 2°36' E, **48°18' N** à 51°18' N). Le plus au Nord, Audierne (RAM : 48,0216 N), est à 15 km au Sud de cette limite ; Saint-Nazaire (47,2669 N) à 115 km.
+Tous les ports de ce secteur sont **hors du monde `manche` livré** (il s'arrête vers 2,1° O et 48,9° N, Cherbourg) et **au Sud de l'emprise de la région** (`docs/30_monde.md` § 7.3.1 et `config/region_manche.toml` : 6°30' O à 2°36' E, **48°18' N** à 51°18' N). Le plus au Nord, Audierne (RAM : 48,0216 N), est à 31 km au Sud de cette limite ; Saint-Nazaire (47,2669 N) à 115 km (différences de y du Lambert Manche par `geo.geo_vers_monde`).
 
 ### Ce que l'extension demandera au socle (chiffré par `Pytheas/pytheas/commun/geo.py`)
 Lambert Manche (parallèles 48°50' et 50°40' N, méridien 1°20' O) ; facteur d'échelle k = ρ·n / (a·m(φ)) (Snyder éq. 15-4) calculé avec les constantes du module (`_LM_AF`, `_LM_N`, `_lm_t`, `_lm_m`), convergence par `geo.convergence(x, y)` ; recoupé par `pyproj.Proj(geo.PROJ_LAMBERT_MANCHE).get_factors` à 10⁻⁹ près. Positions : sites RAM 2025 (`shom_ram`, RAM.csv, ligne citée).
@@ -30,14 +23,15 @@ Lambert Manche (parallèles 48°50' et 50°40' N, méridien 1°20' O) ; facteur 
 | 47°00' N, 2°12' O (limite Sud provisoire) | 434 020, 194 511 | 1,001003 | +1 003 ppm, +1,00 m/km | −0,662° |
 | Rappel : 48°18' N sur le méridien central (limite actuelle) | 500 000, 338 749 | 1,000190 | +190 ppm | 0 |
 
-- Déformation : à Saint-Nazaire une longueur du plan est 0,08 % plus longue que sur le terrain (80 cm par km), cinq fois l'écart actuel au bord Sud de l'emprise (0,19 m/km) ; elle atteint 1 m/km à 47°00' N. La conique reste conforme (angles justes) : effet sur les distances, les surfaces (×k², +0,16 % à Saint-Nazaire) et l'échelle des vues 3D, à corriger là où le moteur prend une distance du plan pour une distance vraie, ou à accepter et dire.
+- Déformation : à Saint-Nazaire une longueur du plan est 0,08 % plus longue que sur le terrain (80 cm par km), quatre fois l'écart actuel au bord Sud de l'emprise (0,19 m/km) ; elle atteint 1 m/km à 47°00' N. La conique reste conforme (angles justes) : effet sur les distances, les surfaces (×k², +0,16 % à Saint-Nazaire) et l'échelle des vues 3D, à corriger là où le moteur prend une distance du plan pour une distance vraie, ou à accepter et dire.
 - Convergence : −0,66° à Saint-Nazaire, −1,54° à Lorient (−2,45° à Audierne) ; dans les bornes déjà vécues à l'Ouest de la Manche (Ouessant, 5°05' O, est plus à l'Ouest). Aucune limite nouvelle.
 - Coordonnées : y descend à 194 500 m à 47°00' N, x à 261 000 à Audierne : toujours positives (convention du module : « positives sur toute la région »), sans changement de formule ; seule l'emprise déclarée (`region_manche.toml`, § 7.3.1) est à étendre.
-- **Marée** : `copernicus_maree` (NWSHELF AMM-FOAM, VE du 16/06/2026 et ME du 24/06/2026) a été extrait sur l'emprise de la région, Sud à 48,3° N (`outils/monde_socle/maree_telecharger.py`, `config/region_manche.toml`) ; les grilles dérivées `monde_production/maree/VE.json` commencent à y0 = 337 500 m (≈ 48°18' N). **Aucun port du secteur n'est couvert** : Saint-Nazaire est à 113 km au Sud de la grille, Lorient à 59 km. Le produit Copernicus couvre la façade (il est européen) : une nouvelle extraction vers le Sud (jusqu'à 47°00' N, au-delà pour l'estuaire et ses approches) serait nécessaire, avec ses deux journées VE et ME.
+- **Marée** : `copernicus_maree` (NWSHELF AMM-FOAM, VE du 16/06/2026 et ME du 24/06/2026) a été extrait sur l'emprise de la région, Sud à 48,3° N (`outils/monde_socle/maree_telecharger.py`, `config/region_manche.toml`) ; les grilles dérivées `monde_production/maree/VE.json` commencent à y0 = 337 500 m (≈ 48°18' N). **Aucun port du secteur n'est couvert** : Saint-Nazaire est à 113 km au Sud de la grille, Lorient à 59 km. Une nouvelle extraction vers le Sud (jusqu'à 47°00' N, au-delà pour l'estuaire et ses approches) serait nécessaire, avec ses deux journées VE et ME ; l'étendue Sud du produit NWSHELF n'a pas été vérifiée (manuel du produit non lu) : à vérifier avant, la Loire pouvant tomber près de sa limite ouverte.
 - **Sites RAM du monde** (`monde_production/maree/ports.json`, 107 sites) : le plus au Sud est Tinduff (48,3358 N, rade de Brest) ; **aucun site du secteur**. Le RAM 2025 du SHOM (jeu `shom_ram`) porte bien les sites du secteur (Audierne, Le Guilvinec, Concarneau, Port-Tudy, Lorient, Le Palais, Port-Navalo, Vannes, Le Croisic, Saint-Nazaire…), à ajouter.
 - Atlas de courants 2D du SHOM : seuls baie de Seine et Pas-de-Calais au registre ; aucun pour le secteur.
 
-## Liste des ports du secteur (avant toute capture)
+## Liste des ports du secteur
+(Écrite avant les vues de la Loire et de Lorient, au premier commit, mais sous forme provisoire ; le classement ci-dessous a été complété pendant les premières prises.)
 Source : la Pub 191 (`msi_nga_pub191`) **ne couvre pas ce secteur** (« English Channel » : aucune mention de Lorient, Concarneau ni Saint-Nazaire dans son texte). La côte du raz de Sein à la Loire est décrite par la **NGA Pub. 143, Sailing Directions (Enroute) West Coast of Europe and Northwest Africa**, secteur 1 « Ile d'Ouessant to Pointe du Croisic » (§ 1.14 Pointe du Raz à § 1.41) et secteur 2 « La Loire to Pointe de la Coubre » (§ 2.6 à 2.9 : La Loire, Saint Nazaire, Montoir, Donges). Téléchargée ce soir (copie Wayback du 10/10/2025, 15 556 762 octets, fin `%%EOF`, sha256 90e57d36…0056e8f) et rangée avec les autres publications NGA (`msi_nga\Pub143bk.pdf`), ligne au registre. Feux : NGA Pub. 113 List of Lights (`msi_nga`).
 
 Classement par le navire maximal admis puis le trafic décrit (relevé par un sous-agent sur la Pub 143 et contrôlé ici ; pages PDF et paragraphes dans l'annexe). Les trois terminaux de la Loire partagent le chenal d'accès (350 m, 16,1 m, Pub 143 p. 42, § 2.6) et une seule couverture de cartes : ils sont traités ensemble comme un lieu.
@@ -58,30 +52,36 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 
 - Seuls les rangs 1 à 3 sont des ports de commerce au sens fort ; 4 à 11 sont des ports de pêche, de ferries ou de caboteurs. L'ordre interne de la Loire (Donges, Montoir, Saint-Nazaire) est une question pour ETDEL, sans effet sur les vues (une seule couverture).
 - Hors liste : Audierne, Saint-Guénolé, Le Guilvinec, Lesconil, Étel, La Trinité, Port-Navalo, Le Croisic, La Turballe, Le Pouliguen, Pornichet (pêche ou plaisance d'après la Pub 143) ; terminal pétrolier de Piriac (tankers militaires 40 000 tpl, pipeline « hors service » en 1996, § 1.41). Douarnenez est au Nord du raz : secteur `bretagne`.
-- Mouvements par rapport à la tâche : Hennebont est en amont de Lorient sur le Blavet (comme la Loire en amont de Donges, à confirmer s'il est voulu).
+- Hennebont est en amont de Lorient sur le Blavet (comme la Loire en amont de Donges) : à confirmer s'il est voulu.
 
 ## Méthode des vues (17/12/2026)
 - Navigateur intégré, page `…/SHOM/France_RasterMarine/MapServer?f=jsapi`, sans jeton ni connexion de notre part ; fenêtre émulée à 800 × 730, carte de 776 × 657 pixels en (12, 48) (`rect = [12, 48, 776, 657]`), comme les secteurs `normandie` et `nord`.
 - Carte de la page retrouvée par une enveloppe posée sur les méthodes du prototype `esri.Map`, centrée par `centerAndZoom` sur un point Lambert-93 et un niveau ; emprise notée = `map.extent` relue après le chargement des dalles (`map.updating` faux, aucune image incomplète, 1,2 s d'attente). Pas entre vues : 706 × 598 pixels (habillage masqué par `carte_shom.py` repris des voisines).
 - Chaque capture est écrite par le navigateur en JPEG 800 × 730 ; appariement capture–emprise par l'ordre des prises (chaque prise rend son chemin). Rangement par deux scripts de travail du scratchpad (non versionnés) : copie en `vues/vue_NN.jpg` avec contrôle de la taille et de la résolution de chaque emprise (à 1 % près du niveau), `source.toml` (format des relevés de la Seine), puis `python -m outils.monde_s57.carte_shom telechargements/<jeu>` (outil non modifié). Registre : ligne ajoutée en fin de fichier, nombre, octets et empreinte par la fonction `empreinte` de `outils/monde_socle/registre.py`.
 - Contrôle : `controle/ensemble.png` (aperçu réduit) et `controle/recalage.png` (12 vignettes agrandies 4 fois, croix rouge à la position du feu du jeu `shom_balisage`, couche `lights`), dans le dossier du jeu. Le monde `manche` n'a aucun point dans ce secteur : le recalage se fait sur le Balisage maritime du SHOM.
-- **Ce que sert le service ici** : une mosaïque de cartes par niveau. Les plans portuaires n'apparaissent souvent qu'au niveau 10 ; aux niveaux 8 et 9 la même zone peut n'être servie que par une carte à petite échelle agrandie (rade de Lorient ; bassins de Saint-Nazaire et Montoir). Il faut donc sonder les niveaux 8, 9 et 10 sur chaque port avant de choisir.
+- **Ce que sert le service ici** : une mosaïque de cartes par niveau. Les plans portuaires n'apparaissent souvent qu'au niveau 10 ; aux niveaux 8 et 9 la même zone peut n'être servie que par une carte à petite échelle agrandie (rade de Lorient ; bassins de Saint-Nazaire et Montoir). Il faut donc sonder les niveaux 8, 9 et 10 sur chaque port avant de choisir (fait pour tous ; à Bénodet, Port Maria et Vannes le niveau 10 n'est que le niveau 9 agrandi).
 
-## 1. Estuaire de la Loire (Donges, Montoir, Saint-Nazaire) — vues faites, plan des bassins manquant
+## 1. Estuaire de la Loire (Donges, Montoir, Saint-Nazaire) — vues faites
 ### Vues de la carte
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
 |---|---|---|---|---|---|---|
 | `shom_raster_marine_loire_approches_10m` | 7 (10 m/px) | 16 (4 × 4) | 272 120 à 301 060 × 6 672 715 à 6 697 235 | 399 400 à 429 700, 196 800 à 223 000 | 3 030 × 2 620 px | 89,1 % |
 | `shom_raster_marine_saint_nazaire_5m` | 8 (5 m/px) | 22 (3 + 7 + 7 + 5) | 297 060 à 322 120 × 6 690 657 à 6 702 913 | 424 200 à 449 700, 216 100 à 229 900 | 5 100 × 2 760 px | 69,0 % (coins sans vue, sur la terre) |
+| `shom_raster_marine_saint_nazaire_1m` | 10 (1 m/px) | 14 | 306 212 à 309 106 × 6 698 371 à 6 701 546 | 433 300 à 436 300, 224 400 à 227 800 | 3 000 × 3 400 px | 61,4 % |
+| `shom_raster_marine_montoir_1m` | 10 (1 m/px) | 12 (bande de 2 rangs) | 309 036 à 313 342 × 6 700 405 à 6 702 125 | 436 100 à 440 500, 226 500 à 228 600 | 4 400 × 2 100 px | 57,9 % |
+| `shom_raster_marine_donges_1m` | 10 (1 m/px) | 16 (bande de 2 rangs) | 313 272 à 318 990 × 6 700 905 à 6 702 327 | 440 300 à 446 100, 227 300 à 229 100 | 5 800 × 1 800 px | 68,2 % |
 - 10 m : chenal d'approche depuis la bouée S-N2, chenal du Sud et passe des Charpentiers, Grande Rade, zone d'attente, chenal du Nord, Banc de Guérande avec le **parc éolien en mer** (éoliennes, sous-station et bouées jaunes portées), plateaux de la Banche et de la Lambarde, Le Grand Charpentier, jusqu'à la Pointe de Chémoulin. Limite de la carte 6797 (INT 1841) visible. La bouée SN1 (47°00,1' N 2°39,8' W) est hors des vues, au Sud-Ouest.
-- 5 m : de la Pointe de Chémoulin et du chenal de Bonne-Anse (« Profondeur entretenue 12,8 m ») par le pont de Saint-Nazaire jusqu'à Donges et Paimboeuf ; limite de la carte 7396 (INT 1842) visible. **Trou du service** : entre 306 000 et 315 000 Lambert-93 au Nord du fleuve (bassins de Saint-Nazaire et de Penhoët, forme Joubert, terminaux de Montoir), les niveaux 7, 8 et 9 ne servent qu'une carte à petite échelle agrandie, sans quais ; aucun plan des bassins ni de Montoir n'est servi. Les cartes MBTiles d'ETDEL (`etdel\cartes_shom\15-Rhuys-Noirmoutier-SHOM.mbtiles`, emprise −2,90 à −1,49° et 46,86 à 47,64° N, niveaux 12 à 17) couvrent ce trou : non ouvertes ce soir (à regarder par `carte_mbtiles.py`).
+- 5 m : de la Pointe de Chémoulin et du chenal de Bonne-Anse (« Profondeur entretenue 12,8 m ») par le pont de Saint-Nazaire jusqu'à Donges et Paimboeuf ; limite de la carte 7396 (INT 1842) visible. Aux niveaux 7, 8 et 9, les bassins de Saint-Nazaire et les terminaux de Montoir ne sont servis que par une carte à petite échelle agrandie, sans quais.
+- 1 m : **le plan du port n'est servi qu'au niveau 10** (sondé après coup, sur avis) : Saint-Nazaire (Petite Rade, avant-port, Vieux Môle Q(3)10s18m11M, entrée Est Fl(3)R.12s9m7M, bassin de Saint-Nazaire 8,7 m, forme Joubert, écluse Joubert, bassin de Penhoët, formes des Chantiers de l'Atlantique) ; Montoir (centre roulier RoRo2 Fl.R.2,5s, terminal à marchandises diverses et à conteneurs, terminal méthanier postes aval Fl(3)R.12s8M et amont, zone d'évitage, terminal multivrac, quai de Montoir postes 1 à 4, « Profondeur entretenue 12,8 m ») ; Donges (postes à liquides, appontement pour barges, appontement charbonnier, marégraphe, terminal pétrolier postes 1 à 7 et Arceau, télémarégraphe, Donges Fl(3)R.12s, « Profondeur entretenue 12,8 m à 4,7 m »). Les bandes de Montoir et Donges ont 1,25 km de large le long de la rive Nord ; le Nord du bassin de Penhoët (au-delà de 6 700 823) n'est pas couvert.
 ### Contrôle (planches regardées)
 - 10 m : raccords sans couture visible (isobathes, chenaux et texte continus) ; changement de carte visible dans la rangée Nord (texte plus fin, autre carte servie), normal. Recalage : Basse du Martroger (tourelle Q.WRG), Le Grand Charpentier, bouées No 1 à No 8, Lancastria : la croix tombe sur le point du symbole à 1 à 2 pixels, **10 à 20 m**.
+- 1 m : raccords sans couture (vue d'ensemble de Montoir regardée en entier, Saint-Nazaire et Donges en réduction) ; recalage : 8 feux de l'avant-port et des écluses de Saint-Nazaire, 8 feux et bouées de Donges (No 27 à No 33), 3 feux de Montoir : croix au centre de l'étoile ou au pied à 1 pixel, **1 m**. Petites encoches noires aux jonctions des bandes (vues décalées en y), hors des quais.
 - 5 m : raccords sans couture ; coins noirs hors des vues (rangées incomplètes). Recalage : mât de 125 m (R Lts) et feu d'entrée du port : croix sur le pied du symbole à 1 pixel, **5 m** ; bouées du chenal (No 6, No 8, No 10) : de 0 à 10 pixels (jusqu'à 50 m), écart propre aux bouées (déplacées) non élucidé ; une vignette (feu « Iso » près du pont, 47,28484 N −2,17337) tombe à 40 pixels d'une étoile voisine : feu non identifié sur la carte, non élucidé.
+### Lu sur la carte (amers et feux, hauteurs entre parenthèses telles que portées)
+Mâts (125) et (120) R Lts au Nord de Saint-Nazaire ; château d'eau (83) ; (62) ; ancien phare de Kerlédé (43) ; feu de Portcé Q.36m24M ; Pointe d'Aiguillon Oc(3)WR.12s27m et Q.6m22M ; Pointe de Chémoulin, station CG (74) ; pylônes du pont « PILIER (127) (R Lts) » ; Les Morées Fl(3)WR.12s ; Le Pointeau Fl.WG.4s4m ; Saint-Brévin (51) ; écluse Joubert, mât (32) ; Paimboeuf Oc(3)WG.12s ; Le Grand Charpentier Q.WRG.22m ; Basse du Martroger Q.WRG ; La Couronnée Fl(2)G.6s, racon et AIS ; zone d'attente, zone maritime et fluviale de régulation, pilotage obligatoire. Cartes du SHOM vues : 7396 (INT 1842), 6797 (INT 1841) ; échelles non trouvées (cartouches hors des vues).
 ### Reste
-- Plan des bassins de Saint-Nazaire et des terminaux de Montoir : absent du service ; cartes d'ETDEL à examiner (décision d'ETDEL ou de l'orchestrateur, la procédure les admet).
-- Bouée SN1 et chenal d'approche au Sud-Ouest de S-N2 : non pris (5 km de plus au niveau 7).
-- Lecture du cartouche (zéro des cartes 7395, 7396, 6797) et des notas de profondeur entretenue : non faite.
+- Bouée SN1 (47°00,1' N 2°39,8' W) et chenal d'approche au Sud-Ouest de S-N2 : non pris (5 km de plus au niveau 7).
+- Nord du bassin de Penhoët à 1 m ; lecture des cartouches et des notas de profondeur entretenue.
 
 ## 2. Lorient — vues faites
 ### Vues de la carte
@@ -94,6 +94,8 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture ; recalage : silo (R Lts), château d'eau de Kervaugam, mât de Keradehuen, bouées A4, A6, A7, DZ : croix sur le symbole à 1 pixel, **5 m**. Les feux du Blavet n'ont pas de symbole sur la carte agrandie.
 - 1 m : raccords sans couture sur les 25 vues ; recalage sur 12 feux (silos 60 et 74, Île aux Souris, Dir Q.WRG de l'Espérance, J, No 1, No 5, No 7, No 8, Banc du Turc…) : croix au centre de l'étoile ou du pied à 1 pixel près, **1 à 2 m**.
+### Lu sur la carte
+Silos (60) et (74) R Lts ; château d'eau de Kervaugam (71) R Lts ; mât de Keradehuen (117) R Lts ; Beg-er-Lann (113) ; Tour de la Découverte (62) ; mât (78) R Lts ; église Saint-Louis (62) ; Locmiquélic Tr (50) ; Port-Louis Dir Q.22m18M ; Citadelle Dir Q.WRG.14m7/5M et Oc.G.4s6m ; La Jument Oc.R.4s5m ; Kernével Q.R.10m15M ; Les Trois Pierres Q.RG.11m6M ; Kéroman Fl.RG.4s7m ; Pointe de l'Espérance Dir Q.WRG.8m ; marégraphe de Kergroise ; « anomalie magnétique locale ». Carte du SHOM vue : 7140 (cartouche A) ; échelle non trouvée.
 ### Reste
 - Vues à 1 m de Larmor, de Locmiquélic et du Blavet jusqu'à Hennebont (hors du port de commerce) : non prises.
 
@@ -108,6 +110,8 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 ### Contrôle (planches regardées)
 - 2,5 m : raccords sans couture ; recalage sur 8 feux (Lanriec Q.G, Q.WR de la Ville Close, Fl(4)G, La Médée, Lué Vras Q.R, Basse du Chenal Fl.R.4s, Pouldohan Fl.G.4s) : croix sur l'étoile ou le pied à 1 pixel, **2,5 m** ; un feu de jetée (47,87289 N −3,91048) n'est pas porté sur la carte servie à ce niveau (il l'est à 1 m).
 - 1 m : raccords sans couture ; recalage sur 8 feux du port : croix au centre de l'étoile à 1 pixel, **1 m** (un feu Fl(4)R : 5 pixels, au pied de l'étoile portée sur la jetée, écart de dessin).
+### Lu sur la carte
+Immeuble (85) ; (50) au Nord ; La Croix Q.17m ; Lanriec Q.G.13m ; Ville Close Q.WR ; La Médée Fl(3)R.12s9m4M ; Le Cochon Fl(3)WRG.12s ; Men Fall Fl(2)G.6s ; Basse du Chenal Fl.R.4s ; Lué Vras Q.R ; Pouldohan Fl.G.4s6m ; Maison (10) au Cabellou ; pilotage obligatoire, vitesse limitée. Carte du SHOM vue : 7249 ; échelle non trouvée.
 ### Reste
 - Approches lointaines (Glénan, Penfret, Île aux Moutons) : non prises.
 
@@ -117,13 +121,14 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 | `shom_raster_marine_benodet_2_5m` | 9 (2,5 m/px) | 8 (2 × 4) | 166 930 à 170 635 × 6 772 181 à 6 778 306 | 289 800 à 294 000, 290 700 à 297 100 | 1 680 × 2 560 px | 83,9 % |
 - Anse de Bénodet (zone d'attente « Odet », pilotage obligatoire), Basse de Bénodet, Les Verrès, entrée de l'Odet entre Sainte-Marine et la Pointe du Coq, port jusqu'à l'anse de Penfoul et au pont ; cartouches A et B du plan visibles. Le niveau 9 est un plan ; le niveau 10 n'a pas été sondé ici.
 - Contrôle : raccords sans couture ; recalage sur 4 feux (alignement de la Pointe du Coq, feu du Tougoët, Oc(2)WR de Sainte-Marine, Oc(3) de Bénodet) : croix sur l'étoile à 1 pixel, **2,5 m**.
-- Reste : niveau 10 du port (s'il existe) non sondé.
+- Niveau 10 sondé : la même carte agrandie, sans gain.
 
 ## 5. Loctudy — vues faites
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
 |---|---|---|---|---|---|---|
 | `shom_raster_marine_loctudy_2_5m` | 9 (2,5 m/px) | 6 (2 × 3) | 162 730 à 166 436 × 6 771 581 à 6 776 211 | 285 800 à 289 800, 289 900 à 294 800 | 1 600 × 1 960 px | 86,8 % |
-- Approche par la Pointe de Langoz et Karek Saoz, chenal (No 1, No 3, Le Blaz, Perdrix), port de Loctudy, rivière de Pont-l'Abbé et Île-Tudy.
+| `shom_raster_marine_loctudy_1m` | 10 (1 m/px) | 4 (2 × 2) | 163 512 à 164 994 × 6 772 322 à 6 773 577 | 286 700 à 288 300, 290 600 à 292 100 | 1 600 × 1 500 px | 76,5 % |
+- 1 m (plan servi au niveau 10, sondé après coup) : quai Rémy Le Lay, quai de la Criée, quai du Blaz, port de plaisance, chenal (No 1, No 3, Perdrix), Île-Tudy ; recalage à 1 pixel. 2,5 m : approche par la Pointe de Langoz et Karek Saoz, chenal (No 1, No 3, Le Blaz, Perdrix), port de Loctudy, rivière de Pont-l'Abbé et Île-Tudy.
 - Contrôle : raccords sans couture ; recalage sur 8 feux (No 1, No 3, Le Blaz Fl(4)G, Q du port, Karek Croisic, Karek Saoz, Langoz Fl(4)WRG) : croix sur le pied ou l'étoile à 1 pixel, **2,5 m** ; un feu de ponton du port de plaisance n'est pas porté sur la carte servie.
 - **Incident** : pendant ces prises, le jeton de la page a expiré (dalles refusées, 403) : 6 vues blanches prises à ce moment ont été écartées ; la page a été rechargée (nouveau jeton de la page elle-même, ni lu ni écrit), et le contrôle de chaque prise compte désormais les dalles en échec (`naturalWidth` nul). Les jeux précédents ont été regardés vue par vue : aucune vue blanche.
 
@@ -133,7 +138,7 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 | `shom_raster_marine_port_tudy_2_5m` | 9 (2,5 m/px) | 4 (2 × 2) | 214 699 à 218 404 × 6 745 311 à 6 748 448 | 339 200 à 343 200, 266 400 à 269 800 | 1 600 × 1 360 px | 84,4 % |
 | `shom_raster_marine_port_tudy_1m` | 10 (1 m/px) | 1 | 216 112 à 216 888 × 6 746 621 à 6 747 279 | 340 700 à 341 600, 267 800 à 268 600 | 900 × 800 px | 68,6 % |
 - 2,5 m : de la Pointe Stanverec à la Pointe du Spernec, Speerbrecker, Basse Mélite ; 1 m : plan du port (cartouche A : môles Nord et Nord-Est, avant-port, bassin de l'Est, bassin à flot).
-- Contrôle : raccords sans couture ; recalage sur les feux des môles (Fl(2)R 6 s, Fl(2)G 6 s) : 1 pixel à 2,5 m, 1 à 2 m à 1 m.
+- Contrôle : raccords sans couture ; recalage sur les feux des môles (Fl(2)R 6 s, Fl(2)G 6 s) : 1 pixel à 2,5 m, 1 à 2 m à 1 m. Vue unique à 1 m : les deux coins d'habillage (boutons en haut à gauche, logo en bas à droite) restent vides, hors du port.
 
 ## 7. Le Palais (Belle-Île) — vues faites
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
@@ -141,20 +146,20 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 | `shom_raster_marine_le_palais_2_5m` | 9 (2,5 m/px) | 4 (2 × 2) | 234 145 à 237 850 × 6 710 665 à 6 713 802 | 360 500 à 364 500, 232 800 à 236 200 | 1 600 × 1 360 px | 84,5 % |
 | `shom_raster_marine_le_palais_1m` | 10 (1 m/px) | 1 | 235 562 à 236 338 × 6 711 921 à 6 712 579 | 362 000 à 362 900, 234 100 à 234 900 | 900 × 800 px | 68,6 % |
 - 2,5 m : rade du Palais (mouillages « Navires de charge » et « Navires à passagers »), Pointe de Ramonette, La Citadelle ; 1 m : plan (cartouche B : jetée Bourdelle, avant-port, chenal No 1 et No 4).
-- Contrôle : recalage sur le mât (80 m, R Lt), les feux des jetées et les bouées No 1, No 2, No 4 : 1 pixel à 2,5 m ; 1 à 3 m à 1 m (feux de jetée, au pied de l'étoile).
+- Contrôle : recalage sur le mât (80 m, R Lt), les feux des jetées et les bouées No 1, No 2, No 4 : 1 pixel à 2,5 m ; 1 à 3 m à 1 m (feux de jetée, au pied de l'étoile). Vue unique à 1 m : coins d'habillage vides ; le coin du logo tombe au Sud-Est sur l'eau du chenal d'approche (No 2).
 
 ## 8. Port Maria (Quiberon) — vues faites
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
 |---|---|---|---|---|---|---|
 | `shom_raster_marine_port_maria_2_5m` | 9 (2,5 m/px) | 6 (2 × 3) | 236 734 à 240 439 × 6 723 285 à 6 727 222 | 362 400 à 366 400, 245 500 à 249 800 | 1 600 × 1 720 px | 84,1 % |
-- Chenal d'accès depuis le Sud (Basse An Tréac'h, Le Four, Le Pouilloux, Les Deux Frères, Basse Plate) jusqu'au port et au phare (Q.WRG 28 m). Deux vues prises au Nord (terre seulement) écartées.
+- Chenal d'accès depuis le Sud (Basse An Tréac'h, Le Four, Le Pouilloux, Les Deux Frères, Basse Plate) jusqu'au port et au phare (Q.WRG 28 m). Deux vues prises au Nord (terre seulement) écartées. Niveau 10 sondé : la carte du niveau 9 agrandie.
 - Contrôle : raccords sans couture ; recalage sur 6 feux : croix sur l'étoile à 1 pixel (**2,5 m**) pour le phare, Dir Q.G, Oc(2) et Q.G.5m ; 5 pixels (12 m) pour Fl.R.2,5 s des Deux Frères, non élucidé.
 
 ## 9. Vannes — vues faites
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
 |---|---|---|---|---|---|---|
 | `shom_raster_marine_vannes_2_5m` | 9 (2,5 m/px) | 4 (2 × 2) | 265 960 à 269 662 × 6 740 645 à 6 743 780 | 390 700 à 394 700, 264 500 à 267 900 | 1 600 × 1 360 px | 84,3 % |
-- Chenal de la Marle (balises No 2 à No 13) depuis l'Île de Conleau et la Pointe de Bararac'h, pont tournant de Kerino, bassin à flot (« profondeur maintenue 2,2 m »). L'accès par le golfe du Morbihan (Port-Navalo, Grand Chenal) n'est pas pris.
+- Chenal de la Marle (balises No 2 à No 13) depuis l'Île de Conleau et la Pointe de Bararac'h, pont tournant de Kerino, bassin à flot (« profondeur maintenue 2,2 m »). L'accès par le golfe du Morbihan (Port-Navalo, Grand Chenal) n'est pas pris. Niveau 10 sondé : la carte du niveau 9 agrandie.
 - Contrôle : aucun feu du Balisage dans l'emprise couverte ; recalage sur 8 balises latérales (couche `bcnlat`) : croix au pied de la balise, à 1 pixel, **2,5 m**.
 
 ## 10. Pornic — vues faites
@@ -165,11 +170,11 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 - Au niveau 9 le service ne sert que la carte 7394 à plus petite échelle agrandie (feux des jetées non portés) ; le plan (cartouche A) est au niveau 10 : port de la Noëveillard, chenal du vieux port entre les digues de calibrage, Pointe de Gourmalon.
 - Contrôle : 2,5 m, Oc(4)WRG 12 s 22 m et bouée Fl.Y à 1 pixel ; 1 m, 6 feux du port et du chenal à 1 pixel, **1 m**.
 
-## 11. Hennebont — pas de plan servi
-- 4 vues prises au niveau 9 autour du site RAM (47,8 N −3,2833, RAM.csv l. 122) : le service n'y sert qu'une carte à petite échelle très agrandie (traits flous, aucune sonde, aucun quai ni balise) ; les niveaux plus fins n'ont rien d'autre. Vues **non rangées** (sans valeur pour un relevé). Le Blavet de Lorient à Hennebont reste à prendre d'une autre source (cartes MBTiles d'ETDEL, n° 14 « Port-Louis–Vannes »).
+## 11. Hennebont — à reprendre au niveau 10
+- 4 vues prises au niveau 9 autour du site RAM (47,8 N −3,2833, RAM.csv l. 122) : carte à petite échelle très agrandie (traits flous, aucune sonde ni quai) ; vues **non rangées**. Le niveau 10, sondé ensuite, sert une carte plus fine autour du site (courbes, « Gare ») : le plan du Blavet à Hennebont existe sans doute à ce niveau ; **vues non prises** (reste).
 
 ## Annexe : fiches de collecte (relevé de la Pub 143, de la Pub 113, du RAM et des jeux SHOM, 17/12/2026)
-Relevé par un sous-agent, lecture seule des sources ; relu ici. La table de couverture (§ 3 de l'annexe) date d'avant les vues de ce soir : les cartes raster de la Loire et de Lorient sont désormais au registre, et `copernicus_maree` est établi hors du secteur (voir plus haut).
+Relevé par un sous-agent, lecture seule des sources ; **non recoupé valeur par valeur** ici. Écart déjà vu : à Lorient, la carte à 1 m porte Oc.G.4s6m (Citadelle) et Oc.R.4s5m (La Jument), que les lignes 580 à 592 du tableau ne rendent pas telles quelles (extraction à deux colonnes) ; les tableaux de postes de la Pub 143 (p. 29, 45 et 46) et de feux de la Pub 113 (p. 36, 37, 40, 41) sont à relire sur le PDF. La table de couverture (§ 3 de l'annexe) date d'avant les vues de ce soir : les cartes raster de la Loire et de Lorient sont désormais au registre, et `copernicus_maree` est établi hors du secteur (voir plus haut).
 
 Limite Nord : Pointe du Raz (48°02' N). Limite Sud : 47°00' N. Rien en amont de Donges.
 ### Conventions de citation
@@ -439,7 +444,7 @@ Registre : `Pytheas\monde_production\sources\registre.csv` (115 lignes), sources
 - `docs/30_monde.md` § 7.1, 7.3.1, 7.4, 7.5.2, 7.8.1 ; `.claude/taches/collecte_ports.md` ; journaux `monde_seine_aval_carte.md`, `monde_seine_estuaire_plan_shom.md` et `collecte_ports_bretagne.md` (méthode des vues).
 - `Pytheas/pytheas/commun/geo.py` ; `Pytheas/monde_production/config/region_manche.toml` ; `monde_production/maree/VE.json`, `ports.json` ; `outils/monde_socle/maree_telecharger.py`.
 - NGA Pub. 143 et Pub. 113 ; SHOM RAM 2025 ; SHOM Balisage maritime (couche `lights`) ; `outils/monde_s57/carte_shom.py`, `outils/monde_socle/registre.py`.
-- Service RasterMarine d'Esri France (vues du 17/12/2026, jeux `shom_raster_marine_loire_approches_10m`, `_saint_nazaire_5m`, `_lorient_5m`, `_lorient_1m`, `_concarneau_2_5m`, `_concarneau_1m`, `_benodet_2_5m`, `_loctudy_2_5m`, `_port_tudy_2_5m`, `_port_tudy_1m`, `_le_palais_2_5m`, `_le_palais_1m`, `_port_maria_2_5m`, `_vannes_2_5m`, `_pornic_2_5m`, `_pornic_1m`).
+- Service RasterMarine d'Esri France (vues du 17/12/2026, jeux `shom_raster_marine_loire_approches_10m`, `_saint_nazaire_5m`, `_lorient_5m`, `_lorient_1m`, `_concarneau_2_5m`, `_concarneau_1m`, `_benodet_2_5m`, `_loctudy_2_5m`, `_port_tudy_2_5m`, `_port_tudy_1m`, `_le_palais_2_5m`, `_le_palais_1m`, `_port_maria_2_5m`, `_vannes_2_5m`, `_pornic_2_5m`, `_pornic_1m`, `_saint_nazaire_1m`, `_montoir_1m`, `_donges_1m`, `_loctudy_1m`).
 ### Documents utiles
 - Snyder J. P. (1987), Map Projections — A Working Manual, USGS PP 1395, chap. 15.
 - Cartes MBTiles d'ETDEL (`etdel\cartes_shom`, n° 12 à 15) et `carte_mbtiles.py`.
