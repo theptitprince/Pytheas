@@ -2,7 +2,9 @@
 # Collecte des ports, secteur normandie (17/12/2026)
 
 ## État pour une reprise
-- Liste des ports établie (ci-dessous). Cherbourg et Caen-Ouistreham faits (vues, fiches). Port en cours : Granville.
+- Les trois ports de commerce du secteur sont faits : Cherbourg, Caen-Ouistreham, Granville (vues de la carte du SHOM assemblées et contrôlées, fiches, lignes du registre). Isigny-sur-Mer et Barfleur sont classés en décor (question 56) : pas de vues. Rien n'est en cours.
+- Reste, au choix de l'orchestrateur : le niveau 8 (5 m) des approches, non pris (niveaux 9 ou 10 sur les ports, 7 au large) ; les numéros et échelles des cartes du SHOM, non trouvés localement ; Dives-sur-Mer et Deauville-Trouville, hors de tous les secteurs.
+- Le jeton que la page porte expire au bout d'environ une heure (dalles refusées, carte blanche) : recharger la page, puis reprendre la main sur la carte (le crochet de la carte est posé sur le prototype de `esri/map`, puis un glisser de la carte). Ajouté le 17/12/2026 à 20 h 15 environ, à Granville.
 
 ## Liste des ports du secteur (établie avant toute capture)
 Source : NGA, Pub. 191, *Sailing Directions (Enroute) English Channel* (`msi_nga_pub191` au registre, 20e éd.), secteurs 3 (§ 3.33 à 3.45), 4 (§ 4.30 à 4.34) et 5 (§ 5.2 à 5.10). Critère (`docs/30_monde.md` § 7.5.2) : au moins un poste à quai de commerce accessible à un navire de 50 m.
@@ -71,6 +73,27 @@ Le niveau 10 est un vrai plan (écritures de même taille qu'au niveau 9, sondes
 - **Épaves** (5 km des écluses) : 13 épaves, 2 obstructions, dont les épaves de la digue artificielle de 1944 (cuirassé Courbet).
 - **Sources ouvertes rangées** : RGE ALTI 5 m (`ign_rge_alti\baie_de_seine\460000_6910000` et voisines), Litto3D (`shom_litto3d_nhdf`, dalles 0462 à 0464 × 6913 à 6914 : Ouistreham seulement), OSM, HOMONIM, BathyElli. **Manquent** : LiDAR HD en dalles, BD TOPO et BD ORTHO (le décor `ign_decor_baie_de_seine` s'arrête à 49,32° N), Copernicus (dalle N49 W001 absente), fonds du canal hors de la carte.
 
+## 3. Granville — fait
+### Vues de la carte du SHOM (faites, vérifiées)
+| Jeu | Niveau | Vues | carte.tif | Contrôle |
+|---|---|---|---|---|
+| `shom_raster_marine_granville_1m` | 10, 1 m | 6 | 1 900 × 1 200 px, 98,9 % | avant-port, bassin à flot, port de Hérel, abords découvrants jusqu'au Loup ; aucune couture vue ; 9 feux et balises sur 12 au centre de leur étoile à 1 m près, 3 amers du SHOM sur un objet voisin à quelques mètres |
+| `shom_raster_marine_granville_10m` | 7, 10 m | 1 | 720 × 680 px, 94 % | pointe du Roc, Le Loup, banc de Tombelaine ; carte côtière lisible |
+
+Au niveau 10, le plan du port est agrandi (écritures plus grandes qu'à Cherbourg) ; au niveau 9, c'est la carte côtière agrandie : le niveau 10 est retenu, le plus fin que sert le service. Le phare de la pointe du Roc est au bord ouest du plan : il est sur la vue à 10 m.
+
+### Fiche
+- **Cartes du SHOM** : numéro et échelle non trouvés localement ; MBTiles d'ETDEL `07-Granville-Trebeurdin-SHOM.mbtiles` et `06-StVaast-Anglos-Grandville-SHOM.mbtiles` (zoom 12 à 17 sur le bassin).
+- **Classement** : Pub 191 § 3.36 : bassin à flot de cinq postes de 94 à 255 m, 3,8 à 4,5 m le long du quai à la PM de morte-eau, 7,1 à 7,7 m en vive-eau ; passe de l'écluse de 19,8 m.
+- **Marée** (RAM, site « Granville ») : PHMA 14,26 ; PMVE 12,85 ; PMME 9,80 ; NM 7,10 ; BMME 4,55 ; BMVE 1,50 ; PBMA −0,13 m ; ZH à 6,62 m sous l'IGN69. Pub 191 § 3.36 concordante (HAT 14,3 ; MSL 7,07 ; LAT 0,1). Pas de marégraphe REFMAR rangé.
+- **Feux** (Pub 114, Balisage du SHOM, carte) : pointe du Roc Fl(4)15s 49 m 23 M ; Le Loup Fl(2)6s 8 m 11 M (danger isolé) ; jetée Ouest Fl.R.2,5s 12 m 4 M ; jetée Est Fl.G.2,5s 11 m 4 M ; entrée de Hérel Q.R, Q.G, Fl(2)G.6s 4 m 5 M ; Fl(2)R.6s 12 m 5 M ; balises jaunes de la digue submersible 5 Fl.Y.2,5s 2 M.
+- **Amers** : Pub 191 § 3.35 et 3.36 : sémaphore de la pointe du Roc « conspicuous », château d'eau à dôme à 1,2 mille à l'est de la pointe, Le Loup ; Balisage du SHOM : Notre-Dame (78 m), Saint-Paul (66 m).
+- **Épaves** (3 km) : 1 épave, 10 obstructions.
+- **Sources ouvertes rangées** : OSM, HOMONIM, BathyElli, RGE ALTI à 25 m seulement, fenêtres LiDAR HD d'amers. **Manquent** : LiDAR HD en dalles, RGE ALTI à 5 m, Litto3D, Copernicus (dalle N48 W002 absente), BD TOPO, BD ORTHO, fonds de l'avant-port (le MNT de façade est à environ 110 m).
+
+## Ports en décor ou hors commerce
+Isigny-sur-Mer et Barfleur (question 56), Port-en-Bessin, Courseulles, Carentan, Grandcamp-Maisy, Saint-Vaast-la-Hougue, Diélette, Carteret : aucune vue prise, d'après la liste ci-dessus.
+
 ## Références
-Documents utilisés : NGA, Pub. 191, *Sailing Directions (Enroute) English Channel* ; `docs/30_monde.md` § 7.4, § 7.5.2, § 7.8.1 et question 56 ; `.claude/taches/collecte_ports.md` ; journaux `monde_port_2000_plan_shom.md` et `monde_seine_aval_carte.md`.
+Documents utilisés : NGA, Pub. 191, *Sailing Directions (Enroute) English Channel* ; NGA, Pub. 114, *List of Lights* ; SHOM, Références altimétriques maritimes (`shom_ram`), Balisage maritime (`shom_balisage`), Épaves (`shom_epaves`) ; carte marine raster du SHOM (service RasterMarine d'Esri France) ; MBTiles des cartes du SHOM d'ETDEL (`etdel\cartes_shom`) ; `docs/30_monde.md` § 7.4, § 7.5.2, § 7.8.1 et question 56 ; `.claude/taches/collecte_ports.md` ; journaux `monde_port_2000_plan_shom.md` et `monde_seine_aval_carte.md`.
 Documents utiles : service RasterMarine d'Esri France ; `Pytheas/monde_production/outils/monde_s57/carte_shom.py`.
