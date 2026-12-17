@@ -6,13 +6,13 @@ Tous les ports de la liste ont leur fiche, leurs vues, leur `carte.tif`, leur li
 
 | Port | Niveau, pas | Vues | Jeu aux sources (`telechargements\`) | Contrôle | Reste |
 |---|---|---|---|---|---|
-| Dunkerque | 9, 2,5 m (niveau 10 agrandi) | 53 | `shom_raster_marine_dunkerque_2_5m` | fait | approches au large (Dyck, Nord du banc Snouw), passe de Zuydcoote, numéro et nota de la carte servie |
-| Calais | 10, 1 m (plan) | 39 | `shom_raster_marine_calais_1m` | fait | chenal d'accès Ouest au-delà de 616 500 Lambert-93, numéro du plan |
-| Boulogne-sur-Mer | 10, 1 m (plan) | 32 (34 prises) | `shom_raster_marine_boulogne_1m` | fait | approches au large de la digue Carnot, numéro du plan, vérifier la carte 7247 au catalogue du SHOM |
+| Dunkerque | 9, 2,5 m (niveau 10 agrandi) ; approches 7, 10 m | 53 + 20 | `shom_raster_marine_dunkerque_2_5m`, `shom_raster_marine_approches_calais_dunkerque_10m` | fait | nota de la 7057 (cartouche hors des vues) ; passe de Zuydcoote à l'Est de 664 900 Lambert-93 : non servie |
+| Calais | 10, 1 m (cartouche A de la 7258) ; approches 7, 10 m | 39 + approches communes | `shom_raster_marine_calais_1m`, `shom_raster_marine_approches_calais_dunkerque_10m` | fait | nota de la 7258 |
+| Boulogne-sur-Mer | 10, 1 m (7247) ; approches 7, 10 m | 32 + 6 | `shom_raster_marine_boulogne_1m`, `shom_raster_marine_approches_boulogne_10m` | fait | nota de la 7247 |
 | Gravelines (décor) | 9, 2,5 m | 5 | `shom_raster_marine_gravelines_2_5m` | fait | rien |
 | Saint-Valery-sur-Somme, baie de Somme (décor) | 7, 10 m | 1 | `shom_raster_marine_baie_de_somme_10m` | fait | niveaux 8 à 10 refusés (404) sur la baie à 20 h 33 alors que Dunkerque servait de nouveau le niveau 9 : sans doute non servis ; un dernier essai un autre jour suffira à le confirmer |
 
-Suivant : rien d'autre dans le secteur ; à la reprise, les compléments de la colonne « Reste ».
+Compléments demandés par l'orchestrateur le 17/12/2026 au soir (ETDEL : zone fine pour Dunkerque, Calais et Boulogne-sur-Mer ; Gravelines et Saint-Valery-sur-Somme en décor) : numéros des cartes, carte 7247 et approches, **faits** (section 6). Suivant : rien dans le secteur ; seuls restent les nota des cartes (cartouches hors des vues).
 Scripts de séance et aides de la page copiés hors du dépôt dans le dossier de notes partagé de l'orchestrateur, sous-dossier `collecte_nord_scripts` (`grille2.py`, `decoder.py`, `ranger.py`, `controle.py`, `positions.py`, `ecarts.py`, `registre_ligne.py`, `shom_points.py`, `helpers_page.js`, en-têtes et journaux d'emprises).
 À purger par l'orchestrateur : captures de la carte restées dans le dossier `tool-results` de cette session (`mcp-Claude_Browser-blob-*`) : vues d'ensemble, essais de niveaux, vues écartées 230, 231 et 402, et le PDF du répertoire de l'OHI (`webfetch-*.pdf`) ; aucune n'est au dépôt.
 Méthode (pour refaire de même) : page `.../MapServer?f=jsapi` ; carte de la page récupérée en enveloppant les méthodes de `esri/kernel` `Map.prototype` ; vue à 800 × 730 (carte de 776 × 657, rectangle `[12, 48, 776, 657]` contrôlé par `getBoundingClientRect`) ; `centerAndZoom`, attente de toutes les dalles chargées puis 2,5 s, **refus si une dalle est en erreur** (le jeton de la page expire : recharger la page) ; marque binaire posée dans l'en-tête de la page, hors de la carte, lue par script pour apparier chaque capture du navigateur (`tool-results\mcp-Claude_Browser-blob-*.jpg`) à sa vue ; emprise de chaque vue donnée par la page (`map.extent`, Lambert-93). Scripts de séance (non versionnés) : grille, décodage de la marque, rangement et `source.toml`, contrôle (`controle\ensemble.png`, `controle\recalage.png` sur le Balisage maritime du SHOM, GPKG), positions lues.
@@ -163,13 +163,45 @@ Aussi lus : feux éteints F.R.23m13M (môle Ouest) et F.G.16m8M (épi), éolienn
 - 1 vue au niveau 7 (numéro 401), `telechargements\shom_raster_marine_baie_de_somme_10m\` ; `carte.tif` 810 × 700 pixels de 10 m, boîte Lambert Manche 705 900 à 714 000, 551 000 à 558 000, 86,6 % couverts ; ligne au registre.
 - Recalage sur 36 aides du Balisage maritime du SHOM : les feux dessinés (étoiles du chenal, du Crotoy, de Saint-Valery) tombent sous la croix à 1 pixel (10 m) près ; les balises latérales secondaires du chenal (« Balisé ») ne sont pas dessinées une à une à cette échelle.
 
+## 6. Compléments du 17/12/2026 au soir : cartes servies et approches
+
+### Numéros et échelles des cartes (fiches du catalogue du SHOM)
+Source : fiches GeoNetwork du SHOM `CARTO_CARTES_PAPIER_<numéro>` (https://services.data.shom.fr/geonetwork/srv/api/records/CARTO_CARTES_PAPIER_7247.xml et suivantes), lues le 17/12/2026 ; emprises arrondies au centième de degré.
+
+| Carte | INT | Titre | Échelle | Édition, dernière correction | Emprise (° E, ° N) |
+|---|---|---|---|---|---|
+| 7057 | 1482 | Port de Dunkerque | 1:20 000 | éd. 5 (2019), corr. 17, révision 15/07/2026 | 2,09 à 2,40 ; 50,98 à 51,12 |
+| 7258 | 1483 | Abords de Calais ; cartouche A « Port de Calais » (échelle non donnée par la fiche) | 1:15 000 | éd. 5 (2018), corr. 19, révision 14/10/2026 | 1,68 à 1,92 ; 50,92 à 51,02 ; cartouche 1,84 à 1,87 ; 50,95 à 50,97 |
+| **7247** | 1743 | Port de Boulogne-sur-Mer | **1:10 000** | éd. 4 (2022), corr. 8, révision 28/10/2026 | 1,51 à 1,62 ; 50,70 à 50,79 |
+| 6651 | 1481 | De Calais à Dunkerque | 1:43 100 | éd. 9 (2022), corr. 22 | 1,74 à 2,42 ; 50,94 à 51,23 |
+| 7323 | 1741 | Pas de Calais — De Boulogne-sur-Mer à Calais et de Dungeness à Dover | 1:74 300 | éd. 8 (2025), corr. 9 | 0,84 à 2,00 ; 50,69 à 51,19 |
+| 7424 | 1564 | Pas de Calais — De Calais à Dunkerque et de Dover à North Foreland | 1:73 900 | éd. 5 (2024), corr. 14 | 1,29 à 2,45 ; 50,92 à 51,42 |
+| 7416 | 1742 | Abords Sud de Boulogne-sur-Mer — Du Tréport à Boulogne-sur-Mer | 1:75 000 | éd. 4 (2016), corr. 41 | 0,96 à 1,75 ; 50,02 à 50,77 |
+| 6735 | 1512 | Pas de Calais — De Boulogne-sur-Mer à Zeebrugge — Estuaire de la Tamise | 1:150 000 | éd. 8 (2023), corr. 37 | 0,92 à 3,27 ; 50,68 à 51,69 |
+| 6824 | 1704 | La Manche — Du Cap d'Antifer au Cap Gris-Nez — De Newhaven à Dover | 1:150 000 | éd. 5 (2024), corr. 20 | 0,00 à 1,60 ; 49,67 à 51,17 |
+
+Carte servie par le service, d'après ces emprises et ce que montrent les vues :
+- **Dunkerque** et **Gravelines** : 7057 au 1:20 000 (niveaux 8 et 9 ; niveau 10 agrandi). Le cadre « 705… » vu au coin Sud-Ouest (Gravelines, vue 304) et la limite Est vers 2° 22' E concordent avec l'emprise de la 7057 (2,09 à 2,40° E) à quelques centièmes près.
+- **Calais** : au niveau 10, le cartouche A « Port de Calais » de la 7258 (le cadre magenta marqué « A » des vues 125 à 137) et, hors du cartouche, la 7258 au 1:15 000 ; aux niveaux 7 à 9, une carte plus petite agrandie (6651 ou 7323 d'après les emprises, non lu).
+- **Boulogne-sur-Mer** : au niveau 10, la 7247 au 1:10 000 ; son cadre est marqué « 7247 (INT 1743) » sur la vue d'approche 602. **La carte 7247 est donc vérifiée** au catalogue du SHOM (le revendeur seul la donnait avant).
+- **Baie de Somme** : aucune carte de port ; la 7416 (1:75 000) couvre la baie, ce qui concorde avec un service limité au niveau 7.
+Le Répertoire 2026 du SHOM (https://diffusion.shom.fr/media/R_pertoire-2026.pdf) a été lu : il recense les produits, pas les cartes une à une ; il ne tranche rien ici.
+
+### Approches au large (niveau 7, 10 m par pixel)
+Le niveau 7 (1:37 795) est proche de l'échelle des cartes d'approche (6651 au 1:43 100) ; plus fin, il ne ferait qu'agrandir ces cartes au large.
+- **Calais et Dunkerque** : 20 vues (501 à 521 sans 512), `telechargements\shom_raster_marine_approches_calais_dunkerque_10m\` ; `carte.tif` 6 420 × 2 200 pixels de 10 m, boîte Lambert Manche 704 700 à 768 900, 638 500 à 660 500, 61,6 % couverts. Couvre la bouée d'atterrissage Calais Approche (VQ(9)10s, AIS), les Ridens de Calais (RCA, RCW, CA1, CA2), le Dyck (Fl.R.4s Racon(B), RCE Fl.G.4s), la bouée MPC (Fl.Y.2,5s Racon(O)), Ruytingen SW et Ouest, la bouée d'atterrissage DKA (LFl.10s) du chenal d'accès à Dunkerque, les chenaux Ouest, intermédiaire et Est (DW5 à DW30, E1 à E9), les bancs du Snouw, de Mardyck, Braek, Hills, Smal, In Ratel, et la passe de Zuydcoote jusqu'à 664 900 Lambert-93. À l'Est de cette limite (vers 2° 30' E, frontière belge), **la page ne sert rien** au niveau 7 (vues 512 et 522 blanches, écartées).
+- **Boulogne-sur-Mer** : 6 vues (601 à 606), `telechargements\shom_raster_marine_approches_boulogne_10m\` ; `carte.tif` 1 580 × 1 910 pixels de 10 m, boîte Lambert Manche 692 600 à 708 400, 604 800 à 623 900, 88,6 % couverts. Couvre la bouée ZC1 (Fl(4)Y.15s) du chenal d'accès, la bouée d'atterrissage Approches Boulogne (VQ(6)+LFl.10s), Ophélie (Fl.G.4s), la Bassure de Baas (VQ), la rade d'Ambleteuse et le chenal des transbordeurs, du cap d'Alprech (Fl(3)15s62m23M) à la pointe aux Oies.
+- Registre : lignes `shom_raster_marine_approches_calais_dunkerque_10m` et `shom_raster_marine_approches_boulogne_10m` en fin de fichier.
+- Contrôle : vues d'ensemble regardées, sans couture ni habillage de la page (le passage de la 6651 à la 7057 réduite, à l'Est de 2° 12' E environ, se voit au changement de lettrage, sans décalage). Recalage sur les bouées du Balisage maritime du SHOM (`boylat`, `boycar`) : aux approches de Calais et Dunkerque, 36 bouées vues, les symboles dessinés tombent sous la croix à 1 pixel (10 m) près ; à Boulogne, 3 des 5 bouées sous leur symbole à 10 m près, 2 bouées latérales sans symbole à leur position.
+
 ## Questions et défauts relevés
 - Le niveau 10 du service est un plan à Calais et à Boulogne, un simple agrandissement à Dunkerque et à Gravelines ; les niveaux 7 à 9 sont, à Calais et à Boulogne, une carte plus petite agrandie. Le pas de chaque jeu suit ce constat.
-- Numéros et échelles des cartes servies non lus (cartouches hors des vues) ; le répertoire du SHOM de 2021 ne se lit pas sûrement en titre-numéro pour les cartes d'approche.
+- Numéros et échelles des cartes : établis par les fiches du catalogue du SHOM (section 6) ; les nota des cartes restent non lus (cartouches hors des vues).
 - Côte anglaise : non concernée par ce secteur.
 
 ## Références
 ### Documents utilisés
+- SHOM, catalogue GeoNetwork, fiches `CARTO_CARTES_PAPIER_7057`, `7247`, `7258`, `6651`, `7323`, `7416`, `7424`, `6735`, `6824` (https://services.data.shom.fr/geonetwork/srv/api/records/), lues le 17/12/2026.
 - NGA, *Sailing Directions (Enroute)* Pub. 191, *English Channel*, secteur 6 (`msi_nga_pub191`, `Pub191bk.pdf`).
 - SHOM, *Répertoire — listes des cartes papier recommandées*, version 1.12 du 13/08/2021 (OHI, https://iho.int/uploads/user/enc/enc_availability/BckupCharts/France_BackUp_August2021_v1.12.pdf, lu le 17/12/2026).
 - SHOM, Références Altimétriques Maritimes 2025 (`shom_ram`, `RAM.csv`).
