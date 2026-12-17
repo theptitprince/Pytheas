@@ -10,15 +10,23 @@ Chantier `roles_ecran`, branche `chantier/roles_ecran` (depuis `main` 7c7582b). 
 - Reste pour la fusion :
   - poser les trois lignes de `lancer()` dans `instructeur.gd` (§ 4) ;
   - ajouter `a_relancer` à la ligne 0.31.0 du tableau des versions de `PROTOCOLE_RESEAU.md` (§ 4) ;
-  - écrire la ligne du journal de Phileas dans `docs/50_postes.md` (§ 4).
+  - écrire la ligne du journal de Phileas dans `docs/50_postes.md` (§ 4) ;
+  - après la reconstruction du dossier d'essai, vérifier que chaque exécutable (Vue, Instruments, Radar, ECDIS, Instructeur) démarre et écrit son `<application>_*.log`. Le nouvel autoload `socle/journal.gd` est la seule panne qui les arrêterait tous.
 
 ## 1. Diagnostic, prouvé par les journaux de l'essai
 Journaux lus, sans rien toucher : `_SIMU_ESSAI\Pytheas\enregistrements\sessions\2026-12-17_185805_preparation\serveur.log` et `%APPDATA%\Godot\app_userdata\Phileas\logs\godot2026-12-17T18.59.28.log`, `…T18.59.30.log`, `…T19.09.46.log`.
 - **18:58:06** : exercice lancé ; déclenché à 18:58:24.
-- **18:59:07** : la session 3 se ferme. Elle tenait l'écran 2. Elle était ouverte avant le lancement, si bien qu'aucun journal ne la nomme : point 3. Son journal Godot est perdu, écrasé dans le `godot.log` commun : point 4.
-- **18:59:09** : session 4, « fenêtre conning », écran 2 « (instruments, libre) ». Elle est placée sur « Cabine 1, conning complet », de rôle `vue_conning`, et conduit `ferry_215_1`. Son journal dit `PHILEAS 0.29.0 — Phileas Instruments … écran 2 : configuration (Cabine 1, conning complet)`. Elle est restée à son écran de configuration, et ETDEL l'a fermée à 18:59:25.
+- **Avant 18:58:06** : un seul processus Phileas Instruments tourne sur l'écran 2. Son journal Godot (`…T18.59.28.log`, entremêlé de lignes du radar qui écrivait le même `godot.log` : point 4) dit, dans l'ordre :
+  - `PHILEAS 0.29.0 — Phileas Instruments, fenêtre conning`, puis `écran 2 : configuration (Cabine 1, conning complet)` ;
+  - `état publié : exercice 32, pas 0, en pause`, puis `pas 1, en marche` : il était donc là au lancement et au déclenchement, resté à son écran de configuration.
+  - Côté serveur, c'est la session 3, ouverte avant le lancement : aucun `serveur.log` ne la nomme (point 3).
+- **18:59:07** : la session 3 se ferme (« au revoir du client »).
+- **18:59:09** : le même processus rouvre une session (second `session établie` de son journal), la session 4, « fenêtre conning », écran 2 « (instruments, libre) ».
+  - Elle conduit `ferry_215_1` avec son propre rôle `conning` et allume le sondeur à 18:59:13 : elle fonctionnait.
+  - Ce retour est vraisemblablement passé par « Changer de rôle » et l'accueil, mais ce n'est pas établi.
+  - Fermée à 18:59:25.
 - **18:59:30** : Phileas Vue lancé, relancé en Forward+. Session 5 à 18:59:36, écran 2 « (vue, libre) ». Elle prend `vue_conning` à 18:59:52 et tout marche ; le pilote est manœuvré par cette session.
-- **Conclusion** : la place attendait Phileas Vue, et Phileas Instruments y a été lancé au moins une fois, sans doute deux (sessions 3 et 4), avant Phileas Vue.
+- **Conclusion** : la place attendait Phileas Vue, et c'est Phileas Instruments qui était sur son écran au lancement (session 3). Il est resté au grand numéro jusqu'à ce qu'ETDEL change de rôle, puis le ferme et lance Phileas Vue.
 - **Le message existait** : « Rôle « … » : lancer Phileas Vue sur cet écran ». Il s'écrivait en 4ᵉ ligne, du même gris atténué que les autres, sous le grand numéro (capture ci-dessous). D'où « je n'ai vu aucun message ».
 - **Autre trouvaille** : le serveur comptait cette fenêtre comme écran de conduite présent (`conduite` vrai). La salle l'annonçait aussi `vue_conning` conduisant le navire, si bien qu'aucun avertissement ne partait au poste instructeur.
 
@@ -87,7 +95,8 @@ Journaux lus, sans rien toucher : `_SIMU_ESSAI\Pytheas\enregistrements\sessions\
 - **Journal du serveur**, contrôle réel avec `--enregistrements` au scratchpad : le `serveur.log` de la première session commence par l'annonce, « PRET », l'ouverture des sessions, l'écran annoncé « (instruments, libre) », la disposition et « lancement… ». Ce sont exactement les lignes qui manquaient le 17/12.
 - **Journal de Phileas**, contrôles réels : `instruments_…_<pid>.log` en fenêtre, `radar_…` et `ecdis_…` en headless. Chacun reçoit ses lignes PHILEAS, y compris quand le processus est tué ; le vidage se fait à chaque ligne.
   - Pendant que le processus tourne, l'Explorateur de Windows montre une taille de 0 octet ; le contenu est pourtant bien écrit.
-  - Des `godot*.log` continuent de paraître dans le même dossier : ils viennent des autres chantiers, qui n'ont pas encore ce `project.godot`.
+  - Des `godot*.log` continuent de paraître dans le même dossier. Ceux que j'ai lus viennent des autres chantiers, qui n'ont pas encore ce `project.godot` : explorateur de scénarios, `verifier_lissage_ecdis`, ECDIS sur le port 47440. Aucun ne nomme le port 47430 ni ce chantier.
+- **Message `cabines` après « lancer »**, contrôle réel sur 47430 : deux messages arrivent entre l'accusé de « lancer » et celui de « déclencher », et le dernier porte `a_relancer`. L'essai réseau qui l'attend ne restera donc pas bloqué.
 - **Contrôles Godot headless** :
   - `verifier_configurateur_roles.gd` : 53 contrôles, conforme ;
   - `verifier_journal.gd` : 6 contrôles, conforme ;
