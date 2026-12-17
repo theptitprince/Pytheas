@@ -3,8 +3,8 @@
 
 ## État pour une reprise (17/12/2026, 21 h 35)
 - Liste validée par ETDEL (17/12/2026) : **zone fine** pour l'estuaire de la Loire (Donges, Montoir, Saint-Nazaire), Nantes, Lorient et Concarneau ; rangs 4 à 11 en **décor** ; **Hennebont hors de la collecte**. La Loire jusqu'à Nantes est entrée dans le secteur (« on prendra Nantes »).
-- **Fait et vérifié** (planches de recalage et vues d'ensemble regardées, ligne au registre) : 26 jeux `shom_raster_marine_*` et la Pub 143. Zone fine : estuaire (atterrissage S-N1 et approches 10 m, estuaire 5 m, plans de Saint-Nazaire, Montoir et Donges à 1 m), Loire jusqu'à Nantes (5 m, port de Nantes 2,5 m), Lorient (5 m, 1 m), Concarneau (2,5 m, 1 m) ; **fiches complètes** pour ces lieux (classement, feux relus sur le PDF de la Pub 113, amers, marée RAM, sources ouvertes présentes et manquantes). Décor : Bénodet, Loctudy, Port-Tudy, Le Palais, Port Maria, Vannes, Pornic (vues faites ; fiches dans l'annexe, non recoupées sur le PDF).
-- **Reste**, par ordre d'intérêt : Loire au niveau 9 de Donges au Pellerin ; lecture des cartouches et notas (zéros, profondeurs entretenues, numéro de la carte du fleuve) ; tableaux de postes de la Pub 143 (p. 29, 45, 46) à relire sur le PDF ; Glénan et Penfret (approches lointaines de Concarneau). Nantes en amont de Trentemoult : aucune carte détaillée servie, noté seulement.
+- **Fait et vérifié** (planches de recalage et vues d'ensemble regardées, ligne au registre) : 28 jeux `shom_raster_marine_*` et la Pub 143. Zone fine : estuaire (atterrissage S-N1 et approches 10 m, estuaire 5 m, plans de Saint-Nazaire, Montoir et Donges à 1 m), Loire jusqu'à Nantes (5 m, port de Nantes 2,5 m), Lorient (5 m, 1 m), Concarneau (2,5 m, 1 m) ; **fiches complètes** pour ces lieux (classement, feux relus sur le PDF de la Pub 113, amers, marée RAM, sources ouvertes présentes et manquantes). Décor : Bénodet, Loctudy, Port-Tudy, Le Palais, Port Maria, Vannes, Pornic (vues faites ; fiches dans l'annexe, non recoupées sur le PDF).
+- **Reste**, par ordre d'intérêt : Loire au niveau 9 de Donges au Pellerin ; lecture des cartouches et notas (zéros, profondeurs entretenues, numéro de la carte du fleuve) ; tableaux de postes de la Pub 143 (p. 29, 45, 46) à relire sur le PDF ; Nantes en amont de Trentemoult : aucune carte détaillée servie, noté seulement.
 - Questions pour ETDEL : ordre interne de la Loire (Donges, Montoir, Saint-Nazaire, Nantes).
 - Outils de travail (hors dépôt) : `ranger.py`, `controle.py`, `ligne_registre.py`, `apparier.py` et `enveloppe_page.js` (à coller dans la page) dans le dossier de notes des sessions, `side-session-notes\local_c2349bd2-fb6e-4cff-986c-5f3050a679ac\collecte_bretagne_sud_outils\`.
 - Page du service : son jeton expire (observé une fois au bout d'environ 20 minutes : 403 sur les dalles) ; recharger la page, recoller l'enveloppe, faire défiler la carte d'un cran ; `echecs` doit rester à 0.
@@ -162,6 +162,7 @@ Mâts (125) et (120) R Lts au Nord de Saint-Nazaire ; château d'eau (83) ; (62)
 ### Lu sur la carte
 Silos (60) et (74) R Lts ; château d'eau de Kervaugam (71) R Lts ; mât de Keradehuen (117) R Lts ; Beg-er-Lann (113) ; Tour de la Découverte (62) ; mât (78) R Lts ; église Saint-Louis (62) ; Locmiquélic Tr (50) ; Port-Louis Dir Q.22m18M ; Citadelle Dir Q.WRG.14m7/5M et Oc.G.4s6m ; La Jument Oc.R.4s5m ; Kernével Q.R.10m15M ; Les Trois Pierres Q.RG.11m6M ; Kéroman Fl.RG.4s7m ; Pointe de l'Espérance Dir Q.WRG.8m ; marégraphe de Kergroise ; « anomalie magnétique locale ». Carte du SHOM vue : 7140 (cartouche A) ; échelle non trouvée.
 ### Reste
+- Fait ensuite (21 h 55) : **approches par l'Ouest**, jeu `shom_raster_marine_lorient_groix_10m` (niveau 7, 2 vues, boîte Lambert Manche 332 300 à 347 600, 264 900 à 272 400, 1 530 × 750 px, 82,9 %), Île de Groix (Pen Men Fl(4)W 25 s, Port-Tudy) et Coureaux, jointif au jeu à 5 m. Recalage : Pen Men, môles de Port-Tudy, Pointe de la Croix, feux de la passe : croix sur le symbole à 1 ou 2 pixels, **10 à 20 m**. Première prise écartée : jeton de la page expiré (dalles en échec comptées), page rechargée.
 - Vues à 1 m de Larmor, de Locmiquélic et du Blavet jusqu'à Hennebont (hors du port de commerce) : non prises.
 
 ## 3. Concarneau — vues faites
@@ -199,7 +200,8 @@ Silos (60) et (74) R Lts ; château d'eau de Kervaugam (71) R Lts ; mât de Kera
 ### Lu sur la carte
 Immeuble (85) ; (50) au Nord ; La Croix Q.17m ; Lanriec Q.G.13m ; Ville Close Q.WR ; La Médée Fl(3)R.12s9m4M ; Le Cochon Fl(3)WRG.12s ; Men Fall Fl(2)G.6s ; Basse du Chenal Fl.R.4s ; Lué Vras Q.R ; Pouldohan Fl.G.4s6m ; Maison (10) au Cabellou ; pilotage obligatoire, vitesse limitée. Carte du SHOM vue : 7249 ; échelle non trouvée.
 ### Reste
-- Approches lointaines (Glénan, Penfret, Île aux Moutons) : non prises.
+- Fait ensuite (21 h 55) : **approches**, jeu `shom_raster_marine_concarneau_approches_10m` (niveau 7, 5 vues, boîte Lambert Manche 293 700 à 309 600, 275 400 à 294 500, 1 590 × 1 910 px, 75,8 %) : archipel des Glénan (Saint-Nicolas, Brunec, Le Loch), Île de Penfret, Île aux Moutons, Pointe et Roches de Mousterlin. À ce niveau la carte à plus grande échelle est servie réduite (texte très fin) : bonne pour l'emprise, à relire au niveau 8 si besoin. Recalage sur 6 feux et balises : 1 ou 2 pixels, **10 à 20 m**.
+- Rien d'autre pour la collecte des cartes.
 
 ## 4. Bénodet — vues faites
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
