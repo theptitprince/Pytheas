@@ -6,7 +6,8 @@ Chantier `verif_monde_reseau`, branche `chantier/verif_monde_reseau`. Monde livr
 
 - Avant : ECHEC, code 1, 2525 lignes, 692 lignes « ECHEC ».
 - Après : ECHEC, code 1, 4 lignes « ECHEC » : les trois objets du monde que la vue ne sait pas poser, et le verdict.
-  Aucun feu en échec : 88 à 94 feux vus selon la position du navire, tous les autres jamais vus et restés éteints.
+  Mesure faite sur un serveur neuf, avec le code commité : 40 s au lieu de 98 s, sans dépasser le délai.
+  Aucun feu en échec : 92 feux vus, les 599 autres jamais vus et restés éteints. Sur d'autres positions du navire, 88 à 94 feux vus.
 - L'échec qui reste vient du monde livré, pas de Phileas. Il disparaîtra à la prochaine livraison si le monde est corrigé.
 
 ## Lancement
@@ -20,9 +21,10 @@ godot --headless --path Phileas --script res://outils/verifier_monde_reseau.gd -
     --port-udp 47601 --role tout_en_un --navire propre --passerelle --sans-reglages
 ```
 
-Les sorties complètes sont hors dépôt, dans le dossier de notes de la session orchestratrice :
+Les sorties complètes sont hors dépôt, dans le sous-dossier `verif_monde_reseau` du dossier de notes de la session orchestratrice, avec les sorties des voisins (`voisin_*.log`) :
 - `verif_avant.log` : avant ;
-- `verif_apres_final.log` : après ;
+- `verif_apres_frais.log` : après, sur serveur neuf ;
+- `verif_apres.log`, `verif_apres2.log`, `verif_apres_final.log` : relances intermédiaires, sur un serveur déjà en route (cause 5 : les deux premiers) ;
 - `verif_mutation.log` : contre-épreuve.
 
 ## Causes, et qui a tort
@@ -41,7 +43,7 @@ Ni le serveur ni la vue 3D n'ont tort.
 
 ## Les trois objets non posés
 
-Aucun n'est voulu. Aucun contrôle du monde ne les a relevés : ni la recette, ni `donnees_moteur --monde --controle`.
+Aucun n'est voulu. D'après les journaux (`retrait_decoupage.md` : recette conforme, contrôle de `donnees_moteur --monde` passé), aucun contrôle du monde ne les a relevés. Ce n'est pas rejoué ici.
 
 1. **ANT-BCNSPP-0006**, feu d'alignement arrière d'Antifer : 49,636186° N, 0,156687° E (x 607 611,50, y 488 410,95).
    **ANT-BCNSPP-0008**, feu d'alignement avant : 49,638557° N, 0,151932° E (x 607 262,98, y 488 667,66).
@@ -85,11 +87,11 @@ Aucun n'est voulu. Aucun contrôle du monde ne les a relevés : ni la recette, n
   - 3 « non posé » ;
   - « fond de la grille 4.7 m » ;
   - le reste conforme : position (écart 0,0000 m), convergence, 62 tuiles, 2461 objets posés sur 2464 avec un écart maximal de 0,000 m, remarquables, retrait des tuiles.
-- **Après**, `verif_apres_final.log`, code 1 :
+- **Après**, `verif_apres_frais.log`, serveur neuf, code 1, 40 s :
   - 3 « non posé ; ECHEC » ;
-  - « feux : 88 vus, 603 jamais vus et restés éteints, sur 691 », 0 contraire ;
-  - « sous la quille au sondeur 16.13 m » ;
-  - tout le reste conforme comme avant.
+  - « feux : 92 vus, 599 jamais vus et restés éteints, sur 691 », 0 contraire ;
+  - « sous la quille au sondeur 16.63 m » ;
+  - le reste conforme comme avant : 56 tuiles, 2461 objets posés sur 2464, remarquables 189 sur 189.
 - **Contre-épreuve**, `verif_mutation.log`, mutation retirée aussitôt (`git checkout`) : la passerelle, modifiée pour ignorer les secteurs des feux du monde, fait sortir 43 feux en « contraires ; ECHEC » (par exemple ANT-LIGHTS-0015 : 633 contraires). Le contrôle des secteurs mord.
 - **Vérificateurs voisins**, sans écran, sur ce chantier : tous code 0.
 
@@ -108,14 +110,23 @@ Aucun n'est voulu. Aucun contrôle du monde ne les a relevés : ni la recette, n
 | `verifier_trafic_poste` | 0 | tous « ok » |
 | `verifier_tuiles_monde` (`manche`) | 0 | 362 tuiles sur 362, 189 placements sur 189 ; conforme |
 
-Seul `verifier_monde_reseau.gd` a changé, et aucun autre script ne l'emploie. Aucun processus python ni godot de ce chantier ne reste en route. Aucun port de 47300 à 47399 n'a été employé.
+Seul `verifier_monde_reseau.gd` a changé, et aucun autre script ne l'emploie. Aucun processus de ce chantier ne reste en route : plus aucun godot ; les python encore actifs, vus par leur ligne de commande, sont la suite de `main` et ceux du chantier `cout_pas`.
+
+Ports : le serveur de ce chantier et `verifier_monde_reseau` n'ont employé que 47600 et 47601. Deux voisins n'ont pas eu besoin du port 47300 :
+- `verifier_reconnexion` ouvre un port éphémère ;
+- `verifier_trafic_poste` ouvre la scène de l'instructeur, qui annonce son adresse par défaut (« serveur 127.0.0.1, port TCP 47300 »), sans « session établie » dans sa sortie. Une tentative de connexion vers la suite de `main` n'est pas exclue.
 
 ## Non vérifié, à suivre
 
 - **Portée géographique.** La consigne (§ 11.2) veut un feu vu aussi « dans sa portée géographique (courbure) ». `_animer_feux` ne la joue pas dans `visible`, et le vérificateur ne la contrôle pas. Si c'est un manque de la vue, c'est une tâche pour l'agent `rendu3d`.
 - **Feux de jour.** Le vérificateur n'a tourné que de nuit, comme son en-tête le demande. La règle `balisage_allume` y est reprise, mais n'a pas été éprouvée de jour.
 - **Ligne de la consigne.** `docs/30_monde.md` § 7.13.2, « À faire », ligne « Ailleurs : Phileas (… le vérificateur ne doit plus attendre allumé un feu…) » : ce point est fait dans ce chantier. La ligne est à mettre à jour par l'orchestrateur ; ce chantier ne touche pas `docs/`.
+- **Question ouverte.** `phileas_remarquables_monde.md` signale une question ouverte, avec son défaut : « n'attendre allumé qu'un feu dont le secteur contient l'œil et qui a une portée ». `docs/50_postes.md` n'en porte plus la trace (aucune occurrence trouvée). La correction suit ce défaut, en prenant la portée lumineuse.
 - **Zone d'essai.** `verifier_monde_reseau` n'a pas été rejoué sur la zone d'essai du monde (`essai_monde`, absente).
+- **Contrôle du fond : remplacé, à décider par l'orchestrateur.** On contrôlait une cote ≥ 9 m au ZH sur la grille d'affichage ; on contrôle maintenant une hauteur sous la quille ≥ 0 m au sondeur, marée comprise. La barre est plus basse et aucune consigne ne fixe un seuil. En rôle `conning`, que l'en-tête admet, l'arrivée des sondes n'est pas vérifiée.
+- **Feux jamais vus.** Le rythme des quelque 600 feux jamais vus n'est pas contrôlé : on vérifie seulement qu'ils restent éteints. Il faudrait d'autres positions du navire.
+- **Contre-épreuve de la portée.** Seuls les secteurs ont été mis en défaut, pas la portée.
+- **Feu vu peu de temps.** Un feu vu brièvement (entrée en portée en fin d'écoute, navire à 4 m/s) peut tenir l'écoute jusqu'au délai et faire échouer sur « écoute inachevée ». Ce n'est pas arrivé en six lancements.
 
 ## Références
 
