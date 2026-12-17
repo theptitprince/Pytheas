@@ -39,7 +39,7 @@
 # construit, sans son poste instructeur (le bilan dit comment y remédier).
 # PyInstaller recrée _SIMU_ESSAI\Pytheas\ à chaque construction ; un config_locale.toml, les dossiers enregistrements\
 # (rapports du banc d'essais de Pytheas.exe), monde\, navires\, modeles_tiers\ et bibliotheque\scenarios\ qu'on y a posés
-# sont gardés.
+# sont gardés (un seul scénario livré, ETDEL, 17/12/2026 : les dix anciens y sont retirés par leur nom).
 #
 # Étapes :
 #   1. contrôle de .venv et de PyInstaller (sinon : installation\installer_dependances.bat) ;
@@ -178,17 +178,33 @@ function VersionPaquet([string]$zone) {
 
 function CopierBibliotheque {
     # 0.24.0 : simulateur livré vide (ETDEL, 04/11/2026), remplacé pour le dossier d'essai garni : monde et navires livrés depuis
-    # le 15 et le 22/11/2026, scénarios livrés depuis le 01/12/2026 (ETDEL). Copie les scénarios, les exemples de cabines et
-    # le modèle de configuration locale, crée monde\ et navires\ avec leur mode d'emploi. Rend le résumé.
+    # le 15 et le 22/11/2026. Un seul scénario livré (ETDEL, 17/12/2026) : les .toml de bibliotheque\scenarios du depot ; ceux
+    # du banc (pytheas\banc_essais\scenarios) ne sont plus copies. Copie aussi les exemples de cabines et le modele de
+    # configuration locale, cree monde\ et navires\ avec leur mode d'emploi. Rend le resume.
     $source = Join-Path $racine 'bibliotheque'
     $cible = Join-Path $sortie 'bibliotheque'
-    # cabines\ est refait ; scenarios\ (gardé pendant PyInstaller, étape 2) reçoit les scénarios livrés par-dessus, sans rien effacer de ce qu'ETDEL y a mis
+    # cabines\ est refait ; scenarios\ (gardé pendant PyInstaller, étape 2) perd les dix anciens scénarios livrés (noms exacts, sans joker),
+    # puis reçoit le scénario livré par-dessus, sans rien effacer d'autre de ce qu'ETDEL y a mis
     if (Test-Path -LiteralPath (Join-Path $cible 'cabines')) { Remove-Item -LiteralPath (Join-Path $cible 'cabines') -Recurse -Force }
     New-Item -ItemType Directory -Force -Path (Join-Path $cible 'scenarios') | Out-Null
-    foreach ($fichier in Get-ChildItem -LiteralPath (Join-Path $racine 'pytheas\banc_essais\scenarios') -Filter *.toml -File) {
-        $dest = Join-Path $cible "scenarios\$($fichier.Name)"
-        Copy-Item -LiteralPath $fichier.FullName -Destination $dest -Force
-        Set-ItemProperty -LiteralPath $dest -Name IsReadOnly -Value $false   # les exe et ETDEL doivent pouvoir les remplacer
+    $anciens = 'essai_chenal_petits_fonds.toml', 'essai_ferry_215_petits_fonds.toml', 'essai_radar_manoeuvre_cibles.toml',
+        'essai_radar_manoeuvre_deux.toml', 'essai_radar_manoeuvre_porteur.toml', 'essai_radar_trafic.toml',
+        'manche_chalutier_maquette.toml', 'manche_ferry_215_darse.toml', 'manche_ferry_215_eure.toml',
+        'manche_ferry_215_maquette.toml'
+    $retires = 0
+    foreach ($nom in $anciens) {
+        $vieux = Join-Path $cible "scenarios\$nom"
+        if (Test-Path -LiteralPath $vieux -PathType Leaf) { Remove-Item -LiteralPath $vieux -Force; $retires++ }
+    }
+    $livres = 0
+    $originesScenarios = Join-Path $source 'scenarios'
+    if (Test-Path -LiteralPath $originesScenarios -PathType Container) {
+        foreach ($fichier in Get-ChildItem -LiteralPath $originesScenarios -Filter *.toml -File) {
+            $dest = Join-Path $cible "scenarios\$($fichier.Name)"
+            Copy-Item -LiteralPath $fichier.FullName -Destination $dest -Force
+            Set-ItemProperty -LiteralPath $dest -Name IsReadOnly -Value $false   # les exe et ETDEL doivent pouvoir les remplacer
+            $livres++
+        }
     }
     $origine = Join-Path $source 'cabines'
     if (-not (Test-Path -LiteralPath $origine -PathType Container)) {
@@ -214,7 +230,7 @@ function CopierBibliotheque {
     $fiches = @(Get-ChildItem -LiteralPath $cibleNavires -Recurse -Filter navire.toml -File)
     $plusAncien = if ($fiches.Count) { ($fiches | Sort-Object LastWriteTime | Select-Object -First 1).LastWriteTime.ToString('dd/MM/yyyy') } else { 'aucune' }
     $consoles = PoserConsoles
-    return "$copies navire(s) copie(s) ($presents present(s) dans la sortie, navire.toml le plus ancien du $plusAncien), $consoles fichier(s) de console poses, config_locale.exemple.toml, NOTICE_ZONES_NAVIRES.md"
+    return "$retires ancien(s) scenario(s) retire(s), $livres scenario(s) livre(s), $copies navire(s) copie(s) ($presents present(s) dans la sortie, navire.toml le plus ancien du $plusAncien), $consoles fichier(s) de console poses, config_locale.exemple.toml, NOTICE_ZONES_NAVIRES.md"
 }
 
 function ExporterGodot([string]$godot, [string]$preset, [string]$cible) {

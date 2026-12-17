@@ -1,0 +1,207 @@
+# ETDEL © 2026 — scénario livré : entrée du port du Havre, ferry de 215 m dans le chenal d'accès avant la bifurcation, trafic programmé
+# Format : pytheas/commun/bibliotheque.py (scenario.toml, version 1). Positions WGS84 en degrés décimaux.
+# Seul scénario livré avec le simulateur (décision d'ETDEL du 17/12/2026) : une situation de départ, pas une mission ;
+# l'instructeur agit en direct. Monde `manche` (Pytheas\monde\manche).
+# Positions calculées en Lambert Manche (n = y, e = x des maîtres) puis passées en WGS84 par le module géo du dépôt
+# (PlanMonde.vers_wgs84 du monde manche) ; cap vrai = cap grille + γ (PlanMonde.convergence au point).
+# Axe du chenal d'accès : LHV-RECTRC-0001 du maître du Havre (route recommandée, ORIENT 106,8°), de
+# (x 600 000,0 ; y 472 442,5) à (x 603 103,9 ; y 471 569,6), cap grille 105,707° ; « s » : abscisse le long de cet axe
+# depuis son premier point (x 600 000), « d » : écart à l'axe, positif vers le Nord (bâbord du navire entrant).
+# Bifurcation (passe du Havre / chenal de Port 2000) : bouées LH13 et LH14 (s ≈ +1 080 m, d ≈ −285 m et s ≈ +630 m,
+# d ≈ +190 m ; maître du Havre LHV-BOYLAT-0003 et 0005), cardinale LH2000 (LHV-BOYCAR-0001) à la pointe entre les deux
+# branches (s ≈ +2 510 m, d ≈ −200 m).
+
+[identite]
+nom = "Entrée du port du Havre — Ferry 215 m"
+format = 1
+description = "Ferry de 215 m à 8 nœuds dans le chenal d'accès du Havre, entre les bouées LH10 et LH11/LH12, à 1,9 km de LH14 et 2,4 km de LH13, bouées de la bifurcation entre la passe du port et le chenal de Port 2000, au Sud de l'axe, courant de marée portant au Nord en travers du chenal. Trafic programmé : porte-conteneurs de 396 m sortant de Port 2000 vers le large par le chenal de Port 2000 puis le chenal d'accès ; deux porte-conteneurs à quai à Port 2000 (quai du Havre) et un roulier au quai Roger Meunier ; deux chalutiers en pêche hors du chenal. Mer plate, sans vent ; vives-eaux, pleine mer du Havre au début."
+
+[simulation]
+zone = "manche"
+graine = 20261217
+acceleration = 1.0
+pause = false
+
+[environnement]
+# Repris de manche_ferry_215_maquette.toml : marée du monde (maree/ du monde manche ; maree_monde.py).
+# Choix d'exercice, à régler par l'instructeur : vives-eaux (coefficient 95, scénario VE de Monde), PM du Havre au début
+# de l'exercice (le porte-conteneurs de 14,5 m de tirant d'eau sort à la pleine mer).
+maree_coefficient = 95.0
+maree_port = "Le Havre"
+maree_pm_h = 0.0
+vent_noeuds = 0.0
+vent_direction_deg = 0.0
+# Demande d'ETDEL du 15/11/2026 pour les scénarios d'essai : ciel dégagé et visibilité maximale (bornes du protocole).
+visibilite_milles = 50.0
+nuages = 0.0
+pluie = 0.0
+
+[[navires]]
+nom = "propre"
+modele = "ferry_215"
+joue = true
+# Chenal d'accès, s = −1 300 m, d = −200 m : x = 598 694,40 m, y = 472 601,91 m en Lambert Manche, à l'Est de LH10
+# (BASE-BOYLAT-0022) et à l'Ouest de LH11 (BASE-BOYLAT-0023, d ≈ −275 m) et LH12 (BASE-BOYCAR-0005, d ≈ +190 m),
+# 1,9 km avant LH14 et 2,4 km avant LH13 (bouées de la bifurcation ; le chenal de Port 2000 s'ouvre par le
+# travers de LH13, sommet x 601 009,8, y 471 884,9 de LHV-DRGARE-0001). Côté Sud (son tribord) : le courant de marée de la pleine mer porte au
+# Nord en travers du chenal (environ 0,55 m/s au point de départ, courants du monde manche, EnvironnementZone.courant_maree) ;
+# à barre zéro et sans personne à la passerelle, il dérive d'environ 180 m vers le Nord en 10 min (calcul hors réseau du
+# 17/12/2026, comme tests/scenarios/test_scenario_livre.py) et finit à 20 m au Sud de l'axe, par le travers de LH13,
+# dans LHV-DRGARE-0001 ; il croise le porte-conteneurs à 7 min, à 126 m de centre à centre, bâbord sur bâbord.
+# Fonds de la grille du monde : 18,2 m sous le ZH au départ, 15 m au moins sur sa route de 10 min. Hors du
+# fond dragué au départ (LHV-DRGARE-0001 commence à x 600 000, bord du maître ; aucun DRGARE du maître de base plus à
+# l'Ouest) : chenal balisé par fonds naturels ; il entre dans le fond dragué vers 5 min 30 s.
+lat = 49.4955770
+lon = 0.0292733
+# Cap de l'axe LHV-RECTRC-0001 : cap grille 105,707, γ = +1,040° en ce point.
+cap_vrai_deg = 106.747
+# Vitesse de manche_ferry_215_maquette.toml (8 nœuds), choix d'exercice.
+vitesse_noeuds = 8.0
+barre_deg = 0.0
+regime = "autopropulsion"
+
+[[navires]]
+nom = "porte_conteneurs_sortant"
+# Porte-conteneurs de 396 m (Lpp 378,4 m, tirant d'eau 14,5 m, navire.toml) : le seul navire de la bibliothèque qui
+# demande Port 2000 (chenal et darse dragués à 15,1 m, PDM-DRGARE-0001 ; souilles du quai du Havre 15,6 à 17,3 m,
+# PDM-DRGARE-0002 à 0004 ; bassins de l'ancien port à 14,6 m au plus, PDM-DRGARE-0006) ; il sort à la pleine mer.
+modele = "conteneurs_396"
+joue = false
+# Chenal de Port 2000, 300 m en dedans du milieu G de la porte LH15–LH2000 (LH15 : BASE-BOYLAT-0027, x 601 948,
+# y 471 159 ; LH2000 : LHV-BOYCAR-0001, x 602 364, y 471 569 ; G : x 602 156, y 471 364), sur l'axe du chenal de
+# Port 2000 (cap grille 129 vers l'intérieur, entre les bords de LHV-DRGARE-0001) : x = 602 389,17, y = 471 175,24.
+# Fonds : 15,1 m sous le ZH (LHV-DRGARE-0001) au départ et sous tout son contour (axe ± B/2) jusqu'à P1 ; de P1 à P2,
+# 14,2 m au moins (grille du monde) ; 7,9 m de marée environ à la pleine mer (surélévation du monde au Havre).
+lat = 49.4821359
+lon = 0.0799019
+# Cap grille vers G : 308,991, γ = +1,079°.
+cap_vrai_deg = 310.070
+# ESTIME : 11 nœuds, vitesse de sortie choisie pour croiser le ferry dans le chenal d'accès (à 7 min, mesuré) ; à régler par ETDEL.
+vitesse_noeuds = 11.0
+barre_deg = 0.0
+regime = "autopropulsion"
+[navires.route]
+vitesse_noeuds = 11.0
+fin = "continuer"
+[[navires.route.points]]
+# G, milieu de la porte LH15–LH2000 (bouées du maître de base et du Havre ci-dessus).
+lat = 49.4838724
+lon = 0.0767332
+[[navires.route.points]]
+# P1 : chenal d'accès, s = +900 m, d = +90 m (Nord de l'axe, son côté tribord en sortant), entre LH13 et LH14 :
+# x = 600 890,76, y = 472 285,49 (fonds 15,1 m, LHV-DRGARE-0001). Il y prend l'axe vers le large (cap grille 285,707).
+lat = 49.4923697
+lon = 0.0595090
+[[navires.route.points]]
+# P2 : chenal d'accès, s = −6 000 m, d = +90 m, entre LH7/LH8 et LH5/LH6 (BASE-BOYLAT-0018 à 0021) :
+# x = 594 248,42, y = 474 153,49 (fonds de la grille 15,9 m) ; il continue ensuite au même cap vers le large.
+# Il passe LH14, LH12 et LH10 à environ 100 m sur tribord (bouées à d ≈ +190 m).
+lat = 49.5102365
+lon = -0.0317253
+
+[[navires]]
+nom = "a_quai_port_2000_poste_4"
+# À quai, Port 2000, quai du Havre, poste 4 (PDM-BERTHS-0004, x 606 602, y 468 951 ; souille de 16,1 m, PDM-DRGARE-0003).
+# Face « Quai du Havre » du monde la plus proche (de x 606 639,8, y 468 962,7 à x 606 460,2, y 468 997,3) ;
+# milieu posé 5 m au large du flanc (B/2 + 5 m sur sa normale) : x = 606 602,04, y = 468 951,19 ; exercice.accoster le colle à la face.
+modele = "conteneurs_294"
+joue = false
+lat = 49.4614125
+lon = 0.1374343
+# Cap grille de la face 280,914 (avant vers l'Ouest, quai sur tribord ; ESTIME : bord à quai au choix), γ = +1,123°.
+cap_vrai_deg = 282.036
+vitesse_noeuds = 0.0
+regime = "autopropulsion"
+statut = "a_quai"
+
+[[navires]]
+nom = "a_quai_port_2000_poste_9"
+# À quai, Port 2000, quai du Havre, poste 9 (PDM-BERTHS-0009, x 608 289, y 468 625 ; souille de 15,6 m, PDM-DRGARE-0004).
+# Face « Quai du Havre » la plus proche (de x 608 314,1, y 468 639,8 à x 608 145,8, y 468 672,3) ;
+# milieu posé 5 m au large du flanc : x = 608 288,86, y = 468 624,29.
+modele = "conteneurs_176"
+joue = false
+lat = 49.4581740
+lon = 0.1606113
+# Cap grille de la face 280,916 (ESTIME : bord à quai au choix), γ = +1,140°.
+cap_vrai_deg = 282.056
+vitesse_noeuds = 0.0
+regime = "autopropulsion"
+statut = "a_quai"
+
+[[navires]]
+nom = "a_quai_roger_meunier"
+# À quai, Le Havre, quai Roger Meunier, poste RMN 2 (LHV-BERTHS-0002, x 604 518, y 471 247 ; souille de 9,3 m,
+# LHV-DRGARE-0004) ; roulier de 6,4 m de tirant d'eau (ESTIME : type de navire du poste, à corriger par ETDEL).
+# Face « quai 20000041 » du monde (de x 604 478,0, y 471 223,1 à x 604 623,4, y 471 240,5) ;
+# milieu posé 5 m au large du flanc : x = 604 518,08, y = 471 246,33.
+modele = "roulier_199"
+joue = false
+lat = 49.4824109
+lon = 0.1092980
+# Cap grille de la face 83,189 (avant vers l'Est, quai sur tribord ; ESTIME : bord à quai au choix), γ = +1,101°.
+cap_vrai_deg = 84.290
+vitesse_noeuds = 0.0
+regime = "autopropulsion"
+statut = "a_quai"
+
+[[navires]]
+nom = "chalutier_nord"
+# Chalutier en pêche au Nord du chenal d'accès, à plus de 1 km de son bord Nord (LH8, LH10), par 15 à 16 m de fonds
+# (grille du monde). Tour en triangle Q2, Q3, Q1 (pas de demi-tour sur place), Q1 (x 598 000, y 475 200),
+# Q2 (x 594 800, y 475 450), Q3 (x 596 400, y 475 750) ;
+# départ 150 m à l'Est de Q1 : x = 598 149,54, y = 475 188,32.
+modele = "chalutier_20"
+joue = false
+lat = 49.5189196
+lon = 0.0223973
+cap_vrai_deg = 275.502
+# ESTIME : 3 nœuds, vitesse courante du chalut de fond (3 à 4 nœuds) ; à régler par ETDEL.
+vitesse_noeuds = 3.0
+regime = "autopropulsion"
+statut = "peche"
+[navires.route]
+vitesse_noeuds = 3.0
+fin = "boucler"
+[[navires.route.points]]
+# Q2 (fonds 15,5 m)
+lat = 49.5218071
+lon = -0.0237970
+[[navires.route.points]]
+# Q3 (fonds 16,0 m)
+lat = 49.5242512
+lon = -0.0016262
+[[navires.route.points]]
+# Q1 (fonds 15,6 m)
+lat = 49.5190489
+lon = 0.0203350
+
+[[navires]]
+nom = "chalutier_sud"
+# Chalutier en pêche au Sud-Ouest du chenal d'accès, à 1,1 à 2,3 km de son bord Sud (ligne LH5, LH7), par 12,5 à 14,5 m de
+# fonds (grille du monde), à plus de 800 m de la bouée HP (BASE-BOYSPP-0003). Tour en triangle R1, R3, R2 : R2
+# (x 595 800, y 472 300), R1 (x 593 100, y 471 900), R3 (x 594 600, y 471 600) ; départ sur R2–R1 : x = 595 395,00, y = 472 240,00.
+modele = "chalutier_24"
+joue = false
+lat = 49.4928526
+lon = -0.0163574
+cap_vrai_deg = 262.578
+# ESTIME : 3 nœuds, comme le chalutier Nord.
+vitesse_noeuds = 3.0
+regime = "autopropulsion"
+statut = "peche"
+[navires.route]
+vitesse_noeuds = 3.0
+fin = "boucler"
+[[navires.route.points]]
+# R1 (fonds 12,5 m)
+lat = 49.4901534
+lon = -0.0481151
+[[navires.route.points]]
+# R3 (fonds 13,1 m)
+lat = 49.4872233
+lon = -0.0274843
+[[navires.route.points]]
+# R2 (fonds 14,7 m)
+lat = 49.4933281
+lon = -0.0107528
