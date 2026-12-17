@@ -46,6 +46,11 @@ Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), li
   l'état publié ne porte plus pendant un pas le nouveau statut avec les anciennes marques (point de route, erre, navire
   figé, départ du quai). Une session enregistrée avant, où un navire de trafic change de statut, se rejoue avec un pas
   d'écart sur ses feux et ses marques.
+- **Variation magnétique du WMM2025** (17/12/2026) : sur le monde `manche`, le compas magnétique, HDG et le pilote sur
+  compas prennent la variation du modèle magnétique mondial WMM2025 (NOAA NCEI et BGS, domaine public) à la position du
+  navire et à la date de l'exercice (+1,4° E au Havre, +1,7° E à Douvres le 17/12/2026), au lieu de 0 ; la zone `essai`
+  garde sa déclinaison déclarée. Une session `manche` enregistrée avant se rejoue avec cette variation (cap compas, et
+  route suivie si le pilote était sur le compas).
 - **Vrai ciel étoilé** (16/12/2026) : les 5 070 étoiles visibles à l'œil nu (catalogue HYG, CC BY-SA 4.0) à leur place
   vraie pour la date, l'heure et la position du navire, au lieu de points tirés au hasard ; orientation du ciel calculée
   par le serveur (`navires[].ciel`, ajout compatible du protocole).

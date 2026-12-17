@@ -138,7 +138,9 @@ navires non joués sont préparés et intégrés comme en 0.17.0 (point d'autopr
 from __future__ import annotations
 
 import math
+import sys
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -163,7 +165,7 @@ from pytheas.commun.types import (
     BORDURE_ZONE_DEFAUT, FACTEUR_RAFALE_NUL, NUAGES_DEFAUT, PLUIE_DEFAUT, VISIBILITE_DEFAUT, Commandes,
     EnvironnementLocal, EtatNavire, ReglagesEnvironnement, ZoneEnvironnement,
 )
-from pytheas.commun.geo import PlanMonde
+from pytheas.commun.geo import EPOQUE_WMM, FIN_WMM, PlanMonde, declinaison_wmm
 from pytheas.commun.zone import Zone, charger_zone
 from pytheas.serveur import commandes as commandes_serveur
 from pytheas.serveur.boucle import ACCELERATION_MAX
@@ -338,6 +340,32 @@ class ConvergenceZone:
         return float(np.radians(np.ravel(self.plan.convergence(lat, lon))[0]))
 
 
+MAILLE_VARIATION = 1000.0   # m : la variation se prend au nœud le plus proche d'une grille de 1 km du plan de calcul
+
+
+@dataclass(frozen=True)
+class VariationZone:
+    """Variation magnétique (déclinaison, rad, > 0 Est) du modèle WMM2025 (`geo.declinaison_wmm`) au point (n, e) du
+    plan de calcul, à l'année décimale `annee` du début de l'exercice, pour une zone sans `[magnetisme]`. Prise au nœud
+    le plus proche d'une grille de MAILLE_VARIATION : fonction de la seule position (rejeu au bit près), calcul mis en
+    cache (≈ 80 µs par nœud) ; au plus 0,005 °/km de gradient sur la Manche, soit moins de 0,004° d'écart au point.
+    Objet figé et picklable, fonction pure."""
+
+    plan: PlanMonde
+    annee: float
+
+    def __call__(self, n: float, e: float) -> float:
+        if not (math.isfinite(n) and math.isfinite(e)):
+            return math.nan                     # position non finie : propagée au cap, comme avant
+        return _variation_noeud(self.plan, self.annee, round(n / MAILLE_VARIATION), round(e / MAILLE_VARIATION))
+
+
+@lru_cache(maxsize=4096)
+def _variation_noeud(plan: PlanMonde, annee: float, i: int, j: int) -> float:
+    lat, lon = plan.vers_wgs84(i * MAILLE_VARIATION, j * MAILLE_VARIATION)
+    return math.radians(declinaison_wmm(float(lat), float(lon), annee))
+
+
 def fournisseur_environnement(zone: Zone, debut: datetime | None = None, graine: int = 0,
                               environnement_j12: bool = False, reglages_maree: dict | None = None
                               ) -> FournisseurEnvironnement:
@@ -486,8 +514,15 @@ def charger_exercice(scenario: str | Path, zone: str | Path | None = None, aperc
                                          for nom_navire, navire in navires.items()})
     monde.convergence = ConvergenceZone(zone_exercice.plan)          # 0.15.1 : compas du pilote automatique
     # 0.16.0 : compas magnétique (capteurs et pilote sur compas) : déclinaison de la zone à la date du début de
-    # l'exercice ([magnetisme] de zone.toml), déviation de chaque navire ([compas] de navire.toml).
-    declinaison = declinaison_zone(zone_exercice.magnetisme, annee_decimale(debut))
+    # l'exercice ([magnetisme] de zone.toml), déviation de chaque navire ([compas] de navire.toml). Zone sans
+    # [magnetisme] (monde manche) : variation du modèle WMM2025 à la position de chaque navire (`VariationZone`).
+    annee = annee_decimale(debut)
+    declinaison = declinaison_zone(zone_exercice.magnetisme, annee)
+    if not zone_exercice.magnetisme:
+        monde.variation = VariationZone(zone_exercice.plan, annee)
+        if not EPOQUE_WMM <= annee < FIN_WMM and not apercu:
+            print(f"variation magnétique : {debut:%d/%m/%Y} hors de la validité du modèle WMM2025 ({EPOQUE_WMM:g} à "
+                  f"{FIN_WMM:g}), extrapolée par sa variation séculaire", file=sys.stderr, flush=True)
     monde.magnetisme = {nom_navire: (declinaison, coefficients_deviation(navire.donnees.get("compas")))
                         for nom_navire, navire in navires.items()}
     monde.instruments = {nom_navire: navire.instruments for nom_navire, navire in navires.items()}   # pilote

@@ -42,6 +42,8 @@ Entrées de premier rang des sections « À faire » (puces et points numéroté
 | 50 Postes | 64 | 60 | 16 137 → 13 074 octets |
 | 90 Organisation | 9 | 1 | 1 594 → 309 octets |
 
+Depuis (17/12/2026, chantier `variation_wmm`) : l'entrée de la variation WMM est retirée de 20 et de 30, une de moins dans chacun ; la section 0.28.0 du document 30 ne garde que ses critères de sortie.
+
 Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent sur des jalons à venir (0.33.0 et suivants), encore dus et seulement raccourcis. Dans 30, les sous-points de la pyramide et les points « à trancher » sont regroupés sous « À faire par les agents » et « Attend ETDEL ».
 
 ## (a) Entrées d'origine, classement et preuve
@@ -117,7 +119,7 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 | # | Entrée d'origine (jalon) | Classement | Preuve |
 |---|---|---|---|
 | 1 | Instruments sur le module géo : moteur en Lambert Manche, GPS par projection inverse, cap vrai par la convergence (0.28.0) | faite | `pytheas/commun/geo.py` ; `serveur/publication.py` l. 774–775 (`vers_wgs84`, γ) ; `tests/noyau/test_lambert_seul.py` |
-| 1b | … variation WMM à la date de la séance (0.28.0) | **encore due** | aucun WMM dans `pytheas/` ; `capteurs/compas.py:86` `declinaison_zone` lit `[magnetisme]` de zone ; `monde/manche` sans données magnétiques : variation nulle sur le monde livré |
+| 1b | … variation WMM à la date de la séance (0.28.0) | faite (17/12/2026, chantier `variation_wmm`, commit `8a607c2`) ; entrée retirée, règle au § 6.2 | `geo.declinaison_wmm`, `pytheas/commun/wmm2025.py` (WMM.COF officiel) ; `exercice.VariationZone` (nœud de 1 km, date du début de l'exercice) ; `tests/capteurs/test_variation_wmm.py` (valeurs d'essai NOAA, BGS au Havre et à Douvres, compas sur `manche`) ; questions 65 à 68 du document 20 |
 | 2 | Essais à refaire : GPS par projection inverse, convergence, cap compas (0.28.0) | convergence et cap compas faits ; **encore due** pour le GPS | `tests/noyau/test_lambert_seul.py:37`, `tests/scenarios/test_scenario.py:45`, `tests/capteurs/test_compas.py` ; aucun test de la chaîne position → lat, lon |
 | 3 | NMEA vers OpenCPN sur U5 et U4 du Havre avec la U3 (0.29.0) | **attend ETDEL** | cellules `XX5LEHAV`, `XX4LHAPP` livrées ; contrôle en direct du § 6.7 jamais consigné ; validation dans OpenCPN : la sienne (§ 14.6) |
 | 4 | `balisage.json` lu par les instruments : AIS AtoN ; RACON (0.29.0) | **encore due** | aucun message 21 dans `pytheas/` ; `balisage.json` sans clé `mmsi`/`ais` ; RACON hors calcul (`capteurs/radar/echos.py:25`) |
@@ -203,7 +205,7 @@ Le nombre baisse peu dans 10, 20 et 50 : la plupart de leurs entrées portent su
 
 | # | Entrée d'origine (jalon) | Classement | Preuve |
 |---|---|---|---|
-| 1 | 3. Variation WMM dans `geo.py` (0.28.0) | **encore due** | `geo.py` sans variation ; `outils/monde_socle/telecharger.py:142` télécharge `WMM2025COF.zip`, rien ne le lit ; `exporteur.py:20` « Hors champ : MAGVAR » |
+| 1 | 3. Variation WMM dans `geo.py` (0.28.0) | faite (17/12/2026, commit `8a607c2`) ; entrée retirée ; `magnetisme/` du contrat non livré (question 68 du document 20) | `geo.py` `declinaison_wmm`, `champ_wmm` (§ 7.12.2) ; coefficients dans `pytheas/commun/wmm2025.py` ; `exporteur.py:20` « Hors champ : MAGVAR » reste vrai pour les cellules |
 | 2 | 7. Ports de marée, module `maree.py` (0.28.0) | faite | `monde/manche/maree/ports.json`, `fleuves.json`, `VE`, `ME` ; `pytheas/commun/maree.py` |
 | 3 | 8. Tuile de niveau 9 de la baie de Seine, cellule U3 (0.28.0) | faite | tuiles 9/255/175 et 9/256/175 dans l'index ; `XX3SEINE.000` |
 | 4 | Critères de sortie de la 0.28.0 | remplis | `maree.py` l. 20-23 (somme d'harmoniques, interpolation entre ME et VE), `tests/environnement/test_horloge_maree.py` ; cellule vue et validée par ETDEL dans OpenCPN (journal `monde_base_baie_de_seine.md` l. 64 et 78). Un agent l'avait d'abord classée « attend ETDEL » (SCAMIN à lire, `monde_base_cellule.md:229`) : la validation consignée l'emporte. Ligne gardée : elle définit le jalon |
@@ -295,7 +297,7 @@ Décisions laissées dans leur entrée parce que celle-ci reste due : remarque d
 ## (c) Doutes
 
 1. **Jalon 0.29.0 clos ou non** : voir en tête.
-2. **Variation magnétique nulle sur le monde livré** : le compas lit la déclinaison `[magnetisme]` d'une zone ; `manche` n'en a pas. Le cap compas affiché en cabine est donc le cap vrai moins la déviation, sans variation. À signaler à ETDEL : c'est un écart à « on joue le vrai » visible aujourd'hui.
+2. **Variation magnétique nulle sur le monde livré** : levé le 17/12/2026 (chantier `variation_wmm`, commit `8a607c2`) : sur `manche`, le compas prend la variation du WMM2025 à la position du navire et à la date de l'exercice (+1,43° E au Havre, +1,73° E à Douvres) ; les sessions `manche` d'avant se rejouent avec elle (question 67 du document 20).
 3. **Carte de situation et carte S-57 de l'instructeur** : lisent-elles le contrat du monde ou encore le paquet de zone ? Le chemin de `monde/manche/carte` jusqu'aux postes n'a pas été suivi.
 4. **Zone d'essai** : l'« À faire » la retire une fois Le Havre validé (§ 7.16), mais `CLAUDE.md` la décrit à côté de `manche` sans réserve et le banc s'en sert. Gardée telle quelle.
 5. **Entrées gardées faute de preuve** : déroulé du § 10.2 (serveur sans monde, rôle sans relance), bornes au changement de modèle, doublons d'appareils et répartition par PC, dézoom de plusieurs vues, adresse mémorisée partout, infobulle du navire figé, éclairage des ponts du trafic, lissage GPS de l'ECDIS, navire propre qui disparaît, lecture canonique du message `radar`, double précision de l'ECDIS, superposition radar/carte, lois de la chaîne de réception, tuiles autour de plusieurs caméras, `PDM-BUISGL-10477`, `HEIGHT` des balises du Havre changé sans décision retrouvée, pontons au niveau de l'eau, mobilier au plus bas, `fonds.py`, zone d'essai de Monde, sas Quinette éprouvé, bajoyers du sas après les contacts du 16/12, éditions 3 et 4 des cellules, S08, rive de la CIM, tolérance de recette à une limite, porte `way/911351314`.

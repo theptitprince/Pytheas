@@ -253,7 +253,8 @@ class Zone:
     # J6a : ouvrages physiques (défenses, quais, ducs-d'Albe) pour les contacts (`pytheas.serveur.contacts`).
     ouvrages: tuple[Ouvrage, ...] = field(default=(), repr=False)
     # 0.16.0 : section [magnetisme] de zone.toml (déclinaison magnétique, degrés, > 0 Est ; année de référence ;
-    # variation annuelle, °/an), lue par `capteurs.declinaison_zone` ; vide : déclinaison nulle.
+    # variation annuelle, °/an), lue par `capteurs.declinaison_zone` ; vide : variation du modèle WMM2025
+    # à la position du navire (`scenario.exercice.VariationZone`).
     magnetisme: dict = field(default_factory=dict, repr=False)
     # J11 : hauteur de la marée fixe (m au-dessus du zéro hydrographique : hauteur d'eau = cote + marée) ; référence
     # verticale (section [verticale] de zone.toml, documentaire) ; paquet de la zone (dossier, empreinte, fichiers
