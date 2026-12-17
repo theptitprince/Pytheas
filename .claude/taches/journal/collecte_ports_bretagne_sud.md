@@ -1,14 +1,13 @@
 <!-- ETDEL © 2026 — journal : collecte d'informations et cartes du SHOM des ports de commerce, secteur bretagne_sud (17/12/2026) -->
 # Collecte des ports de commerce, secteur bretagne_sud (raz de Sein à l'estuaire de la Loire)
 
-## État pour une reprise (17/12/2026, 20 h 55)
-- **Décision d'ETDEL relayée par l'orchestrateur (17/12/2026) : « on prendra Nantes »** : la Loire jusqu'à Nantes est entrée dans le secteur ; faite ce soir (section 1 bis).
-- **Toute la liste est traitée** (11 lieux, plus la Loire jusqu'à Nantes) : vues prises, assemblées, regardées (planches de recalage et vues d'ensemble) et inscrites au registre (31 jeux `shom_raster_marine_*`, plus la Pub 143). Fiches de tous les ports dans l'annexe.
-- Liste validée par ETDEL (17/12/2026) : zone fine pour l'estuaire de la Loire (Donges, Montoir, Saint-Nazaire), Nantes, Lorient et Concarneau ; rangs 4 à 11 en décor ; Hennebont hors de la collecte.
-- Reste, par ordre d'intérêt : bassin de Penhoët au Nord de 6 700 823 (Lambert-93) non couvert à 1 m ; Glénan et Penfret ; accès de Vannes par le golfe ; lecture des cartouches et notas (zéros, profondeurs entretenues) ; recoupement des tableaux de la Pub 143 et de la Pub 113 sur le PDF (extraction à deux colonnes).
-- Questions pour ETDEL : ordre interne de la Loire (Donges, Montoir, Saint-Nazaire, Nantes) ; Hennebont dans le périmètre ou non ; Nantes en amont de la limite de la carte à grande échelle (Île de Nantes, bras de la Madeleine et de Pirmil) : quelle source.
-- Outils de travail (hors dépôt) : `ranger.py`, `controle.py`, `ligne_registre.py`, `apparier.py` et `enveloppe_page.js` (à coller dans la page) copiés dans le dossier de notes des sessions, `side-session-notes\local_c2349bd2-fb6e-4cff-986c-5f3050a679ac\collecte_bretagne_sud_outils\`.
-- Page du service : son jeton a expiré environ 20 minutes après l'ouverture de la page (403 sur les dalles) ; recharger la page, recoller l'enveloppe, faire défiler la carte d'un cran ; `echecs` doit rester à 0.
+## État pour une reprise (17/12/2026, 21 h 35)
+- Liste validée par ETDEL (17/12/2026) : **zone fine** pour l'estuaire de la Loire (Donges, Montoir, Saint-Nazaire), Nantes, Lorient et Concarneau ; rangs 4 à 11 en **décor** ; **Hennebont hors de la collecte**. La Loire jusqu'à Nantes est entrée dans le secteur (« on prendra Nantes »).
+- **Fait et vérifié** (planches de recalage et vues d'ensemble regardées, ligne au registre) : 32 jeux `shom_raster_marine_*` et la Pub 143. Zone fine : estuaire (atterrissage S-N1 et approches 10 m, estuaire 5 m, plans de Saint-Nazaire, Montoir et Donges à 1 m), Loire jusqu'à Nantes (5 m, port de Nantes 2,5 m), Lorient (5 m, 1 m), Concarneau (2,5 m, 1 m) ; **fiches complètes** pour ces lieux (classement, feux relus sur le PDF de la Pub 113, amers, marée RAM, sources ouvertes présentes et manquantes). Décor : Bénodet, Loctudy, Port-Tudy, Le Palais, Port Maria, Vannes, Pornic (vues faites ; fiches dans l'annexe, non recoupées sur le PDF).
+- **Reste**, par ordre d'intérêt : Nord du bassin de Penhoët à 1 m (au Nord de 6 700 823 Lambert-93) ; Loire au niveau 9 de Donges au Pellerin ; lecture des cartouches et notas (zéros, profondeurs entretenues, numéro de la carte du fleuve) ; tableaux de postes de la Pub 143 (p. 29, 45, 46) à relire sur le PDF ; Glénan et Penfret (approches lointaines de Concarneau). Nantes en amont de Trentemoult : aucune carte détaillée servie, noté seulement.
+- Questions pour ETDEL : ordre interne de la Loire (Donges, Montoir, Saint-Nazaire, Nantes).
+- Outils de travail (hors dépôt) : `ranger.py`, `controle.py`, `ligne_registre.py`, `apparier.py` et `enveloppe_page.js` (à coller dans la page) dans le dossier de notes des sessions, `side-session-notes\local_c2349bd2-fb6e-4cff-986c-5f3050a679ac\collecte_bretagne_sud_outils\`.
+- Page du service : son jeton expire (observé une fois au bout d'environ 20 minutes : 403 sur les dalles) ; recharger la page, recoller l'enveloppe, faire défiler la carte d'un cran ; `echecs` doit rester à 0.
 
 ## Hors du monde livré et de l'emprise de la projection
 Tous les ports de ce secteur sont **hors du monde `manche` livré** (il s'arrête vers 2,1° O et 48,9° N, Cherbourg) et **au Sud de l'emprise de la région** (`docs/30_monde.md` § 7.3.1 et `config/region_manche.toml` : 6°30' O à 2°36' E, **48°18' N** à 51°18' N). Le plus au Nord, Audierne (RAM : 48,0216 N), est à 31 km au Sud de cette limite ; Saint-Nazaire (47,2669 N) à 115 km (différences de y du Lambert Manche par `geo.geo_vers_monde`).
@@ -209,6 +208,7 @@ Immeuble (85) ; (50) au Nord ; La Croix Q.17m ; Lanriec Q.G.13m ; Ville Close Q.
 - Anse de Bénodet (zone d'attente « Odet », pilotage obligatoire), Basse de Bénodet, Les Verrès, entrée de l'Odet entre Sainte-Marine et la Pointe du Coq, port jusqu'à l'anse de Penfoul et au pont ; cartouches A et B du plan visibles. Le niveau 9 est un plan ; le niveau 10 n'a pas été sondé ici.
 - Contrôle : raccords sans couture ; recalage sur 4 feux (alignement de la Pointe du Coq, feu du Tougoët, Oc(2)WR de Sainte-Marine, Oc(3) de Bénodet) : croix sur l'étoile à 1 pixel, **2,5 m**.
 - Niveau 10 sondé : la même carte agrandie, sans gain.
+- Reste (décor) : rien ; fiche dans l'annexe, non recoupée sur le PDF.
 
 ## 5. Loctudy — vues faites
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
@@ -218,6 +218,7 @@ Immeuble (85) ; (50) au Nord ; La Croix Q.17m ; Lanriec Q.G.13m ; Ville Close Q.
 - 1 m (plan servi au niveau 10, sondé après coup) : quai Rémy Le Lay, quai de la Criée, quai du Blaz, port de plaisance, chenal (No 1, No 3, Perdrix), Île-Tudy ; recalage à 1 pixel. 2,5 m : approche par la Pointe de Langoz et Karek Saoz, chenal (No 1, No 3, Le Blaz, Perdrix), port de Loctudy, rivière de Pont-l'Abbé et Île-Tudy.
 - Contrôle : raccords sans couture ; recalage sur 8 feux (No 1, No 3, Le Blaz Fl(4)G, Q du port, Karek Croisic, Karek Saoz, Langoz Fl(4)WRG) : croix sur le pied ou l'étoile à 1 pixel, **2,5 m** ; un feu de ponton du port de plaisance n'est pas porté sur la carte servie.
 - **Incident** : pendant ces prises, le jeton de la page a expiré (dalles refusées, 403) : 6 vues blanches prises à ce moment ont été écartées ; la page a été rechargée (nouveau jeton de la page elle-même, ni lu ni écrit), et le contrôle de chaque prise compte désormais les dalles en échec (`naturalWidth` nul). Les jeux précédents ont été regardés vue par vue : aucune vue blanche.
+- Reste (décor) : rien ; fiche dans l'annexe, non recoupée sur le PDF.
 
 ## 6. Port-Tudy (Groix) — vues faites
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
@@ -226,6 +227,7 @@ Immeuble (85) ; (50) au Nord ; La Croix Q.17m ; Lanriec Q.G.13m ; Ville Close Q.
 | `shom_raster_marine_port_tudy_1m` | 10 (1 m/px) | 1 | 216 112 à 216 888 × 6 746 621 à 6 747 279 | 340 700 à 341 600, 267 800 à 268 600 | 900 × 800 px | 68,6 % |
 - 2,5 m : de la Pointe Stanverec à la Pointe du Spernec, Speerbrecker, Basse Mélite ; 1 m : plan du port (cartouche A : môles Nord et Nord-Est, avant-port, bassin de l'Est, bassin à flot).
 - Contrôle : raccords sans couture ; recalage sur les feux des môles (Fl(2)R 6 s, Fl(2)G 6 s) : 1 pixel à 2,5 m, 1 à 2 m à 1 m. Vue unique à 1 m : les deux coins d'habillage (boutons en haut à gauche, logo en bas à droite) restent vides, hors du port.
+- Reste (décor) : rien ; fiche dans l'annexe, non recoupée sur le PDF.
 
 ## 7. Le Palais (Belle-Île) — vues faites
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
@@ -234,6 +236,7 @@ Immeuble (85) ; (50) au Nord ; La Croix Q.17m ; Lanriec Q.G.13m ; Ville Close Q.
 | `shom_raster_marine_le_palais_1m` | 10 (1 m/px) | 1 | 235 562 à 236 338 × 6 711 921 à 6 712 579 | 362 000 à 362 900, 234 100 à 234 900 | 900 × 800 px | 68,6 % |
 - 2,5 m : rade du Palais (mouillages « Navires de charge » et « Navires à passagers »), Pointe de Ramonette, La Citadelle ; 1 m : plan (cartouche B : jetée Bourdelle, avant-port, chenal No 1 et No 4).
 - Contrôle : recalage sur le mât (80 m, R Lt), les feux des jetées et les bouées No 1, No 2, No 4 : 1 pixel à 2,5 m ; 1 à 3 m à 1 m (feux de jetée, au pied de l'étoile). Vue unique à 1 m : coins d'habillage vides ; le coin du logo tombe au Sud-Est sur l'eau du chenal d'approche (No 2).
+- Reste (décor) : rien ; fiche dans l'annexe, non recoupée sur le PDF.
 
 ## 8. Port Maria (Quiberon) — vues faites
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
@@ -241,6 +244,7 @@ Immeuble (85) ; (50) au Nord ; La Croix Q.17m ; Lanriec Q.G.13m ; Ville Close Q.
 | `shom_raster_marine_port_maria_2_5m` | 9 (2,5 m/px) | 6 (2 × 3) | 236 734 à 240 439 × 6 723 285 à 6 727 222 | 362 400 à 366 400, 245 500 à 249 800 | 1 600 × 1 720 px | 84,1 % |
 - Chenal d'accès depuis le Sud (Basse An Tréac'h, Le Four, Le Pouilloux, Les Deux Frères, Basse Plate) jusqu'au port et au phare (Q.WRG 28 m). Deux vues prises au Nord (terre seulement) écartées. Niveau 10 sondé : la carte du niveau 9 agrandie.
 - Contrôle : raccords sans couture ; recalage sur 6 feux : croix sur l'étoile à 1 pixel (**2,5 m**) pour le phare, Dir Q.G, Oc(2) et Q.G.5m ; 5 pixels (12 m) pour Fl.R.2,5 s des Deux Frères, non élucidé.
+- Reste (décor) : écart de 12 m de Fl.R.2,5 s non élucidé ; fiche dans l'annexe, non recoupée sur le PDF.
 
 ## 9. Vannes — vues faites
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
@@ -248,6 +252,7 @@ Immeuble (85) ; (50) au Nord ; La Croix Q.17m ; Lanriec Q.G.13m ; Ville Close Q.
 | `shom_raster_marine_vannes_2_5m` | 9 (2,5 m/px) | 4 (2 × 2) | 265 960 à 269 662 × 6 740 645 à 6 743 780 | 390 700 à 394 700, 264 500 à 267 900 | 1 600 × 1 360 px | 84,3 % |
 - Chenal de la Marle (balises No 2 à No 13) depuis l'Île de Conleau et la Pointe de Bararac'h, pont tournant de Kerino, bassin à flot (« profondeur maintenue 2,2 m »). L'accès par le golfe du Morbihan (Port-Navalo, Grand Chenal) n'est pas pris. Niveau 10 sondé : la carte du niveau 9 agrandie.
 - Contrôle : aucun feu du Balisage dans l'emprise couverte ; recalage sur 8 balises latérales (couche `bcnlat`) : croix au pied de la balise, à 1 pixel, **2,5 m**.
+- Reste (décor) : accès par le golfe du Morbihan non pris ; fiche dans l'annexe, non recoupée sur le PDF.
 
 ## 10. Pornic — vues faites
 | Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
@@ -256,6 +261,7 @@ Immeuble (85) ; (50) au Nord ; La Croix Q.17m ; Lanriec Q.G.13m ; Ville Close Q.
 | `shom_raster_marine_pornic_1m` | 10 (1 m/px) | 3 | 311 912 à 313 338 × 6 679 971 à 6 681 079 | 440 100 à 441 600, 206 300 à 207 600 | 1 500 × 1 300 px | 64,7 % |
 - Au niveau 9 le service ne sert que la carte 7394 à plus petite échelle agrandie (feux des jetées non portés) ; le plan (cartouche A) est au niveau 10 : port de la Noëveillard, chenal du vieux port entre les digues de calibrage, Pointe de Gourmalon.
 - Contrôle : 2,5 m, Oc(4)WRG 12 s 22 m et bouée Fl.Y à 1 pixel ; 1 m, 6 feux du port et du chenal à 1 pixel, **1 m**.
+- Reste (décor) : rien ; fiche dans l'annexe, non recoupée sur le PDF.
 
 ## 11. Hennebont — hors de la collecte (ETDEL, 17/12/2026)
 - 4 vues prises au niveau 9 autour du site RAM (47,8 N −3,2833, RAM.csv l. 122) : carte à petite échelle très agrandie (traits flous, aucune sonde ni quai) ; vues **non rangées**. Le niveau 10, sondé ensuite, sert une carte plus fine autour du site (courbes, « Gare ») : le plan du Blavet à Hennebont existe sans doute à ce niveau ; **vues non prises** (reste).
