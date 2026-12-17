@@ -13,7 +13,7 @@ Trois ports en zone fine validés par ETDEL : Dieppe, Fécamp (avec le parc éol
 |---|---|---|---|
 | Le Tréport (avec Mers-les-Bains, Eu) | 14 | 6 (31 vues Wikimedia Commons, plus 7 vues générales) | 8 sans vue ouverte (silo 53 m, châteaux d'eau du Tréport et de Mers, croix de la falaise, sémaphore du quai Bellot, mât TV de Mers, pylône 156 m, silo 115 m) : relancé sur Flickr sous licence CC et vues de tiers par le navigateur intégré. Doute à trancher : le modèle déjà fait `phare_du_treport` est posé au pied du feu Est (50,06434 N 1,37048 E), pas sur la tour de la jetée Ouest (50,06469 N 1,3690 E) |
 | Dieppe | en cours | | |
-| Fécamp et parc éolien | en cours | | |
+| Fécamp et parc éolien | 20 (17 à terre, 3 au parc : éoliennes, poste électrique, mât de mesures) | 11 (58 vues Commons, dont 5 éoliennes en mer prises de la mer) ; poste et mât par le dossier de presse EDF (non ouvert, consultation) | 7 sans vue (feu des Pilotes, mât de signaux jetée Sud, pylône avenue du Bourg, immeuble Le Mozart, villa du chemin des Falaises, tour de Senneville, cheminée de la Pub. 191 sans position) : relancé (Flickr CC, vues de tiers par le navigateur intégré, photos du dossier EDF à regarder) |
 
 ## Liste des ports de commerce du secteur (source : NGA, Pub. 191, Sector 6, § 6.3 à 6.12 ; `msi_nga_pub191` au registre)
 Secteur : du cap d'Antifer (exclu, déjà fait) à la baie de Somme. Ports que la Pub 191 dit ouverts aux navires de commerce, du plus important au moindre (rang lu des facilités et limites qu'elle donne) :
