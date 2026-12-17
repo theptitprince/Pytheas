@@ -151,11 +151,13 @@ Emprise Lambert-93 : goulet à 2,5 m, 135 500 à 148 030 × 6 830 700 à 6 835 3
 |---|---|---|---|---|---|
 | `shom_raster_marine_roscoff_5m` | 8 (5 m/px) | 9 (3 × 3) | 300 700 à 312 200, 386 300 à 396 200 | 2 300 × 1 980 px | 87,9 % |
 | `shom_raster_marine_roscoff_1m` | 10 (1 m/px) | 9 (3 × 3) | 304 900 à 307 300, 388 200 à 390 300 | 2 400 × 2 100 px | 79,4 % |
+| `shom_raster_marine_roscoff_2m5` | 9 (2,5 m/px) | 8 | 304 300 à 310 100, 389 000 à 394 000 | 2 320 × 2 000 px | 77,1 % |
 Emprise Lambert-93 : 5 m, 183 000 à 193 940 × 6 867 000 à 6 876 220 (île de Batz à l'Ouest, chenal d'accès et plateau des Duons à l'Est) ; 1 m, 186 900 à 189 088 × 6 868 700 à 6 870 544 (vieux port, Bloscon, Men Guen Bras, Basse de Bloscon).
 
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture ; noir aux bords seulement. Batz, alignement arrière de Roscoff, Men-Guen-Bras, Le Menk : croix sur le symbole à 2 pixels près (**10 m au plus**).
 - 1 m : raccords sans couture ; Bloscon, Fl(2) du port intérieur, alignement avant et arrière de Roscoff, Men-Guen-Bras : croix au centre du symbole à 1 pixel près (**1 m au plus**).
+- 2,5 m (chenal d'accès Nord et chenal de l'île de Batz à l'Est, 186 500 à 191 971 × 6 869 500 à 6 874 111 Lambert-93 ; carte nette au niveau 9, réduite au niveau 8) : raccords sans couture ; Men-Guen-Bras, alignement de Roscoff, Ar Chaden : croix sur le symbole à 1 pixel près (**2,5 m au plus**).
 
 ## 4. Tréguier — fait
 ### Fiche
@@ -181,12 +183,15 @@ Emprise Lambert-93 : 5 m, 183 000 à 193 940 × 6 867 000 à 6 876 220 (île de 
 |---|---|---|---|---|---|
 | `shom_raster_marine_treguier_5m` | 8 (5 m/px) | 13 (2 + 2 + 3 + 3 + 3) | 358 600 à 370 400, 393 200 à 409 100 | 2 360 × 3 180 px | 76,8 % |
 | `shom_raster_marine_treguier_1m` | 10 (1 m/px) | 8 | 360 000 à 362 400, 393 700 à 395 800 | 2 400 × 2 100 px | 71,0 % |
+| `shom_raster_marine_treguier_2m5_1` | 9 (2,5 m/px) | 6 | 359 800 à 364 000, 393 100 à 401 000 | 1 680 × 3 160 px | 52,3 % |
+| `shom_raster_marine_treguier_2m5_2` | 9 (2,5 m/px) | 10 | 362 900 à 368 900, 400 800 à 408 800 | 2 400 × 3 200 px | 58,6 % |
 Emprise Lambert-93 : 5 m, 241 500 à 252 440 × 6 870 800 à 6 886 000 (les deux vues Sud-Est, sur la terre, non prises) ; 1 m, 242 194 à 244 382 × 6 871 300 à 6 873 144. Non pris : la passe de la Gaine et la passe du Nord-Est au-delà de l'emprise ; Saint-Antoine (arrière de la Grande Passe).
 - Incident : à la première série de Tréguier, la page a reçu des refus (403) sur ses dalles, son jeton intégré ayant expiré ; vues blanches, écartées. La page rechargée (nouveau jeton servi par la page elle-même, sans action de notre part) a tout servi ; le script de capture compte depuis les dalles mal chargées (`mauvaises`, 0 partout ensuite). Les vues de Saint-Malo, Brest et Roscoff ont été regardées une à une : aucune n'est blanche.
 
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture ; noir aux bords et au coin Sud-Est non pris. La Corne, Petit Pen ar Guezec, Le Corbeau : croix sur le symbole à 2 pixels près (**10 m au plus**). Le feu Fl(4)R.15s de la rivière n'est pas dessiné à ce niveau.
 - 1 m : raccords sans couture ; feux n° 11, 12, 13, 15, 17 : croix sur le pied du symbole à 1 pixel près (**1 m au plus**).
+- 2,5 m, en deux jeux (rivière de Tréguier à Pointe Bellevue ; embouchure, La Corne, Grande Passe et Basse Crublent), carte nette au niveau 9 : raccords sans couture ; feux de la rivière (n° 1 à 6), La Corne, Petit Pen ar Guezec, bouée de Basse Crublent : croix sur le symbole à 1 pixel près (**2,5 m au plus**). Une vue de terre seule écartée.
 
 ## 5. Le Légué (Saint-Brieuc) — fait
 ### Fiche
