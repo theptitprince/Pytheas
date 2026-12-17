@@ -230,3 +230,30 @@ Emprise Lambert-93 : 5 m, 250 500 à 264 970 × 6 869 500 à 6 884 700 (de Léza
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture ; noir aux bords et aux coins non pris. Rosedo, La Croix, Bodic, Le Paon : croix sur le symbole à 2 pixels près (**10 m au plus**).
 - 1 m : raccords sans couture ; Perdrix : croix au pied du symbole à 1 pixel près (**1 m au plus**).
+
+## 7. Paimpol — fait
+### Fiche
+- **Classement** (Pub 191, PDF 97 et 98) : avant-port et deux bassins à flot, l'avant-port asséchant à 5 m ; jusqu'à 1 000 dwt, 80 m et 11 m de large, 4,6 m en vives-eaux et 3 m en mortes-eaux ; 58 m seulement par l'écluse (60 × 12 m), portes ouvertes environ 2 h de part et d'autre de la PM ; caboteurs, pêche, plaisance. Sur la carte : bassins n° 1 et 2, quais Duguay-Trouin, Morand, Neuf, de la Digue, du Platier, de Kernoa, Dayot, Loti ; jetée de Kernoa ; terre-plein de Kerpalud ; chenal balisé PL 6 à PL 21.
+- **Cartes du SHOM** : numéros et échelles non trouvés ; « Cartouche B » sur Paimpol au niveau 8 (jeu de Lézardrieux).
+- **Feux** (Pub 114 PDF 134 ; inscriptions lues ; positions `shom_balisage`) :
+  | Feu | Pub 114 | Inscription de la carte | Position (`shom_balisage`) |
+  |---|---|---|---|
+  | Kerpalud (alignement) | 7908 et 7912 : Q.R, intensifié 260°12'-264°12' | Dir Q.R.14m10M | 48,78452 N, −3,04562 |
+  | Jetée de Kernoa | — | Q.R.5m7M | 48,78497 N, −3,04066 |
+  | Terre-plein de Kerpalud | — | Q.G | 48,78551 N, −3,04133 |
+  | Chenal : PL13, PL10, PL11, PL8, PL9, PL6 | — | Fl(3)G.12s, Fl(3)R.12s, Fl(2)G.6s, Fl(2)R.6s, Fl.G.2,5s, Fl.R.2,5s | 48,7858 N −3,03245 ; 48,78631 N −3,02821 ; … (`shom_balisage`) |
+  | Pointe de Porz-Don | 7904 : Dir.Oc(2)W.R 6 s, 13 m, W 15 | Dir Oc(2)6s13m15M (niveau 8) | 48,79136 N, −3,02582 |
+  | L'Ost-Pic | 7916 : Fl(4)W.R 15 s, 20 m | hors des vues | — |
+- **Amers** (Pub 191 PDF 97 et 98) : tour blanche de la pointe de l'Arcouest (excellent amer) ; clochers de Ploubazlanec et de Plouézec ; île Saint-Rion (la plus conspicuous) ; île Mez de Goëlo. Sur la carte : Paimpol Sp (72), Ploubazlanec Sp (117), château de Kerpalud.
+- **Marée** : RAM 2025 ligne 69, site Paimpol (48,790333 N, −2,955333) : PHMA 12,09 ; PMVE 10,95 ; PMME 8,45 ; NM 6,21 ; BMME 4 ; BMVE 1,5 ; PBMA 0,29 m au-dessus du ZH ; ZH à −5,649 m IGN69 (repère N.R.K3-27). Pub 191 : MHWS 10,8 m, MHWN 8,4 m.
+- **Sources ouvertes au registre** : comme Lézardrieux (même dalle RGE ALTI 250000_6870000) ; le sous-agent n'a trouvé aucun objet `shom_ports` dans ±5 km du site RAM (le site RAM est à 6 km à l'Est du port) : à recompter autour du port.
+- **Manque** : comme Lézardrieux.
+
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_paimpol_1m` | 10 (1 m/px) | 6 (3 × 2) | 373 800 à 376 100, 393 400 à 394 800 | 2 300 × 1 400 px | 83,7 % |
+Emprise Lambert-93 : 255 900 à 258 088 × 6 870 200 à 6 871 446. Approches au niveau 8 : jeu `shom_raster_marine_lezardrieux_5m`. Non pris : l'anse de Paimpol au-delà d'El Bras (dans le jeu à 5 m).
+
+### Contrôle (planche regardée)
+- Raccords sans couture ; Kerpalud, Kernoa, Q.G, PL13, PL10 : croix au centre du symbole à 1 pixel près (**1 m au plus**).
