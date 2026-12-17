@@ -1,10 +1,10 @@
 # ETDEL © 2026 — empreinte du paquet de la zone « essai » ; rendus S-57 et empreinte tenus par
 # python -m pytheas.outils.rendu_s57 : ne pas retoucher.
 zone = "essai"
-version_pytheas = "0.25.0"
+version_pytheas = "0.29.0"
 version_atelier = 1
 date = "2026-11-03T03:02:23"
-empreinte = "dec9e2dbb0afe9af539a3e7596e6b64a8cd731ed3179929710608d8042b892f7"
+empreinte = "f3a555cf06c6e066afb2741d6675cd4bc7208346e05d50d721c23c91ac32722e"
 
 [parties]
 carte = "5f8fab3e6665827865b408e5e55df50723a208349cd5c63fe082ecf1e8c0ac11"
@@ -14,13 +14,13 @@ chemin = "carte/rendu_s57/XX5ESSAI.json"
 role = "carte_s57"
 titre = "Zone d'essai"
 echelle = 12000
-taille = 417489
-sha256 = "811bdbeafa041a5776f9afc2837b1b6e8192ccf17e3179ac40ef5488f48965dc"
+taille = 474516
+sha256 = "0651d6a9a88848c4f960e5d9033ae7e93a4e7f21c8831a2b04900d1bd7022678"
 
 [[fichiers]]
 chemin = "carte/rendu_s57/XX5ESSAI.json"
-taille = 417489
-sha256 = "811bdbeafa041a5776f9afc2837b1b6e8192ccf17e3179ac40ef5488f48965dc"
+taille = 474516
+sha256 = "0651d6a9a88848c4f960e5d9033ae7e93a4e7f21c8831a2b04900d1bd7022678"
 
 [[fichiers]]
 chemin = "ecdis/ENC_ROOT/XX5ESSAI.000"
