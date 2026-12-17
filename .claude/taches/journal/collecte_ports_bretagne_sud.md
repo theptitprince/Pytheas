@@ -2,9 +2,10 @@
 # Collecte des ports de commerce, secteur bretagne_sud (raz de Sein à l'estuaire de la Loire)
 
 ## État pour une reprise (17/12/2026, 20 h 55)
-- **Toute la liste est traitée** (11 lieux) : vues prises, assemblées, regardées (planches de recalage et vues d'ensemble) et inscrites au registre (26 jeux `shom_raster_marine_*`, plus la Pub 143). Fiches de tous les ports dans l'annexe.
+- **Décision d'ETDEL relayée par l'orchestrateur (17/12/2026) : « on prendra Nantes »** : la Loire jusqu'à Nantes est entrée dans le secteur ; faite ce soir (section 1 bis).
+- **Toute la liste est traitée** (11 lieux, plus la Loire jusqu'à Nantes) : vues prises, assemblées, regardées (planches de recalage et vues d'ensemble) et inscrites au registre (31 jeux `shom_raster_marine_*`, plus la Pub 143). Fiches de tous les ports dans l'annexe.
 - Reste, par ordre d'intérêt : Hennebont (le niveau 10 sert un plan près du site RAM ; vues non prises) ; bouée SN1 et chenal d'approche au Sud-Ouest de S-N2 ; bassin de Penhoët au Nord de 6 700 823 (Lambert-93) non couvert à 1 m ; Glénan et Penfret ; accès de Vannes par le golfe ; lecture des cartouches et notas (zéros, profondeurs entretenues) ; recoupement des tableaux de la Pub 143 et de la Pub 113 sur le PDF (extraction à deux colonnes).
-- Questions pour ETDEL : ordre interne de la Loire (Donges, Montoir, Saint-Nazaire) ; Hennebont dans le périmètre ou non.
+- Questions pour ETDEL : ordre interne de la Loire (Donges, Montoir, Saint-Nazaire, Nantes) ; Hennebont dans le périmètre ou non ; Nantes en amont de la limite de la carte à grande échelle (Île de Nantes, bras de la Madeleine et de Pirmil) : quelle source.
 - Outils de travail (hors dépôt) : `ranger.py`, `controle.py`, `ligne_registre.py`, `apparier.py` et `enveloppe_page.js` (à coller dans la page) copiés dans le dossier de notes des sessions, `side-session-notes\local_c2349bd2-fb6e-4cff-986c-5f3050a679ac\collecte_bretagne_sud_outils\`.
 - Page du service : son jeton a expiré environ 20 minutes après l'ouverture de la page (403 sur les dalles) ; recharger la page, recoller l'enveloppe, faire défiler la carte d'un cran ; `echecs` doit rester à 0.
 
@@ -38,7 +39,7 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 
 | Rang | Lieu | WPI | Navire maximal admis (Pub 143) | Trafic |
 |---|---|---|---|---|
-| 1 | **Estuaire de la Loire : Donges, Montoir, Saint-Nazaire** | 36860, 36855, 36850 | chenal 350 m / 16,1 m ; Donges jusqu'à 336 m à quai, pétroliers 300 000 tpl partiellement chargés ; Montoir méthaniers 345 m / 13,1 m ; Saint-Nazaire bassins 180 m / 8,5 m (§ 2.6 à 2.9, p. 42 à 47) | pétrole et GPL, GNL, conteneurs, ro-ro, vrac, chantiers navals |
+| 1 | **Estuaire de la Loire : Donges, Montoir, Saint-Nazaire** (puis la Loire jusqu'à Nantes, WPI 36900, section 1 bis) | 36860, 36855, 36850 | chenal 350 m / 16,1 m ; Donges jusqu'à 336 m à quai, pétroliers 300 000 tpl partiellement chargés ; Montoir méthaniers 345 m / 13,1 m ; Saint-Nazaire bassins 180 m / 8,5 m (§ 2.6 à 2.9, p. 42 à 47) | pétrole et GPL, GNL, conteneurs, ro-ro, vrac, chantiers navals |
 | 2 | **Lorient** (Kergroise) | 36680 | 250 m / 12,8 m (§ 1.26, p. 32) | ferries, ro-ro, vrac, croisière, pêche, base navale |
 | 3 | **Concarneau** | 36620 | 105 m / 6,2 m en VE (§ 1.22, p. 28) | pêche, caboteurs |
 | 4 | Bénodet (Odet) | — | caboteurs 3 000 tpl, chenal 4 m (§ 1.20, p. 28) | caboteurs, plaisance |
@@ -82,6 +83,36 @@ Mâts (125) et (120) R Lts au Nord de Saint-Nazaire ; château d'eau (83) ; (62)
 ### Reste
 - Bouée SN1 (47°00,1' N 2°39,8' W) et chenal d'approche au Sud-Ouest de S-N2 : non pris (5 km de plus au niveau 7).
 - Nord du bassin de Penhoët à 1 m ; lecture des cartouches et des notas de profondeur entretenue.
+
+## 1 bis. La Loire de Donges à Nantes — vues faites (ETDEL, 17/12/2026 : « on prendra Nantes »)
+### Fiche
+- **Pub 143** (§ 2.10 et 2.11, p. 47) : Nantes, « important commercial port » des deux rives, à environ 30 milles en amont de Saint-Nazaire (WPI 36900) ; le fleuve s'y divise en bras de la Madeleine et bras de Pirmil autour de l'Île Sainte-Anne. Chenal de Donges à Nantes dragué de 4,6 à 7,9 m, sujet à l'envasement (§ 2.9). Quais privés du Carnet (2,5 milles en amont de Donges, rive Sud), de Couëron, Basse-Indre et Haute-Indre (15, 17 et 19 milles, rive Nord) : jusqu'à 7 m de tirant d'eau selon la marée ; poste de la centrale de Cordemais (7,5 milles en amont de Donges) : 30 000 tpl et 9 m ; quai d'Indret, 140 m, navires militaires de 5 m ; quai de Paimboeuf : chimiquier de 160 m et 7,1 m (§ 2.10). Courants de flot jusqu'à 2,5 nœuds à fleuve bas, jusant de 2 à 4 nœuds selon la hauteur du fleuve (§ 2.9). Pilotage : § 2.6 (voir Saint-Nazaire).
+- **Ports de marée de référence le long du fleuve** (RAM 2025, `shom_ram`, niveaux au-dessus du ZH, ZH à −3,159 m IGN69 pour les quatre) :
+  | Site (ligne de RAM.csv) | Position | ET | PHMA | PMVE | PMME | NM | BMME | BMVE | PBMA |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Montoir de Bretagne (l. 149) | 47,305556 N −2,108361 | 3,71 | 6,82 | 6,10 | 4,80 | 3,69 | 2,25 | 0,75 | −0,08 |
+  | Cordemais (l. 150) | 47,277222 N −1,889806 | 4,02 | 7,03 | 6,35 | 5,00 | 3,78 | 2,05 | 1,00 | 0,42 |
+  | Le Pellerin (l. 151) | 47,205389 N −1,765139 | 4,41 | 7,20 | 6,45 | 5,15 | 3,97 | 2,15 | 1,35 | 0,76 |
+  | Nantes (Chantenay) (l. 152) | 47,193444 N −1,633667 | 4,76 | 7,31 | 6,55 | 5,25 | 4,10 | 2,25 | 1,55 | 0,74 |
+  Le marnage croît vers l'amont et la basse mer s'y relève (BMVE 0,85 m à Saint-Nazaire, 1,55 m à Nantes) : la marée du fleuve dépend aussi du débit (Pub 143 § 2.9), ce qu'aucune donnée du registre ne porte (pas de débit de la Loire au registre ; `hubeau_debit_vernon` est la Seine).
+- **Socle** (`geo.py`, recoupé par pyproj) : Nantes (Chantenay), x 477 221, y 215 701 ; k = 1,000851 (+0,85 m/km) ; convergence −0,23°.
+- **Limite amont de la carte** : la carte du fleuve à grande échelle s'arrête juste en amont de la zone d'évitage de Trentemoult et du quai Saint-Louis, vers 353 750 / 6 688 700 Lambert-93, soit **47°12,5' N 1°34,6' W** (lu sur la limite magenta des vues, à 100 m près) ; en amont (Île de Nantes, bras de la Madeleine et de Pirmil, quais du centre), le service ne sert qu'une carte à petite échelle agrandie, sans sondes. Numéro de la carte du fleuve non lu (cartouche hors des vues) ; la limite de la 7396 (INT 1842) est vue en aval de Paimboeuf.
+- **Sources ouvertes** : RAM (4 sites), Balisage maritime (feux et bouées du chenal, recalage ci-dessous) ; OSM de la Loire-Atlantique absent du registre (Geofabrik Bretagne ne la couvre pas) ; aucun LiDAR, RGE ALTI, BD TOPO ni Litto3D.
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_loire_donges_cordemais_5m` | 8 (5 m/px) | 6 | 445 800 à 457 300, 222 000 à 230 100 | 2 300 × 1 620 px | 73,7 % |
+| `shom_raster_marine_loire_cordemais_5m` | 8 | 4 | 456 600 à 464 600, 218 400 à 227 200 | 1 600 × 1 760 px | 66,5 % |
+| `shom_raster_marine_loire_pellerin_indre_5m` | 8 | 6 | 463 900 à 475 400, 214 100 à 222 000 | 2 300 × 1 580 px | 75,5 % |
+| `shom_raster_marine_loire_nantes_5m` | 8 | 6 | 474 600 à 486 000, 214 300 à 221 100 | 2 280 × 1 360 px | 87,8 % |
+| `shom_raster_marine_nantes_2_5m` | 9 (2,5 m/px) | 3 | 476 000 à 481 600, 215 200 à 217 200 | 2 240 × 800 px | 78,7 % |
+- Bande de 2 rangs (6,5 km de large) le long du fleuve, découpée en 4 jeux pour que chaque boîte reste couverte à plus de moitié. Au niveau 8 la carte du fleuve est servie réduite (texte fin mais lisible) ; le niveau 9 est sa meilleure échelle (pris pour le port de Nantes seulement, de Port-Lavigne à Trentemoult) ; au niveau 10, rien de plus fin hors des postes de Cordemais.
+- Lu sur la carte : « Profondeur entretenue 4,7 m » de Donges à Nantes ; Paimboeuf Oc(3)WG.12s ; Le Carnet, anciens feux ; Cordemais : poste charbonnier, centrale, télémarégraphe, Fl.R.2,5s ; bouées No 27 à No 63 environ ; Le Pellerin Fl(3)G.12s ; marégraphe de La Martinière ; Couëron VQ.R, Tour de la Fonderie (75) ; Indret, Basse-Indre Fl(3)R.12s, Mindine Q.G ; Haute-Indre Fl(2)R.6s ; terminal pétrolier (quai E. Cormerais), pont de Cheviré, échelle de marée ; quais de Roche-Maurice, Gobin, Blanzy, EDF, du Cordon Bleu, Saint-Louis ; zone d'évitage de Trentemoult (Fl.Y.2,5s), alignement 2 Lts 063,4°.
+### Contrôle (planches regardées)
+- Raccords sans couture visible à la réduction ; le fleuve est continu d'un jeu à l'autre. Recalage sur 6 feux et bouées par jeu (Le Carnet, La Ramée, EDF Belle Île, No 37, Moutons, Q(9) de Cordemais, Haut-Bois, Sardine, Anglo No 43, Couëron, Paradis No 52, Grand Pont, Pellerin, Basse-Indre, Port-Lavigne, Cheviré, Trentemoult) : croix sur l'étoile ou le pied à 1 pixel, **5 m** au niveau 8, **2,5 m** au niveau 9 ; un feu situé en amont de la limite (carte agrandie) n'est pas porté.
+### Reste
+- Nantes en amont de la limite de la carte (Île de Nantes, bras de Pirmil, écluse vers le canal de Nantes à Brest) : aucune carte fine servie ; source à décider.
+- Le fleuve au niveau 9 de Donges au Pellerin (seul le port de Nantes l'est).
 
 ## 2. Lorient — vues faites
 ### Vues de la carte
@@ -444,7 +475,7 @@ Registre : `Pytheas\monde_production\sources\registre.csv` (115 lignes), sources
 - `docs/30_monde.md` § 7.1, 7.3.1, 7.4, 7.5.2, 7.8.1 ; `.claude/taches/collecte_ports.md` ; journaux `monde_seine_aval_carte.md`, `monde_seine_estuaire_plan_shom.md` et `collecte_ports_bretagne.md` (méthode des vues).
 - `Pytheas/pytheas/commun/geo.py` ; `Pytheas/monde_production/config/region_manche.toml` ; `monde_production/maree/VE.json`, `ports.json` ; `outils/monde_socle/maree_telecharger.py`.
 - NGA Pub. 143 et Pub. 113 ; SHOM RAM 2025 ; SHOM Balisage maritime (couche `lights`) ; `outils/monde_s57/carte_shom.py`, `outils/monde_socle/registre.py`.
-- Service RasterMarine d'Esri France (vues du 17/12/2026, jeux `shom_raster_marine_loire_approches_10m`, `_saint_nazaire_5m`, `_lorient_5m`, `_lorient_1m`, `_concarneau_2_5m`, `_concarneau_1m`, `_benodet_2_5m`, `_loctudy_2_5m`, `_port_tudy_2_5m`, `_port_tudy_1m`, `_le_palais_2_5m`, `_le_palais_1m`, `_port_maria_2_5m`, `_vannes_2_5m`, `_pornic_2_5m`, `_pornic_1m`, `_saint_nazaire_1m`, `_montoir_1m`, `_donges_1m`, `_loctudy_1m`).
+- Service RasterMarine d'Esri France (vues du 17/12/2026, jeux `shom_raster_marine_loire_approches_10m`, `_saint_nazaire_5m`, `_lorient_5m`, `_lorient_1m`, `_concarneau_2_5m`, `_concarneau_1m`, `_benodet_2_5m`, `_loctudy_2_5m`, `_port_tudy_2_5m`, `_port_tudy_1m`, `_le_palais_2_5m`, `_le_palais_1m`, `_port_maria_2_5m`, `_vannes_2_5m`, `_pornic_2_5m`, `_pornic_1m`, `_saint_nazaire_1m`, `_montoir_1m`, `_donges_1m`, `_loctudy_1m`, `_loire_donges_cordemais_5m`, `_loire_cordemais_5m`, `_loire_pellerin_indre_5m`, `_loire_nantes_5m`, `_nantes_2_5m`).
 ### Documents utiles
 - Snyder J. P. (1987), Map Projections — A Working Manual, USGS PP 1395, chap. 15.
 - Cartes MBTiles d'ETDEL (`etdel\cartes_shom`, n° 12 à 15) et `carte_mbtiles.py`.
