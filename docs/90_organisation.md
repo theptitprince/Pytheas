@@ -154,17 +154,7 @@ Ce qui revient à ETDEL n'est jamais décidé à sa place.
 ## À faire
 
 ### 0.25.0 — Réorganisation
-- Définitions d'agents réécrites d'après le § 14.1 (agents Monde ; `zones`, agents de port et bibliothèque 3D retirés ; chemins de Phileas et de `monde\`), à l'emplacement que fixe l'agent principal (aujourd'hui `Pytheas\.claude\agents\`) (principal).
-- `CLAUDE.md` aligné sur ces documents : projets et dossiers communs, documents à lire (00, 90, domaine), règles sans tests, commandes (Phileas en dépôt voisin, sans outils de zones ni tests), ce qui ne part jamais sur GitHub, « Jalon en cours » (principal).
-- `_SIMU\LISEZMOI.md` : projets et dossiers communs du § 14.1 (principal).
-- `chantier.py` : liens réduits à ce que git ne suit pas dans Pytheas (§ 14.3 ; ni `docs`, `tests`, `donnees`, `phileas\…`, `.gutconfig.json` ; paquets sous `monde\`) (principal).
-- Mémoires de projet alignées sur ces documents ; celles de l'ancienne méthode du monde retirées (principal).
-- Crochet `commit-msg` posé dans Phileas et Gnomon (principal).
-- README et `CHANGELOG.md` de Pytheas (projets séparés ; `illustrations\`, citées par `README.md`, absentes de la copie de travail) ; README de Phileas (§ 14.5) (principal).
-- Commit de Pytheas et de Phileas, push de Pytheas à la demande d'ETDEL ; puis clôture : validation d'ETDEL, numéro, `CHANGELOG.md`, dossier d'essai, captures, « Jalon en cours » (principal).
-
-### 0.28.0 — Monde, phase 0 : socle
-- Dépôt git local de Monde (procédure, Plan de démarrage) ; périmètres des agents Monde reportés sur son arborescence et leurs définitions écrites (principal).
+- Crochet local `commit-msg` du § 14.5 posé dans le dépôt unique (`_SIMU\.git\hooks`) et dans celui de Gnomon : il n'y en a aucun aujourd'hui. Fin : un message qui nomme l'outil de développement ou un co-auteur est refusé dans les deux dépôts (principal).
 
 ## Questions ouvertes
 
