@@ -285,6 +285,7 @@ Emprise Lambert-93 : 255 900 à 258 088 × 6 870 200 à 6 871 446. Approches au 
 
 ### Contrôle (planche regardée)
 - Raccords sans couture ; Kerpalud, Kernoa, Q.G, PL13, PL10 : croix au centre du symbole à 1 pixel près (**1 m au plus**).
+- 2,5 m (`shom_raster_marine_paimpol_2m5_1` : avant-port et chenal balisé jusqu'à El Bras, 255 500 à 259 205 × 6 869 900 à 6 871 521 ; `_2` : chenal de la Trinité et chenal Saint-Rion, 259 030 à 262 735 × 6 871 396 à 6 873 016 Lambert-93 ; carte nette au niveau 9) : raccords sans couture ; Kerpalud, Kernoa, Porz-Don, balises latérales du chenal : croix sur le symbole à 1 pixel près (**2,5 m au plus**).
 
 ## 8. Morlaix — fait en partie (le port lui-même n'est pas servi à grande échelle)
 ### Fiche
@@ -311,6 +312,7 @@ Emprise Lambert-93 : 190 500 à 197 910 × 6 855 490 à 6 873 680 (la vue la plu
 
 ### Contrôle (planche regardée)
 - Raccords sans couture ; La Lande, île Noire, île Louet, n° 3, n° 4 : croix sur le symbole à 2 pixels près (**10 m au plus**).
+- 2,5 m (`shom_raster_marine_morlaix_2m5_1` : rivière en aval de Plouézoc'h, 194 066 à 196 006 × 6 859 601 à 6 862 716 ; `_2` : rade, île Louet, chenal Ouest de Ricard, Grand Chenal jusqu'au Pot de Fer, 192 301 à 194 241 × 6 862 591 à 6 871 686 Lambert-93 ; carte nette au niveau 9) : raccords sans couture ; n° 3, n° 4, île Louet, balises du chenal : croix sur le symbole à 2 pixels près (**5 m au plus**).
 
 ## 9. Pontrieux — rien à prendre au service
 - **Classement** (Pub 191, PDF 97) : bassin à flot d'environ 1 mille, maintenu à 3,9 m par un barrage ; jusqu'à 60 m et 11 m de large, 4,5 m en vives-eaux et 3 m en mortes-eaux ; écluse de 65 × 12 m ; petits caboteurs et plaisance ; câble aérien de 25 m de tirant d'air ; pilotage et amers : renvoi à Lézardrieux.
@@ -347,6 +349,7 @@ Emprise Lambert-93 : 5 m, 268 500 à 275 910 × 6 851 500 à 6 857 730 ; 1 m, 27
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture. Île Harbour, digue Nord, Herflux : croix à 3 pixels au plus du symbole (**15 m au plus**), symboles en partie masqués par les inscriptions ; la carte de ce niveau est plus généralisée que le cartouche.
 - 1 m : raccords sans couture, limite du cartouche visible ; digue Nord, môles Est et Sud-Est, môles du vieux port : croix au centre de l'étoile à 1 pixel près (**1 m au plus**).
+- 2,5 m (`shom_raster_marine_saint_quay_2m5`, 4 vues, 270 800 à 274 505 × 6 853 700 à 6 858 310 Lambert-93 ; carte nette au niveau 9, plus fidèle que celle du niveau 8) : raccords sans couture ; feux de la digue Nord et du vieux port : croix sur l'étoile à 1 pixel près (**2,5 m au plus**).
 
 ## 11. Lannion — fait au niveau 8 (pas de plan du port servi)
 ### Fiche
@@ -370,6 +373,7 @@ Emprise Lambert-93 : 216 500 à 227 440 × 6 865 500 à 6 871 730 (deux vues de 
 
 ### Contrôle (planche regardée)
 - Raccords sans couture ; Beg Léguer et Locquémeau : croix sur le symbole à 2 pixels près (**10 m au plus**).
+- 2,5 m (`shom_raster_marine_lannion_2m5`, 8 vues, 217 899 à 225 134 × 6 866 300 à 6 870 910 Lambert-93) : la carte est nette au niveau 9 jusqu'au quai de Loguivy ; à l'Est du cadre du cartouche B, la ville et le port de Lannion restent une carte agrandie. Raccords sans couture ; Beg Léguer, Darlaskenn : croix sur le symbole à 1 pixel près (**2,5 m au plus**).
 
 ## 12. Perros-Guirec — fait
 ### Fiche
@@ -399,6 +403,7 @@ Emprise Lambert-93 : 5 m, 224 500 à 235 440 × 6 871 500 à 6 880 720 (deux vue
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture. Kerprigent, Le Colombier, Mean Ruz : croix sur le symbole à 2 pixels près (**10 m au plus**).
 - 1 m : raccords sans couture ; Linkin, n° 1, 2, 3, Gomonénou : croix au pied du symbole à 1 pixel près (**1 m au plus**).
+- 2,5 m (`shom_raster_marine_perros_guirec_2m5_1`, le port ; `_2`, anse de Perros et passes de l'île Tomé, 228 264 à 231 969 × 6 875 995 à 6 880 606 Lambert-93 ; carte nette au niveau 9) : raccords sans couture ; feux du port, balises de Castel Perros, Bilzic, Roc'h hu de Perros, bouée de Cribineyer : croix sur le symbole à 1 pixel près (**2,5 m au plus**).
 
 ## Références
 Documents utilisés :
