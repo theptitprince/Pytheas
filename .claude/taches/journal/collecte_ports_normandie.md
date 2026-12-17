@@ -2,8 +2,9 @@
 # Collecte des ports, secteur normandie (17/12/2026)
 
 ## État pour une reprise
-- Les trois ports de commerce du secteur sont faits : Cherbourg, Caen-Ouistreham, Granville (vues de la carte du SHOM assemblées et contrôlées, fiches, lignes du registre). Isigny-sur-Mer et Barfleur sont classés en décor (question 56) : pas de vues. Rien n'est en cours.
-- Reste, au choix de l'orchestrateur : le niveau 8 (5 m) des approches, non pris (niveaux 9 ou 10 sur les ports, 7 au large) ; les numéros et échelles des cartes du SHOM, non trouvés localement ; Dives-sur-Mer et Deauville-Trouville, hors de tous les secteurs.
+- Les trois ports de commerce du secteur ont leurs vues assemblées et regardées, leurs fiches et leurs lignes au registre : Cherbourg, Caen-Ouistreham, Granville. Isigny-sur-Mer et Barfleur sont classés en décor (question 56) : pas de vues.
+- Reprise du soir (20 h 20 à 20 h 35) : boîtes d'assemblage élargies à l'enveloppe des vues (le premier passage rognait 50 à 150 m par bord : phare du Roc et Le Loup hors de la carte de Granville) ; trou du canal de Caen comblé (vue de Blainville) ; plan à 1 m de Cherbourg étendu à toute la grande rade (63 vues au lieu de 15) ; tous les `carte.tif` rejoués et regardés.
+- Reste : les approches au niveau 8 (5 m), à sonder ; l'ouest de la grande rade de Cherbourg au niveau 10 (digue et fort de Querqueville, à l'ouest de x = 363 300 en Lambert-93) ; les positions des feux et amers dans les fiches ; les numéros et échelles des cartes du SHOM, non trouvés localement ; Dives-sur-Mer et Deauville-Trouville, hors de tous les secteurs.
 - Le jeton que la page porte expire au bout d'environ une heure (dalles refusées, carte blanche) : recharger la page, puis reprendre la main sur la carte (le crochet de la carte est posé sur le prototype de `esri/map`, puis un glisser de la carte). Ajouté le 17/12/2026 à 20 h 15 environ, à Granville.
 
 ## Liste des ports du secteur (établie avant toute capture)
@@ -38,11 +39,11 @@ Hors de tous les secteurs, à signaler à l'orchestrateur : entre l'Orne et Honf
 ### Vues de la carte du SHOM (faites, vérifiées)
 | Jeu (sources\telechargements) | Niveau | Vues | carte.tif | Contrôle |
 |---|---|---|---|---|
-| `shom_raster_marine_cherbourg_1m` | 10, 1 m (plan du port) | 15 | 2 700 × 2 400 px, 93,6 % de la boîte | petite rade, passe du Homet, darses Transatlantique et des Mielles, quai des Flamands, Chantereyne ; aucune couture vue ; 10 vignettes sur 12 tombent sur leur symbole à 1 m près, 2 sur un objet voisin (sémaphore de la vigie du Homet, balise à 4 m du feu) |
-| `shom_raster_marine_cherbourg_2_5m` | 9, 2,5 m | 18 | 4 240 × 2 480 px, 73,4 % | grande rade entière, digues, passes de l'Ouest et de l'Est, bassin du Commerce ; aucune couture vue ; 12 vignettes sur 12 à un pixel (2,5 m) près |
-| `shom_raster_marine_cherbourg_10m` | 7, 10 m | 4 | 1 450 × 1 310 px, 93,7 % | approches jusqu'à 5 milles au nord des digues ; aucune couture vue ; sondes peu lisibles à ce niveau (carte réduite) |
+| `shom_raster_marine_cherbourg_1m` | 10, 1 m (plan du port) | 63 | 7 900 × 5 200 px, 65 % de la boîte | grande rade de x = 363 300 (Lambert-93, fort de Chavagnac) à l'île Pelée, passes de l'Ouest, de l'Est et Cabart-Danneville, limite nord du plan comprise ; petite rade, passe du Homet, darses Transatlantique et des Mielles, quai des Flamands, Chantereyne ; aucune couture vue ; sur 12 vignettes, 10 sur leur symbole à 1 m près, 2 sur un objet voisin (sémaphore de la vigie du Homet, balise à 4 m du feu) |
+| `shom_raster_marine_cherbourg_2_5m` | 9, 2,5 m | 18 | 4 400 × 2 640 px, 67 % | grande rade entière avec Querqueville et la baie de Sainte-Anne, digues, passes, bassin du Commerce ; aucune couture vue ; 12 vignettes sur 12 à un pixel (2,5 m) près |
+| `shom_raster_marine_cherbourg_10m` | 7, 10 m | 4 | 1 550 × 1 330 px, 88 % | approches jusqu'à 5 milles au nord des digues ; aucune couture vue ; 12 vignettes sur leur symbole à un pixel (10 m) près ; sondes peu lisibles (carte réduite) |
 
-Le niveau 10 est un vrai plan (écritures de même taille qu'au niveau 9, sondes au décimètre). Le niveau 8 n'a pas été pris (entre les niveaux 9 et 7). Le bassin du Commerce (décor, question 56) n'est pris qu'au niveau 9.
+Le niveau 10 est un vrai plan : il porte d'autres sondes que le niveau 9 (à La Ténarde, par exemple) et couvre toute la grande rade jusqu'à une limite nord tracée vers y = 6 963 500 (Lambert-93) et une limite est vers x = 370 300 ; au-delà, la carte voisine agrandie (une vue en déborde, gardée). L'ouest de la grande rade (digue et fort de Querqueville, x < 363 300) n'est qu'au niveau 9. Le niveau 8 n'a pas été pris. Le bassin du Commerce (décor, question 56) n'est pris qu'au niveau 9.
 
 ### Fiche (sources locales, dépouillées le 17/12/2026)
 - **Cartes du SHOM** : numéro et échelle **non trouvés** dans les sources locales ; les MBTiles d'ETDEL (`etdel\cartes_shom\06-StVaast-Anglos-Grandville-SHOM.mbtiles`, zoom 12 à 17) couvrent le port sans numéro de carte. Le service sert un plan au niveau 10 (1:3 780 d'affichage) sur le port.
@@ -57,10 +58,10 @@ Le niveau 10 est un vrai plan (écritures de même taille qu'au niveau 9, sondes
 ### Vues de la carte du SHOM (faites, vérifiées)
 | Jeu | Niveau | Vues | carte.tif | Contrôle |
 |---|---|---|---|---|
-| `shom_raster_marine_caen_ouistreham_2_5m` | 9, 2,5 m | 15 | quatre blocs (`bloc_1` Caen et bassins Saint-Pierre, de Calix et d'Hérouville, 2 120 × 1 280 px, 66 % ; `bloc_2` canal à Colombelles, 1 vue ; `bloc_3` canal de Blainville à Bénouville et au Maresquier, 1 440 × 2 400 px, 65 % ; `bloc_4` écluses, avant-port et chenal jusqu'aux bouées n° 1 et 2, 880 × 2 960 px, 87 %) | aucune couture vue ; balises latérales du chenal sur leur symbole à un pixel (2,5 m) près ; balises « pile » des écluses à quelques mètres de leur symbole |
-| `shom_raster_marine_caen_ouistreham_10m` | 7, 10 m | 1 | 720 × 680 px, 94 % | rade de Caen ; 8 aides dans la carte |
+| `shom_raster_marine_caen_ouistreham_2_5m` | 9, 2,5 m | 16 | trois blocs (`bloc_1` Caen, bassins Saint-Pierre, de Calix et d'Hérouville, 2 200 × 1 400 px, 60 % ; `bloc_2` canal de Colombelles à Blainville, 1 560 × 1 920 px, 62 % ; `bloc_3` canal de Bénouville, écluses, avant-port et chenal jusqu'aux bouées n° 1 et 2, 1 560 × 4 320 px, 55 %) | aucune couture vue, canal continu d'un bloc à l'autre ; amers, balises et châteaux d'eau sur leur symbole à un pixel (2,5 m) près ; balises « pile » des écluses à quelques mètres de leur symbole |
+| `shom_raster_marine_caen_ouistreham_10m` | 7, 10 m | 1 | 820 × 700 px, 86 % | rade de Caen ; 8 bouées sur leur symbole à un pixel (10 m) près |
 
-- Le jeu à 2,5 m est assemblé en blocs : la suite de vues le long du canal, en diagonale, ne couvre que 27 % de sa boîte d'ensemble, et `carte_shom.py` exige plus de la moitié ; chaque bloc a son `source.toml` (vues dans `../vues`). Le `source.toml` du jeu entier liste toutes les vues mais ne s'assemble pas d'un coup.
+- Le jeu à 2,5 m est assemblé en blocs : la suite de vues le long du canal, en diagonale, ne couvre que 27 % de sa boîte d'ensemble, et `carte_shom.py` exige plus de la moitié ; chaque bloc a son `source.toml` (vues dans `../vues`). Le `source.toml` du jeu entier liste toutes les vues mais ne s'assemble pas d'un coup. Une vue (Blainville) comble le coin entre le canal de Colombelles et celui de Blainville, que le premier passage avait laissé.
 - Ouistreham : le niveau 9 est un plan (avant-port, écluses, chenal dragué « Profondeur entretenue 8 m ») ; le niveau 10 n'y est qu'un agrandissement (écritures deux fois plus grandes), non pris. Canal : un plan au niveau 9 de Ouistreham à Caen (points kilométriques, « Profondeur entretenue 9,8 m », quais de Blainville, appontement pétrolier, bassins) ; hors du canal, la carte à petite échelle est agrandie (lettres floues). Caen, bassin Saint-Pierre : seulement l'agrandissement d'une petite échelle au niveau 10.
 
 ### Fiche
@@ -77,10 +78,10 @@ Le niveau 10 est un vrai plan (écritures de même taille qu'au niveau 9, sondes
 ### Vues de la carte du SHOM (faites, vérifiées)
 | Jeu | Niveau | Vues | carte.tif | Contrôle |
 |---|---|---|---|---|
-| `shom_raster_marine_granville_1m` | 10, 1 m | 6 | 1 900 × 1 200 px, 98,9 % | avant-port, bassin à flot, port de Hérel, abords découvrants jusqu'au Loup ; aucune couture vue ; 9 feux et balises sur 12 au centre de leur étoile à 1 m près, 3 amers du SHOM sur un objet voisin à quelques mètres |
-| `shom_raster_marine_granville_10m` | 7, 10 m | 1 | 720 × 680 px, 94 % | pointe du Roc, Le Loup, banc de Tombelaine ; carte côtière lisible |
+| `shom_raster_marine_granville_1m` | 10, 1 m | 6 | 2 300 × 1 500 px, 78 % | pointe du Roc et son phare, avant-port, bassin à flot, port de Hérel, abords découvrants jusqu'au Loup ; aucune couture vue ; 9 feux et balises sur 12 au centre de leur étoile à 1 m près, 3 amers du SHOM sur un objet voisin à quelques mètres |
+| `shom_raster_marine_granville_10m` | 7, 10 m | 1 | 820 × 710 px, 85 % | pointe du Roc, Le Loup, banc de Tombelaine ; feux sur leur symbole à un pixel (10 m) près ; deux amers « Hôtel » du SHOM sans symbole sur la carte |
 
-Au niveau 10, le plan du port est agrandi (écritures plus grandes qu'à Cherbourg) ; au niveau 9, c'est la carte côtière agrandie : le niveau 10 est retenu, le plus fin que sert le service. Le phare de la pointe du Roc est au bord ouest du plan : il est sur la vue à 10 m.
+Au niveau 10, le plan du port est agrandi (écritures plus grandes qu'à Cherbourg) ; au niveau 9, c'est la carte côtière agrandie : le niveau 10 est retenu, le plus fin que sert le service. Le plan s'arrête au nord vers le casino (au-delà, carte agrandie, vues non gardées).
 
 ### Fiche
 - **Cartes du SHOM** : numéro et échelle non trouvés localement ; MBTiles d'ETDEL `07-Granville-Trebeurdin-SHOM.mbtiles` et `06-StVaast-Anglos-Grandville-SHOM.mbtiles` (zoom 12 à 17 sur le bassin).
