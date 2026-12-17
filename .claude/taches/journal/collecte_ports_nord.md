@@ -194,6 +194,17 @@ Le niveau 7 (1:37 795) est proche de l'échelle des cartes d'approche (6651 au 1
 - Registre : lignes `shom_raster_marine_approches_calais_dunkerque_10m` et `shom_raster_marine_approches_boulogne_10m` en fin de fichier.
 - Contrôle : vues d'ensemble regardées, sans couture ni habillage de la page (le passage de la 6651 à la 7057 réduite, à l'Est de 2° 12' E environ, se voit au changement de lettrage, sans décalage). Recalage sur les bouées du Balisage maritime du SHOM (`boylat`, `boycar`) : aux approches de Calais et Dunkerque, 36 bouées vues, les symboles dessinés tombent sous la croix à 1 pixel (10 m) près ; à Boulogne, 3 des 5 bouées sous leur symbole à 10 m près, 2 bouées latérales sans symbole à leur position.
 
+## 7. Amers des ports (tâche `amers_ports.md`, 17/12/2026 au soir)
+Fait par trois sous-agents, un par port, hors dépôt dans `_SAUVEGARDE_SOURCES_SIMU\sources_monde\releves_amers\<port>\` ; chaque dossier a son `RAPPORT.md` (état pour une reprise, liste des amers avec position et source, vues, manques, doutes, lignes de registre proposées). Relus par l'orchestrateur de secteur. Vues : Wikimedia Commons (vignettes de 1 280 px, auteur, licence et adresse dans un `sources.md` par dossier) ; la suite (vues de tiers dans le navigateur) est confiée par l'orchestrateur général aux sessions de port.
+
+| Port | Amers listés | Vues ajoutées | Sans vue ouverte |
+|---|---|---|---|
+| Dunkerque (de Gravelines à Bray-Dunes) | environ 85 lignes (carte du SHOM, `lndmrk`, Pub. 191, Pub. 114), rapprochées de `LISTE_AMERS.md` | 96, 19 dossiers | Tour des Dunes, feux du Clipon et du Dyck, feux d'alignement, cheminées et torchères, cimenterie, vigie, églises de Loon-Plage, Mardyck, Grand- et Petit-Fort-Philippe, moulin d'Oye-Plage, châteaux d'eau, cheminée de Zuydcoote, mât et flèche de Bray-Dunes ; 3 lots Commons refusés en 429 à retenter |
+| Calais | une quarantaine de lignes | 36 (plus une perspective d'architecte de la capitainerie, vue de tiers) | tour et tour radar de la digue des Ridens, capitainerie construite, fort Nieulay, Hemmes de Marck, pyramide des pilotes, immeubles (41), (51), (35), usine (62), tour (65), lycée Coubertin, Mont d'Hubert, feu de Sangatte, château d'eau (38) |
+| Boulogne-sur-Mer (dossier neuf) | 27 lignes | 76, 16 dossiers | tour Vigie (42), feu F.R.44m, églises du Portel et d'Outreau, château d'eau de Wimereux, mât radar, mât radio d'Alprech, tour de la cimenterie, feux secondaires, immeubles |
+
+Contraintes : la recherche Commons sature (« too busy ») et l'adresse partagée reçoit des 429 ; les sous-agents sont passés par les pages de catégorie et les vignettes. Écarts de hauteur entre le SHOM (`lndmrk`) et les listes existantes notés sans correction dans chaque rapport.
+
 ## Questions et défauts relevés
 - Le niveau 10 du service est un plan à Calais et à Boulogne, un simple agrandissement à Dunkerque et à Gravelines ; les niveaux 7 à 9 sont, à Calais et à Boulogne, une carte plus petite agrandie. Le pas de chaque jeu suit ce constat.
 - Numéros et échelles des cartes : établis par les fiches du catalogue du SHOM (section 6) ; les nota des cartes restent non lus (cartouches hors des vues).
