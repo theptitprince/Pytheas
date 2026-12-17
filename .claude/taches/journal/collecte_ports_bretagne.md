@@ -3,11 +3,11 @@
 
 ## État pour une reprise
 État au 17/12/2026, 21 h : **les douze ports de la liste sont traités** ; aucun lieu en cours. 40 jeux de vues au registre (40 lignes ajoutées en fin de `registre.csv`), chacun rangé dans `_SAUVEGARDE_SOURCES_SIMU\sources_monde\telechargements\<jeu>\` (`vues\`, `source.toml`, `carte.tif`, `controle\planche.png`), chaque assemblage regardé.
-- **Niveaux** : le service sert ses dalles du niveau 0 au niveau 10 partout, mais chaque carte n'est nette qu'à son niveau natif ; au-delà elle n'est qu'agrandie, en deçà réduite. Constaté sur une même vue aux niveaux 8, 9 et 10 : les cartes d'approche sont natives au **niveau 9** (2,5 m), les plans de port (cartouches) au **niveau 10** (1 m), la carte du chenal de Saint-Malo au niveau 10. Chaque port a donc : vue d'ensemble des approches au niveau 8 (5 m), **chenal au niveau natif** (9, ou 10 à Saint-Malo), port au niveau 10.
+- **Niveaux** : le service sert ses dalles du niveau 0 au niveau 10 partout, mais chaque carte n'est nette qu'à son niveau natif ; au-delà elle n'est qu'agrandie, en deçà réduite. **Le niveau natif est celui de chaque carte, pas une règle générale.** Comparaisons d'une même vue aux trois niveaux : goulet de Brest, nette au 9, réduite au 8, agrandie au 10 ; Grand Jardin (Saint-Malo), le dessin du niveau 8 seulement agrandi au 9, une carte plus fine au 10 ; bouée d'atterrissage de Saint-Malo (Ouest de 324 000 Lambert-93), carte nette au 9, réduite au 8 (au 10, vue de test brouillée par le fondu, non conclue). Ailleurs, le niveau retenu repose sur « nette au niveau 9 » et sur quatre vues de test au niveau 10 (goulet de Brest, Jaudy, Trieux, rade de Morlaix : agrandies). Plans de port : niveau 10. Chaque port a donc une vue d'ensemble au niveau 8 (5 m, réduite là où la carte est plus fine), son chenal au niveau observé et son port au niveau 10.
 - Faits ainsi : Saint-Malo (chenal de la Petite Porte au niveau 10), Brest (goulet au niveau 9 ; Iroise au niveau 8 seulement), Roscoff-Bloscon, Tréguier, Le Légué, Lézardrieux, Paimpol, Saint-Quay-Portrieux, Perros-Guirec.
 - Faits en partie, le service ne servant pas le plan du port : Morlaix (rade et rivière jusqu'à Plouézoc'h au niveau 9 ; cartouche B de la carte 7095 non servi), Lannion (rivière au niveau 9 jusqu'au quai de Loguivy ; ville au-delà du cadre du cartouche B, non servie).
 - Rien à prendre au service : Pontrieux (Trieux non dessiné à grande échelle en amont de Lézardrieux).
-- **Restant dû, dans l'ordre des rangs** : (1) les approches hors des chenaux sont au niveau 8, réduites : à reprendre au niveau 9 là où elles servent à la manœuvre (Saint-Malo : chenal de la Grande Porte et Est du Grand Jardin, environ 15 vues ; Brest : Iroise de Saint-Mathieu au Petit Minou, environ 15 vues ; Roscoff : chenal de l'île de Batz à l'Ouest, environ 4 vues ; Tréguier : passe de la Gaine et passe du Nord-Est, environ 6 vues ; Le Légué : anse d'Yffiniac au Sud-Est, 2 vues ; Lézardrieux : chenal de Bréhat et Ferlas, environ 8 vues ; Morlaix : chenal de Tréguier à l'Est de l'île Louet, environ 4 vues) ; (2) hors du service : description de Brest (NGA Pub. 143, ouverte, non téléchargée), plans des ports de Morlaix, de Lannion et de Pontrieux, numéros et échelles des cartes, à chercher dans les cartes MBTiles d'ETDEL (`etdel\cartes_shom`, secteurs 07 et 08 ; non vérifié ce soir) ; (3) recompter les sources ouvertes autour de Paimpol, Saint-Quay-Portrieux, Lannion et Perros-Guirec.
+- **Restant dû, dans l'ordre des rangs** : (1) les approches hors des chenaux sont au niveau 8, réduites là où la carte est plus fine : à reprendre au niveau natif observé vue par vue (comparer 9 et 10 sur la première vue de chaque carte) là où elles servent à la manœuvre (Saint-Malo : étendue de la carte du niveau 10 au-delà de la bande du chenal, non mesurée, et Ouest de 324 000, net au niveau 9 : chenal de la Grande Porte, Vieux Banc, bouée d'atterrissage, environ 15 vues ; Brest : Iroise de Saint-Mathieu au Petit Minou, environ 15 vues ; Roscoff : chenal de l'île de Batz à l'Ouest, environ 4 vues ; Tréguier : passe de la Gaine et passe du Nord-Est, environ 6 vues ; Le Légué : anse d'Yffiniac au Sud-Est, 2 vues ; Lézardrieux : chenal de Bréhat et Ferlas, environ 8 vues ; Morlaix : chenal de Tréguier à l'Est de l'île Louet, environ 4 vues) ; (2) hors du service : description de Brest (NGA Pub. 143, ouverte, non téléchargée) ; plans des ports de Morlaix, de Lannion et de Pontrieux dans les cartes MBTiles d'ETDEL (`etdel\cartes_shom`) : au centre de Lannion, le secteur 07 a des dalles jusqu'au zoom 17 (une dalle du zoom 16 regardée : plan de ville détaillé), piste pour le plan du port ; à l'écluse de Morlaix (secteurs 07 et 08) et à Pontrieux (secteur 07), aucune dalle aux zooms 14 à 17 au point testé ; numéros et échelles des cartes : non trouvés ; (3) recompter les sources ouvertes autour de Paimpol, Saint-Quay-Portrieux, Lannion et Perros-Guirec ; (4) **limites des plans au niveau 10 non atteintes** : les jeux à 1 m sont nets jusqu'à leur bord (Saint-Malo port et chenal, Brest, Roscoff, Tréguier, Le Légué, Lézardrieux, Paimpol, Perros) ; l'étendue de chaque plan n'est pas mesurée. À Saint-Malo, la carte du niveau 10 couvre au moins le chenal du Grand Jardin à la rade ; son étendue complète et le nombre de vues sont à mesurer avant de décider de la prendre entière.
 - Outils de travail (non versionnés) recopiés avec leur mode d'emploi dans le dossier de notes partagé des sessions, `collecte_bretagne_outils\` (`ranger_vues.py`, `controler_carte.py`, `inscrire.py`, script de la page) ; le scratchpad de la session ne survit pas à l'extinction.
 
 ## Emprise du monde
@@ -37,7 +37,7 @@ Brest est placé au rang 2 faute de sa description (Pub. 143 à télécharger, N
 Règle du § 7.5.2 : un bassin, ou un cours d'eau, est « de commerce » et simulé s'il porte un poste à quai de commerce accessible à un navire de 50 m (carte, instructions nautiques, site du port) ; sinon décor. Lecture des valeurs de la Pub 191 (pages aux fiches), à confirmer à la fiche de zone :
 - Saint-Malo : bassins Vauban, Jacques Cartier, Duguay-Trouin et Bouvet, terminal ro-ro extérieur : commerce (120 à 150 m) ; anse des Sablons (plaisance) : décor.
 - Brest : port de commerce (bassins n° 1 à 6, formes, quais de réparation, poste des pétroliers, terminal vraquier) : commerce (longueurs non données par la Pub 191 ; postes de `shom_ports`) ; port du Château (plaisance) et port militaire : décor, hors de la tâche.
-- Roscoff-Bloscon : Bloscon (postes ① à ⑤, ferries 150 m, fret 120 m) : commerce ; vieux port de Roscoff (assèche, 3,5 à 7 m le long du brise-lames) : à classer à la fiche.
+- Roscoff-Bloscon : Bloscon (trois quais : brise-lames de 240 m à 7 m, 120 m à 5 m, 90 m à 3,5 m ; ferries 150 m, fret 120 m ; postes ① à ⑤ sur la carte) : commerce ; vieux port de Roscoff (assèche de 3 à 5 m) : à classer à la fiche.
 - Tréguier : Grand Quai et quai Guézennec (110 m) : commerce, la rivière du Jaudy jusqu'au port simulée ; port de plaisance : décor.
 - Le Légué : bassins intérieurs (83 m), Ville Gilette (90 m), Cesson (120 m) : commerce ; chenal du Gouët simulé.
 - Lézardrieux : quai de 80 m : commerce ; marina : décor ; le Trieux en aval simulé.
@@ -62,7 +62,7 @@ Règle du § 7.5.2 : un bassin, ou un cours d'eau, est « de commerce » et simu
 ## 1. Saint-Malo — fait
 ### Fiche
 - **Classement** (Pub 191, PDF 102 à 104) : ferries vers les îles Anglo-Normandes et le Royaume-Uni, ro-ro, croisière, vrac, chimiquiers et pétroliers, conteneurs ; jusqu'à 16 000 dwt, 150 m (147 m pétroliers), 22 m de large, 9 m. Bassins Vauban (150 m, 9 m), Duguay-Trouin (120 m, 6 m), Bouvet (120 m, 6 m), Jacques Cartier (150 m, 9 m) ; écluse 154 × 24 m, 1,7 m sur le seuil, environ 2 h de part et d'autre de la PM ; terminal ro-ro extérieur 7 m. Chenaux de la Grande Porte (6,4 m) et de la Petite Porte (10,5 m) de jour et de nuit, trois autres de jour seulement. Pilotage obligatoire au-dessus de 45 m, embarquement environ 1 mille au N de la bouée d'atterrissage (48°42,4' N 2°07,3' W). Remorquage obligatoire au-dessus de 100 m sans propulseur d'étrave.
-- **Cartes du SHOM** : numéros et échelles non trouvés (voir Méthode). Le service sert sur la zone, au niveau 8, deux cartes de gammes différentes (la limite se voit dans les vues : à l'Ouest de 324 000 Lambert-93 une carte à plus petite échelle, sondes fines) et un plan du port aux niveaux 9 et 10.
+- **Cartes du SHOM** : numéros et échelles non trouvés (voir Méthode). Le service sert sur la zone, au niveau 8, deux cartes de gammes différentes (la limite se voit dans les vues : à l'Ouest de 324 000 Lambert-93 une carte plus fine, réduite à ce niveau, nette au niveau 9) ; au niveau 10, une carte plus détaillée sur le chenal et le plan du port.
 - **Feux portés par la carte** (lus sur les vues ; position : jeu `shom_balisage`, couche `lights`) :
   | Feu | Inscription de la carte | Position (`shom_balisage`) | Pub 114 |
   |---|---|---|---|
@@ -298,6 +298,7 @@ Emprise Lambert-93 : 5 m, 250 500 à 264 970 × 6 869 500 à 6 884 700 (de Léza
 | Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
 |---|---|---|---|---|---|
 | `shom_raster_marine_paimpol_1m` | 10 (1 m/px) | 6 (3 × 2) | 373 800 à 376 100, 393 400 à 394 800 | 2 300 × 1 400 px | 83,7 % |
+| `shom_raster_marine_paimpol_2m5_1` et `_2` | 9 (2,5 m/px) | 2 + 2 | 373 400 à 377 200, 393 100 à 395 000 ; 376 800 à 380 700, 394 700 à 396 700 | 1 520 × 760 ; 1 560 × 800 px | 81,3 % ; 75,2 % |
 Emprise Lambert-93 : 255 900 à 258 088 × 6 870 200 à 6 871 446. Approches au niveau 8 : jeu `shom_raster_marine_lezardrieux_5m`. Non pris : l'anse de Paimpol au-delà d'El Bras (dans le jeu à 5 m).
 
 ### Contrôle (planche regardée)
@@ -325,6 +326,7 @@ Emprise Lambert-93 : 255 900 à 258 088 × 6 870 200 à 6 871 446. Approches au 
 | Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
 |---|---|---|---|---|---|
 | `shom_raster_marine_morlaix_5m` | 8 (5 m/px) | 11 | 308 300 à 316 800, 375 200 à 393 900 | 1 700 × 3 740 px | 77,6 % |
+| `shom_raster_marine_morlaix_2m5_1` et `_2` | 9 (2,5 m/px) | 2 + 6 | 312 500 à 314 700, 379 500 à 382 800 ; 310 200 à 312 800, 382 400 à 391 700 | 880 × 1 320 ; 1 040 × 3 720 px | 81,7 % ; 72,2 % |
 Emprise Lambert-93 : 190 500 à 197 910 × 6 855 490 à 6 873 680 (la vue la plus au Sud, sur la rivière en amont de Plouézoc'h, est la carte à petite échelle agrandie). Trois vues prises plus au Sud (terre et carte agrandie, sans la rivière) sont écartées du jeu. Le jeu de Roscoff (`shom_raster_marine_roscoff_5m`) le recouvre à l'Ouest du plateau des Duons.
 
 ### Contrôle (planche regardée)
@@ -361,6 +363,7 @@ Emprise Lambert-93 : 190 500 à 197 910 × 6 855 490 à 6 873 680 (la vue la plu
 |---|---|---|---|---|---|
 | `shom_raster_marine_saint_quay_5m` | 8 (5 m/px) | 4 (2 × 2) | 387 100 à 394 900, 375 400 à 382 100 | 1 560 × 1 340 px | 87,2 % |
 | `shom_raster_marine_saint_quay_1m` | 10 (1 m/px) | 6 (2 × 3) | 390 000 à 391 700, 377 700 à 379 700 | 1 700 × 2 000 px | 79,6 % |
+| `shom_raster_marine_saint_quay_2m5` | 9 (2,5 m/px) | 4 | 389 400 à 393 400, 377 700 à 382 600 | 1 600 × 1 960 px | 59,2 % |
 Emprise Lambert-93 : 5 m, 268 500 à 275 910 × 6 851 500 à 6 857 730 ; 1 m, 271 300 à 272 782 × 6 853 700 à 6 855 544.
 
 ### Contrôle (planches regardées)
@@ -386,6 +389,7 @@ Emprise Lambert-93 : 5 m, 268 500 à 275 910 × 6 851 500 à 6 857 730 ; 1 m, 27
 | Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
 |---|---|---|---|---|---|
 | `shom_raster_marine_lannion_5m` | 8 (5 m/px) | 4 | 334 400 à 345 800, 386 600 à 393 500 | 2 280 × 1 380 px | 58,9 % |
+| `shom_raster_marine_lannion_2m5` | 9 (2,5 m/px) | 8 | 335 800 à 343 400, 387 400 à 392 500 | 3 040 × 2 040 px | 58,2 % |
 Emprise Lambert-93 : 216 500 à 227 440 × 6 865 500 à 6 871 730 (deux vues de terre au Nord-Est écartées ; la ville de Lannion, à l'Est du cadre du cartouche, est une carte à petite échelle agrandie).
 
 ### Contrôle (planche regardée)
@@ -415,6 +419,7 @@ Emprise Lambert-93 : 216 500 à 227 440 × 6 865 500 à 6 871 730 (deux vues de 
 |---|---|---|---|---|---|
 | `shom_raster_marine_perros_guirec_5m` | 8 (5 m/px) | 7 | 341 900 à 353 400, 393 000 à 402 900 | 2 300 × 1 980 px | 69,3 % |
 | `shom_raster_marine_perros_guirec_1m` | 10 (1 m/px) | 4 (2 × 2) | 344 700 à 346 300, 396 400 à 397 800 | 1 600 × 1 400 px | 81,4 % |
+| `shom_raster_marine_perros_guirec_2m5_1` et `_2` | 9 (2,5 m/px) | 1 + 4 | 344 200 à 346 300, 396 100 à 397 900 ; 345 700 à 349 700, 397 700 à 402 600 | 840 × 720 ; 1 600 × 1 960 px | 80,6 % ; 59,2 % |
 Emprise Lambert-93 : 5 m, 224 500 à 235 440 × 6 871 500 à 6 880 720 (deux vues de terre au Sud-Est écartées) ; 1 m, 227 000 à 228 482 × 6 874 800 à 6 876 046.
 
 ### Contrôle (planches regardées)
