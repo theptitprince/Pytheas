@@ -6,7 +6,7 @@ Chantier `roles_ecran`, branche `chantier/roles_ecran` (depuis `main` 7c7582b). 
 ## État pour une reprise
 - Les quatre points sont faits et commités sur `chantier/roles_ecran` : le diagnostic, le remède, le journal du serveur gardé dès le démarrage, et un journal par application et par processus de Phileas. Ni push ni fusion.
 - Les essais purs et les contrôles Godot headless passent. Le contrôle réel est rejoué avant et après le remède, captures à l'appui.
-- Reste à jouer les pytest réseau ciblés (§ 5). Ils ne sont pas joués ici si le signal de l'orchestrateur n'est pas venu à temps : voir § 5.
+- Les essais réseau ciblés sont joués sur signal de l'orchestrateur et passent (§ 5) ; la suite complète n'est pas jouée.
 - Reste pour la fusion :
   - poser les trois lignes de `lancer()` dans `instructeur.gd` (§ 4) ;
   - ajouter `a_relancer` à la ligne 0.31.0 du tableau des versions de `PROTOCOLE_RESEAU.md` (§ 4) ;
@@ -102,6 +102,8 @@ Journaux lus, sans rien toucher : `_SIMU_ESSAI\Pytheas\enregistrements\sessions\
   - `verifier_journal.gd` : 6 contrôles, conforme ;
   - `verifier_protocole.gd` sur `exemples_protocole` : 213 trames valides, 251 refusées, 0 faute, conforme.
 - **pytest purs** (`test_journaux_monde.py`, `noyau/test_protocole.py`, `noyau/test_serveur_sans_ecran.py`, les deux nouveaux essais purs de `test_ecrans_cales.py`) : 479 passés.
+- **pytest réseau ciblés**, sur signal de l'orchestrateur : `tests/serveur/test_ecrans_cales.py` (dont le nouvel `test_instruments_sur_vue_conning_signale_et_sans_conduite_au_lancement`), `test_reconnexion.py` (vérification `a_relancer` ajoutée), `test_instructeur_cabines.py`, `test_cabines_preparation.py` : 43 passés en 92 s.
+- **`verifier_reconnexion.gd`** (faux serveur, port ouvert ; non modifié) : conforme, sortie 0.
 
 **Rapporté par les sous-agents, non rejoué par moi**
 - `verifier_cabines_instructeur.gd` : conforme.
@@ -109,11 +111,6 @@ Journaux lus, sans rien toucher : `_SIMU_ESSAI\Pytheas\enregistrements\sessions\
 - L'import à froid de Phileas.
 
 **Non vérifié**
-- **pytest réseau**, écrits, à jouer sur signal :
-  - `tests/serveur/test_ecrans_cales.py::test_instruments_sur_vue_conning_signale_et_sans_conduite_au_lancement` ;
-  - `tests/serveur/test_reconnexion.py`, en entier (vérification `a_relancer` ajoutée) ;
-  - `test_instructeur_cabines.py` et `test_cabines_preparation.py`, qui ne sont pas modifiés.
-  - Le contrôle Godot `verifier_reconnexion.gd` (ouvre un port) n'est ni modifié ni rejoué.
 - **Poste instructeur réel** : pas lancé. L'avertissement et les rôles grisés sont prouvés par `verifier_configurateur_roles.gd` sur un vrai `Configurateur`, pas à l'écran.
 - **Exports** (exe) : non construits. Le risque à connaître : `socle/journal.gd` est un autoload, et un export qui l'exclurait ne démarrerait pas. Les filtres d'export n'excluent pas `socle/`.
 - **Ordre des faits du 17/12** avec la cabine supprimée puis rechargée : non rejoué (§ 2).
