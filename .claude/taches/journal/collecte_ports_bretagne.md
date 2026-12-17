@@ -104,3 +104,36 @@ Emprise Lambert-93 : 5 m, 132 000 à 150 000 × 6 830 000 à 6 836 230 (Bertheau
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture ; noir aux seuls bords. Recalage : Petit-Minou, Mengam, Portzic : croix sur le symbole à 2 pixels près (**10 m au plus**) ; les feux de la passe de l'Est sur la carte de ce niveau (carte moins détaillée qu'au niveau 10) : croix sur le feu rouge, le feu vert moins net.
 - 1 m : raccords sans couture entre les 15 vues ; Oc(2)R, Oc(2)G, Iso.R.4s (passe Ouest), Iso.G.4s (Océanopolis) : croix au centre de l'étoile à 1 pixel près, **1 m au plus**.
+
+## 3. Roscoff-Bloscon — fait
+### Fiche
+- **Classement** (Pub 191, PDF 90 à 92) : « ro-ro ferry harbor » (lignes de Plymouth et de Cork), pêche, caboteurs ; jusqu'à 5 000 dwt et 6 m ; fret 120 m, ferries 150 m. Quais : brise-lames de 240 m (7 m le long), 120 m (5 m) et 90 m (3,5 m) ; le vieux port de Roscoff assèche de 3 à 5 m. Pilotage obligatoire au-dessus de 50 m, ETA 24 h avant, embarquement environ 1,2 mille NE du port, VHF 12 ; chenal d'accès obligatoire pour les hydrocarbures et matières dangereuses de plus de 1 600 gt, contact avec le sémaphore de l'île de Batz. `shom_ports` : « Port Roscoff-Bloscon » (48,7181 N −3,9646), « Vieux port de Roscoff », « Port de l'Île de Batz », postes 1 à 4, 3 stations de pilotage (PILDST « Brest »). Sur la carte : postes roulier ① à ⑤, gare maritime, criée, môle P. Lemaire, port de plaisance au Sud de la jetée.
+- **Cartes du SHOM** : numéros et échelles non trouvés. Au niveau 8, deux cartes de gammes différentes (limite visible au Nord de l'île de Batz et du plateau des Duons ; « Cartouche A » sur Roscoff) ; plan du port au niveau 10.
+- **Feux** (Pub 114 PDF 131 ; inscriptions lues ; positions `shom_balisage`) :
+  | Feu | Pub 114 | Inscription de la carte | Position (`shom_balisage`) |
+  |---|---|---|---|
+  | Île de Batz | 7732 : Fl(4)W 25 s, 69 m, 23 M | Phare Fl(4)25s69m23M & F.R.65m | 48,74533 N, −4,02688 |
+  | Men-Guen-Bras (cardinale N) | 7744 : Q.W.R.G, 14 m | Dir Q.WRG.14m | 48,72944 N, −3,96759 |
+  | Ar Chaden (cardinale S) | 7740 : Q(6)+LFl W.R 15 s, 14 m | lue au niveau 8 seulement | non relevée |
+  | Roscoff, alignement avant | 7748 : Oc(3)G 12 s, 7 m | Oc(3)G.12s7m7M (nouveau môle) | 48,72605 N, −3,97759 |
+  | Roscoff, alignement arrière (209°) | 7752 : Oc(3)W 12 s, 24 m, 15 M | Oc(3)12s24m15M | 48,72255 N, −3,98051 |
+  | Bloscon, tête de la jetée | 7756 : Fl.W.G 4 s, 9 m | Dir Fl.WG4s9m & Fl.2s (par brume) | 48,7202 N, −3,96137 |
+  | Bloscon, port intérieur | — | Fl(2)R.6s4M ; Fl(2)G.6s4M | 48,71842 N, −3,96488 (et −3,96567) |
+  | Le Menk (cardinale O) | 7758 : Q(9)W.R 15 s, 5 m | Q(9)WR.15s5m | 48,72152 N, −3,94498 |
+  | Ar Pourven (BY) | — | Q | non relevée |
+  | Basse de Bloscon (BY) | — | VQ | non relevée |
+- **Amers** (Pub 191 PDF 90 et 91) : cathédrale à deux flèches de Saint-Pol-de-Léon, 86 m (prominent) ; tour de signalisation de l'île de Batz sur un ancien fort (conspicuous) ; feu de l'île de Batz, tour grise de 43 m (prominent) ; plus loin, châteaux d'eau et clocher de Plouescat. Sur la carte : chapelle Sainte-Barbe Ch (34) et pyramide W Pyr (21), clocher de Notre-Dame de Bon Secours (alignement 263,2° avec la tourelle de l'île Pigued), château de Kerestat.
+- **Marée** : RAM 2025 ligne 70, site Roscoff (48,718694 N, −3,965694) : PHMA 9,8 ; PMVE 8,9 ; PMME 7,1 ; NM 5,3 ; BMME 3,4 ; BMVE 1,3 ; PBMA 0,18 m au-dessus du ZH ; ZH à −4,764 m IGN69 (repère N.R.K3Y3-13). Aucun marégraphe REFMAR au registre.
+- **Sources ouvertes au registre** (sous-agent, ±5 km) : balisage 124 objets (25 bouées, 60 balises, 26 feux, 31 amers) ; épaves 2, obstructions 3 ; câbles 23, conduites 7 ; HOMONIM Atlantique 100 m ; RGE ALTI 25 m (dalle 180000_6860000) ; OSM Bretagne ; HISTOLITT ; LTM.
+- **Manque** : Copernicus GLO-30 (dalle N48 W004 absente), LiDAR HD, BD TOPO, BD ORTHO, RGE ALTI fin, Litto3D, MNT côtier fin, atlas de courants.
+
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_roscoff_5m` | 8 (5 m/px) | 9 (3 × 3) | 300 700 à 312 200, 386 300 à 396 200 | 2 300 × 1 980 px | 87,9 % |
+| `shom_raster_marine_roscoff_1m` | 10 (1 m/px) | 9 (3 × 3) | 304 900 à 307 300, 388 200 à 390 300 | 2 400 × 2 100 px | 79,4 % |
+Emprise Lambert-93 : 5 m, 183 000 à 193 940 × 6 867 000 à 6 876 220 (île de Batz à l'Ouest, chenal d'accès et plateau des Duons à l'Est) ; 1 m, 186 900 à 189 088 × 6 868 700 à 6 870 544 (vieux port, Bloscon, Men Guen Bras, Basse de Bloscon).
+
+### Contrôle (planches regardées)
+- 5 m : raccords sans couture ; noir aux bords seulement. Batz, alignement arrière de Roscoff, Men-Guen-Bras, Le Menk : croix sur le symbole à 2 pixels près (**10 m au plus**).
+- 1 m : raccords sans couture ; Bloscon, Fl(2) du port intérieur, alignement avant et arrière de Roscoff, Men-Guen-Bras : croix au centre du symbole à 1 pixel près (**1 m au plus**).
