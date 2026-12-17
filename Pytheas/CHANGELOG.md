@@ -23,6 +23,10 @@ Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), li
 - **Un seul scénario livré** (ETDEL, 17/12/2026) : « Entrée du port du Havre — Ferry 215 m » (`bibliotheque\scenarios`) ;
   les scénarios du banc (`pytheas\banc_essais\scenarios`) ne sont plus copiés dans le dossier d'essai, les dix anciens y
   sont retirés par leur nom à la reconstruction, les fichiers posés par ETDEL sont gardés (`construire.ps1`).
+- **Scénarios au poste instructeur** (ETDEL, 17/12/2026) : tout scénario se supprime, livré compris (« supprimé » écrit à
+  l'accusé du serveur) ; fenêtre « Exercices » : liste triable (titre, zone, navires joués, trafic, cabines, origine ;
+  description en pied), ouverture au double-clic ou par « Ouvrir » sur une seule ligne, suppression en nombre après une
+  seule confirmation qui les nomme ; liste des scénarios du protocole enrichie (ajout compatible).
 - **Retour des postes** (séance d'essai du 14/12/2026 : postes à fermer et rouvrir, téléphone jamais revenu) :
   - coupure du réseau ou veille : le poste s'en aperçoit (serveur muet 5 s), rouvre sa session et redemande les fichiers
     de la zone qu'il attendait ;

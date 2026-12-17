@@ -521,7 +521,8 @@ VARIABLE_SCENARIOS = "PYTHEAS_SCENARIOS"
 
 
 def dossiers_scenarios_livres() -> list[Path]:
-    """Dossiers cherchés avant les scénarios enregistrés (§ 10.1) : bibliotheque/scenarios (vide : rien n'est livré)
+    """Dossiers cherchés avant les scénarios enregistrés (§ 10.1) : bibliotheque/scenarios (un seul scénario livré,
+    entree_du_havre_ferry_215.toml ; ETDEL, 17/12/2026)
     et ceux de la variable d'environnement PYTHEAS_SCENARIOS, séparés par « ; »."""
     return [chemins.RACINE_BIBLIOTHEQUE / "scenarios",
             *(Path(d) for d in os.environ.get(VARIABLE_SCENARIOS, "").split(";") if d.strip())]
