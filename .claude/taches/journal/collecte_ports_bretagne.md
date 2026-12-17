@@ -198,3 +198,35 @@ Emprise Lambert-93 : 5 m, 276 000 à 283 410 × 6 839 500 à 6 848 720 ; 1 m, 27
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture ; la carte agrandie du bas se raccorde à sa limite sans décalage visible. Bouée Le Légué, Pointe à l'Aigle, VQ.R, Iso.G : croix sur le symbole à 2 pixels près (**10 m au plus**).
 - 1 m : raccords sans couture ; Pointe à l'Aigle, VQ.R, Iso.G, Fl.R.2,5s de l'entrée des bassins, n° 4 : croix au centre du symbole à 1 pixel près (**1 m au plus**).
+
+## 6. Lézardrieux — fait
+### Fiche
+- **Classement** (Pub 191, PDF 96 et 97) : caboteurs ; jusqu'à 80 m et 20 m de large, 8 m en vives-eaux et 6 m en mortes-eaux ; un quai de 80 m qui assèche de 0,8 à 2 m, marina étendue. Grand Chenal : 6 m jusqu'à la pointe de Coatmer, 3,2 m jusqu'à Lézardrieux ; pont suspendu de 17 m de tirant d'air à 0,5 mille en amont. Pas de pilote régulier (pêcheurs à temps partiel), ETA 48 h avant par l'agent de Paimpol et Brest-le-Conquet, embarquement entre l'île de Bréhat et le feu de La Croix. Sur la carte (niveau 10) : quai et cale au Nord du port, port de plaisance avec pontons, bouée BYB.
+- **Cartes du SHOM** : numéros et échelles non trouvés ; « Cartouche A » (Trieux) et « Cartouche B » (Paimpol) portés au niveau 8.
+- **Feux** (Pub 114 PDF 133 ; inscriptions lues ; positions `shom_balisage`) :
+  | Feu | Pub 114 | Inscription de la carte | Position (`shom_balisage`) |
+  |---|---|---|---|
+  | La Croix, alignement avant (224°48') | 7876 : Q.W, 15 m, 18 M | Q.15m18M | 48,83714 N, −3,05396 |
+  | Bodic, alignement arrière | 7880 : Q.W, 55 m, 22 M | Dir.Q.55m22M | 48,81248 N, −3,09103 |
+  | Coatmer aval | — | Q.RG.16m7M | 48,80438 N, −3,09586 |
+  | Coatmer amont | — | Q.R.50m7M | 48,79969 N, −3,10156 |
+  | Perdrix | — | Dir Fl(2)WG.6s5m | 48,79575 N, −3,0965 |
+  | Rosedo (Bréhat) | 7864 : Fl.W 5 s, 29 m, 20 M | Fl.5s29m20M | 48,8575 N, −3,00487 |
+  | Le Paon (Bréhat) | 7860 : Oc.W.R.G 4 s, 22 m | Dir Oc.4s22m | 48,86533 N, −2,9859 |
+  | Les Heaux-de-Bréhat | 7844 : Fl(4)W.R.G 15 s, 48 m | au bord Nord, hors de l'assemblage | 48,90845 N, −3,08628 |
+  | Men Joliguet, Roches-Douvres | 7868, 7848 | hors des vues | — |
+- **Amers** (Pub 191 PDF 96 et 97) : tour blanche à galerie verte de Rosedo (13 m, prominent) ; signal et chapelle de Bréhat (conspicuous, toit rouge) ; tour du Paon (12 m, prominent) ; Bodic (23 m) et La Croix (18 m) en alignement d'entrée. Sur la carte : église de Lézardrieux (44), chapelle Saint-Michel de Bréhat, sémaphore de Créac'h Maout (ancien), château d'eau de Lannevez (119), clocher de Ploubazlanec Sp (117), Loguivy-de-la-Mer Sp.
+- **Marée** : RAM 2025 ligne 68, site Lézardrieux (48,783333 N, −3,1) : PHMA 11,59 ; PMVE 10,55 ; PMME 8,15 ; NM 5,9 ; BMME 3,8 ; BMVE 1,3 ; PBMA 0,04 m au-dessus du ZH ; ZH à −5,469 m IGN69 (repère N.R.K3-373).
+- **Sources ouvertes au registre** (sous-agent, ±5 km) : balisage 87 objets (14 bouées, 47 balises, 18 feux, 23 amers) ; épaves 6, obstructions 16 ; câbles 13, conduite 1 ; `shom_ports` 6 installations ; HOMONIM 100 m ; RGE ALTI 25 m (dalle 250000_6870000) ; OSM Bretagne ; HISTOLITT ; LTM.
+- **Manque** : Copernicus GLO-30 (N48 W004), LiDAR HD, BD TOPO, BD ORTHO, RGE ALTI fin, Litto3D, bathymétrie fine du Trieux.
+
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_lezardrieux_5m` | 8 (5 m/px) | 17 | 367 700 à 383 000, 392 400 à 408 400 | 3 060 × 3 200 px | 76,4 % |
+| `shom_raster_marine_lezardrieux_1m` | 10 (1 m/px) | 5 | 369 800 à 371 500, 393 800 à 395 800 | 1 700 × 2 000 px | 67,2 % |
+Emprise Lambert-93 : 5 m, 250 500 à 264 970 × 6 869 500 à 6 884 700 (de Lézardrieux et Paimpol au Sud jusqu'aux Basses des Héaux, plateau des Sirlots et Échaudés à l'Est ; ce jeu sert aussi d'approche à Paimpol) ; 1 m, 252 000 à 253 482 × 6 870 800 à 6 872 644. Non pris : le Trieux en amont de Lézardrieux (Pontrieux), les Héaux au-delà de 6 884 700.
+
+### Contrôle (planches regardées)
+- 5 m : raccords sans couture ; noir aux bords et aux coins non pris. Rosedo, La Croix, Bodic, Le Paon : croix sur le symbole à 2 pixels près (**10 m au plus**).
+- 1 m : raccords sans couture ; Perdrix : croix au pied du symbole à 1 pixel près (**1 m au plus**).
