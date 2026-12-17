@@ -683,7 +683,7 @@ func _construire() -> void:
 	supprimer.tooltip_text = "Supprimer le scénario choisi, livré ou enregistré"
 	ligne_scenario.add_child(supprimer)
 	_explorateur = ExplorateurScenarios.new()
-	_explorateur.ouvrir.connect(charger_scenario)
+	_explorateur.charger = charger_scenario
 	_explorateur.supprimer.connect(supprimer_scenarios)
 	add_child(_explorateur)
 	var exercices := _bouton("Exercices…", func() -> void:
@@ -1702,12 +1702,13 @@ func _charger_scenario() -> void:
 
 
 ## Le scénario `nom` devient la préparation (« Charger », fenêtre « Exercices »).
-func charger_scenario(nom: String) -> void:
+func charger_scenario(nom: String) -> bool:
 	if not preparation_modifiable():
 		notifier("Exercice en cours : l'arrêter avant d'ouvrir un scénario")
-		return
+		return false
 	client.commander_scenario(Protocole.ACTION_CHARGER, nom)
 	print("INSTRUCTEUR scénario %s chargé" % nom)
+	return true
 
 
 func _enregistrer_scenario() -> void:

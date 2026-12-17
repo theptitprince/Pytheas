@@ -2,7 +2,8 @@
 #
 #   godot --headless --path Phileas --script res://tests/explorateur_scenarios.gd
 # Vraie fenêtre, sans serveur, clics souris injectés : clic, Ctrl+clic (ajoute, retire), clic simple (remplace) ; tri par
-# colonne ; « Supprimer » nomme les scénarios choisis et rend leurs noms ; double-clic ouvre. Code de sortie 1 au moindre
+# colonne ; « Supprimer » nomme les scénarios choisis et rend leurs noms ; « Ouvrir » inactif hors d'une seule ligne
+# choisie ; fenêtre gardée ouverte quand le poste refuse le chargement ; double-clic ouvre. Code de sortie 1 au moindre
 # écart.
 extends SceneTree
 
@@ -45,10 +46,21 @@ func _initialize() -> void:
 	_e._trier(3, MOUSE_BUTTON_LEFT)
 	_verifier("tri par trafic inversé", _ordre() == ["a", "c", "b"])
 	var ouvert := [""]
-	_e.ouvrir.connect(func(nom: String) -> void: ouvert[0] = nom)
+	var accepte := [false]                          # réponse du poste : faux = exercice en cours
+	_e.charger = func(nom: String) -> bool:
+		ouvert[0] = nom
+		return accepte[0]
 	await process_frame
+	_verifier("Ouvrir inactif avec deux lignes", _e._bouton_ouvrir.disabled)
+	_e._ouvrir_choisie()
+	_verifier("Ouvrir refusé avec deux lignes", ouvert[0] == "" and _e.visible)
 	await _cliquer("c", false)
 	_attendu("clic C après le tri", ["c"])
+	_verifier("Ouvrir actif avec une ligne", not _e._bouton_ouvrir.disabled)
+	_e._ouvrir_choisie()
+	_verifier("chargement refusé : fenêtre gardée", ouvert[0] == "c" and _e.visible)
+	ouvert[0] = ""
+	accepte[0] = true
 	await _cliquer("c", false, true)
 	_verifier("double-clic ouvre C et ferme", ouvert[0] == "c" and not _e.visible)
 	print("explorateur de scénarios : %d défaut(s)" % _defauts)

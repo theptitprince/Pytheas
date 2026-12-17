@@ -2,13 +2,16 @@
 #
 # Demande d'ETDEL (17/12/2026, version minimale) : liste triable (clic sur un titre de colonne, un second clic inverse
 # l'ordre) des scénarios publiés dans salle.bibliotheque.scenarios : titre, zone, navires joués, trafic, cabines,
-# origine (livré ou enregistré) ; description du scénario choisi en pied. Double-clic ou « Ouvrir » : signal `ouvrir`
-# (le poste instructeur le charge dans la préparation, comme « Charger ») ; sélection multiple et « Supprimer » : une
-# seule confirmation qui les nomme, puis signal `supprimer`. Ni renommage, ni dossiers, ni filtre, ni édition.
+# origine (livré ou enregistré) ; description du scénario choisi en pied. Double-clic ou « Ouvrir » (une seule ligne
+# choisie) : `charger` (le poste instructeur le charge dans la préparation, comme « Charger ») ; la fenêtre ne se ferme
+# que si le chargement est parti. Sélection multiple et « Supprimer » : une seule confirmation qui les nomme, puis signal
+# `supprimer`. Ni renommage, ni dossiers, ni filtre, ni édition.
 extends AcceptDialog
 
-signal ouvrir(nom: String)
 signal supprimer(noms: Array)
+
+## Charge le scénario nommé ; rend faux si le poste refuse (exercice en cours).
+var charger: Callable
 
 const COLONNES := [["Titre", "titre"], ["Zone", "zone"], ["Navires joués", "navires_joues"], ["Trafic", "trafic"],
 		["Cabines", "cabines"], ["Origine", "livre"]]
@@ -19,6 +22,7 @@ var _descendant := false
 var _liste: Tree
 var _description: Label
 var _confirmation: ConfirmationDialog
+var _bouton_ouvrir: Button
 var _a_supprimer: Array = []
 var _normalisation_prevue := false
 var _normalisation := false
@@ -40,7 +44,7 @@ func _init() -> void:
 		_liste.set_column_expand(i, i == 0)
 		_liste.set_column_custom_minimum_width(i, 360 if i == 0 else 90)
 	_liste.column_title_clicked.connect(_trier)
-	_liste.item_activated.connect(_ouvrir)
+	_liste.item_activated.connect(_ouvrir_activee)
 	_liste.multi_selected.connect(_choisi)
 	colonne.add_child(_liste)
 	_description = Label.new()
@@ -48,11 +52,11 @@ func _init() -> void:
 	_description.custom_minimum_size = Vector2(0, 66)
 	colonne.add_child(_description)
 	add_child(colonne)
-	add_button("Ouvrir", false, "ouvrir")
+	_bouton_ouvrir = add_button("Ouvrir", false, "ouvrir")
 	add_button("Supprimer", false, "supprimer")
 	custom_action.connect(func(action: StringName) -> void:
 			if action == &"ouvrir":
-				_ouvrir()
+				_ouvrir_choisie()
 			elif action == &"supprimer":
 				_demander_suppression())
 	_confirmation = ConfirmationDialog.new()
@@ -87,6 +91,7 @@ func actualiser(scenarios: Array) -> void:
 			for i in COLONNES.size():
 				ligne.select(i)
 	_decrire(null)
+	_bouton_ouvrir.disabled = noms_choisis().size() != 1
 
 
 ## Noms des scénarios choisis, dans l'ordre de la liste.
@@ -165,6 +170,7 @@ func _normaliser() -> void:
 		cliquee.select(colonne)                     # la case active reste celle du clic
 	_normalisation = false
 	_decrire(cliquee if cliquee.is_selected(0) else null)
+	_bouton_ouvrir.disabled = noms_choisis().size() != 1
 
 
 func _decrire(ligne: TreeItem) -> void:
@@ -177,15 +183,23 @@ func _decrire(ligne: TreeItem) -> void:
 			texte if not texte.is_empty() else "sans description"]
 
 
-func _ouvrir() -> void:
+## « Ouvrir » : une seule ligne choisie, sinon rien (le bouton est alors inactif).
+func _ouvrir_choisie() -> void:
 	var noms := noms_choisis()
-	var ligne := _liste.get_selected()        # ligne du double-clic, sinon la dernière choisie
-	if ligne != null and ligne.is_selected(0):
-		noms = [str(ligne.get_metadata(0)["nom"])]
-	if noms.size() != 1:
-		return
-	ouvrir.emit(noms[0])
-	hide()
+	if noms.size() == 1:
+		_ouvrir(noms[0])
+
+
+## Double-clic : la ligne double-cliquée (Tree l'active avant que la sélection soit ramenée aux lignes entières).
+func _ouvrir_activee() -> void:
+	var ligne := _liste.get_selected()
+	if ligne != null:
+		_ouvrir(str(ligne.get_metadata(0)["nom"]))
+
+
+func _ouvrir(nom: String) -> void:
+	if charger.is_valid() and charger.call(nom):
+		hide()
 
 
 func _demander_suppression() -> void:

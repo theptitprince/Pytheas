@@ -516,7 +516,7 @@ TRANSITION_ECLAIRAGE_DEFAUT = 5.0
 TRANSITION_ECLAIRAGE_MAX = 60.0
 ACTION_CHARGER = "charger"
 ACTION_ENREGISTRER = "enregistrer"
-ACTION_SUPPRIMER = "supprimer"            # 0.31.0 : scénario enregistré (jamais un de la bibliothèque)
+ACTION_SUPPRIMER = "supprimer"            # 0.31.0 : scénario de la liste, livré ou enregistré (ETDEL, 17/12/2026)
 ACTIONS_SCENARIO = (ACTION_CHARGER, ACTION_ENREGISTRER, ACTION_SUPPRIMER)
 # Causes du figeage d'un navire par un contact (etat.navires[].fige.cause ; docs/10 § 5.10).
 CAUSES_FIGEAGE = ("echouage", "abordage", "defense", "ouvrage")
