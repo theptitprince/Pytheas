@@ -4,7 +4,7 @@ sur le monde `manche` du dépôt, et 10 minutes de temps simulé (30 000 pas de 
 du ferry à zéro, courant de marée du monde) se passent sans échouage ni contact d'aucun navire (ni figé, ni événement
 de contact du monde : genres « figeage », « bouee », « defense », `pytheas.serveur.contacts`) ; les navires à quai
 restent immobiles et « a_quai » ; le ferry et le porte-conteneurs sortant se croisent dans le chenal d'accès.
-Essai sauté s'il manque le monde."""
+Essai sauté s'il manque le monde. Les trois essais de dix minutes sont marqués `lent`."""
 
 from __future__ import annotations
 
@@ -57,6 +57,7 @@ def dix_minutes():
     return monde, depart, ecart_min
 
 
+@pytest.mark.lent
 def test_dix_minutes_sans_echouage_ni_contact(dix_minutes):
     monde, _, _ = dix_minutes
     assert monde.numero_pas == DIX_MINUTES
@@ -64,6 +65,7 @@ def test_dix_minutes_sans_echouage_ni_contact(dix_minutes):
     assert [ev for ev in monde.evenements if ev.get("genre") in CONTACTS] == []
 
 
+@pytest.mark.lent
 def test_dix_minutes_navires_a_quai_immobiles(dix_minutes):
     monde, depart, _ = dix_minutes
     for nom in A_QUAI:
@@ -72,6 +74,7 @@ def test_dix_minutes_navires_a_quai_immobiles(dix_minutes):
         assert float(etat.nu[0]) == 0.0 and etat.discrets["statut"] == "a_quai" and etat.discrets["quai"] is True
 
 
+@pytest.mark.lent
 def test_dix_minutes_ferry_en_route_et_croisement(dix_minutes):
     """Ferry toujours à flot et en route vers l'entrée ; le porte-conteneurs est passé à l'Ouest de lui (croisement
     fait), à plus de 100 m de centre à centre (demi-largeurs : 13,9 m et 27,4 m)."""
