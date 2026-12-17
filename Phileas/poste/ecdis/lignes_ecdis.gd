@@ -166,8 +166,9 @@ func lire_reglages(f: ConfigFile) -> void:
 
 # --- Géométrie ----------------------------------------------------------------------------------------------------------
 
+## O des lignes de parallel index, qui suivent le navire : navire dessiné (position lissée, ecran_ecdis.gd).
 func _o() -> Vector2:
-	return Vector2(e._pose.n, e._pose.e) if e._pose != null else Vector2(NAN, NAN)
+	return Vector2(e._pose_dessin.n, e._pose_dessin.e) if e._pose_dessin != null else Vector2(NAN, NAN)
 
 
 ## Ligne de parallel index dans le plan : [pied, direction] ; [] sans navire.

@@ -475,7 +475,7 @@ func _suivant(sens: int) -> void:
 ## Région dessinée sur le navire à chaque image (ETDEL, 15/11/2026, remarque 13 : la région, redessinée toutes les 30 s
 ## comme le dit UG 4-76, restait derrière le navire) ; la recherche des dangers garde sa période (PERIODE).
 func dessiner(cv: CanvasItem, vue: Transform2D, k: float) -> void:
-	var montree := region_du_moment(e._pose) if not region.is_empty() else region
+	var montree := region_du_moment(e._pose_dessin) if not region.is_empty() else region   # dessinée sur le navire dessiné
 	if montree.size() >= 3:
 		var pts := PackedVector2Array()
 		for p in montree:

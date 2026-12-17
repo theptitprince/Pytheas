@@ -21,7 +21,8 @@
 # bouton Motion Mode, TM au clic gauche) ; Off-centre Own Ship, Pan, Goto (poste/ecdis/goto_ecdis.gd), Zoom Here (cadre aux
 # proportions de la carte, échelle quelconque : remarque 14 d'ETDEL), carte glissée à la souris (remarque 2) ; « TM Limits
 # Off » en Pan, Goto, Zoom Here ou glisser ; Centre et MAX ; N UP et C UP (cap du moment, figé ; N UP après 30 s de cap invalide,
-# UG 3-18, 6-5) ; échelle A ou manuelle, 1:500 à 1:20 000 000 (UG 3-26).
+# UG 3-18, 6-5) ; échelle A ou manuelle, 1:500 à 1:20 000 000 (UG 3-26) ; molette sur la carte : zoom continu (ETDEL,
+# 17/12/2026). Navire et tracés accrochés à lui dessinés sur la position lissée entre deux fix (poste/ecdis/lissage_ecdis.gd).
 # Navire propre (règle 4 : mesures seules, etat_carte_mesure du poste ; sans GPS : ni navire ni prédicteur) : contour à
 # l'échelle, double cercle sous 3 mm de largeur (UG 3-3), ligne de travers ; ligne de foi, vecteur gradué depuis O, prédicteur (§ 6.4), trace. Sans cap
 # mesuré : ni ligne de foi ni prédicteur, contour orange orienté au COG (UG 3-8), cercles seuls sans COG. Connexion
@@ -47,6 +48,7 @@ const CiblesAis := preload("res://socle/cibles_ais.gd")
 const PredicteurEcdis := preload("res://socle/predicteur_ecdis.gd")
 const ReglagesLocaux := preload("res://socle/reglages_locaux.gd")
 const Interpolateur := preload("res://poste/interpolateur.gd")
+const LissageEcdis := preload("res://poste/ecdis/lissage_ecdis.gd")
 const Manoeuvre := preload("res://poste/manoeuvre.gd")
 const Carte2D := preload("res://poste/carte_2d.gd")
 const CalculsEcdis := preload("res://poste/ecdis/calculs_ecdis.gd")
@@ -85,6 +87,9 @@ const SEUIL_GLISSER := 4.0                    # px, ESTIME : appui gauche devenu
 const ECHELLES: Array[float] = [500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0, 50000.0, 100000.0, 200000.0,
 		500000.0, 1e6, 2e6, 5e6, 1e7, 2e7]
 const ECHELLE_DEFAUT := 20000.0
+## Facteur d'échelle par cran de molette sur la carte. ESTIME : quatre crans font un doublement (2^(1/4) ≈ 1,19), soit
+## entre deux paliers de ECHELLES (rapport 2 à 2,5) en 4 ou 5 crans, assez fin pour un zoom continu.
+const PAS_MOLETTE := 1.189207115002721
 const CAP_PERDU_MS := 30000
 const COG_MIN := 0.5 * NOEUD
 const LIGNE_TRAVERS_MM := 10.0                # ligne de travers du navire propre (UG 3-2 : 10 mm par défaut, minimum)
@@ -344,6 +349,8 @@ var _capteurs := CapteursEcdis.new()         # étape 5 : menu Sensors, sources,
 var _lignes := LignesEcdis.new()             # étape 5 : Parallel Index Lines, Clearing Lines
 var _historique := HistoriqueEcdis.new()     # étape 5 : Ownship History, Event Marks, Man Overboard
 var _interpolateur := Interpolateur.new()    # pose du navire tel que le voient les sources de l'ECDIS
+var _lissage := LissageEcdis.new()           # position dessinée lissée entre deux fix (poste/ecdis/lissage_ecdis.gd)
+var _interpolateur_dessin := Interpolateur.new()   # pose dessinée : position lissée, cap reçu
 var _heure_pose_max := INF
 var _vecteur_force := false                 # stabilisation eau imposée par la position invalide (non gardée)
 var _fenetre_menu: Control = null            # dernière fenêtre ouverte depuis le menu, à sa place (UG 2-11)
@@ -360,7 +367,9 @@ var _zone: Protocole.Zone = null
 var _description: Protocole.DescriptionNavire = null
 var _propre: Protocole.EtatNavire = null
 var _mesure: Protocole.EtatNavire = null
-var _pose: Interpolateur.Pose = null
+var _pose: Interpolateur.Pose = null          # position reçue interpolée : mesures, calculs, trace, centrage
+var _pose_dessin: Interpolateur.Pose = null   # position lissée : symbole du navire et tracés accrochés à lui
+var _essai_poses := false                     # --ecdis-essai poses : pose dessinée et reçue à chaque image
 var _hors_ligne := false
 var _heure := NAN
 var _heure_etat := NAN
@@ -624,8 +633,11 @@ func recevoir_etat(etat_carte: Protocole.Etat, navire: Protocole.EtatNavire) -> 
 		_capteurs.nouvel_exercice()
 		_capteurs_vus.clear()                    # alertes de capteur : on attend la première phrase de l'exercice
 		_interpolateur.vider()
+		_interpolateur_dessin.vider()
+		_lissage.vider()
 		_heure_pose_max = INF
 		_pose = null
+		_pose_dessin = null
 		_historique.oublier()
 		if not premier:
 			_alertes.oublier_entrees()
@@ -645,14 +657,28 @@ func recevoir_etat(etat_carte: Protocole.Etat, navire: Protocole.EtatNavire) -> 
 	var propre := etat_carte.navire(navire.nom) if navire != null else null
 	_propre = propre if propre != null and Carte2D.position_connue(propre) else null
 	if _propre != null:
-		_interpolateur.ajouter(_propre, etat_carte.heure, etat_carte.pause, etat_carte.acceleration,
-				Time.get_ticks_usec() / 1e6)
+		var horloge := Time.get_ticks_usec() / 1e6
+		_interpolateur.ajouter(_propre, etat_carte.heure, etat_carte.pause, etat_carte.acceleration, horloge)
+		# Dessin : même état, position lissée entre deux fix (le GPS ne la change qu'une fois par seconde).
+		var dessin := Protocole.EtatNavire.new()
+		var lisse := _lissage.lisser(_propre.n, _propre.e, _propre.cap_grille, _propre.u, _propre.v, _propre.r,
+				etat_carte.heure)
+		dessin.n = lisse[0]
+		dessin.e = lisse[1]
+		dessin.cap_grille = _propre.cap_grille
+		dessin.u = _propre.u
+		dessin.v = _propre.v
+		dessin.r = _propre.r
+		_interpolateur_dessin.ajouter(dessin, etat_carte.heure, etat_carte.pause, etat_carte.acceleration, horloge)
 		_heure_pose_max = etat_carte.heure + Interpolateur.EXTRAPOLATION_MAX * (0.0 if etat_carte.pause
 				else etat_carte.acceleration)
 	elif navire != null:
 		_interpolateur.vider()
+		_interpolateur_dessin.vider()
+		_lissage.vider()
 		_heure_pose_max = INF
 		_pose = null
+		_pose_dessin = null
 	if _cap_valide():
 		_cap_vu_ms = Time.get_ticks_msec()
 	_heure_etat = etat_carte.heure
@@ -725,6 +751,7 @@ func nouvelle_session() -> void:
 	_trace.clear()
 	_profondeurs_hist.clear()
 	_pose = null
+	_pose_dessin = null
 	_propre = null
 	_mesure = null
 	_hors_ligne = false
@@ -744,6 +771,8 @@ func nouvelle_session() -> void:
 	_capteurs_vus.clear()
 	_capteurs.oublier()                       # sources de la place à chaque séance (§ 6.8)
 	_interpolateur.vider()
+	_interpolateur_dessin.vider()
+	_lissage.vider()
 	_heure_pose_max = INF
 	_historique.oublier()
 
@@ -756,6 +785,7 @@ func regler_envoi_acquittement(envoyer: Callable) -> void:
 ## Période des états du serveur (bienvenue) : retard de l'interpolateur de l'ECDIS, comme celui du poste.
 func regler_periode_etats(periode: float) -> void:
 	_interpolateur.periode_etats = periode
+	_interpolateur_dessin.periode_etats = periode
 
 
 func afficher_acquittements(acquittements: Dictionary) -> void:
@@ -881,9 +911,15 @@ func _vue_changee() -> void:
 # --- Boucle ----------------------------------------------------------------------------------------------------------
 
 func _process(_delta: float) -> void:
-	var pose := _interpolateur.pose(Time.get_ticks_usec() / 1e6)
+	var horloge := Time.get_ticks_usec() / 1e6
+	var pose := _interpolateur.pose(horloge)
+	var pose_dessin := _interpolateur_dessin.pose(horloge)
 	if pose != null:
+		_pose_dessin = pose_dessin if pose_dessin != null else pose
 		_poser(pose, minf(_interpolateur.heure_affichee(), _heure_pose_max))
+		if _essai_poses:
+			print("PHILEAS ECDIS pose_dessin t=%d h=%.3f n=%.3f e=%.3f n_recue=%.3f e_recue=%.3f" % [roundi(horloge * 1000.0),
+					_interpolateur.heure_affichee(), _pose_dessin.n, _pose_dessin.e, _pose.n, _pose.e])
 	if auto and _pose != null:
 		var d := carte.echelle_au_point(Repere.point_carte(_pose.n, _pose.e))
 		if d > 0.0 and d != denominateur:
@@ -1241,8 +1277,14 @@ func _gui_input(event: InputEvent) -> void:
 	if b.button_index == MOUSE_BUTTON_WHEEL_UP or b.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		if b.pressed:
 			var sens := 1 if b.button_index == MOUSE_BUTTON_WHEEL_UP else -1
-			if zone == "echelle" or zone == "plus" or zone == "moins" or (zone.is_empty() and _sur_carte(b.position)):
+			if zone == "echelle" or zone == "plus" or zone == "moins":
 				_echelle_suivante(-sens)
+			elif zone.is_empty() and _sur_carte(b.position):
+				# Sur la carte : zoom continu (ETDEL, 17/12/2026, écart voulu à l'appareil, qui va de palier en palier) ;
+				# factor : crans fractionnaires des pavés tactiles (0 : souris, un cran).
+				auto = false
+				_changer_echelle(denominateur * pow(PAS_MOLETTE, -sens * (b.factor if b.factor > 0.0 else 1.0)))
+				_enregistrer()
 		accept_event()
 		return
 	if b.button_index == MOUSE_BUTTON_LEFT and not b.pressed:
@@ -2167,7 +2209,7 @@ func _poser_ebl_vrai(i: int, vrai: float) -> void:
 ## Relèvement vrai (rad) et distance (NM) depuis O d'un point de la carte (px de la zone de la carte).
 func _depuis_o(point: Vector2) -> Vector2:
 	var q := Repere.plan_depuis_carte(vue_ecran().affine_inverse() * point)
-	var rd := _relevement(Vector2(_pose.n, _pose.e), q)
+	var rd := _relevement(Vector2(_pose_dessin.n, _pose_dessin.e), q)      # origine des ERBL : navire dessiné
 	return Vector2(rd.x, rd.y / MILLE)
 
 
@@ -2204,7 +2246,7 @@ func _erbl_sous(p: Vector2) -> String:
 	if _pose == null or _carte_tenue:
 		return ""
 	var vue := vue_ecran()
-	var o := vue * Repere.point_carte(_pose.n, _pose.e)
+	var o := vue * Repere.point_carte(_pose_dessin.n, _pose_dessin.e)      # ERBL accrochés au navire dessiné
 	for i in 2:
 		var r := _vrm[i] * MILLE * echelle_px_par_m()
 		var vrai := _ebl_vrai(i)
@@ -2497,7 +2539,8 @@ func _enregistrer() -> void:
 ## reglages=<fichier> (réglages lus et, avec garder, écrits dans ce fichier : lu dans _ready), routes=<dossier> (routes
 ## lues et écrites dans ce dossier, schémas de recherche compris : lu dans _ready),
 ## page=default|docking|environment|route|sea, curseur, cid=0, activer=<nom ou MMSI> (répétable), choisir=<nom ou MMSI>,
-## journal (cibles et calculs dans la sortie), plan (conversions de la Zone dans la sortie), ais=0 (Enable Input décoché), erbl (ERBL 1 et 2 allumés), distance (trois points posés autour du
+## journal (cibles et calculs dans la sortie), plan (conversions de la Zone dans la sortie), poses (pose dessinée et
+## reçue à chaque image), ais=0 (Enable Input décoché), erbl (ERBL 1 et 2 allumés), distance (trois points posés autour du
 ## navire), requete=x:y (Chart Query au point, fractions de la carte), hud=<genre> (répétable), docking ; route_* :
 ## routes (poste/ecdis/routes_ecdis.gd, essai()) ; étape 4 : acquitter=<heure de simulation, s> (toutes les alertes
 ## acquittées dans cette fenêtre), lookahead=<N>nm|<N>min, menu=dangers|alertes|sourdine ; avec un essai, alertes et
@@ -2551,6 +2594,8 @@ func appliquer_essai(spec: String) -> void:
 				_essai_journal = true
 			"plan":
 				_essai_plan = true
+			"poses":
+				_essai_poses = true
 			"clino":
 				_essai_clino = Vector2(valeur.get_slice(":", 0).to_float(), valeur.get_slice(":", 1).to_float())
 			"vitesses":
@@ -2800,25 +2845,26 @@ func _dessiner_trace(vue: Transform2D) -> void:
 	var points := PackedVector2Array()
 	for k in range(_premier_point(_heure - duree_trace * 60.0), _trace.size()):
 		points.append(vue * Repere.point_carte(_trace[k].x, _trace[k].y))
-	if _pose != null:
-		points.append(vue * Repere.point_carte(_pose.n, _pose.e))
+	if _pose_dessin != null:
+		points.append(vue * Repere.point_carte(_pose_dessin.n, _pose_dessin.e))   # dernier segment : jusqu'au navire dessiné
 	if points.size() >= 2:
 		_dessus.draw_polyline(points, _c("PSTRK"), 2.5, true)          # trace principale : trait plein épais (UG 5-27)
 
 
 func _dessiner_navire(vue: Transform2D) -> void:
-	var o := vue * Repere.point_carte(_pose.n, _pose.e)
+	var pd := _pose_dessin                       # symbole et tracés accrochés : position lissée
+	var o := vue * Repere.point_carte(pd.n, pd.e)
 	var cap_ok := _cap_valide() and not _hors_ligne
 	var teinte := _c("SHIPS") if cap_ok else _c("CURSR")             # cap invalide, hors ligne : orange (UG 3-8)
 	var orange := _c("CURSR")
 	var gamma := _convergence()
 	if _hors_ligne:
-		_dessiner_coque(vue, _pose.n, _pose.e, _pose.cap_grille, orange, LARGEUR_COQUE)     # dernière place connue
+		_dessiner_coque(vue, pd.n, pd.e, pd.cap_grille, orange, LARGEUR_COQUE)     # dernière place connue
 		return
 	if not cap_ok:
 		# Sans cap mesuré : ni ligne de foi ni prédicteur ; contour orienté au COG, à défaut cercles seuls.
 		if _cog_valide():
-			_dessiner_coque(vue, _pose.n, _pose.e, _mesure.route_fond - gamma, teinte, LARGEUR_COQUE)
+			_dessiner_coque(vue, pd.n, pd.e, _mesure.route_fond - gamma, teinte, LARGEUR_COQUE)
 		else:
 			for diametre: float in CERCLES_MM:
 				_dessus.draw_arc(o, _px_mm(diametre) * 0.5, 0.0, TAU, 48, teinte, LARGEUR_COQUE, true)
@@ -2826,21 +2872,21 @@ func _dessiner_navire(vue: Transform2D) -> void:
 		return
 	if Carte2D.cinematique_connue(_propre):
 		if silhouettes:
-			for p in PredicteurEcdis.silhouettes(_pose.n, _pose.e, _pose.cap_grille, _propre.u, _propre.v, _propre.r,
+			for p in PredicteurEcdis.silhouettes(pd.n, pd.e, pd.cap_grille, _propre.u, _propre.v, _propre.r,
 					intervalle, duree_prediction, Carte2D.SILHOUETTES_MAX):
 				_dessiner_coque(vue, p.x, p.y, p.z, orange, 1.0, false)
 		if vecteur_courbe:
-			var trace := PredicteurEcdis.trace(_pose.n, _pose.e, _pose.cap_grille, _propre.u, _propre.v, _propre.r,
+			var trace := PredicteurEcdis.trace(pd.n, pd.e, pd.cap_grille, _propre.u, _propre.v, _propre.r,
 					duree_prediction, 5.0)
 			var points := PackedVector2Array()
 			for p in trace:
 				points.append(vue * Repere.point_carte(p.x, p.y))
 			for k in range(0, points.size() - 1, 2):
 				_dessus.draw_line(points[k], points[k + 1], orange, 1.0, true)
-	var foi := vue.basis_xform(Repere.point_carte(cos(_pose.cap_grille), sin(_pose.cap_grille))).normalized()
+	var foi := vue.basis_xform(Repere.point_carte(cos(pd.cap_grille), sin(pd.cap_grille))).normalized()
 	_dessus.draw_line(o, o + foi * _zone_carte.size.length() * 2.0, teinte, 1.0, true)
 	# Position estimée : contour orangé, ligne de foi gardée (UG 3-4, 6-10).
-	_dessiner_coque(vue, _pose.n, _pose.e, _pose.cap_grille, orange if _capteurs.en_dr else teinte, LARGEUR_COQUE)
+	_dessiner_coque(vue, pd.n, pd.e, pd.cap_grille, orange if _capteurs.en_dr else teinte, LARGEUR_COQUE)
 	_vecteur_navire(vue, o, gamma, teinte)
 
 
@@ -3010,7 +3056,7 @@ func _dessiner_contour_cible(vue: Transform2D, q: Vector2, cap: float, d: Dictio
 ## ERBL (UG 10-1, 10-2, 10-7) : EBL en tirets orange depuis O ; VRM éteint : petit trait en travers de l'EBL à sa distance ;
 ## VRM allumé : cercle en tirets longs ; rapports de tirets propres à chaque ERBL.
 func _dessiner_erbl(vue: Transform2D) -> void:
-	var o := vue * Repere.point_carte(_pose.n, _pose.e)
+	var o := vue * Repere.point_carte(_pose_dessin.n, _pose_dessin.e)
 	var orange := _c("CURSR")
 	for i in 2:
 		var r := _vrm[i] * MILLE * echelle_px_par_m()
