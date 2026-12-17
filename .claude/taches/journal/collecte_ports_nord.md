@@ -59,3 +59,37 @@ Aussi lus : profondeurs entretenues 19,0 m (chenal Ouest), 18,0 m (entrée du Po
 ### Contrôle (`controle\ensemble.png`, `controle\recalage.png`)
 - Vue d'ensemble regardée : aucune couture visible entre les 53 vues ; aucun habillage de la page (boutons, mention) dans la carte.
 - Recalage sur 36 aides du balisage du monde `manche` (`balisage.json`, positions du Balisage maritime du SHOM, toutes flottantes : il n'y a pas d'aide fixe de ce jeu dans la boîte) : 34 croix tombent sur le rond du symbole à 1 pixel (2,5 m) près, sans décalage d'ensemble ; BFLA-LIGHTS-0037 à environ 15 m et BFLA-LIGHTS-0053 à environ 22 m (bouées : position de la carte et de la base du 17/06/2026 différentes, à l'œil).
+
+## 2. Calais — fait le 17/12/2026
+
+### Fiche de collecte
+**Cartes du SHOM.** Répertoire du SHOM de 2021 (même source que Dunkerque) : **7258 « Abords de Calais », 1:15 000** (INT 1483) ; côtières 6735 et 6824 et cartes d'approche 6651, 7424, 7323, 7416 (voir Dunkerque). Sur le service, le niveau 10 sert à Calais un **plan du port** (lettrage à sa taille, cadre magenta d'un cartouche autour du port intérieur), alors que les niveaux 7 à 9 n'y montrent qu'une carte à plus petite échelle agrandie (vu le 17/12/2026) : le numéro et l'échelle de ce plan ne sont pas lus (cartouche hors des vues).
+**Classement.** Pub 191, § 6.17 : « the most important port for cross-channel ferry traffic », « extensive facilities for commercial shipping ». Commerce : avant-port (profondeur entretenue 9,0 m), grand bassin Général de Gaulle (8,50 m, zone d'évitage 8,0 m, postes rouliers et poste NGV au fond), bassin Henri Ravisse (9,0 m, postes RoRo E1 à E3 et 1 à 9), arrière-port (7,2 m, quai de marée, quai de la gare maritime), bassin Carnot (« 5,8 m, hauteur d'eau indicative », derrière l'écluse Carnot) ; bassin de l'Ouest, bassin des Chasses, bassin du Paradis et canaux : plaisance, pêche ou canal, d'après la carte (classement de détail à faire à la fiche de zone).
+**Port de marée et niveaux.** RAM 2025, site « Calais » (50,969333° N, 1,8675° E) : PHMA 7,90 m, PMVE 7,30, PMME 6,05, NM 4,03, BMME 2,05, BMVE 0,80, PBMA 0,19 (m au-dessus du ZH) ; ZH à −3,459 m IGN69 (rattachement IGN 2016).
+**Amers remarquables et feux portés par la carte** (même méthode, pixel de 1 m) :
+
+| Objet | Vue | Position lue (WGS84) |
+|---|---|---|
+| Feu de la jetée Est (« Tour radar »), Q(9)15s12m10M, brume Fl(2)6s | 117 | 50° 58,39' N, 1° 50,46' E |
+| Feu de la jetée Ouest, Iso.G.3s12m9M, brume Fl.5s, cloche 5s | 124 | 50° 58,24' N, 1° 50,40' E |
+| Phare de Calais, Fl(4)15s59m (portée non lue sur la vue) | 135 | 50° 57,68' N, 1° 51,22' E |
+| Feu de tête de la digue des Ridens (digue du Nord), Fl(4)8s(occas), brume | 118 | 50° 58,65' N, 1° 50,72' E |
+| Feux du grand bassin : B1 Fl.G.4s, B2 Fl.R.4s, B3 Fl(2)G.6s, B4 Fl(3)R.12s, B5 Fl(3)G.12s, B6 Fl.R.4s | 118, 119, 112, 113 | B1 50° 58,49' N, 1° 50,80' E ; B2 50° 58,61' N, 1° 50,73' E ; B3 50° 58,61' N, 1° 51,25' E ; B4 50° 58,90' N, 1° 51,81' E ; B5 50° 58,62' N, 1° 51,67' E ; B6 50° 58,88' N, 1° 52,16' E |
+| Feu directionnel Dir WRG.15m12M (racine de la digue des Ridens) ; secteurs F.R, Al.RW, F.W, Al.GW, F.G dessinés | 113 | 50° 58,92' N, 1° 52,39' E |
+| Feu directionnel Dir WG.12m (jetée Est) ; secteurs F.W, Al.WG, F.G dessinés dans l'avant-port | 125 | 50° 58,25' N, 1° 51,19' E |
+| Feu LFl(4)30s, corne Horn(4)30s (quai de marée) | 131 | 50° 58,05' N, 1° 50,82' E |
+| Silos (56) et (38) | 126 | 50° 58,25' N, 1° 51,52' E ; 50° 58,21' N, 1° 51,54' E |
+| Église Notre-Dame Sp(66) ; hôtel de ville Sp(84) | 135, 138 | 50° 57,49' N, 1° 51,19' E ; 50° 57,17' N, 1° 51,26' E |
+| Tours (41) et (43) ; immeubles (51), (41), (35) | 135, 138, 133, 130, 134 | (41) 50° 57,54' N, 1° 50,97' E ; (43) 50° 57,23' N, 1° 50,82' E ; (51) 50° 57,67' N, 1° 49,94' E ; (41) 50° 57,81' N, 1° 50,64' E ; (35) non relevé |
+
+**Sources ouvertes déjà au registre :** LiDAR HD de l'IGN, MNS et MNT à 0,5 m sur le port (`ign_lidar_hd_calais`), BD TOPO du port (`ign_bdtopo_port_calais`), RGE ALTI de la zone de base `base_calais`, OSM Nord-Pas-de-Calais, EMODnet (`emodnet_bathymetrie_pas_de_calais`), atlas de courants (`shom_atlas_courants_2d_pas_de_calais`), Balisage maritime (`shom_balisage`), épaves, RAM.
+**Manquent :** Litto3D sur Calais ; numéro, échelle et nota du plan servi au niveau 10 ; vues au large de l'avant-port au-delà de 616 500 Lambert-93 (le chenal d'accès Ouest et la bouée CA6 n'y sont qu'à moitié).
+
+### Vues et assemblage
+- 39 vues au niveau 10 (1 m par pixel), grille de 700 × 590 m (recouvrement de 76 × 67 pixels), numérotées 101 à 139, même marque d'appariement. Au large (vues 101 à 107, Ouest des vues 108, 115, 122) le niveau 10 n'est qu'une carte agrandie (grands lettrages « RIDENS DE LA RADE »).
+- Rangé : `telechargements\shom_raster_marine_calais_1m\` (`vues\vue_101.jpg` à `vue_139.jpg`, `source.toml`, `carte.tif`, `controle\`). `carte.tif` : 5 100 × 4 400 pixels de 1 m, boîte Lambert Manche 720 900 à 726 000, 638 300 à 642 700, 73,9 % couverts.
+- Registre : ligne `shom_raster_marine_calais_1m` en fin de fichier.
+
+### Contrôle
+- Vue d'ensemble regardée : raccords sans couture ; aucun habillage de la page dans la carte ; le cadre magenta du cartouche du port intérieur passe dans la carte (c'est la carte, pas la page).
+- Recalage sur 36 aides du Balisage maritime du SHOM (`shom_balisage`, GPKG, couches `lights`, `bcnlat`, `bcncar`, positions converties en Lambert Manche) : 28 croix sur le centre de l'étoile ou du rond du symbole à 1 ou 2 m près ; SHOM-LIGHTS-02770 à environ 5 m ; 6 balises latérales (`bcnlat` 00102, 00666, 00796, 00940, 03604, 03804) sans symbole à leur position, dont deux à 5 à 8 m d'un point « pieux » de la carte : objets de la base que la carte ne dessine pas à cet endroit.
