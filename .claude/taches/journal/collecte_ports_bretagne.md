@@ -168,3 +168,33 @@ Emprise Lambert-93 : 5 m, 241 500 à 252 440 × 6 870 800 à 6 886 000 (les deux
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture ; noir aux bords et au coin Sud-Est non pris. La Corne, Petit Pen ar Guezec, Le Corbeau : croix sur le symbole à 2 pixels près (**10 m au plus**). Le feu Fl(4)R.15s de la rivière n'est pas dessiné à ce niveau.
 - 1 m : raccords sans couture ; feux n° 11, 12, 13, 15, 17 : croix sur le pied du symbole à 1 pixel près (**1 m au plus**).
+
+## 5. Le Légué (Saint-Brieuc) — fait
+### Fiche
+- **Classement** (Pub 191, PDF 99 à 101) : caboteurs, pêche, plaisance ; sable, ferraille, fret général, terminal de Cesson. Jusqu'à 83 m, 13 m de large, 5 m en vives-eaux et 3,5 m en mortes-eaux ; pétroliers côtiers 80 × 12,3 m avec deux hélices ou propulseur d'étrave. Quais (tableau PDF 100) : Ville Gilette 120 m (navire 90 m, 5,0 m) ; bassin intérieur n° 1-2, 165 m, et n° 4-5, 185 m (83 m, 4,0 m) ; Cesson, bassin extérieur, n° 1 et 2, 123 m chacun (120 m, 5,5 m) ; échouage à BM à Ville Gilette et à Cesson. Écluse 85 × 14 m ; chenal 5,8 m en VE et 3 m en ME, asséchant d'environ 5 m. Pilotage obligatoire au-dessus de 45 m, ETA 24 h puis 12 h et 4 h avant, embarquement près de la bouée Le Légué (48°34,3' N 2°41,2' W), VHF 12 ; « Legue Port » VHF 12 24 h/24 ; chenal d'accès obligatoire pour les hydrocarbures et matières dangereuses de plus de 1 600 gt. Sur la carte : bassins Michel Sangan, Le Gualès de Mézaubran et de la Tour, « Chenal dragué à 5 m (1994) (voir nota) », quais de la Ville Gilette, de Nemours, du Rohannec'h, Surcouf, d'Aiguillon, profondeurs des bassins 3,2 m, 3,7 m, 4,2 m et 5,9 m « (voir nota) ».
+- **Cartes du SHOM** : « Cartouche 7154 » porté au niveau 8 à la Pointe de Gourien : la carte 7154 a un cartouche sur Le Légué ; échelle non lue. Au niveau 8, le Sud des deux vues de la côte est une carte à plus petite échelle, agrandie (limite visible).
+- **Feux** (Pub 114 PDF 134 ; inscriptions lues ; positions `shom_balisage`) :
+  | Feu | Pub 114 | Inscription de la carte | Position (`shom_balisage`) |
+  |---|---|---|---|
+  | Pointe à l'Aigle, jetée | 7940 : V.Q.G, 13 m, 8 M | VQ.G.13m8M | 48,53543 N, −2,71862 |
+  | Musoir de la digue de Cesson | — | VQ.R.7m4M | 48,53538 N, −2,71463 |
+  | Bouée d'atterrissage Le Légué | — | Mo(A)12s, RW | 48,57212 N, −2,68597 |
+  | Chenal du Gouët, n° 1 à 16 | — | Fl.G.2,5s No1, Fl.R.2,5s No2, Fl(2)G.6s No3, Fl(2)R.6s No4, Fl(3)G.12s No5, Fl(3)R.12s No6, Fl(4)G.15s No7… Fl.R.2,5s No16 | dans `shom_balisage` (20 feux) |
+  | Sous la Tour | — | Iso.G.4s6m2M | 48,53168 N, −2,72388 |
+  | Entrée des bassins | — | Fl.R.2,5s | 48,52722 N, −2,73663 |
+  | Le Grand Léjon, Le Rohein, Île Harbour, Cap Fréhel | 7920, 7952, 7924, 7960 | hors des vues | — |
+- **Amers** (Pub 191 PDF 98 à 100) : clocher à calotte d'Étables-sur-Mer ; flèches de Plouha, de Pordic et de Pléneuf-Val-André ; bois de Bien-Assis (colline boisée conspicuous) ; feu du Grand-Léjon (tour de 24 m, prominent) ; Rohein (tour balisée de 15 m). Sur la carte : clocher de Saint-Laurent-de-la-Mer Sp (102), Cesson Sp (97), Tour de Cesson (Ru).
+- **Marée** : RAM 2025 ligne 60, site Le Légué (Bouée) (48,566667 N, −2,683333) : PHMA 12,66 ; PMVE 11,5 ; PMME 8,8 ; NM 6,46 ; BMME 4,1 ; BMVE 1,45 ; PBMA 0,07 m au-dessus du ZH ; ZH à −5,946 m IGN69. Ligne 61, Le Légué (Port) (48,533333 N, −2,733333) : PMVE 11,55 et PMME 8,95 seulement, sans NM ni rattachement.
+- **Sources ouvertes au registre** (sous-agent) : balisage 52 objets autour du port (27 bouées, 9 balises, 20 feux, 11 amers) ; obstructions 2 ; câbles 4 ; `shom_ports` 2 installations, station de pilotage 48,575 N −2,6833 ; HOMONIM 100 m ; RGE ALTI 25 m (dalle 270000_6840000) ; Copernicus GLO-30 (dalle N48 W003) ; OSM Bretagne ; HISTOLITT ; LTM.
+- **Manque** : LiDAR HD, BD TOPO, BD ORTHO, RGE ALTI fin, Litto3D, MNT côtier fin, profondeurs des bassins et du chenal (renvoyées à la nota de la carte, non visible).
+
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_le_legue_5m` | 8 (5 m/px) | 6 (2 × 3) | 395 100 à 403 100, 363 800 à 373 500 | 1 600 × 1 940 px | 87,2 % |
+| `shom_raster_marine_le_legue_1m` | 10 (1 m/px) | 11 (5 + 4 + 2) | 394 700 à 398 500, 364 400 à 366 500 | 3 800 × 2 100 px | 61,4 % |
+Emprise Lambert-93 : 5 m, 276 000 à 283 410 × 6 839 500 à 6 848 720 ; 1 m, 275 300 à 278 900 × 6 840 100 à 6 841 944 (vues de terre au Nord non prises). Non pris : le Grand Léjon et le Rohein (au large, au Nord-Est), le Sud de l'anse d'Yffiniac.
+
+### Contrôle (planches regardées)
+- 5 m : raccords sans couture ; la carte agrandie du bas se raccorde à sa limite sans décalage visible. Bouée Le Légué, Pointe à l'Aigle, VQ.R, Iso.G : croix sur le symbole à 2 pixels près (**10 m au plus**).
+- 1 m : raccords sans couture ; Pointe à l'Aigle, VQ.R, Iso.G, Fl.R.2,5s de l'entrée des bassins, n° 4 : croix au centre du symbole à 1 pixel près (**1 m au plus**).
