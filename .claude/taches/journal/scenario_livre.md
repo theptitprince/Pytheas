@@ -5,7 +5,7 @@ Chantier `chantiers\scenario_livre`, branche `chantier/scenario_livre`. Tâche :
 
 ## État pour une reprise (17/12/2026, 21 h)
 - Commités sur la branche : `abce51a` (construction : un seul scénario livré, les dix anciens retirés par leur nom), `e583ace` (scénario et son essai), plus ce compte rendu. Rien en cours, aucun fichier non commité, aucun processus laissé.
-- Reste dû : **la construction d'essai réelle**, une seule, de jour, vers le `dist\` du chantier (jamais `_SIMU_ESSAI`), avec `dist\Pytheas\bibliotheque\scenarios\` garni d'avance des dix anciens noms, d'un faux `scenario_etdel.toml` et du piège `manche_ferry_215_maquette_etdel.toml` ; attendu : il reste `entree_du_havre_ferry_215.toml`, `scenario_etdel.toml` et le piège, et le résumé dit « 10 ancien(s) scenario(s) retire(s), 1 scenario(s) livre(s) ». À lancer sur l'ordre de l'orchestrateur.
+- Reste dû : **la construction d'essai réelle**, une seule, de jour : depuis `chantiers\scenario_livre\Pytheas`, `installation\construire.bat sans_pause` (en arrière-plan). Sortie vérifiée à la lecture du script (l. 86-94) : le `.git` du chantier est un fichier, donc `$dist` = `chantiers\scenario_livre\Pytheas\dist`, jamais `_SIMU_ESSAI`. Avant de lancer, garnir `chantiers\scenario_livre\Pytheas\dist\Pytheas\bibliotheque\scenarios\` des dix anciens noms, d'un faux `scenario_etdel.toml` et du piège `manche_ferry_215_maquette_etdel.toml` ; attendu : il reste `entree_du_havre_ferry_215.toml`, `scenario_etdel.toml` et le piège, et le résumé dit « 10 ancien(s) scenario(s) retire(s), 1 scenario(s) livre(s) ». À lancer sur l'ordre de l'orchestrateur.
 - Puis : lignes de `CLAUDE.md` et de `docs/` à poser par l'orchestrateur (plus bas) ; fusion à la demande d'ETDEL.
 
 ## Ce qui est fait
@@ -16,6 +16,8 @@ Chantier `chantiers\scenario_livre`, branche `chantier/scenario_livre`. Tâche :
 
 ## Ce qui est prouvé (rejoué par l'orchestrateur)
 - `.venv\Scripts\python.exe -m pytest tests/scenarios/test_scenario_livre.py -q -p no:cacheprovider` : **4 passed in 225,37 s**, 0 sauté. Le scénario se lit et se vérifie ; l'exercice se crée et avance 30 000 pas (10 min) sans ordre ; aucun figeage ni événement `figeage`, `bouee` ou `defense` (contact) ; les trois navires à quai gardent position et cap au bit près, arrêtés, `a_quai` ; le ferry garde son erre ; le porte-conteneurs est passé à l'Ouest de plus de 500 m, distance minimale au ferry supérieure à 100 m.
+- Les genres d'événement de l'essai couvrent tous les contacts de `pytheas/serveur/contacts.py` : échouage, abordage et ouvrage heurté figent le navire (événement « figeage », `discrets["fige"]`), défense surchargée (« defense »), bouée touchée (« bouee »).
+- Citations des dix anciens noms (grep des dix, `Pytheas/pytheas`, `Pytheas/installation`, `Phileas`, `.py .gd .ps1 .bat .toml .cfg .tscn`) : seulement le banc (`essais_j5.py`, chemin de son module), un commentaire de `publication.py`, la liste de retrait de `construire.ps1` et `Phileas/outils/verifier_tuiles_monde.gd` (coordonnées du départ, pas le fichier) ; aucun lanceur ni accueil ne résout un scénario par défaut par son nom.
 - `construire.ps1` : analyse syntaxique PowerShell, 0 erreur ; logique de retrait jouée sur faux dossiers (fonction `CopierBibliotheque` extraite du fichier par l'AST, `Executer` et `PoserConsoles` bouchonnés ; script `preuve.ps1` du brouillon de session) : sortie « 10 ancien(s) scenario(s) retire(s), 1 scenario(s) livre(s) … », restent `entree_du_havre_ferry_215.toml`, `manche_ferry_215_maquette_etdel.toml`, `scenario_etdel.toml`.
 
 ## Ce qui est rapporté sans être rejoué
@@ -28,6 +30,7 @@ Chantier `chantiers\scenario_livre`, branche `chantier/scenario_livre`. Tâche :
 - Autres marées : la tenue sans barreur ne vaut qu'à la pleine mer livrée ; à PM+3 h le courant s'inverse et porterait le ferry vers LH13.
 - Zones réglementées (pêche, mouillage) non consultées pour les chalutiers.
 - Aucune vue en cabine : rien n'a été regardé dans Phileas.
+- Liste des scénarios en développement : `Pytheas/bibliotheque/scenarios` existe maintenant dans le dépôt, la salle propose donc ce scénario aussi hors compilé ; aucun essai hors réseau n'attend une liste vide (grep de `tests/`) ; les essais qui ouvrent des ports n'ont pas été joués.
 
 ## Choix nautiques, à juger par ETDEL
 Méthode : positions en Lambert Manche lues sur les maîtres, passées en WGS84 par `PlanMonde.vers_wgs84` ; cap vrai = cap grille + γ (`PlanMonde.convergence`) ; fonds de la grille du monde ; axe de référence : route recommandée LHV-RECTRC-0001 du maître du Havre (cap grille 105,707°). Mer plate, sans vent, visibilité 50 milles, coefficient 95, pleine mer du Havre au début (comme la maquette) ; date par défaut de l'exercice (21/06/2026, 10 h UTC), de jour.
@@ -59,6 +62,8 @@ Remarques :
 - Les maîtres ne portent aucun fond dragué à l'Ouest de x = 600 000 m (chenal LH5–LH12) : à confirmer côté monde.
 - Les événements de route du trafic sont rangés dans `anomalies.jsonl` du journal de session : nom trompeur pour un événement normal.
 - L'essai ajoute environ 3 min 45 s à la suite complète.
+- Avec le chantier `scenarios` (scénarios livrés supprimables) : supprimer ce scénario depuis un serveur de développement effacerait un fichier versionné du dépôt.
+- Commentaires réécrits de `CopierBibliotheque` sans accents (depot, copies, modele, cree, resume) : à reprendre à la prochaine retouche du fichier.
 
 ## Références
 **Documents utilisés** : `CLAUDE.md` (règles 9 et 10, dossier d'essai) ; `docs/00_cadre.md` § 2 ; `docs/50_postes.md` § 9.3, § 10.1 ; `.claude/taches/scenario_livre.md` ; `Pytheas/installation/construire.ps1` ; `Pytheas/pytheas/banc_essais/scenarios/manche_ferry_215_maquette.toml` ; `Pytheas/pytheas/commun/bibliotheque.py` ; `Pytheas/pytheas/serveur/scenario/exercice.py` (`accoster`) ; `Pytheas/tests/scenarios/test_trafic_a_quai.py` ; maîtres du monde `manche` (LHV-RECTRC-0001, LHV-DRGARE-0001/0004, LHV-BOYLAT-0003/0005, LHV-BOYCAR-0001, BASE-BOYLAT-0027, PDM-DRGARE-0001/0003/0004, PDM-BERTHS-0004/0009, LHV-BERTHS-0002).
