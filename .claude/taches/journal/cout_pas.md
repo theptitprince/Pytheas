@@ -87,13 +87,13 @@ Les 3,4 à 3,7 ms du constat viennent de l'exécutable compilé (rapport du 16/1
   - toutes les portes fermées : `portes_a_portee` donne la même réponse que les portes fermées proches ;
   - sans forçage, ou avec forçage partiel : jamais une porte fermée proche sans porte à portée.
   
-  Il passe, lancé en script ; la suite pytest attend le signal. Même contrôle sur le monde `manche` : 9 portes visibles (18 faces), 4 instants, 22 896 points, 7 009 à portée, **0 écart**.
+  Il passe, lancé en script et dans la suite. Même contrôle sur le monde `manche` : 9 portes visibles (18 faces), 4 instants, 22 896 points, 7 009 à portée, **0 écart**.
+- **Suite rapide** (17/12/2026, 15 h 28, depuis le `Pytheas` du chantier ; `pytheas` importé de `chantiers\cout_pas\Pytheas\pytheas`) : `pytest -q -m "not lent" tests -p no:cacheprovider -rs` donne **2 775 passés, 1 sauté, 4 xfail, 168 désélectionnés, aucun échec**, en 10 min 16 s. Sauté : `tests/noyau/test_monde_carte_radar.py:54`, zone `essai_monde` absente, comme sur `main`.
 
 ## Non vérifié
 - **L'écart de 3,4 à 3,7 ms** : non reproduit au serveur ; reproduit par le seul choix du cœur (mesure isolée). Le cœur effectivement pris par le serveur n'a pas été relevé ; l'exécutable compilé n'a pas été essayé.
 - **Rejeu d'une session qui passe près d'une porte** : la branche n'est prouvée que par le test d'équivalence et par les tests existants des portes (`tests/hydro/test_portes_contact.py`, dans la suite).
 - **Charge de la machine** : une suite de tests d'une autre session tournait pendant les mesures, d'où l'alternance avant/après. Les chiffres absolus peuvent varier de quelques pour cent.
-- **Suite rapide** : en attente du signal de l'orchestrateur.
 - **Le rejeu compare les états**, pas les messages publiés ; le radar n'a pas été mesuré.
 - **Rappel d'après le pas** : chronométré sur un lancement par code et par scénario seulement.
 
