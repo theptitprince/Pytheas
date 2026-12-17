@@ -823,14 +823,16 @@ class Salle:
 
     @staticmethod
     def supprimer(nom: str) -> Path:
-        """Scénario enregistré supprimé (<enregistrements>/scenarios/<nom>.toml) ; un scénario de la bibliothèque ne
-        l'est jamais. Rend le chemin supprimé ; ErreurPreparation sinon."""
-        if nom in lister_scenarios_bibliotheque():
-            raise ErreurPreparation(f"« {nom} » est un scénario de la bibliothèque, qui n'est jamais supprimé")
-        chemin = dossier_scenarios_enregistres() / f"{nom}.toml"
-        if not MOTIF_NOM_SCENARIO.fullmatch(nom) or not chemin.is_file():
-            raise ErreurPreparation(f"scénario enregistré inconnu : « {nom} »")
-        chemin.unlink()
+        """Scénario supprimé, livré (bibliotheque/scenarios) comme enregistré (ETDEL, 17/12/2026 : aucun n'est imposé
+        dans la liste) : le fichier servi sous ce nom (`chemin_scenario`) ; un enregistré du même nom, masqué par le livré,
+        revient alors dans la liste. Rend le chemin supprimé ; ErreurPreparation sinon."""
+        if nom not in lister_scenarios():           # noms tirés des fichiers présents : aucun chemin forgé
+            raise ErreurPreparation(f"scénario inconnu : « {nom} »")
+        chemin = chemin_scenario(nom)
+        try:
+            chemin.unlink()
+        except OSError as panne:                    # lecture seule, fichier ouvert : refus rendu au poste
+            raise ErreurPreparation(f"scénario « {nom} » non supprimé : {panne}") from panne
         return chemin
 
     # --- Lancement et arrêt ----------------------------------------------------------------------------

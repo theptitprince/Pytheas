@@ -676,8 +676,9 @@ scénario enregistré existant n'est remplacé qu'avec `remplacer`), relue avant
 scénarios de l'instructeur sont écrits dans `<enregistrements>/scenarios/<nom>.toml` (à côté de `sessions/` ;
 `[chemins] enregistrements` de `config_locale.toml`), **jamais dans `bibliotheque/scenarios`**, que remplace une mise à
 jour du dossier de Pytheas : un nom de la bibliothèque est refusé (`erreur`), un scénario de la bibliothèque n'est
-jamais écrasé. 0.31.0 : `supprimer` : le scénario enregistré `nom` est effacé (un scénario de la bibliothèque, jamais :
-`erreur`) ; la liste `salle.bibliotheque.scenarios` suit. `salle.bibliotheque.scenarios` réunit les deux dossiers ; un nom présent dans les deux désigne le
+jamais écrasé. 0.31.0 : `supprimer` : le scénario `nom` est effacé, livré ou enregistré (ETDEL, 17/12/2026 : aucun
+n'est imposé ; un nom inconnu ou un fichier qui ne s'efface pas : `erreur`) ; c'est le fichier servi sous ce nom qui part,
+un scénario enregistré qu'il masquait revient ; la liste `salle.bibliotheque.scenarios` suit. `salle.bibliotheque.scenarios` réunit les deux dossiers ; un nom présent dans les deux désigne le
 scénario de la bibliothèque.
 
 | Champ | Type | Présence (défaut) | Sens |

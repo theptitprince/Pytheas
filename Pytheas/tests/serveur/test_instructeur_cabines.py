@@ -185,7 +185,7 @@ def test_image_utile_envoyee_a_la_vue(salle_preparation):
     assert instructeur.envoyer("configurateur", action="supprimer_cabine", cabine="Bande")["type"] == "accuse"
 
 
-def test_scenario_enregistre_supprime_jamais_celui_de_la_bibliotheque(salle_preparation):
+def test_scenario_enregistre_puis_supprime(salle_preparation):
     serveur, instructeur = salle_preparation
     assert instructeur.envoyer("scenario", action="enregistrer", nom="essai_a_supprimer")["type"] == "accuse"
     instructeur.jusqua(lambda c: "essai_a_supprimer" in [s["nom"] for s in c.salle["bibliotheque"]["scenarios"]])
@@ -196,15 +196,27 @@ def test_scenario_enregistre_supprime_jamais_celui_de_la_bibliotheque(salle_prep
     assert instructeur.envoyer("scenario", action="supprimer", nom="essai_a_supprimer")["type"] == "erreur"
 
 
-def test_scenario_de_la_bibliotheque_jamais_supprime(monkeypatch, tmp_path):
+def test_scenario_livre_supprime_comme_un_enregistre(monkeypatch, tmp_path):
+    """ETDEL, 17/12/2026 : aucun scénario n'est imposé ; un livré se supprime, l'enregistré qu'il masquait revient."""
+    from pytheas.commun import bibliotheque
     from pytheas.serveur import salle
 
-    (tmp_path / "livre.toml").write_text("", encoding="utf-8")
-    monkeypatch.setattr(salle, "lister_scenarios_bibliotheque", lambda: ["livre"])
-    monkeypatch.setattr(salle, "dossier_scenarios_enregistres", lambda: tmp_path)
-    with pytest.raises(salle.ErreurPreparation, match="bibliothèque"):
-        salle.Salle.supprimer("livre")
-    assert (tmp_path / "livre.toml").is_file()
+    livres, enregistres = tmp_path / "livres", tmp_path / "enregistrements"
+    (enregistres / "scenarios").mkdir(parents=True)
+    livres.mkdir()
+    for chemin in (livres / "livre_seul.toml", livres / "double.toml", enregistres / "scenarios" / "double.toml"):
+        chemin.write_text("", encoding="utf-8")
+    monkeypatch.setattr(bibliotheque.chemins, "RACINE_BIBLIOTHEQUE", tmp_path / "sans_bibliotheque")
+    monkeypatch.setenv(bibliotheque.VARIABLE_SCENARIOS, str(livres))
+    monkeypatch.setattr(bibliotheque, "_enregistrements", enregistres)
+    assert salle.Salle.supprimer("livre_seul") == livres / "livre_seul.toml"
+    assert salle.Salle.supprimer("double") == livres / "double.toml"
+    assert bibliotheque.lister_scenarios() == ["double"]               # l'enregistré masqué revient
+    assert salle.Salle.supprimer("double") == enregistres / "scenarios" / "double.toml"
+    assert bibliotheque.lister_scenarios() == []
+    for inconnu in ("double", "../livres/x", ""):
+        with pytest.raises(salle.ErreurPreparation, match="inconnu"):
+            salle.Salle.supprimer(inconnu)
 
 
 # --- § 11.11 : renommer, supprimer une cabine -------------------------------------------------------------------------

@@ -16,7 +16,8 @@
 # Entrée dans sa console) ; le bouton « Arrêter le serveur » (bandeau, à droite), après
 # confirmation, demande l'arrêt du serveur (message arret_serveur) ; le poste se ferme quand le serveur s'arrête à sa
 # demande. Un seul poste instructeur à la fois : un second est refusé par le serveur, et le bandeau le dit. Les
-# scénarios enregistrés vont dans enregistrements/scenarios (jamais dans la bibliothèque, qu'une mise à jour remplace).
+# scénarios enregistrés vont dans enregistrements/scenarios (jamais dans la bibliothèque, qu'une mise à jour remplace) ;
+# tout scénario se supprime, livré ou enregistré (ETDEL, 17/12/2026), « supprimé » n'étant écrit qu'à l'accusé.
 # 0.15.1 (demande d'ETDEL : « le poste instructeur devrait indiquer sa véritable IP, ce qui faciliterait la connexion
 # des cabines ») : une fois connecté, le bandeau donne, bien en vue à côté du voyant, à la place de l'adresse de
 # connexion du poste (127.0.0.1, gardée en infobulle), l'adresse où les cabines trouvent le serveur, publiée par le
@@ -206,6 +207,8 @@ var _zones: OptionButton
 var _scenarios: OptionButton
 var _bouton_charger: Button
 var _confirmation_suppression: ConfirmationDialog
+var _a_supprimer: Array[String] = []      # scénarios nommés par la confirmation ouverte
+var _suppressions := {}                   # id d'un « supprimer » envoyé → nom du scénario, jusqu'à l'accusé ou au refus
 var _nom_scenario: LineEdit
 var _remplacer: CheckBox
 var _bouton_enregistrer: Button
@@ -671,16 +674,17 @@ func _construire() -> void:
 	var supprimer := _bouton("Supprimer", func() -> void:
 			if _scenarios.selected >= 0 and salle != null:
 				var nom := str(salle.scenarios[_scenarios.selected]["nom"])
-				_confirmation_suppression.dialog_text = "Supprimer le scénario enregistré « %s » ?" % nom
+				_a_supprimer = [nom]
+				_confirmation_suppression.dialog_text = "Supprimer le scénario « %s » ?" % nom
 				_confirmation_suppression.popup_centered())
-	supprimer.tooltip_text = "Supprimer le scénario enregistré choisi (jamais un scénario de la bibliothèque)"
+	supprimer.tooltip_text = "Supprimer le scénario choisi, livré ou enregistré"
 	ligne_scenario.add_child(supprimer)
 	colonne.add_child(ligne_scenario)
 	_confirmation_suppression = ConfirmationDialog.new()
 	_confirmation_suppression.title = "Supprimer le scénario"
 	_confirmation_suppression.ok_button_text = "Supprimer"
 	_confirmation_suppression.cancel_button_text = "Annuler"
-	_confirmation_suppression.confirmed.connect(_supprimer_scenario)
+	_confirmation_suppression.confirmed.connect(func() -> void: supprimer_scenarios(_a_supprimer))
 	add_child(_confirmation_suppression)
 	var ligne_enregistrer := HBoxContainer.new()
 	_nom_scenario = LineEdit.new()
@@ -1196,6 +1200,11 @@ func _sur_accuse(accuse: Protocole.Accuse) -> void:
 		notifier("« %s » déplacé" % navire_choisi)
 	if accuse.id == _id_arret_serveur and _id_arret_serveur >= 0:
 		arret_serveur_accepte = true
+	if _suppressions.has(accuse.id):
+		var nom: String = _suppressions[accuse.id]
+		_suppressions.erase(accuse.id)
+		print("INSTRUCTEUR scénario %s supprimé" % nom)
+		notifier("Scénario « %s » supprimé" % nom)
 
 
 func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
@@ -1204,6 +1213,7 @@ func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
 		_heure_en_attente = false
 		_heure_accusee = false
 	_depot = {}
+	_suppressions.erase(erreur.id)            # le refus est notifié plus bas
 	if erreur.id == _id_preparation:
 		_id_preparation = -1
 	if erreur.id == _id_lancer:
@@ -1692,13 +1702,14 @@ func _enregistrer_scenario() -> void:
 	print("INSTRUCTEUR préparation enregistrée comme scénario %s" % nom)
 
 
-## 0.31.0 : le scénario enregistré choisi est supprimé (le serveur refuse ceux de la bibliothèque).
-func _supprimer_scenario() -> void:
-	if _scenarios.selected < 0 or salle == null:
-		return
-	var nom := str(salle.scenarios[_scenarios.selected]["nom"])
-	client.commander_scenario(Protocole.ACTION_SUPPRIMER, nom)
-	print("INSTRUCTEUR scénario %s supprimé" % nom)
+## Un « supprimer » par scénario nommé, livré ou enregistré (ETDEL, 17/12/2026) ; « supprimé » est écrit à l'accusé
+## (`_sur_accuse`), le refus du serveur sinon (`_sur_erreur`).
+func supprimer_scenarios(noms: Array) -> void:
+	for nom in noms:
+		var id := client.commander_scenario(Protocole.ACTION_SUPPRIMER, str(nom))
+		if id >= 0:
+			_suppressions[id] = str(nom)
+			print("INSTRUCTEUR suppression du scénario %s demandée (id %d)" % [nom, id])
 
 
 # --- Arrêt du serveur (0.13.2) -------------------------------------------------------------------------------
