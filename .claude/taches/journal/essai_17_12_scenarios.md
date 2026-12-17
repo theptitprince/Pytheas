@@ -1,0 +1,45 @@
+<!-- ETDEL © 2026 — journal : scénarios tous supprimables, puis explorateur d'exercices (essai du 17/12/2026) -->
+# essai_17_12_scenarios (17/12/2026)
+
+## État pour une reprise
+- Branche `chantier/scenarios`, copie `chantiers\scenarios`, trois commits sur `7c7582b` :
+  - `ffa8355` étape 1, tous les scénarios se suppriment ; fusionnable seule.
+  - `24c50eb` étape 2 a, six champs de plus dans la liste des scénarios de la salle (protocole, exemples, essais).
+  - `798f901` étape 2 b, fenêtre « Exercices » et son essai GDScript.
+- Les deux étapes sont faites ; rien d'inachevé sur la branche. Preuves retenues : essais Python (dont l'essai réseau), vérificateur du protocole et essai GDScript hors écran (voir « Prouvé »).
+- Reste à l'orchestrateur, à la fusion : la ligne de l'historique de `PROTOCOLE_RESEAU.md`, `docs/50_postes.md` et le `CHANGELOG.md` (non touchés : fichiers communs aux chantiers du soir) ; ce qu'ETDEL doit regarder lui-même (voir « Pas vérifié »).
+
+## Étape 1 — tous les scénarios se suppriment (`ffa8355`)
+- Serveur (`Pytheas/pytheas/serveur/salle.py`, `Salle.supprimer`) : plus de refus pour un scénario livré (décision d'ETDEL du 17/12/2026). Le nom doit être dans la liste (`lister_scenarios` : noms tirés des fichiers présents, aucun chemin forgé depuis le message) ; c'est le fichier servi sous ce nom (`chemin_scenario`) qui est effacé. Un fichier qui ne s'efface pas (lecture seule, ouvert ailleurs) rend une `erreur` au poste au lieu de laisser la commande sans réponse.
+- Cas rare, laissé tel quel : un scénario enregistré du même nom qu'un livré (masqué par lui, l'enregistrement refusant depuis longtemps un nom livré) revient dans la liste quand le livré est supprimé.
+- Les dossiers de `PYTHEAS_SCENARIOS` comptent comme livrés : un scénario qui en vient se supprime aussi. Pointer cette variable sur `pytheas\banc_essais\scenarios` du dépôt exposerait donc des fichiers versionnés (git les rend) ; ni le lanceur ni la construction ne la règlent.
+- Poste instructeur (`Phileas/instructeur/instructeur.gd`) : confirmation « Supprimer le scénario « nom » ? » (plus de « enregistré ») ; infobulle « livré ou enregistré » ; `supprimer_scenarios(noms)` envoie un `supprimer` par nom et garde son id ; « Scénario « nom » supprimé » n'est notifié qu'à l'accusé, le refus du serveur sinon (notification « Refusé par le serveur : … » déjà en place).
+- `PROTOCOLE_RESEAU.md` : paragraphe de l'action `supprimer` accordé. Essai pur `test_scenario_livre_supprime_comme_un_enregistre` (remplace celui qui imposait le refus) ; l'essai réseau renommé `test_scenario_enregistre_puis_supprime`, inchangé sinon.
+
+## Étape 2 — fenêtre « Exercices » (`24c50eb`, `798f901`)
+- Protocole, ajout compatible : chaque entrée de `salle.bibliotheque.scenarios` porte en plus `zone`, `description` (500 caractères au plus : la liste part dans chaque message `salle`), `navires_joues` (navires `joue = true`), `trafic` (les autres), `cabines` (noms distincts, défaut « Cabine <rang> » comme `lire_scenario`), `livre`. Calculés dans `bibliotheque_salle` (`resume_scenario`) d'une seule lecture du TOML, là où le titre était déjà lu ; un fichier illisible garde son nom, résumé vide. Lecteurs Python (`protocole.py`) et GDScript (`protocole.gd`) : chaque champ facultatif, défaut neutre ; un poste antérieur les ignore (Python laisse de côté les champs inconnus, GDScript ne lit que ceux qu'il nomme). Exemples : `salle.json` porte les nouveaux champs (et un scénario sans eux), `salle_routes.json` montre les défauts, invalide nouveau `salle_scenario_trafic_negatif.json`. `PROTOCOLE_RESEAU.md` : ligne du champ `bibliotheque` et exemple de `salle`. Dans les trois fichiers partagés avec `roles_ecran`, seule la liste des scénarios est touchée.
+- Poste instructeur : `Phileas/instructeur/explorateur_scenarios.gd` (nouveau), bouton « Exercices… » sur la ligne « Zone » (la ligne des scénarios était déjà pleine : la liste déroulante y devenait illisible). Colonnes Titre, Zone, Navires joués, Trafic, Cabines, Origine (livré ou enregistré), triables (clic sur l'en-tête, second clic : ordre inverse) ; description du scénario choisi en pied ; double-clic ou « Ouvrir » : `charger` (la préparation arrive dans le panneau comme par « Charger », la fenêtre se ferme ; exercice en cours : notification) ; sélection de lignes entières, Ctrl+clic et Maj+clic, « Supprimer » : une confirmation qui nomme chaque scénario (titre, nom, origine), puis un `supprimer` par scénario. Liste tenue à jour à chaque salle reçue, sélection gardée par nom. Option de capture `--onglet exercices` (fenêtre ouverte à la première salle).
+- `Tree` ne choisit qu'une case par clic : la sélection est ramenée à des lignes entières une fois le clic traité (`_normaliser`).
+
+## Prouvé
+- Essais Python : `tests/serveur/test_instructeur_cabines.py -k "scenario or bibliotheque"` (avec l'essai réseau `test_scenario_enregistre_puis_supprime`, signal de l'orchestrateur) : 3 passés ; `tests/noyau/test_protocole.py` : 472 passés.
+- GDScript : `verifier_protocole.gd` sur les exemples : 213 trames valides relues à l'identique, 252 invalides refusées, conforme ; `res://tests/explorateur_scenarios.gd` (nouveau, clics souris injectés, Ctrl+clic, tri, confirmation, double-clic) : 0 défaut ; `--check-only` de `instructeur.gd` et `explorateur_scenarios.gd` sans erreur.
+- Lancement réel par la ligne de commande, captures écrites par le poste lui-même (`--capture`) : serveur `--preparation` sur TCP 47420 et UDP 47421, scénarios du banc copiés dans un dossier temporaire par `PYTHEAS_SCENARIOS`, enregistrements temporaires (ni le dépôt ni `_SIMU_ESSAI` touchés) ; `scenarios_exercices.png` (fenêtre ouverte par `--onglet exercices` : 10 scénarios livrés avec zone, navires joués, trafic de 0 à 4, cabines, origine) et `scenarios_panneau_bouton_exercices.png` (bouton « Exercices… » sur la ligne « Zone »), dans `D:\CLAUDE_CODE\_SIMU\captures\essai_17_12\`.
+- Les captures `scenarios_1_choix_description.jpg` à `scenarios_4_ouvert_double_clic.jpg` du même dossier viennent d'un pilotage de l'écran d'ETDEL fait à tort le 17/12/2026 vers 20 h (consigne : contrôles par script et hors écran seulement). Elles montrent la fenêtre (description en pied, confirmation, scénario livré supprimé avec sa notification, scénario ouvert par double-clic) mais ne sont pas retenues comme preuves : ce sont l'essai GDScript hors écran et le pytest ci-dessus.
+
+## Pas vérifié à l'écran (à regarder par ETDEL)
+- Dans la fenêtre « Exercices » : sélection de plusieurs lignes au Ctrl+clic et au Maj+clic à la souris (prouvée seulement par l'essai GDScript aux événements Godot injectés) ; « Supprimer » sur plusieurs scénarios : une seule confirmation qui les nomme, puis une notification « supprimé » par scénario ; double-clic qui ouvre le scénario dans la préparation ; tri par clic sur les en-têtes.
+- Refus d'effacement (fichier en lecture seule) : chemin d'erreur relu, pas provoqué.
+- Version compilée et Android : non reconstruites (pas de reconstruction pendant le chantier).
+
+## La reconstruction relivre les scénarios livrés : question close
+`installation\construire.ps1` (`CopierBibliotheque`) recopie à chaque reconstruction du dossier d'essai les scénarios de `pytheas\banc_essais\scenarios` dans `_SIMU_ESSAI\Pytheas\bibliotheque\scenarios`, par-dessus, sans rien effacer : un scénario livré supprimé au poste instructeur y revenait à la reconstruction suivante. Décision d'ETDEL (17/12/2026, transmise par l'orchestrateur) : le simulateur n'est plus livré qu'avec un seul scénario, « Entrée du port du Havre — Ferry 215 m » ; les scénarios du banc ne sont plus copiés. Le chantier `scenario_livre` s'en charge, construction comprise ; ce chantier ne touche ni à `construire.ps1` ni aux fichiers de scénarios. Le champ `livre` de l'explorateur garde son sens (scénario livré).
+
+## À reprendre à la fusion (fichiers communs, non touchés ici)
+- `PROTOCOLE_RESEAU.md`, ligne 0.31.0 de l'historique : « `scenario` action `supprimer` : tout scénario, livré compris (17/12/2026) ; `salle.bibliotheque.scenarios[]` : `zone`, `description`, `navires_joues`, `trafic`, `cabines`, `livre` (ajout compatible) ».
+- `docs/50_postes.md` § 10.1 (l. 82-85) et § 10.2 (l. 133-134, « supprimer un scénario enregistré ») : écrire « supprimer un scénario, livré ou enregistré ; fenêtre « Exercices » : liste triable, ouverture au double-clic, suppression en nombre ».
+- `CHANGELOG.md`, section « En cours ».
+
+## Références
+Documents utilisés : `.claude/taches/essai_17_12_scenarios.md` ; `docs/00_cadre.md` § 4.4 ; `docs/50_postes.md` § 10.1, § 10.2 ; `Pytheas/pytheas/commun/PROTOCOLE_RESEAU.md` ; `Pytheas/pytheas/serveur/salle.py`, `reseau.py` ; `Pytheas/pytheas/commun/bibliotheque.py`, `protocole.py`, `exemples_protocole/` ; `Pytheas/installation/construire.ps1` ; `Phileas/instructeur/instructeur.gd` ; `Phileas/reseau/protocole.gd` ; `Phileas/outils/verifier_protocole.gd` ; `Phileas/tests/onglets_coches.gd` (forme de l'essai).
+Documents utiles : `docs/90_organisation.md` § 14 et § 15 ; `Pytheas/CHANGELOG.md`, section « En cours ».

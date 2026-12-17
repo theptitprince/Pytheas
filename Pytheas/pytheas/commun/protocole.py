@@ -516,7 +516,7 @@ TRANSITION_ECLAIRAGE_DEFAUT = 5.0
 TRANSITION_ECLAIRAGE_MAX = 60.0
 ACTION_CHARGER = "charger"
 ACTION_ENREGISTRER = "enregistrer"
-ACTION_SUPPRIMER = "supprimer"            # 0.31.0 : scénario enregistré (jamais un de la bibliothèque)
+ACTION_SUPPRIMER = "supprimer"            # 0.31.0 : scénario de la liste, livré ou enregistré (ETDEL, 17/12/2026)
 ACTIONS_SCENARIO = (ACTION_CHARGER, ACTION_ENREGISTRER, ACTION_SUPPRIMER)
 # Causes du figeage d'un navire par un contact (etat.navires[].fige.cause ; docs/10 § 5.10).
 CAUSES_FIGEAGE = ("echouage", "abordage", "defense", "ouvrage")
@@ -1503,7 +1503,13 @@ _BIBLIOTHEQUE = _objet({"zones": (_tableau(_NOM_TITRE), []),
                                                      "titre": (_chaine, _Comme("modele")),
                                                      # 0.18.0 : livrées nommées du modèle.
                                                      "livrees": (_tableau(_chaine), [])})), []),
-                        "scenarios": (_tableau(_NOM_TITRE), [])})
+                        # 17/12/2026 (explorateur d'exercices), ajout compatible : résumé de chaque scénario.
+                        "scenarios": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE),
+                                                       "titre": (_chaine, _Comme("nom")), "zone": (_chaine, ""),
+                                                       "description": (_chaine, ""),
+                                                       "navires_joues": (_entier, 0.0), "trafic": (_entier, 0.0),
+                                                       "cabines": (_tableau(_chaine), []),
+                                                       "livre": (_booleen, False)})), [])})
 
 
 def _regimes_ordonnes_par_defaut(lus: dict[str, Any]) -> list[float | None]:

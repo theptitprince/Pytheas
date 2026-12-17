@@ -16,7 +16,8 @@
 # Entrée dans sa console) ; le bouton « Arrêter le serveur » (bandeau, à droite), après
 # confirmation, demande l'arrêt du serveur (message arret_serveur) ; le poste se ferme quand le serveur s'arrête à sa
 # demande. Un seul poste instructeur à la fois : un second est refusé par le serveur, et le bandeau le dit. Les
-# scénarios enregistrés vont dans enregistrements/scenarios (jamais dans la bibliothèque, qu'une mise à jour remplace).
+# scénarios enregistrés vont dans enregistrements/scenarios (jamais dans la bibliothèque, qu'une mise à jour remplace) ;
+# tout scénario se supprime, livré ou enregistré (ETDEL, 17/12/2026), « supprimé » n'étant écrit qu'à l'accusé.
 # 0.15.1 (demande d'ETDEL : « le poste instructeur devrait indiquer sa véritable IP, ce qui faciliterait la connexion
 # des cabines ») : une fois connecté, le bandeau donne, bien en vue à côté du voyant, à la place de l'adresse de
 # connexion du poste (127.0.0.1, gardée en infobulle), l'adresse où les cabines trouvent le serveur, publiée par le
@@ -95,7 +96,7 @@
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --meteo-essai (ciel à 7/8 et pluie modérée) ; captures : --onglet cabines, ou trafic, environnement (page du panneau
-# de droite), --navire NOM (navire choisi au départ).
+# de droite), ou exercices (fenêtre « Exercices » ouverte à la première salle), --navire NOM (navire choisi au départ).
 # Panneau d'environnement : vent, courant, visibilité et (0.15.1) météo visuelle (nuages, pluie).
 # Journal (sortie standard) : lignes préfixées par « INSTRUCTEUR ». Avec --quitter-apres S, ligne de bilan :
 #   INSTRUCTEUR bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n>
@@ -122,6 +123,7 @@ const CarteMarine := preload("res://socle/carte_s57/carte_s57.gd")
 const PanneauEnvironnement := preload("res://instructeur/environnement/panneau_environnement.gd")
 const RegardsVues := preload("res://instructeur/regards_vues.gd")
 const PriseNavire := preload("res://instructeur/prise_navire.gd")
+const ExplorateurScenarios := preload("res://instructeur/explorateur_scenarios.gd")
 
 ## 0.16.0 : libellés courts des instruments (cases de la préparation) et des rôles de fenêtre (liste des fenêtres).
 ## 0.31.0 : deux GPS et deux gyros (§ 6.5).
@@ -206,6 +208,10 @@ var _zones: OptionButton
 var _scenarios: OptionButton
 var _bouton_charger: Button
 var _confirmation_suppression: ConfirmationDialog
+var _a_supprimer: Array[String] = []      # scénarios nommés par la confirmation ouverte
+var _suppressions := {}                   # id d'un « supprimer » envoyé → nom du scénario, jusqu'à l'accusé ou au refus
+var _explorateur: ExplorateurScenarios    # fenêtre « Exercices » (17/12/2026)
+var _exercices_montres := false           # --onglet exercices : fenêtre ouverte une fois, à la première salle
 var _nom_scenario: LineEdit
 var _remplacer: CheckBox
 var _bouton_enregistrer: Button
@@ -671,16 +677,26 @@ func _construire() -> void:
 	var supprimer := _bouton("Supprimer", func() -> void:
 			if _scenarios.selected >= 0 and salle != null:
 				var nom := str(salle.scenarios[_scenarios.selected]["nom"])
-				_confirmation_suppression.dialog_text = "Supprimer le scénario enregistré « %s » ?" % nom
+				_a_supprimer = [nom]
+				_confirmation_suppression.dialog_text = "Supprimer le scénario « %s » ?" % nom
 				_confirmation_suppression.popup_centered())
-	supprimer.tooltip_text = "Supprimer le scénario enregistré choisi (jamais un scénario de la bibliothèque)"
+	supprimer.tooltip_text = "Supprimer le scénario choisi, livré ou enregistré"
 	ligne_scenario.add_child(supprimer)
+	_explorateur = ExplorateurScenarios.new()
+	_explorateur.charger = charger_scenario
+	_explorateur.supprimer.connect(supprimer_scenarios)
+	add_child(_explorateur)
+	var exercices := _bouton("Exercices…", func() -> void:
+			if salle != null:
+				_explorateur.montrer(salle.scenarios))
+	exercices.tooltip_text = "Liste des scénarios : zone, navires, trafic, cabines ; ouvrir, supprimer en nombre"
+	ligne_zone.add_child(exercices)               # la ligne des scénarios est déjà pleine
 	colonne.add_child(ligne_scenario)
 	_confirmation_suppression = ConfirmationDialog.new()
 	_confirmation_suppression.title = "Supprimer le scénario"
 	_confirmation_suppression.ok_button_text = "Supprimer"
 	_confirmation_suppression.cancel_button_text = "Annuler"
-	_confirmation_suppression.confirmed.connect(_supprimer_scenario)
+	_confirmation_suppression.confirmed.connect(func() -> void: supprimer_scenarios(_a_supprimer))
 	add_child(_confirmation_suppression)
 	var ligne_enregistrer := HBoxContainer.new()
 	_nom_scenario = LineEdit.new()
@@ -1196,6 +1212,11 @@ func _sur_accuse(accuse: Protocole.Accuse) -> void:
 		notifier("« %s » déplacé" % navire_choisi)
 	if accuse.id == _id_arret_serveur and _id_arret_serveur >= 0:
 		arret_serveur_accepte = true
+	if _suppressions.has(accuse.id):
+		var nom: String = _suppressions[accuse.id]
+		_suppressions.erase(accuse.id)
+		print("INSTRUCTEUR scénario %s supprimé" % nom)
+		notifier("Scénario « %s » supprimé" % nom)
 
 
 func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
@@ -1204,6 +1225,7 @@ func _sur_erreur(erreur: Protocole.ErreurServeur) -> void:
 		_heure_en_attente = false
 		_heure_accusee = false
 	_depot = {}
+	_suppressions.erase(erreur.id)            # le refus est notifié plus bas
 	if erreur.id == _id_preparation:
 		_id_preparation = -1
 	if erreur.id == _id_lancer:
@@ -1675,11 +1697,18 @@ func _changer_zone() -> void:
 
 
 func _charger_scenario() -> void:
-	if not preparation_modifiable() or _scenarios.selected < 0:
-		return
-	var nom := str(salle.scenarios[_scenarios.selected]["nom"])
+	if preparation_modifiable() and _scenarios.selected >= 0:
+		charger_scenario(str(salle.scenarios[_scenarios.selected]["nom"]))
+
+
+## Le scénario `nom` devient la préparation (« Charger », fenêtre « Exercices »).
+func charger_scenario(nom: String) -> bool:
+	if not preparation_modifiable():
+		notifier("Exercice en cours : l'arrêter avant d'ouvrir un scénario")
+		return false
 	client.commander_scenario(Protocole.ACTION_CHARGER, nom)
 	print("INSTRUCTEUR scénario %s chargé" % nom)
+	return true
 
 
 func _enregistrer_scenario() -> void:
@@ -1692,13 +1721,14 @@ func _enregistrer_scenario() -> void:
 	print("INSTRUCTEUR préparation enregistrée comme scénario %s" % nom)
 
 
-## 0.31.0 : le scénario enregistré choisi est supprimé (le serveur refuse ceux de la bibliothèque).
-func _supprimer_scenario() -> void:
-	if _scenarios.selected < 0 or salle == null:
-		return
-	var nom := str(salle.scenarios[_scenarios.selected]["nom"])
-	client.commander_scenario(Protocole.ACTION_SUPPRIMER, nom)
-	print("INSTRUCTEUR scénario %s supprimé" % nom)
+## Un « supprimer » par scénario nommé, livré ou enregistré (ETDEL, 17/12/2026) ; « supprimé » est écrit à l'accusé
+## (`_sur_accuse`), le refus du serveur sinon (`_sur_erreur`).
+func supprimer_scenarios(noms: Array) -> void:
+	for nom in noms:
+		var id := client.commander_scenario(Protocole.ACTION_SUPPRIMER, str(nom))
+		if id >= 0:
+			_suppressions[id] = str(nom)
+			print("INSTRUCTEUR suppression du scénario %s demandée (id %d)" % [nom, id])
 
 
 # --- Arrêt du serveur (0.13.2) -------------------------------------------------------------------------------
@@ -1883,6 +1913,11 @@ func _rafraichir() -> void:
 		if not _zone_listee():    # 0.24.0 : rien de choisi : toute zone de la liste peut être prise
 			_zones.select(-1)
 		_remplir(_scenarios, salle.scenarios, "nom", "titre", str(preparation.get("nom", "")))
+		if _explorateur.visible:
+			_explorateur.actualiser(salle.scenarios)
+		elif arguments.onglet == "exercices" and not _exercices_montres:
+			_exercices_montres = true
+			_explorateur.montrer(salle.scenarios)
 		_remplir(_modeles, salle.modeles, "modele", "titre", _modeles.get_item_text(_modeles.selected)
 				if _modeles.selected >= 0 else "")
 	# Navires joués de la préparation (ETDEL, 14/11/2026 : le trafic n'est que dans « Trafic et routes »).

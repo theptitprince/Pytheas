@@ -24,7 +24,13 @@
       "scenarios": [
         {
           "nom": "accostage_rade",
-          "titre": "Accostage au Port de la Rade"
+          "titre": "Accostage au Port de la Rade",
+          "zone": "",
+          "description": "",
+          "navires_joues": 0.0,
+          "trafic": 0.0,
+          "cabines": [],
+          "livre": false
         }
       ],
       "zones": [

@@ -676,8 +676,9 @@ scénario enregistré existant n'est remplacé qu'avec `remplacer`), relue avant
 scénarios de l'instructeur sont écrits dans `<enregistrements>/scenarios/<nom>.toml` (à côté de `sessions/` ;
 `[chemins] enregistrements` de `config_locale.toml`), **jamais dans `bibliotheque/scenarios`**, que remplace une mise à
 jour du dossier de Pytheas : un nom de la bibliothèque est refusé (`erreur`), un scénario de la bibliothèque n'est
-jamais écrasé. 0.31.0 : `supprimer` : le scénario enregistré `nom` est effacé (un scénario de la bibliothèque, jamais :
-`erreur`) ; la liste `salle.bibliotheque.scenarios` suit. `salle.bibliotheque.scenarios` réunit les deux dossiers ; un nom présent dans les deux désigne le
+jamais écrasé. 0.31.0 : `supprimer` : le scénario `nom` est effacé, livré ou enregistré (ETDEL, 17/12/2026 : aucun
+n'est imposé ; un nom inconnu ou un fichier qui ne s'efface pas : `erreur`) ; c'est le fichier servi sous ce nom qui part,
+un scénario enregistré qu'il masquait revient ; la liste `salle.bibliotheque.scenarios` suit. `salle.bibliotheque.scenarios` réunit les deux dossiers ; un nom présent dans les deux désigne le
 scénario de la bibliothèque.
 
 | Champ | Type | Présence (défaut) | Sens |
@@ -1287,7 +1288,7 @@ l'octet près.
 ### salle
 
 ```json
-{"type": "salle", "etat": "preparation", "navire": "eflexer", "preparation": {...}, "cabines": [{"navire": "eflexer", "cabine": "Cabine 1", "fenetres": 2}], "bibliotheque": {"zones": [{"nom": "essai", "titre": "..."}], "navires": [{"modele": "ferry_215", "titre": "..."}], "scenarios": [{"nom": "accostage_rade", "titre": "..."}]}}
+{"type": "salle", "etat": "preparation", "navire": "eflexer", "preparation": {...}, "cabines": [{"navire": "eflexer", "cabine": "Cabine 1", "fenetres": 2}], "bibliotheque": {"zones": [{"nom": "essai", "titre": "..."}], "navires": [{"modele": "ferry_215", "titre": "..."}], "scenarios": [{"nom": "accostage_rade", "titre": "...", "zone": "essai", "description": "...", "navires_joues": 1, "trafic": 1, "cabines": ["Cabine 1"], "livre": true}]}}
 ```
 
 (J6a) État de la salle, vu par la session qui le reçoit : à l'ouverture (après navires), puis à toutes les sessions à
@@ -1306,7 +1307,7 @@ sont pas envoyés.
 | navire | chaîne | facultatif (`""`) | navire conduit par cette session (cabine) ; `""` : aucun |
 | preparation | objet (voir le message `preparation`, les quatre coordonnées obligatoires) | obligatoire | préparation en vigueur : situation de départ de l'exercice en préparation ou en cours |
 | cabines | tableau d'objets `{navire, cabine, fenetres}` | facultatif (`[]`) | navires attribués à une cabine, dans l'ordre de la préparation : `navire`, `cabine` (chaînes, obligatoires), `fenetres` (entier, obligatoire : fenêtres de cabine connectées qui le suivent) |
-| bibliotheque | objet `{zones, navires, scenarios}` | facultatif (trois tableaux vides) | pour le poste instructeur : `zones` et `scenarios` : `{nom, titre}` (`titre` facultatif, la valeur de `nom`) ; `navires`, les navires joués seulement (pas les maquettes du banc d'essais) : `{modele, titre, livrees}` (`titre` facultatif, la valeur de `modele` ; (0.18.0) `livrees` : tableau de chaînes, facultatif `[]` : livrées nommées du modèle) ; chaque tableau facultatif (`[]`) |
+| bibliotheque | objet `{zones, navires, scenarios}` | facultatif (trois tableaux vides) | pour le poste instructeur : `zones` et `scenarios` : `{nom, titre}` (`titre` facultatif, la valeur de `nom`) ; (17/12/2026, explorateur d'exercices, ajout compatible : un poste antérieur les ignore) chaque scénario porte en plus, chacun facultatif : `zone` (chaîne, `""`), `description` (`[identite] description`, 500 caractères au plus, `""`), `navires_joues` (entier, navires joués, chacun avec sa cabine, `0`), `trafic` (entier, les autres navires, `0`), `cabines` (tableau des noms de cabine distincts, `[]`), `livre` (booléen : scénario livré, de `bibliotheque/scenarios` ou de `PYTHEAS_SCENARIOS`, plutôt qu'enregistré, `false`) ; `navires`, les navires joués seulement (pas les maquettes du banc d'essais) : `{modele, titre, livrees}` (`titre` facultatif, la valeur de `modele` ; (0.18.0) `livrees` : tableau de chaînes, facultatif `[]` : livrées nommées du modèle) ; chaque tableau facultatif (`[]`) |
 | declenche | booléen | facultatif (`false`) | (0.16.0) temps de l'exercice déclenché (faux en préparation et après un lancement, jusqu'au déclenchement) |
 | eclairage | objet `{heure, decalage, transition}` ou null | facultatif (`null`) | (0.16.0) heure d'éclairage changée par l'instructeur : `heure` (chaîne ISO 8601, obligatoire : heure d'éclairage au dernier état), `decalage` (nombre, s, défaut 0 : sur l'heure de l'exercice), `transition` (nombre ≥ 0, s) ; `null` : heure de l'exercice |
 | routes | objet (nom du navire → route) | facultatif (`{}`) | (0.18.0) routes des PNJ en vigueur pendant l'exercice en cours (dépôts en attente compris) ; `{}` en préparation (les routes sont dans `preparation.navires[].route`) |
