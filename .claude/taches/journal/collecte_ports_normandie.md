@@ -104,7 +104,7 @@ Isigny-sur-Mer et Barfleur (question 56), Port-en-Bessin, Courseulles, Carentan,
 
 ## Amers des trois ports (tâche `amers_ports.md`, à partir du 17/12/2026, 21 h 30)
 Un sous-agent par port ; tout est rangé hors dépôt dans `_SAUVEGARDE_SOURCES_SIMU\sources_monde\releves_amers\<port>\` (`RAPPORT.md` du port, un `sources.md` par amer, vues de Wikimedia Commons seulement). État à 22 h 15, après le premier tour :
-- **Cherbourg** (`cherbourg`) : 30 amers listés, 15 documentés (58 vues) et 8 vues générales de la rade ; 14 amers sans photo sur Commons (mât de Tourlaville, châteaux d'eau, vigies, jetées, terminal…) ; relancé.
+- **Cherbourg** (`cherbourg`) : 30 amers listés ; après la relance, 16 documentés (64 vues) et 20 vues générales (rade, petite rade et port de commerce, dont plusieurs depuis la mer). Commons n'a aucune photo du mât de Tourlaville, des châteaux d'eau, des vigies, de la balise du Homet, de Saint-Joseph, des cheminées, des portiques du terminal ni de la tour de Maupertus : pages publiques notées pour des vues de tiers, non prises (Google Earth en 3D exclu la nuit). Fort du Roule et château d'eau de 140 m lus sur la carte du SHOM (22 h 21).
 - **Granville** (`granville`) : 12 amers listés, 5 documentés (26 vues) ; Commons a refusé des requêtes (limite de débit) ; relancé.
 - **Caen-Ouistreham** (`caen_ouistreham`) : en cours.
 Les `RAPPORT.md` de Cherbourg et de Granville ont été relus : décomptes de vues conformes aux fichiers, aucun fichier vide.
