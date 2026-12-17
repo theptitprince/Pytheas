@@ -319,3 +319,26 @@ Emprise Lambert-93 : 5 m, 268 500 à 275 910 × 6 851 500 à 6 857 730 ; 1 m, 27
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture. Île Harbour, digue Nord, Herflux : croix à 3 pixels au plus du symbole (**15 m au plus**), symboles en partie masqués par les inscriptions ; la carte de ce niveau est plus généralisée que le cartouche.
 - 1 m : raccords sans couture, limite du cartouche visible ; digue Nord, môles Est et Sud-Est, môles du vieux port : croix au centre de l'étoile à 1 pixel près (**1 m au plus**).
+
+## 11. Lannion — fait au niveau 8 (pas de plan du port servi)
+### Fiche
+- **Classement** (Pub 191, PDF 92 et 93) : port de rivière qui assèche de 2,5 à 5 m ; jusqu'à 50 m, 4 m en vives-eaux et 2,2 m en mortes-eaux ; accès difficile, connaissance locale nécessaire ; pilotes au Yaudet, embarquement 0,8 mille NW de l'embouchure.
+- **Cartes du SHOM** : un cadre « Cartouche B » est porté sur Lannion, mais le service n'en sert pas le contenu (niveaux 9 et 10 : même carte agrandie). Numéros et échelles non trouvés.
+- **Feux** (Pub 114 PDF 132 ; inscriptions lues ; positions `shom_balisage`) :
+  | Feu | Pub 114 | Inscription de la carte | Position (`shom_balisage`) |
+  |---|---|---|---|
+  | Beg Léguer | 7780 : Oc(4)W.R.G 12 s, 60 m, W 12 | Oc(4)WRG.12s60m | 48,73872 N, −3,54862 |
+  | Locquémeau, alignement avant | 7784 : Q.W.R.G, 39 m | Dir Q.WRG.39m | 48,7213 N, −3,56852 |
+- **Amers** : sur la carte, blockhaus de Beg Léguer, Le Yaudet Sp (62), château de Kerham, aérodrome de Lannion-Servel, château d'eau (135).
+- **Marée** : RAM 2025 ligne 76, site Locquemeau (48,725 N, −3,581667) : PHMA 10,06 ; PMVE 9,15 ; PMME 7,3 ; NM 5,38 ; BMME 3,45 ; BMVE 1,3 ; PBMA 0,17 m au-dessus du ZH ; ZH à −4,923 m IGN69. Aucun site RAM nommé Lannion.
+- **Sources ouvertes** : non recomptées par le sous-agent pour ce port ; jeux régionaux (RGE ALTI 25 m, OSM Bretagne, balisage, épaves) ; Copernicus GLO-30 absent (N48 W004).
+- **Manque** : plan du port de Lannion (cartouche B non servi : MBTiles d'ETDEL `08-Trebeurdin-Bregnogan-SHOM.mbtiles` à vérifier), LiDAR HD, BD TOPO, BD ORTHO, Litto3D.
+
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_lannion_5m` | 8 (5 m/px) | 4 | 334 400 à 345 800, 386 600 à 393 500 | 2 280 × 1 380 px | 58,9 % |
+Emprise Lambert-93 : 216 500 à 227 440 × 6 865 500 à 6 871 730 (deux vues de terre au Nord-Est écartées ; la ville de Lannion, à l'Est du cadre du cartouche, est une carte à petite échelle agrandie).
+
+### Contrôle (planche regardée)
+- Raccords sans couture ; Beg Léguer et Locquémeau : croix sur le symbole à 2 pixels près (**10 m au plus**).
