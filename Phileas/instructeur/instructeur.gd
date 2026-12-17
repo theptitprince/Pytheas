@@ -96,7 +96,7 @@
 # Arguments (poste/arguments.gd) : --serveur, --port-tcp, --port-udp, --capture, --capture-apres,
 # --quitter-apres, --sans-reglages (impliqué par --capture : aucun réglage de l'utilisateur écrit dans user://),
 # --meteo-essai (ciel à 7/8 et pluie modérée) ; captures : --onglet cabines, ou trafic, environnement (page du panneau
-# de droite), --navire NOM (navire choisi au départ).
+# de droite), ou exercices (fenêtre « Exercices » ouverte à la première salle), --navire NOM (navire choisi au départ).
 # Panneau d'environnement : vent, courant, visibilité et (0.15.1) météo visuelle (nuages, pluie).
 # Journal (sortie standard) : lignes préfixées par « INSTRUCTEUR ». Avec --quitter-apres S, ligne de bilan :
 #   INSTRUCTEUR bilan connecte=<true|false> etats=<n> zone=<true|false> navires=<true|false> dernier_pas=<n>
@@ -123,6 +123,7 @@ const CarteMarine := preload("res://socle/carte_s57/carte_s57.gd")
 const PanneauEnvironnement := preload("res://instructeur/environnement/panneau_environnement.gd")
 const RegardsVues := preload("res://instructeur/regards_vues.gd")
 const PriseNavire := preload("res://instructeur/prise_navire.gd")
+const ExplorateurScenarios := preload("res://instructeur/explorateur_scenarios.gd")
 
 ## 0.16.0 : libellés courts des instruments (cases de la préparation) et des rôles de fenêtre (liste des fenêtres).
 ## 0.31.0 : deux GPS et deux gyros (§ 6.5).
@@ -209,6 +210,8 @@ var _bouton_charger: Button
 var _confirmation_suppression: ConfirmationDialog
 var _a_supprimer: Array[String] = []      # scénarios nommés par la confirmation ouverte
 var _suppressions := {}                   # id d'un « supprimer » envoyé → nom du scénario, jusqu'à l'accusé ou au refus
+var _explorateur: ExplorateurScenarios    # fenêtre « Exercices » (17/12/2026)
+var _exercices_montres := false           # --onglet exercices : fenêtre ouverte une fois, à la première salle
 var _nom_scenario: LineEdit
 var _remplacer: CheckBox
 var _bouton_enregistrer: Button
@@ -679,6 +682,15 @@ func _construire() -> void:
 				_confirmation_suppression.popup_centered())
 	supprimer.tooltip_text = "Supprimer le scénario choisi, livré ou enregistré"
 	ligne_scenario.add_child(supprimer)
+	_explorateur = ExplorateurScenarios.new()
+	_explorateur.ouvrir.connect(charger_scenario)
+	_explorateur.supprimer.connect(supprimer_scenarios)
+	add_child(_explorateur)
+	var exercices := _bouton("Exercices…", func() -> void:
+			if salle != null:
+				_explorateur.montrer(salle.scenarios))
+	exercices.tooltip_text = "Liste des scénarios : zone, navires, trafic, cabines ; ouvrir, supprimer en nombre"
+	ligne_zone.add_child(exercices)               # la ligne des scénarios est déjà pleine
 	colonne.add_child(ligne_scenario)
 	_confirmation_suppression = ConfirmationDialog.new()
 	_confirmation_suppression.title = "Supprimer le scénario"
@@ -1685,9 +1697,15 @@ func _changer_zone() -> void:
 
 
 func _charger_scenario() -> void:
-	if not preparation_modifiable() or _scenarios.selected < 0:
+	if preparation_modifiable() and _scenarios.selected >= 0:
+		charger_scenario(str(salle.scenarios[_scenarios.selected]["nom"]))
+
+
+## Le scénario `nom` devient la préparation (« Charger », fenêtre « Exercices »).
+func charger_scenario(nom: String) -> void:
+	if not preparation_modifiable():
+		notifier("Exercice en cours : l'arrêter avant d'ouvrir un scénario")
 		return
-	var nom := str(salle.scenarios[_scenarios.selected]["nom"])
 	client.commander_scenario(Protocole.ACTION_CHARGER, nom)
 	print("INSTRUCTEUR scénario %s chargé" % nom)
 
@@ -1894,6 +1912,11 @@ func _rafraichir() -> void:
 		if not _zone_listee():    # 0.24.0 : rien de choisi : toute zone de la liste peut être prise
 			_zones.select(-1)
 		_remplir(_scenarios, salle.scenarios, "nom", "titre", str(preparation.get("nom", "")))
+		if _explorateur.visible:
+			_explorateur.actualiser(salle.scenarios)
+		elif arguments.onglet == "exercices" and not _exercices_montres:
+			_exercices_montres = true
+			_explorateur.montrer(salle.scenarios)
 		_remplir(_modeles, salle.modeles, "modele", "titre", _modeles.get_item_text(_modeles.selected)
 				if _modeles.selected >= 0 else "")
 	# Navires joués de la préparation (ETDEL, 14/11/2026 : le trafic n'est que dans « Trafic et routes »).
