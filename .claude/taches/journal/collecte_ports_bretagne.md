@@ -62,11 +62,45 @@ Brest est placé au rang 2 faute de sa description (Pub. 143 à télécharger, N
 ### Vues de la carte
 | Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
 |---|---|---|---|---|---|
-| `shom_raster_marine_saint_malo_5m` | 8 (5 m/px) | 9 (3 × 3) | 439 600 à 449 900, 376 100 à 384 600 | 2 060 × 1 700 px | 99,9 % |
-| `shom_raster_marine_saint_malo_1m` | 10 (1 m/px) | 11 (4 + 4 + 3) | 448 300 à 451 000, 376 400 à 378 000 | 2 700 × 1 600 px | 93,9 % |
+| `shom_raster_marine_saint_malo_5m` | 8 (5 m/px) | 9 (3 × 3) | 439 000 à 450 500, 375 400 à 385 300 | 2 300 × 1 980 px | 87,9 % |
+| `shom_raster_marine_saint_malo_1m` | 10 (1 m/px) | 11 (4 + 4 + 3) | 448 100 à 451 200, 376 200 à 378 300 | 3 100 × 2 100 px | 74,9 % |
 Emprise Lambert-93 : 5 m, 320 500 à 331 440 × 6 848 700 à 6 857 920 (de la bouée d'atterrissage et du Vieux Banc à l'Ouest jusqu'au port, Cézembre et la Grande Conchée au Nord) ; 1 m, 329 200 à 332 094 × 6 849 000 à 6 850 844 (le coin Nord-Est, sur la terre, non pris).
 
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture visible entre les 9 vues (traits de sondes et de chenaux continus), habillage absent à l'intérieur ; deux taches noires au bord seulement (bouton de zoom de la vue Sud-Ouest, logo de la vue Sud-Est), hors des eaux du chenal. Recalage : Grand Jardin, Le Buron, Les Courtis, Môle des Noires : la croix tombe sur le point du symbole à 2 pixels près, soit **10 m au plus**.
-- 1 m : raccords sans couture entre les 11 vues ; noir au coin Nord-Est (vue non prise, sur la terre). Recalage : Môle des Noires, Fl.R.4s, F.Vi de la gare maritime, F.R.23m : croix au centre de l'étoile à 1 pixel près, **1 m au plus**. La boîte (intérieur en Lambert Manche) coupe le Nord du bassin Duguay-Trouin ; les vues le portent jusqu'à 6 850 844 Lambert-93.
+- 1 m : raccords sans couture entre les 11 vues ; noir au coin Nord-Est (vue non prise, sur la terre). Recalage : Môle des Noires, Fl.R.4s, F.Vi de la gare maritime, F.R.23m : croix au centre de l'étoile à 1 pixel près, **1 m au plus**.
 - Reste : vues du barrage et de l'aval de la Rance non prises (hors du port de commerce) ; Rochebonne et La Balue, arrière des alignements, hors des vues (sur la terre).
+- Boîte : rectangle en Lambert Manche qui contient toutes les vues (premier assemblage sur l'intérieur des vues : il coupait le Nord du bassin Duguay-Trouin et, à Brest, plus de 300 m du port, la convergence des méridiens entre Lambert-93 et Lambert Manche tournant les vues de quelques degrés). Les coins hors des vues sont en noir, canal de validité nul ; la couverture donnée est la part valide de la boîte.
+
+## 2. Brest — fait
+### Fiche
+- **Classement** : la Pub 191 ne décrit pas Brest (PDF 86 : mouillage sûr en rade de Brest pour tous navires ; l'Iroise « fronts the W approaches to the Port of Brest » ; renvoi à la Pub. 143, absente du registre). Tirant d'eau, longueur admise et quais : **non trouvés** dans les sources au registre. Le jeu `shom_ports` (BDML_PORTS 16/06/2021) nomme « Port de Brest », « Port de Commerce », « Base Navale », 45 postes à quai (postes 1 à 16, Jean-Bart, A à Y), 46 grues, 1 barrage antipollution ; station de pilotage 48,3035 N −4,6813, pilotage obligatoire au-dessus de 50 m à l'Est de la ligne Saint-Mathieu–Toulinguet (attribut INFORM). Sur la carte (niveau 10) : bassins n° 1 à 6, formes de radoub n° 1 à 3, quais de réparation n° 1 à 5, poste des pétroliers, poste des caboteurs, terminal vraquier, poste des câbliers, RoRo, silos ; profondeurs entretenues des postes renvoyées à la « nota 3 » de la carte (non visible dans les vues).
+- **Cartes du SHOM** : la carte servie au niveau 8 porte deux fois « Utiliser carte 7399 (INT 1833) » sur le port et la rade abri, et une limite de carte « 7399 (INT 1833) » au banc du Corbeau : **7399 (INT 1833)** est le plan du port servi au niveau 10. Échelle non lue ; numéro de la carte d'approche non lu.
+- **Feux** (Pub 113 List of Lights 2025, PDF 29 à 31 ; inscriptions lues sur les vues ; positions `shom_balisage`, couche `lights`) :
+  | Feu | Pub 113 | Inscription de la carte | Position (`shom_balisage`) |
+  |---|---|---|---|
+  | Petit-Minou (alignement 068° avec Portzic) | 152 : Fl(2)W.R 6 s, 32 m, W 17 | Fl(2)WR… (niveau 8) | 48,33652 N, −4,61432 |
+  | Roche Mengam (danger isolé) | 154 : Fl(3)W.R 12 s, 10 m, W 9 | Fl(3)WR.12s10m | 48,33874 N, −4,57586 |
+  | Pointe du Portzic | 160 : Oc(2)W.R 12 s, 56 m, W 17 | Oc(2)WR.12s56m, Dir Q.54m, Dir Q(6)+LFl.15s54m | 48,35828 N, −4,53401 |
+  | Port de commerce, jetée du Sud (passe de l'Est) | 192 et 196 : Oc(2)R et Oc(2)G 6 s | Oc(2)R.6s8m5M ; Oc(2)G.6s7m5M | 48,3783 N, −4,47458 ; 48,37937 N, −4,47538 |
+  | Passe Ouest (de la Santé) | 184 et 188 : Iso.G et Iso.R 4 s | Iso.R.4s11m4M ; Iso.G.4s9m8M | 48,37803 N, −4,48501 (Iso.R) |
+  | Alignement d'entrée (343°30') | 180 et 180.1 : Q.W.R.G 17 m ; Q.W 32 m | Dir Q.32m9M ; Dir Q.WRG.24m (Vigie, Penfeld) | 48,38073 N, −4,49405 |
+  | Brise-lames E et O de l'entrée | 176 et 178 : Q.G et Q.R, 10 m | Q.R.10m9M (niveau 8) | non relevées |
+  | Océanopolis (Moulin Blanc) | — | Iso.G.4s3M | 48,37532 N, −4,4455 |
+  | Chenal du port : R4, R6, R3, FORME 3 | — | Fl(3)R.12s, Fl.R.4s, Fl(3)G.12s, Q(6)+LFl.15s | non relevées |
+  | Atterrissage : Saint-Mathieu, Kermovan, Le Four | 104, 84, 48 (voir liste) | hors des vues | — |
+- **Amers** : la Pub 191 n'en cite pas pour Brest. Sur la carte : Préfecture maritime, Vigie, château (Tr), silos, Monument américain, clochers Saint-Louis et Saint-Sauveur, château d'eau de Plougastel (« Le château d'eau de Plougastel et la tourelle du Mengam ≠ 074,5° »), pylônes (R Lts) 169 et 172 m, Ifremer (R Lts).
+- **Marée** : RAM 2025 ligne 88, site Brest (48,3825 N, −4,494722) : PHMA 7,93 ; PMVE 7,05 ; PMME 5,5 ; NM 4,14 ; BMME 2,7 ; BMVE 1,15 ; PBMA 0,25 m au-dessus du ZH ; ZH à −3,635 m IGN69 (repère NO-47). Marégraphe REFMAR de Brest au registre (`shom_refmar\brest`).
+- **Sources ouvertes au registre** (sous-agent, ±5 km) : balisage 132 objets (38 bouées, 29 balises, 67 feux, 19 amers) ; épaves 22, obstructions 381 (champ concentré en rade, à regarder) ; câbles 15, conduites 8 ; zones réglementées 15 ; HOMONIM Atlantique 100 m ; RGE ALTI 25 m (dalle 140000_6830000) ; OSM Bretagne ; HISTOLITT ; LTM ; REFMAR Brest. Fenêtres LiDAR HD et BD TOPO des seuls amers.
+- **Manque** : description du port (Pub. 143, NGA, ouverte, à télécharger), LiDAR HD, BD TOPO, BD ORTHO, RGE ALTI fin, Copernicus GLO-30 (dalle N48 W005 absente), Litto3D, MNT côtier fin, atlas de courants de la rade et du goulet, numéro de la carte d'approche et échelle de la 7399.
+
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_brest_5m` | 8 (5 m/px) | 10 (5 × 2) | 251 900 à 270 300, 346 600 à 353 900 | 3 680 × 1 460 px | 82,8 % |
+| `shom_raster_marine_brest_1m` | 10 (1 m/px) | 15 (5 × 3) | 266 200 à 270 000, 351 300 à 353 400 | 3 800 × 2 100 px | 82,7 % |
+Emprise Lambert-93 : 5 m, 132 000 à 150 000 × 6 830 000 à 6 836 230 (Bertheaume, Petit Minou, goulet, rade abri, port de commerce, banc du Corbeau, Moulin Blanc) ; 1 m, 146 300 à 149 900 × 6 833 900 à 6 835 744 (jetée Est au polder et Océanopolis). Non pris : le Nord des bassins n° 1 à 3 au-delà de 6 835 744 (sur la terre, quai Armand Considère compris), la Penfeld et le port militaire (hors commerce), le port du Château (plaisance).
+
+### Contrôle (planches regardées)
+- 5 m : raccords sans couture ; noir aux seuls bords. Recalage : Petit-Minou, Mengam, Portzic : croix sur le symbole à 2 pixels près (**10 m au plus**) ; les feux de la passe de l'Est sur la carte de ce niveau (carte moins détaillée qu'au niveau 10) : croix sur le feu rouge, le feu vert moins net.
+- 1 m : raccords sans couture entre les 15 vues ; Oc(2)R, Oc(2)G, Iso.R.4s (passe Ouest), Iso.G.4s (Océanopolis) : croix au centre de l'étoile à 1 pixel près, **1 m au plus**.
