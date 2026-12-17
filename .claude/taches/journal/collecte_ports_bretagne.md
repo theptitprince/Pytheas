@@ -217,11 +217,13 @@ Emprise Lambert-93 : 5 m, 241 500 à 252 440 × 6 870 800 à 6 886 000 (les deux
 |---|---|---|---|---|---|
 | `shom_raster_marine_le_legue_5m` | 8 (5 m/px) | 6 (2 × 3) | 395 100 à 403 100, 363 800 à 373 500 | 1 600 × 1 940 px | 87,2 % |
 | `shom_raster_marine_le_legue_1m` | 10 (1 m/px) | 11 (5 + 4 + 2) | 394 700 à 398 500, 364 400 à 366 500 | 3 800 × 2 100 px | 61,4 % |
+| `shom_raster_marine_le_legue_2m5` | 9 (2,5 m/px) | 5 | 397 100 à 401 100, 365 500 à 370 400 | 1 600 × 1 960 px | 72,8 % |
 Emprise Lambert-93 : 5 m, 276 000 à 283 410 × 6 839 500 à 6 848 720 ; 1 m, 275 300 à 278 900 × 6 840 100 à 6 841 944 (vues de terre au Nord non prises). Non pris : le Grand Léjon et le Rohein (au large, au Nord-Est), le Sud de l'anse d'Yffiniac.
 
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture ; la carte agrandie du bas se raccorde à sa limite sans décalage visible. Bouée Le Légué, Pointe à l'Aigle, VQ.R, Iso.G : croix sur le symbole à 2 pixels près (**10 m au plus**).
 - 1 m : raccords sans couture ; Pointe à l'Aigle, VQ.R, Iso.G, Fl.R.2,5s de l'entrée des bassins, n° 4 : croix au centre du symbole à 1 pixel près (**1 m au plus**).
+- 2,5 m (chenal d'approche de la Pointe à l'Aigle à la bouée Le Légué, 277 830 à 281 536 × 6 841 100 à 6 845 710 Lambert-93 ; carte nette au niveau 9) : raccords sans couture ; bouée Le Légué, Pointe à l'Aigle, VQ.R : croix sur le symbole à 1 pixel près (**2,5 m au plus**).
 
 ## 6. Lézardrieux — fait
 ### Fiche
