@@ -1280,7 +1280,7 @@ func _gui_input(event: InputEvent) -> void:
 			if zone == "echelle" or zone == "plus" or zone == "moins":
 				_echelle_suivante(-sens)
 			elif zone.is_empty() and _sur_carte(b.position):
-				# Sur la carte : zoom continu (ETDEL, 17/12/2026, écart voulu à l'appareil, qui va de palier en palier) ;
+				# Sur la carte : zoom continu (ETDEL, 17/12/2026, écart voulu : l'appareil, UG 3-21, n'a que boutons Up/Down et liste) ;
 				# factor : crans fractionnaires des pavés tactiles (0 : souris, un cran).
 				auto = false
 				_changer_echelle(denominateur * pow(PAS_MOLETTE, -sens * (b.factor if b.factor > 0.0 else 1.0)))

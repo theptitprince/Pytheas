@@ -3,8 +3,9 @@
 
 ## État pour une reprise
 - Chantier `ecdis_lisse`, branche `chantier/ecdis_lisse`, tâche `.claude/taches/essai_17_12_ecdis.md` : **fini**, tout est commité (17/12/2026, 20 h 30). Aucun push, aucune fusion.
-- Commits : 081a879 (lissage, zoom à la molette, contrôle `verifier_lissage_ecdis.gd`) ; 0fa8d9e (consignes `docs/20_instruments.md`) ; 246666c (action `w` de molette dans le parcours souris des essais) ; et ce journal.
+- Commits : d4c11ae (journal ouvert) ; 081a879 (lissage, zoom à la molette, contrôle `verifier_lissage_ecdis.gd`) ; 0fa8d9e (consignes `docs/20_instruments.md`) ; 246666c (action `w` de molette dans le parcours souris des essais) ; puis ce journal et une correction de rédaction (même commit).
 - Reste à l'orchestrateur : relire, fusionner (fichiers touchés : `Phileas/poste/ecdis/{ecran,lignes,veille,souris_essai,lissage}_ecdis.gd`, `Phileas/outils/verifier_lissage_ecdis.gd`, `docs/20_instruments.md`), jouer la suite complète, ligne de `CHANGELOG.md` (non touché, pour éviter un conflit entre chantiers). Numéro de la question ouverte ajoutée : 69 (à renuméroter si un autre chantier a pris le 69).
+- **Décision à confirmer par l'orchestrateur** (lecture du point 2 de la tâche) : vecteur, prédicteur, ERBL, Parallel Index et région de sécurité gardent leur forme calculée sur ce qui est reçu, mais **partent du navire dessiné (lissé)**, sinon ils sauteraient contre la coque une fois par seconde ; points de la trace, CPA/TCPA, alertes, curseur, MOB, TM et centrage restent sur la position reçue. Une ligne par lecteur à rendre si ce choix est refusé.
 - Reste à ETDEL : juger à l'écran le lissage et le pas de la molette (question 69).
 
 ## Ce qui est fait
@@ -40,6 +41,10 @@ Sur la carte : 2^(1/4) par cran (crans fractionnaires des pavés tactiles par `f
   - `manche_ferry_215_maquette` (route droite, 8 nœuds), 5 583 images : saut dessiné 0,011 m au plus ; position reçue : 2,18 m.
 - **Molette, événements injectés** (même lancement droit, `souris=…;w:800:450:n`) : 1:2 000 → 3 crans vers le haut → 1:1 189,2 ; 1 cran vers le bas → 1:1 414,2 ; 2 demi-crans (factor 0,5) → 1:1 189,2 ; échelle manuelle. Valeurs exactes (2 000 / 2^(3/4) = 1 189,2). L'échelle de départ 1:2 000 vient des réglages de l'utilisateur, lus sans être écrits (essais : aucune écriture).
 - Captures (hors dépôt) : `D:\CLAUDE_CODE\_SIMU\captures\essai_17_12\ecdis_lisse_giration.png`, `ecdis_lisse_molette.png`, `ecdis_molette_avant.png`, `ecdis_molette_3_crans.png`.
+
+- Contrôles existants : il n'existe pas de contrôle GDScript dédié à l'ECDIS (seulement `--ecdis-essai` en lancement réel) ; en tiennent lieu le contrôle ci-dessus, les deux lancements réels (rc 0, aucune SCRIPT ERROR) et `Pytheas/tests/noyau/test_depot.py` (sans réseau) : 11 passés.
+- `docs/50_postes.md` relu (l. 772, « Reste de l'ECDIS », et tout le fichier) : aucune entrée du lissage.
+- Capture `ecdis_molette_3_crans.png` : bouton 1:1,189, Overscale (x10.1), barre d'échelle allongée : l'échelle affichée est l'échelle réelle.
 
 ## Rapporté sans être rejoué
 - Molette sur la zone de l'échelle, sur + et − : retour aux paliers (1:16 818 → 1:20 000) ; 60 crans arrêtés à 1:500 : sonde headless du sous-agent (événements injectés dans `_gui_input`), sonde effacée ensuite.
