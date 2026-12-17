@@ -70,9 +70,13 @@ Journaux lus, sans rien toucher : `_SIMU_ESSAI\Pytheas\enregistrements\sessions\
 - Elles sont versées d'un bloc en tête du `serveur.log` de la première session, une seule fois. Une ligne signale les pertes s'il y en a.
 
 **Un journal par application et par processus de Phileas**
-- Le journal de fichier de Godot est coupé dans `project.godot`.
+- Le `godot.log` du moteur reste en service (réglage par défaut) en plus de ce journal : il garde la trace d'un échec de démarrage d'avant l'autoload (pilote graphique, pck, script préchargé), pour un exécutable sans console. Il est commun aux applications et s'entremêle ; le journal par application est la référence pour dater un incident.
 - L'autoload `socle/journal.gd` ajoute un `Logger` (`OS.add_logger`) qui écrit `user://logs/<application>_<AAAA-MM-JJ_hh-mm-ss>_<pid>.log`. L'application vaut vue, instruments, radar, ecdis, instructeur ou phileas.
 - 10 fichiers sont gardés par application (`# ESTIME`). Le dossier des réglages ne change pas.
+
+- Relecture du 17/12 : une fenêtre libre n'est plus signalée (seuls les écrans pilotés) ; essai `test_fenetre_libre_pas_a_relancer`.
+- Rôles regroupés : aucun regroupement ne contient de rôle du monde (`motif_fenetre` n'admet que `FENETRES_ONGLETS`, sans `vue3d` ni `vue_conning`), donc `application_des_roles` (Python, « un rôle du monde ») et `Applications.role_admis` (Godot, « tous ») concordent sur toute place admise ; rien à accorder.
+- Rejoué après la relecture (17/12, 21 h 40) : essais purs 482 passés ; `test_ecrans_cales.py` avec ports 10 passés ; `verifier_configurateur_roles` 53, `verifier_journal` 6, `verifier_protocole` 0 faute, conformes. `test_reconnexion.py` est adapté (sa fenêtre radar libre n'est plus signalée) mais **pas rejoué** : il ouvre des ports, à jouer avant la fusion.
 
 ## 4. Hors de ce chantier, à poser à la fusion
 - **`Phileas/instructeur/instructeur.gd`**, réservé à l'autre chantier : une vraie notification au clic sur « Lancer l'exercice ».
@@ -84,7 +88,7 @@ Journaux lus, sans rien toucher : `_SIMU_ESSAI\Pytheas\enregistrements\sessions\
     				func(a: Dictionary) -> String: return str(a["texte"])))))
     ```
 - **`Pytheas/pytheas/commun/PROTOCOLE_RESEAU.md`** : la ligne 0.31.0 du tableau des versions reçoit « `cabines.cabines[].a_relancer` (ajout compatible) ». Elle n'est pas touchée ici, pour ne pas entrer en conflit avec le chantier `scenarios`.
-- **`docs/50_postes.md`**, ligne proposée : « Journal de fichier de Phileas : un fichier par processus, `user://logs/<application>_<date>_<heure>_<pid>.log` (vue, instruments, radar, ecdis, instructeur, phileas), 10 gardés par application ; le journal de fichier de Godot est coupé (`project.godot`). »
+- **`docs/50_postes.md`**, ligne proposée : « Journal de fichier de Phileas : un fichier par processus, `user://logs/<application>_<date>_<heure>_<pid>.log` (vue, instruments, radar, ecdis, instructeur, phileas), 10 gardés par application ; le `godot.log` du moteur reste en service en plus, pour les échecs de démarrage ; le journal par application est la référence pour dater un incident. »
 - **Commentaires devenus inexacts**, qui nomment encore `user://logs/godot.log` : `Pytheas/pytheas/lanceur/__init__.py` l. 79-80, `Pytheas/installation/construire.ps1` l. 60, `export_presets.modele.cfg` l. 50. Le comportement ne change pas, car le lanceur relaie les sorties standard.
 
 ## 5. Ce qui est prouvé, rapporté, non vérifié
@@ -95,7 +99,7 @@ Journaux lus, sans rien toucher : `_SIMU_ESSAI\Pytheas\enregistrements\sessions\
 - **Journal du serveur**, contrôle réel avec `--enregistrements` au scratchpad : le `serveur.log` de la première session commence par l'annonce, « PRET », l'ouverture des sessions, l'écran annoncé « (instruments, libre) », la disposition et « lancement… ». Ce sont exactement les lignes qui manquaient le 17/12.
 - **Journal de Phileas**, contrôles réels : `instruments_…_<pid>.log` en fenêtre, `radar_…` et `ecdis_…` en headless. Chacun reçoit ses lignes PHILEAS, y compris quand le processus est tué ; le vidage se fait à chaque ligne.
   - Pendant que le processus tourne, l'Explorateur de Windows montre une taille de 0 octet ; le contenu est pourtant bien écrit.
-  - Des `godot*.log` continuent de paraître dans le même dossier. Ceux que j'ai lus viennent des autres chantiers, qui n'ont pas encore ce `project.godot` : explorateur de scénarios, `verifier_lissage_ecdis`, ECDIS sur le port 47440. Aucun ne nomme le port 47430 ni ce chantier.
+  - Des `godot*.log` du moteur paraissent dans le même dossier, comme prévu (voir § 3) ; ceux que j'ai lus viennent des autres chantiers (explorateur de scénarios, `verifier_lissage_ecdis`, ECDIS sur le port 47440). Aucun ne nomme le port 47430 ni ce chantier.
 - **Message `cabines` après « lancer »**, contrôle réel sur 47430 : deux messages arrivent entre l'accusé de « lancer » et celui de « déclencher », et le dernier porte `a_relancer`. L'essai réseau qui l'attend ne restera donc pas bloqué.
 - **Contrôles Godot headless** :
   - `verifier_configurateur_roles.gd` : 53 contrôles, conforme ;
@@ -117,7 +121,6 @@ Journaux lus, sans rien toucher : `_SIMU_ESSAI\Pytheas\enregistrements\sessions\
 
 ## 6. Questions ouvertes (défaut entre parenthèses)
 - Le rôle est nommé différemment sur la fenêtre (« vue 3D et bande d'instruments ») et au configurateur (« Vue et conning ») : faut-il un seul libellé ? (Défaut : laisser ainsi.)
-- Une fenêtre **libre** posée sur une place d'une autre application garde son propre rôle et fonctionne : c'est la règle du 16/12. Elle est signalée « à relancer » quand même, puisque la place ne montre pas ce qu'on y a réglé. (Défaut : signaler.)
 - La salle publie encore la fenêtre restée en configuration comme `vue_conning` conduisant le navire (`fenetres` du message salle) : ce n'était pas dans la tâche. (Défaut : laisser ; l'état des cabines dit la vérité.)
 
 ## Références

@@ -134,12 +134,12 @@ def test_exemples_de_cabine_sans_role_retire():
                 assert motif_roles(roles) == "" and not set(roles_fenetre(roles)) & set(FENETRES_RETIREES), exemple.name
 
 
-def _cabine_etat(application: str, presents: set[str], *places) -> dict:
+def _cabine_etat(application: str, presents: set[str], *places, libre: bool = False) -> dict:
     """État de la cabine « C » (message cabines) : un écran BASE annoncé avec cette application, ces places."""
     cabines = Cabines(None)
     cabines.annoncer({**ANNONCE, "application": application}, set())
     cabines.disposer("C", _disposition(*places))
-    return cabines.etat({i: {} for i in presents}, {}, {})["cabines"][0]
+    return cabines.etat({i: {"libre": libre} for i in presents}, {}, {})["cabines"][0]
 
 
 def test_instruments_sur_une_place_de_vue_a_relancer():
@@ -151,6 +151,12 @@ def test_instruments_sur_une_place_de_vue_a_relancer():
     # La bonne application sur la même place : rien à relancer, la cabine peut manœuvrer.
     etat = _cabine_etat("vue", {BASE}, _place("vue", BASE, "vue_conning"))
     assert etat["a_relancer"] == [] and etat["conduite"] is True
+
+
+def test_fenetre_libre_pas_a_relancer():
+    """Une fenêtre libre garde son propre rôle et fonctionne : seuls les écrans pilotés sont signalés."""
+    etat = _cabine_etat("instruments", {BASE}, _place("vue", BASE, "vue_conning"), libre=True)
+    assert etat["a_relancer"] == []
 
 
 def test_a_relancer_ni_absent_ni_editeur():

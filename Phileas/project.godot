@@ -27,8 +27,6 @@ Journal="*res://socle/journal.gd"
 [debug]
 
 gdscript/warnings/untyped_declaration=1
-file_logging/enable_file_logging=false
-file_logging/enable_file_logging.pc=false
 
 [display]
 

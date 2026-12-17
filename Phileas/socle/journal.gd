@@ -1,11 +1,13 @@
 # ETDEL © 2026 — journal de fichier de chaque processus de Phileas : un fichier par application et par lancement
 #
 # Phileas Vue, Instruments, Radar et ECDIS partagent le même dossier user:// (mêmes réglages) : le journal de Godot
-# (user://logs/godot.log) y était commun et s'écrasait ou s'entremêlait (essai du 17/12/2026). Il est coupé
-# (project.godot, debug/file_logging) ; chargé d'office (autoload) avant la scène principale, ce nœud ajoute un
-# Logger qui écrit user://logs/<application>_<date>_<heure>_<pid>.log : print (préfixe PHILEAS des modules), erreurs
-# et avertissements du moteur et des scripts, avec leur pile d'appels. Les lignes du moteur d'avant son chargement
-# (démarrage de Godot) restent sur la sortie standard seulement.
+# (user://logs/godot.log) y est commun et s'écrase ou s'entremêle (essai du 17/12/2026). Il reste en service, en plus
+# de ce journal, parce qu'il garde la trace d'un échec de démarrage d'avant le chargement de l'autoload (pilote
+# graphique, pck, script préchargé), seule trace d'un exécutable sans console. Chargé d'office (autoload) avant la
+# scène principale, ce nœud ajoute un Logger qui écrit user://logs/<application>_<date>_<heure>_<pid>.log : print
+# (préfixe PHILEAS des modules), erreurs et avertissements du moteur et des scripts, avec leur pile d'appels. Les
+# lignes du moteur d'avant son chargement restent sur la sortie standard et dans le godot.log. Ce journal par
+# application est la référence pour dater un incident.
 extends Node
 
 const Applications := preload("res://poste/applications.gd")
@@ -13,8 +15,8 @@ const Arguments := preload("res://poste/arguments.gd")
 
 const DOSSIER := "user://logs"
 ## Fichiers gardés par application, le nouveau compris (ESTIME : une séance d'essai lance chaque application quelques
-## fois, relances comprises ; 10 garde la séance en cours et la précédente, comme les 5 godot.log que Godot gardait
-## pour toutes les applications ensemble).
+## fois, relances comprises ; 10 garde la séance en cours et la précédente). Le ménage ne vise que <application>_*.log :
+## les godot*.log du moteur ne sont pas touchés.
 const GARDES := 10
 
 var _ecrivain: Ecrivain

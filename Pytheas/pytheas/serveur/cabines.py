@@ -532,11 +532,12 @@ class Cabines:
         for cabine in sorted(set(self.dispositions) | set(navires)):
             disposition = self.dispositions.get(cabine, disposition_vide())
             absents = [p["nom"] for p in disposition["places"] if p["ident"] and p["ident"] not in presents]
-            # Écran présent dont l'application n'affiche pas les rôles de sa place (vide : projet ouvert dans
-            # l'éditeur, qui admet tout) : il reste à son écran de configuration, à relancer.
+            # Écran piloté présent dont l'application n'affiche pas les rôles de sa place (vide : projet ouvert dans
+            # l'éditeur, qui admet tout) : il reste à son écran de configuration, à relancer. Une fenêtre libre
+            # garde son propre rôle et fonctionne : elle n'est pas signalée.
             a_relancer = []
             for p in disposition["places"]:
-                if not (p["ident"] in presents and p["roles"]):
+                if not (p["ident"] in presents and p["roles"]) or presents[p["ident"]].get("libre", False):
                     continue
                 application = str(self.ecrans.get(p["ident"], {}).get("application", ""))
                 attendue = application_des_roles(p["roles"])
