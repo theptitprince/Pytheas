@@ -251,11 +251,13 @@ Emprise Lambert-93 : 5 m, 276 000 à 283 410 × 6 839 500 à 6 848 720 ; 1 m, 27
 |---|---|---|---|---|---|
 | `shom_raster_marine_lezardrieux_5m` | 8 (5 m/px) | 17 | 367 700 à 383 000, 392 400 à 408 400 | 3 060 × 3 200 px | 76,4 % |
 | `shom_raster_marine_lezardrieux_1m` | 10 (1 m/px) | 5 | 369 800 à 371 500, 393 800 à 395 800 | 1 700 × 2 000 px | 67,2 % |
+| `shom_raster_marine_lezardrieux_2m5_1` à `_4` | 9 (2,5 m/px) | 3 + 4 + 3 + 3 | 369 200 à 379 800, 393 700 à 406 500 (quatre boîtes, au registre) | 880 × 1 960 à 1 600 × 1 960 px | 59 à 82 % |
 Emprise Lambert-93 : 5 m, 250 500 à 264 970 × 6 869 500 à 6 884 700 (de Lézardrieux et Paimpol au Sud jusqu'aux Basses des Héaux, plateau des Sirlots et Échaudés à l'Est ; ce jeu sert aussi d'approche à Paimpol) ; 1 m, 252 000 à 253 482 × 6 870 800 à 6 872 644. Non pris : le Trieux en amont de Lézardrieux (Pontrieux), les Héaux au-delà de 6 884 700.
 
 ### Contrôle (planches regardées)
 - 5 m : raccords sans couture ; noir aux bords et aux coins non pris. Rosedo, La Croix, Bodic, Le Paon : croix sur le symbole à 2 pixels près (**10 m au plus**).
 - 1 m : raccords sans couture ; Perdrix : croix au pied du symbole à 1 pixel près (**1 m au plus**).
+- 2,5 m, Grand Chenal du Trieux de Lézardrieux à l'entrée, en quatre jeux le long de la bande (251 500 à 262 265 × 6 870 800 à 6 882 886 Lambert-93) ; carte nette au niveau 9, sauf la vue du port de Lézardrieux (cartouche agrandi) : raccords sans couture ; Perdrix, Coatmer aval et amont, La Croix, Rosédo, quatre marques de l'entrée : croix sur le symbole à 1 pixel près (**2,5 m au plus**).
 
 ## 7. Paimpol — fait
 ### Fiche
