@@ -283,3 +283,39 @@ Emprise Lambert-93 : 190 500 à 197 910 × 6 855 490 à 6 873 680 (la vue la plu
 
 ### Contrôle (planche regardée)
 - Raccords sans couture ; La Lande, île Noire, île Louet, n° 3, n° 4 : croix sur le symbole à 2 pixels près (**10 m au plus**).
+
+## 9. Pontrieux — rien à prendre au service
+- **Classement** (Pub 191, PDF 97) : bassin à flot d'environ 1 mille, maintenu à 3,9 m par un barrage ; jusqu'à 60 m et 11 m de large, 4,5 m en vives-eaux et 3 m en mortes-eaux ; écluse de 65 × 12 m ; petits caboteurs et plaisance ; câble aérien de 25 m de tirant d'air ; pilotage et amers : renvoi à Lézardrieux.
+- **Carte** : en amont de Lézardrieux, le service ne sert sur le Trieux qu'une carte à petite échelle agrandie, dont le dessin de la rivière s'arrête vers 6 863 000 Lambert-93, avant Pontrieux : aucune vue prise. À chercher dans les cartes MBTiles d'ETDEL (`07-Granville-Trebeurdin-SHOM.mbtiles`, emprise jusqu'à −3,78°, à vérifier).
+- **Marée** : aucun site RAM nommé Pontrieux ; site le plus proche : Lézardrieux (ligne 68).
+- **Sources ouvertes** : balisage 11 objets dans une boîte autour d'un point approché (le sous-agent n'avait pas de position source) ; RGE ALTI 25 m ; OSM Bretagne.
+
+## 10. Saint-Quay-Portrieux — fait
+### Fiche
+- **Classement** (Pub 191, PDF 99) : nouveau port accessible à toute heure de marée ; le vieux port reçoit jusqu'à 700 gt et 47 m, 3,5 m en vives-eaux. Aucun trafic de commerce décrit au-delà des petits caboteurs et de la pêche. Sur la carte (niveau 10, cartouche du port) : digues Nord et Sud, môles Est et Sud-Est, risberme, bassins de pêche et de plaisance (pontons 1 à 10, 1,5 à 2,5 m).
+- **Cartes du SHOM** : « Cartouche A » sur Portrieux au niveau 8 ; numéros et échelles non trouvés. Au niveau 10, hors du cartouche du port, carte à plus petite échelle agrandie (limite visible).
+- **Feux** (Pub 114 PDF 134 ; inscriptions lues ; positions `shom_balisage`) :
+  | Feu | Pub 114 | Inscription de la carte | Position (`shom_balisage`) |
+  |---|---|---|---|
+  | Digue Nord (secteurs) | 7926 : Iso.W.R.G 4 s, 16 m, W 15 | Dir Iso.WRG.4s16m | 48,64983 N, −2,81816 |
+  | Môle Est | — | Fl(3)G.12s10m | 48,64723 N, −2,81713 |
+  | Môle Sud-Est | — | Fl(3)R.12s10m | 48,64755 N, −2,81524 |
+  | Vieux port, môles | 7928 et 7932 : Fl.G 2,5 s et Fl.R 2,5 s | Fl.G.2,5s11m ; Fl.R.2,5s8m | 48,64511 N −2,82246 ; 48,64435 N −2,82267 |
+  | Île Harbour | 7924 : Fl.W.R.G 4 s, 16 m, W 9 | Phare Fl.WRG.4s16m | 48,6665 N, −2,8083 |
+  | Herflux | — | Dir Fl(2)WRG.6s10m | 48,65107 N, −2,79911 |
+  | Binic (voisin) | 7936 : Fl(4)G 15 s, 12 m | hors des vues | — |
+- **Amers** : sur la carte, Saint-Quay Sp (65), Étables-sur-Mer clocher (102), N.-D. de l'Espérance Sp (68), château d'eau (119), tour de l'Eau (Madeux).
+- **Marée** : RAM 2025 ligne 63, site Saint-Quay-Portrieux (48,6475 N, −2,818056) : PHMA 12,62 ; PMVE 11,45 ; PMME 8,8 ; NM 6,46 ; BMME 4,15 ; BMVE 1,55 ; PBMA 0,23 m au-dessus du ZH ; ZH à −5,908 m IGN69 (repère N.R.K3V3-45a).
+- **Sources ouvertes** : non recomptées par le sous-agent pour ce port ; mêmes jeux régionaux que Le Légué (RGE ALTI 25 m, Copernicus GLO-30 N48 W003, OSM Bretagne, balisage, épaves).
+- **Manque** : comme Le Légué.
+
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_saint_quay_5m` | 8 (5 m/px) | 4 (2 × 2) | 387 100 à 394 900, 375 400 à 382 100 | 1 560 × 1 340 px | 87,2 % |
+| `shom_raster_marine_saint_quay_1m` | 10 (1 m/px) | 6 (2 × 3) | 390 000 à 391 700, 377 700 à 379 700 | 1 700 × 2 000 px | 79,6 % |
+Emprise Lambert-93 : 5 m, 268 500 à 275 910 × 6 851 500 à 6 857 730 ; 1 m, 271 300 à 272 782 × 6 853 700 à 6 855 544.
+
+### Contrôle (planches regardées)
+- 5 m : raccords sans couture. Île Harbour, digue Nord, Herflux : croix à 3 pixels au plus du symbole (**15 m au plus**), symboles en partie masqués par les inscriptions ; la carte de ce niveau est plus généralisée que le cartouche.
+- 1 m : raccords sans couture, limite du cartouche visible ; digue Nord, môles Est et Sud-Est, môles du vieux port : croix au centre de l'étoile à 1 pixel près (**1 m au plus**).
