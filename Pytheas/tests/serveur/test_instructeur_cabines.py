@@ -219,6 +219,31 @@ def test_scenario_livre_supprime_comme_un_enregistre(monkeypatch, tmp_path):
             salle.Salle.supprimer(inconnu)
 
 
+
+def test_scenarios_resumes_pour_l_explorateur(monkeypatch, tmp_path):
+    """17/12/2026 : chaque scénario de la liste publiée porte zone, description, navires joués, trafic, cabines
+    distinctes (défaut « Cabine <rang> ») et origine ; un fichier illisible garde son nom, résumé vide."""
+    from pytheas.commun import bibliotheque
+    from pytheas.serveur import salle
+
+    livres, enregistres = tmp_path / "livres", tmp_path / "enregistrements"
+    (enregistres / "scenarios").mkdir(parents=True)
+    livres.mkdir()
+    (livres / "trois.toml").write_text(
+        '[identite]\nnom = "Trois navires"\ndescription = "' + "x" * 600 + '"\n[simulation]\nzone = "essai"\n'
+        '[[navires]]\njoue = true\n[[navires]]\njoue = true\ncabine = "Cabine 1"\n[[navires]]\njoue = false\n',
+        encoding="utf-8")
+    (enregistres / "scenarios" / "casse.toml").write_text("[identite", encoding="utf-8")
+    monkeypatch.setattr(bibliotheque.chemins, "RACINE_BIBLIOTHEQUE", tmp_path / "sans_bibliotheque")
+    monkeypatch.setenv(bibliotheque.VARIABLE_SCENARIOS, str(livres))
+    monkeypatch.setattr(bibliotheque, "_enregistrements", enregistres)
+    casse, trois = salle.bibliotheque_salle()["scenarios"]
+    assert trois == {"nom": "trois", "titre": "Trois navires", "zone": "essai",
+                     "description": "x" * salle.LONGUEUR_MAX_DESCRIPTION, "navires_joues": 2, "trafic": 1,
+                     "cabines": ["Cabine 1"], "livre": True}
+    assert casse == {"nom": "casse", "titre": "casse", "zone": "", "description": "", "navires_joues": 0,
+                     "trafic": 0, "cabines": [], "livre": False}
+
 # --- § 11.11 : renommer, supprimer une cabine -------------------------------------------------------------------------
 def test_cabine_renommee_puis_supprimee_la_preparation_suit(salle_preparation):
     _, instructeur = salle_preparation

@@ -1324,7 +1324,7 @@ class Salle:
 	var cabines: Array[CabineSalle] = []
 	var zones: Array[Dictionary] = []          # {"nom", "titre"}
 	var modeles: Array[Dictionary] = []        # {"modele", "titre", "livrees" (0.18.0, PackedStringArray)}
-	var scenarios: Array[Dictionary] = []      # {"nom", "titre"}
+	var scenarios: Array[Dictionary] = []      # {"nom", "titre", "zone", "description", "navires_joues", "trafic", "cabines", "livre"}
 	## 0.16.0 : temps déclenché (faux en préparation et après un lancement, jusqu'au déclenchement) ; heure
 	## d'éclairage changée ({"heure", "decalage", "transition"}, {} : heure de l'exercice) ; fenêtres de cabine
 	## connectées ({"id", "navire", "cabine", "fenetre", "poste", "numero", "adresse", "commande"}).
@@ -2885,7 +2885,14 @@ static func _canonique_salle(m: Dictionary, l: Lecteur) -> Dictionary:
 		bibliotheque["scenarios"] = _objets_facultatifs(b, "scenarios", "bibliotheque.", l,
 				func(o: Dictionary, ch: String) -> Dictionary:
 					var nom := l.texte(o, "nom", ch)
-					return {"nom": nom, "titre": l.texte_facultatif(o, "titre", nom, ch)})
+					# 17/12/2026 (explorateur d'exercices) : résumé du scénario, chaque champ facultatif.
+					return {"nom": nom, "titre": l.texte_facultatif(o, "titre", nom, ch),
+							"zone": l.texte_facultatif(o, "zone", "", ch),
+							"description": l.texte_facultatif(o, "description", "", ch),
+							"navires_joues": float(l.entier(o, "navires_joues", ch)) if o.has("navires_joues") else 0.0,
+							"trafic": float(l.entier(o, "trafic", ch)) if o.has("trafic") else 0.0,
+							"cabines": l.textes(o, "cabines", ch) if o.has("cabines") else [],
+							"livre": l.booleen(o, "livre", ch) if o.has("livre") else false})
 	c["bibliotheque"] = bibliotheque
 	# 0.16.0 : temps déclenché (défaut faux), heure d'éclairage changée (objet ou null), fenêtres de cabine connectées.
 	c["declenche"] = l.booleen(m, "declenche") if m.has("declenche") else false

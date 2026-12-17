@@ -68,7 +68,7 @@ from typing import Any, Callable, Collection, Mapping, Sequence
 
 from pytheas.commun import chemins
 from pytheas.commun.bibliotheque import (
-    CLES_MAREE_MONDE, DEBUT_DEFAUT, FICHIER_MONDE, NOEUD, REGIME_AUTOPROPULSION, ErreurBibliotheque, chemin_navire, chemin_scenario, chemin_zone,
+    CLES_MAREE_MONDE, DEBUT_DEFAUT, FICHIER_MONDE, NOEUD, PREFIXE_CABINE, REGIME_AUTOPROPULSION, ErreurBibliotheque, chemin_navire, chemin_scenario, chemin_zone,
     dossier_paquet, dossier_scenarios_enregistres, lire_scenario, lister_navires, lister_scenarios,
     lister_scenarios_bibliotheque, lister_zones, navire_joue,
 )
@@ -146,7 +146,7 @@ def maquette_de_bassin(chemin: Path) -> bool:
         return False
 
 
-def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
+def bibliotheque_salle() -> dict[str, list[dict[str, Any]]]:
     """Zones, navires joués et scénarios de la bibliothèque, pour le poste instructeur (champ `bibliotheque` de
     salle)."""
     def titre(chemin: Path, *section: str) -> str:
@@ -172,9 +172,34 @@ def bibliotheque_salle() -> dict[str, list[dict[str, str]]]:
             continue
         navires.append({"modele": nom, "titre": titre(chemin, "identite", "nom") or nom,
                         "livrees": livrees_modele(chemin)})          # 0.18.0 : livrées nommées du modèle
-    scenarios = [{"nom": nom, "titre": titre(chemin_scenario(nom), "identite", "nom") or nom}
-                 for nom in lister_scenarios()]
+    livres = set(lister_scenarios_bibliotheque())
+    scenarios = []
+    for nom in lister_scenarios():
+        resume = resume_scenario(chemin_scenario(nom))
+        scenarios.append({"nom": nom, **resume, "titre": resume["titre"] or nom, "livre": nom in livres})
     return {"zones": zones, "navires": navires, "scenarios": scenarios}
+
+
+LONGUEUR_MAX_DESCRIPTION = 500     # caractères publiés : la liste part dans chaque message salle
+
+
+def resume_scenario(chemin: Path) -> dict[str, Any]:
+    """17/12/2026 (explorateur d'exercices) : titre, zone, description, navires joués (avec cabine), trafic (les
+    autres) et cabines distinctes d'un scenario.toml, d'une seule lecture, sans validation ; vides s'il est illisible."""
+    try:
+        donnees = tomllib.loads(chemin.read_text(encoding="utf-8"))
+        identite, navires = donnees.get("identite", {}), donnees.get("navires", [])
+        joues = [navire for navire in navires if navire.get("joue") is True]
+        cabines: list[str] = []
+        for rang, navire in enumerate(joues, 1):            # cabine par défaut comme `lire_scenario`
+            cabine = str(navire.get("cabine", f"{PREFIXE_CABINE} {rang}"))
+            if cabine not in cabines:
+                cabines.append(cabine)
+        return {"titre": str(identite.get("nom", "")), "zone": str(donnees.get("simulation", {}).get("zone", "")),
+                "description": str(identite.get("description", ""))[:LONGUEUR_MAX_DESCRIPTION],
+                "navires_joues": len(joues), "trafic": len(navires) - len(joues), "cabines": cabines}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {"titre": "", "zone": "", "description": "", "navires_joues": 0, "trafic": 0, "cabines": []}
 
 
 def livrees_modele(chemin: Path) -> list[str]:

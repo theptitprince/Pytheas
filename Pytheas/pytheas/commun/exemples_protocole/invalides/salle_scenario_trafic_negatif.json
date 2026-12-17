@@ -1,0 +1,5 @@
+{
+  "description": "17/12/2026 : résumé d'un scénario de la bibliothèque avec un trafic négatif",
+  "trame": "{\"type\":\"salle\",\"etat\":\"preparation\",\"preparation\":{\"nom\":\"x\",\"zone\":\"essai\",\"debut\":\"d\",\"environnement\":{\"vent\":{\"vitesse\":10.2888888889,\"direction\":4.71238898038},\"courant\":{\"vitesse\":0.5,\"direction\":1.57079632679},\"visibilite\":18520},\"navires\":[]},\"bibliotheque\":{\"scenarios\":[{\"nom\":\"x\",\"trafic\":-1}]}}",
+  "motif": "entier de 0 à ENTIER_MAX attendu"
+}

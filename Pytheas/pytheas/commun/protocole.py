@@ -1503,7 +1503,13 @@ _BIBLIOTHEQUE = _objet({"zones": (_tableau(_NOM_TITRE), []),
                                                      "titre": (_chaine, _Comme("modele")),
                                                      # 0.18.0 : livrées nommées du modèle.
                                                      "livrees": (_tableau(_chaine), [])})), []),
-                        "scenarios": (_tableau(_NOM_TITRE), [])})
+                        # 17/12/2026 (explorateur d'exercices), ajout compatible : résumé de chaque scénario.
+                        "scenarios": (_tableau(_objet({"nom": (_chaine, _OBLIGATOIRE),
+                                                       "titre": (_chaine, _Comme("nom")), "zone": (_chaine, ""),
+                                                       "description": (_chaine, ""),
+                                                       "navires_joues": (_entier, 0.0), "trafic": (_entier, 0.0),
+                                                       "cabines": (_tableau(_chaine), []),
+                                                       "livre": (_booleen, False)})), [])})
 
 
 def _regimes_ordonnes_par_defaut(lus: dict[str, Any]) -> list[float | None]:
