@@ -2,10 +2,11 @@
 # Collecte des ports, secteur normandie (17/12/2026)
 
 ## État pour une reprise
+- Les niveaux de la RAM des trois ports ont été relus sur `RAM.csv` (lignes Cherbourg, Ouistreham, Granville) : ils concordent avec les fiches.
 - Les trois ports de commerce du secteur ont leurs vues assemblées et regardées, leurs fiches et leurs lignes au registre : Cherbourg, Caen-Ouistreham, Granville. Isigny-sur-Mer et Barfleur sont classés en décor (question 56) : pas de vues.
 - Reprise du soir (20 h 20 à 20 h 35) : boîtes d'assemblage élargies à l'enveloppe des vues (le premier passage rognait 50 à 150 m par bord : phare du Roc et Le Loup hors de la carte de Granville) ; trou du canal de Caen comblé (vue de Blainville) ; plan à 1 m de Cherbourg étendu à tout le plan (69 vues au lieu de 15) ; rade de Caen ajoutée au niveau 9 (10 vues) ; tous les `carte.tif` rejoués et regardés.
-- Reste : les positions des feux et amers dans les fiches ; les numéros et échelles des cartes du SHOM, non trouvés localement ; Dives-sur-Mer et Deauville-Trouville, hors de tous les secteurs.
-- Le jeton que la page porte expire au bout d'environ une heure (dalles refusées, carte blanche) : recharger la page, puis reprendre la main sur la carte (le crochet de la carte est posé sur le prototype de `esri/map`, puis un glisser de la carte). Ajouté le 17/12/2026 à 20 h 15 environ, à Granville.
+- Reste : les numéros et échelles des cartes du SHOM, non trouvés localement ; Dives-sur-Mer et Deauville-Trouville, hors de tous les secteurs.
+- Le jeton que la page porte expire au bout de 20 à 60 minutes (deux fois ce soir) (dalles refusées, carte blanche) : recharger la page, puis reprendre la main sur la carte (le crochet de la carte est posé sur le prototype de `esri/map`, puis un glisser de la carte). Ajouté le 17/12/2026 à 20 h 15 environ, à Granville.
 
 ## Liste des ports du secteur (établie avant toute capture)
 Source : NGA, Pub. 191, *Sailing Directions (Enroute) English Channel* (`msi_nga_pub191` au registre, 20e éd.), secteurs 3 (§ 3.33 à 3.45), 4 (§ 4.30 à 4.34) et 5 (§ 5.2 à 5.10). Critère (`docs/30_monde.md` § 7.5.2) : au moins un poste à quai de commerce accessible à un navire de 50 m.
@@ -28,7 +29,7 @@ Source : NGA, Pub. 191, *Sailing Directions (Enroute) English Channel* (`msi_nga
 
 Ordre : la Pub 191 ne donne aucun tonnage ; Cherbourg passe en tête sur sa description (port de commerce en eau profonde, accessible à toute heure), Caen-Ouistreham ensuite (accès par écluse et canal, à marée). Question à l'orchestrateur : un classement par trafic (source à trouver) peut inverser les rangs 1 et 2 ; défaut : l'ordre ci-dessus.
 
-Hors de tous les secteurs, à signaler à l'orchestrateur : entre l'Orne et Honfleur, Dives-sur-Mer et Deauville-Trouville (Pub 191 § 5.10) ne sont ni dans ce secteur ni dans celui de Caux.
+Hors de tous les secteurs, à signaler à l'orchestrateur : entre l'Orne et Honfleur, la Dives (Pub 191 § 5.10, lu : « small fishing vessels and pleasure craft », donc hors commerce) et Trouville-Deauville (Pub 191 : seulement nommés « the small ports of Trouville-Deauville », sans description de commerce trouvée dans le texte extrait) ne sont ni dans ce secteur ni dans celui de Caux.
 
 ## Méthode des vues (17/12/2026)
 - Page `MapServer?f=jsapi` du service RasterMarine, dans le navigateur intégré, sans jeton ni connexion de notre part (la page porte le sien ; il n'est ni lu ni écrit). Fenêtre émulée à 800 × 730 : carte de 776 × 657 pixels en (12, 48), comme les relevés précédents (`rect = [12, 48, 776, 657]`) ; le volet de l'application était masqué, l'émulation de la taille suffit : chaque capture est contrôlée à 800 × 730 et chaque emprise à la résolution du niveau.
@@ -94,6 +95,114 @@ Au niveau 10, le plan du port est agrandi (écritures plus grandes qu'à Cherbou
 
 ## Ports en décor ou hors commerce
 Isigny-sur-Mer et Barfleur (question 56), Port-en-Bessin, Courseulles, Carentan, Grandcamp-Maisy, Saint-Vaast-la-Hougue, Diélette, Carteret : aucune vue prise, d'après la liste ci-dessus.
+
+## Annexe : feux et amers du Balisage maritime du SHOM, positions
+Source : Balisage maritime du SHOM (`shom_balisage`, BDML_BALISAGE, révision du 17/06/2026), objets fixes (balises, amers, châteaux d'eau) dans 5 km de Cherbourg et de Ouistreham-Caen, 3 km de Granville ; bouées comptées dans les fiches, non listées. Positions WGS84 en degrés décimaux, telles que la base les donne ; « haut. » : hauteur de la structure ; feu : rythme, hauteur focale et portée (milles). Extraction faite par un script de travail le 17/12/2026, non relue objet par objet sur la carte.
+
+### Cherbourg
+| Objet | Nom | Lat. | Long. | Haut. (m) | Feu |
+|---|---|---|---|---|---|
+| bcncar | Happetout | 49.6744 | -1.5733 | 12.0 |  |
+| bcncar |  | 49.6734 | -1.6173 |  | VQ+LFl(6)(1).W.10.0s 4.7 m 4.0 M (322.0-32.0) |
+| bcnlat |  | 49.6714 | -1.5987 | 22.0 | Iso(1).G.4.0s 18.0 m 7.0 M |
+| bcnlat |  | 49.6534 | -1.6315 |  | Q(1).G 11.0 m 6.0 M |
+| bcnlat |  | 49.6486 | -1.6180 | 10.0 | Fl(3).R.12.0s 6.0 m 5.0 M |
+| bcnlat |  | 49.6526 | -1.6279 | 8.0 | LFl(1).R.10.0s 4.6 m 2.0 M |
+| bcnlat |  | 49.6527 | -1.6313 |  | Q(1).R 11.0 m 6.0 M |
+| bcnlat |  | 49.6494 | -1.6267 |  | Fl(2).R.6.0s 3.0 m 1.0 M |
+| bcnlat |  | 49.6702 | -1.5847 | 23.0 | Oc(2).W.6.0s 19.0 m 10.0 M (55.0-120.0); Oc(2).R.6.0s 19.0 m 7.0 M (120.0-55.0) |
+| bcnlat |  | 49.6465 | -1.6186 | 6.0 | Fl(4).R.15.0s 2.8 m 3.0 M (6.0-186.0) |
+| bcnlat |  | 49.6581 | -1.6162 | 14.0 | Q(1).G 10.0 m 6.0 M |
+| bcnlat |  | 49.6489 | -1.6166 | 4.5 | Fl(1).G.4.0s 1.9 m 5.0 M |
+| bcnlat |  | 49.6513 | -1.6135 |  | Oc(1).R.4.0s 9.0 m 4.0 M |
+| bcnlat |  | 49.6499 | -1.6252 | 7.0 | Fl(2).G.6.0s 1.0 M |
+| bcnlat |  | 49.6457 | -1.6195 | 8.0 | Fl(4).G.15.0s 4.4 m 3.0 M |
+| bcnlat |  | 49.6479 | -1.6192 | 10.0 | Fl(3).G.12.0s 7.0 m 6.0 M |
+| bcnlat |  | 49.6717 | -1.6634 | 13.0 | Fl(2).G.6.0s 8.0 m 4.0 M |
+| bcnlat |  | 49.6599 | -1.5706 | 6.0 | Fl(2).R.6.0s 5.0 m 4.0 M |
+| bcnspp | Le Tromet | 49.6747 | -1.5827 | 12.0 |  |
+| bcnspp |  | 49.6534 | -1.6429 | 32.0 | Q(1).G 26.0 m 12.0 M (189.1-195.1) |
+| bcnspp |  | 49.6248 | -1.5995 |  | Q(1).W 158.0 m 20.0 M |
+| bcnspp |  | 49.6521 | -1.5956 |  | Q(1).W 26.0 m 19.0 M |
+| bcnspp |  | 49.6518 | -1.6400 |  | VQ(1).W.0.5s 4.0 M (253.0-261.0) |
+| bcnspp |  | 49.6525 | -1.6403 | 21.0 | Q(1).W 16.0 m 11.0 M (250.0-280.0) |
+| bcnspp |  | 49.6591 | -1.6409 | 13.0 | Q(1).G 11.0 m 10.0 M (190.1-194.1) |
+| bcnspp |  | 49.6600 | -1.6307 | 8.0 | F.W None M (267.0-327.0) |
+| bcnspp |  | 49.6597 | -1.6297 | 6.0 | F.W 4.4 m None M (267.0-327.0) |
+| bcnspp |  | 49.6512 | -1.6435 |  | VQ(1).W.0.5s 4.0 M (253.0-261.0) |
+| bcnspp |  | 49.6543 | -1.6016 |  | Q(1).W 22.0 m 19.0 M |
+| bcnspp |  | 49.6730 | -1.6249 |  | Fl(2+1).11.10.0s 2.9 m 3.0 M |
+| daymar |  | 49.6590 | -1.6329 | 9.0 | Q(1).W 4.9 m 17.0 M (137.3-143.3) |
+| lndmrk | Saint-Joseph | 49.6412 | -1.6001 | 34.0 |  |
+| lndmrk | Saint-Clément | 49.6388 | -1.6132 | 30.0 |  |
+| lndmrk | Ancienne Vigie | 49.6581 | -1.6325 | 50.0 |  |
+| lndmrk | Octeville | 49.6254 | -1.6426 | 116.0 |  |
+| lndmrk | Hainneville | 49.6496 | -1.6830 | 81.0 |  |
+| lndmrk | Tourlaville | 49.6376 | -1.5628 | 78.0 |  |
+| lndmrk | Basilique Sainte-Trinité | 49.6421 | -1.6231 | 32.0 |  |
+| lndmrk | Notre-Dame du Voeu | 49.6362 | -1.6288 | 60.0 |  |
+| lndmrk | Cherbourg Fort de l'Ouest | 49.6743 | -1.6478 | 24.0 | Fl(3).W.15.0s 19.0 m 24.0 M (122.0-355.0); Fl(3).R.15.0s 19.0 m 20.0 M (355.0-122.0) |
+| lndmrk |  | 49.6464 | -1.6166 | 40.0 | Q(1).W 35.0 m 17.0 M (138.8-141.8) |
+| lndmrk | Vigie du Homet | 49.6597 | -1.6298 |  |  |
+| siltnk | Hainneville | 49.6472 | -1.6807 | 83.0 |  |
+| siltnk | Octeville | 49.6238 | -1.6232 | 140.0 |  |
+| siltnk | Le Becquet | 49.6500 | -1.5565 | 44.0 |  |
+| siltnk |  | 49.6174 | -1.6002 | 194.0 | Q(1).W 194.0 m 20.0 M |
+
+### Ouistreham-Caen
+| Objet | Nom | Lat. | Long. | Haut. (m) | Feu |
+|---|---|---|---|---|---|
+| bcncar |  | 49.3005 | -0.2478 |  | VQ(1).W 2.0 m 2.0 M |
+| bcnlat |  | 49.2850 | -0.2470 | 7.0 | Q(1).R 4.7 m 4.0 M |
+| bcnlat | Saint-Médard | 49.3004 | -0.2438 | 8.0 | Q(1).R 7.0 m 5.0 M |
+| bcnlat | Barnabé | 49.3005 | -0.2459 | 10.0 | Q(1).G 7.0 m 5.0 M |
+| bcnlat |  | 49.2926 | -0.2468 | 13.0 | Fl(2).G.6.0s 12.0 m 3.0 M |
+| bcnlat | Riva | 49.2956 | -0.2465 | 13.0 | Fl(1).G.4.0s 9.0 m 3.0 M |
+| bcnlat | Banc des Corbeilles | 49.2925 | -0.2447 | 12.0 | Fl(2).R.6.0s 11.0 m 3.0 M |
+| bcnlat |  | 49.2877 | -0.2435 | 13.0 | Fl(1).R.4.0s 9.0 m 5.0 M (330.0-150.0) |
+| bcnlat | Quilbé | 49.2955 | -0.2444 | 13.0 | Fl(1).R.4.0s 9.0 m 3.0 M |
+| bcnlat |  | 49.2796 | -0.2473 | 34.0 | Oc(3).R.12.0s 30.0 m 18.0 M (183.5-186.5) |
+| bcnlat |  | 49.2851 | -0.2467 | 14.0 | Oc(3).R.12.0s 11.0 m 17.0 M (183.5-186.5) |
+| bcnspp |  | 49.2591 | -0.2546 |  | Q(1).R 26.0 m 9.0 M |
+| bcnspp |  | 49.2792 | -0.2488 | 20.0 | Q(1).W 17.0 m 6.0 M |
+| bcnspp |  | 49.2803 | -0.2474 | 20.0 | Iso(1).W.4.0s 17.0 m 7.0 M |
+| bcnspp |  | 49.2803 | -0.2486 | 16.0 | Q(1).W 13.0 m 6.0 M |
+| bcnspp |  | 49.2832 | -0.2468 | 16.0 | Iso(1).W.4.0s 14.0 m 7.0 M |
+| daymar |  | 49.1865 | -0.3296 |  | F.G 6.0 M |
+| daymar |  | 49.1859 | -0.3292 |  | F.R 6.0 M |
+| daymar |  | 49.1864 | -0.3298 |  | F.G 6.0 M |
+| daymar |  | 49.1863 | -0.3293 |  | Iso(1).W.4.0s 38.0 m 9.0 M |
+| daymar |  | 49.1860 | -0.3290 |  | F.R 6.0 M |
+| daymar |  | 49.1862 | -0.3295 |  | Iso(1).W.4.0s 38.0 m 9.0 M |
+| lndmrk | La Trinité | 49.1862 | -0.3527 | 70.0 |  |
+| lndmrk | Ouistreham | 49.2762 | -0.2580 | 47.0 |  |
+| lndmrk | Caen | 49.2048 | -0.3576 | 145.0 |  |
+| lndmrk | Saint-Jean | 49.1805 | -0.3580 |  |  |
+| lndmrk | Saint-Serge | 49.1999 | -0.3091 |  |  |
+| lndmrk | Phare de Ouistreham | 49.2799 | -0.2479 | 43.0 | Oc(1).W.4.0s 37.0 m 17.0 M (90.0-115.0); Oc(1).R.4.0s 37.0 m 13.0 M (115.0-151.0); Oc(1).W.4.0s 37.0 m 17.0 M (151.0-90.0) |
+| siltnk | Ouistreham | 49.2708 | -0.2655 | 46.0 |  |
+
+### Granville
+| Objet | Nom | Lat. | Long. | Haut. (m) | Feu |
+|---|---|---|---|---|---|
+| bcncar | La Fourchie | 48.8359 | -1.6169 | 16.0 |  |
+| bcnisd | Le Loup | 48.8263 | -1.6041 | 11.0 | Fl(2).W.6.0s 8.0 m 11.0 M |
+| bcnlat |  | 48.8317 | -1.5984 | 19.0 | Fl(2).R.6.0s 12.0 m 5.0 M |
+| bcnlat |  | 48.8325 | -1.5988 | 11.0 | Q(1).G.1.2s 4.3 m 1.5 M |
+| bcnlat | Jetée Ouest | 48.8310 | -1.6039 | 19.0 | Fl(1).R.2.5s 12.0 m 4.0 M |
+| bcnlat |  | 48.8323 | -1.5984 | 10.0 | Fl(2).G.6.0s 3.8 m 5.0 M |
+| bcnlat | Jetée Est | 48.8323 | -1.6033 | 18.0 | Fl(1).G.2.5s 11.0 m 4.0 M |
+| bcnlat |  | 48.8324 | -1.5990 | 11.0 | Q(1).R.1.2s 4.3 m 1.5 M |
+| bcnspp |  | 48.8315 | -1.5953 | 10.0 | Fl(1).Y.2.5s 4.2 m 1.8 M |
+| bcnspp |  | 48.8321 | -1.5973 | 10.0 | Fl(1).Y.2.5s 4.2 m 1.8 M |
+| bcnspp |  | 48.8318 | -1.5963 | 10.0 | Fl(1).Y.2.5s 4.2 m 1.8 M |
+| bcnspp |  | 48.8312 | -1.5943 | 10.0 | Fl(1).Y.2.5s 4.2 m 1.8 M |
+| bcnspp |  | 48.8309 | -1.5933 | 10.0 | Fl(1).Y.2.5s 4.2 m 1.8 M |
+| lndmrk | Saint-Paul | 48.8368 | -1.5943 | 66.0 |  |
+| lndmrk | Saint-Paul | 48.8367 | -1.5938 | 66.0 |  |
+| lndmrk | Notre-Dame | 48.8367 | -1.6051 | 78.0 |  |
+| lndmrk | Granville | 48.8345 | -1.6130 | 57.0 | Fl(4).W.15.0s 49.0 m 23.0 M |
+| siltnk | Saint-Nicolas | 48.8346 | -1.5623 |  |  |
 
 ## Références
 Documents utilisés : NGA, Pub. 191, *Sailing Directions (Enroute) English Channel* ; NGA, Pub. 114, *List of Lights* ; SHOM, Références altimétriques maritimes (`shom_ram`), Balisage maritime (`shom_balisage`), Épaves (`shom_epaves`) ; carte marine raster du SHOM (service RasterMarine d'Esri France) ; MBTiles des cartes du SHOM d'ETDEL (`etdel\cartes_shom`) ; `docs/30_monde.md` § 7.4, § 7.5.2, § 7.8.1 et question 56 ; `.claude/taches/collecte_ports.md` ; journaux `monde_port_2000_plan_shom.md` et `monde_seine_aval_carte.md`.
