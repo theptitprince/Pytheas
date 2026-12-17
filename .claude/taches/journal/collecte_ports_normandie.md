@@ -3,6 +3,7 @@
 
 ## État pour une reprise
 - Les niveaux de la RAM des trois ports ont été relus sur `RAM.csv` (lignes Cherbourg, Ouistreham, Granville) : ils concordent avec les fiches.
+- Cherbourg et Caen-Ouistreham sont dans le monde `manche` livré ; Granville est hors du monde livré, dans l'emprise de la région seulement (détail sous la liste).
 - Les trois ports de commerce du secteur ont leurs vues assemblées et regardées, leurs fiches et leurs lignes au registre : Cherbourg, Caen-Ouistreham, Granville. Isigny-sur-Mer et Barfleur sont classés en décor (question 56) : pas de vues.
 - Reprise du soir (20 h 20 à 20 h 35) : boîtes d'assemblage élargies à l'enveloppe des vues (le premier passage rognait 50 à 150 m par bord : phare du Roc et Le Loup hors de la carte de Granville) ; trou du canal de Caen comblé (vue de Blainville) ; plan à 1 m de Cherbourg étendu à tout le plan (69 vues au lieu de 15) ; rade de Caen ajoutée au niveau 9 (10 vues) ; tous les `carte.tif` rejoués et regardés.
 - Reste : les numéros et échelles des cartes du SHOM, non trouvés localement ; Dives-sur-Mer et Deauville-Trouville, hors de tous les secteurs.
@@ -26,6 +27,11 @@ Source : NGA, Pub. 191, *Sailing Directions (Enroute) English Channel* (`msi_nga
 | — | Saint-Vaast-la-Hougue | § 5.3 : « small harbor » ; aucun commerce dit | non commerce, pas de vues |
 | — | Diélette | § 3.44 : « small craft and fishing vessels » | non commerce, pas de vues |
 | — | Carteret | § 3.42 : « local fishing vessels and pleasure craft » | non commerce, pas de vues |
+
+Emprise (consigne de l'orchestrateur, 17/12/2026, d'après ETDEL) : chaque port est vérifié contre le monde `manche` livré (`Pytheas/monde/manche/monde.json`, Lambert Manche x 443 600 à 792 600, y 407 800 à 667 000) et contre l'emprise de la région (`docs/30_monde.md` § 7.1 : 6°30' O à 2°36' E, 48°18' N à 51°18' N). Boîtes des vues en Lambert Manche :
+- Cherbourg (x 470 400 à 485 900, y 486 600 à 500 600) : **dans le monde livré**.
+- Caen-Ouistreham (x 570 100 à 582 600, y 436 900 à 458 000) : **dans le monde livré**.
+- Granville (x 474 900 à 483 100, y 393 400 à 400 600) : **hors du monde livré** (au sud de y = 407 800), dans l'emprise de la région seulement ; traité après les deux autres, comme le demande le contre-ordre d'ETDEL (« on peut agrandir la carte pour aller jusqu'à Ouessant »).
 
 Ordre : la Pub 191 ne donne aucun tonnage ; Cherbourg passe en tête sur sa description (port de commerce en eau profonde, accessible à toute heure), Caen-Ouistreham ensuite (accès par écluse et canal, à marée). Question à l'orchestrateur : un classement par trafic (source à trouver) peut inverser les rangs 1 et 2 ; défaut : l'ordre ci-dessus.
 
