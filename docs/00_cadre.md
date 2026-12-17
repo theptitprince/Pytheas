@@ -325,7 +325,7 @@ Phileas\                           # projet Godot 4.7.2 : Phileas et Pytheas Ins
 ## À faire
 
 ### 0.25.0 — Réorganisation
-- `Pytheas\README.md` et `README.en.md`, § 9 et § 10, en accord avec le § 2 (principe 6) et le § 3 : ils disent encore qu'aucune donnée tierce ni aucun modèle reçu n'est versionné et nomment le « projet Monde », alors que le dépôt privé versionne le monde produit, les maîtres et les modèles importés, jamais publiés ; sans nommer de fichier non publié (reste du README : § 14.5). Fin : les deux langues conformes au § 3.
+- `Pytheas\README.md` et `README.en.md`, § 9 et § 10, en accord avec le § 3 : noms, logos et livrées réels admis ; données non ouvertes d'ETDEL jamais publiées ; décor modélisé de zéro ; sans nommer de fichier non publié (reste du README : § 14.5). Écart relevé : le § 9 dit les modèles reçus « jamais versionnés » et nomme le « projet Monde », alors que le dépôt privé versionne le monde produit, les maîtres et les modèles importés (§ 2, principe 6). Fin : les deux langues conformes au § 3.
 - `pytheas/commun/types.py` (l. 158) cite encore `docs/questions_en_attente.md` : renvoi à la question ouverte du document de domaine, ou commentaire retiré si la question est close. Fin : plus aucune mention de ce fichier dans le dépôt.
 - `PROTOCOLE_RESEAU.md`, § 12 : ne garder que les écarts au § 4.4 en vigueur (rôle observateur, diffusion de présence non planifiée) ; le tableau porte encore ceux des premiers protocoles.
 - Message et aide de `--supervision` (`pytheas/serveur/__main__.py`, « à partir de J6 ») : console non écrite (Questions ouvertes, 2), sans renvoi au jalon.
