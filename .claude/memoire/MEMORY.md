@@ -30,4 +30,7 @@
 - [Sessions à fermer](sessions-a-fermer.md) — when orchestrating sessions, tell him as soon as one has finished its mandate and can be closed
 - [Copier le monde conforme](copier-monde-conforme.md) — snapshot build\monde of each conforming chain before the next one overwrites it
 - [Sautés dans le verdict](suite-sautes-dans-verdict.md) — a suite is not green while tests are skipped for missing files in the copy; say the skipped count and why
-- [Sessions lancées par ETDEL](sessions-lancees-par-etdel.md) — I write the prompt, he launches the session; never start one myself
+- [Pas de calcul la nuit](pas-de-calcul-la-nuit.md) — PC in his bedroom: no test suite, bench or build at night before 9 am; ask first
+- [Sous-sessions lancées par l'orchestrateur](sessions-lancees-par-etdel.md) — since 16/12/2026 I launch and command my own sub-sessions, Opus, medium to high effort
+- [Absence d'ETDEL, deux mois](absence-etdel-deux-mois.md) — away from 19/12/2026 for about two months; everything closed, pushed and documented for a cold restart before he leaves
+- [Pas de prise de contrôle de l'écran](pas-de-prise-de-controle-ecran.md) — no computer-use on his screen for Godot tests; script-driven off-screen checks, say so in every brief
