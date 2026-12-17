@@ -3,7 +3,8 @@
 
 ## État pour une reprise
 - Faits, vérifiés (planches regardées) et au registre : estuaire de la Loire (10 m approches, 5 m estuaire) et Lorient (5 m, 1 m). Fiches de tous les ports dans l'annexe.
-- En cours : Concarneau (rang 3), aucune vue prise. Suivants : Bénodet, Loctudy, puis Port-Tudy, Le Palais, Port Maria, Vannes, Hennebont, Pornic.
+- Fait aussi : Concarneau (2,5 m et 1 m), contrôlé et au registre.
+- Suivant : Bénodet (rang 4), aucune vue prise ; puis Loctudy, Port-Tudy, Le Palais, Port Maria, Vannes, Hennebont, Pornic.
 - Reste sur la Loire : plan des bassins de Saint-Nazaire et de Montoir (absent du service ; cartes MBTiles d'ETDEL à examiner) ; bouée SN1.
 - Scripts de travail (scratchpad, non versionnés) : `ranger.py`, `controle.py`, `ligne_registre.py`, `apparier.py` ; décrits dans « Méthode des vues ».
 
@@ -89,8 +90,22 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 ### Reste
 - Vues à 1 m de Larmor, de Locmiquélic et du Blavet jusqu'à Hennebont (hors du port de commerce) : non prises.
 
-## 3. Concarneau et suivants — à faire
-Ports 3 à 11 de la liste : fiches dans l'annexe (Pub 143, Pub 113, RAM, comptages SHOM) ; aucune vue prise.
+## 3. Concarneau — vues faites
+### Vues de la carte
+| Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|---|
+| `shom_raster_marine_concarneau_2_5m` | 9 (2,5 m/px) | 12 (3 × 4) | 181 030 à 186 500 × 6 770 381 à 6 776 506 | 304 000 à 309 900, 289 600 à 296 100 | 2 360 × 2 600 px | 86,9 % |
+| `shom_raster_marine_concarneau_1m` | 10 (1 m/px) | 9 (3 × 3) | 183 312 à 185 500 × 6 774 072 à 6 775 926 | 306 300 à 308 700, 293 400 à 295 500 | 2 400 × 2 100 px | 79,9 % |
+- 2,5 m : de la Roche de la Vierge et de la zone de pilotage obligatoire (baie de la Forêt) par Le Cochon, Basse du Chenal, Men Fall et La Médée jusqu'à la Ville Close, l'anse de Kersoz et la baie de Pouldohan ; limite de la carte 7249 visible ; à l'Est, une carte plus petite agrandie (terre seulement). Le niveau 10 n'apporte rien hors du port (même carte agrandie) ; le niveau 9 est la meilleure échelle des approches.
+- 1 m : plan du port (La Médée, Lanriec, Ville Close, avant-port, arrière-port, quais Carnot, du Lin et Est, bassin du Moros, anse de Roudouic) ; la colonne Est (3 vues) est à terre.
+### Contrôle (planches regardées)
+- 2,5 m : raccords sans couture ; recalage sur 8 feux (Lanriec Q.G, Q.WR de la Ville Close, Fl(4)G, La Médée, Lué Vras Q.R, Basse du Chenal Fl.R.4s, Pouldohan Fl.G.4s) : croix sur l'étoile ou le pied à 1 pixel, **2,5 m** ; un feu de jetée (47,87289 N −3,91048) n'est pas porté sur la carte servie à ce niveau (il l'est à 1 m).
+- 1 m : raccords sans couture ; recalage sur 8 feux du port : croix au centre de l'étoile à 1 pixel, **1 m** (un feu Fl(4)R : 5 pixels, au pied de l'étoile portée sur la jetée, écart de dessin).
+### Reste
+- Approches lointaines (Glénan, Penfret, Île aux Moutons) : non prises.
+
+## 4. Bénodet et suivants — à faire
+Ports 4 à 11 de la liste : fiches dans l'annexe ; aucune vue prise.
 
 ## Annexe : fiches de collecte (relevé de la Pub 143, de la Pub 113, du RAM et des jeux SHOM, 17/12/2026)
 Relevé par un sous-agent, lecture seule des sources ; relu ici. La table de couverture (§ 3 de l'annexe) date d'avant les vues de ce soir : les cartes raster de la Loire et de Lorient sont désormais au registre, et `copernicus_maree` est établi hors du secteur (voir plus haut).
@@ -363,7 +378,7 @@ Registre : `Pytheas\monde_production\sources\registre.csv` (115 lignes), sources
 - `docs/30_monde.md` § 7.1, 7.3.1, 7.4, 7.5.2, 7.8.1 ; `.claude/taches/collecte_ports.md` ; journaux `monde_seine_aval_carte.md`, `monde_seine_estuaire_plan_shom.md` et `collecte_ports_bretagne.md` (méthode des vues).
 - `Pytheas/pytheas/commun/geo.py` ; `Pytheas/monde_production/config/region_manche.toml` ; `monde_production/maree/VE.json`, `ports.json` ; `outils/monde_socle/maree_telecharger.py`.
 - NGA Pub. 143 et Pub. 113 ; SHOM RAM 2025 ; SHOM Balisage maritime (couche `lights`) ; `outils/monde_s57/carte_shom.py`, `outils/monde_socle/registre.py`.
-- Service RasterMarine d'Esri France (vues du 17/12/2026, jeux `shom_raster_marine_loire_approches_10m`, `_saint_nazaire_5m`, `_lorient_5m`, `_lorient_1m`).
+- Service RasterMarine d'Esri France (vues du 17/12/2026, jeux `shom_raster_marine_loire_approches_10m`, `_saint_nazaire_5m`, `_lorient_5m`, `_lorient_1m`, `_concarneau_2_5m`, `_concarneau_1m`).
 ### Documents utiles
 - Snyder J. P. (1987), Map Projections — A Working Manual, USGS PP 1395, chap. 15.
 - Cartes MBTiles d'ETDEL (`etdel\cartes_shom`, n° 12 à 15) et `carte_mbtiles.py`.
