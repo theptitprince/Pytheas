@@ -71,11 +71,15 @@ Brest est placé au rang 2 faute de sa description (Pub. 143 à télécharger, N
 |---|---|---|---|---|---|
 | `shom_raster_marine_saint_malo_5m` | 8 (5 m/px) | 9 (3 × 3) | 439 000 à 450 500, 375 400 à 385 300 | 2 300 × 1 980 px | 87,9 % |
 | `shom_raster_marine_saint_malo_1m` | 10 (1 m/px) | 11 (4 + 4 + 3) | 448 100 à 451 200, 376 200 à 378 300 | 3 100 × 2 100 px | 74,9 % |
-Emprise Lambert-93 : 5 m, 320 500 à 331 440 × 6 848 700 à 6 857 920 (de la bouée d'atterrissage et du Vieux Banc à l'Ouest jusqu'au port, Cézembre et la Grande Conchée au Nord) ; 1 m, 329 200 à 332 094 × 6 849 000 à 6 850 844 (le coin Nord-Est, sur la terre, non pris).
+| `shom_raster_marine_saint_malo_chenal_1m_1` | 10 (1 m/px) | 4 | 446 000 à 448 300, 377 200 à 378 600 | 2 300 × 1 400 px | 57,5 % |
+| `shom_raster_marine_saint_malo_chenal_1m_2` | 10 (1 m/px) | 6 | 444 500 à 447 600, 378 300 à 379 800 | 3 100 × 1 500 px | 58,6 % |
+| `shom_raster_marine_saint_malo_chenal_1m_3` | 10 (1 m/px) | 6 | 443 700 à 446 100, 379 400 à 381 500 | 2 400 × 2 100 px | 54,3 % |
+Emprise Lambert-93 : 5 m, 320 500 à 331 440 × 6 848 700 à 6 857 920 (de la bouée d'atterrissage et du Vieux Banc à l'Ouest jusqu'au port, Cézembre et la Grande Conchée au Nord) ; 1 m, 329 200 à 332 094 × 6 849 000 à 6 850 844 (le coin Nord-Est, sur la terre, non pris) ; chenal à 1 m, 325 000 à 329 306 × 6 850 102 à 6 854 338, bande d'environ 700 m de part et d'autre de l'axe de la Petite Porte, du Grand Jardin à la rade, en trois jeux (une seule boîte diagonale serait couverte à moins de 50 %, seuil de `carte_shom.py`). Le service sert sur le chenal, au niveau 10, une carte plus détaillée qu'au niveau 8 (vue au Grand Jardin : « PHARE LIGHTHOUSE », isobathe de 10 m) : le jeu à 5 m reste la vue d'ensemble des approches.
 
 ### Contrôle (planches regardées)
-- 5 m : raccords sans couture visible entre les 9 vues (traits de sondes et de chenaux continus), habillage absent à l'intérieur ; deux taches noires au bord seulement (bouton de zoom de la vue Sud-Ouest, logo de la vue Sud-Est), hors des eaux du chenal. Recalage : Grand Jardin, Le Buron, Les Courtis, Môle des Noires : la croix tombe sur le point du symbole à 2 pixels près, soit **10 m au plus**.
-- 1 m : raccords sans couture entre les 11 vues ; noir au coin Nord-Est (vue non prise, sur la terre). Recalage : Môle des Noires, Fl.R.4s, F.Vi de la gare maritime, F.R.23m : croix au centre de l'étoile à 1 pixel près, **1 m au plus**.
+- 5 m (planche refaite et regardée après l'élargissement de la boîte) : raccords sans couture visible entre les 9 vues (traits de sondes et de chenaux continus), habillage absent à l'intérieur ; deux taches noires au bord seulement (bouton de zoom de la vue Sud-Ouest, logo de la vue Sud-Est), hors des eaux du chenal. Recalage : Grand Jardin, Le Buron, Les Courtis, Môle des Noires : la croix tombe sur le point du symbole à 2 pixels près, soit **10 m au plus**.
+- 1 m : planche refaite et regardée après l'élargissement de la boîte (bassin Duguay-Trouin entier) ; raccords sans couture entre les 11 vues ; noir au coin Nord-Est (vue non prise, sur la terre) et aux coins de la boîte. Recalage : Môle des Noires, Fl.R.4s, F.Vi de la gare maritime, F.R.23m : croix au centre de l'étoile à 1 pixel près, **1 m au plus**.
+- Chenal à 1 m (trois planches) : raccords sans couture ; Grand Jardin, Le Sou, Le Buron, Les Pierres Garnier n° 8, Clef d'Aval n° 10, Les Patouillets, Les Grelots, n° 12 : croix sur le pied du symbole à 1 pixel près (**1 m au plus**).
 - Reste : vues du barrage et de l'aval de la Rance non prises (hors du port de commerce) ; Rochebonne et La Balue, arrière des alignements, hors des vues (sur la terre).
 
 ## 2. Brest — fait
