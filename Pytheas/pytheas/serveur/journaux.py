@@ -738,6 +738,11 @@ class JournauxSession:
         """Une ligne du serveur (sortie standard ou d'erreur) pour serveur.log ; sans attente, tout thread."""
         self._ecrivain.ecrire(JOURNAL_SERVEUR, f"{horodatage()} {texte}\n")
 
+    def lignes_anterieures(self, texte: str) -> None:
+        """Lignes complètes déjà horodatées, d'avant la première session du serveur, pour serveur.log (non classées en
+        anomalies : leur pas serait celui d'un autre monde) ; sans attente, tout thread."""
+        self._ecrivain.ecrire(JOURNAL_SERVEUR, texte)
+
     def ligne_journal(self, heure: str, texte: str) -> None:
         """Une ligne du journal horodaté du serveur ([heure de simulation] texte) : copiée dans serveur.log, et
         classée en anomalie si elle en est une (`classer_ligne_journal`) ; sans attente, tout thread."""

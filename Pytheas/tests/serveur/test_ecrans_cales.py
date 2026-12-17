@@ -132,3 +132,60 @@ def test_exemples_de_cabine_sans_role_retire():
             if ligne.startswith("roles = "):
                 roles = ligne.split('"')[1]
                 assert motif_roles(roles) == "" and not set(roles_fenetre(roles)) & set(FENETRES_RETIREES), exemple.name
+
+
+def _cabine_etat(application: str, presents: set[str], *places, libre: bool = False) -> dict:
+    """État de la cabine « C » (message cabines) : un écran BASE annoncé avec cette application, ces places."""
+    cabines = Cabines(None)
+    cabines.annoncer({**ANNONCE, "application": application}, set())
+    cabines.disposer("C", _disposition(*places))
+    return cabines.etat({i: {"libre": libre} for i in presents}, {}, {})["cabines"][0]
+
+
+def test_instruments_sur_une_place_de_vue_a_relancer():
+    """Essai du 17/12/2026 : une fenêtre Instruments sur une place `vue_conning` reste à son écran de configuration ;
+    le serveur la signale (`a_relancer`) et elle ne compte pas comme écran de conduite."""
+    etat = _cabine_etat("instruments", {BASE}, _place("vue", BASE, "vue_conning"))
+    assert etat["a_relancer"] == [{"place": "vue", "application": "instruments", "attendue": "vue"}]
+    assert etat["conduite"] is False
+    # La bonne application sur la même place : rien à relancer, la cabine peut manœuvrer.
+    etat = _cabine_etat("vue", {BASE}, _place("vue", BASE, "vue_conning"))
+    assert etat["a_relancer"] == [] and etat["conduite"] is True
+
+
+def test_fenetre_libre_pas_a_relancer():
+    """Une fenêtre libre garde son propre rôle et fonctionne : seuls les écrans pilotés sont signalés."""
+    etat = _cabine_etat("instruments", {BASE}, _place("vue", BASE, "vue_conning"), libre=True)
+    assert etat["a_relancer"] == []
+
+
+def test_a_relancer_ni_absent_ni_editeur():
+    # Écran absent : dans `absents`, pas dans `a_relancer`.
+    etat = _cabine_etat("instruments", set(), _place("vue", BASE, "vue_conning"))
+    assert etat["a_relancer"] == [] and etat["absents"] == ["vue"]
+    # Application non annoncée (projet ouvert dans l'éditeur) : admet tous les rôles.
+    etat = _cabine_etat("", {BASE}, _place("vue", BASE, "vue_conning"))
+    assert etat["a_relancer"] == [] and etat["conduite"] is True
+
+
+def test_instruments_sur_vue_conning_signale_et_sans_conduite_au_lancement(salle_preparation):
+    """Réseau. Essai du 17/12/2026 : Instruments placé sur `vue_conning` ; signalé à relancer au poste instructeur, et
+    la cabine sans écran de conduite, avant comme après le lancement."""
+    serveur, instructeur = salle_preparation
+    cabine = instructeur.salle["preparation"]["navires"][0]["cabine"]
+    fenetre = serveur.cabine("ecran", navire=None)
+    fenetre._abonner()
+    assert fenetre.envoyer("ecran", **ANNONCE)["type"] == "accuse"
+    assert instructeur.envoyer("configurateur", action="disposer", cabine=cabine,
+                               disposition=_disposition(_place("vue", BASE, "vue_conning")))["type"] == "accuse"
+    attendu = [{"place": "vue", "application": "instruments", "attendue": "vue"}]
+
+    def signalee(client):
+        return any(m["type"] == "cabines" and any(k["cabine"] == cabine and k["a_relancer"] == attendu
+                                                  and not k["conduite"] for k in m["cabines"]) for m in client.recus)
+    instructeur.jusqua(signalee)
+    instructeur.recus.clear()
+    assert instructeur.envoyer("exercice", action="lancer")["type"] == "accuse"
+    assert _affectation(fenetre, mode="simulation")
+    instructeur.jusqua(signalee)
+    assert instructeur.envoyer("exercice", action="arreter")["type"] == "accuse"

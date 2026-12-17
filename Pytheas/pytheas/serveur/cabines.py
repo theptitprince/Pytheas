@@ -532,11 +532,25 @@ class Cabines:
         for cabine in sorted(set(self.dispositions) | set(navires)):
             disposition = self.dispositions.get(cabine, disposition_vide())
             absents = [p["nom"] for p in disposition["places"] if p["ident"] and p["ident"] not in presents]
-            conduite = cabine in conduites or any(p["ident"] in presents and any(r in FENETRES_CONDUITE for r in roles_fenetre(p["roles"]))
-                           for p in disposition["places"] if p["ident"] and p["roles"])
+            # Écran piloté présent dont l'application n'affiche pas les rôles de sa place (vide : projet ouvert dans
+            # l'éditeur, qui admet tout) : il reste à son écran de configuration, à relancer. Une fenêtre libre
+            # garde son propre rôle et fonctionne : elle n'est pas signalée.
+            a_relancer = []
+            for p in disposition["places"]:
+                if not (p["ident"] in presents and p["roles"]) or presents[p["ident"]].get("libre", False):
+                    continue
+                application = str(self.ecrans.get(p["ident"], {}).get("application", ""))
+                attendue = application_des_roles(p["roles"])
+                if application and application != attendue:
+                    a_relancer.append({"place": p["nom"], "application": application, "attendue": attendue})
+            relancer = {r["place"] for r in a_relancer}
+            conduite = cabine in conduites or any(p["ident"] in presents and p["nom"] not in relancer
+                                                  and any(r in FENETRES_CONDUITE for r in roles_fenetre(p["roles"]))
+                                                  for p in disposition["places"] if p["ident"] and p["roles"])
             cabines.append({"cabine": cabine, "navire": navires.get(cabine, ""),
                             "type_navire": type_navire_modele(modeles.get(cabine, "")),
-                            "disposition": disposition, "absents": absents, "conduite": conduite})
+                            "disposition": disposition, "absents": absents, "a_relancer": a_relancer,
+                            "conduite": conduite})
         return {"type": "cabines", "ecrans": ecrans, "cabines": cabines, "enregistrees": self.enregistrees(),
                 "archives": self.archives(), "archive": self.derniere_archive}
 

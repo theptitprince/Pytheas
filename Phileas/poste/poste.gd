@@ -743,14 +743,13 @@ func _sur_affectation(recue: Dictionary) -> void:
 	_ecran_conf.message = ""
 	var roles := str(recue["roles"])
 	var simulation: bool = recue["mode"] == Protocole.MODE_SIMULATION and not roles.is_empty()
-	if simulation and not Applications.role_admis(roles, application):
+	# Rôle que cette application ne montre pas (essai du 17/12/2026) : alerte en grand, dès la configuration.
+	var relance := motif_relance(roles, application, str(recue["nom"]))
+	_ecran_conf.alerte = str(relance.get("texte", ""))
+	if not relance.is_empty():
 		simulation = false
-		var sienne := Applications.INSTRUMENTS
-		for autre: String in [Applications.VUE, Applications.RADAR, Applications.ECDIS]:
-			if Applications.role_admis(roles, autre):
-				sienne = autre
-		_ecran_conf.message = "Rôle « %s » : lancer %s sur cet écran" % [texte_role(roles), Applications.NOMS[sienne]]
-	print("PHILEAS écran %d : %s%s" % [int(recue["numero"]), "simulation, " + roles if simulation else "configuration",
+	print("PHILEAS écran %d : %s%s" % [int(recue["numero"]), "simulation, " + roles if simulation else
+			"configuration" + ("" if relance.is_empty() else ", " + str(relance["journal"])),
 			"" if str(recue["nom"]).is_empty() else " (%s, %s)" % [recue["cabine"], recue["nom"]]])
 	# 0.31.0 (§ 11.8, § 11.11) : une seule sortie son par cabine ; fenêtre étendue aux écrans de sa place.
 	AudioServer.set_bus_mute(0, not bool(recue.get("son", true)))
@@ -1846,6 +1845,24 @@ static func texte_figeage(navire: Protocole.EtatNavire) -> String:
 	var cause: String = causes.get(navire.fige_cause, navire.fige_cause)
 	var objet := "" if navire.fige_objet.is_empty() else " (%s)" % navire.fige_objet
 	return "NAVIRE FIGÉ — %s%s : en attente de l'instructeur" % [cause, objet]
+
+
+## Rôles `roles` d'une place que l'application `application` de cette fenêtre ne montre pas : {"attendue" (application
+## qui les montre), "texte" (alerte de l'écran de configuration), "journal" (motif de la ligne journalisée)} ; {} si
+## elle les montre ou si la place n'a pas de rôle.
+static func motif_relance(roles: String, application: String, nom_place: String) -> Dictionary:
+	if roles.is_empty() or Applications.role_admis(roles, application):
+		return {}
+	var sienne := Applications.INSTRUMENTS
+	for autre: String in [Applications.VUE, Applications.RADAR, Applications.ECDIS]:
+		if Applications.role_admis(roles, autre):
+			sienne = autre
+	var lancee: String = Applications.NOMS[application]
+	var attendue: String = Applications.NOMS[sienne]
+	return {"attendue": sienne,
+			"texte": "%s lancé ici — la place « %s » (%s) attend %s : fermer et lancer %s sur cet écran" % [lancee,
+					nom_place, texte_role(roles), attendue, attendue],
+			"journal": "%s lancé, %s attendu" % [lancee, attendue]}
 
 
 static func texte_role(nom_role: String) -> String:

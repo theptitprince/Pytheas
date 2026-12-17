@@ -1,9 +1,11 @@
-# ETDEL © 2026 — tests du serveur : version du monde au journal de session, alertes brèves examinées
-"""`edition_zone` (monde en pyramide et ancien format) et examen des alertes d'une durée de 0,1 s."""
+# ETDEL © 2026 — tests du serveur : version du monde au journal de session, alertes brèves examinées, lignes d'avant la session
+"""`edition_zone` (monde en pyramide et ancien format), examen des alertes d'une durée de 0,1 s, lignes du serveur
+d'avant sa première session en tête de son serveur.log."""
 
 from __future__ import annotations
 
 import json
+import re
 from types import SimpleNamespace
 
 from pytheas.serveur import journaux
@@ -37,3 +39,36 @@ def test_alerte_de_cinq_pas_examinee():
         for pas in range(debut, debut + 5):
             j.apres_pas(SimpleNamespace(numero_pas=pas))
         assert len(vus) == 1, debut
+
+
+def _session_factice(ecrits: list) -> journaux.JournauxSession:
+    j = object.__new__(journaux.JournauxSession)
+    j._monde, j._dt = SimpleNamespace(numero_pas=0), 0.02
+    j._ecrivain = SimpleNamespace(ecrire=lambda fichier, texte, urgent=False: ecrits.append((fichier, texte)))
+    return j
+
+
+def test_lignes_d_avant_la_premiere_session_en_tete_de_son_serveur_log(capsys):
+    """Essai du 17/12/2026 : les lignes d'avant le premier lancement (écrans annoncés…) vont en tête du serveur.log
+    de la première session, horodatées à leur heure, les plus anciennes au-delà de la borne comptées ; pas dans la
+    suivante."""
+    from pytheas.serveur.__main__ import _Journal, _LignesAnterieures
+
+    courante, premiere, seconde = [None], [], []
+    journal = _Journal(lambda: SimpleNamespace(heure=0.0, numero_pas=0), lambda: courante[0], _LignesAnterieures(3))
+    for k in range(5):
+        journal(f"écran annoncé {k}")
+    courante[0] = _session_factice(premiere)
+    journal("exercice lancé")
+    log = [texte for fichier, texte in premiere if fichier == journaux.JOURNAL_SERVEUR]
+    bloc = log[0].splitlines()
+    assert len(log) == 2 and log[1].endswith("] exercice lancé\n")
+    assert "2 ligne(s) plus ancienne(s)" in bloc[0] and len(bloc) == 4
+    for k, ligne in zip((2, 3, 4), bloc[1:]):
+        assert re.fullmatch(rf"\d{{4}}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{{3}} \[00:00:00\.00\] écran annoncé {k}", ligne)
+    courante[0] = None
+    journal("exercice arrêté")
+    courante[0] = _session_factice(seconde)
+    journal("exercice relancé")
+    assert [texte[-17:] for _, texte in seconde] == ["exercice relancé\n"]
+    assert "écran annoncé 0" in capsys.readouterr().out         # la sortie standard, elle, n'a rien perdu

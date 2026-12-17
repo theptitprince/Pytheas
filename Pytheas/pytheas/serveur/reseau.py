@@ -1582,9 +1582,14 @@ class ServeurReseau:
     def message_cabines(self) -> dict[str, Any]:
         """Message cabines (état des écrans et des cabines), au poste instructeur."""
         attribues = self._attribues()
+        # Une fenêtre placée dont l'application ne montre pas les rôles de sa place (à relancer) ne conduit pas ; une
+        # fenêtre libre montre le rôle qu'elle a choisi.
         conduites = {attribues[s.navire] for s in self._sessions.values()
                      if s.role == ROLE_CABINE and not s.terminee and s.navire in attribues
-                     and fenetre_admise(s.fenetre, FENETRES_CONDUITE)}
+                     and fenetre_admise(s.fenetre, FENETRES_CONDUITE)
+                     and (s.ecran_libre or not s.ecran_ident
+                          or not (application := self.cabines.ecrans.get(s.ecran_ident, {}).get("application"))
+                          or application_des_roles(s.fenetre) == application)}
         return self.cabines.etat(self._presents(), self._navires_cabines(), self._modeles_cabines(), conduites)
 
     async def _diffuser_cabines(self) -> None:

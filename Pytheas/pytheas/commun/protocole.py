@@ -1767,6 +1767,9 @@ _ECRAN_ETAT = _objet({
 _CABINE_ETAT = _objet({
     "cabine": (_chaine_non_vide, _OBLIGATOIRE), "navire": (_chaine, ""), "type_navire": (_chaine, ""),
     "disposition": (_DISPOSITION, _OBLIGATOIRE), "absents": (_tableau(_chaine), []),
+    # Places dont l'écran présent fait tourner une autre application que celle de ses rôles (à relancer).
+    "a_relancer": (_tableau(_objet({"place": (_chaine, ""), "application": (_chaine, ""),
+                                    "attendue": (_chaine, "")})), []),
     "conduite": (_booleen, False),
 })
 _ENREGISTREE = _objet({"nom": (_chaine_non_vide, _OBLIGATOIRE), "cabine": (_chaine, ""),

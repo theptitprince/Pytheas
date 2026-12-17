@@ -85,6 +85,11 @@ def test_fenetres_placees_en_attente_a_l_arret_reprises_au_rechargement(tmp_path
             return {f["poste"] or f["id"]: (f["fenetre"], f["navire"]) for f in instructeur.salle["fenetres"]}
 
         placer("gyro", "feux,signaux", "conning")             # PC-C : place qu'un radar ne sait pas montrer
+        # Fenêtre libre placée pour une autre application : elle garde son rôle et n'est pas signalée à relancer
+        # (relecture du 17/12/2026).
+        instructeur.jusqua(lambda c_: any(m["type"] == "cabines" and any(
+            k["cabine"] == "Cabine 1" and len(k["disposition"]["places"]) == 3 and k["a_relancer"] == []
+            for k in m["cabines"]) for m in c_.recus))
         instructeur.envoyer("configurateur", action="identifier", ident=idents["PC-A"])
         a, b, c = (client.bienvenue["fenetre_id"] for client in (libre, ecran, radar))
         assert fenetres()[a] == ("conning", NAVIRE) and fenetres()[b] == ("ecran", "")

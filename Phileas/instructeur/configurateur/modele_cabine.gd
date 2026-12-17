@@ -608,6 +608,31 @@ static func raccorder(disposition: Dictionary) -> int:
 
 # --- Avertissements -----------------------------------------------------------------------------------------
 
+## Place de la cabine dont l'écran présent fait tourner une autre application que celle de ses rôles (a_relancer du
+## message cabines) : {"place", "application", "attendue"} ; {} sinon.
+static func a_relancer(etat: Dictionary, cabine: String, place: String) -> Dictionary:
+	for r: Dictionary in cabine_etat(etat, cabine).get("a_relancer", []):
+		if str(r.get("place", "")) == place:
+			return r
+	return {}
+
+
+## « Phileas Instruments lancé, Phileas Vue attendu » d'une entrée de a_relancer.
+static func texte_relance(r: Dictionary) -> String:
+	return "%s lancé, %s attendu" % [Applications.NOMS.get(str(r.get("application", "")), "Phileas"),
+			Applications.NOMS.get(str(r.get("attendue", "")), "Phileas")]
+
+
+## Vrai si l'application `application` d'un écran peut montrer le choix `choix` de la liste des rôles ou l'onglet
+## `choix` (« onglets au choix » : Phileas Instruments) ; application vide (projet ouvert dans l'éditeur) : tout.
+static func choix_admis(choix: String, application: String) -> bool:
+	if application.is_empty():
+		return true
+	if choix == CHOIX_ONGLETS:
+		return application == Applications.INSTRUMENTS
+	return Applications.role_admis(choix, application)
+
+
 ## Avertissements des cabines (message cabines) : [{"cabine", "texte", "grave"}] ; grave (rouge) : aucun écran de
 ## conduite présent (elle ne pourra pas manœuvrer). `conduite_ailleurs` : cabine → vrai si une fenêtre qui conduit son
 ## navire est connectée hors du configurateur (fenêtre lancée avec son propre rôle, salle.fenetres).
@@ -620,6 +645,8 @@ static func avertissements(etat: Dictionary, conduite_ailleurs := {}) -> Array[D
 		if not absents.is_empty():
 			var pluriel := "s" if absents.size() > 1 else ""
 			morceaux.append("%d écran%s absent%s : %s" % [absents.size(), pluriel, pluriel, ", ".join(absents)])
+		for r: Dictionary in c.get("a_relancer", []):
+			morceaux.append("%s : %s" % [str(r["place"]), texte_relance(r)])
 		var grave := not bool(c.get("conduite", false)) and not bool(conduite_ailleurs.get(cabine, false))
 		if grave:
 			morceaux.append("aucun écran de conduite présent")

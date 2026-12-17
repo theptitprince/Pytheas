@@ -3,10 +3,14 @@
 #   godot --headless --path phileas --script res://outils/verifier_configurateur_roles.gd
 #
 # Radar et ECDIS ne se choisissent pas : la place prend le type de l'application de l'écran (docs/50_postes.md § 11.11).
+# Essai du 17/12/2026 : rôles grisés selon l'application de l'écran, place à relancer (a_relancer du message cabines)
+# dans les avertissements, alerte de la fenêtre (poste.gd motif_relance) ; le rôle d'une place n'en change pas.
 # Code de sortie : 0 si tout passe, 1 sinon.
 extends SceneTree
 
 const Modele := preload("res://instructeur/configurateur/modele_cabine.gd")
+const Poste := preload("res://poste/poste.gd")
+const Configurateur := preload("res://instructeur/configurateur/configurateur.gd")
 
 
 func _initialize() -> void:
@@ -59,9 +63,83 @@ func _initialize() -> void:
 	verifs["œil approché : refusée"] = Modele.vues_trop_ouvertes({"oeil": {"x": 0.0, "y": 0.1, "hauteur": 1.2},
 			"places": [large]}) == 1
 	verifs["conning large admis"] = not Modele.trop_ouvert(large.merged({"y": 0.2, "roles": "conning"}, true), Vector2.ZERO)
+	# Rôles grisés : ceux que l'application de l'écran présent ne montre pas ; application vide : rien de grisé.
+	verifs["instruments : vue3d grisé"] = not Modele.choix_admis("vue3d", "instruments")
+	verifs["instruments : vue_conning grisé"] = not Modele.choix_admis("vue_conning", "instruments")
+	verifs["instruments : conning admis"] = Modele.choix_admis("conning", "instruments")
+	verifs["instruments : onglets admis"] = Modele.choix_admis("onglets", "instruments")
+	verifs["instruments : onglet vue admis"] = Modele.choix_admis("vue", "instruments")
+	verifs["vue : vue_conning admis"] = Modele.choix_admis("vue_conning", "vue")
+	verifs["vue : conning et onglets grisés"] = (not Modele.choix_admis("conning", "vue")
+			and not Modele.choix_admis("onglets", "vue") and not Modele.choix_admis("gyro", "vue"))
+	verifs["sans application : rien de grisé"] = Modele.CHOIX.all(func(c: String) -> bool: return Modele.choix_admis(c, ""))
+	# Place à relancer : avertissement nommant les deux applications, grave sans autre écran de conduite.
+	var relance := {"place": "conning complet", "application": "instruments", "attendue": "vue"}
+	var etat := {"cabines": [{"cabine": "Cabine 1", "absents": [], "a_relancer": [relance], "conduite": false},
+			{"cabine": "Cabine 2", "absents": [], "a_relancer": [relance], "conduite": true}]}
+	var avert := Modele.avertissements(etat)
+	verifs["avertissement à relancer"] = avert.size() == 2 and avert[0]["texte"] == ("Cabine 1 : conning complet : " +
+			"Phileas Instruments lancé, Phileas Vue attendu ; aucun écran de conduite présent") and avert[0]["grave"]
+	verifs["à relancer, conduite ailleurs : pas grave"] = avert.size() == 2 and not avert[1]["grave"]
+	verifs["a_relancer trouvé"] = Modele.a_relancer(etat, "Cabine 1", "conning complet") == relance
+	verifs["a_relancer absent"] = Modele.a_relancer(etat, "Cabine 1", "vue droite").is_empty()
+	# Alerte de la fenêtre : Instruments sur une place vue_conning.
+	var motif := Poste.motif_relance("vue_conning", "instruments", "conning complet")
+	verifs["alerte de la fenêtre"] = (motif.get("attendue") == "vue"
+			and str(motif.get("texte", "")).begins_with("Phileas Instruments lancé ici — la place « conning complet » (")
+			and str(motif.get("texte", "")).ends_with(") attend Phileas Vue : fermer et lancer Phileas Vue sur cet écran")
+			and motif.get("journal") == "Phileas Instruments lancé, Phileas Vue attendu")
+	verifs["pas d'alerte : rôle montré"] = Poste.motif_relance("vue_conning", "vue", "p").is_empty()
+	verifs["pas d'alerte : projet complet"] = Poste.motif_relance("vue_conning", "", "p").is_empty()
+	verifs["pas d'alerte : sans rôle"] = Poste.motif_relance("", "instruments", "p").is_empty()
+	verifs["alerte radar"] = Poste.motif_relance("radar", "instruments", "p").get("attendue") == "radar"
+	var affiche: Variant = _configurateur_affiche(relance)
+	verifs["configurateur réel joué"] = affiche is Dictionary and (affiche as Dictionary).size() == 8
+	if affiche is Dictionary:
+		verifs.merge(affiche)
 	for nom: String in verifs:
 		if not verifs[nom]:
 			echecs += 1
 			print("verifier_configurateur_roles : ECHEC ", nom)
 	print("verifier_configurateur_roles : %d contrôles ; %s" % [verifs.size(), "conforme" if echecs == 0 else "ECHEC"])
 	quit(0 if echecs == 0 else 1)
+
+
+## Configurateur réel : Phileas Instruments présent sur une place vue_conning ; ligne de l'écran signalée, rôles que
+## Instruments ne montre pas grisés, rôle de la place gardé.
+func _configurateur_affiche(relance: Dictionary) -> Dictionary:
+	var conf := Configurateur.new()
+	conf._ready()                              # hors de l'arbre : _initialize rend la main avant la première image
+	var d := Modele.disposition_vide()
+	d["places"].append({"nom": "conning complet", "ident": "e1", "roles": "vue_conning", "x": 0.0, "y": 0.7,
+			"orientation": 0.0, "largeur": 0.5, "hauteur": 0.3})
+	conf.recevoir_cabines({"ecrans": [{"ident": "e1", "numero": 2.0, "poste": "PC", "application": "instruments",
+			"present": true, "cabine": "Cabine 1", "place": "conning complet", "mode": "simulation"}],
+			"cabines": [{"cabine": "Cabine 1", "disposition": d, "absents": [], "a_relancer": [relance],
+			"conduite": false}]})
+	conf.choisir_place(0)
+	var lignes := conf._liste_ecrans.find_children("Ecran_2", "Button", true, false)
+	var ligne: Button = lignes[0] if not lignes.is_empty() else null
+	var r := {
+		"ligne à relancer": ligne != null and " · à relancer" in ligne.text
+				and ligne.tooltip_text.ends_with("Phileas Instruments lancé, Phileas Vue attendu"),
+		"vue 3D et vue_conning grisés": conf._choix_role.is_item_disabled(0) and conf._choix_role.is_item_disabled(1),
+		"onglets et conning ouverts": not conf._choix_role.is_item_disabled(2) and not conf._choix_role.is_item_disabled(3),
+		"rôle réglé gardé": conf._choix_role.selected == 1 and conf.place_choisie()["roles"] == "vue_conning",
+		"écran de la place : deux noms": "Phileas Instruments lancé, Phileas Vue attendu" in conf._ecran_place.text,
+		"avertissement grave": conf._avertissement.visible and "conning complet : Phileas Instruments lancé" in conf._avertissement.text,
+	}
+	# Rôle de la place changé au serveur (plus rien à relancer) : la ligne n'est plus signalée.
+	var etat: Dictionary = conf.etat.duplicate(true)
+	etat["cabines"][0]["a_relancer"] = []
+	conf.recevoir_cabines(etat)
+	lignes = conf._liste_ecrans.find_children("Ecran_2", "Button", true, false)
+	r["plus à relancer : ligne rafraîchie"] = (lignes.size() == 1 and not " · à relancer" in (lignes[0] as Button).text
+			and not "attendu" in (lignes[0] as Button).tooltip_text)
+	# Écran absent : rien de grisé.
+	etat["ecrans"][0]["present"] = false
+	conf.recevoir_cabines(etat)
+	r["écran absent : rien de grisé"] = range(Modele.CHOIX.size()).all(func(i: int) -> bool:
+		return not conf._choix_role.is_item_disabled(i))
+	conf.free()
+	return r

@@ -43,6 +43,13 @@ Travail vers 0.28.0, 0.30.0 et 0.31.0 (le jalon 0.29.0 est décrit plus bas), li
   - gîte : chaque point de la coque s'enfonce selon sa distance à l'axe ; l'étrave n'est plus abaissée du bouchain ;
   - boucle temps réel : baisser l'accélération abandonne le retard (×1 rend tout de suite ×1).
   - calcul des contacts allégé près des ouvrages, mêmes résultats au bit près.
+- **Écran lancé avec la mauvaise application** (essai du 17/12/2026 : Phileas Instruments sur une place `vue_conning`,
+  restée à son écran de configuration sans que rien ne le dise) : la place est signalée par le serveur dans l'état des
+  cabines (`cabines[].a_relancer`, ajout compatible du protocole), au configurateur et au lancement ; rôles impossibles
+  grisés (une fenêtre libre n'est pas signalée : écrans pilotés seulement), message clair sur la fenêtre ; une telle place ne compte plus comme écran de conduite présent.
+- **Journal du serveur gardé dès le démarrage** (17/12/2026) : les lignes d'avant la première session (annonce, écrans
+  annoncés, préparation) sont écrites en tête de son `serveur.log`, à leur heure.
+- **Un journal par application et par processus de Phileas** (17/12/2026), en plus du `godot.log` du moteur, gardé pour les échecs de démarrage.
 - **Pas de physique allégé** (17/12/2026) : l'état des portes d'écluse n'est plus calculé quand aucun navire n'est à
   portée d'une porte ; un pas coûte environ 0,6 ms de moins sur le monde `manche`, mêmes résultats au bit près.
 - **Feux et marques du trafic accordés au statut** (16/12/2026) : tirés à la fin du pas, après l'avance des navires ;
