@@ -20,7 +20,7 @@ Quatre secteurs, un chantier et une sous-session chacun (`collecte_nord`, `colle
 - **caux** : de la baie de Somme au cap d'Antifer (Le Tréport, Dieppe, Fécamp…), plus le parc éolien en mer de Fécamp ;
 - **normandie** : de l'Orne au Mont-Saint-Michel (Caen-Ouistreham, Cherbourg, Granville…) ;
 - **bretagne** : de Saint-Malo à Ouessant et Brest, jusqu'au raz de Sein ;
-- **bretagne_sud** (ETDEL, 17/12/2026 : « mets pour avoir Saint-Nazaire ») : du raz de Sein à l'estuaire de la Loire, Saint-Nazaire compris ; limite Sud provisoire 47°00′ N ; la Loire en amont de Donges hors de la tâche, question posée à ETDEL.
+- **bretagne_sud** (ETDEL, 17/12/2026 : « mets pour avoir Saint-Nazaire ») : du raz de Sein à l'estuaire de la Loire, Saint-Nazaire compris ; limite Sud provisoire 47°00′ N ; la Loire jusqu'à Nantes comprise (ETDEL, 17/12/2026 : « on prendra Nantes »).
 Le monde `manche` livré s'arrête aujourd'hui vers 2,1° O et 48,9° N (Cherbourg) : ETDEL l'étend à l'Ouest jusqu'à Ouessant et au Sud jusqu'à Saint-Nazaire (17/12/2026). Chaque fiche dit si le port est dans le monde livré, dans l'emprise de la projection (§ 7.1 : jusqu'à 48°18′ N) ou au-delà.
 Les noms entre parenthèses sont des repères, à confirmer à la source. Dans un secteur, les ports se traitent du plus important au moindre ; un port se finit avant d'ouvrir le suivant ; s'arrêter là où le temps s'arrête, l'état écrit. Rouen et la Seine en amont de Port-Jérôme : hors de la tâche, question posée à ETDEL.
 
