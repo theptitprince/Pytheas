@@ -72,7 +72,7 @@ au plus 0,004°, saut au passage d'un nœud au plus 0,005°, loin sous le dixiè
   (pilote engagé : 1,21 ms le pas sur `main`, 1,21 à 1,23 ms sur le chantier ; mesures 2,67 à 2,69 ms sur les deux).
 - **Banc KVLCC2** (`--navire kvlcc2 --rapport`, `main` puis chantier) : rapports identiques hors la ligne du coût d'un
   pas (258,8 µs contre 258,9 µs). Attendu par construction : le banc ne lit pas la déclinaison.
-- **Suite rapide** (`-m "not lent"`) : en attente du signal de l'orchestrateur (ports 47300 et voisins occupés par la suite de `main`).
+- **Suite rapide** (`-m "not lent" -rs`, 17/12/2026, sur `fa1b88f`, après la fusion de `main`) : 2804 passés, 1 sauté (`tests/noyau/test_monde_carte_radar.py:54`, zone `essai_monde` absente), 168 désélectionnés (lents), 4 xfail (écarts connus en xfail strict : critères du banc, roulis du KVLCC2, feux de mouillage du ferry de 215 m), aucun échec, 614 s. Code importé : `chantiers\variation_wmm\Pytheas\pytheas` (vérifié aussi dans un sous-processus, `PYTHONPATH` sur le Pytheas du chantier).
 
 ## Non vérifié, points ouverts
 - Rejeu d'une session `manche` enregistrée avant ce changement : la version reste 0.29.0, `rejouer.version_avant` ne peut
