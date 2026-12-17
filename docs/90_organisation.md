@@ -143,7 +143,7 @@ Ordre : on finit la Manche et tout le reste de cette feuille de route avant d'aj
 - **Un seul scénario livré** avec le simulateur, « Entrée du port du Havre — Ferry 215 m » ; tout scénario se supprime depuis le poste instructeur (`.claude\taches\scenario_livre.md`, `essai_17_12_scenarios.md`).
 - **Navire de service aux éoliennes** (SOV, d'après ceux de Louis Dreyfus Armateurs, cités comme source) avec tout ce qu'il demande : propulsion azimutale, positionnement dynamique, passerelle d'accès ; champ éolien de Fécamp dans le monde.
 - **Débriefing** : une fenêtre pour rejouer un exercice sur la carte ; reste à sa place dans la feuille de route (J17, J24).
-- **Monde Méditerranée**, plus tard, après tout le reste : de Gibraltar à Rome, côte Nord seulement, avec les îles, et dans le détroit un peu de côte Sud avec les ports en face de Gibraltar ; déformation du plan de l'ordre de 0,13 % acceptée (estimation de l'orchestrateur, à chiffrer par le module géo). À étudier avant : sources ouvertes hors de France, courants du détroit, ce qui est propre à la Manche dans le code.
+- **Monde Méditerranée**, plus tard, après tout le reste : de Gibraltar à Rome (Civitavecchia), côte Nord seulement, avec les îles (Baléares, Corse, Sardaigne, île d'Elbe), et dans le détroit un peu de côte Sud avec les ports en face de Gibraltar ; déformation du plan de l'ordre de 0,13 % acceptée (estimation de l'orchestrateur, à chiffrer par le module géo). À étudier avant : sources ouvertes hors de France, courants du détroit, ce qui est propre à la Manche dans le code.
 
 ### Pas de missions
 
