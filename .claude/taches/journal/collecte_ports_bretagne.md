@@ -342,3 +342,32 @@ Emprise Lambert-93 : 216 500 à 227 440 × 6 865 500 à 6 871 730 (deux vues de 
 
 ### Contrôle (planche regardée)
 - Raccords sans couture ; Beg Léguer et Locquémeau : croix sur le symbole à 2 pixels près (**10 m au plus**).
+
+## 12. Perros-Guirec — fait
+### Fiche
+- **Classement** (Pub 191, PDF 94) : petit port avec marina ; l'appontement qui assèche (4 m) reçoit jusqu'à 40 m, 4 m en vives-eaux et 3 m en mortes-eaux ; aucun trafic de commerce décrit ; accès par deux passes balisées à l'Est et à l'Ouest de l'île Tomé. Sur la carte : bassin à flot (1,5 à 2,5 m), écluse, digue submersible balisée, bassin des chasses, jetée du Linkin.
+- **Cartes du SHOM** : « Cartouche » porté sur Perros au niveau 8 ; numéros et échelles non trouvés.
+- **Feux** (Pub 114 PDF 132 ; inscriptions lues ; positions `shom_balisage`) :
+  | Feu | Pub 114 | Inscription de la carte | Position (`shom_balisage`) |
+  |---|---|---|---|
+  | Passe de l'Est, avant (Le Colombier) | 7808 : Q.W, 28 m, 14 M | Q.28m14M (sync) | 48,79789 N, −3,44408 |
+  | Passe de l'Est, arrière (Kerprigent) | 7812 : Q.W, 79 m, 21 M | Dir Q.79m21M (sync) | 48,78015 N, −3,47071 |
+  | Passe de l'Ouest (Kerjean) | 7820 : Oc(2+1)W.R.G 12 s, 78 m | Dir Oc(2+1)WRG.12s78m | 48,79646 N, −3,38994 (au bord Est, hors de l'assemblage) |
+  | Jetée du Linkin | 7816 : Fl(2)G 6 s | Fl(2)G.6s4m | 48,80328 N, −3,43852 |
+  | Chenal : n° 1, 2, 3, Gomonénou | — | Q.G, Fl(2)R.6s, Fl.G.2,5s, Q.R | 48,80536 N −3,43171 ; 48,80331 N −3,43931 ; 48,80395 N −3,43384 ; 48,80455 N −3,43039 |
+  | Mean Ruz (Ploumanac'h) | 7800 : Oc.W.R 4 s, 26 m | Oc.WR.4s26m | 48,8375 N, −3,48335 |
+  | Les Sept-Îles, Les Triagoz | 7796, 7792 | hors des vues | — |
+- **Amers** : sur la carte, sémaphore de Ploumanac'h, La Clarté Sp (95) N.-D. de la Clarté, phare de Kerprigent, Trévou-Tréguignec Sp (79), alignement « Phare de Kerjean & phare du Colombier ».
+- **Marée** : RAM 2025 ligne 73, site Perros-Guirec (48,82 N, −3,458333) : PHMA 10,4 ; PMVE 9,35 ; PMME 7,4 ; NM 5,52 ; BMME 3,55 ; BMVE 1,3 ; PBMA 0,13 m au-dessus du ZH ; ZH à −4,989 m IGN69. Voisin : Ploumanac'h (ligne 74).
+- **Sources ouvertes** : non recomptées par le sous-agent pour ce port ; jeux régionaux (RGE ALTI 25 m, OSM Bretagne, balisage, épaves) ; Copernicus GLO-30 absent (N48 W004).
+
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_perros_guirec_5m` | 8 (5 m/px) | 7 | 341 900 à 353 400, 393 000 à 402 900 | 2 300 × 1 980 px | 69,3 % |
+| `shom_raster_marine_perros_guirec_1m` | 10 (1 m/px) | 4 (2 × 2) | 344 700 à 346 300, 396 400 à 397 800 | 1 600 × 1 400 px | 81,4 % |
+Emprise Lambert-93 : 5 m, 224 500 à 235 440 × 6 871 500 à 6 880 720 (deux vues de terre au Sud-Est écartées) ; 1 m, 227 000 à 228 482 × 6 874 800 à 6 876 046.
+
+### Contrôle (planches regardées)
+- 5 m : raccords sans couture. Kerprigent, Le Colombier, Mean Ruz : croix sur le symbole à 2 pixels près (**10 m au plus**).
+- 1 m : raccords sans couture ; Linkin, n° 1, 2, 3, Gomonénou : croix au pied du symbole à 1 pixel près (**1 m au plus**).
