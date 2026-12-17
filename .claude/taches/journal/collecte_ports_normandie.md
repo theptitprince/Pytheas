@@ -2,7 +2,7 @@
 # Collecte des ports, secteur normandie (17/12/2026)
 
 ## État pour une reprise
-- Liste des ports établie (ci-dessous). Cherbourg fait (vues aux niveaux 10, 9 et 7, fiche). Port en cours : Caen-Ouistreham.
+- Liste des ports établie (ci-dessous). Cherbourg et Caen-Ouistreham faits (vues, fiches). Port en cours : Granville.
 
 ## Liste des ports du secteur (établie avant toute capture)
 Source : NGA, Pub. 191, *Sailing Directions (Enroute) English Channel* (`msi_nga_pub191` au registre, 20e éd.), secteurs 3 (§ 3.33 à 3.45), 4 (§ 4.30 à 4.34) et 5 (§ 5.2 à 5.10). Critère (`docs/30_monde.md` § 7.5.2) : au moins un poste à quai de commerce accessible à un navire de 50 m.
@@ -50,6 +50,26 @@ Le niveau 10 est un vrai plan (écritures de même taille qu'au niveau 9, sondes
 - **Amers** : Pub 191 § 4.33 : fort du Roule sur la falaise au sud, châteaux d'eau, mât de télévision « conspicuous » à 2,5 milles ESE du fort du Roule ; Balisage du SHOM : basilique Sainte-Trinité (32 m), Notre-Dame du Vœu (60 m), ancienne vigie (50 m), vigie du Homet.
 - **Épaves** (`shom_epaves`, 5 km) : 18 épaves, 158 obstructions.
 - **Sources ouvertes rangées** : RGE ALTI 5 m (`ign_rge_alti\base\360000_6950000` et voisines), Copernicus GLO-30, OSM Geofabrik basse-normandie, HOMONIM, BathyElli, atlas de courants 2D de la baie de Seine, fenêtres LiDAR HD d'amers. **Manquent** : LiDAR HD en dalles, Litto3D, BD TOPO et BD ORTHO du port ; numéro de la carte du SHOM.
+
+## 2. Caen-Ouistreham — fait
+### Vues de la carte du SHOM (faites, vérifiées)
+| Jeu | Niveau | Vues | carte.tif | Contrôle |
+|---|---|---|---|---|
+| `shom_raster_marine_caen_ouistreham_2_5m` | 9, 2,5 m | 15 | quatre blocs (`bloc_1` Caen et bassins Saint-Pierre, de Calix et d'Hérouville, 2 120 × 1 280 px, 66 % ; `bloc_2` canal à Colombelles, 1 vue ; `bloc_3` canal de Blainville à Bénouville et au Maresquier, 1 440 × 2 400 px, 65 % ; `bloc_4` écluses, avant-port et chenal jusqu'aux bouées n° 1 et 2, 880 × 2 960 px, 87 %) | aucune couture vue ; balises latérales du chenal sur leur symbole à un pixel (2,5 m) près ; balises « pile » des écluses à quelques mètres de leur symbole |
+| `shom_raster_marine_caen_ouistreham_10m` | 7, 10 m | 1 | 720 × 680 px, 94 % | rade de Caen ; 8 aides dans la carte |
+
+- Le jeu à 2,5 m est assemblé en blocs : la suite de vues le long du canal, en diagonale, ne couvre que 27 % de sa boîte d'ensemble, et `carte_shom.py` exige plus de la moitié ; chaque bloc a son `source.toml` (vues dans `../vues`). Le `source.toml` du jeu entier liste toutes les vues mais ne s'assemble pas d'un coup.
+- Ouistreham : le niveau 9 est un plan (avant-port, écluses, chenal dragué « Profondeur entretenue 8 m ») ; le niveau 10 n'y est qu'un agrandissement (écritures deux fois plus grandes), non pris. Canal : un plan au niveau 9 de Ouistreham à Caen (points kilométriques, « Profondeur entretenue 9,8 m », quais de Blainville, appontement pétrolier, bassins) ; hors du canal, la carte à petite échelle est agrandie (lettres floues). Caen, bassin Saint-Pierre : seulement l'agrandissement d'une petite échelle au niveau 10.
+
+### Fiche
+- **Cartes du SHOM** : numéro et échelle non trouvés localement ; MBTiles d'ETDEL `04-LeHavre-Caen-SHOM.mbtiles` (zoom 12 à 17 aux écluses et sur le canal, 12 seul au bassin Saint-Pierre) et `05-Ouistreham-StVaast-SHOM.mbtiles` (zoom 12).
+- **Classement** : Pub 191 § 5.9, World Port Index n° 35885 (Ouistreham) et 35880 (Caen).
+- **Marée** (RAM, site « Ouistreham ») : PHMA 8,32 ; PMVE 7,75 ; PMME 6,50 ; NM 4,80 ; BMME 2,80 ; BMVE 1,15 ; PBMA 0,31 m ; ZH à 4,08 m sous l'IGN69. Pub 191 § 5.9 : HAT 8,2 ; MSL **4,63** (écart de 0,17 m au NM de la RAM, à noter) ; LAT 0,0. Canal à niveau constant, dragué à 2 m sous le zéro des cartes (Pub 191). Caen : absent de la RAM. Marégraphe REFMAR rangé : `shom_refmar\ouistreham\`.
+- **Écluses et canal** (Pub 191 § 5.9) : écluse Ouest 225 × 28,8 m, écluse Est 181 × 18 m ; canal de 7,5 milles, quatre ponts (Bénouville, Colombelles, viaduc de Calix, Fonderie) ; navires admis jusqu'à 205 × 23,5 m et 8,4 m de tirant d'eau ; chenal d'entrée dragué à 8 m (lu aussi sur la carte : « Profondeur entretenue 8 m »).
+- **Feux** : phare de Ouistreham Oc.WR.4s 37 m (Pub 114 ; la carte porte « PHARE Oc.WR.4s37m ») ; alignement d'entrée Dir Oc(3)R.12s (carte : avant 11 m 17 M, arrière 30 m 18 M ; la Pub 114 extraite écrit Oc(1+2)R.12s, à revoir sur la page) ; jetées Q.R, Q.G, Iso.4s ; Saint-Médard Q.R 7 m 5 M ; Riva Fl.G.4s 9 m 3 M, Quilbé Fl.R.4s 9 m 3 M ; bouées n° 1 Q.G, n° 2 Q.R, n° 3 Fl.G.4s, n° 4 Fl.R.4s, n° 5 Fl(2)G.6s, n° 6 Fl(2)R.6s (lus sur la carte).
+- **Amers** : Pub 191 § 5.9 : clocher et grand château d'eau au SW du phare, château d'eau de Merville-Franceville, immeubles de Riva-Bella ; Balisage du SHOM : Ouistreham (47 m), La Trinité (70 m), Saint-Jean, Saint-Serge ; châteaux d'eau (46 m au Maresquier, lu sur la carte).
+- **Épaves** (5 km des écluses) : 13 épaves, 2 obstructions, dont les épaves de la digue artificielle de 1944 (cuirassé Courbet).
+- **Sources ouvertes rangées** : RGE ALTI 5 m (`ign_rge_alti\baie_de_seine\460000_6910000` et voisines), Litto3D (`shom_litto3d_nhdf`, dalles 0462 à 0464 × 6913 à 6914 : Ouistreham seulement), OSM, HOMONIM, BathyElli. **Manquent** : LiDAR HD en dalles, BD TOPO et BD ORTHO (le décor `ign_decor_baie_de_seine` s'arrête à 49,32° N), Copernicus (dalle N49 W001 absente), fonds du canal hors de la carte.
 
 ## Références
 Documents utilisés : NGA, Pub. 191, *Sailing Directions (Enroute) English Channel* ; `docs/30_monde.md` § 7.4, § 7.5.2, § 7.8.1 et question 56 ; `.claude/taches/collecte_ports.md` ; journaux `monde_port_2000_plan_shom.md` et `monde_seine_aval_carte.md`.
