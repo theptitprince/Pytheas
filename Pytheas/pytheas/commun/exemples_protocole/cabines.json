@@ -8,6 +8,7 @@
     ],
     "cabines": [
       {
+        "a_relancer": [],
         "absents": [],
         "cabine": "Cabine 1",
         "conduite": false,

@@ -18,7 +18,8 @@ de session dans `<enregistrements>/sessions/` (option --enregistrements, sinon [
 `config_locale.toml`) et l'annonce, seul sur sa ligne et aussitôt vidé : « SESSION dossier=<chemin absolu> ». Il y
 écrit session.json, la copie du scénario, le journal des ordres et des réglages d'environnement, la trace des états,
 les anomalies (dont l'exception qui arrêterait la boucle physique, avec sa trace) et serveur.log, copie de ce qu'il
-écrit lui-même sur ses sorties et des traces de ces exceptions ; le lanceur y ajoute les siens. Toutes ces écritures sont faites par un thread à part : une
+écrit lui-même sur ses sorties et des traces de ces exceptions (celui de la première session commence par les lignes
+écrites avant elle, depuis le démarrage : `_LignesAnterieures`) ; le lanceur y ajoute les siens. Toutes ces écritures sont faites par un thread à part : une
 sortie lente ou impossible n'arrête ni ne retient jamais la simulation. Dossier impossible à créer : message, et le
 service continue sans journaux. --sans-journaux : aucun dossier (essais). Rejeu : `python -m pytheas.outils.rejouer`.
 
@@ -67,6 +68,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import collections
 import math
 import multiprocessing
 import os
@@ -84,7 +86,7 @@ from pytheas.commun.protocole import PERIODE_ETATS
 from pytheas.commun.systeme import BRIDAGE_SERVEUR, soustraire_au_bridage
 from pytheas.serveur.boucle import ACCELERATION_MAX, BouclePhysique
 from pytheas.serveur.integrateur import MassesNavire, ModeleNavire
-from pytheas.serveur.journaux import JournauxSession
+from pytheas.serveur.journaux import JournauxSession, horodatage
 from pytheas.serveur.monde import Monde
 
 import numpy as np
@@ -99,6 +101,10 @@ PERIODE_ETATS_MAX = 10.0     # s
 SURVEILLANCE = 0.5           # s d'horloge entre deux contrôles de la boucle physique
 PORT_MAX = 65535
 LIGNES_JOURNAL_MAX = 1000    # lignes en attente d'écriture ; au-delà (sortie non lue), les suivantes sont perdues
+# ESTIME : lignes d'avant la première session gardées pour son serveur.log ; une préparation compte quelques lignes
+# par écran annoncé ou reconnecté et par action de l'instructeur : 2000 couvrent des heures de préparation d'une
+# dizaine d'écrans pour environ 300 ko de mémoire au plus (lignes de 150 caractères).
+LIGNES_ANTERIEURES_MAX = 2000
 
 # Options propres au service d'un scénario (refusées par l'essai J0).
 _OPTIONS_SCENARIO = ("zone", "ecoute", "port_tcp", "port_udp", "pause", "periode_etats", "enregistrements",
@@ -317,12 +323,54 @@ def _signaler_journaux(texte: str) -> None:
     _ecrire_ligne(texte, sys.stderr)
 
 
+class _LignesAnterieures:
+    """Lignes du serveur d'avant sa première session de journaux (annonce, PRET, écrans annoncés, préparation),
+    gardées horodatées (les `maximum` dernières) et versées en tête du serveur.log de la première session, une seule
+    fois ; ensuite, une ligne sans session n'est plus gardée. Tout thread (verrou)."""
+
+    def __init__(self, maximum: int = LIGNES_ANTERIEURES_MAX) -> None:
+        self._lignes: collections.deque[str] = collections.deque(maxlen=maximum)
+        self._deposees = 0
+        self._verrou = threading.Lock()
+        self.versees = False
+
+    def garder(self, ligne: str) -> None:
+        """Ligne complète (horodatée, fin de ligne comprise), sans session ouverte."""
+        if self.versees:
+            return
+        with self._verrou:
+            if not self.versees:
+                self._lignes.append(ligne)
+                self._deposees += 1
+
+    def verser(self, session: JournauxSession) -> None:
+        """Première ligne d'une session : les lignes gardées partent avant elle dans son serveur.log, d'un bloc."""
+        if self.versees:
+            return
+        with self._verrou:
+            if self.versees:
+                return
+            self.versees = True
+            perdues = self._deposees - len(self._lignes)
+            texte = (f"{horodatage()} {perdues} ligne(s) plus ancienne(s) d'avant la première session perdue(s) "
+                     f"(au plus {self._lignes.maxlen} gardées)\n" if perdues else "") + "".join(self._lignes)
+            if texte:
+                session.lignes_anterieures(texte)
+            self._lignes.clear()
+
+
+_ANTERIEURES = _LignesAnterieures()      # un serveur par processus
+
+
 def _sortie(texte: str, session: JournauxSession | None, erreur: bool = False) -> None:
     """Ligne écrite hors du journal horodaté (annonce, PRET, bilan, erreur), aussitôt vidée, et copiée dans
-    serveur.log."""
+    serveur.log (gardée pour la première session s'il n'y en a pas encore)."""
     _ecrire_ligne(texte, sys.stderr if erreur else sys.stdout)
     if session is not None:
+        _ANTERIEURES.verser(session)
         session.ligne(texte)
+    else:
+        _ANTERIEURES.garder(f"{horodatage()} {texte}\n")
 
 
 def _verifier_options(args: argparse.Namespace) -> str:
@@ -689,9 +737,11 @@ class _Journal:
     en est une : `JournauxSession.ligne_journal`), qu'elle passe ou non sur la sortie standard.
     """
 
-    def __init__(self, monde: Callable[[], Monde], session: Callable[[], JournauxSession | None]) -> None:
+    def __init__(self, monde: Callable[[], Monde], session: Callable[[], JournauxSession | None],
+                 anterieures: _LignesAnterieures | None = None) -> None:
         self._monde_courant = monde              # J6a : monde et session de l'exercice servi, qui changent
         self._session_courante = session
+        self._anterieures = _ANTERIEURES if anterieures is None else anterieures
         self._file: queue.Queue[tuple[str, int, str | None]] = queue.Queue(LIGNES_JOURNAL_MAX)
         self._verrou = threading.Lock()
         self._perdues = 0                              # lignes perdues depuis le dernier dépôt réussi
@@ -705,7 +755,10 @@ class _Journal:
         heure = _heure(self._monde.heure)
         session = self._session_courante()
         if session is not None:
+            self._anterieures.verser(session)
             session.ligne_journal(heure, texte)
+        else:
+            self._anterieures.garder(f"{horodatage()} [{heure}] {texte}\n")
         if self._thread is None:
             _ecrire_ligne(f"[{heure}] {texte}")
         else:

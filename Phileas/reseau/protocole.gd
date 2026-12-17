@@ -2628,6 +2628,11 @@ static func _canonique_cabines(m: Dictionary, l: Lecteur) -> Dictionary:
 					"type_navire": l.texte_facultatif(o, "type_navire", "", ch)}
 			e["disposition"] = _canonique_disposition(l.objet(o, "disposition", ch), ch + "disposition.", l)
 			e["absents"] = l.textes(o, "absents", ch) if o.has("absents") else []
+			# Places dont l'écran présent fait tourner une autre application que celle de ses rôles (à relancer).
+			e["a_relancer"] = _objets_facultatifs(o, "a_relancer", ch, l, func(r: Dictionary, chr: String) -> Dictionary:
+					return {"place": l.texte_facultatif(r, "place", "", chr),
+							"application": l.texte_facultatif(r, "application", "", chr),
+							"attendue": l.texte_facultatif(r, "attendue", "", chr)})
 			e["conduite"] = _booleen_facultatif(o, "conduite", false, ch, l)
 			return e)
 	c["enregistrees"] = _objets_facultatifs(m, "enregistrees", "", l, func(o: Dictionary, ch: String) -> Dictionary:

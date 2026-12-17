@@ -1099,7 +1099,8 @@ func _rafraichir_cabines() -> void:
 
 ## Listes des écrans (reconstruites seulement quand elles changent).
 func _rafraichir_listes() -> void:
-	var signature := var_to_str([etat.get("ecrans", []), cabine, disposition_figee()])
+	var signature := var_to_str([etat.get("ecrans", []), cabine, disposition_figee(),
+			etat.get("cabines", []).map(func(c: Dictionary) -> Array: return c.get("a_relancer", []))])
 	if signature == _signature_listes:
 		return
 	_signature_listes = signature
@@ -1137,10 +1138,12 @@ func _ligne_attribuee(ecran: Dictionary) -> Button:
 	ligne.focus_mode = Control.FOCUS_NONE
 	ligne.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	ligne.clip_text = true
+	# Écran présent qui ne montre pas le rôle de sa place : signalé comme un écran absent, les deux noms en infobulle.
+	var relance := Modele.a_relancer(etat, str(ecran.get("cabine", "")), str(ecran.get("place", "")))
 	ligne.text = "%d · %s · %s%s\n    %s" % [int(ecran["numero"]), str(ecran.get("place", "")), texte_mode(ecran),
-			"" if present else " · absent", Modele.texte_ecran(ecran)]
-	ligne.tooltip_text = str(ecran["ident"])
-	if not present:
+			" · absent" if not present else ("" if relance.is_empty() else " · à relancer"), Modele.texte_ecran(ecran)]
+	ligne.tooltip_text = str(ecran["ident"]) + ("" if relance.is_empty() else "\n" + Modele.texte_relance(relance))
+	if not present or not relance.is_empty():
 		ligne.add_theme_color_override("font_color", Habillage.TEXTE_ATTENUE)
 	var ident := str(ecran["ident"])
 	var nom_cabine := str(ecran.get("cabine", ""))
@@ -1236,18 +1239,25 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	if not _nom_place.has_focus():
 		_nom_place.text = str(place.get("nom", ""))
 	var ident := str(place.get("ident", ""))
+	var application := ""                    # application de l'écran présent : rôles qu'elle ne montre pas grisés
 	if ident.is_empty():
 		_ecran_place.text = "aucun (place libre)"
 	elif ecrans.has(ident):
 		var ecran: Dictionary = ecrans[ident]
-		_ecran_place.text = "%d · PC %s\n%s\n%s%s%s" % [int(ecran["numero"]), str(ecran.get("poste", "")),
+		if bool(ecran.get("present", false)):
+			application = str(ecran.get("application", ""))
+		var relance := Modele.a_relancer(etat, cabine, str(place.get("nom", "")))
+		_ecran_place.text = "%d · PC %s\n%s\n%s%s%s%s" % [int(ecran["numero"]), str(ecran.get("poste", "")),
 				Modele.texte_ecran(ecran), texte_mode(ecran), "" if bool(ecran.get("present", false)) else " · absent",
+				"" if relance.is_empty() else "\n" + Modele.texte_relance(relance),
 				Modele.ecart_sens(ecran, bool(place.get("portrait", false)))]
 	else:
 		_ecran_place.text = ident + " · absent"
 	var choix := Modele.choix_de(str(place.get("roles", "")))
 	# Radar et ECDIS : élément indicatif ajouté pour cette place seulement (la liste inactive l'affiche).
 	_choix_role.item_count = Modele.CHOIX.size()
+	for i in Modele.CHOIX.size():                 # rôle réglé gardé même grisé : jamais changé tout seul
+		_choix_role.set_item_disabled(i, not Modele.choix_admis(Modele.CHOIX[i], application))
 	if Modele.est_fixe(str(choix["choix"])):
 		_choix_role.add_item(str(Modele.LIBELLES_CHOIX[choix["choix"]]))
 	_choix_role.select(Modele.CHOIX.size() if Modele.est_fixe(str(choix["choix"])) else Modele.CHOIX.find(str(choix["choix"])))
@@ -1261,7 +1271,8 @@ func _rafraichir_place(ecrans: Dictionary) -> void:
 	for onglet in Modele.ONGLETS_LIBRES:
 		var case: CheckBox = _cases_onglets[onglet]
 		case.set_pressed_no_signal(onglet in choix["onglets"])
-		_activer(case, modifiable and choix["choix"] in [Modele.CHOIX_ONGLETS, Modele.CHOIX_CONNING])
+		_activer(case, modifiable and choix["choix"] in [Modele.CHOIX_ONGLETS, Modele.CHOIX_CONNING]
+				and Modele.choix_admis(onglet, application))
 	var oeil := Modele.position_oeil(disposition)
 	_distance.set_value_no_signal(Modele.distance_oeil(place, oeil))
 	_orientation.set_value_no_signal(rad_to_deg(float(place.get("orientation", 0.0))))

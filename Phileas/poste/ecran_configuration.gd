@@ -24,7 +24,9 @@ const PERIODE_CLIGNOTEMENT := 0.5     # s
 var numero := 0
 var nom_place := ""
 var cabine := ""
-var message := ""                     # motif en clair (rôle d'une autre application, attente du serveur…)
+var message := ""                     # motif en clair (attente du serveur…)
+## Alerte en grand au milieu de l'écran (application lancée qui ne montre pas le rôle de la place) ; "" : aucune.
+var alerte := ""
 var connexion := ""
 var annonce := {}
 ## Superposé à une fenêtre en simulation, le temps d'une identification (fond transparent).
@@ -72,11 +74,12 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Habillage.FOND)
 	var police := get_theme_default_font()
 	var allume := not clignote() or int(Time.get_ticks_msec() / (PERIODE_CLIGNOTEMENT * 1000.0)) % 2 == 0
-	var taille_numero := int(clampf(size.y * 0.42, 48.0, 600.0))
+	var avec_alerte := not alerte.is_empty() and not transitoire
+	var taille_numero := int(clampf(size.y * (0.2 if avec_alerte else 0.42), 48.0, 600.0))
 	var texte_numero := str(numero) if numero > 0 else "…"
 	var couleur := Habillage.ACCENT if allume else Color(Habillage.ACCENT, 0.15)
 	var largeur := police.get_string_size(texte_numero, HORIZONTAL_ALIGNMENT_LEFT, -1, taille_numero).x
-	var centre := Vector2(size.x * 0.5, size.y * 0.46)
+	var centre := Vector2(size.x * 0.5, size.y * (0.22 if avec_alerte else 0.46))
 	if transitoire:
 		var fond := Rect2(centre - Vector2(largeur * 0.5 + 40.0, taille_numero * 0.8), Vector2(largeur + 80.0,
 				taille_numero * 1.05))
@@ -100,11 +103,28 @@ func _draw() -> void:
 	if not connexion.is_empty():
 		lignes.append(connexion)
 	var y := centre.y + taille_numero * 0.35 + taille * 1.6
+	if avec_alerte:
+		y = _dessiner_alerte(police, y) + taille * 1.6
 	for ligne in lignes:
 		var l := police.get_string_size(ligne, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
 		draw_string(police, Vector2(centre.x - l * 0.5, y), ligne, HORIZONTAL_ALIGNMENT_LEFT, -1, taille,
 				Habillage.TEXTE_ATTENUE)
 		y += taille * 1.5
+
+
+## Alerte en grand, sur un bandeau de la couleur d'alerte au milieu de l'écran (au plus haut en `y_min`) ; rend le bas
+## du bandeau.
+func _dessiner_alerte(police: Font, y_min: float) -> float:
+	var taille := int(clampf(minf(size.y * 0.055, size.x * 0.04), 18.0, 72.0))   # tient aussi sur un téléphone
+	var largeur := size.x * 0.84
+	var marge := taille * 0.7
+	var bloc := police.get_multiline_string_size(alerte, HORIZONTAL_ALIGNMENT_CENTER, largeur, taille)
+	var haut := maxf(y_min, size.y * 0.5 - bloc.y * 0.5 - marge)
+	var cadre := Rect2(size.x * 0.5 - largeur * 0.5 - marge, haut, largeur + 2.0 * marge, bloc.y + 2.0 * marge)
+	draw_rect(cadre, Habillage.ALERTE)
+	draw_multiline_string(police, Vector2(cadre.position.x + marge, haut + marge + police.get_ascent(taille)), alerte,
+			HORIZONTAL_ALIGNMENT_CENTER, largeur, taille, -1, Habillage.TEXTE_FORT)
+	return cadre.end.y
 
 
 ## Identifiant d'appareil stable (tiré au premier lancement : 16 chiffres hexadécimaux), gardé dans user://.
