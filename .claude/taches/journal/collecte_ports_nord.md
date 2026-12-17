@@ -2,7 +2,18 @@
 # Collecte des ports de commerce, secteur nord (17/12/2026)
 
 ## État pour une reprise
-(tenu à jour en fin de séance)
+Tous les ports de la liste ont leur fiche, leurs vues, leur `carte.tif`, leur ligne au registre et leur contrôle (sections 1 à 5), commités sur `chantier/collecte_nord`.
+
+| Port | Niveau, pas | Vues | Jeu aux sources (`telechargements\`) | Contrôle | Reste |
+|---|---|---|---|---|---|
+| Dunkerque | 9, 2,5 m (niveau 10 agrandi) | 53 | `shom_raster_marine_dunkerque_2_5m` | fait | approches au large (Dyck, Nord du banc Snouw), passe de Zuydcoote, numéro et nota de la carte servie |
+| Calais | 10, 1 m (plan) | 39 | `shom_raster_marine_calais_1m` | fait | chenal d'accès Ouest au-delà de 616 500 Lambert-93, numéro du plan |
+| Boulogne-sur-Mer | 10, 1 m (plan) | 32 (34 prises) | `shom_raster_marine_boulogne_1m` | fait | approches au large de la digue Carnot, numéro du plan, vérifier la carte 7247 au catalogue du SHOM |
+| Gravelines (décor) | 9, 2,5 m | 5 | `shom_raster_marine_gravelines_2_5m` | fait | rien |
+| Saint-Valery-sur-Somme, baie de Somme (décor) | 7, 10 m | 1 | `shom_raster_marine_baie_de_somme_10m` | fait | **retenter les niveaux 8 à 10** : le 17/12/2026 en fin de séance, la page ne servait plus aucune dalle fine (404), ni en baie de Somme ni à Dunkerque où le niveau 9 avait servi une heure plus tôt |
+
+Suivant : rien d'autre dans le secteur ; à la reprise, retenter la baie de Somme aux niveaux 8 à 10, puis les compléments de la colonne « Reste ».
+Méthode (pour refaire de même) : page `.../MapServer?f=jsapi` ; carte de la page récupérée en enveloppant les méthodes de `esri/kernel` `Map.prototype` ; vue à 800 × 730 (carte de 776 × 657, rectangle `[12, 48, 776, 657]` contrôlé par `getBoundingClientRect`) ; `centerAndZoom`, attente de toutes les dalles chargées puis 2,5 s, **refus si une dalle est en erreur** (le jeton de la page expire : recharger la page) ; marque binaire posée dans l'en-tête de la page, hors de la carte, lue par script pour apparier chaque capture du navigateur (`tool-results\mcp-Claude_Browser-blob-*.jpg`) à sa vue ; emprise de chaque vue donnée par la page (`map.extent`, Lambert-93). Scripts de séance (non versionnés) : grille, décodage de la marque, rangement et `source.toml`, contrôle (`controle\ensemble.png`, `controle\recalage.png` sur le Balisage maritime du SHOM, GPKG), positions lues.
 
 ## Liste des ports de commerce du secteur (source : Pub 191)
 Source : NGA, *Sailing Directions (Enroute)* Pub. 191, *English Channel*, secteur 6 « France — North Coast — Dover Strait — Cap d'Antifer to the Belgian Frontier » (`msi_nga_pub191` au registre, `Pub191bk.pdf`), paragraphes cités. Ordre : du plus important au moindre, d'après la Pub 191.
@@ -142,10 +153,26 @@ Aussi lus : feux éteints F.R.23m13M (môle Ouest) et F.G.16m8M (épi), éolienn
 ### Fiche de collecte
 **Cartes.** Aucune carte de port de la baie de Somme au répertoire du SHOM de 2021 (approche 7416, si l'appariement est bon). Sur le service, le 17/12/2026, seul le niveau 7 (10 m par pixel, 1:37 795) s'est affiché sur la baie ; les niveaux 8, 9 et 10 n'y ont rendu que des dalles en erreur (404). Le même moment, le niveau 9 ne s'affichait plus non plus à Dunkerque, où il avait servi une heure plus tôt : refus passager du service possible, **à retenter** avant de conclure que la baie n'a pas de carte plus fine. À l'Est de Saint-Valery (écluse et canal de la Somme), la page ne sert rien même au niveau 7 (vue 402, blanche à droite, écartée).
 **Classement.** Pub 191, § 6.12 : « small commercial vessels and recreational craft » ; canal de la Somme vers Abbeville : écluse de 260 × 50 m ouverte 2 à 3 heures par marée, seuils à 5 et 5,3 m au-dessus du zéro, navires de 45 m, 8 m de large, 3,4 m de tirant d'eau. Classé en décor (`docs/30_monde.md`, question 56 ; le raccord 9/258/173 a laissé le fond de la baie à la tranche de la carte, question 61). La carte au niveau 7 montre le chenal balisé du Hourdel à Saint-Valery, le port de plaisance de Saint-Valery et Le Crotoy (plaisance, bassin des chasses).
-**Marée.** Le RAM 2025 n'a pas de site en baie de Somme dans l'extrait lu ; sites voisins : « Berck Plage – Fort Mahon » (50,341667° N, 1,515833° E) PHMA 10,54 m, PMVE 9,75, PMME 7,85, NM 5,37, BMME 2,95, BMVE 1,15, PBMA 0,29 ; « Le Touquet-Étaples » PMVE 9,45, NM 5,20. Au Sud, Le Tréport et Cayeux relèvent du secteur caux. **À chercher :** un site RAM « Saint-Valery-sur-Somme » ou « Le Hourdel » (non vu dans les lignes lues, qui couvraient les abords de Dunkerque, Calais et Boulogne).
+**Marée.** RAM 2025 (`RAM.csv`), sites de la baie, seules PMVE et PMME données (m au-dessus du ZH) : « Saint-Valery-sur-Somme » (50,183333° N, 1,616667° E, sans rattachement) PMVE 10,35, PMME 8,25 ; « Le Crotoy » (50,216667° N, 1,633333° E) PMVE 10,35, PMME 8,25, rattaché (IGN 1989, RF_Ref 7,764 m) ; « Le Hourdel » PMVE 10,25, PMME 8,15. Niveau moyen et basses mers non donnés ; site complet le plus proche : « Cayeux-sur-Mer » (50,183333° N, 1,483333° E) PHMA 10,58, PMVE 9,85, PMME 8,00, NM 5,49, BMME 3,00, BMVE 1,20, PBMA 0,42 (sans rattachement).
 **Feux et amers lus (vue 401, pixel de 10 m) :** phare du Hourdel Oc(3)WG.12s19m, corne Horn(3)30s 50° 12,90' N, 1° 34,00' E ; feu du Crotoy Oc(2)R.6s8M 50° 12,88' N, 1° 37,39' E ; tour (39) du Crotoy 50° 13,26' N, 1° 37,85' E ; feux du chenal Fl.G.2,5s, Fl(2)G.6s, Fl(3)G.12s, Fl(4)G.15s (Cap Hornu) ; Iso.G.4s9M 50° 11,40' N, 1° 37,63' E ; Fl.R.4s9M 50° 11,16' N, 1° 38,62' E ; cote (44) au Sud de Cap Hornu.
 **Sources ouvertes :** zone de base de la tuile 9/258/173 (raccord `monde_raccord_258_173.md`), OSM Picardie, HOMONIM, Balisage maritime, RAM. **Manquent :** carte plus fine que le niveau 7, LiDAR HD, Litto3D, hauteurs découvrantes de la baie.
 
 ### Vue, assemblage, contrôle
 - 1 vue au niveau 7 (numéro 401), `telechargements\shom_raster_marine_baie_de_somme_10m\` ; `carte.tif` 810 × 700 pixels de 10 m, boîte Lambert Manche 705 900 à 714 000, 551 000 à 558 000, 86,6 % couverts ; ligne au registre.
 - Recalage sur 36 aides du Balisage maritime du SHOM : les feux dessinés (étoiles du chenal, du Crotoy, de Saint-Valery) tombent sous la croix à 1 pixel (10 m) près ; les balises latérales secondaires du chenal (« Balisé ») ne sont pas dessinées une à une à cette échelle.
+
+## Questions et défauts relevés
+- Le niveau 10 du service est un plan à Calais et à Boulogne, un simple agrandissement à Dunkerque et à Gravelines ; les niveaux 7 à 9 sont, à Calais et à Boulogne, une carte plus petite agrandie. Le pas de chaque jeu suit ce constat.
+- Numéros et échelles des cartes servies non lus (cartouches hors des vues) ; le répertoire du SHOM de 2021 ne se lit pas sûrement en titre-numéro pour les cartes d'approche.
+- Côte anglaise : non concernée par ce secteur.
+
+## Références
+### Documents utilisés
+- NGA, *Sailing Directions (Enroute)* Pub. 191, *English Channel*, secteur 6 (`msi_nga_pub191`, `Pub191bk.pdf`).
+- SHOM, *Répertoire — listes des cartes papier recommandées*, version 1.12 du 13/08/2021 (OHI, https://iho.int/uploads/user/enc/enc_availability/BckupCharts/France_BackUp_August2021_v1.12.pdf, lu le 17/12/2026).
+- SHOM, Références Altimétriques Maritimes 2025 (`shom_ram`, `RAM.csv`).
+- SHOM, Balisage maritime (`shom_balisage`, `balisage.gpkg`) ; monde `manche`, `balisage.json`.
+- SHOM, carte marine raster, service RasterMarine d'Esri France (https://services.esrifrance.fr/arcgis/rest/services/SHOM/France_RasterMarine/MapServer), vues du 17/12/2026.
+- `docs/30_monde.md` § 7.4, § 7.5.2, § 7.8.1, questions 56 et 61 ; `.claude/taches/collecte_ports.md` ; `Pytheas/monde_production/outils/monde_s57/carte_shom.py` ; `outils/monde_socle/registre.py` (empreinte) ; journaux `monde_seine_aval_carte.md`, `monde_port_2000_plan_shom.md`.
+### Documents utiles
+- Catalogue des cartes du SHOM (numéros et éditions actuels) ; fiches de zone `config/zones/base_dunkerque.toml`, `base_calais.toml`, `base_boulogne.toml` ; collection de cartes d'ETDEL `01-LeTreport-Belgique-SHOM.mbtiles` (non consultée ici).
