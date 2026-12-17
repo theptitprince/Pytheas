@@ -102,6 +102,13 @@ Au niveau 10, le plan du port est agrandi (écritures plus grandes qu'à Cherbou
 ## Ports en décor ou hors commerce
 Isigny-sur-Mer et Barfleur (question 56), Port-en-Bessin, Courseulles, Carentan, Grandcamp-Maisy, Saint-Vaast-la-Hougue, Diélette, Carteret : aucune vue prise, d'après la liste ci-dessus.
 
+## Amers des trois ports (tâche `amers_ports.md`, à partir du 17/12/2026, 21 h 30)
+Un sous-agent par port ; tout est rangé hors dépôt dans `_SAUVEGARDE_SOURCES_SIMU\sources_monde\releves_amers\<port>\` (`RAPPORT.md` du port, un `sources.md` par amer, vues de Wikimedia Commons seulement). État à 22 h 15, après le premier tour :
+- **Cherbourg** (`cherbourg`) : 30 amers listés, 15 documentés (58 vues) et 8 vues générales de la rade ; 14 amers sans photo sur Commons (mât de Tourlaville, châteaux d'eau, vigies, jetées, terminal…) ; relancé.
+- **Granville** (`granville`) : 12 amers listés, 5 documentés (26 vues) ; Commons a refusé des requêtes (limite de débit) ; relancé.
+- **Caen-Ouistreham** (`caen_ouistreham`) : en cours.
+Les `RAPPORT.md` de Cherbourg et de Granville ont été relus : décomptes de vues conformes aux fichiers, aucun fichier vide.
+
 ## Annexe : feux et amers du Balisage maritime du SHOM, positions
 Source : Balisage maritime du SHOM (`shom_balisage`, BDML_BALISAGE, révision du 17/06/2026), objets fixes (balises, amers, châteaux d'eau) dans 5 km de Cherbourg et de Ouistreham-Caen, 3 km de Granville ; bouées comptées dans les fiches, non listées. Positions WGS84 en degrés décimaux, telles que la base les donne ; « haut. » : hauteur de la structure ; feu : rythme, hauteur focale et portée (milles). Extraction faite par un script de travail le 17/12/2026, non relue objet par objet sur la carte.
 
