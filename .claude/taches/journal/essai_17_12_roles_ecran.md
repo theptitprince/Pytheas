@@ -76,7 +76,7 @@ Journaux lus, sans rien toucher : `_SIMU_ESSAI\Pytheas\enregistrements\sessions\
 
 - Relecture du 17/12 : une fenêtre libre n'est plus signalée (seuls les écrans pilotés) ; essai `test_fenetre_libre_pas_a_relancer`.
 - Rôles regroupés : aucun regroupement ne contient de rôle du monde (`motif_fenetre` n'admet que `FENETRES_ONGLETS`, sans `vue3d` ni `vue_conning`), donc `application_des_roles` (Python, « un rôle du monde ») et `Applications.role_admis` (Godot, « tous ») concordent sur toute place admise ; rien à accorder.
-- Rejoué après la relecture (17/12, 21 h 40) : essais purs 482 passés ; `test_ecrans_cales.py` avec ports 10 passés ; `verifier_configurateur_roles` 53, `verifier_journal` 6, `verifier_protocole` 0 faute, conformes. `test_reconnexion.py` est adapté (sa fenêtre radar libre n'est plus signalée) mais **pas rejoué** : il ouvre des ports, à jouer avant la fusion.
+- Rejoué après la relecture (17/12, 21 h 40) : essais purs 482 passés ; `test_ecrans_cales.py` avec ports 10 passés ; `verifier_configurateur_roles` 53, `verifier_journal` 6, `verifier_protocole` 0 faute, conformes. `test_reconnexion.py` est adapté (sa fenêtre radar libre n'est plus signalée) et rejoué sur signal : 4 passés.
 
 ## 4. Hors de ce chantier, à poser à la fusion
 - **`Phileas/instructeur/instructeur.gd`**, réservé à l'autre chantier : une vraie notification au clic sur « Lancer l'exercice ».
