@@ -6,7 +6,8 @@
 - Fait aussi : Concarneau (2,5 m et 1 m), contrôlé et au registre.
 - Faits aussi : Bénodet et Loctudy (2,5 m), contrôlés et au registre.
 - Faits aussi : Port-Tudy et Le Palais (2,5 m et 1 m), contrôlés et au registre.
-- Suivant : Port Maria (rang 8), aucune vue prise ; puis Vannes, Hennebont, Pornic.
+- Fait aussi : Port Maria (2,5 m), contrôlé et au registre.
+- Suivant : Vannes (rang 9), aucune vue prise ; puis Hennebont, Pornic.
 - Page du service : son jeton expire après une heure ou deux ; recharger la page et reposer l'enveloppe (voir Loctudy).
 - Reste sur la Loire : plan des bassins de Saint-Nazaire et de Montoir (absent du service ; cartes MBTiles d'ETDEL à examiner) ; bouée SN1.
 - Scripts de travail (scratchpad, non versionnés) : `ranger.py`, `controle.py`, `ligne_registre.py`, `apparier.py` ; décrits dans « Méthode des vues ».
@@ -139,8 +140,15 @@ Classement par le navire maximal admis puis le trafic décrit (relevé par un so
 - 2,5 m : rade du Palais (mouillages « Navires de charge » et « Navires à passagers »), Pointe de Ramonette, La Citadelle ; 1 m : plan (cartouche B : jetée Bourdelle, avant-port, chenal No 1 et No 4).
 - Contrôle : recalage sur le mât (80 m, R Lt), les feux des jetées et les bouées No 1, No 2, No 4 : 1 pixel à 2,5 m ; 1 à 3 m à 1 m (feux de jetée, au pied de l'étoile).
 
-## 8. Port Maria et suivants — à faire
-Port Maria, Vannes, Hennebont, Pornic : fiches dans l'annexe ; aucune vue prise.
+## 8. Port Maria (Quiberon) — vues faites
+| Jeu | Niveau | Vues | Emprise Lambert-93 | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|---|
+| `shom_raster_marine_port_maria_2_5m` | 9 (2,5 m/px) | 6 (2 × 3) | 236 734 à 240 439 × 6 723 285 à 6 727 222 | 362 400 à 366 400, 245 500 à 249 800 | 1 600 × 1 720 px | 84,1 % |
+- Chenal d'accès depuis le Sud (Basse An Tréac'h, Le Four, Le Pouilloux, Les Deux Frères, Basse Plate) jusqu'au port et au phare (Q.WRG 28 m). Deux vues prises au Nord (terre seulement) écartées.
+- Contrôle : raccords sans couture ; recalage sur 6 feux : croix sur l'étoile à 1 pixel (**2,5 m**) pour le phare, Dir Q.G, Oc(2) et Q.G.5m ; 5 pixels (12 m) pour Fl.R.2,5 s des Deux Frères, non élucidé.
+
+## 9. Vannes, Hennebont, Pornic — à faire
+Fiches dans l'annexe ; aucune vue prise.
 
 ## Annexe : fiches de collecte (relevé de la Pub 143, de la Pub 113, du RAM et des jeux SHOM, 17/12/2026)
 Relevé par un sous-agent, lecture seule des sources ; relu ici. La table de couverture (§ 3 de l'annexe) date d'avant les vues de ce soir : les cartes raster de la Loire et de Lorient sont désormais au registre, et `copernicus_maree` est établi hors du secteur (voir plus haut).
@@ -413,7 +421,7 @@ Registre : `Pytheas\monde_production\sources\registre.csv` (115 lignes), sources
 - `docs/30_monde.md` § 7.1, 7.3.1, 7.4, 7.5.2, 7.8.1 ; `.claude/taches/collecte_ports.md` ; journaux `monde_seine_aval_carte.md`, `monde_seine_estuaire_plan_shom.md` et `collecte_ports_bretagne.md` (méthode des vues).
 - `Pytheas/pytheas/commun/geo.py` ; `Pytheas/monde_production/config/region_manche.toml` ; `monde_production/maree/VE.json`, `ports.json` ; `outils/monde_socle/maree_telecharger.py`.
 - NGA Pub. 143 et Pub. 113 ; SHOM RAM 2025 ; SHOM Balisage maritime (couche `lights`) ; `outils/monde_s57/carte_shom.py`, `outils/monde_socle/registre.py`.
-- Service RasterMarine d'Esri France (vues du 17/12/2026, jeux `shom_raster_marine_loire_approches_10m`, `_saint_nazaire_5m`, `_lorient_5m`, `_lorient_1m`, `_concarneau_2_5m`, `_concarneau_1m`, `_benodet_2_5m`, `_loctudy_2_5m`, `_port_tudy_2_5m`, `_port_tudy_1m`, `_le_palais_2_5m`, `_le_palais_1m`).
+- Service RasterMarine d'Esri France (vues du 17/12/2026, jeux `shom_raster_marine_loire_approches_10m`, `_saint_nazaire_5m`, `_lorient_5m`, `_lorient_1m`, `_concarneau_2_5m`, `_concarneau_1m`, `_benodet_2_5m`, `_loctudy_2_5m`, `_port_tudy_2_5m`, `_port_tudy_1m`, `_le_palais_2_5m`, `_le_palais_1m`, `_port_maria_2_5m`).
 ### Documents utiles
 - Snyder J. P. (1987), Map Projections — A Working Manual, USGS PP 1395, chap. 15.
 - Cartes MBTiles d'ETDEL (`etdel\cartes_shom`, n° 12 à 15) et `carte_mbtiles.py`.
