@@ -325,17 +325,10 @@ Phileas\                           # projet Godot 4.7.2 : Phileas et Pytheas Ins
 ## À faire
 
 ### 0.25.0 — Réorganisation
-- `.gitignore` de Pytheas : retirer `donnees/` et `bibliotheque/zones/*/paquet/`.
-- `README.md` et `README.en.md`, § 9 et § 10, en accord avec le § 3 : noms, logos et livrées réels admis ; données non ouvertes d'ETDEL jamais publiées ; décor modélisé de zéro ; sans nommer de fichier non publié (reste du README : document 90).
-- Commentaires qui citent `docs/questions_en_attente.md`, à repointer vers le § ou la question ouverte du document de domaine, ou à retirer si la question est close : `navires/ferry_215/navire.toml:73`, `navires/chalutier_16/navire.toml:96`, `Phileas/navires3d/gabarits.gd:1319`, `pytheas/banc_essais/fiches.py:32`, `pytheas/commun/types.py:155`.
-- `PROTOCOLE_RESEAU.md`, § 12 : ne garder que les écarts au § 4.4 en vigueur (rôle observateur, diffusion de présence non planifiée).
-- Message et aide de `--supervision` (`pytheas/serveur/__main__.py`) : console non écrite, sans renvoi au jalon J6.
-
-### 0.28.0 — Monde, phase 0 : socle
-- Côté moteur (§ 7.13.1, étapes 3 et 7) : le Lambert Manche est écrit dans `pytheas/commun/geo.py` (`PlanMonde`, sous l'interface de `PlanCalcul`) et dans `Phileas/socle/geo.gd`, contrôlé contre PROJ dans les deux sens, sur les branches de chantier `chantier/geo_monde` et `chantier/monde`, à fusionner. Reste : une zone au contrat du monde, repérée par son `monde.json`, chargée et calculée dans ce plan à côté du format actuel ; la zone d'essai garde son plan local jusqu'à son retrait (§ 7.16), pour que le banc d'essais ne change pas ; cotes au NM et marée VE/ME dans `maree.py`, `bathymetrie.py` et `zone.py` (§ 4.7).
-
-### 0.29.0 — Monde, phase 1 : Le Havre pilote
-- Protocole : description de la zone et fichiers transmis aux postes d'après le contrat du monde (§ 4.4, § 7.12.1).
+- `Pytheas\README.md` et `README.en.md`, § 9 et § 10, en accord avec le § 2 (principe 6) et le § 3 : ils disent encore qu'aucune donnée tierce ni aucun modèle reçu n'est versionné et nomment le « projet Monde », alors que le dépôt privé versionne le monde produit, les maîtres et les modèles importés, jamais publiés ; sans nommer de fichier non publié (reste du README : § 14.5). Fin : les deux langues conformes au § 3.
+- `pytheas/commun/types.py` (l. 158) cite encore `docs/questions_en_attente.md` : renvoi à la question ouverte du document de domaine, ou commentaire retiré si la question est close. Fin : plus aucune mention de ce fichier dans le dépôt.
+- `PROTOCOLE_RESEAU.md`, § 12 : ne garder que les écarts au § 4.4 en vigueur (rôle observateur, diffusion de présence non planifiée) ; le tableau porte encore ceux des premiers protocoles.
+- Message et aide de `--supervision` (`pytheas/serveur/__main__.py`, « à partir de J6 ») : console non écrite (Questions ouvertes, 2), sans renvoi au jalon.
 
 ## Questions ouvertes
 
