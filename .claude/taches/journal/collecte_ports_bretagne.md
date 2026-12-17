@@ -257,3 +257,29 @@ Emprise Lambert-93 : 255 900 à 258 088 × 6 870 200 à 6 871 446. Approches au 
 
 ### Contrôle (planche regardée)
 - Raccords sans couture ; Kerpalud, Kernoa, Q.G, PL13, PL10 : croix au centre du symbole à 1 pixel près (**1 m au plus**).
+
+## 8. Morlaix — fait en partie (le port lui-même n'est pas servi à grande échelle)
+### Fiche
+- **Classement** (Pub 191, PDF 91 et 92) : avant-port et bassin à flot ; jusqu'à 63 m, 4 m en vives-eaux et 3 m en mortes-eaux ; caboteurs et plaisance ; chenal d'entrée difficile au-dessus de 50 m ; écluse de 63 × 16 m ouverte de 1 h 30 avant à 1 h après la PM ; pilotage obligatoire au-dessus de 45 m, ETA 24 h avant, embarquement près de la bouée du Pot de Fer (48°44,3' N 3°53,9' W) ; entrée de nuit interdite sans projecteur portant à environ 200 m.
+- **Cartes du SHOM** : la carte servie au niveau 8 porte la limite « 7095 Ⓑ (INT 1756) » à Plouézoc'h : le cartouche B de la carte 7095 couvre l'amont de la rivière, mais **le service ne le sert pas** : en amont de Plouézoc'h et sur le port de Morlaix (écluse, site RAM 48,589333 N −3,838833), les niveaux 8 à 10 ne montrent qu'une carte à petite échelle agrandie, sans la rivière. Échelles non lues.
+- **Feux** (Pub 114 PDF 131 et 132 ; inscriptions lues ; positions `shom_balisage`) :
+  | Feu | Pub 114 | Inscription de la carte | Position (`shom_balisage`) |
+  |---|---|---|---|
+  | La Lande (arrière commun) | 7764 : Fl.W 5 s, 85 m, 23 M | Fl 5s85m23M | 48,63679 N, −3,88534 |
+  | Île Louet (alignement avant) | 7760 : Oc(3)W.G 12 s, 17 m | Oc(3)WG.12s17m | 48,67355 N, −3,8888 |
+  | Île Noire | 7768 : Oc(2)W.R.G 6 s, 15 m | Oc(2)WRG.6s15m | 48,67252 N, −3,87545 |
+  | Rivière, n° 3 et 4 | — | Fl.G.2,5s No3 ; Fl.R.2,5s No4 | 48,65432 N −3,87187 ; 48,64376 N −3,86029 |
+  | Bouée du Pot de Fer | — | lue (BYB) | non relevée |
+- **Amers** (Pub 191 PDF 91 et 92) : plateau des Duons (tour grise) ; feu de La Lande (tour carrée de 19 m, prominent) ; île Louet ; île Noire. Sur la carte : alignements « Phare de la Lande & phare de l'île Louet ≠ 176,4° » et « Phare de la Lande & phare de l'île Noire ≠ 190,5° » ; Carantec Sp (81) ; château du Taureau.
+- **Marée** : RAM 2025 ligne 80, site Morlaix (porte aval de l'écluse) (48,589333 N, −3,838833) : PMVE 9,45 seulement, ni NM ni rattachement. Sites voisins : Château du Taureau (ligne 79, sans valeurs reprises ici), Anse de Primel (ligne 78, ZH −4,978 m IGN69). Pub 191 : HAT 9,8 m, MHWS 8,9 m, MHWN 7,1 m, MSL 5,27 m, LAT 0,2 m.
+- **Sources ouvertes au registre** (sous-agent, ±5 km autour de l'écluse) : balisage 61 objets ; `shom_ports` une zone portuaire et une installation (48,5847 N −3,8352) ; câbles 6 ; HOMONIM 100 m (rivière étroite : non vérifié) ; RGE ALTI 25 m (dalle 190000_6850000) ; OSM Bretagne ; HISTOLITT ; LTM.
+- **Manque** : la carte du port et de la rivière en amont de Plouézoc'h (cartouche B de la 7095, non servi : à prendre dans les cartes MBTiles d'ETDEL, `08-Trebeurdin-Bregnogan-SHOM.mbtiles`, dont l'emprise couvre Morlaix, à vérifier), Copernicus GLO-30 (N48 W004), LiDAR HD, BD TOPO, BD ORTHO, Litto3D.
+
+### Vues de la carte
+| Jeu | Niveau | Vues | Boîte Lambert Manche | carte.tif | Couverture |
+|---|---|---|---|---|---|
+| `shom_raster_marine_morlaix_5m` | 8 (5 m/px) | 11 | 308 300 à 316 800, 375 200 à 393 900 | 1 700 × 3 740 px | 77,6 % |
+Emprise Lambert-93 : 190 500 à 197 910 × 6 855 490 à 6 873 680 (la vue la plus au Sud, sur la rivière en amont de Plouézoc'h, est la carte à petite échelle agrandie). Trois vues prises plus au Sud (terre et carte agrandie, sans la rivière) sont écartées du jeu. Le jeu de Roscoff (`shom_raster_marine_roscoff_5m`) le recouvre à l'Ouest du plateau des Duons.
+
+### Contrôle (planche regardée)
+- Raccords sans couture ; La Lande, île Noire, île Louet, n° 3, n° 4 : croix sur le symbole à 2 pixels près (**10 m au plus**).
