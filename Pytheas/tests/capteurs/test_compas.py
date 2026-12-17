@@ -1,6 +1,7 @@
 # ETDEL © 2026 — tests du compas magnétique : déviation à cinq coefficients, variation, refus d'une courbe trop forte
 """Compas magnétique (docs/20_instruments.md § 6.2) : cap compas = cap vrai − variation − déviation. La variation lue
-dans `[magnetisme]` de zone.toml et corrigée selon l'année est l'état décrit au § « À faire 0.28.0 » (WMM ensuite)."""
+dans `[magnetisme]` de zone.toml et corrigée selon l'année vaut pour la zone `essai` ; sans cette section, modèle WMM2025
+(`tests/capteurs/test_variation_wmm.py`)."""
 
 from __future__ import annotations
 

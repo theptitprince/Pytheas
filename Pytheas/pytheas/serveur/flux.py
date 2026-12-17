@@ -336,6 +336,9 @@ def instantane_mesure(exercice: Exercice, instantane: Instantane) -> Instantane:
             mesures[nom] = None
             continue
         declinaison, deviation = getattr(exercice.monde, "magnetisme", {}).get(nom, (0.0, (0.0,) * 5))
+        variation = getattr(exercice.monde, "variation", None)
+        if variation is not None and publie.get("n") is not None and publie.get("e") is not None:
+            declinaison = float(variation(publie["n"], publie["e"]))     # zone sans [magnetisme] : WMM2025
         mesures[nom] = mesurer(verite, getattr(navire, "instruments", INSTRUMENTS), declinaison, deviation)
     return replace(instantane, navires=navires, mesures=mesures)
 

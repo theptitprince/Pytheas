@@ -87,7 +87,8 @@ def declinaison_zone(section: Mapping | None, annee: float) -> float:
     """Déclinaison (rad, > 0 Est) à l'année décimale `annee`, d'après la section `[magnetisme]` de zone.toml :
     `declinaison` (degrés, > 0 Est, valeur de la carte), `annee` (année de cette valeur) et `variation_annuelle`
     (°/an, > 0 vers l'Est), comme on corrige la déclinaison d'une carte marine. Sans `annee` ni
-    `variation_annuelle` : valeur de la carte telle quelle. Section absente : 0 (zone sans magnétisme déclaré)."""
+    `variation_annuelle` : valeur de la carte telle quelle. Section absente : 0 ; l'exercice prend alors la variation
+    du modèle WMM2025 à la position du navire (`scenario.exercice.VariationZone`)."""
     section = section or {}
     valeur = float(section.get("declinaison", 0.0))
     if "annee" in section and "variation_annuelle" in section:

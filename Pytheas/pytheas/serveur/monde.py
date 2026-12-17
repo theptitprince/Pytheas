@@ -134,8 +134,8 @@ l'acquittement est une nouvelle alarme, à acquitter).
   avant le déclenchement du temps, les réglages de l'instructeur sont des conditions initiales) : sans rampe.
 - Pilote automatique : loi du pilote des navires neufs (`loi_pilote` ; le rejeu d'une session antérieure pose
   `pilote.LOI_0151`) ; source du cap (GYRO 1, GYRO 2, mêmes mesures jusqu'à J16, ou compas magnétique :
-  `mesures_pilote(source=…)`, cap compas tiré de la déclinaison de la zone et de la déviation du navire, `magnetisme`,
-  posés par l'exercice) ; au changement de source, `regler` reçoit les mesures de la nouvelle source (reprise sans
+  `mesures_pilote(source=…)`, cap compas tiré de la déclinaison de la zone (ou de la variation WMM2025 au navire, `variation`) et de la
+  déviation du navire, `magnetisme`, posés par l'exercice) ; au changement de source, `regler` reçoit les mesures de la nouvelle source (reprise sans
   à-coup) ; sources absentes (`sources_absentes` : instrument hors service, `instruments` posés par l'exercice) :
   réglage refusé, retour en manuel, alarme (`pilote.surveiller_source`).
 - `apercu_en_attente` compte aussi les ordres déposés (exercice lancé en pause : les cabines règlent leurs commandes,
@@ -497,6 +497,9 @@ class Monde:
     journal_pilote: list[tuple[int, str, dict]] = field(default_factory=list)
     parametres_pilote: dict[str, ParametresPilote] = field(default_factory=dict)
     convergence: Callable[[float, float], float] | None = None
+    # Variation magnétique (rad, > 0 Est) au point (n, e), posée par l'exercice d'une zone sans [magnetisme] (modèle
+    # WMM2025) ; None : déclinaison de `magnetisme`.
+    variation: Callable[[float, float], float] | None = None
     _marques_en_attente: list[tuple[str, str]] = field(default_factory=list, repr=False)
     # 0.15.2 : acquittements des alarmes (navire → {alarme : pas}) et leur journal (pas, navire, alarme).
     acquittements: dict[str, dict[str, int]] = field(default_factory=dict)
@@ -734,6 +737,8 @@ class Monde:
             source = source_pilote(pilote) if pilote is not None else None
         if source == SOURCE_MAGNETIQUE:
             declinaison, deviation = self.magnetisme.get(navire, (0.0, (0.0,) * 5))
+            if self.variation is not None:
+                declinaison = float(self.variation(n, e))
             cap = angle_0_2pi(cap_compas(angle_0_2pi(cap - declinaison), deviation)[0])
         return Mesures(cap, float(etat.nu[5]), float(etat.nu[0]), barre)
 

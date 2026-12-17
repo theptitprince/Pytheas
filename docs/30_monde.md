@@ -57,7 +57,7 @@ Le monde est construit dans une conique conforme de Lambert à deux parallèles,
 - Le monde extérieur ne voit que du WGS84 : cellules S-57, GPS simulé, NMEA, OpenCPN.
 - Le GPS simulé donne latitude et longitude par projection inverse de la position du navire. C'est exactement le référentiel de la carte.
 - Caps : le module fournit la conversion cap vrai ↔ cap grille par la convergence locale, convention de signe fixée et testée dans le module.
-- Cap compas = cap vrai − variation (modèle WMM à la date de la séance) − déviation (propre au navire, côté moteur).
+- Cap compas = cap vrai − variation (modèle WMM2025 à la position du navire et à la date du début de l'exercice, `geo.declinaison_wmm`, § 6.2) − déviation (propre au navire, côté moteur).
 
 #### 7.3.3 Repères 3D
 
@@ -687,7 +687,7 @@ De `build/monde/` vers `Pytheas\monde\manche\` (§ 7.16), où le moteur et Phile
 
 - `maree/fleuves.json` : `{"format": "maree_fleuves", "version": 1, "periode_s": 44700, "harmoniques": [0, …, 6], "coefficients": {"ME": 45, "VE": 95}, "fleuves": [{"nom", "noeuds": [{"x", "y", "demi_largeur_m", "ME": {"hauteur", "courant"}, "VE": {…}}]}]}` ; `hauteur` et `courant` : 7 × [re, im]. Rang 0 : niveau moyen propre (m NM) et courant moyen (débit du fleuve). Nœuds de l'aval vers l'amont, courant positif vers l'amont, premier nœud en mer aux valeurs de la grille ; au plus 90° de phase entre nœuds voisins sur chaque terme de plus de 1 cm ; `demi_largeur_m` borne le couloir. Produit par `outils/monde_socle/maree_cours_eau.py` avec `plans_eau.json`, après `grilles` et avant `donnees_moteur --monde`, qui copie `maree/` et `plans_eau.json` dans le monde. Le cours d'eau est simulé selon `[eau.classement.<nom>].regime` des fiches, et le niveau d'un bief vient de `[eau].biefs.niveau_ign69`.
 - `plans_eau.json` (format 1, Lambert Manche) : `{"format": 1, "plans": [{"id", "regime", "contour"}], "masques": [{"id", "facteur", "bordure_m", "contour"}]}` ; `regime` : `niveau_fixe` avec `niveau_m` (m NM), `ecluse` avec `porte` [x, y] (côté marée), ou `maree` ; `facteur` de 0 (courant éteint) à 1, raccord linéaire sur `bordure_m` (document 10, § 5.8).
-| `magnetisme/` | coefficients du WMM | moteur |
+| `magnetisme/` | non livré : coefficients du WMM2025 dans Pytheas (`pytheas/commun/wmm2025.py`) | moteur |
 
 **Index `tuiles/index.json`, format 2.** Seul l'index change de format, ce qui aiguille les lecteurs : un poste antérieur le refuse et n'affiche pas le décor de ce monde.
 
@@ -727,7 +727,7 @@ Le module est dans Pytheas (`pytheas/commun/geo.py`, `maree.py`) : ces fonctions
 
 - `geo_vers_monde(lat, lon)` et `monde_vers_geo(x, y)` : projection Lambert Manche.
 - `convergence(x, y)` : conversion cap vrai ↔ cap grille.
-- `variation(lat, lon, date)` : WMM.
+- `declinaison_wmm(lat, lon, annee)` : variation magnétique (degrés, > 0 Est) du WMM2025 au niveau de l'ellipsoïde ; `champ_wmm(lat, lon, altitude, annee)` : composantes X, Y, Z (nT).
 - `maree(x, y, t, regime_ou_coef, heure_pm)` : hauteur d'eau et courant (u, v).
 - `profondeur(x, y, t)` : hauteur d'eau moins cote du fond.
 - `obstacles_proches(x, y, rayon)`.
@@ -871,7 +871,6 @@ Ce paragraphe porte la zone telle que Pytheas la charge aujourd'hui (dossier `D:
 
 ### 0.28.0 — Monde, phase 0 : socle (§ 7.13.1)
 
-3. Variation (WMM) dans le module géo de Pytheas (`pytheas/commun/geo.py`, § 7.3.2, § 7.12.2), employé par les outils de Monde ; le Lambert Manche y est.
 7. Liste des ports de marée (données livrées par Monde, § 7.12.1) ; module marée dans Pytheas (`pytheas/commun/maree.py`, § 7.7, § 7.12.2), sur les scénarios VE et ME de Monde.
 8. Base de la tuile de niveau 9 qui porte la baie de Seine (§ 7.5.2), à son rang dans l'ordre de la pyramide de tuiles (0.29.0, étape 3) ; cellule U3.
 
