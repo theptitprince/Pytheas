@@ -124,3 +124,15 @@ Aussi lus : feux éteints F.R.23m13M (môle Ouest) et F.G.16m8M (épi), éolienn
 ### Contrôle
 - Vue d'ensemble regardée : raccords sans couture, sans habillage de la page.
 - Recalage sur 36 aides du Balisage maritime du SHOM (feux, balises, amers) : 33 croix au centre du symbole à 1 ou 2 m près ; SHOM-BCNLAT-00655 à environ 9 m (à côté d'un feu voisin), SHOM-LNDMRK-00583 (calvaire) à environ 6 m, SHOM-LNDMRK-04005 à environ 8 m.
+
+## 4. Gravelines (décor) — fait le 17/12/2026
+
+### Fiche de collecte
+**Cartes.** Même carte que Dunkerque : le cadre magenta de la carte porte « 705… » à son coin Sud-Ouest (vue 304), cohérent avec la 7057 au 1:20 000 du répertoire de 2021 ; à l'Ouest de ce cadre la page sert une carte plus petite agrandie. Niveau 9 retenu comme à Dunkerque.
+**Classement.** Pub 191, § 6.20 : « small port », pêche, caboteurs et plaisance ; avant-port à l'embouchure de l'Aa et bassin Vauban (à flot). Classé en décor (`docs/30_monde.md`, question 56, 23/11/2026) ; la carte ne montre au bassin Vauban qu'un port de plaisance et des pontons, et au chenal (anse des Espagnols) des balises No1 à No10.
+**Marée.** RAM 2025, site « Gravelines » (51,016667° N, 2,1° E, sans rattachement) : PHMA 6,96 m, PMVE 6,50, PMME 5,35, NM 3,49, BMME 1,60, BMVE 0,65, PBMA 0,05 (m au-dessus du ZH).
+**Feux et amers lus :** feu de la jetée Ouest Fl(2)WG.6s9m (secteurs W.4M et G.4M) 51° 00,94' N, 2° 05,50' E ; feu de la jetée Est Fl(3)R.12s9m4M 51° 00,93' N, 2° 05,65' E ; cardinale Est VQ.6m1M 51° 01,00' N, 2° 05,58' E ; ancien phare (29) 51° 00,24' N, 2° 06,55' E ; flèche (46) 51° 00,25' N, 2° 06,80' E (vues 301 et 303). Sources ouvertes : celles de Dunkerque (zone de base `base_dunkerque`) ; manquent LiDAR HD et BD TOPO.
+
+### Vues, assemblage, contrôle
+- 5 vues au niveau 9 (numéros 301 à 305), `telechargements\shom_raster_marine_gravelines_2_5m\` ; `carte.tif` 1 600 × 1 880 pixels de 2,5 m, boîte Lambert Manche 739 200 à 743 200, 642 100 à 646 800, 75,1 % couverts ; ligne au registre. Elle se raccorde à l'Ouest de celle de Dunkerque (vues 40 et 48 de Dunkerque recouvrent l'Est de la 301).
+- Ensemble regardé : sans couture ni habillage. Recalage sur 24 aides fixes du Balisage maritime du SHOM : 20 au centre du symbole à 1 pixel (2,5 m) près ; les quatre feux de l'anse des Espagnols (`bcnlat` 02198, 02700, `lights` 03892, 03893) à 6 à 8 m du centre de l'étoile.
