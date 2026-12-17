@@ -456,6 +456,19 @@ class EnvironnementZone(EnvironnementUniforme):
         self._cache["portes"] = (cle, index)
         return index
 
+    def portes_a_portee(self, n: float, e: float, rayon: float) -> bool:
+        """Une face d'une porte visible en cabine, ouverte ou fermée, est-elle à moins de `rayon` de (n, e) ? Sinon
+        aucune porte fermée n'y est proche et leur état (marée relue à chaque écluse) n'a pas à être calculé. Index de
+        toutes les portes visibles, fonction du seul monde, gardé en cache."""
+        index = self._cache.get("portes_visibles")
+        if index is None:
+            from pytheas.serveur.physique.contact import IndexObstacles, obstacles_porte
+
+            index = IndexObstacles([o for q in getattr(self.monde, "portes", ()) if q.cabine
+                                    for o in obstacles_porte(q)])
+            self._cache["portes_visibles"] = index
+        return bool(index.proches(n, e, rayon))
+
     def _calculer(self, nom: str, etat: EtatNavire, numero_pas: int,
                   reglages: ReglagesEnvironnement) -> EnvironnementLocal:
         n, e, psi = float(etat.eta[0]), float(etat.eta[1]), float(etat.eta[5])
@@ -502,7 +515,7 @@ class EnvironnementZone(EnvironnementUniforme):
                 champs["profil_berge"] = hauteurs[5:fin_berge]
             if contour is not None:
                 champs["hauteurs_contour"] = hauteurs[fin_berge:]
-        if fini and nom in self.rayons:                             # § 5.8 : portes fermées visibles, après la zone
+        if fini and nom in self.rayons and self.portes_a_portee(n, e, self.rayons[nom]):  # § 5.8 : portes fermées
             portes = self.portes_fermees(numero_pas, reglages.portes_forcees)
             proches = portes.proches(n, e, self.rayons[nom]) if portes else ()
             if proches:
