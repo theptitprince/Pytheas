@@ -1,3 +1,4 @@
+<!-- ETDEL © 2026 — tâche : préparation des ports, lot de la nuit du 18 au 19/12/2026 (fiches de zone en brouillon, jeux communs du Sud, amers) -->
 # Tâche : préparation des ports, lot de la nuit du 18 au 19/12/2026
 
 Ordre d'ETDEL du 18/12/2026 (« on ne peut pas encore avancer dans les chantiers ? Si je laisse l'ordi tourner » puis « Yes » au lot proposé ; il se lève à 7 h le 19/12). Suite de `preparation_ports` (journal `.claude/taches/journal/preparation_ports.md`).
@@ -56,6 +57,12 @@ Pour un port déjà dans la région, cohérence avec la fenêtre de base `config
 ## Lot 3 — amers sans image et documents manquants (sessions de port, la nuit)
 
 Après le lot 2 : chaque session reprend sa liste (`releves_amers\<port>\`), cherche les vues des amers encore sans image et les documents de port manquants, les range, tient son relevé à jour. Navigateur et texte seulement.
+
+## Ordres d'ETDEL donnés pendant le lot (18/12/2026 au soir)
+
+- **Contour** : « on essaie de ne pas couper rue et bâtiments ? sinon c'est compliqué ». Règle inscrite à `docs/30_monde.md` § 7.5.2 règle 1 ; les seize contours sont repris : un bâtiment en entier dedans ou dehors, une rue longée en entier d'un côté, une traversée inévitable en travers et dite au motif du sommet. Deux zones jointives (estuaire de la Loire et Nantes) portent la même limite commune, sommet pour sommet.
+- **Liste des amers** : « il faut trouver une liste des amers et bâtiments remarquables autour de chaque port ». Chaque `releves_amers\<port>\RAPPORT.md` reçoit une section « Bâtiments remarquables hors carte » : ce qui se voit du chenal et que la carte ne porte pas (gare maritime, capitainerie, silos, grues, ponts, écluses, front de mer, églises, tours, cheminées, éoliennes, réservoirs), chaque objet avec nature, position WGS84, hauteur, d'où il se voit, et la source de chaque valeur (LiDAR HD, BD TOPO, OSM, base Mérimée, site du port).
+- **Google Earth** : « go Google Earth » puis « on faisait un dossier photo sous plusieurs angles pour recréer les amers ». Pour chaque objet, un sous-dossier `google_earth\` : quatre faces obliques, une vue depuis l'eau au relèvement d'approche, une verticale, un gros plan des matériaux et couleurs, Street View quand il existe ; relevé de chaque vue (date de l'imagerie, point visé, cap, altitude de l'œil). Navigateur intégré de la session seulement, sans compte, avant 23 h (Google Earth charge la carte graphique) ; vues de tiers, rangées au dossier de sauvegarde, jamais dans le dépôt.
 
 ## Clôture (orchestrateur, avant 6 h 30)
 
