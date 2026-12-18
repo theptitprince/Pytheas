@@ -3,7 +3,7 @@
 
 But : repartir d'un clone de GitHub (`theptitprince/Pytheas`, privé) et du dossier de sauvegarde des sources du monde, sans rien d'autre. Chaque étape se termine par une vérification ; ne passer à la suivante que si elle est bonne. Commandes dans `cmd`, sauf mention.
 
-Où en est le travail (reprise après une longue interruption, même ordinateur ou non) : `CLAUDE.md`, « Jalon en cours », puis `docs\90_organisation.md` § 15 (état, décisions d'ETDEL du 17/12/2026) ; ce qui reste dû est dans les « À faire » et « Questions ouvertes » des documents de `docs\`. Aucun chantier ni calcul n'est laissé en cours entre deux périodes de travail.
+Où en est le travail (reprise après une longue interruption, même ordinateur ou non) : `CLAUDE.md`, « Jalon en cours », puis `docs\90_organisation.md` § 15 (état, décisions d'ETDEL du 17/12/2026) ; ce qui reste dû est dans les « À faire » et « Questions ouvertes » des documents de `docs\`. Aucun calcul n'est laissé en cours entre deux périodes de travail. Un chantier reste ouvert au 19/12/2026 : `preparation_ports` (branche `chantier/preparation_ports`, non fusionnée ; à lire sur cette branche : `.claude\taches\journal\preparation_ports_nuit.md`, « État pour une reprise » et « À trancher par ETDEL »).
 
 Emplacements attendus (les outils et la mémoire des sessions les supposent) :
 
