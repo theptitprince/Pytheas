@@ -139,7 +139,7 @@ TABLE = [
     ("corine_land_cover_2018", "fichier", IGN.format("CORINELANDCOVER", "CLC_1-0__GPKG_WGS84G_FXX_2018-01-01"), "", None, "corine_land_cover/CLC_1-0__GPKG_WGS84G_FXX_2018-01-01.7z"),
     ("emodnet_bathymetrie_baie_de_seine", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat({1},{3})&subset=Long({0},{2})&format=image/tiff".format(*FENETRE), "", FENETRE, "emodnet_bathymetrie/emodnet_baie_de_seine.tif"),
     *[("copernicus_dem", "fichier", f"https://copernicus-dem-30m.s3.amazonaws.com/{d}/{d}.tif", "", None, f"copernicus_dem/{d}.tif") for d in ("Copernicus_DSM_COG_10_N49_00_W001_00_DEM", "Copernicus_DSM_COG_10_N49_00_E000_00_DEM")],
-    # Les quatre fichiers du jeu au registre (noaa_wmm2025/*), adresses du journal variation_wmm.md (références).
+    # Les quatre fichiers du jeu au registre (noaa_wmm2025/*), adresses du journal variation_wmm.md (références) ; les quatre répondent (200, tailles égales au disque) le 18/12/2026.
     ("noaa_wmm2025", "fichier", "https://www.ncei.noaa.gov/sites/default/files/2024-12/WMM2025COF.zip", "", None, "noaa_wmm2025/WMM2025COF.zip"),
     ("noaa_wmm2025", "fichier", "https://www.ncei.noaa.gov/sites/default/files/2025-02/WMM2025_TEST_VALUES.txt", "", None, "noaa_wmm2025/WMM2025_TEST_VALUES.txt"),
     ("noaa_wmm2025", "fichier", "https://www.ncei.noaa.gov/sites/default/files/2025-02/WMM2025testvalues.pdf", "", None, "noaa_wmm2025/WMM2025testvalues.pdf"),
@@ -229,9 +229,9 @@ TABLE += [
 # Extension visée au Sud et à l'Ouest (docs/30_monde.md § 7.1 : jusqu'à Ouessant, Saint-Nazaire et Nantes, limite Sud
 # provisoire 47°00′ N) : jeux communs absents au Sud de 48°18′ N (journal preparation_ports.md § 6), lot du 18/12/2026.
 # Jeux et dossiers nouveaux : region_manche.toml et les jeux voisins ne changent pas. Bande : 47,0° N (§ 7.1) à 48,3° N
-# (sud de [emprise] de region_manche.toml) ; Est 1°27′ O, boîte (c) du journal § 6 # ESTIME (Nantes, 1°33′ O, et 6′ de marge).
+# (sud de [emprise] de region_manche.toml) ; Est 1°27′ O, bord Est de la boîte (c) du journal § 6, qui prend Nantes.
 _OUEST_SUD = (-6.5, -5.0, -3.5, -2.0, -1.45)  # colonnes de _OUEST (Ouest de la région, § 7.3.1), dernière arrêtée à 1°27′ O
-SUD_BRETAGNE = (-5.0, 47.0, -1.45, 48.3)  # terre au Sud de 48°18′ N : la pointe du Raz est à 4°44′ O, Sein à 4°52′ O
+SUD_BRETAGNE = (-5.0, 47.0, -1.45, 48.3)  # Ouest à 5,0° O : mesuré le 18/12/2026, les deux colonnes de dalles les plus à l'Ouest sont toutes en mer
 TABLE += [
     *[("osm_overpass_bretagne_sud", "overpass", OVERPASS, '[out:json][timeout:300];nwr["seamark:type"]({boite});out body;>;out skel qt;', (_OUEST_SUD[j], 47.0, _OUEST_SUD[j + 1], 48.3),
        f"osm_overpass_bretagne_sud/seamark_{j}.json") for j in range(4)],
@@ -240,7 +240,7 @@ TABLE += [
     # Dalles de 1° manquantes (journal § 6, point 4) : N48 W004 à W006 (Roscoff, Brest, Ouessant), N47 W005, W003, W002 (Penmarc'h, Quiberon, Loire).
     *[("copernicus_dem_glo30_bretagne", "fichier", f"https://copernicus-dem-30m.s3.amazonaws.com/{d}/{d}.tif", "", None, f"copernicus_dem_glo30_bretagne/{d}.tif")
       for d in (f"Copernicus_DSM_COG_10_{t}_DEM" for t in ("N48_00_W004_00", "N48_00_W005_00", "N48_00_W006_00", "N47_00_W005_00", "N47_00_W003_00", "N47_00_W002_00"))],
-    # Côte française de 47,0 à 49,0° N (boîtes a, b et c du journal § 6), 5°15′ O (Ouessant, 5°08′ O) à 1°24′ O.
+    # Côte française de 47,0 à 49,0° N, 5°15′ O à 1°24′ O : union des boîtes a, b et c du journal § 6 (Ouessant dans a).
     ("emodnet_bathymetrie_bretagne", "fichier", "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(47.00,49.00)&subset=Long(-5.25,-1.40)&format=image/tiff", "", None,
      "emodnet_bathymetrie_bretagne/emodnet_bretagne.tif"),
     # Atlas Finistère (Iroise et Brest), le seul des sept du SHOM (data.gouv.fr, lu le 18/12/2026) qui manque à l'Ouest ; XML seul extrait (boîtes), les .nc restent dans l'archive.
