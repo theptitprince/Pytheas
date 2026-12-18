@@ -4,8 +4,9 @@
 ## État pour une reprise
 - Les 7 888 fichiers ignorés par git du chantier `chantiers\fusion_monde` (4,785 Go) sont dans le dépôt principal `_SIMU`, au même chemin relatif, contrôlés un par un (taille et SHA-256) par un second passage : aucun écart.
 - 100 fichiers du dépôt principal qui différaient sont gardés sous `Pytheas\monde_production\build\_avant_fusion_monde\<chemin relatif>` (section 3).
-- Rien n'a été modifié ni supprimé dans le chantier ; rien n'a été supprimé dans le dépôt principal ; `git status --short` du dépôt principal est vide avant et après.
-- **Le chantier peut être retiré sans perte.** `chantier.py retirer fusion_monde` refusera toutefois tant que `build\`, les `mnt_maitre.tif` et `maitres\essai\` sont encore dans le chantier (ce sont des fichiers ignorés, ni liens ni caches) : les supprimer d'abord dans le chantier, maintenant qu'ils sont dans le dépôt principal.
+- Pendant la copie, rien n'a été modifié ni supprimé dans le chantier ; rien n'a été supprimé dans le dépôt principal ; `git status --short` du dépôt principal est vide avant et après.
+- **Le chantier est retiré** (18/12/2026, après ce rapport) : l'orchestrateur a refait un contrôle indépendant (7 888 fichiers, taille et SHA-256, aucun manquant, aucun différent), supprimé du chantier ces seuls fichiers, puis retiré le chantier par `chantier.py retirer fusion_monde` et supprimé sa branche fusionnée. Il n'existe plus aucun chantier ni aucune branche de chantier.
+- Non vérifié : la cohérence du monde de `build\monde` après le remplacement des 100 fichiers (aucune production ni recette relancée) ; le monde livré dans `Pytheas\monde\manche` n'a pas été touché.
 
 ## 1. Ce qui a été fait
 1. Espace libre sur D: avant copie : 1,43 To (besoin de l'ordre de 5 Go).
