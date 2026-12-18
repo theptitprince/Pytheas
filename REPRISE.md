@@ -94,7 +94,7 @@ Vérification : `D:\CLAUDE_CODE\_SIMU\outils\blender\blender-5.1.2-windows-x64\b
 cd /d D:\CLAUDE_CODE\_SIMU\Pytheas
 .venv\Scripts\python.exe -m pytest -q -p no:cacheprovider -rfEs tests
 ```
-Durée : environ 2 h pour la suite entière, le banc d'essais étant le plus long. Attendu sur un clone neuf : aucun échec ; sautés attendus : 1 (`tests\hydro\test_quai_monde.py` : session d'ETDEL absente, enregistrements jamais versionnés) et 1 (`tests\noyau\test_monde_carte_radar.py` : zone `essai_monde` absente). Tout autre sauté est à expliquer (`-rs` donne le motif).
+Durée : environ 2 h 45 pour la suite entière sur une machine au repos (mesuré les 17 et 18/12/2026 ; près de 4 h si d'autres travaux tournent), le banc d'essais étant le plus long. Dernier passage, le 18/12/2026 : 2977 passés, 1 sauté, 13 échecs attendus. Attendu sur un clone neuf : aucun échec ; sautés attendus : 1 (`tests\hydro\test_quai_monde.py` : session d'ETDEL absente, enregistrements jamais versionnés) et 1 (`tests\noyau\test_monde_carte_radar.py` : zone `essai_monde` absente). Tout autre sauté est à expliquer (`-rs` donne le motif).
 
 Démarrage du serveur, quelques secondes, sans écran :
 ```
