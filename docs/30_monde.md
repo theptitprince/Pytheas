@@ -14,7 +14,7 @@ Cette procédure fixe comment produire le monde du simulateur : des cellules S-5
 - **Produit** : un seul monde rangé en tuiles (relief, ouvrages, mobilier, balisage) et les données que le moteur consomme (marée, fonds, obstacles) ; pour la base et pour chaque zone fine, des cellules S-57 à plusieurs échelles (§ 7.5).
 - **Réalisme** : ressemblant, pas exact. On reconnaît les ports et les amers ; la géométrie est idéalisée, avec des quais rectilignes et des formes simples.
 - **Cohérence** : la carte décrit exactement le monde simulé, pas le monde réel. Un quai, une bouée ou une sonde de la carte existent au même endroit dans la 3D et dans la physique.
-- **Étendue** : toute la Manche en base, et des zones fines posées au fur et à mesure (§ 7.5.2). Première zone fine : l'embouchure de la Seine, Le Havre d'abord.
+- **Étendue** : toute la Manche en base, et des zones fines posées au fur et à mesure (§ 7.5.2). Première zone fine : l'embouchure de la Seine, Le Havre d'abord. Emprise visée (ETDEL, 17/12/2026) : à l'Ouest jusqu'à Ouessant, au Sud jusqu'à Saint-Nazaire, la Loire jusqu'à Nantes comprise (limite Sud provisoire 47°00′ N, hors de la région du § 7.3.1) ; la Seine jusqu'à Port-Jérôme, pas plus loin. Le monde livré s'arrête à Cherbourg ; zones fines à venir : § 7.13.3.
 - **Lecteur S-57** : OpenCPN pour les essais. Les cellules sont produites dès le départ au niveau d'exigence d'un ECDIS réel.
 - **Intégration** : le moteur de simulation est développé par ailleurs. Cette procédure fixe le monde et son contrat avec le moteur (section Interfaces, § 7.12). Tout l'outillage de la chaîne est écrit en Python.
 - **Diffusion** : aucune. Usage interne, dépôt git privé.
@@ -50,6 +50,7 @@ Le monde est construit dans une conique conforme de Lambert à deux parallèles,
 - Parallèles standards 48°50' N et 50°40' N ; origine 49°45' N, 1°20' O ; fausse origine (500 km, 500 km), donc toutes les coordonnées de la région sont positives.
 - Emprise de la région : 6°30' O à 2°36' E, 48°18' N à 51°18' N, des Scilly et d'Ouessant jusqu'à Dunkerque.
 - Déformation d'échelle de 0,03 % au plus. Convergence des méridiens d'environ 1,1° au Havre, jusqu'à 4° à l'extrémité ouest. Valeurs à confirmer par le module géo.
+- Extension au Sud décidée (ETDEL, 17/12/2026), provisoire à 47°00′ N, pas encore faite dans `region_manche.toml` : hors des parallèles standards, la déformation chiffrée par le module géo monte à +0,04 % à Concarneau, +0,05 % à Lorient, +0,08 % à Saint-Nazaire, +0,085 % à Nantes, +0,10 % à 47°00′ N ; convergence jusqu'à −2° à Concarneau (rapport `collecte_ports_bretagne_sud.md`).
 - Pas de Lambert II étendu : c'est l'ancien système NTF, sur un autre datum que WGS84, avec une transformation de grille obligatoire, centré sur Paris. Lambert-93 est écarté aussi : centré sur la France entière, il déforme davantage la Manche, surtout côté anglais.
 
 #### 7.3.2 GPS et coordonnées géographiques
@@ -799,6 +800,10 @@ Critères de sortie :
 #### 7.13.3 Ensuite
 
 - Zones fines suivantes et base de toute la Manche, une tuile de niveau 9 à la fois (§ 7.5.2).
+- **Zones fines des seize ports de commerce** (liste validée par ETDEL, 17/12/2026), du Nord au Sud : Dunkerque, Calais, Boulogne-sur-Mer, Le Tréport, Dieppe, Fécamp (avec son parc éolien), Caen-Ouistreham, Cherbourg, Granville, Saint-Malo, Roscoff-Bloscon, Brest, Concarneau, Lorient, l'estuaire de la Loire (Saint-Nazaire, Montoir, Donges) et Nantes. Les petits ports restent en décor ; Hennebont est hors collecte.
+  - Préparation faite les 17 et 18/12/2026, rien de produit : un dossier par port hors dépôt (`sources_monde\preparation\<port>\PREPARATION.md` : emprise, postes, manœuvre, sources, fournitures d'ETDEL, questions), les amers et leurs vues de référence (`sources_monde\releves_amers\<port>\RAPPORT.md`), la carte du SHOM assemblée par port. État, questions et téléchargements : journaux `preparation_ports.md` et `amers_ports.md` ; rapports des cinq secteurs : `collecte_ports_<secteur>.md`.
+  - Préalables : base à produire pour Granville, Saint-Malo, Roscoff et Brest (dans la région, sans base aujourd'hui) ; au Sud de 48°18′ N (bande Sud de Brest, Concarneau, Lorient, Loire), région à étendre (§ 7.3.1), marée du socle à étendre (aucune grille Copernicus au Sud de 48,3° N, sites de `maree/ports.json`), marée de fleuve à Nantes ; ponts mobiles sur une voie simulée (Dieppe, Caen, Saint-Malo, Saint-Nazaire), que le moteur n'a pas ; plans d'eau à niveau propre dans dix ports (§ 7.6.6).
+  - Installations militaires en service (île Longue, base navale de Brest, arsenal de Cherbourg, base navale de Lorient, Indret) : en décor, derrière une barrière, sans vue de référence cherchée ni rangée ; les forts historiques et les ouvrages ouverts au public se documentent comme les autres amers (règle de l'orchestrateur du 17/12/2026, à valider par ETDEL).
 - Passage sur ECDIS réel : validation S-58 et test d'import.
 
 ### 7.14 Décisions prises et points ouverts
@@ -894,7 +899,7 @@ Critères de sortie : marée en boucle sans saut, coefficient interpolé ; cellu
 - Terrain d'un bâtiment : la règle du bâti (`bati.py`, faîtage sous le terrain : nœuds du MNT au plus bas) et la 3D et la recette (sol sous la dalle) ne lisent pas le même terrain ; à unifier dans l'outil (une seule définition, celle de la 3D) avant le prochain MNT (journal `monde_p2000_bati_10477.md`). `PDM-BUISGL-10477` : l'exclusion annoncée par la fiche de Port 2000 est introuvable, à vérifier.
 - Recette : recouvrement de deux modèles posés au-delà d'un seuil, avec liste d'admis (centrale et cheminée EDF, 12 m²). Sol lointain (dix classes OSM hors des maîtres, couleurs mesurées sur la BD ORTHO, `sol.py`) à porter au § 7.8.1, étapes 8 et 10.
 - Zone d'essai de Monde : export arrêté sur deux amers sans `CONVIS`, maître d'essai à refaire avec les tables et les champs ajoutés depuis l'étape 6 (sa génération 3D est cassée) ; sa cellule à revérifier (§ 7.8.2).
-- Phileas : le vérificateur (`outils/verifier_monde_reseau.gd`) ne doit plus attendre allumé un feu dont l'œil est hors du secteur ou au-delà de la portée ; pontons au niveau de l'eau à vérifier (cote des `flottants.glb`, `HYPOTHESE` dans `decor_tuiles.gd`). Recette : trois contrôles à raccorder (mobilier, ouvrages, cotes des balises).
+- Phileas : pontons au niveau de l'eau à vérifier (cote des `flottants.glb`, `HYPOTHESE` dans `decor_tuiles.gd`). Recette : trois contrôles à raccorder (mobilier, ouvrages, cotes des balises).
 - Demandes d'ETDEL du 10/11/2026 : le sas Quinette de Rochemont et le plan d'eau qu'il commande, éprouvés de bout en bout (§ 7.6.6, § 7.7.4 : moteur et vue 3D ; régime d'écluse : document 10, § 5.8) ; les enrochements représentés comme tels (digues et rives en talus : emprise du pied à la crête au maître, catégorie S-57, profil en talus dans la 3D, § 7.8.4), au lieu de massifs à parements verticaux.
 - § 7.9.5 à récrire d'après l'habillage outillé (§ 7.8.1, étape 10 : sol dessiné par classes, couleurs mesurées sur la BD ORTHO).
 - Budgets de la banque fixés par mesure sur le monde habillé (§ 7.3.8, § 7.9.3) ; cadence jamais mesurée sur trois écrans (Port 2000 : 432 appels de dessin et 201 Mo d'images de sol en plus).
@@ -1126,6 +1131,8 @@ Critères de sortie : cellules U5 et U4 du Havre lisibles dans OpenCPN, assembl�
    - Défaut retenu : un défaut semé pour chacune à la prochaine reprise de la recette.
 89. **Chemins personnels dans les journaux de `.claude\taches`** : des journaux de la fusion du monde citent le dossier temporaire de la session par son chemin complet, nom d'utilisateur compris.
    - Défaut retenu : chemins remplacés par « dossier temporaire de la session » au prochain passage sur ces journaux.
+90. **Ports de commerce (§ 7.13.3)** : les dossiers de préparation posent 89 questions, chacune avec son défaut (journal `preparation_ports.md`, § 4.2). À lire en premier (§ 4.1) : six cotes des maquettes d'ETDEL contredites par une autre source (Dieppe, bassins à flot et avant-port ; Granville, bassin à flot ; Boulogne, poste roulier du Hub-Port ; Le Tréport, port de commerce et chenal ; Caen, bief et fond). Limite Sud : 47°00′ N décidé, la zone de l'estuaire de la Loire descend à 46°59′ N (bouée S-N1 à 47°00,1′ N). Vues à trancher au titre des installations militaires : journal `amers_ports.md`.
+   - Défaut retenu : le défaut de chaque dossier ; la cote d'ETDEL gardée tant qu'il n'a pas répondu, sauf le bief de Caen (7,80 m CM du règlement d'exploitation) ; limite Sud à 47°00′ N, le bord de la zone de l'estuaire ramené à cette limite ; vues en question gardées, non employées.
 
 ## Références
 
@@ -1137,6 +1144,7 @@ Critères de sortie : cellules U5 et U4 du Havre lisibles dans OpenCPN, assembl�
 - Journaux `.claude/taches/journal/` : `monde_pyramide_contrat.md` (contrat du monde en pyramide : § 7.8.1, § 7.10.1, § 7.12.1, § 7.16), `monde_pyramide_pas.md` (pas par niveau), `monde_seine_quais_inventaire.md` (quais de Seine, niveau 15 ou 13), `monde_chenal_ouest.md` (fin ouest du chenal d'accès du Havre).
 - Journaux des zones (`.claude/taches/journal/` : `monde_le_havre_*`, `monde_port_2000_*`, `monde_antifer.md`, `monde_seine.md`) : règles tirées et état de reprise.
 - Journaux de la fusion du monde 618882b42f09 (`.claude/taches/journal/fusion_monde*.md` : `fusion_monde`, `_antifer`, `_base`, `_bouees`, `_chaine`, `_derives`, `_editions`, `_editions_passe`, `_seine_aval`) : § 7.5.2, § 7.8.1, § 7.8.2, § 7.10.1, § 7.10.5, § 7.11.3, § 7.16, questions 82 à 89.
+- Décisions d'ETDEL du 17/12/2026 (emprise visée, liste des seize ports de commerce) et journaux `.claude/taches/journal/preparation_ports.md`, `amers_ports.md`, `collecte_ports_*.md` : § 7.1, § 7.3.1, § 7.13.3, question 90.
 - Code et données lus dans `D:\CLAUDE_CODE\_SIMU\Pytheas` : `.gitignore`, `pytheas/commun/chemins.py`, `bibliotheque.py`, `zone.py`, `geo.py`, `bathymetrie.py` ; `pytheas/outils/zone_essai.py`, `lecteur_s57.py`, `iso8211.py`, `catalogue_s57.py`, `rendu_s57.py`, `carte_tuiles.py`, `opencpn.py` ; `monde/essai/zone.toml` et `monde/essai/paquet/`.
 - Arborescence relevée de `D:\CLAUDE_CODE\_SAUVEGARDE_SOURCES_SIMU\sources_monde\`.
 
