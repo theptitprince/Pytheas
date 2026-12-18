@@ -3,7 +3,7 @@
 
 Tâche : `.claude/taches/preparation_ports_nuit.md`. Chantier `chantiers\preparation_ports`, branche `chantier/preparation_ports`. Mo = 10⁶ octets.
 
-**État pour une reprise (18/12/2026, 21 h 20).** Lot 1 fait : onze jeux nouveaux au registre du chantier (cinq jeux communs au Sud, six jeux des ports du soir), 332 lignes, outil du registre en code 0. Lot 2 : seize brouillons de fiche de zone hors dépôt, conformes en forme, contours à valider par ETDEL ; rien dans `config/zones`. Lot 3 : contenu des archives Litto3D lu ; amers et bâtiments remarquables relevés hors dépôt (Nantes en cours à 21 h 10). Branche non fusionnée. Ce qui revient à ETDEL : section « À trancher par ETDEL ».
+**État pour une reprise (18/12/2026, 22 h 30).** Lot 1 fait : onze jeux nouveaux au registre du chantier (cinq jeux communs au Sud, six jeux des ports du soir), 332 lignes, outil du registre en code 0. Lot 2 : seize brouillons de fiche de zone hors dépôt, conformes en forme, contours à valider par ETDEL ; rien dans `config/zones`. Lot 3 : contenu des archives Litto3D lu ; amers et bâtiments remarquables relevés hors dépôt pour les seize ports (dossiers de vues incomplets, voir le lot 3). Branche non fusionnée. Ce qui revient à ETDEL : section « À trancher par ETDEL ».
 
 ## Lot 1 — jeux communs étendus au Sud (18/12/2026, 17 h 05 à 17 h 50)
 
@@ -120,9 +120,9 @@ Contrôle de forme rejoué par l'orchestrateur à 21 h 09 (tables, en-tête de b
 - bâtiments coupés ramenés à 0 partout (Dunkerque 70 → 0, Le Tréport 48 → 0, Brest 135 → 0, Concarneau 101 → 0, Lorient 225 → 0, estuaire de la Loire 150 → 0, Caen-Ouistreham 44 coupes → 0) ;
 - rues longées restantes : Cherbourg 2 passages de 11 m, Le Tréport 3 passages, Lorient 14 passages (209 m) ;
 - traversées de rue en travers restantes partout où les rues descendent aux quais (Caen 173 en travers et 22 en biais, estuaire 206) ;
-- seuil « en long » choisi par chaque session (ESTIME).
+- seuil « en long » choisi par chaque session (ESTIME) ; Nantes : voir la limite commune ci-dessous.
 
-Limite commune estuaire / Nantes : `preparation\loire_estuaire\limite_commune.json`, 27 sommets, 0 bâtiment et 0 rue en long, reprise à l'identique par les deux fiches (contrôlé par l'orchestrateur : écart nul, sommets consécutifs dans les deux contours) ; la rive Sud est atteinte 397 m à l'Est du dernier appontement de Paimbœuf. Contrôle de Nantes sur la BD TOPO : pas encore rendu à 21 h 10.
+Limite commune estuaire / Nantes : `preparation\loire_estuaire\limite_commune.json`, 27 sommets, 0 bâtiment et 0 rue en long, reprise à l'identique par les deux fiches (contrôlé par l'orchestrateur : écart nul, sommets consécutifs dans les deux contours) ; la rive Sud est atteinte 397 m à l'Est du dernier appontement de Paimbœuf. Contrôle de Nantes sur la BD TOPO (rendu à 22 h 24, d'après la session) : 90 → 0 bâtiment coupé (cuves, silos et châteaux d'eau compris), 119 → 1 rue longée (chemin empierré vers 448 481 / 224 457, 19,7 m dans une chaussée de 5 m, sur la limite commune elle-même : au-dessus du seuil de Nantes, 2,5 fois la largeur, au-dessous de celui de l'estuaire ; les deux seuils sont à accorder), 361 traversées en travers ; 115 tuiles de 1 km touchées sur 612 ; Indret non contrôlé (site militaire). Fiche recontrôlée en forme par l'orchestrateur à 22 h 24 (2 894 sommets, 5 670,6 ha). Les trois jeux de Nantes n'ont pas changé depuis la passe de registre (derniers fichiers à 19 h 58).
 
 ## Lot 3 — Litto3D et amers
 **Litto3D** (rapport `sources_monde\preparation\litto3d_contenu.md`, listes lues par `7z l`, rien extrait) :
@@ -151,13 +151,13 @@ Limite commune estuaire / Nantes : `preparation\loire_estuaire\limite_commune.js
 | concarneau | 18 | 24 |
 | lorient | 17 | 5 |
 | loire_estuaire | 19 | 5 |
-| nantes_loire | en cours à 21 h 10 | en cours |
+| nantes_loire | 17 | 10 (18 amers de la carte sans vue, une dizaine de bâtiments sans dossier) |
 
 Limites communes : objets fins (mâts, pylônes, phares) non modelés en relief ; Street View presque partout à faire ; base Mérimée non consultée (références reprises d'OSM) ; rien des installations militaires en service (sémaphores de Dunkerque, Dieppe, Fécamp, Granville ; abords des bases de Brest, Lorient, Cherbourg) : règle posée par l'orchestrateur, à valider par ETDEL.
 
 ## À trancher par ETDEL
 1. Contours et questions de chaque `PREPARATION.md`.
-2. Lecture de « ne pas couper une rue » : rue longée, rue traversée.
+2. Lecture de « ne pas couper une rue » : rue longée, rue traversée ; seuil « en long » à accorder entre les sessions (Nantes et l'estuaire diffèrent sur la limite commune).
 3. Codes et cellules du lot 2.
 4. Découpage des très grandes zones : estuaire de la Loire (123 000 ha), Brest, Dunkerque.
 5. Amers probablement disparus ou douteux : château d'eau de Montoir, château d'eau du Becquet, cheminées de Mardyck, mât de Dinard, cheminée de la Pub 191 à Fécamp, Walde et Risban à Calais.
