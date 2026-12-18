@@ -2,19 +2,19 @@
 # Amers des seize ports de commerce : liste et vues de référence (17 et 18/12/2026)
 
 ## État pour une reprise
-État lu le 18/12/2026 vers 13 h 50 : rapports de chaque port (dernière section datée) et comptage des dossiers et des images sur le disque.
+État lu le 18/12/2026 à 15 h 17, après la fin des seize sessions : rapports de chaque port (dernière section datée) et comptage des dossiers et des images sur le disque.
 - **Où** (hors dépôt, jamais publié) : `_SAUVEGARDE_SOURCES_SIMU\sources_monde\releves_amers\<port>\RAPPORT.md`, un dossier par amer avec son `sources.md` ; `LISTE_AMERS.md` en plus à Dunkerque et Calais (listes du 08/11), à l'estuaire de la Loire et à Nantes (listes du 17/12). Le dossier `releves_amers` pèse 513,6 Mo en tout, anciens dossiers compris (`le_havre`, `marseille`, `douvres`, listes étendues).
-- **Décompte** : 491 lignes d'amers listées, 369 documentées par au moins une vue au compte strict de chaque rapport, 1 307 fichiers image dans les seize dossiers (section 2). Les unités diffèrent (amer, groupe, ligne) et Paimbœuf est compté deux fois (estuaire et Nantes) : ces totaux sont des sommes d'unités inégales.
-- **En cours à 14 h** : **Nantes** range ses vues d'amers ; son rapport date du 17/12 à 23 h 38. Le rapport du Tréport n'est pas mis à jour depuis le 17/12 à 23 h 05, alors qu'une vue a été ajoutée le 18/12 (section 2).
+- **Décompte** : 491 lignes d'amers listées, 371 documentées par au moins une vue au compte strict de chaque rapport, 1 312 fichiers image dans les seize dossiers (section 2). Les unités diffèrent (amer, groupe, ligne) et Paimbœuf est compté deux fois (estuaire et Nantes) : ces totaux sont des sommes d'unités inégales.
+- **Toutes les sessions ont fini** (Nantes à 14 h 04). Le rapport du Tréport n'est pas mis à jour depuis le 17/12 à 23 h 05, alors qu'une vue a été ajoutée le 18/12 (section 2).
 - **Registre** : les lignes proposées pour les amers ne sont **pas inscrites** au registre. Elles n'ont pas de forme commune (motif, adresse, version, attribution absents selon les rapports ; une ligne par port, par dossier ou par source ; racine `../releves_amers/<port>/` ou autre) : la décision est laissée à ETDEL (section 7).
 - Les vues sont des photos sous licence ouverte (Wikimedia Commons, Panoramax, Flickr à Fécamp, Ifremer au parc de Fécamp) et des vues de référence de tiers (Google Maps, annuaires de phares, inventaires du patrimoine), plus des découpes de la BD ORTHO à Cherbourg. Aucune n'est publiée ni plaquée en texture (section 6).
 - Ce qui manque le plus : les vues depuis la mer, les feux et ouvrages dans l'enceinte des ports, les balises en mer, les châteaux d'eau et les mâts (section 3).
-- Les constats sur les données, en section 4 (174 numérotés), sont à lire avant la production de la terre de chaque zone fine.
+- Les constats sur les données, en section 4 (175 numérotés), sont à lire avant la production de la terre de chaque zone fine.
 - Installations militaires : la liste des vues à trancher par ETDEL est en section 5 ; incident de Saint-Malo, même section.
 - Wikimedia Commons a limité le débit (429, adresse partagée entre sessions) ; plusieurs fichiers repérés restent à télécharger (section 6.4).
 
 ## 2. Tableau des seize ports
-Décomptes de la dernière section datée de chaque rapport (et du `PREPARATION.md` du port quand il est plus récent). « Disque » : sous-dossiers d'amers et fichiers image (.jpg, .png…) comptés le 18/12 vers 13 h 50 ; à Dunkerque et Calais, ils comprennent les dossiers du 07-08/11. Les paragraphes plus anciens, gardés dans plusieurs rapports, sont signalés en notes quand ils contredisent ce dernier état.
+Décomptes de la dernière section datée de chaque rapport (et du `PREPARATION.md` du port quand il est plus récent). « Disque » : sous-dossiers d'amers et fichiers image (.jpg, .png…) comptés le 18/12 à 15 h 17 ; à Dunkerque et Calais, ils comprennent les dossiers du 07-08/11. Les paragraphes plus anciens, gardés dans plusieurs rapports, sont signalés en notes quand ils contredisent ce dernier état.
 
 | Port | Amers listés | Avec ≥ 1 vue | Sans vue | Disque | Dernier état du rapport | Ce qui manque surtout |
 |---|---|---|---|---|---|---|
@@ -33,9 +33,9 @@ Décomptes de la dernière section datée de chaque rapport (et du `PREPARATION.
 | Concarneau | 24 | 19, plus 2 partiels | Le Quinquis, « Ancien phare », ancien feu du Huic | 21 dossiers, 64 images | 18/12 après-midi | existence de l'« Ancien phare » ; cheminée de la Pub 143 |
 | Lorient | 37 | 18 | 3 décrits par l'annuaire sans vue ; 16 sans rien | 21 dossiers (3 vides), 73 images | 18/12 après-midi | revoir Kervaugam, Lanester, Pengarne, Trois Pierres avec la bande corrigée ; positions de Groix, Kerroc'h, Plouhinec |
 | Estuaire de la Loire | 56 | 34 sûrs ; 3 douteux (22, 23, 38) | 4 en description de tiers seulement ; 15 sans vue | 34 dossiers (3 vides), 69 images | 18/12, 13 h 15 | feux et balises (35, 36, 42, 46), Saint-Brévin, Montoir, Paimbœuf |
-| Nantes et la Loire (**en cours à 14 h**) | 49 | 26 | 23 | 26 dossiers, 61 images | 17/12, 23 h 38 | tous les feux du fleuve sauf Paimbœuf ; Frossay, Saint-Viaud, terminal pétrolier, pylônes |
+| Nantes et la Loire | 49 | 28 (Pierre à l'Œil et château du Pé, à Saint-Jean-de-Boiseau, le 18/12) | 21 | 28 dossiers, 66 images | 18/12 après-midi | feux du fleuve sauf Paimbœuf (illisibles même en pleine résolution) ; Frossay, Saint-Viaud, Tour de Buzay, terminal pétrolier, pylônes ; Indret exclu (militaire) |
 
-**Sommes** (unités inégales) : 491 lignes listées ; 369 documentées au compte strict (Dunkerque 36, Le Tréport 13, estuaire 34, Concarneau 19) ; 1 307 fichiers image. Paimbœuf est dans les deux listes de la Loire : estuaire n° 50 à 54, et à Nantes `feu_port_paimboeuf`, `chateau_eau_paimboeuf`, `eglise_saint_louis_paimboeuf`, `pierre_a_l_oeil`, plus le mât `e4728300`.
+**Sommes** (unités inégales) : 491 lignes listées ; 371 documentées au compte strict (Dunkerque 36, Le Tréport 13, estuaire 34, Concarneau 19) ; 1 312 fichiers image. Paimbœuf est dans les deux listes de la Loire : estuaire n° 50 à 54, et à Nantes `feu_port_paimboeuf`, `chateau_eau_paimboeuf`, `eglise_saint_louis_paimboeuf`, `pierre_a_l_oeil`, plus le mât `e4728300`.
 
 **Décomptes discordants dans un même rapport**
 1. Dunkerque : 26 vues de tiers annoncées dans 15 dossiers, mais le tableau du § 6 en compte 23. La Tour des Dunes est comptée « documentée » (capture Earth du 17/12) et figure pourtant dans « Manque encore ».
@@ -72,7 +72,7 @@ Décomptes de la dernière section datée de chaque rapport (et du `PREPARATION.
 - **Mâts, pylônes, tours de télécommunication**
   - Concernés : Cherbourg (mât de Tourlaville, « premier amer vu du nord », vu seulement en découpe de la BD ORTHO) ; Boulogne (mât radar, mât d'Alprech) ; Dunkerque (mât de Bray-Dunes) ; Calais (tour (65) ; mont d'Hubert vu de près seulement) ; Saint-Malo (mât de Dinard) ; Lorient (Keradehuën, Lanester, mâts de Plouhinec) ; Brest (pylône 172) ; estuaire (mât n° 54 ; le mât de télévision a une vue depuis le 18/12) ; Nantes (pylônes d'Indre et de Saint-Jean-de-Boiseau) ; Le Tréport (lequel des deux mâts de Mers).
   - Voie proposée : vue depuis la rade (Cherbourg).
-- **Églises et autres** sans vue : Dunkerque (flèche de Bray-Dunes ; Grand-Fort-Philippe en carte postale ancienne seulement) ; Calais (Hemmes de Marck) ; Lorient (Locmiquélic, Lanester, Plouhinec ; Ploemeur a deux vues lointaines depuis le 18/12) ; estuaire (Saint-Brévin) ; Nantes (Rouans, chapelle d'Indre).
+- **Églises et autres** sans vue : Dunkerque (flèche de Bray-Dunes ; Grand-Fort-Philippe en carte postale ancienne seulement) ; Calais (Hemmes de Marck) ; Lorient (Locmiquélic, Lanester, Plouhinec ; Ploemeur a deux vues lointaines depuis le 18/12) ; estuaire (Saint-Brévin) ; Nantes (Tour de Buzay, point SHOM « Rouans » ; chapelle d'Indre).
 - **Vues depuis la mer** : c'est le manque commun à presque tous les ports.
   - Aucune à Caen, Le Tréport, Lorient ou Brest. Boulogne n'a que celles d'Ifremer ; Dunkerque n'a aucune vue franche du large ; Cherbourg en a peu (une vue de la rade de 2023, l'Île Pelée).
   - Il en existe pour Calais (musoirs), Fécamp (feux, sémaphore, éoliennes en mer), Saint-Malo (Conchée, Harbour, Cézembre, balises de la collection Trabas) et Roscoff (Men-Guen-Bras, Ar Chaden, Batz).
@@ -284,13 +284,14 @@ Les numéros servent au décompte. « Liste » désigne la `LISTE_AMERS.md` du p
 - NA-2. Église d'Indre = Saint-Hermeland : doute levé.
 - NA-3. Cordemais : positions concordantes, hauteurs non (OSM 220, 220 et 190 m ; SHOM et LiDAR 224/220, 230,9 et 153/149,7 m) ; le LiDAR est gardé. Un quatrième fût sans objet SHOM ni OSM est visible.
 - NA-4. Église de La Montagne : clocher-porche sans flèche, alors que le SHOM la classe « flèche ».
-- NA-5. Tour de Frossay (47 m) : aucune tour visible (Street View de 07/2026 à 155 m) : disparue, ou position à revoir.
+- NA-5. Tours de Frossay : aucune tour visible (Street View de 07/2026) ; le LiDAR confirme deux tours aux points du SHOM, de 13,2 et 9,7 m au-dessus du sol (les « 47 » et « 26 m » du SHOM sont des cotes du sommet) : petites, cachées par les haies, pas disparues (18/12).
 - NA-6. Ancien feu de Pierre Rouge (inactif, environ 5 m) non porté dans la liste.
 - NA-7. `terminal_petrolier_cheviere` montre le quai de Roche-Maurice, pas le terminal ; `anciens_feux_le_carnet` montre l'écluse, pas les feux.
 - NA-8. « Tatzu-Nishi » du SHOM = « Villa Cheminée » (Estuaire), rattachée par la position.
 - NA-9. Mâts (5,6 et 2,3 m), château d'eau d'Indret (hauteur nulle) et cheminée d'Indret écartés des mesures ; grue Titan sans position de source locale.
+- NA-10. Le point SHOM « Rouans » (47,20686 N 1,82559 W) est la Tour de Buzay (OSM, 33 m ; LiDAR 31,8 m), pas l'église du bourg à 3 km (18/12).
 
-Décompte : 2 constats communs et 172 par port, soit 174.
+Décompte : 2 constats communs et 173 par port, soit 175.
 
 ## 5. Installations militaires
 **Règle** (orchestrateur, 17/12/2026, nuit, à valider par ETDEL) : aucune vue n'est cherchée ni rangée pour une installation militaire en service. Ces installations restent en décor générique, avec la seule position de la carte du SHOM. Les forts historiques et les ouvrages ouverts au public se documentent. Aucun dossier rangé n'est effacé. Les vues de la carte marine publique du SHOM ne sont pas visées par la règle : à confirmer par ETDEL.
@@ -403,7 +404,7 @@ Rassemblées telles que les rapports les proposent. **Elles ne sont pas inscrite
 ## 8. Suite proposée
 **De jour, par script ou calcul (sans ETDEL)**
 - Relancer Commons pour les fichiers repérés (6.4), une requête toutes les 15 s, sur une seule session à la fois.
-- Mettre à jour les rapports du Tréport et de Nantes, et ramener l'état en tête des rapports de l'estuaire, de Granville et de Cherbourg à leur dernière section (notes 15 à 17).
+- Mettre à jour le rapport du Tréport, et ramener l'état en tête des rapports de l'estuaire, de Granville et de Cherbourg à leur dernière section (notes 15 à 17).
 - Lorient : revoir avec la bande corrigée de `pmx.py` Kervaugam, Lanester, Pengarne et Trois Pierres.
 - Lire au Balisage les positions manquantes : Boulogne lignes 29 et 30 ; Lorient (Kerroc'h par la Pub 113, Groix, Plouhinec) ; Calais château d'eau (38).
 - Relire la carte sur la Petite Rade de Cherbourg (CH-2, CH-3).
@@ -415,7 +416,7 @@ Rassemblées telles que les rapports les proposent. **Elles ne sont pas inscrite
 - Décider de la forme des lignes du registre pour les amers (section 7).
 - Valider la règle des installations militaires et trancher les vues de la section 5, dont les sémaphores.
 - Trancher les hauteurs en désaccord avec les listes déjà modélisées (Dunkerque DK-1 à DK-16 : « à ne pas écraser sans décision d'ETDEL » ; Calais CA-1 à CA-11).
-- Trancher les rattachements supposés et les amers peut-être disparus : DK-19, BO-8, FE-5, CO-1, CO-2, NA-5.
+- Trancher les rattachements supposés et les amers peut-être disparus : DK-19, BO-8, FE-5, CO-1, CO-2.
 - Se prononcer sur les vues depuis la mer et les vues de tiers : regard, captures ou visite sur place, selon les rapports.
 - Dire s'il veut les amers hors boîte notés (Brest « autres », estuaire hors boîte, phare de La Lande).
 
@@ -423,7 +424,7 @@ Rassemblées telles que les rapports les proposent. **Elles ne sont pas inscrite
 ### Documents utilisés
 - `_SAUVEGARDE_SOURCES_SIMU\sources_monde\releves_amers\<port>\RAPPORT.md` des seize ports : `dunkerque`, `calais`, `boulogne`, `dieppe`, `fecamp`, `le_treport`, `caen_ouistreham`, `cherbourg`, `granville`, `saint_malo`, `roscoff`, `brest`, `concarneau`, `lorient`, `loire_estuaire`, `nantes_loire` (17 et 18/12/2026).
 - `LISTE_AMERS.md` de `dunkerque`, `calais`, `loire_estuaire`, `nantes_loire`.
-- Comptage des sous-dossiers et des fichiers image de `releves_amers\<port>\` (18/12/2026, vers 13 h 50, par script, sans ouvrir les images).
+- Comptage des sous-dossiers et des fichiers image de `releves_amers\<port>\` (18/12/2026 à 15 h 17, par script, sans ouvrir les images).
 - États de reprise des `preparation\<port>\PREPARATION.md` (18/12/2026), pour les amers et les installations militaires.
 - `.claude/taches/amers_ports.md` (tâche) ; `.claude/taches/journal/preparation_ports.md` (forme, section 8).
 ### Documents utiles

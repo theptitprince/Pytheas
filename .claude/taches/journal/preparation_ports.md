@@ -2,12 +2,12 @@
 # Préparation des zones fines des seize ports de commerce (17 et 18/12/2026)
 
 ## État pour une reprise
-État lu sur le disque le 18/12/2026 à 13 h 49 (un seul passage de mesure, par script) et dans les seize `PREPARATION.md`. Mo = 10⁶ octets, Go = 10⁹ octets.
+État lu sur le disque le 18/12/2026 à 15 h 17, après la fin des seize sessions (un seul passage de mesure, par script) et dans les seize `PREPARATION.md`. Mo = 10⁶ octets, Go = 10⁹ octets.
 - **Où sont les choses** (hors dépôt, jamais publiées) : un dossier par port, `_SAUVEGARDE_SOURCES_SIMU\sources_monde\preparation\<port>\` (`PREPARATION.md`, `registre_propose.csv`, `scripts\`, `documents\` ou `documents_port\`, listes de tuiles) ; les jeux téléchargés dans `sources_monde\telechargements\<jeu>\` ; les amers dans `sources_monde\releves_amers\<port>\` (journal `amers_ports.md`).
 - **Fait** : seize dossiers en six sections (Fécamp en a sept, avec son parc éolien), écrits le 17/12 ; le 18/12, sources fines téléchargées pour les seize ports (section 1) et vues de la carte du SHOM complétées là où elles manquaient.
-- **Téléchargé** : 109 jeux créés le 18/12, 88,16 Go, dont Litto3D 73,44 Go (14 jeux, 99 archives `.7z` non extraites) ; plus 94 jeux créés le 17/12 (0,64 Go, surtout les vues de la carte de la collecte) et deux fichiers ajoutés à des dossiers plus anciens (section 1). Le dossier `telechargements` pèse en tout 137,85 Go (303 jeux).
-- **Registre** : 110 lignes proposées dans les seize `registre_propose.csv` (11 colonnes, tailles et empreintes calculées comme `registre.py` par chaque session). Inscription au registre : voir l'état du registre (`Pytheas\monde_production\sources\registre.csv`).
-- **En cours à 14 h** : **Dunkerque** télécharge encore (BD ORTHO, BD TOPO, Overpass) et son `PREPARATION.md` n'est pas mis à jour depuis la nuit du 17 au 18/12 ; **Nantes** range ses vues d'amers, et son jeu `shom_raster_marine_loire_1m` (140 vues) n'a pas encore de `carte.tif`. Leurs lignes de ce journal sont marquées « en cours à 14 h ».
+- **Téléchargé** : 111 jeux créés le 18/12, 100,63 Go, dont Litto3D 85,71 Go (15 jeux, 112 archives `.7z` non extraites) ; plus 94 jeux créés le 17/12 (0,64 Go, surtout les vues de la carte de la collecte) et deux fichiers ajoutés à des dossiers plus anciens (section 1) : 101,30 Go pour les 17 et 18/12. Le dossier `telechargements` pèse en tout 150,32 Go (305 jeux).
+- **Registre** (`Pytheas\monde_production\sources\registre.csv`, lu le 18/12 à 15 h 18) : 321 jeux, dont 112 des seize ports, inscrits le 18/12 (209 avant) ; les deux jeux de vues de Fécamp y sont complétés (21 et 16 vues). Les 114 lignes des seize `registre_propose.csv` (112 nouvelles et les 2 de Fécamp) y sont toutes. Les empreintes recalculées par l'outil sont identiques aux proposées, d'après l'orchestrateur. La ligne de `shom_litto3d_dunkerque_approches` était dans le fichier à 15 h 18, pas encore commitée. Les lignes des amers ne sont pas inscrites (journal `amers_ports.md`).
+- **Les seize sessions ont fini** (Nantes à 14 h 04, Dunkerque à 15 h 16). Aucun chantier n'est ouvert : l'atelier du monde est dans le dépôt principal (journal `atelier_fusion_monde.md`).
 - **On n'en est qu'à l'étape 2 de la procédure** (§ 7.8.1) : aucune fiche de zone, aucun contour validé par ETDEL, aucun maître. Les écarts sont en section 5.
 - **Questions pour ETDEL** : 89 numérotées le 17/12 (section 4.2) et 17 ajoutées le 18/12 (section 4.3, numérotées 90 à 106) ; six cotes de ses maquettes contredites par une autre source (section 4.1, à lire en premier).
 - **Installations militaires** : vues et données à trancher par ETDEL, section 8.
@@ -19,26 +19,26 @@
 **Par famille, jeux créés le 18/12**
 | Famille | Jeux | Taille |
 |---|---|---|
-| Litto3D (`shom_litto3d_*`) | 14 | 73 439,9 Mo |
+| Litto3D (`shom_litto3d_*`) | 15 | 85 708,0 Mo |
 | LiDAR HD MNT et MNS (`ign_lidar_hd_*`) | 16 | 9 243,2 Mo |
-| BD ORTHO 20 cm (`ign_bd_ortho_*`, `ign_ortho20_*`) | 16 | 2 576,3 Mo |
-| BD TOPO (`ign_bdtopo_*`, dont le D044 entier) | 14 | 1 477,3 Mo |
+| BD ORTHO 20 cm (`ign_bd_ortho_*`, `ign_ortho20_*`) | 16 | 2 657,5 Mo |
+| BD TOPO (`ign_bdtopo_*`, dont le D044 entier) | 14 | 1 596,4 Mo |
 | RGE ALTI 5 m (`ign_rge_alti_*`, dont le D044) | 4 | 569,6 Mo |
-| OSM (Geofabrik Pays de la Loire, six extraits Overpass) | 7 | 441,4 Mo |
+| OSM (Geofabrik Pays de la Loire, sept extraits Overpass) | 8 | 442,3 Mo |
 | Vues de la carte du SHOM (`shom_raster_marine_*`) | 27 | 162,3 Mo |
 | Copernicus DEM GLO-30 (Caen, Granville, Concarneau) | 3 | 70,9 Mo |
 | Courants du SHOM (atlas Bretagne Nord et Gascogne, C3D Loire) | 3 | 96,8 Mo |
 | MNT côtier PAPI de Saint-Malo | 1 | 44,7 Mo |
 | Plan de BrestPort, EMODnet Concarneau, Hub'Eau (2) | 4 | 36,3 Mo |
-| **Total** | **109** | **88 158,7 Mo** |
+| **Total** | **111** | **100 628,0 Mo** |
 
 Créés le 17/12 : 92 jeux de vues de la carte (632,0 Mo, faits par la collecte ; les 90 dont le dossier n'a pas changé depuis le 17/12 sont au registre, lu par leur nom le 18/12 vers 14 h ; les deux de Fécamp, complétés le 18/12, ont des lignes de remplacement proposées), `osm_overpass_eoliennes_fecamp` et `premar_arrete_parc_fecamp` (5,2 Mo).
-**Total des 17 et 18/12** : 88,83 Go avec les deux fichiers ajoutés.
+**Total des 17 et 18/12** : 101,30 Go avec les deux fichiers ajoutés.
 
 **Par port** (jeux nommés par la première colonne de `registre_propose.csv` du port ; fichiers de données comptés à part de leurs `.hdr`, `.jgw` et `source.toml`)
 | Port | Jeux | Total | Jeux et fichiers de données |
 |---|---|---|---|
-| Dunkerque (**en cours à 14 h**) | 4 sur le disque, 2 lignes proposées | 16,67 Go à 13 h 49 | `ign_lidar_hd_dunkerque` 156 .bil (+156 .hdr), 2 496,0 Mo ; `shom_litto3d_dunkerque` 9 .7z, 13 601,0 Mo ; `ign_bd_ortho_dunkerque` 1 469 .jpg (+.jgw), 499,5 Mo à 13 h 49, toujours en cours (1 533 dalles à 13 h 55) ; `ign_bdtopo_port_dunkerque` 12 couches .json, 76,2 Mo (les autres ports en ont 15 à 17 ; fin non vérifiée) ; Overpass : pas encore de dossier |
+| Dunkerque | 6 | 29,14 Go | `ign_lidar_hd_dunkerque` 156 .bil (+156 .hdr, MNT et MNS), 2 496,0 Mo ; `ign_bd_ortho_dunkerque` 1 647 .jpg (+.jgw), 580,7 Mo ; `ign_bdtopo_port_dunkerque` 16 .json, 195,3 Mo ; `osm_overpass_dunkerque` 0,9 Mo ; `shom_litto3d_dunkerque` 11 .7z, 13 717,7 Mo ; `shom_litto3d_dunkerque_approches` 11 .7z, 12 151,5 Mo (pris de 14 h 23 à 15 h 16) |
 | Calais | 4 | 11,07 Go | `ign_lidar_hd_calais_extension` 12 .bil, 99,8 Mo ; `ign_bd_ortho_calais` 35 .jpg, 13,3 Mo ; `shom_litto3d_calais` 3 .7z, 10 944,9 Mo ; `shom_raster_marine_calais_chenal_1m` 40 vues, 9,8 Mo |
 | Boulogne-sur-Mer | 4 | 9,60 Go | `ign_lidar_hd_boulogne` 8 .bil, 320,1 Mo ; `ign_ortho20_boulogne` 42 .jpg, 107,4 Mo ; `ign_bdtopo_port_boulogne` 16 .json, 72,7 Mo ; `shom_litto3d_boulogne` 5 .7z, 9 103,8 Mo |
 | Le Tréport | 6 | 3,43 Go | `ign_lidar_hd_le_treport` 60 .bil (+.hdr), 60,0 Mo ; `ign_bd_ortho_le_treport` 35 .jpg (+.jgw), 16,9 Mo ; `ign_bdtopo_le_treport` 16 .json, 51,4 Mo ; `osm_overpass_le_treport` 15,3 Mo ; `shom_litto3d_le_treport` 4 .7z, 3 289,4 Mo ; `shom_raster_marine_le_treport_canal_5m` 1 vue, 1,7 Mo |
@@ -53,14 +53,14 @@ Créés le 17/12 : 92 jeux de vues de la carte (632,0 Mo, faits par la collecte 
 | Concarneau | 8 | 1,76 Go | `ign_lidar_hd_concarneau` 8 .bil, 358,8 Mo ; `ign_ortho20_concarneau` 56 .jpg, 154,0 Mo ; `ign_bdtopo_port_concarneau` 16 .json, 54,3 Mo ; `copernicus_dem_glo30_concarneau` 14,6 Mo ; `emodnet_bathymetrie_concarneau` 0,2 Mo ; `shom_litto3d_concarneau` 9 .7z, 1 154,7 Mo ; `shom_raster_marine_concarneau_bandes_2_5m` 23 vues, 13,0 Mo ; `_cap_coz_1m` 16 vues, 8,5 Mo |
 | Lorient | 8 | 7,15 Go | `ign_lidar_hd_lorient` 280 .bil (+.hdr), 280,0 Mo ; `ign_bd_ortho_lorient` 230 .jpg (+.jgw), 134,0 Mo ; `ign_rge_alti_lorient_5m` 6 .bil, 96,0 Mo ; `ign_bdtopo_lorient` 15 .json, 46,3 Mo ; `osm_overpass_lorient` 0,3 Mo ; `shom_litto3d_lorient` 9 .7z, 6 562,2 Mo ; `shom_raster_marine_lorient_1m_marges` 62 vues, 31,6 Mo ; `_1m_passes` 6 vues, 3,5 Mo |
 | Estuaire de la Loire | 11 | 2,36 Go | `osm_geofabrik_pays_de_la_loire` 375,1 Mo ; `osm_overpass_loire_estuaire` 29,2 Mo ; `ign_lidar_hd_loire_estuaire` 730 .bil (+.hdr), 730,1 Mo ; `ign_bd_ortho_loire_estuaire` 517 .jpg (+.jgw), 205,1 Mo ; `ign_bdtopo_d044` 610,0 Mo ; `ign_rge_alti_d044` 313,6 Mo ; `shom_courants_3d_loire` 60,9 Mo ; `shom_atlas_courants_2d_gascogne` 23,0 Mo ; `shom_raster_marine_loire_ouest_10m` 3 vues, `_loire_sud_10m` 2, `_saint_gildas_5m` 11 (11,3 Mo) |
-| Nantes et la Loire (**en cours à 14 h**) | 7 | 0,89 Go | `ign_lidar_hd_nantes_loire` 682 .bil (+.hdr), 682,1 Mo ; `ign_bd_ortho_nantes_loire` 503 .jpg (+.jgw), 195,2 Mo ; `osm_overpass_loire_axe` et `osm_overpass_nantes_loire` 0,1 Mo ; `hubeau_maregraphes_nantes_loire` 2,1 Mo (seule la station du pont Anne-de-Bretagne a des données) ; `hubeau_debit_montjean` ; `shom_raster_marine_loire_1m` 140 vues, 6,3 Mo, sans `carte.tif` |
+| Nantes et la Loire | 7 | 0,89 Go | `ign_lidar_hd_nantes_loire` 682 .bil (+.hdr), 682,1 Mo ; `ign_bd_ortho_nantes_loire` 503 .jpg (+.jgw), 195,2 Mo ; `osm_overpass_loire_axe` et `osm_overpass_nantes_loire` 0,1 Mo ; `hubeau_maregraphes_nantes_loire` 2,1 Mo (seule la station du pont Anne-de-Bretagne a des données) ; `hubeau_debit_montjean` ; `shom_raster_marine_loire_1m` 140 vues, 6,3 Mo, sans `carte.tif` (question 103) |
 
-La somme par port (88,18 Go) diffère du total par famille : elle compte les deux jeux de vues de Fécamp du 17/12 et Dunkerque à 13 h 49, et pas l'atlas de Saint-Malo.
+La somme par port (100,65 Go) diffère du total par famille : elle compte les deux jeux de vues de Fécamp créés le 17/12, et pas l'atlas de Saint-Malo.
 
 **Litto3D : listes corrigées** (convention vérifiée le 18/12 sur les en-têtes de dalles et le XML d'un bloc : le nom `XXXX_YYYY` d'un bloc donne son coin Nord-Ouest ; il couvre x de XXXX à XXXX+5 km et y de YYYY−5 à YYYY km, en Lambert-93). Toutes les archives sont des `.7z` non extraits, MD5 contrôlé contre le service par chaque dossier.
 | Port | Produit | Blocs rangés | Taille | Non pris |
 |---|---|---|---|---|
-| Dunkerque | NHDF 2016-2018 | 0635_7100, 0635_7105, 0640_7105, 0645_7105, 0645_7110, 0650_7105, 0650_7110, 0655_7105, 0655_7110 | 13,60 Go | — |
+| Dunkerque | NHDF 2016-2018 | ports : 0635_7100, 0635_7105, 0640_7105, 0640_7110, 0640_7115, 0645_7105, 0645_7110, 0650_7105, 0650_7110, 0655_7105, 0655_7110 ; approches (`shom_litto3d_dunkerque_approches`) : 0620_7100, 0620_7105, 0625_7100, 0625_7105, 0630_7100, 0630_7105 (chenal de l'Ouest jusqu'à DKA), 0645_7115, 0650_7115, 0655_7115, 0660_7110, 0660_7115 (rade et chenal Est) | 13,72 + 12,15 Go | aucun : les 22 blocs que le service donne dans la boîte sont rangés |
 | Calais | NHDF | 0610_7100, 0615_7100, 0620_7100 | 10,94 Go (3 à 4 Go estimés le 17/12) | option 0620_7105 |
 | Boulogne | NHDF | 0590_7070, 0595_7070, 0595_7075, 0600_7070, 0600_7075 | 9,10 Go | option 0600_7080 |
 | Le Tréport | NHDF | 0575_7000, 0580_7000, 0580_7005, 0585_7000 | 3,29 Go | options 0575_6995, 0585_7005, 0580_6995 |
@@ -83,7 +83,7 @@ L'état de reprise du dossier de l'estuaire dit encore « convention de nom atte
 ## 2. Tableau des seize ports
 | Port | Monde | Emprise proposée (WGS84) | Postes de commerce relevés (source) | Manœuvre | État du dossier au 18/12 |
 |---|---|---|---|---|---|
-| Dunkerque | livré, en base (`base_opale`, `base_flandre`) | 50°59,0′–51°05,5′ N, 1°56′–2°25′ E | 43 postes ou quais (Pub 191 § 6.22, A675 n° 1) + 4 écluses et l'écluse des Dunes | Port Ouest à marée ; Port Est à flot derrière quatre écluses ; canal des Dunes | **en cours à 14 h** : téléchargements en cours, `PREPARATION.md` de la nuit du 17 au 18/12 ; reste le tableau des postes de la Pub 191 (colonnes décalées) ; listes de tuiles `tuiles_niveau_13.txt` et `tuiles_niveau_15.txt` dans le dossier (contenu non vérifié ici) |
+| Dunkerque | livré, en base (`base_opale`, `base_flandre`) | 50°59,0′–51°05,5′ N, 1°56′–2°25′ E | 43 postes ou quais (Pub 191 § 6.22, A675 n° 1) + 4 écluses et l'écluse des Dunes | Port Ouest à marée ; Port Est à flot derrière quatre écluses ; canal des Dunes | complet ; tuiles `tuiles_niveau_13.txt` (60) et `tuiles_niveau_15.txt` (765), qui touchent le rectangle ; carte sans manque sauf le nota de la 7057 ; restent l'appariement du tableau des postes de la Pub 191 et 8 amers sans vue |
 | Calais | livré, en base (`base_opale`) | niveau 13 : 50,931–51,014° N, 1,714–1,934° E | 22 (Pub 191 § 6.17, site du port) | port à marée ; bassin Carnot derrière écluse ; fort courant traversier | complet ; vues du chenal au niveau 10 prises ; restent la nota et le cartouche A de la 7258, le règlement d'exploitation scanné, le RPP introuvable |
 | Boulogne-sur-Mer | livré, en base (`base_opale` et `base_opale_sud`) | 50,700–50,775° N, 1,430–1,630° E | non compté (quai de l'Europe, poste vracs, Hub-Port, terminal rouliers à trois postes, bassin Loubet) | port à marée ; bassin Loubet à flot derrière écluse ; digues submersibles ; courant 4,8 nd | complet ; carte : rien ne manque (vérifié le 18/12) ; 25 tuiles de 15 proposées ; RPP non en ligne, nota 7247 non lus, longueurs à mesurer |
 | Dieppe | livré, en base (`base_dieppe`) | 49,900–49,975° N, 0,995–1,115° E | 8 quais, 8 fiches de postes (régie, livret 2024) | port à marée ; bassins à flot par pertuis sans sas ; pont tournant Colbert | complet ; tuiles calculées par `pyramide.zone_fine` (17 de 15, 12 de 13, 4 de 11, borne haute) ; carte couverte à 100 % au moins au 10 m ; notas 2 et 3 de la 7317 non lus |
@@ -98,7 +98,7 @@ L'état de reprise du dossier de l'estuaire dit encore « convention de nom atte
 | Concarneau | au Sud de la région (47 km) | 47°48,2′–47°53,6′ N, 3°58,5′–3°53,0′ W | 0 officiel ; 6 quais lus sur la carte ; 8 d'un agrégateur non daté | port à marée sans écluse ; passage de Lanriec dragué à 3 m | complet ; tuiles exactes par `pyramide.zone_fine` ; rectangle couvert au niveau 9 ; règlement et plan derrière un anti-robot |
 | Lorient | au Sud de la région (59 km) | 47,636–47,760° N, 3,462–3,312° W | 14 au tableau de la Pub 143 (3 de commerce positionnés par le SHOM) | port à marée ; goulet à 3,8 nd ; anomalie magnétique 15 à 20° | complet ; tuiles de 15 provisoires ; passes Ouest et Sud au niveau 10 au-delà des 6 vues ; positions de l'appontement pétrolier, de la gare maritime et de la passerelle ro-ro manquent |
 | Estuaire de la Loire | au Sud de la région (115 à 143 km) | polygone de 10 sommets, 46°59′–47°20,5′ N, 2°41′–2°01′ W | 29 de lieu établi + 3 non établis (Pub 143, plan du port 2020) | chenal dragué de 25 milles ; bassins à flot à écluses ; forme-écluse Joubert ; jusant jusqu'à 6 nd | complet ; liste des tuiles de 15 ; hors des vues : terre ou liserés de moins de 1 km² ; RPP non trouvé |
-| Nantes et la Loire | au Sud de la région (124 km) | x LM 448 200 à 481 600, environ 47°10,7′–47°19,3′ N, 2°01,0′–1°34,6′ W | 25 (S-WiNG) | fleuve à marée de 35 km, crème de vase, débit variable | **en cours à 14 h** : téléchargements faits (§ 4 du dossier), état de reprise de la nuit du 17/12 non mis à jour ; RPP 2019 scanné non lu ; appariement du tableau p. 46 à confirmer |
+| Nantes et la Loire | au Sud de la région (124 km) | x LM 448 200 à 481 600, environ 47°10,7′–47°19,3′ N, 2°01,0′–1°34,6′ W | 25 (S-WiNG) | fleuve à marée de 35 km, crème de vase, débit variable | complet ; 58 tuiles de 15 proposées (demi-largeur du fleuve `# ESTIME`) ; aucun bloc Litto3D sur la bande (28 noms sondés au service, 404) ; carte d'ETDEL `15-Rhuys-Noirmoutier` vérifiée sur toute la bande ; postes de Haute-Indre et de Chantenay non situés ; RPP 2019 scanné non lu |
 
 ## 3. Ce qui manque partout ou souvent
 **Règlements particuliers de police introuvables ou non lus**
@@ -113,7 +113,7 @@ L'état de reprise du dossier de l'estuaire dit encore « convention de nom atte
 
 **Remorquage** : nombre et puissance non trouvés à Calais, Boulogne, Dieppe, Fécamp, Le Tréport, Cherbourg, Brest, Lorient, estuaire, Nantes ; Granville et Roscoff : rien dans les sources.
 
-**Tuiles** : toutes les listes sont à refaire sur le contour du maître, une fois validé par ETDEL. Brest reste « emprise seule » ; Cherbourg et Lorient ont une liste provisoire ; Calais et Nantes : non vérifié ici.
+**Tuiles** : toutes les listes sont à refaire sur le contour du maître, une fois validé par ETDEL. Brest reste « emprise seule » ; Cherbourg et Lorient ont une liste provisoire ; Nantes propose 58 tuiles de 15 (`# ESTIME`) ; Dunkerque liste les tuiles qui touchent son rectangle ; Calais : non vérifié ici.
 
 **Vues de la carte du SHOM encore dues** (navigateur, pas des téléchargements) : Brest (Sud de la rade à l'Est de 142 000 Lambert-93, section 8 ; Nord-Ouest du Conquet au niveau 8 seulement), Lorient (passes de l'Ouest et du Sud au niveau 10), Fécamp (bande de 2 M autour du parc, si ETDEL la retient), Saint-Malo (Ouest de 318 734 Lambert-93, si l'option de la Grande Porte est prise), Concarneau (niveau 8 jusqu'aux Glénan pour la base, question 68), Calais (niveau 10 au Nord et à l'Ouest du chenal, question 4.3). Les jeux de vues du 17/12 sont au registre (section 1).
 
@@ -284,7 +284,7 @@ Doublons : 75 et 85 sont la même question.
 - **Archives Litto3D non extraites** : contenu terre/mer non vu. Archives très petites, à regarder en premier : Boulogne `0590_7070` (1,2 Mo), Fécamp `0510_6965` (1,8 Mo), Cherbourg `0355_6970` (1,9 Mo), Brest `0135_6840` (2,3 Mo), Dieppe `0555_6990` (2,8 Mo), Cherbourg `0360_6960` (13,9 Mo, Petite Rade).
 - **Vues de la carte du SHOM du 18/12 : assemblage et recalage pas faits partout.**
   - Assemblées par `carte_shom` (`carte.tif`) : Calais `_chenal_1m` (vue d'ensemble regardée, pas de recalage dit) ; Dieppe `_abords_1m` et `_sud_10m` (raccord regardé ; recalage sur les feux non refait, fait le 17/12 sur les vues voisines à 2 m près) ; Fécamp `_1m` et `_parc_10m` (recalage contrôlé en 9 points du Balisage, chacun à un pixel près) ; Granville `_1m_2` et `_10m_2` (joint contrôlé ; recalage non refait) ; Le Tréport `_canal_5m` (dossier `controle\` présent, contenu non vérifié ici) ; Saint-Malo, huit jeux (planches de `_rade_nord_1m` et `_rade_dinard_1m` sur les feux d'OSM, à 10 à 20 m : à refaire sur `shom_balisage` ; les autres sans planche) ; Roscoff `_ouest_10m` et `_ouest_2m5` (planche : feu du Houlographe et phare de Batz sur leur symbole) ; Brest, trois jeux (planches `controle\planche.png`) ; Concarneau `_bandes_2_5m` et `_cap_coz_1m` (raccord contrôlé à pleine résolution, tient lieu de recalage : pas de vignettes sur les feux) ; Lorient `_1m_marges` (vue d'ensemble) et `_1m_passes` (sans image de contrôle) ; estuaire, trois jeux (vignettes sur les feux et balises d'OSM, à 1 ou 2 pixels).
-  - **Non assemblé** : Nantes `shom_raster_marine_loire_1m` (140 vues, pas de `carte.tif` à 13 h 49 ; **en cours à 14 h**). Le dossier dit que `carte_shom` n'assemble pas un couloir en diagonale et propose la carte d'ETDEL à sa place (question 103).
+  - **Non assemblé** : Nantes `shom_raster_marine_loire_1m` (140 vues au niveau 10, sans `carte.tif`) : `carte_shom` refuse une boîte couverte à moins de moitié, ce qui est le cas d'un couloir en diagonale. Le dossier propose la carte d'ETDEL à sa place (question 103).
   - Le `carte.tif` de `shom_raster_marine_dieppe_abords_1m` lit les vues d'un autre jeu par des chemins `../` : si `shom_raster_marine_dieppe_1m` est déplacé, il ne se refait plus.
 - **Marée Copernicus du Sud non téléchargée** (aucun port ; section 6, action 1).
 - **Pas de `source.toml`** dans plusieurs dossiers téléchargés (Caen, Brest, Lorient, Nantes, Dieppe, Granville… : la source et la boîte sont dans `registre_propose.csv` et au § 4 du dossier).
@@ -325,7 +325,7 @@ Atlas de courants présents sur le disque (boîtes lues dans le XML des archives
 6. **Atlas de courants.** Ajouter Golfe normand-breton, Bretagne Nord et Gascogne à la table de `telecharger.py` (les trois archives sont sur le disque depuis le 18/12). L'Iroise reste sans atlas fin.
 7. **Pub 114.** Vérifier à l'œil sa limite Sud. La Pub 113, sur le disque mais hors registre (son `source.toml` la dit « Mediterranean »), nomme Brest, Concarneau, Penmarc'h et Donges : c'est une inscription à faire, pas un téléchargement.
 8. **LiDAR HD des amers en Loire-Atlantique.** 240 fichiers sur 744 sont vides en c : vérifier la couverture LiDAR HD du 44 avant d'y mesurer les amers (les jeux des ports de la Loire du 18/12 n'ont, d'après le dossier de Nantes, aucune dalle vide sur son couloir). L'outil qui a produit `ign_lidar_hd_amers` n'est pas dans le dépôt (colonne `script` vide ; seul un commentaire de `telecharger.py` le cite).
-9. **Registre à corriger.** « 510 fichiers sur 6 274 hors région » (LiDAR) et « 136 sur 2 762 » (BD TOPO) comptent en fait les fenêtres au Sud de 46° N ; hors de la région actuelle, il y en a 2 632 et 1 197. WMM : la table vise `noaa_wmm/`, le registre `noaa_wmm2025/`.
+9. **Registre à corriger.** « 510 fichiers sur 6 274 hors région » (LiDAR) et « 136 sur 2 762 » (BD TOPO) comptent en fait les fenêtres au Sud de 46° N ; hors de la région actuelle, il y en a 2 632 et 1 197. WMM : la table de `telecharger.py` (ligne 142) vise `noaa_wmm/`, le disque et le registre `noaa_wmm2025/` ; défaut ancien, de ce fait le contrôle `python -m outils.monde_socle.telecharger` sans argument s'arrête sur `noaa_wmm2025`. Non corrigé le 18/12 (aucun code modifié ce jour-là).
 
 Non vérifié par ce contrôle : l'emprise propre des `.nc` Copernicus (seulement par `ZH.json` et l'outil) ; la Pub 114 ; la couverture fine de HOMONIM entre Cordemais et Le Pellerin (quelques points seulement) ; les trous intérieurs des dalles RGE ALTI ; le contenu de l'atlas Gascogne au fond des estuaires.
 
@@ -367,11 +367,12 @@ Non vérifié par ce contrôle : l'emprise propre des `.nc` Copernicus (seulemen
 - Boulogne : `cg_tour_d_odre` (2 vues de tiers ; CG ou vigie, nature non établie).
 - Brest : `prefecture_maritime` et la tour de signaux de `chateau_de_brest`.
 - Concarneau : `maison_cabellou` (au point, OSM porte le fort du Cabellou).
+- Nantes (signalé par le dossier) : les couloirs continus de la BD ORTHO, du LiDAR HD et des vues du SHOM passent sur Indret, installation militaire, comme sur tout le fleuve ; rien n'y a été cherché ni effacé, à trancher.
 
 ## 9. Incohérences entre dossiers ou avec les rapports de secteur
 - Limite Sud de la région : 46°55′ N (estuaire, q. 78), 47°10′ N (Nantes, q. 84), 47°00′ N provisoire (docs/90 § 15), 48°00′ N (secteur Bretagne, provisoire) ; l'estuaire garde 46°59′ N pour S-N1.
 - Litto3D : la convention est tranchée (coin Nord-Ouest, section 1) ; l'état de reprise de l'estuaire dit encore la convention « attendue ».
-- MNT TANDEM du Pas-de-Calais : Dunkerque le met à télécharger ; Calais (`shom_tandem_pas_de_calais`) et Le Tréport le disent déjà au registre. À vérifier avant de le relancer.
+- MNT TANDEM du Pas-de-Calais : déjà au registre (`shom_tandem_pas_de_calais`), d'après les dossiers de Calais, du Tréport et de Dunkerque (18/12) ; non repris.
 - Saint-Malo corrige la collecte Bretagne : les fenêtres LiDAR `malo_beffroi`, `malo_chateau_eau`, `malo_fleche` sont à Malo-les-Bains (Dunkerque), pas à Saint-Malo.
 - Estuaire corrige la collecte Bretagne Sud : « 350 m » est la longueur hors tout admise jusqu'à Donges, pas une largeur de chenal.
 - Le Tréport corrige la collecte Caux : la « bouée J » est le point de référence des courants de la carte 7416, pas une bouée.
@@ -385,10 +386,10 @@ Non vérifié par ce contrôle : l'emprise propre des `.nc` Copernicus (seulemen
 ## Références
 ### Documents utilisés
 - Dossiers `PREPARATION.md` et `registre_propose.csv` de `_SAUVEGARDE_SOURCES_SIMU\sources_monde\preparation\` : `dunkerque`, `calais`, `boulogne`, `dieppe`, `fecamp`, `le_treport`, `caen_ouistreham`, `cherbourg`, `granville`, `saint_malo`, `roscoff`, `brest`, `concarneau`, `lorient`, `loire_estuaire`, `nantes_loire` (17 et 18/12/2026, lus le 18/12 vers 13 h 50).
-- Mesure du dossier `_SAUVEGARDE_SOURCES_SIMU\sources_monde\telechargements\` le 18/12/2026 à 13 h 49 (nombre de fichiers, octets, dates par jeu ; un passage, par script).
+- Mesure du dossier `_SAUVEGARDE_SOURCES_SIMU\sources_monde\` le 18/12/2026 à 15 h 17 (nombre de fichiers, octets, dates par jeu ; un passage, par script).
 - Rapports d'amers `releves_amers\<port>\RAPPORT.md` (installations militaires).
 - Contrôle de couverture des jeux communs, en lecture seule, du 18/12/2026 (section 6).
-- `Pytheas/monde_production/sources/registre.csv` (lu seulement : présence des jeux de vues du 17/12).
+- `Pytheas/monde_production/sources/registre.csv` (lu seulement, le 18/12 à 15 h 18 : nombre d'enregistrements, présence des jeux des ports).
 - `docs/30_monde.md` § 7.8.1 et § 7.13.3 ; `docs/90_organisation.md` § 15, « Décisions d'ETDEL du 17/12/2026 ».
 ### Documents utiles
 - `.claude/taches/preparation_ports.md`, `collecte_ports.md`, `amers_ports.md` ; journaux `.claude/taches/journal/amers_ports.md` et `collecte_ports_nord.md`, `collecte_ports_caux.md`, `collecte_ports_normandie.md`, `collecte_ports_bretagne.md`, `collecte_ports_bretagne_sud.md`.
